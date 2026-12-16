@@ -1,0 +1,80 @@
+// Sorted unique pending owners survive removal of the originating
+// subscription. Hold a separate claim until its scope consumes the move.
+record RcSyncMove:
+	producer: u32
+	scope: u64
+	owner: GcRenderOwner
+
+fn rc_sync_bound(moves: Arena[RcSyncMove], count,producer: u32, scope: u64, upper: bool) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let entry=moves.at(mid)
+		if entry.producer<producer or (entry.producer==producer and (entry.scope<scope or (upper and entry.scope==scope))):
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+fn rc_sync_queue(edit moves: Arena[RcSyncMove], edit count: u32, users: Arena[RcSyncUser], edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], link: u32) -> bool:
+	facets no_gc, fuel
+	if link==0 or link>users.len: return false
+	let user=users.at(link-1)
+	if user.refs==0: return false
+	let producer=user.producer
+	let scope=user.scope
+	var lo=rc_sync_bound(moves:,count:,producer:,scope:,upper: false)
+	var hi=rc_sync_bound(moves:,count:,producer:,scope:,upper: true)
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let prior=moves.at(mid)
+		let order=gc_owner_order(edit cells:,edit bytes:,left: prior.owner,right: user.owner)
+		if order==0: return false
+		if order==2: return true
+		if order==1:
+			lo=mid+1
+		else:
+			hi=mid
+	if count==moves.len:
+		if not moves.push(RcSyncMove(producer:,scope:,owner: gc_owner_empty())): return false
+	var held=gc_owner_empty()
+	if not gc_owner_clone(edit cells:,source: user.owner,edit dst: held): return false
+	var i=count
+	while i>lo:
+		let prev=moves.at(i-1)
+		moves[i]=prev
+		i-=1
+	moves[lo]=RcSyncMove(producer:,scope:,owner: held)
+	count+=1
+	return true
+
+fn rc_sync_owner(moves: Arena[RcSyncMove], count,index: u32, edit cells: Arena[GcPayloadCell], edit dst: Slice[u32]) -> bool:
+	if index>=count or dst.len!=4: return false
+	let who=moves.at(index).owner
+	let claim=who.key.claim
+	if not gc_owner_live(edit cells:,owner: who): return false
+	dst[0]=who.tag
+	dst[1]=as_u32(claim.kind>>32)
+	dst[2]=as_u32(claim.kind)
+	dst[3]=gc_payload_find(edit cells:,root: claim).size
+	return true
+
+fn rc_sync_drain(edit moves: Arena[RcSyncMove], edit count: u32, edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], first,end: u32) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	if first>end or end>count: return false
+	if first==end: return true
+	for i in first..<end:
+		let row=moves.at(i)
+		if not gc_owner_live(edit cells:,owner: row.owner): return false
+	for i in first..<end:
+		let row=moves.at(i)
+		if not rc_sync_release(edit pool:,edit cells:,edit bytes:,key: row.owner): return false
+	let amount=end-first
+	for i in end..<count:
+		let row=moves.at(i)
+		moves[i-amount]=row
+	count-=amount
+	return true

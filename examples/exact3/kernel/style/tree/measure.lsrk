@@ -1,0 +1,24 @@
+// KsRelativeEntry uses declaration order. The unit evaluator takes
+// the length provider's wire order. Only viewport and math need a sample.
+@export_abi
+fn ks_tree_measure(entry: KsRelativeEntry,root,reference,scale,sample: u32) -> u32:
+	let order=b"\x00\x06\x01\x02\x03\x04\x05\x07"
+	if entry.unit>=order.len: return 0
+	let tag=as_u32(order[entry.unit])
+	let device=f32_to_bits(ks_len_pixel(f32_from_bits(scale)))
+	return ks_relative_unit_px(tag:,id: entry.argument,root:,reference:,device:,sample:,n: entry.valueBits)
+
+pub record KsTreeFont:
+	weight: u32
+	height: KsLineHeight
+
+@export_abi
+fn ks_tree_font(request: KsRequest) -> KsTreeFont:
+	var leading: FixedArray[f32,1]=fixed_new()
+	let column=as_u32(request.key)
+	let root=f32_from_bits(as_u32(request.key>>32))
+	var height=KsLineHeight(tag: 0,valueBits: 0)
+	if ks_len_leading(id: request.first,column:,root:,edit dst: leading.as_mut_slice()):
+		height=KsLineHeight(tag: 1,valueBits: f32_to_bits(leading[0]))
+	let weight=sc_text_style_weight(id: request.first,column:)
+	return KsTreeFont(weight:,height:)

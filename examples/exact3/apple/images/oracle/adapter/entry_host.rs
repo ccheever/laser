@@ -156,7 +156,11 @@ pub(super) unsafe fn field(
                     .snapshot()
                     .field_accepts_submit(target.node)
             }
-            6 => flag = k::aim_secure(true, captured, true, s.shown_field_secure(target)).unwrap(),
+            6 => {
+                // K can settle privacy at capture, before consulting the snapshot.
+                flag = k::aim_secure(true, captured, false, false).unwrap()
+                    || s.shown_field_secure(target);
+            }
             7 => {
                 *queued = s.post_pending(Event::Back, |_| {
                     Pending::Shown(shown, target, Event::Submit { target }, false)

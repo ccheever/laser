@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+session.lsrk	12	1	i>=initial and at!=0	false	refused	1	if i>=initial and at!=0:
+session.lsrk	12	1	i>=initial and at!=0	true	refused	1	if i>=initial and at!=0:
+session.lsrk	31	1	==	!=	refused	1	if (entries[i]&255)==id: return i
+session.lsrk	41	1	second!=entries.len	false	refused	1	if second!=entries.len: return second
+session.lsrk	53	1	!=	==	SURVIVED	3	if ids.len!=tags.len or tags.len!=bits.len or keys.len!=ids.len: return bad
+session.lsrk	54	1	<	<=	SURVIVED	3	if entries.len<ids.len or kinds.len<ids.len or values.len!=kinds.len or holds.len<ids.len: return bad
+session.lsrk	54	1	<	<=	SURVIVED	3	if entries.len<ids.len or kinds.len<ids.len or values.len!=kinds.len or holds.len<ids.len: return bad
+session.lsrk	54	1	!=	==	SURVIVED	3	if entries.len<ids.len or kinds.len<ids.len or values.len!=kinds.len or holds.len<ids.len: return bad
+session.lsrk	54	1	entries.len<ids.len or kinds.len<ids.len or values.len!=kinds.len or holds.len<ids.len	false	SURVIVED	3	if entries.len<ids.len or kinds.len<ids.len or values.len!=kinds.len or holds.len<ids.len: return bad
+session.lsrk	55	1	<	<=	refused	0	for i in 0..<ids.len:
+session.lsrk	57	1	or	and	SURVIVED	2	if ids[i]>255 or not ks_color_valid(c): return bad
+session.lsrk	57	1	ids[i]>255 or not ks_color_valid(c)	true	SURVIVED	3	if ids[i]>255 or not ks_color_valid(c): return bad
+session.lsrk	57	1	not	(removed)	SURVIVED	3	if ids[i]>255 or not ks_color_valid(c): return bad
+session.lsrk	59	1	c.tag==2	false	SURVIVED	3	if c.tag==2: target=as_u32(c.bits)
+session.lsrk	62	1	n==0xffffffff	false	SURVIVED	2	if n==0xffffffff: return bad
+session.lsrk	81	1	old.len==0	false	SURVIVED	3	if old.len==0: return false
+session.lsrk	82	1	old.len!=keys.len	true	SURVIVED	2	if old.len!=keys.len: return true
+session.lsrk	82	1	old.len!=keys.len	false	SURVIVED	3	if old.len!=keys.len: return true
+session.lsrk	83	1	or	and	SURVIVED	2	if tags.len!=keys.len or bits.len!=keys.len or oldtags.len!=old.len or oldbits.len!=old.len: return false
+session.lsrk	84	1	<	<=	refused	0	for i in 0..<old.len:
+session.lsrk	85	1	old[i]!=keys[i] or oldtags[i]!=tags[i] or oldbits[i]!=bits[i]	true	SURVIVED	3	if old[i]!=keys[i] or oldtags[i]!=tags[i] or oldbits[i]!=bits[i]: return true
+session.lsrk	85	1	or	and	SURVIVED	3	if old[i]!=keys[i] or oldtags[i]!=tags[i] or oldbits[i]!=bits[i]: return true
+session.lsrk	85	1	!=	==	SURVIVED	2	if old[i]!=keys[i] or oldtags[i]!=tags[i] or oldbits[i]!=bits[i]: return true
+session.lsrk	105	1	live.len!=handles.len or order.len<live.len	false	SURVIVED	3	if live.len!=handles.len or order.len<live.len: return 0xffffffff
+session.lsrk	109	1	==	!=	refused	1	if handles[i]==target or (installing and live[i]==0): continue
+session.lsrk	109	1	and	or	refused	1	if handles[i]==target or (installing and live[i]==0): continue
+session.lsrk	109	1	or	and	refused	1	if handles[i]==target or (installing and live[i]==0): continue
+session.lsrk	112	1	installing	true	refused	1	if installing:
+session.lsrk	121	1	bound	false	refused	1	if bound: return 0x100000000
+session.lsrk	124	1	<	<=	refused	0	for i in 0..<live.len:
+session.lsrk	125	1	==	!=	refused	1	if live[i]==0: continue
+session.lsrk	125	1	live[i]==0	true	refused	1	if live[i]==0: continue
+session.lsrk	126	1	newest!=0	true	SURVIVED	2	if newest!=0: warning=0x200000000
+session.lsrk	137	1	incoming	true	refused	1	if incoming: slot=2
+session.lsrk	145	1	not	(removed)	SURVIVED	3	if not num_utf8(file): return 0
+session.lsrk	148	1	not available	false	SURVIVED	2	if not available: return action
+session.lsrk	152	1	end<start or end>files.len	true	SURVIVED	3	if end<start or end>files.len: return 0
+session.lsrk	152	1	end<start or end>files.len	false	SURVIVED	3	if end<start or end>files.len: return 0
+session.lsrk	153	1	as_u32(sites[i])==line and end-start==file.len and files.eq_at(start,file)	false	SURVIVED	3	if as_u32(sites[i])==line and end-start==file.len and files.eq_at(start,file): return action
+session.lsrk	153	1	and	or	SURVIVED	3	if as_u32(sites[i])==line and end-start==file.len and files.eq_at(start,file): return action

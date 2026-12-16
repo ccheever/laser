@@ -1,0 +1,32 @@
+{
+  "inputs": {
+    "roles/chunks.lsrk": "cab2f09ea1104a47c192939195522f426ddce7e610ec4e970242de176c3eec20",
+    "roles/oracle/extra/chunks.lsrk": "ba3e0ef9e46abc0cfaff0aafb15965c5c96d5119d6c99b578d5fc60eeb798150",
+    "roles/oracle/targeted.py": "98254fb277714009a4e53722d230e66c479eef617904e1f0bdc5debf8dcd6757",
+    "roles/oracle/run.py": "57fb0c89eb776c8701e21c8fc896ec130996268cc52ae0ed8e23a40ea7ecfa25",
+    "roles/oracle/provider.py": "7e11c4bec536c0318bd3bb5699d1109ad82378fb51458917a61f1a03e78579f2",
+    "roles/oracle/vectors.txt": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8",
+    "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
+    "oracle/wasm.mjs": "39be3286830c01a8e1b6b3eb4420ffa6153d89a03ca99fc44cc195a2da7337a2",
+    "before": "6c0d3930a7a8999186ccc8a80d891ed8f51e93c6e644bf3ef01871eff80edb81",
+    "after": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+  },
+  "sha256": "c807bcac0fc575bafd552b39546bf7800a20554b460c940aae4074a2ebee1781",
+  "command": [
+    "kmutate",
+    "roles/chunks.lsrk",
+    "--root",
+    "roles",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--fast",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/targeted.py --fast",
+    "--run",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/targeted.py --run",
+    "--out",
+    "$CARGO_TARGET_DIR/roles-faults/chunks/results.tsv"
+  ]
+}

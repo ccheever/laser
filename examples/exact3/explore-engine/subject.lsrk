@@ -214,18 +214,25 @@ pub fn ee_project(releases: Slice[u64], waiting: u32, held: u32, edit missing: S
 	if waiting-used>held: status=status|9223372036854775808
 	return status|as_u64(n)
 
+// Each end points just past a terminated command. Only those terminators
+// become separators. Embedded U+0000 bytes belong to the command itself.
 @export_abi
-pub fn ee_state_key(inputs: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn ee_state_key(inputs: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if base_validate(inputs)!=as_u64(inputs.len): return 4294967295
 	if inputs.len==0: return 0
-	if inputs[inputs.len-1]!=0: return 0
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<=start or end>inputs.len or inputs[end-1]!=0: return 0
+		start=end
+	if start!=inputs.len: return 0
 	let n=inputs.len-1
 	if n>dst.len: return n
 	for i in 0..<n:
-		var c=inputs[i]
-		if c==0: c=10
-		dst[i]=c
+		dst[i]=inputs[i]
+	for i in 1..<ends.len:
+		dst[ends[i-1]-1]=10
 	return n
 
 // Ring header: length, refusal count, physical head. A pop never shifts
@@ -506,7 +513,7 @@ pub fn ee_commit(edit cursor: Slice[u64], index, verdict: u64) -> bool:
 // Work on a scratch image. Mode key emits canonical command text. Otherwise
 // expand private checkpoint inputs for the typed DurableState constructor.
 @export_abi
-pub fn ee_history(edit m: Slice[u64], cursor: Slice[u64], key: bool, edit inputs: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn ee_history(edit m: Slice[u64], cursor: Slice[u64], key: bool, edit ends: Slice[u32], edit inputs: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if m.len<64 or cursor.len==0 or cursor[0]>as_u64((cursor.len-1)/2): return 4294967295
 	var r=as_u32(m[MODEL_HISTORY])
@@ -524,6 +531,8 @@ pub fn ee_history(edit m: Slice[u64], cursor: Slice[u64], key: bool, edit inputs
 		if key:
 			let text=model_command_text(edit m:, c:)
 			let sep=model_put(edit m:, c: 0)
+			if count>=ends.len or m[1]!=0: return 0
+			ends[count]=as_u32(m[0])-first
 		else if m[c+1]==15:
 			let p=m[0]
 			let d=as_u32(m[c+8])
@@ -539,5 +548,5 @@ pub fn ee_history(edit m: Slice[u64], cursor: Slice[u64], key: bool, edit inputs
 	if n>inputs.len or n>dst.len: return 0
 	for i in 0..<n:
 		inputs[i]=as_u8(m[first+i])
-	return ee_state_key(inputs: inputs.take(n), edit dst:)+1
+	return ee_state_key(inputs: inputs.take(n), ends: ends.take(count), edit dst:)+1
 

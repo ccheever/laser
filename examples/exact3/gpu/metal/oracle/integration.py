@@ -33,7 +33,51 @@ def overlay(tree, modules):
             shutil.copyfile(path, dst)
     for group in adapters():
         group.overlay(tree)
+    from presentations import install
+    install(tree)
+    install_pending(tree)
     link(tree,modules)
+
+
+def install_pending(tree):
+    # All three owners must change together. A binding keeps the original
+    # surface slot alive even after the executor moves to another layer.
+    from overlay_tools import replace
+
+    surface = tree/"metal/src/surface.rs"
+    executor = tree/"metal/src/frame_executor.rs"
+    pacing = tree/"metal/src/pacing.rs"
+    replace(pacing, "let update = pending.update;\n                s.source = surface::NextDrawable::Paced(pending);",
+            "let (held, update) = PendingLoan::for_frame(pending);\n                s.source = surface::NextDrawable::Paced(held);")
+    replace(surface, "Paced(pacing::Pending),", "Paced(pacing::PendingLoan),")
+    replace(surface, "fits=pending.matches(pixels)?;",
+            "fits=pacing::Pending::matches_drawable(pending.drawable.as_ref(), pixels)?;")
+    replace(surface, "let NextDrawable::Paced(pending)=old", "let NextDrawable::Paced(mut held)=old")
+    replace(surface, "shared.put_back(pending,true);", "shared.put_back(held.take().unwrap(),true);")
+    replace(surface, "Option<pacing::Pending>", "pacing::PendingLoan", 2)
+    replace(surface, "self.held(Option::take).flatten()", "self.take_held()", 2)
+    replace(surface, "    /// Runs `f` on the update", """    pub(super) fn take_held(&self) -> Option<pacing::Pending> {
+        self.held(pacing::PendingLoan::take).flatten()
+    }
+    /// Runs `f` on the update""")
+    replace(surface, "slot.as_ref().map(|p| p.drawable.as_ref().map(|d| d.0.clone()))",
+            "slot.with_update(|drawable| drawable.map(|d| d.0.clone()))")
+    replace(surface, "slot.as_ref().map(|p| p.matches(pixels).unwrap_or(false))",
+            "slot.with_update(|d| pacing::Pending::matches_drawable(d, pixels).unwrap_or(false))")
+    replace(executor, "Arc<Mutex<Option<pacing::Pending>>>", "surface::ExecutorSlot", 2)
+    replace(executor, "        Arc, Mutex,", "        Arc,")
+    replace(executor, "struct PacedSource {", """fn hold_update(slot: &surface::ExecutorSlot, pending: pacing::Pending) -> surface::ExecutorSlot {
+    // A native release can reenter the layer. End the loan before drop.
+    let old = slot.lock().unwrap_or_else(|e| e.into_inner()).replace(pending);
+    drop(old);
+    slot.clone()
+}
+
+struct PacedSource {""")
+    replace(executor, """                    let handoff=self.source.as_ref().unwrap().executor_pending.clone();
+                    let old=handoff.lock().unwrap_or_else(|e|e.into_inner()).replace(pending);
+                    drop(old);""",
+            "                    let handoff=hold_update(&self.source.as_ref().unwrap().executor_pending, pending);")
 
 
 def link(tree, modules):
@@ -124,6 +168,45 @@ def bypass(tree, cargo, run):
         names.extend([name, "probe: " + name])
     finally:
         host.write_text(src)
+    names.extend(binding_controls(tree, cargo, run))
     for group in adapters():
         names.extend(group.bypass(tree, cargo, run))
     return names
+
+
+def binding_controls(tree, cargo, run):
+    from overlay_tools import replace
+
+    src = tree/"metal/src"
+    executor = src/"frame_executor.rs"
+    original = executor.read_text()
+    name = "gm_binding_round_trip"
+    checks = [
+        ("direct", src/"pacing.rs", "        let mut cell = Self::default();",
+         "        return (Self::default(), pending.update);", "direct handoff must retain its row"),
+        ("publish", executor, "    let old = slot.lock()", "    return slot.clone();",
+         "handoff must publish the update"),
+        ("drop", executor, "            let unused = slot.lock()", "            return;",
+         "unused binding must return the update"),
+        ("submit", src/"surface.rs", "        drop(self.take_held());", "        return;",
+         "submission must consume the update"),
+        ("borrow", src/"pacing.rs", "        self.is_some().then(|| read(", "        return None;",
+         "an occupied tick can lack a drawable"),
+    ]
+    refused = []
+    try:
+        executor.write_text(original + "\n" + Path("oracle/binding_probe.rs").read_text())
+        output = run(cargo(tree, "--lib", name), "binding-baseline.log")
+        assert name+" ... ok" in output
+        for action, path, anchor, skip, reason in checks:
+            before = path.read_text()
+            try:
+                replace(path, anchor, skip+"\n"+anchor)
+                output = run(cargo(tree, "--lib", name), f"binding-{action}-skip.log", expected_failure=True)
+                assert name+" ... FAILED" in output and reason in output, action
+                refused.append("binding: "+action)
+            finally:
+                path.write_text(before)
+    finally:
+        executor.write_text(original)
+    return refused

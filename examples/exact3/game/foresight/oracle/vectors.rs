@@ -79,7 +79,7 @@ fn moments(){
     check(&png,11);
     check(&png,99);
     check(&[0u8;12],11);
-    for n in [0,7,8,13,33,47,66] {check(&png[..n],11);}
+    for n in [0,7,8,13,18,19,20,21,33,43,44,45,46,47,66] {check(&png[..n],11);}
     check(&[&png[..33],&png[png.len()-12..]].concat(),11);
     check(&[&png[..8],&[255,255,255,248,b'e',b'x',b'A',b'c',0,0,0,0]].concat(),11);
     for index in [41,46,74]{

@@ -39,3 +39,4 @@ tails.lsrk
 transforms.lsrk
 vectors.lsrk
 publish.lsrk
+window.lsrk

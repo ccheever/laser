@@ -1,0 +1,22 @@
+// The same packed role and offset boundaries as the native pairs fixture.
+pub fn test_aim_pair_projection() -> bool:
+	var nodes: FixedArray[u32,7]=fixed_new()
+	var roles: FixedArray[u32,4]=fixed_new()
+	var tables: FixedArray[u32,2]=fixed_new()
+	var keys: FixedArray[u64,2]=fixed_new()
+	var removed: FixedArray[u32,2]=fixed_new()
+	nodes[0]=7
+	nodes[5]=2
+	roles[0]=7
+	roles[1]=13
+	roles[2]=7
+	roles[3]=42
+	tables[0]=8
+	tables[1]=12
+	keys[0]=193273528327
+	keys[1]=12
+	if aim_pair_rows(edit nodes: nodes.as_mut_slice(),roles: roles.as_slice(),base: 13,tables: tables.as_slice(),keys: keys.as_slice(),node_table: 8,edit removed: removed.as_mut_slice())!=1: return false
+	if nodes[4]!=42 or nodes[5]!=15 or removed[0]!=7: return false
+	if aim_pair_rows(edit nodes: nodes.as_mut_slice(),roles: roles.as_slice().take(0),base: 4294967280,tables: tables.as_slice(),keys: keys.as_slice(),node_table: 8,edit removed: removed.as_mut_slice())!=1: return false
+	if nodes[4]!=0xffffffff or nodes[5]!=0xffffffff: return false
+	return aim_pair_rows(edit nodes: nodes.as_mut_slice(),roles: roles.as_slice(),base: 1,tables: tables.as_slice(),keys: keys.as_slice(),node_table: 8,edit removed: removed.as_mut_slice())==0xffffffff

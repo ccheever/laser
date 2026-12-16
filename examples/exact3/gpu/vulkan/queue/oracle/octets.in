@@ -1,0 +1,21 @@
+// All formatting and collection under test happens inside K.
+// The oracle serializes only the Rust answer on the other side.
+macro_rules! check_bytes {
+    ($entry:ident,$q:expr,$text:expr,$answer:expr,$save:expr) => {{
+        let expected=&$answer;
+        let mut dst=vec![0xcc;expected.len()];
+        let status=bridge::$entry(&$q,&$text,&mut dst).unwrap_or_else(|e|panic!("{e:?} {:?} {:?}",$q,$text));
+        let n=queue_result!(stringify!($entry),status,expected.len() as u64,dst,expected);
+        assert_eq!((n,&dst),(expected.len() as u64,expected),
+            "differential {} {:?} {:?}",stringify!($entry),$q,$text);
+        if $save && let Some(file)=std::env::var_os("GV_CAPTURE"){
+            use std::io::Write;
+            writeln!(std::fs::OpenOptions::new().create(true).append(true).open(file).unwrap(),
+                "[\"{}\",{:?},{:?},{:?}]",stringify!($entry),$q,$text,expected).unwrap();
+        }
+    }}
+}
+struct Seed(u64);
+impl Seed{
+    fn next(&mut self)->u64{self.0^=self.0<<13;self.0^=self.0>>7;self.0^=self.0<<17;self.0}
+}

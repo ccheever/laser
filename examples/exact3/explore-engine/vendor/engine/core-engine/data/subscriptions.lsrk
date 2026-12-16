@@ -1,30 +1,32 @@
-// One pair per resource. Seq zero also represents a never published slot.
-// Reserve before the session call. With an exclusive loan the second visit
-// sees the same ticket and cannot need more space after the effect.
+// Each loan is a page of (resource, ticket, sequence) triples. Sequence
+// zero marks the unpublished tail. The host lends successive full pages
+// until K finds the key or reserves an empty slot before the effect.
 const CE_DATA_RESERVE: u32=32
 const CE_DATA_PUBLISH: u32=33
 const CE_DATA_CHANGED: u32=34
+const CE_DATA_NEXT_PAGE: u32=35
 
 @export_abi
-pub fn ce_data_sample_words(index: u32) -> u64:
-	return (as_u64(index)+1)*2
-
-@export_abi
-pub fn ce_publish_module_value(edit rows: Slice[u64], data: bool, admission: u32, session, resource: bool, index: u32, ticket, sequence: u64, completion: u32) -> u32:
+pub fn ce_publish_module_value(edit rows: Slice[u64], data: bool, admission: u32, session, resource: bool, index, ticket, sequence: u64, completion: u32) -> u32:
+	facets no_gc, fuel
 	if not data: return EA_APP_REFUSED
 	if admission!=EA_ACCEPTED: return admission
 	if not session: return EA_OWNER_GONE
 	if not resource: return EA_APP_REFUSED
-	let extent=ce_data_sample_words(index)
-	if extent>as_u64(rows.len):
+	if rows.len<3:
 		if sequence!=1: return EA_DROPPED
 		return CE_DATA_RESERVE
-	let slot=index*2
-	var previous: u64=0
-	if rows[slot]==ticket: previous=rows[slot+1]
-	if previous==0xffffffffffffffff or sequence!=previous+1: return EA_DROPPED
-	if completion==0: return CE_DATA_PUBLISH
-	if completion!=1: return EA_COMMIT_REFUSED
-	rows[slot]=ticket
-	rows[slot+1]=sequence
-	return CE_DATA_CHANGED
+	for i in 0..<rows.len/3:
+		let slot=i*3
+		let stored=rows[slot+2]
+		if stored!=0 and rows[slot]!=index: continue
+		var previous: u64=0
+		if rows[slot+1]==ticket: previous=stored
+		if previous==0xffffffffffffffff or sequence!=previous+1: return EA_DROPPED
+		if completion==0: return CE_DATA_PUBLISH
+		if completion!=1: return EA_COMMIT_REFUSED
+		rows[slot]=index
+		rows[slot+1]=ticket
+		rows[slot+2]=sequence
+		return CE_DATA_CHANGED
+	return CE_DATA_NEXT_PAGE

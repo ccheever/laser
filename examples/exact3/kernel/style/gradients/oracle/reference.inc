@@ -71,3 +71,58 @@ fn authored(c: ColorValue) -> [u32; 5] {
         Profiled(x) => [6, x.into(), 0, 0, 0],
     }
 }
+fn method_code(h: Option<exact_color::Interpolation>) -> u32 {
+    h.map_or(0, |h| (1 + h.space as u32) | ((h.hue as u32) << 8))
+}
+fn half(row: &mut [u64], w: exact_color::Wide) {
+    row[..3].copy_from_slice(&w.c.map(f64::to_bits));
+    row[3] = w.alpha.to_bits();
+    row[4] = w.space as u64;
+    for (i, flag) in w.missing.into_iter().enumerate() {
+        row[4] |= (flag as u64) << (8 + i);
+    }
+}
+fn response(s: &Stop, dark: bool, lookup: Lookup<'_>, pixels: bool) -> [u64; 12] {
+    let mut row = [0; 12];
+    row[0] = packed_point(s.at, authored(s.color)[0]);
+    if let ColorValue::Wide(id) = s.color {
+        if let Some(w) = lookup(id) {
+            row[1] =
+                8 | w.dark.is_some() as u64 | (w.modern[0] as u64) << 1 | (w.modern[1] as u64) << 2;
+            half(&mut row[2..], w.light);
+            if let Some(d) = w.dark {
+                half(&mut row[7..], d)
+            }
+        }
+    } else if pixels {
+        row[1] = s.color.resolve(dark).0.into();
+    }
+    row
+}
+fn layer_header(g: &Gradient) -> [u32; 11] {
+    let mut v = [0; 11];
+    v[..8].copy_from_slice(&packed_kind(g.kind));
+    v[8] = method_code(g.interpolation);
+    v[9] = g.repeating as u32;
+    v[10] = g.stops.len() as u32;
+    v
+}
+fn source_text(c: ColorValue, mode: ColorText) -> String {
+    use crate::style::{profiled, roles, wide};
+    let mut text = String::new();
+    match c {
+        ColorValue::Role(_) | ColorValue::Platform(_) => roles::reference_css(&mut text, c, mode),
+        ColorValue::Wide(i) => {
+            if let Some(w) = wide::wide(i) {
+                text.push_str(&w.text)
+            }
+        }
+        ColorValue::Profiled(i) => {
+            if let Some(w) = profiled::profiled(i) {
+                text.push_str(&w.text)
+            }
+        }
+        _ => {}
+    }
+    text
+}

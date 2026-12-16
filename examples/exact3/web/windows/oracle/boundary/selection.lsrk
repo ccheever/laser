@@ -1,0 +1,43 @@
+pub fn test_web_windows_boundary_ports() -> bool:
+	facets fuel
+	if web_window_kept_ports(b"\x21",false)!= -1 or web_window_kept_ports(b"\x21",true)!=1: return false
+	if web_window_kept_ports(b"\x03",false)!=3 or web_window_kept_ports(b"\x00\x05\x09\x11",false)!=0: return false
+	var a: FixedArray[u32,2]=fixed_new()
+	a[1]=260
+	for i in 0..<3:
+		a[0]=4
+		if web_window_contains(a.as_slice(),i)!=(i==0): return false
+		a[0]=3
+		if web_window_contains(a.as_slice(),i)!=(i!=2): return false
+		a[0]=2
+		if not web_window_contains(a.as_slice(),i) or web_window_contains(a.as_slice().take(1),i): return false
+	return true
+
+pub fn test_web_windows_boundary_uniform() -> bool:
+	facets fuel
+	var state: FixedArray[u64,4]=fixed_new()
+	let a=f64_to_bits(1.0)
+	let b=f64_to_bits(2.0)
+	if web_list_window_select(edit state: state.as_mut_slice().tail_mut(1),window: 4096,tag: 1,before: a,after: b): return false
+	for i in 0..<5:
+		state[0]=0
+		if not web_list_window_select(edit state: state.as_mut_slice(),window: 4096,tag: 1,before: a,after: b): return false
+		var tag: u32=1
+		var before=a
+		var after=b
+		if i==1: tag=3
+		if i==2: before=b
+		if i==3: after=a
+		if i==4: tag=0
+		if not web_list_window_select(edit state: state.as_mut_slice(),window: 4096,tag:,before:,after:): return false
+		if i==0 and (state[1]!=1 or state[2]!=a or state[3]!=b): return false
+		if i!=0 and (state[1]!=0 or state[2]!=0 or state[3]!=0): return false
+	return true
+
+pub fn test_web_windows_boundary_row_fields() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let all=b",windowPitch:2,windowDocument:true,windowEstimate:true,windowPins:true,windowScroll:true,windowFragment:true,windowPatch:true,windowMargin:true,windowRecycle:true"
+	let plain=b",windowPitch:2,windowScroll:true,windowFragment:true"
+	if web_window_row_fields(window: 0xffffffff,mixed: 0xffffffff,pitch: f64_to_bits(2.0),edit dst: dst.as_mut_slice())!=as_i64(all.len) or not dst.as_slice().eq_at(0,all): return false
+	return web_window_row_fields(window: 0xffffffff,mixed: 0,pitch: f64_to_bits(2.0),edit dst: dst.as_mut_slice())==as_i64(plain.len) and dst.as_slice().eq_at(0,plain)

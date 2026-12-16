@@ -1,0 +1,29 @@
+use std::{hint::black_box, mem::size_of, time::Instant};
+fn main() {
+    const N: u64 = 200_000;
+    let s = State {last_taken: Some(10), rate: NonZeroU32::new(60), phase: 333_333_333, ..Default::default()};
+    let mut q = [1_u64, 10, 60, s.phase, 0, 0];
+    println!("phase samples={N} rust_state_bytes={} k_loan_bytes={} heap_per_call=0",size_of::<State>(),size_of_val(&q));
+    for round in 0..10 {
+        let mut samples = [(0,0); 2];
+        for j in 0..2 {
+            let arm = (j + round) % 2;
+            let start = Instant::now();
+            let mut sum = 0;
+            for i in 0..N {
+                let t = black_box((i*8_333_334)%100_000_000);
+                sum += if arm == 0 {
+                    black_box(&s).target_phase(t).unwrap_or(1_000_000_000)
+                } else {
+                    q[4] = t;
+                    match bridge::gv_clock_target(black_box(&mut q)).unwrap() {
+                        1 => q[5], 0 => 1_000_000_000, _ => panic!()
+                    }
+                };
+            }
+            samples[arm] = (start.elapsed().as_nanos(),sum);
+        }
+        assert_eq!(samples[0].1,samples[1].1);
+        if round > 0 { println!("rust_ns={} k_ns={} checksum={}",samples[0].0,samples[1].0,samples[0].1); }
+    }
+}

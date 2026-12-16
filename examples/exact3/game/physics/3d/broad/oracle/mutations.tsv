@@ -10,7 +10,7 @@ leaf_removed@tree	if leaf==0xffffffffffffffff: return tree	if true: return tree
 root_removed@tree	t.root=0xffffffffffffffff	t.root=leaf
 reuse@tree:0	if tree.free>0:	if false:
 sibling@tree	if x<y or (x==y	if x>y or (x==y
-capacity@tree	if id>=s.len:	if id>s.len:
+capacity@tree	if id>=p3_slot_count(s):	if id>p3_slot_count(s):
 margin@tree	gm_v3_splat(0.05)	gm_v3_splat(0.0)
 contain@tree	if old!=0xffffffffffffffff and p3_tree_contains	if false and p3_tree_contains
 suspend@query	r.count<ids.len	r.count<=ids.len
@@ -183,7 +183,7 @@ query_right@query	child+1<end	child+1<=end
 query_ratio@query	16*as_u64(t.slots)+64	15*as_u64(t.slots)+64
 query_failed@query	if kept>=capacity:	if false:
 query_retry@query	t.listed=false	t.listed=true
-node_loan@nodes	if count>as_u64(words.len)*2:	if count>as_u64(words.len):
+node_loan@nodes	if count>as_u64(p3_slot_count(words))*2:	if count>as_u64(p3_slot_count(words)):
 node_index@nodes	s: words, i: r.at	s: words, i: 0
 neighbor_ordinal@neighbors	index: as_u32(packed&0xffffffff)	index: 0
 neighbor_generation@neighbors	generation: as_u32(packed>>32)	generation: 0
@@ -456,7 +456,7 @@ block_fits@list	if capacity%17==0:	if false:
 block_active@list	if cap<tree.pairs:	if false:
 block_batch@list	if remaining>0xffffffff:	if false:
 block_short@list	capacity<need or	false or
-block_beyond@list:0	capacity>17*as_u64(pairs.len)	false
+block_beyond@list:0	capacity>17*as_u64(p3_pair_count(pairs))	false
 block_limit@list	cap=bound+1	cap=bound
 block_delta@query	if kept>bound:	if kept>=bound:
 reserve_node@storage	if need>0xffffffff:	if need>=1:
@@ -464,7 +464,7 @@ reserve_short@storage	while s.len>start: s.pop()	while s.len>start+1: s.pop()
 reserve_pair@storage	while pairs.len>start: pairs.pop()	while pairs.len>start+1: pairs.pop()
 reserve_move@storage	while moves.len>start: moves.pop()	while moves.len>start+1: moves.pop()
 reserve_missed@storage	while moves.len<need:	while moves.len<=need:
-reserve_round@storage	while as_u64(pairs.len)<blocks:	while as_u64(pairs.len)<=blocks:
+reserve_round@storage	while pairs.len<pages:	while pairs.len<=pages:
 radix_sign@storage	bit: u32=0x80000000	bit: u32=0x40000000
 radix_restore@storage	lo=starts[depth]	lo=ends[depth]
 radix_dedup@storage	if value!=moves[(count-1)]:	if true:
@@ -511,3 +511,119 @@ audit_pred_17_0@predict	if not gm_finite3(v): return P3Prediction(status: 1, are
 audit_pred_18_0@predict	let trace=i.xx+i.yy+i.zz	let trace=i.xx-i.yy+i.zz
 audit_pred_18_1@predict	let trace=i.xx+i.yy+i.zz	let trace=i.xx+i.yy-i.zz
 audit_pred_19_0@predict	if not gm_finite3(box.lo) or not gm_finite3(box.hi): return P3Prediction(status: 1, area: box)	if not gm_finite3(box.lo) and not gm_finite3(box.hi): return P3Prediction(status: 1, area: box)
+prepare_target@prepare	if b.has_target:	if false:
+prepare_origin@prepare	p3_proxy_extent(b.pose.t)	0.0
+prepare_point@prepare	p3_proxy_extent(b.p)	0.0
+prepare_support@prepare	b: radius)	b: 0.0)
+prepare_prescribed@prepare	p3_proxy_extent(b.prescribed_linear)	0.0
+prepare_angular@prepare	p3_angular_component(b)	0.0
+prepare_linear@prepare	p3_proxy_extent(b.v)	0.0
+prepare_x@prepare	gm_abs(v.x)	0.0
+prepare_y@prepare	gm_abs(v.y)	0.0
+prepare_z@prepare	gm_abs(v.z)	0.0
+prepare_relative@prepare	if child:	if not child:
+prepare_attach@prepare	parts=p3_geo_attach(frame:, local:)	parts=frame
+prepare_radius@prepare	radius: reach.total, parts:	radius: reach.core, parts:
+prepare_core@prepare	core: reach.core	core: reach.total
+prepare_finite@prepare	if not gm_finite(reach.total):	if false:
+prepare_error@prepare	status: 1	status: 0
+prepare_skip@prepare	==1:	==0:
+prepare_nosleep@prepare	0xffffff7f	0xffffffff
+prepare_substeps@prepare	u32_to_f64(substeps)	u32_to_f64(1)
+prepare_solid@prepare	h:, solid:,	h:, solid: 1.0,
+prepare_reject@prepare	answer.status=2	answer.status=0
+prepare_which@prepare	answer.bound=bound	answer.bound=0
+prepare_value@prepare	answer.value=value[0]	answer.value=0
+prepare_placed@prepare	origin: b.pose.t	origin: b.p
+prepare_turn@prepare	q: b.angular.rot	q: gm_identity()
+audit_cold_full@cold	if page.phase!=2 or page.count>ids.len:	if page.phase!=2 or page.count>=ids.len:
+rev_accept@revision	if accept:	if not accept:
+rev_since@revision	since: revision	since: 0
+rev_has@revision	accepted: true, current: true	accepted: false, current: true
+rev_fresh@revision	current: true	current: false
+rev_retire@revision	has_classification: false	has_classification: true
+rev_clear@revision	edited: 0	edited: 1
+rev_clear_targets@revision	targeted: 0	targeted: 1
+rev_rebuild@revision	if not prior.accepted:	if false:
+rev_rows_space@revision	edits.len>rows.len	edits.len>=rows.len
+rev_commands_space@revision	targets.len>commands.len	targets.len>=commands.len
+rev_atomic@revision	or targets.len>	and targets.len>
+rev_refuse@revision	update.refused=true	update.refused=false
+rev_row_id@revision	rows[i]=edits[i]	rows[i]=edits[0]
+rev_command_id@revision	commands[j]=targets[j]	commands[j]=targets[0]
+rev_row_count@revision	update.edited=edits.len	update.edited=targets.len
+rev_command_count@revision	update.targeted=targets.len	update.targeted=edits.len
+rev_prior@revision	since: prior.since	since: revision
+rev_current@revision	current: prior.current	current: true
+rev_remember@revision	classified: revision	classified: 0
+rev_classification@revision	has_classification: true	has_classification: false
+rev_publish@revision:0	update.publish=true	update.publish=false
+rev_install@revision:1	update.publish=true	update.publish=false
+keys_initial@keys	pages: 2)	pages: 3)
+keys_fork_capacity@keys	pages: 1)	pages: 3)
+keys_budget@keys	gc_pages_room(pool)<2	gc_pages_room(pool)<=2
+keys_share@keys	index: prior	index: 0
+keys_new@keys	set_only: true	set_only: false
+keys_sort@keys	let id=p3_neighbor_key(key)	let id=key
+keys_erasure@keys	if live: op=0	if not live: op=0
+keys_retry@keys	result.status==2	result.status==1
+keys_pages@keys	pages: result.need	pages: 4
+keys_invalid@keys	result.status>2	false
+keys_seek@keys	if seek: mode=3	if seek: mode=0
+keys_read@keys	key: p3_neighbor_key(key)	key: key
+keys_kind@keys	if hit.kind!=1:	if hit.kind==1:
+keys_hit@keys	found: true	found: false
+keys_unpack@keys	key: p3_neighbor_key(hit.key)	key: hit.key
+keys_drop@keys	return gc_pages_drop	return not gc_pages_drop
+keys_boundary@keys	if seek and hit.kind==0:	if false:
+pages_row_0@pages:0	(as_u64(index)+2)/3	(as_u64(index)+1)/3
+pages_count_0@pages:0	(count+1)/3	count/3
+pages_zero_0@pages:0	if count==0:	if count==1:
+pages_slot_0@pages:0	return s[0].size	return s.len
+pages_pair_0@pages:0	return pairs[0].size	return pairs.len
+pages_read_first_0@pages:0	return page.a	return page.b
+pages_read_first_1@pages:1	return page.a	return page.b
+pages_read_second_0@pages:0	return page.b	return page.c
+pages_read_second_1@pages:1	return page.b	return page.c
+pages_read_last_0@pages:0	return page.c	return page.a
+pages_read_last_1@pages:1	return page.c	return page.a
+pages_write_first_0@pages:0	page.a=slot	page.b=slot
+pages_write_second_0@pages:0	page.b=slot	page.c=slot
+pages_write_last_0@pages:0	page.c=slot	page.a=slot
+pages_cache_first_0@pages:0	page.a=block	page.b=block
+pages_cache_second_0@pages:0	page.b=block	page.c=block
+pages_cache_last_0@pages:0	page.c=block	page.a=block
+pages_heap_log@pages	peak<=256	peak<256
+pages_heap_inline@pages	peak<=2:	peak<2:
+pages_heap_first@pages	cap: u64=64	cap: u64=32
+pages_heap_bound@pages	cap>=as_u64(peak)	cap>as_u64(peak)
+pages_heap_saturate@pages	return 2147483647	return cap
+pages_heap_log_heap@pages	cap=512	cap=1024
+pages_heap_clear@pages	if prior>peak:	if prior<peak:
+pages_heap_size@pages	(3*pages-2)*17	3*pages*17
+pages_heap_stride@pages	(slots+pages)*416	(slots+pages)*408
+pages_heap_moves@pages	moves*4	moves*8
+kin_missing@children	if at>=rows.len:	if at>rows.len:
+kin_add@children	if add:	if not add:
+kin_last@children	if root>last:	if root<last:
+kin_root@children	if root==nil or	if false or
+kin_child@children	or child==nil or	or false or
+kin_self@children	or child==root:	or false:
+kin_prior@children	if member.parent!=nil:	if false:
+kin_drop@children	if member.parent!=root:	if true:
+kin_release@children	member.parent=nil	member.parent=root
+kin_first@children	if list.tail==nil:	if list.tail!=nil:
+kin_next@children	prev.next=child	prev.next=root
+kin_prev@children	member.prev=list.tail	member.prev=nil
+kin_head@children	list.head=member.next	list.head=child
+kin_tail@children	list.tail=member.prev	list.tail=child
+kin_left@children	before.next=member.next	before.next=child
+kin_right@children	after.prev=member.prev	after.prev=child
+kin_count@children	list.count=list.count-1	list.count=list.count+1
+kin_limit@children	if list.count>dst.len:	if list.count>=dst.len:
+kin_read@children	dst[i]=at	dst[i]=root
+kin_rollback@children	rows.len>prior:	rows.len>prior+1:
+kin_carry@children	var at=start	var at: u32=0
+kin_occupied@children	id: at).count>0:	id: at).count>1:
+kin_inline@children	if pages<=14:	if pages<14:
+kin_heap@children	false)*72	false)*68

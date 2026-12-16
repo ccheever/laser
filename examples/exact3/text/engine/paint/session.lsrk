@@ -1,0 +1,166 @@
+from "prepared_refs.lsrk" import TeCoreLease, te_core_acquire, te_core_drop
+from "paint_state.lsrk" import TePaintTrim, te_paint_trim, te_paint_take, te_paint_cancel
+from "shape_wait.lsrk" import TeShapeWait, te_wait_new, te_wait_reply, te_wait_cancel
+from "placements.lsrk" import TePlacement, TePlacementSpan, te_place, te_placements_seal
+from "flow.lsrk" import TeFlowSlot, te_slots_at, te_slot
+from "ends.lsrk" import TeEndCursor, te_end_open, te_end_tick, te_end_read
+from "shared.lsrk" import TePaintJob
+from "paint.lsrk" import te_paint_open, te_paint_step, te_paint_charge
+
+// An append-only job index doubles as the generation. The caller lends
+// four private output arenas until the job is either sealed or discarded.
+// State 0 is live, 1 awaits shape, 2 is sealed, 3 is discarded, 4 released.
+record TePaintSession:
+	slot: u32
+	core: u32
+	state: u32
+	steps: u32
+	trim: TePaintTrim
+	walk: TeEndCursor
+	job: TePaintJob
+	waiting: TeShapeWait
+	glyphs: TePlacementSpan
+	atomics: TePlacementSpan
+	pieces: TePlacementSpan
+	ranges: TePlacementSpan
+
+fn te_paint_begin(edit jobs: Arena[TePaintSession], edit cores: Arena[TeCoreLease], slot, start, first, fit, end: u32, placed, positions, soft, paragraph: bool) -> bool:
+	if start>first or first>fit or fit>end: return false
+	let core=te_core_acquire(edit rows: cores, slot:)
+	if core==0xffffffff: return false
+	let trim=te_paint_trim(first:, end:)
+	let walk=te_end_open(start:, first:, fit:, end:, placed:, positions:, soft:, paragraph:)
+	let job=te_paint_open(start:, end:, scratch: jobs.len)
+	let waiting=TeShapeWait(ticket: 0xffffffff, action: 0, reply: 0xffffffff, phase: 3)
+	let empty=TePlacementSpan(first: 0, count: 0, sealed: 0)
+	if jobs.push(TePaintSession(slot:, core:, state: 0, steps: 0, trim:, walk:, job:, waiting:, glyphs: empty, atomics: empty, pieces: empty, ranges: empty)): return true
+	let released=te_core_drop(edit rows: cores, slot:, owner: false)
+	return false
+
+fn te_paint_grant(edit jobs: Arena[TePaintSession], id: u32) -> bool:
+	if id>=jobs.len: return false
+	var s=jobs.at(id)
+	if s.state>1 or s.steps!=0 or s.job.phase==17: return false
+	s.steps=te_paint_charge(true)
+	jobs[id]=s
+	return true
+
+// A zero-cost end transition leaves the current step available for
+// ordinary paint. A charged read consumes exactly one step, even at EOF.
+fn te_paint_read_end(edit jobs: Arena[TePaintSession], id: u32, cells: Arena[TeFlowSlot], trimmed: u32) -> i32:
+	if id>=jobs.len: return -1
+	var s=jobs.at(id)
+	if s.state!=0 or s.steps==0 or s.trim.phase!=0: return -1
+	var walk=s.walk
+	let ask=te_end_read(walk)
+	if ask>cells.len: return -1
+	var row=te_slot(index: 0, byte: 0, packed: 0)
+	if ask!=0: row=te_slots_at(rows: cells, index: ask-1)
+	let spent=te_end_tick(edit s: walk, row:, trimmed:)
+	if spent<0: return -1
+	if walk.phase==3:
+		var trim=s.trim
+		if not te_paint_take(edit job: trim, cursor: walk): return -1
+		s.trim=trim
+	if spent>0: s.steps-=1
+	s.walk=walk
+	jobs[id]=s
+	return spent
+
+// One outstanding shape per job. Require increasing provider tickets to
+// reject delayed duplicates even when the same job starts another run.
+fn te_paint_session_step(edit jobs: Arena[TePaintSession], id, reply, index, ticket: u32) -> u32:
+	if id>=jobs.len: return 19
+	var s=jobs.at(id)
+	if s.state!=0 or s.steps==0 or s.trim.phase!=1: return 19
+	var job=s.job
+	if job.phase==3 and reply>3: return 19
+	let next=te_paint_step(edit job:, reply:, index:)
+	if next==19: return 19
+	s.steps-=1
+	if next==18:
+		if ticket==0xffffffff: return 19
+		if s.waiting.ticket!=0xffffffff and ticket<=s.waiting.ticket: return 19
+		s.waiting=te_wait_new(ticket:, action: 1)
+		s.state=1
+		s.steps=0
+	s.job=job
+	jobs[id]=s
+	return next
+
+fn te_paint_resume(edit jobs: Arena[TePaintSession], id, ticket, payload: u32, failed: bool) -> bool:
+	if id>=jobs.len: return false
+	var s=jobs.at(id)
+	if s.state!=1 or s.steps==0: return false
+	var waiting=s.waiting
+	if not te_wait_reply(edit job: waiting, ticket:, reply: payload): return false
+	var job=s.job
+	var reply: u32=2
+	if failed: reply=3
+	let next=te_paint_step(edit job:, reply:, index: 0)
+	if next!=4 and next!=5: return false
+	s.job=job
+	s.steps-=1
+	s.waiting=waiting
+	s.state=0
+	jobs[id]=s
+	return true
+
+fn te_paint_stage(edit jobs: Arena[TePaintSession], id: u32, edit rows: Arena[TePlacement], row: TePlacement) -> bool:
+	if id>=jobs.len or row.tag>3: return false
+	var s=jobs.at(id)
+	if s.state!=0 or s.steps==0 or s.trim.phase!=1: return false
+	let phase=s.job.phase
+	if row.tag==0 and phase!=16: return false
+	if row.tag==2 and phase!=14: return false
+	if (row.tag==1 or row.tag==3) and phase!=12 and phase!=13: return false
+	var span=s.glyphs
+	if row.tag==1: span=s.atomics
+	if row.tag==2: span=s.pieces
+	if row.tag==3: span=s.ranges
+	if not te_place(edit rows:, edit span:, tag: row.tag, payload: row.payload, start: row.start, end: row.end, pen: row.pen, baseline: row.baseline): return false
+	if row.tag==0: s.glyphs=span
+	else if row.tag==1: s.atomics=span
+	else if row.tag==2: s.pieces=span
+	else: s.ranges=span
+	jobs[id]=s
+	return true
+
+fn te_paint_publish(edit jobs: Arena[TePaintSession], id: u32) -> bool:
+	if id>=jobs.len: return false
+	var s=jobs.at(id)
+	if s.state!=0 or s.job.phase!=17: return false
+	var glyphs=s.glyphs
+	var atomics=s.atomics
+	var pieces=s.pieces
+	var ranges=s.ranges
+	if not te_placements_seal(edit span: glyphs) or not te_placements_seal(edit span: atomics): return false
+	if not te_placements_seal(edit span: pieces) or not te_placements_seal(edit span: ranges): return false
+	s.glyphs=glyphs
+	s.atomics=atomics
+	s.pieces=pieces
+	s.ranges=ranges
+	s.state=2
+	jobs[id]=s
+	return true
+
+// The published reader retains the loan until it releases the result.
+// Return 2 only to the sole caller allowed to release the underlying core.
+fn te_paint_release(edit jobs: Arena[TePaintSession], edit cores: Arena[TeCoreLease], id: u32) -> u32:
+	if id>=jobs.len: return 0
+	var s=jobs.at(id)
+	if s.state>2 or s.slot>=cores.len or cores.at(s.slot).core!=s.core: return 0
+	if s.state==1:
+		var waiting=s.waiting
+		if not te_wait_cancel(edit job: waiting): return 0
+		s.waiting=waiting
+	if s.trim.phase==0:
+		var trim=s.trim
+		if not te_paint_cancel(edit job: trim): return 0
+		s.trim=trim
+	let released=te_core_drop(edit rows: cores, slot: s.slot, owner: false)
+	if released==0: return 0
+	if s.state==2: s.state=4
+	else: s.state=3
+	jobs[id]=s
+	return released

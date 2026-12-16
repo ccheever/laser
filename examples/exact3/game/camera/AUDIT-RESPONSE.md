@@ -3,7 +3,8 @@
 Audit: `$LANE_ROOT/AUDIT.md` (model astra, 2026-12-16), compiler 335a4d45.
 This response: compiler 3214567e (`$K_PIN`, update 7), rustc 1.100.1,
 Linux x86-64; `origin/port/exact3` merged. Counts are from the committed
-`evidence.json`. Every reproducer in the report is now a Rust-recorded
+`evidence.json`, made by `./check.sh` in a fresh `git clone` of
+d53d17f8f0 with no lane variable set (exit 0). Every reproducer in the report is now a Rust-recorded
 vector (`oracle/continuations.rs`) that the K replay runs on three builds
 and wasm32, and that the adapter replays at rung 3.
 
@@ -33,6 +34,15 @@ wrote some fields in a different order from Rust. Both are changed:
   kept. It also uses views with an infinite shift and callers' rigs with
   invalid lenses. 200,000 scenarios (7,638,012 lines, 210,700 panics)
   were identical before the final changes; the check runs 20,000.
+
+**Vendored game/math refreshed.** The game/math lane changed
+`shader_fns.lsrk` and `shaders/definitions.lsrk` so that signed-zero
+ties in `gm_min`/`gm_max` follow Rust's `f32::min`/`max` on the target.
+The vendored copies again equal game/math's files; `join.sh` supplies the
+target's tie rule as `game/math/build.sh --tie` does, and `safe_rect`
+now passes its operands in Rust's order (`x.max(0.0)`). The generated
+comparisons, vectors and 100,000 generator scenarios agree with Rust
+afterwards. math.lsrk was swept again because of that edit.
 
 ### F1. Director projects the destination before the frozen source
 
@@ -83,7 +93,27 @@ growth in all twelve.
 
 ### Mutations
 
-MUTATIONS2
+The ten K files this round edited (api, blend, codec, director,
+follow, frame, math, orbit, rig, shake) were swept again on compiler
+3214567e: every condition and arithmetic fault and 40 constants per
+file, 1,712 faults (math.lsrk after the game/math refresh), through `oracle/mutant.sh` (which now also replays the refusal
+continuations, the private tests, the unit tests and the continuing
+generator). The other four files (config, message, refusal, script)
+keep their recorded sweep from compiler 335a4d45. Every survivor
+of both was then rerun against the final check: of the 2,688 faults on
+record, 2,549 are refused or time out and 139 survive (136 distinct
+changes), each with its reason in `mutation-survivors.tsv`;
+`oracle/audit.py` accepts the per-file results (`oracle/mutations.tsv`).
+Nine of the reasons rest on reachability rather than equality and say
+so: six `cam_collect` overflow guards that need a host loan of 8 GiB or
+more, two counter high words that change only after 2^32 reads or
+steps, and one zero-sign case in Frame (line 43) that was argued, not
+constructed.
+New survivors became vectors or private tests where a change is
+observable: the fit equality under FrameBreaksLimit, the shared
+transition counters of a Director, the hook on the step that completes a
+blend, and non-uniform scales across a transition's requests. 71 named
+faults in `oracle/faults.py` are refused by the default check.
 
 ---
 

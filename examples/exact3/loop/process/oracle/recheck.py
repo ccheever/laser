@@ -13,8 +13,8 @@ def replay(directory):
     return subprocess.run(['bash','check.sh','fault'],cwd=directory,
                           text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
 
-if not __debug__ or sys.argv[1:] not in ([],['steer'],['audit'],['update6'],['update7']):
-    raise RuntimeError('Usage: python3 oracle/recheck.py [steer|audit|update6|update7]')
+if not __debug__ or sys.argv[1:] not in ([],['steer'],['audit'],['update6'],['update7'],['update7-output']):
+    raise RuntimeError('Usage: python3 oracle/recheck.py [steer|audit|update6|update7|update7-output]')
 root=Path('oracle')/(sys.argv[1] if len(sys.argv)>1 else 'audit')
 samples=sorted(root.glob('*.tsv'))
 assert samples
@@ -45,6 +45,10 @@ with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
                 i,=[j for j,text in enumerate(lines) if text.strip()==row['source']]
             original=lines[i]
             assert original.strip()==row['source'] and old in original, row
+            # An equivalence recorded at the line where this source sits now.
+            if [row['file'],str(i+1),old,new] in known:
+                report.append([name,str(i+1),old,new,'equivalent'])
+                continue
             # kmutate does not record which occurrence of a repeated
             # operator was changed. Check each occurrence separately.
             pattern=r'\b'+old+r'\b' if old in ('and','or') else re.escape(old)

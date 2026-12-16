@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-schema.lsrk	43	1	frames.len<4	false	refused	5	if frames.len<4: return -1
-schema.lsrk	43	1	frames.len<4	true	refused	7	if frames.len<4: return -1
-schema.lsrk	48	1	depth>0	false	refused	7	while depth>0:
-schema.lsrk	49	1	used[2]!=0	true	refused	6	if used[2]!=0: return -1
-schema.lsrk	59	1	idx==0	false	refused	6	if idx==0:
-schema.lsrk	64	1	<	<=	refused	6	if title<face.len:
-schema.lsrk	64	1	title<face.len	false	refused	5	if title<face.len:
-schema.lsrk	65	1	not	(removed)	refused	5	if not cli_field(src: face, data:, at: title, key: b"title", edit used:, edit rows:, edit buf:): return -1
-schema.lsrk	71	1	kind==0	false	refused	8	if kind==0:
-schema.lsrk	76	1	kind==1	false	refused	6	if kind==1:
-schema.lsrk	78	1	kind==2	true	refused	6	if kind==2:
-schema.lsrk	80	1	count>0	false	refused	7	if count>0:
-schema.lsrk	80	1	>	>=	refused	5	if count>0:
-schema.lsrk	84	1	not	(removed)	refused	8	if not cli_finish_value(at: list, used:, edit rows:): return -1
+schema.lsrk	43	1	frames.len<4	false	refused	11	if frames.len<4: return -1
+schema.lsrk	43	1	frames.len<4	true	refused	9	if frames.len<4: return -1
+schema.lsrk	48	1	depth>0	false	refused	13	while depth>0:
+schema.lsrk	49	1	used[2]!=0	true	refused	8	if used[2]!=0: return -1
+schema.lsrk	59	1	idx==0	false	refused	9	if idx==0:
+schema.lsrk	64	1	<	<=	refused	9	if title<face.len:
+schema.lsrk	64	1	title<face.len	false	refused	8	if title<face.len:
+schema.lsrk	65	1	not	(removed)	refused	11	if not cli_field(src: face, data:, at: title, key: b"title", edit used:, edit rows:, edit buf:): return -1
+schema.lsrk	71	1	kind==0	false	refused	9	if kind==0:
+schema.lsrk	76	1	kind==1	false	refused	11	if kind==1:
+schema.lsrk	78	1	kind==2	true	refused	10	if kind==2:
+schema.lsrk	80	1	count>0	false	refused	10	if count>0:
+schema.lsrk	80	1	>	>=	refused	9	if count>0:
+schema.lsrk	84	1	not	(removed)	refused	21	if not cli_finish_value(at: list, used:, edit rows:): return -1
 schema.lsrk	85	1	kind==3	false	refused	7	if kind==3:
-schema.lsrk	85	1	==	!=	refused	5	if kind==3:
-schema.lsrk	87	1	==	!=	refused	8	if kind==4:
-schema.lsrk	87	1	kind==4	true	refused	7	if kind==4:
-schema.lsrk	89	1	kind==5	false	refused	5	if kind==5:
-schema.lsrk	89	1	kind==5	true	refused	5	if kind==5:
-schema.lsrk	91	1	kind==6	true	refused	6	if kind==6:
-schema.lsrk	102	1	kind==4	true	refused	7	if kind==4:
-schema.lsrk	102	1	==	!=	refused	7	if kind==4:
-schema.lsrk	105	1	not	(removed)	refused	5	if not cli_null_schema(key: b"items", edit used:, edit rows:, edit buf:): return -1
-schema.lsrk	105	1	not cli_null_schema(key: b"items", edit used:, edit rows:, edit buf:)	true	refused	7	if not cli_null_schema(key: b"items", edit used:, edit rows:, edit buf:): return -1
-schema.lsrk	109	1	kind==4	false	refused	6	if kind==4:
-schema.lsrk	109	1	==	!=	refused	7	if kind==4:
-schema.lsrk	109	1	kind==4	true	refused	6	if kind==4:
-schema.lsrk	116	1	kind==4	true	refused	6	if kind==4:
-schema.lsrk	116	1	kind==4	false	refused	4	if kind==4:
-schema.lsrk	117	1	not cli_null_schema(key: b"", edit used:, edit rows:, edit buf:)	true	refused	7	if not cli_null_schema(key: b"", edit used:, edit rows:, edit buf:): return -1
-schema.lsrk	117	1	not	(removed)	refused	6	if not cli_null_schema(key: b"", edit used:, edit rows:, edit buf:): return -1
-schema.lsrk	118	1	not cli_finish_value(at: frames[top+3], used:, edit rows:)	true	refused	6	if not cli_finish_value(at: frames[top+3], used:, edit rows:): return -1
-schema.lsrk	119	1	and	or	refused	7	if kind==5 and id<maxima.len and maxima[id]!=0:
-schema.lsrk	119	1	kind==5 and id<maxima.len and maxima[id]!=0	false	refused	7	if kind==5 and id<maxima.len and maxima[id]!=0:
-schema.lsrk	124	1	==	!=	refused	5	if kind==6:
-schema.lsrk	126	1	<	<=	refused	5	if frames.len-depth<4: return -1
-schema.lsrk	135	1	not cli_finish_value(at: frames[top+3], used:, edit rows:)	true	refused	7	if not cli_finish_value(at: frames[top+3], used:, edit rows:): return -1
-schema.lsrk	139	1	not cli_finish_value(at: req, used:, edit rows:)	false	refused	5	if not cli_finish_value(at: req, used:, edit rows:): return -1
-schema.lsrk	141	1	not cli_finish_value(at: obj, used:, edit rows:)	true	refused	6	if not cli_finish_value(at: obj, used:, edit rows:): return -1
+schema.lsrk	85	1	==	!=	refused	13	if kind==3:
+schema.lsrk	87	1	==	!=	refused	20	if kind==4:
+schema.lsrk	87	1	kind==4	true	refused	8	if kind==4:
+schema.lsrk	89	1	kind==5	false	refused	10	if kind==5:
+schema.lsrk	89	1	kind==5	true	refused	11	if kind==5:
+schema.lsrk	91	1	kind==6	true	refused	9	if kind==6:
+schema.lsrk	102	1	kind==4	true	refused	8	if kind==4:
+schema.lsrk	102	1	==	!=	refused	9	if kind==4:
+schema.lsrk	105	1	not	(removed)	refused	21	if not cli_null_schema(key: b"items", edit used:, edit rows:, edit buf:): return -1
+schema.lsrk	105	1	not cli_null_schema(key: b"items", edit used:, edit rows:, edit buf:)	true	refused	14	if not cli_null_schema(key: b"items", edit used:, edit rows:, edit buf:): return -1
+schema.lsrk	109	1	kind==4	false	refused	10	if kind==4:
+schema.lsrk	109	1	==	!=	refused	9	if kind==4:
+schema.lsrk	109	1	kind==4	true	refused	7	if kind==4:
+schema.lsrk	116	1	kind==4	true	refused	10	if kind==4:
+schema.lsrk	116	1	kind==4	false	refused	7	if kind==4:
+schema.lsrk	117	1	not cli_null_schema(key: b"", edit used:, edit rows:, edit buf:)	true	refused	8	if not cli_null_schema(key: b"", edit used:, edit rows:, edit buf:): return -1
+schema.lsrk	117	1	not	(removed)	refused	8	if not cli_null_schema(key: b"", edit used:, edit rows:, edit buf:): return -1
+schema.lsrk	118	1	not cli_finish_value(at: frames[top+3], used:, edit rows:)	true	refused	7	if not cli_finish_value(at: frames[top+3], used:, edit rows:): return -1
+schema.lsrk	119	1	and	or	refused	11	if kind==5 and id<maxima.len and maxima[id]!=0:
+schema.lsrk	119	1	kind==5 and id<maxima.len and maxima[id]!=0	false	refused	14	if kind==5 and id<maxima.len and maxima[id]!=0:
+schema.lsrk	124	1	==	!=	refused	11	if kind==6:
+schema.lsrk	126	1	<	<=	refused	9	if frames.len-depth<4: return -1
+schema.lsrk	135	1	not cli_finish_value(at: frames[top+3], used:, edit rows:)	true	refused	9	if not cli_finish_value(at: frames[top+3], used:, edit rows:): return -1
+schema.lsrk	139	1	not cli_finish_value(at: req, used:, edit rows:)	false	refused	12	if not cli_finish_value(at: req, used:, edit rows:): return -1
+schema.lsrk	141	1	not cli_finish_value(at: obj, used:, edit rows:)	true	refused	22	if not cli_finish_value(at: obj, used:, edit rows:): return -1

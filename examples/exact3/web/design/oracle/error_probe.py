@@ -24,6 +24,7 @@ def templates():
 def harvest():
     driver='''
 use std::sync::atomic::{AtomicUsize,Ordering};
+static TESTED:AtomicUsize=AtomicUsize::new(0);
 static SEEN:AtomicUsize=AtomicUsize::new(0);
 mod k {
     pub fn web_design_error(f:u8,c:i32,t:u8,n:&[u8],d:&mut[u8])->Result<i64,design::LaserError>{
@@ -34,19 +35,23 @@ mod k {
 }
 include!("errors.rs");
 fn check(f:u8,c:i32,t:u8,name:&str,expected:String) {
+    TESTED.fetch_add(1,Ordering::Relaxed);
     let before=SEEN.load(Ordering::Relaxed);
     let got=if std::env::args().len()>1 {expected.clone()} else {
         match f {0=>design_refused(c,name),1=>message(c.into(),t,name),_=>refusal(f,c,t,name)}
     };
     assert_eq!(expected,got);
     assert_eq!(SEEN.load(Ordering::Relaxed),before+1,"error renderer bypassed");
+    for width in [4, 23] {
+        assert_eq!(expected,refusal_bounded(f,c,t,name,width));
+    }
     if name=="test" { println!("{f} {c} {t} {got}"); }
 }
 fn main(){
     for name in ["test","","界💡","a\\0b","x".repeat(4096).as_str()] {
     '''+'\n'.join(templates())+'''
     }
-    println!("{}",SEEN.load(Ordering::Relaxed));
+    println!("{}",TESTED.load(Ordering::Relaxed));
 }
 '''
     (work/'error_probe.rs').write_text(driver)
@@ -78,7 +83,7 @@ fn main(){
 		if web_design_error(family: as_u8(i), code: 0, kind: 0, name: b"", edit dst: d.as_mut_slice())!=-3: return false
 	return d[0]==0
 ''')
-    return '\n'.join(tests),dict(compared=count,templates=len(lines),refused_bypasses=['web_design_error'])
+    return '\n'.join(tests),dict(compared=count,small_budget_rechecks=count*2,templates=len(lines),refused_bypasses=['web_design_error'])
 
 if __name__=='__main__':
     text,record=harvest()

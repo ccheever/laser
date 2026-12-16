@@ -14,17 +14,15 @@
             ..Self::default()
         };
         assert_eq!(flow.text.hash(), hash[0]);
-        if flags & 1 != 0 { flow.sources.reserve(n); }
-        if flags & 2 != 0 { flow.cell_styles.reserve(n); }
+        flow.columns.flags = flags & 3;
         flow.has_paint_positions = flags & 4 != 0;
         flow.has_place = flags & 8 != 0;
         let mut page = [0; 7 * 128];
         for start in (0..n).step_by(128) {
             let rows = &mut page[..(n-start).min(128)*7];
             assert!(owner.project(0, start as u32, rows).unwrap());
+            if flow.columns.flags!=0 { flow.columns.append(0,rows,rows.len()/7); }
             for r in rows.chunks_exact(7) {
-                if flags & 1 != 0 { flow.sources.push((r[2], r[3])); }
-                if flags & 2 != 0 { flow.cell_styles.push(r[4]); }
                 if r[5] != u32::MAX {
                     let ItemKind::AtomicInline {node, width, height, baseline, vertical_align, out_of_flow}
                         = items.projected_item(r[5]).kind else { panic!("bad K atomic payload") };

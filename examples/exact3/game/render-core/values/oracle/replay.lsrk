@@ -365,3 +365,28 @@ pub fn test_rc_values_layout_boundaries() -> bool:
 	if h.code!=99: return false
 	if rc_refusal_span(id: 0,first: 0xfffffffb,tags: b"\x01\x01\x01\x01",edit header: h,edit row: b.as_mut_slice())==0: return false
 	return h.code==612 and h.count==4 and h.first==0xfffffffb
+
+// Pairs from the actual test-configured Rust view, with and without each fault.
+fn rc_replay_seeded(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var req: FixedArray[u32,39]=fixed_new()
+	var m: FixedArray[u32,26]=fixed_new()
+	var pos: u32=0
+	while pos<v.len:
+		let row=v.tail(pos)
+		if row.len<260: return false
+		for j in 0..<39:
+			req[j]=row.read_u32_le(j*4)
+		if rc_view_build(src: req.as_slice(),edit m: m.as_mut_slice())!=0: return false
+		for j in 0..<26:
+			if m[j]!=row.read_u32_le(156+j*4): return false
+		pos+=260
+	return pos!=0
+
+pub fn test_rc_values_mask_words() -> bool:
+	if rc_fault_bit(tag: 63,word: 0)!=0x8000000000000000: return false
+	if rc_fault_bit(tag: 63,word: 1)!=0: return false
+	if rc_fault_bit(tag: 64,word: 0)!=0: return false
+	if rc_fault_bit(tag: 64,word: 1)!=1: return false
+	if rc_fault_bit(tag: 124,word: 1)!=0x1000000000000000: return false
+	return rc_fault_bit(tag: 125,word: 1)==0

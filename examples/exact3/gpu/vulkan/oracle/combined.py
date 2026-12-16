@@ -11,7 +11,7 @@ import shutil
 import sys
 
 from schema import generate
-import seams, laser_report, fixture_deps
+import seams, laser_report
 from inventory import combined_coverage
 
 S = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"vulkan_join"
@@ -100,8 +100,6 @@ def worker_archive():
 
 def group_files(folder):
     manifests = [folder/"join.txt"]
-    if folder.name == "access":
-        manifests.append(folder/"owner/order.txt")
     if folder.name == "admission":
         manifests.append(folder/"owner.txt")
     for manifest in manifests:
@@ -110,7 +108,7 @@ def group_files(folder):
                 yield manifest.parent/name
     if folder.name == "workers":
         for unit in WORKER_OWNER:
-            yield folder/(unit+".lsrk")
+            yield folder/"owner"/(unit+".lsrk")
 
 
 def compile_target(target, output, magic, options, log):
@@ -166,6 +164,9 @@ def build(rows):
                 body.append(line)
                 continue
             module, names = match.groups()
+            # Windows uses a local alias to avoid its own surface.lsrk.
+            if path.parent == Path("windows") and module == "surface_entry.lsrk":
+                module = "surface.lsrk"
             if module != "shared.lsrk" and Path(module).stem not in shared:
                 raise SystemExit(f"unknown import {module} in {path}")
             imports.setdefault(module, set()).update(n.strip() for n in names.split(","))
@@ -346,27 +347,42 @@ def adapter_reports(folder):
 
 
 def replay_logs(group):
-    # The expanded writers run extra native qualification after replay.
-    # Preserve a fresh portable result even when a later stage fails.
-    if group=="access":
-        folder=S.parent/"vulkan_access"
-        return {"tests":(folder/"arms.log",folder/"replay.lsrk"),
-                "leases":(folder/"lease-tests.log",folder/"leases/test.lsrk")}
-    if group=="admission":
-        folder=S.parent/"vulkan_admission_wide"
-        return {"tests":(folder/"arms.log",folder/"replay.lsrk")}
-    return {}
+    # The portable checks run before some groups' host qualification.
+    # Include the extra units only when the writer actually ran them.
+    if group not in ("access", "admission", "commands", "windows", "objects", "walk"):
+        return {}
+    folder = S.parent / ("vulkan_admission_wide" if group == "admission" else "vulkan_"+group)
+    paths = {"tests": (folder/"arms.log", folder/"replay.lsrk")}
+    if group == "access":
+        paths["leases"] = (folder/"lease-tests.log", folder/"leases/test.lsrk")
+    if group in ("commands", "windows"):
+        paths["extended"] = (folder/"extended/arms.log", folder/"extended/replay.lsrk")
+    if group == "objects":
+        for filename in Path("objects/join.txt").read_text().splitlines()[1:]:
+            name = Path(filename).stem
+            paths[name] = (folder/name/"arms.log", folder/name/"replay.lsrk")
+    return paths
 
 
 def completed_replays(group):
-    counts={}
-    for key,(report,source) in replay_logs(group).items():
+    counts = {}
+    for key, (report, source) in replay_logs(group).items():
         if not report.is_file() or not source.is_file():
-            return {}
-        result=laser_report.check(json.loads(report.read_text()),source)
-        assert result["passed"]==source.read_text().count("pub fn test_")>0
-        counts[key]=result["passed"]
+            continue
+        result = laser_report.check(json.loads(report.read_text()), source)
+        assert result["passed"] == source.read_text().count("pub fn test_") > 0
+        counts[key] = result["passed"]
     return counts
+
+
+def observed_report(group, working):
+    # These two checkers compare or preserve their committed Linux
+    # evidence and put this host's actual answers in the target tree.
+    if group == "walk":
+        return S.parent/"vulkan_walk/evidence.json"
+    if group == "admission":
+        return S.parent/"vulkan_admission_wide/observed.json"
+    return working/group/"evidence.json"
 
 
 def main():
@@ -393,6 +409,8 @@ def main():
         for report,source in replay_logs(group).values():
             report.unlink(missing_ok=True)
             source.unlink(missing_ok=True)
+        if group in ("walk", "admission"):
+            observed_report(group, root).unlink(missing_ok=True)
         (S/"reports"/(group+".json")).unlink(missing_ok=True)
         try:
             if group=="core":
@@ -408,23 +426,32 @@ def main():
                     if working.exists():
                         shutil.rmtree(working)
                     shutil.copytree(root,working,ignore=shutil.ignore_patterns("__pycache__","target",".git"))
-                    if group == "workers":
-                        import worker_proofs
-                        worker_proofs.stage(working/path/"oracle/check.py")
+                snapshots = str((root/"../../base/snapshot").resolve())
                 run(["./check.sh"],group,cwd=working/path,group=group,
-                    extra=fixture_deps.environment(S,group))
-                evidence=working/path/"evidence.json"
+                    extra={"BASE_SNAPSHOTS": snapshots, "EXACT3_SNAPSHOTS": snapshots})
+                evidence=observed_report(group, working)
             checks[group]=dict(exit=0)
             raw=evidence.read_bytes()
             observed=json.loads(raw)
             assert observed["compiler"]==os.environ["K_PIN"] and observed["exact3"]==os.environ["EXACT3_PIN"]
             checks[group].update(evidence_sha256=hashlib.sha256(raw).hexdigest(),
                                  lean=observed.get("rung1",observed.get("lean")))
-            if group!="corpus":
-                replay=observed["rung2" if group in ("workers","core") else "replay"]
-                checks[group]["tests"]=replay["tests"]
+            if group == "walk":
+                # The first replay duplicates present. Only the second
+                # uses the walk group's own model vectors.
+                checks[group]["tests"] = observed["model"]["replay"]["tests"]
+                assert checks[group]["tests"] == observed["wasm"]["tests"]
+                assert completed_replays(group)["tests"] == checks[group]["tests"]
+            elif group != "corpus":
+                replay = observed["rung2" if group in ("workers", "core") else "replay"]
+                checks[group]["tests"] = replay["tests"]
             if group=="access":
                 checks[group]["leases"]=observed["leases"]["passed"]
+            if group in ("commands", "windows", "objects"):
+                replays = completed_replays(group)
+                assert set(replays) == set(replay_logs(group))
+                assert replays.pop("tests") == checks[group]["tests"]
+                checks[group]["additional_tests"] = replays
             if group=="adapter":
                 checks[group]["additional"]=adapter_reports(working/path)
             if group=="workers":
@@ -441,8 +468,13 @@ def main():
                 copy.write_bytes(raw)
         except (AssertionError,SystemExit,OSError) as err:
             failures.append(f"{group}: {err}")
-            checks[group]=dict(error=str(err),exit=err.code if isinstance(err,SystemExit) else 1,
-                               **completed_replays(group))
+            checks[group] = dict(error=str(err), exit=err.code if isinstance(err,SystemExit) else 1)
+            replays = completed_replays(group)
+            for key in ("tests", "leases"):
+                if key in replays:
+                    checks[group][key] = replays.pop(key)
+            if replays:
+                checks[group]["additional_tests"] = replays
     combined = combine(rows)
     if not full:
         print(json.dumps(combined_coverage(rows,checks)))

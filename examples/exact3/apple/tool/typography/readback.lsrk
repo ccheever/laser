@@ -31,6 +31,7 @@ pub fn at_typography_ink(flags, sizes, advances: Slice[u8]) -> u32:
 	if flags.len!=8 or sizes.len!=16: return 256
 	var errors: u32=0
 	for i in 0..<4:
+		if flags[i*2]>2 or flags[i*2+1]>2: return 256
 		if flags[i*2]==0 or flags[i*2]!=flags[i*2+1]:
 			errors=errors|(as_u32(1)<<i)
 	if not at_typography_near(a: f64_from_bits(sizes.read_u64_le(0)), b: f64_from_bits(sizes.read_u64_le(8))): errors=errors|16

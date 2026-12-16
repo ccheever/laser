@@ -10,9 +10,11 @@ pub fn begin(roots: &[u32]) -> Wire {
     w.words(roots);
     w
 }
+// Sizes and text offsets count from the reply's start, so a host can
+// pass K any run of replies.
 fn finish(w: &mut Wire, a: usize) {
-    let end = word(w.0.len());
-    w.0[a + 8..a + 12].copy_from_slice(&end.to_le_bytes());
+    let size = word(w.0.len() - a);
+    w.0[a + 8..a + 12].copy_from_slice(&size.to_le_bytes());
 }
 pub fn reply(w: &mut Wire, kind: u32, id: u32, value: Option<u32>) {
     let a = w.0.len();
@@ -70,7 +72,7 @@ pub fn node(w: &mut Wire, id: u32, n: Option<&HeadNode<'_>>) {
         (18, P::AccessibilityControls),
     ] {
         if let Some(t) = p.str(key) {
-            let address = w.blob(t.as_bytes());
+            let address = w.blob(t.as_bytes()) - word(a);
             w.0[a + 4 * i..a + 4 * i + 4].copy_from_slice(&address.to_le_bytes());
         }
     }

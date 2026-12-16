@@ -1,0 +1,19 @@
+#[test]
+fn generated_image(){
+    use Format::*;
+    let formats=[Rgba8Unorm,Rgba8UnormSrgb,Bgra8Unorm,Bgra8UnormSrgb,Depth32Float,R8Unorm,
+        Rgba16Float,Rg16Float,R32Uint,R32Float,Astc4x4Unorm,Astc4x4UnormSrgb,
+        Astc8x8Unorm,Astc8x8UnormSrgb,Bc7RgbaUnorm,Bc7RgbaUnormSrgb];
+    let mut seed=0xded1_ca7e;
+    let mut n=0;
+    for _ in 0..crate::trials(){
+        let x=crate::next(&mut seed);
+        let fmt=formats[(x%16) as usize];
+        let op=if fmt.is_compressed() && x&32!=0{1}else if x&16!=0{11}else{27};
+        let w=1+((x>>8)&7) as u32;
+        let h=1+((x>>12)&7) as u32;
+        run_seed(op,fmt,w,h,((x>>16)%5) as u32,1,((x>>20)%13) as usize,x);
+        n+=1;
+    }
+    println!("generated image {n}");
+}

@@ -13,9 +13,9 @@ the Rust crate. This table includes scoped visibility and test support.
 | check_shader_capabilities | gv_admission_scan, gv_admission_shader | K advances a 64-bit instruction cursor over borrowed SPIR-V words and checks grants. |
 | check_compute_workgroup_size | gv_admission_compute | Borrowed device limits and local size. |
 | check_transient_texture | gv_admission_transient | Creation descriptor and lazy-heap flag. |
-| Minimums, minimums | gv_admission_minimums, gv_admission_merge | K sorts and coalesces per-slot maxima. The scratch object adapter borrows K’s ordered output. |
+| Minimums, minimums | gv_admission_reflected, gv_admission_minimums, gv_admission_runs, gv_admission_merge | K sorts and coalesces per-slot maxima. The scratch object adapter borrows K’s ordered output. |
 | footprint, binding | gv_admission_footprint, gv_admission_binding | Command borrows limits and receives size or refusal. |
-| layout_totals | gv_admission_layout, gv_admission_counts | K updates 20 counters across pages. |
+| layout_totals | gv_admission_reflected, gv_admission_layout, gv_admission_counts | K updates 20 counters across pages. |
 | vertex_alignment, vertex_width | gv_admission_vertex | Pure wire-format lookup. |
 | Preflight::texture, framebuffer_samples | gv_admission_image_key, gv_admission_image | K chooses usage and the applicable framebuffer mask, then checks the image against its snapshot. |
 | Preflight::pipeline, pipeline_formats, compute_pipeline | gv_admission_pipeline, gv_admission_select, gv_admission_name | K selects entries, checks reflection, layout digest, interfaces and device limits and returns sorted minimums. Rust supplies immutable spans. |

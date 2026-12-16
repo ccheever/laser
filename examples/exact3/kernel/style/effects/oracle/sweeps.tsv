@@ -1,5 +1,8 @@
-file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
-space.lsrk	40	36	0	4	3	1
-backdrop.lsrk	40	38	0	2	0	2
-paint.lsrk	40	40	0	0	0	0
-border.lsrk	40	34	0	6	0	6
+file	seeded	refused	timeout	equivalent
+space.lsrk	40	39	0	1
+backdrop.lsrk	40	38	0	2
+paint.lsrk	40	40	0	0
+border.lsrk	40	34	0	6
+links.lsrk	35	34	0	1
+layers.lsrk	40	37	0	3
+sides.lsrk	40	39	0	1

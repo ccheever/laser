@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
+item_owner.lsrk	25	1	<=	<	refused	2	if tag==13: return word<=4
 item_owner.lsrk	26	1	==	!=	refused	2	return tag==9 or tag==10 or tag==12
-item_owner.lsrk	64	1	<=	<	refused	3	if source<=as_u64(0xffffffff-text.len) and style<=0xffffffff:
-item_owner.lsrk	74	1	not virtual_edge	true	refused	2	if not virtual_edge:
-item_owner.lsrk	77	1	not wrapping and hi<source	false	refused	1	if not wrapping and hi<source:
-item_owner.lsrk	84	1	not te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: text, row:)	true	refused	1	if not te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: text, row:): return -1
-item_owner.lsrk	92	1	!=	==	refused	2	if state.state!=1 or not te_flow_align_valid(tag: align, word: value): return -1
-item_owner.lsrk	95	1	not details.push(TeFlowDetail(node: index, generation:, paint: 0, direction: 0, continuation: 0, padding: 0, border: 0, margin: 0, align:, value:))	false	refused	2	if not details.push(TeFlowDetail(node: index, generation:, paint: 0, direction: 0, continuation: 0, padding: 0, border: 0, margin: 0, align:, value:)): return -1
-item_owner.lsrk	96	1	not	(removed)	refused	1	if not te_atomic_add(edit cells:, cell:):
-item_owner.lsrk	96	1	not te_atomic_add(edit cells:, cell:)	false	refused	1	if not te_atomic_add(edit cells:, cell:):
-item_owner.lsrk	123	1	or	and	refused	2	if state.state!=1 or item.len!=12: return false
-item_owner.lsrk	138	1	stored.len!=0	true	refused	2	if stored.len!=0:
-item_owner.lsrk	139	1	false	true	refused	3	if edge or kind>8 or bytes.len>limit or stored.len>limit-bytes.len: return false
-item_owner.lsrk	139	1	>	>=	refused	2	if edge or kind>8 or bytes.len>limit or stored.len>limit-bytes.len: return false
-item_owner.lsrk	141	1	false	true	refused	2	if kind==3 and item[1]>1: return false
-item_owner.lsrk	142	1	kind==0 or kind==5	true	refused	2	if kind==0 or kind==5:
-item_owner.lsrk	144	1	!=	==	refused	2	if r.kind!=kind or r.end!=stored.len: return false
-item_owner.lsrk	147	1	false	true	refused	2	if as_u32(d>>32)!=stored.len or as_i64(as_u32(d))!=te_items_push(kind:, payload: item[1]): return false
-item_owner.lsrk	149	1	>	>=	refused	1	if item[5]>1 or item[6]>1 or not te_flow_align_valid(tag: item[10], word: item[11]): return false
-item_owner.lsrk	155	1	not	(removed)	refused	2	if not te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: stored, row:): return false
-item_owner.lsrk	155	1	not te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: stored, row:)	true	refused	2	if not te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: stored, row:): return false
-item_owner.lsrk	158	1	edge	false	refused	1	if edge: details.pop()
-item_owner.lsrk	164	1	<	<=	refused	2	if i+1<rows.len: end=lo
-item_owner.lsrk	165	1	false	true	refused	2	if not wide.push(TeFlowWide(index: i, lo:, hi: end, style:)): return false
-item_owner.lsrk	171	1	state.state!=1 or dst.len%3!=0 or at>rows.len or dst.len/3>rows.len-at	false	refused	2	if state.state!=1 or dst.len%3!=0 or at>rows.len or dst.len/3>rows.len-at: return false
-item_owner.lsrk	171	1	or	and	refused	2	if state.state!=1 or dst.len%3!=0 or at>rows.len or dst.len/3>rows.len-at: return false
-item_owner.lsrk	182	1	state.state!=1	true	refused	2	if state.state!=1: return -1
-item_owner.lsrk	204	1	!=	==	refused	2	if state.state!=1 or at>=rows.len: return 0xffffffff
-item_owner.lsrk	209	1	!=	==	refused	1	if state.state!=1 or state.releases!=arena: return -1
-item_owner.lsrk	210	1	arena==0xffffffff	false	refused	1	if arena==0xffffffff:
-item_owner.lsrk	217	1	result>0	false	refused	2	if result>0: state.state=3
-item_owner.lsrk	236	1	drain.stage!=1 or head.next>=pages.len	false	refused	1	if drain.stage!=1 or head.next>=pages.len: return false
-item_owner.lsrk	236	1	>=	>	refused	1	if drain.stage!=1 or head.next>=pages.len: return false
-item_owner.lsrk	239	1	false	true	refused	2	if te_retire_step(edit job: drain, edit fifo:)!=as_i64(id): return false
-item_owner.lsrk	244	1	head.next!=pages.len	true	refused	2	if head.next!=pages.len: return false
-item_owner.lsrk	254	1	or	and	refused	1	if row.kind==1 or row.kind==2:
-item_owner.lsrk	254	1	==	!=	refused	2	if row.kind==1 or row.kind==2:
-item_owner.lsrk	254	1	row.kind==1 or row.kind==2	false	refused	2	if row.kind==1 or row.kind==2:
-item_owner.lsrk	261	1	>	>=	refused	2	if span.hi>0xffffffff or span.lo>0xffffffff or span.style>0xffffffff: return false
-item_owner.lsrk	261	1	>	>=	refused	2	if span.hi>0xffffffff or span.lo>0xffffffff or span.style>0xffffffff: return false
-item_owner.lsrk	263	1	row.kind==4	false	refused	2	if row.kind==4:
+item_owner.lsrk	61	1	state.state!=1	false	refused	2	if state.state!=1: return false
+item_owner.lsrk	63	1	true	false	refused	2	return true
+item_owner.lsrk	69	1	!=	==	refused	2	if state.state!=1 or bytes.len>limit or text.len>limit-bytes.len: return -1
+item_owner.lsrk	77	1	and	or	refused	2	if row.kind==0xffffffff or (virtual_edge and row.kind!=8): return -1
+item_owner.lsrk	85	1	not	(removed)	refused	1	if not te_store_pages(edit pages:, edit state:, count: rows.len): return -1
+item_owner.lsrk	89	1	not wide.push(TeFlowWide(index: rows.len, lo:, hi:, style:))	false	refused	2	if not wide.push(TeFlowWide(index: rows.len, lo:, hi:, style:)): return -1
+item_owner.lsrk	90	1	not te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: text, row:)	false	refused	2	if not te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: text, row:): return -1
+item_owner.lsrk	93	1	not te_store_pages(edit pages:, edit state:, count: rows.len)	true	refused	1	if not te_store_pages(edit pages:, edit state:, count: rows.len): return -1
+item_owner.lsrk	93	1	not te_store_pages(edit pages:, edit state:, count: rows.len)	false	SURVIVED	5	if not te_store_pages(edit pages:, edit state:, count: rows.len): return -1
+item_owner.lsrk	102	1	not te_atomic_add(edit cells:, cell:)	true	refused	4	if not te_atomic_add(edit cells:, cell:):
+item_owner.lsrk	109	1	state.state!=1 or index>=details.len or dst.len!=10	false	refused	1	if state.state!=1 or index>=details.len or dst.len!=10: return false
+item_owner.lsrk	109	1	state.state!=1 or index>=details.len or dst.len!=10	true	refused	2	if state.state!=1 or index>=details.len or dst.len!=10: return false
+item_owner.lsrk	129	1	!=	==	refused	2	if state.state!=1 or item.len!=12: return false
+item_owner.lsrk	129	1	!=	==	refused	2	if state.state!=1 or item.len!=12: return false
+item_owner.lsrk	145	1	or	and	refused	2	if edge or kind>8 or bytes.len>limit or stored.len>limit-bytes.len: return false
+item_owner.lsrk	145	1	>	>=	SURVIVED	5	if edge or kind>8 or bytes.len>limit or stored.len>limit-bytes.len: return false
+item_owner.lsrk	146	1	false	true	refused	2	if kind==4 and item[1]>=cells.len: return false
+item_owner.lsrk	147	1	and	or	SURVIVED	5	if kind==3 and item[1]>1: return false
+item_owner.lsrk	150	1	false	true	refused	1	if r.kind!=kind or r.end!=stored.len: return false
+item_owner.lsrk	150	1	!=	==	refused	2	if r.kind!=kind or r.end!=stored.len: return false
+item_owner.lsrk	153	1	!=	==	refused	2	if as_u32(d>>32)!=stored.len or as_i64(as_u32(d))!=te_items_push(kind:, payload: item[1]): return false
+item_owner.lsrk	153	1	as_u32(d>>32)!=stored.len or as_i64(as_u32(d))!=te_items_push(kind:, payload: item[1])	false	refused	2	if as_u32(d>>32)!=stored.len or as_i64(as_u32(d))!=te_items_push(kind:, payload: item[1]): return false
+item_owner.lsrk	153	1	false	true	refused	2	if as_u32(d>>32)!=stored.len or as_i64(as_u32(d))!=te_items_push(kind:, payload: item[1]): return false
+item_owner.lsrk	155	1	>	>=	refused	2	if item[5]>1 or item[6]>1 or not te_flow_align_valid(tag: item[10], word: item[11]): return false
+item_owner.lsrk	158	1	stored.len!=0	true	refused	1	if stored.len!=0:
+item_owner.lsrk	161	1	not te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: stored, row:)	false	refused	1	if not te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: stored, row:): return false
+item_owner.lsrk	166	1	>	>=	SURVIVED	4	if lo>0xffffffff or hi>0xffffffff or style>0xffffffff:
+item_owner.lsrk	166	1	lo>0xffffffff or hi>0xffffffff or style>0xffffffff	true	SURVIVED	5	if lo>0xffffffff or hi>0xffffffff or style>0xffffffff:
+item_owner.lsrk	252	1	drain.stage!=1 or head.next>=pages.len	false	refused	2	if drain.stage!=1 or head.next>=pages.len: return false
+item_owner.lsrk	252	1	drain.stage!=1 or head.next>=pages.len	true	refused	2	if drain.stage!=1 or head.next>=pages.len: return false
+item_owner.lsrk	252	1	false	true	refused	2	if drain.stage!=1 or head.next>=pages.len: return false
+item_owner.lsrk	255	1	false	true	refused	4	if te_retire_step(edit job: drain, edit fifo:)!=as_i64(id): return false
+item_owner.lsrk	260	1	head.next!=pages.len	true	refused	2	if head.next!=pages.len: return false
+item_owner.lsrk	270	1	==	!=	refused	2	if row.kind==1 or row.kind==2:
+item_owner.lsrk	270	1	row.kind==1 or row.kind==2	false	refused	2	if row.kind==1 or row.kind==2:
+item_owner.lsrk	277	1	or	and	SURVIVED	4	if span.hi>0xffffffff or span.lo>0xffffffff or span.style>0xffffffff: return false
+item_owner.lsrk	279	1	row.kind==4	true	refused	2	if row.kind==4:
+item_owner.lsrk	281	1	false	true	SURVIVED	5	if id>=cells.len: return false

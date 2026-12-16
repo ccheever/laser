@@ -78,7 +78,9 @@ fn cc_term(edit h: Slice[u32],key: u32,x: cv_Wide) -> u32:
 	return p
 
 // A failed product discards only this candidate. Charge the pair first.
-fn cc_combine(edit h: Slice[u32],l,r: u32,lm,rm: cv_Wide,weights: bool) -> u32:
+// With wrap, a sum that overflows keeps its two's complement bits, as
+// solve_farkas's `+=` does when this crate is built without overflow checks.
+fn cc_combine(edit h: Slice[u32],l,r: u32,lm,rm: cv_Wide,weights,wrap: bool) -> u32:
 	facets no_gc, fuel
 	var a=l
 	var b=r
@@ -108,7 +110,9 @@ fn cc_combine(edit h: Slice[u32],l,r: u32,lm,rm: cv_Wide,weights: bool) -> u32:
 			if weights: v=cv_plus(l: v, r: cc_umul(x: y, y: rm), signed: false)
 			else: v=cv_add(l: v, r: cv_times(l: y, r: rm))
 			b=h[b+2]
-		if v.bad: return 4294967295
+		if v.bad:
+			if not wrap: return 4294967295
+			v.bad=false
 		if not cv_zero(v):
 			let p=cc_term(edit h:, key:, x: v)
 			if last==0: head=p
@@ -128,13 +132,16 @@ fn cc_eliminate(edit h: Slice[u32],a,b: u32) -> u32:
 	let cp=cc_w(h:, a: h[h[a+1]+1])
 	let cn=cv_neg(cc_w(h:, a: h[h[b+1]+1]))
 	let g=cc_gcd(x: cp, y: cn)
-	let lm=cc_udiv(x: cn, y: g, remainder: false)
+	var lm=cc_udiv(x: cn, y: g, remainder: false)
+	// Only a wrapping build gets here with a pivot of i128::MIN: -c wraps
+	// to i128::MIN, and Rust's signed `*cn / g` is then negative.
+	if cc_min(cn): lm=cv_neg(lm)
 	let rm=cc_udiv(x: cp, y: g, remainder: false)
 	let rhs=cv_add(l: cv_times(l: cc_w(h:, a: h[a]), r: lm), r: cv_times(l: cc_w(h:, a: h[b]), r: rm))
 	if rhs.bad: return 0
-	let terms=cc_combine(edit h:, l: h[a+1], r: h[b+1], lm:, rm:, weights: false)
+	let terms=cc_combine(edit h:, l: h[a+1], r: h[b+1], lm:, rm:, weights: false, wrap: false)
 	if terms==4294967295: return 0
-	let weights=cc_combine(edit h:, l: h[a+2], r: h[b+2], lm:, rm:, weights: true)
+	let weights=cc_combine(edit h:, l: h[a+2], r: h[b+2], lm:, rm:, weights: true, wrap: false)
 	if weights==4294967295: return 0
 	let row=cc_alloc(edit h:, n: 3)
 	if h[2]!=0: return 0
@@ -200,8 +207,9 @@ fn cc_solve(edit h: Slice[u32],ineqs: u32) -> u32:
 				count+=1
 			else:
 				let x=cc_w(h:, a: h[terms+1])
-				// Rust negates each negative pivot coefficient as it sorts.
-				if cc_min(x): return cc_panic(edit h:, code: 2)
+				// Rust negates each negative pivot coefficient as it sorts;
+				// with overflow checks, i128::MIN panics there.
+				if cc_min(x) and h[78]==0: return cc_panic(edit h:, code: 2)
 				if x.hi>=cv_SIGN: neg=cc_pair(edit h:, a: row, b: neg)
 				else: pos=cc_pair(edit h:, a: row, b: pos)
 			it=h[it+1]
@@ -248,7 +256,7 @@ fn cc_inequalities(edit h: Slice[u32],st,inputs: u32) -> u32:
 		for j in 0..<size:
 			let pair=cc_item(h:, a: xs, i: j)
 			let term=cc_term(edit h:, key: h[pair], x: cc_w(h:, a: h[pair+1]))
-			terms=cc_combine(edit h:, l: terms, r: term, lm: cv_small(1), rm: cv_small(1), weights: false)
+			terms=cc_combine(edit h:, l: terms, r: term, lm: cv_small(1), rm: cv_small(1), weights: false, wrap: h[78]!=0)
 			if h[2]!=0: return 0
 			if terms==4294967295: return cc_panic(edit h:, code: 1)
 		let row=cc_triple(edit h:, a: h[iq+1], b: terms, c: 0)

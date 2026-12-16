@@ -1,0 +1,85 @@
+{
+  "workload": "Command creation, Guard environment application and drop, 128 rows x40",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "timing": "rustc -O. Alternating Rust/K/Rust then K/Rust/K. Nanoseconds.",
+  "samples": [
+    [
+      8711375,
+      23266709,
+      11223750
+    ],
+    [
+      15600292,
+      7101958,
+      11026500
+    ],
+    [
+      11063417,
+      9303875,
+      7749292
+    ],
+    [
+      8258334,
+      7861458,
+      10490333
+    ],
+    [
+      8964625,
+      10144375,
+      8091542
+    ],
+    [
+      9916458,
+      7658042,
+      10481542
+    ],
+    [
+      9039500,
+      11167209,
+      7264792
+    ],
+    [
+      10023875,
+      8651708,
+      10259875
+    ],
+    [
+      7833750,
+      11451000,
+      7515792
+    ],
+    [
+      12029209,
+      9285583,
+      9572500
+    ],
+    [
+      7227125,
+      10109250,
+      8062291
+    ],
+    [
+      12852833,
+      11952750,
+      9121834
+    ]
+  ],
+  "median": 1.2574137347335599,
+  "range": [
+    0.9192305954696618,
+    2.3342425994319074
+  ],
+  "control_drift": 0.20027837798157805,
+  "memory": "Rust then K adapter. Allocation requests and cumulative requested bytes for 128 calls, including Command and reallocations. Rust allocator only. Separate build.",
+  "allocations": [
+    [
+      7716,
+      318339
+    ],
+    [
+      6697,
+      456173
+    ]
+  ]
+}

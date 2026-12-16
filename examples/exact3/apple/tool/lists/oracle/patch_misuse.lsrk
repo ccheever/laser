@@ -1,0 +1,14 @@
+
+pub fn test_at_lists_patch_credit() -> bool:
+	facets fuel
+	var d: FixedArray[u8,4]=fixed_new()
+	d[0]=91
+	if at_lists_replace(s: b"aa", old: b"", fresh: b"b", every: false, edit dst: d.as_mut_slice())!= -1: return false
+	if at_lists_replace(s: b"aa", old: b"aaa", fresh: b"b", every: false, edit dst: d.as_mut_slice())!= -1: return false
+	if at_lists_replace(s: b"aa", old: b"a", fresh: b"xy", every: true, edit dst: d.as_mut_slice().take_mut(3))!= -6: return false
+	if d[0]!=91: return false
+	if at_lists_replace(s: b"aa", old: b"a", fresh: b"xy", every: true, edit dst: d.as_mut_slice())!=4: return false
+	if not d.as_slice().eq_at(0,b"xyxy"): return false
+	if at_lists_replace(s: b"aa", old: b"a", fresh: b"xy", every: false, edit dst: d.as_mut_slice())!=3: return false
+	if not d.as_slice().eq_at(0,b"xya"): return false
+	return at_lists_replace(s: b"aaa", old: b"a", fresh: b"", every: true, edit dst: d.as_mut_slice())==0

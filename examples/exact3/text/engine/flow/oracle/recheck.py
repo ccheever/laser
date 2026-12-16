@@ -38,20 +38,57 @@ def faults(name):
             # kmutate does not identify which occurrence on the line was
             # changed. Probe every one and keep a single copy of duplicates.
             for match in matches:
-                if key in same and (len(matches) == 1 or match == matches[0]):
-                    continue
+                if key in same:
+                    # The three comparisons on this line have distinct roles.
+                    if (name,number,old)==("item_owner","145",">"):
+                        if match.start()==33:
+                            continue
+                    elif len(matches)==1 or match==matches[0]:
+                        continue
                 lines[i] = line[:match.start()] + new.replace("(removed)", "") + line[match.end():]
                 yield number, old, new, match.start(), "".join(lines)
 
 
 def run(name):
+    if name=="item_owner":
+        import endpoint_checks
+        return endpoint_checks.test(True)
     seen = set()
     survived = 0
     with tempfile.TemporaryDirectory(dir=q.scratch) as d:
         root = Path(d) / "copy"
         shutil.copytree(q.here, root)
         env = dict(os.environ, FLOW_REFERENCE=str(q.here), KMUTATE_ROOT=str(root))
+        if name=="store":
+            # Use the exact native owner driver for zero-length mutable
+            # loans, which cannot be built with a K FixedArray of size 0.
+            import sample
+            sample.driver("item_owner")
+            for f in ("fixed.c","libfixed.a"):
+                shutil.copyfile(q.scratch/f,Path(d)/f)
+            original=q.fragment(q.here/"store.lsrk")
+            unit=(q.scratch/"store.lsrk").read_text()
+            assert unit.count(original)==1
+
         def probe():
+            if name=="store":
+                changed=q.fragment(root/"store.lsrk")
+                guard=q.item_cases.store_source().replace(original,changed)
+                guard+=(q.oracle/"mapped_guards.lsrk").read_text()
+                (root/"guard.lsrk").write_text(guard)
+                result=subprocess.run([q.laser,"test","guard.lsrk","--target=native64","--json"],
+                                      cwd=root,env=env,capture_output=True,text=True,timeout=180)
+                import json
+                report=json.loads(result.stdout)
+                assert report["entry_errors"]==0 and not report["fuel_exhausted"]
+                if result.returncode:
+                    assert report["failed"]>0
+                    return result
+                import native_sample
+                result=native_sample.link(root,"store",unit.replace(original,changed),Path(d))
+                if result.returncode:
+                    assert "s.text(0, 0, &mut text)" in result.stderr,result.stderr
+                return result
             return subprocess.run(["python3", "oracle/sweep.py", name], cwd=root, env=env,
                                   capture_output=True, text=True, timeout=180)
         baseline = probe()

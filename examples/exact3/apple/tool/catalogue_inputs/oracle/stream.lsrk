@@ -11,6 +11,7 @@ pub fn test_ci_stream_loans() -> bool:
 	size[0]=max+1
 	if at_catalogue_finish(size: size.as_slice(),words: words.as_slice(),pending: pending.as_slice(),edit dst: output.as_mut_slice()): return false
 	size[0]=max
+	if not at_catalogue_finish(size: size.as_slice(),words: words.as_slice(),pending: pending.as_slice(),edit dst: output.as_mut_slice()): return false
 	if at_catalogue_feed(data: b"x",framed: false,edit size: size.as_mut_slice(),edit words: words.as_mut_slice(),edit pending: pending.as_mut_slice()): return false
 	if size[0]!=max: return false
 	size[0]=max-7
@@ -19,6 +20,10 @@ pub fn test_ci_stream_loans() -> bool:
 	if not at_catalogue_feed(data: b"",framed: true,edit size: size.as_mut_slice(),edit words: words.as_mut_slice(),edit pending: pending.as_mut_slice()): return false
 	if size[0]!=max: return false
 	size[0]=0
+	// A zero count ignores the previous job's chaining words.
+	words[0]=17
+	if not at_catalogue_finish(size: size.as_slice(),words: words.as_slice(),pending: pending.as_slice(),edit dst: output.as_mut_slice()): return false
+	if output[0]!=227 or output[31]!=85: return false
 	if at_catalogue_feed(data: b"a",framed: false,edit size: size.as_mut_slice(),edit words: words.as_mut_slice().take_mut(7),edit pending: pending.as_mut_slice()): return false
 	if not at_catalogue_feed(data: b"a",framed: false,edit size: size.as_mut_slice(),edit words: words.as_mut_slice(),edit pending: pending.as_mut_slice()): return false
 	if at_catalogue_finish(size: size.as_slice(),words: words.as_slice(),pending: pending.as_slice(),edit dst: output.as_mut_slice().take_mut(31)): return false

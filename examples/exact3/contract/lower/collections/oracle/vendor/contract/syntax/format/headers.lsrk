@@ -1,0 +1,189 @@
+fn cs_fmt_span(id: u32, rows: Slice[u32], cells: Slice[u64]) -> CsSpan:
+  return cs_span_at(line: cs_tree_cell(id: id, field: 0, rows:, cells:), col: cs_tree_cell(id: id, field: 1, rows:, cells:), end_col: cs_tree_cell(id: id, field: 2, rows:, cells:), source_id: cs_tree_cell(id: id, field: 3, rows:, cells:))
+
+fn cs_fmt_site(id: u32, rows: Slice[u32], cells: Slice[u64]) -> CsSpan:
+  let r=cs_tree_read(id:, rows:)
+  let field=cs_tree_span_slot(kind: r.type_id, tag: r.variant)
+  let key=cs_tree_cell(id: id, field: field, rows:, cells:)
+  return cs_fmt_span(id: key, rows:, cells:)
+
+fn cs_fmt_list(id, field: u32, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32]) -> CsRange:
+  let key=cs_tree_cell(id: id, field: field, rows:, cells:)
+  return cs_tree_range(id: key, ranges:)
+
+fn cs_fmt_string_is(id: u32, ranges: Slice[u32], buf,word: Slice[u8]) -> bool:
+  let r=cs_tree_range(id: id, ranges:)
+  return cs_fmt_word(src: buf, a: r.start, b: r.end, word:)
+
+fn cs_fmt_attr_end(ts,ls: Slice[u32], span: CsSpan) -> u32:
+  facets no_gc, fuel
+  var i=cs_fmt_pos(span: span, ts:, ls:)
+  if i==0: return 0
+  let end=ls[ts[i*8+1]*7]+(span.end_col-1)
+  while ts[i*8+3]<end:
+    i+=1
+    if i>=ts.len/8 or not cs_fmt_ordinary(ts[i*8]) or ts[i*8+1]!=span.line-1: return 0
+  return i
+
+// Split at outer commas only. Physical continuations already present
+// reset the column before the next argument is packed.
+fn cs_fmt_paren(start, indent: u32, edit ts: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let open=start+1
+  if ts[open*8]!=40: return false
+  var depth: u32=1
+  var close=open+1
+  while close<ts.len/8 and ts[close*8]!=10:
+    let c=ts[close*8]
+    if c==40: depth+=1
+    if c==41: depth-=1
+    if depth==0: break
+    close+=1
+  if depth!=0: return false
+  var stop=close+1
+  let next=cs_fmt_next(ts:, i: close)
+  if next!=0 and (ts[next*8]==123 or ts[next*8]==58) and ts[close*8+1]==ts[next*8+1]: stop=next+1
+  if indent*2+cs_fmt_width(ts:, first: start, stop: stop)<=CS_FMT_WIDTH: return false
+  var i=open+1
+  var first: u32=0
+  var last: u32=0
+  var line=CS_NONE
+  var col: u32=0
+  while i<=close:
+    let c=ts[i*8]
+    if i!=close and cs_fmt_ordinary(c):
+      if first==0: first=i
+      last=i
+      if cs_fmt_open(c): depth+=1
+      if cs_fmt_close(c) and depth!=0: depth-=1
+    if first!=0 and (i==close or (c==44 and depth==0)):
+      let width=cs_fmt_width(ts:, first: first, stop: last+1)
+      if line==CS_NONE or ts[first*8+1]>line or col+1+width>CS_FMT_WIDTH:
+        ts[first*8+5]=indent+1
+        col=(indent+1)*2+width
+      else: col+=1+width
+      line=ts[last*8+1]
+      first=0
+    i+=1
+  if last!=0: ts[close*8+5]=indent
+  return true
+
+fn cs_fmt_header_end(ts: Slice[u32], start, line: u32, component: bool) -> u32:
+  facets no_gc, fuel
+  var i=start
+  var depth: u32=0
+  while i<ts.len/8:
+    let c=ts[i*8]
+    if c==10 or (c==7 and ts[i*8+1]+1>=line): return i
+    if cs_fmt_open(c): depth+=1
+    if cs_fmt_close(c):
+      if depth!=0: depth-=1
+      if component and depth==0: return i+1
+    i+=1
+  return start
+
+fn cs_fmt_shift(edit ls: Slice[u32], ts: Slice[u32], indent, first, stop: u32) -> bool:
+  let line=ts[first*8+1]
+  let level=ls[line*7+6]
+  if level>=indent+1: return true
+  let last=ts[stop*8+6]
+  let start=line+1
+  let end=ts[last*8+1]+1
+  if start>=end: return true
+  for i in start..<end:
+    ls[i*7+5]=ls[i*7+5]+(indent+1-level)
+  return true
+
+fn cs_fmt_last(pos: CsRange, rows: Slice[u32], cells: Slice[u64], edges: Slice[u32]) -> CsSpan:
+  var last=cs_span_point(line: 0, col: 0)
+  for j in pos.start..<pos.end:
+    let s=cs_fmt_site(id: edges[j], rows:, cells:)
+    if cs_span_cmp(a: s, b: last)>0: last=s
+  return last
+
+fn cs_fmt_block(attrs: CsRange, rows: Slice[u32], cells: Slice[u64], edges,ranges: Slice[u32], buf: Slice[u8]) -> u32:
+  var block=CS_NONE
+  for j in attrs.start..<attrs.end:
+    let attr=edges[j]
+    let key=cs_tree_cell(id: attr, field: 0, rows:, cells:)
+    let r=cs_tree_range(id: key, ranges:)
+    if r.start<r.end and buf[r.start]==58:
+      let s=cs_fmt_site(id: attr, rows:, cells:)
+      if s.line<block: block=s.line
+  return block
+
+fn cs_fmt_wrap(count, stop, start, indent: u32, last: CsSpan, component: bool, head,rows: Slice[u32], cells: Slice[u64], edit ts: Slice[u32], edit ls: Slice[u32]) -> bool:
+  for j in 0..<count:
+    if not component and j==0: continue
+    let s=cs_fmt_site(id: head[j], rows:, cells:)
+    if cs_span_cmp(a: s, b: last)<0: continue
+    let end=cs_fmt_attr_end(ts:, ls:, span: s)
+    if not component and end!=0 and ts[end*8+8]!=61: continue
+    let at=cs_fmt_pos(span: s, ts:, ls:)
+    if at==0: continue
+    ts[at*8+5]=indent+1
+    if not component:
+      var until=stop
+      if j+1<count:
+        let other=cs_fmt_site(id: head[j+1], rows:, cells:)
+        until=cs_fmt_pos(span: other, ts:, ls:)
+      let _=cs_fmt_shift(edit ls:, ts:, indent:, first: at, stop: until)
+  if component and stop>start:
+    let close=stop-1
+    ts[close*8+5]=indent
+  return true
+
+fn cs_fmt_node(src: Slice[u8], id: u32, rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32], buf: Slice[u8], edit ts: Slice[u32], edit ls: Slice[u32], edit head: Slice[u32]) -> bool:
+  let span=cs_fmt_site(id: id, rows:, cells:)
+  let start=cs_fmt_pos(span: span, ts:, ls:)
+  if start==0: return true
+  let component=cs_tree_tag(id: id, rows:)==1
+  let name=cs_tree_cell(id: id, field: 0, rows:, cells:)
+  let indent=ls[ts[start*8+1]*7+5]
+  var field: u32=1
+  var block=CS_NONE
+  var paren=false
+  var last=cs_span_point(line: 0, col: 0)
+  if not component:
+    let tag=cs_tree_range(id: name, ranges:)
+    let tail=buf.tail(tag.start)
+    let word=tail.take(tag.end-tag.start)
+    if not cs_fmt_word(src:, a: ts[start*8+2], b: ts[start*8+3], word: word) and not (cs_fmt_string_is(id: name, ranges:, buf:, word: b"text") and cs_fmt_in(src:, a: ts[start*8+2], b: ts[start*8+3], words: b"h1\x00h2\x00h3\x00h4\x00h5\x00h6\x00")): return true
+    let next=start+1
+    paren=(ts[next*8+4]&CS_FMT_PAREN)!=0
+    if not paren: ts[start*8+4]=ts[start*8+4]|CS_FMT_SPACE
+    var pos=cs_fmt_list(id: id, field: 1, rows:, cells:, ranges:)
+    if cs_fmt_string_is(id: name, ranges:, buf:, word: b"button"):
+      let children=cs_fmt_list(id: id, field: 3, rows:, cells:, ranges:)
+      if children.start<children.end:
+        let child=edges[children.start]
+        if cs_tree_tag(id: child, rows:)==0 and cs_span_eq(a: span, b: cs_fmt_site(id: child, rows:, cells:)): pos=cs_fmt_list(id: child, field: 1, rows:, cells:, ranges:)
+    last=cs_fmt_last(pos:, rows:, cells:, edges:)
+    field=2
+    let attrs=cs_fmt_list(id: id, field: field, rows:, cells:, ranges:)
+    block=cs_fmt_block(attrs:, rows:, cells:, edges:, ranges:, buf:)
+  let attrs=cs_fmt_list(id: id, field: field, rows:, cells:, ranges:)
+  var count: u32=0
+  var line: u32=0
+  for j in attrs.start..<attrs.end:
+    let attr=edges[j]
+    let s=cs_fmt_site(id: attr, rows:, cells:)
+    if not component and cs_span_eq(a: s, b: span): continue
+    if s.line>=block:
+      let at=cs_fmt_pos(span: s, ts:, ls:)
+      if at!=0: ts[at*8+4]=ts[at*8+4]|CS_FMT_ATTR
+      continue
+    let end=cs_fmt_attr_end(ts:, ls:, span: s)
+    if end!=0: ts[end*8+4]=ts[end*8+4]|CS_FMT_ATTR
+    if count==head.len: return false
+    head[count]=attr
+    count+=1
+    line=s.line
+  if paren:
+    let _=cs_fmt_paren(start:, indent:, edit ts:)
+    return true
+  if count==0: return true
+  let stop=cs_fmt_header_end(ts:, start:, line:, component:)
+  let final=ts[stop*8+6]
+  if (not component and ts[final*8]==58) or indent*2+cs_fmt_width(ts:, first: start, stop: stop)<=CS_FMT_WIDTH: return true
+  return cs_fmt_wrap(count:, stop:, start:, indent:, last:, component:, head:, rows:, cells:, edit ts:, edit ls:)

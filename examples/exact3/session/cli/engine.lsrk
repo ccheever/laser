@@ -1,0 +1,94 @@
+from "verdict.lsrk" import model_delivered
+from "commit_text.lsrk" import ses_cli_commit_text
+
+// Return the retained work ordinals in observation order. Engine
+// settlement takes the released tickets. A host takes the complement
+// of the previous outstanding set. Duplicates remain visible.
+fn ses_cli_filter(tickets, current: Slice[u64], fresh: bool, edit kept: Slice[u32]) -> i64:
+	var n: u32=0
+	for i in 0..<current.len:
+		var found=false
+		for j in 0..<tickets.len:
+			if current[i]==tickets[j]:
+				found=true
+				break
+		if found!=fresh:
+			if n==kept.len: return -1
+			kept[n]=i
+			n+=1
+	return as_i64(n)
+
+// A turn is (index, verdict, is_delivery, ticket, cumulative released,
+// cumulative cancelled). The client loans the turn list until the end.
+// job holds action, requested start, delivery presence and ticket,
+// turn ordinal plus one, record ordinal plus one or work count,
+// then release and cancellation lengths. Only 4 publishes an outcome.
+@export_abi
+pub fn ses_cli_settle(step: u32, ok: bool, start: u64, given: bool, ticket: u64, turns, released, cancelled, records, current: Slice[u64], edit job: Slice[u64], edit kept: Slice[u32]) -> i64:
+	facets fuel
+	if job.len!=8 or job[0]!=as_u64(step) or step>3: return -2
+	if step==0:
+		job[1]=start
+		job[2]=0
+		if given: job[2]=1
+		job[3]=ticket
+		for i in 4..<8: job[i]=0
+		job[0]=1
+		return 1
+	if not ok:
+		job[0]=6
+		return 6
+	if step==1:
+		if turns.len%6!=0: return -2
+		let count=turns.len/6
+		var nr: u64=0
+		var nc: u64=0
+		for i in 0..<count:
+			let pos=i*6
+			let v=turns[pos+1]
+			if v>21 or turns[pos+2]>1: return -2
+			let mine=turns[pos+2]==1 and job[2]==1 and turns[pos+3]==job[3]
+			if v!=0 and not (mine and model_delivered(as_u32(v))):
+				job[4]=as_u64(i)+1
+				job[0]=2
+				return 2
+			if turns[pos+4]<nr or turns[pos+5]<nc: return -2
+			nr=turns[pos+4]
+			nc=turns[pos+5]
+		if nr!=as_u64(released.len) or nc!=as_u64(cancelled.len): return -2
+		job[4]=as_u64(count)
+		job[6]=nr
+		job[7]=nc
+		job[0]=3
+		return 3
+	if step==2:
+		if turns.len%6!=0 or job[4]==0 or job[4]>as_u64(turns.len/6): return -2
+		let index=turns[(as_u32(job[4])-1)*6]
+		for i in 0..<records.len:
+			if records[i]==index: job[5]=as_u64(i)+1
+		job[0]=5
+		return 5
+	if as_u64(released.len)!=job[6] or as_u64(cancelled.len)!=job[7]: return -2
+	let n=ses_cli_filter(tickets: released,current:,fresh: false,edit kept:)
+	if n<0: return -1
+	job[5]=as_u64(n)
+	job[0]=4
+	return 4
+
+// The optional typed Commit is encoded by the session API. An empty
+// loan means there was no matching entry in the journal.
+@export_abi
+pub fn ses_cli_turn_refusal(index: u64, commit: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(commit)!=as_u64(commit.len): return -2
+	var n=ses_cli_put(at: 0,s: b"turn ",edit dst:)
+	n=ses_cli_count(at: n,count: index,edit dst:)
+	if n>as_u64(dst.len): return -1
+	if commit.len!=0:
+		n=ses_cli_put(at: n,s: b" (",edit dst:)
+		if n>as_u64(dst.len): return -1
+		let end=ses_cli_commit_text(commit:,edit dst:,at: as_u32(n))
+		if end==0xffffffff: return -1
+		n=ses_cli_put(at: as_u64(end),s: b")",edit dst:)
+	if n>as_u64(dst.len): return -1
+	return as_i64(n)

@@ -3,12 +3,30 @@ owner	any_owner or owner==candidate	any_owner and owner==candidate
 pending	if not ready: return 1	if not ready: return 0
 last	if own and not last	if own or not last
 retain	if retain: return 3	if retain: return 2
-short	if owners.len>nodes.len/6	if owners.len>=nodes.len/6
-drain	owners[i]=as_u32(nodes[p])	owners[i]=as_u32(nodes[p+1])
-next	p=gd_next(nodes:,at: p)	p=gd_first(nodes:,root: tree.root)
 capacity	indices>0x3fffffff	indices>=0x3fffffff
-vertices	stride>0xffffffff/as_u64(vertices)	stride>=0xffffffff/as_u64(vertices)
-bytes	state[0]+=bytes	state[0]+=0
-payload	if payload: state[1]+=1	if not payload: state[1]+=1
-epoch	state[2]+=1	state[2]+=2
 external	state[3]=1	state[3]=0
+scope_scan	if nodes[p]==scope: break	if nodes[p]!=scope: break
+heads	heads.len!=tree.len	heads.len==tree.len
+slot	id=pool.used+1	id=pool.used+2
+append	back.next=id	back.next=tail
+unlink	prior.next=item.next	prior.next=0
+free	pool.free=id	pool.free=0
+scope_width	scope>0x100000000	scope>=0x100000000
+pending_owner	link.wait.owner==producer	link.wait.owner!=producer
+snapshot_key	not key.eq_at(0,saved)	key.eq_at(0,saved)
+snapshot_pair	if pose: return RcRetainedDraw	if not pose: return RcRetainedDraw
+short	if count>owners.len	if count>=owners.len
+drain	owners[n]=owners[j]	owners[n]=0
+sift	owners[child]<owners[child+1]	owners[child]>owners[child+1]
+stride	stride[0]+%widths[i]	stride[0]+%0
+vertices	size>0xffffffff or indices	size>=0xffffffff or indices
+indices	indices: indices*4	indices: indices*2
+product	stride*%as_u64(vertices)	stride+%as_u64(vertices)
+bytes	state[0]+%bytes	state[0]+%0
+payload	state[1]+%1	state[1]+%2
+epoch	state[2]+%1	state[2]+%2
+slots	as_u64(pool.used)+1	as_u64(pool.used)+2
+resume	cursor.id=next	cursor.id=0
+drop	cursor.release=id	cursor.release=0
+wake	owners[cursor.count]=cursor.owner	owners[cursor.count]=0
+advance	cursor.previous=id	cursor.previous=0

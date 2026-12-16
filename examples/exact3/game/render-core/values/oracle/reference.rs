@@ -75,6 +75,7 @@ fn main() {
         if error.location().map_or(false,|p|p.file().ends_with("reference.rs")) { original_hook(error) }
     }));
     catalog();
+    print!("{}", include_str!(concat!(env!("OUT_DIR"), "/seeded.txt")));
     let id=RawPose::IDENTITY;
     let orth=Lens::orthographic(10.);
     let persp=Lens::perspective(1.,0.1);
@@ -243,6 +244,7 @@ fn capture(index:u32, code:&str, args:&[actual::Argument], call:impl FnOnce()+st
         };
         words.extend_from_slice(&[tag,bits as u32,(bits>>32) as u32]);
     }
+    assert!(code.len()+text.len()<=512, "oversize refusal {code}");
     words.push((code.len()+text.len()) as u32);
     words.extend(code.bytes().chain(text.bytes()).map(u32::from));
     row("diagnostic",&[&words])

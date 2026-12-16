@@ -1,0 +1,209 @@
+// Rust's `std::path` on Unix, over byte views in the pool: `Components`
+// (a root, `.` only at the start, `..`, names; empty and inner `.` parts
+// skipped), `parent`, `file_name`, `file_stem`, `strip_prefix` and path
+// equality, which compares components. `~0` is `None`.
+
+fn gv_pc_root(b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	return dg_len(a:)>0 and b[as_u32(a)]==47
+
+fn gv_pc_cur(b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	let lo=as_u32(a)
+	let n=dg_len(a:)
+	if n==0 or b[lo]==47 or b[lo]!=46: return false
+	return n==1 or b[lo+1]==47
+
+// The bytes before the body while iteration has not begun at the front:
+// a root, or a leading `.`.
+fn gv_pc_before(b: Slice[u8], a: u64) -> u32:
+	facets no_gc, fuel
+	if gv_pc_root(b:, a:) or gv_pc_cur(b:, a:): return 1
+	return 0
+
+// 0 for nothing (`""` or `.`), 3 for `..`, 4 for a name.
+fn gv_pc_kind(b: Slice[u8], lo: u32, hi: u32) -> u32:
+	facets no_gc, fuel
+	if hi==lo: return 0
+	if hi-lo==1 and b[lo]==46: return 0
+	if hi-lo==2 and b[lo]==46 and b[lo+1]==46: return 3
+	return 4
+
+// `Components::as_path` from the back: drop trailing separators and `.`.
+fn gv_pc_trim_right(b: Slice[u8], lo: u32, end: u32, before: u32) -> u32:
+	facets no_gc, fuel
+	var hi=end
+	while hi-lo>before:
+		var k=hi
+		while k>lo+before and b[k-1]!=47:
+			k-=1
+		if gv_pc_kind(b:, lo: k, hi:)!=0: break
+		if k>lo+before: hi=k-1
+		else: hi=k
+	return hi
+
+// `Path::parent`.
+fn gv_path_parent(b: Slice[u8], a: u64) -> u64:
+	facets no_gc, fuel
+	let lo=as_u32(a)
+	var hi=gv_end(a:)
+	let before=gv_pc_before(b:, a:)
+	while hi-lo>before:
+		var j=hi
+		while j>lo+before and b[j-1]!=47:
+			j-=1
+		let kind=gv_pc_kind(b:, lo: j, hi:)
+		if j>lo+before: hi=j-1
+		else: hi=j
+		if kind!=0: return gv_view(lo:, hi: gv_pc_trim_right(b:, lo:, end: hi, before:))
+	if gv_pc_cur(b:, a:): return gv_view(lo:, hi: hi-1)
+	return ~0
+
+// `Path::file_name`: the last component when it is a name.
+fn gv_path_name(b: Slice[u8], a: u64) -> u64:
+	facets no_gc, fuel
+	let lo=as_u32(a)
+	var hi=gv_end(a:)
+	let before=gv_pc_before(b:, a:)
+	while hi-lo>before:
+		var j=hi
+		while j>lo+before and b[j-1]!=47:
+			j-=1
+		let kind=gv_pc_kind(b:, lo: j, hi:)
+		if kind==4: return gv_view(lo: j, hi:)
+		if kind==3: return ~0
+		if j>lo+before: hi=j-1
+		else: hi=j
+	return ~0
+
+// `Path::file_stem`: the name before its last `.`, unless that `.` leads.
+fn gv_path_stem(b: Slice[u8], a: u64) -> u64:
+	facets no_gc, fuel
+	let name=gv_path_name(b:, a:)
+	if name==~0: return ~0
+	let dot=gv_last(b:, a: name, x: 46)
+	if dot==gv_end(a: name) or dot==as_u32(name): return name
+	return gv_view(lo: as_u32(name), hi: dot)
+
+// The components as one string that compares as Rust compares paths: each
+// is a tag (1 root, 2 `.`, 3 `..`, 4 a name, then its bytes) and a zero.
+fn gv_path_key(edit p: DgState, edit b: Slice[u8], a: u64) -> u64:
+	facets no_gc, fuel
+	let start=p.used
+	let lo=as_u32(a)
+	let hi=gv_end(a:)
+	var pos=lo
+	var ok=true
+	if gv_pc_root(b:, a:):
+		ok=dg_save(edit p:, edit b:, x: 1) and dg_save(edit p:, edit b:, x: 0)
+		pos=lo+1
+	else if gv_pc_cur(b:, a:):
+		ok=dg_save(edit p:, edit b:, x: 2) and dg_save(edit p:, edit b:, x: 0)
+		pos=lo+1
+	while ok and pos<hi:
+		var j=pos
+		while j<hi and b[j]!=47:
+			j+=1
+		let kind=gv_pc_kind(b:, lo: pos, hi: j)
+		if kind!=0:
+			ok=dg_save(edit p:, edit b:, x: as_u8(kind))
+			if kind==4:
+				for i in pos..<j:
+					let x=b[i]
+					ok=ok and dg_save(edit p:, edit b:, x:)
+			ok=ok and dg_save(edit p:, edit b:, x: 0)
+		pos=j
+		if pos<hi: pos+=1
+	if not ok: return 0
+	return gv_view(lo: start, hi: p.used)
+
+fn gv_path_eq(edit p: DgState, edit b: Slice[u8], a: u64, z: u64) -> bool:
+	facets no_gc, fuel
+	let mark=p.used
+	let x=gv_path_key(edit p:, edit b:, a:)
+	let y=gv_path_key(edit p:, edit b:, a: z)
+	let same=gv_same(b:, a: x, z: y)
+	p.used=mark
+	return same
+
+// The next component from the front of `[pos, hi)` in the body: its end;
+// `kind` and `next` receive what it is and where iteration resumes.
+fn gv_pc_next(b: Slice[u8], pos: u32, hi: u32, edit kind: u32, edit next: u32) -> u32:
+	facets no_gc, fuel
+	var at=pos
+	while at<hi:
+		var j=at
+		while j<hi and b[j]!=47:
+			j+=1
+		kind=gv_pc_kind(b:, lo: at, hi: j)
+		next=j
+		if next<hi: next+=1
+		if kind!=0: return j
+		at=next
+	kind=0
+	next=hi
+	return hi
+
+// `Path::strip_prefix(a, base)`: what remains of `a` after `base`'s
+// components, as `Components::as_path` gives it; `~0` when `base` is not a
+// prefix.
+fn gv_path_strip(b: Slice[u8], a: u64, base: u64) -> u64:
+	facets no_gc, fuel
+	let alo=as_u32(a)
+	let ahi=gv_end(a:)
+	let zlo=as_u32(base)
+	let zhi=gv_end(a: base)
+	var apos=alo
+	var zpos=zlo
+	var taken=false
+	// A root or leading `.` first.
+	let ar=gv_pc_root(b:, a:)
+	let ac=gv_pc_cur(b:, a:)
+	let zr=gv_pc_root(b:, a: base)
+	let zc=gv_pc_cur(b:, a: base)
+	if zr or zc:
+		if ar!=zr or ac!=zc: return ~0
+		apos=alo+1
+		zpos=zlo+1
+		taken=true
+	else if ar or ac:
+		// `a` begins with a root or `.`; a base that has a name differs.
+		var zk: u32=0
+		var znext: u32=0
+		let zend=gv_pc_next(b:, pos: zpos, hi: zhi, edit kind: zk, edit next: znext)
+		if zk!=0: return ~0
+	while true:
+		var zk: u32=0
+		var znext: u32=0
+		let zend=gv_pc_next(b:, pos: zpos, hi: zhi, edit kind: zk, edit next: znext)
+		if zk==0: break
+		var ak: u32=0
+		var anext: u32=0
+		let aend=gv_pc_next(b:, pos: apos, hi: ahi, edit kind: ak, edit next: anext)
+		if ak==0 or ak!=zk: return ~0
+		if ak==4:
+			if not gv_same(b:, a: gv_view(lo: gv_pc_start(b:, pos: apos, end: aend), hi: aend), z: gv_view(lo: gv_pc_start(b:, pos: zpos, end: zend), hi: zend)): return ~0
+		apos=anext
+		zpos=znext
+		taken=true
+	if not taken and (ar or ac):
+		// Nothing was consumed: as_path keeps the front as it is.
+		return gv_view(lo: alo, hi: gv_pc_trim_right(b:, lo: alo, end: ahi, before: 1))
+	var lo=apos
+	if taken:
+		while lo<ahi:
+			var j=lo
+			while j<ahi and b[j]!=47:
+				j+=1
+			if gv_pc_kind(b:, lo:, hi: j)!=0: break
+			lo=j
+			if lo<ahi: lo+=1
+	return gv_view(lo:, hi: gv_pc_trim_right(b:, lo:, end: ahi, before: 0))
+
+// Where the component ending at `end` begins, searching from `pos`.
+fn gv_pc_start(b: Slice[u8], pos: u32, end: u32) -> u32:
+	facets no_gc, fuel
+	var j=end
+	while j>pos and b[j-1]!=47:
+		j-=1
+	return j

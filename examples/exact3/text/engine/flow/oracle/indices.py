@@ -5,6 +5,11 @@ def stage(engine):
     adapter = Path(__file__).parent / "adapter"
     items = engine / "items.rs"
     s = items.read_text()
+    marker = "#[derive(Clone, Debug, Default, PartialEq)]\npub struct Flow {"
+    assert s.count(marker)==1
+    s = s.replace(marker,(adapter/"columns.rs").read_text()+marker.replace("Debug, ",""))
+    s = (s[:s.index("    /// Optional per-cell")]+"    columns: MappedColumns,\n"
+         +s[s.index("    atomics: Vec<(u32, AtomicCell)>"):])
     tests = s[s.index("#[cfg(test)]"):]
     s = (s[:s.index("    /// Single-pass constructor")] + (adapter / "project.rs").read_text()
          + (adapter / "index.rs").read_text()

@@ -203,3 +203,102 @@ fn shared_paragraph_across_storage_loans() {
         assert_eq!(p.as_str(), format!("{s}ß"));
     }
 }
+
+fn message(f: impl FnOnce()) -> String {
+    let payload = catch_unwind(AssertUnwindSafe(f)).expect_err("expected a refusal");
+    if let Some(text) = payload.downcast_ref::<&str>() {
+        return text.to_string();
+    }
+    *payload.downcast::<String>().unwrap()
+}
+
+#[test]
+fn shape_diagnostics() {
+    let mut s = DeterministicShaper::default();
+    for (target, context) in [
+        (2..3, 0..3),
+        (0..2, 0..3),
+        (3..1, 0..3),
+        (1..3, 0..4),
+        (2..3, 0..4),
+        (1..3, 2..3),
+        (1..3, 0..usize::MAX),
+    ] {
+        let req = ShapeRequest {
+            paragraph: "aé",
+            shared: None,
+            target,
+            context,
+            font: FontId(0),
+            level: BidiLevel(0),
+            features: FeatureSetId(0),
+            script: Script(0),
+            lang: Lang(0),
+        };
+        let expected = message(|| {
+            assert!(
+                req.context.start <= req.target.start
+                    && req.target.end <= req.context.end
+                    && req.context.end <= req.paragraph.len()
+            );
+            let _ = &req.paragraph[req.target.clone()];
+        });
+        assert_eq!(
+            message(|| {
+                s.shape(&req);
+            }),
+            expected
+        );
+    }
+}
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn borrowed_paragraph_beyond_cluster_limit() {
+    // Zero-initialized so hosts can provide demand-zero pages. The test
+    // touches only a few endpoints after the UTF-8 check.
+    let max = u32::MAX as usize;
+    let text = String::from_utf8(vec![0; max + 8]).unwrap();
+    let mut s = DeterministicShaper::default();
+    let style = FontStyle::default();
+    assert_eq!(
+        s.fallback(&text, &style, Lang(0)),
+        vec![(0..text.len(), style.font.at_size(style.size))]
+    );
+    assert_eq!(
+        s.fallback_window(&text, max..max + 6, &style, Lang(1))[0].0,
+        0..6
+    );
+    let mut req = ShapeRequest {
+        paragraph: &text,
+        shared: None,
+        target: max - 1..max,
+        context: 0..text.len(),
+        font: FontId(1),
+        level: BidiLevel(0),
+        features: FeatureSetId(0),
+        script: Script(0),
+        lang: Lang(0),
+    };
+    assert!(req.is_valid());
+    let run = s.shape(&req);
+    assert_eq!(run.glyphs[0].cluster, u32::MAX - 1);
+    assert!(req.accepts(&run));
+    req.target = max..max + 1;
+    assert!(!req.is_valid());
+    let run = s.shape(&req);
+    assert_eq!(run.glyphs[0].cluster, u32::MAX);
+    assert!(!req.accepts(&run));
+    assert!(req.accepts_glyph(&run.glyphs[0], Some(0)));
+    req.target = max + 1..max + 1;
+    assert!(s.shape(&req).glyphs.is_empty());
+    req.target.end += 1;
+    assert_eq!(
+        message(|| {
+            s.shape(&req);
+        }),
+        message(|| {
+            let _ = u32::try_from(max + 1).expect("paragraph exceeds cluster range");
+        })
+    );
+}

@@ -18,12 +18,17 @@ fixture!(
     migration_work
 );
 fn emit(family: &str, w: Writer) {
-    use std::fmt::Write;
-    let mut s = String::new();
-    for b in w.as_bytes() {
-        write!(&mut s, "{b:02x}").unwrap();
+    #[cfg(gds_fuzz)]
+    fuzz::sink(family, w.as_bytes());
+    #[cfg(not(gds_fuzz))]
+    {
+        use std::fmt::Write;
+        let mut s = String::new();
+        for b in w.as_bytes() {
+            write!(&mut s, "{b:02x}").unwrap();
+        }
+        println!("{family} {s}");
     }
-    println!("{family} {s}");
 }
 fn outcome(w: &mut Writer, err: Option<DecodeError>, pos: usize) {
     use DecodeError::*;
@@ -144,6 +149,13 @@ fn slot<O: Data, N: Data>(old: &O, fault: CodecFault, manual: bool) {
     w.u32(reads as u32);
     w.bool(manual);
     w.section(|w| defaults(w, &b, None));
+    let mut pairs = Vec::new();
+    extras::retired_pairs(&b, &mut pairs, &mut 0);
+    w.u32(pairs.len() as u32);
+    for (node, tag) in pairs {
+        w.u32((node / 8) as u32);
+        w.u32(tag);
+    }
     outcome(&mut w, decoded.as_ref().err().cloned(), r.position());
     w.bytes(&decoded.map(|v| encode(&v)).unwrap_or_default());
     let tail = r.u32();
@@ -228,6 +240,12 @@ fn join(parts: &[&str]) {
     emit("join", w);
 }
 fn main() {
+    #[cfg(gds_fuzz)]
+    {
+        fuzz::run();
+        return;
+    }
+    #[allow(unreachable_code)]
     text::capture();
     let bytes = hash::noise(40);
     for before in 0..=8 {
@@ -264,6 +282,9 @@ fn main() {
     shared::decode_errors();
     shared::sorts();
     shared::fields();
+    shared::evolves();
+    shared::declares();
+    shared::slot_cases();
     // The limit probes deliberately catch a panic. Other panics still fail the command.
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
@@ -421,6 +442,8 @@ fn main() {
     }
 }
 mod extras;
+#[cfg(gds_fuzz)]
+mod fuzz;
 mod shared;
 
 fn sort_row(before: &[(i32, char)], after: &[(i32, char)], rev: bool) {

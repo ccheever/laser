@@ -1,0 +1,27 @@
+{
+  "command": [
+    "kmutate",
+    "oracle/historical.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "python3 -B oracle/wasm.py historical",
+    "--run",
+    "bash check.sh fault",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--timeout",
+    "45",
+    "--seed",
+    "73",
+    "--out",
+    "oracle/sweeps/historical.tsv"
+  ],
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "digest": "a17f06c8ac73ab632a53f6291d802c43e5874594a8758d569f44d0a4894a0f58",
+  "trials": 40,
+  "survivors": 0,
+  "results": "785c86f9c43b06b6b68b40f205b5dd2b395771fcb36d4a19f942cb760f646746"
+}

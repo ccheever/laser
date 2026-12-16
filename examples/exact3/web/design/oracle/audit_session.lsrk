@@ -1,0 +1,7 @@
+pub fn test_web_design_copy_revision() -> bool:
+	var slots: FixedArray[u32,7]=fixed_new()
+	for i in 2..<4:
+		if web_design_transition(op: as_u8(i), reopen: 0, shape: 0, revision: 7, base: 7, fresh: 0, edit slots: slots.as_mut_slice())!=2: return false
+		if web_design_transition(op: as_u8(i), reopen: 0, shape: 0, revision: 7, base: 7, fresh: 7, edit slots: slots.as_mut_slice())!=2: return false
+		if web_design_transition(op: as_u8(i), reopen: 0, shape: 0, revision: 7, base: 7, fresh: 8, edit slots: slots.as_mut_slice())!=0: return false
+	return true

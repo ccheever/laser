@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+grid/placement.lsrk	5	1	true	false	refused	2	if kind==0: return true
+grid/placement.lsrk	5	1	kind==0	false	refused	2	if kind==0: return true
+grid/placement.lsrk	6	1	false	true	refused	2	if kind>4 or (value&0x7fffffff)>10000: return false
+grid/placement.lsrk	7	1	and	or	refused	2	if kind>=3 and (value>>31)!=0: return false
+grid/placement.lsrk	7	1	!=	==	refused	2	if kind>=3 and (value>>31)!=0: return false
+grid/placement.lsrk	8	1	or	and	refused	2	if kind==2 or kind==4: return ks_grid_ident(name)
+grid/placement.lsrk	8	1	kind==2 or kind==4	false	refused	2	if kind==2 or kind==4: return ks_grid_ident(name)
+grid/placement.lsrk	8	1	==	!=	refused	2	if kind==2 or kind==4: return ks_grid_ident(name)
+grid/placement.lsrk	15	1	s[i]==45	true	refused	2	if s[i]==45: sign=0x80000000
+grid/placement.lsrk	18	1	and	or	refused	2	while i<s.len and ks_grid_digit(s[i]):
+grid/placement.lsrk	22	1	n==0 or ks_grid_starts(s:,at: i)	false	refused	32	if n==0 or ks_grid_starts(s:,at: i): return 0
+grid/placement.lsrk	36	1	ks_grid_starts(s:,at: i)	false	refused	2	if ks_grid_starts(s:,at: i):
+grid/placement.lsrk	36	1	ks_grid_starts(s:,at: i)	true	refused	2	if ks_grid_starts(s:,at: i):
+grid/placement.lsrk	38	1	pair==0	false	refused	2	if pair==0: return 0
+grid/placement.lsrk	42	1	ks_grid_eq(s: word,word: b"auto")	true	refused	2	if ks_grid_eq(s: word,word: b"auto"):
+grid/placement.lsrk	44	1	true	false	refused	2	auto=true
+grid/placement.lsrk	46	1	span	false	refused	2	if span: return 0
+grid/placement.lsrk	46	1	span	true	refused	2	if span: return 0
+grid/placement.lsrk	49	1	not	(removed)	refused	2	if count!=0 or not ks_grid_ident(word): return 0
+grid/placement.lsrk	54	1	!=	==	refused	2	if n!=0: return 0
+grid/placement.lsrk	56	1	==	!=	timeout	40	if number==0: return 0
+grid/placement.lsrk	62	1	==	!=	refused	2	if count==0 and n==0: return 0
+grid/placement.lsrk	77	1	pair.len<8 or not num_utf8(s)	false	refused	2	if pair.len<8 or not num_utf8(s): return false
+grid/placement.lsrk	77	1	pair.len<8 or not num_utf8(s)	true	refused	2	if pair.len<8 or not num_utf8(s): return false
+grid/placement.lsrk	77	1	<	<=	refused	2	if pair.len<8 or not num_utf8(s): return false
+grid/placement.lsrk	79	1	a==0	true	refused	2	if a==0: return false
+grid/placement.lsrk	79	1	a==0	false	refused	2	if a==0: return false
+grid/placement.lsrk	81	1	i==s.len	true	refused	2	if i==s.len:
+grid/placement.lsrk	82	1	and	or	refused	2	let copy=pair[0]==2 and pair[1]==0
+grid/placement.lsrk	85	1	copy	true	refused	2	if copy: pair[4+j]=pair[j]
+grid/placement.lsrk	85	1	copy	false	refused	2	if copy: pair[4+j]=pair[j]
+grid/placement.lsrk	91	1	kind==0	false	refused	2	if kind==0: return num_bytes(edit dst:,pos:,s: b"auto")
+grid/placement.lsrk	93	1	>=	>	refused	2	if kind>=3: p=num_bytes(edit dst:,pos: p,s: b"span ")
+grid/placement.lsrk	93	1	kind>=3	true	refused	2	if kind>=3: p=num_bytes(edit dst:,pos: p,s: b"span ")
+grid/placement.lsrk	94	1	==	!=	refused	2	if kind==1 or kind==3 or n!=0:
+grid/placement.lsrk	94	1	==	!=	refused	2	if kind==1 or kind==3 or n!=0:
+grid/placement.lsrk	97	1	kind==1 or kind==3	false	refused	2	if kind==1 or kind==3: return p
+grid/placement.lsrk	104	1	==	!=	refused	2	if a==2 and x==0:
+grid/placement.lsrk	104	1	a==2 and x==0	false	refused	2	if a==2 and x==0:
+grid/placement.lsrk	105	1	b==2 and y==0 and first.len==last.len and first.eq_at(0,last)	false	refused	2	if b==2 and y==0 and first.len==last.len and first.eq_at(0,last): return p

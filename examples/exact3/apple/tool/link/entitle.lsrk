@@ -1,0 +1,5 @@
+// The account product already supplies its own entitlements.
+@export_abi
+pub fn at_link_entitle(simulator, native_views, has_account_origin: bool) -> bool:
+	certify no_alloc, no_trap
+	return simulator and native_views and not has_account_origin

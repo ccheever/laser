@@ -51,6 +51,7 @@
     "web_transaction_timers_off",
     "web_transaction_url_kind",
     "web_transaction_url_map",
+    "web_transaction_virtualized",
     "web_transaction_wire_cold_patch",
     "web_tx_opt"
   ],
@@ -123,6 +124,7 @@
     "web_transaction_timers_off",
     "web_transaction_url_kind",
     "web_transaction_url_map",
+    "web_transaction_virtualized",
     "web_transaction_wire_cold_patch",
     "web_tx_opt"
   ]

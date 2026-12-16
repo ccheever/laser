@@ -1,0 +1,93 @@
+from "unsettled.lsrk" import plan_frame_cut
+from "records.lsrk" import PlanArgsRow, PlanCode, PlanRange, PlanComponentUsesRow, PlanComponentDefsRow, PlanStrId, PlanTable
+from "rows.lsrk" import plan_rows_new
+from "tables.lsrk" import plan_args_append, plan_args_read, plan_component_uses_append, plan_component_uses_read, plan_component_defs_append, plan_component_defs_read
+from "types.lsrk" import ClCaptureSites
+from "document.lsrk" import CsAstSpan
+from "cli_sites.lsrk" import ClCliSites, ClCliLink, cl_cli_sites_begin, cl_cli_sites_link, cl_cli_sites_publish, cl_cli_sites_lookup
+
+// The live builder lends its tail before and after reservation. Retain
+// specialized body identity with the typed definition and its prop range.
+@export_abi
+pub fn cl_components_plan_def(name, arm, instance, first, end: u32, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if name==CL_NONE or arm==CL_NONE or end<first or dst.len<5: return CL_NONE
+  var table=plan_rows_new(PLAN_LAYOUT_COMPONENT_DEFS)
+  var cells: Arena[u64]=arena_new(0)
+  let value=PlanComponentDefsRow(name: PlanStrId(index: name),arm:,props: PlanRange(start: first,len: end-first))
+  if not plan_component_defs_append(edit t: table,edit cells:,data: b"",value:,limit: CL_NONE): return CL_NONE
+  let row=plan_component_defs_read(t: table,cells:,data: b"",id: 0)
+  dst[0]=row.name.index
+  dst[1]=row.arm
+  dst[2]=row.props.start
+  dst[3]=row.props.len
+  dst[4]=instance
+  return table.rows
+
+// One mapped use per projection. Do not publish a partial source range.
+// Span tuples contain the original four coordinates and an opaque ID.
+fn cl_components_use_link(generation: u64, plan: u32, site: Slice[u32], edit dst: Slice[u32]) -> bool:
+  facets fuel
+  if site.len!=10 or dst.len<2 or site[3]==CL_NONE: return false
+  var spans: Arena[CsAstSpan]=arena_new(0)
+  var links: Arena[ClCliLink]=arena_new(0)
+  for i in 0..<2:
+    let p=5*i
+    if not spans.push(CsAstSpan(line: site[p],col: site[p+1],end_col: site[p+2],source_id: site[p+3],occurrence: site[p+4])): return false
+  var lease=cl_cli_sites_begin(generation:,sites: 0,sources: 0,count: site[3]+1,design: CL_NONE,capture: ClCaptureSites(tag: 1,payload: 0))
+  if not cl_cli_sites_link(edit lease:,generation:,spans:,edit links:,kind: 8,id: 0,span: 0,end: 1): return false
+  var message: FixedArray[u8,1]=fixed_new()
+  if cl_cli_sites_publish(edit lease:,generation:,plan:,nodes: 0,uses: 1,regions: 0,owners: 0,edit dst: message.as_mut_slice())!=0: return false
+  let id=cl_cli_sites_lookup(lease:,generation:,plan:,links:,kind: 8,id: 0,source: site[3])
+  if id==CL_NONE: return false
+  let item=links.at(id)
+  dst[0]=spans.at(item.span).occurrence
+  dst[1]=spans.at(item.end).occurrence
+  return true
+
+// Append the exact typed Args and ComponentUses rows for this request.
+// The returned range uses the live argument tail, while the scratch
+// tables and their mapped source lease are private to this use.
+@export_abi
+pub fn cl_components_plan_use(generation: u64, plan, def, parent, arm, order, first: u32, code: Slice[u8], args, site: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if plan==CL_NONE or def==CL_NONE or args.len%2!=0 or dst.len<8: return CL_NONE
+  if args.len>dst.len-8 or args.len/2>CL_NONE-first: return CL_NONE
+  var table=plan_rows_new(PLAN_LAYOUT_ARGS)
+  var cells: Arena[u64]=arena_new(0)
+  for i in 0..<args.len/2:
+    let at=args[2*i]
+    let size=args[2*i+1]
+    if at>code.len or size==0 or size>code.len-at or code[at+size-1]!=40: return CL_NONE
+    let value=PlanArgsRow(expr: PlanCode(offset: at,len: size))
+    if not plan_args_append(edit t: table,edit cells:,data: b"",value:,limit: CL_NONE): return CL_NONE
+  var uses=plan_rows_new(PLAN_LAYOUT_COMPONENT_USES)
+  let pending=PlanComponentUsesRow(def:,parent:,arm:,order:,args: PlanRange(start: first,len: table.rows))
+  if not plan_component_uses_append(edit t: uses,edit cells:,data: b"",value: pending,limit: CL_NONE): return CL_NONE
+  dst[6]=CL_NONE
+  dst[7]=CL_NONE
+  if site.len!=0:
+    if not cl_components_use_link(generation:,plan:,site:,edit dst: dst.tail_mut(6)): return CL_NONE
+    if dst[6]==CL_NONE or dst[7]==CL_NONE: return CL_NONE
+  let item=plan_component_uses_read(t: uses,cells:,data: b"",id: 0)
+  dst[0]=item.def
+  dst[1]=item.parent
+  dst[2]=item.arm
+  dst[3]=item.order
+  dst[4]=item.args.start
+  dst[5]=item.args.len
+  for i in 0..<item.args.len:
+    let row=plan_args_read(t: table,cells:,data: b"",id: i)
+    dst[8+2*i]=row.expr.offset
+    dst[9+2*i]=row.expr.len
+  return uses.rows
+
+// Only a reachable owner can receive the next scoped read request.
+// Reject a malformed arm chain separately from an inaccessible owner.
+@export_abi
+pub fn cl_sharing_reach(arms, parents: Slice[u32], reader, owner: u32) -> u32:
+  facets fuel
+  let distance=plan_frame_cut(arms:,parents:,reader:,owner:)
+  if distance==CL_NONE: return 0
+  if distance>arms.len: return CL_NONE
+  return distance+1

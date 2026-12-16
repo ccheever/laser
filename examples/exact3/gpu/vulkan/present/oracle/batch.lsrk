@@ -1,0 +1,31 @@
+pub fn test_gv_present_batch_limits() -> bool:
+	var tiny: FixedArray[u64,2]=fixed_new()
+	if gv_present_batch(edit q: tiny.as_mut_slice())!=3: return false
+	var odd: FixedArray[u64,4]=fixed_new()
+	if gv_present_batch(edit q: odd.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,31]=fixed_new()
+	q[0]=2
+	if gv_present_batch(edit q: q.as_mut_slice())!=4: return false
+	q[0]=1
+	q[1]=4294967296
+	if gv_present_batch(edit q: q.as_mut_slice())!=4: return false
+	q[0]=0
+	q[1]=4294967295
+	q[17]=23
+	q[3]=4294967296
+	if gv_present_batch(edit q: q.as_mut_slice())!=4: return false
+	q[3]=0
+	q[14]=2
+	if gv_present_batch(edit q: q.as_mut_slice())!=4: return false
+	q[17]=0
+	q[14]=1
+	q[15]=99
+	if gv_present_batch(edit q: q.as_mut_slice())!=4: return false
+	return q[15]==99 and q[16]==0
+
+pub fn test_gv_present_ready_bounds() -> bool:
+	var tiny: FixedArray[u64,3]=fixed_new()
+	if gv_present_ready(edit q: tiny.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,4]=fixed_new()
+	q[0]=3
+	return gv_present_ready(edit q: q.as_mut_slice())==4

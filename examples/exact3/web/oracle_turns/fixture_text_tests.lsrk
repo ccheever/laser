@@ -1,0 +1,185 @@
+from "fixture_text.lsrk" import web_turns_member_selector, web_turns_replace_fixture, web_turns_stack_visit_loop, web_turns_stack_members, web_turns_window_members, web_turns_gated_members, web_turns_narrow_gates, web_turns_gate_references
+
+// member_selector's text for (2, distinct) and for no child arms, from a
+// transcription of the Rust (the differential compares the Rust itself).
+const TEXT_SELECTOR_2: Slice[u8]=b"routes nav:\n  tab zhome \"/\":\n    arm01 \"/arm01\"\n  tab away \"/away\"\n  notfound\n\ncomponent App:\n  state count = 0\n  state enabled = true\n  state enabled1 = true\n  action visit(path: string):\n    nav = push(nav, path)\n  action cover:\n    nav = select(nav, \"away\")\n  action increment:\n    count = count + 1\n  action toggle:\n    enabled = !enabled\n  action toggle1:\n    enabled1 = !enabled1\n  view:\n    main navigationKey=`${top(nav).id}`:\n      button press=cover testId=\"away\":\n        text \"Cover\"\n      button press=increment testId=\"increment\":\n        text \"Increment\"\n      button press=toggle testId=\"toggle\":\n        text \"Toggle\"\n      text `${count}` testId=\"count\"\n      button press=visit(\"/arm01\") testId=\"go-1\":\n        text \"Open\"\n      button press=toggle1 testId=\"toggle-1\":\n        text \"Toggle 1\"\n      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n          column navigationKey=`${visit.id}`:\n            if visit.name == \"arm01\":\n              text `${count}`\n              if enabled1:\n                for row in [0] key=row:\n                  text \"arm01\" testId=`visit-${visit.id}`\n            if visit.name == \"zhome\":\n              text `${count}`\n              if enabled:\n                for row in [0] key=row:\n                  text \"zhome\" testId=`visit-${visit.id}`\n"
+const TEXT_SELECTOR_0: Slice[u8]=b"routes nav:\n  tab zhome \"/\"\n  tab away \"/away\"\n  notfound\n\ncomponent App:\n  state count = 0\n  state enabled = true\n  action visit(path: string):\n    nav = push(nav, path)\n  action cover:\n    nav = select(nav, \"away\")\n  action increment:\n    count = count + 1\n  action toggle:\n    enabled = !enabled\n  view:\n    main navigationKey=`${top(nav).id}`:\n      button press=cover testId=\"away\":\n        text \"Cover\"\n      button press=increment testId=\"increment\":\n        text \"Increment\"\n      button press=toggle testId=\"toggle\":\n        text \"Toggle\"\n      text `${count}` testId=\"count\"\n      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n          column navigationKey=`${visit.id}`:\n            if visit.name == \"zhome\":\n              text `${count}`\n              if enabled:\n                for row in [0] key=row:\n                  text \"zhome\" testId=`visit-${visit.id}`\n"
+
+fn text_is(d: Slice[u8], n: i64, want: Slice[u8]) -> bool:
+	facets no_gc
+	if n<0 or n!=as_i64(want.len) or want.len>d.len: return false
+	return d.take(want.len).eq_at(0, want)
+
+pub fn test_web_turns_member_selector() -> bool:
+	facets fuel
+	var r: i64=0
+	var d: FixedArray[u8,4096]=fixed_new()
+	r=web_turns_member_selector(arms: 2, distinct: true, edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: TEXT_SELECTOR_2): return false
+	r=web_turns_member_selector(arms: 0, distinct: false, edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: TEXT_SELECTOR_0): return false
+	r=web_turns_member_selector(arms: 1, distinct: true, edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: TEXT_SELECTOR_0): return false
+	// Arm numbers keep two digits from 1 to 9 and use more past 9. Three
+	// digits (past 99) are left to the differential: that text needs more
+	// stack than a Wasm test has.
+	var big: FixedArray[u8,8192]=fixed_new()
+	if web_turns_member_selector(arms: 101, distinct: false, edit dst: big.as_mut_slice())!=-1: return false
+	r=web_turns_member_selector(arms: 12, distinct: true, edit dst: big.as_mut_slice())
+	if r<0: return false
+	let t=big.as_slice().take(as_u32(r))
+	if not t.eq_at(0, b"routes nav:\n  tab zhome \"/\":\n    arm01 \"/arm01\"\n    arm02 "): return false
+	var seen: u32=0
+	for i in 0..<t.len-30:
+		if t.tail(i).take(13).eq_at(0, b"    arm11 \"/a"): seen+=1
+		if t.tail(i).take(25).eq_at(0, b"  state enabled11 = true\n"): seen+=1
+		if t.tail(i).take(16).eq_at(0, b"testId=\"go-11\":\n"): seen+=1
+		if t.tail(i).take(13).eq_at(0, b"if enabled11:"): seen+=1
+		if t.tail(i).take(12).eq_at(0, b"if enabled0:"): seen+=1
+	if seen!=4: return false
+	// Without distinct, child arms share one gate: no numbered state,
+	// action or toggle button (1,471 bytes for three arms).
+	var mid: FixedArray[u8,2048]=fixed_new()
+	r=web_turns_member_selector(arms: 3, distinct: false, edit dst: mid.as_mut_slice())
+	if r!=1471: return false
+	let plain=mid.as_slice().take(as_u32(r))
+	for i in 0..<plain.len-8:
+		if plain.tail(i).take(8).eq_at(0, b"enabled1") or plain.tail(i).take(7).eq_at(0, b"toggle1"): return false
+	// The exact fit, and one byte short.
+	var exact: FixedArray[u8,908]=fixed_new()
+	if web_turns_member_selector(arms: 0, distinct: false, edit dst: exact.as_mut_slice())!=908: return false
+	var short: FixedArray[u8,907]=fixed_new()
+	return web_turns_member_selector(arms: 0, distinct: false, edit dst: short.as_mut_slice())==-1
+
+pub fn test_web_turns_replace_fixture() -> bool:
+	facets fuel
+	var r: i64=0
+	var d: FixedArray[u8,64]=fixed_new()
+	r=web_turns_replace_fixture(source: b"one two three", from: b"two", to: b"2", edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: b"one 2 three"): return false
+	r=web_turns_replace_fixture(source: b"two", from: b"two", to: b"", edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: b""): return false
+	// Exactly one leftmost non-overlapping occurrence.
+	r=web_turns_replace_fixture(source: b"aaa", from: b"aa", to: b"b", edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: b"ba"): return false
+	if web_turns_replace_fixture(source: b"aaaa", from: b"aa", to: b"b", edit dst: d.as_mut_slice())!=-2: return false
+	if web_turns_replace_fixture(source: b"two two", from: b"two", to: b"b", edit dst: d.as_mut_slice())!=-2: return false
+	if web_turns_replace_fixture(source: b"one", from: b"two", to: b"b", edit dst: d.as_mut_slice())!=-2: return false
+	if web_turns_replace_fixture(source: b"tw", from: b"two", to: b"b", edit dst: d.as_mut_slice())!=-2: return false
+	// An empty pattern matches once only in an empty source.
+	r=web_turns_replace_fixture(source: b"", from: b"", to: b"new", edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: b"new"): return false
+	if web_turns_replace_fixture(source: b"x", from: b"", to: b"new", edit dst: d.as_mut_slice())!=-2: return false
+	// Ends of the source, and a short dst.
+	r=web_turns_replace_fixture(source: b"abc", from: b"c", to: b"CD", edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: b"abCD"): return false
+	r=web_turns_replace_fixture(source: b"abc", from: b"a", to: b"", edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: b"bc"): return false
+	var four: FixedArray[u8,4]=fixed_new()
+	if web_turns_replace_fixture(source: b"abc", from: b"c", to: b"CD", edit dst: four.as_mut_slice())!=4: return false
+	var three: FixedArray[u8,3]=fixed_new()
+	return web_turns_replace_fixture(source: b"abc", from: b"c", to: b"CD", edit dst: three.as_mut_slice())==-1
+
+const TEXT_TABS: Slice[u8]=b"      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n"
+
+pub fn test_web_turns_stack_visit_loop() -> bool:
+	facets fuel
+	var r: i64=0
+	var d: FixedArray[u8,512]=fixed_new()
+	var s: FixedArray[u8,512]=fixed_new()
+	let src=b"view:\n      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n          column:\n            text \"a\"\n      text \"after\"\n"
+	let want=b"view:\n      for visit in stack(nav) key=visit.id:\n        column:\n          text \"a\"\n      text \"after\"\n"
+	r=web_turns_stack_visit_loop(source: src, edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want:): return false
+	// No visit lines: an empty body line.
+	r=web_turns_stack_visit_loop(source: TEXT_TABS, edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: b"      for visit in stack(nav) key=visit.id:\n\n"): return false
+	// No header, or two.
+	if web_turns_stack_visit_loop(source: b"view:\n", edit dst: d.as_mut_slice())!=-2: return false
+	var n: u32=0
+	for k in 0..<2:
+		for i in 0..<TEXT_TABS.len:
+			s[n]=TEXT_TABS[i]
+			n+=1
+	if web_turns_stack_visit_loop(source: s.as_slice().take(n), edit dst: d.as_mut_slice())!=-2: return false
+	// A last visit line without a line feed: the split runs past the end.
+	if web_turns_stack_visit_loop(source: b"      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n          x", edit dst: d.as_mut_slice())!=-2: return false
+	// Nine spaces end the body; ten spaces, a tab or a carriage return
+	// in the indent do not count as ten spaces.
+	r=web_turns_stack_visit_loop(source: b"      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n          a\n         b\n", edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: b"      for visit in stack(nav) key=visit.id:\n        a\n         b\n"): return false
+	r=web_turns_stack_visit_loop(source: b"      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n         \x09a\n", edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: b"      for visit in stack(nav) key=visit.id:\n\n         \x09a\n"): return false
+	// A CRLF line counts one byte short, so the cut falls a byte early.
+	r=web_turns_stack_visit_loop(source: b"      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n          a\x0d\n          b\n", edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: b"      for visit in stack(nav) key=visit.id:\n        a\n        b\n\n"): return false
+	// Two CRLF lines put the cut two bytes early, inside a two-byte
+	// character: the split panics.
+	if web_turns_stack_visit_loop(source: b"      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n          a\x0d\n          a\x0d\n          \xc3\xa9\n", edit dst: d.as_mut_slice())!=-2: return false
+	// With one, the cut lands on the line feed after it.
+	r=web_turns_stack_visit_loop(source: b"      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n          a\x0d\n          \xc3\xa9\n", edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: b"      for visit in stack(nav) key=visit.id:\n        a\n        \xc3\xa9\n\n"): return false
+	// A two-byte character right after the dropped spaces.
+	r=web_turns_stack_visit_loop(source: b"      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n          \xc3\xa9\n", edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: b"      for visit in stack(nav) key=visit.id:\n        \xc3\xa9\n"): return false
+	// A short dst.
+	var tiny: FixedArray[u8,40]=fixed_new()
+	return web_turns_stack_visit_loop(source: src, edit dst: tiny.as_mut_slice())==-1
+
+pub fn test_web_turns_member_rewrites() -> bool:
+	facets fuel
+	var r: i64=0
+	var d: FixedArray[u8,1024]=fixed_new()
+	var s: FixedArray[u8,1024]=fixed_new()
+	let tabs=b"routes nav:\n  tab home \"/\"\n  tab search \"/search\"\ncomponent App:\n  action pick(name: string):\n    nav = select(nav, name)\n  view:\n      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n          for row in members key=row:\n      text `${rows.length}` testId=\"loaded\"\n"
+	let stacked=b"routes nav:\n  home \"/\" render=build:\n    search \"/search\" render=build\ncomponent App:\n  action pick(name: string):\n    nav = name == \"home\" ? back(nav) : push(nav, \"/search\")\n  view:\n      for visit in stack(nav) key=visit.id:\n        for row in members key=row:\n      text `${rows.length}` testId=\"loaded\"\n"
+	r=web_turns_stack_members(source: tabs, edit scratch: s.as_mut_slice(), edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: stacked): return false
+	let windowed=b"routes nav:\n  home \"/\" render=build:\n    search \"/search\" render=build\ntype Window = {\n  height: number,\n}\n\ncomponent App:\n  resource window = exactViewport() as shape Window\n  action pick(name: string):\n    nav = name == \"home\" ? back(nav) : push(nav, \"/search\")\n  view:\n      for visit in stack(nav) key=visit.id:\n        for row in members.slice(0, window.height >= 600 ? 8 : 1) key=row:\n      text `${rows.length}` testId=\"loaded\"\n      text (window.height >= 600 ? \"tall\" : \"short\") testId=\"height\"\n"
+	r=web_turns_window_members(source: stacked, edit scratch: s.as_mut_slice(), edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: windowed): return false
+	// A failed first rewrite stops there, whatever dst held before.
+	let pre=b"x\n    nav = select(nav, name)\n      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n          a\n"
+	r=web_turns_replace_fixture(source: pre, from: b"x\n", to: b"x\n", edit dst: d.as_mut_slice())
+	if r!=as_i64(pre.len): return false
+	if web_turns_stack_members(source: b"none", edit scratch: s.as_mut_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	let pre_window=b"x\nfor row in members key=\n      text `${rows.length}` testId=\"loaded\"\n"
+	r=web_turns_replace_fixture(source: pre_window, from: b"x\n", to: b"x\n", edit dst: s.as_mut_slice())
+	if r!=as_i64(pre_window.len): return false
+	if web_turns_window_members(source: b"none", edit scratch: s.as_mut_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	// Each rewrite needs its text exactly once.
+	if web_turns_stack_members(source: stacked, edit scratch: s.as_mut_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	if web_turns_window_members(source: windowed, edit scratch: s.as_mut_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	if web_turns_window_members(source: b"component App:\n", edit scratch: s.as_mut_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	// Gates: none leaves the fixture as it is; two add two states and rows.
+	let gates=b"component App:\n  state count = 0\n"
+	r=web_turns_gated_members(fixture: gates, gates: 0, edit scratch: s.as_mut_slice(), edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: gates): return false
+	let gated=b"component App:\n  state gate0 = true\n  state gate1 = true\n  state count = 0\n                if gate0:\n                  for id in [0] key=id:\n                    button press=increment testId=`row-${id + 0}`:\n                      text `${id}`\n                if gate1:\n                  for id in [0] key=id:\n                    button press=increment testId=`row-${id + 1}`:\n                      text `${id}`\n"
+	r=web_turns_gated_members(fixture: gates, gates: 2, edit scratch: s.as_mut_slice(), edit dst: d.as_mut_slice())
+	if not text_is(d: d.as_slice(), n: r, want: gated): return false
+	if web_turns_gated_members(fixture: b"component App:\n", gates: 1, edit scratch: s.as_mut_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	// Short scratch or dst.
+	var small: FixedArray[u8,60]=fixed_new()
+	if web_turns_gated_members(fixture: gates, gates: 2, edit scratch: s.as_mut_slice(), edit dst: small.as_mut_slice())!=-1: return false
+	if web_turns_gated_members(fixture: gates, gates: 2, edit scratch: small.as_mut_slice(), edit dst: d.as_mut_slice())!=-1: return false
+	if web_turns_stack_members(source: tabs, edit scratch: small.as_mut_slice(), edit dst: d.as_mut_slice())!=-1: return false
+	return web_turns_window_members(source: stacked, edit scratch: s.as_mut_slice(), edit dst: small.as_mut_slice())==-1
+
+pub fn test_web_turns_reader_gates() -> bool:
+	facets fuel
+	var r: i64=0
+	let reader=b"x([1]===\"zhome\"?m?[s1,0]);y([1]===\"arm01\"?m?[s2]);z([1]===\"arm02\"?m?[s3x"
+	if not web_turns_narrow_gates(reader:, gates: 0): return false
+	if not web_turns_narrow_gates(reader:, gates: 2): return false
+	// arm02's gate is followed by 'x', not ',' or ']'.
+	if web_turns_narrow_gates(reader:, gates: 3): return false
+	if web_turns_narrow_gates(reader: b"[1]===\"zhome\"?m?[s1", gates: 1): return false
+	if web_turns_narrow_gates(reader: b"[1]===\"zhome\"?m?[s1x [1]===\"zhome\"?m?[s1]", gates: 1)==false: return false
+	if web_turns_narrow_gates(reader: b"[1]===\"zhome\"?m?[s12,", gates: 1): return false
+	if web_turns_narrow_gates(reader: b"[1]===\"arm01\"?m?[s2,", gates: 2): return false
+	// Gate references: s and a nonzero number, as a whole word.
+	if web_turns_gate_references(reader: b"s1 s01 s0 s00 S2 s x1 s1a s2_s3 s18446744073709551615 s18446744073709551616 as1 1s1 s\xc3\xa91 s4\xc3\xa9")!=6: return false
+	if web_turns_gate_references(reader: b"")!=0: return false
+	if web_turns_gate_references(reader: b"s9")!=1: return false
+	return web_turns_gate_references(reader: b"[s1,s2]")==2

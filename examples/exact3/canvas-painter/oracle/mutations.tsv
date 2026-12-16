@@ -41,3 +41,4 @@ path_handle	publication	h[p+23]=handle	h[p+23]=0
 revision_handle	publication	h[p+24]=revision	h[p+24]=0
 publish_length	publication	h[p+25]=3*h[snap]	h[p+25]=2*h[snap]
 revision_reuse	revision	if not cached:	if true:
+stop_precision	extra60	f64_to_f32((param.t-at)/(f64_from_bits(v[3*lo])-at))	f64_to_f32(param.t-at)/f64_to_f32(f64_from_bits(v[3*lo])-at)

@@ -434,6 +434,7 @@ fn studio_cases() {
 }
 
 use ffi as k;
+mod parts;
 mod trace;
 
 fn styles() {
@@ -474,9 +475,16 @@ fn styles() {
         origin,
         selection: None,
     };
+    let mut wide = row(StyleOrigin::Authored {
+        range: at(7),
+    });
+    wide.value = "α\0@@@@@@@😀".repeat(18000);
+    let wide = vec![wide.clone(), wide];
+    assert_eq!(trace::render(&wide, app, parts::PAGE), text(&wide, app));
     let emit = |trace: StyleTrace| {
         let data = trace::project(&trace, app, None).unwrap();
         let result = text(&trace, app);
+        assert_eq!(trace::render(&trace, app, 3), result);
         let mut dst = [0; 2048];
         let n = ffi::ses_style_read(&data, &mut dst).unwrap();
         let actual = if n < 0 {
@@ -599,6 +607,27 @@ fn lookup_cases() {
     ] {
         println!("{}", json!(["ios", host, ios(host)]));
     }
+    let raw = "a\0@🦕\n\t\\".repeat(18000);
+    let large = vec![Mounted {
+        site: 1,
+        node: None,
+        keys: Some(vec![raw.clone()]),
+        test_id: Some(raw.clone()),
+        use_id: None,
+    }];
+    assert_eq!(
+        located::render(&raw, [0; 4], &large, parts::PAGE).unwrap(),
+        located_text(&raw, [0; 4], &large)
+    );
+    assert_eq!(
+        parts::text([&raw], |slot, dst| k::ses_inspect_line_text(&slot[0], dst)),
+        format!("{raw}\n")
+    );
+    let compact = serde_json::to_vec(&large).unwrap();
+    assert_eq!(
+        parts::pretty(&compact, true, parts::PAGE).unwrap(),
+        serde_json::to_string_pretty(&large).unwrap() + "\n"
+    );
     for nodes in [
         vec![],
         vec![Mounted {
@@ -628,13 +657,17 @@ fn lookup_cases() {
         let file = "badge.contract";
         let position = [1, 2, 3, 4];
         let mut dst = [0; 512];
+        assert_eq!(
+            located::render(file, position, &nodes, 4).unwrap(),
+            located_text(file, position, &nodes)
+        );
         let n = ffi::ses_inspect_located(
             file.as_bytes(),
             1,
             2,
             3,
             4,
-            &located::project(&nodes),
+            &located::project(&nodes).unwrap(),
             &mut dst,
         )
         .unwrap();
@@ -646,7 +679,7 @@ fn lookup_cases() {
             "{}",
             json!([
                 "located",
-                located::project(&nodes),
+                located::project(&nodes).unwrap(),
                 located_text(file, position, &nodes)
             ])
         );
@@ -659,6 +692,45 @@ fn generated_traces() {
     let mut seen = 0;
     let app = Path::new(".");
     let mut dst = vec![0; 4096];
+    // Build one small corpus per run. Vary byte windows over composed
+    // declarations without rewriting a file for every comparison.
+    let mut source = String::new();
+    let mut spans = Vec::new();
+    for word in [
+        "when",
+        "whenever",
+        "ink",
+        "μ",
+        "💡",
+        "when dark",
+        "when\nwide",
+        "\u{180e}",
+        "\0",
+        "",
+    ] {
+        for separator in [
+            ":", "=", " ", "\n", "\u{85}", "\u{a0}", "\u{2003}", "\u{3000}", "\u{2029}",
+            "\u{200b}", "",
+        ] {
+            for suffix in ["", "dark   : value", "\r\n\t", " = red", "π"] {
+                let start = source.len() as u32;
+                source.push_str(word);
+                source.push_str(separator);
+                source.push_str(suffix);
+                spans.push((start, source.len() as u32));
+                source.push('\n');
+            }
+        }
+    }
+    std::fs::write("links.forma", &source).unwrap();
+    let mut stats = [0u64; 7];
+    let mut omitted = 0;
+    let mut defaults = 0;
+    let mut links = 0;
+    let mut refusals = 0;
+    let mut conditions = 0;
+    let mut missing_names = 0;
+    let mut invalid_ranges = 0;
     for i in 0..std::env::args()
         .nth(2)
         .map_or(1_000_000, |s| s.parse().unwrap())
@@ -676,7 +748,9 @@ fn generated_traces() {
             end_line: x,
             end_col: !x,
         };
-        let mut origin = match x % 4 {
+        let kind = (x % 7) as usize;
+        stats[kind] += 1;
+        let mut origin = match kind {
             0 => StyleOrigin::Inherited {
                 node: x,
                 property: name.into(),
@@ -686,14 +760,64 @@ fn generated_traces() {
                 applying: range(),
             },
             2 => StyleOrigin::ComponentDefault { range: range() },
-            _ => StyleOrigin::Authored { range: range() },
+            3 => StyleOrigin::Authored { range: range() },
+            _ => {
+                defaults += 1;
+                StyleOrigin::Default {
+                    owner: if x & 128 == 0 {
+                        DefaultOwner::Platform
+                    } else {
+                        DefaultOwner::Css
+                    },
+                }
+            }
         };
-        for _ in 0..(x >> 12) % 5 {
-            origin = StyleOrigin::Token {
-                name: name.into(),
-                binding: Box::new(origin),
-                links: vec![],
-            };
+        let depth = 1 + (x >> 12) % 5;
+        for layer in 0..depth {
+            if layer > 0 && (x.rotate_left(layer) & 256) != 0 {
+                omitted += 1;
+                origin = StyleOrigin::Omitted {
+                    record: OmittedReader {
+                        token: name.into(),
+                        dial: "dial".into(),
+                        kind: "color".into(),
+                        value: name.into(),
+                        applying: range(),
+                        alias: range(),
+                        declaration: range(),
+                    },
+                    default: Box::new(origin),
+                };
+            } else {
+                let mut chain = Vec::new();
+                if layer == 0 || x % 19 == 0 {
+                    for j in 0..(1 + u32::from(x % 23 == 0)) {
+                        let (mut start, mut end) =
+                            spans[(x.rotate_left(layer + 7 * j) as usize) % spans.len()];
+                        match (i + j + layer) % 19 {
+                            0 => end = u32::MAX,
+                            1 => start = end + 1,
+                            2 => end = start,
+                            3 => start += 1,
+                            4 => end = end.saturating_sub(1),
+                            5 => end += 1,
+                            _ => (),
+                        }
+                        chain.push(StyleRange {
+                            file: "links.forma".into(),
+                            start,
+                            end,
+                            ..range()
+                        });
+                        links += 1;
+                    }
+                }
+                origin = StyleOrigin::Token {
+                    name: name.into(),
+                    binding: Box::new(origin),
+                    links: chain,
+                };
+            }
         }
         let selection = (x & 64 != 0).then(|| SelectedDeclaration {
             candidates: vec![range(), range()],
@@ -727,14 +851,41 @@ fn generated_traces() {
         }];
         let data = trace::project(&rows, app, None).unwrap();
         let n = ffi::ses_style_read(&data, &mut dst).unwrap();
-        let expected = text(&rows, app).unwrap();
-        assert!(
-            n >= 0 && &dst[..n as usize] == expected.as_bytes(),
-            "case {i} input {data:?}"
+        let expected = text(&rows, app);
+        assert_eq!(trace::render(&rows, app, 7), expected, "case {i}");
+        let actual = if n >= 0 {
+            Ok(std::str::from_utf8(&dst[..n as usize]).unwrap())
+        } else {
+            assert!(n == -3 || n == -4, "case {i} code {n} {rows:?}");
+            let size = ffi::ses_inspect_trace_error(n, &mut dst).unwrap();
+            Err(std::str::from_utf8(&dst[..size as usize]).unwrap())
+        };
+        assert_eq!(
+            actual,
+            expected
+                .as_ref()
+                .map(|v| v.as_str())
+                .map_err(|e| e.as_str()),
+            "case {i} seed {x} {rows:?}"
         );
+        if let Ok(answer) = actual {
+            if answer.contains(" when") {
+                conditions += 1;
+            }
+        } else {
+            refusals += 1;
+            if n == -3 {
+                invalid_ranges += 1;
+            } else {
+                missing_names += 1;
+            }
+        }
         seen += 1;
     }
-    println!("{seen}");
+    println!(
+        "{}",
+        json!({"cases":seen,"links":links,"omitted":omitted,"default":defaults,"refusals":refusals,"invalid_ranges":invalid_ranges,"missing_names":missing_names,"condition_texts":conditions,"base_cases":stats})
+    );
 }
 
 fn generated_pretty() {
@@ -779,6 +930,7 @@ fn generated_pretty() {
                 serde_json::to_string_pretty(&value).unwrap(),
             )
         };
+        assert_eq!(parts::pretty(&src, x & 1 == 0, 7).unwrap(), expected);
         let n = ffi::ses_inspect_pretty(&src, x & 1 == 0, &mut dst).unwrap();
         assert!(
             n >= 0 && &dst[..n as usize] == expected.as_bytes(),

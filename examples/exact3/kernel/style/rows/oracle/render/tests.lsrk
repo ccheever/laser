@@ -1,0 +1,47 @@
+@export_abi
+fn test_ks_rows_relative_requests() -> bool:
+	facets fuel
+	for unit in 0..<8:
+		let e=KsRelativeEntry(row: 0,unit:,argument: 0,valueBits: 0)
+		let output=ks_rows_relative_basis(entry: e,hair: true)
+		let plain=ks_rows_relative_basis(entry: e,hair: false)
+		if unit==3:
+			if plain!=0.0 or output!=ks_len_basis(tag: 4,id: 0,root: 16.0,reference: 16.0,device: 1.0,sample: 0.0): return false
+		else if unit==4 or unit==5:
+			if output!=plain or output!=sc_text_style_size(id: 0,root: 16.0): return false
+		else if output!=0.0 or plain!=0.0: return false
+	return true
+
+@export_abi
+fn test_ks_rows_printing() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	for tag in 0..<4:
+		let v=KsLineHeight(tag:,valueBits: 0x40000000)
+		let n=ks_rows_line_css(v:,edit dst: dst.as_mut_slice())
+		if tag==0 and (n!=6 or not dst.as_slice().eq_at(0,b"normal")): return false
+		if tag==1 and (n!=1 or dst[0]!=50): return false
+		if tag==2 and (n!=3 or not dst.as_slice().eq_at(0,b"2px")): return false
+		if tag==3 and n!=0: return false
+	for tag in 7..<15:
+		let need=ks_rows_segment_css(tag:,plus: 0,x: 1,y: 0,linked: true,edit dst: dst.as_mut_slice().take_mut(0))
+		if tag==7 or tag==14:
+			if need!=0xffffffffffffffff: return false
+		else:
+			if need<20 or need>128: return false
+			if ks_rows_segment_css(tag:,plus: 0,x: 1,y: 0,linked: true,edit dst: dst.as_mut_slice())!=need: return false
+			if ks_rows_segment_css(tag:,plus: 0,x: 1,y: 0,linked: false,edit dst: dst.as_mut_slice())!=0: return false
+	if ks_rows_segment_css(tag: 8,plus: 0,x: 256,y: 0,linked: true,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	var frames: FixedArray[u64,2]=fixed_new()
+	var data: FixedArray[u64,4]=fixed_new()
+	var tree: FixedArray[u64,2]=fixed_new()
+	tree[0]=512
+	tree[1]=f64_to_bits(2.0)
+	for j in 0..<3:
+		let n=ks_rows_expression(tree: tree.as_slice().take(j),text: b"xyz",edit data: data.as_mut_slice(),edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if j==0 and (n!=3 or not dst.as_slice().eq_at(0,b"xyz")): return false
+		if j==1 and n!=0xffffffffffffffff: return false
+		if j==2 and (n!=9 or not dst.as_slice().eq_at(0,b"calc(2px)")): return false
+	if ks_rows_expression(tree: tree.as_slice(),text: b"",edit data: data.as_mut_slice().take_mut(3),edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	var scratch: FixedArray[u8,8]=fixed_new()
+	return ks_rows_browser(text: b"5px",edit stack: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())==3 and dst.as_slice().eq_at(0,b"5px")

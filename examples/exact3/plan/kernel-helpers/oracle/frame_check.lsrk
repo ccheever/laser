@@ -21,22 +21,36 @@ fn kh_compare_frames(exp: Slice[u8], pos: u32, frames,values: Slice[f64], meta: 
 			j+=40
 	return j
 
-// Test only: submit a walk transcript one reply at a time, as a host
-// does, reusing the same scratch so that each submission resumes.
-fn kh_resubmit(mode: u32, p: Slice[u8], edit q: Slice[u32], edit dst: Slice[u32]) -> u64:
+// Test only: feed a walk transcript to kh_walk as a host does. Start
+// from the smallest q and from an empty t and double either when K asks,
+// resending from where K stopped. With single, each call carries one
+// reply (the first only the roots); otherwise all that remain.
+fn kh_resubmit(mode: u32, single: bool, p: Slice[u8], edit q: Slice[u32], edit t: Slice[u8], edit dst: Slice[u32]) -> u64:
 	facets no_gc, fuel
-	var len=4+p.read_u32_le(0)*4
-	while len<=p.len:
-		let r=kh_walk(mode:,p:p.take(len),edit q:,edit dst:)
+	var qn=KH_S+KH_COLS
+	var tn: u32=0
+	var pos: u32=0
+	var len=p.len
+	if single: len=4+4*p.read_u32_le(0)
+	for round in 0..<100000:
+		let r=kh_walk(mode:,p:p.take(len).tail(pos),edit q:q.take_mut(qn),edit t:t.take_mut(tn),edit dst:)
 		let kind=as_u32(r>>32)
-		// A request leaves the step's mark; a finished walk clears it.
-		if dst.len>=32:
-			if kind==0 and dst[16]!=0: return 0x800000000
-			if kind>=1 and kind<=3 and (dst[16]!=KH_CHECK+mode or dst[17]!=q.len/10): return 0x800000000
+		if kind==5 or kind==6:
+			pos+=as_u32(r)
+			if kind==5:
+				if qn==q.len: return r
+				if qn>q.len-qn: qn=q.len
+				else: qn=2*qn
+			else:
+				if tn==t.len: return r
+				if tn+8>t.len-tn: tn=t.len
+				else: tn=2*tn+8
+			continue
 		if kind<1 or kind>3 or len==p.len: return r
-		let next=p.read_u32_le(len+8)
-		if next<=len or next>p.len: return 0x400000000
-		len=next
+		// K asks only once it has read every reply it was given.
+		pos=len
+		len=p.len
+		if single: len=pos+p.read_u32_le(pos+8)
 	return 0x400000000
 
 // Test only: base_accept and kh_json accept the same document.

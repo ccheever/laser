@@ -1,0 +1,138 @@
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_pool
+from "instance.lsrk" import GcInstanceKey
+from "owner.lsrk" import GcRenderOwner, gc_owner_empty, gc_owner_entity, gc_owner_instance, gc_owner_release
+from "simread.lsrk" import GcRenderClock, GcRenderRead, GcSimLoan, gc_simread_new, gc_simread_empty, gc_simread_stage, gc_simread_begin, gc_simread_finish
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_new, gc_buffer_release
+from "boxes.lsrk" import GcLookBox, gc_box_empty, gc_box_fill
+from "typed.lsrk" import GcTypedLook
+from "change.lsrk" import GcRenderLookRow, GcChangeEntry, GcChangeBatch, GcLookNotice, GcChangeLoan, gc_change_at, gc_change_notice
+from "overlayroot.lsrk" import GcOverlayRoot, gc_overlay_begin, gc_overlay_live, gc_overlay_put, gc_overlay_event, gc_overlay_seal, gc_overlay_read, gc_overlay_retire
+
+// One renderer per attached view. A ticket pins camera words and the
+// overlay together until the typed Rust projections have been returned.
+owner GcViewsReading:
+	sources: Arena[GcRenderRead]=arena_new(0)
+	roots: Arena[GcOverlayRoot]=arena_new(0)
+	camera: Arena[u32]=arena_new(0)
+	rows: Arena[GcRenderLookRow]=arena_new(0)
+	entries: Arena[GcChangeEntry]=arena_new(0)
+	cells: Arena[GcPayloadCell]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	values: Arena[GcLookBuffer]=arena_new(0)
+	free: u32=4294967295
+	used: u32=0
+
+	fn start(view: u32, serial, cleared, tick: u64, frames: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		if frames.len!=0 and frames.len!=15 and frames.len!=30: return 0
+		if sources.len==0 and not sources.push(gc_simread_new(as_u64(view)+1)): return 0
+		var source=sources.at(0)
+		var clock=gc_simread_empty()
+		clock.lifetime=source.identity
+		clock.generation=1
+		clock.presented=true
+		clock.view=view
+		clock.overlay=serial
+		clock.cleared=cleared
+		clock.tick=tick
+		if not gc_simread_stage(edit source:, clock:, width: 64): return 0
+		let loan=gc_simread_begin(edit source:)
+		let root=gc_overlay_begin(source:, loan:, restart: 0, tick:)
+		if not gc_overlay_live(source:, root:): return 0
+		camera.clear()
+		for i in 0..<frames.len:
+			if not camera.push(frames[i]): return 0
+		if roots.len==0:
+			if not roots.push(root): return 0
+		else: roots[0]=root
+		sources[0]=source
+		if root.batch.whole: return 2
+		return 1
+
+	// kind 0 transfers a sorted live row. Kinds 1..3 transfer a notice.
+	fn transfer(kind: u32, instance: bool, a, b: u32, key: Slice[u8], look, born, changed, value, prior: u64, previous: bool) -> u32:
+		facets no_gc, fuel
+		if roots.len==0 or used>bytes.len: return 0
+		let source=sources.at(0)
+		var root=roots.at(0)
+		if not gc_overlay_live(source:, root:) or root.batch.sealed: return 0
+		var pool=gc_payload_pool(4294967295)
+		pool.used=used
+		var who=gc_owner_entity(index: a, generation: b)
+		if instance:
+			who=gc_owner_empty()
+			if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: who, namespace: a, index: b, value: key): return 0
+		var ok=false
+		if kind!=0:
+			ok=gc_overlay_event(source:, edit root:, edit rows:, edit entries:, edit cells:, edit bytes:, edit owner: who, look:, born:, kind:)
+		else:
+			var buffers=gc_buffer_new(4294967295)
+			buffers.free=free
+			var current=gc_box_empty(look)
+			var before=gc_box_empty(look)
+			if gc_box_fill(edit pool: buffers, edit rows: values, edit box: current, value:):
+				if not previous or gc_box_fill(edit pool: buffers, edit rows: values, edit box: before, value: prior):
+					var row=GcRenderLookRow(owner: who, born:, changed:, current:, before:)
+					ok=gc_overlay_put(source:, edit root:, edit rows:, edit cells:, edit bytes:, edit values:, edit row:)
+				if not ok:
+					if before.token!=0 and not gc_buffer_release(edit pool: buffers, edit rows: values, token: before.token): return 0
+					if not gc_buffer_release(edit pool: buffers, edit rows: values, token: current.token): return 0
+			free=buffers.free
+		if not ok:
+			if pool.used>bytes.len or not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: who): return 0
+		used=pool.used
+		roots[0]=root
+		if ok: return 1
+		return 0
+
+	fn publish(edit frames: Slice[u32], edit counts: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		if roots.len==0 or frames.len!=camera.len or counts.len!=2: return 0
+		var root=roots.at(0)
+		if not gc_overlay_seal(source: sources.at(0), edit root:, edit rows:, edit entries:, edit cells:): return 0
+		roots[0]=root
+		for i in 0..<frames.len: frames[i]=camera.at(i)
+		counts[0]=root.count
+		counts[1]=root.batch.count
+		return 1
+
+	fn lookup(index: u32, look: u64, edit words: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if roots.len==0 or index>=rows.len or words.len!=3: return 0
+		let who=rows.at(index).owner
+		let found=gc_overlay_read(source: sources.at(0), root: roots.at(0), edit rows:, edit cells:, edit bytes:, edit values:, owner: who, look:)
+		if found.status!=1: return 0
+		words[0]=found.value
+		words[1]=found.before
+		words[2]=0
+		if found.has_before: words[2]=1
+		return 1
+
+	fn notice(index: u32, edit result: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if roots.len==0 or result.len!=2: return 0
+		let batch=roots.at(0).batch
+		let change=gc_change_at(batch:, index:)
+		let item=gc_change_notice(source: sources.at(0), batch:, change:, edit entries:, edit cells:)
+		if item.kind==0: return 0
+		result[0]=item.look
+		result[1]=as_u64(item.kind)
+		return 1
+
+	fn finish(success: bool) -> u32:
+		facets no_gc, fuel
+		if roots.len==0 or used>bytes.len: return 0
+		var source=sources.at(0)
+		var root=roots.at(0)
+		if success and not root.batch.sealed: return 0
+		if not gc_simread_finish(edit source:, loan: root.batch.loan, success:): return 0
+		var pool=gc_payload_pool(4294967295)
+		pool.used=used
+		var buffers=gc_buffer_new(4294967295)
+		buffers.free=free
+		if not gc_overlay_retire(source:, edit root:, edit rows:, edit entries:, edit pool:, edit cells:, edit bytes:, edit buffers:, edit values:): return 0
+		free=buffers.free
+		used=pool.used
+		roots[0]=root
+		sources[0]=source
+		return 1

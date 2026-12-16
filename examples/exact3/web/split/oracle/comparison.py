@@ -95,7 +95,8 @@ def text_cases(run,source):
     assert sum(modules)==1000000 and all(modules)
     assert sum(scalars)==0x110000-0x800 and all(scalars)
     assert sum(wrapped)==sum(arrows)==1000000 and all(wrapped) and all(arrows[:3])
-    return dict(share_input=dict(zip(('skipped','utf8','header','valid'),guard)),
+    return dict(bindings=compare_rows(run,'bindings',['clear','collision','capacity','span','shape','overlap']),
+                share_input=dict(zip(('skipped','utf8','header','valid'),guard)),
                 arm_source=dict(zip(('success','capacity','utf8','wrapper'),wrapped)),
                 initializer=dict(zip(('inert','captured','utf8'),arrows)),
                 style_modules=dict(zip(('unchanged','rewritten','capacity','utf8'),modules)),
@@ -103,3 +104,12 @@ def text_cases(run,source):
                 activations=dict(zip(('copied','capacity','utf8','range','missing','truncated'),reads)),
                 file_map=dict(zip(('stored','capacity','utf8','truncated','bad_length'),maps)),
                 scalar_identifiers=dict(zip(('boundary','identifier'),scalars)))
+
+
+def compare_rows(run,stem,keys):
+    exe=work/(stem+'_cases')
+    run('rustc','--edition=2021','-O','oracle/'+stem+'_cases.rs','-L',work,
+        '-lstatic=websplit','-o',exe,env=dict(os.environ,BINDINGS=str(work/'websplit.rs')))
+    counts=json.loads(run(exe,'1000000'))
+    assert len(counts)==len(keys) and sum(counts)==1000000 and all(counts)
+    return dict(zip(keys,counts))

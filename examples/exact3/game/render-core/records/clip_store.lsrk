@@ -1,0 +1,22 @@
+from "types.lsrk" import RcRecords, RcClipId, RcTile
+from "clip.lsrk" import rc_clip_alloc, rc_records_alloc_clip, rc_clip_change
+
+pub record RcClipPublication:
+	id: RcClipId
+	extent: u32
+
+// The producer's clip table is shared by the world and all views.
+// Never publish an intermediate unbound slot to the host.
+@export_abi
+pub fn rc_clip_issue(edit table: Slice[u32], store: RcRecords, rect: RcTile, held: u32) -> RcClipPublication:
+	let value=rc_clip_alloc(edit table:,rect:)
+	let id=rc_records_alloc_clip(value:,owner: store.producer,renderer: store.epoch)
+	var extent=held
+	if id.slot>held and id.slot<=64: extent=id.slot
+	return RcClipPublication(id:,extent:)
+
+// Validate on the same store loan that updates the rectangle or
+// retires the generation. The users loan can be absent on a bad id.
+@export_abi
+pub fn rc_clip_edit(edit table: Slice[u32], store: RcRecords, id: RcClipId, drop_slot,referenced: bool, rect: RcTile) -> bool:
+	return rc_clip_change(edit table:,id:,owner: store.producer,renderer: store.epoch,drop_slot:,referenced:,rect:)

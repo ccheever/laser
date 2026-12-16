@@ -1,0 +1,3 @@
+// The captured producer must lend the first source after snapshot_apply.
+pub fn at_measure_snapshot_reply(applied: bool, count: u32, source: Slice[u8]) -> bool:
+	return applied and count>0 and source.len>0

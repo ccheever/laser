@@ -78,6 +78,8 @@ def group_source(folder, group, paths):
             symbols = [symbol.strip() for symbol in names.split(',')]
             fragment = {p.name: p for p in paths}.get(module)
             vendored = {p.name: p for p in BASE}.get(module)
+            if not fragment and INLINED.get(module, group + '.lsrk') != group + '.lsrk':
+                module = INLINED[module]
             if vendored and fragment and fragment.read_bytes() == vendored.read_bytes():
                 continue
             if vendored and all(x.startswith('base_') or x in BASE_NAMES for x in symbols):
@@ -155,7 +157,79 @@ def stage(folder, report):
         for name in ('text.lsrk', 'number.lsrk', 'fields.lsrk'):
             shutil.copy(Path('vendor/base')/name, folder)
     report['base'] = base_module(folder)
+    report['vendored'] = {**report.get('vendored', {}), **stage_vendored(folder, shared)}
     return shared
+
+
+def base_imports(text):
+    """Imports of the base files whose names base.lsrk declares, read from
+    base.lsrk, as group_source reads a group's."""
+    files = {p.name for p in BASE}
+    lines = []
+    for line in text.splitlines(keepends=True):
+        match = re.fullmatch(r'from "([^"]+)" import (.+)\n?', line)
+        if match and match.group(1) in files:
+            symbols = [x.strip() for x in match.group(2).split(',')]
+            if all(x.startswith('base_') or x in BASE_NAMES for x in symbols):
+                line = f'from "base.lsrk" import {match.group(2)}\n'
+        elif match and match.group(1) in INLINED:
+            line = f'from "{INLINED[match.group(1)]}" import {match.group(2)}\n'
+        lines.append(line)
+    return ''.join(lines)
+
+
+# A vendored file a group joins into its own module, byte for byte (process
+# joins json, pull, radix and ignore): every other group reads its names
+# from that group's module, as one declaration of a name per graph allows.
+INLINED = {}
+
+
+def stage_vendored(folder, shared):
+    """Stage each other vendored module a group imports by file name: one
+    copy, the same bytes in every group that vendors it, with its base
+    imports read from base.lsrk. A module a group joins inline is read from
+    that group's module instead (INLINED)."""
+    copies = {}
+    for path in sorted([*Path('vendor').rglob('*.lsrk'), *Path('.').glob('*/vendor/**/*.lsrk')]):
+        copies.setdefault(path.name, []).append(path)
+    groups = [row['group'] for row in inventory()]
+    INLINED.clear()
+    joined = {}
+    for group in groups:
+        for path in sources(group):
+            if 'vendor' in path.parts and path.name not in {p.name for p in BASE}:
+                assert joined.setdefault(path.name, path).parent.parts[0] == group, ('joined twice', str(path))
+                INLINED[path.name] = group + '.lsrk'
+    # A group that reads an inlined module from another group's module must
+    # vendor the same bytes, if it vendors the file at all.
+    for group in groups:
+        own = {p.name for p in sources(group)}
+        for path in sources(group):
+            for module in re.findall(r'^from "([^"]+)" import', path.read_text(), re.M):
+                if module in INLINED and module not in own and INLINED[module] != group + '.lsrk':
+                    for copy in Path(group).glob(f'vendor/**/{module}'):
+                        assert copy.read_bytes() == joined[module].read_bytes(), \
+                            ('vendored copies differ', str(copy), str(joined[module]))
+    skip = {'types.lsrk', 'base.lsrk', 'digest.lsrk', *(p.name for p in BASE), *(p.name for p in shared),
+            *(g + '.lsrk' for g in groups), *INLINED}
+    pending = []
+    for group in groups:
+        own = {p.name for p in sources(group)}
+        for path in sources(group):
+            pending += [m for m in re.findall(r'^from "([^"]+)" import', path.read_text(), re.M) if m not in own]
+    staged = {}
+    while pending:
+        name = Path(pending.pop()).name
+        if name in skip or name in staged or name not in copies:
+            continue
+        first = copies[name][0]
+        for copy in copies[name]:
+            assert copy.read_bytes() == first.read_bytes(), ('vendored copies differ', str(first), str(copy))
+        text = first.read_text()
+        (folder / name).write_text(base_imports(text))
+        staged[name] = str(first)
+        pending += re.findall(r'^from "([^"]+)" import', text, re.M)
+    return {path: hashlib.sha256(Path(path).read_bytes()).hexdigest() for path in staged.values()}
 
 
 def build(run, work):

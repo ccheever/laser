@@ -46,3 +46,40 @@ pub fn test_cli_fe_plan_refusals() -> bool:
 	rows[1]=2
 	rows[2]=0
 	return cli_edit_plan(paths: b" ", rows: rows.as_slice(), files: 0, edits: 1, edit dst: dst.as_mut_slice())==-2
+
+// A restore outside the snapshot is ignored even if there was no
+// earlier missing operation to stop the missing-file scan.
+pub fn test_cli_fe_plan_restore_only() -> bool:
+	var r: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,15]=fixed_new()
+	r[2]=10
+	r[3]=3
+	r[4]=10
+	r[5]=10
+	if cli_edit_plan(paths: b"a.contractb.contract",rows: r.as_slice(),files: 1,edits: 0,edit dst: dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,b"\x00\x00\x00\x00\x00"): return false
+	r[4]=0
+	if cli_edit_plan(paths: b"a.contract",rows: r.as_slice(),files: 1,edits: 0,edit dst: dst.as_mut_slice())!=10: return false
+	return dst.as_slice().eq_at(5,b"\x03\x00\x00\x00\x00")
+
+pub fn test_cli_fe_plan_restore_after_edit() -> bool:
+	var r: FixedArray[u32,9]=fixed_new()
+	var dst: FixedArray[u8,20]=fixed_new()
+	r[2]=10
+	r[3]=2
+	r[5]=10
+	r[6]=3
+	r[7]=10
+	r[8]=13
+	let paths=b"a.contractgone.contract"
+	if cli_edit_plan(paths:,rows: r.as_slice(),files: 1,edits: 1,edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00"): return false
+	// Two missing operations produce one refusal, even on the wire.
+	r[4]=10
+	r[5]=13
+	r[6]=1
+	if cli_edit_plan(paths:,rows: r.as_slice(),files: 1,edits: 2,edit dst: dst.as_mut_slice())!=10: return false
+	return dst.as_slice().eq_at(0,b"\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00")
+
+pub fn test_cli_fe_plan_fragments() -> bool:
+	return cli_fe_plan_piece(a: b"\x80",b: b"\x80") and not cli_fe_plan_piece(a: b"a",b: b"b") and not cli_fe_plan_piece(a: b"a",b: b"ab")

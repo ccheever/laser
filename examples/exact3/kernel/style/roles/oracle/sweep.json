@@ -1,0 +1,26 @@
+{
+  "command": "python3 -B roles/oracle/sweep.py",
+  "inputs": {
+    "providers": "8a8cc59e4fe0ccf8a37da561e1b709b0030e706117bbffff0087c872737ed260",
+    "tests": "b8ff5e10ed2a31126d20738de05da413393e0302d9ece2b22a25bfc64cdbaefe",
+    "compiler": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+    "roles/role.lsrk": "a35e3e69435e3803ab6b730445088ac6533b5b4a98cff8477f29c1868172750d",
+    "roles/session.lsrk": "b8687818135f37a9be09fe1a69631e32eea2a9ed7cb276ceadbaf7df359ad292",
+    "roles/platform.lsrk": "f69b752cf75e3ca7bf776d55435b1a07f5f8a197e9b86c2b2d945921cd23da4c",
+    "roles/report.lsrk": "22a94640dbd4a190297a4131c8ffd7b0b3b977a6cb5b2d171c277b00e3312813",
+    "roles/resolve.lsrk": "ca03e28ff14c69b7edc26466c93e125da6d3b4b3081d7305ae42e5010f40dbf2",
+    "roles/css.lsrk": "6f00eafc4032f698fac3eef676a6d9cf80059ffe703f22f27d18ed203e3792a6",
+    "roles/oracle/replay.lsrk": "1f2493816e6af29f2ea7f1c963c71e5757be27693204e3cb9f456d183ab6592e",
+    "roles/oracle/session.lsrk": "5735eba0fa8bb15e0daaa1b165981285e5ebd569f7a899fa8630cf37a35e2734",
+    "roles/oracle/paint.lsrk": "59b23a1a75285ece95c7f88527749f0fe34a00c5d6db4028a2e83cceea631fdf",
+    "roles/oracle/refusal.lsrk": "61d3acdefe50a4c1dcbcc87ba7218240f922b37fe03b6a7ee428f4ef34f7ff33",
+    "roles/oracle/vectors.txt": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8",
+    "roles/oracle/sweep.py": "bb45d95c41c0782c76119e6d4e44a5ab14746f1366bab4f1180c6df894931ff3",
+    "roles/oracle/run.py": "57fb0c89eb776c8701e21c8fc896ec130996268cc52ae0ed8e23a40ea7ecfa25",
+    "roles/oracle/provider.py": "7e11c4bec536c0318bd3bb5699d1109ad82378fb51458917a61f1a03e78579f2",
+    "roles/SOURCES.txt": "33c35b552facd6b1f25221b9935f4d7eb8fbfd2efa82185272ebae46e55eabf4",
+    "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
+    "oracle/wasm.mjs": "39be3286830c01a8e1b6b3eb4420ffa6153d89a03ca99fc44cc195a2da7337a2"
+  },
+  "sha256": "05e05b6d59233019d626eccd7ccab992cd38a47710d0b5c2b7242940058ee2be"
+}

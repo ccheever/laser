@@ -1,0 +1,24 @@
+
+@export_abi
+pub fn test_apple_short_styled_buffers() -> bool:
+	facets fuel
+	var req=AppleMeasure(callback: 1, runs: 0, count: 0, width_kind: 1, width: 0, height_kind: 2, height: 0, paragraph: 0)
+	var spans: Arena[AppleSpan]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var short: Arena[u8]=arena_new(1)
+	var words: Arena[u32]=arena_new(0)
+	var one: Arena[u32]=arena_new(4)
+	var s: FixedArray[u32, 26]=fixed_new()
+	if apple_text_css(edit data:, edit words: one, pairs: s.as_slice().take(0), axes: true): return false
+	if one.len!=1 or data.len!=0: return false
+	if apple_measure(edit request: req, edit spans:, edit data: short, edit words:, text: b"xy", row: s.as_slice().take(14), strut: false): return false
+	if short.len!=0 or spans.len!=0 or words.len!=0 or req.count!=0: return false
+	var dst: FixedArray[u32, 28]=fixed_new()
+	var bytes: FixedArray[u8, 12]=fixed_new()
+	var m: FixedArray[u32, 3]=fixed_new()
+	if apple_text_publish(request: req, words:, data:, edit rows: dst.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit metrics: m.as_mut_slice()): return false
+	if not apple_measure(edit request: req, edit spans:, edit data:, edit words:, text: b"", row: s.as_slice(), strut: true): return false
+	req.paragraph=1
+	if apple_text_publish(request: req, words:, data:, edit rows: dst.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit metrics: m.as_mut_slice()): return false
+	req.paragraph=29
+	return not apple_text_publish(request: req, words:, data:, edit rows: dst.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit metrics: m.as_mut_slice())

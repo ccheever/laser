@@ -1,0 +1,11 @@
+file	line	was	became	reason
+clip.lsrk	91	>=	>	At exactly 2^32 the next branch subtracts 2^31 and signed saturation yields 0x7fffffff. Applying the high bit produces 0xffffffff.
+clip.lsrk	91	x>=4294967296.0	false	Above 2^32 the same signed saturation and high bit yield 0xffffffff. This branch is explicit for readability at the unsigned endpoint.
+counted.lsrk	34	<	<=	An AVL hit is a six-word offset strictly below used. A miss returns GD_NONE which exceeds the largest multiple of six in u32. The end comparison remains exclusive.
+directory.lsrk	78	<	<=	Equality returns from the preceding hit branch, so only distinct parts reach this comparison.
+clip_plan.lsrk	29	<	<=	When at already equals start, assigning start again preserves it and changes no other field.
+count_page.lsrk	39	(step.actions&8)!=0	false	The only position supplied comes from rc_count_next, which admits exactly start <= position < end on a hit. A miss never sets the invalid-position bit.
+count_page.lsrk	43	false	true	The mutated deferred argument belongs to the counted branch of rc_count_push. An ordinary request always copies deferred from its normal batch.
+count_page.lsrk	43	0	1	The pipeline and vertex arguments are ignored for ordinary requests. The normal batch supplies both fields.
+leases.lsrk	10	>	>=	At index equal to capacity, zero count or count greater than the remaining zero slots always rejects the request. Both guards return an empty id without editing rows.
+clip_store.lsrk	15	>	>=	When slot equals held the additional assignment sets extent to its initial value.

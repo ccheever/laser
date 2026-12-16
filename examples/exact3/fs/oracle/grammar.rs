@@ -261,5 +261,32 @@ pub fn growth() {
         }
         assert_eq!(rows[0] as usize, n);
         println!("growth {n} {insert} {take} {drain} {guard} {height}");
+        // Recreate the tree in descending order. Reinserting an existing
+        // key only exercises lookup and cannot trigger a rotation.
+        rows.fill(0);
+        text.fill(0);
+        for j in (0..n).rev() {
+            let key = (j as u64).to_be_bytes();
+            assert_eq!(
+                efs_guard_insert(&mut rows, &mut text, b"music", &key).unwrap() as usize,
+                3 + 7 * (n - 1 - j)
+            );
+        }
+        let descending = rows[rows[2] as usize + 6];
+        assert_eq!(descending, height);
+        for at in (3..rows.len()).step_by(7) {
+            let child_height = |slot: u32| {
+                if slot == 0 {
+                    0
+                } else {
+                    rows[slot as usize + 6]
+                }
+            };
+            let left = child_height(rows[at + 4]);
+            let right = child_height(rows[at + 5]);
+            assert!(left.abs_diff(right) <= 1, "unbalanced row {at} at size {n}");
+            assert_eq!(rows[at + 6], 1 + left.max(right));
+        }
+        println!("descending {n} {descending}");
     }
 }

@@ -1,0 +1,52 @@
+file	line	class	was	became	result	seconds	source
+epoch.lsrk	12	3	32	31	SURVIVED	13	let n=as_u32(a>>32)
+epoch.lsrk	13	3	32	31	SURVIVED	12	let m=as_u32(b>>32)
+epoch.lsrk	16	1	<	<=	SURVIVED	15	if data[x+i]!=data[y+i]: return data[x+i]<data[y+i]
+epoch.lsrk	17	1	<	<=	SURVIVED	13	return n<m
+epoch.lsrk	23	2	-	+	SURVIVED	16	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	1	r[11]>as_u64((data.len-start)/4)	false	SURVIVED	14	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	3	11	12	SURVIVED	12	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	3	11	10	SURVIVED	13	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	3	4	5	SURVIVED	13	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	3	4	3	SURVIVED	11	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	23	3	0	1	SURVIVED	10	if r[11]>as_u64((data.len-start)/4): return 0
+epoch.lsrk	27	1	<	<=	refused	12	if data.len-p<4: return 0
+epoch.lsrk	27	2	-	+	refused	13	if data.len-p<4: return 0
+epoch.lsrk	27	1	data.len-p<4	false	refused	13	if data.len-p<4: return 0
+epoch.lsrk	27	3	4	5	refused	10	if data.len-p<4: return 0
+epoch.lsrk	27	3	4	3	refused	10	if data.len-p<4: return 0
+epoch.lsrk	27	3	0	1	SURVIVED	11	if data.len-p<4: return 0
+epoch.lsrk	30	1	or	and	refused	16	if n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n): return 0
+epoch.lsrk	30	2	-	+	SURVIVED	13	if n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n): return 0
+epoch.lsrk	30	1	n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n)	false	refused	12	if n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n): return 0
+epoch.lsrk	30	3	0	1	SURVIVED	10	if n>data.len-p or not validate_utf8_range(bytes: data,start: p,end: p+n): return 0
+epoch.lsrk	39	3	0	1	SURVIVED	11	var other: u64=0
+epoch.lsrk	40	1	>	>=	refused	13	if size>32:
+epoch.lsrk	40	3	32	31	refused	11	if size>32:
+epoch.lsrk	53	1	or	and	refused	14	if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+epoch.lsrk	53	1	r[11]==0 or r[11]==TRUST_UNKNOWN	false	refused	11	if r[11]==0 or r[11]==TRUST_UNKNOWN: return false
+epoch.lsrk	64	1	<	<=	SURVIVED	14	if i+1<count: p+=n+gap
+epoch.lsrk	64	1	i+1<count	true	SURVIVED	11	if i+1<count: p+=n+gap
+epoch.lsrk	64	3	1	0	SURVIVED	14	if i+1<count: p+=n+gap
+epoch.lsrk	81	1	<	<=	SURVIVED	13	if i+1<count: p+=n+gap
+epoch.lsrk	81	1	i+1<count	true	SURVIVED	12	if i+1<count: p+=n+gap
+epoch.lsrk	81	3	1	0	SURVIVED	15	if i+1<count: p+=n+gap
+epoch.lsrk	88	1	>	>=	SURVIVED	14	while j>0 and trust_label_less(data:,a: r[24+j],b: r[23+j]):
+epoch.lsrk	104	1	<	<=	SURVIVED	12	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	1	>	>=	refused	13	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	1	or	and	refused	15	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	1	false	true	refused	17	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	2	-	+	SURVIVED	14	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	2	-	+	refused	14	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	2	-	+	refused	13	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	1	dst.len-p<4 or n>dst.len-p-4	false	refused	12	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	3	4	5	SURVIVED	16	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	3	4	3	SURVIVED	19	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	3	4	5	refused	17	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	104	3	4	3	refused	19	if dst.len-p<4 or n>dst.len-p-4: return false
+epoch.lsrk	105	3	4	5	SURVIVED	16	for j in 0..<4:
+epoch.lsrk	105	3	4	3	SURVIVED	16	for j in 0..<4:
+epoch.lsrk	114	1	<	<=	SURVIVED	12	if now<t: t=now
+epoch.lsrk	115	1	<	<=	SURVIVED	15	if t<floor: return floor
+epoch.lsrk	120	1	>	>=	SURVIVED	15	return issued>now and issued-now>TRUST_CLOCK_SKEW_SECS
+epoch.lsrk	129	1	or	and	refused	18	if len!=n or not trust_equal(a: data,x: p,b: s,y: at,n: len):

@@ -138,7 +138,6 @@ def install_transport(base,replace):
     Ok(der.iter().map(|v|ureq::tls::Certificate::from_der(v).to_owned()).collect())""")
     s=replace(s,'map_error_ref','    crate::xtc_transport::map_error(err,path_label,unavailable)')
     s=replace(s,'tls_client_refusal','    unreachable!("dispatched inside the K transport error mapper")')
-    s=replace(s,'trust_store_remedy','''    let file=set.contains(&"SSL_CERT_FILE");
-    let dirs=if set.contains(&"SSL_CERT_DIR") {b"x" as &[u8]} else {b""};
-    crate::xtc_transport::error_response(2,true,file,"No CA certificates were loaded","",dirs,"","").remedy.unwrap()''')
+    s=replace(s,'trust_store_remedy','''    crate::xtc_transport::error_response(2,true,"No CA certificates were loaded","","","",
+        |key|set.contains(&key).then(||std::ffi::OsString::from("x"))).remedy.unwrap()''')
     (src/'http.rs').write_text(s)

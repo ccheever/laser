@@ -1,0 +1,94 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "setup": {
+    "commands": [
+      "$LASER --version",
+      "rustc --version"
+    ]
+  },
+  "rung1": {},
+  "rung2": {
+    "sweep_sha256": "76422aea585288468c66c2385c4ccb407cb309e36047221b9153e8fba6c971ec",
+    "commands": [
+      "rustc --edition=2021 -O --test $CARGO_TARGET_DIR/timelines-run/limits/limits.rs -o $CARGO_TARGET_DIR/timelines-run/limits/adapter-limits",
+      "$CARGO_TARGET_DIR/timelines-run/limits/adapter-limits",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/bounds.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/timelines-run/limits/bounds.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/timelines-run/limits/bounds.wasm --json",
+      "node oracle/wasm.mjs $CARGO_TARGET_DIR/timelines-run/limits/bounds.wasm",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/range_71_0.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_13_1.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_13_2.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_13_3.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_13_4.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_21_5.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_21_6.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_26_7.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_30_8.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_30_9.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_37_10.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_38_11.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_42_12.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_44_13.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_44_14.lsrk --json"
+    ],
+    "adapter_limits": 3,
+    "control_sha256": "7710496610b276b8d4abd7715fbba9d81eb74b5d122a36cc2cfbe9edd8af9c7a",
+    "tests": [
+      "laser_test_ks_time_offset_refusal",
+      "laser_test_ks_time_record_boundaries",
+      "laser_test_ks_time_refusal_order",
+      "laser_test_ks_time_size_boundary"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "counts": {
+      "range.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": 1
+      },
+      "scroll.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "timeline.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "records.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      }
+    },
+    "refused_on_retry": [
+      "range_71_0",
+      "records_13_1",
+      "records_13_2",
+      "records_13_3",
+      "records_13_4",
+      "records_21_5",
+      "records_21_6",
+      "records_26_7",
+      "records_30_8",
+      "records_30_9",
+      "records_37_10",
+      "records_38_11",
+      "records_42_12",
+      "records_44_13",
+      "records_44_14"
+    ]
+  },
+  "rung3": {},
+  "wasm32": {},
+  "crate_rung3": false,
+  "failures": [],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

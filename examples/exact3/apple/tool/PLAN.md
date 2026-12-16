@@ -1,6 +1,7 @@
 # Apple tool port
 
-The lead owns this directory's shared files and catalogue. Each
+The lead owns the shared files, catalogue, dialogs, forms and the earlier
+navigation recorder in lead_navigation. The navigation writer owns navigation. Each
 other writer works only in the directory named in [GROUPS.tsv](GROUPS.tsv).
 It owns the implementation, oracle, adapter, coverage, evidence and notes
 for those paths. Keep one coverage row across the whole tree per assigned
@@ -8,7 +9,9 @@ Rust file. Each landed group supplies its own coverage.csv. Controls
 retains crate-relative K paths from the original table. All other
 groups use paths relative to the group's directory. The generated
 aggregate.csv is a read-only view of those assignments. The manifest is the
-inventory until each group lands. The 274 files total 117,666 physical
+inventory until each group lands. The separate lead_navigation/inputs.csv
+is retained for the earlier comparisons. The aggregate uses that result only
+if the current group has a lower rung, and keeps a single row per path. The 274 files total 117,666 physical
 lines. The unrelated nested fixture package in tests/canvas/resident/data
 and the externally included transport, canvas and calls_wire sources do
 not add rows.
@@ -90,6 +93,24 @@ readers and types still require a source join. The combined native graph
 includes them. With compiler update 4 the portable plan replay runs the
 same private readers over both borrowed and materialized storage. Keep
 the Arena inside the call and use only scalar and slice ABI parameters.
+
+## Combined build contract
+
+`./check.sh build` reads GROUPS.tsv in dependency order and builds one
+joined library and one Wasm module with release optimization and Lean.
+It launches no test, Rust build, or Wasm runtime. The two logs and
+joined-build.json are under AT_WORK. `./check.sh targets` also exercises
+the record imports, cross-module callers and Wasm exports. Without
+arguments the runner dispatches the group checks in private workspaces
+and runs the integration checks.
+
+The independent navigation writer and the earlier lead recorder use
+different signatures for extract, near and capture. The combined
+scratch file prefixes just the lead copies with at_lead_navigation_.
+Each recorder keeps the original ABI when tested separately. The
+clipboard site is projected from the core-plan types after comparing it
+with the standalone declaration supplied by capture. The frozen sibling
+and the group order files stay unchanged.
 
 ## Catalogue input handoff
 

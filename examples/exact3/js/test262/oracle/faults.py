@@ -29,6 +29,26 @@ def cases(code):
         yield row,tests['test_'+target]
     # Explicit faults for the successful path and data-dependent branches.
     for file,source,was,became,target in [
+        ('meta','while lo<hi and t262_quote','lo<hi','lo<=hi','meta_tail'),
+        ('meta','if status==-5:', 'status==-5','true','meta_tail'),
+        ('stream','if r.guess==2 and n==10:', 'and','or','meta_stream_transitions'),
+        ('stream','if not block or not publish:', 'not block or not publish','false','meta_stream_transitions'),
+        ('bytes','while j>lo and (s[j]&192)==128', 'j>lo and (s[j]&192)==128','false','bytes_utf8_tail'),
+        # Independent audit M1 through M12. Each fault must execute on
+        # all three arms. No receipt or source lock participates here.
+        ('meta','return t262_at(s:, p:, word:', ' or t262_at(s:, p:, word: b"\'use strict\'")', '', 'meta_10'),
+        ('meta','let stop=t262_find(s:, p: mark+5', 'mark+5', 'mark+4', 'meta_17'),
+        ('meta','return c==34 or c==39', 'c==39', 'c==96', 'meta_7'),
+        ('meta','if end<p or end>data.len', 'end>data.len', 'end>=data.len', 'meta_loan_bounds'),
+        ('stream','if r.guess==1 and n==5', 'n==5', 'n==6', 'meta_7'),
+        ('stream','if r.mode==21 and c==10', 'c==10', 'c==13', 'meta_stream_strict'),
+        ('meta','if mark==s.len: return -1', 'return -1', 'return -2', 'meta_0'),
+        ('meta','return end+2', 'end+2', 'end+1', 'meta_15'),
+        ('meta','if flow and lo==hi:', 'flow and ', '', 'meta_8'),
+        ('stream','if c==32 and t262_at', 'b" #"', 'b"#"', 'meta_22'),
+        ('bytes','if c==0: return t262_put', r'b"\x5c0"', r'b"\x5cu{0}"', 'meta_21'),
+        ('meta','need+=as_u64(hi-lo)', 'as_u64(hi-lo)', 'as_u64(hi-lo)+1', 'meta_publish'),
+        ('meta','return t262_eq(a:, b:)', 'return t262_eq(a:, b:)', 'return false', 'meta_6'),
         ('meta','if end==limit: return limit','end==limit','false','meta_loan_bounds'),
         ('meta','if rows[0]==4:','==','!=','meta_4'),
         ('ibex3','if step==0: return 1','return 1','return 2','engine_actions'),
@@ -41,6 +61,8 @@ def cases(code):
         ('vm_api','if request==5: return JV_STR','JV_STR','JV_NULL','limits_shapes'),
         ('vm_api','return plan_value_is_str(v)','return plan','return not plan','limits_shapes'),
         ('meta','rows[i+1]=p','rows[i+1]=p','rows[i+1]=p+1','meta_publish'),
+        ('workers','if event==2:', 'event==2','false','jobs_disconnect'),
+        ('workers','if tag==3: n=t262_put', 'tag==3','true','jobs_answer_14'),
         ('cli','cursor[0]=i+1','i+1','i','wire_claim'),
         ('cli','if cores==0: return 1','return 1','return 2','wire_options'),
         ('totals','if row[i]>0xffffffffffffffff-totals[i]', '>', '>=', 'report_merge'),

@@ -1,12 +1,16 @@
 use crate::resources_abi::*;
 
 fn draft(capacity: usize, mut fill: impl FnMut(&mut [u8]) -> i64) -> Checked<String> {
-    let mut dst = vec![0; capacity];
+    let limit = u32::MAX as usize;
+    let mut dst = Vec::new();
+    let mut next = capacity.min(limit);
     loop {
+        dst.try_reserve_exact(next - dst.len())
+            .map_err(|e| e.to_string())?;
+        dst.resize(next, 0);
         match fill(&mut dst) {
-            -1 => dst.resize(dst.len().max(8).checked_mul(2).unwrap(), 0),
+            -1 if next < limit => next = next.max(8).saturating_mul(2).min(limit),
             n if n >= 0 => {
-                observe_call();
                 dst.truncate(n.try_into().unwrap());
                 return Ok(String::from_utf8(dst).unwrap());
             }
@@ -16,6 +20,9 @@ fn draft(capacity: usize, mut fill: impl FnMut(&mut [u8]) -> i64) -> Checked<Str
 }
 
 pub(crate) fn quote(s: &str) -> String {
+    if s.len() > PART {
+        return quote_parts(s, PART);
+    }
     let mut scratch = vec![0; 6 * s.len() + 2];
     draft(s.len() + 2, |dst| {
         web_resource_quote(s.as_bytes(), &mut scratch, dst).unwrap()
@@ -33,17 +40,21 @@ pub(crate) fn key_expr(plan: &Plan, code: Code, scope: &Scope) -> Checked<String
     if guard {
         plan.facts.expr_finite.set(true);
     }
-    draft(value.len() + 16, |dst| {
-        web_resource_key_expr(value.as_bytes(), guard as u8, dst).unwrap()
+    fields(&[&value], &[], |v| {
+        draft(v[0].len() + 16, |dst| {
+            web_resource_key_expr(v[0].as_bytes(), guard as u8, dst).unwrap()
+        })
     })
 }
 
 pub(crate) fn each_runtime(plan: &Plan, source: &str, flat: bool) -> Checked<String> {
     let scoped = crate::projection::nodes::scoped_ids(plan);
+    if source.len() > PART {
+        return each_parts(source, flat, scoped, PART);
+    }
     let mut dst = vec![0; source.len() + 128];
     let n =
         web_resource_each_runtime(source.as_bytes(), flat as u8, scoped as u8, &mut dst).unwrap();
-    observe_call();
     if n < 0 {
         return Err(draft(140, |dst| {
             web_resource_hook_error((-n).try_into().unwrap(), dst).unwrap()
@@ -91,33 +102,76 @@ pub(crate) fn resource_failure(code: u32) -> String {
 }
 
 fn fragment(code: u32, args: &[&str]) -> Checked<String> {
-    let fields = pack(args);
-    draft(fields.len() + 64, |dst| {
-        web_resource_fragment(code, &fields, dst).unwrap()
+    packed(args, |data, dst| {
+        web_resource_fragment(code, data, dst).unwrap()
     })
 }
 
-// Test-only evidence. Write at most one observation per test thread
-// after a successful call into the generated ABI.
-pub(crate) fn observe_call() {
-    thread_local! {
-        static FIRST: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
-    }
-    if !FIRST.with(|v| v.replace(false)) {
-        return;
-    }
-    let Some(path) = std::env::var_os("RESOURCE_TRACE") else {
-        return;
-    };
-    let thread = std::thread::current();
-    let Some(name) = thread.name() else {
-        return;
-    };
-    use std::io::Write;
-    let mut file = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)
+const PART: usize = 1 << 20;
+pub(crate) fn quote_parts(mut text: &str, window: usize) -> String {
+    let mut result = String::new();
+    let mut first = true;
+    let mut state = [0; 2];
+    loop {
+        let mut end = text.len().min(window);
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        let (piece, rest) = text.split_at(end);
+        let mut scratch = vec![0; 6 * end + 2];
+        let mut dst = vec![0; 6 * end + 2];
+        let n = web_resource_quote_part(
+            piece.as_bytes(),
+            first as u8,
+            rest.is_empty() as u8,
+            &mut state,
+            &mut scratch,
+            &mut dst,
+        )
         .unwrap();
-    file.write_all(format!("{name}\n").as_bytes()).unwrap();
+        result.push_str(std::str::from_utf8(&dst[..usize::try_from(n).unwrap()]).unwrap());
+        if rest.is_empty() {
+            return result;
+        }
+        first = false;
+        text = rest;
+    }
+}
+
+pub(crate) fn each_parts(source: &str, flat: bool, scoped: bool, window: usize) -> Checked<String> {
+    let mut data = source.as_bytes().to_vec();
+    for phase in 0..5 {
+        let mut state = [0; 2];
+        let mut start = 0;
+        let mut next = Vec::new();
+        let mut dst = vec![0; window + 128];
+        loop {
+            let end = data.len().min(start + window);
+            let n = web_resource_each_part(
+                &data[start..end],
+                flat as u8,
+                scoped as u8,
+                phase,
+                (end == data.len()) as u8,
+                &mut state,
+                &mut dst,
+            )
+            .map_err(|e| format!("{e:?}"))?;
+            if n == -9 {
+                break;
+            }
+            if n < 0 {
+                return Err(draft(140, |dst| {
+                    web_resource_hook_error((-n) as u32, dst).unwrap()
+                })?);
+            }
+            next.extend_from_slice(&dst[..n as usize]);
+            start += state[0] as usize;
+            if start == data.len() {
+                data = next;
+                break;
+            }
+        }
+    }
+    String::from_utf8(data).map_err(|e| e.to_string())
 }

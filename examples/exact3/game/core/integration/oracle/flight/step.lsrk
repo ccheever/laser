@@ -1,0 +1,88 @@
+// A script has no axis consumers in this tick. Gust presses change the
+// wind before visiting Body rows. Visit stable indices without a host loop.
+fn slice_number(x: u32) -> f32:
+	return f64_to_f32(u32_to_f64(x))
+
+fn slice_signed(draw: u64) -> f32:
+	return slice_number(as_u32(draw>>40))/8388608.0-1.0
+
+fn slice_distance(p: SlicePoint) -> f32:
+	return f32_sqrt(p.x*p.x+p.y*p.y)
+
+fn slice_start(edit rows: Slice[SliceMover], seed: u64, stride, drifters: u32, clustered: bool) -> u32:
+	let clock=GcClock(seed:, tick: 0)
+	for i in 0..<rows.len:
+		let pos=SlicePoint(x: slice_number(i%32)-15.5, y: slice_number(i/32%32)-15.5)
+		let key=gc_roll_key_words_u64(as_u64(i))
+		var v=SlicePoint(x: 0.0, y: 0.0)
+		var phase: f32=0.0
+		var drifts: u32=0
+		if stride>0:
+			var moving=i%stride==0
+			var rank=i/stride
+			if clustered:
+				moving=i<rows.len/stride
+				rank=i
+			if moving:
+				v.x=slice_signed(gc_world_roll(clock:, key:, purpose: b"vx"))*6.0
+				v.y=slice_signed(gc_world_roll(clock:, key:, purpose: b"vy"))*6.0
+				if drifters>0 and rank%drifters==0:
+					drifts=1
+					phase=slice_signed(gc_world_roll(clock:, key:, purpose: b"phase"))*3.0
+		rows[i]=SliceMover(position: pos, velocity: v, reach: slice_distance(pos), phase:, drifts:)
+	return rows.len
+
+fn slice_rotate(v: SlicePoint, angle: f32) -> SlicePoint:
+	let p=gm_sin_cos(angle)
+	return SlicePoint(x: v.x*p.cosine-v.y*p.sine, y: v.x*p.sine+v.y*p.cosine)
+
+pub fn slice_step(edit rows: Slice[SliceMover], seed: u64, tick, extra: u32, stream_fault: bool, wind: SlicePoint) -> u32:
+	let clock=GcClock(seed:, tick: as_u64(tick))
+	let dt=gc_world_dt(60)
+	let time=slice_number(tick)*dt
+	var stream=clock.tick
+	var crossed: u32=0
+	for i in 0..<rows.len:
+		var body=rows[i]
+		var v=body.velocity
+		if v.x==0.0 and v.y==0.0: continue
+		if body.drifts!=0:
+			let p=gm_sin_cos(body.phase+time)
+			v=slice_rotate(v:, angle: p.sine*0.05)
+		let key=gc_entity_words(index: i, generation: 0)
+		var jitter: u64=0
+		if stream_fault:
+			stream=stream*%6364136223846793005+%1442695040888963407
+			jitter=stream
+			if extra==i+1: stream=stream*%6364136223846793005+%1
+		else:
+			jitter=gc_world_roll(clock:, key:, purpose: b"jitter")
+			if extra==i+1:
+				let unused=gc_world_roll(clock:, key:, purpose: b"extra")
+		v.x+=slice_signed(jitter)*0.01
+		v.y+=slice_signed(jitter>>13)*0.01
+		let before=body.position
+		if body.reach>40.0 and before.x*v.x+before.y*v.y>0.0:
+			v=SlicePoint(x: -v.x, y: -v.y)
+		let after=SlicePoint(x: before.x+(v.x+wind.x)*dt, y: before.y+(v.y+wind.y)*dt)
+		if (before.x<0.0)!=(after.x<0.0): crossed+=1
+		body.position=after
+		body.velocity=v
+		body.reach=slice_distance(after)
+		rows[i]=body
+	return crossed
+
+pub fn slice_run(edit rows: Slice[SliceMover], seed: u64, ticks, stride, drifters, extra: u32, clustered, stream_fault: bool) -> u64:
+	facets fuel
+	requires rows.len<=64
+	let ready=slice_start(edit rows:, seed:, stride:, drifters:, clustered:)
+	if ready!=rows.len: return 18446744073709551615
+	var wind=SlicePoint(x: 0.0, y: 0.0)
+	var gusts: u32=0
+	var crossings: u64=0
+	for t in 0..<ticks:
+		if t==10 or t==200 or t==420:
+			gusts+=1
+			wind=slice_rotate(v: SlicePoint(x: 0.5, y: 0.25), angle: slice_number(gusts))
+		crossings+=as_u64(slice_step(edit rows:, seed:, tick: t, extra:, stream_fault:, wind:))
+	return crossings

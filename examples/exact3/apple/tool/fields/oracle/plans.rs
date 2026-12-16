@@ -17,6 +17,8 @@ fn observe(plan: &exact_plan::Plan)->bool {
     hints
 }
 fn main() {
+    assert_eq!(views::checked_len(u32::MAX as usize),u32::MAX);
+    assert!(std::panic::catch_unwind(||views::checked_len(u32::MAX as usize+1)).is_err());
     field_fixture_compiles_and_selects_hints();
     focus_plans();
     let old=std::panic::take_hook();

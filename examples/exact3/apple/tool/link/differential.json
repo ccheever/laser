@@ -1,0 +1,111 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "f23b2bb034e473ac79c35bd3d459eb4199822dbbd8c6fd49c49f86d9473f8cf5",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "commands": [
+    {
+      "command": "laser build link.lsrk --release --lean --static-lib liblink.a --emit-abi abi",
+      "status": 0
+    },
+    {
+      "command": "laser test replay.lsrk --json --pilot-fuel 50000000",
+      "status": 0
+    },
+    {
+      "command": "laser build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+      "status": 0
+    },
+    {
+      "command": "node ./oracle/wasm.js 366",
+      "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib link_oracle::harvest_link",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -O sections.rs -o sections",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O generated.rs -L . -lstatic=link -o generated",
+      "status": 0
+    },
+    {
+      "command": "./generated",
+      "status": 0
+    },
+    {
+      "command": "laser test back_guard_flip.lsrk --json --pilot-fuel 50000000",
+      "status": 1
+    },
+    {
+      "command": "laser --version",
+      "status": 0
+    },
+    {
+      "command": "rustc --version",
+      "status": 0
+    }
+  ],
+  "rung1": {
+    "approved": 1455,
+    "residual": 768
+  },
+  "rung2": {
+    "passed_per_arm": 366,
+    "wasm": 366,
+    "native_version_comparisons": 1000000,
+    "crate_vectors": 178,
+    "projected_vectors": 167,
+    "private": 21,
+    "guard_flip_rejected": 3,
+    "sweep": {
+      "entitle.lsrk": {
+        "refused": 3,
+        "sampled": 3
+      },
+      "paths.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "sdk.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "hooks.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "minimum.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "hosts.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "verify.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "progress.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "link.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      }
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "mutation_command": "kmutate FILE --root . --jobs 1 --max 4 --seed 1 --out $WORK/FILE.tsv --run 'python3 -B survey.py FILE'"
+  }
+}

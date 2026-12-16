@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-paths.lsrk	11	1	op>=12	false	refused	2	if op>=12: return 0xffffffff
-paths.lsrk	11	1	op>=12	true	refused	2	if op>=12: return 0xffffffff
-paths.lsrk	11	1	>=	>	refused	2	if op>=12: return 0xffffffff
-paths.lsrk	11	3	0xffffffff	0x100000000	refused	1	if op>=12: return 0xffffffff
-paths.lsrk	12	3	0	1	refused	2	var enabled: u32=0
-paths.lsrk	13	1	data	false	refused	2	if data: enabled=1
-paths.lsrk	13	1	data	true	refused	2	if data: enabled=1
-paths.lsrk	13	3	1	2	refused	2	if data: enabled=1
-paths.lsrk	14	3	0	1	SURVIVED	2	let item=ce_services_new(scene:0,generation:0,sites:0,epoch:0,refused:0,composing:0,data:enabled,select:selection)
-paths.lsrk	14	3	0	1	SURVIVED	1	let item=ce_services_new(scene:0,generation:0,sites:0,epoch:0,refused:0,composing:0,data:enabled,select:selection)
-paths.lsrk	16	1	==	!=	refused	2	if request==2: return 256+11
-paths.lsrk	16	1	request==2	true	refused	2	if request==2: return 256+11
-paths.lsrk	16	1	request==2	false	refused	2	if request==2: return 256+11
-paths.lsrk	16	2	+	-	refused	2	if request==2: return 256+11
-paths.lsrk	16	3	11	10	refused	2	if request==2: return 256+11
-paths.lsrk	17	1	request==3	false	refused	2	if request==3: return 256+EA_WRONG_SESSION
-paths.lsrk	17	1	==	!=	refused	2	if request==3: return 256+EA_WRONG_SESSION
-paths.lsrk	17	1	request==3	true	refused	2	if request==3: return 256+EA_WRONG_SESSION
-paths.lsrk	17	2	+	-	refused	2	if request==3: return 256+EA_WRONG_SESSION
-paths.lsrk	17	3	256	255	refused	2	if request==3: return 256+EA_WRONG_SESSION
-paths.lsrk	17	3	3	4	refused	2	if request==3: return 256+EA_WRONG_SESSION
-paths.lsrk	18	1	request==4	false	refused	2	if request==4: return 256+EA_ACCEPTED
-paths.lsrk	18	1	==	!=	refused	2	if request==4: return 256+EA_ACCEPTED
-paths.lsrk	18	1	request==4	true	refused	2	if request==4: return 256+EA_ACCEPTED
+paths.lsrk	11	1	op>=12	true	refused	1	if op>=12: return 0xffffffff
+paths.lsrk	11	1	op>=12	false	refused	1	if op>=12: return 0xffffffff
+paths.lsrk	11	1	>=	>	refused	1	if op>=12: return 0xffffffff
+paths.lsrk	13	1	data	true	refused	1	if data: enabled=1
+paths.lsrk	13	1	data	false	refused	1	if data: enabled=1
+paths.lsrk	16	1	==	!=	refused	1	if request==2: return 256+11
+paths.lsrk	16	1	request==2	true	refused	1	if request==2: return 256+11
+paths.lsrk	16	1	request==2	false	refused	1	if request==2: return 256+11
+paths.lsrk	16	2	+	-	refused	1	if request==2: return 256+11
+paths.lsrk	17	1	request==3	true	refused	1	if request==3: return 256+EA_WRONG_SESSION
+paths.lsrk	17	1	request==3	false	refused	1	if request==3: return 256+EA_WRONG_SESSION
+paths.lsrk	17	1	==	!=	refused	1	if request==3: return 256+EA_WRONG_SESSION
+paths.lsrk	17	2	+	-	refused	1	if request==3: return 256+EA_WRONG_SESSION
+paths.lsrk	18	1	==	!=	refused	1	if request==4: return 256+EA_ACCEPTED
+paths.lsrk	18	1	request==4	true	refused	1	if request==4: return 256+EA_ACCEPTED
+paths.lsrk	18	1	request==4	false	refused	1	if request==4: return 256+EA_ACCEPTED
 paths.lsrk	18	2	+	-	SURVIVED	2	if request==4: return 256+EA_ACCEPTED
-paths.lsrk	18	3	256	255	refused	2	if request==4: return 256+EA_ACCEPTED
-paths.lsrk	18	3	4	5	refused	2	if request==4: return 256+EA_ACCEPTED
-paths.lsrk	18	3	4	3	refused	2	if request==4: return 256+EA_ACCEPTED
-paths.lsrk	18	3	256	257	refused	2	if request==4: return 256+EA_ACCEPTED
-paths.lsrk	29	1	job.phase!=1 or job.candidate!=candidate	true	refused	2	if job.phase!=1 or job.candidate!=candidate: return 0xffffffff
-paths.lsrk	29	1	job.phase!=1 or job.candidate!=candidate	false	refused	2	if job.phase!=1 or job.candidate!=candidate: return 0xffffffff
-paths.lsrk	29	1	or	and	refused	2	if job.phase!=1 or job.candidate!=candidate: return 0xffffffff
-paths.lsrk	29	1	!=	==	refused	2	if job.phase!=1 or job.candidate!=candidate: return 0xffffffff
-paths.lsrk	29	1	!=	==	refused	2	if job.phase!=1 or job.candidate!=candidate: return 0xffffffff
-paths.lsrk	34	1	false	true	refused	3	let op=ce_update_host_facts(page:false,observed:true,completion:)
+paths.lsrk	29	1	job.phase!=1 or job.candidate!=candidate	false	refused	1	if job.phase!=1 or job.candidate!=candidate: return 0xffffffff
+paths.lsrk	29	1	!=	==	refused	1	if job.phase!=1 or job.candidate!=candidate: return 0xffffffff
+paths.lsrk	29	1	job.phase!=1 or job.candidate!=candidate	true	refused	1	if job.phase!=1 or job.candidate!=candidate: return 0xffffffff
+paths.lsrk	29	1	!=	==	refused	1	if job.phase!=1 or job.candidate!=candidate: return 0xffffffff
+paths.lsrk	29	1	or	and	refused	1	if job.phase!=1 or job.candidate!=candidate: return 0xffffffff
+paths.lsrk	34	1	false	true	refused	1	let op=ce_update_host_facts(page:false,observed:true,completion:)
 paths.lsrk	34	1	true	false	SURVIVED	2	let op=ce_update_host_facts(page:false,observed:true,completion:)
-paths.lsrk	35	1	ce_facts_complete(edit job:,candidate:,operation:op)!=0	false	refused	2	if ce_facts_complete(edit job:,candidate:,operation:op)!=0: return op
-paths.lsrk	35	1	!=	==	refused	2	if ce_facts_complete(edit job:,candidate:,operation:op)!=0: return op
-paths.lsrk	35	1	ce_facts_complete(edit job:,candidate:,operation:op)!=0	true	refused	2	if ce_facts_complete(edit job:,candidate:,operation:op)!=0: return op
-paths.lsrk	35	3	0	1	refused	2	if ce_facts_complete(edit job:,candidate:,operation:op)!=0: return op
+paths.lsrk	35	1	ce_facts_complete(edit job:,candidate:,operation:op)!=0	true	refused	1	if ce_facts_complete(edit job:,candidate:,operation:op)!=0: return op
+paths.lsrk	35	1	!=	==	refused	1	if ce_facts_complete(edit job:,candidate:,operation:op)!=0: return op
+paths.lsrk	35	1	ce_facts_complete(edit job:,candidate:,operation:op)!=0	false	refused	1	if ce_facts_complete(edit job:,candidate:,operation:op)!=0: return op
+paths.lsrk	42	2	|	&	refused	1	var current: u32=8|(restores<<16)
+paths.lsrk	43	1	focused	false	refused	1	if focused: current=current|1
+paths.lsrk	43	1	focused	true	refused	1	if focused: current=current|1
+paths.lsrk	43	2	|	&	refused	1	if focused: current=current|1
+paths.lsrk	44	1	hidden	false	refused	1	if hidden: current=current|2
+paths.lsrk	44	1	hidden	true	refused	1	if hidden: current=current|2
+paths.lsrk	45	1	persisted	true	refused	1	if persisted: current=current|4
+paths.lsrk	45	1	persisted	false	refused	1	if persisted: current=current|4
+paths.lsrk	46	1	current==bits	false	refused	1	if current==bits: return 0
+paths.lsrk	46	1	current==bits	true	refused	1	if current==bits: return 0
+paths.lsrk	46	1	==	!=	refused	1	if current==bits: return 0
+paths.lsrk	47	1	session	true	refused	1	if session: return 1
+paths.lsrk	47	1	session	false	refused	1	if session: return 1

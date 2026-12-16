@@ -1,0 +1,160 @@
+{
+  "decisions.lsrk": {
+    "sha256": "cdbc64d9d0e14fa2ade5dfc6957e31aa88bf7f734472793e8b0b8ae7af109e9b",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "command": "kmutate FILE --root . --jobs 2 --max 12 --seed 1 --out $WORK/FILE.tsv --fast 'python3 -B faults.py FILE' --run 'python3 -B survey.py FILE'",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "decisions.lsrk\t4\t1\t==\t!=\trefused\t1\treturn kind==1 and id==key",
+      "decisions.lsrk\t7\t1\t==\t!=\trefused\t1\treturn kind==2 and id==key and disabled==0",
+      "decisions.lsrk\t12\t1\t<\t<=\trefused\t0\tfor i in 0..<n:",
+      "decisions.lsrk\t13\t1\taccept(kind: rows[i*3], id: rows[(i*3)+1], disabled: rows[(i*3)+2], key:)\tfalse\trefused\t0\tif accept(kind: rows[i*3], id: rows[(i*3)+1], disabled: rows[(i*3)+2], key:): return true",
+      "decisions.lsrk\t14\t1\tfalse\ttrue\trefused\t1\treturn false",
+      "decisions.lsrk\t19\t1\tfalse\ttrue\trefused\t1\tif (rows.len%3)!=0: return false",
+      "decisions.lsrk\t27\t1\t!=\t==\trefused\t1\tif s.len!=18: return 4294967295",
+      "decisions.lsrk\t29\t1\t<\t<=\trefused\t0\tfor i in 0..<18:",
+      "decisions.lsrk\t30\t1\ts[i]>1\ttrue\trefused\t1\tif s[i]>1: return 4294967295",
+      "decisions.lsrk\t30\t1\t>\t>=\trefused\t1\tif s[i]>1: return 4294967295",
+      "decisions.lsrk\t31\t1\ts[i]!=0\ttrue\trefused\t1\tif s[i]!=0:",
+      "decisions.lsrk\t32\t1\t==\t!=\trefused\t1\tif i==0: mask=1"
+    ]
+  },
+  "tables.lsrk": {
+    "sha256": "42ed103f73cbc337fd8823ee29dcdbd3491c3cd7ed2963da251e6158b36e7322",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "command": "kmutate FILE --root . --jobs 2 --max 12 --seed 1 --out $WORK/FILE.tsv --fast 'python3 -B faults.py FILE' --run 'python3 -B survey.py FILE'",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "tables.lsrk\t36\t1\tn>6 and s.eq_at(file.end-6,b\".swift\")\tfalse\trefused\t2\tif n>6 and s.eq_at(file.end-6,b\".swift\"): return 2",
+      "tables.lsrk\t58\t1\tfalse\ttrue\trefused\t2\tif cursor!=data.len: return false",
+      "tables.lsrk\t63\t1\tand\tor\trefused\t2\tif mode==2 and kind<2: continue",
+      "tables.lsrk\t68\t1\t==\t!=\trefused\t2\tif mode==2:",
+      "tables.lsrk\t91\t1\t==\t!=\trefused\t1\tif right==rows.len:",
+      "tables.lsrk\t91\t1\tright==rows.len\ttrue\trefused\t2\tif right==rows.len:",
+      "tables.lsrk\t99\t1\tcmp<=0\ttrue\trefused\t2\tif cmp<=0: left+=1",
+      "tables.lsrk\t100\t1\tcmp>=0\tfalse\trefused\t2\tif cmp>=0: right+=1",
+      "tables.lsrk\t111\t1\tnot heads.push(0)\ttrue\trefused\t2\tif not heads.push(0): return -1",
+      "tables.lsrk\t113\t1\t<\t<=\trefused\t0\tfor i in 0..<rows.len:",
+      "tables.lsrk\t138\t1\t<\t<=\trefused\t0\tfor i in 0..<sizes.len:",
+      "tables.lsrk\t139\t1\t>\t>=\trefused\t2\tif sizes[i]>data.len-cursor: return -1"
+    ]
+  },
+  "arguments.lsrk": {
+    "sha256": "90a448ca7757f58690fca195b3c19a2e2777872fbb75ca02bfe18756b1610a89",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "command": "kmutate FILE --root . --jobs 2 --max 12 --seed 1 --out $WORK/FILE.tsv --fast 'python3 -B faults.py FILE' --run 'python3 -B survey.py FILE'",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "arguments.lsrk\t16\t1\tslots.len<tape.len or tape.len==0\tfalse\trefused\t3\tif slots.len<tape.len or tape.len==0: return 0",
+      "arguments.lsrk\t17\t1\tnot at_link_text_ok(s: root) or not at_link_text_ok(s: output)\tfalse\trefused\t3\tif not at_link_text_ok(s: root) or not at_link_text_ok(s: output): return 0",
+      "arguments.lsrk\t18\t1\tnot\t(removed)\trefused\t4\tif not at_link_text_ok(s: sdk_name) or not at_link_text_ok(s: sdk) or not at_link_text_ok(s: triple): return 0",
+      "arguments.lsrk\t31\t1\top[0]!=64\ttrue\trefused\t19\tif op[0]!=64:",
+      "arguments.lsrk\t32\t1\tnot at_link_add(edit b:, s: op)\tfalse\trefused\t9\tif not at_link_add(edit b:, s: op): return 0",
+      "arguments.lsrk\t44\t1\tnot at_link_join(edit b:, base: root, tail: op.tail(6))\ttrue\trefused\t8\tif not at_link_join(edit b:, base: root, tail: op.tail(6)): return 0",
+      "arguments.lsrk\t47\t1\tnot at_link_add(edit b:, s: b\"#include \\\"\")\ttrue\trefused\t3\tif not at_link_add(edit b:, s: b\"#include \\\"\"): return 0",
+      "arguments.lsrk\t48\t1\tnot at_link_join(edit b:, base: root, tail: op.tail(9))\ttrue\trefused\t3\tif not at_link_join(edit b:, base: root, tail: op.tail(9)): return 0",
+      "arguments.lsrk\t61\t1\t!=\t==\trefused\t19\tif start!=tape.len: return 0",
+      "arguments.lsrk\t61\t1\tstart!=tape.len\ttrue\trefused\t7\tif start!=tape.len: return 0",
+      "arguments.lsrk\t64\t1\t<\t<=\trefused\t1\tfor i in 0..<rows.len:",
+      "arguments.lsrk\t75\t1\tnot at_link_add(edit b:, s: b\"missing archive for \") or not at_link_add(edit b:, s: target)\ttrue\trefused\t3\tif not at_link_add(edit b:, s: b\"missing archive for \") or not at_link_add(edit b:, s: target): return 0"
+    ]
+  },
+  "entitle.lsrk": {
+    "sha256": "cecd974fc262c2439d31b27807dce38b51ccc53d64aea7bd0fd59b75f2d82b2f",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "entitle.lsrk\t5\t1\tand\tor\trefused\t1\treturn simulator and native_views and not has_account_origin",
+      "entitle.lsrk\t5\t1\tnot\t(removed)\trefused\t1\treturn simulator and native_views and not has_account_origin",
+      "entitle.lsrk\t5\t1\tand\tor\trefused\t1\treturn simulator and native_views and not has_account_origin"
+    ]
+  },
+  "paths.lsrk": {
+    "sha256": "fa66e44c97b13ec936d2d2452d06da638e099aefbfdcfaa849f7cb120a21fb2b",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "paths.lsrk\t73\t1\tfalse\ttrue\trefused\t7\tif not at_link_add(edit b:, s: b\",\\\"method\\\":\\\"GET\\\",\\\"prefix\\\":\\\"https://list.example/\"): return false",
+      "paths.lsrk\t82\t1\tnot b.push(91)\tfalse\trefused\t8\tif not b.push(91): return 0",
+      "paths.lsrk\t82\t1\tnot b.push(91)\ttrue\trefused\t7\tif not b.push(91): return 0",
+      "paths.lsrk\t115\t1\tor\tand\trefused\t7\tif job.len!=3 or job[2]!=0 or job[0]>5: return 0"
+    ]
+  },
+  "sdk.lsrk": {
+    "sha256": "ef753091ea330ad65e1f7e154ea59d9701d04a6061d4076e3c340b8bfcbeca0e",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "sdk.lsrk\t85\t1\t==\t!=\trefused\t8\tif code==16: return at_link_add(edit b:, s: b\"EOF while parsing a list\")",
+      "sdk.lsrk\t106\t1\tcode==45\tfalse\trefused\t10\tif code==45: return at_link_add(edit b:, s: b\"duplicate field \\x60Version\\x60\")",
+      "sdk.lsrk\t141\t1\tfalse\ttrue\trefused\t10\tif not at_link_float(bits:, edit b:) or not b.push(96): return false",
+      "sdk.lsrk\t150\t1\tnot\t(removed)\trefused\t10\tif not at_link_add(edit b:, s: b\"null\"): return false"
+    ]
+  },
+  "hooks.lsrk": {
+    "sha256": "1b01b50161d514f1d814681d56d6cf2f485a8375ea9c6310a5a71702331ceda6",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "hooks.lsrk\t50\t1\tnot at_link_source(edit b:, path: b\"apple/swift/TextMeasureLabel.swift\")\ttrue\trefused\t2\tif not at_link_source(edit b:, path: b\"apple/swift/TextMeasureLabel.swift\"): return -1",
+      "hooks.lsrk\t76\t1\tnot\t(removed)\trefused\t2\tif not at_link_add(edit b:, s: b\"stamp.invalid-version: invalid MinimumOSVersion \"): return 0",
+      "hooks.lsrk\t80\t1\tnot\t(removed)\trefused\t2\tif not at_link_add(edit b:, s: b\"stamp.minimum-os-too-low: host.ios.minimumOS \"): return 0",
+      "hooks.lsrk\t82\t1\tnot at_link_add(edit b:, s: b\" < host minimum 16.0\")\tfalse\trefused\t2\tif not at_link_add(edit b:, s: b\" < host minimum 16.0\"): return 0"
+    ]
+  },
+  "minimum.lsrk": {
+    "sha256": "eef0677a8d83a289920ef17f94c13cdd5370e619d99a919797ace13e590d3583",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "minimum.lsrk\t9\t1\tor\tand\trefused\t2\tif empty or dots==2: return false",
+      "minimum.lsrk\t15\t1\tnot\t(removed)\trefused\t2\treturn not empty",
+      "minimum.lsrk\t30\t1\tand\tor\trefused\t1\tif first and c==43:",
+      "minimum.lsrk\t44\t1\tnot\t(removed)\trefused\t2\tif not has_floor: return 3"
+    ]
+  },
+  "hosts.lsrk": {
+    "sha256": "babbb49804e529a6b641423219294efcace6b1c233d0551da991a93f4c90ad3e",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "hosts.lsrk\t7\t1\tor\tand\trefused\t1\tif stage>4 or flags.len==0: return -1",
+      "hosts.lsrk\t16\t1\tnot at_link_source(edit b:, path: b\"apple/video/VideoView.swift\")\tfalse\trefused\t1\tif not at_link_source(edit b:, path: b\"apple/video/VideoView.swift\"): return -1",
+      "hosts.lsrk\t36\t1\tnot at_link_add(edit b:, s: b\"plans combining Canvas and pull-to-refresh are not yet supported on Apple\")\tfalse\trefused\t1\tif not at_link_add(edit b:, s: b\"plans combining Canvas and pull-to-refresh are not yet supported on Apple\"): return -1",
+      "hosts.lsrk\t51\t1\tn>=0\tfalse\trefused\t1\tif n>=0: flags[0]=bits"
+    ]
+  },
+  "verify.lsrk": {
+    "sha256": "ded6805ab06f9b02d7abf869b899d9fca144d35027edf53005ac7fe702ad3ffb",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "verify.lsrk\t7\t1\tand\tor\trefused\t3\treturn hits.push(34) and at_link_add(edit b: hits, s: word) and hits.push(34)",
+      "verify.lsrk\t45\t1\tnot at_link_root(s: symbols, word: b\"AVQueuePlayer\", edit hits:)\tfalse\trefused\t2\tif not at_link_root(s: symbols, word: b\"AVQueuePlayer\", edit hits:): return -1",
+      "verify.lsrk\t63\t1\t(enabled&1024)==0\tfalse\trefused\t2\tif (enabled&1024)==0:",
+      "verify.lsrk\t85\t1\t>\t>=\trefused\t4\tif hits.len>0: return at_link_failure(prefix: b\"an app without keyboard resize reaches \", suffix: b\"; select KeyboardHost.swift only by use\", hits: hits.as_slice(), edit dst:)"
+    ]
+  },
+  "progress.lsrk": {
+    "sha256": "2b131342ae035beba886ec09584f2bb9032e26338e37c59d6aee003ff816c313",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "progress.lsrk\t21\t1\tor\tand\trefused\t3\tif job.len!=4 or stage>3 or job[0]!=stage or job[3]!=0: return 0",
+      "progress.lsrk\t26\t1\tand\tor\trefused\t2\tif success and (publish or compile) and end!=tape.len: return 0",
+      "progress.lsrk\t29\t1\tnot success\ttrue\trefused\t3\tif not success:",
+      "progress.lsrk\t29\t1\tnot\t(removed)\trefused\t3\tif not success:"
+    ]
+  },
+  "link.lsrk": {
+    "sha256": "cbdc9963e4cee5d01798cadbbd3df85f4a5af6101186a6b0f0e3428716f7b029",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "link.lsrk\t143\t1\tfalse\ttrue\trefused\t3\tif (f[at_link_draws_bit]!=0) and not at_link_add(edit b:, s: b\"@draws\\x00\"): return false",
+      "link.lsrk\t151\t1\tnot\t(removed)\trefused\t3\tif (f[at_link_heading_bit]!=0) and not at_link_add(edit b:, s: b\"-D\\x00HEADING\\x00\"): return false",
+      "link.lsrk\t172\t1\t!=\t==\trefused\t2\tif (f[at_link_viewport_bit]!=0) and not at_link_add(edit b:, s: b\"-D\\x00VIEWPORT\\x00\"): return false",
+      "link.lsrk\t178\t1\t(f[at_link_development_bit]!=0) and at_link_equal(s: app, t: b\"apple-tabs\") and not at_link_add(edit b:, s: b\"-D\\x00TABS_ACCEPTANCE\\x00\")\ttrue\trefused\t2\tif (f[at_link_development_bit]!=0) and at_link_equal(s: app, t: b\"apple-tabs\") and not at_link_add(edit b:, s: b\"-D\\x00TABS_ACCEPTANCE\\x00\"): return false"
+    ]
+  }
+}

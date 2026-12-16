@@ -1,0 +1,9 @@
+file	line	was	became	result	reason
+assets/geometry.lsrk	58	<	<=	SURVIVED	Equal unsigned words have identical bits. Reassigning the same low endpoint cannot change the returned pair.
+assets/views.lsrk	23	<	<=	SURVIVED	The preceding equality arm handles the same view. Only unequal ids reach this comparison.
+assets/queue.lsrk	51	>	>=	SURVIVED	At an exact strip boundary the assignment stores the width already present.
+assets/layers.lsrk	13	<=	<	SURVIVED	A nonempty extent cannot fit when its origin equals the side. The last test already rejects every such request.
+assets/layers.lsrk	70	>	>=	SURVIVED	The changed operand is mip_base. At the maximum u32 byte offset a nonempty row already extends beyond either binding loan.
+assets/layers.lsrk	77	>	>=	SURVIVED	At row u32::MAX even a one-byte stride plus a positive pitch needs more than u32::MAX bytes. Both versions refuse before copying.
+assets/layers.lsrk	79	>	>=	SURVIVED	A base of u32::MAX plus the validated positive pitch exceeds the largest possible retained slice.
+assets/layers.lsrk	131	>	>=	SURVIVED	On equality amount already contains the fitted count. Assigning it again changes no range.

@@ -80,3 +80,129 @@ pub fn web_reach_admit(kind: u8, events: Slice[u8], bindings: Slice[u32], edit d
 		if events[i]==19 and (kind!=4 or not web_reach_enabled(bindings)):
 			return web_windows_put(edit dst:, p: 0, s: b"reachend needs list virtualized=true and its keyed rows")
 	return 0
+
+// A token can straddle any number of ABI slices. Keep the first 800
+// significant decimal digits and one sticky digit, as base_decimal_slow
+// does. The position and exponent include bytes from previous calls.
+pub record WebWindowsDecimal:
+	phase: u32
+	sign: u32
+	dot: u32
+	seen: u32
+	stored: u32
+	point: i64
+	exponent: i64
+	negative: u32
+	done: u32
+	mask: u32
+	before: u64
+	after: u64
+
+fn web_windows_decimal(row: WebWindowsDecimal, edit digits: Slice[u8]) -> u64:
+	facets fuel
+	var exponent=row.exponent
+	if row.negative!=0: exponent=0-exponent
+	var point=row.point+exponent
+	if row.stored==0 or point<= -324: return as_u64(row.sign)<<63
+	if point>309: return 0x7ff0000000000000
+	let end=row.stored
+	digits[end]=101
+	var scale=point-as_i64(end)
+	var p=end+1
+	if scale<0:
+		digits[p]=45
+		p+=1
+		scale=0-scale
+	let written=base_digits(bits: as_u64(scale),is_signed: false,edit dst: digits.tail_mut(p))
+	var bits: FixedArray[u64,1]=fixed_new()
+	if base_float(s: digits.take(p+as_u32(written)),single: false,edit dst: bits.as_mut_slice())!=0: return 0x7ff0000000000000
+	if row.sign!=0 and bits[0]!=0: return 0x7ff0000000000000
+	return bits[0]|(as_u64(row.sign)<<63)
+
+// Return 16 to continue, 0 for absent, or a finished uniform tag.
+// The caller lends one zero-initialized row and 806 scratch bytes.
+@export_abi
+pub fn web_margin_part(value: Slice[u8], last: bool, edit rows: Slice[WebWindowsDecimal], edit digits: Slice[u8]) -> i32:
+	facets fuel
+	if rows.len==0 or digits.len<806: return -1
+	var row=rows[0]
+	if row.stored>801 or row.done>2: return -1
+	var cursor: u64=0
+	while cursor<=as_u64(value.len):
+		let pos=as_u32(cursor)
+		cursor+=1
+		let final=pos==value.len
+		if final and not last:
+			rows[0]=row
+			return 16
+		var c: u8=32
+		if not final:
+			c=value[pos]
+		if web_windows_space(c):
+			if row.phase!=0:
+				if row.phase!=7 and row.phase!=8: return 0
+				let bits=web_windows_decimal(row:,edit digits:)
+				if bits==0x7ff0000000000000: return 0
+				if row.done==0: row.before=bits
+				row.after=bits
+				if row.phase==8: row.mask=row.mask|(2<<row.done)
+				row.done+=1
+				row.phase=0
+				row.sign=0
+				row.dot=0
+				row.seen=0
+				row.stored=0
+				row.point=0
+				row.negative=0
+				row.exponent=0
+			if not final: continue
+			if row.done==0: return 0
+			if row.done==1 and row.mask==2: row.mask=6
+			rows[0]=row
+			return as_i32(1|row.mask)
+		if row.done==2: return 0
+		if row.phase==0:
+			row.phase=1
+			if c==45: row.sign=1
+			if c==43 or c==45: continue
+		if row.phase==1 or row.phase==2:
+			if c==46 and row.dot==0:
+				row.dot=1
+				row.phase=2
+				continue
+			if c>=48 and c<=57:
+				row.phase=2
+				row.seen=1
+				if row.dot==0: row.point+=1
+				if c==48 and row.stored==0:
+					row.point-=1
+					continue
+				if row.stored<800:
+					digits[row.stored]=c
+					row.stored+=1
+				else if c!=48:
+					digits[800]=49
+					row.stored=801
+				continue
+			if row.seen==0: return 0
+			if (c|32)==101:
+				row.phase=3
+				continue
+		if row.phase==3:
+			row.phase=4
+			if c==45: row.negative=1
+			if c==43 or c==45: continue
+		if row.phase==4 or row.phase==5:
+			if c>=48 and c<=57:
+				if row.exponent<65536: row.exponent=row.exponent*10+as_i64(c-48)
+				row.phase=5
+				continue
+			if row.phase==4: return 0
+		if row.phase==6 and (c|32)==120:
+			row.phase=7
+			continue
+		if row.phase!=2 and row.phase!=5: return 0
+		if c==37: row.phase=8
+		else if (c|32)==112: row.phase=6
+		else: return 0
+	return 0

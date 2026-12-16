@@ -10,7 +10,6 @@ vendor/base/libm/roots.lsrk
 vendor/base/libm/selection.lsrk
 vendor/base/libm/single.lsrk
 vendor/base/libm/trig.lsrk
-vendor/num/records.lsrk
 vendor/num/decimal.lsrk
 vendor/num/writer.lsrk
 vendor/num/utf8.lsrk

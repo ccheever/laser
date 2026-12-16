@@ -513,3 +513,17 @@ The upstream location provider extracted loc_lossy. Native's private
 copy predates that change. LEAD-NOTES.md gives the original and new
 digests and the exact refresh request. The lead retained the group
 file unchanged. The diagnostic uses a different scratch tree.
+
+## Routes and input at 31a620780c
+
+The routes inventory reports `AssertionError: vendor/core-route/declarations.lsrk`
+at oracle/providers.py:38. Updating core-route's declaration prefix in
+scratch restored 44 provider matches and laser check. The group's
+published copy still needs that update.
+
+Input first failed with FileNotFoundError for evidence.json because
+the lead removed a required input. After the lead fix the original
+runner reports `AssertionError: stale source_sha256, regenerate with ./check.sh record`
+at oracle/check.py:46. The committed receiver describes a21bfe0dd9bc.
+The current production input starts with b74e5e629eb6. Both groups
+have the requested changes in LEAD-NOTES.md.

@@ -1,0 +1,62 @@
+// Creation preserves duplicate IDs. Editing changes the first, drops
+// self-references and retains earlier wide holds in snapshot order.
+fn ks_edit_trial(mode: u32) -> bool:
+	var old: FixedArray[u32,2]=fixed_new()
+	var oldtags: FixedArray[u32,2]=fixed_new()
+	var oldbits: FixedArray[u64,2]=fixed_new()
+	var changes: FixedArray[KsRoleChange,2]=fixed_new()
+	var ids: FixedArray[u32,4]=fixed_new()
+	var tags: FixedArray[u32,4]=fixed_new()
+	var bits: FixedArray[u64,4]=fixed_new()
+	var keys: FixedArray[u32,4]=fixed_new()
+	var order: FixedArray[u32,4]=fixed_new()
+	var entries: FixedArray[u32,4]=fixed_new()
+	var kinds: FixedArray[u32,4]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	var holds: FixedArray[u32,4]=fixed_new()
+	old[0]=65539
+	old[1]=65540
+	oldtags[0]=4
+	oldbits[0]=15
+	oldbits[1]=0xffffffff
+	changes[0]=KsRoleChange(id: 4,value: KsPackedColor(tag: 0,bits: 0x11223344))
+	changes[1]=KsRoleChange(id: 4,value: KsPackedColor(tag: 1,bits: 0x8000000000000000))
+	var prefix: u32=2
+	var n: u32=4
+	if mode==0:
+		prefix=0
+		n=2
+	if mode==3: n=1
+	if mode==4: n=3
+	var nt=n
+	if mode==5: nt=3
+	var nb=n
+	if mode==6: nb=3
+	if mode==7: changes[1]=KsRoleChange(id: 4,value: KsPackedColor(tag: 2,bits: 4))
+	let result=ks_roles_apply(old: old.as_slice().take(prefix),oldtags: oldtags.as_slice().take(prefix),oldbits: oldbits.as_slice().take(prefix),changes: changes.as_slice(),creating: mode==0 or mode==2,edit ids: ids.as_mut_slice().take_mut(n),edit tags: tags.as_mut_slice().take_mut(nt),edit bits: bits.as_mut_slice().take_mut(nb),edit keys: keys.as_mut_slice().take_mut(n),edit order: order.as_mut_slice(),edit entries: entries.as_mut_slice(),edit kinds: kinds.as_mut_slice(),edit values: values.as_mut_slice(),edit holds: holds.as_mut_slice())
+	if mode==0: return result.first==0 and result.count==2 and entries[0]==65540 and entries[1]==65540 and values[0]==0x11223344 and values[1]==0x8000000000000000
+	if mode>=2 and mode<=6: return result.first==0xffffffff and entries[0]==0 and values[0]==0
+	if result.first!=0 or result.kept!=1 or holds[0]!=15 or entries[0]!=65539 or kinds[0]!=4 or values[0]!=15: return false
+	if mode==7: return result.count==1
+	return result.count==2 and entries[1]==65540 and kinds[1]==1 and values[1]==0x8000000000000000
+
+@export_abi
+fn test_ks_roles_apply() -> bool:
+	for i in 0..<8:
+		if not ks_edit_trial(i): return false
+	return true
+
+@export_abi
+fn test_ks_roles_log() -> bool:
+	var sites: FixedArray[u64,2]=fixed_new()
+	var names: FixedArray[u8,3]=fixed_new()
+	if ks_roles_log(edit sites: sites.as_mut_slice(),edit names: names.as_mut_slice(),count: 3,used: 0,file: b"a",line: 1,available: true,debug: false)!=0: return false
+	if ks_roles_log(edit sites: sites.as_mut_slice(),edit names: names.as_mut_slice(),count: 0,used: 4,file: b"a",line: 1,available: true,debug: false)!=0: return false
+	if ks_roles_log(edit sites: sites.as_mut_slice(),edit names: names.as_mut_slice(),count: 0,used: 0,file: b"a",line: 1,available: false,debug: true)!=6: return false
+	if ks_roles_log(edit sites: sites.as_mut_slice(),edit names: names.as_mut_slice(),count: 0,used: 0,file: b"a",line: 1,available: true,debug: false)!=5: return false
+	if ks_roles_log(edit sites: sites.as_mut_slice().take_mut(1),edit names: names.as_mut_slice(),count: 1,used: 1,file: b"bc",line: 1,available: true,debug: false)!=0: return false
+	if ks_roles_log(edit sites: sites.as_mut_slice(),edit names: names.as_mut_slice(),count: 1,used: 1,file: b"bcd",line: 1,available: true,debug: false)!=0: return false
+	if sites[1]!=0 or names[1]!=0: return false
+	if ks_roles_log(edit sites: sites.as_mut_slice(),edit names: names.as_mut_slice(),count: 1,used: 1,file: b"bc",line: 9,available: true,debug: true)!=7: return false
+	if sites[0]!=0x100000001 or sites[1]!=0x300000009 or not names.as_slice().eq_at(0,b"abc"): return false
+	return ks_roles_log(edit sites: sites.as_mut_slice(),edit names: names.as_mut_slice(),count: 2,used: 3,file: b"bc",line: 9,available: true,debug: true)==6

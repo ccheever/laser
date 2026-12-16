@@ -39,6 +39,7 @@ codec.rs	parts	gr_emit_next	1
 codec.rs	parts	gr_emit_start	1
 codec.rs	parts_with	gr_binary_gate	1
 codec.rs	parts_with	gr_next	1
+codec.rs	parts_with	gr_part_rows	1
 codec.rs	saved	gr_saved	1
 codec.rs	scalar_bytes	gr_scalar_write	1
 codec.rs	scalar_read	gr_scalar_read	1

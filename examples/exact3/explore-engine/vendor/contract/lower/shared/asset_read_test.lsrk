@@ -1,0 +1,141 @@
+from "types.lsrk" import ClRequest, ClCompletion
+from "asset_read.lsrk" import ClAssetPage, ClAssetRead, cl_asset_read_begin, cl_asset_read_reply, cl_asset_publish
+
+fn cl_asset_done(q: ClRequest, count, data: u32, error: i32) -> ClCompletion:
+  var handle=q.handle
+  if q.op==1 and error==0: handle=11
+  return ClCompletion(generation: q.generation, serial: q.serial, error:, handle:, count:, data:)
+
+pub fn test_cl_asset_plain() -> bool:
+  facets fuel
+  var job: FixedArray[u64,10]=fixed_new()
+  var pages: Arena[ClAssetPage]=arena_new(0)
+  var len: FixedArray[u64,1]=fixed_new()
+  var s=cl_asset_read_begin(edit job: job.as_mut_slice(), generation: 1, path: 9, root: 4294967295)
+  for i in 0..<6:
+    let q=s.request
+    if s.status!=3 or q.path!=9 or q.serial!=as_u64(i)+1 or q.generation!=1: return false
+    var count: u32=0
+    var error: i32=0
+    if i==0:
+      if q.op!=1 or q.handle!=0: return false
+    else if i==5:
+      if q.op!=6 or q.offset!=5 or q.length!=0: return false
+      error=3
+    else:
+      if q.op!=3 or q.length!=8192 or q.handle!=11: return false
+      if i==1: count=2
+      if i==2: error=2
+      if i==3: count=3
+      if (i==2 or i==3) and q.offset!=2: return false
+    if cl_asset_publish(edit state: s, generation: 1, pages:, edit length: len.as_mut_slice()): return false
+    let reply=cl_asset_done(q:, count:, data: i, error:)
+    let rc=cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply:, first: 0, second: 0, real: b"", base: b"", cancel: false)
+    if i==5:
+      if rc!=0: return false
+    else if rc!=3: return false
+  if s.reason!=0 or s.pages!=2 or pages.len!=2: return false
+  if pages.at(0).offset!=0 or pages.at(0).data!=1 or pages.at(0).length!=2: return false
+  if pages.at(1).offset!=2 or pages.at(1).data!=3 or pages.at(1).length!=3: return false
+  if cl_asset_publish(edit state: s, generation: 2, pages:, edit length: len.as_mut_slice()): return false
+  if cl_asset_publish(edit state: s, generation: 1, pages:, edit length: len.as_mut_slice().take_mut(0)): return false
+  if not cl_asset_publish(edit state: s, generation: 1, pages:, edit length: len.as_mut_slice()) or len[0]!=5 or s.status!=2: return false
+  return not cl_asset_publish(edit state: s, generation: 1, pages:, edit length: len.as_mut_slice())
+
+fn cl_asset_package_case(case_id: u32, real: Slice[u8]) -> bool:
+  facets fuel
+  var job: FixedArray[u64,10]=fixed_new()
+  var pages: Arena[ClAssetPage]=arena_new(0)
+  var s=cl_asset_read_begin(edit job: job.as_mut_slice(), generation: 3, path: 8, root: 6)
+  let ops=b"\x02\x01\x02\x05\x05\x02\x03\x06"
+  for i in 0..<8:
+    if s.status!=3: break
+    let q=s.request
+    if q.serial!=as_u64(i)+1: return false
+    if q.op!=6 and q.op!=as_u32(ops[i]): return false
+    var path: u32=8
+    if q.op!=6:
+      if i==4: path=6
+      if i==5: path=19
+      if i==2 and q.flags!=2: return false
+      if i==5 and q.flags!=3: return false
+    if q.path!=path: return false
+    var error: i32=0
+    var second: u64=23
+    if case_id==1 and i==5: second+=1
+    if case_id==2 and i==0: error=1
+    if case_id==3 and i==1: error=1
+    if case_id==4 and i==6: error=3
+    if case_id==4 and q.op==6: error=1
+    let reply=cl_asset_done(q:, count: 0, data: 19, error:)
+    let rc=cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply:, first: 7, second:, real:, base: b"/p", cancel: case_id==6 and i==1)
+    if rc!=s.status or rc==5: return false
+  if job[3]!=0 or s.pages!=0: return false
+  if case_id==0:
+    if s.status!=0 or s.request.op!=6 or s.real!=19: return false
+    return cl_asset_publish(edit state: s, generation: 3, pages:, edit length: job.as_mut_slice()) and job[0]==0
+  if cl_asset_publish(edit state: s, generation: 3, pages:, edit length: job.as_mut_slice()): return false
+  if case_id==6: return s.status==4 and s.reason==4 and s.request.op==6 and s.request.serial==3
+  if s.status!=1: return false
+  if case_id==2: return s.reason==1 and s.request.serial==1
+  if case_id==3: return s.reason==2 and s.request.serial==2
+  if s.request.op!=6: return false
+  if case_id==4: return s.reason==3 and s.request.serial==8
+  if case_id==5: return s.reason==2 and s.request.serial==6
+  return s.reason==2 and s.request.serial==7
+
+pub fn test_cl_asset_package() -> bool:
+  facets fuel
+  for i in 0..<7:
+    if i==5:
+      if not cl_asset_package_case(case_id: i, real: b"/p/assetstuff/f"): return false
+    else if not cl_asset_package_case(case_id: i, real: b"/p/assets/f"): return false
+  return true
+
+pub fn test_cl_asset_stale_and_invalid() -> bool:
+  facets fuel
+  var job: FixedArray[u64,10]=fixed_new()
+  var pages: Arena[ClAssetPage]=arena_new(0)
+  let none: u32=4294967295
+  let a=cl_asset_read_begin(edit job: job.as_mut_slice().take_mut(9), generation: 9, path: 7, root: none)
+  let b=cl_asset_read_begin(edit job: job.as_mut_slice(), generation: 0, path: 7, root: none)
+  if a.status!=5 or b.status!=5: return false
+  var s=cl_asset_read_begin(edit job: job.as_mut_slice(), generation: 9, path: 7, root: none)
+  let opened=cl_asset_done(q: s.request, count: 0, data: 0, error: 0)
+  if cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply: opened, first: 0, second: 0, real: b"", base: b"", cancel: false)!=3: return false
+  let q=s.request
+  for i in 0..<10:
+    var r=cl_asset_done(q:, count: 1, data: 7, error: 0)
+    if i==0: r.generation=10
+    if i==1: r.serial=1
+    if i==2: r.error=-1
+    if i==3: r.error=4
+    if i==4: r.error=1
+    if i==5: r.count=8193
+    if i==6: r.handle=12
+    if i==7: r.data=none
+    if i==8: job[0]=10
+    if i==9: job[1]=3
+    let rc=cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply: r, first: 0, second: 0, real: b"", base: b"", cancel: false)
+    if rc!=5 or pages.len!=0 or s.request.serial!=2: return false
+    job[0]=9
+    job[1]=2
+  let read=cl_asset_done(q:, count: 8192, data: 7, error: 0)
+  if cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply: read, first: 0, second: 0, real: b"", base: b"", cancel: false)!=3: return false
+  if s.request.offset!=8192 or pages.len!=1: return false
+  let last=cl_asset_done(q: s.request, count: 1, data: 9, error: 0)
+  if cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply: last, first: 0, second: 0, real: b"", base: b"", cancel: true)!=3: return false
+  if s.request.op!=6 or s.pages!=1: return false
+  let close=cl_asset_done(q: s.request, count: 0, data: 0, error: 0)
+  if cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply: close, first: 0, second: 0, real: b"", base: b"", cancel: false)!=4: return false
+  if cl_asset_publish(edit state: s, generation: 9, pages:, edit length: job.as_mut_slice()): return false
+  return cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply: close, first: 0, second: 0, real: b"", base: b"", cancel: false)==5
+
+pub fn test_cl_asset_absent() -> bool:
+  facets fuel
+  var job: FixedArray[u64,10]=fixed_new()
+  var pages: Arena[ClAssetPage]=arena_new(0)
+  var s=cl_asset_read_begin(edit job: job.as_mut_slice(), generation: 1, path: 7, root: 4294967295)
+  let r=cl_asset_done(q: s.request, count: 0, data: 0, error: 1)
+  if cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply: r, first: 0, second: 0, real: b"", base: b"", cancel: false)!=1: return false
+  return s.reason==3 and job[3]==0

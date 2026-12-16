@@ -1,6 +1,7 @@
 impl ffi::Context { fn admission_physical(&self)->u64{19} }
 
 fn main(){
+    validation_loans();
     let mut large=vec![65;70001];
     assert_eq!(active::name_part(&large,&large),1);
     assert_eq!(active::name_part(&large,b"a"),2);
@@ -45,6 +46,7 @@ fn main(){
     }
     let pair=[BindingLayout{binding:0,kind:BindingKind::Uniform,visibility:Stages::Vertex},
               BindingLayout{binding:1,kind:BindingKind::Uniform,visibility:Stages::Fragment}];
+    assert_eq!(limits::layout_totals(&[&pair],&l),mirror::layout_totals(&[&pair],&l));
     assert_eq!(limits::layout_totals(&[&pair],&l),mirror::layout_pages(&[&pair],&l,1));
     for fmt in [VertexFormat::Float32x2,VertexFormat::Unorm8x4]{
         assert_eq!(limits::vertex_width(fmt),mirror::vertex_width(fmt));
@@ -62,6 +64,10 @@ fn main(){
     let expected=limits::minimums(&[e]);
     let got=mirror::minimums(&[e]);
     assert!(expected.iter().eq((&got).into_iter()));
+    for width in 1..=5 {
+        let pages=mirror::minimum_pages(&[e,e,e],width);
+        assert!(expected.iter().eq((&pages).into_iter()));
+    }
     let split=mirror::minimum_pages(&[e],1);
     assert!(expected.iter().eq((&split).into_iter()));
     let mut cx=cx;
@@ -74,4 +80,34 @@ fn main(){
         println!("reason {}",result.as_ref().unwrap_err());
     }
     assert_eq!(original,active::run(&cx));
+}
+
+fn validation_loans(){
+    let l=vk::PhysicalDeviceLimits{max_framebuffer_width:7,max_framebuffer_height:4,max_color_attachments:1,..Default::default()};
+    assert_eq!(active::pass_size(1,false,Ok(Size{width:7,height:4}),&l).unwrap().height,4);
+    assert!(active::pass_size(1,false,Ok(Size{width:7,height:5}),&l).is_err());
+    let viewport=Viewport{x:Scalar(2139227331),y:Scalar(3696562830),width:Scalar(0),height:Scalar(0),
+        min_depth:Scalar(0),max_depth:Scalar(0)};
+    assert!(!active::viewport(&viewport,&l));
+    assert!(active::viewport(&Viewport{x:Scalar(0),y:Scalar(0),..viewport},&l));
+    let layout=[BindingLayout{binding:9,kind:BindingKind::Texture,visibility:Stages::Vertex},
+                BindingLayout{binding:1,kind:BindingKind::Uniform,visibility:Stages::Vertex}];
+    assert_eq!(active::declaration(&layout,1,1).unwrap(),BindingKind::Uniform);
+    assert!(active::declaration(&layout,5,1).is_err());
+    let bindings=[Binding{binding:1,resource:BindingResource::Sampler(Handle::new(1,9))},
+                  Binding{binding:2,resource:BindingResource::Texture(Handle::new(2,8))},
+                  Binding{binding:3,resource:BindingResource::Buffer(Handle::new(3,7),7,8)},
+                  Binding{binding:4,resource:BindingResource::Buffer(Handle::new(4,6),0,16)}];
+    let mut m=mirror::Minimums(vec![((0,3),8),((0,4),16)]);
+    let mut reads=vec![];
+    assert!(active::required(Some(&m),|g|{reads.push(g);Ok(&bindings)},1).unwrap());
+    assert_eq!(reads,[0]);
+    m.0.push(((7,1),2));
+    assert_eq!(active::required(Some(&m),|g|if g==7{Err("group failure".into())}else{Ok(&bindings)},2).unwrap_err(),"group failure");
+    m.0[0].1=9;
+    assert!(!active::required(Some(&m),|g|{assert_eq!(g,0);Ok(&bindings)},4).unwrap());
+    let mut q=[0;40];
+    active::sample_page(&mut q,&bindings,|b|Ok((0,u64::from(b.binding==1)))).unwrap();
+    assert_eq!(active::sampled(q).unwrap_err(),"Vulkan linear filtering of Rgba8Unorm unavailable; fix: use a nearest sampler with this texture");
+    assert_eq!(active::sample_page(&mut q,&bindings,|_|Err("attachment".into())).unwrap_err(),"attachment");
 }

@@ -34,9 +34,13 @@ impl Workspace {
             106,
             json!(name),
         );
+        // K names the package's directory (bytes when not UTF-8); the
+        // borrowed path is the map's own entry with those bytes.
+        let path: Option<PathBuf> = FromK::from_k(path);
+        let path = path?;
         self.packages
             .values()
-            .find(|p| p.to_str() == path.as_str())
+            .find(|p| p.as_os_str() == path.as_os_str())
             .map(PathBuf::as_path)
     }
     fn request(&self, op: u32, command: &str) -> Result<(), String> {

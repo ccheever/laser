@@ -215,8 +215,54 @@ fn color_test() {
         }
     }
 }
+fn check_sides() {
+    let mut s = StyleProps::default();
+    s.border_style_top = BorderStyle::Inset;
+    s.border_style_right = BorderStyle::Inset;
+    s.border_style_bottom = BorderStyle::Inset;
+    s.border_style_left = BorderStyle::Inset;
+    let current = ColorValue::Fixed(Color(0xff0000ff));
+    let painted = s.border_colors(current);
+    assert_eq!(painted[0], ColorValue::Fixed(Color(0x9a9a9aff)));
+    assert_eq!(painted[1], ColorValue::Fixed(Color(0xeeeeeeff)));
+    assert_eq!(painted[0], painted[3]);
+    assert_eq!(painted[1], painted[2]);
+    s.border_style_left = BorderStyle::Solid;
+    s.border_color_top = ColorValue::parse_light_dark("CanvasText");
+    s.border_color_right = Some(ColorValue::Profiled(42));
+    s.border_color_bottom = st::wide::parse_wide(
+        "light-dark(color(display-p3 1 0 0), color(rec2100-linear 4 4 4))",
+    );
+    let colors = s.border_colors(current);
+    assert_eq!(colors[0], ColorValue::LightDark(Color(0x545454ff), Color(0xabababff)));
+    assert_eq!(colors[1], ColorValue::Profiled(42));
+    let ColorValue::Wide(id) = colors[2] else { panic!("lost wide color") };
+    let value = st::wide::wide(id).unwrap();
+    assert!(value.light.c[1] < 0.);
+    let Some(ColorValue::Wide(original)) = s.border_color_bottom else { panic!("missing source") };
+    let source = st::wide::wide(original).unwrap().dark.unwrap();
+    assert_eq!(value.dark.unwrap().c.map(f64::to_bits), source.linear_srgb().map(f64::to_bits));
+    assert_eq!(colors[3], current);
+    let platform = ColorValue::parse_light_dark("-exact-platform-color(macos labelColor, #808080)").unwrap();
+    s.border_color_top = Some(platform);
+    s.border_color_right = Some(platform);
+    let sides = s.border_colors(current);
+    assert_eq!(sides[0], ColorValue::Fixed(Color(0x2c2c2cff)));
+    assert_eq!(sides[1], ColorValue::Fixed(Color(0xd4d4d4ff)));
+}
+
 fn main() {
+    let filters=exact_kernel_style::svg::filter::FilterList::parse("blur(2px) contrast() grayscale() sepia() saturate()").unwrap();
+    assert_eq!(filters.0.len(),5);
+    assert_eq!(BackdropFilter::check("none").unwrap_err(),
+        "`backdrop-filter` is not linked into this artifact (LLP 1053.000 §2)");
     st::link_backdrop_filter();
+    st::link_backdrop_filter();
+    assert!(BackdropFilter::check("none").unwrap().is_none());
+    assert!(!BackdropFilter::check("blur()").unwrap().is_none());
+    assert_eq!(space::RotateAxis::default().0.map(f32::to_bits), [0,0,1.0f32.to_bits()]);
+    assert!(!space::RotateAxis::default().is_3d());
+    assert!(space::RotateAxis::parse("y 30deg").unwrap().is_3d());
     let native = st::effects::parse("", |_| |_| Some(1u32)).unwrap_or_default();
     let before = st::fx_web::parse("", |_| |_| Some(2u32)).unwrap_or_default();
     st::fx_web::link();
@@ -225,6 +271,7 @@ fn main() {
     for line in include_str!("effects_cases.inc").lines() {
         let (tag, s) = line.split_once(' ').unwrap_or((line, ""));
         let s = s
+            .replace("\\s", " ")
             .replace("\\t", "\t")
             .replace("\\v", "\x0b")
             .replace("\\n", "\n");
@@ -287,5 +334,6 @@ fn main() {
             }
         }
     }
+    check_sides();
     color_test();
 }

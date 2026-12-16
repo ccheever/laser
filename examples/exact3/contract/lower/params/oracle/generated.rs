@@ -126,6 +126,19 @@ mod timing {
 mod theme {
     include!("role.rs");
 }
+include!(concat!(env!("CL_ADAPTER"), "/component.rs"));
+mod candidates {
+    use crate::cl_ffi;
+    use contract_syntax::Attr;
+    use exact_forma as forma;
+    include!(concat!(env!("CL_ADAPTER"), "/candidates.rs"));
+    pub fn check(mut a: Attr){
+        for (name,kind) in [("color","color"),("padding","length"),(":hover font","type"),("font-family","family")]{
+            a.name=name.into();
+            assert_eq!(kinds(&a).iter().map(|k|k.name()).collect::<Vec<_>>(),[kind]);
+        }
+    }
+}
 mod vars {
     include!("ref.rs");
     // Controlled row vocabulary, shared by the original and the forwarding body.
@@ -599,6 +612,9 @@ fn witnesses() {
     written_cases();
     probes::material();
     probes::checked();
+    let (value,issues)=component_leaf("f#C","C",&["x".into()],"param.x + param.abc",0,1);
+    assert_eq!(value,format!("{} + param.abc",params::token_name("f#C","x")));
+    assert_eq!(issues,["`param.abc`: `C` declares no param `abc` (its params: x)"]);
     package_test::check();
     for value in [
         ParamValue::Number(f64::MAX.next_down()),
@@ -642,16 +658,18 @@ fn witnesses() {
         assert_eq!(live::parts(&add),[2]);
         let node=Node::Element{tag:"box".into(),attrs:vec![attr(word),attr(binding)],positional:vec![],children:vec![],span,instance:0};
         let Node::Element{attrs,..}=&node else{unreachable!()};
+        candidates::check(attrs[0].clone());
         let mut motion=attrs.clone();
         for a in &mut motion {a.name="animation".into();}
         assert_eq!(live::motion_rows(&motion),[0,1]);
         motion[0].name="unknown".into();
         assert_eq!(live::motion_rows(&motion),[1]);
-        let mut batch=live::Batch::new();
+        for mut batch in [live::Batch::new(),live::Batch::elements()] {
         batch.group(attrs,|a|Some((Expr::Str("changed".into(),span),matches!(a.value,Expr::Let{..}))));
         let mut written=batch.commit();
         assert_eq!(written.next(),Some(Some(Expr::Str("changed".into(),span))));
         assert_eq!(written.next(),Some(None));
+        }
         let mut doc=live::View::new();
         let root=doc.project(std::iter::once(std::slice::from_ref(&node)),|_|true);
         assert_eq!(doc.scan(true,&[]).len(),3);
@@ -911,6 +929,7 @@ mod storage {
     }
 }
 mod probes {
+    use super::{Span,params::ParamToken};
     use exact_forma as forma;
     include!(concat!(env!("CL_ADAPTER"), "/checked.rs"));
     include!(concat!(env!("CL_ADAPTER"), "/fold.rs"));
@@ -918,6 +937,12 @@ mod probes {
         let mut f=exact_forma::check("forma app\ntheme\n  app.fast = 7ms\n  app.slow = 8ms\n",&exact_forma::Vocab::default()).unwrap();
         f.tokens.push(f.tokens[0].clone());
         assert_eq!(motion_projection(&f),vec![("app.fast".into(),"7ms".into()),("app.slow".into(),"8ms".into()),("app.fast".into(),"7ms".into())]);
+        let t=crate::token("a#C","size");
+        let a=Span::at(11,1,1,1);
+        let b=Span::at(22,2,2,1);
+        let set=[(t.token.clone(),a),(t.token.clone(),b)];
+        assert_eq!(folded_sites(std::slice::from_ref(&t),&set,None),vec![(a,false)]);
+        assert_eq!(folded_sites(&[t],&set,Some(b)),vec![(b,true)]);
         let index=Folded::new(&f);
         assert_eq!(index.pick("app.fast",false),Some(0));
         assert_eq!(index.pick("app.slow",false),Some(1));

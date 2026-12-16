@@ -622,3 +622,48 @@ The ledger also contains three superseded first samples. Those are
 excluded from the 44-module totals in REPORT.md. The timing samples
 in oracle/bench_audit.csv are noisy. In particular the Rust control
 median differs from the initial Rust median by 57.7 ms per batch.
+
+The first clean run at dc0fbf2407 also failed all four sound watchdogs.
+The control passed. Both binaries passed when run again side by side
+(157.46 s adapted and 157.32 s stock). See BLOCKERS.md for the output.
+All 283 files in the first archive's game/native directory were unchanged.
+The benchmark covers this first build, before the shared encoder refresh.
+
+The next merge added an RcSelection input to the shader key writer.
+I refreshed render-core/types.lsrk and render-core/keys/keys.lsrk
+verbatim. The admission decoder uses rc_bundle_end, which is unchanged.
+The joined program now has two additional residual checks and the
+same approval count. The five fresh mutation keys include the entire
+vendor tree and the replay driver. Use fdcbffccfa for those keys.
+None of their five joined test programs uses the key encoder. The
+revised shared dependency was compiled into the complete test program
+and the explicit admission mutation in the refreshed run.
+
+## Refreshed clean run on c9ab88584d
+
+I extracted git archive HEAD into a new scratch directory and ran
+`./check.sh` there on macOS arm64 with GN_TEST_JOBS=1 and no LANE_ROOT,
+EXACT3_BASE or GN_STAGE. The run exited 0. I compared SHA-256 and
+nanosecond modification time for every file recursively under
+game/native, including the nested crates in that archive. Both lists
+contained the same 378 paths, hashes and timestamps. I copied the
+resulting evidence and case log to the working tree after comparison.
+The case log matched the previous committed log exactly. I then ran
+the audit against the merged checkout. The six vendored base files
+matched snapshot 007 and the other vendored files matched their sources.
+
+The 2,492 K tests passed on all three arms. The cursor retry control
+passed 121/121 before the fault and 120/121 after it. All 69 explicit
+mutations were rejected. Native passed 241, sound 37 and guide 22.
+The four quiet tests took 81.98 seconds combined. There were 23 ignored
+cases and no failures. The native library emitted ten warnings. Runtime
+traces covered 84 distinct native exports, 19 in sound and six in guide,
+with overlap. Eleven launcher probes supplied additional coverage.
+The entry table joins the binding names from the substitution trials
+with scope.tsv and the package and example entries in evidence.json.
+It credits 86 scoped entries at rung 3. The other 33 receive rung 1.
+These are function counts, separate from the 69 Rust file rows.
+
+I repeated the benchmark in that archive. All 11 batches compared equal.
+The median paired K/Rust ratio was 5.00. See oracle/bench_refresh.csv.
+The Linux and interactive paths remain unverified.

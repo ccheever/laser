@@ -1,0 +1,45 @@
+from "slots.lsrk" import RcSlotRoute
+
+fn rc_route_insert(edit rows: Arena[RcSlotRoute], at: u32, look: u64, producer: u32) -> bool:
+	facets no_gc, fuel
+	let n=rows.len
+	if at>n: return false
+	if at<n and rows.at(at).look<=look: return false
+	if at>0 and rows.at(at-1).look>=look: return false
+	let next=RcSlotRoute(look:,owner: producer,reserved: 0)
+	if not rows.push(next): return false
+	for i in 0..<n-at:
+		let before=rows.at(n-i-1)
+		rows[n-i]=before
+	rows[at]=next
+	return true
+
+// The shared slot API consumes only the first route at or after a key.
+// Keep the entire sorted prefix here and lend one candidate to that API.
+// The low word is the insertion cursor. The upper word is the loan length.
+owner RcRoutes:
+	rows: Arena[RcSlotRoute]=arena_new(0)
+
+	fn window(look: u64, edit dst: Slice[u64]) -> u64:
+		facets no_gc, fuel
+		if dst.len!=2: return 0xffffffffffffffff
+		var lo: u32=0
+		var hi=rows.len
+		for step in 0..<32:
+			if lo>=hi: break
+			let mid=lo+(hi-lo)/2
+			if rows.at(mid).look<look:
+				lo=mid+1
+			else:
+				hi=mid
+		if lo==rows.len: return as_u64(lo)
+		let row=rows.at(lo)
+		dst[0]=row.look
+		dst[1]=as_u64(row.owner)
+		return 4294967296+as_u64(lo)
+
+	// Revalidate both neighbours. A stale cursor cannot overwrite a
+	// different route or publish two producers for one look.
+	fn insert(at: u32, look: u64, producer: u32) -> bool:
+		facets no_gc, fuel
+		return rc_route_insert(edit rows:,at:,look:,producer:)

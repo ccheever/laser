@@ -24,6 +24,8 @@ fn lo_process_test_run(input, stdout, stderr, expected: Slice[u8], stop_at, expi
 	var read=false
 	var opened: u32=0
 	var closed: u32=0
+	var subscribed: u32=0
+	var released: u32=0
 	for j in 0..<60:
 		if op==0: break
 		if s[1]!=as_u64(j)+1 or s[13]!=s[1] or s[0]!=as_u64(op): return 1
@@ -62,6 +64,8 @@ fn lo_process_test_run(input, stdout, stderr, expected: Slice[u8], stop_at, expi
 			r[5]=1001
 		if p==101 or p==102: opened+=1
 		if p==143 or p==144: closed+=1
+		if p==100: subscribed+=1
+		if p==145: released+=1
 		if p==123: read=false
 		if p==124 and not read:
 			if not waited: return 5
@@ -79,6 +83,8 @@ fn lo_process_test_run(input, stdout, stderr, expected: Slice[u8], stop_at, expi
 	if watch or command: return 17
 	// Every log the host opened is closed by K's cleanup, once.
 	if opened!=closed: return 18
+	// The signal registrations are released by K's cleanup, once.
+	if subscribed!=1 or released!=1: return 19
 	if op!=0 or s[15]!=refused or saw!=observed or spawned!=waited: return 7
 	if s[22]!=0 or s[23]!=0 or s[24]!=0 or s[25]!=0 or s[31]!=0: return 8
 	if refused!=0:

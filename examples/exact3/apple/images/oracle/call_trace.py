@@ -24,6 +24,7 @@ fn aim_trace_call(name: &'static str) {
 # Apply one change to the *completed* reply per rerun. All calls still
 # execute. Only a consumer of the result can distinguish these reruns.
 replies={
+    'apple_revision_loan':'if request==3 {loan[1]^=1;}',
     'store.load':'if arg_bytes.starts_with(b"needle") {arg_bytes[0]=88;}',
     'store.header':'if arg_w[7]==4 {arg_w[12]=0;}',
     'aim_read':'if data==[255] || data=="a😀".as_bytes() {dst[..7].copy_from_slice(b"changed"); out_ret=7;}',

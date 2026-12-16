@@ -92,3 +92,42 @@ pub record XcliBufferSet:
 pub record XcliBuffer:
 	path: u32
 	source: u32
+
+// The session owns these handles until the check has published its report.
+// Existing v1 plan and refusal records are borrowed without layout changes.
+pub record XcliCompilation:
+	files: u32
+	diagnostics: u32
+	admission_plan: u32
+	compile_errors: u32
+
+pub record XcliAdmissionLink:
+	admission_plan: u32
+	style_column: u32
+	link_mode: u32
+	account_classification: u32
+	clipboard_writer: u32
+	missing: u32
+	error: u32
+	engine_admitted: u32
+
+pub record XcliMissingCount:
+	key: u32
+	count: u64
+
+// A page borrows bytes through acknowledgement. The producer owns the stream.
+pub record XcliTransferPage:
+	start: u64
+	total: u64
+	offset: u32
+	length: u32
+	final_page: u32
+
+// The failure slot refers to XcliParseFailure in the same invocation.
+pub record XcliBufferError:
+	shape: u32
+	kind: u32
+	field: u32
+	expected: u32
+	actual: u32
+	failure: u32

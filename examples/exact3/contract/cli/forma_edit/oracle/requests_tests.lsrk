@@ -1,0 +1,5 @@
+
+
+pub fn test_cli_fe_pairs_truncated() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	return cli_history_pairs(s: b"\x03\x00\x00\x00\x01",edit dst: dst.as_mut_slice())==-2

@@ -1,0 +1,92 @@
+from "presentation.lsrk" import GvPictureEntry, gv_presentation_find, gv_presentation_store, gv_presentation_take
+from "encoder.lsrk" import GvEncoderLease, gv_encoder_find, gv_encoder_store, gv_encoder_release
+from "view_lease.lsrk" import GvViewLease, gv_view_lease_find, gv_view_lease_store, gv_view_lease_release
+from "swapchain.lsrk" import GvChainAcquisition, gv_swapchain_find, gv_swapchain_store, gv_swapchain_hold, gv_swapchain_submitted
+
+// In one recording, acquire once per view in input order. A command
+// can claim the picture once. Abort keeps the original image and slot.
+// One row describes one independently owned encoder and descriptor.
+@export_abi
+pub fn gv_windows_pictures(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<35 or (q.len-35)%36!=0: return 3
+	let n=(q.len-35)/36
+	var pictures: Arena[GvPictureEntry]=arena_new(0)
+	var pending: Arena[GvChainAcquisition]=arena_new(0)
+	var encoders: Arena[GvEncoderLease]=arena_new(0)
+	var taken: Arena[u32]=arena_new(0)
+	var views: Arena[GvViewLease]=arena_new(0)
+	for i in 0..<n:
+		let p=35+i*36
+		for j in 0..<18:
+			if j==4 or (j>=8 and j<=12): continue
+			if q[p+j]>4294967295: return 4
+		let view=as_u32(q[p])
+		if gv_presentation_find(rows: pictures, view:)!=pictures.len: continue
+		if gv_swapchain_find(rows: pending, chain: q[p+4])!=pending.len: return 4
+		var held=GvChainAcquisition(chain: q[p+4], images: as_u32(q[p+5]), slots: 3, slot: 0, image: 0, last: q[p+8], pending: 0)
+		if not gv_swapchain_hold(edit row: held, slot: as_u32(q[p+6]), image: as_u32(q[p+7])): return 4
+		let pic=GvPictureEntry(view:, ordinal: pictures.len, image: q[p+9], image_view: q[p+10], index: held.image, wait: q[p+11], signal: q[p+12], command: as_u32(q[p+1]), format: as_u32(q[p+13]), width: as_u32(q[p+14]), height: as_u32(q[p+15]), rotation: as_u32(q[p+16]), readback: as_u32(q[p+17]), consumed: 0)
+		if not gv_presentation_store(edit rows: pictures, item: pic): return 3
+		if not gv_swapchain_store(edit rows: pending, item: held): return 3
+		if not taken.push(n): return 3
+	let failed=q[14]!=0
+	if failed:
+		let status=gv_windows_outcome(edit q:)
+		if status!=0: return status
+	for i in 0..<n:
+		let p=35+i*36
+		let at=gv_presentation_find(rows: pictures, view: as_u32(q[p]))
+		var pic=pictures.at(at)
+		if not gv_presentation_take(edit row: pic, command: as_u32(q[p+2])): continue
+		if gv_encoder_find(rows: encoders, buffer: q[p+18])!=encoders.len or gv_view_lease_find(rows: views, descriptor: q[p+20])!=views.len: return 4
+		if not gv_presentation_store(edit rows: pictures, item: pic): return 3
+		taken[at]=i
+		var acquisition=pending.at(at)
+		var serial: u64=0
+		var submitted: u32=0
+		if not failed or q[18]==1:
+			serial=q[31]
+			submitted=1
+		if not failed:
+			if not gv_swapchain_submitted(edit row: acquisition, serial:): return 4
+		if not gv_swapchain_store(edit rows: pending, item: acquisition): return 3
+		var encoder=GvEncoderLease(buffer: q[p+18], device: as_u32(q[0]), pool: q[p+19], serial:, dedicated: as_u32(q[p+3]), held: 1)
+		var lease=GvViewLease(descriptor: q[p+20], pool: q[p+21], source: q[p+22], destination: q[p+23], framebuffer: q[p+24], serial:, submitted:, held: 1)
+		if not gv_encoder_store(edit rows: encoders, item: encoder): return 3
+		if not gv_view_lease_store(edit rows: views, item: lease): return 3
+	// Only publish after validation of the complete batch.
+	q[33]=as_u64(pictures.len)
+	q[34]=as_u64(views.len)
+	for i in 0..<n:
+		let p=35+i*36
+		let at=gv_presentation_find(rows: pictures, view: as_u32(q[p]))
+		let pic=pictures.at(at)
+		let held=pending.at(at)
+		q[p+25]=as_u64(pic.ordinal)
+		q[p+26]=as_u64(held.slot)
+		q[p+27]=as_u64(held.image)
+		q[p+28]=as_u64(held.pending)
+		q[p+29]=held.last
+		q[p+30]=as_u64(pic.consumed)
+		if taken.at(at)!=i: continue
+		q[p+9]=pic.image
+		q[p+10]=pic.image_view
+		q[p+11]=pic.wait
+		q[p+12]=pic.signal
+		q[p+13]=as_u64(pic.format)
+		q[p+14]=as_u64(pic.width)
+		q[p+15]=as_u64(pic.height)
+		q[p+16]=as_u64(pic.rotation)
+		q[p+17]=as_u64(pic.readback)
+		let ei=gv_encoder_find(rows: encoders, buffer: q[p+18])
+		let vi=gv_view_lease_find(rows: views, descriptor: q[p+20])
+		var encoder=encoders.at(ei)
+		var lease=views.at(vi)
+		if gv_encoder_release(edit row: encoder, completed: q[32]) and gv_view_lease_release(edit row: lease, completed: q[32]):
+			q[p+31]=encoder.buffer
+			q[p+32]=lease.descriptor
+			q[p+33]=lease.source
+			q[p+34]=lease.destination
+			q[p+35]=lease.framebuffer
+	return 0

@@ -1,0 +1,8 @@
+file	line	was	became	reason
+cold.lsrk	9	>	>=	For either signed zero the extra path rounds to zero, adds the spare row and returns one. A zero count has already returned.
+cold.lsrk	10	>=	>	Equality with count converts exactly to that u32 and the visible clamp returns count.
+bytes.lsrk	16	<	<=	base_display never succeeds with zero bytes. Even signed zero prints at least one digit.
+bytes.lsrk	16	0	1	The only change is at zero. base_display returns a positive length or a negative failure.
+bytes.lsrk	22	false	true	The site is a zero extended u32, so base_digits never sees the sign bit of its u64 argument set.
+bytes.lsrk	23	<	<=	base_digits writes at least one digit on success, including for index zero.
+bytes.lsrk	23	0	1	The only change is at zero. base_digits returns a positive length or a negative failure.

@@ -94,12 +94,9 @@ def install(work,root):
             0=>(),_=>unreachable!()
         }
 ''')
-    s=replace_between(s,"    if core == seed","    let phone =","")
-    s=replace_between(s,"        match (marks.into_iter().next(), ended)","\n    }\n}",'''        let status=match ended {None=>0,Some(false)=>1,Some(true)=>2};
-        match k::at_measure_end(0,u32::try_from(seen).unwrap(),status,whole).unwrap(){
-            7=>Ok(marks.into_iter().next().unwrap()),
-            code=>Err(mark_failure(code)),
-        }''')
+    s=replace_between(s,"    if core == seed","        return Err(Failure::usage(", """    if k::at_measure_run(1,5,b"launch",b"device",b"core",core.as_bytes(),seed.as_bytes()).unwrap()!=0 {
+""")
+    s=replace_between(s,"        let mut marks = Vec::new();","\n    }\n}",Path("oracle/adapter/stream.rs").read_text())
     s=replace_between(s,"    let bundle = |at: &Path|","    Ok(to)", """
     for path in to.ancestors(){
         let ext=path.extension().unwrap_or_default().as_encoded_bytes();
@@ -117,6 +114,8 @@ def install(work,root):
     s=adapted(path)
     s=replace_between(s,"    let limits: Ratchets = toml::from_str","    let recorded =","""    let limits=settings(include_str!("../../ratchets.toml"))?;
 """)
+    s=s.replace("let recorded = device_limits()?;",'let recorded=measure_limits(include_str!("../../ledger.toml"))?;')
+    s=replace_between(s,"    for &app in products {","    let swift_files:",Path("oracle/adapter/products.rs").read_text())
     s=replace_between(s,"    let pieces: toml::Value", "    match byte_debt(", """    let interim=engine_interim(&std::fs::read_to_string(root().join("pieces.toml")).map_err(|e|e.to_string())?)?;
 """)
     s=replace_between(s,"        .filter(|path| path.extension()", "    for (name, files, limit)","""        .filter(|p| k::at_measure_scope(p.file_name().unwrap().as_encoded_bytes()).unwrap()!=0)
@@ -145,6 +144,12 @@ def normalized(r):
     return re.sub(r"finished in [0-9.]+s","finished",r.get("output",""))
 
 def integration(work,tree,identity,force):
+    import fcntl
+    with (work/"pair.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        return paired(work,tree,identity,force)
+
+def paired(work,tree,identity,force):
     key=integration_key(work,tree,identity)
     cache=work/"comparison.json"
     if force or not cache.exists() or json.loads(cache.read_text())["key"]!=key:

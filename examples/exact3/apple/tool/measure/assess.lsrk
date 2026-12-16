@@ -1,0 +1,137 @@
+
+// Entries borrow the normalized, sorted device limits for one call.
+pub record AtMeasureLimit:
+	name: AtSpan
+	executable: u64
+	bundle: u64
+	groups: AtSpan
+
+fn at_measure_index(s: Slice[u8], edit rows: Arena[AtMeasureLimit]) -> bool:
+	facets fuel
+	requires s.len>0
+	if s[0]!=0: return false
+	var cur=AtSymbolsCursor(pos: 1,ok: true)
+	while cur.pos<s.len:
+		let name=at_symbols_take(s:,edit cur:)
+		let executable=at_symbols_get(s:,edit cur:,width: 8)
+		let bundle=at_symbols_get(s:,edit cur:,width: 8)
+		let count=as_u32(at_symbols_get(s:,edit cur:,width: 4))
+		if not cur.ok or count>(s.len-cur.pos)/12: return false
+		let start=cur.pos
+		for i in 0..<count:
+			let key=at_symbols_take(s:,edit cur:)
+			let value=at_symbols_get(s:,edit cur:,width: 8)
+			if not cur.ok: return false
+		if rows.len!=0:
+			let prev=rows.at(rows.len-1).name
+			if base_compare(a: s.tail(prev.start).take(prev.length),b: s.tail(name.start).take(name.length))>=0: return false
+		if not rows.push(AtMeasureLimit(name:,executable:,bundle:,groups: AtSpan(start:,length: cur.pos-start))): return false
+	return true
+
+fn at_measure_lookup(s, app: Slice[u8], rows: Arena[AtMeasureLimit]) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let i=lo+(hi-lo)/2
+		let key=rows.at(i).name
+		let order=base_compare(a: s.tail(key.start).take(key.length),b: app)
+		if order==0: return i
+		if order<0: lo=i+1
+		else: hi=i
+	return 4294967295
+
+fn at_measure_total_message(edit buf: Arena[u8], app: Slice[u8], field: u32, now, limit, next: u64, lower: bool) -> bool:
+	facets fuel
+	let start=buf.len
+	if not at_symbols_word(edit buf:,value: 0,width: 4) or not at_symbols_put(edit buf:,s: app): return false
+	if field==0:
+		if not at_symbols_put(edit buf:,s: b" executable_bytes: measured "): return false
+	else:
+		if not at_symbols_put(edit buf:,s: b" bundle_bytes: measured "): return false
+	if not at_symbols_number(edit buf:,n: now,width: 0): return false
+	if lower:
+		if not at_symbols_put(edit buf:,s: b" bytes against ceiling "): return false
+		if not at_symbols_number(edit buf:,n: limit,width: 0): return false
+		if not at_symbols_put(edit buf:,s: b" bytes. Lower the ceiling to "): return false
+		if not at_symbols_number(edit buf:,n: next,width: 0): return false
+		if not at_symbols_put(edit buf:,s: b" bytes in apple/ledger.toml."): return false
+	else:
+		if not at_symbols_put(edit buf:,s: b" bytes exceeds ceiling "): return false
+		if not at_symbols_number(edit buf:,n: limit,width: 0): return false
+		if not at_symbols_put(edit buf:,s: b" bytes. Remove bytes."): return false
+	return at_symbols_finish(edit buf:,start:)
+
+fn at_measure_product(edit failures: Arena[u8], edit advice: Arena[u8], app, measured, groups: Slice[u8], exe, bundle: u64, limit: AtMeasureLimit) -> bool:
+	facets fuel
+	var input: Arena[u8]=arena_new(0)
+	if not at_symbols_string(edit buf: input,s: app) or not at_symbols_string(edit buf: input,s: measured): return false
+	if not at_symbols_put(edit buf: input,s: groups): return false
+	var tmp: Arena[u8]=arena_new(0)
+	let n=at_ledger_check(s: input.as_slice(),executable: exe,bundle:,edit dst: tmp.as_mut_slice())
+	if n< -4294967295: return false
+	if n<0:
+		for i in 0..<as_u32(0-n):
+			if not tmp.push(0): return false
+		if at_ledger_check(s: input.as_slice(),executable: exe,bundle:,edit dst: tmp.as_mut_slice())!=0-n: return false
+		if not at_symbols_put(edit buf: failures,s: tmp.as_slice()): return false
+	for field in 0..<2:
+		var now=exe
+		var ceiling=limit.executable
+		if field==1:
+			now=bundle
+			ceiling=limit.bundle
+		var next: FixedArray[u64,1]=fixed_new()
+		let code=at_ratchets_check_product(field:,now:,ceiling:,edit next: next.as_mut_slice())
+		if code==1:
+			if not at_measure_total_message(edit buf: failures,app:,field:,now:,limit: ceiling,next: 0,lower: false): return false
+		else if code==2:
+			if not at_measure_total_message(edit buf: advice,app:,field:,now:,limit: ceiling,next: next[0],lower: true): return false
+	return true
+
+// K owns the ordered product walk and both channels. A successful output
+// carries the byte length of the failure stream, its frames, then advice.
+@export_abi
+pub fn at_measure_assess(limits, products: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var rows: Arena[AtMeasureLimit]=arena_new(0)
+	if limits.len==0 or not at_measure_index(s: limits,edit rows:): return -4294967296
+	var failures: Arena[u8]=arena_new(0)
+	var advice: Arena[u8]=arena_new(0)
+	if not at_symbols_word(edit buf: failures,value: 0,width: 4): return -4294967296
+	var cur=AtSymbolsCursor(pos: 0,ok: true)
+	while cur.pos<products.len:
+		let name=at_symbols_take(s: products,edit cur:)
+		let present=as_u32(at_symbols_get(s: products,edit cur:,width: 1))
+		let exe=at_symbols_get(s: products,edit cur:,width: 8)
+		let bundle=at_symbols_get(s: products,edit cur:,width: 8)
+		let data=at_symbols_take(s: products,edit cur:)
+		if not cur.ok: return -4294967296
+		let app=products.tail(name.start).take(name.length)
+		if base_validate(app)!=as_u64(app.len): return -4294967296
+		if present!=7:
+			let first=failures.len
+			if not at_symbols_word(edit buf: failures,value: 0,width: 4) or not at_symbols_put(edit buf: failures,s: app): return -4294967296
+			if (present&1)==0:
+				if not at_symbols_put(edit buf: failures,s: b"'s measured sizes are missing: missing field `executable_bytes`"): return -4294967296
+			else if (present&2)==0:
+				if not at_symbols_put(edit buf: failures,s: b"'s measured sizes are missing: missing field `bundle_bytes`"): return -4294967296
+			else:
+				if not at_symbols_put(edit buf: failures,s: b"'s measured attribution is missing: invalid type: null, expected a map"): return -4294967296
+			if not at_symbols_finish(edit buf: failures,start: first): return -4294967296
+			continue
+		let index=at_measure_lookup(s: limits,app:,rows:)
+		if index==4294967295:
+			let start=failures.len
+			if not at_symbols_word(edit buf: failures,value: 0,width: 4): return -4294967296
+			if not at_symbols_put(edit buf: failures,s: b"record ") or not at_symbols_put(edit buf: failures,s: app): return -4294967296
+			if not at_symbols_put(edit buf: failures,s: b"'s ceilings in apple/ledger.toml"): return -4294967296
+			if not at_symbols_finish(edit buf: failures,start:): return -4294967296
+			continue
+		let limit=rows.at(index)
+		let measured=products.tail(data.start).take(data.length)
+		let groups=limits.tail(limit.groups.start).take(limit.groups.length)
+		if not at_measure_product(edit failures:,edit advice:,app:,measured:,groups:,exe:,bundle:,limit:): return -4294967296
+	if not at_symbols_finish(edit buf: failures,start: 0): return -4294967296
+	if not at_symbols_put(edit buf: failures,s: advice.as_slice()): return -4294967296
+	return at_symbols_publish(buf: failures,edit dst:)

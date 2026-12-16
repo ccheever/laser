@@ -2679,8 +2679,8 @@ The remaining 25 gaps are listed in [the lead notes](LEAD-NOTES.md).
 The transport audit's dependent build ran out of space on the shared
 disk. Stock failed compiling phf_macros and exact-core. The overlay
 could not write the fingerprint for exact-engine-origin-development.
-Neither failure counts as a test. The two outputs remain in the
-transport recheck. The adapter now releases the private stock target
+Neither failure counts as a test. Both outputs are in the transport
+recheck at d5e0ebcf14. The adapter now releases the private stock target
 after the last reference run and before linking the dependent overlay.
 It retains both logs, names and refusal sets.
 
@@ -2694,19 +2694,19 @@ stock substitution also failed review.
 ### Completed integration retry and root check
 
 [observed] I reran `./transport/check.sh integration` in a disposable
-copy with a fresh target. The [retry](oracle/rechecks/transport/integration-retry.json)
-and the final [root run](evidence.json) used the same adapter artifact,
+copy with a fresh target. The retry and the root run saved at
+d5e0ebcf14 used the same adapter artifact,
 ba45946f493d12d2fbb1afabda5ee1f30a644c8fe238ba55e4e7cc01ee722006.
 Both stock and adapted runs passed 96 original toolchain cases.
 Both CLI runs passed 166 and failed only
 every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237.
 The retry reached 29 of 32 transport bindings in 11,913 calls in the
 toolchain suite and one transport call in the CLI. The 25 missing
-bindings still failed both audits. The disk failure remains in
-[the initial receipt](oracle/rechecks/transport/evidence.json).
+bindings still failed both audits. Read the original disk failure with
+`git show d5e0ebcf14:examples/exact3/toolchain/oracle/rechecks/transport/evidence.json`.
 
-The full check took 75 minutes 55 seconds. The [combined report](combined.json)
-records the two failing exits, group-transport and joined. All nine
+The full check took 75 minutes 55 seconds. Its combined.json records
+the two failing exits, group-transport and joined. All nine
 production differentials passed 8,459 fixed cases on three arms and
 Wasm and 104 million generated cases. The four changed graphs ran
 614 targeted edits afresh. The other five verified 870 saved refusals.
@@ -2723,3 +2723,204 @@ bindings. The stock comparison matched both suites. The saved-report
 review verified the group and joined results and returned 1. No
 coverage rung changed. All 94 vendor K files matched their upstream
 sources, including the base modules at snapshot 007.
+
+### Identify the first broken merge before 9103dc16d5
+
+[observed] I ran `./check.sh build` with RUST_TREE unset and separate
+empty output directories at successive first-parent revisions. The
+last passing parent 15b2178aa6 built native only. Storage merge
+da97372815 failed Lean verification with LSR0101 on XtcComplete
+and LSR0102 on xtc_complete_find, xtc_stamp_make and xtc_index_put,
+among others. The aggregate had omitted storage/imports.lsrk.
+Transport merge a6cfd11f88 then stopped in source.py before compiling.
+Its roots import came from 2efecee85d and the deadline and route
+imports from 2b6018c38b. The assembler rejected xtc_download.lsrk.
+The same exception occurred at 9103dc16d5 and in a fresh clone of
+31a620780c. Those two revisions share toolchain tree 37b9deacd0.
+
+[observed] A local fast-forward of that clone to d5e0ebcf14 passed
+both targets in 31.26 seconds. That includes the staging fix in
+6dced5f31b. To prevent another group from needing a separate edit
+to the module list, [production.py](oracle/production.py) now follows
+imports from the selected groups, storage's separate header and the
+shared modules themselves. The [fleet build](oracle/joined.py) omits
+the inline copy of a module reached indirectly. Missing source fails
+even if the target directory already contains a copy.
+
+All files staged for the ten isolated groups, the production graph
+and the whole-crate graph matched the previous twelve file lists and
+SHA-256 digests. The cold lane build took 23.672 seconds. Native
+and Wasm each reported 6,949 Lean approvals and 3,407 residual checks.
+The entry, bindings, native archive and Wasm were byte-identical.
+Both binaries exported 467 functions, including 185 group functions
+and the 165 required adapter calls.
+
+I also compiled a temporary download module calling xtc_objects_new.
+The first attempt omitted its result type. Lean verification stopped
+with LSR0203, missing XtcObjects. Importing the row alongside the
+constructor passed both targets in 21.431 seconds. The [driver
+test](oracle/test_joined.py) checks this dependency, both isolated
+groups, and missing download and complete sources on a warm target.
+
+The [walker manifest](oracle/sweep-inputs.json) also hashes the parent
+assembler. I verified the old input digest
+ed5fe8f2d1bf45c712a9f9f4d993afb30d054020f82e61e40035f1b64a1ec184
+against d5e0ebcf14. The fast path still calls source.assemble directly.
+Both assemblers emitted identical isolated files. Its scripts, compiler,
+K inputs, vectors and 40 refusals matched before updating the aggregate
+digest. No sampled implementation or vector changed.
+
+### Clean checkout and Cargo target isolation
+
+[observed] I restored the full integration checkout of 31a620780c,
+fetched the lead branch from the lane checkout and applied it locally
+with `git merge --ff-only FETCH_HEAD`. At 0f0b6232a4 the fleet command
+passed in 22.362 seconds with RUST_TREE unset, an empty target and
+an empty compiler cache. It left the checkout clean. The K entry,
+bindings and both binaries matched the previous cold reference.
+
+[observed] A separate failure occurred during transport's joined audit
+after the storage-only overlay. The stock suites ran. The adapted
+suites failed to link and ran zero cases. Cargo's saved script output
+requested libstorage.a while the current toolchain/build.rs requested
+libxtc.a. I reran the same overlay with only the build target changed.
+It linked all 11 executables and the new script output selected xtc.
+See [the commands and errors](oracle/cargo-link-failure.txt). The
+joined overlay now has a separate target for each dependent. Rotation
+uses independent stock and overlay targets as well.
+
+[observed] In a disposable copy with a new target I reran
+`./transport/check.sh integration` after the Cargo change. I checked
+the [retry](oracle/rechecks/transport/integration-retry.json) against
+the adapter hash, archive fingerprint, both stock logs and all 96
+individual case logs. Both builds passed 96 toolchain cases. The
+overlay called 140 of 165 entries in 96,293 completed calls. Running
+each case separately reproduced the same counts per symbol. Of the
+32 transport entries, 29 ran in 11,973 calls. Each CLI build passed
+166 cases and failed only every_cli_id_is_produced_by_its_fixture.
+The CLI logged 31 K calls, including one transport call. Both stock
+logs were empty of K calls. The audit still returned 1 for missing
+bindings. The receipt at 92cc06d202 retains the failed links
+and zero adapted test counts. See [the linker output](oracle/cargo-link-failure.txt).
+
+### Combined check with the new assembler
+
+[observed] The full check took 50 minutes 49.54 seconds and returned
+1. The [two unsuccessful checks](combined.json) were group-transport
+and joined. All nine production groups matched 8,459 fixed cases on
+three arms and Wasm and 104 million generated comparisons. All 1,484
+targeted refusals came from saved runs with matching inputs and
+commands. Rotation passed seven cases on both builds, matched 433
+fixed and 433 live traces, and rejected six controls and seven edits.
+The shared probes covered 26 record layouts and refused 52 empty loans.
+
+The [root comparison](evidence.json) ran with the isolated Cargo target.
+Stock and overlay each passed 96 toolchain cases. Both passed 166 CLI
+cases and failed the same diagnostic fixture at cli/tests/fixtures.rs:237.
+The artifact fingerprint matched the separate retry. The root suite
+logged 93,712 calls across 139 entries. The 96 separate cases from 17
+suites logged 93,765 calls across 140 entries. Only the optional-parts
+deadline test called xtc_http_error. Five further [separate runs](oracle/http-deadline.json)
+on that binary passed with 928 calls apiece, including one to this
+binding. The audit preserves all 26 absent entries in the root log.
+
+[inferred] The test allows the shared 800 ms budget to expire before
+the second request. Expiry before dispatch could bypass the HTTP error
+mapper. The root run had one fewer xtc_transport_url call and one
+more xtc_http_reason call than the separate runs. The counts cannot
+identify the actual expiry point. The earlier failed assertion about
+first-part publication remains a separate unresolved observation.
+
+### Fleet checkout after the coordinator merged the lead
+
+[observed] Merge 571da0ac73 incorporated the storage header and
+transport imports into port/exact3. After fetching that branch I
+cloned it again at 2eb275736a with no local changes. I unset RUST_TREE
+and used new LASER_CACHE_DIR and CARGO_TARGET_DIR paths. The root
+`./check.sh build` passed in 20.315 seconds. Native and wasm32 each
+reported 6,949 Lean approvals and 3,407 residual checks. No tests
+or Cargo build ran. The checkout remained clean. All four SHA-256
+digests matched the earlier local integration at 92cc06d202.
+
+| Output | SHA-256 |
+|---|---|
+| xtc.lsrk | c73f74c5f24404fc67f5f48c7bd7a933bad70ebad8dee93b84c39dcf223efe98 |
+| xtc.rs | 1d09bac7dd9e6d2ae35f89faf72f717c51364568e03546cd365907388ba9784e |
+| libxtc.a | 602e7caa652e5430e1eba950658f33945aabeec6e69d5e2f99f2ecbf57ebff69 |
+| libxtc.wasm | 6ba13b29313ad866046c7495aaebd797d2d6231ee261713ffe7889cebcfbc955 |
+
+[observed] Storage also landed its [audit response](storage/AUDIT-RESPONSE.md).
+The group now publishes its completed report in the build target.
+The group and joined checks both use that output. The earlier sample
+review counted the survivor at storage/cache.lsrk line 7 twice. It
+read both the six old faults and the replacement 40-fault sample.
+The [review](oracle/review_sweeps.py) verifies both sets of inputs and
+uses the active samples identified by the storage driver. The three
+replacement samples refused 38, 39 and 39 edits for cache, confined
+and local. Storage totals 330 refusals and six equivalents. The full
+ledger has 1,224 refusals and 16 equivalents in 1,240 samples.
+
+I checked the updated route in a throwaway copy. The lead rejected
+a stale result, an intermediate report without a finished one and a
+report for macOS 27.0.1 against the local 27.2.1 places probe. A
+matching report went to oracle/rechecks and left storage untouched.
+I changed the old and new samples, sample counts and a regression
+input separately. All four changes failed review. Eight further
+checks rejected altered settle results, false credit for admission,
+a stock call to K, a changed case count, missing regressions or
+edits and a changed reference digest.
+
+[observed] Integration at 6af607bf61 had the same toolchain tree as
+2eb275736a. A second cold build in the clean clone took 21.425 seconds
+and reproduced all four outputs. The lead branch independently took
+21.268 seconds and produced the same bytes.
+
+Of 94 vendored K files, 92 match their current owners. The other two
+are unused trust sources pinned in transport's saved inputs. Both
+match their owner at 31a620780c. The later upstream commits 9410a1f90b
+and 837489be8c changed stage-two validation and added a field test.
+I removed both snapshot files in scratch and compared the staged file
+lists and hashes for ten isolated groups, the production assembly and
+the fleet assembly. All twelve matched. See [vendor](vendor/README.md).
+
+### Storage and transport after 2eb275736a
+
+[observed] Storage matched the 96 unmodified toolchain cases, with
+46,248 K calls. Its stock and adapted CLI runs passed 166 cases and
+failed only the diagnostic fixture. The overlay logged four CLI calls.
+The eight supplementary settle inputs matched stock with 48 calls to
+xtc_admit_step. This was the sole missing call in the original suites.
+I verified the input digest, command log and all 100 fresh Wasm
+refusals against the current storage scratch receipt on macOS 27.2.1.
+Storage also compared five directory entries, two app.json reads and
+18 origin inputs natively. The separate replay ran 27 vectors plus
+three private checks. M8, M4 and M10 failed the expected assertions.
+
+[observed] Transport now completed both comparisons in the ordinary
+combined check. In 96 unmodified toolchain cases its joined adapter
+recorded 93,759 calls to 140 entries. Transport contributed 11,967
+calls to 29 entries. The CLI logged 31 calls, one in transport. The
+stock and adapted CLI had the same diagnostic failure. Both stock
+logs had zero K calls. The missing 25 bindings still caused exit 1.
+The [review](oracle/review.py) checks the adapter, source and artifact
+digests as well as the stock and missing-entry counts. It rejected
+four independent changes in scratch, including a wrong archive, a
+stock K call, an inflated binding count and a fictitious transport call.
+
+[observed] The full `./check.sh` took 31 minutes 17.98 seconds and
+returned 1. Nine groups passed. [Transport](oracle/rechecks/transport/evidence.json)
+and the final [joined audit](evidence.json) reported missing bindings.
+The original toolchain suite and all 96 separate cases in 17 groups
+each recorded 93,765 completed calls to the same 140 entries. This
+time both included xtc_http_error. The other 25 entries are still
+absent. The stock and overlay CLI each passed 166 cases and failed
+every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237.
+The overlay recorded 31 calls to nine entries.
+
+The nine production groups passed 8,459 fixed three-arm and Wasm
+comparisons and 104 million generated comparisons. Storage reran 100
+targeted edits and the other eight groups verified 1,384 saved
+refusals. Rotation passed seven cases in both builds and replayed
+433 live and 433 fixed traces. The [aggregate report](combined.json)
+retains both failed exits. `python3 -B oracle/review.py` reproduced
+the results and returned 1. All 46 ledger rows kept their rungs.

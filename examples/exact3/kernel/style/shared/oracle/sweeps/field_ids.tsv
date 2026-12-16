@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/field_ids.lsrk	5	1	==	!=	refused	3	if flags==SC_NONE: return 0xffffffffffffffff
+shared/linked/field_ids.lsrk	5	1	flags==SC_NONE	false	refused	3	if flags==SC_NONE: return 0xffffffffffffffff
+shared/linked/field_ids.lsrk	5	1	flags==SC_NONE	true	refused	3	if flags==SC_NONE: return 0xffffffffffffffff
+shared/linked/field_ids.lsrk	6	2	<<	>>	refused	2	return (as_u64(bit)<<32)|as_u64(flags)
+shared/linked/field_ids.lsrk	6	2	|	&	refused	2	return (as_u64(bit)<<32)|as_u64(flags)
+shared/linked/field_ids.lsrk	6	3	32	33	refused	2	return (as_u64(bit)<<32)|as_u64(flags)
+shared/linked/field_ids.lsrk	15	1	>	>=	refused	2	if words.len!=4 or start>256: return 0xffffffff
+shared/linked/field_ids.lsrk	15	1	words.len!=4 or start>256	true	refused	2	if words.len!=4 or start>256: return 0xffffffff
+shared/linked/field_ids.lsrk	15	1	or	and	refused	3	if words.len!=4 or start>256: return 0xffffffff
+shared/linked/field_ids.lsrk	15	1	words.len!=4 or start>256	false	refused	3	if words.len!=4 or start>256: return 0xffffffff
+shared/linked/field_ids.lsrk	15	1	!=	==	refused	2	if words.len!=4 or start>256: return 0xffffffff
+shared/linked/field_ids.lsrk	15	3	0xffffffff	0x100000000	refused	0	if words.len!=4 or start>256: return 0xffffffff
+shared/linked/field_ids.lsrk	15	3	0xffffffff	0xfffffffe	refused	2	if words.len!=4 or start>256: return 0xffffffff
+shared/linked/field_ids.lsrk	17	1	==	!=	refused	2	if id==SC_NONE: return 256
+shared/linked/field_ids.lsrk	17	1	id==SC_NONE	true	refused	2	if id==SC_NONE: return 256
+shared/linked/field_ids.lsrk	17	1	id==SC_NONE	false	refused	2	if id==SC_NONE: return 256
+shared/linked/field_ids.lsrk	30	1	block>3 or changed.len!=4 or dst.len!=4	true	refused	2	if block>3 or changed.len!=4 or dst.len!=4: return 0xffffffff
+shared/linked/field_ids.lsrk	30	1	>	>=	refused	2	if block>3 or changed.len!=4 or dst.len!=4: return 0xffffffff
+shared/linked/field_ids.lsrk	30	1	!=	==	refused	2	if block>3 or changed.len!=4 or dst.len!=4: return 0xffffffff
+shared/linked/field_ids.lsrk	30	1	or	and	refused	2	if block>3 or changed.len!=4 or dst.len!=4: return 0xffffffff
+shared/linked/field_ids.lsrk	30	1	or	and	refused	2	if block>3 or changed.len!=4 or dst.len!=4: return 0xffffffff
+shared/linked/field_ids.lsrk	30	1	!=	==	refused	2	if block>3 or changed.len!=4 or dst.len!=4: return 0xffffffff
+shared/linked/field_ids.lsrk	30	1	block>3 or changed.len!=4 or dst.len!=4	false	refused	2	if block>3 or changed.len!=4 or dst.len!=4: return 0xffffffff
+shared/linked/field_ids.lsrk	32	1	<	<=	refused	0	for i in 0..<block: lo+=ks_storage_width(group: i)
+shared/linked/field_ids.lsrk	33	2	+	-	refused	2	let hi=lo+ks_storage_width(group: block)
+shared/linked/field_ids.lsrk	34	1	<	<=	refused	0	for i in 0..<4: dst[i]=0
+shared/linked/field_ids.lsrk	35	3	0	1	refused	2	var count: u32=0
+shared/linked/field_ids.lsrk	36	1	<	<=	refused	0	for bit in 0..<256:
+shared/linked/field_ids.lsrk	38	1	not	(removed)	refused	2	if slot<lo or slot>=hi or not sc_has(words: changed,id: bit): continue
+shared/linked/field_ids.lsrk	38	1	slot<lo or slot>=hi or not sc_has(words: changed,id: bit)	true	refused	2	if slot<lo or slot>=hi or not sc_has(words: changed,id: bit): continue
+shared/linked/field_ids.lsrk	38	1	>=	>	refused	2	if slot<lo or slot>=hi or not sc_has(words: changed,id: bit): continue
+shared/linked/field_ids.lsrk	38	1	or	and	refused	2	if slot<lo or slot>=hi or not sc_has(words: changed,id: bit): continue
+shared/linked/field_ids.lsrk	38	1	<	<=	refused	2	if slot<lo or slot>=hi or not sc_has(words: changed,id: bit): continue
+shared/linked/field_ids.lsrk	38	1	slot<lo or slot>=hi or not sc_has(words: changed,id: bit)	false	refused	3	if slot<lo or slot>=hi or not sc_has(words: changed,id: bit): continue
+shared/linked/field_ids.lsrk	38	1	or	and	refused	2	if slot<lo or slot>=hi or not sc_has(words: changed,id: bit): continue
+shared/linked/field_ids.lsrk	39	1	true	false	refused	2	if not sc_set(edit words: dst,id: bit,on: true): return 0xffffffff
+shared/linked/field_ids.lsrk	39	1	not sc_set(edit words: dst,id: bit,on: true)	true	refused	2	if not sc_set(edit words: dst,id: bit,on: true): return 0xffffffff
+shared/linked/field_ids.lsrk	39	1	not sc_set(edit words: dst,id: bit,on: true)	false	refused	2	if not sc_set(edit words: dst,id: bit,on: true): return 0xffffffff
+shared/linked/field_ids.lsrk	39	1	not	(removed)	refused	2	if not sc_set(edit words: dst,id: bit,on: true): return 0xffffffff
+shared/linked/field_ids.lsrk	39	3	0xffffffff	0x100000000	refused	0	if not sc_set(edit words: dst,id: bit,on: true): return 0xffffffff

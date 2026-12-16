@@ -28,50 +28,5 @@
       "oracle/factory_tests.lsrk": "fb4cbe01cd1195bcaa7ce0aa4409fc7dd5b2ea07ab4ab9f5ec0be0e1afde8318",
       "oracle/startup_tests.lsrk": "ad4a9f2b91b1c26eb0b9b1a30bc868b0109f9f429a0f1c125eed862b89871c4b"
     }
-  },
-  "directed": {
-    "sha256": "ae1d08522a9f3d6002e2e20d13251b59d5d1a11e2d451749eb37f6824699faff",
-    "generator": "132a681eb292fd1e392d87dfcccb9ad2d298ea54780e652fa021f41349cd3029",
-    "seeds": "105d0fb9323dd5822e07cfd04ee9fa3293d98d78ea3a41f84af50c50aa7c3114",
-    "rejected": [
-      "duplicate wake",
-      "cancel between dequeue and delivery",
-      "module admission",
-      "module loss",
-      "exact message size",
-      "short message buffer",
-      "plain failure",
-      "stale answer",
-      "double launch",
-      "lost key",
-      "failed write",
-      "source conflict",
-      "stale launch serial",
-      "readiness before arm",
-      "wrong saved owner",
-      "truncated source",
-      "lost build refusal",
-      "launch without a factory",
-      "wrong command epoch",
-      "unconsumed spawn refusal",
-      "missing verifier",
-      "missing collection link",
-      "inline gets plan",
-      "lost module refusal",
-      "post before save",
-      "wrong post ticket",
-      "wrong answer ticket",
-      "stale notice",
-      "count failed start"
-    ],
-    "fault_tests": {
-      "passed": 115,
-      "failed": 109,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ]
-    }
   }
 }

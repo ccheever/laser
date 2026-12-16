@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gradients/samples.lsrk	21	1	or	and	refused	3	if (row[0]>>32)!=4 or flags==0: continue
+gradients/samples.lsrk	21	1	==	!=	refused	3	if (row[0]>>32)!=4 or flags==0: continue
+gradients/samples.lsrk	21	1	(row[0]>>32)!=4 or flags==0	true	refused	3	if (row[0]>>32)!=4 or flags==0: continue
+gradients/samples.lsrk	23	1	or	and	refused	3	if (at==2 and (flags&2)!=0) or (at==7 and (flags&4)!=0): return 9
+gradients/samples.lsrk	24	1	>=	>	refused	3	if row[at+4]>=256: result=1
+gradients/samples.lsrk	38	1	==	!=	refused	3	return a.space==b.space and a.missing==b.missing and a.x==b.x and a.y==b.y and a.z==b.z and a.alpha==b.alpha
+gradients/samples.lsrk	38	1	and	or	refused	2	return a.space==b.space and a.missing==b.missing and a.x==b.x and a.y==b.y and a.z==b.z and a.alpha==b.alpha
+gradients/samples.lsrk	38	1	and	or	refused	3	return a.space==b.space and a.missing==b.missing and a.x==b.x and a.y==b.y and a.z==b.z and a.alpha==b.alpha
+gradients/samples.lsrk	55	1	or	and	refused	3	if end<=at or (how.hue!=1 and ks_grad_equal(a:,b:)): return index
+gradients/samples.lsrk	55	1	!=	==	refused	3	if end<=at or (how.hue!=1 and ks_grad_equal(a:,b:)): return index
+gradients/samples.lsrk	57	1	<	<=	refused	0	for k in 1..<16:
+gradients/samples.lsrk	67	1	c.missing!=0 and prev<i	true	refused	3	if c.missing!=0 and prev<i:
+gradients/samples.lsrk	70	1	c.missing==0 or (prev==i and next==rows.len)	true	refused	3	if c.missing==0 or (prev==i and next==rows.len):
+gradients/samples.lsrk	70	1	==	!=	refused	3	if c.missing==0 or (prev==i and next==rows.len):
+gradients/samples.lsrk	76	1	c.missing!=0	true	refused	3	if c.missing!=0:
+gradients/samples.lsrk	83	1	i<rows.len	false	refused	2	while i<rows.len:
+gradients/samples.lsrk	83	1	<	<=	refused	3	while i<rows.len:
+gradients/samples.lsrk	84	1	(rows[i]>>32)!=4 or rows[i+1]!=0	false	refused	3	if (rows[i]>>32)!=4 or rows[i+1]!=0: return i
+gradients/samples.lsrk	97	1	and	or	refused	3	if (row[0]>>32)==4 and color!=0:
+gradients/samples.lsrk	108	1	row[1]<8 or row[1]>15	false	refused	3	if row[1]<8 or row[1]>15: return false
+gradients/samples.lsrk	108	1	row[1]<8 or row[1]>15	true	refused	3	if row[1]<8 or row[1]>15: return false
+gradients/samples.lsrk	108	1	<	<=	refused	4	if row[1]<8 or row[1]>15: return false
+gradients/samples.lsrk	108	1	or	and	refused	3	if row[1]<8 or row[1]>15: return false
+gradients/samples.lsrk	111	1	>=	>	refused	3	if flags>=4096 or (flags&255)>17: return false
+gradients/samples.lsrk	112	1	true	false	refused	2	return true
+gradients/samples.lsrk	121	1	not ks_grad_valid_rows(rows)	false	refused	3	if not ks_grad_valid_rows(rows): return bad
+gradients/samples.lsrk	123	1	>	>=	refused	3	if code!=0 and (how.space>17 or how.hue>3): return bad
+gradients/samples.lsrk	125	1	code==0	false	refused	4	if code==0: width=1
+gradients/samples.lsrk	127	1	needed>as_u64(dst.len)	false	refused	3	if needed>as_u64(dst.len): return needed
+gradients/samples.lsrk	127	1	>	>=	refused	4	if needed>as_u64(dst.len): return needed
+gradients/samples.lsrk	129	1	code!=0	true	refused	3	if code!=0: i=ks_grad_next(rows:,start: 0)
+gradients/samples.lsrk	130	1	i==rows.len	true	refused	3	if i==rows.len: return 0
+gradients/samples.lsrk	133	1	ks_grad_at(rows[i])/100.0>0.0	false	refused	3	if ks_grad_at(rows[i])/100.0>0.0: count=1
+gradients/samples.lsrk	134	1	==	!=	refused	2	let extend=count==1
+gradients/samples.lsrk	136	1	==	!=	refused	3	if code==0:
+gradients/samples.lsrk	147	1	extend	false	refused	3	if extend:
+gradients/samples.lsrk	148	1	not	(removed)	refused	3	if not ks_grad_copy_end(at: 0.0,fromIndex: 1,toIndex: 0,edit dst:): return bad
+gradients/samples.lsrk	148	1	not ks_grad_copy_end(at: 0.0,fromIndex: 1,toIndex: 0,edit dst:)	false	refused	3	if not ks_grad_copy_end(at: 0.0,fromIndex: 1,toIndex: 0,edit dst:): return bad
+gradients/samples.lsrk	149	1	ks_grad_at(dst[(count-1)*5])<1.0	false	refused	3	if ks_grad_at(dst[(count-1)*5])<1.0:
+gradients/samples.lsrk	150	1	not	(removed)	refused	3	if not ks_grad_copy_end(at: 1.0,fromIndex: count-1,toIndex: count,edit dst:): return bad

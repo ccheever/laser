@@ -31,13 +31,13 @@ def joined(report):
 
 def parity(report,lead):
     if not joined(report):return False
-    if report['failed']!=['gestures','lead','native']:return False
+    if report['failed']!=['lead','native']:return False
     if not default_pair(lead) or lead['differential']!='passed':return False
     if not lead['bypass'] or set(lead['bypass'])!=set(lead['result_controls']):return False
     if not all(r['discard_refused'] for r in lead['result_controls'].values()):return False
     if report['link']['smoke']!='passed':return False
     if report['coverage']['recorded']!=47 or report['coverage']['unreported']:return False
-    if any(row.get('exit')!=(1 if name in ('lead','gestures') else 0)
+    if any(row.get('exit')!=(1 if name=='lead' else 0)
            for name,row in report['groups'].items()):return False
     shot=report['groups']['snapshot']['observations']
     if not shot['adapter_calls'] or not all(shot['adapter_calls'].values()):return False
@@ -60,8 +60,12 @@ def parity(report,lead):
     if not native.get('provider_clients') or not native.get('shared_storage'):return False
     if not all(native['skip-'+which]['exit'] for which in ('SHOT_VISIT','GESTURE_SYNC')):return False
     group=report['groups']['gestures']
-    if group.get('nonrefused') or group['failures']!=['integrated Full Cargo suites did not pass']:return False
+    if group.get('nonrefused') or group['failures'] or group['exit']:return False
+    client=group['lead_client']
+    if client['native']!=3 or client['wasm32']!=3 or not client['allocation_controls']:return False
     suite=group['integration']
+    if suite['stock-suite']['exit']!=101 or suite['stock_parity']['compiler_errors']!=stock['errors']:return False
+    if suite['stock_parity']['failed_tests']!=sorted(lead['stock']['failures']):return False
     if suite['exit']!=101 or suite['image-consumer']['exit']:return False
     if any(suite[k]['failed'] or not suite[k]['passed'] for k in ('dependent','focused')):return False
     errors=sorted([list(e) for e in re.findall(r'^error\[(E\d+)\]: (.*)\n +--> ([^\n]+)',suite['diagnostics'],re.M)])

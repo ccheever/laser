@@ -34,7 +34,39 @@ fn cl_graphics_tint_case(text, exprs, attrs, tree, classes, lowered, expected, m
   let k=cl_symbols_tint(text:,e: e.as_slice().take(n),rows: rows.as_slice().take(m),nodes: nodes.as_slice().take(q),styles: styles.as_slice().take(s),made: made.as_slice().take(l),edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice(),edit messages: messages.as_mut_slice())
   if k!=expected.len/24: return false
   if not messages.as_slice().eq_at(0,message): return false
-  return cl_graphics_tint_check(rows: rows.as_slice(),dst: dst.as_slice(),expected:,k:)
+  if not cl_graphics_tint_check(rows: rows.as_slice(),dst: dst.as_slice(),expected:,k:): return false
+  return cl_graphics_tint_faults(text:,e: e.as_slice().take(n),rows: rows.as_slice().take(m),edit nodes: nodes.as_mut_slice().take_mut(q),styles: styles.as_slice().take(s),made: made.as_slice().take(l),edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice(),edit messages: messages.as_mut_slice(),k:)
+
+// Scratch one word short of three per node is refused, the exact size
+// answers. Node 0's attribute interval and value are checked on each side
+// of their bounds, one condition at a time, and restored.
+fn cl_graphics_tint_faults(text: Slice[u8], e, rows: Slice[u32], edit nodes: Slice[u32], styles, made: Slice[u32], edit scratch: Slice[u32], edit dst: Slice[u32], edit messages: Slice[u8], k: u32) -> bool:
+  facets no_gc, fuel
+  let total=nodes.len/10
+  if total==0: return true
+  if cl_symbols_tint(text:,e:,rows:,nodes:,styles:,made:,edit scratch: scratch.take_mut(total*3-1),edit dst:,edit messages:)!=CL_NONE: return false
+  if cl_symbols_tint(text:,e:,rows:,nodes:,styles:,made:,edit scratch: scratch.take_mut(total*3),edit dst:,edit messages:)!=k: return false
+  let r=rows.len/8
+  let first=nodes[4]
+  let size=nodes[5]
+  let v=nodes[3]
+  var ok=true
+  nodes[5]=0
+  nodes[4]=r
+  if cl_symbols_tint(text:,e:,rows:,nodes:,styles:,made:,edit scratch:,edit dst:,edit messages:)==CL_NONE: ok=false
+  nodes[4]=r+1
+  if cl_symbols_tint(text:,e:,rows:,nodes:,styles:,made:,edit scratch:,edit dst:,edit messages:)!=CL_NONE: ok=false
+  nodes[4]=0
+  nodes[5]=r+1
+  if cl_symbols_tint(text:,e:,rows:,nodes:,styles:,made:,edit scratch:,edit dst:,edit messages:)!=CL_NONE: ok=false
+  nodes[4]=first
+  nodes[5]=size
+  nodes[3]=e.len
+  if cl_symbols_tint(text:,e:,rows:,nodes:,styles:,made:,edit scratch:,edit dst:,edit messages:)!=CL_NONE: ok=false
+  nodes[3]=3
+  if cl_symbols_tint(text:,e:,rows:,nodes:,styles:,made:,edit scratch:,edit dst:,edit messages:)!=CL_NONE: ok=false
+  nodes[3]=v
+  return ok and cl_symbols_tint(text:,e:,rows:,nodes:,styles:,made:,edit scratch:,edit dst:,edit messages:)==k
 
 fn cl_graphics_tint_check(rows, dst: Slice[u32], expected: Slice[u8], k: u32) -> bool:
   facets no_gc, fuel

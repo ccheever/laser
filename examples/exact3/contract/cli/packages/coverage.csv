@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/declaration.rs,1485,src,partial,2,declaration.lsrk shapes.lsrk frames.lsrk values.lsrk signature.lsrk typed.lsrk reader.lsrk store.lsrk,K builds typed fields and shapes and traverses bytes and option paths. Rust retains preflight and File assembly and ModuleDecl substitute policy
-contract/cli/src/declaration/files.rs,115,src,partial,2,files.lsrk ../paths/workspace_policy.lsrk,K owns component search and capture storage. Rust holds Arc leases and the boundary and calls canonicalize and Resolved::read and read_under. Single-loan and open-count limits remain
+contract/cli/src/declaration/files.rs,115,src,partial,2,files.lsrk ../paths/workspace_policy.lsrk,K owns component search and capture storage and 64-bit attempt tokens. Rust holds Arc leases and the boundary and calls canonicalize and Resolved::read and read_under. Single-loan limits remain
 contract/cli/src/declaration/implementation.rs,258,src,partial,2,implementation.lsrk providers.lsrk typed.lsrk reader.lsrk,K orders export keys and validates groups and selected paths and builds owners and digests. Rust resolves origins and merges targets and shared policy
 contract/cli/src/declaration/json.rs,86,src,complete,2,json_types.lsrk,K owns both predicates within the UTF-8 loan. Rust lends Value strings
 contract/cli/src/declaration/permissions.rs,73,src,complete,2,permissions.lsrk store.lsrk values.lsrk typed.lsrk,K owns target order and first cycle on borrowed typed values and on raw JSON. IDs and loans are u32

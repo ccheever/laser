@@ -1,0 +1,41 @@
+fn ah_notice_test(tag: u32,n: u64,got: i32,text: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,100]=fixed_new()
+	let end=ah_jni_notice(tag:,label:b"x",count:n,got:,edit dst:buf.as_mut_slice())
+	if end!=text.len: return false
+	for i in 0..<end:
+		if buf[i]!=text[i]: return false
+	return true
+
+@export_abi
+pub fn test_ah_notices_trace() -> bool:
+	if not ah_notice_test(tag:1,n:0,got:0,text:b"jni.string-overflow: 0 utf16 units"): return false
+	if not ah_notice_test(tag:2,n:9,got:0,text:b"jni.array-overflow: 9 items"): return false
+	if not ah_notice_test(tag:3,n:10,got:0,text:b"jni.array-overflow: 10 bytes"): return false
+	if not ah_notice_test(tag:4,n:24,got:0,text:b"x.null: expected 24 words"): return false
+	if not ah_notice_test(tag:5,n:18446744073709551615,got:-2147483648,text:b"x.length: expected 18446744073709551615 words, got -2147483648"): return false
+	if not ah_notice_test(tag:5,n:1,got:0,text:b"x.length: expected 1 words, got 0"): return false
+	if not ah_notice_test(tag:5,n:2,got:11,text:b"x.length: expected 2 words, got 11"): return false
+	var full: FixedArray[u8,100]=fixed_new()
+	if ah_jni_notice(tag:0,label:b"",count:1,got:1,edit dst:full.as_mut_slice())!=0xffffffff: return false
+	if ah_jni_notice(tag:6,label:b"",count:1,got:1,edit dst:full.as_mut_slice())!=0xffffffff: return false
+	var tiny: FixedArray[u8,2]=fixed_new()
+	if ah_notice_bytes(edit dst:tiny.as_mut_slice(),start:2,src:b"")!=2: return false
+	if ah_notice_bytes(edit dst:tiny.as_mut_slice(),start:1,src:b"xx")!=0xffffffff: return false
+	if ah_notice_bytes(edit dst:tiny.as_mut_slice(),start:0,src:b"ab")!=2: return false
+	if tiny[0]!=97 or tiny[1]!=98: return false
+	if ah_notice_count(edit dst:tiny.as_mut_slice(),start:1,x:10)!=0xffffffff: return false
+	if ah_notice_count(edit dst:tiny.as_mut_slice(),start:0,x:10)!=2: return false
+	if ah_jni_notice(tag:0,label:b"",count:1,got:1,edit dst:tiny.as_mut_slice())!=0xffffffff: return false
+	if ah_jni_notice(tag:6,label:b"",count:1,got:1,edit dst:tiny.as_mut_slice())!=0xffffffff: return false
+	if ah_jni_notice(tag:1,label:b"",count:1,got:1,edit dst:tiny.as_mut_slice())!=0xffffffff: return false
+	if ah_jni_throw(op:1,yes:true)!=0 or ah_jni_throw(op:1,yes:false)!=2: return false
+	if ah_jni_throw(op:2,yes:true)!=3 or ah_jni_throw(op:2,yes:false)!=0: return false
+	if ah_jni_throw(op:3,yes:false)!=4: return false
+	return ah_jni_throw(op:4,yes:true)==0
+
+@export_abi
+pub fn test_ah_region_copy() -> bool:
+	var buf: FixedArray[u8,2]=fixed_new()
+	if ah_jni_copy(src:b"x",edit dst:buf.as_mut_slice()): return false
+	if not ah_jni_copy(src:b"aZ",edit dst:buf.as_mut_slice()): return false
+	return buf[0]==97 and buf[1]==90

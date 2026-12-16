@@ -1,4 +1,4 @@
-kmutate: tool.lsrk: 145 possible faults, trying 145; unchanged copy passed in 1 s
+kmutate: tool.lsrk: 145 possible faults, trying 145; unchanged copy passed in 0 s
 kmutate: tool.lsrk: 145 seeded, 140 refused, 0 timed out, 5 SURVIVED
   SURVIVED tool.lsrk:40  `20` -> `21`   var temp: FixedArray[u8,20]=fixed_new()
   SURVIVED tool.lsrk:51  `768` -> `769`   var text: FixedArray[u8,768]=fixed_new()

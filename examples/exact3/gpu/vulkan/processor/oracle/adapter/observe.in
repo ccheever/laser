@@ -1,0 +1,36 @@
+// In the independent adapter the oracle expression is absent after expansion.
+macro_rules! observe {
+    ($entry:ident, $input:expr, $reference:expr) => {{
+        let before = $input;
+        let mut words = before.clone();
+        let code = bridge::$entry(&mut words).unwrap();
+        #[cfg(harvest)]
+        {
+            let (status, answer) = $reference;
+            let mut expected = before.clone();
+            expected[..answer.len()].copy_from_slice(&answer);
+            assert_eq!((code, &words), (status, &expected), "differential {} {:?}", stringify!($entry), before);
+            if let Some(file) = std::env::var_os("GV_TRACE") {
+                use std::io::Write;
+                let mut trace = std::fs::OpenOptions::new().create(true).append(true).open(file).unwrap();
+                writeln!(trace, "{}\t[\"{}\",{:?},{:?},{}]",
+                    std::thread::current().name().unwrap(), stringify!($entry), before, expected, status).unwrap();
+            }
+        }
+        (code, words)
+    }};
+}
+
+fn perf_delta(from: Option<[u64; 3]>, to: Option<[u64; 3]>) -> Option<[u64; 3]> {
+    let mut q = vec![0; 3];
+    for snapshot in [from, to] {
+        q.push(snapshot.is_some() as u64);
+        q.extend(snapshot.unwrap_or_default());
+    }
+    let (code, result) = observe!(gv_processor_delta, q, {
+        let expected = original_delta(from, to);
+        (expected.is_some() as u32, expected.unwrap_or_default())
+    });
+    assert!(code < 2);
+    (code == 1).then(|| result[..3].try_into().unwrap())
+}

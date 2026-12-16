@@ -1,0 +1,39 @@
+// Bit 3 refuses required empty bytecode. Otherwise bits 0..2 lend
+// kept bytes, app bytecode and navigation to the selected constructor.
+@export_abi
+pub fn ah_jni_boot(required:bool,kept,ibc,nav:u64) -> u32:
+	if required and ibc==0: return 8
+	var fields:u32=0
+	if kept!=0: fields=1
+	if ibc!=0: fields=fields|2
+	if nav!=0: fields=fields|4
+	return fields
+
+// Back accepts visit zero. A negative visit selects the unqualified call.
+// Deadline buffers are optional. A present short one must not arm the clock.
+@export_abi
+pub fn ah_jni_route(op:u32,bits:u64) -> u32:
+	if op==1:
+		if bits>=0x8000000000000000: return 1
+		return 0
+	if op==2:
+		if bits>=2 and bits<=0x7fffffff: return 1
+		return 0
+	if op==3: return as_u32(bits&65535)
+	if op==4:
+		if bits<0x80000000: return as_u32(bits)
+		return 0
+	if op==5 and bits!=0: return 1
+	return 0
+
+// Return the next region width, or zero when the result is complete.
+// A lifted reorder publishes node IDs before the nine coordinates.
+@export_abi
+pub fn ah_jni_region(kind,index:u32) -> u32:
+	if index==0:
+		if kind==1: return 6
+		if kind==2: return 2
+		if kind==3: return 3
+		if kind==4 or kind==5: return 4
+	if kind==4 and index==1: return 9
+	return 0

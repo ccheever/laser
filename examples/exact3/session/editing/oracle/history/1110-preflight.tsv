@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/preflight.lsrk	6	1	==	!=	refused	1	if previous==0:
+editing/preflight.lsrk	6	1	previous==0	true	refused	1	if previous==0:
+editing/preflight.lsrk	6	1	previous==0	false	refused	1	if previous==0:
+editing/preflight.lsrk	7	1	failed	true	refused	1	if failed: return 0
+editing/preflight.lsrk	7	1	failed	false	refused	1	if failed: return 0
+editing/preflight.lsrk	9	1	previous==1 or previous==2	true	refused	1	if previous==1 or previous==2:
+editing/preflight.lsrk	9	1	==	!=	refused	1	if previous==1 or previous==2:
+editing/preflight.lsrk	9	1	or	and	refused	1	if previous==1 or previous==2:
+editing/preflight.lsrk	9	1	previous==1 or previous==2	false	refused	1	if previous==1 or previous==2:
+editing/preflight.lsrk	9	1	==	!=	refused	1	if previous==1 or previous==2:
+editing/preflight.lsrk	10	1	failed	false	refused	1	if failed: return 5
+editing/preflight.lsrk	10	1	failed	true	refused	1	if failed: return 5
+editing/preflight.lsrk	12	1	previous==3	false	refused	1	if previous==3:
+editing/preflight.lsrk	12	1	previous==3	true	refused	1	if previous==3:
+editing/preflight.lsrk	12	1	==	!=	refused	1	if previous==3:
+editing/preflight.lsrk	13	1	failed	true	refused	1	if failed: return 4
+editing/preflight.lsrk	13	1	failed	false	refused	1	if failed: return 4
+editing/preflight.lsrk	15	1	previous==4 and failed	false	refused	2	if previous==4 and failed: return 5
+editing/preflight.lsrk	15	1	previous==4 and failed	true	refused	1	if previous==4 and failed: return 5
+editing/preflight.lsrk	15	1	and	or	refused	1	if previous==4 and failed: return 5

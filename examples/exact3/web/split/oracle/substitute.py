@@ -30,10 +30,17 @@ def install():
             bindings=set(re.findall(r'split_k::(web_\w+)\(',body))
             if (stem,name)==('data_arms','split'):
                 bindings.update(re.findall(r'split_k::(web_\w+)\(',Path('oracle/adapter/move.rs').read_text()))
+            if (stem,name) in (('data_library','share'),('data_arms','split')):
+                bindings.update(re.findall(r'split_k::(web_\w+)\(',Path('oracle/adapter/semantic.rs').read_text()))
             assert args and bindings,(header,bindings)
             for entry in bindings:
-                assert entry not in owners,entry
-                owners[entry]=stem+'::'+name
+                # Both callers normalize Oxc sites. Replace the enclosing
+                # Rust answer at both boundaries for this shared binding.
+                if entry in owners:
+                    assert entry=='web_split_bindings',entry
+                    owners[entry]+=' + '+stem+'::'+name
+                else:
+                    owners[entry]=stem+'::'+name
             _,a,b=bounds(pinned,name)
             original=pinned[a:b]
             # The staged chain propagates malformed inputs as errors. The

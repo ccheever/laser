@@ -1,0 +1,77 @@
+// Concatenated lowercase seals, checked against baked-shaders.txt.
+const GV_QUEUE_SEALS: Slice[u8]=b"04cdf776c07281d441ebeb63cd59c6a8392394068571ad2d3bf5dff8f1eca36c0c37e468d4fe15ed6c374b1faf208235e735570b742f319f80f37993e76a91a13bd6048648ebe6436f082e1310e2e7b2d1639d7d3fcd331b953d59d6770ee1a73ecfb9e8aaf13e0db94c591129d0d4fc287d6b2b2820f3d4c3ade278ba3b6d7b6ff1eb6d6c9972ca3a793a4003219a443eb92e65282bf7832f19354265effca792ad8524486155e3ac9f4c33f80c6226d891737b5802297271460a95a94c955c935c50549905f97da19a58f39565d540458e33ca2e8651f91cd29799b009659b9cb59e4cc041ca7033d84db6a0d857cf6b604003dd77326c6cddda1fcff6f889b477484f7aceb81096420ace338659e83308e65f8ed7936e1e06512ee36f02f8c5f4e0b330e0f68b39992e112ec2f6672826f5282eb104c0441b17faf8fe0cf1d456fd1a524f8cba73fc412a07ad4a98e025163b87ebe3735cbfe3b82a6dd8a4d69ee6dc472836826fdc712e022d31692e0ec66f955051c28c3046b4e6d7958be6139d15a7ffb8e9199de6e61c3d961b046271c3bc1600b65c3127d0550e63a3eb869c7281a5294b287940f34452635c729ed99e7ef179342d5c892de009620bf9d7102c167a16b3944c0edb58209dce95533948b77ef2a61bbac7d8f902a9c3fd0092f867ead75c251553bf052c685685084f32671b87d713ed65dd6c37f473"
+
+fn gv_queue_hex(bytes: Slice[u8], edit dst: Slice[u8]) -> unit:
+	let digits=b"0123456789abcdef"
+	for i in 0..<32:
+		let b=as_u32(bytes[i])
+		dst[i*2]=digits[b>>4]
+		dst[i*2+1]=digits[b&15]
+	return
+
+fn gv_queue_known(known, seal: Slice[u8]) -> bool:
+	facets fuel
+	for j in 0..<(known.len/64):
+		if known.eq_at(j*64,seal): return true
+	return false
+
+// The decoded payload stays private until the provenance check succeeds.
+// A configured empty pin is different from a build without a pin.
+@export_abi
+pub fn gv_queue_manifest(pinned: u32, pin, s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return gv_queue_admit(pinned:, pin:, s:, known: GV_QUEUE_SEALS, edit dst:)
+
+fn gv_queue_admit(pinned: u32, pin, s, known: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let result=gm_decode(s:, kind: GM_VK, edit dst:)
+	if result==GM_SPACE: return GM_SPACE
+	if result>=GM_BAD:
+		let n=as_u32(result)
+		let fix=b"fix: "
+		for i in 0..<n:
+			if n-i>=fix.len and dst.eq_at(i,fix): return result
+		return gm_err(gm_add(edit dst:, at: n, text: b"; fix: give the game its Vulkan shader bundle"))
+	var seal: FixedArray[u8, 64]=fixed_new()
+	if pinned!=0:
+		var digest: FixedArray[u8, 32]=fixed_new()
+		let _=gm_sha256(s:, edit dst: digest.as_mut_slice())
+		gv_queue_hex(bytes: digest.as_slice(), edit dst: seal.as_mut_slice())
+		if pin.len!=64 or not pin.eq_at(0,seal.as_slice()):
+			return gm_error(edit dst:, text: b"Vulkan manifest differs from this build's pin; fix: supply the manifest from this game's validated shader bake")
+		return result
+	let start=s.len-as_u32(result)
+	var r=GMReader(p: start+8, err: 0)
+	let count=s.read_u32_le(start)
+	for i in 0..<count:
+		let v=gm_record(s:, edit r:, kind: GM_VK)
+		gv_queue_hex(bytes: s.tail(v.base), edit dst: seal.as_mut_slice())
+		if not gv_queue_known(known:, seal: seal.as_slice()):
+			var at=gm_add(edit dst:, at: 0, text: b"Vulkan shader ")
+			at=gm_add(edit dst:, at:, text: seal.as_slice())
+			return gm_err(gm_add(edit dst:, at:, text: b" is outside this build's validated set; fix: build with EXACT_VULKAN_MANIFEST_SHA256 set to the digest of the manifest from the shader bake"))
+	return result
+
+// ash rejects an unterminated property. Lossy conversion replaces one
+// malformed subsequence at a time, including an incomplete final scalar.
+@export_abi
+pub fn gv_queue_name(s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=base_find(s:, needle: b"\x00", start: 0)
+	if end<0: return 0
+	let text=s.take(as_u32(end))
+	var i: u32=0
+	var written: u32=0
+	for step in 0..<text.len:
+		if i==text.len: break
+		let scalar=base_scalar(s: text, at: i)
+		let n=as_u32(scalar>>32)
+		if as_u32(scalar)==0xffffffff:
+			written=gm_add(edit dst:, at: written, text: b"\xef\xbf\xbd")
+			if n==0: break
+			i+=n
+		else:
+			written=gm_copy(edit dst:, at: written, s: text, p: i, n: n-i)
+			i=n
+	if written==GM_NONE: return GM_SPACE
+	return as_u64(written)

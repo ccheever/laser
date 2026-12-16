@@ -12,5 +12,9 @@ No shared layout change is needed. Five replay rows reached rung 2.
 The other four have working slices at rung 1. Products, prebuilt and
 publication are absent. Keep the device exclusion and the PID 1 exclusion.
 The library failed the 23,000-line Swift ceiling in both builds. The
-stock-only macOS navigation failure passed both isolated reruns.
+earlier stock-only macOS navigation failure passed both isolated reruns
+and both fresh suites. See previous-navigation.json for the earlier logs.
+K now visits all 43,056 schema schedules through a typed callback. The
+Rust closures that edit scene tables and the Apple reader still own
+their respective sides of the comparison.
 The three-entry selection adapter does not qualify the full tool.

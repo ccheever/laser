@@ -1,0 +1,76 @@
+// Endpoint rounding can save one unit only when the unbroken run
+// accounts for the full measured width.
+fn te_selection_ceil(v: f64) -> f64:
+	return f64_from_bits(base_ceil(f64_to_bits(v)))
+
+@export_abi
+pub fn te_minimum_width(used: i32, first, end, run_first, run_end, level: u32, tabs, edges: bool, origin, left, right: f64) -> i32:
+	if first>=end or first<run_first or end>run_end or tabs or edges or (level&1)!=0: return used
+	let a=(left-origin)*64.0
+	let b=(right-origin)*64.0
+	let measured=i32_to_f64(used)
+	if te_selection_ceil(b-a)==measured and te_selection_ceil(b)-te_selection_ceil(a)<measured:
+		return lu_sub(a: used, b: 1)
+	return used
+
+// 0 skip, 1 request cached run(s), 2 paint.
+@export_abi
+pub fn te_intrinsic_step(kind: u32, minimum, anywhere, break_word, allowed, tabs, edges, hyphens, places, positions, boxes: bool) -> u32:
+	let ordinary=kind!=2 or anywhere or break_word
+	if kind!=1 and kind!=3 and not (minimum and ordinary and allowed): return 0
+	if tabs or edges or hyphens or places or positions or boxes: return 2
+	return 1
+
+pub record TeSelectionWidth:
+	minimum: u32
+	raw: i32
+
+@export_abi
+pub fn te_intrinsic_used(used: f64, minimum, painted: bool, actual: i32) -> TeSelectionWidth:
+	let rounded=lu_saturating(px: used, mode: LU_CEIL)
+	if rounded.diagnostic!=0: return TeSelectionWidth(minimum: 2, raw: 0)
+	var typed=rounded.raw
+	if painted: typed=actual
+	else if lu_fits(used:, offer: 0.0) and typed>0: typed=0
+	if minimum and typed==rounded.raw: return TeSelectionWidth(minimum: 1, raw: typed)
+	return TeSelectionWidth(minimum: 0, raw: typed)
+
+@export_abi
+pub fn te_intrinsic_grow(width, indent, contribution: f64, arm: bool) -> f64:
+	let candidate=indent+contribution
+	if candidate>width or width!=width: return candidate
+	if arm and candidate==0.0 and width==0.0:
+		return f64_from_bits(f64_to_bits(candidate)&f64_to_bits(width))
+	return width
+
+pub record TeSelectionPen:
+	x: f64
+	index: u32
+	advance: f64
+
+// The cursor consumes one glyph or commits one cell. It never sums
+// cells out of logical order. RTL reads the glyph slice from its end.
+// 1 requests the next glyph, 2 the next cell, 3 finished, 0 needs paint.
+@export_abi
+pub fn te_intrinsic_glyph(edit pen: TeSelectionPen, count, cluster, byte: u32, advance: f32, text, blank: bool, letter, word: i32, last: bool) -> u32:
+	if pen.index>count: return 0
+	if last:
+		if pen.index<count and cluster<byte: return 0
+		return 3
+	if pen.index<count and cluster==byte:
+		pen.advance=pen.advance+f32_to_f64(advance)
+		pen.index+=1
+		return 1
+	var step=pen.advance
+	if text and (letter!=0 or word!=0):
+		step=step+lu_pixels(letter)
+		if blank: step=step+lu_pixels(word)
+	pen.x=pen.x+step
+	pen.advance=0.0
+	return 2
+
+@export_abi
+pub fn te_intrinsic_index(index, count, level: u32) -> u32:
+	if index>=count: return count
+	if (level&1)==0: return index
+	return count-1-index

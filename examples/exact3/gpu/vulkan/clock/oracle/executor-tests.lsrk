@@ -1,0 +1,45 @@
+pub fn test_gv_clock_priority() -> bool:
+	var q: FixedArray[u64,40]=fixed_new()
+	if gv_executor_step(edit q: q.as_mut_slice().take_mut(39))!=10: return false
+	q[13]=77
+	q[28]=1
+	q[29]=10
+	q[30]=1
+	q[31]=10
+	q[32]=1
+	if gv_executor_step(edit q: q.as_mut_slice())!=1 or q[37]!=77 or q[13]!=0: return false
+	if gv_executor_step(edit q: q.as_mut_slice())!=2: return false
+	q[28]=0
+	if gv_executor_step(edit q: q.as_mut_slice())!=3: return false
+	q[31]=21
+	if gv_executor_step(edit q: q.as_mut_slice())!=4: return false
+	q[33]=3
+	q[14]=1
+	if gv_executor_step(edit q: q.as_mut_slice())!=4: return false
+	q[14]=0
+	if gv_executor_step(edit q: q.as_mut_slice())!=7 or q[37]!=11: return false
+	q[30]=0
+	if gv_executor_step(edit q: q.as_mut_slice())!=8: return false
+	q[1]=1
+	q[9]=1
+	q[11]=10
+	q[8]=4
+	if gv_executor_step(edit q: q.as_mut_slice())!=9 or q[36]!=1 or q[9]!=0 or q[4]!=0: return false
+	q[8]=4
+	if gv_executor_step(edit q: q.as_mut_slice())!=9 or q[36]!=1 or q[8]!=0: return false
+	q[9]=1
+	q[11]=11
+	q[12]=7
+	if gv_executor_step(edit q: q.as_mut_slice())!=5 or q[38]!=11 or q[39]!=7 or q[4]!=1 or q[5]!=11 or q[36]!=0: return false
+	if gv_executor_step(edit q: q.as_mut_slice())!=6: return false
+	q[35]=20
+	if gv_executor_step(edit q: q.as_mut_slice())!=7 or q[37]!=20: return false
+	q[3]=12
+	if gv_executor_step(edit q: q.as_mut_slice())!=7 or q[37]!=22: return false
+	q[34]=15
+	if gv_executor_step(edit q: q.as_mut_slice())!=7 or q[37]!=25: return false
+	q[30]=1
+	if gv_executor_step(edit q: q.as_mut_slice())!=7 or q[37]!=11: return false
+	q[30]=0
+	q[35]=18446744073709551615
+	return gv_executor_step(edit q: q.as_mut_slice())==7 and q[37]==18446744073709551605

@@ -1,0 +1,109 @@
+pub fn test_gv_objects_context_guard() -> bool:
+	facets fuel
+	var devices: Arena[GvContextLease]=arena_new(0)
+	var outcomes: Arena[GvNativeOutcome]=arena_new(1)
+	let cx=gv_objects_test_device(generation: 8, idle: 1, lost: 0)
+	let e=gv_native_error(kind: 2, native: -4, a: 0, b: 0)
+	if gv_objects_capture(edit contexts: devices, edit outcomes:, generation: 8, point: 1, e:, text_len: 0)!=4: return false
+	if not devices.push(cx): return false
+	if gv_objects_capture(edit contexts: devices, edit outcomes:, generation: 8, point: 40, e:, text_len: 0)!=2: return false
+	if gv_objects_capture(edit contexts: devices, edit outcomes:, generation: 8, point: 1, e:, text_len: 0)!=3: return false
+	let saved=devices.at(0)
+	return saved.lost==0
+
+pub fn test_gv_objects_checked_slice() -> bool:
+	facets fuel
+	var rows: Arena[GvPassBinding]=arena_new(0)
+	var tiny: Arena[GvPassBinding]=arena_new(1)
+	var b=GvBindingView(binding: 3, kind: 1, handle: 71, generation: 2, offset: 256, bytes: 48, error: 0)
+	if gv_objects_bind_view(edit bindings: tiny, pass_id: 1, space: 4, whole: 0, view: b)!=3: return false
+	if gv_objects_bind_view(edit bindings: rows, pass_id: 1, space: 4, whole: 0, view: b)!=0: return false
+	for i in 0..<6:
+		b.error=0
+		var old=rows.at(0)
+		old.checked=1
+		rows[0]=old
+		if gv_objects_bind_view(edit bindings: rows, pass_id: 1, space: 4, whole: 0, view: b)!=1: return false
+		if i==0: b.handle+=1
+		if i==1: b.generation+=1
+		if i==2: b.offset+=256
+		if i==3: b.bytes+=8
+		if i==4: b.error=26
+		var whole: u32=0
+		if i==5:
+			b.error=0
+			whole=1
+		let status=gv_objects_bind_view(edit bindings: rows, pass_id: 1, space: 4, whole:, view: b)
+		if i==4:
+			if status!=26: return false
+		else if status!=0: return false
+	let final=rows.at(0)
+	return rows.len==1 and final.checked==0 and final.whole==1
+
+pub fn test_gv_objects_usage_reply() -> bool:
+	facets fuel
+	var rows: Arena[GvFormatSnapshot]=arena_new(0)
+	var tiny: Arena[GvFormatSnapshot]=arena_new(1)
+	var f=GvFormatSnapshot(format: 37, usage: 8, linear: 0, optimal: 3, buffer: 0, samples: 5, max_width: 1, max_height: 2, max_layers: 1, max_levels: 1, bytes: 8, supported: 1)
+	if gv_objects_image_supported(edit formats: tiny, reply: f, required: 2, sample: 4)!=3: return false
+	if gv_objects_image_supported(edit formats: rows, reply: f, required: 2, sample: 4)!=0: return false
+	if gv_objects_image_supported(edit formats: rows, reply: f, required: 4, sample: 4)!=2: return false
+	if gv_objects_image_supported(edit formats: rows, reply: f, required: 1, sample: 2)!=2: return false
+	f.usage=9
+	f.supported=0
+	if gv_objects_image_supported(edit formats: rows, reply: f, required: 1, sample: 4)!=2: return false
+	f.supported=2
+	return gv_objects_image_supported(edit formats: rows, reply: f, required: 1, sample: 4)==2 and rows.len==2
+
+pub fn test_gv_objects_view_holdings() -> bool:
+	facets fuel
+	var leases: Arena[GvViewLease]=arena_new(0)
+	var images: Arena[GvTransientAllocation]=arena_new(0)
+	var cache: Arena[GvPassCacheRow]=arena_new(0)
+	var image=GvTransientAllocation(identity: 17, device: 1, image: 45, memory: 72, size: 1024, memory_type: 3, dedicated: 1)
+	var loan=GvViewLease(descriptor: 43, pool: 44, source: 17, destination: 21, framebuffer: 0, serial: 8, submitted: 1, held: 1)
+	if gv_objects_hold_view(edit leases:, cache:, rank: 0, item: loan)!=4: return false
+	if not cache.push(GvPassCacheRow(kind: 1, identity: 0, handle: 90, serial: 7, views: 0, pending: 0)): return false
+	if gv_objects_drop_view(edit leases:, descriptor: 43, completed: 8): return false
+	if gv_objects_release_transient(edit images:, leases:, identity: 17)!=0: return false
+	for i in 0..<2:
+		if not gv_objects_keep_transient(edit images:, item: image): return false
+		if gv_objects_keep_transient(edit images:, item: image): return false
+		if gv_objects_hold_view(edit leases:, cache:, rank: 0, item: loan)!=0: return false
+		if gv_objects_hold_view(edit leases:, cache:, rank: 0, item: loan)!=4: return false
+		let saved=leases.at(0)
+		if saved.framebuffer!=90 or saved.source!=loan.source: return false
+		if gv_objects_release_transient(edit images:, leases:, identity: 17)!=0: return false
+		if gv_objects_drop_view(edit leases:, descriptor: 43, completed: 7)!=(i==1): return false
+		if gv_objects_drop_view(edit leases:, descriptor: 43, completed: 8)!=(i==0): return false
+		if gv_objects_release_transient(edit images:, leases:, identity: 17)!=45: return false
+		if gv_objects_keep_transient(edit images:, item: image): return false
+		if gv_objects_release_transient(edit images:, leases:, identity: 17)!=72: return false
+		if gv_objects_release_transient(edit images:, leases:, identity: 17)!=0: return false
+		loan.submitted=0
+		loan.source=21
+		loan.destination=17
+	return images.len==1 and leases.len==1
+
+pub fn test_gv_objects_empty_lease() -> bool:
+	facets fuel
+	var images: Arena[GvTransientAllocation]=arena_new(0)
+	var cache: Arena[GvPassCacheRow]=arena_new(0)
+	var leases: Arena[GvViewLease]=arena_new(1)
+	var loan=GvViewLease(descriptor: 43, pool: 44, source: 17, destination: 21, framebuffer: 0, serial: 8, submitted: 1, held: 1)
+	var fb=GvPassCacheRow(kind: 1, identity: 0, handle: 0, serial: 7, views: 0, pending: 0)
+	if not cache.push(fb): return false
+	if gv_objects_hold_view(edit leases:, cache:, rank: 0, item: loan)!=4: return false
+	fb.handle=90
+	cache[0]=fb
+	if gv_objects_hold_view(edit leases:, cache:, rank: 0, item: loan)!=3: return false
+	loan.held=0
+	if gv_objects_hold_view(edit leases:, cache:, rank: 0, item: loan)!=4: return false
+	var image=GvTransientAllocation(identity: 17, device: 1, image: 0, memory: 72, size: 1024, memory_type: 3, dedicated: 1)
+	if gv_objects_keep_transient(edit images:, item: image): return false
+	image.image=45
+	image.memory=0
+	if gv_objects_keep_transient(edit images:, item: image): return false
+	image.memory=72
+	image.dedicated=2
+	return not gv_objects_keep_transient(edit images:, item: image)

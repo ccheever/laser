@@ -1,0 +1,11 @@
+file	line	was	became	reason
+pixels.lsrk	6	>=	>	At x equal to width the following w/2 >= width-x always rejects any unsigned w.
+pixels.lsrk	6	>=	>	At y equal to height the following h/2 >= height-y always rejects any unsigned h.
+corner.lsrk	18	<=	<	For pixel centres the reflected coordinates are both half-integers. Their difference is integral and cannot equal 1/sqrt(2).
+corner.lsrk	18	>=	>	At the inner radius the next line already accepts the point on the inner arc.
+corner.lsrk	18	>	>=	A zero border makes the half-open join interval empty.
+corner.lsrk	18	<	<=	At the outer radius the next line already accepts the point on the outer arc.
+corner.lsrk	19	>	>=	A zero border makes the inner and outer tests identical.
+metrics.lsrk	9	>	>=	The guard above excludes zero and nonfinite heights. Equal positive floats have identical bits.
+raster.lsrk	30	>	>=	At equal channel deltas the assignment writes exactly the current unsigned maximum.
+raster.lsrk	32	>	>=	At equal pixel deltas the assignment writes exactly the current unsigned maximum.

@@ -18,14 +18,6 @@ def install_bindings(directory, replace):
             "            journal.append(&mut image.journal);", """            let (value, _) = port::initial(field, evaluator(&body, p, &mut image), false)
                 .map_err(|e| format!("binding {}: {e:?}", index.0))?;
 """)
-    hooks = directory / "hooks.rs"
-    replace(hooks, "                    let value = match eval(&body, p, &mut image) {",
-            "                    dynamic.push((*slot, field, value));", """                    let (mut value, theme) = port::initial(field, eval(&body, p, &mut image), links.theme.is_some())
-                        .map_err(|e| format!("binding {}: {e:?}", b_id.0))?;
-                    if theme {
-                        value = Some((links.theme.unwrap().themed)(p, field, value.unwrap()));
-                    }
-""")
     settle = directory / "settlement.rs"
     for path, mask, indent in [(mount, "links.property_mask", " "*24), (settle, "SELECT", " "*28)]:
         replace(path, indent + "if !(" + mask + " & crate::CONTROLS != 0",

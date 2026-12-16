@@ -35,3 +35,12 @@ pub fn test_ce_data_host_callback() -> bool:
 	if ce_data_host_request(edit job:)!=9: return false
 	if ce_data_host_updated(edit job:,candidate:1)!=0: return false
 	return ce_data_host_commit(edit job:,candidate:1,completion:0)==44
+
+pub fn test_ce_data_page_request() -> bool:
+	if ce_data_page_request(bits:8,focused:false,hidden:false,persisted:false,restores:0,session:false)!=0: return false
+	if ce_data_page_request(bits:9,focused:true,hidden:false,persisted:false,restores:0,session:true)!=0: return false
+	if ce_data_page_request(bits:0xffff000e,focused:false,hidden:true,persisted:true,restores:65535,session:true)!=0: return false
+	if ce_data_page_request(bits:14,focused:false,hidden:true,persisted:false,restores:0,session:true)!=1: return false
+	if ce_data_page_request(bits:14,focused:false,hidden:false,persisted:true,restores:0,session:true)!=1: return false
+	if ce_data_page_request(bits:9,focused:false,hidden:false,persisted:false,restores:0,session:false)!=2: return false
+	return ce_data_page_request(bits:8,focused:false,hidden:false,persisted:false,restores:1,session:false)==2

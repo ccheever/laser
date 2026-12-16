@@ -1,0 +1,17 @@
+from "api.lsrk" import KsGrammar, KsClipPath, KsEffectParse, ks_grammar_new, ks_css_link, ks_corner_linked, ks_effects_grammar_link, ks_effects_picker
+
+@export_abi
+pub fn test_shapes_published_callbacks() -> bool:
+	facets fuel
+	var state=ks_grammar_new()
+	var values: FixedArray[u64,130]=fixed_new()
+	var rows: FixedArray[u32,7]=fixed_new()
+	var cmds: FixedArray[u32,9]=fixed_new()
+	if ks_corner_linked(state:,web: true,css: b"round",edit dst: values.as_mut_slice())!=0xffffffff: return false
+	if not ks_css_link(group: 4,web: true,edit state:): return false
+	if ks_corner_linked(state:,web: true,css: b"round",edit dst: values.as_mut_slice())!=0 or values[0]!=0x3f800000: return false
+	let css=b"path('M1 2')"
+	let before=ks_effects_picker(state:,web: true,kind: 1,css:,edit shape: values.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice())
+	if before.status!=1 or not ks_effects_grammar_link(web: true,edit state:): return false
+	let after=ks_effects_picker(state:,web: true,kind: 1,css:,edit shape: values.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice())
+	return after.status==0 and after.clip.tag==2 and after.clip.commands==1 and rows[5]==0x3f800000 and state.flags==18

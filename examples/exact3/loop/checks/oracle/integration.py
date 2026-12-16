@@ -11,6 +11,10 @@ def cases(tree):
         names=[n for n in names if not n.endswith('a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread')]
     return names
 
+def isolated(name, output, returncode):
+    cmd=["--exact",name,"--test-threads=1"]
+    return dict(command=" ".join(["original-test-binary"]+cmd),exit=returncode,output=output)
+
 def execute(dest, work, tree, kind):
     names=cases(tree)
     cmd=['cargo','test','--offline','--locked','-p','exact-loop','--lib','--','--exact','--include-ignored','--test-threads=1']+names
@@ -29,7 +33,15 @@ def execute(dest, work, tree, kind):
     passed=re.findall(r'^test (checks::\S+) .*? ok$',text,re.M)
     failed=re.findall(r'^test (checks::\S+) .*? FAILED$',text,re.M)
     assert set(names)==set(passed+failed) and bool(proc.returncode)==bool(failed), (set(names)-set(passed+failed),text[-900:])
-    return dict(command=' '.join(cmd),passed=len(passed),failed=failed,output=text[text.find('failures:'):] if failed else '')
+    result=dict(command=' '.join(cmd),passed=len(passed),failed=failed,output=text[text.find('failures:'):] if failed else '')
+    # Resource-constrained formatter cases spawn an isolated process under
+    # FIXTURE_WAIT. Preserve the suite verdict even when the rerun passes.
+    for name in failed:
+        if name.startswith("checks::tests::format::"):
+            r=subprocess.run([binary,"--exact",name,"--test-threads=1"],cwd=dest,env=env,
+                stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            result.setdefault("isolated",[]).append(isolated(name,r.stdout,r.returncode))
+    return result
 
 def adapt(dest,work,tree,d):
     from adapter.install import install

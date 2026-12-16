@@ -84,16 +84,16 @@
       "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
       "web_diag.lsrk": "a9695b9c6e21dc25a52f2de2a3806a88b009fcd4d1ab168d68c8df451e112037",
-      "webjoined.lsrk": "c2eeb640486c23272ebebb016386cf88bfbf2a653f569f7478acc4aa9ab984f0"
+      "webjoined.lsrk": "c0f4487372fcdca6191ddf0ab8c4faf723f2ac47f93205cc1270fc2a902d43c2"
     },
-    "unique_declarations": 887,
+    "unique_declarations": 891,
     "native64": {
-      "approved": 2996,
-      "residual": 1655
+      "approved": 3034,
+      "residual": 1683
     },
     "wasm32": {
-      "approved": 2996,
-      "residual": 1655
+      "approved": 3034,
+      "residual": 1683
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -101,78 +101,78 @@
     "commands": [
       "rustc --edition=2021 -O oracle/count.rs -o $TMPDIR/oracle -L $TMPDIR -lstatic=webdata"
     ],
-    "archive_sha256": "b62218996698d231d15c76a95903467016691ddbb6eaa9c770073f04f26fc626"
+    "archive_sha256": "90af80b6628e2a64f775ca724e96fde918e7f95579b4527cd4133d94399e4cc3"
   },
   "workload": "countLetters 512 ASCII bytes x 30000",
   "samples": [
     {
       "rust": {
-        "ns": 13293847,
-        "maxrss": 31392
+        "ns": 19327626,
+        "maxrss": 31248
       },
       "k": {
-        "ns": 83396599,
-        "maxrss": 31392
+        "ns": 99824744,
+        "maxrss": 31248
       }
     },
     {
       "k": {
-        "ns": 73186332,
-        "maxrss": 31392
+        "ns": 81462685,
+        "maxrss": 31248
       },
       "rust": {
-        "ns": 22772388,
-        "maxrss": 31392
+        "ns": 12179931,
+        "maxrss": 31248
       }
     },
     {
       "rust": {
-        "ns": 15471904,
-        "maxrss": 31392
+        "ns": 16987244,
+        "maxrss": 31248
       },
       "k": {
-        "ns": 55327678,
-        "maxrss": 31392
+        "ns": 93478557,
+        "maxrss": 31248
       }
     },
     {
       "k": {
-        "ns": 62900023,
-        "maxrss": 31392
+        "ns": 70343940,
+        "maxrss": 31248
       },
       "rust": {
-        "ns": 11294406,
-        "maxrss": 31392
+        "ns": 21032263,
+        "maxrss": 31248
       }
     },
     {
       "rust": {
-        "ns": 10840342,
-        "maxrss": 31392
+        "ns": 22665174,
+        "maxrss": 31248
       },
       "k": {
-        "ns": 46844270,
-        "maxrss": 31392
+        "ns": 118281282,
+        "maxrss": 31248
       }
     },
     {
       "k": {
-        "ns": 47101634,
-        "maxrss": 31392
+        "ns": 94334888,
+        "maxrss": 31248
       },
       "rust": {
-        "ns": 16000519,
-        "maxrss": 31392
+        "ns": 39968663,
+        "maxrss": 31248
       }
     },
     {
       "rust": {
-        "ns": 15097911,
-        "maxrss": 31392
+        "ns": 31962704,
+        "maxrss": 31248
       },
       "k": {
-        "ns": 64113586,
-        "maxrss": 31392
+        "ns": 78488299,
+        "maxrss": 31248
       }
     }
   ]

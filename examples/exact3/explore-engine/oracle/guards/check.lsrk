@@ -1,0 +1,58 @@
+pub fn test_ee_seed_check() -> bool:
+	var m: FixedArray[u64, 96]=fixed_new()
+	if ee_target(app: 2, action: 1, occupied: 64)!=7 or ee_target(app: 1, action: 1, occupied: 64)!=6: return false
+	if ee_target(app: 2, action: 1, occupied: 0)!=6 or ee_target(app: 2, action: 0, occupied: 64)!=5: return false
+	if not ee_expect_new(edit m: m.as_mut_slice(), app: 5, policy: 1) or m[84]!=0: return false
+	if ee_expect_new(edit m: m.as_mut_slice(), app: 5, policy: 2): return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if ee_channel(channel: 3, edit dst: dst.as_mut_slice())!=9 or not dst.as_slice().eq_at(0,b"deadlines"): return false
+	return ee_channel(channel: 4, edit dst: dst.as_mut_slice())!=9
+
+pub fn test_ee_seed_check_output() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 128]=fixed_new()
+	var obs: FixedArray[u64, 20]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	var preview: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if not ee_expect_new(edit m: m.as_mut_slice(), app: 3, policy: 0): return false
+	cmd[2]=5
+	if ee_reference_gate(m: m.as_slice(), obs: obs.as_slice(), cmd: cmd.as_slice(), preview: preview.as_slice())!=4: return false
+	m[5]=32
+	if ee_reference_gate(m: m.as_slice(), obs: obs.as_slice(), cmd: cmd.as_slice(), preview: preview.as_slice())!=1: return false
+	m[4]=1
+	if ee_reference_gate(m: m.as_slice(), obs: obs.as_slice(), cmd: cmd.as_slice(), preview: preview.as_slice())!=4: return false
+	m[4]=0
+	m[5]=0
+	m[7]=0
+	if ee_expected_text(m: m.as_slice(), key: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if ee_expected_channel(m: m.as_slice(), channel: 2, verdict: 0, edit dst: dst.as_mut_slice())!=2: return false
+	m[7]=32
+	m[52]=4
+	m[53]=18446744073709551615
+	if ee_expected_text(m: m.as_slice(), key: 5, edit dst: dst.as_mut_slice())==0 or not dst.as_slice().eq_at(0,b"[-1"): return false
+	if not ee_action_taken(edit m: m.as_mut_slice(), action: 0): return false
+	if m[8]!=2 or ee_expected_channel(m: m.as_slice(), channel: 1, verdict: 0, edit dst: dst.as_mut_slice())==0: return false
+	if base_find(s: dst.as_slice(), needle: b"), (", start: 0)<0: return false
+	var rows: FixedArray[EeEffect, 2]=fixed_new()
+	rows[0]=EeEffect(start: 1, key_end: 0, value_end: 0, stop: 1)
+	rows[1]=EeEffect(start: 0, key_end: 0, value_end: 1, stop: 2)
+	return ee_actual_channel(rows: rows.as_slice(), data: b"ab", write: false, edit dst: dst.as_mut_slice())==0
+
+// 2 omits the verdict. 3 and 4 encode Accepted and Queued.
+pub fn test_ee_seed_check_verdict() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 96]=fixed_new()
+	var rows: FixedArray[EeEffect, 1]=fixed_new()
+	var a: FixedArray[u8, 96]=fixed_new()
+	var b: FixedArray[u8, 96]=fixed_new()
+	var text: FixedArray[u8, 128]=fixed_new()
+	var index: FixedArray[u32, 6]=fixed_new()
+	for result in 2..<5:
+		index[0]=0
+		index[1]=0
+		if ee_channels(m: m.as_slice(), step: 4, result:, actual: 1, mounted: false, calls: rows.as_slice(), args: b"", writes: rows.as_slice(), values: b"", armed: false, deadline: 0, content: b"", edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit index: index.as_mut_slice(), edit text: text.as_mut_slice())!=1: return false
+		if result==3:
+			if index[0]!=1 or not text.as_slice().eq_at(0,b"verdict/Accepted/Queuedoracle Accepted, engine Queued"): return false
+		else if index[0]!=0 or index[1]!=0: return false
+	return true

@@ -9,7 +9,8 @@ rust = P(env['RUST_TREE']).resolve()
 src = rust/'engine/core-engine/src'
 report = {'host':platform.platform(), 'compiler':env['K_PIN'], 'rust':env['EXACT3_PIN'], 'commands':[]}
 
-def run(*args, cwd=tmp, fail=False):
+def run(*args, cwd=None, fail=False):
+    if cwd is None: cwd=tmp
     p = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     cmd = ' '.join(map(str,args)).replace(laser,'$LASER').replace(str(tmp),'$TMP').replace(str(rust),'$RUST_TREE').replace(str(P('..').resolve()),'..')
     report['commands'].append(dict(cmd=cmd,status=p.returncode))
@@ -91,14 +92,16 @@ def build(body):
     assert env['K_PIN'][:12] in (tmp/'abi/data.rs').read_text()
 
 def replays(subject):
-    by_file={'subscriptions':P('oracle/sample_tests.lsrk').read_text()+'\n'+samples(),'ibex_carrier':traces.carrier(report)}
-    for f in ('facts','kept','clock','replies','delivery','authority','visits','surface','conditional_map','paths','turns'):
-        path=P('oracle/'+f+'_tests.lsrk')
-        if path.exists(): by_file[f]=path.read_text()
-    for module in ('header_batch','header_rows'):
-        by_file[module]=P('oracle/headers_tests.lsrk').read_text()
-    if subject:
-        if subject=='facts': by_file[subject]+=live.tests(report).split('\tif not ce_data_replay_sample')[0]+'\treturn true\n'
+    by_file={}
+    if subject in (None,'subscriptions'):
+        by_file['subscriptions']=P('oracle/sample_tests.lsrk').read_text()+'\n'+samples()
+    if subject in (None,'ibex_carrier'):
+        by_file['ibex_carrier']=traces.carrier(report)
+    for f in ('facts','kept','clock','replies','delivery','authority','visits','surface','conditional_map','paths','turns','header_batch','header_rows'):
+        if subject and f!=subject: continue
+        name='headers' if f.startswith('header_') else f
+        by_file[f]=P('oracle/'+name+'_tests.lsrk').read_text()
+    if subject=='facts': by_file[subject]+=live.tests(report).split('\tif not ce_data_replay_sample')[0]+'\treturn true\n'
     return by_file
 
 def main():
@@ -162,6 +165,7 @@ def main():
     # An assembly failure still fails this command.
     try:
         join.assemble(tmp,report,True)
+        report['rungs']={1:{'passed':True},2:{'passed':True},3:{'passed':False,'reason':report['rung3']}}
     finally:
         P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     print(report['replay'],report['native64'],report['wasm32'])

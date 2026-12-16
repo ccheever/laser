@@ -1,0 +1,34 @@
+{
+  "command": "bash check.sh joined",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "groups": [
+    "schedule",
+    "process",
+    "inventory",
+    "policy",
+    "storage",
+    "units",
+    "checks"
+  ],
+  "probe": {
+    "records": 89,
+    "fields": 503,
+    "group_round_trips": 7
+  },
+  "native": {
+    "approved": 7022,
+    "residual": 6541
+  },
+  "wasm32": {
+    "approved": 7022,
+    "residual": 6541
+  },
+  "tests": 1,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "records_wasm": true,
+  "checks_vectors": 481
+}

@@ -1,0 +1,87 @@
+// Parse the block headers independently of the cells. Each index is used
+// only when the main parser reaches that line, after earlier refusals.
+fn block_order(record: &str) -> Vec<usize> {
+    let mut names = Vec::new();
+    let mut intern = |s| {
+        if let Some(i) = names.iter().position(|v| *v == s) { return i as u64 }
+        names.push(s);
+        (names.len()-1) as u64
+    };
+    let mut headers = vec![];
+    for line in record.lines() {
+        let mut fields = line.split('\t');
+        if fields.next() != Some("# block") {continue}
+        let [Some(process),Some(work),Some(held),Some(executor),Some(n)] =
+            std::array::from_fn(|_| fields.next()) else {continue};
+        let flag = match held {"held" => 1, "free" => 0, _ => break};
+        let Ok(number) = n.parse::<usize>() else {break};
+        headers.push([intern(process), intern(work), intern(executor), flag, number as u64]);
+    }
+    let mut q = vec![0; headers.len()+1];
+    for h in &headers {q.extend(h)}
+    let (code, result) = observe!(gv_processor_order, q, {
+        let mut sets: Vec<([u64;4],u64)> = vec![];
+        let mut indices = vec![0; headers.len()+1];
+        let mut status = 0;
+        for (i,&[p,w,e,h,n]) in headers.iter().enumerate() {
+            let key = [p,w,e,h];
+            let at = sets.iter().position(|s| s.0==key).unwrap_or_else(|| {
+                sets.push((key,0));
+                sets.len()-1
+            });
+            if n != sets[at].1 + 1 {status=17; break}
+            sets[at].1 += 1;
+            indices[0] += 1;
+            indices[i+1] = at as u64;
+        }
+        (status,indices)
+    });
+    assert!(matches!(code,0|17));
+    let count = usize::try_from(result[0]).unwrap();
+    assert_eq!(code==0, count==headers.len());
+    result[1..1+count].iter().map(|&v| usize::try_from(v).unwrap()).collect()
+}
+
+pub fn summary(of: &str, blocks: &[Block]) -> String {
+    let mut q = vec![0;32+blocks.len()];
+    q[31] = cfg!(processor_checked) as u64;
+    for b in blocks {
+        // An invalid floating operation can produce either sign of NaN.
+        // Supply the native convention when an operand can trigger it.
+        if b.frames==0 || b.times[1]==0. || !b.times[0].is_finite()
+            || !b.times[1].is_finite() || b.mhz.is_some_and(|m| !m.is_finite()) {
+            let z=std::hint::black_box(0.0f64);
+            q[31] |= (u64::from((z/std::hint::black_box(0.)).is_sign_negative())) << 1;
+        }
+        q.push(b.frames);
+        q.extend(b.times.map(f64::to_bits));
+        q.push(b.drained.to_bits());
+        for v in [b.capacity,b.mhz] {
+            q.extend([v.is_some() as u64,v.unwrap_or_default().to_bits()]);
+        }
+        for v in b.counted {
+            q.extend([v.is_some() as u64,v.unwrap_or_default()[0]]);
+        }
+        for v in [b.threads.map(|v| v.map(u64::from)),b.spent[0],b.spent[1]] {
+            q.push(v.is_some() as u64);
+            q.extend(v.unwrap_or_default());
+        }
+    }
+    let (code, words) = observe!(gv_processor_summary, q, (0, reference_summary(blocks)));
+    if code == 16 {panic!("attempt to add with overflow")}
+    assert_eq!(code,0);
+    let present = |column: usize| words[0] & (1 << column) != 0;
+    let mut cells = vec![format!("# processor\t{of}")];
+    for (j,digits) in [5,4,3,2,3,4,6,6].into_iter().enumerate() {
+        cells.push(cell(present(j).then(|| {
+            [0,1,2].map(|k| format!("{:.digits$}", f64::from_bits(words[1+3*j+k]))).join(",")
+        })));
+    }
+    for (j,name) in ["threads","process","thread"].into_iter().enumerate() {
+        cells.push(whole(name,present(8+j).then(|| [words[25+2*j],words[26+2*j]])));
+    }
+    let row = cells.join("\t");
+    #[cfg(harvest)]
+    assert_eq!(row,original_summary(of,blocks));
+    row
+}

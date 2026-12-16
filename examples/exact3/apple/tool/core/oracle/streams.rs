@@ -4,13 +4,20 @@ mod k {
     include!("abi/core.rs");
 }
 
+include!("generated.rs");
 fn main() {
+    let (invalid, deep) = boundaries();
+    let (mut admitted, mut minimal) = (0, 0);
+    let n: usize = std::env::args().nth(1).unwrap().parse().unwrap();
     let mut rng = 0x9417c25fu32;
     let mut matches = 0;
     let mut malformed = 0;
     let mut count = 0;
-    for i in 0..1_000_000 {
+    for i in 0..n {
         rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
+        let (ok, nostd) = readers(i, rng);
+        admitted += ok as usize;
+        minimal += nostd as usize;
         let name = ["lib", "l\\u0069b", "other", "lib"][rng as usize & 3];
         let ext =
             ["a", "A", "a/", "a/./", "a/..", "rlib", "a.", "\\u0061"][(rng >> 2) as usize & 7];
@@ -69,5 +76,5 @@ fn main() {
         }
         count += 1;
     }
-    println!("{count} {matches} {malformed}");
+    println!("{count} {matches} {malformed} {admitted} {minimal} {invalid} {deep}");
 }

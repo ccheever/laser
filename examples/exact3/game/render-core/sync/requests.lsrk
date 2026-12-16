@@ -1,0 +1,33 @@
+// PoseUse in wire order is Sync, Break, Order, Bound.
+// Bit 0 requests an initial endpoint. Bit 1 tries the inline order row.
+@export_abi
+pub fn rc_sync_route(slot,kind: u32, overlay,added,used: bool) -> u32:
+	if kind>3: return 4
+	var flags: u32=0
+	if added and not used: flags=1
+	if kind==2 and not overlay and slot<2147483648: flags+=2
+	return flags
+
+// The host invokes a spatial observer (1), order callback (2),
+// or enqueues a retained movement (3). Zero suppresses the observer.
+@export_abi
+pub fn rc_sync_notice(kind: u32, spatial,emit: bool) -> u32:
+	if kind>3: return 4
+	if kind==3 and spatial: return 1
+	if kind==2: return 2
+	if emit: return 3
+	return 0
+
+// Equal break notices may deliberately visit every pose in fault builds.
+// An order observer only needs the previous y when filtering a change.
+@export_abi
+pub fn rc_sync_filter(equal,force,y_only: bool) -> u32:
+	if equal and not force: return 0
+	if y_only: return 2
+	return 1
+
+@export_abi
+pub fn rc_sync_visits(debug,scan: bool, drawn: u64) -> u64:
+	if not debug: return 0
+	if scan: return drawn+1
+	return 1

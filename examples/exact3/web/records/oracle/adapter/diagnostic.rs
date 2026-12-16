@@ -36,19 +36,54 @@ fn bytes_for(
     }
 }
 
+// Keep the fixed fields in the ordinary K answer. Transfer long strings
+// separately as typed byte ranges, without constructing escaped JSON for
+// them. The offsets returned by K refer to the assembled UTF-8 field.
+const PART: usize = 1 << 20;
+fn parts(pass: &str, value: &str) -> (String, [u64; 4]) {
+    let mut state = [0; 4];
+    let mut result = vec![0; value.len()];
+    let mut start = 0;
+    loop {
+        let end = (start + PART).min(value.len());
+        let n = k::web_records_diag_part(
+            pass.as_bytes(),
+            &value.as_bytes()[start..end],
+            &mut state,
+            &mut result[start..end],
+        )
+        .unwrap();
+        assert_eq!(n, (end - start) as i64);
+        assert_eq!(state[0], end as u64);
+        if end == value.len() {
+            break;
+        }
+        start = end;
+    }
+    (String::from_utf8(result).unwrap(), state)
+}
+
 pub(crate) fn refusal(id: Id, message: impl Into<String>, fix: impl Into<String>) -> Diagnostic {
     let (msg, fix) = (message.into(), fix.into());
-    let json = bytes_for(msg.len().max(fix.len()), |dst| {
+    let separate = msg.len().max(fix.len()).max(id.name.len()) >= PART;
+    let field = |s: &str| if separate { 0 } else { s.len() };
+    let json = bytes(|dst| {
         k::web_records_refusal(
-            id.name.as_bytes(),
+            &id.name.as_bytes()[..field(id.name)],
             id.class as u32,
             id.severity == Severity::Warning,
-            msg.as_bytes(),
-            fix.as_bytes(),
+            &msg.as_bytes()[..field(&msg)],
+            &fix.as_bytes()[..field(&fix)],
             dst,
         )
     });
-    unpack(&json)
+    let mut answer = unpack(&json);
+    if separate {
+        answer.id = parts("", id.name).0;
+        answer.message = parts("", &msg).0;
+        answer.fixes[0].title = parts("", &fix).0;
+    }
+    answer
 }
 
 pub(crate) fn compiler_refusal(
@@ -70,11 +105,18 @@ pub(crate) fn compiler_refusal(
     let (ok, text) = Effects::new(1).read(Path::new(std::ffi::OsStr::from_bytes(&file)));
     let mut name = vec![0; file.len() * 3];
     let span = error.span;
-    let json = bytes_for(error.message.len(), |dst| {
+    let separate = error.message.len().max(error.id.len()) >= PART;
+    let id = if error.id.len() >= PART {
+        ""
+    } else {
+        &error.id
+    };
+    let msg = if separate { "" } else { &error.message };
+    let json = bytes(|dst| {
         k::web_records_compiler_refusal(
             error.pass.as_bytes(),
-            error.id.as_bytes(),
-            error.message.as_bytes(),
+            id.as_bytes(),
+            msg.as_bytes(),
             app.as_os_str().as_bytes(),
             &file,
             &text,
@@ -86,5 +128,15 @@ pub(crate) fn compiler_refusal(
             dst,
         )
     });
-    unpack(&json)
+    let mut answer = unpack(&json);
+    if separate {
+        let (message, [_, app_mode, pointer_end, fix_start]) = parts(error.pass, &error.message);
+        if app_mode != 0 {
+            answer.id = parts("", &error.id).0;
+            answer.actual = (pointer_end != 0).then(|| message[..pointer_end as usize].into());
+            answer.fixes[0].title = message[fix_start as usize..].into();
+        }
+        answer.message = message;
+    }
+    answer
 }

@@ -4,6 +4,10 @@
   "provider_sha256": "399b229229d1522e8cb9f27e71764208116e2ee2ac2cacbda17968b2a7a66f72",
   "adapter": "selection/oracle/integration.py install",
   "build": "laser build selection.lsrk --release --lean --static-lib libselection.a --emit-abi abi",
+  "lean": {
+    "approved": 6187,
+    "residual": 3983
+  },
   "fixture": {
     "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture",
     "exit": 0,
@@ -14,43 +18,21 @@
     },
     "passed": 13,
     "failed": 0,
-    "ignored": 10
+    "ignored": 10,
+    "failures": []
   },
   "dependent": {
     "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
-    "exit": 101,
+    "exit": 0,
     "suites": 14,
     "calls": {
       "style_rows": 0,
       "typography": 359
     },
-    "passed": 127,
-    "failed": 1,
+    "passed": 128,
+    "failed": 0,
     "ignored": 77,
-    "failure": [
-      "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (44100748) panicked at host/macos/tests/navigation_insets.rs:60:5:",
-      "main/main.swift:2895: Precondition failed: only the resting offset is due",
-      "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
-      "error: 1 target failed:"
-    ]
-  },
-  "repeat": {
-    "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
-    "exit": 101,
-    "suites": 14,
-    "calls": {
-      "style_rows": 0,
-      "typography": 359
-    },
-    "passed": 127,
-    "failed": 1,
-    "ignored": 77,
-    "failure": [
-      "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (44161672) panicked at host/macos/tests/navigation_insets.rs:60:5:",
-      "main/main.swift:2895: Precondition failed: only the resting offset is due",
-      "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
-      "error: 1 target failed:"
-    ]
+    "failures": []
   },
   "stock": {
     "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
@@ -62,24 +44,52 @@
     },
     "passed": 128,
     "failed": 0,
-    "ignored": 77
+    "ignored": 77,
+    "failures": []
+  },
+  "stock_fixture": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture",
+    "exit": 0,
+    "suites": 1,
+    "calls": {
+      "style_rows": 0,
+      "typography": 0
+    },
+    "passed": 13,
+    "failed": 0,
+    "ignored": 10,
+    "failures": []
+  },
+  "stock_device": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --ignored --exact typography::line_height_device_bytes --test-threads=1 --nocapture",
+    "exit": 101,
+    "suites": 1,
+    "calls": {
+      "style_rows": 0,
+      "typography": 0
+    },
+    "passed": 0,
+    "failed": 1,
+    "ignored": 0,
+    "failures": [
+      "typography::line_height_device_bytes"
+    ],
+    "failure": [
+      "test typography::line_height_device_bytes ... Error: Internal(\"read Rust libraries for aarch64-apple-ios: list Rust library directory $HOME/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/aarch64-apple-ios/lib: No such file or directory (os error 2)\")",
+      "error: test failed, to rerun pass `-p exact-apple-tool --test text_styles`"
+    ]
   },
   "linked_after_control": {
     "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
-    "exit": 101,
+    "exit": 0,
     "suites": 14,
     "calls": {
       "style_rows": 0,
       "typography": 359
     },
-    "passed": 127,
-    "failed": 1,
+    "passed": 128,
+    "failed": 0,
     "ignored": 77,
-    "failure": [
-      "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (44290519) panicked at host/macos/tests/navigation_insets.rs:60:5:",
-      "main/main.swift:2895: Precondition failed: only the resting offset is due",
-      "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
-      "error: 1 target failed:"
-    ]
+    "failures": []
   }
 }

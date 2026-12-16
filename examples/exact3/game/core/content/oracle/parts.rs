@@ -5,6 +5,9 @@ authored! { Listed {params:[],tables:[],looks:[Style => &["clear","a","b"]]} }
 fn check(v: &[u8], expected: u64) {
     match LookPart::decode(v) {
         Ok(p) => {
+            #[cfg(content_adapter)]
+            let result = p.read_style::<Listed, Style>(expected, Style);
+            #[cfg(not(content_adapter))]
             let result = p.read::<Listed>(expected);
             if let Err(e) = &result { report(e); }
             let code = result.as_ref().err().map_or("0", |e| &e.data.code);

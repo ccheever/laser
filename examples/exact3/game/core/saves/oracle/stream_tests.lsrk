@@ -1,0 +1,37 @@
+pub fn test_gc_saves_stream() -> bool:
+	let bytes=b"\x03\x00\x00\x00abcx"
+	var dst: FixedArray[u8,7]=fixed_new()
+	var tail: FixedArray[u8,7]=fixed_new()
+	for i in 0..<8:
+		let at: u64=4294967294
+		let read=gc_saves_stream(prefix: at, end: at+8, first: bytes.take(i), next: bytes.tail(i))
+		if read.code!=0 or read.position!=at+7 or read.size!=3: return false
+		let write=gc_saves_emit(prefix: at, src: b"abc", edit head: dst.as_mut_slice().take_mut(i), edit body: tail.as_mut_slice())
+		if write.code!=0 or write.position!=at+7 or write.done!=3: return false
+		if not dst.as_slice().eq_at(0,bytes.take(i)): return false
+		if not tail.as_slice().eq_at(0,bytes.tail(i).take(7-i)): return false
+		let short=gc_saves_stream(prefix: at, end: at+as_u64(i), first: bytes.take(i), next: b"")
+		if i<4 and (short.code!=2 or short.error!=at+as_u64(i)): return false
+		if i>=4 and i<7 and (short.code!=3 or short.error!=at): return false
+	return gc_saves_emit(prefix: 18446744073709551612, src: b"", edit head: dst.as_mut_slice(), edit body: tail.as_mut_slice()).code==2
+
+pub fn test_gc_saves_arguments() -> bool:
+	var src: FixedArray[u8,50]=fixed_new()
+	src[4]=2
+	src[8]=42
+	src[16]=7
+	src[17]=4
+	src[25]=51
+	src[33]=8
+	src[34]=4
+	var rows: FixedArray[GcPendingRow,2]=fixed_new()
+	var short: FixedArray[GcPendingRow,1]=fixed_new()
+	let raw=src.as_slice()
+	if gc_saves_arguments(src: raw, version: 5, slots: false, edit rows: short.as_mut_slice())!=2: return false
+	if gc_saves_arguments(src: raw, version: 5, slots: false, edit rows: rows.as_mut_slice())!=2: return false
+	if rows[0].tick!=42 or rows[0].player!=7 or rows[0].payload!=21: return false
+	if rows[1].tick!=51 or rows[1].player!=8 or rows[1].payload!=38: return false
+	if gc_saves_arguments(src: raw.take(40), version: 5, slots: false, edit rows: rows.as_mut_slice())!=4294967295: return false
+	let id=gc_saves_identify(src: b"EXACT3GS\x05\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00")
+	if id.code!=0 or id.version!=5 or id.logic!=2 or id.content!=3: return false
+	return gc_saves_identify(src: b"").code==1

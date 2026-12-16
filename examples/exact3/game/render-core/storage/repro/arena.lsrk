@@ -1,0 +1,3 @@
+@export_abi
+pub fn rc_shared(edit a: Arena[u8]) -> u32:
+	return a.len

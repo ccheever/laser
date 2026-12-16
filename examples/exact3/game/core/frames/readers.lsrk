@@ -2,7 +2,10 @@ from "meter.lsrk" import GsWorkBank, GsPresentWork, gs_meter_open, gs_meter_add,
 from "versions.lsrk" import GsColumnPage, GsColumnValue
 from "fetch.lsrk" import GsFetchTerm, gs_fetch_collect
 from "loan.lsrk" import GsRowLoan, gs_loan_open, gs_loan_find
-from "effective.lsrk" import GsMarkWindow, GsMarkVisits, GsEffectiveWord, gs_marks_sparse, gs_marks_probe, gs_marks_merge, gs_marks_next
+from "effective.lsrk" import GsMarkWindow, GsMarkVisits, gs_marks_sparse
+from "markcache.lsrk" import GcMarkRead, GcMarkCache, GcMarkCursor, GcMarkWord, GcMarkHit, gc_marks_new, gc_marks_append, gc_marks_seal, gc_marks_begin, gc_marks_next
+from "banks.lsrk" import GsMapKey, GsMapValue, GsMapEdit, GsPreparedBanks, gs_banks_blank, gs_banks_new, gs_banks_reserve, gs_banks_batch, gs_banks_commit
+from "depusers.lsrk" import GcDepRange, gc_dep_key, gc_dep_lower, gc_dep_next
 // A group retains readers in (dependency, scope) order. The numeric
 // dependency is the stable resource slot for this schema. A resource
 // change appends its readers to the caller's existing target list.
@@ -22,32 +25,50 @@ pub fn gc_frames_subscribe(edit rows: Arena[GcFramesReader], reader: GcFramesRea
 		if last.dependency==reader.dependency and last.scope>=reader.scope: return false
 	return rows.push(reader)
 
-pub fn gc_frames_users(rows: Arena[GcFramesReader], dep: u64, scan: bool, edit targets: Arena[u32]) -> GcFramesWalk:
+// A caller can keep the sealed bank through all searches of this group.
+// The scope is the last component, including the global sentinel.
+pub fn gc_frames_users(state: GsPreparedBanks, edit cells: Arena[GsMapEdit], key: GsMapKey, before: bool, now: u64, scan: bool, edit targets: Arena[u32]) -> GcFramesWalk:
 	facets fuel
 	var walk=GcFramesWalk(probes: 0, appended: 0, complete: false)
-	var lo: u32=0
-	var hi=rows.len
-	if not scan:
-		// 32 bisections cover every u32 row count.
-		for bit in 0..<32:
-			if lo==hi: break
-			let mid=lo+(hi-lo)/2
-			let r=rows.at(mid)
+	var c=gc_dep_lower(state:, edit cells:, key:, before:, now:)
+	if c.code!=1: return walk
+	if scan:
+		// The injected linear walk visits even unrelated dependencies.
+		for i in 0..<state.held:
+			let row=cells.at(i*3+state.active).key
 			walk.probes+=1
-			if r.dependency<dep:
-				lo=mid+1
-			else:
-				hi=mid
-	for i in lo..<rows.len:
-		let r=rows.at(i)
-		walk.probes+=1
-		if r.dependency!=dep:
-			if scan: continue
-			break
-		if not targets.push(r.scope): return walk
-		walk.appended+=1
+			if row.tag!=key.tag: continue
+			if before:
+				if row.first<c.key.first or row.first>now: continue
+			else if row.first!=key.first or row.second!=key.second or row.member<key.member: continue
+			if not targets.push(as_u32(row.member)): return walk
+			walk.appended+=1
+	else:
+		while gc_dep_next(edit c:, state:, edit cells:)==1:
+			if not targets.push(c.scope): return walk
+			walk.appended+=1
+		walk.probes=c.steps
+		if c.code!=0: return walk
 	walk.complete=true
 	return walk
+
+// The Disjoint fixture supplies one resource slot per record.
+pub fn gc_frames_resources(rows: Arena[GcFramesReader], dep: u64, scan: bool, edit targets: Arena[u32]) -> GcFramesWalk:
+	facets fuel
+	var cells: Arena[GsMapEdit]=arena_new(0)
+	var batch: Arena[GsMapEdit]=arena_new(0)
+	var state=gs_banks_new()
+	let bad=GcFramesWalk(probes: 0, appended: 0, complete: false)
+	if not gs_banks_reserve(edit cells:, count: rows.len, limit: rows.len): return bad
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		var entry=gs_banks_blank()
+		entry.key=gc_dep_key(tag: 2, a: row.dependency, b: 0, scope: row.scope)
+		if not batch.push(entry): return bad
+	if not gs_banks_batch(edit state:, edit cells:, pool: b"", epoch: 1, edit batch:): return bad
+	if not gs_banks_commit(edit state:, epoch: 1): return bad
+	let key=gc_dep_key(tag: 2, a: dep, b: 0, scope: 0)
+	return gc_frames_users(state:, edit cells:, key:, before: false, now: 0, scan:, edit targets:)
 
 // Export a presentation snapshot or clear just the presentation cells.
 // The fifteen words are the wire representation in PresentWork order.
@@ -88,16 +109,22 @@ pub fn gc_frames_marks(edit visits: GsMarkVisits, primary, fallback: GsMarkWindo
 	requires targets.len>=64
 	requires base<=4294967232
 	let members=gs_marks_sparse(edit visits:, ids:, base:, edit cursor:)
-	let first=gs_marks_probe(edit visits:, window: primary, stamps: a, since:, every: walk)
-	let second=gs_marks_probe(edit visits:, window: fallback, stamps: b, since:, every: false)
-	var mask=members
-	if unrelated: mask=18446744073709551615
-	var word=gs_marks_merge(primary: first, fallback: second, primary_live: primary.presence, fallback_live: fallback.presence, members: mask)
+	var read=GcMarkRead(epoch: 1, column: 0, since:, revision: since)
+	var cache=gc_marks_new(read)
+	var words: Arena[GcMarkWord]=arena_new(0)
+	var source=primary
+	if walk: source.now=18446744073709551615
+	if not gc_marks_append(edit cache:, edit words:, edit visits:, base:, primary: source, fallback:, a:, b:): return 4294967295
+	if not gc_marks_seal(edit cache:): return 4294967295
+	var stream=gc_marks_begin()
 	var n: u32=0
-	while word.selected!=0:
-		let row=gs_marks_next(edit visits:, edit word:, present_only:)
-		if row==64: break
-		targets[n]=base+row
+	for i in 0..<64:
+		let hit=gc_marks_next(cache:, read:, edit words:, edit cursor: stream, present_only:)
+		if hit.code==0: break
+		if hit.code==3: return 4294967295
+		if not unrelated and (members&(as_u64(1)<<(hit.index-base)))==0: continue
+		visits.hits+=1
+		targets[n]=hit.index
 		n+=1
 	return n
 

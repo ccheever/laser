@@ -1,0 +1,23 @@
+// Select the product or rooted launcher. Request 3 borrows the
+// initial router for the same two checks used on later turns.
+// An accepted route may supply a launch warning for the journal.
+pub fn cp_session_router_step(declared, linked, rooted: bool, phase: u32, yes: bool) -> u32:
+	facets no_gc
+	if phase==0:
+		if yes: return 9
+		if not declared: return 0
+		if not linked: return 6
+		if rooted: return 2
+		return 1
+	if not declared or not linked: return 9
+	if phase==1 or phase==2:
+		if (phase==2)!=rooted: return 9
+		if yes: return 3
+		return 7
+	if phase==3:
+		if yes: return 4
+		return 8
+	if phase==4:
+		if yes: return 5
+		return 0
+	return 9

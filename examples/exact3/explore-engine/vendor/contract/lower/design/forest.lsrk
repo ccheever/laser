@@ -1,0 +1,59 @@
+// Each provider row is (node kind, child count) in breadth-first order.
+// Lists (kind 13) have their own identities, including empty arms.
+// Return source ordinals in lowering order, never pointer keys.
+@export_abi
+pub fn cl_theme_view_walk(generation: u64, data: Slice[u32], elements: bool, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if data.len%2!=0 or data.len==0: return CL_NONE
+  let size=data.len/2
+  var starts: Arena[u32]=arena_new(0)
+  var stack: Arena[u32]=arena_new(0)
+  var rows: Arena[ClViewRow]=arena_new(0)
+  var next: u32=1
+  for i in 0..<size:
+    let count=data[2*i+1]
+    if i>=next or count>size-next or not starts.push(next): return CL_NONE
+    next+=count
+  if not stack.push(0): return CL_NONE
+  while stack.len>0:
+    let id=stack.at(stack.len-1)
+    stack.pop()
+    let kind=data[2*id]
+    let width=data[2*id+1]
+    if kind>13: return CL_NONE
+    let row=cl_view_add(edit rows:,generation:,source: id,scope: 0,kind:,width:)
+    if row==CL_NONE or rows.at(row).arity!=width: return CL_NONE
+    let end=starts.at(id)+width
+    for j in 0..<width:
+      if not stack.push(end-1-j): return CL_NONE
+  let root=cl_view_find(rows:,generation:,component: 0)
+  if root==CL_NONE: return CL_NONE
+  var cursor=CL_NONE
+  var count: u32=0
+  while true:
+    cursor=cl_view_next(rows:,generation:,root:,cursor:,descend: true,lists: false)
+    if cursor==CL_NONE: break
+    let item=rows.at(cursor)
+    if elements and item.kind!=0: continue
+    if count>=dst.len: return CL_NONE
+    dst[count]=item.source
+    count+=1
+  return count
+
+// The pre-bind class has no dial omissions. Match all explicit names
+// against raw rows, preserving repeated survivors and original ordinals.
+@export_abi
+pub fn cl_theme_class_rows(generation: u64, names, own: Slice[u32], edit raw, edit projection, edit kept, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if raw.len!=names.len or projection.len%4!=0 or projection.len/4!=names.len: return CL_NONE
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var attrs: Arena[u32]=arena_new(0)
+  var slots: Arena[u32]=arena_new(0)
+  var work: FixedArray[u64,5]=fixed_new()
+  var omitted: FixedArray[u32,1]=fixed_new()
+  for i in 0..<names.len:
+    raw[i]=i
+    projection[i*4]=CL_NONE
+  let id=cl_filter_declare(edit sources:,edit attrs:,generation:,declaration: 0,span: 0,raw:,data: b"",dials: names.take(0),projection:,styles: b"",capture: false,edit kept:,edit omitted: omitted.as_mut_slice(),edit work: work.as_mut_slice())
+  if id==CL_NONE or not cl_classes_bind(sources:,edit slots:,generation:,handle: 1,id:): return CL_NONE
+  return cl_filter_class(sources:,attrs:,slots:,generation:,handle: 1,raw: true,names:,own:,edit dst:)

@@ -271,3 +271,58 @@ pub fn ses_inspect_trace_value(empty, why: bool) -> i64:
 	if empty: return -5
 	if why: return 1
 	return 0
+
+// A trace skeleton holds only numeric fields and references. Every text
+// field in this mode is indirect. Literal renderer text contains no NUL.
+// Eight nibbles make each reference a single non-whitespace token.
+@export_abi
+pub fn ses_inspect_ref(index: u32, edit dst: Slice[u8]) -> i64:
+	if dst.len<9: return -1
+	dst[0]=0
+	for i in 0..<8:
+		dst[i+1]=64+as_u8((index>>(4*i))&15)
+	return 9
+
+// Positive counts denote literal runs. A negative count below -1 names
+// an external slot. Keep the full u32 index without a signed tag collision.
+@export_abi
+pub fn ses_inspect_next(plan: Slice[u8]) -> i64:
+	if plan.len==0: return 0
+	if plan[0]!=0:
+		for i in 1..<plan.len:
+			if plan[i]==0: return as_i64(i)
+		return as_i64(plan.len)
+	if plan.len<9: return -1
+	var index: u32=0
+	for i in 0..<8:
+		let c=plan[i+1]
+		if c<64 or c>79: return -1
+		index=index|(as_u32(c-64)<<(4*i))
+	return -2-as_i64(index)
+
+@export_abi
+pub fn ses_inspect_chunk(part: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if dst.len<part.len: return -1
+	for i in 0..<part.len: dst[i]=part[i]
+	return as_i64(part.len)
+
+// The link's first two slots are the outer name and a separator. Slot
+// three is the source window. K picks the window and the reference order.
+@export_abi
+pub fn ses_inspect_link_plan(source: Slice[u8], start, end, first: u32, edit refs: Slice[u8]) -> i64:
+	let n=ses_inspect_link_status(source:, start:, end:)
+	if n<0: return n
+	if first>4294967293: return -2
+	let declaration=source.take(end).tail(start)
+	var len=as_u32(n)
+	var at: u32=0
+	if base_compare(a: declaration.take(len), b: b"when")==0:
+		if refs.len<27: return -1
+		var stop: u32=0
+		while stop<declaration.len and declaration[stop]!=58: stop+=1
+		len=as_u32(ses_inspect_trim(declaration.take(stop)))
+		let a=ses_inspect_ref(index: first, edit dst: refs)
+		let b=ses_inspect_ref(index: first+1, edit dst: refs.tail_mut(9))
+		at=18
+	if ses_inspect_ref(index: first+2, edit dst: refs.tail_mut(at))<0: return -1
+	return (as_i64(at+9)<<32)|as_i64(len)

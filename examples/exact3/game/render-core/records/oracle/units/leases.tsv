@@ -1,0 +1,34 @@
+file	line	class	was	became	result	seconds	source
+leases.lsrk	10	1	>	>=	SURVIVED	1	if held>rows.len or index>rows.len or count==0 or count>rows.len-index:
+leases.lsrk	10	1	or	and	refused	0	if held>rows.len or index>rows.len or count==0 or count>rows.len-index:
+leases.lsrk	10	1	>	>=	refused	0	if held>rows.len or index>rows.len or count==0 or count>rows.len-index:
+leases.lsrk	10	1	==	!=	refused	0	if held>rows.len or index>rows.len or count==0 or count>rows.len-index:
+leases.lsrk	10	1	or	and	refused	0	if held>rows.len or index>rows.len or count==0 or count>rows.len-index:
+leases.lsrk	10	1	held>rows.len or index>rows.len or count==0 or count>rows.len-index	false	refused	0	if held>rows.len or index>rows.len or count==0 or count>rows.len-index:
+leases.lsrk	10	1	held>rows.len or index>rows.len or count==0 or count>rows.len-index	true	refused	0	if held>rows.len or index>rows.len or count==0 or count>rows.len-index:
+leases.lsrk	10	1	or	and	refused	0	if held>rows.len or index>rows.len or count==0 or count>rows.len-index:
+leases.lsrk	10	1	>	>=	refused	0	if held>rows.len or index>rows.len or count==0 or count>rows.len-index:
+leases.lsrk	10	2	-	+	refused	0	if held>rows.len or index>rows.len or count==0 or count>rows.len-index:
+leases.lsrk	10	3	0	1	refused	0	if held>rows.len or index>rows.len or count==0 or count>rows.len-index:
+leases.lsrk	11	3	0	1	refused	0	return RcPayloadId(index: 0,len: 0,owner: 0,renderer: 0,generation: 0)
+leases.lsrk	11	3	0	1	refused	0	return RcPayloadId(index: 0,len: 0,owner: 0,renderer: 0,generation: 0)
+leases.lsrk	11	3	0	1	refused	0	return RcPayloadId(index: 0,len: 0,owner: 0,renderer: 0,generation: 0)
+leases.lsrk	11	3	0	1	refused	0	return RcPayloadId(index: 0,len: 0,owner: 0,renderer: 0,generation: 0)
+leases.lsrk	11	3	0	1	refused	0	return RcPayloadId(index: 0,len: 0,owner: 0,renderer: 0,generation: 0)
+leases.lsrk	13	1	i<rows.len	false	refused	0	while i<rows.len:
+leases.lsrk	13	1	<	<=	refused	0	while i<rows.len:
+leases.lsrk	15	3	1	0	refused	8	i+=1
+leases.lsrk	15	3	1	2	refused	0	i+=1
+leases.lsrk	25	1	>=	>	refused	0	if id.index>=rows.len: return false
+leases.lsrk	25	1	id.index>=rows.len	false	refused	0	if id.index>=rows.len: return false
+leases.lsrk	25	1	false	true	refused	0	if id.index>=rows.len: return false
+leases.lsrk	25	1	id.index>=rows.len	true	refused	0	if id.index>=rows.len: return false
+leases.lsrk	31	1	index>=rows.len	true	refused	0	if index>=rows.len: return false
+leases.lsrk	31	1	index>=rows.len	false	refused	0	if index>=rows.len: return false
+leases.lsrk	31	1	false	true	refused	0	if index>=rows.len: return false
+leases.lsrk	31	1	>=	>	refused	0	if index>=rows.len: return false
+leases.lsrk	34	1	not rc_payload_retire(edit row:,next:)	false	refused	0	if not rc_payload_retire(edit row:,next:): return false
+leases.lsrk	34	1	not	(removed)	refused	0	if not rc_payload_retire(edit row:,next:): return false
+leases.lsrk	34	1	not rc_payload_retire(edit row:,next:)	true	refused	0	if not rc_payload_retire(edit row:,next:): return false
+leases.lsrk	34	1	false	true	refused	0	if not rc_payload_retire(edit row:,next:): return false
+leases.lsrk	36	1	true	false	refused	0	return true

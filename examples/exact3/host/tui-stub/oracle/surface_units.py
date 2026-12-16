@@ -10,7 +10,9 @@ import unit_samples
 from laser_test import report
 
 UNITS=("events","creation","captions","route","walk","notes","describe","registration")
-NUM=[Path("vendor/num", key+".lsrk") for key in ("records","decimal","writer","lib","digits","text")]
+NUM=[Path("vendor/num", key+".lsrk") for key in ("records","decimal","writer","lib","digits")]
+# Use the exact Plan formatter also consumed by the wire diagnostics.
+NUM.append(Path("surface/vendor/plan/values/num_text.lsrk"))
 SIBLINGS=("surface_listener","surface_js_context","surface_bytes","value_traversal","text","root_frame")
 
 

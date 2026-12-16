@@ -1,0 +1,174 @@
+fn gm_describe(s: Slice[u8], issue: GmIssue, edit d: Slice[u8]) -> u32:
+	var p: u32=0
+	let code=issue.code
+	if code==1:
+		p=gm_put(edit d:, p:, t: b"a row of the frame bar is not of its form")
+	if code==2:
+		p=gm_quote(s:, r: issue.part, edit d:, start: p)
+		p=gm_put(edit d:, p:, t: b" is no count a counter can hold")
+	if code==3:
+		p=gm_put(edit d:, p:, t: b"a second held row for one set")
+	if code==4:
+		p=gm_put(edit d:, p:, t: b"a second counted row for one set")
+	if code==5:
+		p=gm_put(edit d:, p:, t: b"a block row names an executor that is neither vulkan nor wgpu")
+	if code==6:
+		p=gm_put(edit d:, p:, t: b"a block row holds ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b" readings where its form holds 21")
+	if code==7:
+		p=gm_put(edit d:, p:, t: b"a row names none of the three processes")
+	if code==8:
+		p=gm_put(edit d:, p:, t: b"a row names neither workload")
+	if code==9:
+		p=gm_put(edit d:, p:, t: b"a row follows its process's completion row")
+	if code==10:
+		p=gm_put(edit d:, p:, t: b"a second cores row")
+	if code==11:
+		p=gm_put(edit d:, p:, t: b"a second counters row")
+	if code==12:
+		p=gm_put(edit d:, p:, t: b"the record holds no held set")
+	if code==13:
+		p=gm_put(edit d:, p:, t: b"the held set was not read: ")
+		p=gm_copy(s:, r: issue.part, edit d:, p:)
+	if code==14:
+		p=gm_put(edit d:, p:, t: b"the held set was taken over a one-minute load of 40")
+	if code==15:
+		p=gm_put(edit d:, p:, t: b"the record holds no count of the held set")
+	if code==16:
+		p=gm_put(edit d:, p:, t: b"the thread's cycles were not counted: ")
+		p=gm_copy(s:, r: issue.part, edit d:, p:)
+	if code==17:
+		p=gm_put(edit d:, p:, t: b"no counters row says that its cycles counter opened")
+	if code==18:
+		p=gm_put(edit d:, p:, t: b"its counters row says the cycles counter did not open (")
+		p=gm_copy(s:, r: issue.part, edit d:, p:)
+		p=gm_put(edit d:, p:, t: b"), beside a count of its held set")
+	if code==19:
+		p=gm_put(edit d:, p:, t: b"no cores row says that core ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b" is the most capable")
+	if code==20:
+		p=gm_put(edit d:, p:, t: b"its counted row is of ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b" blocks of ")
+		p=gm_num(edit d:, p:, x: issue.b)
+		p=gm_put(edit d:, p:, t: b" frames, where a set holds 24 of 100")
+	if code==21:
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b" block rows of ")
+		p=gm_executor(edit d:, p:, which: as_u32(issue.b))
+		p=gm_put(edit d:, p:, t: b" where a set holds 24")
+	if code==22:
+		p=gm_put(edit d:, p:, t: b"the block rows of ")
+		p=gm_executor(edit d:, p:, which: as_u32(issue.b))
+		p=gm_put(edit d:, p:, t: b" are not numbered 1 to 24")
+	if code==23:
+		p=gm_put(edit d:, p:, t: b"block ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b" of ")
+		p=gm_executor(edit d:, p:, which: as_u32(issue.b))
+		p=gm_put(edit d:, p:, t: b" was not 100 frames on core ")
+		p=gm_num(edit d:, p:, x: issue.c)
+		p=gm_put(edit d:, p:, t: b", the core its held row names")
+	if code==24:
+		p=gm_put(edit d:, p:, t: b"block ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b" of ")
+		p=gm_executor(edit d:, p:, which: as_u32(issue.b))
+		p=gm_put(edit d:, p:, t: b" holds no count of its cycles")
+	if code==25:
+		p=gm_put(edit d:, p:, t: b"the cycles counter ran ")
+		p=gm_num(edit d:, p:, x: issue.c)
+		p=gm_put(edit d:, p:, t: b" ns of the ")
+		p=gm_num(edit d:, p:, x: issue.e)
+		p=gm_put(edit d:, p:, t: b" it was enabled in block ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b" of ")
+		p=gm_executor(edit d:, p:, which: as_u32(issue.b))
+	if code==26:
+		p=gm_put(edit d:, p:, t: b"block ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b" of ")
+		p=gm_executor(edit d:, p:, which: as_u32(issue.b))
+		p=gm_put(edit d:, p:, t: b" counted no cycle")
+	if code==27:
+		p=gm_put(edit d:, p:, t: b"its counted row gives ")
+		p=gm_executor(edit d:, p:, which: as_u32(issue.b))
+		p=gm_put(edit d:, p:, t: b" other cycles than its block rows")
+	if code==28:
+		p=gm_put(edit d:, p:, t: b"its process printed no completion row, which ends the rows of a process that finished")
+	if code==30:
+		p=gm_put(edit d:, p:, t: b"the cores its thread may run on were not read: ")
+		p=gm_copy(s:, r: issue.part, edit d:, p:)
+	if code==31:
+		p=gm_put(edit d:, p:, t: b"its cores row says held to ")
+		if issue.c==0:
+			p=gm_put(edit d:, p:, t: b"-")
+		else:
+			p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b", where its held row names core ")
+		p=gm_num(edit d:, p:, x: issue.b)
+	if code==32:
+		p=gm_put(edit d:, p:, t: b"held to core ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b", which its thread may not run on")
+	if code==33:
+		p=gm_put(edit d:, p:, t: b"no core its thread may run on names a capacity, so core ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b" is not known to be the most capable")
+	if code==34:
+		p=gm_put(edit d:, p:, t: b"core ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b" names no capacity where core ")
+		p=gm_num(edit d:, p:, x: issue.b)
+		p=gm_put(edit d:, p:, t: b" names ")
+		p=gm_num(edit d:, p:, x: issue.c)
+		p=gm_put(edit d:, p:, t: b", and may be the larger")
+	if code==35:
+		p=gm_put(edit d:, p:, t: b"held to core ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b" of capacity ")
+		p=gm_num(edit d:, p:, x: issue.b)
+		p=gm_put(edit d:, p:, t: b", where core ")
+		p=gm_num(edit d:, p:, x: issue.c)
+		p=gm_put(edit d:, p:, t: b" has ")
+		p=gm_num(edit d:, p:, x: issue.e)
+	if code==36:
+		p=gm_put(edit d:, p:, t: b"core ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b" is not of one of the two classes its cores row names")
+	if code==37:
+		p=gm_put(edit d:, p:, t: b"held to core ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b", which is not of the performance class")
+		if issue.b==4096:
+			p=gm_put(edit d:, p:, t: b", and no core its thread may run on is")
+		else:
+			p=gm_put(edit d:, p:, t: b", where core ")
+			p=gm_num(edit d:, p:, x: issue.b)
+			p=gm_put(edit d:, p:, t: b" is")
+	if code==38:
+		p=gm_put(edit d:, p:, t: b"core ")
+		p=gm_num(edit d:, p:, x: issue.a)
+		p=gm_put(edit d:, p:, t: b" is not among the cores its cores row says are alike")
+	if code==39:
+		p=gm_put(edit d:, p:, t: b"its cores row says its thread may run on one core, where it may run on ")
+		p=gm_num(edit d:, p:, x: issue.a)
+	if code==40:
+		p=gm_put(edit d:, p:, t: b"nothing ranks the cores its thread may run on: ")
+		p=gm_copy(s:, r: issue.part, edit d:, p:)
+	if issue.head.n==0: return p
+	p=gm_put(edit d:, p:, t: b": ")
+	var cells: FixedArray[GmSpan, 7]=fixed_new()
+	var sep: u8=0
+	var limit: u32=7
+	if issue.tab!=0:
+		sep=9
+		limit=6
+	let n=gm_split(s:, r: issue.head, sep:, edit cells: cells.as_mut_slice())
+	for i in 0..<limit:
+		if i>=n: break
+		if i!=0: p=gm_put(edit d:, p:, t: b" ")
+		p=gm_copy(s:, r: cells[i], edit d:, p:)
+	return p

@@ -141,3 +141,449 @@ pub fn test_rc_asset_limits() -> bool:
 	if rc_layer_plan(w:,fmt: 0,room: 16,whole: false,edit plan: plan.as_mut_slice()): return false
 	w.width=0xffffffff
 	return not rc_layer_plan(w:,fmt: 0,room: 16,whole: false,edit plan: plan.as_mut_slice())
+
+fn rc_case_cache(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcAssetsReach,8]=fixed_new()
+	var used: u32=0
+	var bytes: FixedArray[u8,12]=fixed_new()
+	for i in 0..<12: bytes[i]=v[i]
+	for i in 0..<v.read_u32_le(12):
+		let p=16+i*20
+		let first=v.read_u32_le(p)
+		let count=v.read_u32_le(p+4)
+		let hit=rc_assets_cache(edit rows: rows.as_mut_slice(),used:,elements: 6,first:,count:,value: 0,publish: false)
+		if (hit<used)!=(v.read_u32_le(p+8)!=0): return false
+		var pos=hit
+		if hit==used:
+			let value=rc_geometry_reach(data: bytes.as_slice().tail(first*2),first:,n: count,width: 2)
+			pos=rc_assets_cache(edit rows: rows.as_mut_slice(),used:,elements: 6,first:,count:,value:,publish: true)
+			used+=1
+		if pos>=used or rows[pos].value!=v.read_u64_le(p+12): return false
+	return true
+
+pub fn test_rc_cache_loan() -> bool:
+	var rows: FixedArray[RcAssetsReach,1]=fixed_new()
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 0,elements: 4,first: 3,count: 1,value: 8,publish: true)!=0: return false
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 1,elements: 4,first: 3,count: 1,value: 8,publish: true)!=0: return false
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 1,elements: 4,first: 3,count: 1,value: 9,publish: true)!=0xffffffff: return false
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 1,elements: 4,first: 2,count: 1,value: 9,publish: true)!=0xffffffff: return false
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 2,elements: 4,first: 2,count: 1,value: 9,publish: false)!=0xffffffff: return false
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 1,elements: 4,first: 4,count: 1,value: 9,publish: false)!=0xffffffff: return false
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 1,elements: 4,first: 5,count: 0,value: 9,publish: false)!=0xffffffff: return false
+	if rows[0].value!=8: return false
+	for status in 0..<6:
+		if (rc_assets_invalidate(used: 1,status:)==0)!=(status==2 or status==4): return false
+	if rc_assets_arrival(enabled: false,which: 3,first: 1,count: 1)!=0: return false
+	if rc_assets_arrival(enabled: true,which: 1,first: 0xffffffff,count: 1)!=0xffffffffffffffff: return false
+	if rc_assets_arrival(enabled: true,which: 2,first: 0,count: 0)!=0xffffffffffffffff: return false
+	if rc_assets_arrival(enabled: true,which: 0,first: 1,count: 3)!=4294967300: return false
+	return rc_assets_arrival(enabled: true,which: 1,first: 0xfffffffe,count: 1)==12884901887
+
+fn rc_case_users(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s=RcAssetsUsers(many: 0,count: 0,one: 0)
+	var ids: FixedArray[u32,4]=fixed_new()
+	var pos: u32=4
+	for i in 0..<v.read_u32_le(0):
+		let view=v.read_u32_le(pos)
+		let add=v.read_u32_le(pos+4)==1
+		let keep=v.read_u32_le(pos+8)==1
+		let prior=s.many
+		let event=rc_assets_user(edit state: s,edit ids: ids.as_mut_slice(),view:,add:,keep:)
+		if s.many!=v.read_u32_le(pos+12) or s.count!=v.read_u32_le(pos+16): return false
+		if prior==0:
+			if (s.many==1 and event!=6) or (s.many==0 and event!=0): return false
+		else:
+			if (s.many==1 and event!=1) or (s.many==0 and event!=9): return false
+		pos+=20
+		for j in 0..<s.count:
+			if rc_assets_wake(tracking: true,state: s,ids: ids.as_slice(),cursor: j)!=as_u64(v.read_u32_le(pos)): return false
+			pos+=4
+		if rc_assets_wake(tracking: true,state: s,ids: ids.as_slice(),cursor: s.count)!=4294967297: return false
+	return pos==v.len
+
+fn rc_case_drawn(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,12]=fixed_new()
+	var used: u32=0
+	var at: u32=4
+	for i in 0..<v.read_u32_le(0):
+		used=rc_assets_draw(edit rows: rows.as_mut_slice(),used:,producer: v.read_u32_le(at),geometry: v.read_u32_le(at+4),emits: v.read_u32_le(at+8)!=0,overlay: v.read_u32_le(at+12)!=0)
+		at+=16
+	if used!=v.read_u32_le(at): return false
+	for j in 0..<used:
+		if rows[j]!=v.read_u64_le(at+4+j*8): return false
+	return true
+
+pub fn test_rc_assets_users_retry() -> bool:
+	var ids: FixedArray[u32,3]=fixed_new()
+	var s=RcAssetsUsers(many: 1,count: 0,one: 1)
+	if rc_assets_user(edit state: s,edit ids: ids.as_mut_slice().take_mut(0),view: 2,add: false,keep: false)!=9: return false
+	if s.many!=0 or s.count!=0: return false
+	s=RcAssetsUsers(many: 0,count: 1,one: 1)
+	if rc_assets_wake(tracking: false,state: s,ids: ids.as_slice(),cursor: 0)!=4294967296: return false
+	if rc_assets_wake(tracking: false,state: s,ids: ids.as_slice(),cursor: 1)!=4294967297: return false
+	if rc_assets_user(edit state: s,edit ids: ids.as_mut_slice().take_mut(1),view: 0,add: true,keep: false)!=16: return false
+	if s.one!=1 or s.many!=0 or s.count!=1: return false
+	if rc_assets_user(edit state: s,edit ids: ids.as_mut_slice().take_mut(2),view: 0,add: true,keep: false)!=6: return false
+	if rc_assets_user(edit state: s,edit ids: ids.as_mut_slice().take_mut(2),view: 2,add: true,keep: false)!=16: return false
+	if ids[0]!=0 or ids[1]!=1 or s.count!=2: return false
+	if rc_assets_user(edit state: s,edit ids: ids.as_mut_slice(),view: 2,add: true,keep: false)!=1: return false
+	if rc_assets_user(edit state: s,edit ids: ids.as_mut_slice().take_mut(2),view: 0,add: false,keep: false)!=0xffffffff: return false
+	if rc_assets_wake(tracking: true,state: s,ids: ids.as_slice().take(2),cursor: 0)!=4294967297: return false
+	s.many=0
+	if rc_assets_user(edit state: s,edit ids: ids.as_mut_slice(),view: 0,add: false,keep: false)!=0xffffffff: return false
+	s.many=2
+	return rc_assets_user(edit state: s,edit ids: ids.as_mut_slice(),view: 0,add: false,keep: false)==0xffffffff
+
+pub fn test_rc_assets_visits() -> bool:
+	var rows: FixedArray[u64,2]=fixed_new()
+	rows[0]=1
+	rows[1]=2
+	if rc_assets_draw(edit rows: rows.as_mut_slice(),used: 0,producer: 5,geometry: 7,emits: false,overlay: false)!=0: return false
+	if rc_assets_draw(edit rows: rows.as_mut_slice(),used: 0,producer: 5,geometry: 8,emits: true,overlay: true)!=0: return false
+	if rc_assets_draw(edit rows: rows.as_mut_slice(),used: 3,producer: 0,geometry: 0,emits: true,overlay: false)!=0xffffffff: return false
+	if rc_assets_draw(edit rows: rows.as_mut_slice(),used: 2,producer: 0,geometry: 0,emits: true,overlay: false)!=0xffffffff: return false
+	if rc_assets_draw(edit rows: rows.as_mut_slice(),used: 2,producer: 0,geometry: 1,emits: true,overlay: false)!=2: return false
+	let r=rows.as_slice()
+	if rc_assets_delta(old: r,now: r,a: 0,b: 0,tracking: false,rebuild: false)!=0: return false
+	if rc_assets_delta(old: r,now: r,a: 0,b: 1,tracking: true,rebuild: false)!=5: return false
+	if rc_assets_delta(old: r,now: r,a: 1,b: 0,tracking: true,rebuild: false)!=10: return false
+	if rc_assets_delta(old: r,now: r,a: 2,b: 1,tracking: true,rebuild: false)!=10: return false
+	if rc_assets_delta(old: r,now: r,a: 1,b: 2,tracking: true,rebuild: false)!=5: return false
+	if rc_assets_delta(old: r,now: r,a: 1,b: 1,tracking: true,rebuild: false)!=3: return false
+	if rc_assets_delta(old: r,now: r,a: 0,b: 0,tracking: true,rebuild: true)!=15: return false
+	if rc_assets_delta(old: r,now: r,a: 2,b: 2,tracking: true,rebuild: true)!=0: return false
+	if rc_assets_tracking(phase: 3,start: false,recorded: false,every: false)!=0xffffffff: return false
+	if rc_assets_tracking(phase: 2,start: true,recorded: true,every: false)!=2: return false
+	if rc_assets_tracking(phase: 1,start: true,recorded: true,every: false)!=3: return false
+	if rc_assets_tracking(phase: 1,start: true,recorded: true,every: true)!=4: return false
+	if rc_assets_tracking(phase: 1,start: true,recorded: false,every: false)!=4: return false
+	if rc_assets_tracking(phase: 0,start: true,recorded: true,every: false)!=4: return false
+	return rc_assets_tracking(phase: 0,start: false,recorded: false,every: false)==1
+
+fn rc_case_queue(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let fmt=v.read_u32_le(20)
+	let bound=v.read_u32_le(16)
+	let still=v.read_u32_le(24)==1
+	let widest=rc_layer_widest(fmt:,bound:,whole: false)
+	var rows: FixedArray[RcLayerWrite,32]=fixed_new()
+	var used: u32=0
+	for mip in 0..<v.read_u32_le(12):
+		var width=v.read_u32_le(0)>>mip
+		var height=v.read_u32_le(4)>>mip
+		if width==0: width=1
+		if height==0: height=1
+		let layers=v.read_u32_le(8)
+		let needed=rc_assets_rebuild(edit rows: rows.as_mut_slice(),used:,limit: used,slot: 0,array: 0,mip:,width:,height:,layers:,widest:)
+		if needed<=as_u64(used) or needed>32: return false
+		if rc_assets_rebuild(edit rows: rows.as_mut_slice(),used:,limit: as_u32(needed),slot: 0,array: 0,mip:,width:,height:,layers:,widest:)!=needed: return false
+		used=as_u32(needed)
+	if used!=v.read_u32_le(28): return false
+	var pos: u32=32
+	for j in 0..<used:
+		let w=rows[j]
+		if w.slot!=v.read_u32_le(pos) or w.array!=v.read_u32_le(pos+4) or w.layer!=v.read_u32_le(pos+8): return false
+		if w.mip!=v.read_u32_le(pos+12) or w.x!=v.read_u32_le(pos+16) or w.y!=v.read_u32_le(pos+20): return false
+		if w.width!=v.read_u32_le(pos+24) or w.height!=v.read_u32_le(pos+28) or w.row!=v.read_u32_le(pos+32): return false
+		pos+=36
+	var epoch: u64=7
+	var plan: FixedArray[u32,8]=fixed_new()
+	while pos<v.len:
+		if not rc_assets_pending(external: false,queued: used): return false
+		var writer=RcWriter(commands: 0,count: 0,bytes: 0,length: 0,written: 0)
+		var room=bound
+		var done: u32=0
+		for step in 0..<used:
+			if done>=used: break
+			let w=rows[done]
+			if not rc_layer_plan(w:,fmt:,room:,whole: false,edit plan: plan.as_mut_slice()): return false
+			if plan[0]==0: break
+			if not rc_assets_reserve(edit writer:,size: plan[2]): return false
+			room=plan[5]
+			done=rc_assets_commit(edit rows: rows.as_mut_slice(),used:,done:,prior: w.row,next: plan[6],total: gd_rows(fmt:,n: w.height))
+			if done==0xffffffff: return false
+		used=rc_assets_drain(edit rows: rows.as_mut_slice(),used:,done:)
+		epoch=rc_assets_epoch(epoch:,wrote: writer.count!=0,still:)
+		if writer.count!=v.read_u32_le(pos) or writer.written!=as_u64(v.read_u32_le(pos+4)) or writer.length!=v.read_u32_le(pos+8): return false
+		if epoch!=as_u64(v.read_u32_le(pos+12)) or used!=v.read_u32_le(pos+16): return false
+		if used!=0 and rows[0].row!=v.read_u32_le(pos+20): return false
+		pos+=24
+	return used==0 and not rc_assets_pending(external: false,queued: used)
+
+pub fn test_rc_assets_queue() -> bool:
+	facets no_gc, fuel
+	if rc_assets_hooks(installed: false,mips: false)!=1 or rc_assets_hooks(installed: true,mips: false)!=0: return false
+	if rc_assets_hooks(installed: false,mips: true)!=2 or rc_assets_hooks(installed: true,mips: true)!=2: return false
+	if not rc_assets_pending(external: true,queued: 0) or not rc_assets_pending(external: true,queued: 1): return false
+	if rc_assets_minimum(prior: 4,fmt: 5)!=4 or rc_assets_minimum(prior: 4,fmt: 6)!=8: return false
+	if rc_assets_minimum(prior: 8,fmt: 10)!=16 or rc_assets_minimum(prior: 16,fmt: 0)!=16: return false
+	if rc_assets_name(left: b"wall",right: b"walls") or rc_assets_name(left: b"wall",right: b"walk"): return false
+	if not rc_assets_name(left: b"wall",right: b"wall") or not rc_assets_name(left: b"",right: b""): return false
+	if rc_assets_epoch(epoch: 9,wrote: false,still: false)!=9: return false
+	var writer=RcWriter(commands: 1,count: 0xfffffffe,bytes: 3,length: 0xfffffffc,written: 0xfffffffffffffffc)
+	if rc_assets_reserve(edit writer:,size: 4): return false
+	if not rc_assets_reserve(edit writer:,size: 3): return false
+	if writer.written!=0xffffffffffffffff or writer.length!=0xffffffff or writer.count!=0xffffffff: return false
+	writer.length=0
+	if rc_assets_reserve(edit writer:,size: 0): return false
+	writer.count=0
+	if rc_assets_reserve(edit writer:,size: 1) or writer.length!=0 or writer.count!=0: return false
+	var w=RcLayerWrite(slot: 5,array: 9,layer: 1,mip: 3,x: 4,y: 2,width: 1,height: 3,row: 0)
+	var q: FixedArray[RcLayerWrite,3]=fixed_new()
+	if not rc_assets_enqueue(edit rows: q.as_mut_slice(),used: 0,w:): return false
+	if not rc_assets_enqueue(edit rows: q.as_mut_slice(),used: 2,w:): return false
+	if rc_assets_enqueue(edit rows: q.as_mut_slice(),used: 3,w:): return false
+	w.row=1
+	if rc_assets_enqueue(edit rows: q.as_mut_slice(),used: 1,w:): return false
+	w.row=0
+	w.width=0
+	if rc_assets_enqueue(edit rows: q.as_mut_slice(),used: 1,w:): return false
+	w.width=1
+	w.height=0
+	if rc_assets_enqueue(edit rows: q.as_mut_slice(),used: 1,w:): return false
+	if q[0].slot!=5 or q[0].array!=9 or q[0].row!=0 or q[1].width!=0: return false
+	if rc_assets_commit(edit rows: q.as_mut_slice(),used: 4,done: 0,prior: 0,next: 1,total: 3)!=0xffffffff: return false
+	if rc_assets_commit(edit rows: q.as_mut_slice(),used: 1,done: 1,prior: 0,next: 1,total: 3)!=0xffffffff: return false
+	if rc_assets_commit(edit rows: q.as_mut_slice(),used: 1,done: 0,prior: 1,next: 2,total: 3)!=0xffffffff: return false
+	if rc_assets_commit(edit rows: q.as_mut_slice(),used: 1,done: 0,prior: 0,next: 4,total: 3)!=0xffffffff: return false
+	if rc_assets_commit(edit rows: q.as_mut_slice(),used: 1,done: 0,prior: 0,next: 0,total: 3)!=0xffffffff: return false
+	if q[0].row!=0: return false
+	if rc_assets_commit(edit rows: q.as_mut_slice(),used: 1,done: 0,prior: 0,next: 2,total: 3)!=0: return false
+	if rc_assets_commit(edit rows: q.as_mut_slice(),used: 1,done: 0,prior: 2,next: 1,total: 3)!=0xffffffff: return false
+	if q[0].row!=2: return false
+	if rc_assets_drain(edit rows: q.as_mut_slice(),used: 3,done: 0)!=3: return false
+	if rc_assets_drain(edit rows: q.as_mut_slice(),used: 0,done: 0)!=0: return false
+	if rc_assets_drain(edit rows: q.as_mut_slice(),used: 4,done: 1)!=0xffffffff: return false
+	if rc_assets_drain(edit rows: q.as_mut_slice(),used: 1,done: 2)!=0xffffffff: return false
+	if rc_assets_rebuild(edit rows: q.as_mut_slice(),used: 1,limit: 4,slot: 1,array: 1,mip: 0,width: 1,height: 1,layers: 1,widest: 1)!=0xffffffffffffffff: return false
+	if rc_assets_rebuild(edit rows: q.as_mut_slice(),used: 1,limit: 0,slot: 1,array: 1,mip: 0,width: 1,height: 1,layers: 1,widest: 1)!=0xffffffffffffffff: return false
+	for j in 0..<4:
+		var dims: FixedArray[u32,4]=fixed_new()
+		for i in 0..<4: dims[i]=1
+		dims[j]=0
+		if rc_assets_rebuild(edit rows: q.as_mut_slice(),used: 1,limit: 2,slot: 1,array: 1,mip: 0,width: dims[0],height: dims[1],layers: dims[2],widest: dims[3])!=0xffffffffffffffff: return false
+	if rc_assets_rebuild(edit rows: q.as_mut_slice(),used: 1,limit: 1,slot: 7,array: 2,mip: 0,width: 1,height: 1,layers: 1,widest: 1)!=2: return false
+	if q[1].width!=0: return false
+	if rc_assets_rebuild(edit rows: q.as_mut_slice(),used: 1,limit: 2,slot: 7,array: 2,mip: 0,width: 1,height: 1,layers: 1,widest: 1)!=2: return false
+	if rc_assets_drain(edit rows: q.as_mut_slice(),used: 2,done: 1)!=1: return false
+	return q[0].slot==7 and q[0].array==2 and q[2].slot==5
+
+pub fn test_rc_assets_world() -> bool:
+	facets no_gc, fuel
+	var w=RcAssetsWorld(tracking: 1,seats: 0,used: 0,owners: 0,members: 0,visits: 0,ops: 0,made: 0,freed: 0)
+	var seats: FixedArray[RcAssetsSeat,4]=fixed_new()
+	var draws: FixedArray[u64,12]=fixed_new()
+	var rows: FixedArray[RcAssetsOwner,8]=fixed_new()
+	var ids: FixedArray[u32,12]=fixed_new()
+	var keys: FixedArray[u64,3]=fixed_new()
+	keys[0]=1
+	keys[1]=2
+	keys[2]=3
+	let list=keys.as_slice()
+	if rc_assets_saved(seats: seats.as_slice(),n: 5,view: 1)!=0xffffffffffffffff: return false
+	if rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 4,now: list,forget: true,rebuild: false,keep: false): return false
+	if not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 4,now: list.tail(1),forget: false,rebuild: false,keep: false): return false
+	if w.visits!=2 or w.ops!=0 or w.used!=2 or w.owners!=2 or w.members!=2 or w.seats!=1: return false
+	if rc_assets_scope(world: w,rows: rows.as_slice(),ids: ids.as_slice(),producer: 0,geometry: 2,cursor: 0)!=4: return false
+	if rc_assets_scope(world: w,rows: rows.as_slice(),ids: ids.as_slice(),producer: 0,geometry: 1,cursor: 0)!=4294967297: return false
+	if rc_assets_scope(world: w,rows: rows.as_slice(),ids: ids.as_slice(),producer: 0,geometry: 4,cursor: 0)!=4294967297: return false
+	if not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: list,forget: false,rebuild: false,keep: false): return false
+	if w.visits!=3 or w.ops!=4 or w.made!=2 or w.members!=5 or w.seats!=2: return false
+	if rc_assets_saved(seats: seats.as_slice(),n: w.seats,view: 0)!=8589934595: return false
+	if rc_assets_scope(world: w,rows: rows.as_slice(),ids: ids.as_slice(),producer: 0,geometry: 3,cursor: 0)!=0: return false
+	if rc_assets_scope(world: w,rows: rows.as_slice(),ids: ids.as_slice(),producer: 0,geometry: 3,cursor: 1)!=4: return false
+	if not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 4,now: list,forget: false,rebuild: true,keep: false): return false
+	if w.visits!=3 or w.ops!=8 or w.made!=3 or w.freed!=2 or w.members!=6: return false
+	if rc_assets_saved(seats: seats.as_slice(),n: w.seats,view: 0)!=12884901891: return false
+	if not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 4,now: list.take(0),forget: true,rebuild: false,keep: false): return false
+	if w.visits!=3 or w.ops!=3 or w.freed!=3 or w.seats!=1 or w.used!=3 or w.members!=3: return false
+	if rc_assets_saved(seats: seats.as_slice(),n: w.seats,view: 4)!=0xffffffffffffffff: return false
+	if rc_assets_saved(seats: seats.as_slice(),n: w.seats,view: 0)!=3: return false
+	if draws[0]!=1 or draws[1]!=2 or draws[2]!=3: return false
+	if not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 9,now: list.take(0),forget: true,rebuild: false,keep: false): return false
+	if w.visits!=0 or w.members!=3 or w.seats!=1: return false
+	if not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: list.take(0),forget: false,rebuild: false,keep: false): return false
+	if rc_assets_saved(seats: seats.as_slice(),n: w.seats,view: 0)!=0: return false
+	w.tracking=0
+	if not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: list,forget: false,rebuild: false,keep: false): return false
+	if rc_assets_scope(world: w,rows: rows.as_slice(),ids: ids.as_slice(),producer: 0,geometry: 1,cursor: 0)!=4294967296: return false
+	return w.members==0 and w.visits==0 and w.used==3
+
+pub fn test_rc_assets_world_limits() -> bool:
+	var w=RcAssetsWorld(tracking: 1,seats: 0,used: 0,owners: 0,members: 0,visits: 0,ops: 0,made: 0,freed: 0)
+	var seats: FixedArray[RcAssetsSeat,1]=fixed_new()
+	var draws: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[RcAssetsOwner,2]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var keys: FixedArray[u64,3]=fixed_new()
+	keys[0]=1
+	keys[1]=2
+	keys[2]=3
+	let input=keys.as_slice()
+	if rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input,forget: false,rebuild: false,keep: false): return false
+	if w.seats!=0 or w.used!=0: return false
+	if not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input.take(2),forget: false,rebuild: false,keep: false): return false
+	if rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 1,now: input.take(0),forget: false,rebuild: false,keep: false): return false
+	if not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input.take(2),forget: false,rebuild: false,keep: false): return false
+	if rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input.tail(1),forget: false,rebuild: false,keep: false): return false
+	if w.seats!=1 or w.owners!=2 or w.members!=2: return false
+	if rc_assets_scope(world: w,rows: rows.as_slice(),ids: ids.as_slice(),producer: 0,geometry: 2,cursor: 0)!=0: return false
+	w.members=3
+	if rc_assets_scope(world: w,rows: rows.as_slice(),ids: ids.as_slice(),producer: 0,geometry: 2,cursor: 0)!=4294967297: return false
+	w.members=1
+	if rc_assets_scope(world: w,rows: rows.as_slice(),ids: ids.as_slice(),producer: 0,geometry: 2,cursor: 0)!=4294967297: return false
+	w.owners=3
+	if rc_assets_scope(world: w,rows: rows.as_slice(),ids: ids.as_slice(),producer: 0,geometry: 1,cursor: 0)!=4294967297: return false
+	w.members=2
+	w.owners=2
+	w.seats=2
+	if rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input.take(0),forget: true,rebuild: false,keep: false): return false
+	w.seats=1
+	w.used=3
+	if rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input.take(0),forget: true,rebuild: false,keep: false): return false
+	w.used=2
+	w.members=3
+	if rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input.take(0),forget: true,rebuild: false,keep: false): return false
+	w.members=2
+	w.owners=3
+	if rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input.take(0),forget: true,rebuild: false,keep: false): return false
+	w.owners=2
+	return rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input.take(0),forget: true,rebuild: false,keep: false) and w.members==0
+
+pub fn test_rc_assets_world_reject() -> bool:
+	var w=RcAssetsWorld(tracking: 1,seats: 0,used: 0,owners: 0,members: 0,visits: 0,ops: 0,made: 0,freed: 0)
+	var seats: FixedArray[RcAssetsSeat,3]=fixed_new()
+	var draws: FixedArray[u64,4]=fixed_new()
+	var rows: FixedArray[RcAssetsOwner,3]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var keys: FixedArray[u64,3]=fixed_new()
+	keys[0]=1
+	keys[1]=1
+	keys[2]=0
+	let input=keys.as_slice()
+	if rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input.take(2),forget: false,rebuild: false,keep: false): return false
+	if rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input.tail(1),forget: false,rebuild: false,keep: false): return false
+	if not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 1,now: input.take(1),forget: false,rebuild: false,keep: false): return false
+	if not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 2,now: input.take(1),forget: false,rebuild: false,keep: false): return false
+	if rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 3,now: input.take(1),forget: false,rebuild: false,keep: false): return false
+	if not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 2,now: input.take(0),forget: true,rebuild: false,keep: false): return false
+	var h=rows[0]
+	h.users.many=2
+	rows[0]=h
+	return not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 3,now: input.take(1),forget: false,rebuild: false,keep: false)
+
+pub fn test_rc_assets_world_space() -> bool:
+	var w=RcAssetsWorld(tracking: 1,seats: 0,used: 0,owners: 0,members: 0,visits: 0,ops: 0,made: 0,freed: 0)
+	var seats: FixedArray[RcAssetsSeat,3]=fixed_new()
+	var draws: FixedArray[u64,4]=fixed_new()
+	var rows: FixedArray[RcAssetsOwner,3]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var keys: FixedArray[u64,3]=fixed_new()
+	keys[0]=1
+	keys[1]=2
+	keys[2]=3
+	let input=keys.as_slice()
+	if rc_assets_change(edit world: w,edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),key: 1,view: 0,add: false,keep: false): return false
+	if not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input.tail(2),forget: false,rebuild: false,keep: false): return false
+	if not rc_assets_room(world: w,edit rows: rows.as_mut_slice(),capacity: 2,old: input.take(0),now: input.take(1)): return false
+	if rc_assets_room(world: w,edit rows: rows.as_mut_slice(),capacity: 2,old: input.take(0),now: input.take(2)): return false
+	if rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 1,now: input.take(2),forget: false,rebuild: false,keep: false): return false
+	if w.members!=1 or w.owners!=1 or w.seats!=1: return false
+	w.owners=3
+	var r=rows[0]
+	r.key=4
+	rows[1]=r
+	r.key=5
+	rows[2]=r
+	if not rc_assets_room(world: w,edit rows: rows.as_mut_slice(),capacity: 2,old: input.take(0),now: input.tail(2)): return false
+	w.owners=1
+	w.members=2
+	if rc_assets_change(edit world: w,edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),key: 3,view: 1,add: true,keep: false): return false
+	w.members=1
+	w.owners=0
+	return not rc_assets_world(edit world: w,edit seats: seats.as_mut_slice(),edit draws: draws.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ids: ids.as_mut_slice(),view: 0,now: input.take(0),forget: true,rebuild: false,keep: false)
+
+pub fn test_rc_assets_windows() -> bool:
+	var w=RcLayerWrite(slot: 0,array: 1,layer: 0,mip: 1,x: 1,y: 1,width: 2,height: 4,row: 1)
+	var scratch: FixedArray[u8,16]=fixed_new()
+	var outside=w
+	outside.y=0
+	outside.row=0
+	if rc_layers_write(w: outside,fmt: 5,cols: 2,mip_base: 0,n: 1,upload: true,first: false,src: b"abcdef",edit dst: scratch.as_mut_slice()): return false
+	outside.y=0xffffffff
+	outside.row=1
+	if rc_layers_write(w: outside,fmt: 5,cols: 4,mip_base: 0,n: 1,upload: true,first: false,src: b"abcdef",edit dst: scratch.as_mut_slice()): return false
+	let a=rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 4294967296,n: 3,prior: 0,first: false,retained: 4294967372,packed: 24)
+	if a.base!=4294967332 or a.span!=40 or a.offset!=0 or a.bytes!=24 or a.rows!=3 or a.next!=3 or a.cols!=4: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 4294967296,n: 3,prior: 0,first: false,retained: 4294967371,packed: 24).rows!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 4294967296,n: 3,prior: 0,first: false,retained: 4294967372,packed: 23).rows!=0: return false
+	let repeat=rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 0,n: 3,prior: 1,first: true,retained: 28,packed: 24)
+	if repeat.base!=20 or repeat.span!=8 or repeat.cols!=2 or repeat.offset!=8 or repeat.bytes!=16 or repeat.next!=3: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 0,n: 3,prior: 3,first: false,retained: 76,packed: 24).next!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 0,n: 4,prior: 0,first: false,retained: 96,packed: 32).next!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 2,mip_base: 0,n: 3,prior: 0,first: false,retained: 76,packed: 24).next!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 3,n: 3,prior: 0,first: false,retained: 2,packed: 24).next!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 3,n: 3,prior: 0,first: false,retained: 4,packed: 24).next!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 3,n: 3,prior: 0,first: false,retained: 10,packed: 24).next!=0: return false
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 0,n: 1,prior: 0,first: false,retained: 43,packed: 8).next!=0: return false
+	w.row=5
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 0,n: 1,prior: 0,first: false,retained: 200,packed: 8).next!=0: return false
+	w.row=0
+	w.x=0
+	w.y=0
+	w.width=0
+	if rc_assets_window(w:,fmt: 0,cols: 4,mip_base: 0,n: 1,prior: 0,first: false,retained: 8,packed: 8).next!=0: return false
+	w.width=0x40000000
+	if rc_assets_window(w:,fmt: 0,cols: 0x40000000,mip_base: 0,n: 1,prior: 0,first: false,retained: 4294967296,packed: 4294967296).next!=0: return false
+	w.width=0x20000000
+	let huge=rc_assets_window(w:,fmt: 0,cols: 0x20000000,mip_base: 0,n: 4,prior: 2,first: false,retained: 8589934592,packed: 8589934592)
+	if huge.base!=4294967296 or huge.offset!=4294967296 or huge.next!=3 or huge.span!=2147483648 or huge.bytes!=2147483648: return false
+	let repeats=rc_assets_window(w:,fmt: 0,cols: 0x20000000,mip_base: 0,n: 4,prior: 0,first: true,retained: 2147483648,packed: 8589934592)
+	if repeats.next!=1 or repeats.bytes!=2147483648: return false
+	w.width=1
+	let sparse=rc_assets_window(w:,fmt: 0,cols: 0x40000000,mip_base: 0,n: 2,prior: 0,first: false,retained: 4294967300,packed: 8)
+	return sparse.next==1 and sparse.span==4 and sparse.cols==1
+
+pub fn test_rc_assets_upload() -> bool:
+	var job=RcAssetsUpload(done: 0,room: 16,wrote: 0,pitch: 0,rows: 0,offset: 0,length: 0,top: 0,height: 0,remaining: 0,next: 0,total: 0,kind: 0,writer: RcWriter(commands: 0,count: 2,bytes: 0,length: 11,written: 9))
+	var rows: FixedArray[RcLayerWrite,1]=fixed_new()
+	var w=RcLayerWrite(slot: 2,array: 0,layer: 1,mip: 2,x: 0,y: 2,width: 2,height: 3,row: 0)
+	if rc_assets_store(edit rows: rows.as_mut_slice(),used: 1,w:,epoch: 1).count!=0xffffffff: return false
+	let stored=rc_assets_store(edit rows: rows.as_mut_slice(),used: 0,w:,epoch: 0xffffffffffffffff)
+	if stored.count!=1 or stored.epoch!=0: return false
+	if rc_assets_publish(edit job:,edit rows: rows.as_mut_slice(),prior: 0): return false
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 15,whole: false,mips: true)!=3: return false
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 16,whole: false,mips: true)!=1: return false
+	if job.kind!=2 or job.total!=3 or job.rows!=2 or job.offset!=11 or job.length!=16 or job.pitch!=8 or job.top!=2 or job.height!=2 or job.next!=2 or job.remaining!=0: return false
+	if job.writer.count!=3 or job.writer.length!=27 or job.writer.written!=25: return false
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 16,whole: false,mips: true)!=3: return false
+	if rc_assets_close(job:,edit rows: rows.as_mut_slice(),epoch: 1,still: false).count!=0xffffffff: return false
+	if rc_assets_publish(edit job:,edit rows: rows.as_mut_slice(),prior: 1): return false
+	if not rc_assets_publish(edit job:,edit rows: rows.as_mut_slice(),prior: 0): return false
+	if job.kind!=0 or job.done!=0 or job.room!=0 or job.wrote!=1 or rows[0].row!=2: return false
+	w.row=2
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 16,whole: false,mips: true)!=0: return false
+	let partial=rc_assets_close(job:,edit rows: rows.as_mut_slice(),epoch: 1,still: true)
+	if partial.count!=1 or partial.epoch!=1: return false
+	job.room=7
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 7,whole: false,mips: true)!=2: return false
+	job.room=8
+	w.mip=0
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 8,whole: false,mips: true)!=1: return false
+	if job.kind!=1 or job.top!=4 or job.height!=1: return false
+	if not rc_assets_publish(edit job:,edit rows: rows.as_mut_slice(),prior: 2): return false
+	let finish=rc_assets_close(job:,edit rows: rows.as_mut_slice(),epoch: 1,still: false)
+	if finish.count!=0 or finish.epoch!=2: return false
+	job.done=2
+	if rc_assets_close(job:,edit rows: rows.as_mut_slice(),epoch: 1,still: false).count!=0xffffffff: return false
+	job.kind=3
+	if rc_assets_publish(edit job:,edit rows: rows.as_mut_slice(),prior: 0): return false
+	job.kind=0
+	job.room=16
+	job.writer.count=0xffffffff
+	if rc_assets_begin(edit job:,w:,fmt: 0,bound: 16,whole: false,mips: false)!=3: return false
+	w.width=0
+	return rc_assets_begin(edit job:,w:,fmt: 0,bound: 16,whole: false,mips: false)==3

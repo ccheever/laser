@@ -1,0 +1,41 @@
+pub fn test_cl_col_reports() -> bool:
+  facets fuel
+  var attrs: FixedArray[u32,12]=fixed_new()
+  attrs[4]=8
+  attrs[8]=1
+  let a=attrs.as_slice()
+  if cl_col_reason(kind: 0, result: 0x200000015, attrs: a)!=0x200000015: return false
+  if cl_col_reason(kind: 1, result: 1, attrs: a)!=27: return false
+  if cl_col_reason(kind: 1, result: 3, attrs: a)!=29: return false
+  if cl_col_reason(kind: 2, result: 1, attrs: a)!=0x20000001e: return false
+  if cl_col_reason(kind: 2, result: 2, attrs: a)!=0x10000001f: return false
+  if cl_col_reason(kind: 2, result: 3, attrs: a)!=32: return false
+  if cl_col_reason(kind: 2, result: 2, attrs: a.take(4))!=0: return false
+  if cl_col_reason(kind: 3, result: 1, attrs: a)!=33: return false
+  if cl_col_reason(kind: 3, result: 2, attrs: a)!=34: return false
+  if cl_col_reason(kind: 3, result: 3, attrs: a)!=0: return false
+  if cl_col_reason(kind: 1, result: 4, attrs: a)!=0: return false
+  if cl_col_reason(kind: 1, result: 0, attrs: a)!=0: return false
+  if cl_col_reason(kind: 4, result: 1, attrs: a)!=0: return false
+  var spans: FixedArray[u32,24]=fixed_new()
+  for i in 0..<24: spans[i]=i+20
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[0]=1
+  ends[1]=9
+  var scratch: FixedArray[u8,1024]=fixed_new()
+  var words: FixedArray[u32,9]=fixed_new()
+  var bytes: FixedArray[u8,1056]=fixed_new()
+  let site=cl_col_report(generation: 8, kind: 0, result: 0x100000011, row: false, key: 0, keep: 0, attrs: a, spans: spans.as_slice(), names: b"xreachend", ends: ends.as_slice(), tag: b"list", ty: b"", edit scratch: scratch.as_mut_slice(), edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+  if site!=39 or words[4]!=39 or words[8]!=43 or words[1]!=21: return false
+  if not bytes.as_slice().eq_at(0,b"lower-collection-edge"): return false
+  for i in 0..<4:
+    var reason: u64=24
+    if i==1: reason=4294967295
+    if i==2: reason=35
+    var limit: u32=9
+    if i==3: limit=8
+    let pos=cl_col_report(generation: 8, kind: 0, result: reason, row: false, key: 2, keep: 1, attrs: a, spans: spans.as_slice(), names: b"xreachend", ends: ends.as_slice(), tag: b"list", ty: b"number", edit scratch: scratch.as_mut_slice(), edit words: words.as_mut_slice().take_mut(limit), edit bytes: bytes.as_mut_slice())
+    if i==0:
+      if pos!=27 or words[4]!=27 or not bytes.as_slice().eq_at(0,b"lower-reorder-group"): return false
+    else if pos!=0: return false
+  return true

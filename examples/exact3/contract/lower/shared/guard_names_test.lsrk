@@ -62,8 +62,15 @@ pub fn cl_guard_fixture(mode, limit: u32) -> bool:
   var ledger: FixedArray[u32,4]=fixed_new()
   var result: FixedArray[u32,6]=fixed_new()
   var label: FixedArray[u8,2]=fixed_new()
-  let used=cl_routes_guard_row(target: 4, offset: 9, length: 1, form: 2, ident: b"a", available:, requested: dst.as_slice().take(n), slots:, defaults: b"", fields:, edit ledger: ledger.as_mut_slice(), edit result: result.as_mut_slice(), edit label: label.as_mut_slice())
+  var offset: u32=9
+  if mode==13:
+    offset=4294967294
+    if cl_routes_guard_row(target: 4, offset:, length: 2, form: 2, ident: b"a", available:, requested: dst.as_slice().take(n), slots:, defaults: b"", fields:, edit ledger: ledger.as_mut_slice(), edit result: result.as_mut_slice(), edit label: label.as_mut_slice())!=4294967295: return false
+    if ledger[0]!=0: return false
+  let used=cl_routes_guard_row(target: 4, offset:, length: 1, form: 2, ident: b"a", available:, requested: dst.as_slice().take(n), slots:, defaults: b"", fields:, edit ledger: ledger.as_mut_slice(), edit result: result.as_mut_slice(), edit label: label.as_mut_slice())
   if used!=6 or result[0]!=0 or result[1]!=0 or result[2]!=1 or result[3]!=2: return false
+  if ledger[1]!=4 or ledger[2]!=offset or ledger[3]!=1: return false
+  if cl_routes_guard_row(target: 4, offset:, length: 1, form: 2, ident: b"a", available:, requested: dst.as_slice().take(n), slots:, defaults: b"", fields:, edit ledger: ledger.as_mut_slice(), edit result: result.as_mut_slice(), edit label: label.as_mut_slice())!=0: return false
   return result[4]==0 and result[5]==2 and label.as_slice().eq_at(0,b"!a") and ledger[0]==1
 
 pub fn test_cl_guard_reads() -> bool:
@@ -82,3 +89,7 @@ pub fn test_cl_guard_limits() -> bool:
   facets fuel
   if not cl_guard_fixture(mode: 12, limit: 2304): return false
   return cl_guard_fixture(mode: 0, limit: 0) and cl_guard_fixture(mode: 0, limit: 73)
+
+pub fn test_cl_guard_predicate_range() -> bool:
+  facets fuel
+  return cl_guard_fixture(mode: 13, limit: 2304)

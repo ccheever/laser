@@ -13,3 +13,10 @@ aggregate overlay can adopt B/oracle/adapter/rows.rs verbatim for the
 additional K calls. Preserve the independent B/evidence.json when
 generating the parent summary. B/check.sh writes all new results
 under CARGO_TARGET_DIR/rows-check.
+
+For the existing `sw_rows_order` signature, pass the old put bytes,
+key histogram length and physical page count in stats[0..3]. Allocate
+the requested new pages in addition to the current ones. The output
+words give cumulative bytes, required histogram length and new moves.
+The existing zeroed three-word loan works on the first batch. Adopt
+the B adapter when testing a second order or ordering after apply.

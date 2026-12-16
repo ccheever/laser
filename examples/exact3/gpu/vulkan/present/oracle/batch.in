@@ -1,0 +1,72 @@
+#[test]
+fn ordered_pictures() {
+    use ash::vk::Handle as _;
+    let encode=|id:u32,p:&Picture|[id as u64,p.image.as_raw(),p.view.map_or(0,|v|v.as_raw()),
+        p.index as u64,p.wait.as_raw(),p.signal.as_raw(),p.command as u64,p.format as u64,
+        p.extent.width as u64,p.extent.height as u64,p.rotation as u64,p.readback.is_some() as u64,
+        p.readback.map_or(0,|r|r.0),0];
+    let mut seed=0x126cc31_u32;
+    for n in 0..=7 {
+        for _ in 0..4 {
+            let mut d=VulkanDevice::new();
+            let mut ids=[u32::MAX,0,49,7,2,1,81];
+            for i in 1..n {
+                seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                ids.swap(i,seed as usize%(i+1));
+            }
+            let mut commands=vec![];
+            for (i,&id) in ids[..n].iter().enumerate() {
+                on(&mut d,id);
+                let s=d.surfaces.get_mut(&id).unwrap();
+                if i%2==0 {s.read=Some(u64::MAX-i as u64);}
+                let c=s.chain.as_mut().unwrap();
+                c.readable=true;c.extent=Size{width:17+i as u32,height:13};
+                c.images[0].view=Some(d.cx.color_view(c.images[0].raw,vk::Format::B8G8R8A8_UNORM).unwrap());
+                commands.push(request(id,1));
+                commands.push(request(id,1));
+            }
+            let batch=d.acquire_surfaces(&Frame{commands,bytes:vec![]}).unwrap();
+            assert_eq!(batch.order.len(),n);
+            let mut q=vec![0;3];
+            for &id in &batch.order {q.extend(encode(id,&batch.pictures[&id]));}
+            let mut out=vec![0;3];
+            for (&id,p) in &batch.pictures {out.extend(encode(id,p));}
+            for (j,&id) in batch.order.iter().enumerate() {
+                out[16+14*j]=batch.pictures.keys().position(|&k|k==id).unwrap() as u64;
+            }
+            let (_,mut packed)=compare!(gv_present_batch,q,out,0);
+            for id in [0,7,8,u32::MAX] {
+                packed[0]=1;
+                packed[1]=id as u64;
+                let mut result=packed.clone();
+                result[2]=batch.pictures.keys().position(|&k|k==id).unwrap_or(n) as u64;
+                compare!(gv_present_batch,packed.clone(),result,0);
+            }
+        }
+    }
+}
+
+#[test]
+fn ordered_pictures_preflight() {
+    for state in [SurfaceStatus::Ready,SurfaceStatus::Rebuild,SurfaceStatus::Lost] {
+        for chain in [false,true] {for read in [false,true] {for readable in [false,true] {
+            let mut d=VulkanDevice::new();
+            on(&mut d,1);
+            let s=d.surfaces.get_mut(&1).unwrap();
+            if !chain {s.release(Release::Evidence);}
+            if let Some(c)=s.chain.as_mut(){c.readable=readable;}
+            s.status=state;
+            s.read=read.then_some(1);
+            d.cx.ledger.borrow_mut().armed=Some((ffi::Point::Capabilities,R::ERROR_OUT_OF_HOST_MEMORY));
+            let q=[state as u64,chain as u64,read as u64,readable as u64];
+            let code=match d.picture(1,0) {
+                Ok(_)=>0,
+                Err(("present",ffi::Error::Vulkan(R::ERROR_SURFACE_LOST_KHR)))=>2,
+                Err(("rebuild",ffi::Error::Vulkan(R::ERROR_OUT_OF_HOST_MEMORY)))=>1,
+                Err(("read",ffi::Error::Refused(_)))=>5,
+                _=>unreachable!()
+            };
+            compare!(gv_present_ready,q,q,code);
+        }}}
+    }
+}

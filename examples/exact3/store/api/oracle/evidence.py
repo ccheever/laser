@@ -19,7 +19,8 @@ for target in ('native64', 'wasm32'):
     lean[target] = dict(approved=n,residual=total-n,total=total)
 tests=json.loads(read('tests.json'))
 assert tests['ok'] and len(tests['arms'])==3
-mutations=json.loads(read('mutations.json'))
+seeds=json.loads(read('mutations.json'))
+mutations=seeds['refused']
 assert len(mutations)==len((d/'oracle/mutations.tsv').read_text().splitlines())
 results=[]
 for line in read('integration.log').splitlines():
@@ -39,7 +40,7 @@ diff=dict(commands=[
     arms=tests['arms'],tests=tests['passed'],rust_vectors=count('count'),
     native={arm:count(arm+'.count') for arm in ('debug','release')},
     wasm32={arm:count(arm+'.wasm-count') for arm in ('debug','release')} if wasm else 'skipped (no wasm-ld)',
-    refused=len(mutations), mutations=mutations)
+    refused=len(mutations), mutations=mutations, mutation_inputs=seeds['inputs'])
 if id in ('sfl','sapi'):
     script='store/files/oracle/shared.py' if id=='sfl' else 'store/api/oracle/refusal.py'
     diff['commands'].append('python3 ' + script + ' ' + sys.argv[-1])
@@ -78,7 +79,7 @@ def compare(key, current, previous):
 
 for key in ('compiler_pin','rust_pin','joined_sha256','owner_sha256'):
     compare(key, report.get(key), saved.get(key))
-for stage, keys in [('1',['targets']), ('2',['tests','arms','mutations','native','rust_vectors']),
+for stage, keys in [('1',['targets']), ('2',['tests','arms','mutations','mutation_inputs','native','rust_vectors']),
                     ('3',['adapter','passed','ignored'])]:
     for key in keys:
         compare(stage+'.'+key, report['rungs'][stage][key], saved['rungs'][stage].get(key))
