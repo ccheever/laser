@@ -401,3 +401,21 @@ survived. The added exact-capacity and one-short tests include all
 five replacement bytes from projection::escape. The same mutation
 then failed. See oracle/mutations for both runs. One sampled fault per
 changed file and the targeted adapter checks leave untested branches.
+
+## Evidence after the plan merge
+
+The 3214567e build counted 2,375 approved and 1,125 residual checks on
+each target. All 41 tests passed on native-o3, ASan/UBSan and Pilot.
+The Wasm replay covered 116 links and 1,059 table, value, URL and edge
+rows. The upstream run contained seven regression inputs and one
+imported owner test. All eight passed. The linked scratch build passed
+78 library and 23 standalone tests. Per-case runs reached the node
+adapter for 57 of the 59 assigned library cases and all 23 standalone
+cases. The remaining two stop before node projection.
+
+The five 58,000-call link-normalization pairs have matching checksums.
+Median elapsed time was 274,944,458 ns for Rust and 340,250,333 ns for K.
+Median peak process RSS was 2,162,688 and 1,982,464 bytes respectively.
+The K times ranged from 214,647,333 to 653,939,959 ns on the shared
+host. The benchmark does not time plan conversion. The variance and
+the ownership differences prevent a performance conclusion.

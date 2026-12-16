@@ -1,19 +1,19 @@
 {
   "workload": "merge_noopener",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "pairs": [
     {
       "rust": {
-        "ns": 177451750,
+        "ns": 470261250,
         "checksum": 1035311387557243720,
         "calls": 58000,
-        "ru_maxrss": 2244608
+        "ru_maxrss": 2195456
       },
       "k": {
-        "ns": 147178208,
+        "ns": 215331250,
         "checksum": 1035311387557243720,
         "calls": 58000,
         "ru_maxrss": 1998848
@@ -21,58 +21,58 @@
     },
     {
       "k": {
-        "ns": 143975625,
+        "ns": 340250333,
         "checksum": 1035311387557243720,
         "calls": 58000,
         "ru_maxrss": 1982464
       },
       "rust": {
-        "ns": 218209333,
+        "ns": 418690292,
         "checksum": 1035311387557243720,
         "calls": 58000,
-        "ru_maxrss": 2228224
+        "ru_maxrss": 2146304
       }
     },
     {
       "rust": {
-        "ns": 221264125,
-        "checksum": 1035311387557243720,
-        "calls": 58000,
-        "ru_maxrss": 2228224
-      },
-      "k": {
-        "ns": 185974417,
-        "checksum": 1035311387557243720,
-        "calls": 58000,
-        "ru_maxrss": 1998848
-      }
-    },
-    {
-      "k": {
-        "ns": 155540500,
-        "checksum": 1035311387557243720,
-        "calls": 58000,
-        "ru_maxrss": 1998848
-      },
-      "rust": {
-        "ns": 189357167,
+        "ns": 274944458,
         "checksum": 1035311387557243720,
         "calls": 58000,
         "ru_maxrss": 2195456
+      },
+      "k": {
+        "ns": 214647333,
+        "checksum": 1035311387557243720,
+        "calls": 58000,
+        "ru_maxrss": 1998848
+      }
+    },
+    {
+      "k": {
+        "ns": 653939959,
+        "checksum": 1035311387557243720,
+        "calls": 58000,
+        "ru_maxrss": 1982464
+      },
+      "rust": {
+        "ns": 259300041,
+        "checksum": 1035311387557243720,
+        "calls": 58000,
+        "ru_maxrss": 2162688
       }
     },
     {
       "rust": {
-        "ns": 232530625,
+        "ns": 232430375,
         "checksum": 1035311387557243720,
         "calls": 58000,
-        "ru_maxrss": 2211840
+        "ru_maxrss": 2162688
       },
       "k": {
-        "ns": 248578625,
+        "ns": 540807875,
         "checksum": 1035311387557243720,
         "calls": 58000,
-        "ru_maxrss": 1998848
+        "ru_maxrss": 1982464
       }
     }
   ]
