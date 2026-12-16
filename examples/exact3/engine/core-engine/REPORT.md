@@ -3,18 +3,28 @@
 ## Current snapshot at 03cc742837 on 3214567e
 
 The partial port assigns 116 files to twenty fixed groups. Sixteen
-production groups supply the combined build. Geometry is done. The lead took
-traces after opening paint and engine for new writers. The authoritative aggregate is the output of
+production groups supply the combined build. Geometry and traces are done.
+The lead took scroll after opening paint and engine for new writers. The authoritative aggregate is the output of
 `python3 -B oracle/inventory.py`. Counts use the original census.
 
 | Highest rung | Files | Census lines | Status |
 | --- | ---: | ---: | --- |
-| 0 | 35 | 15,911 | Untouched |
+| 0 | 23 | 11,437 | Untouched |
 | 1 | 0 | 0 | No rows held here |
-| 2 | 81 | 45,489 | 23 complete, 25 partial and 33 replayed |
+| 2 | 93 | 49,963 | 23 complete, 25 partial and 45 replayed |
 | 3 | 0 | 0 | Stock fixture fails to compile |
 | 4 | 0 | 0 | Coordinator review |
 | Total | 116 | 61,400 | Each path counted once |
+
+### Generated traces
+
+All 28 cases passed in the stock, observed and adapted runs,
+including four normally ignored probes. The 68 K tests reproduced
+46,688 posts and 43,394 revision polls on all three arms and Wasm.
+The session mutation failed 68 tests and the raw clock mutation
+failed 67. These test-only files retain the census kinds. Their
+oracles and the providers underlying K dispatch remain Rust.
+[Trace evidence](traces/evidence.json) records the exact roster.
 
 ### Geometry
 

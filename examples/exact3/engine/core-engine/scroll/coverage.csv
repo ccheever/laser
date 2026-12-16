@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-engine/tests/audit_p2p3_regressions.rs,1242,test,untouched,0,,Awaiting portable and native case replay
+engine/core-engine/tests/pull_to_refresh.rs,661,test,untouched,0,,Awaiting portable and native case replay
+engine/core-engine/tests/scroll_allocation.rs,323,test,untouched,0,,Awaiting portable and native case replay
+engine/core-engine/tests/scroll_edge.rs,465,test,untouched,0,,Awaiting portable and native case replay
+engine/core-engine/tests/scroll_speed_1250.rs,999,test,untouched,0,,Awaiting portable and native case replay
