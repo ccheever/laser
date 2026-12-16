@@ -720,3 +720,13 @@ three-arm replay passed the growth boundary, shared client and
 17-event stream tests. The latter keeps the original ordered
 triple projection and uses the shared K map after every event.
 This establishes neither a full Cargo result nor a rung 3 row.
+
+## Joint K verification
+
+The default group check completed the full replay with 3,578 tests on
+native O3, forced checks with ASan and UBSan, and Pilot. It repeated
+the 19,696 Wasm calls. The counts agree with the focused runs for
+both Lean builds. These are the results through the Wasm stage.
+The Cargo differential, remaining seeded checks and joint stock
+and adapter suites are separate gates. No outcome from them is
+inferred from the K results.
