@@ -13,7 +13,65 @@ Rust work.
 | 1 | 0 | 0 | |
 | 0 | 3 | 1,617 | Other integration suites awaiting full replay |
 
-## Checked file, scope and lowering services
+## Standalone audit and continued work
+
+F1 was the sole finding. The group at 03cc742837 stopped during
+staging with `ModuleNotFoundError: No module named 'cli'`. I reproduced
+that error with PYTHONPATH unset. Commit b8525c6067 isolates the
+imports of the lead's Python helpers. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
+gives the reproduction and explains the earlier change in 4a78960da7.
+
+I ran the full command from a clean Git export of the lower tree and
+base snapshot 007 at 42a030fc27. PYTHONPATH, CL_LOWER, LANE_ROOT and
+LANE were unset. Cargo reused cached registry packages and the pinned
+reference cache. The hosted workspace built its own local crates.
+All sixteen oracle and probe Python files parse with the Python 3.9
+grammar. This run used Linux x86-64. I did not repeat the Mac run.
+
+**No row was raised.** All seven paths are unique in the port's
+coverage files and their line counts match Rust. All 19 shared base
+files match 007. All 12 vendored contract-types files match their
+owners. The coordinator's stale-base list has no entry for the group.
+
+* Collection uses the first matching attribute. Origin uses the last
+  matching estimate even when an earlier estimate is numeric and the
+  last is not. Both now ask K for the attribute ordinal and read
+  numeric literals through the document service. The new selector
+  ran in 106 original lower tests. Rust still owns the syntax and frame
+  projections, composite inference and folding, style evaluation,
+  composite assembly, some diagnostics and typed Plan publication.
+* The remaining integration cases need parsing and expansion in
+  origin_lowering.rs, source formatting in origin_set.rs and
+  served_lowering.rs, and the final refresh and second-read errors in
+  served_lowering.rs. See [the requests](NOTES.md) and [the probes](repro/).
+* The 51-case reference supplied 169 calls and 139 distinct inputs.
+  The 408 vectors match byte for byte. The generated total is 20,000,014
+  inputs. The new million sequences each compare two search directions.
+* The sweep covered all 18 mutations offered for selection.lsrk and
+  rejected all 18. The other sixteen production files and their tests
+  and vectors are unchanged. Their 640 samples keep the original pins
+  and include one historical timeout. Of the 658 stored attempts, 636
+  failed the initial probe, seven more have targeted failures and
+  fourteen preserve the observable result.
+* Lean certified 1,495 of 2,350 entry sites with 855 residual checks,
+  3,218 of 4,663 in the 24-module native build with 1,445 residual
+  checks, and 31,841 of 50,112 in the combined library with 18,271
+  residual checks. The parent manifest has 557 files including all
+  seventeen collections modules.
+  Wasm certified 5,186 of 6,792 with 1,606 residual checks.
+* All 458 tests passed on native optimized, ASan/UBSan, Pilot and
+  Wasm. All 70 explicit K mutations failed named tests. Each of the
+  81 binding skips failed its selected test. All eight supplemental
+  guard mutations also failed their expected tests. The original draft test
+  rejected skipping cl_col_attribute. The per-case traces matched.
+* Hosted contract-lower passed 205 original cases and 13 additional
+  probes with three ignored. exact-engine-origin passed 177 including
+  its doctest with two ignored. The two suites recorded 8,650 and
+  2,145 stage events. A separate Rust-free build produced byte-identical
+  K source and native archive. Repository checks passed 22 tests,
+  issue formatting and 2,305 references across 337 LLP documents.
+
+## Earlier checked file, scope and lowering services
 
 **No row was raised.** Commit 4a78960da7 covers the 912-line
 collection row. Commit c3e3095c77 covers the 781-line origin row.

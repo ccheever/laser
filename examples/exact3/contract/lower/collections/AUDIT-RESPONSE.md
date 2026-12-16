@@ -27,6 +27,27 @@ There was no mismatching result or accepted mutation to reproduce.
 The reviewed snapshot predates the checked file, scope and type work.
 The current results and remaining dependencies are in REPORT.md.
 
+## Verification on the fixed checkout
+
+The default check started from a clean Git export of 42a030fc27
+with PYTHONPATH, CL_LOWER, LANE_ROOT and LANE unset. A separate staging
+test preloaded unrelated cli and parity_report modules and verified
+that staging restored both modules, join and the search path.
+The Rust-free build and the default run produced identical K source
+and native archives. This rerun used Linux x86-64 and Rust 1.100.1.
+The scripts also parse with the Python 3.9 grammar. This is not a
+second macOS run.
+
+* 458 tests passed on all four backends. All 70 explicit mutations
+  and all 81 adapter bypasses failed their required tests.
+* The 408 vectors matched and 20,000,014 generated inputs passed.
+  All 218 active lower tests and 177 active dependent tests passed.
+* The new attribute selector rejected all 18 mutations generated for
+  it. Source hashes and sampled lines were checked for the other
+  sixteen K files. Their original sample results and pins are retained.
+* All 19 shared base files matched 007. The stale-base list has no
+  entry for the group. All seven Rust paths remain unique in coverage.
+
 ## Prior audit history
 
 The independent review found no discrepancy in the Rust and K results.

@@ -77,6 +77,12 @@ item types, finds fields in declaration order, and chooses the directed
 ID conversion for each write. K validates the builder's pending body,
 generation and completion before returning its type.
 
+The adapter interns each attribute name and its query together. The
+K selector finds the first matching attribute for collection checks
+and the final estimate for origin pitch. The document reader supplies
+the literal bits, including nested negation. An absent estimate and
+a final nonliteral estimate both leave the window without a pitch.
+
 The hosted adapter allocates typed Rust storage, projects syntax, lexical
 frames and type facts, partitions inherited attributes, pairs conditional
 arms, performs composite inference and folding, executes kernel style calls,
@@ -94,7 +100,9 @@ LASER_LEAN_CHECK and K_PIN from the compiler environment. Set RUST_TREE
 to the pinned Exact3 checkout or supply EXACT3_BASE. If the reference
 has no Git metadata, supply EXACT3_PIN. CARGO_TARGET_DIR and LASER_CACHE_DIR
 can point at writable scratch directories. Use RUSTUP_TOOLCHAIN=1.100.1.
-The driver compares all shared vendor/base K files with published
+The launcher clears PYTHONPATH. Staging loads the lead's Python
+helpers from the same checkout and restores any caller modules it
+temporarily replaced. The driver compares all shared vendor/base K files with published
 snapshots, prints their versions and rejects unpublished copies.
 The check uses offline locked Cargo, rustc, Python 3.9+ and Node.
 Reference Cargo artifacts live in CARGO_TARGET_DIR/reference. The
@@ -131,13 +139,14 @@ evidence.json it also provides a copy for the parent driver.
   in that test. It does not imply every input reached every stage.
   Names starting with ct_ record upstream checks. The group join for
   standalone testing adds these definitions from contract-types. Only
-  the sixteen production files listed in sources.txt go to the parent.
+  the seventeen production files listed in sources.txt go to the parent.
 
 The seeded input check covers reach lengths, GraphQL root names, served
 fetches, field pointers, duplicate declarations, draft cache operations
 and subject membership, plus diagnostic bytes, name interning,
 theme tuples, complete expression bodies, instruction fragments, field
-ordinals, conversions, key types and lexical lookups. The index tests
+ordinals, conversions, key types, lexical lookups and first and last
+attribute positions. The index tests
 compare with Rust HashMap and
 HashSet and record insertion times for 1,000 to 64,000 distinct drafts. The companion
 `python3 -B oracle/theme.py BUILD` in the main check compares complete
@@ -178,10 +187,10 @@ and private tests. The ordinary parity test includes the whole join.
 
 ## Size
 
-The sixteen production K files total 2,121 physical lines. The adapter,
+The seventeen production K files total 2,136 physical lines. The adapter,
 including its installer, wrapper, work replay and binding audits,
-contains 2,948 lines. The remaining oracle programs and check scripts
-total 3,934 lines including 1,848 in the K tests. The reproducers add
+contains 2,962 lines. The remaining oracle programs and check scripts
+total 3,986 lines including 1,867 in the K tests. The reproducers add
 75 lines. Counts exclude data, generated bindings, reports and unchanged
 vendor files. Only production K counts toward the port. The four Rust
 integration files and the original work test module run from the reference tree.

@@ -1,5 +1,27 @@
 # Collection lowering experiment
 
+## Attribute selection after the standalone audit
+
+The two Rust paths disagree on purpose when a spelling occurs twice.
+Collection lookup uses the first match. Origin pitch searches from the
+end and only then asks for a numeric literal. Filtering for numbers
+before selecting the attribute would incorrectly retain an earlier
+estimate. The K selector works on symbols assigned by cl_col_symbols.
+Its last input is the query. A hit returns its one-based ordinal and a
+miss returns the query's ordinal. This also distinguishes a query with
+no attributes from a malformed call without a query.
+
+The comparison generates one million sequences with zero to 31
+attributes. It compares both directions to Rust position and rposition
+on each sequence. The K replay covers missing queries, empty lists,
+missing names, adjacent and separated duplicates, and a final hit.
+All 18 mutations offered by kmutate for selection.lsrk were refused.
+The earlier sixteen modules retain their original samples and pins.
+The two Rust adapters also use the existing shared document reader for
+numeric literals in margin checks, points and origin pitch. The compiler
+and storage model are unchanged. The earlier performance samples cover
+only the port diagnostic.
+
 ## Checked syntax, types and lowering on 3214567e
 
 The syntax lease distinguishes the node, its place in the use index

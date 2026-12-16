@@ -3,7 +3,7 @@
 Use `sources.txt` in order after the frozen records, foundation and
 locales. Include the number module in `base.txt` once. The equivalent
 standalone join is `python3 -B collections/oracle/join.py`. With
-`--body` it writes just this group's sixteen production files. The flow
+`--body` it writes just this group's seventeen production files. The flow
 reader uses cl_intersect_margin and cl_locales_space from locales.
 It does not use a private copy of ClStore or change the shared schema.
 
@@ -25,6 +25,12 @@ It does not use a private copy of ClStore or change the shared schema.
   at word zero for cl_col_draft. On a new key the high word is 1 and
   the low word is the assigned TypesId. Drop the private cache if
   building that type fails.
+* Pass cl_col_attribute one symbol per attribute followed by the
+  query in that same namespace. The result is one-based. The query
+  position signals absence and zero rejects an empty loan. Use the
+  first match for ordinary reads and the last for estimated-item-height
+  in origin list_pitch. A nonliteral final estimate replaces an earlier
+  numeric estimate. cl_col_document reads the signed literal.
 * cl_check_collection reads four words per attribute in authored order.
   cl_col_attr, cl_col_string and cl_col_points supply the ordinals and
   numeric flags. The result packs the attribute ordinal above the
@@ -144,7 +150,7 @@ It does not use a private copy of ClStore or change the shared schema.
 
 ### Parent integration
 
-Use all sixteen entries from sources.txt. The parent installer can
+Use all seventeen entries from sources.txt. The parent installer can
 invoke install.py through runpy. The scratch overlay exposes the raw
 lexical frames in contract-types, adds the lowering generation to
 Lowerer and exposes the Asm append operation and Plan byte interner.
@@ -153,6 +159,6 @@ order in vendor/contract/syntax/shared.lsrk. No Rust file participates
 in the production join.
 
 The earlier vendor comparison for color/common.lsrk passed at
-03cc742837. The parent assembler included all sixteen entries in
-its 556-file manifest.
-The combined native build certified 31,837 of 50,108 sites with Lean.
+03cc742837. The parent assembler included all seventeen entries in
+its 557-file manifest.
+The combined native build certified 31,841 of 50,112 sites with Lean.
