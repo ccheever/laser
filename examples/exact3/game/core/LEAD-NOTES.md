@@ -3704,3 +3704,17 @@ close it before the next dispatch. EXPORTS.md gives the ticket and
 failure rules. The six closed bodies use empty or u64 images. A new
 shape or hook still needs a named implementation. Poison and visible
 effects of a real hook remain with its caller.
+
+## History standalone verification on the earlier merge
+
+### History
+
+The 02:47 UTC combined run from 9ef23ce215 reached History after
+Frames passed. In history/oracle/check.py the native64 Lean verify
+of history.lsrk stopped with LSR0102 at line 3288 for gc_wire_encode
+and line 3294 for gc_wire_reason. This run predates the shared
+projection fix in 27e4ad9552. Keep the default joined() in
+history/oracle/join.py. I regenerated production() from d4ee802572
+and checked that gc_wire_decode, gc_wire_encode, gc_wire_reason and
+gd_describe each appear exactly once. No further change requested
+pending the newer combined run.
