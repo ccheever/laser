@@ -224,3 +224,19 @@ oracle/timing.py. Compare the median paired percentage over fifteen
 alternating orders and peak process RSS. The repeated Rust control
 measures noise. Count identical calls and output sizes before accepting
 each pair. Integrated timings on a loaded host cannot establish parity.
+
+The additional oracle entries include 85 schema panics and 32 more
+build-script inputs. The initial vector capture used the unchanged Rust
+schema.rs and spec.rs with a synthetic help row, plus the unmodified
+build.rs executable. Both linked the locked serde, toml, exact-op and
+exact-diag dependencies built via exact-governs. The full check calls
+the pinned crate with its real help row, including its registered
+handler, and compares these captures byte for byte. Two earlier attempts
+to select external Cargo packages directly failed on feature resolution.
+The locked workspace package supplies those dependencies.
+
+The mutation driver copies the affected K call path per fault into a
+single test translation unit. Each test has an independent name and
+calls only its own changed functions or unchanged common functions.
+The driver requires a completed test report, no entry errors and a
+failed test for every named fault. No compiler error counts as a kill.
