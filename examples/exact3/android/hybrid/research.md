@@ -2256,3 +2256,24 @@ files contain 4,312 refusals and 123 documented equivalences.
 The segmented queue checks passed 10,240 local-call batches and
 64 HTTP batches. The coverage audit matched all 74 paths, their
 39,733 lines and all 41 interface entries. No path changed rung.
+
+## Fixed measurement across joined releases
+
+The cold builds at integration `31a620780c` and lead `84f6eceafe`
+both replayed 768 field vectors and 586 navigation vectors through
+their joined Wasm modules. Comparing the generated native declarations
+by Android symbol and ordered parameter types found all 306 integration
+symbols on the lead, plus 82 additions. Of the 306, only
+`ah_measure_fixed` changed its parameter types. It gained the target
+architecture flag before the output loan in `5872d098cd`. The frozen
+`types.lsrk` files were identical.
+
+A separate probe called each clean archive through its own generated
+bindings and repeated the same cases against the matching Wasm module.
+It checked the three result words and a fourth untouched word. The
+cases covered a negative-zero width on “word”, empty text at size −2
+with widths 0 and −2, and “abcd” at size 10 with width 11. All four
+agreed between integration and the lead's x86 setting on both targets.
+The lead's arm64 setting preserved negative zero for the two empty
+strings on both targets. This exercised the architecture selector on
+the x86 host. It did not run on an arm64 device.

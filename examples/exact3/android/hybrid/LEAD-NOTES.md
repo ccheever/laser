@@ -1055,6 +1055,14 @@ The haptics and commit operations still release once per drain.
 
 ### Text
 
+Use the bindings generated alongside `libfields.a`. The lead's
+`ah_measure_fixed` takes `arm64: bool` between `width` and the
+output loan. The [adapter](text/oracle/adapter/measure.rs) supplies
+`cfg!(target_arch = "aarch64")` for signed-zero ties. The integration
+build at `31a620780c` still has the earlier signature under the same
+symbol. Regenerate the bindings with the archive when merging this
+change. The shared record layouts are unchanged.
+
 The feature check builds the Android text provider unchanged from
 `text/vendor/android`. Its portable, TaSession and TaJni programs stay
 separate. K requests the bridge and deletes the borrowed local even
