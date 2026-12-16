@@ -100,9 +100,11 @@ plan, num and js/value. Both modes record those hashes.
   runs the original Rust suites through the adapter and regenerates the
   entire vector stream with app-modules enabled.
 - `./check.sh bench` prints paired release samples for address round trips,
-  component scopes, initializer grouping, staged slots, cached properties
-  and gate charges. See [research](research.md#compiler-update-6) for
-  storage costs and remaining blockers.
+  component scopes, initializer grouping, staged slots, cached properties,
+  gate charges and read merging, small and paged. The read workloads
+  include the adapter's `oracle/adapter/reads.rs` unchanged. See
+  [research](research.md#compiler-update-7) for storage costs and
+  remaining blockers.
 
 Outputs live in `$CARGO_TARGET_DIR/regions` (`$WORK` in command logs).
 The two source copies (`$COPIES`) are temporary children of that directory.
@@ -117,20 +119,22 @@ Mounted has reached rung 2. Named events and type graph validation
 are exercised by the app-modules harness.
 Component entry has integrated evidence, but component fills are covered
 only by the differential harness, so the components row stays at rung 2.
-A test-only copy of the generated Rust binding records the
-first successful return per export per process. The markers distinguish
-the three unchanged Rust suites from the app-modules vector generator.
-Every exported adapter operation must be reached. For each export the
-runner replays one observed caller with its Rust binding returning an error
-before entering K. The replay must reach that bypass, omit the completed
-call and fail. Per-stage markers also have to cover the committed inventory.
-Only exports actually observed in an unchanged suite get rung 3 in the
-function inventory. The five exports whose default answers escaped those
-suites in the second audit stay at rung 2. Three of those now have direct
-comparisons with harvested Rust decisions. Returning a silent zero from
-each must break the adapted vector run. The same check covers all
-eight new exports and the ordinary cr_walk cursor, for twelve silent
-defaults in total. A completed
+A test-only copy of the generated Rust binding records every thread
+that completes each export. It makes no Rust heap allocation on the
+calling thread. It keeps a thread handle in a fixed static table and
+writes the markers from an `atexit` handler. The unchanged plan suite
+counts allocations per thread, so a tracer that allocates changes its
+answers. The markers distinguish the three unchanged Rust suites from
+the app-modules vector generator. Every exported adapter operation must
+be reached. For each export the runner replays one observed caller with
+its Rust binding returning an error before entering K. The replay must
+reach that bypass, omit the completed call and fail. Per-stage markers
+also have to cover the committed inventory. A function reaches rung 3
+in the inventory only when a silent default makes an unchanged
+regions, products or plan test fail. Up to five tests per suite are
+tried, one for the eight audit caps. A completed call alone earns
+rung 2. Returning a silent zero from each of 13 direct exports must
+break the adapted vector run with an assertion. A completed
 vector harness call or a rejected mutation in a generated differential
 case earns at most rung 2. Other
 functions stay at rung 1, even when private K tests exercise them.
@@ -176,8 +180,9 @@ Release wraps the count. Zero after wrapping remains an occupied slot.
 It also runs `python3 oracle/recheck.py` against the archived
 [initial samples](mutation-samples.tsv), [repeat run](mutation-reaudit.tsv),
 [update 3 run](mutation-update3.tsv), [update 4 run](mutation-update4.tsv)
-and [update 6 additions](mutation-update6.tsv). The [pins](mutation-pins.json)
-separate the 14 unchanged files from the three additions. The
+[update 6 additions](mutation-update6.tsv) and the
+[update 7 resweep](mutation-update7.tsv) of pages, forest and mounted.
+The [pins](mutation-pins.json) record the compiler of each sweep. The
 [short stack](oracle/short-stack.lsrk) must trap at five words. The
 replay also checks that lowering the minimum to five lets it through.
 For allocation refusals the replay injects a failed push in the original
@@ -185,12 +190,12 @@ and the mutant at the same site. The replay tests each new
 case unchanged first, then changes each possible token on the indicated
 line. The sampler does not identify the column. The
 [equivalence notes](mutation-survivors.tsv) cover unchanged behavior.
-Timeouts are reported separately. To repeat the update 6 sample,
+Timeouts are reported separately. To repeat the update 7 sample,
 run the following from this directory with the tools on PATH
 and TMPDIR in scratch.
 
 ```sh
-for file in initializers.lsrk memo.lsrk gate_state.lsrk; do
+for file in pages.lsrk forest.lsrk mounted.lsrk; do
     kmutate "$file" --root . --jobs 2 --timeout 240 \
         --run "python3 oracle/join.py $file" --out "$TMPDIR/$file.tsv"
 done
@@ -208,14 +213,17 @@ These lines are excluded from ported code. Per-file counts are in
 | Files | Lines |
 |---|---:|
 | check.sh | 17 |
-| oracle Python drivers and wasm.js | 900 |
-| oracle/adapter, including projection helpers and overlay | 1,861 |
-| oracle/mutations.tsv | 110 |
-| oracle/vectors.lsrk, private.lsrk and short-stack.lsrk | 3,200 |
-| oracle/vectors.rs, generated.rs, bench.rs and harvest/scaling.rs | 2,201 |
-| Total | 8,289 |
+| oracle Python drivers and wasm.js | 1,028 |
+| oracle/adapter, including projection helpers and overlay | 1,882 |
+| oracle/mutations.tsv | 115 |
+| oracle/vectors.lsrk, private.lsrk and short-stack.lsrk | 3,283 |
+| oracle/vectors.rs, generated.rs, bench.rs and harvest/scaling.rs | 2,262 |
+| Total | 8,587 |
 
-The three deliberately rejected K probes in `repro/` are separate from
-the test harness. Run `laser check` on each to reproduce its diagnostic.
+The K probes in `repro/` are separate from the test harness. Four are
+rejected: enclosing, gate, reads and retained-gate. row-field-update is
+rejected for its compound field update and passes once the value is
+bound first. extent-width builds, and its generated binding shows the
+u32 narrowing. Run `laser check` on each to reproduce its diagnostic.
 The standalone [Rust shape probe](repro/plan_shapes.rs) also sits outside
 the driver. See F5 in [the response](AUDIT-RESPONSE.md) to run it.

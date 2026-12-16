@@ -5,6 +5,52 @@ import re
 import subprocess
 
 
+TRACE = r"""
+    // Record each calling thread without a Rust allocation on its path,
+    // so allocation-counting tests observe only the adapter. The file is
+    // written once, when the process exits.
+    {
+        unsafe extern "C" {
+            fn getenv(name: *const std::ffi::c_char) -> *const std::ffi::c_char;
+            fn atexit(f: extern "C" fn()) -> std::ffi::c_int;
+        }
+        const SLOTS: usize = 4096;
+        static THREADS: [std::sync::OnceLock<std::thread::Thread>; SLOTS] =
+            [const { std::sync::OnceLock::new() }; SLOTS];
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        static REGISTER: std::sync::Once = std::sync::Once::new();
+        extern "C" fn dump() {
+            use std::io::Write;
+            let used = NEXT.load(std::sync::atomic::Ordering::SeqCst);
+            assert!(used <= SLOTS, "more than {SLOTS} threads called NAME");
+            let root = std::path::PathBuf::from(std::env::var_os("REGIONS_HITS").unwrap());
+            let mut file = std::fs::OpenOptions::new().create(true).append(true)
+                .open(root.join("NAME")).unwrap();
+            let exe = std::env::current_exe().unwrap();
+            let cwd = std::env::current_dir().unwrap();
+            for slot in &THREADS[..used] {
+                let thread = slot.get().unwrap();
+                let row = format!("{}\t{}\t{}\n", exe.display(), cwd.display(), thread.name().unwrap_or(""));
+                file.write_all(row.as_bytes()).unwrap();
+            }
+        }
+        std::thread_local! {
+            static SEEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+        }
+        if !SEEN.replace(true) {
+            REGISTER.call_once(|| {
+                assert!(!unsafe { getenv(c"REGIONS_HITS".as_ptr()) }.is_null());
+                assert_eq!(unsafe { atexit(dump) }, 0);
+            });
+            let at = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            if at < SLOTS {
+                THREADS[at].set(std::thread::current()).unwrap();
+            }
+        }
+    }
+"""
+
+
 def instrument(abi):
     # Only the copy linked into the test adapter gets probes. The original
     # Rust tests, the generated native archive and release bench stay intact.
@@ -16,9 +62,17 @@ def instrument(abi):
         assert name not in seen
         seen.add(name)
         signature, body = prefix.split("\n", 1)
+        # Neither the skip test nor the trace may allocate through Rust:
+        # unchanged tests count allocations on their own thread.
         bypass = """
     static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if *SKIP.get_or_init(|| std::env::var("REGIONS_SKIP").as_deref() == Ok("NAME")) {
+    if *SKIP.get_or_init(|| {
+        unsafe extern "C" {
+            fn getenv(name: *const std::ffi::c_char) -> *const std::ffi::c_char;
+        }
+        let value = unsafe { getenv(c"REGIONS_SKIP".as_ptr()) };
+        !value.is_null() && unsafe { std::ffi::CStr::from_ptr(value) }.to_bytes() == b"NAME"
+    }) {
         static FLAG: std::sync::Once = std::sync::Once::new();
         FLAG.call_once(|| std::fs::write(std::env::var_os("REGIONS_BYPASS").unwrap(), "NAME").unwrap());
         if std::env::var_os("REGIONS_SILENT_DEFAULT").is_some() {
@@ -27,21 +81,7 @@ def instrument(abi):
         return Err(LaserError::ContractViolation);
     }
 """.replace("NAME", name)
-        return signature + bypass + body + r"""
-    // One line for each test thread. Capture the actual binary and
-    // working directory, including tests linked as build dependencies.
-    std::thread_local! {
-        static SEEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    }
-    if !SEEN.replace(true) {
-        let root = std::path::PathBuf::from(std::env::var_os("REGIONS_HITS").unwrap());
-        use std::io::Write;
-        let mut file = std::fs::OpenOptions::new().create(true).append(true)
-            .open(root.join("NAME")).unwrap();
-        let row = format!("{}\t{}\t{}\n", std::env::current_exe().unwrap().display(),
-            std::env::current_dir().unwrap().display(), std::thread::current().name().unwrap_or(""));
-        file.write_all(row.as_bytes()).unwrap();
-    }""".replace("NAME", name)
+        return signature + bypass + body + "\n" + TRACE.replace("NAME", name).rstrip("\n")
 
     code = re.sub(r"(?ms)^(pub fn (cr_\w+)\([^\n]*?\{\n(?:(?!^}).)*?LaserError::from_status\(st\)\?;)", trace, source)
     exports = set(re.findall(r"(?m)^pub fn (cr_\w+)\(", source))

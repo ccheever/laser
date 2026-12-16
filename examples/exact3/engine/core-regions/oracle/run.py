@@ -175,6 +175,7 @@ cargo = ["--offline","--locked","-p","exact-core-regions"]
 if sys.argv[1:]==["bench"]:
     build()
     os.environ["REGIONS_BINDING"]=str(abi/"regions.rs")
+    os.environ["REGIONS_ADAPTER"]=str(Path("oracle/adapter").resolve())
     run("cargo","rustc",*cargo,"--release","--example","bench","--","-L",abi,cwd=ws)
     print(run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/bench"))
     sys.exit()
