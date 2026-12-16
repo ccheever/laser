@@ -48,6 +48,16 @@ def gates():
     assert targets['fixtures']['counterexamples']==len(targets['fixtures']['unsupported_cross_module_probes'])
     assert set(targets['shared']['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     assert targets['wasm32']['passed']>=targets['shared']['passed']
+    entries=read('entries.json')
+    provider=read('web-io.json')
+    for audit in (entries,provider):
+        assert all(root[k]==audit[k] for k in ('compiler_pin','compiler_sha256'))
+    assert entries['version']==2 and set(entries['groups'])==set(join['groups'])
+    assert entries['passed']==sum(v['passed'] for v in entries['groups'].values())
+    assert provider['wasm32']['passed']==provider['passed']==1
+    assert set(provider['arms'])==set(targets['shared']['arms'])
+    for src,digest in provider['sources'].items():
+        assert hashlib.sha256(Path(src).read_bytes()).hexdigest()==digest
     reached=overlay['rung3']['observed']
     assert all(reached.values()) and overlay['rung3']['observe']['passed']>0
     direct=set(overlay['rung3']['direct'])
@@ -66,6 +76,8 @@ def gates():
         assert all(root[key]==ev[key] for key in ('rust_pin','compiler_pin','compiler_sha256','host','rustc'))
         diff,tests=ev['rung2'],ev['rung3']
         assert diff['tests'] and diff['rejected'] and tests['passed']
+        assert entries['groups'][name]['status']=='complete'
+        assert entries['groups'][name]['passed']==diff['tests']
         if name=='core':
             omitted=len(tests['bypass']['rejected'])
             generated=tests['generated_paths']
