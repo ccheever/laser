@@ -26,7 +26,7 @@ set for the combined process on macOS and 183 involuntary context switches.
 K took longer in every pair. No adoption claim.
 
 The shader declarations are committed K literals. Vendored base snapshot
-006 supplies libm. Frozen core, data and render-core declarations are kept
+007 supplies libm. Frozen core, data and render-core declarations are kept
 unchanged with their relevant codec and pass builders. The current ABI
 projects render passes to scalar words. Rust still materializes device
 objects, retains owner identities and implements registration callbacks.
@@ -68,7 +68,7 @@ three sampling phases and a separate scale producer. It performs no GPU
 submission. Direct inclusion of the original declaration and preset modules
 passed ten tests against the adapter. The production stage code lives in
 its own archive so that cfg exact_baked_shaders can omit source text. K
-uses the shared decimal writer from snapshot 006. The baked configuration
+uses the shared decimal writer from snapshot 007. The baked configuration
 still calls the Rust decimal writer for fragment names.
 
 The compile probes for the adapter initially ran rustc without

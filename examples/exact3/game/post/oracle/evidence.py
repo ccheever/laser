@@ -45,7 +45,7 @@ evidence = dict(host=platform.platform(), rust=version('rustc','--version'),
                     native_owner=owner['lean_ir'], owner_residual=owner['checks_emitted'],
                     scale_checks=int((work/'owner-count').read_text())),
                 rung2=dict(commands=[
-                    'cargo build -p exact-game-post --lib --offline --locked --release --message-format=json',
+                    'cargo build -p exact-game-post -p exact-game-2d -p exact-game-mesh --lib --offline --locked --release --message-format=json',
                     'node oracle/wasm.mjs post.wasm', 'bash oracle/adapter/compare.sh',
                     'bash oracle/adapter/skip.sh', 'laser test test.lsrk --json', 'laser test bad.lsrk --json'],
                     cases=wasm, wasm_rows=len(rows), linked_rows=len(rows),

@@ -7,18 +7,21 @@ export CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
 export W=$(mktemp -d "$CARGO_TARGET_DIR/post.XXXXXX")
 export TMPDIR=$W PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_RELEASE_LTO=false
 echo "$W"
-for file in vendor/base/libm/*; do cmp "$file" "../../base/snapshot/006/libm/${file##*/}"; done
-echo "libm snapshot 006"
+for file in vendor/base/libm/*; do cmp "$file" "../../base/snapshot/007/libm/${file##*/}"; done
+for file in vendor/game/{core,data,render-core}/*.lsrk vendor/game/render-core/schedule/*.lsrk; do
+    cmp "$file" "../${file#vendor/game/}"
+done
+echo "libm snapshot 007"
 cat vendor/base/libm/*.lsrk $(cat modules) >"$W/post.lsrk"
 "$LASER" verify "$W/post.lsrk" --lean --json >"$W/lean"
 "$LASER" build "$W/post.lsrk" --release --lean --emit-abi "$W/abi" --static-lib "$W/libgp.a"
 "$LASER" build "$W/post.lsrk" --release --lean --target=wasm32 -o "$W/post.wasm"
 bash oracle/store.sh
-for f in number fields; do cmp "vendor/base/$f.lsrk" "../../base/snapshot/006/$f.lsrk"; done
+for f in number fields; do cmp "vendor/base/$f.lsrk" "../../base/snapshot/007/$f.lsrk"; done
 bash oracle/stage.sh
 if [[ ${1:-} == build ]]; then exit; fi
 : "${RUST_TREE:?}" "${EXACT3_PIN:?}"
-(cd "$RUST_TREE/game"; cargo build -p exact-game-post --lib --offline --locked --release --message-format=json) | python3 oracle/deps.py >"$W/args"
+(cd "$RUST_TREE/game"; cargo build -p exact-game-post -p exact-game-2d -p exact-game-mesh --lib --offline --locked --release --message-format=json) | python3 oracle/deps.py >"$W/args"
 rust=(rustc -O --edition=2021 "@$W/args")
 if [[ ${1:-} == bench ]]; then
     "${rust[@]}" oracle/bench.rs -L "$W" -lstatic=gp -o "$W/bench"
