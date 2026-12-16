@@ -130,3 +130,14 @@ check. The seed 1 sweep above is counted independently.
 
 [Coverage](coverage.csv) and [provider requirements](NOTES.md)
 describe the two partial rows.
+
+## Adapter growth at the slice boundary
+
+The output writer and route resolver now try u32::MAX before declaring
+a full loan exhausted. The URL span and route heap hints saturate at
+that count as well. The generated driver checks the actual Rust sizing
+helpers at zero, either side of half capacity, full capacity and around
+the threefold and twelvefold workspace limits. This checks arithmetic
+without claiming that a machine can allocate those buffers. It does
+not split oversized inputs. The generated comparisons, binding probes
+and all four changed-answer controls passed again after this change.

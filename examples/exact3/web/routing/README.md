@@ -120,7 +120,7 @@ The tabs benchmark includes call, allocation and UTF-8 costs. The name benchmark
 until paired primary and integrated results establish parity.
 
 The implementation has 2,299 top-level K lines. The verification
-scaffolding includes 773 Rust adapter lines and 3,169 lines of oracle,
+scaffolding includes 784 Rust adapter lines and 3,179 lines of oracle,
 private tests and drivers directly under oracle. Those totals exclude
 input vectors and diagnostics.
 
