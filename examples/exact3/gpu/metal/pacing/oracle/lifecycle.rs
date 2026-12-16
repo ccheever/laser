@@ -6,7 +6,12 @@ fn pacer() -> Pacer {
     }
 }
 fn lifecycle() {
-    println!("gm_pacing_capacity()=={INSTRUMENT_FRAMES}");
+    for ns in [0, 4_999_999, 5_000_000, 5_000_001, u64::MAX] {
+        println!(
+            "gm_pacing_wait(left_ns: {ns})=={}",
+            wait_slice(Duration::from_nanos(ns)).as_nanos()
+        );
+    }
     for report in 0..=2 {
         let make = || {
             let p = pacer();
@@ -136,6 +141,7 @@ fn lifecycle() {
             };
             let layer = Surface {
                 pacing,
+                presentations: None,
                 layer: (),
                 source: surface::NextDrawable::NextFromLayer,
             };
@@ -143,6 +149,17 @@ fn lifecycle() {
                 layers: [(5, layer)].into(),
                 pacing_seed: Default::default(),
             };
+            d.record_presentations(5).unwrap();
+            let cap = d.layers[&5]
+                .presentations
+                .as_ref()
+                .unwrap()
+                .lock()
+                .unwrap()
+                .capacity();
+            if kind == 0 && !metal && !ca {
+                println!("gm_pacing_capacity()=={cap}");
+            }
             let choice = match d.pace_metal_layer(5, Some(60.0)) {
                 Ok(Pacing::NextDrawable(_)) => 2,
                 Ok(Pacing::DisplayLink) => u32::from(d.layers[&5].pacing.pacer().unwrap().link.ca),

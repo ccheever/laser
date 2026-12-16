@@ -1,12 +1,15 @@
+use std::collections::VecDeque;
 use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 type SurfaceId = u32;
+type SubmissionId = u64;
 struct MetalDevice {
     layers: std::collections::BTreeMap<SurfaceId, Surface>,
     pacing_seed: pacing_tests::PacingSeed,
 }
 struct Surface {
     pacing: Paced,
+    presentations: Option<Arc<Mutex<VecDeque<Presented>>>>,
     layer: ffi::Layer,
     source: surface::NextDrawable,
 }

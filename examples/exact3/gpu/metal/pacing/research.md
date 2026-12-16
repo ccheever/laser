@@ -26,3 +26,19 @@ existing lock. A separate presence bit preserves serial zero. The lead's
 gm_visitors calls gm_pacing_step, so importing the visitor into that file
 would form a cycle. The owner imports both as siblings. No declarations
 are duplicated and no K sources are concatenated for production.
+
+A channel fixture executes the original pacing_thread loop. The real
+receiver supplies jobs. Scripted SDK failures and a clock that advances
+when the loop runs let the test compare reply versus fault, first-update
+grace, shutdown ordering and invalidation failure. K issues operations
+1280 through 1287. A duplicate reply and an answer from another run
+leave a live ticket pending. The fixture never sends a stale native
+completion because the original call is synchronous.
+
+The 469-observation run passed 50 batches and private checks on all three
+arms and refused 27 edits. An independent result perturbation at each of
+14 binding entries changed an observation or failed an assertion. Restoring
+the matching source method from the Rust tree at each entry made the
+perturbation invisible, which the liveness gate rejected. The mutation
+sweep tried 40 faults in each of the slot, owner and job modules. One
+comparison on the wait cap was equivalent at equality.

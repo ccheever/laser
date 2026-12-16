@@ -12,15 +12,23 @@ def source(root):
     return "\n".join([
         "pub(crate) mod pacing_tests {"+seed+"#[derive(Default)] pub struct Hold;}",
         part("pub(super) const LINK_ABSENT", "/// One display-link update"),
-        part("pub(super) const INSTRUMENT_FRAMES", "/// One presented"),
+        part("pub(super) const INSTRUMENT_FRAMES", "/// How a layer's presentation"),
         part("/// How a layer's presentation", "pub(super) use ffi::Claim"),
         part("#[derive(Default)]\npub(super) struct Slot", "    #[cfg(debug_assertions)]\n    fn probe"),
         "}",part("pub(super) enum Paced", "    pub fn metal_pacing"),"}",
+        "impl MetalDevice {",part("    pub fn record_presentations(", "    pub fn presentations("),"}",
+        "" if "fn wait_slice(" in s else ("fn wait_slice(left: Duration)->Duration {"+
+            part("left.min(Duration::from_millis(", "\n", s).split(")))")[0]+"))}"),
         part("fn frame_rate(", "#[cfg(any(target_os",link),
         "impl PacingProbe {",part("    pub fn alive(&self)", "\n}",s),"}",
     ])
 
 faults = [
+    ("job.kind>5","job.kind>=5"), ("request.ticket+1","request.ticket+2"),
+    ("if updated or left_ns==0","if updated and left_ns==0"),
+    ("op==1282 or op==1283","op==1282 or op==1284"),
+    ("answer.generation!=request.generation","answer.generation==request.generation"),
+    ("request.start=2","request.start=1"), ("return 1000000000","return 1000000001"),
     ("if not drawable:", "if drawable:"), ("height==as_u64(h)", "height!=as_u64(h)"),
     ("bits>=0x3f800000","bits>0x3f800000"),("range[2]=rate","range[2]=0"),
     ("s[2]>=4","s[2]>4"),("s[7]!=argument","s[7]==argument"),
@@ -43,3 +51,10 @@ def host_filter(rows):
     return "".join(row for row in rows.splitlines(True)
                    if not (row.startswith("gm_test_slot(op: 4,") and "flag: false" in row))
 
+def thread(root):
+    link=(root/"src/ffi/link.rs").read_text()
+    header=link[link.index("impl LinkControl {"):link.index("    fn send(&self")]
+    control=link[link.index("    /// A link whose thread has ended"):link.index("/// A weak reference to the link")]
+    binding=link[link.index("#[allow(unsafe_code"):link.index("impl LinkControl {")] if "mod gm_pacing_jobs" in link else ""
+    return (binding+header+control+link[link.index("enum Job {"):link.index("define_class!(")] +
+            link[link.index("fn pacing_thread("):link.index("impl LinkThread {")])

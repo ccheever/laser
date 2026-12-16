@@ -19,11 +19,18 @@ providers = [Path("../shared.lsrk"),Path("../shared/rows.lsrk"),Path("../shared/
 modules = list(map(Path,Path("join.txt").read_text().splitlines()))
 files = [*providers,*modules,Path("link.lsrk")]
 
-def run(args, log, *, expected_failure=False, **kwargs):
+def run(args, log, *, expected_failure=False, allow_unseen=False, probe=False, **kwargs):
     p = subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,**kwargs)
     (work/log).write_text(p.stdout)
     name = " ".join(map(str,args)).replace(str(work),"$TMPDIR").replace(laser,"$LASER")
     commands.append(dict(command=name,exit=p.returncode))
+    if probe:
+        commands[-1]["perturb"]=kwargs["env"]["GM_FAULT"]
+        commands[-1]["restore"]=kwargs["env"]["GM_SKIP"]
+        assert p.returncode in (0,101),p.stdout[-1000:]
+        return p.stdout
+    if allow_unseen and "NOT RUN here:" in p.stdout and "exit status: 77" in p.stdout:
+        return p.stdout
     if bool(p.returncode)!=expected_failure:
         print(p.stdout[-4000:],file=sys.stderr)
         sys.exit(f"{name} exited {p.returncode}")
@@ -66,7 +73,7 @@ def mutations():
     return results
 
 def main():
-    assert mode in ("check","build","replay","record","harvest","bench","integrate","differential")
+    assert mode in ("check","build","replay","record","harvest","bench","integrate","differential","audit")
     for p in files:
         shutil.copyfile(p,work/p.name)
     if mode=="replay":
@@ -81,7 +88,13 @@ def main():
         subprocess.run([sys.executable,"oracle/bench.py"],check=True)
         return
     root=Path(os.environ["RUST_TREE"]).resolve()/"gpu/metal"
+    if mode=="integrate":
+        from live import integrate
+        result=integrate(work,root,run)
+        (work/"live.json").write_text(json.dumps(dict(rung3=result,commands=commands),indent=2))
+        return
     (work/"original.rs").write_text(spec.source(root))
+    (work/"thread.rs").write_text(spec.thread(root))
     for path in Path("oracle").glob("*.rs"):
         shutil.copyfile(path,work/path.name)
     run(["rustc","--edition=2024","-O",*spec.flags,work/"reference.rs","-o",work/"reference"],"rustc.log")
@@ -95,6 +108,10 @@ def main():
         expected=spec.host_filter(expected)
     assert observed==expected,"Rust output differs from committed vectors"
     if mode=="harvest": return
+    from guard import audit
+    entries=audit(work,root,run,observed)
+    print("Verified binding results and refused correct-answer bypass:",len(entries),flush=True)
+    if mode=="audit":return
     n=generate()
     tests=test()
     print("pacing",n,tests,flush=True)
@@ -102,7 +119,7 @@ def main():
     report=dict(host=[platform.system(),platform.machine()],compiler=os.environ["K_PIN"],
                 exact3=os.environ["EXACT3_PIN"],rustc=run(["rustc","--version"],"version.log").strip(),
                 commands=commands,rung1=dict(approved=approved,residual=total-approved),
-                rung2=dict(vectors={"pacing":n},refused=refused,**tests))
+                rung2=dict(bypass_rejected=entries,vectors={"pacing":n},refused=refused,**tests))
     if not mac: report["rung2"]["skipped"]=["macOS ResumeKeepsGeneration Rust seed (K replayed)"]
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":

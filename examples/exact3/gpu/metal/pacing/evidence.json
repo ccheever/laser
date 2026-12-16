@@ -20,8 +20,220 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 --cfg test -C debug-assertions=yes $TMPDIR/audit/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/audit/live",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 101,
+      "perturb": "gm_link_done",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 101,
+      "perturb": "gm_link_retire",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 101,
+      "perturb": "gm_link_slot",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 101,
+      "perturb": "gm_link_step",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 101,
+      "perturb": "gm_link_take",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 0,
+      "perturb": "gm_pacing_alive",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 0,
+      "perturb": "gm_pacing_capacity",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 101,
+      "perturb": "gm_pacing_control",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 0,
+      "perturb": "gm_pacing_latency",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 0,
+      "perturb": "gm_pacing_matches",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 0,
+      "perturb": "gm_pacing_rate",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 0,
+      "perturb": "gm_pacing_start",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 0,
+      "perturb": "gm_pacing_state",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 0,
+      "perturb": "gm_pacing_wait",
+      "restore": ""
+    },
+    {
+      "command": "rustc --edition=2024 --cfg test -C debug-assertions=yes $TMPDIR/audit/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/audit/control",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_link_done",
+      "restore": "gm_link_done"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_link_retire",
+      "restore": "gm_link_retire"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_link_slot",
+      "restore": "gm_link_slot"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_link_step",
+      "restore": "gm_link_step"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_link_take",
+      "restore": "gm_link_take"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_pacing_alive",
+      "restore": "gm_pacing_alive"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_pacing_capacity",
+      "restore": "gm_pacing_capacity"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_pacing_control",
+      "restore": "gm_pacing_control"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_pacing_latency",
+      "restore": "gm_pacing_latency"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_pacing_matches",
+      "restore": "gm_pacing_matches"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_pacing_rate",
+      "restore": "gm_pacing_rate"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_pacing_start",
+      "restore": "gm_pacing_start"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_pacing_state",
+      "restore": "gm_pacing_state"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_pacing_wait",
+      "restore": "gm_pacing_wait"
+    },
+    {
       "command": "$LASER test $TMPDIR/cases.lsrk --json",
       "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
     },
     {
       "command": "$LASER test $TMPDIR/cases.lsrk --json",
@@ -110,32 +322,55 @@
   ],
   "rung1": {
     "approved": 46,
-    "residual": 39
+    "residual": 41
   },
   "rung2": {
+    "bypass_rejected": [
+      "gm_link_done",
+      "gm_link_retire",
+      "gm_link_slot",
+      "gm_link_step",
+      "gm_link_take",
+      "gm_pacing_alive",
+      "gm_pacing_capacity",
+      "gm_pacing_control",
+      "gm_pacing_latency",
+      "gm_pacing_matches",
+      "gm_pacing_rate",
+      "gm_pacing_start",
+      "gm_pacing_state",
+      "gm_pacing_wait"
+    ],
     "vectors": {
-      "pacing": 414
+      "pacing": 469
     },
     "refused": {
+      "job.kind>5 -> job.kind>=5": 1,
+      "request.ticket+1 -> request.ticket+2": 5,
+      "if updated or left_ns==0 -> if updated and left_ns==0": 4,
+      "op==1282 or op==1283 -> op==1282 or op==1284": 5,
+      "answer.generation!=request.generation -> answer.generation==request.generation": 5,
+      "request.start=2 -> request.start=1": 4,
+      "return 1000000000 -> return 1000000001": 2,
       "if not drawable: -> if drawable:": 10,
       "height==as_u64(h) -> height!=as_u64(h)": 7,
       "bits>=0x3f800000 -> bits>0x3f800000": 1,
-      "range[2]=rate -> range[2]=0": 5,
+      "range[2]=rate -> range[2]=0": 6,
       "s[2]>=4 -> s[2]>4": 1,
-      "s[7]!=argument -> s[7]==argument": 4,
-      "s[4]!=argument -> s[4]==argument": 1,
-      "s[6]=now -> s[6]=0": 2,
-      "s[8]=s[8]+1 -> s[8]=s[8]+2": 2,
-      "if slot.fault!=0: return 0 -> if slot.fault==0: return 0": 3,
+      "s[7]!=argument -> s[7]==argument": 3,
+      "s[4]!=argument -> s[4]==argument": 2,
+      "s[6]=now -> s[6]=0": 3,
+      "s[8]=s[8]+1 -> s[8]=s[8]+2": 3,
+      "if slot.fault!=0: return 0 -> if slot.fault==0: return 0": 2,
       "if slot.detached==0: -> if slot.detached!=0:": 3,
       "slot.stopping=1 -> slot.stopping=0": 3,
-      "if slot.fault!=0: return 3 -> if slot.fault!=0: return 0": 3,
+      "if slot.fault!=0: return 3 -> if slot.fault!=0: return 0": 2,
       "if slot.awaiting_resize==0 -> if slot.awaiting_resize!=0": 2,
-      "if report!=0: return 1 -> if report==0: return 1": 2,
-      "if left_ns>5000000 -> if left_ns>5000001": 1,
+      "if report!=0: return 1 -> if report==0: return 1": 3,
+      "if left_ns>5000000 -> if left_ns>5000001": 2,
       "if report==1: return GmPacing -> if report==2: return GmPacing": 2,
-      "if metal: return 0 -> if ca: return 0": 1,
-      "if pending: count=2 -> if pending: count=1": 1,
+      "if metal: return 0 -> if ca: return 0": 2,
+      "if pending: count=2 -> if pending: count=1": 2,
       "return 600 -> return 599": 1
     },
     "arms": [
@@ -143,7 +378,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 43,
+    "passed": 50,
     "failed": 0
   }
 }

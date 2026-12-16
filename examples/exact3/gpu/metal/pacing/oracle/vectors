@@ -1,4 +1,8 @@
-gm_pacing_capacity()==600
+gm_pacing_wait(left_ns: 0)==0
+gm_pacing_wait(left_ns: 4999999)==4999999
+gm_pacing_wait(left_ns: 5000000)==5000000
+gm_pacing_wait(left_ns: 5000001)==5000000
+gm_pacing_wait(left_ns: 18446744073709551615)==5000000
 gm_link_retire(report: 0, finished: false)==0
 gm_link_retire(report: 0, finished: true)==2
 gm_test_detach(report: 0, ok: false, transfer: 0, released: false, orphan: true)
@@ -47,6 +51,7 @@ gm_pacing_alive(shared: false, pending: false, link: true)==1
 gm_pacing_alive(shared: true, pending: false, link: true)==2
 gm_pacing_alive(shared: false, pending: false, link: true)==1
 gm_pacing_alive(shared: true, pending: true, link: true)==3
+gm_pacing_capacity()==600
 gm_pacing_start(kind: 0, metal: false, ca: false)==2
 gm_pacing_start(kind: 0, metal: false, ca: true)==1
 gm_pacing_start(kind: 0, metal: true, ca: false)==0
@@ -63,6 +68,56 @@ gm_pacing_start(kind: 3, metal: false, ca: false)==4
 gm_pacing_start(kind: 3, metal: false, ca: true)==4
 gm_pacing_start(kind: 3, metal: true, ca: false)==4
 gm_pacing_start(kind: 3, metal: true, ca: true)==4
+gm_pacing_control(kind: 0, sent: false)==0
+gm_pacing_control(kind: 1, sent: false)==1
+gm_pacing_control(kind: 2, sent: false)==1
+gm_pacing_control(kind: 3, sent: false)==1
+gm_pacing_control(kind: 4, sent: false)==0
+gm_pacing_control(kind: 0, sent: true)==0
+gm_pacing_control(kind: 1, sent: true)==0
+gm_pacing_control(kind: 2, sent: true)==1000000000
+gm_pacing_control(kind: 3, sent: true)==1000000000
+gm_pacing_control(kind: 4, sent: true)==0
+gm_test_job(kind: 0, updated: false, reject: false, present: false, op: 0, value: 0, action: 0, grace: 250000000, outcome: 5)
+gm_test_job(kind: 0, updated: true, reject: false, present: false, op: 0, value: 0, action: 0, grace: 0, outcome: 5)
+gm_test_job(kind: 0, updated: false, reject: true, present: false, op: 0, value: 0, action: 1, grace: 250000000, outcome: 6)
+gm_test_job(kind: 0, updated: true, reject: true, present: false, op: 0, value: 0, action: 1, grace: 0, outcome: 6)
+gm_test_job(kind: 0, updated: false, reject: false, present: true, op: 0, value: 0, action: 0, grace: 250000000, outcome: 5)
+gm_test_job(kind: 0, updated: true, reject: false, present: true, op: 0, value: 0, action: 0, grace: 0, outcome: 5)
+gm_test_job(kind: 0, updated: false, reject: true, present: true, op: 0, value: 0, action: 1, grace: 250000000, outcome: 6)
+gm_test_job(kind: 0, updated: true, reject: true, present: true, op: 0, value: 0, action: 1, grace: 0, outcome: 6)
+gm_test_job(kind: 1, updated: false, reject: false, present: false, op: 1, value: 0, action: 0, grace: 250000000, outcome: 5)
+gm_test_job(kind: 1, updated: true, reject: false, present: false, op: 1, value: 0, action: 0, grace: 0, outcome: 5)
+gm_test_job(kind: 1, updated: false, reject: true, present: false, op: 1, value: 0, action: 1, grace: 250000000, outcome: 6)
+gm_test_job(kind: 1, updated: true, reject: true, present: false, op: 1, value: 0, action: 1, grace: 0, outcome: 6)
+gm_test_job(kind: 1, updated: false, reject: false, present: true, op: 1, value: 0, action: 0, grace: 250000000, outcome: 5)
+gm_test_job(kind: 1, updated: true, reject: false, present: true, op: 1, value: 0, action: 0, grace: 0, outcome: 5)
+gm_test_job(kind: 1, updated: false, reject: true, present: true, op: 1, value: 0, action: 1, grace: 250000000, outcome: 6)
+gm_test_job(kind: 1, updated: true, reject: true, present: true, op: 1, value: 0, action: 1, grace: 0, outcome: 6)
+gm_test_job(kind: 2, updated: false, reject: false, present: false, op: 2, value: 18446744073709551615, action: 2, grace: 250000000, outcome: 5)
+gm_test_job(kind: 2, updated: true, reject: false, present: false, op: 2, value: 18446744073709551615, action: 2, grace: 0, outcome: 5)
+gm_test_job(kind: 2, updated: false, reject: true, present: false, op: 2, value: 18446744073709551615, action: 2, grace: 250000000, outcome: 6)
+gm_test_job(kind: 2, updated: true, reject: true, present: false, op: 2, value: 18446744073709551615, action: 2, grace: 0, outcome: 6)
+gm_test_job(kind: 2, updated: false, reject: false, present: true, op: 2, value: 1106247680, action: 2, grace: 250000000, outcome: 5)
+gm_test_job(kind: 2, updated: true, reject: false, present: true, op: 2, value: 1106247680, action: 2, grace: 0, outcome: 5)
+gm_test_job(kind: 2, updated: false, reject: true, present: true, op: 2, value: 1106247680, action: 2, grace: 250000000, outcome: 6)
+gm_test_job(kind: 2, updated: true, reject: true, present: true, op: 2, value: 1106247680, action: 2, grace: 0, outcome: 6)
+gm_test_job(kind: 3, updated: false, reject: false, present: false, op: 3, value: 1069547520, action: 2, grace: 250000000, outcome: 5)
+gm_test_job(kind: 3, updated: true, reject: false, present: false, op: 3, value: 1069547520, action: 2, grace: 0, outcome: 5)
+gm_test_job(kind: 3, updated: false, reject: true, present: false, op: 3, value: 1069547520, action: 2, grace: 250000000, outcome: 6)
+gm_test_job(kind: 3, updated: true, reject: true, present: false, op: 3, value: 1069547520, action: 2, grace: 0, outcome: 6)
+gm_test_job(kind: 3, updated: false, reject: false, present: true, op: 3, value: 1069547520, action: 2, grace: 250000000, outcome: 5)
+gm_test_job(kind: 3, updated: true, reject: false, present: true, op: 3, value: 1069547520, action: 2, grace: 0, outcome: 5)
+gm_test_job(kind: 3, updated: false, reject: true, present: true, op: 3, value: 1069547520, action: 2, grace: 250000000, outcome: 6)
+gm_test_job(kind: 3, updated: true, reject: true, present: true, op: 3, value: 1069547520, action: 2, grace: 0, outcome: 6)
+gm_test_job(kind: 4, updated: false, reject: false, present: false, op: 4, value: 0, action: 0, grace: 250000000, outcome: 5)
+gm_test_job(kind: 4, updated: true, reject: false, present: false, op: 4, value: 0, action: 0, grace: 0, outcome: 5)
+gm_test_job(kind: 4, updated: false, reject: true, present: false, op: 4, value: 0, action: 0, grace: 250000000, outcome: 6)
+gm_test_job(kind: 4, updated: true, reject: true, present: false, op: 4, value: 0, action: 0, grace: 0, outcome: 6)
+gm_test_job(kind: 4, updated: false, reject: false, present: true, op: 4, value: 0, action: 0, grace: 250000000, outcome: 5)
+gm_test_job(kind: 4, updated: true, reject: false, present: true, op: 4, value: 0, action: 0, grace: 0, outcome: 5)
+gm_test_job(kind: 4, updated: false, reject: true, present: true, op: 4, value: 0, action: 0, grace: 250000000, outcome: 6)
+gm_test_job(kind: 4, updated: true, reject: true, present: true, op: 4, value: 0, action: 0, grace: 0, outcome: 6)
 gm_pacing_latency(bits: 1120982980)==false
 gm_pacing_latency(bits: 3911581779)==false
 gm_pacing_latency(bits: 1066994070)==true

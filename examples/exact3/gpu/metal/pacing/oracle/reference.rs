@@ -2,6 +2,7 @@ mod oracle {
     use std::sync::{Condvar, Mutex, MutexGuard};
     include!("original.rs");
     include!("host.rs");
+    include!("dispatch.rs");
     include!("lifecycle.rs");
     type Claim = ();
     #[derive(Clone, Copy)]
@@ -43,6 +44,7 @@ mod oracle {
     }
     pub fn run() {
         lifecycle();
+        dispatch::run();
         let mut seed = 0x9e3779b9u32;
         for _ in 0..64 {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -193,6 +195,7 @@ mod oracle {
         }
     }
 }
+use oracle::pacing_tests;
 fn main() {
     oracle::run()
 }

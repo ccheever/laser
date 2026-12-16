@@ -1,0 +1,54 @@
+from "shared.lsrk" import GmRequest, GmCompletion
+from "rows.lsrk" import GmLinkJob
+
+// One private mailbox per LinkThread. No callback can borrow this
+// request. Its target is the reply channel token for this job only.
+// start stores the run phase (servicing, draining, detached).
+@export_abi
+pub fn gm_link_step(edit request: GmRequest, job: GmLinkJob, updated: bool, left_ns: u64) -> u32:
+	if request.operation!=0: return 4
+	if request.start==2: return 4
+	if request.start==0:
+		if job.kind>5: return 2
+	else:
+		if job.kind!=6: return 4
+	if job.kind==2 or job.kind==3:
+		if job.reply==0: return 2
+	request.ticket=request.ticket+1
+	request.operation=1280+job.kind
+	request.target=job.reply
+	request.first=as_u64(job.value_bits)
+	request.second=as_u64(job.present)
+	if job.kind==4: request.first=250000000
+	if job.kind==5: request.first=60000000000
+	if job.kind==6:
+		request.first=left_ns
+		if updated or left_ns==0: request.operation=1287
+	return 1
+
+// 0 continue, 1 fault, 2 reply, 3 drain, 4 stale, 5 detached,
+// 6 failed invalidation. A failed setter answers its own caller only.
+@export_abi
+pub fn gm_link_done(edit request: GmRequest, answer: GmCompletion) -> u32:
+	let op=request.operation
+	if op==0 or answer.generation!=request.generation or answer.ticket!=request.ticket: return 4
+	request.operation=0
+	if op==1282 or op==1283: return 2
+	if op==1284:
+		request.start=1
+		return 3
+	if op==1287:
+		request.start=2
+		if answer.status!=0: return 6
+		return 5
+	if answer.status!=0: return 1
+	return 0
+
+// A channel that has gone away is already paused or stopped.
+// 0 complete, 1 send failure, otherwise a reply timeout in ns.
+@export_abi
+pub fn gm_pacing_control(kind: u32, sent: bool) -> u64:
+	if kind==0 or kind==4: return 0
+	if not sent: return 1
+	if kind==1: return 0
+	return 1000000000

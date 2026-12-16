@@ -63,6 +63,22 @@ def overlay(tree):
     replace(p,"usize::from(shared.is_some()) + usize::from(pending) + usize::from(link_alive)",
             "owner::gm_pacing_alive(shared.is_some(), pending, link_alive).unwrap() as usize")
     p=p.parent/"ffi/link.rs"
+    section(p, "    'run: loop {", "    drop(link);", read("jobs"))
+    replace(p, "impl LinkControl {", binding("pacing_jobs")+"""impl LinkControl {
+    fn command(&self, kind: u32, job: Job) -> Result<Duration, String> {
+        let sent = self.send(job);
+        match gm_pacing_jobs::gm_pacing_control(kind, sent.is_ok()).unwrap() {
+            1 => Err(sent.unwrap_err()),
+            ns => Ok(Duration::from_nanos(ns)),
+        }
+    }
+""")
+    replace(p,"self.send(Job::Pause).or(Ok(()))","self.command(0, Job::Pause).map(drop)")
+    replace(p,"self.send(Job::Resume)","self.command(1, Job::Resume).map(drop)")
+    replace(p,"self.send(Job::Rate(rate, reply))?", "let wait=self.command(2, Job::Rate(rate, reply))?")
+    replace(p,"self.send(Job::Latency(latency, reply))?", "let wait=self.command(3, Job::Latency(latency, reply))?")
+    replace(p,"recv_timeout(Duration::from_secs(1))","recv_timeout(wait)",2)
+    replace(p,"self.send(Job::Stop)","self.command(4, Job::Stop)")
     section(p,"fn frame_rate(", "#[cfg(any(target_os",binding("pacing")+"""
 fn frame_rate(rate: Option<f32>) -> CAFrameRateRange {
     let mut fields=[0;3];
@@ -95,5 +111,5 @@ fn gm_observe_scheduled_range() {
     finally:
         p.write_text(original)
     return rate+controls(tree,cargo,run,"pacing",[
-        ("pacing.rs","        let action =", "        return 0;", "lib", "a_callback_begun_before_a_pause_is_retired_after_the_resume"),
+        ("pacing.rs","        let action = owner::gm_link_slot", "        return 0;", "lib", "a_callback_begun_before_a_pause_is_retired_after_the_resume"),
         ("pacing.rs","    if gm_pacing::gm_pacing_latency", "    return Ok(latency);", "m3_m4", "m3_preferred_frame_latency_validation_and_delivery")])
