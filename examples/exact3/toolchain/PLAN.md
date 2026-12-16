@@ -24,7 +24,7 @@ sizes, stream positions, limits and times in u64. Never store a loan in a
 job or serialize an address. Only checked constructors can admit a row to
 an owner. Public field access alone conveys no authority.
 
-With compiler 335a4d45, stage the shared file next to each consumer
+With compiler 3214567e, stage the shared file next to each consumer
 and import the declarations it uses directly. The executable probe
 in oracle/records.py initializes all 145 fields in two consumers,
 passes all 26 records by value, edits every field in the sibling and
@@ -36,8 +36,13 @@ an individual public record also works with bool or nested fields.
 
 Keep the public host ABI on scalars and slices. Cross-file edits no
 longer force a join. Private helpers, sums, owner methods and private
-vendor records still require a single module. Local fixed arrays of
-records require locally declared rows. Borrowed arenas can cross
+vendor records still require a single module. For all 26 shared layouts a local
+`var rows:FixedArray[Row,N]=fixed_new()` can now lend its storage
+directly to a sibling as `edit dst:rows.as_mut_slice()`. The probe
+copies one row and checks an untouched neighbor for each layout on
+all three test builds and Wasm. Keep the aggregate local record arrays
+within 4,096 padded bytes and 8,192 values per function. Use caller
+storage for larger tables. Borrowed arenas can cross
 sibling boundaries within a Wasm invocation. Their internal calls
 cannot be exported directly as host functions. Import the shared file once
 per assembled consumer. Do not splice copies of declarations into group
