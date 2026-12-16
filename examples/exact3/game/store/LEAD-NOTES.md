@@ -8,6 +8,8 @@ If a change to a group adapter produces `Review emitted Rust changes`, include t
 
 ## base
 
+For component.rs use the [concrete key table](EXPORTS.md#component-identity-locations-and-watch-events) when two registered types share a list or ID. For work.rs use gs_at_intern and gs_at_resolve in operations.lsrk for GsTie source indices and retain the site bank while ties are out.
+
 Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For reduce.rs, replace scalar key and position extraction with gs_best_key and gs_nearest_position. Continue through gs_best and gs_distance. Keep the concrete result loan in Rust. Use gs_key_clone and gs_value_drop only on a registered immutable bank.
 
 The component.rs adapter now calls gs_listed_lookup from [shared/listed.lsrk](shared/listed.lsrk) through gs_listed_slot. It preserves the first matching base, missing-list panic and overflow diagnostic. Keep the concrete type check at the Rust boundary.
@@ -28,7 +30,7 @@ The frozen types are available now. No pending request.
 
 At `9103dc16d5` the lead joined presence, locations, notices and the checked loan offset. The root installs your adapter after the original holds transform and applies `locate` to the advice overlay. The probe plan uses `holds.gs_probe` in place of `holds.gs_next` and `store.gs_notice` in place of `store.gs_through_text`. The original session retains its next-step oracle. The aggregate ledger includes your survivor explanations. Keep the delivery replay for the two obsolete sentences. It covers the Rust-only case that has no store call.
 
-The host must keep the static Location and column roots while loans are live. A numeric ID alone cannot recover a Rust reference. Use `gs_guard_watch` to request the open or close and let watch.rs own the event and codec. The missing stable location bank, retained observations and typed watch operations remain shared work. Do not duplicate the event inside guard.rs.
+The host must keep the static Location and column roots while loans are live. A numeric ID alone cannot recover a Rust reference. Use `gs_guard_watch` to request the open or close and let watch.rs own the event and codec. For holds.rs and refusal.rs, import gs_at_intern and gs_at_resolve from [operations.lsrk](shared/groups/operations.lsrk) with GsAt and GsSpan from fields.lsrk. Use the [witness table](oracle/identity/witness.rs) alongside the location arena for the original static Location. See [the native client](oracle/identity/client.rs). Use the resolved file span in gs_at_text. Keep live via and term column references in scope as before. For guard.rs delegate gs_watch_select and gs_wrote_publish to watch.rs. This keeps the codec and event in one place. The panic and web trap still require host delivery.
 
 Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For guard.rs use gs_set_if_neq on held u64 rows instead of unconditional publication. Mark only on true. Do not substitute integer equality for user-defined PartialEq.
 
@@ -39,6 +41,8 @@ Keep stack.lsrk, owner.lsrk and bounded.lsrk separate. The lead checks them alon
 The inherited stack audit timed out after 90 seconds with the comparison at stack.lsrk line 60 changed from `pass==1` to `pass!=1`. Reaching the end on pass 2 restarts pass 2 forever. The scan now counts at most two complete passes and its restart fault is detected.
 
 ## store
+
+For lib.rs import gs_type_bind and gs_type_resolve from [operations.lsrk](shared/groups/operations.lsrk) with GsComponent. Supply one key per concrete TypeId using [witness.rs](oracle/identity/witness.rs). This table accepts the duplicate IDs and lists that gs_listed_register refuses. Use the macro constants from the concrete type at registration. Keep the original ordered bases and the typed column check. In column.rs use the same gs_at_intern and gs_at_resolve registry as holds. The registry outlives the event queue. Pass the watch data to marks as described [below](#marks).
 
 The new combined check passed. The emitted lib.rs has two `unused_parens` warnings at lines 599 and 821. The adapter in store/oracle/adapter/state.py wraps the frozen comparison in parentheses where a function argument and a final expression already delimit it. Please preserve expression grouping where an operator needs it and omit the extra pair at those two sites.
 
@@ -73,6 +77,8 @@ The existing staged and column codec calls are included in the combined build. N
 The inherited fold loop in column_codec.lsrk timed out after 90 seconds for three separate changes. At line 11 `at<encoding.len` became `at<=encoding.len`. At line 14 the inner break condition became `true`. At line 16 `at+=1` became `at+=0`. Each change can stop the cursor advancing. The outer loop now counts eight-byte chunks.
 
 ## marks
+
+For watch.rs import gs_watch_select and gs_wrote_publish from [operations.lsrk](shared/groups/operations.lsrk) plus GsWatching, GsWatchedRow, GsWrote and GsSpan from fields.lsrk. Use [the shared registry](EXPORTS.md#component-identity-locations-and-watch-events) for event locations. Replace the membership lookup on a borrowed sorted run and publish retained byte copies after encoding. Keep one registration per watch and include the presence bits for zero-length encodings. Retain the host codec, guard and whole-column checks.
 
 Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For column/derive.rs use gs_whole_test and gs_whole_copy for masked scalar predicates and transforms. Keep the existing coverage and watch checks before the call. Publish presence afterwards.
 

@@ -60,6 +60,18 @@ A zero-length FixedArray is rejected. The shared publication operation takes a t
 
 ## Friction
 
+### Owner imports on 3214567e
+
+The new native identity client failed with `operations.lsrk: owner dependencies must contain only public records and imports`. A normal client imports these operations directly. See the minimal [provider](oracle/repro/owner_import/offset.lsrk) and [owner](oracle/repro/owner_import/table.lsrk). Run from this crate with a scratch output directory.
+
+```sh
+"$LASER" build oracle/repro/owner_import/table.lsrk --owner Table --release --lean --static-lib "$TMPDIR/table.a" --emit-abi "$TMPDIR/table-abi" --json
+```
+
+The minimal pair fails at the import on line 1 with the same diagnostic. Putting offset in the owner file passes with 1 of 1 sites approved. The combined driver resolves the public names, joins one copy of the provider and builds the generated binding in scratch. Direct function imports for owner builds would remove this join. Public records already work.
+
+K can retain the spelling and coordinates of a source location. Returning the original Rust reference requires a [typed table](oracle/identity/witness.rs). A live column borrow also needs its owning table and guard for the full lifetime of any derived reference. The new registry supplies stable keys for the locations and component types. It cannot extend a column borrow or dispatch a foreign codec.
+
 ### Native owner binding generation invokes Rust on 3214567e
 
 Save this as `owner_min.lsrk`.

@@ -1,0 +1,43 @@
+from "fields.lsrk" import GsComponent
+from "fields.lsrk" import GsAt
+from "fields.lsrk" import GsSpan
+from "operations.lsrk" import gs_type_bind
+from "operations.lsrk" import gs_type_resolve
+from "operations.lsrk" import gs_at_intern
+from "operations.lsrk" import gs_at_resolve
+
+// Native test client of the group imports. The host keeps typed witnesses.
+owner GsWitnesses:
+	keys: Arena[u64]=arena_new(0)
+	kinds: Arena[GsComponent]=arena_new(0)
+	sites: Arena[GsAt]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+
+	fn gs_bind(key, id, list: u64, index, class, schema: u32) -> bool:
+		facets no_gc, fuel
+		let member=GsComponent(id:, list:, index:, class:, schema:)
+		return gs_type_bind(edit keys:, edit kinds:, key:, member:, limit: 4294967295)
+
+	fn gs_resolve(key: u64, schema: u32, edit dst: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if dst.len!=4: return false
+		var member=GsComponent(id: 0, list: 0, index: 0, class: 0, schema: 0)
+		if not gs_type_resolve(edit keys:, edit kinds:, key:, schema:, edit member:): return false
+		dst[0]=member.id
+		dst[1]=member.list
+		dst[2]=as_u64(member.index)
+		dst[3]=as_u64(member.class)
+		return true
+
+	fn gs_site(file: Slice[u8], line, column: u32) -> u32:
+		facets no_gc, fuel
+		return gs_at_intern(edit sites:, edit bytes:, file:, line:, column:, limit: 4294967295)
+
+	fn gs_location(id: u32, edit file: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		var at=GsAt(file: GsSpan(first: 0, count: 0), line: 0, column: 0)
+		if not gs_at_resolve(edit sites:, id:, edit at:): return 0
+		if at.file.count!=file.len: return 0
+		for i in 0..<file.len:
+			file[i]=bytes.at(at.file.first+i)
+		return (as_u64(at.line)<<32)|as_u64(at.column)

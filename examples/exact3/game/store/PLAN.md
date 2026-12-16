@@ -31,6 +31,8 @@ The [launcher table](GROUPS.tsv) gives the file assignments from the Exact3 root
 
 ## Native record imports
 
+For a persistent owner, stage field declarations as before and join the imported operations into its root with `with_operations` and `joined_fragment` in [records.py](oracle/records.py). The [witness client](oracle/shared.py) exercises this path. Ordinary clients import the same public functions directly. Compiler 3214567e still [restricts owner dependencies](BLOCKERS.md#owner-imports-on-3214567e) to public records and imports.
+
 Use [shared/groups/fields.lsrk](shared/groups/fields.lsrk) or run `python3 oracle/records.py "$LANE_ROOT/scratch/store-fields"` to stage it. It includes 17 additional owner records after the 39 frozen numeric records. Import each type by name from fields.lsrk, including nested types used directly. Compiler 3214567e accepts all 39 frozen numeric records and the 17 extensions. GsProgress contains GsStatus and stays private. Every supported record crosses a three-module graph with different values for its nested fields. All three native test arms and Node check the returned fields.
 
 The root keeps generated ABI entry points and imports the providers from [shared](shared). Copy the provider and its client side by side for a standalone test. The join first checks for duplicate definitions and emits a self-contained program for individual mutations. Native and Wasm replays use the sibling files themselves. A provider may use edit parameters and checked scalar preconditions. Borrowed arena storage stays in the caller. Published names and layouts stay fixed. See [EXPORTS.md](EXPORTS.md) for contracts and [SEAMS.tsv](SEAMS.tsv) for the initial waiting sets.
