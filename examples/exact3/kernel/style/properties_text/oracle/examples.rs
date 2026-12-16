@@ -165,6 +165,13 @@ fn fonts() {
     for s in inputs {
         for axes in [false, true] {
             let (n, data, text, lookup) = font(&s, axes);
+            if axes {
+                if let Some(v) = FontVariations::parse(&s) {
+                    assert_eq!(v.is_empty(), n == 0);
+                }
+            } else if let Some(v) = FontFeatures::parse(&s) {
+                assert_eq!(v.is_empty(), n == 0);
+            }
             let mut w = vec![n];
             pair(&mut w, lookup);
             w.extend(data);
@@ -673,15 +680,77 @@ fn text_rows() {
     }
 }
 
+fn extra_controls() {
+    use style::metrics::{set_column, Column};
+    for column in [
+        Column::Web,
+        Column::Ios,
+        Column::Mac,
+        Column::Neutral,
+        Column::Material,
+        Column::Terminal,
+    ] {
+        set_column(column);
+        use ControlKind::*;
+        for kind in [
+            Checkbox,
+            Switch,
+            Radio,
+            File,
+            Select,
+            Range,
+            Date,
+            Time,
+            DateTimeLocal,
+            Button,
+            Progress,
+            ProgressBar,
+        ] {
+            for em in [0., 13.25, 32.] {
+                let (x, y) = ctl::default_control_size(kind, em);
+                emit(
+                    19,
+                    "",
+                    "",
+                    &[],
+                    &[
+                        kind as u32,
+                        column as u32,
+                        em.to_bits(),
+                        x.to_bits(),
+                        y.to_bits(),
+                    ],
+                );
+            }
+        }
+    }
+    set_column(Column::Web);
+}
+
 fn main() {
     changes();
     invalid_bounds();
     vocab();
     fonts();
+
     edits();
     numeric();
     controls();
     keys();
     mono();
     text_rows();
+    for text in [
+        "bad",
+        "'bad'",
+        "'a\nbb'",
+        "'wght' -1",
+        &(0..17)
+            .map(|i| format!("'a{i:03}'"))
+            .collect::<Vec<_>>()
+            .join(","),
+    ] {
+        let error = FontFeatures::check(text).unwrap_err();
+        emit(18, text, error, &[], &[font(text, false).0]);
+    }
+    extra_controls();
 }

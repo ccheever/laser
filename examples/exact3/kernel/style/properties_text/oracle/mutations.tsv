@@ -90,3 +90,5 @@ defaultFont	dst[2]=font.baselineFracBits	dst[2]=font.advanceEmBits
 spanOrder	names[n]=row.name	names[n]=0
 spanCount	return KsResolved(provisional: change[5]	return KsResolved(provisional: 0
 nameCopy	dst[i]=s[i]	dst[i]=0
+fontEmpty	if count==0: return 0x100000000	if count==0: return 0
+fontError	return sc_font_error(code:,edit dst:)	return sc_font_error(code: 17,edit dst:)

@@ -108,7 +108,10 @@ def apply(dest):
         read=f'''let mut words=[0;32];
         let n=laser_style::ks_pt_font(css.as_bytes(),{tag},&mut words).unwrap();
         '''
+        view=f'laser_style::ks_pt_font_view({tag},self.len as u32).unwrap()'
         entries=[
+            (owner,field+'(',f'&self.{field}[..{view} as u32 as usize]'),
+            (owner,'is_empty(',view+'>>32!=0'),
             (owner,'css(',pack+'''let mut dst=alloc::vec![0;128];
         loop{
             let n=laser_style::ks_pt_font_text(&data,'''+tag+''',&mut dst).unwrap();
@@ -127,14 +130,19 @@ def apply(dest):
         '''+load+'result')
             ]
         else:
-            entries.append((owner,'check(',read+'''if n>Self::MAX as u32{return Err(match n{
+            entries.append((owner,'check(',read+'''if n>Self::MAX as u32{let mut error=[0u8;128];
+            let size=laser_style::ks_pt_font_error(n,&mut error).unwrap();
+            let message=match n{
             17=>SHAPE,
             18=>"a feature's tag is exactly four printable ASCII characters, as `\\\"tnum\\\"`",
             19=>"a feature's tag is a string on one line",
             20=>"a feature's value is a non-negative integer, `on` or `off`",
             21=>"at most 16 distinct features in one font-feature-settings",
             _=>unreachable!()
-        })}
+            };
+            assert_eq!(message.as_bytes(),&error[..size as usize]);
+            return Err(message)
+        }
         '''+load+'Ok(result)'))
         forward(unit,entries)
         path=schema/'src'/(unit.split('/')[-1]+'.rs')

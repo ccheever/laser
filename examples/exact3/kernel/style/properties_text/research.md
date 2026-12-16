@@ -136,3 +136,10 @@ keeps the original source index instead of looking up a span by
 name. The generated stream uses duplicate names. A capacity or
 change-record refusal cannot mutate spans or publish any name.
 The host supplies the backing allocations for the returned strings.
+
+[observed] The current fixed stream adds 216 control-size results
+covering the six metric columns, all twelve kinds and three em values.
+Five stock feature diagnostics reach sc_font_error. The K prefix
+view distinguishes empty, full and overcapacity lists of both kinds.
+163 tests passed on three arms. The schema types in the adapter
+transport the prefix as Rust pairs and lend the corresponding slice.

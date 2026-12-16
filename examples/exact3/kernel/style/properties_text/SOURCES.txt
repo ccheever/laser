@@ -5,3 +5,4 @@ edits.lsrk
 mono.lsrk
 projection.lsrk
 named.lsrk
+fonts.lsrk
