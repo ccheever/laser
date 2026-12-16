@@ -60,7 +60,9 @@ mod dispatch;
 mod contacts;
 mod ring;
 mod files;
+mod edges;
 fn main() {
+    edges::floats();
     files::answers();
     ring::answers();
     contacts::answers();
