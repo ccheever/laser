@@ -1,4 +1,54 @@
-# Response to the independent vector audit
+# Response to the second vector audit
+
+The second audit (`AUDIT.md`, revision 03cc7428, compiler 335a4d45) gave
+vector VERIFIED WITH GAPS. The check now runs on compiler update 7
+(3214567e); [evidence.json](evidence.json) records the run.
+
+## F1. Wire inputs of 2^32 bytes and more
+
+`decode_runtime` and `validate_runtime_wire` returned `OverflowTrap`
+from the bindings on 2^32 bytes. Rust's first check refuses any input
+over 65,536 bytes, and K makes the same check first. The adapter now
+hands K at most 65,537 bytes, so K decides every longer input with
+"vector wire exceeds 64 KiB budget", whatever its length.
+`port_contract::four_gib` compares both entry points on 65,536, 65,537,
+2^32-1, 2^32 and 2^32+1 zero bytes with the stock crate's answers, from
+the same run. The `record.rs` row says so, and that `encode` of a record
+whose wire form reaches 2^32 bytes still traps in the binding.
+
+## F2. Unguarded wire limits
+
+| Mutation | Vectors |
+|---|---|
+| `n_depth` (`record.lsrk`, depth 8) | chains of 7, 8 and 9 nested groups: accepted, accepted, refused |
+| `n_wire_max` (`record.lsrk`, 65,536 bytes) | a valid record padded to 65,535, 65,536 and 65,537 bytes: trailing bytes, trailing bytes, budget |
+
+Both are named mutations in `oracle/mutations.tsv` and fail the wire
+replay. `kmutate` then ran on every fault of `record.lsrk`; see
+[oracle/kmutate.tsv](oracle/kmutate.tsv) and
+[mutation-survivors.tsv](mutation-survivors.tsv).
+
+## F3. Sites caught only by the supplemental probe
+
+The five sites now fail `lower::port_contract::*` tests, which compare
+the overlay's answers with the stock crate's answers from the same run
+(`oracle/regressions.rs`, `check contracts`), and with `f64::to_string`
+for the public numbers. `vector_decode_runtime`, `vector_geometry_text`,
+`vector_template`, `vector_template_error` and `vector_length` return a
+wrong value of the right type when bypassed, not an ABI error.
+`supplemental_only_sites` in the evidence is empty and the verifier
+prints "28 adapter bypasses failed tests, 0 required supplemental tests".
+
+## Other items
+
+- Vendored base and libm files equal snapshot 007, the newest, checked by
+  content in `oracle/snapshot.py`.
+- Adapter output buffers that double (`template`, `path_data`,
+  `transform`, `shape`) stop at `u32::MAX` with a named panic.
+- `check.sh` names no lane or absolute path and takes its tools and trees
+  from the environment.
+
+# Response to the first vector audit
 
 Run `bash check.sh` as described in the [README](README.md).
 The current check uses compiler update 5 and Exact3 fa6a2bcc.

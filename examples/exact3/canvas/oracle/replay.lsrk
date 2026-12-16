@@ -55,6 +55,7 @@ fn canvas_replay_windows(s: Slice[u8],window,mode: u32,edit ids: Slice[u32],init
 
 fn canvas_replay_list(s,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if not canvas_replay_list_split(s:,want:): return false
 	var ids: FixedArray[u32,256]=fixed_new()
 	let n=as_u32(want[0])
 	for i in 0..<n:
@@ -75,9 +76,7 @@ fn canvas_replay_list(s,want: Slice[u8]) -> bool:
 	pos+=4
 	if meta[1]!=size or base_compare(a: message.as_slice().take(size),b: want.tail(pos).take(size))!=0: return false
 	pos+=size
-	if not canvas_replay_list_windows(s:,want:,n:,m:,result: as_u32(result),message: message.as_slice().take(meta[1])): return false
 	let structural=canvas_index(s:,check_ids: false,edit ids: ids.as_mut_slice(),initial: 0,edit offsets: offsets.as_mut_slice(),edit message: message.as_mut_slice(),edit meta: meta.as_mut_slice())
-	if not canvas_replay_structural_windows(s:,result: structural,message: message.as_slice().take(meta[1])): return false
 	let count=as_u32(structural)
 	if want[pos]!=0: return count>=0x80000000 and base_compare(a: message.as_slice().take(meta[1]),b: want.tail(pos+1))==0
 	pos+=1
@@ -110,22 +109,41 @@ fn canvas_replay_write(s,want: Slice[u8]) -> bool:
 	if canvas_operand_next(raw:,index: n,edit dst: word.as_mut_slice())!=0: return false
 	return base_compare(a: dst.as_slice().take(end),b: want)==0
 
-// The windowed check gives the whole-list answer: count, IDs and message.
-fn canvas_replay_list_windows(s,want: Slice[u8],n,m,result: u32,message: Slice[u8]) -> bool:
+// The windowed check gives the whole-list answer of canvas_index, which
+// canvas_replay_list compares with Rust: count, IDs and message.
+fn canvas_replay_list_split(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var whole: FixedArray[u32,256]=fixed_new()
+	var offsets: FixedArray[u32,640]=fixed_new()
+	var message: FixedArray[u8,768]=fixed_new()
+	var meta: FixedArray[u32,2]=fixed_new()
+	if want.len<1: return false
+	let n=as_u32(want[0])
+	if n>255 or want.len<1+4*n: return false
+	for i in 0..<n:
+		whole[i]=want.read_u32_le(1+4*i)
+	let result=canvas_index(s:,check_ids: true,edit ids: whole.as_mut_slice(),initial: n,edit offsets: offsets.as_mut_slice(),edit message: message.as_mut_slice(),edit meta: meta.as_mut_slice())
+	if not canvas_replay_window_pass(s:,want:,n:,result:,message: message.as_slice().take(meta[1]),whole: whole.as_slice()): return false
+	let structural=canvas_index(s:,check_ids: false,edit ids: whole.as_mut_slice(),initial: 0,edit offsets: offsets.as_mut_slice(),edit message: message.as_mut_slice(),edit meta: meta.as_mut_slice())
+	return canvas_replay_structural_windows(s:,result: structural,message: message.as_slice().take(meta[1]))
+
+fn canvas_replay_window_pass(s,want: Slice[u8],n: u32,result: u64,message: Slice[u8],whole: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	var ids: FixedArray[u32,256]=fixed_new()
 	var msg: FixedArray[u8,768]=fixed_new()
 	var meta: FixedArray[u32,2]=fixed_new()
+	let m=as_u32(result>>32)
+	if m>whole.len or m>ids.len: return false
 	for w in 0..<2:
 		for i in 0..<n:
 			ids[i]=want.read_u32_le(1+4*i)
 		let r=canvas_replay_windows(s:,window: 80+16*w,mode: 2,edit ids: ids.as_mut_slice(),initial: n,edit msg: msg.as_mut_slice(),edit meta: meta.as_mut_slice())
-		if (result&0x80000000)!=0:
+		if (as_u32(result)&0x80000000)!=0:
 			if r!=0x80000000 or base_compare(a: msg.as_slice().take(meta[1]),b: message)!=0: return false
-		else if r!=result: return false
+		else if r!=as_u32(result): return false
 		if meta[0]!=m: return false
 		for i in 0..<m:
-			if ids[i]!=want.read_u32_le(5+4*(n+i)): return false
+			if ids[i]!=whole[i]: return false
 	return true
 
 fn canvas_replay_structural_windows(s: Slice[u8],result: u64,message: Slice[u8]) -> bool:
@@ -165,6 +183,8 @@ fn canvas_replay_b64_parts(s: Slice[u8],part: u32,edit res: Slice[u8]) -> u32:
 	while true:
 		var end=s.len
 		if part<s.len-at: end=at+part
+		for j in 0..<buf.len:
+			buf[j]=0xa5
 		let n=canvas_b64_part(s: s.tail(at).take(end-at),last: end==s.len,edit carry: carry.as_mut_slice(),edit dst: buf.as_mut_slice())
 		if n==0: return 0
 		if buf[0]!=0: return canvas_put(edit dst: res,at: 0,s: buf.as_slice().take(n))
@@ -173,6 +193,25 @@ fn canvas_replay_b64_parts(s: Slice[u8],part: u32,edit res: Slice[u8]) -> u32:
 		at=end
 		if at==s.len: return pos
 	return 0
+
+// Decode each base64 text of an array once the array closes, as the
+// adapter does. The low word is the new end of lists, or all ones with
+// the diagnostic's size in the high word (0 when nothing was written).
+fn canvas_replay_take_lists(encoded: Slice[u8],count: u32,edit lists: Slice[u8],at: u32,edit decoded: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var p=0
+	var pos=at
+	for j in 0..<count:
+		if p>encoded.len or encoded.len-p<4: return 0xffffffff
+		let size=encoded.read_u32_le(p)
+		if size>encoded.len-p-4: return 0xffffffff
+		let d=canvas_base64_decode(s: encoded.tail(p+4).take(size),edit dst: decoded)
+		if d==0 or d>decoded.len: return 0xffffffff
+		if decoded[0]!=0: return (as_u64(d)<<32)|0xffffffff
+		pos=canvas_put_blob(edit dst: lists,at: pos,s: decoded.take(d).tail(1))
+		if pos==0xffffffff: return 0xffffffff
+		p+=4+size
+	return as_u64(pos)
 
 // The adapter's event loop for a reply over 16 KiB, in parts of `part`,
 // writing the encoding of canvas_reply.
@@ -204,6 +243,8 @@ fn canvas_replay_reply_parts(s: Slice[u8],part: u32,edit res: Slice[u8]) -> u32:
 		if part<s.len-offset: end=offset+part
 		var kl=nkey
 		if kl>6: kl=6
+		for j in 0..<dst.len:
+			dst[j]=0xa5
 		let event=canvas_reply_part(s: s.tail(offset).take(end-offset),key: key.as_slice().take(kl),offset: as_u64(offset),last: end==s.len,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())
 		if state[1]>end-offset or state[2]>dst.len: return 0
 		offset+=state[1]
@@ -227,15 +268,13 @@ fn canvas_replay_reply_parts(s: Slice[u8],part: u32,edit res: Slice[u8]) -> u32:
 			cnotes+=1
 			nfield=0
 		else if event==7:
-			var p=0
-			for j in 0..<cenc:
-				let size=encoded.read_u32_le(p)
-				let d=canvas_base64_decode(s: encoded.as_slice().tail(p+4).take(size),edit dst: decoded.as_mut_slice())
-				if d==0: return 0
-				if decoded[0]!=0: return canvas_put(edit dst: res,at: 0,s: decoded.as_slice().take(d))
-				nlists=canvas_put_blob(edit dst: lists.as_mut_slice(),at: nlists,s: decoded.as_slice().take(d).tail(1))
-				clists+=1
-				p+=4+size
+			let r=canvas_replay_take_lists(encoded: encoded.as_slice().take(nenc),count: cenc,edit lists: lists.as_mut_slice(),at: nlists,edit decoded: decoded.as_mut_slice())
+			if as_u32(r)==0xffffffff:
+				let d=as_u32(r>>32)
+				if d==0 or d>decoded.len: return 0
+				return canvas_put(edit dst: res,at: 0,s: decoded.as_slice().take(d))
+			nlists=as_u32(r)
+			clists+=cenc
 			nenc=0
 			cenc=0
 		else if event==8: return canvas_put(edit dst: res,at: 0,s: dst.as_slice().take(n))
@@ -275,12 +314,17 @@ fn canvas_replay_reply_parts(s: Slice[u8],part: u32,edit res: Slice[u8]) -> u32:
 	if q==0xffffffff: return 0
 	return q
 
-fn canvas_replay_reply(s,want: Slice[u8]) -> bool:
+fn canvas_replay_reply_split(s,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var parts: FixedArray[u8,512]=fixed_new()
-	for k in 0..<3:
-		let size=canvas_replay_reply_parts(s:,part: 12+5*k+k/2,edit res: parts.as_mut_slice())
-		if base_compare(a: parts.as_slice().take(size),b: want)!=0: return false
+	for k in 0..<12:
+		let size=canvas_replay_reply_parts(s:,part: 12+k,edit res: parts.as_mut_slice())
+		if size>parts.len or base_compare(a: parts.as_slice().take(size),b: want)!=0: return false
+	return true
+
+fn canvas_replay_reply(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not canvas_replay_reply_split(s:,want:): return false
 	var dst: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	let n=canvas_reply(s:,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
@@ -289,7 +333,7 @@ fn canvas_replay_reply(s,want: Slice[u8]) -> bool:
 fn canvas_replay_base64(s,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var parts: FixedArray[u8,128]=fixed_new()
-	for k in 1..<6:
+	for k in 1..<9:
 		let size=canvas_replay_b64_parts(s:,part: k,edit res: parts.as_mut_slice())
 		if base_compare(a: parts.as_slice().take(size),b: want)!=0: return false
 	var dst: FixedArray[u8,128]=fixed_new()

@@ -1,4 +1,108 @@
-# Response to the independent canvas audit
+# Response to the second canvas audit
+
+The second audit (`AUDIT.md`, revision 03cc7428, compiler 335a4d45)
+refuted canvas on F1 alone and listed three unguarded behaviours (F2)
+and 31 sites caught only by the supplemental probe (F3). The check now
+runs on compiler update 7 (3214567e). Counts below come from the run
+recorded in [evidence.json](evidence.json).
+
+## F1. Fields of 2^32 bytes and more
+
+A K slice length is a u32, so a binding given 2^32 bytes returned
+`OverflowTrap` and the adapter panicked where Rust answers. The limit
+and a reproducer are in the lane's `BLOCKERS.md`.
+
+- `list::draws_text`, `check` and `records`: a list of more than 1 MiB
+  goes to K one window at a time (`window.lsrk`, `canvas_window`). K
+  keeps the absolute offset as a u64, reports diagnostics with it and
+  returns the next record's offset. A record longer than its window is
+  checked from its first 72 operand bytes, which hold every fixed-arity
+  check, and `canvas_finite_window` scans the rest in 1 MiB parts.
+  `Record::len`, `at` and `operands` read the operands in 1 MiB parts.
+- `seam::reply` and `base64_decode`: a field over 16 KiB goes to K in
+  parts (`stream.lsrk`, `canvas_reply_part`, `canvas_b64_part`). The
+  reply reader keeps 12 bytes of lookahead so no escape, surrogate pair
+  or keyword is split, and returns events. The adapter keeps fragments
+  and decodes each list after its array closes, as Rust parses the whole
+  array first.
+
+Checks that cover it:
+
+- `port_contract::four_gib` builds a sparse 2^32-byte buffer and
+  compares `draws_text`, `records`, `check` and `reply` on 2^32 zero
+  bytes, then a list holding one LineDash record of 2^29 operands
+  (count, `len`, last operand, text scan), a FillText record after it,
+  and an unknown opcode at byte 4294967312. The expected line comes from
+  the stock crate (`check contracts`) in the same run.
+  `port_contract::large_bad_digit` decodes 2^32 NUL bytes as base64.
+  `port_contract::split_buffers` crosses the 1 MiB and 16 KiB boundaries
+  with valid and failing records, stray `=` and late syntax errors.
+- The K replay runs the window and part readers on every `scan`, `list`,
+  `reply` and `base64` vector: lists in windows of 80 and 96 bytes,
+  replies in parts of 12 to 23 bytes and base64 in parts of 1 to 8 bytes.
+  New list vectors put records longer than a window (LineDash,
+  PutImageData, Font, FillText, Image) before valid, failing and
+  unknown records, under a wrong magic number and cut at four places.
+- Private tests check the ABI guards of the three entry points.
+
+Still a limit, stated in the rows of `list.rs`, `font.rs` and
+`context/text.rs`: a font, family, CSS length, spacing or text string,
+and a list given to `describe`, `Writer::op` or `text_operands`, of 2^32
+bytes or more. Adapter buffers that double now stop at `u32::MAX` and
+panic with "output reaches the 2^32-1 element K slice limit".
+
+## F2. Unguarded behaviours
+
+Each deciding input is now a vector, on both sides of the boundary, and
+each audited mutation is a named mutation that must fail a replay test:
+
+| Mutation | Vectors | Replay family |
+|---|---|---|
+| `n_weight_lo` (`css.lsrk`, weight 1) | `0.999`, `1`, `1.001`, `1000`, `1001` before `10px a` | font |
+| `n_hex_plus` (`seam.lsrk`, `+` after the first digit) | `\u+041`, `\u1+23`, `\u12+3`, `\u123+`, `\u1234` | reply |
+| `n_list_neg` (`list.lsrk`, ShadowBlur 0) | ShadowBlur -5e-324, -0, 0, 5e-324 | list |
+
+## F3. Sites caught only by the supplemental probe
+
+`oracle/regressions.rs` holds seven groups of observations of the public
+API: cause flags and messages, metrics and opcodes, the seal limit, the
+image lifecycle, path cloning, split buffers and 4 GiB inputs. The check
+runs them on the stock crate (`check contracts`) and, as
+`port_contract::*` tests, in the overlaid crate, and compares each group
+separately. For the sites the audit found without a value witness, the
+seeded bypass no longer returns an ABI error that the adapter's `unwrap`
+turns into a panic. It returns a wrong value of the right type after the
+call (`oracle/trace.py`), so the failing test shows the value is
+compared. The verifier tries the original tests first, then the contract
+tests, then the probe. `supplemental_only_sites` in the evidence lists the
+sites that only the probe catches.
+
+## Mutation sweep
+
+`kmutate` ran on every fault of `window.lsrk` and `stream.lsrk`, and on
+every condition and arithmetic fault of `list.lsrk`, `css.lsrk` and
+`seam.lsrk`, with `oracle/mutate.py` as the command (join, then the
+replay families of the file plus its private tests, three arms).
+[oracle/kmutate.tsv](oracle/kmutate.tsv) records each file's counts with
+the compiler pin. Each survivor has a vector or test, or a line in
+[mutation-survivors.tsv](mutation-survivors.tsv). Files whose text did
+not change keep their earlier sample with its pin.
+
+## Other items from the review list
+
+- Vendored base: every file in `vendor/base` and `vendor/libm` equals
+  snapshot 007, the newest. `oracle/snapshot.py` compares contents with
+  the newest snapshot directory and fails on any difference; it no longer
+  reads the `snapshot` marker. `STALE-BASE.tsv` (04:58) predates the
+  refresh.
+- `check.sh` takes `LASER`, `RUST_TREE` (or `EXACT3_BASE`),
+  `CARGO_TARGET_DIR`, `LASER_CACHE_DIR` and `K_PIN` from the environment
+  and names no lane or absolute path. `check.sh build` needs no Rust tree.
+- Each `laser test` call names one file, and the check stops on its exit
+  status under `set -o pipefail` (update 7 exits 1 on a failed test or an
+  entry error).
+
+# Response to the first canvas audit
 
 Run `bash check.sh` as described in the [README](README.md).
 The current check uses compiler update 5 and Exact3 fa6a2bcc.
