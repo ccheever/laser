@@ -1,0 +1,209 @@
+fn cs_test_buf(src: Slice[u8],edit pos: u32,edit buf: Slice[u8]) -> u32:
+  let nb=src.read_u32_le(pos)
+  pos+=4
+  for i in 0..<nb:
+    buf[i]=as_u8(src.read_u32_le(pos))
+    pos+=4
+  return nb
+
+fn cs_test_cells(src: Slice[u8],edit pos: u32,edit cells: Slice[u64]) -> u32:
+  let nc=src.read_u32_le(pos)
+  pos+=4
+  for i in 0..<nc:
+    cells[i]=as_u64(src.read_u32_le(pos))
+    pos+=4
+  return nc
+
+fn cs_test_words(src: Slice[u8],edit offset: u32,edit dst: Slice[u32]) -> u32:
+  let n=src.read_u32_le(offset)
+  offset+=4
+  for i in 0..<n:
+    dst[i]=src.read_u32_le(offset)
+    offset+=4
+  return n
+
+fn cs_test_text(id: u32,ranges: Slice[u32],buf: Slice[u8],answer: Slice[u32],edit pos: u32) -> bool:
+  if cs_walk_len(id:,ranges:)!=answer[pos]: return false
+  let n=answer[pos]
+  pos+=1
+  for i in 0..<n:
+    if as_u32(buf[ranges[id*2]+i])!=answer[pos]: return false
+    pos+=1
+  return true
+
+fn cs_test_sets(n: u32,log,ranges: Slice[u32],buf: Slice[u8],answer: Slice[u32]) -> bool:
+  facets fuel
+  var pos=0
+  var count=0
+  while pos<answer.len:
+    let kind=answer[pos]
+    pos+=1
+    var found=false
+    for i in 0..<n:
+      if log[4*i]!=kind: continue
+      var cursor=pos
+      if cs_test_text(id:log[4*i+1],ranges:,buf:,answer:,edit pos:cursor):
+        pos=cursor
+        found=true
+        break
+    if not found: return false
+    count+=1
+  return count==n
+
+fn cs_test_changes(status: u32,log,rows: Slice[u32],cells: Slice[u64],ranges: Slice[u32],buf: Slice[u8],answer: Slice[u32]) -> bool:
+  facets fuel
+  if status!=answer[0]: return false
+  var pos=1
+  if status!=0:
+    if not cs_test_text(id:log[1],ranges:,buf:,answer:,edit pos:): return false
+    for j in 0..<4:
+      if cs_sc_get(id:log[2],n:j,rows:,cells:)!=answer[pos]: return false
+      pos+=1
+  while pos<answer.len:
+    let id=answer[pos]
+    if cs_walk_tag(id:,rows:)!=answer[pos+1]: return false
+    pos+=2
+    let key=cs_sc_get(id:,n:0,rows:,cells:)
+    if not cs_test_text(id:key,ranges:,buf:,answer:,edit pos:): return false
+  return true
+
+fn cs_test_document(src: Slice[u8]) -> bool:
+  facets fuel
+  var rows: FixedArray[u32,512]=fixed_new()
+  var cells: FixedArray[u64,600]=fixed_new()
+  var ranges: FixedArray[u32,640]=fixed_new()
+  var edges: FixedArray[u32,64]=fixed_new()
+  var buf: FixedArray[u8,2048]=fixed_new()
+  var table: FixedArray[u32,64]=fixed_new()
+  var answer: FixedArray[u32,512]=fixed_new()
+  var log: FixedArray[u32,256]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  let mode=src.read_u32_le(0)
+  let root=src.read_u32_le(4)
+  var pos=8
+  let nr=cs_test_words(src:,edit offset:pos,edit dst:rows.as_mut_slice())
+  let nc=cs_test_cells(src:,edit pos:,edit cells:cells.as_mut_slice())
+  let nt=cs_test_words(src:,edit offset:pos,edit dst:ranges.as_mut_slice())
+  let ne=cs_test_words(src:,edit offset:pos,edit dst:edges.as_mut_slice())
+  let nb=cs_test_buf(src:,edit pos:,edit buf:buf.as_mut_slice())
+  let ns=cs_test_words(src:,edit offset:pos,edit dst:table.as_mut_slice())
+  let na=cs_test_words(src:,edit offset:pos,edit dst:answer.as_mut_slice())
+  if pos!=src.len: return false
+  meta[0]=nt/2
+  meta[1]=nb
+  if mode==4:
+    let eligible=cs_implicit_notfound(file:root,rows:rows.as_slice(),cells:cells.as_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),edit buf:buf.as_mut_slice())
+    if eligible!=answer[0]: return false
+    if eligible==0: return true
+    let routes=cs_sc_get(id:root,n:1,rows:rows.as_slice(),cells:cells.as_slice())
+    let list=cs_sc_get(id:root,n:26,rows:rows.as_slice(),cells:cells.as_slice())
+    let c=cs_sc_item(list:,n:0,ranges:ranges.as_slice(),edges:edges.as_slice())
+    let view=cs_sc_get(id:c,n:16,rows:rows.as_slice(),cells:cells.as_slice())
+    let rejected=cs_implicit_notfound_view(routes:,view:,rows:rows.as_slice(),cells:cells.as_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),edit buf:buf.as_mut_slice().take_mut(nb),edit meta:meta.as_mut_slice(),edit log:log.as_mut_slice())
+    if rejected!=CS_NONE or meta[0]!=nt/2 or meta[1]!=nb: return false
+    let count=cs_implicit_notfound_view(routes:,view:,rows:rows.as_slice(),cells:cells.as_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),edit buf:buf.as_mut_slice(),edit meta:meta.as_mut_slice(),edit log:log.as_mut_slice())
+    if count!=1 or meta[3]!=count or meta[0]!=nt/2+1 or meta[1]<=nb: return false
+    let request=log.as_slice().take(4)
+    if not buf.as_slice().eq_at(ranges[2*request[1]],b"component NotFound"): return false
+    return cs_notfound_reply(request:,parsed:CS_NONE,start:nr/4,rows:rows.as_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),buf:buf.as_slice())==CS_NONE
+  var result=0
+  if mode==0:
+    result=cs_summary(root:,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),edges:edges.as_slice(),buf:buf.as_slice(),edit log:log.as_mut_slice())
+  else if mode==1:
+    result=cs_scope_collect(root:,rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),edges:edges.as_slice(),buf:buf.as_slice(),edit log:log.as_mut_slice())
+  else if mode==2:
+    result=cs_rescope(root:,table:table.as_slice().take(ns),ask:false,replies:b"",edit rows:rows.as_mut_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edit edges:edges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit meta:meta.as_mut_slice(),edit log:log.as_mut_slice())
+  else:
+    result=cs_resolve_clock_timelines(file:root,own:true,table:table.as_slice().take(0),edit rows:rows.as_mut_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),edit buf:buf.as_mut_slice(),edit meta:meta.as_mut_slice(),edit log:log.as_mut_slice())
+  if result==CS_NONE: return false
+  if mode<2: return cs_test_sets(n:result,log:log.as_slice(),ranges:ranges.as_slice(),buf:buf.as_slice(),answer:answer.as_slice().take(na))
+  return cs_test_changes(status:result,log:log.as_slice(),rows:rows.as_slice(),cells:cells.as_slice(),ranges:ranges.as_slice(),buf:buf.as_slice(),answer:answer.as_slice().take(na))
+
+fn cs_test_roles(s,raw: Slice[u8]) -> bool:
+  var dst: FixedArray[u32,128]=fixed_new()
+  let n=cs_scope_literal_roles(s:,edit dst:dst.as_mut_slice())
+  if n==CS_NONE or n*12!=raw.len: return false
+  for i in 0..<n*3:
+    if dst[i]!=raw.read_u32_le(i*4): return false
+  if n>0 and cs_scope_literal_roles(s:,edit dst:dst.as_mut_slice().take_mut(3*n-1))!=CS_NONE: return false
+  return true
+
+pub fn test_cs_invalid_utf8() -> bool:
+  var dst: FixedArray[u32,8]=fixed_new()
+  return cs_scope_literal_roles(s:b"\xff",edit dst:dst.as_mut_slice())==CS_NONE
+
+// Capacity faults and intermediate requests cannot be observed in the Rust
+// value API. Exercise the exact K loans before retrying with enough space.
+pub fn test_cs_scope_capacity() -> bool:
+  var jobs: Arena[CsScopeJob]=arena_new(1)
+  var rows: FixedArray[u32,4]=fixed_new()
+  rows[0]=38
+  rows[1]=3
+  var cells: FixedArray[u64,1]=fixed_new()
+  var empty: FixedArray[u32,1]=fixed_new()
+  let r=empty.as_slice()
+  return not cs_sc_file(job:CsScopeJob(op:0,id:0,aux:0),root:0,vn:CS_NONE,mode:0,edit jobs:,rows:rows.as_slice(),cells:cells.as_slice(),ranges:r,edges:r,table:r,buf:b"")
+
+pub fn test_cs_scope_foreign() -> bool:
+  var table: FixedArray[u32,8]=fixed_new()
+  table[0]=1
+  table[2]=1
+  table[4]=14
+  table[6]=2
+  table[7]=3
+  var ranges: FixedArray[u32,8]=fixed_new()
+  ranges[1]=1
+  ranges[2]=1
+  ranges[3]=2
+  ranges[4]=2
+  ranges[5]=3
+  var buf: FixedArray[u8,256]=fixed_new()
+  buf[0]=84
+  buf[1]=120
+  buf[2]=102
+  var log: FixedArray[u32,4]=fixed_new()
+  var p=CsScopePass(texts:3,bytes:3,count:0,status:0,unit:2,mode:2,members:false)
+  let saved=p
+  let first=cs_sc_named(key:0,span:9,table:table.as_slice(),edit ranges:ranges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice().take_mut(3))
+  if first!=CS_NONE or p.status!=CS_NONE or p.count!=0: return false
+  p=saved
+  let next=cs_sc_named(key:0,span:9,table:table.as_slice(),edit ranges:ranges.as_mut_slice(),edit buf:buf.as_mut_slice(),edit p:,edit log:log.as_mut_slice())
+  return next==CS_NONE and p.status==0 and p.count==1 and log[0]==12 and log[2]==9
+
+pub fn test_cs_scope_map_order() -> bool:
+  var ranges: FixedArray[u32,6]=fixed_new()
+  ranges[1]=1
+  ranges[2]=1
+  ranges[3]=2
+  ranges[5]=3
+  var rows: FixedArray[u32,12]=fixed_new()
+  var cells: FixedArray[u64,3]=fixed_new()
+  var edges: FixedArray[u32,3]=fixed_new()
+  for i in 0..<3:
+    rows[4*i]=191
+    rows[4*i+2]=i
+    edges[i]=i
+  cells[1]=1
+  cs_sc_rekey(list:2,rows:rows.as_slice(),cells:cells.as_slice(),edit ranges:ranges.as_mut_slice(),edit edges:edges.as_mut_slice(),buf:b"za")
+  return ranges[5]==2 and edges[0]==1 and edges[1]==2
+
+pub fn test_cs_scope_roster_request() -> bool:
+  var ranges: FixedArray[u32,4]=fixed_new()
+  ranges[1]=5
+  ranges[2]=5
+  ranges[3]=6
+  var rows: FixedArray[u32,8]=fixed_new()
+  rows[0]=55
+  rows[4]=58
+  rows[5]=10
+  rows[6]=2
+  var cells: FixedArray[u64,3]=fixed_new()
+  cells[1]=1
+  cells[2]=1
+  var table: FixedArray[u32,4]=fixed_new()
+  table[0]=1
+  table[1]=1
+  table[2]=1
+  let job=CsScopeJob(op:CS_SC_PAGES,id:0,aux:0)
+  if cs_sc_roster_key(job:,rows:rows.as_slice(),cells:cells.as_slice(),table:table.as_slice().take(0),ranges:ranges.as_slice(),buf:b"pagesX")!=1: return false
+  return cs_sc_roster_key(job:,rows:rows.as_slice(),cells:cells.as_slice(),table:table.as_slice(),ranges:ranges.as_slice(),buf:b"pagesX")==CS_NONE

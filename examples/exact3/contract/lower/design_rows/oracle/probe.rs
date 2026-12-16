@@ -39,6 +39,29 @@ fn retained_query() {
     assert!(font_row(&family.name));
     let mut attrs = vec![family, attr("color", string("red", 1), s)];
     let fonts = Fonts::of(&Default::default(), &attrs, false, &Default::default()).unwrap();
+    let mut file = contract_syntax::parse("style A\n  font-family=\"Old\"\nstyle B\n  font-family=\"New\"\ncomponent App\n  view\n    input\n").unwrap();
+    let class = |name: &str| attr("class", Expr::Ident(name.into(), s), s);
+    let resolve =
+        |file: &contract_syntax::File, a: &[Attr]| Fonts::of(file, a, false, &Default::default());
+    let old = resolve(&file, &[class("A")]).unwrap();
+    let new = resolve(&file, &[class("B")]).unwrap();
+    assert_ne!(old, new);
+    assert!(resolve(&file, &[class("missing")]).is_none());
+    let paired = resolve(
+        &file,
+        &[attr("class", choice(class("A").value, class("B").value), s)],
+    )
+    .unwrap();
+    file.styles[1].name = "A".into();
+    assert_eq!(resolve(&file, &[class("A")]).unwrap(), new);
+    let shadowed = resolve(&file, &[class("A"), attrs[0].clone()]).unwrap();
+    assert_eq!(shadowed, fonts);
+    let repeated = file.styles[1].attrs[0].clone();
+    file.styles[1].attrs.push(repeated);
+    let doubled = resolve(&file, &[class("A")]).unwrap();
+    assert_ne!(doubled, new);
+    file.styles[1].attrs.clear();
+    assert_ne!(resolve(&file, &[class("A")]).unwrap(), old);
     let controls = crate::control_roles::Rows::of(&attrs, &[]);
     assert_eq!(controls.all().count(), 2);
     drop(controls);
@@ -91,8 +114,15 @@ fn retained_query() {
     });
     input.push(offers("border", 50, string("gap", 51)));
     input.push(offers("flex", 60, string("gap", 61)));
+    input.push(Said {
+        computed: Some((Ty::String, typing.clone())),
+        ..offers("color", 61, choice(string("gap", 63), var.clone()))
+    });
     let extra = grouped(input);
+    let family_query = first_failing(&extra, &["body"], &design, &folded, &[], &[]);
     let expanded = first_failing(&extra, &["gap"], &design, &folded, &[], &[]);
-    let result = format!("{first:?}\n{all:?}\n{extra:?}\n{expanded:?}");
+    let result = format!(
+        "{family_query:?} {paired:?} {doubled:?} {first:?}\n{all:?}\n{extra:?}\n{expanded:?}"
+    );
     std::fs::write(std::env::var("DR_REPLY").unwrap(), result).unwrap();
 }

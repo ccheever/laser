@@ -15,8 +15,6 @@ def summarize(label,cmd,code):
         if rows: nums.append(rows[-1])
     def scrub(s):
         s=s.replace(str(work),'$TMPDIR').replace(str(work.parent),'$CARGO_TARGET_DIR')
-        if os.environ.get('LANE_ROOT'):
-            s=s.replace(os.environ['LANE_ROOT'],'$LANE_ROOT')
         return re.sub(r'\.tmp[A-Za-z0-9]{6}/','.tmpXXXXXX/',s.replace(str(Path.home()),'$HOME'))
     result=dict(command=' '.join(cmd),code=code,suites=len(nums),
         **{k:sum(int(row[i]) for row in nums) for i,k in enumerate(['passed','failed','ignored'])})
@@ -76,15 +74,26 @@ def text_cases(run,source):
     styles=(source/'web/src/sdui/publish.rs').read_text()
     i=styles.index('pub(crate) fn rewrite_dynamic_styles_to_cssom(')
     rust+=styles[i:styles.index('\n}',i)+2]+'\n'
+    split=(base/'data_split.rs').read_text()
+    i=split.index('    Some(format!(',split.index('fn tab_panel_active_expr('))
+    rust+='fn tab_expr(tab:&str)->Option<String>{\n'+split[i:split.index('\n}',i)+2]+'\n'
+    parent=Path(os.environ.get('WEB_PARENT','..')).resolve()
+    rust+='mod host {\n'+(parent/'shared/adapter/file_map.rs').read_text()+'\n}\n'
     ref=work/'text_readers.rs'
     ref.write_text(rust)
     run('rustc','--edition=2021','-O','oracle/reads.rs','-L',work,'-lstatic=websplit','-o',work/'reads',
         env=dict(os.environ,BINDINGS=str(work/'websplit.rs'),REFERENCE=str(ref)))
-    wrapped,arrows,modules,scalars=json.loads(run(work/'reads'))
+    wrapped,arrows,modules,scalars,tabs,maps,reads=json.loads(run(work/'reads'))
+    assert sum(reads)==1000000 and all(reads)
+    assert sum(maps)==1000000 and all(maps)
+    assert sum(tabs)==1000000 and all(tabs)
     assert sum(modules)==1000000 and all(modules)
     assert sum(scalars)==0x110000-0x800 and all(scalars)
     assert sum(wrapped)==sum(arrows)==1000000 and all(wrapped) and all(arrows[:3])
     return dict(arm_source=dict(zip(('success','capacity','utf8','wrapper'),wrapped)),
                 initializer=dict(zip(('inert','captured','utf8'),arrows)),
                 style_modules=dict(zip(('unchanged','rewritten','capacity','utf8'),modules)),
+                tab=dict(zip(('empty','written','capacity','utf8','no_panel'),tabs)),
+                activations=dict(zip(('copied','capacity','utf8','range','missing','truncated'),reads)),
+                file_map=dict(zip(('stored','capacity','utf8','truncated','bad_length'),maps)),
                 scalar_identifiers=dict(zip(('boundary','identifier'),scalars)))

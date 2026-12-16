@@ -2,9 +2,25 @@
 
 No shared type change. Join sources.txt after foundation, tags, styles
 and assets. The extra base module is table. Use the normal vendor key
-deduplication for num, color, motion and kernel schema. All 41 vendor
-files match the corresponding parent files. The 333-file parent join
-built on 335a4d45 with 18,780 of 29,708 sites certified.
+deduplication for num, color, motion, libm and kernel schema.
+All 41 parent copies match. The additional nine libm modules come
+from snapshot 007. The previous five groups aliases are redundant.
+
+At integration e8e8008207 the stock parent join stops on
+controls/vendor/color/common.lsrk. Five controls inputs and one
+diagnostics input have the exact old hashes already mapped for
+groups in oracle/vendor-aliases.tsv. The affected controls paths
+are color/common, color/transfer, color/math, motion/math and
+motion/spring. Diagnostics also needs color/common. Please refresh
+those copies or add those six mappings in the parent. The next
+collision is the private cl_design_publish in design/retained.lsrk
+with the shared function. Qualify both occurrences of the private
+helper in the same way as cl_design_reuse.
+
+For diagnosis only, extending those aliases by matching both hashes
+and qualifying the private helper in memory let the 515-file join
+build with 30,418 of 47,543 sites certified on 3214567e. No other
+group or shared source changed. This is not a stock parent pass.
 
 The entry is cl_groups_query. Keep syntax, source spans, instances,
 expression occurrences and the class provider alive through every edit.

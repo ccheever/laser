@@ -52,7 +52,38 @@ fn render(reads_changed:bool,written:bool,rows:bool,program:bool) -> u32 {
     work_gate = original.split("let work = if ",1)[1].split(" {\n",1)[0].replace("DATA", "data")
     styles = original.split("let needs_pane_styles = ",1)[1].split(";",1)[0].replace("self.plan.","plan.")
     effects = original.split("let effects = ",1)[1].split(".then(",1)[0].strip()
+    before = original[original.index("            before_settlement(turn, state)?;"):]
+    before = before[:before.index("            let staged_router")]
+    before = before.replace("crate::vocab::PropId::Popover as u16", "0u16")
     (work / "effects_reference.rs").write_text("""
+fn before_reference(n: usize, reject: usize, fail: bool) -> (u64, u64, u64) {
+    use exact_plan::Value;
+    struct Probe { validate_dialog_commands: bool }
+    struct Turn { calls: u64, checks: u64 }
+    impl Turn {
+        fn has_dialog_target(&mut self, id: &str, _:u16) -> bool {
+            self.checks+=1;
+            id=="present"
+        }
+    }
+    enum CoreFault { InvalidPlan, Refused }
+    let turn=&mut Turn { calls: 0, checks: 0 };
+    let state=&Probe {validate_dialog_commands:true};
+    let commands = (0..n).map(|i| (String::from("showModal"),
+        vec![Value::str(if i==reject {"missing"} else {"present"})])).collect::<Vec<_>>();
+    let before_settlement = |t:&mut Turn, _:&Probe| {
+        t.calls+=1;
+        if fail {Err(CoreFault::Refused)} else {Ok(())}
+    };
+    let result=(|| {
+""" + before + """
+        Ok(())
+    })();
+    (turn.calls,turn.checks,match result {
+        Ok(()) => 0, Err(CoreFault::Refused) => 1, Err(CoreFault::InvalidPlan) => 2
+    })
+}
+
 struct State {
     timers: Vec<()>,
     split_saved_styles: Styles,
@@ -614,6 +645,28 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
     first = state.index("fn eval(\n    run: Option<crate::RunLink>")
     (work / "stock_eval.rs").write_text(state[first:state.index("\n}", first)+2] + "\n")
     shutil.copy(Path(__file__).with_name("run_reference.rs"), work)
+    timers = (pin / "engine/core-plan/src/state/timers.rs").read_text()
+    key = timers[timers.index("pub(super) enum TimerKey"):timers.index("/// Virtual 60 Hz")]
+    table = timers[timers.index("pub(super) struct TimerSlot"):timers.index("pub(super) fn init")]
+    apply = timers[timers.index("pub(super) fn apply("):]
+    (work / "stock_timers.rs").write_text("#[derive(Clone, Debug)]\n" + key + table + apply[:apply.index("\n}")+2])
+    shutil.copy(Path(__file__).with_name("timer_reference.rs"), work)
+    clock = (pin / "engine/core-plan/src/live_time.rs").read_text()
+    begin = clock.index("#[derive(Clone, Default)]\nstruct LiveNode {")
+    end = clock.index("    /// Observe staged property writes", begin)
+    (work / "stock_clock.rs").write_text(clock[begin:end] + "}\n")
+    shutil.copy(Path(__file__).with_name("clock_reference.rs"), work)
+    mounted = state[state.index("impl MountedRegion {"):state.index("    /// Render every occurrence:")]
+    mounted += state[state.index("    fn install_region("):state.index("struct PreparedEffects {")]
+    (work / "stock_mounted.rs").write_text(mounted.replace("crate::WINDOWS", "WINDOWS"))
+    shutil.copy(Path(__file__).with_name("mounted_reference.rs"), work)
+    if __package__:
+        from . import style_inputs, write_inputs, state_inputs
+    else:
+        import style_inputs, write_inputs, state_inputs
+    style_inputs.fixtures(pin, work)
+    write_inputs.fixtures(pin, work)
+    state_inputs.fixtures(pin, work)
     maximum, = re.findall(r"^pub const MAX_CLOCK: .*?;", state, re.M)
     (work / "max_clock.rs").write_text(maximum + "\n")
     for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
@@ -651,15 +704,22 @@ def project(run, rust, work, appkit):
         work / "harvest.rs", "-o", work / "harvest", cwd=rust)
     if not appkit:
         run(2, "./harvest", "--boot-check")
+        run(2, "./harvest", "--style-check")
     return run(2, "./harvest")
 
 
 def generated(run, rust, work):
     flags = dependencies(run, rust, False)
-    code = (rust / "engine/core-plan/src/code.rs").read_text()
-    scan = code[code.index("use exact_plan::{bytes::Reader"):code.index("/// Distinct action bodies")]
-    scan += code[code.index("#[derive(Clone, Copy, Debug)]\npub(crate) enum Value"):code.index("/// Rank settled roots")]
-    (work / "scan.rs").write_text(scan)
+    if __package__:
+        from . import cli_loans
+    else:
+        import cli_loans
+    cli_loans.check(run, rust, work, flags, os.environ["LASER"])
+    if __package__:
+        from . import style_inputs
+    else:
+        import style_inputs
+    style_inputs.scan(rust, work)
     shutil.copy(Path(__file__).with_name("generate.rs"), work)
     for name in ("action_generate.rs", "command_generate.rs", "call_generate.rs"):
         shutil.copy(Path(__file__).with_name(name), work)

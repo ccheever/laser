@@ -1,6 +1,7 @@
 from pathlib import Path
 import re
 from adapter.overlay import prepare
+from adapter import controls
 from adapter.observe import instrument, inventory, bypass
 import hashlib, json, os, platform, shlex, subprocess as sp, sys
 
@@ -8,6 +9,7 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 import batch
+import file_oracle
 rust = Path(os.environ["RUST_TREE"]).resolve()
 work = Path(os.environ["TMPDIR"])
 target = Path(os.environ["CARGO_TARGET_DIR"])
@@ -41,6 +43,8 @@ def verify(src, target):
 def test():
     global commands
     report["rustc"]=run("rustc","--version").strip()
+    if "SECRETS_APPLE_CLANG" in os.environ:
+        report["native_linker"]=run(os.environ["SECRETS_APPLE_CLANG"],"--version").splitlines()[0]
     report["cargo"]=run("cargo","--version").strip()
     assert report["rustc"].split()[1]==(rust/"rust-toolchain.toml").read_text().split('"')[1]
     published=max(p for p in Path("../base/snapshot").iterdir() if p.name.isdigit())
@@ -126,14 +130,24 @@ def join(parts):
     return re.sub(r"^from [^\n]+\n","", "\n".join(Path(f+".lsrk").read_text() for f in parts),flags=re.M)
 
 
+def laser_test(src,reject=False):
+    v=json.loads(run(laser,"test",src,"--native-timeout-ms","3600000","--json",reject=reject))
+    assert v["test_report_version"]==2 and v["entry_errors"]==0, v
+    entry,=v["entries"]
+    assert entry["path"]==str(src) and entry["status"]=="complete",entry
+    assert entry["tests"] and all(t["status"] in ("passed","failed") for t in entry["tests"])
+    assert v["ok"]!=reject and v["passed"]+v["failed"]==len(entry["tests"])
+    return v
+
+
 def replay(name,parts):
     global commands
     info=report["rung2"][name]={}
     commands=info["commands"]=[]
     stored=Path("oracle/"+name+"_vectors.lsrk")
-    if name=="files" and sys.platform=="darwin":
-        info["generation_skipped"]="Apple refuses public OAuth file stores. Replaying committed Linux fixtures."
-        vectors=stored.read_text()
+    if name=="files":
+        vectors=file_oracle.generate(rust,work,run)
+        info["reference"]="Rust Unix file_oauth_store in cfg(test)"
     else:
         vectors=run(target/"release/vectors",rust/"secrets",name)
     (work/stored.name).write_text(vectors)
@@ -146,7 +160,8 @@ def replay(name,parts):
     src=work/(name+"_test.lsrk")
     src.write_text(body+"\n"+tests+"\n"+vectors)
     count=vectors.count("pub fn test_sec_")
-    v=json.loads(run(laser,"test",src,"--json"))
+    v=laser_test(src)
+
     assert count>0 and v["ok"] and v["passed"]==count+tests.count("pub fn test_sec_")
     assert set(v["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     info.update(vectors=count,tests=v["passed"],arms=v["arms"],rejected=[])
@@ -154,8 +169,8 @@ def replay(name,parts):
     mutated,jobs=batch.bundle(name,body,tests+"\n"+vectors)
     mut=work/(name+"_faults.lsrk")
     mut.write_text(mutated)
-    failure=run(laser,"test",mut,reject=True)
-    (work/(name+"_faults.log")).write_text(failure)
+    failure=laser_test(mut,reject=True)
+    (work/(name+"_faults.log")).write_text(json.dumps(failure))
     info["rejected"]=batch.verify(failure,jobs)
     print(name,"mutations rejected",len(jobs),flush=True)
     wasm=work/(name+".wasm")
@@ -185,6 +200,8 @@ def integration():
     assert not (rust/"secrets/tests/sec_publication.rs").exists()
     probe.unlink(missing_ok=True)
     env,required=instrument(work,root)
+    report["rung3"]["entry_controls"]=controls.check(root,work,env,execute)
+    print("entry controls",report["rung3"]["entry_controls"],flush=True)
     libdir=execute("rustc","--print","target-libdir","--target","wasm32-unknown-unknown").strip()
     if Path(libdir).is_dir():
         execute("cargo","check","--offline","--locked","-p","exact-secrets","--target","wasm32-unknown-unknown",cwd=rust)
@@ -227,7 +244,10 @@ def integration():
         report["rung3"]["additional_probes"]=counts
         cases.update(extra)
         report["rung3"]["skip_command"]="EXACT_K_SKIP=<binding> <test executable> --exact <case> --test-threads=1"
-        report["rung3"]["skip_rejected"]=bypass(cases,required,root,env,work)
+        report["rung3"]["alter_command"]="EXACT_K_ALTER=<binding> <test executable> --exact <case> --test-threads=1"
+        skipped,altered=bypass(cases,required,root,env,work)
+        report["rung3"].update(skip_rejected=skipped,alter_rejected=altered)
+        print("successful answers altered and rejected",len(altered),flush=True)
         print("binding skips rejected",len(required),flush=True)
     finally:
         probe.unlink(missing_ok=True)

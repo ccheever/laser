@@ -3,7 +3,7 @@
 Use `sources.txt` in order after the frozen records, foundation and
 locales. Include the number module in `base.txt` once. The equivalent
 standalone join is `python3 -B collections/oracle/join.py`. With
-`--body` it writes just this group's nine production files. The flow
+`--body` it writes just this group's sixteen production files. The flow
 reader uses cl_intersect_margin and cl_locales_space from locales.
 It does not use a private copy of ClStore or change the shared schema.
 
@@ -38,17 +38,58 @@ It does not use a private copy of ClStore or change the shared schema.
   cl_origin_encode publishes authority, frame choice, order length and
   up to five order bytes. Its result is input to Plan admission.
 
-### Update 6 requests and interfaces
+### Consumers at 03cc742837
 
-Please expose the live checked generation and its Plan builder from
-entry, with handles for checked expressions, scopes, locals, types,
-fields, code, declarations, sites, paging and error spans. A returned
-length from cl_expr_code does not bind that code to a generation.
-For collections the style session also needs class expansion,
-scope-aware inference and bound theme columns with math and scale
-resolution. No change to a frozen record is required here. ClColSymbol
-is private to the algorithm in symbols.lsrk and has one declaration.
-No shared/ path is assigned for it.
+* collection.rs uses shared/syntax_index on a CsAstLease projected
+  from File.fns or the ordered Attr loan. The latter uses the attrs
+  field of a single style as the host. The projection preserves repeated
+  references as separate uses and reads literal bits and unary children
+  through the document service. K finds the selected function body and
+  resolves the declaration against the matching shared expression.
+  Please supply the complete authored and expanded syntax leases, with
+  private expression extents, the source maps and the use ID for a
+  lowered Attr or inlined Expr. The file adapter now carries local
+  document IDs. An isolated Attr slice does not have a parent ID.
+* cl_col_lookup uses the checked lexical directory and cl_walk_resolve.
+  The list is inferred before entering its item and index scope.
+  cl_col_key reads CtInferred for list items and cl_col_shape uses
+  cl_facts_field to read the operand of an item member. The raw scope
+  directory and ordered types still come from the provider. Supply
+  checked expression results and failures per expansion, including
+  static data, shadowed collection reads, component properties, nested
+  inference, conditional shorthand pairs, parameter substitution and
+  folding. A frame index cannot infer an expression by itself.
+* cl_col_class now delegates the explicit override filter to
+  cl_filter_class. The inherited partition still needs the active
+  theme dial set and style descriptors. For margins we need bound
+  kernel style tables, the Column, math and scale substitution and
+  StyleValue resolution. Diagnostics still need checked type display
+  and original authored locations.
+* cl_col_body opens a checked region, calls cl_checked_emit and lends
+  the pending ID and region to a single builder completion. After
+  interning, cl_col_commit uses cl_checked_admit and cl_checked_leave.
+  Keep the same generation until the builder returns. The standalone
+  receipt carries eight words for scope, occurrence, type, length,
+  generation, work, pending and locals. The entry owner must keep the
+  actual job and its arenas alive across the complete lowering pass,
+  including fallback, diagnostics and site publication. The synchronous
+  projection uses a private region per body and cannot publish a Plan.
+
+* origin.rs reads the checked field position, type, optional carrier
+  and entity from the shape loan. Each emitted instruction and each
+  write uses the lowerer's generation. cl_col_coerce records the
+  actual argument result at its visit, then selects the directional
+  conversion against the expected field type. Keep the write and
+  expression scope and the field's ID attached to the same job. The
+  scratch provider lends one checked shape and an ordered type table
+  at a time. Please supply the complete CtFileLease with live authored
+  and expanded handles, global type and spelling tables, and read and
+  write occurrences for each origin site. The collection needs this
+  for static data, general checked body emission and nested locals.
+  The Plan owner must provide an assembler for labels and branches,
+  builder admission, the read index and draft state, account callbacks
+  and final Plan tables, sites and paging. The synchronous overlay
+  still owns those objects. The Plan writers already exist.
 
 * Lend cl_col_symbols one UTF-8 pool and the cumulative end of each
   name. CL_NONE skips an unnamed argument without consuming bytes.
@@ -103,11 +144,14 @@ No shared/ path is assigned for it.
 
 ### Parent integration
 
-At b6a8643bd7 the parent build list includes the missing numeric
-modules. All seven group rows appear once across the port. The
-group uses the lead's shared base 006 files. No schema edit or
-private copy is needed.
+Use all sixteen entries from sources.txt. The parent installer can
+invoke install.py through runpy. The scratch overlay exposes the raw
+lexical frames in contract-types, adds the lowering generation to
+Lowerer and exposes the Asm append operation and Plan byte interner.
+The generated Rust syntax conversions use the frozen K declaration
+order in vendor/contract/syntax/shared.lsrk. No Rust file participates
+in the production join.
 
-The 290-file aggregate built from the parent assemble() and
-import_records() with the staged shared types. The library included
-all nine collections files and certified 15,790 of 25,246 sites.
+The earlier vendor comparison for color/common.lsrk passed at
+03cc742837. The parent assembler included all sixteen entries in
+its 556-file manifest.

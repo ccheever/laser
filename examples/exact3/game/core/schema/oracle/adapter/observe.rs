@@ -1,6 +1,6 @@
 // Expose private methods to the same observation program in both scratch
 // libraries. Each line prints the value returned to a caller of the API.
-pub fn schema_observe(r: Registration, id: u64) {
+pub fn schema_observe<R: Resource + AsRef<[u8]>>(r: Registration, id: u64, value: R) {
     let core = r.lists()[0].id;
     let s = match registry::Schema::new(r) {
         Ok(s) => s,
@@ -10,6 +10,10 @@ pub fn schema_observe(r: Registration, id: u64) {
         }
     };
     println!("schema ok");
+    let registered = s.resources.iter().find(|r| r.id == R::ID).unwrap();
+    let mut dst = vec![0; value.as_ref().len()];
+    let ok = schema_bytes(registered.id, &value, &mut dst);
+    println!("resource {ok} {dst:?}");
     println!("layout {:?}", s.check_layouts(Transform::shape()));
     println!("owner {}", matches!(s.owner(core), registry::Owner::Core));
     println!("cue {}", s.has_cue(CueKind::named("schema-observation")));
@@ -32,4 +36,13 @@ pub fn schema_marks<C: Stored>(w: &mut World, e: Entity) {
         Ok(()) => println!("door allowed"),
         Err(p) => println!("door {:?}", p.downcast_ref::<String>().unwrap()),
     }
+}
+
+pub fn schema_args<G: Game<Args = u32>>() {
+    let calls = crate::sim::Calls::of::<G>();
+    let mut w = data::Writer::new();
+    (calls.encode_args)(&37u32, &mut w);
+    println!("encoded {:?}", w.as_bytes());
+    let found = (calls.args)(&17u32.to_le_bytes(), &data::Wire::default()).unwrap();
+    println!("decoded {}", found.downcast_ref::<u32>().unwrap());
 }

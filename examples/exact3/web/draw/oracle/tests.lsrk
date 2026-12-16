@@ -270,3 +270,181 @@ pub fn test_web_draw_list_error_priority() -> bool:
 	state[7]=49
 	if web_draw_list_error(s: b"null",edit state:,start: 0): return false
 	return state[7]==48 and state[0]==4
+
+// Audit F2 (N4): the host reads up to u32::MAX bytes. A read completion of
+// exactly 2^32-1 bytes commits, one byte more is refused as malformed.
+fn web_draw_test_read(bytes: u64,edit job: Slice[u64]) -> i64:
+	var b: FixedArray[u64,6]=fixed_new()
+	let request=b.as_mut_slice()
+	var c: FixedArray[u32,5]=fixed_new()
+	let progress=c.as_mut_slice()
+	var d: FixedArray[u8,80]=fixed_new()
+	var reply: FixedArray[u64,7]=fixed_new()
+	job[0]=18
+	job[1]=7
+	job[2]=0
+	job[3]=0
+	for op in 1..<3:
+		if web_draw_test_event(event: 0,credit: 3,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return -4
+		reply[0]=request[0]
+		reply[1]=18
+		reply[3]=8
+		reply[4]=1
+		reply[6]=7
+		if op==2: reply[5]=bytes
+		let n=web_draw_test_event(event: 1,credit: 2,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())
+		if n!=0 or op==2: return n
+	return -4
+
+pub fn test_web_draw_read_boundary() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	let job=a.as_mut_slice()
+	if web_draw_test_read(bytes: 4294967295,edit job:)!=0 or job[2]!=4 or job[3]!=4294967295: return false
+	if web_draw_test_read(bytes: 4294967296,edit job:)!=-3 or job[2]!=3 or job[3]!=0: return false
+	return web_draw_test_read(bytes: 0,edit job:)==0 and job[2]==4 and job[3]==0
+
+// Sweep survivor bytes.lsrk:19. A window that starts inside the text and
+// runs past its end is a mismatch, at every offset, not a read past the end.
+pub fn test_web_draw_matches_window() -> bool:
+	let s=b"abc"
+	if not web_draw_matches(s:,at: 1,word: b"bc") or not web_draw_matches(s:,at: 3,word: b""): return false
+	if web_draw_matches(s:,at: 2,word: b"cd") or web_draw_matches(s:,at: 1,word: b"bcd"): return false
+	return not web_draw_matches(s:,at: 4,word: b"") and not web_draw_matches(s:,at: 0,word: b"abcd")
+
+// Sweep survivors form.lsrk:11 and :21. A full arena is a failure, never
+// a short success, for numbers and quoted text.
+pub fn test_web_draw_writer_oom() -> bool:
+	var one: Arena[u8]=arena_new(1)
+	if web_draw_num(edit buf: one,x: 42) or one.len!=1: return false
+	var two: Arena[u8]=arena_new(2)
+	if not web_draw_num(edit buf: two,x: 42) or not two.as_slice().eq_at(0,b"42"): return false
+	var quote: Arena[u8]=arena_new(2)
+	if web_draw_quote(edit buf: quote,s: b"ab"): return false
+	var fits: Arena[u8]=arena_new(4)
+	return web_draw_quote(edit buf: fits,s: b"ab") and fits.as_slice().eq_at(0,b"\"ab\"")
+
+// Capacity sweeps. Each vector test also reruns the internal writer behind
+// its entry with the output arena capped at every byte budget up to the
+// answer's length (all of them up to 512 bytes, otherwise the first 256,
+// the last 512 and every 61st between). A capped writer must refuse or
+// publish exactly the Rust answer, and must publish it at the exact
+// budget. A failed push leaves the arena full, so turning one refusal into
+// success is visible exactly where no later push follows.
+fn web_draw_test_next(cap,n: u32) -> u32:
+	if n<=512 or cap<256 or cap+512>=n: return cap+1
+	if cap+61+512>=n: return n-512
+	return cap+61
+
+fn web_draw_test_same(a,full: Slice[u8]) -> bool:
+	return a.len==full.len and a.eq_at(0,full)
+
+// op 0 descriptor, 1 Rust declarations, 2 JavaScript; code 5 diagnostics.
+fn web_draw_cap_layout_at(s: Slice[u8],op,mask,code,cap: u32,full: Slice[u8]) -> u32:
+	var parts: Arena[WebDrawPart]=arena_new(0)
+	var buf: Arena[u8]=arena_new(cap)
+	var scratch: Arena[u8]=arena_new(0)
+	if code==5:
+		let rc=web_draw_scan(s:,edit parts:,edit buf:)
+		if rc==1: return 0
+		if rc==5 and web_draw_test_same(a: buf.as_slice(),full:): return 1
+		return 2
+	if web_draw_scan(s:,edit parts:,edit buf: scratch)!=0: return 2
+	let meta=web_draw_layout_info(parts)
+	var ok=false
+	if op==0:
+		ok=web_draw_descriptor(edit buf:,s:,parts:)
+	else if op==1:
+		var json: Arena[u8]=arena_new(0)
+		if not web_draw_descriptor(edit buf: json,s:,parts:): return 2
+		ok=web_draw_rust_body(edit buf:,s:,parts:,descriptor: json.as_slice())
+	else:
+		ok=web_draw_javascript(edit buf:,parts:,size: as_u32(meta),mask:)
+	if not ok: return 0
+	if web_draw_test_same(a: buf.as_slice(),full:): return 1
+	return 2
+
+fn web_draw_cap_layout(s: Slice[u8],op,mask,code: u32,full: Slice[u8]) -> bool:
+	var cap: u32=1
+	while cap<=full.len:
+		let r=web_draw_cap_layout_at(s:,op:,mask:,code:,cap:,full:)
+		if r==2 or (cap==full.len and r!=1): return false
+		cap=web_draw_test_next(cap:,n: full.len)
+	return true
+
+fn web_draw_cap_pack_at(mask,cap: u32,full: Slice[u8]) -> u32:
+	var buf: Arena[u8]=arena_new(cap)
+	if not web_draw_writers(edit buf:,mask:): return 0
+	if web_draw_test_same(a: buf.as_slice(),full:): return 1
+	return 2
+
+fn web_draw_cap_pack(mask: u32,full: Slice[u8]) -> bool:
+	var cap: u32=1
+	while cap<=full.len:
+		let r=web_draw_cap_pack_at(mask:,cap:,full:)
+		if r==2 or (cap==full.len and r!=1): return false
+		cap=web_draw_test_next(cap:,n: full.len)
+	return true
+
+// Modes 0 and 1 write through the argument comparison and the verifier.
+fn web_draw_cap_diff_at(s,other: Slice[u8],mode,id,cap: u32,full: Slice[u8]) -> u32:
+	var buf: Arena[u8]=arena_new(cap)
+	var ok=false
+	if mode==0: ok=web_draw_compare_args(edit buf:,s:,other:,first: true)
+	else: ok=web_draw_verify(edit buf:,s:,signature: other,id:)
+	if not ok: return 0
+	if web_draw_test_same(a: buf.as_slice(),full:): return 1
+	return 2
+
+// The verifier decodes the module's signature into its own arena. A capped
+// decode refuses or returns what the unbounded decode returns.
+fn web_draw_cap_decode_at(signature: Slice[u8],cap: u32,ok: bool,version: u32,full: Slice[u8]) -> u32:
+	var parser: FixedArray[u32,135]=fixed_new()
+	var buf: Arena[u8]=arena_new(cap)
+	var v: u32=0
+	if not web_draw_decode(s: signature,edit state: parser.as_mut_slice(),edit buf:,edit version: v): return 0
+	if ok and v==version and web_draw_test_same(a: buf.as_slice(),full:): return 1
+	return 2
+
+fn web_draw_cap_decode(signature: Slice[u8]) -> bool:
+	var parser: FixedArray[u32,135]=fixed_new()
+	var whole: Arena[u8]=arena_new(0)
+	var version: u32=0
+	let ok=web_draw_decode(s: signature,edit state: parser.as_mut_slice(),edit buf: whole,edit version:)
+	let full=whole.as_slice()
+	var cap: u32=1
+	while cap<=full.len:
+		let r=web_draw_cap_decode_at(signature:,cap:,ok:,version:,full:)
+		if r==2 or (ok and cap==full.len and r!=1): return false
+		cap=web_draw_test_next(cap:,n: full.len)
+	return true
+
+fn web_draw_cap_diff(s,other: Slice[u8],mode,id: u32,full: Slice[u8]) -> bool:
+	if mode==1 and not web_draw_cap_decode(signature: other): return false
+	if mode>1: return true
+	var cap: u32=1
+	while cap<=full.len:
+		let r=web_draw_cap_diff_at(s:,other:,mode:,id:,cap:,full:)
+		if r==2 or (cap==full.len and r!=1): return false
+		cap=web_draw_test_next(cap:,n: full.len)
+	return true
+
+// A refusal caps the diagnostic, an accepted module caps the served bytes.
+fn web_draw_cap_module_at(s,layout: Slice[u8],pages,status,cap: u32,full: Slice[u8]) -> u32:
+	var abi=WebDrawAbi(layout: WEB_DRAW_NONE,rgba: WEB_DRAW_NONE,run: WEB_DRAW_NONE,memory: WEB_DRAW_NONE,heap: WEB_DRAW_NONE,present: 0,fixed: 0,id: WEB_DRAW_UNKNOWN,data_end: 0,signature: WebSpan(start: 0,count: 0))
+	var small: Arena[u8]=arena_new(cap)
+	var large: Arena[u8]=arena_new(0)
+	var ok=false
+	if status==0: ok=web_draw_read_module(edit buf: large,s:,layout:,pages:,edit abi:,edit served: small)
+	else: ok=web_draw_read_module(edit buf: small,s:,layout:,pages:,edit abi:,edit served: large)
+	if not ok: return 0
+	if status==0 and large.len==0 and web_draw_test_same(a: small.as_slice(),full:): return 1
+	if status!=0 and web_draw_test_same(a: small.as_slice(),full:): return 1
+	return 2
+
+fn web_draw_cap_module(s,layout: Slice[u8],pages,status: u32,full: Slice[u8]) -> bool:
+	var cap: u32=1
+	while cap<=full.len:
+		let r=web_draw_cap_module_at(s:,layout:,pages:,status:,cap:,full:)
+		if r==2 or (cap==full.len and r!=1): return false
+		cap=web_draw_test_next(cap:,n: full.len)
+	return true

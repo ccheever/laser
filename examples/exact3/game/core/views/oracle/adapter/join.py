@@ -4,8 +4,14 @@ import os
 
 views = Path(os.environ["VIEWS"])
 core = views.parent
+import sys
+sys.path.insert(0,str(core / "oracle"))
+from shared import joined
+from base.wire_provider import source as wire
 seen = set()
 with open("combined.lsrk", "w") as out:
+    print(joined(), file=out)
+    print(wire(core, False), file=out)
     for folder, manifest in [(core, "base/join"), (core, "base/data.join"),
                              (core/"world", "join"), (core/"pose", "join"),
                              (core/"tree", "join")]:

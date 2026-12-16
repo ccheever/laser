@@ -33,7 +33,7 @@ pub(super) fn declared_rows<'a>(plan: &'a Plan) -> (Vec<Declared<'a>>, Vec<&'a s
     let bytes = project(&p, 0, u32::MAX as usize);
     let mut result = Vec::new();
     let mut batch = rows(&bytes).peekable();
-    while let Some((tag, i, y, z, _, _, _)) = batch.next() {
+    while let Some((tag, i, y, z, _, _, marker)) = batch.next() {
         assert_eq!(tag, 1);
         let r = &plan.routes[i];
         let pages = (z & 16 != 0).then(|| {
@@ -44,7 +44,11 @@ pub(super) fn declared_rows<'a>(plan: &'a Plan) -> (Vec<Declared<'a>>, Vec<&'a s
         result.push(Declared {
             name: plan.str(r.name),
             pattern: plan.str(r.pattern),
-            parent: y.checked_sub(1),
+            parent: if marker.is_empty() {
+                y.checked_sub(1)
+            } else {
+                Some(u32::MAX as usize)
+            },
             tab: z & 1 != 0,
             notfound: z & 2 != 0,
             pages,

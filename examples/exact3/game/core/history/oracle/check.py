@@ -1,6 +1,8 @@
 """Reharvest from the reference, then test only joined K and frozen data."""
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import native
+from graph import check_graph
 import edges
 import json
 import os
@@ -61,11 +63,46 @@ def record():
         generated = int(run('./generated'))
         assert generated >= 1_000_000
         (work / 'generated-count').write_text(str(generated))
-        print('Seeded Identity and diagnostic comparisons per entry', generated, flush=True)
+        print('Seeded Identity, Signed and diagnostic comparisons per entry', generated, flush=True)
+    # Extract the fixture bodies verbatim. Each exposing function stays
+    # in the original module so its private rows are observable.
+    field = (game / 'core/tests/present_cost.rs').read_text()
+    field = field[field.index('use exact_game_core::*;'):field.index('#[cfg(debug_assertions)]\nfn cost')]
+    scratch = (game / 'core/tests/scratch.rs').read_text().split('#[cfg(debug_assertions)]')[0]
+    (work / 'field.rs').write_text(field + """
+pub fn record_game() {
+    for n in [0u32, 1, 7] {
+        crate::registered::<Field>(1, n, n + 4, |s| {
+            let mut sum = 0;
+            s.world().query::<&Value>().for_each_entity(|_, v| sum += u64::from(v.0));
+            sum
+        });
+    }
+}
+""")
+    (work / 'scratch.rs').write_text(scratch + """
+pub fn record_game() {
+    for bad in [false, true] {
+        crate::registered::<Example>(3, !bad, bad, |s| s.world().resource::<Total>().0);
+    }
+}
+""")
+    with (work / 'physics_baseline.rs').open('a') as f:
+        f.write('\npub fn record_game() { crate::registered::<Scene>(0, (), (), |_| 0); }\n')
     (work / 'loaded.rs').write_text((game / 'core/tests/content.rs').read_text() +
-                                   (here / 'loaded.rs').read_text())
+                                   (here / 'loaded.rs').read_text() + """
+pub fn record_game() {
+    for bytes in [0, 3, 10] {
+        crate::registered::<Ordinary>(2, Args { bytes }, Args { bytes: 42 }, |s| {
+            s.world().resource::<Blob>().bytes.iter().map(|&v| u64::from(v)).sum()
+        });
+    }
+}
+""")
+    shutil.copy(here / 'games.rs', work)
     (work / 'poison.rs').write_text((game / 'core/tests/poison.rs').read_text() +
                                     (here / 'interruptions.rs').read_text() +
+                                    (here / 'retries.rs').read_text() +
                                     (here / 'adapter/scenario.rs').read_text())
     run('rustc', *flags, 'record.rs', '-o', 'record',
         env=dict(os.environ, CARGO_PKG_NAME='exact-game-core'))
@@ -75,11 +112,7 @@ def record():
 
 def parity(src):
     (work / 'tests.lsrk').write_text(src)
-    log = run(laser, 'test', 'tests.lsrk', '--target=native64')
-    print(log[-300:])
-    a, b = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed', log).groups()
-    assert a == b and int(a) > 0
-    return int(a)
+    return native.parity(core, work, laser, 'tests.lsrk')
 
 
 def pin(name):
@@ -128,6 +161,9 @@ wasm_replay = int(run('node', here / 'wasm-replay.mjs'))
 assert wasm_replay == count
 print('Wasm replay', wasm_replay, 'production ABI', wasm)
 if mode == 'check':
+    imported = check_graph(core, group, work, laser)
+    assert imported == count + json.loads((work / 'edges.json').read_text())['tests']
+    print('Three-arm graph parity', imported, flush=True)
     print('Running unmodified core and Drift tests alongside the mutation suite', flush=True)
     pool = ThreadPoolExecutor(max_workers=1)
     adapter = pool.submit(run, 'bash', here / 'adapter/test.sh', work)
@@ -136,6 +172,19 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
              ('if not gc_history_pin(edit pins:, c: source): return false', 'if false: return false'),
              ('job.phase!=2 or job.boundary.taken', 'job.phase!=2 and job.boundary.taken'),
              ('job.outgoing=gc_history_retire(job.candidate.state)', 'job.outgoing=gc_history_retire(gc_history_empty())'),
+             ('if index==rank:', 'if index!=GD_NONE:'),
+             ('folded=plan.folded\n\tqueue.count-=', 'folded=false\n\tqueue.count-='),
+             ('view.reset=true','view.reset=false'),
+             ('if not callback: return 1','if false: return 1'),
+             ('if i==stop:', 'if false:'),
+             ('let ready=count==live.len', 'let ready=count<=live.len'),
+             ('if cp.live or target.count!=0: return false', 'if false: return false'),
+             ('reg=next\n\targs=root', 'reg=next\n\targs.current=root.current'),
+             ('pass.posed=revision', 'pass.posed=0'),
+             ('if saved.game!=state.game or state.count!=saved.count:', 'if state.count!=saved.count:'),
+             ('edit rows: world, args: args.current)', 'edit rows: world, args: args.setup)'),
+             ('if status!=1: return status\n\tvar none:', 'if status!=1: sim.poison=0\n\tvar none:'),
+             ('return gc_calls_view(game:, anchor:,', 'return gc_calls_view(game:, anchor: true,'),
              ('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
              ('through>=now', 'through>now'), ('tick<confirmed', 'tick<=confirmed'),
              ('cost>GC_HISTORY_NONE-bytes', 'cost>=GC_HISTORY_NONE-bytes'),
@@ -167,7 +216,7 @@ for old, new in mutations:
     assert body.count(old) == 1, old
     print('Mutating', old, flush=True)
     (work / 'mutant.lsrk').write_text(body.replace(old, new) + checks)
-    p = subprocess.run([laser, 'test', 'mutant.lsrk'], cwd=work, text=True,
+    p = subprocess.run([laser, 'test', 'mutant.lsrk', '--native-timeout-ms', '3600000'], cwd=work, text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     (work / ('fault' + str(mutations.index((old, new))) + '.log')).write_text(p.stdout)
     assert p.returncode and 'FAIL test_gc_' in p.stdout, p.stdout[-500:]
@@ -178,8 +227,12 @@ evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc
                            tests=count, vectors=len(vectors.splitlines()), wasm=wasm_replay,
                            wasm_physics=wasm, mutants=len(mutations),
                            edges=json.loads((work / 'edges.json').read_text()),
+                           generated_entries=['identity_read', 'identity_write', 'signed_arg', 'display',
+                                              *[op + '_' + kind for kind in ('unit', 'bool', 'u32', 'u64', 'f32', 'f64')
+                                                for op in ('decode', 'encode')]],
                            generated_per_entry=int((work / 'generated-count').read_text())))
 if mode == 'check':
+    evidence['rung2']['imports'] = imported
     integration_log = adapter.result()
     pool.shutdown()
     print(integration_log)

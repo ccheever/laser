@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+inspector.lsrk	7	1	and	or	refused	1	return a.len==b.len and a.eq_at(0,b)
+inspector.lsrk	7	1	==	!=	refused	1	return a.len==b.len and a.eq_at(0,b)
+inspector.lsrk	10	1	==	!=	refused	1	if entry.len==0 or entry.len>key.len or key.len-entry.len!=8: return false
+inspector.lsrk	10	1	>	>=	SURVIVED	1	if entry.len==0 or entry.len>key.len or key.len-entry.len!=8: return false
+inspector.lsrk	10	1	entry.len==0 or entry.len>key.len or key.len-entry.len!=8	true	refused	1	if entry.len==0 or entry.len>key.len or key.len-entry.len!=8: return false
+inspector.lsrk	10	1	false	true	refused	1	if entry.len==0 or entry.len>key.len or key.len-entry.len!=8: return false
+inspector.lsrk	10	1	or	and	refused	1	if entry.len==0 or entry.len>key.len or key.len-entry.len!=8: return false
+inspector.lsrk	10	1	!=	==	refused	1	if entry.len==0 or entry.len>key.len or key.len-entry.len!=8: return false
+inspector.lsrk	10	1	or	and	refused	1	if entry.len==0 or entry.len>key.len or key.len-entry.len!=8: return false
+inspector.lsrk	10	1	entry.len==0 or entry.len>key.len or key.len-entry.len!=8	false	refused	1	if entry.len==0 or entry.len>key.len or key.len-entry.len!=8: return false
+inspector.lsrk	10	2	-	+	refused	1	if entry.len==0 or entry.len>key.len or key.len-entry.len!=8: return false
+inspector.lsrk	11	1	and	or	refused	1	return key.eq_at(0,b"`\x24{") and key.eq_at(3,entry) and key.eq_at(3+entry.len,b".id}`")
+inspector.lsrk	11	1	and	or	refused	1	return key.eq_at(0,b"`\x24{") and key.eq_at(3,entry) and key.eq_at(3+entry.len,b".id}`")
+inspector.lsrk	15	1	not	(removed)	refused	1	if local.len!=0 and not ce_geometry_name(a:local,b:loop_key) and not ce_geometry_name(a:entry,b:loop_key): return 4
+inspector.lsrk	15	1	and	or	refused	1	if local.len!=0 and not ce_geometry_name(a:local,b:loop_key) and not ce_geometry_name(a:entry,b:loop_key): return 4
+inspector.lsrk	15	1	not	(removed)	refused	1	if local.len!=0 and not ce_geometry_name(a:local,b:loop_key) and not ce_geometry_name(a:entry,b:loop_key): return 4
+inspector.lsrk	15	1	and	or	refused	1	if local.len!=0 and not ce_geometry_name(a:local,b:loop_key) and not ce_geometry_name(a:entry,b:loop_key): return 4
+inspector.lsrk	15	1	local.len!=0 and not ce_geometry_name(a:local,b:loop_key) and not ce_geometry_name(a:entry,b:loop_key)	true	refused	1	if local.len!=0 and not ce_geometry_name(a:local,b:loop_key) and not ce_geometry_name(a:entry,b:loop_key): return 4
+inspector.lsrk	15	1	local.len!=0 and not ce_geometry_name(a:local,b:loop_key) and not ce_geometry_name(a:entry,b:loop_key)	false	refused	1	if local.len!=0 and not ce_geometry_name(a:local,b:loop_key) and not ce_geometry_name(a:entry,b:loop_key): return 4
+inspector.lsrk	15	1	!=	==	refused	1	if local.len!=0 and not ce_geometry_name(a:local,b:loop_key) and not ce_geometry_name(a:entry,b:loop_key): return 4
+inspector.lsrk	16	1	==	!=	refused	1	let visible=local.len==0 or not ce_geometry_name(a:entry,b:local)
+inspector.lsrk	16	1	or	and	refused	1	let visible=local.len==0 or not ce_geometry_name(a:entry,b:local)
+inspector.lsrk	16	1	not	(removed)	refused	1	let visible=local.len==0 or not ce_geometry_name(a:entry,b:local)
+inspector.lsrk	17	1	or	and	refused	1	let eligible=declared.len==0 or ce_geometry_name(a:declared,b:b"modal")
+inspector.lsrk	17	1	==	!=	refused	1	let eligible=declared.len==0 or ce_geometry_name(a:declared,b:b"modal")
+inspector.lsrk	18	1	and	or	refused	1	if visible and eligible and ce_geometry_name(a:presentation,b:b"modal") and ce_geometry_visit(key:,entry:):
+inspector.lsrk	18	1	visible and eligible and ce_geometry_name(a:presentation,b:b"modal") and ce_geometry_visit(key:,entry:)	false	refused	1	if visible and eligible and ce_geometry_name(a:presentation,b:b"modal") and ce_geometry_visit(key:,entry:):
+inspector.lsrk	18	1	and	or	refused	1	if visible and eligible and ce_geometry_name(a:presentation,b:b"modal") and ce_geometry_visit(key:,entry:):
+inspector.lsrk	18	1	visible and eligible and ce_geometry_name(a:presentation,b:b"modal") and ce_geometry_visit(key:,entry:)	true	refused	1	if visible and eligible and ce_geometry_name(a:presentation,b:b"modal") and ce_geometry_visit(key:,entry:):
+inspector.lsrk	18	1	and	or	refused	1	if visible and eligible and ce_geometry_name(a:presentation,b:b"modal") and ce_geometry_visit(key:,entry:):
+inspector.lsrk	19	1	ce_geometry_name(a:inspector,b:b"true")	true	refused	1	if ce_geometry_name(a:inspector,b:b"true"): return 2
+inspector.lsrk	19	1	ce_geometry_name(a:inspector,b:b"true")	false	refused	1	if ce_geometry_name(a:inspector,b:b"true"): return 2
+inspector.lsrk	20	1	==	!=	refused	1	if inspector.len==0 and declared.len==0: return 1
+inspector.lsrk	20	1	inspector.len==0 and declared.len==0	true	refused	1	if inspector.len==0 and declared.len==0: return 1
+inspector.lsrk	20	1	and	or	refused	1	if inspector.len==0 and declared.len==0: return 1
+inspector.lsrk	20	1	==	!=	refused	1	if inspector.len==0 and declared.len==0: return 1
+inspector.lsrk	20	1	inspector.len==0 and declared.len==0	false	refused	1	if inspector.len==0 and declared.len==0: return 1
+inspector.lsrk	21	1	inspector.len!=0	true	refused	1	if inspector.len!=0: return 3
+inspector.lsrk	21	1	inspector.len!=0	false	refused	1	if inspector.len!=0: return 3
+inspector.lsrk	21	1	!=	==	refused	1	if inspector.len!=0: return 3

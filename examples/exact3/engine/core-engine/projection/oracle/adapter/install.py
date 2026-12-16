@@ -15,9 +15,14 @@ path="lib.rs"
 ''')
     shutil.copy(abi/'projection.rs',dep/'lib.rs')
     shutil.copy(abi/'libprojection.a',dep)
+    shutil.copy(abi/'ledger.rs',dep)
+    shutil.copy(abi/'libledger.a',dep)
+    with (dep/'lib.rs').open('a') as f: f.write('\npub mod ledger;\n')
     (dep/'build.rs').write_text('''fn main() {
     println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
     println!("cargo:rustc-link-lib=static=projection");
+    println!("cargo:rustc-link-lib=static=ledger");
+    println!("cargo:rerun-if-changed=libledger.a");
     println!("cargo:rerun-if-changed=libprojection.a");
 }
 ''')
@@ -89,20 +94,23 @@ def publication(src):
     text=path.read_text()
     text=replace(text,'        let rtl = matches!(kind,','        #[cfg(exact_native)]\n        let (flags, preview)',
                  read('flags')+'        let flags=ce_bindings::ce_projection_flags(&facts).unwrap();\n')
-    path.write_text(walker(adapt(text)))
+    text=walker(adapt(text)).replace('&entries.pushed','entries')
+    path.write_text(body(text,'install',read('staged'))+'\n'+read('epoch'))
 
 def structure(src):
     from .structure import adapt
     path=src/'publication/structure.rs'
-    text=body(path.read_text(),'heaviest_increasing','''
-    let p=values.iter().map(|v|v.map_or(0,|x|u32::try_from(x+1).unwrap())).collect::<Vec<_>>();
-    let weights=(0..values.len()).map(weight).collect::<Vec<_>>();
-    let mut result=vec![0;values.len()];
-    assert_eq!(ce_bindings::ce_projection_stays(n.try_into().unwrap(),&p,&weights,&mut result).unwrap(),0);
-    result.into_iter().map(|x|x!=0).collect()''',0)
-    path.write_text(adapt(text))
+    text=path.read_text().split('fn heaviest_increasing(')[0].rstrip()
+    # Its only production caller now passes its untrimmed lists to K.
+    while text.splitlines()[-1].lstrip().startswith(('///','#[','//')):
+        text=text.rsplit('\n',1)[0].rstrip()
+    path.write_text(adapt(text).replace('pushed: &BTreeSet<u64>', 'pushed: &crate::routing::Entries'))
 
 def install(src):
+    from .loans import visits,epoch,integrated_owners
+    visits(src)
+    epoch(src)
     images(src)
     publication(src)
     structure(src)
+    integrated_owners(src)

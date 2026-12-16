@@ -1,0 +1,4 @@
+file	line	was	became	reason
+index.lsrk	85	false	true	Unreachable fallback following while true. No break exists. Exit is by explicit return at prefix zero or terminal edge.
+retained.lsrk	38	<	<=	Private slot accessor is called only after the owner has returned on index >= slots.len. The additional index cannot reach this precondition.
+grouping.lsrk	20	>	>=	Private collector runs only with a checked two-word header. No zero-length destination reaches it.

@@ -12,8 +12,9 @@ fn icon_path(table: &str, field: &str) -> bool {
     k::plan_schema_icon_path(table.as_bytes(), field.as_bytes()).unwrap()
 }
 fn parse_codec(s: &str) -> Codec {
-    let name = || s.split_once(':').unwrap().1.to_owned();
-    match k::plan_schema_codec(s.as_bytes()).unwrap() {
+    let arg = k::plan_schema_codec_arg(s.as_bytes()).unwrap();
+    let name = || s[(arg >> 32) as usize..].to_owned();
+    match arg as u32 {
         1 => Codec::U8,
         2 => Codec::U16,
         3 => Codec::U32,
@@ -60,86 +61,96 @@ fn row_width(t: &Table) -> usize {
 
 include!("projection.rs");
 
-fn generate_source(input: &[u8]) -> (Vec<u8>, Schema) {
-    let mut n = input.len() + 64;
-    loop {
-        let mut source = vec![0; n];
-        let mut ends = vec![0; n];
-        let mut canonical = vec![0; n];
-        let size = k::plan_schema_generate(
-            input,
-            1,
-            &mut ends,
-            &mut canonical,
-            &mut vec![0; n],
-            &mut source,
-        )
-        .unwrap();
-        if size == -1 {
-            n = n.checked_mul(2).expect("schema output size overflow");
-            continue;
-        }
-        assert!(size > 0, "schema refusal {size}");
-        source.truncate(size as usize);
-        let root = Token {
-            text: &canonical,
-            ends: &ends,
-            start: 0,
-        };
-        return (source, root.project());
-    }
+fn request(after: u32) -> (u32, String) {
+    let mut text = [0; 64];
+    let next = k::plan_schema_effect(after, true, &mut text).unwrap();
+    assert_ne!(next, 0);
+    (
+        next as u32,
+        std::str::from_utf8(&text[..(next >> 32) as usize])
+            .unwrap()
+            .to_owned(),
+    )
 }
 
-fn table_digest(input: &[u8], id: u32) -> u64 {
-    let mut n = input.len() + 64;
-    loop {
-        let mut out = [0];
-        match k::plan_schema_digest(
-            input,
-            2,
-            id,
-            &mut vec![0; n],
-            &mut vec![0; n],
-            &mut vec![0; n],
-            &mut out,
-        )
-        .unwrap()
-        {
-            0 => return out[0],
-            1 => n = n.checked_mul(2).expect("table workspace overflow"),
-            status => panic!("table refusal {status}"),
-        }
-    }
+fn assemble(ids: &str, source: &[u8], methods: &str) -> Vec<u8> {
+    let mut bytes = vec![0; ids.len() + source.len() + methods.len() + 64];
+    let n =
+        k::plan_schema_assemble(ids.as_bytes(), source, methods.as_bytes(), &mut bytes).unwrap();
+    assert!(n > 0);
+    bytes.truncate(n as usize);
+    bytes
+}
+
+fn write_output(path: &str, bytes: &[u8]) {
+    let dir = std::env::var_os("OUT_DIR").unwrap();
+    std::fs::write(std::path::Path::new(&dir).join(path), bytes).unwrap();
 }
 
 fn main() {
-    println!("cargo:rerun-if-changed={SCHEMA_PATH}");
-    println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=build/codec.rs");
-    println!("cargo:rerun-if-changed=build/digest.rs");
-    println!("cargo:rerun-if-changed=build/rows.rs");
-    let input = std::fs::read(SCHEMA_PATH).unwrap();
-    let (source, schema) = generate_source(&input);
-    collection::generate(&schema);
-    let table_digests: Vec<_> = (0..schema.tables.len())
-        .map(|id| table_digest(&input, id as u32))
-        .collect();
-    let mut w = String::new();
-    codec::write_table_ids(&mut w, &schema, &table_digests);
-    w.push_str(std::str::from_utf8(&source).unwrap());
-    codec::write_encode_and_structure(&mut w, &schema);
-    codec::write_decode_and_validate(&mut w, &schema);
-    let mut names: Vec<_> = schema.enums.into_iter().collect();
-    names.push((
-        "Stdlib".into(),
-        schema.stdlib.into_iter().map(|f| f.name).collect(),
-    ));
-    let tables: Vec<_> = schema.tables.iter().map(|t| t.name.as_str()).collect();
-    check_code::write_check_code(&mut w, &names, &tables);
-    w.push_str("}\n");
-    std::fs::write(
-        Path::new(&std::env::var("OUT_DIR").unwrap()).join("format.rs"),
-        w,
-    )
-    .unwrap();
+    let mut after = 0;
+    let mut input = Vec::new();
+    let mut collection = Vec::new();
+    let mut kernel = Vec::new();
+    let mut envelope = Vec::new();
+    let mut ends = [0; 3];
+    let mut output = None;
+    let mut ids = String::new();
+    let mut methods = String::new();
+    loop {
+        let (op, path) = request(after);
+        if op == 22 {
+            break;
+        }
+        let completion = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match op {
+            1..=5 | 8..=10 => println!("{path}"),
+            6 => input = std::fs::read(path).unwrap(),
+            7 => {
+                let (source, a) = generate_source(&input);
+                let schema = Schema {
+                    header: a.header,
+                    tables: a.tables,
+                };
+                output = Some((schema, source, a.digests, a.enums, a.table_names));
+            }
+            11 => collection = std::fs::read(path).unwrap(),
+            12 => kernel = std::fs::read(path).unwrap(),
+            13 => loop {
+                let size = k::plan_env_build(&collection, &input, &kernel, &mut envelope, &mut ends)
+                    .unwrap() as usize;
+                assert_ne!(size, 0);
+                if size == envelope.len() {
+                    break;
+                }
+                envelope.resize(size, 0);
+            },
+            14..=16 => {
+                let span = k::plan_schema_section(op, &ends).unwrap();
+                assert_ne!(span, 0);
+                write_output(
+                    &path,
+                    &envelope[span as u32 as usize..(span >> 32) as usize],
+                )
+            }
+            _ => {
+                let (schema, source, digests, enums, tables) = output.as_ref().unwrap();
+                match op {
+                    17 => codec::write_table_ids(&mut ids, schema, digests),
+                    18 => codec::write_encode_and_structure(&mut methods, schema),
+                    19 => codec::write_decode_and_validate(&mut methods, schema),
+                    20 => {
+                        let names: Vec<_> = tables.iter().map(String::as_str).collect();
+                        check_code::write_check_code(&mut methods, enums, &names)
+                    }
+                    21 => write_output(&path, &assemble(&ids, source, &methods)),
+                    _ => unreachable!(),
+                }
+            }
+        }));
+        if let Err(error) = completion {
+            assert_eq!(k::plan_schema_effect(op, false, &mut []).unwrap(), 0);
+            std::panic::resume_unwind(error);
+        }
+        after = op;
+    }
 }

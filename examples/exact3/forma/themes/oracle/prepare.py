@@ -11,9 +11,14 @@ def instrument(c,dst,example):
     for name in ('astryx','tailwind','shadcn'):
         path=dst/'import'/(name+'.rs')
         s=path.read_text()
-        if name in ("shadcn","tailwind"): s+=context(s,name=="tailwind");s+=fate_helper(s,name=="tailwind")
+        if name in ("shadcn","tailwind"): s+=sheet_scan(s,name=="tailwind");s+=context(s,name=="tailwind");s+=fate_helper(s,name=="tailwind")
         if name=='shadcn':
             s=shade_helpers(s);s+=typed(s)
+            axes=s[s.index('    let axes = if themes.is_empty()'):s.index('    mapped += other_kinds(')]
+            s+='pub(crate) fn packed_axis(themes:&[String])->Vec<(String,Vec<String>)>{\n'+axes+'axes\n}\n'
+            literal=s[s.index("fn literal(value:"):s.index("/// The name a variable becomes:")]
+            literal=literal.replace("fn literal(value: &str)", "pub(crate) fn literal_scan(value: &str, mut call: impl FnMut(&str)->Option<String>)")
+            s+=literal.replace("super::colour_literal(", "call(")
             s+='\npub(crate) fn hsl(value:&str)->Option<String>{'+s[s.index('let v = value.split_whitespace()'):s.index('        super::colour_literal(&format!')]+'Some(format!("hsl({v})"))}\n'
             s=s.replace('fn segments(', 'pub(crate) fn segments(')
         else:
@@ -261,3 +266,26 @@ def stress(c,stock):
     generated(c,stock,1_000_000)
     for test in ('cases','guards'):
         runpy.run_path(str(local/(test+'.py')))['compare'](c,stock)
+    import handoff
+    handoff.compare(c,stock)
+
+def sheet_scan(s,tail):
+    # Execute the unchanged Rust source loop to the first downstream
+    # operation. Expose the state at that cut for the differential only.
+    src=s[s.index("    let mut source = 0;"):]
+    sig="pub(crate) fn sheet_scan(css:&str)->Result<"
+    if tail:
+        body=src[:src.index("    // The theme as Tailwind builds it:")]
+        return sig+"""(usize,Option<usize>,Vec<Unmapped>,Vec<(String,String,u32)>),Vec<Diagnostic>>{
+"""+body+"""
+    let entries=theme.into_iter().map(|t|(t.name,t.block,8+(t.default as u32)+2*(t.inline as u32)))
+        .chain(own.into_iter().map(|t|(t.name,t.block,4*t.dark as u32))).collect();
+    Ok((source,first_theme,unmapped,entries))
+}
+"""
+    body=src[:src.index("    // The themes the source names,")]
+    return sig+"""(usize,Vec<Unmapped>,Vec<Decl>),Vec<Diagnostic>>{
+"""+body+"""
+    Ok((source,unmapped,decls))
+}
+"""

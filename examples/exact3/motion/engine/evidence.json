@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate_rung3": true,
@@ -30,18 +30,18 @@
       "engine/engine_links.lsrk": "30ace1f7fc33e3050d661835b8abd8d5f18145f38d28f3715433affd6afa6b6e",
       "engine/engine_slots.lsrk": "c160a604a29606551a0725f0497423be43efbb24ad89fa02609932aaf9a354a9"
     },
-    "joined": "44c47f56bccfa57f13399739882730dcf134c303d49b0eb2426468e026daa47d",
+    "joined": "19c9c023f1670ef1696065dfb57a7528386a81de968a320272e8aafbe91e99ff",
     "native64": {
-      "approved": 5723,
-      "residual": 4016,
-      "functions": 1151,
-      "fully_verified": 738
+      "approved": 5717,
+      "residual": 4014,
+      "functions": 1153,
+      "fully_verified": 741
     },
     "wasm32": {
-      "approved": 5723,
-      "residual": 4016,
-      "functions": 1151,
-      "fully_verified": 738
+      "approved": 5717,
+      "residual": 4014,
+      "functions": 1153,
+      "fully_verified": 741
     }
   },
   "rung2": {
@@ -104,8 +104,8 @@
       "engine_index/remove_node",
       "engine/defer"
     ],
-    "joined_passed": 53,
-    "wasm_passed": 53
+    "joined_passed": 55,
+    "wasm_passed": 55
   },
   "rung3": {
     "bypassed": [

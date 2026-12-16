@@ -1,34 +1,17 @@
-    let constant=|b:exact_plan::BindingsRow|{
-        let mut value=[0];
-        match k::web_window_literal(plan.code(b.expr),&mut value).unwrap(){
-            1=>Some(Value::Number(f64::from_bits(value[0]))),
-            2=>Some(Value::Bool(value[0]!=0)),
-            3=>Some(Value::str(plan.str(exact_plan::StrId(value[0] as u32)))),
-            _=>None,
-        }
-    };
-    let facts=|n:&NodesRow| {
-        let mut words=Vec::new();
-        for bid in n.bindings.iter(){
-            let b=plan.binding(bid);
-            let (tag,bits)=match constant(b.clone()) {
-                Some(Value::Number(n))=>(1,n.to_bits()),
-                Some(Value::Bool(true))=>(3,0),
-                Some(v) if b.kind==BindingKind::Style && b.id==Height as u16 && !matches!(v.as_str(),Some("auto"|"none"))=>
-                    fixed_pixels(v).map_or((0,0),|n|(2,n.to_bits())),
-                Some(v)=>(match v.as_str(){
-                    Some("static")=>4,Some("relative")=>5,Some("block")=>6,Some("flex")=>7,
-                    Some("grid")=>8,Some("none")=>9,Some("auto")=>10,Some("scroll")=>11,_=>0
-                },0),
-                _=>(0,0),
-            };
-            words.extend([((b.kind as u64)<<16)|b.id as u64,tag,bits]);
+    let v=index.view;
+    let facts=|site:u32,n:&NodesRow| {
+        let mut words=vec![0;n.bindings.len as usize*3];
+        let len=k::web_window_view_styles(&v.nodes,&v.bindings,&v.strs,&plan.code,&v.text,site,&mut words).unwrap();
+        assert_eq!(len,words.len() as i64);
+        for row in words.chunks_exact_mut(3).filter(|r|r[1]==12) {
+            let text=plan.str(exact_plan::StrId(row[2] as u32));
+            (row[1],row[2])=fixed_pixels(Value::str(text)).map_or((0,0),|n|(2,n.to_bits()));
         }
         words
     };
     let mut ids=vec![0;plan.nodes.len().max(plan.regions.len())];
     let mut out=[0;3];
-    let ok=k::web_window_root(id.0,node.arm.map_or(u32::MAX,|a|a.0),&index.rows,&index.regions,&index.arms,&mut ids,&mut out).unwrap();
+    let ok=k::web_window_root(id.0,node.arm.map_or(u32::MAX,|a|a.0),&index.rows,&index.regions,&index.view.arms,&mut ids,&mut out).unwrap();
     if ok==0{return None}
     assert_eq!(ok,1);
     let region=plan.region(RegionsId(out[0]));
@@ -39,46 +22,46 @@
     let count=table.chain(node.parent,node.arm,4,&mut ids);
     for &parent in &ids[..count] {
         let n=plan.node(NodesId(parent));
-        constrained+=u32::from(!k::web_window_ancestor(n.node_type as u32,&facts(&n)).unwrap());
+        constrained+=u32::from(!k::web_window_ancestor(n.node_type as u32,&facts(parent,&n)).unwrap());
     }
     let topology=[node.node_type as u32,0,0,1,region.kind as u32,region.key.len as u32,
         region.arms.len as u32,1,0,row.node_type as u32,constrained];
     let mut result=[0;3];
-    let status=k::web_window_pitch(&topology,&facts(node),&facts(&row),&mut result).unwrap();
+    let status=k::web_window_pitch(&topology,&facts(id.0,node),&facts(out[2],&row),&mut result).unwrap();
     k::observed("pitch");
     if status==0{return None}
     assert_eq!(status,1);
     let measured=result[2]&8!=0;
     let mut nodes=Vec::new();
-    let mut visit=|n:&NodesRow,depth:u32|{
-        let fragment=binding(plan,n,BindingKind::Prop,PropId::Id as u16).is_some_and(|b|
-            [Opcode::LoadItem,Opcode::LoadIndex].into_iter().any(|op|crate::active::access(plan,b.expr,op).contains(&depth)));
-        let dynamic=n.bindings.iter().any(|b|!exact_plan::bytecode::is_literal(plan,plan.code(plan.binding(b).expr)));
-        let pin=[PropId::Href,PropId::Focusable,PropId::Selectable,PropId::TabIndex].into_iter()
-            .any(|p|binding(plan,n,BindingKind::Prop,p as u16).is_some());
-        let none=binding(plan,n,BindingKind::Style,UserSelect as u16)
-            .and_then(|b|exact_plan::bytecode::instructions(plan.code(b.expr)).next()?.ok())
-            .is_some_and(|inst|inst.op==Opcode::Str && plan.str(exact_plan::StrId(inst.args[0] as u32))=="none");
-        nodes.extend([n.node_type as u32,depth,fragment as u32,n.handlers.len as u32,dynamic as u32,pin as u32,none as u32]);
+    let keys=[PropId::Id as u32,PropId::Href as u32,PropId::Focusable as u32,
+        PropId::Selectable as u32,PropId::TabIndex as u32,UserSelect as u32];
+    let mut visit=|site:u32,depth:u32|{
+        let mut row=[0;7];
+        let id=k::web_window_view_node(&v.nodes,&v.bindings,&v.strs,&index.derives,&keys,&plan.code,&v.text,site,&mut row).unwrap();
+        assert!(id>=0);
+        row[1]=depth;
+        if id>0 {
+            let b=plan.binding(exact_plan::BindingsId(id as u32-1));
+            row[2]=[Opcode::LoadItem,Opcode::LoadIndex].into_iter().any(|op|crate::active::access(plan,b.expr,op).contains(&depth)) as u32;
+        }
+        nodes.extend(row);
     };
-    visit(&row,0);
+    visit(root as u32,0);
     let mut walk=vec![0;plan.nodes.len()*2];
-    let size=k::web_window_walk(root as u32,arm.0,&index.rows,&index.regions,&index.arms,&mut ids,&mut walk).unwrap();
+    let size=k::web_window_walk(root as u32,arm.0,&index.rows,&index.regions,&index.view.arms,&mut ids,&mut walk).unwrap();
     walk.truncate(size.try_into().unwrap());
     k::observed("walk");
-    for pair in walk.chunks_exact(2){visit(&plan.node(NodesId(pair[0])),pair[1]);}
+    for pair in walk.chunks_exact(2){visit(pair[0],pair[1]);}
     let mask=k::web_window_descendants(&nodes).unwrap();
-    let mut handlers=Vec::new();
-    for id in node.handlers.iter(){
-        let h=plan.handler(id);
-        handlers.extend([h.event as u32,plan.action(h.action).params.len as u32,h.args.len as u32]);
-    }
-    let margin=match binding(plan,node,BindingKind::Prop,PropId::ReachMargin as u16){
-        None=>Some(EdgeMargin::default()),
-        Some(b)=>constant(b).and_then(|v|EdgeMargin::parse(v.as_str()?)),
+    let margin=match k::web_window_view_margin(&v.nodes,&v.bindings,&plan.code,id.0,PropId::ReachMargin as u32).unwrap(){
+        -1=>Some(EdgeMargin::default()),
+        -2=>None,
+        value=>EdgeMargin::parse(plan.str(exact_plan::StrId(value.try_into().unwrap()))),
     };
     let (tag,a,b)=pack(margin);
-    let events=k::web_window_handlers(&handlers,tag,a,b,measured).unwrap();
-    let lazy=lazy::classify(plan,arm,root as u32,&region,&index.regions,&walk,mask as u32);
+    let events=k::web_window_view_events(&v.nodes,&v.handlers,&v.actions,&index.inputs,id.0,tag,a,b,measured).unwrap();
+    assert!(events>=0);
+    k::observed("view_events");
+    let lazy=lazy::classify(plan,arm,root as u32,&region,index,&walk,mask as u32);
     Some((root as u32,[result[0],result[1],result[2],mask as u64,events as u64,lazy as u64],tag,a,b))
 }

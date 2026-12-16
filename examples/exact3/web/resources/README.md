@@ -14,7 +14,7 @@ failed drafts. The census alone applies records and refusals.
 | key_expr | resource_key_expr | Expressions supplies the lowered key. Resources writes the guard and signals finite use |
 | children, view | resource_children, resource_view | Resources owns scope setup, child traversal and stable order. Census owns the view function table |
 | repeat_keys_qualified | resource_repeat_keys_qualified | Resources decides key scope from instance, frame and delayed slot facts |
-| slots | resource_slots | Plan retains reached slots. Cold region retains its own slots |
+| slots | resource_slot_source, resource_walk, resource_changing | Plan retains reached slots. Cold region retains its own slots |
 | RUNTIME, each_runtime | resource_runtime, resource_each_runtime | Resources owns the script constant and hook substitutions |
 | script | resource_emit | Resources selects routing or mutation or builds a private activation. Page accepts it after census checks |
 | expr, guarded | expr_print, guarded | Reexports owned by expressions and mutation |
@@ -49,7 +49,8 @@ probes. The web tests also use Bun and the Rust wasm32 target.
   then installs the experimental adapter in that scratch copy and runs
   the library resource tests, four integration targets with ignored cases,
   the dependent and the full package. Inspect integration.json and the
-  logs under web_resources. When scheduling the same commands separately,
+  logs under web_resources. The last step preserves panic excerpts in
+  oracle/failures.txt. When scheduling the same commands separately,
   use `./check.sh record` after all suites finish to collect the existing
   integration and audit receipts into evidence.json. The overlay is partial even on a green run.
 * `./check.sh audit` runs kmutate serially, sampling one seed per source.
@@ -73,7 +74,7 @@ conversion. The plan retains caches and borrowed arrays. No consumer
 should treat these staged calls as a full page builder. See research.md
 for evidence boundaries and coverage.csv for the two partial files.
 
-Scaffolding currently comprises 749 lines of Rust, JS and Python oracle
-and driver code, 819 adapter lines and 290 K test lines. This excludes
+Scaffolding currently comprises 796 lines of Rust, JS and Python oracle
+and driver code, 824 adapter lines and 290 K test lines. This excludes
 vectors, generated replay and bindings, the shell launcher and vendor
 files. None of that code contributes coverage.

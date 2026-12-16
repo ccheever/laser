@@ -6,6 +6,12 @@ here=Path(__file__).parent/'adapter'
 names=(here/'entries.txt').read_text().splitlines()
 
 
+# These entries publish a u32 count or a refusal. Make an otherwise
+# successful K call return the refusal while retaining its real trace.
+replace_counts={'cl_rows_style','cl_rows_document','cl_rows_messages','cl_rows_types','cl_rows_declared','cl_rows_measure','cl_rows_lexical',
+                'cl_rows_capture','cl_rows_class','cl_rows_theme',
+                'cl_rows_folded','cl_rows_check','cl_rows_first_failing'}
+
 def instrument(code):
     calls=set(re.findall(r'k::(cl_\w+)\(', '\n'.join(f.read_text() for f in here.glob('*.rs'))))
     assert names==sorted(calls),calls.symmetric_difference(names)
@@ -30,6 +36,13 @@ def instrument(code):
         }
     });
 '''.replace('NAME',name)
+        if name in replace_counts:
+            witness+="""
+    if std::env::var("DR_REPLACE").as_deref()==Ok("NAME") && out_ret!=u32::MAX {
+        std::fs::write(std::env::var_os("DR_MARKER").unwrap(), "NAME").unwrap();
+        return Ok(u32::MAX)
+    }
+""".replace("NAME",name).replace('u32::MAX','u64::MAX' if name=='cl_rows_style' else 'u32::MAX')
         fn=fn.replace('    let st = unsafe',skip+'    let st = unsafe').replace('    Ok(out_ret)',witness+'    Ok(out_ret)')
         assert 'DR_SKIP' in fn
         code=code[:start]+fn+code[end:]
@@ -45,6 +58,7 @@ def check(work,folder,receipts):
     done=set().union(*receipts.values())
     require_calls(names,done)
     results={}
+    rejected={}
     for name in names:
         log=work/'skips'/name
         if log.exists():shutil.rmtree(log)
@@ -52,12 +66,13 @@ def check(work,folder,receipts):
         args=(work/'witness'/name).read_text().splitlines()
         assert len(args)==2 and args[1] not in ('main','-'),(name,args)
         binary,test=args
-        def invoke(skip):
-            label='bypass' if skip else 'original'
+        def invoke(skip,replace=False):
+            label='replacement' if replace else 'bypass' if skip else 'original'
             trace=log/label
             trace.mkdir()
             env=dict(os.environ,CL_JOIN_TRACE=str(trace),DR_SKIP=name if skip else '',
-                     DR_MARKER=str(log/'skipped'),DR_REPLY=str(log/(label+'.reply')))
+                     DR_REPLACE=name if replace else '',
+                     DR_MARKER=str(log/('replaced' if replace else 'skipped')),DR_REPLY=str(log/(label+'.reply')))
             env.pop('DR_WITNESS',None)
             p=subprocess.run([binary,'--exact',test,'--test-threads=1'],
                              cwd=folder/'contract/lower',stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
@@ -77,4 +92,9 @@ def check(work,folder,receipts):
                     (log/'original.reply').read_bytes()!=(log/'bypass.reply').read_bytes())
         reason='test failure' if not ok else 'output mismatch' if different else 'missing completed call'
         results[name]=[test,reason]
-    return results
+        if name in replace_counts:
+            assert not invoke(False,True),('wrong answer survived',name,test)
+            assert (log/'replaced').read_text()==name and (log/'replacement'/name).is_file()
+            rejected[name]=test
+    assert set(rejected)==replace_counts
+    return results,rejected

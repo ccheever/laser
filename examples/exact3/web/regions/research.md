@@ -151,16 +151,16 @@ and later positions, control characters, repeated slashes and Unicode.
 The raw single-byte checks include invalid UTF-8 only at the K byte
 boundary. Rust str cannot represent those inputs.
 
-The isolated run used the sibling sources at b6a8643bd. All nine
+The first isolated run used the sibling sources at b6a8643bd. All nine
 vendored base files also match snapshot 007 byte for byte. The next
 integration merge changed pages and added multipart entry points to
-sanitize. The [six-group run](combined.json) at 549c1a092f picked up
+sanitize. The [six-group run](combined.json) at e8e8008207 picked up
 those changes, exposing 68 region functions, 56 pages functions and
 53 routing functions. The embed smoke test made 189 calls on the
-490,807-byte Wasm module. Both targets recorded 4,016 approvals and
-1,857 residual checks under 335a4d45. The isolated run uses the
-single-slice sanitizer at its recorded revision. The combined smoke
-test does not compare the newer sanitizer to Rust on region inputs.
+490,787-byte Wasm module. Both targets recorded 4,021 approvals and
+1,852 residual checks under 3214567e. I also copied the
+updated sanitizer unchanged into the isolated build and restarted the
+full check to exercise it against Rust.
 
 The initial kmutate pass used seed 41 and two sites per mutable source.
 The JS constant file had no candidate operators. Nine surviving sites
@@ -195,21 +195,28 @@ owned UTF-8 string from the same five-slot input. Verify equality before
 measuring. Drop the first pair, alternate which path goes first, repeat
 Rust as a noise control and retain every measured pair in
 [baseline.csv](baseline.csv). The rerun used the expanded production library
-on update 6. The previous update 5 median paired ratio was 1.676.
+on 3214567e. The previous update 5 median paired ratio was 1.676.
 Rust uses the shipping loader body compiled with rustc -O. K uses the
 release static library with a caller-owned zeroed vector and checked
 UTF-8 conversion. The latter adds initialization, ABI and validation
 work. The comparison measures that boundary together with the algorithm.
 
-Across eleven pairs the median batch was 10.227 ms in Rust, 16.955 ms
-in K and 10.189 ms for the Rust control. Median paired K/Rust was
-1.493. The second and tenth ordered ratios were 0.414 and 4.128.
+Across eleven pairs the median batch was 10.163 ms in Rust, 17.900 ms
+in K and 10.175 ms for the Rust control. Median paired K/Rust was
+1.877. The second and tenth ordered ratios were 1.729 and 2.202.
 That interval has 98.8% nominal coverage for an independent continuous
 median. Shared-machine contention and serial dependence weaken that
-interpretation. K took longer in eight of eleven pairs. Output length was 293
+interpretation. K took longer in all eleven pairs. Output length was 293
 bytes with retained capacity 377 for K and 512 for Rust. These capacities
 exclude peak allocation, stack, code and allocator overhead. No
 integrated timing or memory parity claim is available.
+
+Before refreshing the sibling sanitizer the paired ratio was 1.493
+with second and tenth ratios of 0.414 and 4.128. Eight of eleven
+pairs favored Rust then. After that refresh on 335a4d45 the median
+was 1.654, with all eleven favoring Rust. Machine load varied between
+runs and the five-slot workload calls loader_from directly. The timing
+change cannot be attributed to the sanitizer.
 
 Profile repeated slot searches, validation and zero initialization
 separately in the optimization pass. Test a single scan with counts for
@@ -255,7 +262,7 @@ tests until the adapter supplied the library search path and extern
 to rustdoc. The new command compares live Rust with the adapter in one
 isolated workspace and records both outcomes.
 
-## Update 6 review
+## Updates 6 and 7
 
 This study belongs to [LLP 0042](../../../../llp/0042-parallel-exact3-port.research.md#how-the-work-is-organized)
 and uses the [shared schema](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
@@ -279,3 +286,20 @@ The u32 slice size, recursive host value walk and allocation failures
 remain limitations. The arithmetic growth tests cannot establish that a
 multi-GiB allocation will succeed. No cross-host speed or memory claim
 follows from this run.
+
+
+On update 7 the isolated module had 2,239 approved and 1,052 residual
+sites. The route probe had 2,240 and 1,052. The sanitizer also changed
+between the two full checks, so the increase cannot be attributed to
+the compiler alone. The new bounded local record arrays cannot store a
+variable-size VM graph or the 4,900-byte boot scratch. The draft name
+index continues to borrow storage proportional to the actual route count.
+Private cases with unsigned payloads still cannot cross the exported
+interface. The existing count and refusal convention therefore remains.
+
+The checker stages each test entry individually. Version 2 reports must
+list that entry as complete. The harness checks both the per-test and
+aggregate statuses and rejects invalidation and fuel exhaustion. The
+first real use of the compiler comes after stock Rust, so the path
+comparison reads the running compiler revision and preserves a different
+launch pin when a rollout occurs during Cargo.

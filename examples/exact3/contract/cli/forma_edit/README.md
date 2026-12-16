@@ -8,25 +8,25 @@ planned interface, including the shared records that await a full store pass.
 
 | Rust module | Rust item | K counterpart | State and release |
 |---|---|---|---|
-| forma_contract | ContractOp, Named | CliContractOp (34), optional file and op tuple | Edit store owns variant cells and ordered targets until commit or refusal. |
-| | owned, owned_kept | cli_owned, cli_owned_kept | Session retains the last whole graph's file list. A scan owns directory requests and deduplication. |
+| forma_contract | ContractOp, Named | cli_fe_freeze with CliContractOp (34), optional file and op tuple | Edit store owns variant cells and ordered targets until commit or refusal. |
+| | owned, owned_kept | cli_fe_graph, cli_owned_kept | Session retains the last whole graph's file list. A scan owns directory requests and deduplication. |
 | | split, string_literal | cli_split, cli_string_literal | Edit store owns disjoint op lists and literal bytes. |
 | | inverse, restore, depth | cli_inverse, cli_restore, cli_depth | Edit owns original line ranges and newline flags. History retains a copied inverse. |
 | | edit, file_of, files, plan | cli_edit, cli_file_of, cli_edit_files, cli_edit_plan | Edit owns pending overlays, ordered refusals, diff and inverses. Only publish changed files after compile approval or undo. |
-| forma_param_lines | ParamLine, line_of | CliParamLine (38), cli_line_of | Request owns strings and ordered attribute pairs. |
-| | add, remove | cli_param_change with adding true or false | Edit owns line selection and scratch until replacement succeeds. |
+| forma_param_lines | ParamLine, line_of | CliParamLine (38), cli_line_of, cli_param_line_add, cli_attribute_insert | Request owns strings and ordered attribute pairs. |
+| | add, remove | cli_fe_add_line, cli_param_line_find, cli_param_change | Edit owns line selection and scratch until replacement succeeds. |
 | forma_rows | AtRow, Refusal, From&lt;String&gt; | CliAtRow (41), CliRowRefusal (42), cli_row_refusal | Request owns row and digest. Refusal owns message and one-based location, default 1,1. |
 | | paint_row, check, value_range | cli_paint_row, cli_row_check, cli_value_range | Borrow lowering IDs and syntax spans from pinned input. Return disposition and half-open replacement offsets. |
-| | splice, style_row | cli_splice, cli_style_row | Edit owns digest check, duplicate detection, descending order and replacement. |
+| | splice, style_row | cli_splice, cli_at_row_order, cli_style_row | Edit owns digest check, duplicate detection, descending order and replacement. |
 | forma_ops | parse_ops, optional, required | cli_parse_ops, cli_optional, cli_required | Request owns decoded fields. Edit owns operation order, default path selection and first error. |
 | | params, param_names, param_values | cli_edit_params, cli_param_names, cli_param_values | App index owns identity and vocab. Transaction owns per-file spelling, range checks and ordered diagnostics. |
 | | seen_files, files_json | cli_seen_files, cli_files_json | Snapshot owns digests. Request owns sorted result. |
-| forma_history | edit_json, compare, revert_plan | cli_edit_json, cli_history_compare, cli_revert_plan | History owns ordered pairs, key union, edits, moved files, conflicts and delayed unsets. It borrows current versions. |
+| forma_history | edit_json, compare, revert_plan | cli_edit_json, cli_history_read, cli_state_edits, cli_history_compare, cli_history_context, cli_revert_plan | History owns ordered pairs, key union, edits, moved files, conflicts and delayed unsets. It borrows current versions. |
 
 ## What runs
 
-The eighteen files in sources.txt form one K module. The first imports the
-text and SHA-256 providers from base snapshot 006 and cs_state_of from
+The files in sources.txt form one K module. The first imports the
+text and SHA-256 providers from base snapshot 007 and cs_state_of from
 Contract syntax. oracle/vendor.py stages the state API with its constant
 and four helpers from unchanged syntax files. At the crate join, stage
 the providers once and use the group's order after shared.lsrk.
@@ -35,7 +35,16 @@ the providers once and use the group's order after shared.lsrk.
   digest maps, selects files and checks history pairs. It uses file and
   token keys to resolve the spelling left by earlier operations. A set
   or conditional unset may respell a library parameter. A whole unset
-  preserves its spelling. Rust supplies the resolver and app metadata.
+  preserves its spelling. The vendored lowerer resolves declarations,
+  selects fold inputs and substitutes names from its retained index.
+  Rust supplies the loaded token and component metadata.
+* cli_at_row_add freezes a selected coordinate and cli_at_row_find
+  checks the payload index. cli_at_row_order admits the whole batch
+  and returns the descending permutation. No payload moves. K uses
+  cli_param_word and cli_param_line_add for new declarations. The
+  attribute list uses the eight Contract syntax ordinals. The adapter
+  carries the encoded line until add. Remove looks up a borrowed
+  declaration by name with cli_param_line_find.
 * K selects written attributes, combines expression tags,
   orders row edits, validates digests and finds replacement ranges. It
   rewrites state blocks and parameter sections over parsed declarations.
@@ -45,7 +54,11 @@ the providers once and use the group's order after shared.lsrk.
   It chooses Contract files, schedules placed rows before named edits and
   restores, then reports the first absent operation target. Rust supplies
   payloads, applies each command, and submits changed files for approval.
-* K compares ordered history keys and finds current and overlapping rows,
+* A CliHistoryRead range holds each version’s literal and spread
+  membership. K compares rest IDs and uses cli_state_edits for the
+  first literal per key. cli_state_order adds changes to the common
+  border order. The caller decodes a single edit at a time. K finds
+  current and overlapping rows with cli_state_find and cli_history_find,
   checks comments before unsets, chooses revert dispositions, and computes
   inverses, restored bytes and unified diffs. The combined adapter uses
   the Forma group's K design parser and design history. Rust still reads
@@ -56,7 +69,10 @@ the providers once and use the group's order after shared.lsrk.
   Request 21 is a local is_file query. The host retains the byte backing
   and app directory handle until completion. Each nine-cell reply must
   match the session, generation and sequence. The session keeps the last
-  whole list. Discovery and approval still need a real graph and compiler.
+  whole list. cli_fe_graph filters the loaded
+  source table against app and package roots. Rust discovers the paths
+  and compiles edited overlays. cli_fe_diagnostics orders the returned
+  errors and selects parameter hints from their exact names.
 * The group-only adapter uses Rust's exact_forma designs as a control.
   The combined adapter replaces those calls too. oracle/design.py stages
   the four exports and their dependencies from 19 unchanged Forma files,
@@ -89,7 +105,7 @@ are unchanged. All normal comparisons use committed answers.
 | ./check.sh | Run the standalone replay, group checks and sampled mutations, then the combined provider checks and integration suites. Both phases report failures. See evidence.json and oracle/trace.json. |
 | ./check.sh --group | Fresh capture, differential sweeps, Lean, three K builds, Node, targeted mutations and the 82 linked cases. |
 | ./check.sh --k-only | Build both libraries without Rust, replay all group cases and the selected provider vectors across four targets. Writes oracle/standalone.json. |
-| ./check.sh audit | Twelve seed-6 kmutate samples per production file, with the affected vectors and misuse checks. Writes oracle/mutations.tsv. |
+| ./check.sh audit | Twelve seed-6 kmutate samples per changed production file, with the affected vectors and misuse checks. Writes oracle/mutations.tsv. |
 | ./check.sh audit --retry | Retest files with survivors in the last audit using the same seed, retain the initial evidence and record the new results. |
 | ./check.sh trace | Link the additional K design provider, compare generated designs, run bypass checks and record per-test K calls. Add --suites for the combined broad Forma and package runs. |
 | python3 -B repro/providers.py | Build the dependency manifest and reproduce missing imports. |
@@ -98,15 +114,38 @@ are unchanged. All normal comparisons use committed answers.
 The default exits 0 for a clean pass, 1 for discrepancies or a harness
 error and 2 for reproduced baseline failures. The underlying Cargo exits,
 failed test names, status differences and target failures are recorded.
-See AUDIT-RESPONSE.md and mutation-survivors.tsv. The detached group can
-run --k-only with no Rust checkout and no adjacent vendor tree. The
+See AUDIT-RESPONSE.md and mutation-survivors.tsv. The K-only run needs no Rust checkout. It imports the lead modules listed
+in oracle/shared.txt from the parent CLI tree. The scratch build stages
+them as hard links and never writes through those links. The
 published base digests live in oracle/base.json. Inside the repository
 the check also compares the latest snapshot byte for byte.
 
-The group has 1,844 lines in sources.txt's production files. Scaffolding
-includes 875 lines of Rust adapters, 853 lines of other oracle Rust,
-1,269 lines of Python, 8 lines of JavaScript, 374 K guard lines and the
-39-line shell entry. The repro directory adds 29 Python lines and 15 K
-lines. Vendored sources account for 490 base, 1,590 syntax and 3,906
-Forma lines. These counts exclude generated bindings, recorded vectors
-and build output. See NOTES.md for the history entry point's spelling.
+The shared module list lives in oracle/shared.txt. The scratch library calls the compiler-generated FFI through an isolated
+local fe-abi crate. The original library keeps its unsafe-code prohibition.
+The comparison checks every binding with a skipped call and also replaces
+the return value of each shared adapter call after it executes. See
+oracle/runtime.py. The sampled mutation ledger records the compiler pin
+for each file. The incremental sweep reuses unchanged sources at the
+same seed and sample size. Pass changed test targets explicitly with
+./check.sh audit FILE.lsrk when their K source has stayed the same.
+
+## Source counts
+
+Only the first row is group implementation code. The other rows are
+scaffolding or dependencies. Counts exclude vectors, generated bindings
+and build output.
+
+| Source | Lines |
+|---|---:|
+| Production K in sources.txt | 2,346 |
+| Rust adapters | 1,215 |
+| Other Rust oracle code | 888 |
+| Python harness | 1,524 |
+| K guards and tests | 716 |
+| Node harness | 8 |
+| Shell entry | 39 |
+| Provider probes | 47 |
+| Vendored base | 563 |
+| Vendored syntax | 1,590 |
+| Vendored forma | 3,906 |
+| Vendored lower | 1,856 |

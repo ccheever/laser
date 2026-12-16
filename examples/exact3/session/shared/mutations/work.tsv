@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/work.lsrk	15	1	directory==0 or ticket==0 or ticket-1!=jobs.len	true	refused	2	if directory==0 or ticket==0 or ticket-1!=jobs.len: return false
+shared/work.lsrk	20	1	==	!=	refused	2	if ticket==0 or ticket>jobs.len or verdict==0: return false
+shared/work.lsrk	20	1	ticket==0 or ticket>jobs.len or verdict==0	false	refused	2	if ticket==0 or ticket>jobs.len or verdict==0: return false
+shared/work.lsrk	22	1	false	true	refused	3	if job.work.finished!=0: return false
+shared/work.lsrk	27	1	findings!=0	true	refused	2	if findings!=0: job.state=2
+shared/work.lsrk	29	1	true	false	refused	2	return true
+shared/work.lsrk	32	1	or	and	refused	2	if ticket==0 or ticket>jobs.len: return 0
+shared/work.lsrk	34	1	job.work.finished==0 or job.finished_ns>by	true	refused	2	if job.work.finished==0 or job.finished_ns>by: return 0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+retained/payload.lsrk	10	1	!=	==	refused	11	if key.len!=part.size: return false
+retained/payload.lsrk	12	1	false	true	refused	8	if bytes.at(part.first+i)!=key[i]: return false
+retained/payload.lsrk	28	1	false	true	refused	14	if slot==0 or parts.len<2 or count>parts.len-2: return false
+retained/payload.lsrk	28	1	or	and	refused	18	if slot==0 or parts.len<2 or count>parts.len-2: return false
+retained/payload.lsrk	32	1	and	or	refused	11	if p.slot!=slot or (i-at<2 and p.kind!=i-at+1) or (i-at>=2 and p.kind!=3): return false
+retained/payload.lsrk	32	1	!=	==	refused	11	if p.slot!=slot or (i-at<2 and p.kind!=i-at+1) or (i-at>=2 and p.kind!=3): return false
+retained/payload.lsrk	32	1	or	and	refused	15	if p.slot!=slot or (i-at<2 and p.kind!=i-at+1) or (i-at>=2 and p.kind!=3): return false
+retained/payload.lsrk	32	1	!=	==	refused	19	if p.slot!=slot or (i-at<2 and p.kind!=i-at+1) or (i-at>=2 and p.kind!=3): return false
+retained/payload.lsrk	32	1	!=	==	refused	17	if p.slot!=slot or (i-at<2 and p.kind!=i-at+1) or (i-at>=2 and p.kind!=3): return false
+retained/payload.lsrk	33	1	<	<=	refused	15	while inputs.len<slot:
+retained/payload.lsrk	40	1	slot==0 or slot>inputs.len	true	refused	13	if slot==0 or slot>inputs.len: return false
+retained/payload.lsrk	42	1	false	true	refused	16	if row.node!=node or row.name==0 or ends.len!=row.names.count: return false
+retained/payload.lsrk	43	1	not ce_surface_equal(part:parts.at(row.name-1),bytes:,key:name)	true	refused	12	if not ce_surface_equal(part:parts.at(row.name-1),bytes:,key:name): return false
+retained/payload.lsrk	45	1	<	<=	refused	1	for i in 0..<ends.len:
+retained/payload.lsrk	47	1	false	true	refused	12	if end<start or end>text.len: return false
+retained/payload.lsrk	47	1	<	<=	refused	11	if end<start or end>text.len: return false
+retained/payload.lsrk	47	1	end<start or end>text.len	true	refused	12	if end<start or end>text.len: return false
+retained/payload.lsrk	54	1	==	!=	refused	12	if slot==0 or kind==0 or kind>5: return false
+retained/payload.lsrk	58	1	not	(removed)	refused	21	if not bytes.push(data[i]):
+retained/payload.lsrk	77	1	old.name==i+1	true	refused	19	if old.name==i+1:
+retained/payload.lsrk	87	1	!=	==	refused	10	if not lists_only and slot!=0 and slot<=inputs.len:
+retained/payload.lsrk	87	1	not lists_only and slot!=0 and slot<=inputs.len	false	refused	12	if not lists_only and slot!=0 and slot<=inputs.len:
+retained/payload.lsrk	96	1	==	!=	refused	10	if row.slot==slot and row.kind==kind: n+=1
+retained/payload.lsrk	96	1	row.slot==slot and row.kind==kind	true	refused	12	if row.slot==slot and row.kind==kind: n+=1
+retained/payload.lsrk	96	1	==	!=	refused	17	if row.slot==slot and row.kind==kind: n+=1
+retained/payload.lsrk	96	1	row.slot==slot and row.kind==kind	false	refused	15	if row.slot==slot and row.kind==kind: n+=1
+retained/payload.lsrk	101	1	slot!=0 and slot<=inputs.len and kind==2	false	refused	11	if slot!=0 and slot<=inputs.len and kind==2:
+retained/payload.lsrk	104	1	>=	>	refused	16	if index>=row.values.count: return 4294967296
+retained/payload.lsrk	106	1	<=	<	refused	10	if arg.size<=dst.len:
+retained/payload.lsrk	106	1	arg.size<=dst.len	true	refused	16	if arg.size<=dst.len:
+retained/payload.lsrk	112	1	!=	==	refused	11	if row.slot!=slot or row.kind!=kind: continue
+retained/payload.lsrk	112	1	row.slot!=slot or row.kind!=kind	true	refused	9	if row.slot!=slot or row.kind!=kind: continue
+retained/payload.lsrk	113	1	seen==index	false	refused	9	if seen==index:
+retained/payload.lsrk	113	1	==	!=	refused	9	if seen==index:
+retained/payload.lsrk	114	1	<=	<	refused	12	if row.size<=dst.len:
+retained/payload.lsrk	126	1	not gradients.push(CeDrawGradient(slot:,id:ids[i]))	true	refused	12	if not gradients.push(CeDrawGradient(slot:,id:ids[i])):
+retained/payload.lsrk	127	1	>	>=	refused	44	while gradients.len>before: gradients.pop()
+retained/payload.lsrk	137	1	true	false	refused	19	return true
+retained/payload.lsrk	144	1	!=	==	refused	15	if g.slot!=slot: continue
+retained/payload.lsrk	156	1	<	<=	refused	1	for i in 0..<error.len:

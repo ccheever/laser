@@ -621,3 +621,114 @@ in it. Attribute time separately to projection, lookup, canonicalization
 and rendering. Test duplicate paths and invalid spans before rerunning
 the five paired comparisons and the CLI process runs. This is an API
 experiment within the supported K subset. It needs no language change.
+
+## Contract session consumer
+
+The [admission study](admission/research.md) records typed store
+and request ownership, the compiler limitations, control results
+and paired time and memory. The Contract declaration is vendored
+unchanged. The CLI does not publish its own version. Both stream
+comparisons regressed. The compiler mirror and graph work are open.
+
+## Shared receipt storage
+
+See the [release study](release/research.md) for the document error
+ordering fix, four ownership controls, 29 replay packets, paired timings
+and peak RSS. Rust still supplies serde and the typed foreign decoders.
+The new CLI record holds a tag and length. K copies the successful
+payload into the caller loan and pairs only two compatible records.
+This removes the CLI enum from the adapter. It does not free another
+source file or establish performance parity.
+
+## Host pack selection
+
+See the [release study](release/research.md) for the isolated
+comparison of the two Rust functions, the K state record and
+failure paths. The installed part and manifest still come from
+the provider. All 128 answers and traces depended on K. Timing
+uncertainty leaves parity unresolved. The source remains partial.
+
+## Build options
+
+The [release study](release/research.md) records build decision and
+request ownership, the LSR0107 workaround and the original test
+replays. Both controller workloads regressed. Native packaging
+remains outside the measured work.
+
+## Progress writer
+
+The [release study](release/research.md) records the callback
+comparison, the failed exact-size test, the manually stopped zero
+increment and the time and memory regression. The named predicate
+keeps optional field selection within K. The host retains the stream.
+Only the CLI cursor is published.
+
+## Signing callback and compiler Update 7
+
+See [the release study](release/research.md) for the four controls,
+the real packet length probe and the timing interval. The cargo tests
+use the generated library. Only the focused differential uses a process
+recorder. Update 7 lifted the imported numeric scratch row restriction
+seen during the session experiments. The existing loans remain valid.
+
+The 15:40 Pacific merge brought in 3214567e. At 15:50 no new group
+or request for shared changes was present. The shared, layout and
+replay drivers each pass one file per invocation. Each now requires a
+complete version 2 entry for that path, no entry errors, matching test
+counts and a successful verdict on positive runs. The replay driver
+allows one hour per native suite. Every replay entry in the completed
+Update 7 combined logs was complete. No Lean approval count fell when
+the same session tree was rebuilt.
+
+## Android staging
+
+See [release/research.md](release/research.md) for the packet and
+effect comparisons, request controls, survivor analysis and paired
+timing. The release row stays partial while other providers still
+retain typed data. No Android installation was required to exercise
+the request protocol. The diagnostic tail is a separate seam.
+
+## Builder diagnostics
+
+[Release results](release/research.md) compare the exact Rust suffix
+expression, two controls and the staged packet integration. The
+switch to a borrowed byte interval avoids building a vector of lines.
+
+The next payload in SEAMS.tsv is owned by exact-delivery. The checked
+faults.lsrk and oracle/adapter/fault_packet.rs copies still match
+their owner byte for byte. Its README retains payloads in Rust slots.
+Keep that seam open in NEEDS.md and use the unchanged provider for
+table selection and resolution until the decoded rows are available.
+
+## Migration list
+
+See [release/research.md](release/research.md) for all 48 commands,
+the controls and mutation rerun. The new storage interval belongs
+to the command. WorkspacePolicy and CompileSession remain with
+contract. The inventory regression persists outside the file walk.
+
+## Admission site map
+
+See [the admission study](admission/research.md) for the map controls,
+generated collections, retained precondition checks and the two
+regressions. The 16:25 Pacific sync found the same compiler, host
+protocols and group assignments. No new shared request was present.
+
+## Guidance selection
+
+See [the admission study](admission/research.md) for the complete
+host table, order checks and regressions. No table copy is maintained
+by hand in the CLI. The native implementation comes from host/macos.
+
+## Fix file storage
+
+The [fix study](fix/research.md) compares both the row projections
+and the complete handler. The copied name survives canonicalization
+and remains distinct from the identity used for grouping. A 16 MiB
+Wasm case now checks a byte that ordinary path lengths never set.
+
+## Requested edits
+
+K retains the original edit ordinals and binds each path once.
+The [paired measurements](fix/research.md) show a scheduling
+regression. The other three comparisons remain unresolved.

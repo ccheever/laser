@@ -29,11 +29,14 @@ def producers(src):
     code=code.replace("use crate::no_std_collections::HashMap;","").replace("collections::{BTreeMap, LinkedList, VecDeque}","collections::LinkedList")
     code=code.replace("BTreeMap<ShapeTicket, (usize, ShapeInput)>","Vec<(ShapeTicket, (usize, ShapeInput))>")
     code=code.replace("stack: Vec<ActiveFrame>","stack: FrameStack")
+    code=code.replace("pub trait SolverFrame {","pub trait SolverFrame { fn jobs_provider(&self)->&'static str {core::any::type_name::<Self>()}")
+    code+="\n"+(jobs/"providers.rs").read_text()
+    cold.views(src)
     job.write_text(code+"\n"+(jobs/"writes.rs").read_text()+"\n"+(jobs/"stack.rs").read_text())
     cold_path=src/"job/cold.rs"
     cold_path.write_text(cold.install(cold_path.read_text()))
     shape.install(src)
-    for path in (job,retire,cold_path,src/"job/shaping.rs",src/"incremental/state.rs"):
+    for path in (job,retire,cold_path,src/"job/shaping.rs",src/"incremental/state.rs",src/"incremental/children.rs"):
         path.write_text(path.read_text().replace("jobs_k::","txn_k::"))
     obs=api/"observe/oracle/adapter"
     base=src/"incremental"
@@ -62,7 +65,11 @@ def overlay(with_styles=False):
                      "calculation.rs","style_forms.rs","style/resolve.rs","style/admission.rs"):
             body=(style/name).read_text()
             (src/name).write_text(body.replace("lengths_k::","txn_k::"))
+    import pages
     producers(src)
+    pages.install(src)
+    import nodes
+    nodes.install(src)
     examples=src.parent/"examples"
     (examples/"common/mod.rs").write_text((folder/"common.rs").read_text())
     # Link only the typed producer handlers each binary can request.

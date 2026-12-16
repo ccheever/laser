@@ -637,7 +637,7 @@ For sizing.rs, give AxisSizing.step a borrow of the placement owner
 in place of the ordered map. After request_line succeeds, read the
 signed delta with covered_line(axis, line). An absent line contributes
 zero. A refused lookup is a protocol failure. The loan ends before
-the axis advances. See [the adapter](oracle/adapter/coverage.rs).
+the axis advances. See [the adapter](place/oracle/adapter/placement.rs).
 
 ### frame
 
@@ -718,3 +718,59 @@ layout/grid/src/sizing.rs,1015,src,complete,3,sizing/axis.lsrk sizing/flex.lsrk 
 
 The lead has kept the group publication intact. See [the combined
 inventory](oracle/groups.py) for how the root reads every ledger.
+
+### sizing test fixture
+
+The single-test extractor in 549c1a092f drops gd_sz_free_after from
+the indefinite_free seed. The full suite sees it. The one-case build
+fails with LSR0102 before it can exercise the changed condition.
+Move the helper into the fixture prefix, or prepend the helper from
+private.lsrk to that one extracted test. The [lead staging code](oracle/groups.py)
+takes the second approach on the disposable runner. It preserves all
+original K sources and requires a failing test result. The final eight
+seeds, starting with indefinite_free, all failed their named tests.
+
+### sizing on 3214567e
+
+The combined runner exercised all 25 release owner cases and 91 edge
+probes per profile. Rust and K agreed on one million axes and one
+million finalizations per profile. The new scan refusal test caught
+the omitted failure. All 105 fixed mutations were rejected. The
+[handoff above](#sizing-update-at-549c1a092f) still applies. The
+published sizing ledger remains with its writer.
+
+## Placement and sizing adoption at 03cc742837
+
+### place
+
+The [published owner](place/owner.lsrk) now retains both sets of
+coverage keys. The lead joins it with shared/coverage.lsrk and
+shared/lookup.lsrk in the group's order. Its source digest is identical
+to that of the standalone cells build. The [placement adapter](place/oracle/adapter/placement.rs)
+already implements covered_line. The lead checks the call and keeps the
+frame's Walk alias. The older map replacements above are historical.
+
+### sizing
+
+The [sizing ledger](sizing/coverage.csv) now marks the 1,015 lines of
+sizing.rs complete. The placement and sizing overlays both tried to
+replace the same two Rust frame expressions. The staged sizing runner
+checks placement's actual flag assignment and borrow before its own
+tests. The group can remove both frame replacements when it uses
+place/oracle/integration.py from this merge. Its helper for indefinite
+free space now travels with its test in the original source.
+
+The [K reply](shared/coverage.lsrk) always initializes the signed word,
+writing zero on a miss. GdPlacementCells.coverage returns status 1 for
+a miss and 2 for a hit. The placement adapter exposes an Option and
+sizing converts absence back to zero. The separate sessions cannot
+share an arena reference. A future raw reply should retain both the
+status and the word so that a stored zero stays distinct from a miss.
+
+### frame and lanes
+
+The stored selector is unchanged. The [scan](vendor/layout/api/tree/scan.lsrk)
+now uses the tree owner's wide checkpoint. The join includes the scan
+through la_text_scan_step. The separate page classifier belongs to
+tree admission. The [combined check](oracle/seam-runs/adopted.json)
+passed 65 grid and 192 enabled block tests with the three interfaces.

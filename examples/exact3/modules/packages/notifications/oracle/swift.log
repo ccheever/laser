@@ -102,7 +102,7 @@ warning: workspace (manifest) generated 14 warnings
 warning: profile package spec `exact-forma` in profile `dev` did not match any packages
 warning: profile package spec `exact-route` in profile `dev` did not match any packages
    Compiling exact-pkg-notifications v0.1.0 ($CARGO_TARGET_DIR/exact3-modules/reference/modules/packages/notifications)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.30s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.58s
      Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-pkg-notifications/fe516abc95947c8e/out/exact_pkg_notifications-fe516abc95947c8e)
 error: test failed, to rerun pass `-p exact-pkg-notifications --lib`
 
@@ -114,7 +114,7 @@ failures:
 
 ---- swift_tests::ios_tap_reaches_a_session_delivered_right_after_initialization stdout ----
 
-thread 'swift_tests::ios_tap_reaches_a_session_delivered_right_after_initialization' (811100356) panicked at modules/packages/notifications/src/swift_tests.rs:147:5:
+thread 'swift_tests::ios_tap_reaches_a_session_delivered_right_after_initialization' (814707918) panicked at modules/packages/notifications/src/swift_tests.rs:147:5:
 assertion `left == right` failed
   left: Err("[\"swiftc\", \"-swift-version\", \"6\", \"-warnings-as-errors\", \"-parse-as-library\", \"-I\", \".\", \"-L\", \".\", \"-lExactModules\", \"Stub.swift\", \"Adapter.swift\", \"Probe.swift\", \"-o\", \"probe\"] failed:\nAdapter.swift:72:6: error: pattern matching in a condition requires the 'case' keyword\n 70 |     )\n 71 |   }\n 72 |   if let Some(sepRange) = trimmed.range(of: \"://\") {\n    |      `- error: pattern matching in a condition requires the 'case' keyword\n 73 |     let afterScheme = trimmed[sepRange.upperBound...]\n 74 |     if let pathStart = afterScheme.firstIndex(where: { $0 == \"/\" || $0 == \"?\" || $0 == \"#\" }),\n\nAdapter.swift:72:10: error: cannot find 'Some' in scope\n 70 |     )\n 71 |   }\n 72 |   if let Some(sepRange) = trimmed.range(of: \"://\") {\n    |          `- error: cannot find 'Some' in scope\n 73 |     let afterScheme = trimmed[sepRange.upperBound...]\n 74 |     if let pathStart = afterScheme.firstIndex(where: { $0 == \"/\" || $0 == \"?\" || $0 == \"#\" }),\n\nAdapter.swift:74:24: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions\n 72 |   if let Some(sepRange) = trimmed.range(of: \"://\") {\n 73 |     let afterScheme = trimmed[sepRange.upperBound...]\n 74 |     if let pathStart = afterScheme.firstIndex(where: { $0 == \"/\" || $0 == \"?\" || $0 == \"#\" }),\n    |                        `- error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions\n 75 |       afterScheme[pathStart] == \"/\"\n 76 |     {\n\nAdapter.swift:79:9: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions\n 77 |       let pathTail = afterScheme[pathStart...]\n 78 |       let rawPath =\n 79 |         pathTail.split(whereSeparator: { $0 == \"?\" || $0 == \"#\" }).first.map(String.init) ?? \"\"\n    |         `- error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions\n 80 |       if exactHasDotSegmentTraversal(rawPath) {\n 81 |         throw ModuleCallError.invalidArgument(\n")
  right: Ok(())
@@ -122,7 +122,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- tests::swift_adapter_typechecks_against_generated_stub stdout ----
 
-thread 'tests::swift_adapter_typechecks_against_generated_stub' (811101379) panicked at modules/packages/notifications/src/tests.rs:917:5:
+thread 'tests::swift_adapter_typechecks_against_generated_stub' (814710366) panicked at modules/packages/notifications/src/tests.rs:917:5:
 Swift 6 typecheck failed for swift/ExactNotifications.swift:
 $RUST_TREE/modules/packages/notifications/swift/ExactNotifications.swift:72:6: error: pattern matching in a condition requires the 'case' keyword
  70 |     )
@@ -162,4 +162,4 @@ failures:
     swift_tests::ios_tap_reaches_a_session_delivered_right_after_initialization
     tests::swift_adapter_typechecks_against_generated_stub
 
-test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 12 filtered out; finished in 8.60s
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 12 filtered out; finished in 10.57s

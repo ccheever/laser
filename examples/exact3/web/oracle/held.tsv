@@ -1,5 +1,1 @@
 group	reason
-styles	support/printer.lsrk forks motion declarations under upstream names (LEAD-NOTES.md, styles)
-windows	stale vendor/color and vendor/num snapshots differ from edits (LEAD-NOTES.md, windows)
-modules	preview.lsrk refused by 9d7587d8: u64 shifted by u32, then Lean cutpoints (LEAD-NOTES.md, modules)
-history	vendor/web/routing_bytes.lsrk is an older copy of routing/bytes.lsrk (LEAD-NOTES.md, history)

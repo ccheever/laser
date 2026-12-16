@@ -431,3 +431,375 @@ with six equivalent edits recorded. The two-target release join in
 shared/geometry-joined.json certified 3,958 sites and retained 1,603
 per target. The body and geometry graphs each passed three tests and
 three precondition checks. The combined check remains red on rotation.
+
+## Contact workspace publication
+
+The GeoScratch object initially affected eight partial rows with 6,116
+lines. The three contact entries now run with K arenas. The first
+joined release with the refreshed providers approved 4,245 sites and
+retained 1,699 per target. The three shared modules passed three direct
+tests apiece and eleven precondition probes. The geometry and terrain
+replays matched 1,695 and 837 Wasm vectors. The workspace change alone
+does not complete another file. The enclosing transactions and the
+remaining sweep and shape state still have Rust clients. The initial
+two interrupted mutation runs and the geometry fixture failure are
+described in research.md.
+
+The direct scratch check then grew to four tests. Separate one-byte
+budgets force the polygon, alternate and witness fills to fail. All
+three edits that reported success on refusal were rejected. This gives
+82 of 86 automatic scratch mutations caught, four equivalent threshold
+changes and zero timeouts. The direct graph now approves 22 sites and
+retains 13 per target. The refreshed terrain replay also passed all
+837 three-arm checks.
+
+## Proxy publication
+
+The Proxy seam touched 5,604 lines at inventory time. The joined native
+and wasm32 libraries now approve 4,259 sites and retain 1,702 each.
+The proxy module passed three tests and three invalid calls. Its 56 new
+material and rolling observations distinguish 24 skipped material checks
+and nine skipped rolling checks. The first 405-row replay missed a
+reversal of admission order for two moved leaves. The expanded 420-row
+replay passed on Wasm and all three test arms. The full broadphase.rs
+row still depends on the retained Derived slots and change observations.
+
+The bounded geometry workspace sweep completed 46 trials with 34 immediate
+refusals. The contact-limit checks distinguished five further edits.
+Seven equivalent changes are listed in geometry/owned-survivors.tsv.
+All 61 targeted broad-phase edits were rejected. The additional sparse
+traces caught the reversed pair order on the 420-vector projection.
+
+The integrated broad projection passed 11 tree, ten refresh and ten
+topology cases. Four dependent tests passed with one ignored. The run
+used the proxy rows and the K-owned contact workspace in its geometry
+provider. GeoScratch and Proxy now have checked consumers. Adoption
+marks the first working consumer, while the respective file statuses
+continue to reflect the remaining storage and transaction boundaries.
+The refreshed body projection again passed 35 authoring and motion
+tests, 30 unit tests and four dependent tests with one ignored.
+
+## Verified inventory with proxies
+
+Inventory matched the production and vector digests of all 14 groups
+on 335a4d45 with 9,260 three-arm cases. Rung 0 holds 48 untouched files
+and 14,195 lines. Rung 1 holds 18 partial source files with 9,344 lines
+and 31 replayed files with 7,903 lines. Rung 2 holds 11 complete source
+files with 3,489 lines and three replayed files with 555 lines. Nothing
+is claimed at rungs 3 or 4. Inventory is a check of separate results.
+The combined Cargo run retains its independent failure verdict.
+
+## Part adoption
+
+The Part seam initially touched seven files with 4,918 lines. The native
+projection now returns K's oriented contact directly. The 1,695 geometry
+vectors passed on Wasm, all three arms and the native adapter. Replacing
+mesh results changed 293 rows and skipping contact changed 455. All six
+part-specific edits were rejected. Both orientations, ordinal overflow
+and deliberately incorrect request clusters were exercised. The direct
+module passed three cases and four precondition checks. The joined build
+approved 4,265 sites per target and retained 1,713. No extra file became
+complete solely through this change.
+
+## Patch adoption
+
+The Patch seam also spans seven source files with 4,918 lines. K owns
+the ordered witness snapshot and nearest-point selection. The previous
+private calculation remains in the differential check. All 1,695 cases
+passed on the native adapter, all three test arms and Wasm. Replacing
+the nearest result changed 358 cases. The seven Patch mutations and
+all 33 native bypasses were detected. The direct module passed three
+tests and eight precondition checks. The joined release on 3214567e
+approved 4,277 sites and retained 1,720 on each target. The limit check
+also passed 48 calls. No additional file moved to complete.
+
+## Update 7 and Proxy checks
+
+The compiler moved to 3214567e during the previous combined run.
+The new test runner checks the single requested entry in each report,
+its completion status, every case and the totals. The first post-Patch
+verification of bodies, broad, terrain, search and drift matched 654,
+420, 837, 1,228 and 480 cases respectively on Wasm and three arms.
+
+The concurrent Cargo run reached Terrain with pre-Patch bindings and a
+newer adapter. Rust reported E0425 for both `p3_patch_capture` and
+`p3_patch_nearest`. That run failed. Its log is in
+`$CARGO_TARGET_DIR/physics3d/terrain.log`. A fresh run needs the
+adapter and bindings from the same snapshot.
+
+The Proxy sweep rejected 66 of 68 edits and timed out on none.
+Both remaining edits preserve the result. The additional runtime NaN
+probe accepted the mask mutation too. The K observer maps every NaN
+to the same even bit pattern. The input cases include both signs,
+payload bit zero set, positive infinity and the largest finite value.
+See `shared/mutation-survivors.tsv` for both arguments.
+
+## Solver body storage
+
+Published the gathered body arena API for seven files with 4,756
+lines. Three direct tests passed on native optimized, sanitized,
+pilot and Wasm builds. Both targets approved 12 sites and retained
+one. The module refused five bad calls. The tests keep both gathers
+after dropping one duplicate and cover a one-byte arena and u64
+counter exhaustion. These checks cover the storage API only.
+
+For solver replay the record-slice prefix first failed with LSR0107
+on `take` and LSR1003 on the next edit. An explicit count now bounds
+that loan. Wasm memory grew during the second case, so the old runner
+read `undefined` at `order result 1`. The runner now obtains each
+view from the current memory buffer. All 272 original vectors passed,
+then the extended corpus passed 304 cases in Wasm and on three arms.
+
+Terrain workspace mutation testing refused 22 of 28 edits on the
+main vectors. The direct limit check in the Patch build refused all
+three changes to the bound on the source contact. The other three
+preserve the behavior. The growth limit rules out 31 consecutive
+retries and the only nonzero kernel status returns before charging.
+The sweep queue started on 335a4d45 and spanned the compiler change.
+
+## Solver motion snapshot
+
+The solver's island and ordering adapters now convert complete bodies
+to borrowed numeric rows. K admits a private copy in gather order,
+checks each motion kind and publishes the motion column after the
+whole input succeeds. All 304 cases matched native, Wasm and the
+three test arms. Replacing the column changed 282 outputs. All six
+adapter bypasses changed results and all 34 targeted edits were
+rejected. The solver build approved 731 sites and retained 178 per
+target. The joined release approved 4,284 and retained
+1,723 per target. The arena lasts through the projection.
+Rust still keeps the mutable buffer between solver passes, so this
+adoption does not promote the 1,198-line solver source.
+
+## Derived slots
+
+Published the sparse proxy table for seven waiting source files with
+4,551 lines. Direct tests cover generation replacement, absent
+colliders, holes, exact capacity, refusal, iteration and trimming.
+Three cases passed on all three arms and Wasm. Three invalid calls
+were rejected. Verification approved 10 sites and retained two per
+target. The initial Rust observer could not infer a type in
+`data.extend` for the added sparse cases. The counts now specify u32.
+
+The broadphase Proxy projection rejected 11 of 17 mutations. The
+remaining six weaken entry guards that both mask constructors enforce
+again before any side effect. No run timed out. The exact sites are
+in `broad/mutation-survivors.tsv`.
+
+## Terrain rerun and Part checks
+
+The rebuilt Terrain projection on 3214567e used matching bindings and
+adapter source. All 837 vectors matched. The six source, 46 terrain
+and four hull tests passed. One dependent test remained ignored.
+This repairs the earlier E0425 failure in the standalone projection.
+The combined run keeps its original verdict.
+
+In the same combined run the Rows unit suites each passed 60 tests
+and failed `support_tests::resting_stacks::drawn_resting_stacks`.
+The pinned law output at seed 16 was identical. Both failure reports
+contain the same lines in different orders, so the strict transcript
+comparison returned false. The additional 12 integration tests and
+four hull tests passed and one hull test was ignored.
+
+The shared Part sweep rejected 56 of 58 changes. The two weaker kind
+guards are duplicated by the called functions. The geometry Part sweep
+rejected 33 of 45. Boundary, invalid-tag and signed-zero checks caught
+six more, leaving six equivalent changes. The extended limits suite
+ran 84 calls and exposed 14 of 16 mutations. Both equivalent limit
+changes are documented. The shared Patch sweep rejected all 85 edits.
+No sweep in this paragraph timed out.
+
+## Packs and Rows on 3214567e
+
+Packs passed 250 vectors across the three arms and Wasm, 51 seeded
+fault checks, 19 unit tests and four dependent tests. One dependent
+test stayed ignored. Rows passed 513 vectors and recorded 53 fault
+checks with the earlier Wasm reader. Its seed key predates the view
+refresh in `492af4b7ed` and requires a rerun. The Rows unit failure
+above is preserved with both outputs in `rows/integration.json`.
+
+## Derived.slots adoption
+
+The broad projection passed 460 vectors on native, Wasm and three
+arms. All 70 targeted edits were rejected. Replacing the new
+`slots` result changed 35
+cases. Both targets approved 3,153 sites and retained
+1,246 in this group. The joined build approved
+4,296 sites and retained 1,732 per target.
+Rust still holds the enclosing transaction between calls. No additional
+file was marked complete.
+
+## Drift.sweeps publication
+
+`shared/sweeps.lsrk` serves 7 paths (4,362 overlapping lines).
+The direct module passed 3 tests on all three arms. Both
+release targets approved 11 sites and retained 4.
+Wasm refused 4 invalid inputs. Coverage stays unchanged.
+
+## Patch input checks
+
+The geometry Patch sweep rejected 23 of 26 changes without a timeout.
+The new five-point probe caught the relaxed capture guard. With that
+guard weakened, the call silently published a four-point result. The
+nearest-point guard is repeated by the first read. One extra unused
+key slot has no observable effect. See `geometry/owned-survivors.tsv`.
+
+The expanded Wasm boundary check made 104 calls and distinguished 15
+of 19 changes, including the capture guard. It also checked that
+rejected inputs left the result unchanged.
+
+## Drift.sweeps adoption
+
+The solver projection passed 304 vectors on native, Wasm and three
+arms. All 41 targeted edits were rejected. Replacing the new
+`solver_sweep_pairs` result changed 73
+cases. Both targets approved 740 sites and retained
+184 in this group. The joined build approved
+4,305 sites and retained 1,738 per target.
+Rust still holds the enclosing transaction between calls. No additional
+file was marked complete.
+
+## Tree.nodes publication
+
+`shared/tree_nodes.lsrk` serves 7 paths (3,847 overlapping lines).
+The direct module passed 3 tests on all three arms. Both
+release targets approved 14 sites and retained 13.
+Wasm refused 4 invalid inputs. Coverage stays unchanged.
+
+## Shapes3D.meshes publication
+
+`shared/shape_spans.lsrk` serves 7 paths (3,653 overlapping lines).
+The direct module passed 3 tests on all three arms. Both
+release targets approved 24 sites and retained 7.
+Wasm refused 4 invalid inputs. Coverage stays unchanged.
+
+## Tree.query.hit publication
+
+`shared/tree_hits.lsrk` serves 6 paths (3,494 overlapping lines).
+The direct module passed 3 tests on all three arms. Both
+release targets approved 16 sites and retained 0.
+Wasm refused 2 invalid inputs. Coverage stays unchanged.
+
+## Derived.adjacent publication
+
+`shared/adjacent.lsrk` serves 4 paths (3,248 overlapping lines).
+The direct module passed 3 tests on all three arms. Both
+release targets approved 12 sites and retained 0.
+Wasm refused 2 invalid inputs. Coverage stays unchanged.
+
+## Drift.changed_paths publication
+
+`shared/changed_paths.lsrk` serves 4 paths (3,230 overlapping lines).
+The direct module passed 3 tests on all three arms. Both
+release targets approved 19 sites and retained 2.
+Wasm refused 3 invalid inputs. Coverage stays unchanged.
+
+## SolverScratch.rows publication
+
+`shared/solver_rows.lsrk` serves 4 paths (2,942 overlapping lines).
+The direct module passed 3 tests on all three arms. Both
+release targets approved 12 sites and retained 1.
+Wasm refused 5 invalid inputs. Coverage stays unchanged.
+
+## Narrow.narrow publication
+
+`shared/narrow.lsrk` covers Narrow.narrow (2,672 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 3 sites and retained 0.
+Wasm rejected 2 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.
+
+## sweep_regions.f, sweep_regions.rank publication
+
+`shared/regions.lsrk` covers sweep_regions.f (2,648 lines), sweep_regions.rank (2,648 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 3 sites and retained 0.
+Wasm rejected 2 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.
+
+## SolverScratch.maps, SolverScratch.observations, SolverScratch.previous publication
+
+`shared/ledger.lsrk` covers SolverScratch.maps (2,614 lines), SolverScratch.observations (2,614 lines), SolverScratch.previous (2,614 lines).
+The direct module passed 4 tests on all three arms and the Wasm replay.
+Both targets approved 26 sites and retained 4.
+Wasm rejected 7 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.
+
+## TriMesh3D publication
+
+`shared/mesh_view.lsrk` covers TriMesh3D (2,576 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 22 sites and retained 7.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.
+
+## Tree.overlapping.hit, Tree.overlaps publication
+
+`shared/overlaps.lsrk` covers Tree.overlapping.hit (2,514 lines), Tree.overlaps (2,514 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 12 sites and retained 0.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.
+
+## Derived.children, Derived.joints publication
+
+`shared/links.lsrk` covers Derived.children (2,508 lines), Derived.joints (2,508 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 8 sites and retained 3.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.
+
+## Group handoff and Broad checks
+
+The lead retained Broad. Ten other unfinished groups are ready for
+staffing in `GROUPS.tsv`. Rotation, Convex and Rows have complete
+source rows and retain their done status. The earlier combined
+runs were interrupted during Search and Rotation respectively.
+The new Search run reached 57 passing unit tests. Both its stock
+and projected sweep runs passed 39 and failed the pinned trace
+with 16307371035968687395 against 9729907823132185094. The second
+Rotation run repeated the two stock save failures above. Neither
+interrupted run supplies a combined pass.
+
+Broad now runs 484 vectors on Wasm, native and the three test arms.
+All 99 targeted changes were rejected. All 15 adapter bypasses
+changed results, including 85 for query, 100 for overlap and 24 for
+incidence. Each target approved 3,229 sites and retained 1,292.
+The release build of all groups approved 4,381 and retained 1,784
+per target. The shared checks and full projected suites are separate
+gates. Both source rows remain partial.
+
+## SolverScratch.rolls, SolverScratch.solve.paths publication
+
+`shared/feedback.lsrk` covers SolverScratch.rolls (2,261 lines), SolverScratch.solve.paths (2,261 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 16 sites and retained 4.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.
+
+## Reuse of the shape and mesh directories
+
+Shapes3D.hulls (2,229 lines) and TriMesh3D.nodes (2,176 lines)
+use the published shape spans and sealed mesh views. The hashes
+of the implementations and direct clients match the recorded
+three-arm, Wasm and verification results. No new layout or
+coverage promotion was needed.
+
+## Slot, gather and sweep mutations
+
+The automatic Derived slot sweep rejected 76 of 79 changes. An odd
+index lookup and an invalid presence tag on a capacity refusal now
+reject two more. The remaining relaxed guard is repeated by
+`p3_proxy_create`. All three updated direct slot tests passed on all
+arms. Each target approved 11 sites with two residuals. The shared
+solver body sweep rejected 32 of 33 changes. The remaining bound is
+repeated by `p3_body_edit`. The two solver projection files rejected
+all 23 gather and 36 sweep changes. No timeouts occurred.
+
+## Derived.holds, Derived.movers, Derived.neighbors.include, Derived.reread, Derived.retry publication
+
+`shared/worklists.lsrk` covers Derived.holds (2,155 lines), Derived.movers (2,155 lines), Derived.neighbors.include (2,155 lines), Derived.reread (2,155 lines), Derived.retry (2,155 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 5 sites and retained 2.
+Wasm rejected 2 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

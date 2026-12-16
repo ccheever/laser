@@ -11,7 +11,7 @@ Run each group's check.sh with an already sourced lane environment.
 Take the Rust reference from RUST_TREE. Write generated products under
 CARGO_TARGET_DIR. Put requests under a heading named “For the lead”
 in the group's NOTES.md. The coordinator has published base
-006. Copy its files unchanged. The root checker verifies every file
+007. Copy its files unchanged. The root checker verifies every file
 under vendor/base against the published snapshots, including copies
 in group directories.
 
@@ -126,6 +126,34 @@ origin registry cases and 13 account-origin tests. Preserve the
 source-range and account failures before any product selection.
 
 ## catalogue
+
+Two requested catalogue entry points are tracked separately at the catalogue.rs weight (1,439 lines). `at_catalogue_manifest` supplies the workspace projection to catalogue_metadata_tests.rs (949 lines). `at_catalogue_host_artifacts` selects all three outputs for device_inputs_tests.rs (1,154 lines), using the existing AtHostInputs layout. Both tests are still at rung 0 and are excluded from partial-line totals. Publication and replay are separate steps.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/open_store.lsrk`, `AtStore` from `types.lsrk` and `AtStoreTicket` from `shared/store_rows.lsrk`. Under the publication lock, use `at_open_store_new` to choose reuse, bypass or a new open. Select the job count before `at_open_store_take`. Use `at_open_store_finish` with the machine or fixture result. An unavailable store preserves the warning and falls back to local builds without forcing private publication.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/catalogue_rows.lsrk` and `AtInputs` from `types.lsrk`. In `load_recipes`, retain the ordered `AtCatalogueEntry` range from `shared/entry.lsrk` and the published `at_inputs_publish` slot. Call `at_catalogue_new` and `at_catalogue_rows_put` with the digest, directory and scratch IDs. Use `at_catalogue_entry` for ordered work and `at_catalogue_read` before each verifier to gate the next request. Return the directory only on 0.
+
+Use AtHostInputs from types.lsrk and AtHostArtifact from shared/host_inputs.lsrk. In host_artifacts in catalogue.rs (1,439 lines), pass the actual output count to at_host_missing before processing. For each complete decoded Cargo JSON object call at_host_artifact with stream 1, 2 or 3, reason and target.name. Use at_host_offer for the string executable and each string filename. Commit the completed observation with at_host_record. It keeps the first matching executable and the first archive in the last matching row of each library. Call at_host_missing again and at_host_error for the first refusal. Publish with at_host_inputs_publish and recover by at_host_inputs_find. In catalogue_recipe.rs (66 lines) convert the three handles to the public HostInputs paths. The JSON row decoder still needs wiring. The checkout target must never supply these paths.
+
+Import AtDeviceWrapper from types.lsrk and AtArchiveCommand from shared/archive_command.lsrk. In catalogue.rs (1,439 lines), pass the first four words from at_catalogue_arguments and the target bytes to at_archive_command_new. Launcher 0 is the original missing-directory error, 1 selects tool_command("cargo"), and 2 selects tool_command("xcrun") with /usr/bin/env and cargo. Use at_archive_build_directory, then at_archive_config(false, ...) and insert --config plus the result at position. Invoke at_archive_config(true, ...) on the wrapper bytes and insert the second pair at position+2. Zero means invalid UTF-8. Set RUSTC_WRAPPER to the wrapper path and RUSTC_WORKSPACE_WRAPPER to the empty value. In catalogue_recipe.rs (66 lines) borrow the matching row via at_archive_command_find before requesting process output. Retain the current output decoder. Use the world TOML renderer, not the older reader.
+
+Import AtRecipeOutcome, AtCatalogueTotals and the at_outcome_* functions in shared/outcome.lsrk. In catalogue.rs (1,439 lines) create the outcome from the restored bit and the failed-audit bit. Use at_outcome_verify before verify_archive and store.commit. In catalogue_recipe_runner.rs (106 lines) give each worker its own result arena. Append after success and use at_outcome_find for the entry index. Keep at_outcome_totals initialized with the original private bit. Call at_outcome_join in thread join order, discarding all partial totals if a worker fails. Require at_outcome_ready against catalogue.entries.len before snapshot verification, then take hits and private from the K totals.
+
+Use AtRequest and AtCompletion from types.lsrk plus AtRecipeExecution and the at_recipe_execute_* functions in shared/execute.lsrk. In catalogue_recipe_runner.rs (106 lines), keep at_catalogue_schedule/share/next. On a nonzero claim construct at_recipe_execute_begin with the generation, current sequence, worker, claim minus one and full u64 share. Set parallel only for the parallel group branch. Dispatch op 19 using the request handle and count. Return the original payload or failure handle as completion.data with error zero only on success. Use at_recipe_execute_complete then at_recipe_execute_take once. Status 1 appends to this worker, 2 returns the sequential error and 3 sends at_catalogue_next(worker, true, ...) before propagating the worker error. A zero share gives status 4 without dispatch. In catalogue.rs (1,439 lines) keep the build closure as the borrowed operation behind that request. The same job must never issue the callback twice.
+
+Import `AtSpan` from types.lsrk, `AtRecipeRange` from shared/recipe_rows.lsrk and `AtCatalogueEntry`, `AtRecipeDirectory` from shared/entry.lsrk. In catalogue.rs (1,439 lines) replace the Entry vector with a job arena. Append with `at_entry_append` after archive_path and inputs.key, retaining both byte handles and the unchanged argument range. Use `at_entry_find` to look up an archive. In catalogue_recipe_runner.rs (106 lines), only when jobs > 1 and entries.len > 1, call `at_entry_directory` instead of Entry::recipe_directory. Reject argument u32::MAX as missing directory, then zero name length as missing name. Feed the resulting name spans to at_catalogue_schedule, preserving input order. In the builder use the returned argument index for generation substitution.
+
+The store row is complete at rung 2. The joined driver replaces the whole
+311-line file. The publication, builder, restore, staging and file records
+are adopted through the original catalogue caller. Use the same adapters
+for the 1,439-line catalogue row. Pass the token returned by
+`at_store_publish` to `at_store_restore` and `at_store_commit`, and return
+the builder file from `at_store_release`. The K commit steps replace
+`Store::attempt`, retain both digest byte loans through comparison, and
+release the pending path through `at_store_cleanup`. Those three private
+dependencies have no remaining waiting paths. The other five retain
+only catalogue.rs in the waiting weight. The store check does not
+complete that caller or the 1,479-line test file.
 
 Import `shared/lock.lsrk` for the `catalogue_store.rs` lock and its `catalogue.rs` publication caller (311 + 1,439 lines). `at_lock_new` reserves the path, `at_lock_opened` attaches the opaque file, `at_lock_acquired` marks it held, `at_lock_take` clears the slot on close or transfer, and `at_lock_find` locates it. `catalogue/store_io.lsrk` drives the host operations, including closing a file after a failed lock while keeping the first error. The row still needs the lifecycle check.
 
@@ -249,6 +277,10 @@ resolver. Keep compiler-artifact order and the optional link path intact.
 
 ## packages
 
+The joined graph at 03cc742837 includes the common 16-word TOML reader without prefixing it. The new aggregate removes calls.rs from the outstanding Operation and schema requests. Keep the operation loan for local.rs. native_input_links.rs has one active case and stays partial for device products.
+
+At e8e8008207 the join takes packages/order, deduplicates the plan helpers and resolves the matching TOML reader by content. I retained the module and job ownership boundaries from NOTES.md. The routes and views rows no longer wait on the package stores. Local, calls, SDK and the top-level native view callers still do.
+
 In the packages lane, refresh the result view in oracle/wasm.js after
 each call. With your unmodified module and __heap_base slot, operation
 laser_test_at_91 grew memory, detached the old view (length 0), returned
@@ -283,6 +315,80 @@ lifetime. An isolated test with recorded provider answers covers the
 consumer only. No shared record changed.
 
 ## catalogue_inputs
+
+Two requested catalogue entry points are tracked separately at the catalogue.rs weight (1,439 lines). `at_catalogue_manifest` supplies the workspace projection to catalogue_metadata_tests.rs (949 lines). `at_catalogue_host_artifacts` selects all three outputs for device_inputs_tests.rs (1,154 lines), using the existing AtHostInputs layout. Both tests are still at rung 0 and are excluded from partial-line totals. Publication and replay are separate steps.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/discovery_bytes.lsrk` and `AtSpan` from `types.lsrk`. In `at_catalogue_seal`’s producer and settings, lend separate span and byte storage for each ID space. Append wrapper, host and digest bytes with `at_discovery_bytes_add`. For the digest table append settings first, then the resolved digest. Read a checked slot with `at_discovery_bytes_find` and borrow the returned row’s span. Keep initialized prefixes on growth. Release each job with `at_discovery_bytes_release` and use a new generation for reuse.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/snapshot_slice.lsrk` and `AtWatchedInput` from `shared/snapshot_rows.lsrk`. Remove the one-row arena in `watch.lsrk`. For `at_catalogue_lookup`, test `at_snapshot_slice_find(files:, path: r.slot)==r.slot` after the existing bounds check. In `at_catalogue_watch`, call `at_snapshot_slice_watch(edit files:, slot: count, state:)` after checking both neighbors. Use `at_snapshot_slice_present` in `at_catalogue_watch_next`. In `at_catalogue_changed`, set `order[0]=slot` and pass `files` and the existing after-ID slice to `at_snapshot_slice_first_change`. Map -1 to invalid, UINT32_MAX to unchanged, otherwise changed.
+
+The 03cc742837 overlay now uses the recipe rows, both ordered sets, input publication, read continuation and snapshot rows. The six adopted entries still list the separate catalogue.rs consumer. Keep the stable slot index in watch.lsrk. I have added the borrowed snapshot table, byte storage and projected lock record to SEAMS.tsv. Other collections are listed below. The host_artifacts and root_manifest_input entry points still need the three-stream reader and workspace TOML projection respectively. Reserve at_catalogue_declared for the existing environment predicate. The root join already uses the common 16-word reader without a legacy prefix.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/watch_call.lsrk`, using `AtRequest` and `AtCompletion` from `types.lsrk`, `AtWatchedInput` from `shared/snapshot_rows.lsrk` and `AtFileState` from `shared/file_state.lsrk`. Replace `Snapshot::watch` with `at_watch_begin` and `at_watch_complete`. Request metadata only for a new path. Retain the first observation even when absent.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/metadata_call.lsrk`. Give `at_metadata_call_new` the generation, representative recipe and loader IDs. Use `at_metadata_call_take` for the `resolve` callback in `load_from` and `at_metadata_call_finish` to publish the metadata or error slot. Retain the original loader and recipe IDs through completion.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/source_listing.lsrk`, `AtCargoRange` from `shared/cargo_metadata.lsrk` and `AtSpan` from `types.lsrk`. In `Snapshot`, keep the git arguments and raw output with `at_source_listing_new` and `at_source_listing_publish`. On verification, find the saved loan with `at_source_listing_find` and pass the manifest result and fresh output to `at_source_listing_verify` before verifying files.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/loader_paths.lsrk` and `AtPathList` from `shared/watch_list.lsrk`, with `AtCargoRange` from `shared/cargo_metadata.lsrk`. Feed `at_catalogue_loader`’s keep mask and path IDs to `at_loader_capture`. Use `at_loader_find` to validate the same slot for settings and resolution, and `at_path_list_get` to read its paths.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/exempt_roots.lsrk` and `AtSpan` from `types.lsrk`. Feed canonicalized sysroot and Cargo registry source directories to `at_exempt_include` in that order. Use `at_path_order_key` from `shared/source_roots.lsrk` for all keys. In `covers`, call `at_exempt_find` with both the lexical and canonical path plus resolution success.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/watch_list.lsrk` and its `AtCargoRange`, `AtInputName` and `AtSpan` dependencies from `shared/cargo_metadata.lsrk`, `shared/input_names.lsrk` and `types.lsrk`. Build a path set from snapshot keys using `at_source_root_add`, including known absences. On the bypass path freeze it immediately. Otherwise merge resolver paths first. Use `at_path_list_new` and `at_shared_watch` to retain the sorted, deduplicated result. Fixture files use `at_path_list_add` in their supplied order.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/lock_identities.lsrk`, `AtInputName` from `shared/input_names.lsrk` and `AtSpan` from `types.lsrk`. In `locked_packages`, intern the decoded strings, call `at_lock_identity_new` and `at_lock_identity_insert` on the dependency-free record ID, and use `at_lock_identity_find` for each metadata package. Keep distinct ID maps with `at_locked_digest` and `at_locked_find` for package hashes and the final node hashes. A missing package must fail before framing the dependency edge.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/source_owners.lsrk`, `AtInputName` from `shared/input_names.lsrk` and `AtSpan` from `types.lsrk`. In `load_from`, use `at_source_owner_add` for every local package directory, including unselected packages. For a target outside its owner, pass parent-to-root `ancestors()` keys to `at_source_nearest`. Merge the root and owner keys in path order and use `at_source_scope` to supply the path flags to `at_catalogue_scope`.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/source_roots.lsrk` and `AtInputName` from `shared/input_names.lsrk`, with `AtSpan` from `types.lsrk`. In `Inputs::load_from`, use `at_source_root_add` to union the input paths from selected closures. Use the ordered values for `source_list`, `hash_sources` and `scope_sources`. Retrieve original path bytes by ID. Use `at_path_order_key` on lookup, then `at_input_name_find` with that key’s span.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/input_paths.lsrk` and `AtWatchedInput` from `shared/snapshot_rows.lsrk`. Immediately after `settings`, give `at_common_files` the snapshot file arena and the root Cargo.toml path ID. Keep this set fixed while watching the resolver. In `covers`, call `at_input_path_find` for the first clause and short-circuit on a hit.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/manifest_set.lsrk`, `AtSpan` from `types.lsrk` and `AtInputName` from `shared/input_names.lsrk`. Replace both `listed_manifests(...).collect()` calls with `at_manifest_collect` into separate name arenas sharing job bytes. Iterate the first map in order for resolver files, then compare via `at_manifest_same` before comparing the complete git listings. Report `the archive manifest list changed; rerun its publisher` on mismatch.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/library_directories.lsrk`, `AtSpan` from `types.lsrk`, `AtCargoRange` from `shared/cargo_metadata.lsrk` and `AtInputName` from `shared/input_names.lsrk`. In `target_libraries`, build a per-directory name map keyed by raw final filename bytes with stable full path IDs as values. After hashing its sorted entries, call `at_library_directory_capture`. In `verify_library_directories`, look up each directory with `at_library_directory_find`, rebuild its name map and compare with `at_library_directory_same`.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/snapshot_files.lsrk` with `AtWatchedInput` from `shared/snapshot_rows.lsrk` and `AtFileState` from `shared/file_state.lsrk`. In `Snapshot::watch` use `at_snapshot_find` before the OS read. Pass the interned path and optional observation to `at_snapshot_capture`. In `changed`, walk the ordered path list, fetch `at_snapshot_observation` and compare the tape with the fresh observation via `at_catalogue_snapshot`. Drop both unpublished arenas on allocation failure.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/target_inputs.lsrk` and `AtInputName` from `shared/input_names.lsrk`. In `Inputs::load_from` call `at_target_inputs_new` with the target and host IDs, host digest and per-target digest and directory. Use `at_target_inputs_publish` to replace the `targets` map. In `key` and `verify_archive`, use `at_target_inputs_find` and borrow the digest and optional directory from that slot.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/covered_inputs.lsrk` and `AtCargoRange` from `shared/cargo_metadata.lsrk`. Record one `at_covered_new` edge per path and source group with `at_covered_include` in `hash_sources`, also on NotFound. Include registry file edges as they are read. Use `at_covered_find` with root MAX for `contains_key`, and `at_covered_matches` for the root-intersection and presence clause in `Inputs::covers`. Group the edges by root before building the sorted package watch set.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/input_names.lsrk`, `AtSpan` from `types.lsrk` and the existing `shared/archive_inputs.lsrk`. In `Inputs::load_from` replace the package `BTreeMap` with an `Arena[AtInputName]`. Put each published archive slot and its borrowed package-name bytes through `at_input_name_new` and `at_input_name_put`. In `key`, `covers` and `verify_archive` retrieve the archive slot with `at_input_name_find`. Fail before indexing on MAX.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/dispatcher.lsrk`. Replace the temporary `Dispatcher` in `compiler_loader` with `at_dispatcher_new` on the guard target, `at_dispatcher_executable` for the optional current executable and parent, then `at_dispatcher_publish`. In `loader_paths` pass `at_dispatcher_options` to `at_catalogue_loader` with the existing borrowed path columns. The prepared directory and the default target retain separate roles.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `AtSettings` directly from `types.lsrk` and the functions from `shared/settings.lsrk`. In `settings` create the row with `at_settings_new`, pass each discovered reason to `at_settings_bypass`, then frame the first reason and workspace if present. Use `at_settings_publish` after finalizing the digest. In `Inputs::load_from` pass the stored record to `at_inputs_new` and use the sysroot and host slots for library lookup.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/file_state.lsrk`. Replace `at_ci_observation` and Rust `FileState` storage with `at_file_state_new` using target stat fields and the symlink entry fields separately. Keep the bits of signed timestamps. Use your `at_catalogue_recent` before `at_file_state_digest`. Publish to the job, store its slot on `AtWatchedInput` and write the observation with `at_file_state_write` for `at_catalogue_watch` and `at_catalogue_snapshot`. A missing file has no state slot and borrows zero words.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/archive_inputs.lsrk`. In the per-package collection in `Inputs::load_from`, call `at_archive_inputs_new` with the digest handle and sorted root and watch ranges. Call `at_archive_inputs_scope` with `paths.len()` and the listing pair’s slot. Use `at_archive_inputs_publish` before inserting the package’s slot. In `verify_archive` run the git listing comparison only for a present listing. The package map determines identity even when two digests match.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_kind.lsrk`. Map `None` to MAX and intern `dev` once per job. Use `at_cargo_kind_new` and `at_cargo_kind_append` for `dep_kinds`, `at_cargo_kind_used` when framing individual edges in `locked_packages` and `at_cargo_kinds_used` when scheduling dependencies for `Inputs::load_from`. Empty and dev-only ranges schedule nothing.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_dependency.lsrk`. In `cargo_metadata` replace `Vec<Dependency>` with `at_cargo_dependency_new` and `at_cargo_dependency_append` against the kind arena length. Borrow a node’s range when collecting edges in `locked_packages`. `at_cargo_dependency_find` checks both name and package ID. Keep all aliases and all kinds in the graph traversal.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_node.lsrk` and `AtCargoRange` from `shared/cargo_metadata.lsrk`. Use `at_cargo_node_new` and `at_cargo_node_append` to back the borrowed graph. For `Inputs::load_from` replace the collected ID-to-deps map with `at_cargo_node_find` on the resolve range and borrow that row’s dependency range. Keep the full sequence for `locked_packages` and deduplicate features by their bytes before hashing.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_resolve.lsrk`. In `cargo_metadata` start `at_cargo_resolve_new` at the node arena tail, call `at_cargo_resolve_add` per appended node and `at_cargo_resolve_publish` with the final node count. Store its slot on the metadata record. In `locked_packages` and `Inputs::load_from` traverse the checked range using `at_cargo_resolve_node`.
+
+At e8e8008207 the combined graph uses one identical TOML reader, full number and fields declarations and one set of plan source helpers. Keep AtCiWatchRow, AtCiGraphRow and AtCiReceipt private. Use at_catalogue_walk for traversal. Shared Cargo rows back the loan to that walk. The requested raw host streams and root manifest projection remain outstanding. The lead reserves at_catalogue_root_declared for its distinct entry.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_target.lsrk`. Replace the target vector in `cargo_metadata` with `at_cargo_target_new` and `at_cargo_target_append` using the job’s kind-string range. Use `at_cargo_target_probe` before canonicalizing both paths. Pass the interned results (MAX for either failure) to `at_cargo_target_normalize`. In `Inputs::load_from`, test each kind with `at_cargo_target_kind` and retain the source path on the K row.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_package.lsrk` and `AtCargoRange` from `shared/cargo_metadata.lsrk`. Replace the `metadata()` package vector with `at_cargo_package_new` and `at_cargo_package_append`. In `Inputs::load_from` use `at_cargo_package_find` with `by_name: true` for the local root and false for dependency IDs. Use `at_cargo_package_local` when separating external sources in `locked_packages`.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_metadata.lsrk`. In `metadata()` use `at_metadata_new` with the job’s package range, resolve slot and member base. Feed interned workspace package IDs through `at_metadata_include`, then `at_metadata_publish` against all three arena lengths. Pass the resulting slot to `locked_packages` and use `at_metadata_member` for `workspace_members.contains(id)`. Keep JSON decoding separate.
+
+Use AtHostInputs from types.lsrk and AtHostArtifact from shared/host_inputs.lsrk. In host_artifacts in catalogue.rs (1,439 lines), pass the actual output count to at_host_missing before processing. For each complete decoded Cargo JSON object call at_host_artifact with stream 1, 2 or 3, reason and target.name. Use at_host_offer for the string executable and each string filename. Commit the completed observation with at_host_record. It keeps the first matching executable and the first archive in the last matching row of each library. Call at_host_missing again and at_host_error for the first refusal. Publish with at_host_inputs_publish and recover by at_host_inputs_find. In catalogue_recipe.rs (66 lines) convert the three handles to the public HostInputs paths. The JSON row decoder still needs wiring. The checkout target must never supply these paths.
+
+Import AtDeviceWrapper from types.lsrk and AtArchiveCommand from shared/archive_command.lsrk. In catalogue.rs (1,439 lines), pass the first four words from at_catalogue_arguments and the target bytes to at_archive_command_new. Launcher 0 is the original missing-directory error, 1 selects tool_command("cargo"), and 2 selects tool_command("xcrun") with /usr/bin/env and cargo. Use at_archive_build_directory, then at_archive_config(false, ...) and insert --config plus the result at position. Invoke at_archive_config(true, ...) on the wrapper bytes and insert the second pair at position+2. Zero means invalid UTF-8. Set RUSTC_WRAPPER to the wrapper path and RUSTC_WORKSPACE_WRAPPER to the empty value. In catalogue_recipe.rs (66 lines) borrow the matching row via at_archive_command_find before requesting process output. Retain the current output decoder. Use the world TOML renderer, not the older reader.
+
+Import AtRecipeOutcome, AtCatalogueTotals and the at_outcome_* functions in shared/outcome.lsrk. In catalogue.rs (1,439 lines) create the outcome from the restored bit and the failed-audit bit. Use at_outcome_verify before verify_archive and store.commit. In catalogue_recipe_runner.rs (106 lines) give each worker its own result arena. Append after success and use at_outcome_find for the entry index. Keep at_outcome_totals initialized with the original private bit. Call at_outcome_join in thread join order, discarding all partial totals if a worker fails. Require at_outcome_ready against catalogue.entries.len before snapshot verification, then take hits and private from the K totals.
+
+Use AtRequest and AtCompletion from types.lsrk plus AtRecipeExecution and the at_recipe_execute_* functions in shared/execute.lsrk. In catalogue_recipe_runner.rs (106 lines), keep at_catalogue_schedule/share/next. On a nonzero claim construct at_recipe_execute_begin with the generation, current sequence, worker, claim minus one and full u64 share. Set parallel only for the parallel group branch. Dispatch op 19 using the request handle and count. Return the original payload or failure handle as completion.data with error zero only on success. Use at_recipe_execute_complete then at_recipe_execute_take once. Status 1 appends to this worker, 2 returns the sequential error and 3 sends at_catalogue_next(worker, true, ...) before propagating the worker error. A zero share gives status 4 without dispatch. In catalogue.rs (1,439 lines) keep the build closure as the borrowed operation behind that request. The same job must never issue the callback twice.
+
+Import `AtSpan` from types.lsrk, `AtRecipeRange` from shared/recipe_rows.lsrk and `AtCatalogueEntry`, `AtRecipeDirectory` from shared/entry.lsrk. In catalogue.rs (1,439 lines) replace the Entry vector with a job arena. Append with `at_entry_append` after archive_path and inputs.key, retaining both byte handles and the unchanged argument range. Use `at_entry_find` to look up an archive. In catalogue_recipe_runner.rs (106 lines), only when jobs > 1 and entries.len > 1, call `at_entry_directory` instead of Entry::recipe_directory. Reject argument u32::MAX as missing directory, then zero name length as missing name. Feed the resulting name spans to at_catalogue_schedule, preserving input order. In the builder use the returned argument index for generation substitution.
 
 Import AtSnapshot from types.lsrk and AtWatchedInput plus the
 at_snapshot_* calls from shared/snapshot_rows.lsrk. In catalogue_inputs.rs
@@ -341,9 +447,8 @@ only after checking for 4294967295. Discard an unpublished batch on a
 failed append. Do not split borrowed argument strings on whitespace.
 The sets and resolver are separate dependencies.
 
-The 13-word reader remains attached to your config calls. World uses
-the separate 16-word reader. The joined source gives the old reader a
-private prefix without editing either copy. Keep at_catalogue_recipe,
+The catalogue_inputs and world reader copies now match byte for byte.
+The join shares one 16-word provider. Keep at_catalogue_recipe,
 at_catalogue_key and the snapshot, scope and streaming calls. The
 lead owns root_manifest_input and host_artifacts. Keep their tests
 at zero pending those implementations.
@@ -361,6 +466,8 @@ joined library. Keep manifest failure separate from haptic rejection.
 
 ## haptics
 
+The merged tape, value and playback changes build in the 396-source graph. Keep the original Swift ratchet in the combined run.
+
 Accepted at 549c1a092f. The projection now includes PLAN_HAPTIC_KINDS
 from the vendored plan sources. Remove the local alias in the haptics
 lane on your next update. Use the projected constant and existing
@@ -370,6 +477,8 @@ The 513a16a27 interface needs no new shared layout. Keep the resource
 and cue lists inside the job. Admission only borrows a failure message.
 
 ## seeds
+
+The new page and patch helpers and the changed stage are included in the 396-source graph. Keep the writer’s ordering and wave controls.
 
 At 549c1a092f your four rows have reached rung 2. This supersedes the
 hooks-only note below. The five seed dependencies have left SEAMS.tsv.
@@ -385,6 +494,10 @@ The first hooks.lsrk joined with the four existing groups at 513a16a27.
 The 189-line seed_patches.rs remains partial at rung 1.
 
 ## diagnostics
+
+The updated schema is included in the 396-source join. Discarded two earlier exploratory builds using the old schema.
+
+The lead retains the unmodified 23,066-line Swift failure against 23,000. The combined graph uses the full JSON provider before the smaller selection projection. SDK overrides stay scoped to native K builds.
 
 At 7ed7c602a the revised process and outcome files joined with all
 four other writers. The graph has 235 files and Lean approved 8,218
@@ -546,11 +659,23 @@ group already does this in oracle/check.py.
 
 ## world
 
+The 112-line plant_life_world.rs fixture is replayed on the writer’s stock and linked results at 03cc742837. This lead did not run the shared simulator.
+
+The new world/order and your job, storage, staging, audit and table modules cover all former world source seams locally. I recorded zero waiting lines for those boundaries. This does not claim an import of shared/world_*. Keep the audit before publication. The lead checker accepts either Lean count spelling. The plant_life_world Bun mismatch remains separate.
+
+Import `shared/world_stage.lsrk` into world.rs (858 lines) and its test driver (830 lines). Construct `at_world_stage_new` for each output and keep it in the build arena. Look it up by `at_world_stage_find`. At the end of `table_crate_with_dirs`, advance `at_world_stage_advance` on mkdir, manifest write, source write and the world lock child in that order. On failure preserve the child error. Only `at_world_stage_manifest` can publish the path. Use `at_world_stage_path` kinds 1 through 4 with out, 5 with app, 6 with root and 7 with out for the isolated object. Wire the same rows through the stage 1 completion of `at_world_archive`. Re-run all world tests through this path before changing coverage.
+
+Import `shared/world_lock.lsrk` in the world group order. In `table_crate_with_dirs` replace the `[app, game].find(is_file)` and `if !lock.exists()` branches with `at_world_lock_step`. Start with three zero words, action and path 0. Map 1, 2 and 3 to the app, game and output Cargo.lock paths. For actions 1 or 2 send is_file(words[0]), for 3 send exists(words[0]), for 4 copy words[0] to 3 and keep the OS error. Echo the action, words[0] and the Boolean answer. Return success on 0 or the saved copy error on 5. Reject misuse on 6. This covers world.rs and world_tests.rs (858 + 830 lines). Reuse the 36 rows in shared/world-lock-vectors.tsv.
+
+Import `AtWorldSource` and `AtWorldArchiveProduct` from `shared/world_product.lsrk`. In `world.rs` (858 lines), replace the ordered map entries and the verified-bundle list in the archive driver with a job arena. Append `at_world_source_new` rows in surface order at stage 1, look up the surface by `at_world_source_find`, and call `at_world_source_attach` only on successful stages 6 and 9. Borrow the rows for table emission. Use `at_world_source_bundles` before the embedded-range audit. Construct `at_world_product_new` with the manifest and isolated object handles. Call `at_world_product_report` after decoding the Cargo artifact at 17 and after the successful Darwin audit at 27. Return only its published slot at j[8]. Replay world_tests.rs (830 lines) with the same arena. Keep directory iteration, lock selection and staging separate until their own checks pass.
+
 Accepted at 549c1a092f. The full base number and json sources are in
 the joined graph. The 16-word TOML reader, diagnostic and renderer keep
 their original names. Their event rows do not cross into catalogue_inputs.
 
 ## devices
+
+I kept the production order and retained both native candidate entry points. Integration excludes the PID 1 case. The Swift ratchet, iOS diagnostic mismatch, simulator ownership and loopback constraints remain explicit.
 
 Keep the existing AtHumanSimulator and the simulator completion format.
 Both source rows remain partial for cross-file state. The stock Swift
@@ -558,6 +683,8 @@ ratchet and dependent diagnostic mismatch remain integration failures.
 No live simulator target is authorized by this join.
 
 ## ordering
+
+Keep all 18 stage cells through completion and use cell 13 for error paths. The seven-cell at_ordering_window projection is available in the 396-source join.
 
 Your order and base projections are included. Keep the 18-word stage
 job alive through release. The stock and overlay Swift failures still

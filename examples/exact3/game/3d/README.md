@@ -11,7 +11,7 @@ fixes the build order and assigns each Rust path to one group.
 all thirteen groups. Of 142 Rust paths, 140 have integrated evidence,
 including all 41 source files and eight examples. The implementation
 has 9,723 K lines across 77 group files, 3 shared modules and the frozen
-schema. The 350 vendor files, generated bindings and scaffolding have
+schema. The 413 vendor files, generated bindings and scaffolding have
 separate counts.
 
 Of 93 Rust test paths, 90 are replayed and one has partial coverage.
@@ -49,6 +49,11 @@ The [shared interface](EXPORTS.md) covers model submissions, animation
 and socket work, and active playback. The [seam ledger](SEAMS.tsv)
 counts 4,266 distinct Rust lines. The last two entries overlap.
 [NEEDS.md](NEEDS.md) identifies external owners.
+
+The combined run used 383 provider files. A later merge brought that
+number to 413. The [provider comparison](oracle/provider-refresh.json)
+records both manifests and the identical K inputs to every production
+build and replay. The schema and vendor audit ran again on the 413 files.
 
 ## What K owns
 
@@ -238,6 +243,11 @@ for measurement limits and [BLOCKERS.md](BLOCKERS.md) for the registration and p
 in the adapter workspace. The gate records those failures separately
 from passing tests.
 
+Every Laser test invocation names one input. The gate verifies the
+version 2 report against that path, checks it completed and compares
+the reported totals with each test status. A skipped or invalidated
+entry cannot qualify as a successful run or a detected fault.
+
 The default gate tests up to ten faults per compiler invocation. The original
 suite runs unchanged. The extra tests clone the edited function and
 each of its callers under distinct names, with one edit per copy.
@@ -252,6 +262,6 @@ and unchanged provider copies. None contributes to the ported totals.
 
 | Component | Rust | Python | K | JavaScript | Shell |
 |---|---:|---:|---:|---:|---:|
-| Oracles and replay clients | 8,317 | 3,501 | 6,038 | 181 | 0 |
+| Oracles and replay clients | 8,317 | 3,522 | 6,038 | 181 | 0 |
 | Adapters, templates and observers | 7,063 | 1,595 | 0 | 0 | 0 |
 | Fourteen check scripts | 0 | 0 | 0 | 0 | 106 |

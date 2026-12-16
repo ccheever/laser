@@ -5,9 +5,16 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 mkdir "$out/shared"
 cd "$out/shared"
 cp "$here/"*.lsrk .
+cp "$here/../motion/sampling.lsrk" .
+python3 "$here/../oracle/base/shape.py" "$here/.."
+python3 "$here/../oracle/base/wire_provider.py" "$here/.."
 for driver in *_test.lsrk; do
     name=${driver%_test.lsrk}
-    "$LASER" test "$driver" --target=native64 | tee "$name.tests"
+    if ! "$LASER" test "$driver" --target=native64 --json > "$name.tests.json"; then
+        cat "$name.tests.json" >&2
+        exit 1
+    fi
+    python3 "$here/../oracle/base/test_report.py" "$driver" "$name.tests.json"
     "$LASER" build "$driver" --release --lean --target=native64 \
         --emit-abi "$name-abi" --static-lib "lib$name.a" | tee "$name.native"
     "$LASER" build "$driver" --release --lean --target=wasm32 -o "$name.wasm" | tee "$name.build"

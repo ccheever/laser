@@ -20,6 +20,69 @@ fn txn_runtime_observations() {
         assert!(job.rollback_txn(&mut Budget::new(8)).is_some());
     }
     {
+        // Roll back the first 64 children of an interrupted private tree
+        // operation. The public job requires a removal to finish first.
+        let mut tree=SimpleTree::default();
+        let root=tree.insert(None,BoxStyle::default());
+        let children: Vec<_>=(0..65).map(|_|tree.insert(Some(root),BoxStyle::default())).collect();
+        let mut original=String::new();
+        tree.state_text(&mut original);
+        tree.begin_turn();
+        let mut removed=tree.remove_one_capturing(root,&mut Vec::new(),true);
+        assert_eq!(tree.orphan_children(&mut removed),&children[..64]);
+        assert!(!tree.restore_children(&mut removed));
+        tree.restore_removed(removed,&mut AncestorUndo::default());
+        let mut restored=String::new();
+        tree.state_text(&mut restored);
+        assert_eq!(restored,original);
+    }
+    for commit in [false, true] {
+        let mut tree=SimpleTree::default();
+        let parent=tree.insert(None,BoxStyle::default());
+        let first=tree.insert(Some(parent),BoxStyle::default());
+        let removed=tree.insert(Some(parent),BoxStyle::default());
+        let last=tree.insert(Some(parent),BoxStyle::default());
+        let children: Vec<_>=(0..129).map(|_|tree.insert(Some(removed),BoxStyle::default())).collect();
+        tree.set_text(first,"original".into());
+        tree.set_paragraph_limit(first,core::num::NonZeroU32::new(3));
+        tree.set_epoch(first,Epoch(41));
+        tree.set_epoch(parent,Epoch(57));
+        let old_style=tree.style_epoch(first);
+        let prior=tree.epoch(children[0]);
+        let mut job=LayoutReleases::default().into_job(
+            1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        job.begin_txn();
+        job.txn_set_paragraph_limit(first,None);
+        job.txn_set_text(first,"replacement".into());
+        job.txn_remove_begin(removed);
+        for end in [64,128,129] {
+            assert_eq!(job.txn_remove_step(),end==129);
+            for (i,&child) in children.iter().enumerate() {
+                assert_eq!(job.tree.parent(child),(i>=end).then_some(removed));
+                assert_eq!(job.tree.epoch(child),if i<end {job.tree.turn()} else {prior});
+            }
+        }
+        if commit {
+            while !job.commit_txn(&mut Budget::new(2)) {}
+            assert_eq!(job.tree.children(parent),&[first,last]);
+            assert_eq!(job.tree.text(first),"replacement");
+            assert_eq!(job.tree.paragraph_limit(first),None);
+        } else {
+            while job.rollback_txn(&mut Budget::new(2)).is_none() {}
+            assert_eq!(job.tree.children(parent),&[first,removed,last]);
+            assert_eq!(job.tree.epoch(parent),Epoch(57));
+            assert_eq!(job.tree.epoch(first),Epoch(41));
+            assert_eq!(job.tree.style_epoch(first),old_style);
+            assert_eq!(job.tree.text(first),"original");
+            assert_eq!(job.tree.paragraph_limit(first).unwrap().get(),3);
+            for (i,&child) in children.iter().enumerate() {
+                assert_eq!(job.tree.parent(child),Some(removed));
+                assert_eq!(job.tree.child_index(child),Some(i));
+                assert_eq!(job.tree.epoch(child),prior);
+            }
+        }
+    }
+    {
         let mut tree=SimpleTree::default();
         let parent=tree.insert(None,BoxStyle::default());
         let child=tree.insert(Some(parent),BoxStyle::default());
@@ -33,6 +96,11 @@ fn txn_runtime_observations() {
         println!("TXN reserve {}",result.receipts.capacity()>=18);
         job.state.patched_live.insert(child,(id,vec![parent;65]));
         job.state.patched_above.insert(parent,65);
+        job.begin_txn();
+        job.save_patched_for_txn(child);
+        let Some(TxnUndo::PatchedLive{old:Some((saved,chain)),..})=job.state.txn.undo.last_mut() else {panic!()};
+        assert_eq!((*saved,chain.as_slice()),(id,&[parent;65][..]));
+        while !job.commit_txn(&mut Budget::new(10)) {}
         for _ in 0..2 {
             let done=job.uncount_chain(child);
             println!("TXN debit {done} {} {:?}",job.state.patched_live.get(&child).unwrap().1.len(),
@@ -92,8 +160,12 @@ fn txn_runtime_observations() {
         if inside {
             let patch=arena.insert_in_space(&space,job.tree.deps(leaf),job.tree.hints(leaf),
                 job.tree.epoch(leaf),Fragment{node:leaf,..Default::default()});
-            let mut record=core::pin::pin!(job.record_patched_live(leaf,patch,Some(node),&slices));
-            slices.run_to_completion(record.as_mut(),&mut Budget::new(100));
+            for _ in 0..2 {
+                let mut record=core::pin::pin!(job.record_patched_live(leaf,patch,Some(node),&slices));
+                slices.run_to_completion(record.as_mut(),&mut Budget::new(100));
+            }
+            assert_eq!(job.state.patched_live.get(&leaf).unwrap().1,[node,parent]);
+            assert_eq!(job.state.patched_above.get(&node).map(|n|n.to_owned()),Some(1));
             arena.release(patch);
         }
         assert_eq!(job.state.patched_above.contains_key(&node),inside);
@@ -249,6 +321,9 @@ fn txn_runtime_observations() {
     job.txn_reparent(child, root, 1);
     let (lo,hi)=job.state.bookmarks.get(&root).unwrap().dirty_range();
     println!("TXN range {lo} {hi}");
+    let added=job.txn_insert(Some(root),BoxStyle::default());
+    job.state.bookmarks.keep(&arena,added,fragment,9);
+    job.state.bookmarks.overlay(&added,7);
     job.state.txn.undo.push(TxnUndo::PatchedLive {
         key: child, old: Some((fragment, vec![root; 65])),
     });
@@ -258,4 +333,5 @@ fn txn_runtime_observations() {
         println!("TXN patch {done} {n}");
     }
     while job.rollback_txn(&mut Budget::new(1)).is_none() {}
+    assert!(job.state.bookmarks.get(&added).is_none());
 }

@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
@@ -54,6 +54,7 @@
     "lead/reconcile.lsrk",
     "lead/traits.lsrk",
     "lead/utf16.lsrk",
+    "shared/error_api.lsrk",
     "effects/vendor/schema/wire.lsrk",
     "effects/vendor/clipboard/identity.lsrk",
     "effects/vendor/clipboard/writer.lsrk",
@@ -69,6 +70,7 @@
     "text/measure.lsrk",
     "text/cache.lsrk",
     "text/tier2_text.lsrk",
+    "shared/rows_api.lsrk",
     "motion/gestures.lsrk",
     "motion/layout_motion.lsrk",
     "motion/reorder.lsrk",
@@ -140,18 +142,21 @@
     "dialogs/roots.lsrk",
     "dialogs/stack.lsrk",
     "dialogs/writer.lsrk",
+    "shared/frame_api.lsrk",
     "delta/frame.lsrk",
     "delta/motion.lsrk",
     "delta/revision.lsrk",
     "delta/rgba.lsrk",
     "delta/rows.lsrk",
     "delta/tree.lsrk",
+    "shared/error_api.lsrk",
     "flight/state.lsrk",
     "flight/take.lsrk",
     "session/vendor/scene/read.lsrk",
     "session/vendor/engine/core-link/predicates.lsrk",
     "session/boot.lsrk",
     "session/input.lsrk",
+    "shared/error_api.lsrk",
     "window/geometry.lsrk",
     "window/naming.lsrk",
     "jni/dispatch.lsrk",
@@ -159,12 +164,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 3574,
-      "residual": 2724
+      "approved": 3666,
+      "residual": 2851
     },
     "wasm32": {
-      "approved": 3574,
-      "residual": 2724
+      "approved": 3666,
+      "residual": 2851
     }
   },
   "differential": {
@@ -429,6 +434,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "effects/evidence.json",
+        "input_sha256": "49cf758a7a826fae2a6ec23a73dbe64773d517a3c73a51c0f051cc448aeee528",
+        "reused": false,
         "vectors": 385,
         "wasm": 385,
         "native": {
@@ -454,6 +461,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "text/evidence.json",
+        "input_sha256": "4ac93a860b1f1f3d8c0151e8f37ce99e765d94e927d2398b11c135fb4a6edfcc",
+        "reused": false,
         "vectors": 277,
         "wasm": 277,
         "native": {
@@ -472,6 +481,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "motion/evidence.json",
+        "input_sha256": "fec53828f0e2d6add5e2ea6dfb598b965f5ce6e773a81dd7201fd7d2100917ac",
+        "reused": false,
         "vectors": 125,
         "wasm": 125,
         "native": {
@@ -487,6 +498,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "colours/evidence.json",
+        "input_sha256": "d68ad6b4753e170142087cbcc5d9b1a9f2fd964c3d3631c356c738132f2afd19",
+        "reused": false,
         "vectors": 507,
         "wasm": 507,
         "native": {
@@ -510,6 +523,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "media/evidence.json",
+        "input_sha256": "bd07864f42cc841b7b5303c3a62daf2c9598eafe0dd0a0f8248570673b058da9",
+        "reused": false,
         "vectors": 386,
         "wasm": 386,
         "native": {
@@ -540,6 +555,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "views/evidence.json",
+        "input_sha256": "7948e110c898989d7f475c6bcc0f388ec947e7c88bf55bb4bd8ef0192ef87004",
+        "reused": false,
         "vectors": 236,
         "wasm": 236,
         "native": {
@@ -560,6 +577,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "navigation/evidence.json",
+        "input_sha256": "119705bd4ddaba897068934c2eaa7bc874d19332c954406fa6026f1066a23885",
+        "reused": false,
         "joined_wasm": 586,
         "joined_command": "node navigation/oracle/wasm.js $WORK/fields.wasm navigation/oracle/vectors.txt",
         "vectors": 586,
@@ -575,6 +594,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "dialogs/evidence.json",
+        "input_sha256": "7c2bd8ae8516b1a686463427fdabc0d4df73b1d1eaa47d49b0de4eda238c46de",
+        "reused": false,
         "vectors": 338,
         "wasm": 338,
         "native": {
@@ -595,6 +616,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "delta/evidence.json",
+        "input_sha256": "42f3d3bbde9fc73a13a5fd1f5b7a86ddb5507ed89497b06b87a5ec85432a38cb",
+        "reused": false,
         "vectors": 2579,
         "wasm": 2579,
         "native": {
@@ -613,6 +636,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "flight/evidence.json",
+        "input_sha256": "59167d65173bccfc9e6728d0a9be613a2231d90e5219daa7516ce049263dfa38",
+        "reused": false,
         "vectors": 293,
         "wasm": 293,
         "native": {
@@ -630,6 +655,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "session/evidence.json",
+        "input_sha256": "0abb58570c8c45a21e9f3f0500d8513ac1ffb9ddec88ee38461a70d82bd19e8f",
+        "reused": false,
         "vectors": 255,
         "wasm": 255,
         "native": {
@@ -645,6 +672,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "window/evidence.json",
+        "input_sha256": "0cfcf438010ba7613dbd78f1578df6b85244c796b08b32bcfc42d6e2bd8bdb40",
+        "reused": false,
         "vectors": 64,
         "wasm": 64,
         "native": {
@@ -661,6 +690,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "jni/evidence.json",
+        "input_sha256": "7f17d5ca3dac8cd1af710afb1310126f386eccc589c159c3826c1218459abff4",
+        "reused": false,
         "vectors": 82,
         "wasm": 82,
         "native": {
@@ -752,27 +783,110 @@
       }
     },
     "seams": {
-      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "tests": 7,
-      "wasm": 7,
-      "lean": {
-        "native": {
-          "approved": 203,
-          "residual": 82
+      "nodes": {
+        "tests": 7,
+        "wasm": 7,
+        "lean": {
+          "native": {
+            "approved": 203,
+            "residual": 82
+          },
+          "wasm32": {
+            "approved": 203,
+            "residual": 82
+          }
         },
-        "wasm32": {
-          "approved": 203,
-          "residual": 82
+        "native": {
+          "comparisons": 1000000,
+          "short": 25322,
+          "clears": 7875,
+          "growths": 13
         }
       },
-      "native": {
-        "comparisons": 1000000,
-        "short": 25322,
-        "clears": 7875,
-        "growths": 13
+      "frame": {
+        "tests": 5,
+        "wasm": 5,
+        "lean": {
+          "native": {
+            "approved": 110,
+            "residual": 10
+          },
+          "wasm32": {
+            "approved": 110,
+            "residual": 10
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "short": 76619,
+          "cancelled": 59154,
+          "growths": 7,
+          "repeated": 52772
+        }
+      },
+      "error": {
+        "tests": 7,
+        "wasm": 7,
+        "lean": {
+          "native": {
+            "approved": 86,
+            "residual": 40
+          },
+          "wasm32": {
+            "approved": 86,
+            "residual": 40
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "short": 74872,
+          "kinds": 79
+        }
+      },
+      "rows": {
+        "tests": 6,
+        "wasm": 6,
+        "lean": {
+          "native": {
+            "approved": 100,
+            "residual": 80
+          },
+          "wasm32": {
+            "approved": 100,
+            "residual": 80
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "erased": 99557,
+          "clears": 9906,
+          "growths": 109,
+          "empty": 61401
+        }
       },
       "mechanical": {
+        "error.lsrk": {
+          "tried": 9,
+          "refused": 9,
+          "equivalent": 0
+        },
+        "error_api.lsrk": {
+          "tried": 124,
+          "refused": 116,
+          "equivalent": 8
+        },
+        "frame_api.lsrk": {
+          "tried": 91,
+          "refused": 89,
+          "equivalent": 2
+        },
+        "frame_store.lsrk": {
+          "tried": 66,
+          "refused": 65,
+          "equivalent": 1
+        },
         "nodes.lsrk": {
           "tried": 145,
           "refused": 137,
@@ -782,6 +896,16 @@
           "tried": 53,
           "refused": 53,
           "equivalent": 0
+        },
+        "rows_api.lsrk": {
+          "tried": 68,
+          "refused": 66,
+          "equivalent": 2
+        },
+        "rows_store.lsrk": {
+          "tried": 231,
+          "refused": 222,
+          "equivalent": 9
         }
       },
       "fresh": false,
@@ -791,6 +915,24 @@
         "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
         "node $ROOT/shared/oracle/tests.js",
         "rustc --edition=2021 -O $ROOT/shared/oracle/compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/frame_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/error_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/rows_compare.rs -L . -l static=sets -o compare",
         "./compare"
       ]
     }

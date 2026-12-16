@@ -257,3 +257,408 @@ that window, so this run says nothing about K. Rerun pending.
 
 Stopped part-way: the batch hit the lead's two-hour job limit during lower's
 Lean build (native64: 3,051 approved, 1,713 residual). Rerun pending.
+
+## Seams, 2026-12-15 night (compiler 335a4d45)
+
+SEAMS.tsv lists the Rust-held types and callbacks that keep rows partial,
+largest first; NEEDS.md lists the ones another crate owns. The first
+seam is published: **shared/plan_view.lsrk**, web's view of the compiled
+plan (EXPORTS.md has the table). It fixes one flat layout for the plan's
+node, region, arm, binding, handler and action rows and the string table,
+and answers web's queries over them in K. Copy it unchanged into your
+`vendor/` (or list `../shared/plan_view.lsrk` among your sources) and
+`from "plan_view.lsrk" import ...`. The host side is one function,
+shared/adapter/plan_view.rs `view(&exact_plan::Plan) -> View`. It converts
+rows and decides nothing; drop your own table builders for it. Pass
+`view.nodes, view.regions, ...` in that order. facts/payloads.lsrk is the
+worked example: it walks, looks up and reads literals only through these
+functions.
+
+| Rust | Shared K |
+| --- | --- |
+| `bindings::containing_node(plan, parent, arm)` | `web_view_containing_node(regions, arms, parent, arm)` |
+| a node's path step (`containing_node(node.parent, node.arm)`) | `web_view_up(nodes, regions, arms, site)` |
+| `props::binding(plan, site, id)` | `web_view_binding(nodes, bindings, site, 0, id)` |
+| `plan.handler(id).event` (route inputs read as presses) | `web_view_event(handlers, inputs, id)` |
+| first handler of a node for an event | `web_view_handler(nodes, handlers, inputs, site, event)` |
+| `handler.args.len + k < actions[a].params.len` | `web_view_parameter(handlers, actions, h, k)` |
+| `routes::split::literal_value` / `props::literal(..) == Some("x")` | `web_view_literal`, `web_view_prop_is` |
+| `Plan::baked_arm`, `Plan::regions_at(..).next()` | `web_view_baked_arm`, `web_view_first_region` (baked ordinals and component flags from the host) |
+
+Under each waiting group: the rows the plan view frees once the Rust
+named in the row's notes is replaced by these calls, and the queries
+that row makes today. No group is complete through this seam alone
+unless its other seams (SEAMS.tsv) are closed too.
+
+### facts
+
+Adopted. payloads.lsrk reads only the shared view, and
+address_payloads.rs is complete at rung 3 (cc64e6f6f7): the adapter fills
+the view, passes event dispositions, list windows, baked arms and
+component flags, and applies K's requests to the graph. The linked web
+and routes-check suites fail only where stock fails, and skipping K at
+any of its four entries fails routes-check (facts/research.md).
+plan.rs (7 children and 7 baked-arm queries) and list_hint.rs (bindings
+and literals) are next.
+
+### derives
+
+visit_writes.rs: 3 binding lookups, 2 handler reads, parameter counts and
+a literal map onto web_view_binding, web_view_event, web_view_parameter
+and web_view_literal. leaf_updates.rs: one children query
+(web_view_first_region). derive.rs waits on expr-eval and
+publication-files first.
+
+### events
+
+events.rs: the adapter's handler walks (`form`, `layout_pan`, `kinds`,
+`menu_record`, `key_record`) read `p.handler(h).event` and
+`p.action(a).params.len`. Pass the view and walk in K with
+web_view_event and web_view_parameter. destructive.rs: one binding
+lookup. focus.rs: one literal.
+
+### nodes
+
+idref.rs: the path walk (web_view_up) and 3 binding lookups. nodes.rs:
+handler reads and a literal. props.rs: 5 binding lookups and a literal;
+`props::binding` itself is web_view_binding.
+
+### windows
+
+list_window.rs: 7 binding lookups, 4 handler reads, 3 children queries
+and a parameter count. height_drag.rs: containing_node and the path
+walk, 2 binding lookups. grouped.rs: literals and a children query.
+list_window_lazy.rs: one handler read. (windows is also held out of the
+joined build for its stale vendor snapshots.)
+
+### regions
+
+regions.rs: handler reads and a baked arm. eligibility.rs: a baked arm.
+name_guards.rs: a children query. literal_regions.rs: parameter counts.
+
+### shapes, viewport, resources, records
+
+shapes.rs: a handler read, a children query, a parameter count.
+viewport_pointer.rs: a children query. resource_heading.rs: a children
+query and a baked arm. provenance.rs: a baked arm.
+
+### css (held from 335a4d45)
+
+css/attributes.lsrk now imports `escape.lsrk` from styles, so joining
+css pulls styles in as a peer, and styles is held
+(support/printer.lsrk forks the motion declarations of
+edits/vendor/motion/linked.lsrk: 9 conflicts at this merge). Css stays
+out of the joined build until styles is lifted. Fix in styles: import
+the motion declarations from the vendored motion module instead of
+redeclaring them in printer.lsrk.
+
+## Seams 2 and 3, 2026-12-16 (compiler 335a4d45, merge 7c0eb90c38)
+
+SEAMS.tsv no longer lists rows that groups have since made complete
+(route_locations.rs, styles.rs, diagnostic.rs, tx_patch.rs). Lines
+waiting changed for json-value, census-maps, host-io, diagnostic and
+style-parts.
+
+### expr-eval (open): the body is web's expression printer
+
+This seam is not a type to declare. It is one function family that 14
+rows reach only through Rust. `expr::constant`, `expr::finite`,
+`expr::collect`/`collect_with_sites`, `expr::lower`, `expr::expr` and
+`expr::navigation_hints` all run `lower_checked` (expr.rs, about 950
+lines of the 1,478). The submodules are expr_print, expr_calls,
+expr_helpers, expr_alternatives, expr_finite and dataset.
+
+`constant` returns the Entry value that `lower_checked` tracks alongside
+the JavaScript it prints, and it returns `None` whenever lowering fails
+anywhere in the code. That includes a LoadItem without a frame, an
+unreached slot or a refused call. A K `constant` that matches Rust must
+therefore reproduce the printer's refusals, not only its literal folding.
+Only a full port of the printer can supply that: the expressions group
+owns expr.rs, expr_print.rs and expr_script.rs, and lower owns the rest.
+The lead does not publish a partial evaluator, because any case sent
+back to Rust leaves each caller partial (R10). The value type belongs to
+exact-plan (NEEDS.md, `Value`).
+
+When expressions and lower publish the evaluator, its shared form is:
+- `web_expr_constant(view..., code, frames, edit dst: Slice[u8]) -> i64`
+  returning the value in exact-plan's canonical encoding (-1 for no
+  constant);
+- `web_expr_finite(..., edit dst)` returning the alternatives as
+  consecutive encoded values. A K function parameter cannot cross a
+  module (Update 6), so the `&mut FnMut(Value)` visitor becomes rows
+  that the caller loops over;
+- `web_expr_collect(..., edit js: Slice[u8], edit errors: Slice[u32])`.
+
+The lead will move these into shared/ unchanged. The callers that wait
+are listed by seam rows in SEAMS.tsv. Their uses today are:
+
+| Caller | Rust call | Uses the answer as |
+| --- | --- | --- |
+| events destructive.rs | `constant(region.subject)`, `constant(binding.expr)` | When arm selection; `Bool(false)` test |
+| events focus.rs | `constant(region.subject)` | When arm selection |
+| windows grouped.rs | `constant` x5, `finite` x1 | arm selection (When Bool, Match Option), `"unset"`, display text |
+| facts list_hint.rs | `constant` x2 | When arm selection, list length |
+| windows height_drag.rs, bindings binding-styles.rs | `finite` | alternative CSS values |
+| regions, lower, shapes, viewport, pages, bindings (12 rows) | `collect`/`lower`/`expr` | printed JavaScript and refusals |
+
+Five of these callers share one arm-selection rule: a When subject
+constant `Bool(b)` selects arm `!b`, and a Match subject constant
+`Option(o)` selects arm `o.is_none()`. When the evaluator lands it
+becomes one shared function over the encoded value.
+
+### json-value (published by base): use base/006 json
+
+serde_json's `Value`, its compact writer, its pretty writer and its
+slice reader are already in K, in examples/exact3/base (json.lsrk, pull.lsrk,
+number.lsrk, text.lsrk, radix.lsrk, fields.lsrk). base/README.md
+reports 1,015,754 compact and pretty pairs against serde_json 1.0.157.
+Web builds serde_json without `preserve_order` (`cargo tree -e features
+-i serde_json` shows only default, std and raw_value), so a `Value`
+object writes its keys sorted, as base_json does. Vendor those six files
+unchanged; facts/vendor/base/006 equals base's current files. Then:
+
+| Rust | K (base 006) |
+| --- | --- |
+| `serde_json::to_string(&json!({..}))`, `to_vec(&Value)` | write the document in any key order, then `base_json(s, edit tape, edit dst)` (sorted keys, last duplicate wins, serde's compact form) |
+| `to_string_pretty(&Value)` | `base_json_pretty` |
+| a string inside a document | `base_quote(s, edit dst)` |
+| an f64 `Number` | `base_display(bits, single: false, json: true, edit dst)` |
+| an integer `Number` | `base_digits(bits, is_signed, edit dst)` |
+| `from_slice`/`from_str` into `Value` | `base_accept(s)`, then `base_pull(s, edit state)` events (JSON.md) |
+| `#[derive(Serialize)]` struct to a string | write the fields in declaration order with base_quote and base_display; do not pass it through base_json, which sorts |
+
+Rows and the serde they hold:
+- records provenance.rs: the Provenance serde output (derive order).
+- shapes shapes.rs: `groups: Vec<Vec<Value>>`, then `to_string`. Its
+  `literal` parses `expr::expr` output, so it also waits on expr-eval.
+- regions region_cold.rs: the settled stack value JSON.
+- head.rs, region_drafts.rs, routes.rs, drawing.rs, drawing_layout.rs,
+  binding-stops.rs, app_data_rust.rs: `from_slice` of host bytes and
+  `json!` documents.
+- shapes markup-row.rs: holds exact_plan `Value` projections, not serde.
+  It waits on the `Value` entry in NEEDS.md, not on this seam.
+
+No row becomes complete through this seam alone. Each still names other
+Rust in its notes.
+
+### active-walk (published by active): active/walk.lsrk and the code tables
+
+`active::walk`, `active::access` and `active::resource_inputs` are the
+active group's Rust. Its K, active/walk.lsrk, already replaces them in
+active's own adapter, and the names are stable:
+`web_active_walk(mode, wanted, router, data, roots, derives, resources,
+ends, init, seeds, edit stack, edit dst)`,
+`web_active_resource_inputs(row, args, pages, edit dst)` and
+`web_active_handler_codes(body, args, edit dst)`. Mode 0 yields
+instructions as 6 u64 words each (pc, op, three args, number bits).
+Mode 1 yields the sorted first operands of one opcode (`access`). Mode
+2 follows slot initializers.
+
+What other groups lacked was the input tables in one form. The host
+side is now shared/adapter/plan_view.rs `code(plan) -> Code`: `derives`,
+`args`, `pages`, `resources` (7 words a row), `init` and `router`, with
+spans packed by `pack(code)`. It converts rows only. To walk in K:
+1. Call `web_active_resource_inputs` once per resource row and
+   concatenate its spans into `resources`, with the running end in
+   `ends`. active/oracle/adapter/walk.rs `run_walk` does this today in
+   Rust, and it belongs in your K.
+2. Call `web_active_walk` with `data` set to the plan's code bytes.
+
+Importing `walk.lsrk` joins active as a peer. In a group check, list
+`../active/walk.lsrk` and active's `vendor/plan/{types,entry,reader}.lsrk`
+and `vendor/plan/code/{layout,decode}.lsrk` among your sources, as
+facts lists ../shared.
+
+| Group | Row | Rust replaced |
+| --- | --- | --- |
+| regions | regions/name_guards.rs | `active::walk(plan, vec![code])` |
+| regions | regions/eligibility.rs | 4 walks, `access(LoadSlot)` and `resource_inputs` |
+| expressions | dataset.rs | 2 walks |
+| events | commands.rs | 2 walks and `access(StoreSlot)` |
+| derives | leaf_updates.rs | the active reads it receives |
+
+No row is complete through this seam alone. eligibility still takes
+derive eligibility, URL, stack and control facts, and name_guards
+still needs VM evaluation (the engine entry in NEEDS.md).
+
+### publication-files (published): shared/file_map.lsrk
+
+The publication file map, `BTreeMap<String, Vec<u8>>` (`Files` in
+regions.rs and world_bundle.rs), now has a K form. The rows waiting are
+the 22 partial rows whose Rust holds that map; SEAMS.tsv lists them. The
+earlier keyword match also listed derive.rs, commands.rs, routes.rs and
+admission.rs, but their `inputs` are sets of names or route inputs, not
+files. EXPORTS.md has the functions. The storage is two borrowed arenas,
+`Arena[WebFile]` rows in path order plus an `Arena[u8]` byte pool. Only
+the root that owns them can lend them, and a Wasm export cannot take
+them. A group therefore exports one root per operation that does three
+things: it loads the host's flat list (`web_files_load`), edits the map
+through the functions below, and stores it back (`web_files_store`,
+sized by `web_files_stored_len`). The host converts with
+shared/adapter/file_map.rs `flat` and `unflat`. To import:
+`from "file_map.lsrk" import WebFile, web_files_...`. The join stages
+shared/file_map.lsrk as a side module (oracle/join.py), so no group
+copies it.
+
+| Rust on `files` | K |
+| --- | --- |
+| `files.insert(path, bytes)` | `web_files_insert(edit index, edit bytes, path, content)` |
+| `files.get(path)`, `contains_key` | `web_files_find` (then `web_files_content_is`, `_content_len`) |
+| `files.get_mut(path)` + a string edit | `web_files_find`, then `web_files_splice(r, at, remove, insert)` |
+| `files.remove(path)` | `web_files_remove` |
+| `files.append(&mut other)`, `extend` | store `other` with `web_files_store`, then `web_files_load` |
+| `name.ends_with(".html")`, `html.rfind("</body>")` | `web_files_path_ends_with`, `web_files_content_rfind` |
+| iteration in key order | rows 0..`web_files_count` |
+
+Per group:
+- output: delivery.rs `attach_prepared` becomes one K root, given
+  `web_delivery_attach_prepared`, which already edits one file. It
+  inserts delivery.json and delivery.js, then for each row whose path
+  ends with ".html" finds the last `</body>` and splices the tag. It
+  still waits on exact-delivery's `DeliveryBootstrap` for `prepare`.
+  output.rs and agent_manifest.rs also hold the map.
+- regions: region_drafts.rs (3 inserts, `get_mut`, `append`) and
+  regions.rs (`type Files`).
+- split: regions/data_split.rs (`get_mut` of the split document,
+  `append` of region files).
+- draw: drawing.rs (`inputs` and `assets` maps, 3 inserts).
+- modules: world_bundle.rs, modules.rs, modules/local.rs, world.rs and
+  preview.rs.
+- transaction: region_tx.rs and tx_lazy.rs. css: css_sheet.rs and
+  motion.rs. pages: head.rs. records: build_record.rs. data:
+  app_data_esm.rs. lower: witness.rs. facts: snapshot.rs. publication:
+  lib.rs.
+
+The map frees no row by itself. Each of these rows names other Rust as
+well: delivery.rs names the bootstrap, and region_drafts.rs names
+expression lowering.
+
+### route-table and diagnostic (published by their owners)
+
+Both seams are other crates' types, and each owner's K now exists
+(NEEDS.md has the entries):
+- route-table: examples/exact3/route, `route_run` and `route_again`
+  (table.rs and lib.rs complete at rung 3). routing should replace
+  `exact_route::Table` with `param_names` and `matches` x5 in
+  route_requests.rs. regions should replace `matches_pattern` in
+  literal_regions.rs. pages should replace `exact_route::canonical` x4
+  in static_pages.rs, from route's location.lsrk. Vendor the files
+  unchanged.
+- diagnostic: examples/exact3/diag (`dg_new`, `dg_set`, `dg_append`,
+  `dg_render`, `dg_range`). census, data, lower, pages and chunks build
+  diagnostics through `diagnostic::refusal` and `Diagnostic::new`; the
+  rows are listed in SEAMS.tsv.
+
+### The remaining seams
+
+| Seam | Owner of the K form | State |
+| --- | --- | --- |
+| census-maps | Not one type (8 rows, 5,979 lines). `Census` aggregates 92 fields owned across groups (drawings, worlds, modules, motion, media, list windows, route selectors, the compile session and others). Each moves with its owning group, and the session part with contract. | open |
+| host-io | The host: file reads, tool runs and process status stay host primitives. K should only request them, as active/build.lsrk does for Cargo. | open, boundary |
+| js-ast, brotli, wasm-parse | External crates (Oxc, Brotli, wasmparser) with no Exact3 owner. NEEDS.md, External crates. | open |
+| engine | exact-core-engine (core-engine is partial at rung 2). exact-core-eval is complete at rung 3. | open, owner partial |
+| contract-session | contract (`SourceMap` via contract/cli `cli_source_map_*`; `CompileSession` not yet). | open |
+| version-sets, world-state | Group-internal storage (bindings.rs; world.rs and preview.rs). One group reads it, so it is the group's own K, not a shared type. | open |
+| write-graph, style-parts | Web types that cross two groups: visit_writes' `Graph` (derives with facts' address_check.rs) and the `Parts` of styles (bindings with viewport). They are next for shared/. derives' graph.lsrk already holds the Graph in K, but visit_writes.rs also takes finite values from Rust (`expr::finite`, the expr-eval seam). Moving the Graph into shared/ alone would therefore free neither row. | open |
+
+### Rows outside the seams (recount at 7602c1a53b)
+
+The merge freed no SEAMS row. All 85 rows it listed are still partial.
+A recount found 28 partial rows in no seam. The notes of five of them
+name a seam's type, so SEAMS.tsv now lists them under it:
+
+| Row | Lines | Seams |
+| --- | ---: | --- |
+| web/src/active.rs | 1,029 | census-maps |
+| web/src/mutation.rs | 1,500 | census-maps |
+| web/src/live_replies.rs | 183 | census-maps, contract-session |
+| web/src/tokens.rs | 1,110 | contract-session, host-io, json-value |
+| web/src/output_measure.rs | 116 | host-io, brotli |
+
+With these, 90 of the 113 partial rows (50,595 lines) wait on at least
+one seam, and census-maps moved ahead of active-walk.
+
+The other 23 rows (14,857 lines) wait on no type that crosses groups:
+- 17 are test rows: control_differential, form, omitted, shadow, draft,
+  events, nodes_tests, regressions_tests, pinned_modules, products,
+  app_imports, llp1184_web_p2, the three saves files, output_tests and
+  delivery. They are partial because of missing browser recordings,
+  stock failures, or candidate runs that have not finished.
+- 6 are source rows: projection, app_data_rust_plan, build_entry,
+  embed_build, activation_cache and tx_opt. They keep settlement,
+  producer orchestration or provider outputs in Rust inside their own
+  group.
+
+The owning groups finish these rows. No shared form frees them.
+
+## Joined build at a83fc42a5e (compiler 335a4d45), 2026-12-16
+
+Five groups are held (oracle/held.tsv): styles, windows, modules and
+history as before, and css, which now imports styles/escape.lsrk. The
+other 37 landed groups join with shared/ (a peer through facts' import)
+into one unit. It verifies and builds with Lean on native64 and wasm32:
+25,219 approved sites and 15,578 residual run-time checks on each.
+1,088 `pub fn web_*` are exported, and the 189 embed calls pass on the
+3,030,278-byte Wasm module. `./check.sh joined` exits 1 only for the
+five holds.
+
+## Joined build at 7c0eb90c38 (compiler 335a4d45), 2026-12-16
+
+With styles, windows, modules, history and css held, the other 37 landed
+groups joined with shared/. history also joined as a peer, because a
+joined group imports one of its files. The unit verified and built with
+Lean: native64 had 35,619 approved sites and 16,355 residual; wasm32 had
+35,660 and 16,314. 1,453 `pub fn web_*` were exported, and the 189 embed
+calls passed on the 4,210,166-byte Wasm module.
+
+The first run after the merge failed. nodes/bytes.lsrk imports
+`web_assets_url_for` from "images.lsrk", the name nodes' own check gives
+images' bytes.lsrk and paths.lsrk. The join instead found contract's
+unrelated images.lsrk under images/vendor, and verify stopped with
+LSR0203 and LSR0102. oracle/join.py now treats an import as satisfied
+when the unit already declares every imported name.
+
+### Holds after this merge
+
+Assembling each held group with the joined set found:
+- styles, modules, history and css now assemble with no conflicting
+  declaration. styles qualified its private motion closure, modules
+  changed preview.lsrk, and history and css follow from those.
+- windows now vendors color/math.lsrk unchanged from
+  examples/exact3/color. It conflicts only with **motion**:
+  motion/transitions.lsrk declares color_exp, color_log, color_pow,
+  color_cbrt, color_atan2 and color_sincos under the color crate's names.
+  Their bodies differ: they call base libm (`base_pow` and others).
+
+No landed group is held any more. motion is web/motion, a crate
+outside web's 342-file inventory and not a GROUPS.tsv group, so the
+motion row that briefly sat in oracle/held.tsv held nothing. The file is
+back to its header.
+
+### motion (web/motion, not joined)
+
+The conflict appears only if web/motion is ever joined with windows.
+To make that possible, rename the six private functions in transitions.lsrk
+with the group's prefix (`web_motion_color_pow` and the others) and call
+them by those names, or import color's math.lsrk unchanged, as windows
+does. A declaration that uses another crate's name must be that crate's
+text. The exact failure was `windows/vendor/color/math.lsrk: color_pow
+differs from motion/transitions.lsrk`, 6 conflicts in all.
+
+## Joined build at 7602c1a53b (compiler 3214567e), 2026-12-16
+
+This is the merge of origin/port/exact3 that brought compiler 3214567e
+("Run every requested test file and distinguish incomplete batches from
+failed cases"). COMPILER.md still ends at Update 6. `./check.sh joined`
+exits 0. No group is held. All 42 landed groups and shared/ (a peer
+through facts' import) form one unit, which verifies and builds with
+Lean. On native64 and on wasm32 that gives 43,325 approved sites and
+18,877 residual run-time checks. 1,787 `pub fn web_*` are exported on
+both targets, and the 189 embed calls pass on the 5,049,563-byte Wasm
+module. The checks are inventory 0, interfaces 0 and joined 0, with no
+failures. The log is `$CARGO_TARGET_DIR/logs/joined-7602c1a53b.json`.
+
+shared/file_map.lsrk is not in this unit. No group imports it yet, and
+join.py stages a shared file outside shared/order only as a side module
+for an importer. Its own check (shared/check.sh) verifies and runs it on
+both targets.

@@ -6,7 +6,7 @@ export CARGO_PROFILE_RELEASE_LTO=false
 here=$(cd "$(dirname "$0")" && pwd -P)
 mode=${1:-check}
 case "$mode" in
-  declarations|instances|readers|machine|cleanup|copies|warm|inputs|build|replay|extra|folds|mutation) ;;
+  pair|field|batch|staging|declarations|instances|readers|machine|cleanup|copies|warm|inputs|build|replay|extra|folds|mutation) ;;
   bench|check) RUST_TREE=$(cd "${RUST_TREE:?}" && pwd -P); export RUST_TREE ;;
   *) exit 2 ;;
 esac
@@ -41,5 +41,6 @@ fi
 python3 -B "$here/oracle/run.py" "$mode"
 if [[ $mode == check ]]; then
     python3 -B "$here/oracle/supplement.py" check
+    python3 -B "$here/oracle/adapter/answers.py"
     echo "Receipt saved in $PWD/evidence.json"
 fi

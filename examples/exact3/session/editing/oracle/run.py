@@ -10,6 +10,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+sys.path.append(str(Path(__file__).resolve().parents[2]/"oracle"))
+from replay_result import complete
 from render import replay
 from stage import stage
 
@@ -29,7 +31,7 @@ def run(*cmd,cwd=None,env=None,reject=False,raw=False):
         report.setdefault(phase,{}).setdefault("commands",[]).append(line)
     p=subprocess.run(cmd,cwd=cwd,env=env,capture_output=True,text=True)
     if reject:
-        assert p.returncode and json.loads(p.stdout)["failed"],line
+        assert p.returncode==1 and complete(json.loads(p.stdout),cmd[2])["failed"],line
         return line
     if p.returncode:
         print((p.stdout+p.stderr)[-3000:],flush=True)
@@ -82,13 +84,16 @@ def main():
         report[phase].update(result)
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
+    from attribute import check
+    report.setdefault(phase,{})["attributes"]=check(dest,mode,run)
+    report[phase]["declarations"]=check(dest,mode,run,"declaration")
     if mode=="all":
         from differential import compare
         report[phase].update(compare(run,tree,target,dest))
     tests=replay()
     suite=dest/"replay.lsrk"
     suite.write_text(source+"\n"+tests)
-    stats=json.loads(run(laser,"test",suite,"--json"))
+    stats=complete(json.loads(run(laser,"test",suite,"--json")),suite)
     assert stats["passed"]==tests.count("pub fn test_") and stats["ok"] and not stats["fuel_exhausted"],stats
     assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     print(stats["passed"],"passed on each of",stats["arms"],flush=True)
@@ -105,9 +110,10 @@ def main():
     mutants=[]
     for i,seed in enumerate(Path("oracle/seeds.tsv").read_text().rstrip("\n").split("\n")):
         old,new=seed.split("\t")
-        assert old in source,old
+        support,marker,owned=source.partition("// Session edit implementation")
+        assert marker and old in owned,old
         path=dest/f"mutant_{i}.lsrk"
-        path.write_text(source.replace(old,new,1)+"\n"+tests)
+        path.write_text(support+marker+owned.replace(old,new,1)+"\n"+tests)
         mutants.append((path,seed))
     def reject(item):
         path,seed=item

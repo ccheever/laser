@@ -1,0 +1,51 @@
+pub fn test_la_grid_flow_options() -> bool:
+	facets fuel
+	var slots: Arena[LaGridFlowSlot]=arena_new(0)
+	var words: FixedArray[u64, 68]=fixed_new()
+	let writing=LaWriting(mode: 2, direction: 1)
+	let rect=LaStaticPositionRect(size: LaLayoutSize(width: -7, height: 19), align: LaIndexPair(first: 3, second: 6))
+	let block=LaPositioningContainer(padding_box: LaLayoutRect(x: -10, y: 7, width: 21, height: 31), writing: LaWriting(mode: 1, direction: 0))
+	var value=LaOutOfFlow(node: LaNodeKey(index: 87, generation: 56), static_position: LaLayoutPoint(x: -2, y: 11), static_writing: writing, has_static_rect: false, static_rect: rect, has_containing_block: false, containing_block: block)
+	var key=LaGridFlowKey(job: 0, frame: 0, fragment: 0, index: 0, sequence: 0)
+	for i in 0..<4:
+		value.has_static_rect=(i&1)!=0
+		value.has_containing_block=(i&2)!=0
+		if la_grid_flow_add(edit slots:, job: 9, fragment: 0, value:)!=i: return false
+		if la_grid_flow_lend(edit slots:, job: 9, frame: 6, fragment: 1, index: i, edit key:): return false
+		if la_grid_flow_lend(edit slots:, job: 8, frame: 6, fragment: 0, index: i, edit key:): return false
+		if not la_grid_flow_lend(edit slots:, job: 9, frame: 6, fragment: 0, index: i, edit key:): return false
+		if key.job!=9 or key.frame!=6 or key.fragment!=0 or key.index!=i or key.sequence!=1: return false
+		if la_grid_flow_lend(edit slots:, job: 9, frame: 6, fragment: 0, index: i, edit key:): return false
+		var copy=value
+		copy.has_static_rect=not value.has_static_rect
+		copy.has_containing_block=not value.has_containing_block
+		if not la_grid_flow_read(slots:, key:, edit value: copy): return false
+		if copy.has_static_rect!=value.has_static_rect or copy.has_containing_block!=value.has_containing_block: return false
+		for j in 0..<5:
+			var stale=key
+			if j==0: stale.job=7
+			if j==1: stale.frame=7
+			if j==2: stale.fragment=1
+			if j==3: stale.index=slots.len
+			if j==4: stale.sequence=0
+			if la_grid_flow_read(slots:, key: stale, edit value: copy) or la_grid_flow_return(edit slots:, key: stale, value:, edit flows: words.as_mut_slice()): return false
+		let at=17*i
+		copy.node=LaNodeKey(index: 87, generation: 55)
+		if la_grid_flow_return(edit slots:, key:, value: copy, edit flows: words.as_mut_slice()): return false
+		copy.node=LaNodeKey(index: 88, generation: 56)
+		if la_grid_flow_return(edit slots:, key:, value: copy, edit flows: words.as_mut_slice()): return false
+		if la_grid_flow_return(edit slots:, key:, value:, edit flows: words.as_mut_slice().take_mut(at+16)) or words[at]!=0: return false
+		if not la_grid_flow_return(edit slots:, key:, value:, edit flows: words.as_mut_slice().take_mut(at+17)): return false
+		if la_grid_flow_return(edit slots:, key:, value:, edit flows: words.as_mut_slice()): return false
+		if words[at]!=0x3800000057 or words[at+1]!=0xfffffffe or words[at+2]!=11 or words[at+3]!=2 or words[at+4]!=1: return false
+		if words[at+5]!=as_u64(i&1) or words[at+10]!=as_u64(i>>1): return false
+		if value.has_static_rect and (words[at+6]!=0xfffffff9 or words[at+7]!=19 or words[at+8]!=3 or words[at+9]!=6): return false
+		if value.has_containing_block and (words[at+11]!=0xfffffff6 or words[at+12]!=7 or words[at+13]!=21 or words[at+14]!=31 or words[at+15]!=1 or words[at+16]!=0): return false
+		let old=key
+		if not la_grid_flow_lend(edit slots:, job: 9, frame: 6, fragment: 0, index: i, edit key:): return false
+		if la_grid_flow_current(slots:, key: old) or key.sequence!=2: return false
+		if not la_grid_flow_read(slots:, key:, edit value: copy) or copy.static_rect.size.width!=-7 or copy.containing_block.padding_box.y!=7: return false
+		copy.static_position=LaLayoutPoint(x: 0, y: -3)
+		if not la_grid_flow_return(edit slots:, key:, value: copy, edit flows: words.as_mut_slice()): return false
+		if words[at+2]!=0xfffffffd or slots.at(i).value.static_position.y!=-3: return false
+	return not la_grid_flow_lend(edit slots:, job: 9, frame: 6, fragment: 0, index: 4, edit key:)

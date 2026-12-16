@@ -12,8 +12,8 @@ from deps import prefix
 from adapter.integrate import observe,integrate
 env=os.environ
 mode=sys.argv[1:]
-if mode and mode not in (['harvest'],['replay'],['probe'],['bench']) and mode[0]!='sweep':
-    sys.exit('usage: check.sh [harvest | replay | probe | bench | sweep [FILE ...]]')
+if mode and mode not in (['harvest'],['replay'],['probe'],['bench'],['k-only']) and mode[0]!='sweep':
+    sys.exit('usage: check.sh [harvest | replay | probe | bench | k-only | sweep [FILE ...]]')
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_attributes_check'/('bench' if mode==['bench'] else 'group')
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
@@ -30,6 +30,11 @@ def run(key,*args,cwd=work,rung=2,negative=False):
         sys.exit(f'{key} exited {p.returncode}\n'+p.stdout[-3200:])
     return p.stdout
 
+import inputs
+pin=inputs.compiler(run('compiler',laser,'--version',rung=1),env['K_PIN'])
+snapshots=inputs.snapshots(root)
+if not mode:
+    inventory=inputs.coverage(src,Path(env['RUST_TREE']))
 overlay=work/'tree'
 lower=overlay/'contract/lower/src'
 def prepare():
@@ -67,6 +72,7 @@ source=library(body)
 (work/'attributes.lsrk').write_text(source)
 def build():
     run('native',laser,'build','attributes.lsrk','--release','--lean','--static-lib','libattributes.a','--emit-abi','abi',rung=1)
+    if mode==['k-only']: return []
     entries=[]
     if mode==['bench']:
         shutil.copy(work/'abi/attributes.rs',work/'observed.rs')
@@ -96,10 +102,9 @@ for group,rows in groups.items():
         tests+=''.join(f'  if not ({expr}): return false\n' for expr in rows[i:i+8])
         tests+='  return true\n'
 (work/'suite.lsrk').write_text(source+tests)
+from audit import record
 if mode[:1]==['sweep']:
-    from mutate import sweep
-    audit=sweep(work,deps,tests,mode[1:] or parts)
-    assert all(r['result']=='refused' for r in audit)
+    record(work,deps,tests,parts,mode[1:])
     sys.exit(0)
 parity=run('parity',laser,'test','suite.lsrk')
 print(parity[-250:],flush=True)
@@ -109,15 +114,30 @@ if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 faults=[
+    ('rows[pos+1]=facts[pair+1]','rows[pos+1]=0','arg_types'),
+    ('if tag==7 and inner==4','if tag==7 and inner==3','param_types'),
+    ('rows[3]=lo','rows[3]=0','argument'),
+    ('return selected+1','return 0','targets'),
+    ('kind:,id:ids[i]','kind:,id:0','ordinary'),
+    ('input.tail(split+1)','input.tail(split)','message_origin'),
+    ('(text or key) and tag==3','(text or key) and tag==4','conversion'),
+    ('id_string:tag==3','id_string:tag==0','path_ops'),
+    ('if not present: return cl_attributes_diag','if parent.len==0: return cl_attributes_diag','parent'),
+    ("rows[4*i]==12","rows[4*i]==11","type_text"),
+    ('b"_exact_reuse"','b"_exact_auto"','rewrite'),
+    ('schedule[used+1]=j','schedule[used+1]=0','ancestors'),
+    ("table[size+slot]=ids[i]","table[size+slot]=0","lookup"),
     ('b"MBNLEnC]eJ"','b"MBNLEnC]eE"','drag'),
     ('b"inset("','b"INSET("','geometry'),
     ('rows[p+4]=order','rows[p+4]=0','chain'),
     ('result[start+1]=source.tag','result[start+1]=2','resolution'),
-    ('reads[n]=kind','reads[n]=0','reads'),
+    ('if matches: size=2','if matches: size=0','reads'),
     ('rows[used]=rows[i]','rows[used]=rows[0]','queries'),
     ('part:b"="','part:b"!"','redirect'),
     ('fallback:320','fallback:321','settings'),
     ('word:b"tablist"','word:b"tabs"','tabs'),
+    ('if n==0: n=cl_fields_placeholder_refusal','if n!=0: n=cl_fields_placeholder_refusal','control'),
+    ('id:schema[field]','id:0','batch'),
     ('b"DataTransfer"','b"DataTransferX"','transfer'),
     ('if flags!=0: active=true','if flags!=0: active=false','meta'),
     ('b"stack"','b"stacks"','stack'),
@@ -160,21 +180,26 @@ for name in re.findall(r'^pub fn (test_cl_attributes_\w+)',tests,re.M):
     wasm+=['--wasm-export','laser_'+name]
 run('wasm',*wasm)
 print(run('wasm_run','node',here/'wasm.js',str(total)))
+if mode==['k-only']: sys.exit(0)
 results=integrate(work,overlay,lower,run,entries,vectors.read_text())
-from mutate import sweep
-audit=sweep(work,deps,tests,parts)
-assert all(row['result']=='refused' for row in audit)
-commands[2].append('python3 -B oracle/check.py sweep')
+audit,pins,changed=record(work,deps,tests,parts)
+commands[2].append('python3 -B oracle/check.py sweep (only changed inputs)')
 commands[3].append('attribute_cases:: --nocapture --test-threads=1 (control and one bypass per export)')
 results['probe_entries']=entries
 results['probe_vectors']=sum(map(len,groups.values()))
 def digest(b): return hashlib.sha256(b).hexdigest()
 result=dict(host=platform.platform(),rust=run('rust','rustc','--version',rung=1).strip(),
-    pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),laser_sha256=digest(Path(shutil.which(laser)).read_bytes()),
+    pins=dict(exact3=env['EXACT3_PIN'],compiler=pin),base=snapshots,coverage=inventory,laser_sha256=digest(Path(shutil.which(laser)).read_bytes()),
     types_sha256=digest((work/"types.lsrk").read_bytes()),
     source_sha256=digest(source.encode()),tests_sha256=digest(tests.encode()),vectors_sha256=digest(vectors.read_bytes()),
     rung1=dict(commands=commands[1],approved=approved,residual=sites-approved),
     rung2=dict(commands=commands[2],tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults),wasm=total,
-        kmutate=dict(seed=1153,maximum=8,refused=dict(collections.Counter(r['file'] for r in audit)))),
+        kmutate=dict(seed=1153,maximum=8,compiler=pins,swept=changed,refused=dict(collections.Counter(r['file'] for r in audit)))),
     rung3=dict(commands=commands[3],results=results))
-(src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+report=json.dumps(result,indent=2)+'\n'
+(work/'evidence.json').write_text(report)
+# The parent runs in a private stage with the original report removed.
+# Never replace a report in a source checkout.
+if not (src/'evidence.json').exists():
+    with (src/'evidence.json').open('x') as f: f.write(report)
+print('fresh evidence',work/'evidence.json')

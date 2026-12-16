@@ -52,9 +52,12 @@ edits with the private Rust functions and rejects skipped adapter calls.
 
 ## Component calls
 
-Each lookup borrows one graph generation. Rust projects parsed uses
-to triples of file rank, line and column. The caller retains the
-corresponding arguments and spans. K sorts a permutation of the row
+Each lookup borrows one graph generation. Rust lends the whole parsed
+node walk with file rank, line, column, kind and argument count.
+K selects uses, saves the spans and argument extents in SesCallSite,
+counts visits before deduplication and publishes ordinals into the
+original walk. Rust retains the borrowed nodes for lookup and invokes
+the requested callbacks. K sorts a permutation of the row
 numbers in place, breaking ties by insertion order. Binary lookup
 returns the last equal row plus one, or zero when absent. Release
 the permutation with the graph. The original component test contributes
@@ -69,3 +72,129 @@ The host carries the OS handles and projects returned byte ranges.
 The differential harness tests the automatic holder against the live
 registry as well as the explicit holder traces. It disables each ABI
 call and independently replaces its result after the call has run.
+
+## Written attributes in a live syntax tree
+
+The separate K consumer in oracle/attribute_test.lsrk exercises
+ses_edit_written from attribute.lsrk against Contract's unmodified
+shared/document.lsrk and the lead's SesSourceFile arena. The capture
+uses the syntax lease generation as a unique tree handle. In the
+original node walk, match the mapped line and column of an element
+and take its first written attribute with the requested name. A
+non-element or stale capture returns 0xffffffff. A redirected
+attribute keeps the original node ID. The name scratch loan needs
+only the length of the requested property.
+
+Run this group check or its k-only mode for three additional cases
+on native, sanitizer, Pilot and wasm32 and two invalid native and
+Pilot calls. This K-to-K consumer uses borrowed arenas on the default
+stack. Its cases are separate from the 71 adapter cases. The check
+compares the vendored file to the owner's source. This does not yet
+replace parsing arbitrary edit text or resolving a live Plan in Rust.
+
+To reproduce the recorded mutation sample, place attribute.lsrk,
+oracle/attribute.py, oracle/attribute_test.lsrk, oracle/attribute_bad.lsrk,
+vendor/contract/syntax/shared/document.lsrk and ../shared/source_files.lsrk
+side by side in an empty scratch directory. From there run
+`kmutate attribute.lsrk --root . --run "python3 attribute.py" --jobs 1 --max 48`.
+Compare the two exhausted-list changes with mutation-survivors.tsv.
+
+## Recorded declarations
+
+`declaration.lsrk` reads the same source capture and syntax lease.
+`ses_edit_declaration_at` checks the pool, generation and revision,
+then maps a byte offset to one-based coordinates. The file is valid
+UTF-8 on entry. End of file is a valid boundary. Starting inside a
+multibyte character is invalid. Only LF advances the line.
+
+`ses_edit_element_at` walks each component view in file order before
+the optional members view. The Contract visitor walks the tree in
+preorder. The first element at those coordinates returns its original
+node ID. A use at the same position is skipped. Absence and a failed
+loan return u32::MAX. An invalid traversal stops the whole search.
+Use the same lease with `cs_ast_span` to read the authored span.
+The independent K consumer exercises this path before a complete
+parser and compiler connection is available. The edit row remains
+partial.
+
+The group check builds the fixture with
+`python3 oracle/declaration_fixture.py`. For mutation sampling, place
+its stdout in declaration_test.lsrk beside declaration.lsrk,
+oracle/declaration_bad.lsrk, oracle/attribute.py and the two providers
+above in scratch. Run
+`kmutate declaration.lsrk --root . --run "python3 attribute.py declaration" --jobs 1 --max 24`.
+
+## Header and instruction recognition
+
+The Contract lexer supplies token order, source spans and cooked text.
+K skips tokens before the selected head and finds the insertion point
+before a final colon or opening brace. The adapter retries a short
+scratch loan and maps an absent result to None. It never tokenizes.
+Plan's bytecode reader decodes a single instruction followed by Return
+and exact exhaustion, preserving float bits. The numeric predicate
+accepts a number or one unary minus applied directly to a number.
+
+Standalone builds check the copied Plan and Contract providers against
+their owners. The joined build shares the identical reader and lexer
+definitions with waits and checks. The large-stack replay embeds the
+arena providers in its test module. The production library and shared
+tests keep their imports.
+
+## Compiler diagnostics
+
+The host supplies the original error fields. Each related location is
+an optional path encoded with a little-endian byte length. All ones
+means absent. K chooses the first related file, the embedded absolute
+path or the primary file as appropriate for the diagnostic. A request
+of -2 asks for canonicalization of the app path. A short loan returns
+-1 and a malformed field returns -3. K compares Unix path components,
+renders invalid bytes lossily and selects the public repair. An
+unrelated diagnostic keeps the entire compiler message.
+
+## Choosing a test ID
+
+The projection in oracle/adapter/expression.rs carries all three
+children of each ternary and every template part. A tag and a
+little-endian payload length precede each row. The resolver skips
+conditions, inspects template boundaries and classifies a match as
+literal or possible. K resolves both ordered buckets through the shared
+target arena. It requests names only for the sites in the refusal,
+then renders coordinates and the original escaped ID. The Debug
+writer comes from kernel/style with num's scalar and byte writers.
+
+The mutation runner takes a scratch copy of editing, shared and
+oracle/replay_result.py. From that root run
+`kmutate editing/binding.lsrk --root . --run "cd editing && python3 oracle/sample.py binding" --jobs 1 --max 16`.
+The same driver accepts capture, header, failure, naming and choice.
+
+## Compiled values and source nodes
+
+The value reader shares the unmodified Plan unsettled-code resolver.
+A derive projection lends offset, length, owner, unsettled bit and
+type. Only the last resolved span is decoded. The 64-hop bound belongs
+to Plan. A bad span leaves the instruction loan untouched.
+
+The source map projects path offsets, sizes and start coordinates in
+node order. K selects the borrowed file by Unix component equality
+and records its mapped nodes in SesCompiled. A query returns all nodes
+at the exact line and byte column in original order. Missing source
+rows retain their ordinal. The Rust fixture uses the three-call
+component program and replaces its random directory with one fixed
+root in both the path table and the request.
+
+## State domains
+
+The plan and source graph lend slot declarations, initializer code,
+write targets and state rows in declaration order. State rows identify
+the file and start coordinates, followed by the enum range or a
+sentinel. K matches declarations and populates the shared slot arena.
+A written slot may still have a closed enum. An ordinary state can
+only supply a domain through an unwritten, single-string initializer.
+Late and persistent state stays unknown. The projection retains K's
+ordered headers and text spans for the duration of the search.
+
+The fixture extracts all nine programs from
+`seeded_computed_test_ids_refuse_only_possible_collisions` in the Rust
+tests. It adds late, persistent and missing source variants. Queries
+exercise both string and slot references, missing slots and an absent
+instruction. A captured slot table is discarded on any short output.

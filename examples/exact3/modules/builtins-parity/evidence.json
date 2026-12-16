@@ -9,23 +9,37 @@
   "base": {
     "text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "e10467a90cac5b9281d06fa85488ae79cd7f4735c3d9f9365f11083fdd12270d",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rust_lines": {
     "lib.rs": 158,
     "tests.rs": 73
   },
-  "source_sha256": "d225d2edf741da47a3a5c7c87288b3ea6e8b45628cd1e2fc340737fe8e34a984",
+  "source_sha256": "6d37e97aaba829517d0ef0715b980744802070360518f10f7654e02082d6dc75",
   "rung2": {
     "vectors": 63,
-    "sha256": "941ae238d684e9899505a008ec9ff0db3a0a1a00c5fdf1aa78988fe79471faff",
+    "sha256": "3330ec5a5af979ea173b127edaa21327617f065844821ae9b4af10c5596e31b9",
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
@@ -63,21 +77,34 @@
       "apple-idle-timer|apple-idle-times",
       "v>255|v>254",
       "if (seen&bit)!=0|if (seen&bit)==32",
-      "bit=4|bit=1",
+      "idx+2|idx+1",
       "state[1]==0 and state[3]|state[1]!=0 and state[3]",
       "png.len<8|png.len<9",
       "(c>=48 and c<=57)|(c>=48 and c<=56)",
       "i-start>dst.len|i-start>=dst.len",
       "home<=hole or home>i|home<=hole and home>i",
-      "if bi_quad(s:,at: p+2)>65535|if bi_quad(s:,at: p+2)>55295"
+      "if bi_quad(s:,at: p+2)>65535|if bi_quad(s:,at: p+2)>55295",
+      "if index>=4: return|if index>4: return",
+      "if as_u32(step)!=5|if as_u32(step)==5",
+      "if index>=5: return BI_BAD|if index>5: return BI_BAD",
+      "if bi_exhausted(state): return 2|if bi_exhausted(state): return 1",
+      "if n>0x7fffffff|if n>=0x7fffffff",
+      "return bi_wake(edit state: dst,op: 3,arg: 0)|return bi_wake(edit state: dst,op: 2,arg: 0)",
+      "if last and i+1==s.len|if last and i+2==s.len",
+      "if need!=have or not bi_equal|if need==have or not bi_equal",
+      "if first and (bi_equal|if not first and (bi_equal",
+      "if requested<=limit|if requested<limit",
+      "if dir[1+2*mid]<token|if dir[1+2*mid]<=token",
+      "if old==as_u64(n-1)|if old==as_u64(n)",
+      "return current or dir[0]!=0|return current and dir[0]!=0"
     ],
-    "supplemental": 11,
+    "supplemental": 20,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 74
+    "passed": 83
   },
   "rung1": {
     "commands": [
@@ -88,28 +115,29 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 350,
-      "residual": 170
+      "approved": 411,
+      "residual": 204
     },
     "wasm32": {
-      "approved": 350,
-      "residual": 170
+      "approved": 411,
+      "residual": 204
     },
-    "wasm_tests": 74
+    "wasm_tests": 83
   },
   "rung3": {
     "commands": [
       "(cd $WORK && cargo rustc --offline --locked --release -p exact-module-registry --example compare_builtins_parity -- -Lnative=$CARGO_TARGET_DIR/module-audit/builtins-parity -lstatic=port)",
       "$CARGO_TARGET_DIR/release/examples/compare_builtins_parity 7315309",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-builtins-parity -- calls::)",
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-builtins-parity -- --exact calls::share)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-builtins-parity)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-module-registry)",
       "(cd $WORK && cargo run --offline --locked --quiet -p exact-module-registry --example wake)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-builtins-parity -- runtime::)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-builtins-parity -- calls::)"
     ],
-    "runtime_sha256": "5ff3d4f74c0119e38a8ff713f27e3e6009742c8fcc79aadea2f3074ce64d97ac",
-    "adapter_sha256": "b988273b13ce6e82de0cd92c3ed27c442e1a2735c11a2a1e84aa92687e9bccab",
+    "runtime_sha256": "103eb428489d4ce68099670a8812fe5076de2a02790d70fe2478df508053c4ff",
+    "adapter_sha256": "57696039c4aa99ee5b58ed77e13e64bd53c61ce8e896adf362c1d46e8a359936",
     "dependent_tests_sha256": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
     "tests_sha256": "e666c46ff32d3d95e580fd9b614d6a8e4c38ec52e64114f621851ac266cc0fad",
     "differential": {
@@ -121,33 +149,49 @@
         "backend": 1000000,
         "payload": 1000000
       },
-      "sha256": "efc7460f4f0e6966f001f12b960557ac5f96db96a1ef144c8d8c8175a55b01db"
+      "sha256": "0e3084ce9a4eb7a0c7e9ce183dd62bc6eb7424fef3c561de73e6b578dc8d4e88"
     },
-    "calls_sha256": "4f885559870b318ec8558f0b354fc457101f74b51ae85c0f38cdebc2e6fbe84a",
+    "calls_sha256": "83fbbace74a3d6bb84661a80800b84d543232c4ba951aff4c449d86a4a11774c",
     "rust_bypass_refused": [
       "calls::acquire",
+      "calls::active_pages",
       "calls::backend",
+      "calls::backend_output",
+      "calls::completion",
       "calls::destroy",
+      "calls::duplicate_field",
+      "calls::expectation",
+      "calls::field_name",
+      "calls::grant",
       "calls::is_os_lock_active",
       "calls::new",
       "calls::open",
+      "calls::payload_output",
+      "calls::rehash",
       "calls::release",
-      "calls::share"
+      "calls::sequence",
+      "calls::share",
+      "calls::text_window",
+      "calls::wake_label"
     ],
+    "discard_refused": {
+      "test": "calls::share",
+      "sha256": "8270d1cbafc1298c2bcca40196aac08e90accc98d2cad44399099d70a3c5b830"
+    },
     "crate": [
-      "tests::open_url_wakelock_and_share_work_across_desktop_and_mobile_backends",
-      "tests::seeded_refuses_ungranted_open_url_honest_android_no_handler_and_bad_share"
+      "tests::seeded_refuses_ungranted_open_url_honest_android_no_handler_and_bad_share",
+      "tests::open_url_wakelock_and_share_work_across_desktop_and_mobile_backends"
     ],
     "crate_passed": 2,
     "dependent": [
-      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::unknown_declaration_entry_refuses_before_writing",
-      "tests::exported_declarations_match_all_13_schemas_without_drift",
-      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
-      "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
+      "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
       "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
     ],
@@ -158,17 +202,54 @@
     },
     "runtime": [
       "runtime::codecs_and_callbacks",
-      "runtime::exhausted_token"
+      "runtime::page_ranges_and_reclamation",
+      "runtime::exhausted_token",
+      "runtime::loan_boundaries"
     ],
-    "k_calls": [
+    "result_dependencies": [
       "calls::acquire",
+      "calls::active_pages",
       "calls::backend",
+      "calls::backend_output",
+      "calls::completion",
       "calls::destroy",
+      "calls::duplicate_field",
+      "calls::expectation",
+      "calls::field_name",
+      "calls::grant",
       "calls::is_os_lock_active",
       "calls::new",
       "calls::open",
+      "calls::payload_output",
+      "calls::rehash",
       "calls::release",
-      "calls::share"
+      "calls::sequence",
+      "calls::share",
+      "calls::text_window",
+      "calls::wake_label"
+    ],
+    "instrumented_sha256": "4062b99ab8b486f5665989363f705f526a2f6b7dc0f196f798db845e989efa7d",
+    "k_calls": [
+      "calls::acquire",
+      "calls::active_pages",
+      "calls::backend",
+      "calls::backend_output",
+      "calls::completion",
+      "calls::destroy",
+      "calls::duplicate_field",
+      "calls::expectation",
+      "calls::field_name",
+      "calls::grant",
+      "calls::is_os_lock_active",
+      "calls::new",
+      "calls::open",
+      "calls::payload_output",
+      "calls::rehash",
+      "calls::release",
+      "calls::sequence",
+      "calls::share",
+      "calls::text_window",
+      "calls::wake_label"
     ]
   }
 }

@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
 surface.lsrk	35	1	high<55296 or high>=56320	true	refused	6	if high<55296 or high>=56320: return high
-surface.lsrk	130	1	>=	>	SURVIVED	7	while p<s.len and s[p]>=48 and s[p]<=57:
-surface.lsrk	155	1	false	true	refused	17	var complete=false
-surface.lsrk	167	1	object and container.count>1	true	refused	5	if object and container.count>1:
-surface.lsrk	312	1	not	(removed)	refused	5	if not cd_str(edit dst:, edit w:, text:): return cd_write_failure(w)
-surface.lsrk	354	1	absent_node	true	refused	10	if absent_node: depth=0
-surface.lsrk	386	1	selectors[p+1]!=0	true	refused	12	if selectors[p+1]!=0: return false
-surface.lsrk	394	1	false	true	SURVIVED	5	if id>=strings.len: return false
+surface.lsrk	130	1	>=	>	refused	5	while p<s.len and s[p]>=48 and s[p]<=57:
+surface.lsrk	155	1	false	true	refused	5	var complete=false
+surface.lsrk	167	1	object and container.count>1	true	refused	8	if object and container.count>1:
+surface.lsrk	312	1	not	(removed)	refused	8	if not cd_str(edit dst:, edit w:, text:): return cd_write_failure(w)
+surface.lsrk	354	1	absent_node	true	refused	4	if absent_node: depth=0
+surface.lsrk	386	1	selectors[p+1]!=0	true	refused	6	if selectors[p+1]!=0: return false
+surface.lsrk	394	1	false	true	refused	6	if id>=strings.len: return false

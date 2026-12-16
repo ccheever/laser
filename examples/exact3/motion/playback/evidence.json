@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate_rung3": true,
@@ -34,26 +34,27 @@
   "rung1": {
     "sources": {
       "playback/engine_animate.lsrk": "40441231f0177e684bb0955af3f77e08b52d8e24b0e0262b89580ca5a4faf350",
-      "playback/engine_clock.lsrk": "f3b1fd29ee67a5399f816b64b76d4533ba823cbc494891d6582141b6a09ae0f0",
+      "playback/engine_clock.lsrk": "e4752bee36e8890930b972602a22afe0cff1a878e33b74d88e208bb9b6d95706",
       "playback/engine_first_frame.lsrk": "3c7d67b1eedd9121429a80803516aadca89fe972f6c7ee15784c90aead0cafcc",
       "playback/engine_path.lsrk": "8f466482754094ffb2ec7fd2ad4fca3fdd153b70b130ce6f38f2e5e754f1092f",
       "playback/engine_played.lsrk": "7e33daf221aa977e8314f3100e6e50be9d3fd25d2fada266c22d5b1ce80e2e0a",
       "playback/engine_schedule.lsrk": "9fcd2283fcaf5c5403a2760e5353ef36427ffee0b953ec4924b5d4826adf4aad",
       "playback/engine_timeline.lsrk": "c0d481382b94346beeb6ef38167a54c377432c627e9f48adde06c9d4df5aebec",
-      "shared/timeline_rows.lsrk": "4ea18202685b84b389747d7451a9e6073a1542009a1f58a7ea6d18564e6c1633"
+      "shared/timeline_rows.lsrk": "4ea18202685b84b389747d7451a9e6073a1542009a1f58a7ea6d18564e6c1633",
+      "shared/clock_rows.lsrk": "3672f7915d00c147c0f6b9f543e6cc95dddbd2b69237e0c68146f740a746d1ab"
     },
-    "joined": "44c47f56bccfa57f13399739882730dcf134c303d49b0eb2426468e026daa47d",
+    "joined": "19c9c023f1670ef1696065dfb57a7528386a81de968a320272e8aafbe91e99ff",
     "native64": {
-      "approved": 5723,
-      "residual": 4016,
-      "functions": 1151,
-      "fully_verified": 738
+      "approved": 5717,
+      "residual": 4014,
+      "functions": 1153,
+      "fully_verified": 741
     },
     "wasm32": {
-      "approved": 5723,
-      "residual": 4016,
-      "functions": 1151,
-      "fully_verified": 738
+      "approved": 5717,
+      "residual": 4014,
+      "functions": 1153,
+      "fully_verified": 741
     }
   },
   "rung2": {
@@ -72,7 +73,25 @@
       "engine_clock/phase",
       "engine_clock/tolerance",
       "engine_clock/remainder",
-      "engine_clock/lookup",
+      "clock_rows/lookup",
+      "clock_rows/names",
+      "clock_rows/ends",
+      "clock_rows/shift",
+      "clock_rows/overlap",
+      "clock_rows/retry",
+      "clock_rows/capacity",
+      "clock_rows/header",
+      "clock_rows/stop",
+      "clock_rows/prefix",
+      "clock_rows/pending",
+      "clock_rows/deadline",
+      "clock_rows/all",
+      "clock_rows/clamp",
+      "engine_clock/zero",
+      "engine_clock/action",
+      "engine_clock/guard",
+      "engine_clock/retain",
+      "engine_clock/waiting",
       "engine_clock/member",
       "engine_clock/forget",
       "engine_clock/queue",
@@ -81,7 +100,7 @@
       "engine_clock/join",
       "engine_clock/held",
       "engine_clock/wait",
-      "engine_clock/start",
+      "clock_rows/start",
       "engine_first_frame/sample",
       "engine_first_frame/takeover",
       "engine_first_frame/finite",
@@ -163,8 +182,8 @@
       "engine_schedule/pending_run",
       "engine_first_frame/zero_sign"
     ],
-    "joined_passed": 53,
-    "wasm_passed": 53
+    "joined_passed": 55,
+    "wasm_passed": 55
   },
   "rung3": {
     "bypassed": [

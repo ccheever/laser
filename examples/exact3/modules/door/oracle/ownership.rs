@@ -23,7 +23,57 @@ fn open(schema: ModuleSchema) -> Result<ModuleDoor, String> {
     .unwrap();
     Ok(door)
 }
+fn predicate_probe() {
+    // Each delivery has one eligible predicate and a valid typed reply.
+    // The Rust reference supplies the expected result for each side.
+    for rate in [9, 10] {
+        let mut door = open(door_test_schema()).unwrap();
+        let mut reg = HostCoordinatorRegistry::default();
+        door.register_response_predicates(
+            PKG,
+            vec![ResponsePredicate {
+                name: "limit".into(),
+                operation: "outerRetained".into(),
+                lhs: PredicateTerm::RequestField {
+                    field: "rate".into(),
+                },
+                op: PredicateOp::Lt,
+                rhs: PredicateTerm::IntLit { value: 10 },
+                admission: true,
+            }],
+        );
+        let (ctx, _) = door
+            .admit_call(
+                &mut reg,
+                PKG,
+                "outerRetained",
+                &BTreeMap::from([("rate".into(), json!(rate))]),
+                1,
+                CallOrigin::App,
+                false,
+                true,
+                false,
+                None,
+                None,
+            )
+            .unwrap();
+        let accepted = match door.deliver_reply(&mut reg, ctx.request_id, &Ok(json!(true))) {
+            Ok(_) => true,
+            Err(exact_module_door::DoorError::ProtocolViolation { predicate, .. })
+                if predicate == "limit" =>
+            {
+                false
+            }
+            other => panic!("unexpected delivery {other:?}"),
+        };
+        println!("predicate {}", u8::from(accepted));
+    }
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--predicate-probe") {
+        return predicate_probe();
+    }
     handle_observations();
     view_observations();
     stream_observations();

@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "6573c38232d447769f7bfd559ae9789bbc29d0c100be6c5a820853dd6071cbb9",
+  "source_sha256": "c0d809129ba02026b5214484439748ba26461ac6cea5050584d604bb905a5b76",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -26,7 +26,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test tests.lsrk",
+      "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
@@ -245,16 +245,16 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 32,
-        "lean_total_sites": 101,
-        "lean_approved_sites": 57,
-        "residual_sites": 44
+        "verified_fns": 55,
+        "lean_total_sites": 136,
+        "lean_approved_sites": 82,
+        "residual_sites": 54
       },
       "wasm32": {
-        "verified_fns": 32,
-        "lean_total_sites": 101,
-        "lean_approved_sites": 57,
-        "residual_sites": 44
+        "verified_fns": 55,
+        "lean_total_sites": 136,
+        "lean_approved_sites": 82,
+        "residual_sites": 54
       }
     },
     "2": {
@@ -272,8 +272,8 @@
         "check": 192
       },
       "native_arms": 3,
-      "tests": 22,
-      "wasm": 22,
+      "tests": 23,
+      "wasm": 23,
       "refused": [
         "owner",
         "wrong_epoch",
@@ -307,7 +307,7 @@
       }
     },
     "3": {
-      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
+      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -322,10 +322,10 @@
       "exact_game_post_selected": 1,
       "cases": {
         "changed_looks": [
-          "a_changed_look_in_its_place_is_one_record_write",
           "seeded_a_changed_look_searched_by_key_is_refused",
-          "seeded_an_unchanged_payload_counted_again_is_refused",
-          "seeded_an_entity_record_searched_by_key_is_refused"
+          "seeded_an_entity_record_searched_by_key_is_refused",
+          "a_changed_look_in_its_place_is_one_record_write",
+          "seeded_an_unchanged_payload_counted_again_is_refused"
         ],
         "displayed_tick": [
           "displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
@@ -334,8 +334,8 @@
           "the_initial_frame_never_reads_a_future_tick"
         ],
         "model_limit": [
-          "seeded_missing_model_limit_is_refused",
-          "the_last_model_draws_and_the_next_is_refused_before_mutation"
+          "the_last_model_draws_and_the_next_is_refused_before_mutation",
+          "seeded_missing_model_limit_is_refused"
         ],
         "pose_reads": [
           "cached_generation_does_not_read_replacement_pose",
@@ -388,7 +388,69 @@
           "a_view_with_no_camera_is_refused"
         ]
       },
-      "command": "./check.sh at render-core root"
+      "command": "./check.sh at render-core root",
+      "diagnostics": {
+        "rc_registration_set": "displayed tick and phase: None",
+        "rc_uniform_publish": "displayed tick and phase: None",
+        "rc_registration_has": "one time field per requester",
+        "rc_splice_time": "one time field per requester",
+        "rc_displayed_tick": "displayed tick and phase: Some([0, 0, 0, 0])",
+        "rc_deadline_first": "the producer deadline includes tick five only",
+        "rc_deadline_resume": "the producer deadline includes tick five only",
+        "rc_deadline_admit": "the producer deadline includes tick five only",
+        "rc_hook_install": "the producer deadline includes tick five only"
+      },
+      "refused_bypasses": {
+        "rc_registration_set": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_uniform_publish": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_registration_has": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_splice_time": "displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
+        "rc_displayed_tick": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_deadline_first": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_deadline_resume": "producer_time::seeded_early_producer_deadline_is_refused",
+        "rc_deadline_admit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_hook_install": "producer_time::seeded_early_producer_deadline_is_refused"
+      },
+      "shared": {
+        "sources": {
+          "binding.lsrk": "a9d52599d49a692ba1bcc341b966580ec4764ea73fb73e56690c6e6002e6a0d2",
+          "callback_test.lsrk": "253e3886b48a4dc70b7bf48e0a83686098da7c4d12b8fcdec3d123f7fe5da696",
+          "callbacks.lsrk": "c3d12ca1c8b65647d4354cf8f9d0e624ba9be8ae013db80d3adb74cef94493bb",
+          "epoch.lsrk": "ecf9193de6d4f8d4d14472cc79d33e322f0bbd6459d12ea3441667a8ec3381d3",
+          "epoch_test.lsrk": "f7e90febe09ec0ab33dca1e53a7d972cc3c4e46f95e3b72264d544d239f73386",
+          "payload.lsrk": "bc5ceb3bf5a1899513313926b5d1d0d12c72b8238614e02b2e543535a0e3858a",
+          "payload_test.lsrk": "3538dd5ae08d1f2f44bddb6af5c8b5733bb27b334f6940f2ff49ffd8ec2be506",
+          "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
+          "slot_test.lsrk": "b05e02e4f8b0f9fb217440be38b2bd9ed8105835465bc7d6b8071c479192e722",
+          "slots.lsrk": "7d30106fc91d7417652643272ec006da4506cab715c01048870dcf3f678caba1",
+          "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
+        },
+        "commands": [
+          "$LASER test callback_test.lsrk --json --native-timeout-ms 3600000",
+          "$LASER build callback_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/callback_edges.js",
+          "$LASER test epoch_test.lsrk --json --native-timeout-ms 3600000",
+          "$LASER build epoch_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/epoch_edges.js",
+          "$LASER test payload_test.lsrk --json --native-timeout-ms 3600000",
+          "$LASER build payload_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/payload_edges.js",
+          "$LASER test slot_test.lsrk --json --native-timeout-ms 3600000",
+          "$LASER build slot_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/slot_edges.js",
+          "$LASER test test.lsrk --json --native-timeout-ms 3600000",
+          "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/edges.js"
+        ],
+        "native": 11,
+        "wasm": 11,
+        "native_arms": 3
+      }
     }
   }
 }

@@ -60,7 +60,8 @@ pub fn test_doc_decode_limits() -> bool:
   if doc_u64(s: b"18446744073709551616",at: 0,edit words: row.as_mut_slice(),slot: 0): return false
   if doc_u64(s: b"01",at: 0,edit words: row.as_mut_slice(),slot: 0): return false
   if doc_field(s: b"{\"0123456789012345678901234567890123456789\":3}",obj: 0,key: b"0123456789012345678901234567890123456789")!=44: return false
-  return doc_parse_policy(b"[\"none\",true]x")==DOC_BAD and doc_parse_policy(b"[\"none\",true]")==7
+  var scratch: FixedArray[u8,32]=fixed_new()
+  return doc_parse_policy(s: b"[\"none\",true]x",edit stack: scratch.as_mut_slice())==DOC_BAD and doc_parse_policy(s: b"[\"none\",true]",edit stack: scratch.as_mut_slice())==7
 
 @export_abi
 pub fn test_doc_manifest_limits() -> bool:
@@ -261,7 +262,7 @@ pub fn test_doc_json_eof() -> bool:
   var text: FixedArray[u8,128]=fixed_new()
   if not doc_u64(s: b"9",at: 0,edit words: row.as_mut_slice(),slot: 0): return false
   if doc_decode(s: b"[1,\"x\",null,{\"Posix\":[0,0]}]",edit row: row.as_mut_slice(),edit text: text.as_mut_slice()): return false
-  if doc_parse_policy(b"[\"complete\",0]")!=DOC_BAD: return false
+  if doc_parse_policy(s: b"[\"complete\",0]",edit stack: text.as_mut_slice())!=DOC_BAD: return false
   if doc_number_end(s: b"0",at: 0)!=1: return false
   if as_u32(doc_scan(b"{\"a\""))!=2 or as_u32(doc_scan(b"{\"a\":"))!=1: return false
   if doc_pos(s: b"[1",obj: 0,key: b"version")!=DOC_BAD: return false
@@ -277,3 +278,131 @@ pub fn test_vendor_scalars() -> bool:
   if base_validate(b"\xc2\x80")!=2 or base_validate(b"\xe0\x80\x80")==3: return false
   if base_row(data: b"\x01\x00\x00\x02",stride: 4,x: 0)!=0: return false
   return base_kind(65)==1
+
+@export_abi
+pub fn test_doc_deep_policy() -> bool:
+  facets no_gc, fuel
+  var scratch: FixedArray[u8,512]=fixed_new()
+  var bytes: FixedArray[u8,512]=fixed_new()
+  let dst=bytes.as_mut_slice()
+  var p=doc_put(edit dst:,p: 0,s: b"{\"v\":")
+  for i in 0..<200:
+    dst[p]=91
+    p+=1
+  for i in 0..<200:
+    dst[p]=93
+    p+=1
+  p=doc_put(edit dst:,p:,s: b",\"ios_protection\":\"none\",\"exclude_from_icloud_backup\":false}")
+  if doc_parse_policy(s: dst.take(p),edit stack: scratch.as_mut_slice().take_mut(200))!=DOC_BAD: return false
+  return doc_parse_policy(s: dst.take(p),edit stack: scratch.as_mut_slice().take_mut(201))==3
+
+@export_abi
+pub fn test_doc_protection_labels() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,128]=fixed_new()
+  let dst=buf.as_mut_slice()
+  for tag in 0..<4:
+    let n=doc_protection_name(tag:,edit dst:)
+    if doc_protection_name(tag:,edit dst: dst.take_mut(n-1))!=DOC_BAD: return false
+    if doc_protection_name(tag:,edit dst: dst.take_mut(n))!=n: return false
+    if doc_protection_tag(dst.take(n))!=tag: return false
+  if doc_protection_tag(b"None")!=DOC_BAD: return false
+  if doc_parse_policy(s: b"[\"None\",false]",edit stack: dst)!=DOC_BAD: return false
+  if doc_protection_name(tag: 4,edit dst:)!=DOC_BAD: return false
+  return doc_policy(tag: 4,excluded: false,edit dst:)==DOC_BAD
+
+@export_abi
+pub fn test_doc_field_bounds() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,8]=fixed_new()
+  var row: FixedArray[u64,7]=fixed_new()
+  let dst=buf.as_mut_slice()
+  if doc_unquote(s: b"\"\\u0080\"",start: 0,edit dst:)!=2 or not dst.eq_at(0,b"\xc2\x80"): return false
+  if doc_field(s: b"{x :1,\"n\":2}",obj: 0,key: b"n")!=DOC_BAD: return false
+  if doc_field(s: b"{\"x\":1 ;\"n\":2}",obj: 0,key: b"n")!=DOC_BAD: return false
+  return not doc_decode(s: b"[1,\"\",false,{\"LinuxXdgPortal\":[0]}]",edit row: row.as_mut_slice(),edit text: dst)
+
+@export_abi
+pub fn test_doc_serde_keys() -> bool:
+  facets no_gc, fuel
+  if doc_arity(5)!=0 or doc_arity(6)!=4 or doc_arity(7)!=4: return false
+  if doc_arity(11)!=1 or doc_arity(12)!=2 or doc_arity(13)!=4 or doc_arity(14)!=0: return false
+  if doc_variant(kind: 7,index: 3)!=3 or doc_variant(kind: 13,index: 0)!=0: return false
+  if doc_variant(kind: 7,index: 4)!=DOC_BAD or doc_variant(kind: 6,index: 0)!=DOC_BAD: return false
+  if doc_variant(kind: 13,index: 0x100000000)!=DOC_BAD: return false
+  if doc_key(kind: 6,key: b"doc_number")!=0 or doc_key(kind: 6,key: b"identity")!=3: return false
+  if doc_key(kind: 7,key: b"LinuxXdgPortal")!=3 or doc_key(kind: 7,key: b"identity")!=DOC_BAD: return false
+  if doc_key(kind: 8,key: b"inode")!=1 or doc_key(kind: 9,key: b"volume_serial")!=0: return false
+  if doc_key(kind: 10,key: b"is_tree")!=1 or doc_key(kind: 11,key: b"portal_doc_id")!=0: return false
+  if doc_key(kind: 12,key: b"ios_protection")!=0 or doc_key(kind: 12,key: b"exclude_from_icloud_backup")!=1: return false
+  if doc_key(kind: 12,key: b"")!=DOC_BAD or doc_key(kind: 13,key: b"none")!=3: return false
+  return doc_key(kind: 0,key: b"version")==DOC_BAD
+
+@export_abi
+pub fn test_doc_serde_steps() -> bool:
+  facets no_gc, fuel
+  var cell: FixedArray[u32,1]=fixed_new()
+  let seen=cell.as_mut_slice()
+  if doc_fields(kind: 6,event: 0,index: 0,edit seen: seen.take_mut(0))!=DOC_BAD: return false
+  if doc_fields(kind: 5,event: 0,index: 0,edit seen:)!=DOC_BAD: return false
+  if doc_fields(kind: 7,event: 0,index: 0,edit seen:)!=DOC_BAD: return false
+  if doc_fields(kind: 13,event: 0,index: 0,edit seen:)!=DOC_BAD: return false
+  if doc_fields(kind: 6,event: 3,index: 0,edit seen:)!=DOC_BAD: return false
+  if doc_fields(kind: 6,event: 0,index: 4,edit seen:)!=4 or seen[0]!=0: return false
+  if doc_fields(kind: 6,event: 0,index: 3,edit seen:)!=3 or seen[0]!=8: return false
+  if doc_fields(kind: 6,event: 0,index: 3,edit seen:)!=8 or seen[0]!=8: return false
+  if doc_fields(kind: 6,event: 1,index: 0,edit seen:)!=9 or seen[0]!=8: return false
+  for j in 0..<3:
+    if doc_fields(kind: 6,event: 2,index: 0,edit seen:)!=j: return false
+  if seen[0]!=15 or doc_fields(kind: 6,event: 1,index: 0,edit seen:)!=13: return false
+  seen[0]=1
+  if doc_fields(kind: 12,event: 1,index: 0,edit seen:)!=10: return false
+  return doc_fields(kind: 11,event: 2,index: 0,edit seen:)==13
+
+@export_abi
+pub fn test_doc_serde_expected() -> bool:
+  facets no_gc, fuel
+  var bytes: FixedArray[u8,96]=fixed_new()
+  let dst=bytes.as_mut_slice()
+  if doc_serde_expect(kind: 5,sequence: false,edit dst:)!=DOC_BAD: return false
+  if doc_serde_expect(kind: 13,sequence: false,edit dst:)!=24 or not dst.eq_at(0,b"enum FileProtectionClass"): return false
+  if doc_serde_expect(kind: 6,sequence: false,edit dst:)!=24 or not dst.eq_at(0,b"struct KeptDocumentEntry"): return false
+  let expected: Slice[u8]=b"struct FileStoragePolicy with 2 elements"
+  if doc_serde_expect(kind: 12,sequence: true,edit dst: dst.take_mut(expected.len-1))!=DOC_BAD: return false
+  if doc_serde_expect(kind: 12,sequence: true,edit dst: dst.take_mut(expected.len))!=expected.len: return false
+  return dst.eq_at(0,expected)
+
+@export_abi
+pub fn test_doc_view_change() -> bool:
+  facets no_gc, fuel
+  var data: FixedArray[u64,9]=fixed_new()
+  let idx=data.as_mut_slice()
+  if doc_view_change(index: idx,previous: 0)!=0xffffffff: return false
+  if not doc_insert(edit index: idx,number: 7,p: 2,n: 1): return false
+  idx[0]=8
+  if doc_view_change(index: idx,previous: 0)!=0x100000000: return false
+  if not doc_insert(edit index: idx,number: 3,p: 3,n: 1): return false
+  idx[0]=4
+  if doc_view_change(index: idx,previous: 1)!=0x100000000: return false
+  if not doc_insert(edit index: idx,number: 7,p: 4,n: 2): return false
+  idx[0]=8
+  return doc_view_change(index: idx,previous: 2)==1
+
+@export_abi
+pub fn test_doc_frame_selection() -> bool:
+  facets no_gc, fuel
+  var cursor: FixedArray[u32,3]=fixed_new()
+  let s=cursor.as_mut_slice()
+  let kinds: Slice[u8]=b"\x00\x02"
+  if doc_part(stream: false,name: b"")!=0 or doc_part(stream: true,name: b"x")!=1 or doc_part(stream: true,name: b"")!=2: return false
+  if doc_frame(state: s,kinds:,room: 0)!=3 or doc_frame(state: s,kinds:,room: 1)!=0: return false
+  s[2]=1
+  if doc_frame(state: s,kinds:,room: 1)!=1: return false
+  s[1]=1
+  if doc_frame(state: s,kinds:,room: 1)!=3: return false
+  s[1]=0
+  s[0]=1
+  if doc_frame(state: s,kinds:,room: 1)!=3: return false
+  s[0]=0
+  s[2]=2
+  return doc_frame(state: s,kinds:,room: 1)==2

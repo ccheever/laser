@@ -65,7 +65,16 @@ fn at_seeds_finish(edit job: Slice[u64], published: bool) -> i64:
 
 fn at_seeds_read(edit job: Slice[u64], capacity: u32) -> i64:
 	let n=job[17]
-	if n>=as_u64(capacity): return at_seeds_need(edit job:, phase: 2, arg: 1, size: n+32768)
+	var limit: u64=4294967295
+	if job.len>=25 and job[24]<limit: limit=job[24]
+	if n>=limit:
+		var count: u64=32768
+		if n==limit: count=1
+		return at_seeds_request(edit job:, phase: 3, op: 8, handle: 1, arg: 4, offset: n, count:, flags: 0)
+	if n>=as_u64(capacity):
+		var size=n+32768
+		if size>limit: size=limit
+		return at_seeds_need(edit job:, phase: 2, arg: 1, size:)
 	return at_seeds_request(edit job:, phase: 3, op: 8, handle: 1, arg: 1, offset: n, count: as_u64(capacity)-n, flags: 0)
 
 fn at_seeds_write(edit job: Slice[u64]) -> i64:
@@ -102,16 +111,22 @@ fn at_seeds_created(edit job: Slice[u64], target: Slice[u8]) -> i64:
 		job[22]=as_u64(p)
 	return at_seeds_create(edit job:)
 
-fn at_seeds_prepare(name, dir, clean, seed: Slice[u8], only, dev: bool, edit job: Slice[u64], edit bytes: Slice[u8], edit target: Slice[u8]) -> i64:
+fn at_seeds_prepare(start: u32, name, dir, clean, seed: Slice[u8], only, dev: bool, edit job: Slice[u64], edit bytes: Slice[u8], edit target: Slice[u8]) -> i64:
 	if not at_seeds_text(clean): return -6
 	let n=at_apply_to_source(file: name, source: clean, seed:, only:, edit dst: bytes)
-	if n==at_seeds_bad: return -5
+	if n==at_seeds_bad: return at_seeds_large(edit job:, start:, name:)
 	if n<0: return at_seeds_need(edit job:, phase: 5, arg: 2, size: as_u64(-n))
 	if n>=at_seeds_error:
 		job[18]=as_u64(n-at_seeds_error)
 		return -2
 	if n==as_i64(clean.len) and bytes.eq_at(0,clean): return at_seeds_finish(edit job:, published: false)
 	job[18]=as_u64(n)
+	return at_seeds_path(name:, dir:, dev:, edit job:, edit target:)
+
+fn at_seeds_large(edit job: Slice[u64], start: u32, name: Slice[u8]) -> i64:
+	return at_seeds_request(edit job:, phase: 12, op: 13, handle: 0, arg: 0, offset: as_u64(start), count: as_u64(name.len), flags: 0)
+
+fn at_seeds_path(name, dir: Slice[u8], dev: bool, edit job: Slice[u64], edit target: Slice[u8]) -> i64:
 	var p=at_seeds_put(edit dst: target, at: 0, s: dir)
 	if dir.len>0 and dir[dir.len-1]!=47: p=at_seeds_put(edit dst: target, at: p, s: b"/")
 	if dev:
@@ -121,7 +136,7 @@ fn at_seeds_prepare(name, dir, clean, seed: Slice[u8], only, dev: bool, edit job
 	else:
 		job[19]=as_u64(dir.len)
 	p=at_seeds_put(edit dst: target, at: p, s: name)
-	if p>as_u64(target.len): return at_seeds_need(edit job:, phase: 5, arg: 3, size: p)
+	if p>as_u64(target.len): return at_seeds_need(edit job:, phase: 13, arg: 3, size: p)
 	job[20]=p
 	job[21]=0
 	job[22]=job[19]
@@ -186,8 +201,18 @@ fn at_seeds_step(mode: u32, path, dir, clean, seed: Slice[u8], only: bool, done:
 		return -1
 	if phase==1 or phase==2: return at_seeds_read(edit job:, capacity: clean.len)
 	if phase==8: return at_seeds_write(edit job:)
+	if phase==12:
+		if n==3: return -6
+		if n==0: return at_seeds_finish(edit job:, published: false)
+		job[18]=done[7]
+		if n==2: return -2
+		if n!=1: return -4
+	if phase==12 or phase==13:
+		return at_seeds_path(name:, dir:, dev: mode==2, edit job:, edit target:)
+	if phase==4 and (job[17]>4294967295 or (job.len>=25 and job[17]>=job[24])):
+		return at_seeds_large(edit job:, start: leaf.start, name:)
 	if (phase==4 or phase==5) and job[17]<=as_u64(clean.len):
-		return at_seeds_prepare(name:, dir:, clean: clean.take(as_u32(job[17])), seed:, only:, dev: mode==2, edit job:, edit bytes:, edit target:)
+		return at_seeds_prepare(start: leaf.start, name:, dir:, clean: clean.take(as_u32(job[17])), seed:, only:, dev: mode==2, edit job:, edit bytes:, edit target:)
 	return -5
 
 @export_abi

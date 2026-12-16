@@ -44,6 +44,22 @@ if mode=='build':
     sys.exit()
 
 evidence['native_linker'] = linker(work)
+# Also compile the production body through real K sibling imports. The
+# compiler requires regular files in the same directory on each host.
+payload = (root.parent/'shared/payload.lsrk').read_bytes()
+Path('payload.lsrk').write_bytes(payload)
+resource = (here/'resource_import.txt').read_text() + (root/'resource.lsrk').read_text()
+cases = (here/'resource_test.lsrk').read_text()
+Path('resource.lsrk').write_text(resource+cases)
+imported = run(laser,'test','resource.lsrk','--target=native64',log='resource.log')
+count = cases.count('pub fn test_gc_')
+assert count and f'{count}/{count} passed' in imported
+run(laser,'build','resource.lsrk','--target=wasm32','--release','-o','resource.wasm',log='resource-wasm.log')
+from hashlib import sha256
+evidence['payload_import'] = dict(native=count, wasm_build=True, sha256=sha256(payload).hexdigest())
+from providers import imports, compare_games
+evidence['closed_import'] = imports(root,'closed',['registration.lsrk','rebuild.lsrk'],'shape.py')
+evidence['scalar_import'] = imports(root,'scalar',['argwire.lsrk'],'wire_provider.py')
 game = Path(env['RUST_TREE'])/'game'
 evidence['rustc'] = run('rustc','--version',cwd=game).strip()
 assert evidence['rustc'].startswith('rustc 1.100.1 '), evidence['rustc']
@@ -65,6 +81,7 @@ if mode=='bench':
     print(run('./bench',log='bench.csv'))
     sys.exit()
 env['SCHEMA_ABI']=str(work/'abi/schema.rs')
+evidence['closed_registration'] = compare_games(root, rust, game)
 for name in ['stock','compare']:
     flags=['--cfg','schema_compare','-Lnative='+str(work),'-lstatic=schema'] if name=='compare' else []
     run(*rust,*flags,here/'limits.rs','-o',work/name,cwd=game,log=name+'-build.log')

@@ -12,7 +12,10 @@ not add rows.
 
 ## Frozen interface
 
-[types.lsrk](types.lsrk) is the only shared declaration file.
+[types.lsrk](types.lsrk) holds the original declarations. Update 6
+adds new records in [shared/](shared/) under the same lead ownership.
+[EXPORTS.md](EXPORTS.md) lists their stable layouts and operations.
+The original shared file remains frozen.
 Its SHA-256 is `fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4`.
 Use a byte-identical sibling in scratch. Never copy and edit its definitions
 or import the same declaration twice under different identities. A new

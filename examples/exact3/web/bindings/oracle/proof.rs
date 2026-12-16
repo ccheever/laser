@@ -2,6 +2,14 @@
 // original proof with an independent source cache.
 #[cfg(test)]
 pub(super) fn probe_proofs(out: &mut Vec<serde_json::Value>) {
+    let mut raw = writer_fixture();
+    let offset = raw.code.len();
+    for x in [0, 1, 2, 3, 4, 16, 1024, 4097, 1234567] {
+        writer_case(&mut raw, offset, x, Some(out));
+    }
+    for x in 0..14 {
+        lookup_case(&mut raw, offset, x, (-0.0f64).to_bits(), Some(out));
+    }
     const SHEET: &str = include_str!("../tests/dimensions/sheet-stop.contract");
     const ASSIGN: &str = "sheetPx = sheetStop(height + velocity * 0.15)";
     let mut cases = vec![
@@ -25,12 +33,13 @@ pub(super) fn probe_proofs(out: &mut Vec<serde_json::Value>) {
         }
         cases.push(format!("{prefix}{SHEET}").replace(ASSIGN, &format!("{ASSIGN}{stores}")));
     }
-    for source in cases {
+    for (case, source) in cases.into_iter().enumerate() {
         let dir = tempfile::tempdir().unwrap();
         let entry = dir.path().join("app.contract");
         std::fs::write(&entry, source).unwrap();
         let (compiled, map) = contract::compile_path_mapped_with_omissions(&entry, false).unwrap();
         let plan = Plan::new(&compiled);
+        compare_writers(&plan, Some(out));
         let mut stores = Vec::new();
         for (i, action) in plan.actions.iter().enumerate() {
             for op in instructions(plan.code(action.body)).map(Result::unwrap) {
@@ -40,6 +49,14 @@ pub(super) fn probe_proofs(out: &mut Vec<serde_json::Value>) {
             }
         }
         let slot = plan.slot(SlotsId(0));
+        if case == 0 {
+            let mut session = contract::CompileSession::new();
+            session.set_contract_overlays(map.compiled_sources().map(|(p,s)| (p.to_owned(),s.to_owned())).collect::<Vec<_>>());
+            let raw = session.symbols_json(&entry,None).unwrap().replace(dir.path().to_str().unwrap(),"/fixture");
+            let syms: Symbols = serde_json::from_str(&raw).unwrap();
+            let call = syms.references.iter().find(|r| r.kind=="fn").unwrap();
+            symbol_case(&raw, call.site.file.to_str().unwrap(),call.site.line,call.site.col,Some(out));
+        }
         let mut sources = Sources::new(&map, &entry);
         for delivery in [false, true] {
             for writes in [&stores[..], &[][..]] {

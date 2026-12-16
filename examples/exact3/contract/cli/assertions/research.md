@@ -1,7 +1,7 @@
 # Contract CLI assertion study
 
 The earlier verification and independent audit sections form a
-development log. The update 6 sections and [evidence](evidence.json)
+development log. The final verification section and [evidence](evidence.json)
 record the current check.
 
 ## Route segments
@@ -15,7 +15,7 @@ UTF-8 refusal, precedence, URL dot forms and a deterministic LCG stream.
 The segment cases run independently of the page publication tests.
 
 The validator borrows bytes and returns a scalar status. Base snapshot
-006 supplies base_validate. A preliminary separator scan with a deferred
+007 supplies base_validate. A preliminary separator scan with a deferred
 control error preserves the diagnostic for a control followed by a slash.
 Testing the decoded dot spelling directly avoids allocating a lowercase
 string. A real failure still needs its index and provenance from the
@@ -24,8 +24,8 @@ the index after an encoded dot. These remain checked at runtime.
 
 [Raw pairs](baseline.json) cover 410,000 calls per sample including
 validation. Checksums all equal 734000. Across five pairs,
-Rust had a median of 13.31 ms (range 13.03–14.47 ms), peak RSS 9,984 KiB.
-K had a median of 9.09 ms (range 8.77–11.16 ms), peak RSS 9,216 KiB.
+Rust had a median of 31.41 ms (range 25.90–39.41 ms), peak RSS 9,984 KiB.
+K had a median of 23.58 ms (range 17.44–32.40 ms), peak RSS 9,984 KiB.
 RSS includes startup and fixture compilation. This measures only the segment
 validator on a busy shared host. The first link attempt using
 release/deps produced E0463 "can't find crate". Reading Cargo's JSON
@@ -92,7 +92,7 @@ value paired with infinity.
 
 ## Previews and dependencies
 
-The preview writer uses base 006 JSON string quoting and decimal output.
+The preview writer uses base 007 JSON string quoting and decimal output.
 The syntax adapter lends a header, option and node sequence. K checks
 ranges, applies last-wins replacement, sorts keys by UTF-8 bytes and
 selects components in walk order. Rust retains the syntax walk and
@@ -526,3 +526,205 @@ panic line for the forma_rows_check write budget differed, measuring
 that failed before the storage changes passed on both final runs.
 The adapter still warned about unused icu_casemap. No common cause
 for the 116 failures was established.
+
+## Shared CLI integration
+
+The lead published the seven requested operations across the shared
+schema, diagnostics, scenario, scenario_scope, pure_scope, pure_cache,
+context and source_table. The check stages the originals from the
+checkout for imports. The six vendored base files match snapshot 007.
+The integration branch advanced to compiler 3214567e. The current
+measurements use this pin, including the segment results above.
+
+The first consumer was the scenario evaluator. The shared arenas now
+own allowed writes, cached derive lookup, binding by name and publication
+after the last successful derive. They dispatch all six scope operations
+while Rust supplies the evaluator, code and type checks. The action
+uses one byte bank for all K-selected handles. An abort retains the
+previous values. The shared cell includes a bool, which the compiler
+rejects in an exported numeric slice. Restoring arenas from numeric
+state on each callback is linear in the plan rows. This works around
+the boundary at the cost of extra allocations. The cut test caught
+a checked overflow from adding the slot count to the absent region ID.
+The corrected implementation computes a new handle only for an
+in-range store. A 64-bit program counter survives the dispatch.
+
+The next consumer was vnext. Each pure constant scope receives its own
+memo arena and byte bank. Cache misses request code and failed nested
+evaluations cannot publish. Overlay publication retains the two aliases,
+uses the canonical result first, and preserves the same loan through
+partial recovery. The source table selects the unit, maps the primary
+file even if already present, and fills only absent related paths.
+The adapter still converts selected aliases to CompileCx for the
+existing Rust loader. The first adapter build returned PathBuf for a
+boxed primary path and failed E0308. The adapter now converts that
+path at the ABI boundary.
+
+The route consumer uses the same constant scope and memo. All three
+consumers publish through cli_diagnostic_push and cli_diagnostic_write
+in fresh suffixes of an ordered header buffer. Route messages keep the
+ID and text produced by K on one lease. Prior lowering errors and the
+external table error stay at their original return sites. The host
+converts the completed headers to public errors.
+
+The generated stream includes the original private scope, overlay
+lookup and source resolution methods harvested from the Rust pin.
+These run on the first 128 rounds and then every 256th round, along
+with the two-slot scenario replay through the new dispatch. The
+existing value, page and action comparisons run every round.
+Focused Cargo tests detected changed IDs after successful K returns
+for all three consumers. The tests compared the new strings directly.
+The failure sites were llp1223_002.rs lines 53 and 741 and the invalid
+segment case in static_data_pages.rs.
+
+## Verification of the shared operations on update 7
+
+Every Laser test invocation in the group names one file. The driver
+requires the successful process exit and the three-arm result. Mutant
+runs need an actual failed test marker, so a missing entry or build
+error cannot count as a targeted catch. The local numeric array probe
+that reported LSR0107 on 335a4d45 now passes 1/1. Its version 2 report
+has one complete entry and zero entry errors. LSR1003 still applies to
+the Boolean allowed field of CliScenarioCell. The adapter therefore
+still needs the numeric state loan.
+
+The first new sweep caught 34/40. Five survivors exposed missing
+coverage of reads before recomputation, invalid store handles, a memo
+with no entries, missing paths, and allocation failure for the span
+table. I replayed each edit after adding the boundary tests. Only the
+overwritten temporary flag still survived. A second sample caught
+36/40 and identified the absent name, derive allocation and overlay
+allocation cases. The new private functions accept bounded scratch
+arenas for these tests. Their public callers keep the automatic growth
+policy. The three non-equivalent edits all failed on direct replay.
+
+The final sample refused 39/40 mutations with no timeouts. Line 77
+initializes a temporary row that both branches overwrite completely
+before reading it. Changing that initializer's allowed flag has no
+effect. The twelve unchanged implementations on 91ed8193 and three
+on 335a4d45 kept their recorded sweeps. Together the 16 modules
+refused 634/640 changes. See [the survivor ledger](mutation-survivors.tsv).
+
+## Earlier shared CLI results on 3214567e
+
+This run preceded the provenance and component table changes.
+The standalone K run had identical verification, build, replay and
+Wasm entries. Lean approved 1,518/2,224 sites during verification and
+2,034/3,138 for each release target. The separate shared test Wasm
+build approved 338/449. Rust 1.100.1 regenerated 1,046 identical
+vectors from Exact3 fa6a2bcc. The three arms agreed on 1,071/1,071.
+Wasm matched 1,046/1,046 vectors and all 13 shared-operation tests.
+
+The million generated rounds included 32,259 short writes. All 48
+binding skips, five changed shared answers and 51 targeted mutations
+failed as intended. Fifteen passing isolated processes reached all
+29 bindings observed in the full adapted suite. Omitting each failed
+the selected test. The remaining 19 exports have differential controls
+only. Six of ten assigned cases reached this group. All three original
+tests of altered diagnostic IDs failed with the changed string.
+The repository gate passed 22 caps cases, issue formatting and
+reference checks.
+
+The full check exited 1. Only stock and adapted Cargo failed. Both
+exited 101 with 2,275 Contract passes, 116 failures and four ignored.
+The 116 names and panic locations matched. The first observed failure
+was a regions.container refusal in alert_parts.rs at line 38. Only
+the first panic message for the worst-case write budget differed,
+measuring 12.192914 ms and 11.847256 ms respectively. The growth test
+passed in both runs. Both passed the ten assigned cases, the inline
+transaction, ProductPicker and all 19 dependent tests. The 382 CLI
+test files and four dependent test files matched the pinned tree
+byte for byte. The adapted build warned about unused icu_casemap.
+The private reference methods stmts_assign and derive were unused.
+
+## Provenance and cross-component references
+
+[provenance_pass.lsrk](provenance_pass.lsrk) uses the source table
+and provenance functions on app-root and path loans. The adapter passes
+OS bytes on this Linux host. The generated oracle includes the pinned
+file_for and attach_span bodies, including Rust Path::strip_prefix and
+lossy conversion. It compares all four JSON fields, including file
+absence, matching the root itself, nonmatching siblings, interior
+separators, malformed UTF-8 and source IDs outside the table. The
+root in these comparisons is absolute. The shared path implementation
+uses POSIX separators.
+
+Component names arrive as strings. K sorts spellings, assigns each
+the ordinal of its first match and constructs separate provider and
+injector buckets. The adapter supplies the projection, component
+boundaries and query spelling. Each query reconstructs its arena in
+linear space and time after interning. Retaining those tables across
+calls needs a longer lived K syntax owner. The pinned Rust map loop
+runs over generated syntax trees. It checks component order and repeats
+for both lists and for the injector walk used in blast propagation.
+The unmodified multifile Rust test observed both bindings. Replacing
+the file after the call broke its parts.contract assertion. Removing
+all providers after the call broke its App assertion.
+
+The first 40 seeded mutants left five survivors. New guards cover a
+zero-length path, an empty injection bucket and a cyclic chain that
+must leave the destination untouched. The repeat refused 38/40 with
+zero timeouts. Both remaining edits substitute one insertion path
+for the other. The provider path checks every ID before calling the
+same binding primitive in the same order. No partial table escapes a
+failure. The ledger records both changes. All five targeted edits to
+the new implementation failed their K tests. The standalone K replay
+passed 1,074 tests, 1,046 Wasm vectors and 16 shared Wasm tests.
+The linked Rust run matched one million generated rounds with 32,259
+short writes. The two added bindings each failed the skip, replacement
+and original-test omission controls as expected.
+
+## Route ownership and slug checks
+
+The lead marked both entries adopted in SEAMS.tsv. The K page pass
+already claims the folded URL through cli_page_claim. The Rust table
+checker borrows the strings indexed by cli_page_list and selected by
+cli_page_lease. Only successful checks reach Rust map conversion.
+No route K implementation changed during this review.
+
+The linked generator rejects three changed results independently.
+Replacing the first owner with the second in a collision reports 8
+where the original map retains 7. A zero range suppresses a string
+item. Flipping the lease selects a different value. In the adapted
+suite the original crossing-routes test failed at line 494 after
+substitution of the current owner. The message must name both routes.
+Repeating the first range in a two-slug list produced the duplicate
+intro diagnostic at line 564 in the closed-domain test. Both cases
+passed before the substitutions. The checks require those specific
+failures and reject an out-of-bounds panic.
+
+## Final verification of both rows
+
+The [full check](evidence.json) on 3214567e and base 007 exited 1.
+The only failed steps were stock and adapted Cargo. Rust 1.100.1
+regenerated all 1,046 committed vectors from Exact3 fa6a2bcc. The
+standalone K results matched the full run for verification, builds,
+three-arm replay and both Wasm checks. Lean approved 1,542/2,259
+sites during verification, 2,132/3,296 on each release target and
+565/790 for the separate shared test Wasm module. Residual guards
+remain active.
+
+The full check agreed on 1,074 three-arm tests, 1,046 Wasm vectors,
+16 shared Wasm tests and 1,000,000 generated rounds with 32,259 short
+writes. All 50 binding skips, 10 answer replacements and 56 targeted
+mutations failed as intended. The per-file sweeps rejected 672/680.
+The [ledger](mutation-survivors.tsv) explains eight equivalent edits.
+Only provenance_pass.lsrk needed a new sweep. The other 16 retained
+their input hashes and original compiler pins.
+
+Fifteen isolated cases observed all 31 bindings reached by the adapted
+suite. Each omission failed its selected case. Seven additional runs
+rejected three changed diagnostic IDs and four changed query and
+route answers. The repository gate passed 22 caps tests, issue format
+and reference checks.
+
+Stock and adapted Cargo both exited 101 with 2,275 Contract passes,
+116 failures and four ignored. All failure names and panic locations
+matched. The first message lines differed only in the measured time
+for the worst-case write budget, 13.333936 ms and 12.855879 ms.
+Both runs passed all ten assigned cases, the inline transaction,
+ProductPicker and all 19 dependent tests. Six assigned cases reached
+K. The 382 CLI and four dependent test files matched the pinned
+tree byte for byte. The adapted build warned about unused icu_casemap.
+The two source rows remain partial at rung 2 for the dependencies in
+[the integration notes](NOTES.md).

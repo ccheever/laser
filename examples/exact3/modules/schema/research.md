@@ -930,3 +930,194 @@ On the seven alternating pairs of 500,000 Pascal slugs, median Rust
 elapsed time was 42,624,542 ns and peak RSS was 2,179,072 bytes. K
 through the binding took 25,203,625 ns and 2,162,688 bytes. This
 measures the naming operation alone.
+
+## ModuleSchema lease for contract/cli, compiler update 6
+
+The resolver needs a declaration string and the paths it consulted.
+Previously its adapter unpacked each K publication into Rust structures,
+then rebuilt the same rows to call K. The v1 shared record now retains
+offsets into a caller-owned byte slice. It occupies seven u32 fields.
+The complete schema and each parsed node or resolved workspace remain
+one typed row. Lookup checks the outer framing and the 15 field tags.
+Replacement preflights its output and copies a new schema plus the
+original trailing payloads into a disjoint slice. It does not allocate
+a second host object graph. Calls that return a Rust value still need
+the final typed copy. The adapter still allocates the request buffers
+and copies complete rows. This is not an end-to-end zero-copy path.
+
+The public record can cross a source file boundary on 335a4d45. A
+separate consumer imports it and the three operations without the
+schema join. An extra tag 7 tuple at the declaration boundary tells K
+that view defaults in a materialized workspace are JSON literal texts.
+The ordinary typed input can contain a string that looks like a JSON
+literal, so deciding from the spelling would be ambiguous. Shapes
+41 and 42 both have a tuple header. The caller retains the shape.
+See EXPORTS.md for the lifetime, offsets and caller obligations.
+
+The first build failed with LSR0107 on ms_string_map. The release
+writer still needed its original typed map signature. It now shares
+the writer through a typed entry. The first successful-case reference
+fixture failed with “view tags must be hyphenated slugs”, corrected
+to test-panel. New vector 857 failed add_sources because the package
+ID offset ignored the workspace header. The provider selection now
+uses the schema offset. All ten added Rust comparisons matched on
+the subsequent binding replay. The surface test disables typed unpack
+for pinned and local calls, including a dependency, view defaults and
+errors. No change or coverage promotion is claimed for the CLI crate.
+
+The first validate.lsrk sample survived because changing > to >=
+for local/ only adds the empty suffix, which ms_slug_valid rejects.
+See mutation-survivors.tsv. Removing the entire guard was incorrect.
+The first archive of e112bc762c passed 2,017 tests and failed vectors
+287 and 288 with “slice.eq_at(0, len=7) out of bounds (slice len=5)”.
+The validator now checks the selected prefix width before comparing
+either literal and taking the suffix. The current TOML reader is snapshot 007,
+with 16 words per event. The direct capacity test checks 31 and 32 words.
+The sweep ledger retains the earlier compiler pin and the exact source
+and replay fingerprints used to select files for another run.
+
+### Check with the consumer's dependency set
+
+In scratch I copied contract/cli/paths/oracle/local_schema.py from the
+549c1a092f checkout, its vendor/base (006) and vendor/contract directories
+and this schema under vendor/modules/schema. Running the CLI script with
+stage installed the adapter and checked the unchanged tests. Running it
+without arguments produced cli_local.lsrk. I appended the committed
+replay functions for interface, parse_read, add_sources, module_schema_validate,
+declaration, materialize, export_declaration_json, inputs and
+module_schema_from_toml. The first attempt reproduced failures 287 and
+288. With the corrected width guard, laser test passed all 838 on Pilot,
+native O3 and ASan/UBSan. This exercises the consumer's join, not a full
+CLI build. The adapter files include workspace.rs and the source list
+now includes shared/module_schema.lsrk. Both must travel with the vendor
+update. The frozen Plan and Contract types match their originals. In
+the current Contract cursor the only reachable difference is the export
+annotation and visibility of cs_reserved_message.
+
+### Verification on compiler 3214567e
+
+The second archive rejected all 225 named faults, then the evidence
+reader failed with “delimiter must be a unicode character, not a
+string of length 2”. I fixed the tab escape and checked it against
+the saved seven sample results. I stopped the next archive when the
+installed compiler changed during the run. The integration merge
+e2995e2ff8 brought the matching compiler into this checkout without
+changing the schema tree. The compiler and Lean executable hashes
+were stable throughout the final run.
+
+The update 7 runner now reports each test file. Each ordinary invocation
+here takes one test file and checks both process success and the exact
+number of passing tests. Faults need a positive failed-test count.
+A supplemental two-file run with --native-timeout-ms 3600000 returned
+version 2, two complete entries, 1 sibling test and 838 CLI join tests
+on all three arms. No tests were invalidated. The separate K-only run
+without Rust inputs and the full run both verified 6,294 approved
+and 3,111 residual sites per target, eight more approvals than
+335a4d45 on identical source.
+
+All 127 archived paths retained their hashes through check and bench.
+The 2,003 committed comparisons matched fresh Rust bytes. Pilot,
+optimized native, sanitizer native and Wasm passed those and 16
+boundaries. The sibling test also passed on Wasm. All 225 named
+faults failed tests. Changing the workspace shape in add_sources
+failed six comparisons. Treating JSON literals as ordinary typed
+defaults failed two. Seven fresh kmutate samples failed tests, with
+46 retained refusals under 91ed8193. The generated Unicode constant
+table has no candidate.
+
+The seeded native driver checked 15 million calls including a million
+each for opening, looking up and replacing leases. It compares framing,
+field offsets, malformed cases, payload preservation and atomic refusal
+on short output. Each run also checks 1,112,064 Unicode scalars.
+The linked replay exercised 75 ms_ entries and the native trace reached
+447 functions. The adapter matched 61 surface outputs. The unchanged
+schema and receipts suites passed 34 and 6 tests. Both Rust fallback
+controls and all 97 marker deletions were detected. See evidence.json.
+
+Seven warm pairs of 500,000 Pascal slug conversions gave medians of
+52,076,834 ns Rust and 29,083,333 ns K, each with median peak process
+RSS of 2,179,072 bytes. These are descriptive measurements on a shared
+arm64 Mac. They do not time schema leasing or predict CLI performance.
+Raw pairs are in oracle/baseline.json. Filesystem operations remain
+in Rust for the same three partial rows. No independent review or
+other-platform result is claimed.
+
+## Apple local provider and typed readers
+
+The five requests in apple/tool/NEEDS.md overlap. They are consumer
+counts and do not add Rust rows to this port. The frozen lease stays
+unchanged. shared/provider.lsrk adds records whose offsets belong to
+the same immutable loan. They can travel with the lease alone. No
+Contract parser, code generator or Apple source is needed to import
+them. The kind and arity tables follow the typed schema rows. Missing
+offsets are distinct from the valid root offset zero. List, operation,
+published value, command and stream bindings all borrow the producer's
+bytes. A stream amount can occupy all 32 bits, even though a row offset
+cannot. An enum is a named type without a shape's field list.
+
+For discovery, join shared/local_build.lsrk after the complete schema
+implementation and provider reader. A host returns manifests, Contract
+text and filesystem observations. The K caller can repeatedly present
+the complete node list until the workspace resolves. It keeps the
+origins and view defaults through source attachment. Each source scan
+retains the receipt inputs, selects adapter paths, and distinguishes
+unavailable implementations from invalid scans. The existing K alias
+walker drives its own log. Validation and Apple grant checks precede
+registration. EXPORTS.md specifies the buffer lifetime, request format,
+status convention and order of calls.
+
+Two independent K units check their common bytes against the same Rust
+fixture. In one, the schema implementation builds the whole frame from
+Contract and app.json bytes, including imported Packet, its list and
+optional byte field, three stream policies, a view and a camera grant.
+In the other, apple/tool/packages consumes that frame with its own
+vendored schema readers. This avoids duplicating the Apple pump and
+recursive Swift layout logic or merging different base snapshots.
+The Swift references come from the pinned schema generator and the
+original Apple call and view writers. The tests also require the selected
+Swift source path. They do not execute an Xcode build, launch a simulator
+or claim that apple/tool has adopted the new files.
+
+The first standalone test had an unused import (LSR0202). The first
+build join used a reserved name, out (LSR0002). The pipeline template
+also needed the same two-space tab expansion as the implementation.
+The first consumer Wasm run reported “Error: laser_test_apple_rows_0”.
+The entry had returned status 0 and written 1. An arena grew memory
+and detached the JavaScript view, which then had byte length zero.
+The runner now reads from a new view after each call and reports the
+status and result on failure. The archived core Wasm tests were run
+again with this runner. All 2,019 and the sibling import passed.
+
+### Checking the five groups
+
+The clean provider run at cbc23130c4 and the separate named-fault
+run at cb5b827df9 use the same joined K and fixture bytes. The first
+named fault probe got 14 failures but failed its name-set assertion.
+Replacing calls after renaming a test produced test_fault_fault_schema_
+instead of test_fault_schema_. Changing the order fixed the generator.
+Each test calls a private copy with one altered expression. All 14
+expected names had status failed in a complete report with no entry
+errors or exhausted fuel. The independent samples changed a Boolean
+width check and disabled the scan-length rejection. They failed one
+of six and two of 100 tests respectively. Neither unchanged file
+failed. provider-evidence.json records the two runs together. The
+current check.sh providers command executes both groups in one run.
+
+The repository gate exceeded its 60-second budget twice on the shared
+machine. Both logs reported “4 check(s) failed in 60.20s” with ETIMEDOUT
+during caps tests, issues and reference checks. The seven budget
+categories passed. The remaining commands run separately passed 22/22
+cap tests, issue format and 2,305 references across 337 documents with
+zero errors and zero unchecked. The single timed gate did not pass.
+
+Across the 136 archived schema files all input hashes were unchanged.
+The Rust fixtures for iOS and macOS matched exactly. The standalone
+consumer passed six tests, the build join 100 (82 discovery, 16 alias
+and two local builds), and the Apple writers two, each on native O3,
+ASan/UBSan, Pilot and Wasm. Both the clean archive and a separate
+K-only run produced 37 schema_ bindings. Lean approved 6,641 of 9,849
+sites on each target, retaining 3,208 checks. The K-only command also
+matched the earlier core hash and proof counts. Core implementation,
+vector bytes, adapter and benchmark sources were unchanged from
+2b23005f9f. The earlier integrated and benchmark results remain the
+core evidence. No additional rung is claimed.

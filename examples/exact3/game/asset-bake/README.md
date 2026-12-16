@@ -82,8 +82,10 @@ write the side files. ab_dual_prepare computes the bundle storage
 request and constructs both families. ga_encode_bundle and ga_bundle
 write and read the wire image. All offsets refer to caller loans.
 
-Admission uses ab_name_for, ab_rect_name, ab_fact_for, ab_setting_for
-and ab_collisions. ab_schedule owns the ordered path queue, ab_shape
+ab_admit_names processes declarations and scene handles in order,
+using the same source index as the bake. ab_name_error emits messages
+and fixes. ab_fact_for, ab_setting_for and ab_collisions report invalid
+facts, settings and identifier conflicts. ab_schedule owns the ordered path queue, ab_shape
 the layout key bytes, ab_work and ab_produced the per-bake work log.
 ab_collect_clips decides clip sharing and conflict. ab_join_layers
 decides which layer channels to take. ab_mesh_skins and ab_mesh_bindings
@@ -108,10 +110,9 @@ checks keys, extracts root motion and orders markers. The adapter
 projects the resulting slots into private Clip and CurveKey objects.
 
 ab_texture_fault supplies KTX2, chain and transcode refusal messages.
-The measured differential in evidence.json covers the 1601-vector
-snapshot, identified by commit and SHA-256. File indexing, animation
-traversal, the combined model writer and texture text have additional
-focused tests. Integrated runs remain mixed. No rung 3 claim.
+The measured differential in evidence.json covers 1887 vectors at
+bf9d125b3e and a further focused run for rig storage at a5767177fe.
+The scratch adapter remains mixed. No rung 3 claim.
 
 The adapter projects fully written tag and glTF clips from ab_tag_clip
 and ab_motion_clip. ab_sprite_text, ab_layer_error, ab_tag_error and
@@ -120,4 +121,12 @@ the common layer key and variant trailer rows. ab_commit_memo chooses
 the successful update for each memo slot. The public Rust container
 still holds the record loans and the bake driver dispatches subcalls.
 
-Scaffolding includes 2245 lines under oracle/adapter and 4513 lines directly under oracle.
+ab_next_job requests model references, asset construction, picture
+preparation and variant encoding, including refusal checkpoints.
+ab_open_budget and ab_meter account for animation storage. The
+layout and bundle shims use ab_layout_error and ab_bundle_error.
+The native adapter still keeps typed settings, sheets, private rig
+projections, public Rc and memo objects. It also produces some
+diagnostic text and drives the transitions between these passes.
+
+Scaffolding includes 2354 lines under oracle/adapter and 5090 lines directly under oracle.

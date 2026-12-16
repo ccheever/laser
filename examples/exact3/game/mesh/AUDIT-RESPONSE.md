@@ -4,7 +4,7 @@ The references below use the later report first. The earlier review is named AUD
 
 ## F2 in both reports and rule R13
 
-Replaced snapshot 002 with [006](vendor/base/006/text.lsrk). Before building, the checker prints every matching published snapshot for each vendored base file and requires byte equality with the newest snapshot. The case mapping and category changes identified in AUDIT-2 lie outside the calls made here. The vectors were regenerated with pinned Rust. [The manifest](vendor/SOURCES.tsv) records byte-identical upstream revisions and SHA-256 hashes for every provider in the join.
+Replaced snapshot 002 with [007](vendor/base/007/text.lsrk). Before building, the checker prints every matching published snapshot for each vendored base file and requires byte equality with the newest snapshot. The case mapping and category changes identified in AUDIT-2 lie outside the calls made here. The vectors were regenerated with pinned Rust. [The manifest](vendor/SOURCES.tsv) records byte-identical upstream revisions and SHA-256 hashes for every provider in the join.
 
 ## AUDIT-2 F3
 
@@ -30,7 +30,7 @@ The reviewed screen-depth expressions belong to unchanged renderer providers. Th
 
 ## Verification
 
-The native three-arm suite and Node Wasm run passed 55 comparisons across 5 groups. All 58 mandatory mutations failed replay. The discovery runs began on 91ed8193. The full check and benchmarks used 335a4d45. A separate [kmutate sample](oracle/kmutate-final.tsv) ran on every implementation file with seed 1 and at most 40 changes per file. It rejected 157 of 164 changes. [Equivalence notes](mutation-survivors.tsv) cover six survivors. The owner and sync samples used a 90-second timeout after the [owner and sync run](oracle/kmutate-tint.tsv) and [second sync sample](oracle/kmutate-sync.tsv) exposed nine missing checks and one nonterminating mutation. All nine tests now reject their faults. The earlier discovery samples spanned a compiler change. Only the final run is counted. The remaining change, owners.lsrk line 16 with start <= n, timed out after both 600 and 90 seconds. When start reaches n the clamped end is n, so that mutant never advances.
+The native three-arm suite and Node Wasm run passed 55 comparisons across 5 groups. All 58 mandatory mutations failed replay. The discovery runs began on 91ed8193. The full check and benchmarks used 3214567e. A separate [kmutate sample](oracle/kmutate-final.tsv) covered the earlier implementation files with seed 1 and at most 40 changes per file. It rejected 157 of 164 changes. [Equivalence notes](mutation-survivors.tsv) cover six survivors. The owner and sync samples used a 90-second timeout after the [owner and sync run](oracle/kmutate-tint.tsv) and [second sync sample](oracle/kmutate-sync.tsv) exposed nine missing checks and one nonterminating mutation. All nine tests now reject their faults. The earlier discovery samples spanned a compiler change. Only the final run is counted. The remaining change, owners.lsrk line 16 with start <= n, timed out after both 600 and 90 seconds. When start reaches n the clamped end is n, so that mutant never advances.
 
 | Sampled change | Mandatory replay |
 | --- | --- |

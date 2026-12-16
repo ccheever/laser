@@ -1,0 +1,36 @@
+from "types.lsrk" import AtSpan
+
+// Immutable component keys come from at_path_order_key. Retain only
+// canonical roots that resolved successfully, in discovery order.
+pub record AtExemptRoot:
+	path: u32
+	key: AtSpan
+
+pub fn at_exempt_new(path: u32, key: AtSpan) -> AtExemptRoot:
+	requires path!=4294967295
+	return AtExemptRoot(path:, key:)
+
+pub fn at_exempt_include(edit roots: Arena[AtExemptRoot], bytes: Arena[u8], path: u32, key: AtSpan) -> bool:
+	facets fuel
+	if path==4294967295: return true
+	if key.start>bytes.len or key.length>bytes.len-key.start: return false
+	return roots.push(at_exempt_new(path:, key:))
+
+fn at_exempt_prefix(bytes: Arena[u8], key, path: AtSpan) -> bool:
+	facets no_gc, fuel
+	if key.length>path.length: return false
+	for j in 0..<key.length:
+		if bytes.at(key.start+j)!=bytes.at(path.start+j): return false
+	return true
+
+// The lexical and canonical paths must match the same root. An
+// unresolved path cannot satisfy the third clause of Inputs::covers.
+pub fn at_exempt_find(roots: Arena[AtExemptRoot], bytes: Arena[u8], path, canonical: AtSpan, resolved: bool) -> u32:
+	facets no_gc, fuel
+	requires path.start+path.length<=bytes.len
+	requires canonical.start+canonical.length<=bytes.len
+	if not resolved: return 4294967295
+	for i in 0..<roots.len:
+		let key=roots.at(i).key
+		if at_exempt_prefix(bytes:, key:, path:) and at_exempt_prefix(bytes:, key:, path: canonical): return i
+	return 4294967295

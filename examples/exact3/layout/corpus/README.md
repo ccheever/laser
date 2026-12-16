@@ -50,6 +50,10 @@ selects the system linker for native tests.
   [LEAD-NOTES.md](LEAD-NOTES.md) for clients and [NEEDS.md](NEEDS.md) for
   requirements on other crates. After updating shared/catalog.tsv and
   SEAMS.tsv, run `python3 -B oracle/interfaces.py` to regenerate the handoff.
+* `./check.sh providers` borrows the [layout API modules](vendor/layout/api/shared)
+  with the corpus job controller. Both the full and joined commands include
+  the two protocol tests. [The evidence](providers.json) records all source
+  digests and the native and Wasm builds.
 * `./check.sh joined` stages the sibling tests, probes all 28 frozen records and builds
   the portable library in manifest order. The full command runs every
   landed group script and stores the aggregate in [combined.json](combined.json).
@@ -119,7 +123,7 @@ See the [inline research](inline/research.md) for the boundaries.
 
 K renders declaration values, simplifies properties and produces HTML.
 Its generator constructs the ordered tree of each seed. The live style
-writer still uses Rust. The integrated variety check uses K shape strings.
+writer still uses Rust. K builds and counts the three sets of keys for each population.
 The engine bridge sends raw fragment, job and line events to K, which
 selects continuation, reconstructs legacy ranges, rounds font and scroll
 measurements, validates piece indices and publishes frames. Rust retains
@@ -171,29 +175,31 @@ K compares packed frames and reports the first differing box and field.
 ## Scaffolding
 
 Physical lines under each oracle directory and its launcher follow. The
-frames scripts include the root driver. Shared Rust packing code is counted
-once with the bridge. Scripts include inline Rust probe strings. Generated
+frames scripts include the root driver. The shared row counts sibling
+tests and both shared launchers. Rust packing code is counted once with
+the bridge. Scripts include inline Rust probe strings. Generated
 bindings and vector data are excluded. No harness lines earn port credit.
 Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 370 | 1,625 |
+| frames | 579 | 752 | 443 | 1,933 |
 | styles | 312 | 182 | 62 | 68 |
-| generator | 522 | 200 | 59 | 59 |
+| generator | 632 | 269 | 117 | 142 |
 | engine | 261 | 332 | 143 | 187 |
 | captures | 98 | 488 | 98 | 122 |
 | computed | 76 | 349 | 25 | 118 |
 | ledger | 154 | 521 | 113 | 216 |
 | controls | 178 | 330 | 71 | 189 |
 | inline | 652 | 286 | 263 | 570 |
-| blocks | 0 | 39 | 21 | 189 |
+| blocks | 21 | 39 | 42 | 217 |
 | columns | 0 | 1 | 0 | 150 |
 | grid | 0 | 1 | 22 | 146 |
-| flex | 48 | 138 | 67 | 372 |
+| flex | 62 | 124 | 67 | 372 |
 | position | 12 | 29 | 29 | 156 |
 | replaced | 20 | 22 | 0 | 128 |
 | equivalence | 59 | 233 | 80 | 157 |
+| shared | 0 | 0 | 817 | 22 |
 
 The full command also runs the debug-only
 `scrollbar_measurement_observes_each_scroller_once_per_round` test after
@@ -421,15 +427,15 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `document::viewport` | `lc_document_viewport` | styles |
 | `document::control_document` | `lc_document_control_document` | styles |
 | `generate::Family` | `u32 (0..18)` | generator |
-| `generate::Family::LEGACY` | `lc_generate_family_legacy` | generator |
-| `generate::Family::minimum_admitted` | `lc_generate_family_minimum_admitted` | generator |
-| `generate::Family::refusal` | `lc_generate_family_refusal` | generator |
-| `generate::Family::for_seed` | `lc_generate_family_for_seed` | generator |
+| `generate::Family::LEGACY` | `lc_ranges_families` | generator |
+| `generate::Family::minimum_admitted` | `lc_generate_minimum` | generator |
+| `generate::Family::refusal` | `lc_generate_refusal` | generator |
+| `generate::Family::for_seed` | `lc_generate_family` | generator |
 | `generate::generate` | `lc_generate_generate` | generator |
-| `generate::style_families::probe_refusal` | `lc_style_families_probe_refusal` | generator |
-| `generate::Family::strata` | `lc_generate_family_strata` | generator |
+| `generate::style_families::probe_refusal` | `lc_generate_probe_refusal` | generator |
+| `generate::Family::strata` | `lc_generate_strata` | generator |
 | `generate::stratum` | `lc_generate_stratum` | generator |
-| `generate::variety` | `lc_generate_variety` | generator |
+| `generate::variety` | `lc_generate_population` | generator |
 | `generate::Family::fmt` | `lc_generate_family_name` | generator |
 | `scenarios::WRAPPING` | `LC_SCENARIOS_WRAPPING` | generator |
 | `scenarios::wrapping` | `lc_scenarios_wrapping` | generator |
@@ -452,7 +458,7 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `style_families::BUTTON` | `LC_STYLE_FAMILIES_BUTTON` | generator |
 | `style_families::GRID` | `LC_STYLE_FAMILIES_GRID` | generator |
 | `style_families::MATH` | `LC_STYLE_FAMILIES_MATH` | generator |
-| `style_families::probe_refusal` | `lc_style_families_probe_refusal` | generator |
+| `style_families::probe_refusal` | `lc_generate_probe_refusal` | generator |
 | `style_families::document` | `lc_style_families_document` | generator |
 | `columns::STRATA` | `LC_COLUMNS_STRATA` | generator |
 | `columns::document` | `lc_columns_document` | generator |

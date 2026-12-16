@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mounts.lsrk	11	1	a.address<b.address	true	refused	2	if a.address<b.address: return -1
+mounts.lsrk	11	1	<	<=	refused	2	if a.address<b.address: return -1
+mounts.lsrk	12	1	>	>=	refused	2	if a.address>b.address: return 1
+mounts.lsrk	12	1	a.address>b.address	true	refused	2	if a.address>b.address: return 1
+mounts.lsrk	16	1	i>=y.count	false	refused	2	if i>=y.count: return 1
+mounts.lsrk	20	1	d!=0	false	refused	3	if d!=0: return d
+mounts.lsrk	21	1	<	<=	refused	2	if x.count<y.count: return -1
+mounts.lsrk	30	1	hole<n/2	false	refused	2	while hole<n/2:
+mounts.lsrk	33	1	<	<=	refused	2	if child+1<n:
+mounts.lsrk	35	1	<	<=	SURVIVED	3	if ses_resident_compare(a: rows[left], b: rows[right], words:, data:)<0: child+=1
+mounts.lsrk	35	1	ses_resident_compare(a: rows[left], b: rows[right], words:, data:)<0	false	refused	2	if ses_resident_compare(a: rows[left], b: rows[right], words:, data:)<0: child+=1
+mounts.lsrk	37	1	>=	>	SURVIVED	2	if ses_resident_compare(a: rows[saved], b: rows[larger], words:, data:)>=0: break
+mounts.lsrk	37	1	ses_resident_compare(a: rows[saved], b: rows[larger], words:, data:)>=0	false	refused	2	if ses_resident_compare(a: rows[saved], b: rows[larger], words:, data:)>=0: break
+mounts.lsrk	51	1	<	<=	refused	7	if cut>n or removed.len<cut or added.len<n-cut: return bad
+mounts.lsrk	51	1	or	and	refused	2	if cut>n or removed.len<cut or added.len<n-cut: return bad
+mounts.lsrk	51	1	or	and	refused	2	if cut>n or removed.len<cut or added.len<n-cut: return bad
+mounts.lsrk	54	1	>	>=	refused	2	if p.first>data.len or p.count>data.len-p.first: return bad
+mounts.lsrk	54	1	p.first>data.len or p.count>data.len-p.first	true	refused	3	if p.first>data.len or p.count>data.len-p.first: return bad
+mounts.lsrk	54	1	>	>=	refused	2	if p.first>data.len or p.count>data.len-p.first: return bad
+mounts.lsrk	54	1	or	and	refused	2	if p.first>data.len or p.count>data.len-p.first: return bad
+mounts.lsrk	60	1	p.first>words.len or p.count>words.len-p.first	false	refused	2	if p.first>words.len or p.count>words.len-p.first: return bad
+mounts.lsrk	60	1	>	>=	refused	2	if p.first>words.len or p.count>words.len-p.first: return bad
+mounts.lsrk	61	1	not heap.push(i)	true	refused	2	if not heap.push(i): return bad
+mounts.lsrk	61	1	not heap.push(i)	false	refused	2	if not heap.push(i): return bad
+mounts.lsrk	63	1	>	>=	refused	2	while root>0:
+mounts.lsrk	63	1	root>0	false	refused	2	while root>0:
+mounts.lsrk	67	1	end>1	false	refused	2	while end>1:
+mounts.lsrk	77	1	i<n	false	refused	2	while i<n:
+mounts.lsrk	79	1	<	<=	refused	2	var old=first<cut
+mounts.lsrk	82	1	i<n	false	refused	2	while i<n:
+mounts.lsrk	84	1	!=	==	refused	2	if ses_resident_compare(a: rows[first], b: rows[next], words:, data:)!=0: break
+mounts.lsrk	84	1	ses_resident_compare(a: rows[first], b: rows[next], words:, data:)!=0	true	refused	2	if ses_resident_compare(a: rows[first], b: rows[next], words:, data:)!=0: break
+mounts.lsrk	85	1	next<cut	false	refused	4	if next<cut: old=true
+mounts.lsrk	85	1	<	<=	refused	2	if next<cut: old=true
+mounts.lsrk	85	1	true	false	refused	2	if next<cut: old=true
+mounts.lsrk	86	1	true	false	refused	2	else: fresh=true
+mounts.lsrk	88	1	old and not fresh	true	refused	2	if old and not fresh:
+mounts.lsrk	88	1	old and not fresh	false	refused	2	if old and not fresh:
+mounts.lsrk	88	1	not	(removed)	refused	2	if old and not fresh:
+mounts.lsrk	91	1	not	(removed)	refused	2	if fresh and not old:

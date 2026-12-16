@@ -10,13 +10,13 @@ pub(super) mod native {
 }
 
 #[derive(Clone)]
-pub(super) struct Port(Rc<RefCell<native::host::Session>>);
+pub(super) struct Port(Rc<RefCell<Owners>>);
 
 impl Port {
     pub(super) fn new() -> Self {
         let mut host = native::host::Session::new(1).unwrap();
         host.create(0).unwrap();
-        Self(Rc::new(RefCell::new(host)))
+        Self(Rc::new(RefCell::new(Owners { host, timer: None })))
     }
     pub(super) fn call(&self, op: u32, msg: &mut [u64; 10]) -> u32 {
         self.0.borrow_mut().send(0, op, &[], &[], msg).unwrap()
@@ -76,8 +76,7 @@ impl Port {
                     words.extend_from_slice(&msg[2..2 + take]);
                     if words.len() == width { break; }
                 }
-                let mut payload = &words[1..];
-                let bytes = unpack(&mut payload, (words[0] >> 32) as usize);
+                let bytes = queue_bytes(&words, 1, words[0] >> 32);
                 rows.push(String::from_utf8(bytes).unwrap());
             }
         })
@@ -419,7 +418,7 @@ impl Port {
                     let row = &plan.timers[i];
                     msg[3] = super::timers::flags(row) as u64 | (row.interval_ms as u64) << 32;
                     msg[4] = slot.armed as u64;
-                    msg[5] = slot.words[6];
+                    msg[5] = self.timer_view(i).0[6];
                     msg[6] = slot.next_ms.to_bits();
                 }
             }
@@ -439,8 +438,10 @@ impl Port {
         match msg[0] {
             0 => false,
             1 => {
-                timers[index].words[3] = msg[1];
-                timers[index].project();
+                let mut words = self.timer_view(index).0;
+                words[3] = msg[1];
+                self.timer_adjust(index, &words);
+                timers[index].project(words);
                 false
             }
             2 => true,
@@ -940,6 +941,8 @@ pub(super) fn setting_row(p: &super::Plan, id: super::SlotsId) -> u64 {
 include!("settings_bridge.rs");
 include!("image_bridge.rs");
 include!("run_bridge.rs");
+include!("timer_bridge.rs");
+include!("style_bridge.rs");
 
 mod viewport { include!("viewport.rs"); }
 

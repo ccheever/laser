@@ -462,7 +462,14 @@ the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
 The root harness has 2,734 Rust lines and the adapters have 1,216. The benchmark
-has 37 more. All scaffolding is excluded from coverage. See
+has 37 more. The linked API comparison adds another 200 Rust lines
+in [the shared client](shared/oracle/client.rs) and 303 in
+[the theme and graph comparison](shared/oracle/scope.rs). The extra CLI
+comparisons use 151 Rust lines for batches and 59 for text offers
+with a 27-line Python runner. The combined import check uses 53
+Python lines and the existing K tests. Each group's README
+counts its local adapters and test code. All scaffolding is excluded
+from coverage. See
 [evidence](evidence.json) and [research](research.md).
 
 ## Group builds
@@ -474,6 +481,12 @@ ordered paths. The default is the sorted set of its top-level K files.
 Only the build-only command skips Rust checks. Both native and Wasm probes pass every shared layout through another
 module. The complete artifact shares private helpers in one source. See the
 [lead notes](LEAD-NOTES.md) for current decisions.
+
+The check requires version 2 of the compiler's JSON test report.
+The [reader](oracle/test_report.py) verifies that every requested file
+completed, in order, with at least one test. A negative control must
+contain a failed test. An entry error, a missing file or an invalidated
+test cannot serve as evidence that a mutation was detected.
 
 ## Build adapter
 

@@ -7,7 +7,7 @@ root=here.parent
 parent=Path(os.environ.get('DR_PARENT',root.parent))
 sys.path.insert(0,str(parent/'oracle'))
 from join import library,joined,import_records
-from deps import deps
+from deps import deps, services
 from tool_identity import identity, require_unchanged
 env=os.environ
 laser=env['LASER']
@@ -32,7 +32,7 @@ def run(*args,cwd=work):
 
 def source():
     inputs=[root/f for f in (root/'sources.txt').read_text().splitlines()]
-    return import_records(library(extra=['number','table'])+'\n'+deps()+'\n'+'\n'.join(joined(f).expandtabs(2) for f in inputs))
+    return import_records(library(extra=['number','table'])+'\n'+deps(standalone=True)+"\n"+services()+'\n'+'\n'.join(joined(f).expandtabs(2) for f in inputs))
 def digest(data):
     return hashlib.sha256(data.encode()).hexdigest()
 
@@ -99,6 +99,11 @@ def main():
     tests+='\n'+(here/'ownership.lsrk').read_text()
     tests+='\n'+(here/'calls.lsrk').read_text()
     tests+='\n'+(here/'services.lsrk').read_text()
+    tests+='\n'+(here/'providers.lsrk').read_text()
+    tests+='\n'+(here/'typing.lsrk').read_text()
+    tests+='\n'+(here/'loan.lsrk').read_text()
+    tests+='\n'+(here/'authored.lsrk').read_text()
+    tests+='\n'+(here/'answers.lsrk').read_text()
     count=tests.count('pub fn test_cl_design_rows_')
     (work/'suite.lsrk').write_text(k+tests)
     verified=run(laser,'verify','rows.lsrk','--lean')

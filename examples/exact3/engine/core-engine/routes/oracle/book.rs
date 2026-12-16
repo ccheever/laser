@@ -100,11 +100,18 @@ fn main() {
     assert_eq!(step(0, 0, true, false, 5, &mut rows, &mut s), 1);
     assert_eq!((rows[0].column, rows[0].group), (0, 1));
     assert_eq!(s, [3, 1, 8, 0, 0, 0, 0]);
+    assert_eq!(step(1, 0, false, true, 5, &mut rows, &mut s), 0);
+    // A stale association may name an absent key below the new first row.
+    let mut stale = rows;
+    stale[0].id = 1;
+    assert_eq!(step(1, 0, true, true, 5, &mut stale, &mut s), 0);
     assert_eq!(step(1, 0, true, true, 5, &mut rows, &mut s), 1);
     assert_eq!(step(2, 0, false, false, 5, &mut rows, &mut s), 1);
     assert_eq!(s, [3, 1, 8, 0, 0, 0, 0]);
     s[1] = 0;
     assert_eq!(step(0, 0, true, true, 5, &mut rows, &mut s), 0);
+    assert!(ce_routes_index(false, &packet, &[], &mut g, &mut rows, &mut s).unwrap());
+    assert_eq!((s[0], rows[2].origin, rows[2].stack), (3, 0, 0));
     packet[3] = 0;
     assert!(index(&packet, 2, 2, 7));
     assert!(!index(&packet, 1, 2, 7));

@@ -54,7 +54,76 @@ fn case(i: u32, random: u32, tag: &[u8], name: &[u8]) {
         (n != NONE).then(|| &dst[..n as usize]),
         qualified.as_deref()
     );
+    let spelled = if i % 8 == 0 { &b"auto"[..] } else { name };
+    let kind = if i % 2 == 0 { 1 } else { 7 };
+    let mut doc = [NONE; 8];
+    let e = cl_components_document(
+        1,
+        NONE,
+        2,
+        &[2, 0, 0, 5, 58, kind, 5, 7, 55, 0, 7, 11],
+        &[0, 0, 0, 0, 0, 0, 0, 0, 1, 0, (i % 2) as u64],
+        &[0, spelled.len() as u32],
+        &[0],
+        &[],
+        spelled,
+        name,
+        &mut dst,
+        &mut doc,
+    )
+    .unwrap();
+    assert_eq!(
+        e,
+        if kind == 7 {
+            u32::from(spelled == name)
+        } else {
+            4 * u32::from(spelled == b"auto")
+        }
+    );
+    assert_eq!(&doc[..6], &[0, 0, i % 2, 1, 0, kind]);
+    let mut types = [NONE; 11];
+    let mut ids = [NONE; 4];
+    let (a, b) = (random % 2, i % 2);
+    assert_eq!(
+        cl_components_type_table(
+            1,
+            &[1, i, a, 0, 1, i, b, 0],
+            &mut [],
+            &mut types,
+            &mut [],
+            &mut ids
+        )
+        .unwrap(),
+        0
+    );
+    assert_eq!(ids, [0, 1, u32::from(a != b), 1]);
+    assert_eq!(
+        cl_components_checked(1, i, i, i, 0, 1, ids[0], ids[2], &types).unwrap(),
+        u32::from(a > b)
+    );
     let code = i % 7;
+    let mut words = [NONE; 9];
+    let mut packet = vec![0; name.len() + 40];
+    let source = [random, i, i + 1, random ^ i, i];
+    let origin =
+        cl_components_diagnostic(1, i, code, &source, name, &mut words, &mut packet).unwrap();
+    if valid.is_some() && code < 6 {
+        let id = [
+            "lower-uninlined-use",
+            "lower-uninlined-use",
+            "lower-missing-prop",
+            "lower-missing-prop",
+            "lower-action-prop",
+            "lower-unknown-action",
+        ][code as usize];
+        assert_eq!(origin, i);
+        assert_eq!(&words[4..], &source);
+        assert_eq!(&packet[..words[1] as usize], id.as_bytes());
+        assert_eq!(&packet[words[2] as usize..words[3] as usize], name);
+    } else {
+        assert_eq!(origin, NONE);
+    }
+
     let msg = valid
         .zip(std::str::from_utf8(tag).ok())
         .and_then(|(name, prop)| {
@@ -293,6 +362,198 @@ fn main() {
 // The input word and case number reproduce the whole projection.
 fn rows(i: u32, r: u32) {
     let ids = [r % 5, i % 5, (r >> 8) % 5, r % 5, (i >> 3) % 5, 0, 4];
+    let bits = match i % 32 {
+        0 => 0,
+        1 => 1,
+        2 => 1 << 63,
+        3 => f64::INFINITY.to_bits(),
+        4 => f64::NEG_INFINITY.to_bits(),
+        5 => 0x7ff8_0000_0000_1234,
+        6 => 0xfff0_0000_0000_0001,
+        7 => f64::MAX.to_bits(),
+        8 => f64::MIN_POSITIVE.to_bits(),
+        9 => 0x000f_ffff_ffff_ffff,
+        _ => ((r as u64) << 32) | i as u64,
+    };
+    let expr = [0, 0, 0, bits as u32, (bits >> 32) as u32];
+    let mut code = [255; 10];
+    let locals = r & 65535;
+    assert_eq!(
+        cl_sharing_subject(
+            i.into(),
+            i,
+            i,
+            locals,
+            NONE,
+            &expr,
+            &[],
+            &[],
+            &mut [0; 10],
+            &mut code
+        )
+        .unwrap(),
+        10
+    );
+    assert_eq!(code[0], 0);
+    assert_eq!(&code[1..9], &bits.to_le_bytes());
+    assert_eq!(code[9], 40);
+    assert_eq!(
+        cl_sharing_subject(
+            i.into(),
+            i,
+            i,
+            locals,
+            i,
+            &expr,
+            &[],
+            &code,
+            &mut [0; 10],
+            &mut []
+        )
+        .unwrap(),
+        i
+    );
+    let triples: Vec<_> = ids
+        .iter()
+        .enumerate()
+        .flat_map(|(j, &x)| [x % 2, x, ids[(j + 1) % 7] % 2])
+        .collect();
+    let classes = ids.map(|x| (x ^ r) % 3);
+    let mut prior = [NONE; 7];
+    for exact in [false, true] {
+        let eq: &[u32] = if exact { &classes } else { &[] };
+        assert_eq!(
+            cl_sharing_thunks(i.into(), &triples, eq, &mut [0; 28], &mut prior).unwrap(),
+            0
+        );
+        let mut seen = Vec::new();
+        for j in 0..7 {
+            let key = &triples[3 * j..3 * j + 3];
+            let mut expected = 0;
+            for &k in &seen {
+                let prev: &[u32] = &triples[3 * k..3 * k + 3];
+                if exact && key == prev && classes[k] == classes[j] {
+                    expected = NONE;
+                    break;
+                }
+                if key == prev || (exact && key[..2] == prev[..2]) {
+                    expected = k as u32 + 1;
+                }
+            }
+            assert_eq!(prior[j], expected);
+            if expected != NONE {
+                seen.push(j);
+            }
+        }
+    }
+    let mut attrs = [NONE; 8];
+    let split = r % 8;
+    let handle = 1 + i % 3;
+    let last = 1 + r % 2;
+    let n = cl_components_class_rows(
+        i.into(),
+        handle,
+        &[1, r % 4, split, last, i % 4, 7],
+        &ids,
+        &mut attrs,
+    )
+    .unwrap();
+    let expected = if last == handle {
+        Some((1, &ids[split as usize..]))
+    } else if handle == 1 {
+        Some((0, &ids[..split as usize]))
+    } else {
+        None
+    };
+    if let Some((source, values)) = expected {
+        assert_eq!(n as usize, values.len() + 1);
+        assert_eq!(attrs[0], source);
+        assert_eq!(&attrs[1..n as usize], values);
+    } else {
+        assert_eq!(n, 0);
+    }
+    let events: Vec<_> = (0..7).flat_map(|j| [ids[(j + 1) % 7], j as u32]).collect();
+    let mut observed = [NONE; 14];
+    let n = cl_components_frame_visits(i.into(), &events, &ids, &ids, &mut [0; 28], &mut observed)
+        .unwrap();
+    let mut seen = BTreeSet::new();
+    let mut expected = Vec::new();
+    for j in 0..7 {
+        let pair = [ids[(j + 1) % 7], ids[j]];
+        if seen.insert(pair) {
+            expected.extend(pair);
+        }
+    }
+    assert_eq!(&observed[..n as usize * 2], expected);
+    let mut free = [9; 5];
+    let mut scoped = [NONE; 6];
+    let depth = i % 4;
+    let tag = 1 + r % 11;
+    let index = if (8..=10).contains(&tag) {
+        r % (depth + 1)
+    } else {
+        i
+    };
+    for owner in [false, true] {
+        let events = [1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0];
+        assert_eq!(
+            cl_sharing_scope(
+                1,
+                depth,
+                owner,
+                &[tag, index, 0],
+                &events,
+                &mut [0; 27],
+                &mut [0; 8],
+                &mut scoped
+            )
+            .unwrap(),
+            1
+        );
+    }
+    assert_eq!(scoped, [0, 0, tag, index, tag, index]);
+    let mut walk = [NONE; 2];
+    let shape = [13, 1, 0, 0, 4, 0, 0, 1, 13, 1, 2, 2, 7, 0, 2, 3];
+    assert_eq!(
+        cl_components_forest(1, i, &shape, &[ids[1], 0], &ids[..3], &mut free, &mut walk).unwrap(),
+        2
+    );
+    assert_eq!(walk, [1, 3]);
+    let mut want = [0; 5];
+    want[ids[0] as usize] = 1;
+    if ids[2] != ids[1] {
+        want[ids[2] as usize] = 1;
+    }
+    assert_eq!(free, want);
+    let mut refs = [NONE; 6];
+    let tree = [0, 0, 0, 0, 1, 1, ids[0], 1, 1, 1, ids[0], 1];
+    let hidden = ids[0] == ids[1];
+    let derives = i % 2 == 1;
+    let n = cl_components_visits(i.into(), &tree, &ids[1..2], derives, &mut refs).unwrap();
+    assert_eq!(n, if hidden && !derives { 1 } else { 2 });
+    assert_eq!(
+        &refs[..3],
+        &[ids[0], if hidden && derives { NONE } else { 0 }, 0]
+    );
+    if n == 2 {
+        assert_eq!(&refs[3..], &[ids[0], 0, 0]);
+    }
+    let input: Vec<_> = ids.iter().flat_map(|&id| [id, r, i]).collect();
+    let mut sites = [NONE; 21];
+    assert_eq!(
+        cl_components_places(i.into(), r % 5, &input, &mut [0; 28], &mut sites).unwrap(),
+        0
+    );
+    let mut places = Vec::new();
+    for (&id, row) in ids.iter().zip(sites.chunks_exact(3)) {
+        if !places.contains(&id) {
+            places.push(id);
+        }
+        assert_eq!(
+            row,
+            &[places.iter().position(|&x| x == id).unwrap() as u32, r, i]
+        );
+    }
     let split = (r % 8) as usize;
     let mut starts = [NONE; 6];
     let mut order = [NONE; 7];

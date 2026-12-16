@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/computed.rs,898,src,untouched,0,,Interface only
+engine/core-plan/src/field.rs,153,src,untouched,0,,Interface only
+engine/core-plan/src/state/columns.rs,189,src,untouched,0,,Interface only
+engine/core-plan/src/state/root_font.rs,162,src,untouched,0,,Interface only
+engine/core-plan/src/state/splits.rs,536,src,untouched,0,,Interface only
+engine/core-plan/src/theme.rs,389,src,partial,1,theme.lsrk,Fixed colour lookup and UTF-8 spans. Scalar family and contextual resolution pending.
+engine/core-plan/src/translate.rs,501,src,untouched,0,,Interface only

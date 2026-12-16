@@ -5,6 +5,15 @@ use crate::{
 };
 use contract_syntax::{parse, Expr, Span};
 pub fn run() {
+    let source = "component Shop\n  state total = 1\n  derive due = total + 2\n  action take(amount: number)\n    total = amount\n  view\n    text \"pay\"\n";
+    let component_file = parse(source).unwrap();
+    let checked = crate::check_all(&component_file, false, |_| false, None).unwrap();
+    let scope = checked
+        .types
+        .component_scope(&checked.expanded.root, &checked.types.components[0]);
+    for name in ["total", "due", "take", "missing"] {
+        println!("{name} {:?}", scope.lookup(name));
+    }
     let span = Span::point(8, 1);
     let num = Expr::Number(33., span);
     let text = |s: &str| Expr::Str(s.into(), span);
@@ -45,6 +54,12 @@ pub fn run() {
         local.find("missing")
     );
     println!("{}", local.index_ready());
+    let mut branch = Scope::default();
+    branch.push(vec![("name".into(), Ref::Slot(0), Ty::Unit)]);
+    let clone = branch.clone();
+    println!("{:?}", branch.lookup("name"));
+    branch.retype(0, Ty::Action(Some(vec![Ty::List(Box::new(Ty::String))])));
+    println!("{:?} {:?}", branch.lookup("name"), clone.lookup("name"));
     scope.push_each_of("i", Some("j"), Ty::List(Box::new(Ty::String)));
     scope.push_some_of("opt", Ty::Option(Box::new(Ty::Number)));
     scope.push_none();
@@ -62,6 +77,33 @@ pub fn run() {
     println!("{:?}", sink.keep(Err(err(2))));
     sink.keep_unit(Err(err(3)));
     println!("{:?}", sink.errors);
+    let mut scratch = Sink::default();
+    scratch.errors.push(err(1));
+    scratch.errors.push(err(2));
+    scratch.errors.push(err(3));
+    scratch.errors.push(err(4));
+    scratch.errors.retain(|x| x.span.line != 2);
+    println!("{:?}", scratch.errors.split_off(2));
+    println!("{:?}", scratch.errors);
+    let make_hole = |label: &str| crate::holes::HoleInfo {
+        context: label.into(),
+        expected: "string".into(),
+        in_scope: vec![
+            ("α".into(), "option<number>".into()),
+            ("name".into(), "string".into()),
+        ],
+        candidates: vec!["name".into(), "".into()],
+    };
+    scratch.holes.insert(span, make_hole("other"));
+    scratch.holes.insert(Span::point(1, 2), make_hole("first"));
+    println!("{:?}", scratch.holes);
+    println!("{:?}", scratch.holes.contains_key(&span));
+    scratch
+        .holes
+        .entry(span)
+        .or_insert_with(|| panic!("existing hole replaced"));
+    scratch.holes.insert(span, make_hole("last"));
+    println!("{:?}", scratch.holes);
     sink.surfaces = Some(Default::default());
     sink.surface_arguments(1, span, vec![Ty::Number]);
     sink.surface_arguments(2, span, vec![Ty::String]);

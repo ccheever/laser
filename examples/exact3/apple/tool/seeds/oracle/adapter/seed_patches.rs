@@ -12,6 +12,10 @@ mod native {
     include!(concat!(env!("SEEDS_WORK"), "/abi/seeds.rs"));
 }
 use native::ffi::*;
+#[path = "names.rs"]
+pub(crate) mod names;
+#[path = "wide.rs"]
+pub(crate) mod wide;
 #[path = "wire.rs"]
 mod wire;
 
@@ -88,13 +92,18 @@ fn failure_text(status: i64) -> String {
 }
 fn render(
     cap: usize,
+    wide_result: impl FnOnce() -> Result<String>,
     call: impl Fn(&mut [u8]) -> std::result::Result<i64, LaserError>,
 ) -> Result<String> {
-    let mut dst = vec![0; cap];
+    let mut dst = vec![0; cap.min(16 * 1024 * 1024)];
     loop {
-        let n = call(&mut dst).expect("K seed call");
+        let n = match call(&mut dst) {
+            Ok(n) => n,
+            Err(LaserError::OverflowTrap) => return wide_result(),
+            Err(trap) => panic!("K seed call trapped: {trap:?}"),
+        };
         if n == -(1 << 32) {
-            return Err(failure_text(n).into());
+            return wide_result();
         }
         if n < 0 {
             assert!((-n as usize) > dst.len());
@@ -112,10 +121,21 @@ fn render(
 }
 impl SeedRegistry {
     pub fn contains_seed(&self, seed: &str) -> bool {
-        at_seed_registry_contains_seed(&wire::wire(self), seed.as_bytes()).unwrap()
+        if let Some(frame) = wire::wire(self).filter(|_| seed.len() <= u32::MAX as usize) {
+            return at_seed_registry_contains_seed(&frame, seed.as_bytes()).unwrap();
+        }
+        names::paged(
+            Some(seed),
+            self.retired_seeds.len(),
+            |i| &self.retired_seeds[i],
+            65536,
+        )
+        .0
     }
     pub fn files(&self) -> BTreeSet<&str> {
-        let data = wire::wire(self);
+        let Some(data) = wire::wire(self) else {
+            return names::paged(None, self.patches.len(), |i| &self.patches[i].file, 65536).1;
+        };
         let mut slots = vec![0; self.patches.len()];
         let n = usize::try_from(at_seed_registry_files(&data, &mut slots).unwrap()).unwrap();
         // K has already ordered and deduplicated the file names. Reborrow
@@ -143,9 +163,13 @@ impl SeedRegistry {
         source: &str,
         s: SeedSelection<'_>,
     ) -> Result<String> {
-        let data = wire::wire(self);
+        let streamed =
+            || wide::apply(self, file, source.as_bytes(), s, wide::PAGE).map_err(Into::into);
+        let Some(data) = wire::wire(self) else {
+            return streamed();
+        };
         let (seed, only) = selection(s);
-        render(source.len() + 4096, |dst| {
+        render(source.len().saturating_add(4096), streamed, |dst| {
             at_seed_registry_apply_to_source(
                 &data,
                 file.as_bytes(),
@@ -159,15 +183,31 @@ impl SeedRegistry {
 }
 pub fn apply_to_source(file: &str, source: &str, s: SeedSelection<'_>) -> Result<String> {
     let (seed, only) = selection(s);
-    render(source.len() + 4096, |dst| {
-        at_apply_to_source(file.as_bytes(), source.as_bytes(), seed, only, dst)
-    })
+    render(
+        source.len().saturating_add(4096),
+        || wide::apply(&registry(), file, source.as_bytes(), s, wide::PAGE).map_err(Into::into),
+        |dst| at_apply_to_source(file.as_bytes(), source.as_bytes(), seed, only, dst),
+    )
 }
 pub(super) fn emit_release_session_stubs(out: &mut String, emit: bool) {
-    out.push_str(&render(0, |dst| at_emit_release_session_stubs(emit, dst)).unwrap())
+    out.push_str(
+        &render(
+            0,
+            || unreachable!(),
+            |dst| at_emit_release_session_stubs(emit, dst),
+        )
+        .unwrap(),
+    )
 }
 pub(super) fn emit_release_image_stub(out: &mut String, emit: bool) {
-    out.push_str(&render(0, |dst| at_emit_release_image_stub(emit, dst)).unwrap())
+    out.push_str(
+        &render(
+            0,
+            || unreachable!(),
+            |dst| at_emit_release_image_stub(emit, dst),
+        )
+        .unwrap(),
+    )
 }
 
 enum Mode {
@@ -196,7 +236,14 @@ fn path(bytes: &[u8]) -> &Path {
 fn stage(mode: Mode, paths: &mut [PathBuf], dir: &Path, s: SeedSelection<'_>) -> Result<()> {
     let (seed, only) = selection(s);
     let dir = dir.as_os_str().as_bytes();
-    let mut job = [0u64; 24];
+    let mut job = [0u64; 25];
+    const SINGLE: usize = u32::MAX as usize;
+    job[24] = if seed.len() > SINGLE {
+        0
+    } else {
+        SINGLE as u64
+    };
+    let seed = if seed.len() > SINGLE { &[] } else { seed };
     job[0] = 1;
     job[7] = paths.len() as u64;
     let mut done = [0u64; 8];
@@ -209,41 +256,46 @@ fn stage(mode: Mode, paths: &mut [PathBuf], dir: &Path, s: SeedSelection<'_>) ->
             .get(i)
             .map(|p| p.as_os_str().as_bytes())
             .unwrap_or_default();
+        let input = &clean[..clean.len().min(SINGLE)];
+        let loan = bytes.len().min(u32::MAX as usize);
         let op = match mode {
             Mode::File => at_stage_file(
                 src,
                 dir,
-                &clean,
+                input,
                 seed,
                 only,
                 &done,
                 &mut job,
-                &mut bytes,
+                &mut bytes[..loan],
                 &mut target,
             ),
             Mode::Sources => at_stage_sources(
                 src,
                 dir,
-                &clean,
+                input,
                 seed,
                 only,
                 &done,
                 &mut job,
-                &mut bytes,
+                &mut bytes[..loan],
                 &mut target,
             ),
             Mode::Dev(dev) => at_stage_development_sources(
                 dev,
                 src,
                 dir,
-                &clean,
+                input,
                 &done,
                 &mut job,
-                &mut bytes,
+                &mut bytes[..loan],
                 &mut target,
             ),
         }
-        .expect("K stage");
+        .map_err(|err| match err {
+            LaserError::OverflowTrap => failure_text(-5),
+            other => panic!("K stage trapped: {other:?}"),
+        })?;
         match op {
             0 => {
                 if job[6] as usize == i {
@@ -278,6 +330,10 @@ fn stage(mode: Mode, paths: &mut [PathBuf], dir: &Path, s: SeedSelection<'_>) ->
                     3 => &mut target,
                     _ => unreachable!(),
                 };
+                assert!(
+                    count > buffer.len(),
+                    "K requested a resize without progress"
+                );
                 buffer.resize(count, 0);
                 Ok(0)
             }
@@ -298,6 +354,37 @@ fn stage(mode: Mode, paths: &mut [PathBuf], dir: &Path, s: SeedSelection<'_>) ->
             }
             4 => fs::metadata(path(&target[..count])).map(|m| usize::from(m.is_dir())),
             6 => fs::create_dir(path(&target[..count])).map(|_| 0),
+            8 if arg == 4 => {
+                if clean.len() < start + count {
+                    clean.resize(start + count, 0);
+                }
+                handle
+                    .as_mut()
+                    .unwrap()
+                    .read(&mut clean[start..start + count])
+            }
+            13 => {
+                let data = &clean[..job[17] as usize];
+                let file = std::str::from_utf8(&src[start..start + count]).unwrap();
+                if !wide::valid(data, wide::PAGE) {
+                    done[4] = 3;
+                } else {
+                    match wide::apply(&registry(), file, data, s, wide::PAGE) {
+                        Ok(text) => {
+                            let original = std::str::from_utf8(data).unwrap();
+                            let same = names::paged(Some(&text), 1, |_| original, wide::PAGE).0;
+                            done[4] = if same { 0 } else { 1 };
+                            bytes = text.into_bytes();
+                        }
+                        Err(text) => {
+                            done[4] = 2;
+                            bytes = text.into_bytes();
+                        }
+                    }
+                    done[7] = bytes.len() as u64;
+                }
+                continue;
+            }
             8 => handle
                 .as_mut()
                 .unwrap()

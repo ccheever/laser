@@ -36,10 +36,16 @@ rustc --edition 2021 -C overflow-checks=yes -L "$out" "${libs[@]}" "$adapter/../
 "$out/messages_integrated" > "$out/messages_integrated.tsv"
 cmp "$out/messages.tsv" "$adapter/../messages.tsv"
 cmp "$out/messages.tsv" "$out/messages_integrated.tsv"
-for name in identity wide; do
+for name in identity wide closed providers; do
     rustc --edition 2021 -C overflow-checks=yes "${stock[@]}" "$adapter/../$name.rs" -o "$out/${name}_stock"
     rustc --edition 2021 -C overflow-checks=yes -L "$out" "${libs[@]}" "$adapter/../$name.rs" -o "$out/${name}_integrated"
 done
+"$out/providers_stock" > "$out/providers_stock.tsv"
+"$out/providers_integrated" > "$out/providers_integrated.tsv"
+cmp "$out/providers_stock.tsv" "$out/providers_integrated.tsv"
+"$out/closed_stock" > "$out/closed_stock.tsv"
+"$out/closed_integrated" > "$out/closed_integrated.tsv"
+cmp "$out/closed_stock.tsv" "$out/closed_integrated.tsv"
 "$out/wide_stock" > "$out/wide_stock.tsv"
 "$out/wide_integrated" > "$out/wide_integrated.tsv"
 cmp "$out/wide_stock.tsv" "$out/wide_integrated.tsv"

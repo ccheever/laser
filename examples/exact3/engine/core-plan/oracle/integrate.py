@@ -39,6 +39,14 @@ def overlay(rust, dest, target):
     println!("cargo:rustc-link-lib=static=cpindex");
     println!("cargo:rustc-link-search=native={}",env!("SESSION_ABI"));
     println!("cargo:rustc-link-lib=static=session");
+    println!("cargo:rustc-link-search=native={}",env!("TIMER_ABI"));
+    println!("cargo:rustc-link-lib=static=timer");
+    std::fs::copy(concat!(env!("TIMER_ABI"),"/timer.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("timer.rs")).unwrap();
+    println!("cargo:rerun-if-changed={}/libtimer.a", env!("TIMER_ABI"));
+    println!("cargo:rustc-link-search=native={}",env!("LIVE_ABI"));
+    println!("cargo:rustc-link-lib=static=live");
+    std::fs::copy(concat!(env!("LIVE_ABI"),"/live.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("live.rs")).unwrap();
+    println!("cargo:rerun-if-changed={}/liblive.a", env!("LIVE_ABI"));
     std::fs::copy(concat!(env!("SESSION_ABI"),"/session.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("session.rs")).unwrap();
     println!("cargo:rerun-if-changed={}/libsession.a", env!("SESSION_ABI"));
     std::fs::copy(concat!(env!("INDEX_ABI"),"/idx.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("idx.rs")).unwrap();
@@ -73,7 +81,8 @@ def adapted_session(work, dest, env, records):
                              else "$BUILD/adapted_session", exit=proc.returncode))
         if wrapper:
             commands[-1]["configuration"] = "exact_host_appkit"
-        with (work / "adapted-session.log").open("a") as log:
+        filename = "adapted-styles.log" if cmd[-1] == "--style-check" else "adapted-session.log"
+        with (work / filename).open("a") as log:
             log.write(label + "\n" + proc.stderr)
         if proc.returncode:
             print(proc.stderr[-1500:], flush=True)
@@ -84,8 +93,10 @@ def adapted_session(work, dest, env, records):
     records.append(item)
     actual = harvest(run, dest, build)
     (build / "actual.tsv").write_text(actual)
-    from faults import check_boot, check_runs
+    from faults import check_boot, check_runs, check_style_calls, check_write_calls
+    check_style_calls((work / "adapted-styles.log").read_text(), item)
     check_runs((work / "adapted-session.log").read_text(), item)
+    check_write_calls((work / "adapted-session.log").read_text(), item)
     check_boot((work / "adapted-session.log").read_text(), expected, item)
     calls = re.findall(r"^K action (\d+) stores (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
@@ -350,6 +361,11 @@ def adapted_session(work, dest, env, records):
     if len(requested) != 16 or names != wanted:
         raise RuntimeError(f"unexpected K name lookups {len(names)}, first calls {names[:16]}")
     timers = re.findall(r"^K timers (\d+) armed (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    published = re.findall(r"^K timer publication (\d+) (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    counts = [(int(n), int(m)) for n, m in published]
+    if not any(m for n,m in counts) or any(m>n for n,m in counts):
+        raise RuntimeError(f"missing or invalid timer publications {counts}")
+    item.update(timer_publications=len(counts), timer_changes=sum(m for _,m in counts))
     item["timer_views"] = [[int(n), int(active)] for n, active in timers]
     inherited = [[1, int(line.split("\t")[-1].split(",")[0])] for line in expected.splitlines()
                  if line.startswith("change_key\t38\t")]
@@ -429,7 +445,7 @@ def adapted_session(work, dest, env, records):
         for resource, tag in zip(json.loads(keys), json.loads(tags), strict=True):
             prev = by_key.get(resource, 0)
             by_key[resource] = 4 if max(tag,prev) == 4 else (tag | prev)
-        if json.loads(merged) != [(key<<32)|by_key[key] for key in sorted(by_key)]:
+        if json.loads(merged) != [word for key in sorted(by_key) for word in (key, by_key[key])]:
             raise RuntimeError(f"resource demand order differs for {keys} {tags}")
     item.update(callbacks=dict(Counter(kind for kind,_ in accesses)), demand_batches=len(demands))
     # Use the real Rust Image::slot replies, including distinct staged
@@ -728,6 +744,8 @@ def integrated(work, rust, target, records):
     for mode, cwd in [("stock", rust), ("overlay", dest)]:
         env = os.environ.copy()
         env["SESSION_ABI"] = str(work / "session_abi")
+        env["TIMER_ABI"] = str(work / "timer_abi")
+        env["LIVE_ABI"] = str(work / "live_abi")
         env["INDEX_ABI"] = str(work / "abi")
         if mode == "overlay":
             env["CARGO_TARGET_DIR"] = str(target / "cp_integration")
@@ -778,9 +796,19 @@ def integrated(work, rust, target, records):
                 print(output[-1200:], flush=True)
     if all(r["passed"] for r in records):
         adapted_session(work, dest, env, records)
-        from faults import settings_faults, image_faults, run_faults
+        from faults import settings_faults, image_faults, run_faults, timer_faults, style_faults, region_faults
         settings_faults(work, dest, env, records)
         image_faults(work, dest, env, records)
         run_faults(work, dest, env, records)
+        timer_faults(work, dest, env, records)
+        style_faults(work, dest, env, records)
+        region_faults(work, dest, env, records)
+        from faults import hook_faults, live_faults, state_faults, write_faults
+        live_faults(work, env, records)
+        write_faults(work, dest, env, records)
+        state_faults(work, dest, env, records)
+        hook_faults(work, env, records)
+        from faults import before_faults
+        before_faults(work, dest, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

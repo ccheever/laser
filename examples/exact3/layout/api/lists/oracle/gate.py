@@ -100,6 +100,15 @@ def tests(data, folder=OUT):
         s+=f'\npub fn test_la_lists_spaces_{i}() -> bool:\n\tfacets fuel\n\treturn la_lists_cases(data: b"{lit}", count: {len(block)//656})\n'
     from traces import child_tests
     s+=Path('oracle/child_test.lsrk').read_text()+'\n'+child_tests(folder)[0]
+    # Every ABI call of the sampled child matrix, with K's verified answers.
+    import abi_trace
+    abi=''.join(Path('oracle',f+'.lsrk').read_text() for f in ['probe','lane_abi','child_abi'])
+    s+=abi_trace.k_replay(abi)[0]
+    for profile in ('release','debug','streams','suite'):
+        data=lzma.decompress(Path(f'oracle/abi-{profile}.xz').read_bytes())
+        for i,block in enumerate(abi_trace.chunks(data)):
+            lit=''.join(rf'\x{x:02x}' for x in block)
+            s+=f'\npub fn test_la_lists_abi_{profile}_{i}() -> u32:\n\tfacets fuel\n\treturn la_abi_replay(data: b"{lit}")\n'
     return s
 
 def vectors(src):

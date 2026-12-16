@@ -15,35 +15,19 @@ pub fn test_cl_assets_family_limits() -> bool:
   if cl_family_stacks(nodes: b"\x05",bundled: true,edit dst: dst.as_mut_slice())<=1 or not dst.as_slice().eq_at(0,b"a runtime `font-family`"): return false
   if cl_assets_template(text: b"AB",kinds: b"\x00\x01",edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"AB"): return false
   if cl_assets_template(text: b"AB",kinds: b"\x02",edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_replace_family(keys: b"\x00A",ends: end.as_slice(),name: b"A",cache: true,edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"\x00A"): return false
-  if cl_replace_family(keys: b"AB",ends: end.as_slice(),name: b"ab",cache: false,edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"ab"): return false
+  var plans: FixedArray[u32,2]=fixed_new()
+  var answer: FixedArray[u32,2]=fixed_new()
+  plans[1]=CL_NONE
+  if cl_replace_family(keys: b"\x00A",ends: end.as_slice(),plans: plans.as_slice(),pairs: plans.as_slice().take(0),name: b"A",cache: true,edit answer: answer.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"\x00A"): return false
+  if cl_replace_family(keys: b"AB",ends: end.as_slice(),plans: plans.as_slice(),pairs: plans.as_slice().take(0),name: b"ab",cache: false,edit answer: answer.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"ab"): return false
   if cl_assets_round(bits: 0x3e7ffffe,width: true)!=2 or cl_assets_round(bits: 0x3e800000,width: true)!=3: return false
   return cl_assets_round(bits: 0x3fbfffff,width: false)==1 and cl_assets_round(bits: 0x3fc00000,width: false)==2
 
 @export_abi
 pub fn test_cl_assets_sources() -> bool:
   facets no_gc, fuel
-  var nodes: FixedArray[u32,16]=fixed_new()
-  var edges: FixedArray[u32,3]=fixed_new()
   var stack: FixedArray[u32,8]=fixed_new()
   var result: FixedArray[u32,2]=fixed_new()
-  nodes[2]=1
-  nodes[4]=8
-  nodes[5]=1
-  nodes[6]=1
-  nodes[7]=5
-  nodes[8]=1
-  nodes[9]=2
-  nodes[10]=1
-  nodes[11]=5
-  nodes[12]=3
-  nodes[15]=15
-  edges[0]=1
-  edges[1]=2
-  edges[2]=3
-  if cl_assets_sources(text: b"imagedeck/a.svg",nodes: nodes.as_slice(),edges: edges.as_slice(),edit stack: stack.as_mut_slice(),edit result: result.as_mut_slice())!=2 or result[0]!=3 or result[1]!=1: return false
-  edges[2]=4
-  if cl_assets_sources(text: b"imagedeck/a.svg",nodes: nodes.as_slice(),edges: edges.as_slice(),edit stack: stack.as_mut_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
   if cl_bundled_source(tag: b"audio",attr: b"poster",positional: false)!=4 or cl_bundled_source(tag: b"video",attr: b"src",positional: false)!=2: return false
   if cl_bundled_source(tag: b"image",attr: b"src",positional: false)!=0 or cl_bundled_source(tag: b"audio",attr: b"",positional: true)!=3: return false
   result[0]=12
@@ -63,6 +47,17 @@ pub fn test_cl_assets_visits() -> bool:
   v[2]=12
   v[7]=1
   v[9]=12
+  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 0,edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice().take_mut(0))!=CL_ASSETS_ABSENT: return false
+  for bad in 0..<4:
+    v[0]=1
+    v[1]=0
+    v[2]=12
+    if bad==0: v[0]=0
+    if bad==1: v[0]=5
+    if bad==2: v[1]=13
+    if bad==3: v[2]=13
+    if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 0,edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=CL_ASSETS_ABSENT: return false
+  v[2]=12
   if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 0,edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=8589934592: return false
   if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 1,edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=cl_assets_span(a: CL_NONE,b: 0): return false
   v[13]=1
@@ -95,8 +90,12 @@ pub fn test_cl_assets_icon_names() -> bool:
   if not cl_icons_role_or_accessory(direct: false,role: b"info") or cl_icons_role_or_accessory(direct: false,role: b"other"): return false
   if not cl_icons_role_or_accessory(direct: true,role: b"other"): return false
   if cl_icons_used(used: b"ab",ends: e,name: b"a") or not cl_icons_used(used: b"ab",ends: e,name: b"x"): return false
-  if not cl_icons_kept(used: b"ab",ends: e,computed: false,name: b"a") or cl_icons_kept(used: b"ab",ends: e,computed: false,name: b"c"): return false
-  if not cl_icons_kept(used: b"ab",ends: e,computed: true,name: b"c"): return false
+  var selected: FixedArray[u32,2]=fixed_new()
+  if cl_icons_kept(used: b"ab",ends: e,computed: false,names: b"ac",labels: e,edit selected: selected.as_mut_slice())!=1 or selected[0]!=0: return false
+  if cl_icons_kept(used: b"ab",ends: e,computed: true,names: b"ac",labels: e,edit selected: selected.as_mut_slice())!=2 or selected[1]!=1: return false
+  // a and c collide modulo two. Preserve the declaration order.
+  if cl_icons_kept(used: b"ac",ends: e,computed: false,names: b"ca",labels: e,edit selected: selected.as_mut_slice())!=2 or selected[0]!=0 or selected[1]!=1: return false
+  if cl_icons_kept(used: b"ac",ends: e,computed: false,names: b"ca",labels: e,edit selected: selected.as_mut_slice().take_mut(1))!=CL_NONE: return false
   if cl_assets_append_refused(text: b"aa",ends: e,edit dst: dst.as_mut_slice(),edit ranges: ranges.as_mut_slice())!=2 or ranges[2]!=1 or ranges[3]!=2 or not dst.as_slice().eq_at(0,b"aa"): return false
   if cl_assets_append_refused(text: b"a",ends: e,edit dst: dst.as_mut_slice(),edit ranges: ranges.as_mut_slice())!=CL_NONE: return false
   return cl_assets_dir(i: 3,edit dst: dst.as_mut_slice())==7 and dst.as_slice().eq_at(0,b"windows") and cl_assets_dir(i: 4,edit dst: dst.as_mut_slice())==0
@@ -153,13 +152,13 @@ pub fn test_cl_assets_priorities() -> bool:
   ends[1]=2
   var dst: FixedArray[u8,512]=fixed_new()
   let e=ends.as_slice()
-  if cl_assets_sound_step(phase: 1,root: b"/x",real: b"",text: b"aa",ends: e,index: 1,present: true,error: b"no",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound asset root `/x` is unreadable: no"): return false
-  if cl_assets_sound_step(phase: 1,root: b"/x",real: b"",text: b"aa",ends: e,index: 0,present: true,error: b"",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=1: return false
-  if cl_assets_sound_step(phase: 1,root: b"/x",real: b"",text: b"aa",ends: e,index: 1,present: true,error: b"",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=8: return false
-  if cl_assets_sound_step(phase: 2,root: b"/x",real: b"/xy",text: b"ab",ends: e,index: 1,present: true,error: b"",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound source `b` is unreadable: it resolves outside the app directory"): return false
-  if cl_assets_sound_step(phase: 3,root: b"/x",real: b"/xy",text: b"ab",ends: e,index: 1,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound source `b` is unreadable: io"): return false
-  if cl_assets_sound_step(phase: 1,root: b"",real: b"",text: b"ab",ends: e,index: 2,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=9: return false
-  return cl_assets_sound_step(phase: 4,root: b"",real: b"",text: b"ab",ends: e,index: 2,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())==CL_NONE
+  if cl_assets_sound_once(phase: 1,root: b"/x",real: b"",text: b"aa",ends: e,index: 1,present: true,error: b"no",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound asset root `/x` is unreadable: no"): return false
+  if cl_assets_sound_once(phase: 1,root: b"/x",real: b"",text: b"aa",ends: e,index: 0,present: true,error: b"",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=1: return false
+  if cl_assets_sound_once(phase: 1,root: b"/x",real: b"",text: b"aa",ends: e,index: 1,present: true,error: b"",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=8: return false
+  if cl_assets_sound_once(phase: 2,root: b"/x",real: b"/xy",text: b"ab",ends: e,index: 1,present: true,error: b"",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound source `b` is unreadable: it resolves outside the app directory"): return false
+  if cl_assets_sound_once(phase: 3,root: b"/x",real: b"/xy",text: b"ab",ends: e,index: 1,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound source `b` is unreadable: io"): return false
+  if cl_assets_sound_once(phase: 1,root: b"",real: b"",text: b"ab",ends: e,index: 2,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=9: return false
+  return cl_assets_sound_once(phase: 4,root: b"",real: b"",text: b"ab",ends: e,index: 2,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())==CL_NONE
 
 @export_abi
 pub fn test_cl_assets_image_ranges() -> bool:
@@ -173,15 +172,17 @@ pub fn test_cl_assets_image_ranges() -> bool:
   if cl_images_check_tag(tag: b"image",names: b"a",ends: e.as_slice(),edit work: w.as_mut_slice(),edit dst: dst.as_mut_slice())!=0 or w[0]!=0: return false
   e[1]=2
   if cl_images_check_tag(tag: b"x",names: b"a",ends: e.as_slice(),edit work: w.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_images_check_value(prop: b"p",allowed: b"a",ends: e.as_slice(),expr: b"",edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_whole_value(prop: b"p",allowed: b"a",ends: e.as_slice(),expr: b"",edit dst: dst.as_mut_slice())!=CL_NONE: return false
   e[1]=1
   if cl_images_check_tag(tag: b"x",names: b"\xff",ends: e.as_slice(),edit work: w.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_assets_valid(expr: b"\x00\x00\x00\x00",allowed: b"a",ends: e.as_slice()): return false
-  if cl_images_check_value(prop: b"p",allowed: b"a",ends: e.as_slice(),expr: b"\x00\x00\x00\x00\x00",edit dst: dst.as_mut_slice())!=0: return false
+  var cursor: FixedArray[u64,2]=fixed_new()
+  cursor[0]=1
+  if cl_assets_valid(expr: b"\x00\x00\x00\x00",allowed: b"a",ends: e.as_slice(),last: true,edit cursor: cursor.as_mut_slice()): return false
+  if cl_assets_whole_value(prop: b"p",allowed: b"a",ends: e.as_slice(),expr: b"\x00\x00\x00\x00\x00",edit dst: dst.as_mut_slice())!=0: return false
   e[0]=0
-  if cl_images_check_value(prop: b"p",allowed: b"a",ends: e.as_slice(),expr: b"\x00\x01\x00\x00\x00A",edit dst: dst.as_mut_slice())!=0: return false
-  if cl_images_check_value(prop: b"p",allowed: b"a",ends: e.as_slice(),expr: b"\x00\x02\x00\x00\x00A",edit dst: dst.as_mut_slice())==0: return false
-  return cl_images_check_value(prop: b"p",allowed: b"\xff",ends: e.as_slice(),expr: b"\x05",edit dst: dst.as_mut_slice())==CL_NONE
+  if cl_assets_whole_value(prop: b"p",allowed: b"a",ends: e.as_slice(),expr: b"\x00\x01\x00\x00\x00A",edit dst: dst.as_mut_slice())!=0: return false
+  if cl_assets_whole_value(prop: b"p",allowed: b"a",ends: e.as_slice(),expr: b"\x00\x02\x00\x00\x00A",edit dst: dst.as_mut_slice())==0: return false
+  return cl_assets_whole_value(prop: b"p",allowed: b"\xff",ends: e.as_slice(),expr: b"\x05",edit dst: dst.as_mut_slice())==CL_NONE
 
 @export_abi
 pub fn test_cl_assets_profile_ranges() -> bool:
@@ -193,19 +194,19 @@ pub fn test_cl_assets_profile_ranges() -> bool:
   a[0]=0
   a[1]=0
   a[2]=2
-  if cl_declare_color_profiles(text: b"",attrs: a.as_slice(),edit result: r.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_one_profile(text: b"",attrs: a.as_slice(),edit result: r.as_mut_slice())!=CL_NONE: return false
   a[0]=1
   a[1]=11
   a[2]=1
-  if cl_declare_color_profiles(text: b"xsaturation",attrs: a.as_slice(),edit result: r.as_mut_slice())!=2: return false
+  if cl_assets_one_profile(text: b"xsaturation",attrs: a.as_slice(),edit result: r.as_mut_slice())!=2: return false
   a[0]=3
   a[1]=2
-  if cl_declare_color_profiles(text: b"src",attrs: a.as_slice(),edit result: r.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_one_profile(text: b"src",attrs: a.as_slice(),edit result: r.as_mut_slice())!=CL_NONE: return false
   a[1]=3
-  if cl_declare_color_profiles(text: b"src",attrs: a.as_slice(),edit result: r.as_mut_slice())!=2 or r[2]!=0 or r[3]!=CL_NONE: return false
-  if cl_declare_color_profiles(text: b"src",attrs: a.as_slice(),edit result: short.as_mut_slice())!=CL_NONE: return false
-  if cl_declare_color_profiles(text: b"src",attrs: a.as_slice().take(2),edit result: r.as_mut_slice())!=CL_NONE: return false
-  if cl_declare_color_profiles(text: b"sr\xff",attrs: a.as_slice(),edit result: r.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_one_profile(text: b"src",attrs: a.as_slice(),edit result: r.as_mut_slice())!=2 or r[2]!=0 or r[3]!=CL_NONE: return false
+  if cl_assets_one_profile(text: b"src",attrs: a.as_slice(),edit result: short.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_one_profile(text: b"src",attrs: a.as_slice().take(2),edit result: r.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_one_profile(text: b"sr\xff",attrs: a.as_slice(),edit result: r.as_mut_slice())!=CL_NONE: return false
   if cl_color_profile_error(profile: b"\xff",attr: b"src",missing: true,edit dst: dst.as_mut_slice())!=CL_NONE: return false
   return cl_color_profile_error(profile: b"p",attr: b"\xff",missing: false,edit dst: dst.as_mut_slice())==CL_NONE
 
@@ -325,9 +326,16 @@ pub fn test_cl_assets_sound_outputs() -> bool:
   ends[0]=1
   ends[1]=2
   if cl_assets_find(text: b"\xffb",ends: ends.as_slice(),key: b"b",fold: false)!=CL_NONE: return false
-  if cl_sounds_parse(s: b"",edit wav: slots.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  ends[1]=3
+  if cl_assets_find(text: b"ab",ends: ends.as_slice(),key: b"b",fold: false)!=CL_NONE: return false
+  ends[1]=0
+  if cl_assets_find(text: b"ab",ends: ends.as_slice(),key: b"",fold: true)!=CL_NONE: return false
+  ends[1]=2
+  if cl_assets_find(text: b"ab",ends: ends.as_slice(),key: b"b",fold: false)!=1: return false
+  var sound_state: FixedArray[u64,6]=fixed_new()
+  if cl_sounds_parse(s: b"",length: 0,edit state: sound_state.as_mut_slice(),edit wav: slots.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
   let sample=b"RIFF,\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x80\xbb\x00\x00\x00\x77\x01\x00\x02\x00\x10\x00data\x08\x00\x00\x00\x00\x40\x00\x00\x00\xc0\x00\x20"
-  if cl_assets_sound_step(phase: 3,root: b"/",real: b"/b",text: b"ab",ends: ends.as_slice(),index: 1,present: true,error: b"",data: sample,edit wav: info.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=0: return false
+  if cl_assets_sound_once(phase: 3,root: b"/",real: b"/b",text: b"ab",ends: ends.as_slice(),index: 1,present: true,error: b"",data: sample,edit wav: info.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=0: return false
   return info[0]==4 and info[1]==48000 and info[2]==1
 
 @export_abi
@@ -347,7 +355,8 @@ pub fn test_cl_assets_skipped_face() -> bool:
   if cl_declare_fonts(s: b"",edit rows: rows.as_mut_slice())!=2: return false
   if rows[12]!=100 or rows[13]!=300 or rows[17]!=1 or rows[26]!=0: return false
   var dst: FixedArray[u8,8]=fixed_new()
-  return cl_replace_family(keys: b"",ends: rows.as_slice().take(0),name: b"\"\"",cache: false,edit dst: dst.as_mut_slice())==cl_assets_span(a: CL_NONE,b: 0)
+  var answer: FixedArray[u32,2]=fixed_new()
+  return cl_replace_family(keys: b"",ends: rows.as_slice().take(0),plans: rows.as_slice().take(0),pairs: rows.as_slice().take(0),name: b"\"\"",cache: false,edit answer: answer.as_mut_slice(),edit dst: dst.as_mut_slice())==cl_assets_span(a: CL_NONE,b: 0)
 
 @export_abi
 pub fn test_cl_assets_role_and_watch() -> bool:
@@ -407,8 +416,151 @@ pub fn test_cl_assets_loading_match() -> bool:
   ends[1]=9
   var dst: FixedArray[u8,192]=fixed_new()
   let expr=b"\x02\x00\x04\x00\x00\x00lazy\x00\x05\x00\x00\x00eager"
-  return cl_images_check_value(prop: b"loading",allowed: b"lazyeager",ends: ends.as_slice(),expr:,edit dst: dst.as_mut_slice())==0
+  return cl_assets_whole_value(prop: b"loading",allowed: b"lazyeager",ends: ends.as_slice(),expr:,edit dst: dst.as_mut_slice())==0
 
 @export_abi
 pub fn test_cl_assets_webp_signature() -> bool:
   return cl_bundled_raster(b"RIFF1234WEBP") and not cl_bundled_raster(b"RIFF1234WAVE") and not cl_bundled_raster(b"riff1234WEBP") and not cl_bundled_raster(b"RIFF1234WEB")
+
+@export_abi
+pub fn test_cl_assets_profile_pages() -> bool:
+  facets no_gc, fuel
+  var attrs: FixedArray[u32,3]=fixed_new()
+  var state: FixedArray[u64,3]=fixed_new()
+  var replies: FixedArray[u32,2]=fixed_new()
+  attrs[0]=3
+  attrs[1]=4
+  attrs[2]=1
+  state[2]=4294967295
+  if cl_declare_color_profiles(text: b"srca",attrs: attrs.as_slice(),last: false,edit state: state.as_mut_slice().take_mut(2),edit result: replies.as_mut_slice())!=CL_NONE: return false
+  if cl_declare_color_profiles(text: b"xyzq",attrs: attrs.as_slice(),last: false,edit state: state.as_mut_slice(),edit result: replies.as_mut_slice())!=1 or replies[0]!=0: return false
+  if cl_declare_color_profiles(text: b"srca",attrs: attrs.as_slice(),last: false,edit state: state.as_mut_slice(),edit result: replies.as_mut_slice())!=0 or state[0]!=4294967297: return false
+  attrs[0]=16
+  attrs[1]=26
+  if cl_declare_color_profiles(text: b"rendering-intentsaturation",attrs: attrs.as_slice(),last: true,edit state: state.as_mut_slice(),edit result: replies.as_mut_slice())!=0: return false
+  if state[0]!=4294967297 or state[1]!=4294967298 or state[2]!=4294967298: return false
+  state[2]=0x7fffffffffffffff
+  return cl_declare_color_profiles(text: b"rendering-intentsaturation",attrs: attrs.as_slice(),last: true,edit state: state.as_mut_slice(),edit result: replies.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_image_pages() -> bool:
+  facets no_gc, fuel
+  var ends: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  var cursor: FixedArray[u64,2]=fixed_new()
+  ends[0]=1
+  cursor[0]=1
+  cursor[1]=4294967295
+  if cl_images_check_value(prop: b"p",allowed: b"a",ends: ends.as_slice(),expr: b"\x01\x03\x04",last: false,edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if cursor[0]!=2 or cursor[1]!=4294967298: return false
+  if cl_images_check_value(prop: b"p",allowed: b"a",ends: ends.as_slice(),expr: b"\x00\x01\x00\x00\x00A",last: false,edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if cursor[0]!=1: return false
+  if cl_images_check_value(prop: b"p",allowed: b"a",ends: ends.as_slice(),expr: b"\x00\x01\x00\x00\x00a",last: true,edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if cursor[0]!=0: return false
+  return cl_images_check_value(prop: b"p",allowed: b"a",ends: ends.as_slice(),expr: b"\x00\x01\x00\x00\x00a",last: true,edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())!=0
+
+@export_abi
+pub fn test_cl_assets_family_values() -> bool:
+  facets no_gc, fuel
+  var slots: FixedArray[u32,2]=fixed_new()
+  var selected: FixedArray[u32,2]=fixed_new()
+  slots[0]=2
+  slots[1]=1
+  if cl_assets_family_values(token: true,tuples: slots.as_slice(),edit selected: selected.as_mut_slice())!=2 or selected[0]!=2 or selected[1]!=1: return false
+  if cl_assets_family_values(token: false,tuples: slots.as_slice(),edit selected: selected.as_mut_slice())!=1 or selected[0]!=0: return false
+  if cl_assets_family_values(token: true,tuples: slots.as_slice().take(0),edit selected: selected.as_mut_slice())!=0: return false
+  if cl_assets_family_values(token: true,tuples: slots.as_slice(),edit selected: selected.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  slots[0]=0
+  if cl_assets_family_values(token: true,tuples: slots.as_slice(),edit selected: selected.as_mut_slice())!=CL_NONE: return false
+  slots[0]=CL_NONE
+  return cl_assets_family_values(token: true,tuples: slots.as_slice(),edit selected: selected.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_family_fields() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  if cl_font_uses(s: b"''",token: false,edit dst: dst.as_mut_slice(),edit ends: ends.as_mut_slice())!=0x80000005: return false
+  if cl_font_uses(s: b"'a;'",token: false,edit dst: dst.as_mut_slice(),edit ends: ends.as_mut_slice())!=0x80000005: return false
+  if cl_font_uses(s: b"'a{'",token: false,edit dst: dst.as_mut_slice(),edit ends: ends.as_mut_slice())!=0x80000005: return false
+  if cl_font_uses(s: b"'a}'",token: false,edit dst: dst.as_mut_slice(),edit ends: ends.as_mut_slice())!=0x80000005: return false
+  if cl_font_uses(s: b"AB",token: false,edit dst: dst.as_mut_slice().take_mut(1),edit ends: ends.as_mut_slice())!=CL_NONE: return false
+  return cl_font_uses(s: b"AB",token: false,edit dst: dst.as_mut_slice().take_mut(2),edit ends: ends.as_mut_slice())==1 and ends[0]==2
+
+@export_abi
+pub fn test_cl_assets_sound_windows() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u64,15]=fixed_new()
+  var wav: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  // Skip a maximal odd chunk. Its pad and the following data header
+  // both lie past the addressable end of a single slice.
+  let wide=b"\x52\x49\x46\x46\x2c\x00\x00\x00\x57\x41\x56\x45\x66\x6d\x74\x20\x10\x00\x00\x00\x01\x00\x01\x00\x80\xbb\x00\x00\x00\x77\x01\x00\x02\x00\x10\x00\x4a\x55\x4e\x4b\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+  if cl_sounds_parse(s: wide.take(47),length: 4294967356,edit state: state.as_mut_slice(),edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sounds_parse(s: wide,length: 4294967356,edit state: state.as_mut_slice(),edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE-2 or state[0]!=4294967340: return false
+  if cl_sounds_parse(s: b"\x64\x61\x74\x61\x08\x00\x00\x00\x00\x40\x00\x00\x00\xc0\x00\x20",length: 4294967356,edit state: state.as_mut_slice(),edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if wav[0]!=4 or wav[1]!=48000 or wav[2]!=1: return false
+  state[0]=0
+  let data=b"\x52\x49\x46\x46\x2c\x00\x00\x00\x57\x41\x56\x45\x66\x6d\x74\x20\x10\x00\x00\x00\x01\x00\x01\x00\x80\xbb\x00\x00\x00\x77\x01\x00\x02\x00\x10\x00\x64\x61\x74\x61\x08\x00\x00\x00\x00\x40\x00\x00\x00\xc0\x00\x20\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20\x21\x22\x23\x24\x25\x26\x27\x28\x29\x2a\x2b\x2c\x2d\x2e\x2f\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x3a\x3b\x3c\x3d\x3e\x3f\x40\x41\x42\x43"
+  // A partial header is lent again. On success K rewinds for SHA-256.
+  if cl_declare_sounds(s: data.take(64),length: 120,edit state: state.as_mut_slice(),edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE-2 or state[0]!=36: return false
+  if cl_declare_sounds(s: data.tail(36),length: 120,edit state: state.as_mut_slice(),edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE-2 or state[0]!=0 or state[6]!=1: return false
+  if cl_declare_sounds(s: data.take(63),length: 120,edit state: state.as_mut_slice(),edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_declare_sounds(s: data.take(64),length: 120,edit state: state.as_mut_slice(),edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE-2 or state[0]!=64: return false
+  if cl_declare_sounds(s: data.tail(64),length: 120,edit state: state.as_mut_slice(),edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  return dst.as_slice().eq_at(0,b"48fcc393a54c82416439a652ebd2f5f7bd2ce7e08aae1c23897d74018ba9a0d6")
+
+@export_abi
+pub fn test_cl_assets_duplicate_bounds() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  var ranges: FixedArray[u32,2]=fixed_new()
+  ends[0]=2
+  if cl_assets_duplicate(first: b"\xff",name: b"b",edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_duplicate(first: b"a",name: b"\xff",edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_duplicate(first: b"a",name: b"b",edit dst: dst.as_mut_slice())==CL_NONE: return false
+  if cl_assets_append_refused(text: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice().take_mut(2),edit ranges: ranges.as_mut_slice())!=1 or ranges[1]!=2: return false
+  if cl_assets_append_refused(text: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice().take_mut(1),edit ranges: ranges.as_mut_slice())!=CL_NONE: return false
+  return cl_assets_append_refused(text: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice(),edit ranges: ranges.as_mut_slice().take_mut(1))==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_empty_path_data() -> bool:
+  facets no_gc, fuel
+  if not cl_assets_svg(s: b"<svg><path d=''/></svg>",view: b"",path: b"",odd: false,why: b"",fix: b"",error: b"a `<path>` has no `d`"): return false
+  return cl_assets_svg(s: b"<svg><path d='  '/></svg>",view: b"",path: b"",odd: false,why: b"",fix: b"",error: b"a `<path>` has no `d`")
+
+@export_abi
+pub fn test_cl_assets_snapshot() -> bool:
+  facets fuel
+  var end: FixedArray[u32,1]=fixed_new()
+  var kind: FixedArray[u32,1]=fixed_new()
+  var limit: FixedArray[u32,1]=fixed_new()
+  var css: FixedArray[u32,3]=fixed_new()
+  var answer: FixedArray[u32,3]=fixed_new()
+  var plan: FixedArray[u32,2]=fixed_new()
+  end[0]=4
+  kind[0]=4
+  limit[0]=3
+  css[0]=8
+  css[1]=8
+  css[2]=5
+  let hit=cl_assets_measure(names: b"Body",ends: end.as_slice(),tags: kind.as_slice(),limits: limit.as_slice(),css: css.as_slice(),key: b" Body ",edit selected: answer.as_mut_slice())
+  if hit!=2 or answer[0]!=8 or answer[1]!=5: return false
+  plan[0]=91
+  plan[1]=2
+  css[0]=650
+  css[1]=1
+  css[0]=CL_NONE
+  if cl_assets_measure(names: b"Body",ends: end.as_slice(),tags: kind.as_slice(),limits: limit.as_slice(),css: css.as_slice(),key: b"Body",edit selected: answer.as_mut_slice())!=CL_ASSETS_ABSENT: return false
+  css[0]=650
+  if cl_assets_stack_lookup(keys: b"Body",ends: end.as_slice(),plans: plan.as_slice(),pairs: css.as_slice().take(2),name: b"Absent",cache: false,edit answer: answer.as_mut_slice())!=CL_NONE: return false
+  let family=cl_assets_stack_lookup(keys: b"Body",ends: end.as_slice(),plans: plan.as_slice(),pairs: css.as_slice().take(2),name: b"BODY",cache: false,edit answer: answer.as_mut_slice())
+  return family==0 and answer[0]==91 and answer[1]==1 and answer[2]==1301
+
+@export_abi
+pub fn test_cl_assets_embedded_quotes() -> bool:
+  facets no_gc, fuel
+  var ends: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  return cl_font_uses(s: b"'A' 'B'",token: false,edit dst: dst.as_mut_slice(),edit ends: ends.as_mut_slice())==0x80000003 and dst.as_slice().eq_at(0,b"a quoted CSS family name")

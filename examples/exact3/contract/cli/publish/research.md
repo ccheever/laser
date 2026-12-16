@@ -20,7 +20,7 @@ measure only the selector under this machine's varying load.
 
 ## Surface maps and Plan loans
 
-Base 006 supplies UTF-8, JSON event reading, key sorting, number rendering,
+Base 007 supplies UTF-8, JSON event reading, key sorting, number rendering,
 quoting and SHA-256. The check verifies the snapshot before staging it.
 The argument reader needs Value semantics, including duplicate replacement.
 The keys reader needs typed validation before normalization. A malformed
@@ -112,7 +112,42 @@ successful native calls per adapter function. Substitution controls
 use the original arguments and keys bodies in turn. Returning the right
 map passes the value test and fails the invocation check. See [audit response](AUDIT-RESPONSE.md).
 
-## Differential results on compiler 335a4d45
+## Shared records and runtime controls
+
+The eight vendored base files match snapshot 007 byte for byte. The
+new K translation unit imports the lead's diagnostic, source table,
+map and declaration modules directly. The native binding and the Wasm
+tests use these same imports. Each invocation creates local arenas and
+returns dictionary IDs while all backing values are still borrowed.
+
+In publication the transaction cursor keeps the first failure's opcode
+and index through recovery. The host returns an effect tag or OS text.
+K selects the original path, formats the refusal and appends recovery
+context if needed. Manifest errors use the active cursor operation and
+face status to select the app diagnostic. The temporary auth provider
+changes only the type of its borrowed Sources parameter. Its logic
+still runs in Rust. K resolves the primary path and all related files
+before returning a result. An explicit related path is preserved even
+if its span belongs to another graph.
+
+For game declaration failures K publishes the reader's exact message
+and a file ID. For a malformed Plan it selects a lint ID and no file.
+The other declaration type belongs to src/map.rs. In the supplementary
+scratch test the provider lends a live map to the K declaration turns.
+K selects admission, omission, export or failure, retrieves committed
+text, replay and widget IDs and returns them to the observing test.
+The test compares omission and local text with stock, then validates
+Plan shape before the map is released. The K cases also exercise widget
+selection, producer refusal and invalid leases. No map adapter is
+installed in the unmodified suites.
+
+Each of the six generated entry points has two independent controls.
+One returns before invoking K. One changes the selected ID or replay
+bit after K completes. The supplementary Rust test must fail its value
+assertion in every case. The existing reader substitutions independently
+check whether a correct value came from a skipped K invocation.
+
+## Differential results on compiler 3214567e
 
 The silent-result audit found no conflicting declarations, unresolved
 calls, f32 arithmetic, signed 64-bit slice exports or oversized local
@@ -123,8 +158,13 @@ workarounds were unnecessary. The Plan projection remains an indexed
 byte loan because its variable-width string table crosses the ABI.
 
 All 265 Rust observations and 36 private traces passed under optimized
-native, sanitizer, Pilot and Wasm. Lean approved 1,373 of 2,036 native
-sites with 663 residual and 2,687 of 3,383 Wasm sites with 696 residual.
+native, sanitizer, Pilot and Wasm. Lean approved 1,376 of 2,036 native
+sites with 660 residual and 2,690 of 3,383 Wasm sites with 693 residual.
+The ten additional shared tests passed on all four engines. Shared
+builds had 110/156 native and 285/333 Wasm approvals. The compiler's
+version 2 JSON report marked both named files complete, with 301 and
+10 tests respectively. The harness gives each invocation a single
+file and independently verifies its exit and count.
 The Wasm image includes the replay exports. The new loops over journal
 rows, Plan offsets and mutable output windows retain runtime checks.
 The approval counts do not establish termination or host correctness.
@@ -178,7 +218,7 @@ The mutation counts cover only the seeded sample and the replay command.
 The cursor run includes the selector, all timestamp vectors and the
 scan protocol traces. Other runs use the entire replay.
 
-The final run rejected 40 of 40 changes each in json_view, publication,
+The original five-file run rejected 40 of 40 changes each in json_view, publication,
 reach and scan. Surface rejected 35 of 40. Its five remaining changes
 affect two positions inside validated objects, two comparisons where
 zero is unreachable and the literal flag in a source-only predicate.
@@ -186,11 +226,27 @@ No job timed out. The surface mutation tool exited 1 and its five changes
 matched the documented reasons. All nine new cases of changed behavior
 were detected on the rerun.
 
+The new campaign retains the five unchanged campaigns from 9c76b6f606
+with source hashes and the compiler pin. The first shared-module sweep
+refused 38 of 40 changes. The survivors disabled the field-count guard
+and conflated a failed arena insertion with a provider refusal. Added
+short and long field vectors and a direct test of both uncommitted
+stages. The allocation case tests the returned state, without forcing
+a real out-of-memory condition.
+
+After adding the source resolver and boundary cases, the final sweep
+rejected 39 of 40. The remaining flip affects only wrote_notfound on
+the temporary map. The shared lookup compares sites and graph_base.
+The declaration turn consults snapshot_input alone. No returned field
+depends on wrote_notfound and the map is released before return.
+The first full run flagged this unclassified survivor. Its equivalence
+is recorded in mutation-survivors.tsv.
+
 ## Timing and memory
 
 Nine paired samples after warmup each made one million newest-source
-comparisons. The median on macOS arm64 was 28.871 ms for Rust and
-8.246 ms for K. Both implementations selected 261,905 paths per sample.
+comparisons. The median on macOS arm64 was 59.809 ms for Rust and
+17.969 ms for K. Both implementations selected 261,905 paths per sample.
 The paired process peaked at 2,097,152 bytes. The samples include Path
 operations and the generated K binding. They do not include directory
 I/O, compilation or publication. The machine was shared. See the
@@ -205,8 +261,8 @@ test aborted on its own. The comparison retains the abort as well as
 the named results. The two logs include the following output.
 
 ```text
-stock    apps/notes/app.contract: 34968713 instructions exceed 33762858
-adapted  apps/notes/app.contract: 34468077 instructions exceed 33762858
+stock    apps/notes/app.contract: 34121320 instructions exceed 33762858
+adapted  apps/notes/app.contract: 34930950 instructions exceed 33762858
 fatal runtime error: stack overflow, aborting
 error: 6 targets failed:
     `-p contract --test compile_cost`

@@ -1,7 +1,10 @@
 """Run the transitive test set for one implementation in a kmutate copy."""
+from hashlib import sha256
+import importlib.util
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -29,36 +32,57 @@ def join(core, root):
                 if name and not name.startswith('#')]
     base = ''.join(manifest(core,'base/join'))
     base += ''.join(manifest(core,'base/data.join'))
+    spec = importlib.util.spec_from_file_location('core_shared', core/'oracle/shared.py')
+    shared = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(shared)
+    base += runpy.run_path(str(core/'oracle/base/wire_provider.py'))['source'](core, False)
+    for name in ('payload','registration','rebuild','argwire'):
+        base += shared.internal((core/'shared'/(name+'.lsrk')).resolve())
     return base+''.join(manifest(root,'join'))
 
 
 def fixtures(root):
-    vendor = Path(os.environ.get('SCHEMA_CORE',root.parent)).parent/'data'
-    # Game data's view renderer uses scalar decoding and shortest decimal
-    # formatting. Take these definitions straight from the published base.
-    base = max(p for p in (vendor.parents[1]/'base/snapshot').iterdir() if p.name.isdigit())
+    core = Path(os.environ.get('SCHEMA_CORE',root.parent))
+    pinned = root/'oracle/vendor'
+    for entry in (pinned/'sha256.txt').read_text().splitlines():
+        expected, path = entry.split()
+        if sha256((pinned/path).read_bytes()).hexdigest() != expected:
+            raise ValueError(f'changed private replay input {path}')
+    vendor = pinned/'game/data'
+    base = core.parents[1]/'base/snapshot/007'
     number = (base/'number.lsrk').read_text()
     text = (base/'text.lsrk').read_text()
     private = (base/'fields.lsrk').read_text().split('pub record BaseJsonStep:')[0]
     private += number[number.index('fn base_format_width('):number.index('fn base_exact(')]
-    private += number[number.index('@export_abi\npub fn base_digits('):number.index('fn base_render(')]
-    private += text[text.index('@export_abi\npub fn base_scalar('):].split('\n\n')[0]+'\n'
+    # The refreshed lead prelude supplies both exports. Older integrations
+    # (including the audit checkout) still need them from the same snapshot.
+    prelude = join(core,root)
+    for source, name, end in [(number,'digits','fn base_upper('),(text,'scalar','\n\n')]:
+        start = '@export_abi\npub fn base_'+name+'('
+        if 'fn base_'+name+'(' not in prelude:
+            private += source[source.index(start):].split(end,1)[0].rstrip()+'\n'
+    private += number[number.index('fn base_upper('):number.index('fn base_render(')]
     private += 'record GDSeq:'+ (vendor/'types.lsrk').read_text().split('record GDSeq:')[1].split('record GDHint:')[0]
-    private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['wire','fixed','slots','escape','view'])
-    # Use content's own encoder and digest in the private declaration replay.
-    content = Path(os.environ.get('SCHEMA_CORE',root.parent))/'content'
-    raw = (content/'content.lsrk').read_text()
-    private += raw[raw.index('pub fn gc_content_hash('):raw.index('const GC_CONTENT_LIMIT')]
-    raw = (content/'authoring.lsrk').read_text()
-    private += raw[raw.index('pub fn gc_authoring_description_digest('):raw.index('record GcContentListingResult:')]
-    return private + (root/'oracle/private.lsrk').read_text()
+    # The production scalar provider already includes Game Data diagnostics.
+    wire = (vendor/'wire.lsrk').read_text()
+    begin = wire.index('fn gd_number(')
+    add = wire.index('@export_abi\npub fn gd_wire_add(')
+    describe = wire.index('@export_abi\npub fn gd_describe(')
+    assert wire[begin:add] + wire[describe:] in prelude
+    private += wire[:begin] + wire[add:describe]
+    private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['fixed','slots','escape','view'])
+    private += (pinned/'description.lsrk').read_text()
+    return private + ''.join((root/'oracle'/name).read_text() for name in
+                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk','scalar_test.lsrk'))
 
 
 def focus(text, subject, entries=None):
     # All assertions that call a function defined in the selected file,
     # including via private helpers. Keep transitive dependencies too.
     definition = re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\([^\n]*\n(?:[ \t][^\n]*\n|\n)*')
-    called = {m[1]:set(re.findall(r'\b(\w+)\(',m[0])) for m in definition.finditer(text)}
+    # A named callback passed to a shared helper is a dependency too.
+    names = {m[1] for m in definition.finditer(text)}
+    called = {m[1]:names.intersection(re.findall(r'\b\w+\b',m[0])) for m in definition.finditer(text)}
     affected = set(m[1] for m in definition.finditer(subject))
     while True:
         prev = len(affected)

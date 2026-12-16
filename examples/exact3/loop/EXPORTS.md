@@ -15,12 +15,12 @@ Published 2026-12-15 under compiler 335a4d45 for the unit catalog seam.
 | LoCatalogPackage | record | name, directory, dependencies (label rows of names), member. Rows are in strictly increasing name order. |
 | LoCatalogCopy | record | file, at, check, package, prepare of one table in a copied file. |
 | lo_catalog_size(units, packages, copies, labels, numbers: u32) -> u64 | fn | Words in the host projection. |
-| lo_catalog_load(w, text, edit units, edit packages, edit copies, edit labels, edit numbers) -> u64 | create | Validates the whole projection, then fills the five arenas. Returns 0, or one plus the first refused word with the arenas unchanged. |
+| lo_catalog_load(w, text, edit units, edit packages, edit copies, edit labels, edit numbers) -> u64 | create | Validates the whole projection, then clears and fills the five arenas. Returns 0, or one plus the first refused word. A refused projection leaves the arenas unchanged. When an arena refuses a row, the arenas hold the rows stored before it. At most 65535 units, packages and copies and 1048575 labels and numbers (changed from 16777215 on 2026-12-16, before any consumer outside units). |
 | lo_catalog_store(units, packages, copies, labels, numbers, edit w) -> u64 | fn | Writes the projection back. A short loan returns the size and writes nothing. |
 | lo_catalog_unit_add(edit units, u) -> u32 | create | Appends a row and returns its index, or 0xffffffff. |
 | lo_catalog_find(units, text, id) -> u32 | find | First row with this id, or 0xffffffff. |
 | lo_catalog_package(packages, text, name) -> u32 | find | Binary search by name, or 0xffffffff. |
-| lo_catalog_set_gate / lo_catalog_set_platform / lo_catalog_set_flags(edit units, index, value) -> bool | edit | `requires` an index in range and a valid tag or flag set. A refused precondition edits nothing. |
+| lo_catalog_set_gate / lo_catalog_set_platform / lo_catalog_set_flags(edit units, index, value) -> bool | edit | `requires` an index in range and a valid tag or flag set. A refused precondition stops the call before any edit: a native test traps with a contract violation, and a wasm32 export returns status 4 without writing its result. Check the index and value first when a refusal is an expected outcome. |
 | lo_catalog_gate, lo_catalog_price, lo_catalog_hourly_host(u) | query | Unit::gate, Unit::price, Unit::hourly_host. |
 | lo_catalog_command_compare(text, a, b) -> u32 | query | Unit::command order: preparation then check, absent first; 0 less, 1 equal, 2 greater. |
 | lo_catalog_compare, lo_catalog_equal, lo_catalog_span, lo_catalog_word, lo_catalog_absent, lo_catalog_is_absent | helpers | Span comparison and the one-word span form (start in the high half, all ones absent). |
@@ -33,4 +33,73 @@ or through a converter that the check compares field by field.
 
 Host entries in shared/unit_catalog_test.lsrk exercise the module on
 both targets: lo_catalog_roundtrip, lo_catalog_apply (find, package,
-three edits) and lo_catalog_query.
+three edits) and lo_catalog_query. The Wasm replay also loads a catalog
+at each count limit and one past it.
+
+Adopted by units/report.lsrk, which loads the catalog for the budget
+report (see LEAD-NOTES.md).
+
+## shared/unit_controls.lsrk
+
+Published 2026-12-16 under compiler 335a4d45 for the named timing
+controls seam: the `BTreeMap<String, Vec<bool>>` that
+`receipt::Inputs::changed_readers` builds and `Units::select` reads.
+
+| Name | Kind | Contract |
+|---|---|---|
+| LoControlRow | record | path (LoSpan into the text) and hits (LoSpan into the hit arena, one byte per catalog unit, 1 when that unit's reading of the file changed). Rows are in strictly increasing path byte order. |
+| lo_controls_size(rows, units: u32) -> u64 | fn | Words in the host projection. |
+| lo_controls_load(w, text, edit rows, edit hits) -> u64 | create | Validates the projection, then clears and fills both arenas. Returns 0, or one plus the first refused word. A refused projection leaves the arenas unchanged. When an arena refuses a row, the arenas hold the rows stored before it. At most 65535 rows and 65535 units. |
+| lo_controls_store(rows, hits, units, edit w) -> u64 | fn | Writes the projection back. A short loan returns the size and writes nothing. |
+| lo_controls_add(edit rows, edit hits, text, path, flags) -> u32 | create | Appends a row after every existing path; nonzero flags store 1. Returns the index, or 0xffffffff when the path is out of order or outside the text, the flag count differs from the first row, or storage fails. |
+| lo_controls_find(rows, text, path) -> u32 | find | Binary search by path bytes, or 0xffffffff. |
+| lo_controls_hit(rows, hits, row, unit) -> u32 | query | 0 or 1, or 0xffffffff for a unit outside the row. `requires row<rows.len`. |
+| lo_controls_set(rows, edit hits, row, unit, value) -> bool | edit | Sets or clears one hit; false for a unit outside the row. `requires row<rows.len`. |
+| lo_controls_all(rows, hits, row) -> bool | query | Every hit of the row is set. `requires row<rows.len`. |
+| lo_controls_widens(rows, hits, text, path) -> bool | query | Units::select on one control file: true without a row; with a row, true only for Cargo.lock with every hit set. `controls: None` behaves as a map with zero rows. |
+| lo_controls_selected(rows, hits, text, path, unit) -> u32 | query | Units::select for one changed path and unit: 0 no row (Rust asks Units::reads), 1 changed, 2 unchanged, 3 unit outside the row. |
+
+The host projection is two count words (rows, units), one path span per
+row, then ceil(units/64) bit words per row: bit i of word i/64 is unit i,
+and padding bits are zero. A refused precondition behaves as in the
+catalog: a native test traps, a wasm32 export returns status 4.
+
+Host entries in shared/unit_controls_test.lsrk exercise the module on
+both targets: lo_controls_roundtrip and lo_controls_apply (find, hit,
+set, all, widens, selected, add).
+
+
+## shared/unit_load.lsrk
+
+Published 2026-12-16 under compiler 3214567e for the unit table load
+seam: the directory listing, kind checks and name rule that
+`units::toml_files` and `read_declarations` run around a stat and a
+read. No record; every value is a word, a span or a byte.
+
+| Name | Kind | Contract |
+|---|---|---|
+| lo_load_check(w, text) -> u64 | fn | Validates a listing projection: a count of at most 0xfffff, then one path span per path, strictly increasing as bytes. Returns 0, or one plus the first refused word. |
+| lo_load_entries(w, text, dir, edit list) -> u64 | fn | The first component under `dir/` of every listed path, once each, then `dir` itself when listed, in byte order (Rust's BTreeSet, so `dir/a` sorts before `dir/a.toml`). Writes spans into text and returns the count, or 1<<63 plus the refused listing word. A short list returns a length that suffices, at least the count, and writes nothing; retry with it. |
+| lo_load_keep(entries, text, dir, kinds, edit keep) -> u64 | fn | Kinds per entry: 0 missing, 1 regular file, 2 directory, 3 other (a link). Writes the indices of the kept `.toml` files and returns their count, or 1<<63 \| code<<32 \| index of the first refused entry: code 1 the declaration root is not a directory, code 2 an entry must be a regular file (a `.toml` entry, or under loop/tables/units any directory), code 3 an entry span outside the text. `requires kinds.len==entries.len and keep.len>=entries.len`. |
+| lo_load_unit(path) -> u64 | fn | file_unit plus the name rule: the span of NAME in `loop/tables/units/NAME.toml` when NAME matches `[a-z][a-z0-9]*(-[a-z0-9]+)*` and is not `all`, else 0xffffffff. |
+| lo_load_message(code, file, edit dst) -> u32 | fn | Writes `FILE: MESSAGE` for codes 1 to 4 (4 is `disappeared`) and returns its length, or the length alone, writing nothing, when dst is short. Another code or a file over 0xffff bytes returns 0xffffffff. |
+
+Host entries in shared/unit_load_test.lsrk (lo_load_entries_abi,
+lo_load_keep_abi, lo_load_unit_abi, lo_load_message_abi) exercise the
+module on both targets.
+
+## shared/unit_owner.lsrk
+
+Published 2026-12-16 under compiler 3214567e for the owner map seam:
+`Units::owner_by_directory` and `Units::owner`. No record. The map
+projection is two span words per local package in name order over one
+text, its directory then its name. The table is u32 slots, each zero or
+one plus a package position.
+
+| Name | Kind | Contract |
+|---|---|---|
+| lo_owner_build(pairs, text, edit slots) -> u64 | fn | Fills slots from the projection and returns the slot count the table needs, 2*packages+1. A shorter slots is left untouched; retry with the returned count. A longer one works. When packages share a directory the last in name order owns it, as the HashMap collect keeps the last insert. Refuses with 1<<63 for an odd or oversized word count and 1<<63 \| i+1 for a word i outside text, writing nothing. |
+| lo_owner_find(path, pairs, text, slots) -> u64 | fn | The package whose directory most closely contains path: path itself, then each prefix before a slash from the longest, then the root "". The high half counts the directories tested (Units::owner's path_checks); the low half is one plus the owner's position, or 0. Read the owner's name from pairs[2*position+1]. All ones when slots is not a table lo_owner_build wrote over these pairs and text, or the path is longer than 0xfffffffd bytes. |
+
+Host entries in shared/unit_owner_test.lsrk (lo_owner_build_abi,
+lo_owner_find_abi) exercise the module on both targets.

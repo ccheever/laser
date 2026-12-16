@@ -4,17 +4,25 @@ mod poison;
 mod loaded;
 #[path = "physics_baseline.rs"]
 mod physics;
+mod scratch;
+mod field;
+include!("games.rs");
 
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("scenario") {
         return poison::adapter_scenario();
     }
     harvest();
+    physics::record_game();
+    field::record_game();
+    loaded::record_game();
+    scratch::record_game();
     loaded::record_loaded();
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     transactions();
     poison::record_interruptions();
+    poison::record_retries();
     std::panic::set_hook(hook);
     let mut x = 0x8db1f771_u32;
     for ticks in [0, 1, 2, 4, 5, 12, 50, 300, 600, 65536].into_iter().chain((0..16).map(|_| {

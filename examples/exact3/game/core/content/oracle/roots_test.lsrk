@@ -1,0 +1,16 @@
+pub fn test_gc_content_args_origin() -> bool:
+	let captured=gc_content_capture_args(setup: 1, current: 2)
+	if captured.setup.paused or captured.current.paused: return false
+	var words: FixedArray[u8, 8]=fixed_new()
+	if not gc_content_argument_words(setup: b"\x01\x00\x00\x00", current: b"\x02\x00\x00\x00", edit dst: words.as_mut_slice()): return false
+	if words.as_slice().read_u32_le(0)!=1 or words.as_slice().read_u32_le(4)!=2: return false
+	if gc_content_argument_words(setup: b"", current: b"1234", edit dst: words.as_mut_slice()): return false
+	if gc_content_argument_words(setup: b"1234", current: b"12345", edit dst: words.as_mut_slice()): return false
+	if gc_content_argument_words(setup: b"1234", current: b"1234", edit dst: words.as_mut_slice().take_mut(7)): return false
+	return words.as_slice().read_u32_le(0)==1 and words.as_slice().read_u32_le(4)==2
+
+pub fn test_gc_content_held_blob() -> bool:
+	var data: FixedArray[u8, 3]=fixed_new()
+	data[1]=197
+	if not gc_content_hold_blob(kind: 5, edit data: data.as_mut_slice()): return false
+	return data[1]==197 and gc_content_hold_blob(kind: 5, edit data: data.as_mut_slice().take_mut(0))

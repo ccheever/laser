@@ -15,17 +15,19 @@ from vocabulary_cases import tests
 join_group.here=Path.cwd()
 cache=Path(os.environ['VOCAB_MUTATIONS'])
 cache.mkdir(parents=True,exist_ok=True)
-source=join_group.assemble(cache)
+source=join_group.wasm_join(join_group.assemble(cache))
 cases=tests(Path('oracle/answers.tsv').read_text())+'\n'+Path('oracle/boundaries.lsrk').read_text()
+cases+='\n'+Path('oracle/sweep_guards.lsrk').read_text()
 names=re.findall(r'^pub fn (test_cl_vocabulary_\w+)\(',cases,re.M)
 source+='\n'+cases.replace('pub fn test_', '@export_abi\npub fn test_')
-key=hashlib.sha256(source.encode()+(cache/'types.lsrk').read_bytes()
+siblings=join_group.modules
+key=hashlib.sha256(source.encode()+b''.join((cache/name).read_bytes() for name in siblings)
                    +Path('oracle/wasm.js').read_bytes()+os.environ['K_PIN'].encode()).hexdigest()
 work=cache/key
 work.mkdir(exist_ok=True)
 if (work/'passed').exists():
     sys.exit(0)
-(work/'types.lsrk').write_bytes((cache/'types.lsrk').read_bytes())
+for name in siblings: (work/name).write_bytes((cache/name).read_bytes())
 (work/'suite.lsrk').write_text(source)
 exports=[arg for name in names for arg in ('--wasm-export','laser_'+name)]
 with (work/'build.log').open('w') as f:

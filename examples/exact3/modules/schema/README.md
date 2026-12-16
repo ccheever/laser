@@ -36,26 +36,56 @@ uninstrumented K library. Its generated Rust bindings record a successful
 return from each called K entry. Each test process gets a new directory
 for these markers. The check requires named calls from the public
 example, schema tests and receipts tests independently. The union must cover all
-exports. The driver removes each observed marker in turn and requires
+75 ms_ entries. The three public lease operations have a separate sibling
+import test on all four arms and direct randomized binding checks. The driver removes each observed marker in turn and requires
 the gate to reject the incomplete set. It also runs two real controls.
 The original Rust example and a schema suite with the Rust export
 implementation restored must both fail the witness check.
 
-The full run compares twelve entry points on one million generated
+The full run compares fifteen entry points on one million generated
 inputs each. The driver in `oracle/grammar.inc` uses a recorded seed
 and prints the first mismatch, including the input. JSON reference
 functions in the scratch driver take in-memory bytes in place of file
 reads. The fixed vectors also exercise real filesystem behavior.
 See `AUDIT-RESPONSE.md` for the scope of these comparisons.
 
-The check also runs one deterministic kmutate sample per implementation
-file with a candidate, using seed 1. The constant Unicode escape table
+The check tracks one deterministic kmutate sample per implementation
+file with a candidate, using seed 1. Following compiler update 6, the
+driver retains samples from 91ed8193 when the source, per-entry replay
+tests and file-specific boundary test match the recorded fingerprint.
+It reruns the changed files and every named mutation. See the rerun
+and reused lists under rung2.kmutate in evidence.json. The constant Unicode escape table
 has no candidates. To repeat an individual sample use
 `./oracle/faults.sh apple.lsrk` from this directory. The runner first
 checks the full comparison on a clean copy and caches the successful
 baseline by inputs, sources and compiler contents. Each changed copy
 must fail a test, and the main driver checks this separately from the
 exit code. The independent sample and the named seeds are finite checks.
+
+## Apple provider extension
+
+[EXPORTS.md](EXPORTS.md) lists the stable types and operations for
+apple/tool and contract/cli. Use the two sibling modules for lookup.
+For a build, append oracle/provider-order to oracle/order. This keeps
+the original library interface and its source digest independent of
+the optional Apple build operations. The caller owns the request log
+and the storage for each complete result. K publishes the workspace,
+selects the target and contributions, and constructs the provider frame.
+The Apple package writers consume that frame to produce their Swift
+call and view code. Rust still supplies filesystem observations and
+performs plan and build orchestration.
+
+The full check also runs `./check.sh providers`. This stage uses the
+apple/tool/packages production order from the same Laser checkout and
+the original Apple Swift writers in the pinned Rust tree. The Rust
+fixture generator in oracle/provider_fixture.rs runs only in scratch.
+The provider stage writes provider-evidence.json next to evidence.json.
+It checks the 37 generated schema_ bindings and requires a failed test
+for each named fault in oracle/provider-mutations and for a separate
+kmutate sample in each new file. The K-only command verifies the extended
+library without a Rust tree and writes provider-k.json.
+The Apple consumer test and the schema tests run in separate compilation
+units so the common schema readers appear once per unit.
 
 ## Interface and ownership
 
@@ -89,8 +119,15 @@ the operations that remain in each row.
 K uses the shared string and number readers, indexes the publication,
 and returns declaration-order binary rows. K handles omitted collections,
 flattened protocol fields, variants, map pairs and view defaults.
-The adapter copies fields into Rust types using `Take`, the inverse
-of `Loan`. No serde decoder runs on these results. Original public
+For public typed Rust returns, the adapter copies fields using `Take`,
+the inverse of `Loan`. No serde decoder runs on these results.
+
+For pinned and local declarations, [MsSchemaLease](EXPORTS.md) keeps
+the materialized schema and its companion payloads in the same K layout
+across calls. The host holds the buffers and copies whole rows into
+request frames. K looks up fields and publishes an updated workspace
+after discovery. The resolver example forbids unpacking typed Rust
+values while comparing declarations, inputs and diagnostics. Original public
 types retain their derives for callers and the Rust reference tests.
 
 Floating slots distinguish null from `inf`, `-inf` and `NaN`. The numeric
@@ -233,7 +270,7 @@ sample. See research.md for scope and earlier failures.
 | `SliceDecl` | `MsSliceDecl` | schema document |
 | `SliceDecl::adapter_sources` | `ms_slice_decl_adapter_sources` | schema document |
 | `ProviderDecl` | `MsProviderDecl` | schema document |
-| `ModuleSchema` | `MsModuleSchema` | schema document |
+| `ModuleSchema` | `MsModuleSchema` row and `MsSchemaLease` | schema document or workspace loan |
 | `SchemaError` | `MsSchemaError` | schema document |
 | `ModuleSchema::from_toml` | `ms_module_schema_from_toml` | schema document |
 | `ModuleSchema::validate` | `ms_module_schema_validate` | schema document |
@@ -274,7 +311,7 @@ sample. See research.md for scope and earlier failures.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The harness has 3,119 lines across check.sh and the top-level Rust,
+The harness has 3,600 lines across check.sh and the top-level Rust,
 include, Python, JavaScript and shell sources in oracle/. The adapter
-has 1,024 lines including its overlay installer. Neither figure includes
+has 1,062 lines including its overlay installer. Neither figure includes
 data, K sources, generated bindings or the unmodified Rust test files.

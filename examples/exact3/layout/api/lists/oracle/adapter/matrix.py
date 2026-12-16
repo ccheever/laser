@@ -49,20 +49,21 @@ def check_point(ws,command,binary,reference):
 
 # Every op the adapter sends through a shared entry. Skipping any one of
 # them without calling K must change the matrix or stop the program.
-# with_hint (call 1) records only a capacity hint Rust never exposes;
-# single_slice (view 3) is a fast path whose one caller, receipt.rs, reads
-# the same children through chunk_slice when it answers None; and
-# the owner release runs as chunk 4 in a debug build and chunk 1 otherwise. The
-# crate-internal views (chunk_slice and chunks) serve other
-# modules of the crate, so the crate's own suite must fail without them.
+# with_hint (call 1) records only a capacity hint Rust never exposes, and
+# the owner release runs as chunk 4 in a debug build and chunk 1 otherwise.
+# The crate-internal views (single_slice, chunk_slice and chunks) have no
+# public method; the K arm of the matrix checks them against each other
+# and against iteration on every list it shows (lists_chunk_views_agree in
+# adapter/private.rs), so skipping one fails the matrix. The crate's own
+# suite must still fail without any op listed in CRATE_ONLY.
 # The owner retain (chunk 3) serves FragmentArena::own, which nothing in
 # the adapted crate calls; the check confirms that from its source.
 OPS={'la_lists_child_call':range(1,18),'la_lists_children_view':range(0,12),
      'la_lists_chunk':range(0,5)}
-UNOBSERVABLE={('la_lists_child_call',1),('la_lists_children_view',3)}
+UNOBSERVABLE={('la_lists_child_call',1)}
 DEBUG_ONLY={('la_lists_chunk',4)}
 RELEASE_ONLY={('la_lists_chunk',1)}
-CRATE_ONLY={('la_lists_children_view',o) for o in (4,5,10)}
+CRATE_ONLY=set()
 UNREACHABLE={('la_lists_chunk',3)}
 
 def crate_skips(work,env):
@@ -117,6 +118,28 @@ def skip_ops(binary,reference,profile):
     print(profile,'op skips refused',len(results))
     return {f'{f}:{o}':why for (f,o),why in results.items()}
 
+def abi_trace(ws,binary,reference,profile):
+    # The sampled run's lines must appear in order in the full run, so
+    # every answer in its trace is one that matched Rust.
+    import lzma
+    path=ws.OUT/f'abi-{profile}'
+    path.write_bytes(b'')
+    # The debug sample grows memory eight words at a time, so K's
+    # allocations meet a full memory and the adapter retries them.
+    growth={'LISTS_GROWTH':'8'} if profile=='debug' else {}
+    p=subprocess.run([binary,'sample' if profile=='release' else 'sample-debug'],cwd=ws.OUT,stdout=subprocess.PIPE,check=True,
+                     env=dict(os.environ,LISTS_ABI_TRACE=str(path),**growth))
+    lines=p.stdout.splitlines(keepends=True)
+    rest=iter(reference)
+    assert lines and all(any(x==y for y in rest) for x in lines), 'sampled lines are not in the full run'
+    data=path.read_bytes()
+    committed=Path(__file__).resolve().parents[1]/f'abi-{profile}.xz'
+    if os.environ.get('LISTS_ABI_RECORD'):
+        committed.write_bytes(lzma.compress(data,preset=9|lzma.PRESET_EXTREME))
+    assert data==lzma.decompress(committed.read_bytes()), ('ABI trace differs from the committed one',profile)
+    print(profile,'ABI trace',len(lines),'sampled lines',len(data),'bytes')
+    return dict(lines=len(lines),bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
+
 def compare(ws,command,core,work,adapted_env):
     results = {}
     for profile in ('release','debug'):
@@ -126,7 +149,8 @@ def compare(ws,command,core,work,adapted_env):
             args = (debug_args(command,src,env) if profile=='debug'
                     else [x for x in core.rust(src,env=env) if x!='-Cpanic=abort'])
             binary = ws.OUT/f'matrix-{profile}-{arm}'
-            command('rustc',*args,'-Cpanic=unwind',f'-Ldependency={ws.OUT}',CLIENT,'-o',binary,cwd=src)
+            cfg = ['--cfg','lists_adapter'] if arm=='k' else []
+            command('rustc',*args,*cfg,'-Cpanic=unwind',f'-Ldependency={ws.OUT}',CLIENT,'-o',binary,cwd=src)
             paths.append(binary.with_suffix('.txt'))
             with paths[-1].open('wb') as out:
                 subprocess.run([binary],cwd=ws.OUT,stdout=out,check=True)
@@ -170,6 +194,7 @@ def compare(ws,command,core,work,adapted_env):
             results[profile]['point_faults'] = check_point(ws,command,binary,points)
             reference = paths[0].read_bytes().splitlines(keepends=True)
             results[profile]['op_skips'] = skip_ops(binary,reference,profile)
+            results[profile]['abi_trace'] = abi_trace(ws,binary,reference,profile)
     assert not any(r['mismatches'] for r in results.values()), results
     results['crate_skips'] = crate_skips(work,adapted_env)
     return results

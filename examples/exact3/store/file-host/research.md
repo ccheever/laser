@@ -988,3 +988,154 @@ The 24 replayed rows include the test-only frontiers.rs under
 native/explore_tests. Per-group test traces are available with
 checks/trace.py. Missing platform evidence and remaining owners
 are described in the group notes and the lane BLOCKERS.md.
+
+## Compiler update 6 and shared ownership
+
+The dependency graph in SEAMS.tsv comes from the partial production
+rows. A line can wait on several owners, so summing the column double
+counts work. The 43 rows describe the original 18 partial files. Names
+was first with 6,046 lines in 13 files. Every named group is assigned
+to the lead. The new declarations live in shared modules alongside
+their private tests. The original 36 records remain byte-identical.
+A borrower imports nested records from the same defining modules as the
+owner. oracle/links.py stages those files without rewriting their bodies.
+The shared tests run together to catch conflicts between imports.
+
+The first adoption replaces src/native/retire.rs in scratch. The
+outstanding list, its byte offsets, accounting, effect ordering and
+failure transitions now live in K. Four names can be outstanding
+normally. The fifth seeded slot cannot be discarded or merged with an
+earlier one. A barrier for a staging operation may carry another
+operation's unlink. The armed barrier requested by retirement has a
+different observation. The driver therefore presents the exact original
+path loans to K, even after an unsuccessful operation. A short
+destination asks the host to grow the loan before attempting the unlink.
+An unsuccessful unlink never appends a row. A failed barrier leaves prior
+successful removals in the journal.
+
+checks/retire.py compiles the pinned method and the actual adapter in
+separate Rust modules sharing one recording host. After each call it
+compares the result, attempted effects, held bytes, visible names,
+lengths and counters. It regenerates 525 snapshots and checks the
+committed bytes. The history replay also runs on wasm32. One million
+generated paths exercise slash runs, dots, parents, non-UTF8 bytes
+and nonzero loan offsets against Path::file_name. Observer strings
+use Rust's lossy conversion after K has selected the leaf. The five
+runtime calls each have two independent negative controls. The first
+returns before the generated call. The second invokes K but replaces
+the return value. Each must fail the comparison at a recorded step.
+
+The initial source sweep accepted a sixth row contract, a missing
+invalid-operation guard and writes to an unused fifth slot. ABI tests
+now require status 4 for invalid loans and check unused storage in the
+retry path. checks/deny.py deliberately tightens both halves of the
+valid full-loan boundary and removes the bad-frame guard. These changes
+must each produce an assertion in a journal replay. The independent
+sweep results and equivalence arguments live in shared.
+
+On 335a4d45, running the standalone scalar falsifier on the imported
+test graph printed the following diagnostic.
+
+    FALSIFIED (confirmed bug via Pilot PBT) test_fh_name_session: inputs=[] -> Unsupported("cross-module call `names_open` requires PilotState::new_program")
+
+The root check was red at the original zero-counterexample assertion.
+The minimal two-file example is recorded in the lane BLOCKERS.md.
+The check retains every diagnostic in the test count and permits
+only that specific unsupported-call result in test and refusal probes.
+The graph-aware Pilot arm, optimized native arm and sanitizer arm still
+have to execute every positive example successfully. The production
+join and each production module require zero counterexamples. The
+optimized wasm32 replay also links on this pin. The previous __multi3
+failure on 9d7587d8 is historical.
+
+A sweep on the staged pending set changed the insertion loop from
+`i-=1` to `i-=0`. The wasm32 process stopped making progress. I stopped
+that mutant, bounded the shifts by the original row count and reran
+the changed module. Its new sweep seeded 38 changes, with only the
+duplicate-key comparison surviving. The same bounded loop is used by
+the later sorted insertions. The mutation driver also imposes a
+30-second bound on each Node sample. The joined replay has no such
+timeout. Capacity probes now allocate tiny arenas to test the first
+failed insert and rollback. The survivor replays also cover first-call
+versus retry state, range settlement, failed receipts, the u64 generation
+limit, a zero-length edit range and the final permissible block boundary.
+
+The update 6 run of all twelve groups completed before publication.
+The first four joins passed under 335a4d45. During the fifth join
+the active compiler changed to 3214567e. The input digest check
+reported `Running core/check.sh` instead of reusing its result.
+That mixed-pin job was terminated and the new run started with fresh
+group checks. The original sweep counts are kept with their compiler
+identity. The first repository check also printed
+`LLP references and metadata: spawnSync python3 ETIMEDOUT`.
+The standalone validator passed and the unchanged gate completed in
+26.31 seconds on retry.
+
+## Rechecking under 3214567e
+
+The original group runners already called laser test on a single file
+and required a successful exit, ok, the expected count and all three
+arms. The new entry check reads version 2 results and requires every
+named file to complete in order. All 1,773 cases across the twelve
+positive replay files passed in one invocation. The parameterized
+private guest helper formerly called test_record is now probe_receipt
+so the new compiler recognizes only the zero-argument test entries.
+
+All twelve independent checks were repeated under 3214567e. The
+separate overlay also rebuilt under this pin and recorded all 86
+additional bindings. Among them, the successful first calls per test
+thread for retirement_step, retirement_event and retirement_at numbered
+58, 349 and 7 respectively. The same test may exercise several
+bindings. The negative controls in checks/retire.py demonstrate
+that suppressing the calls or discarding the answers changes behavior.
+
+The previous summary refused an intermediate workspace with a staged
+entry_map and no result for it. Restoring the last checked set passed.
+The summary now permits an open suffix of SEAMS.tsv while still
+requiring exactly one history record per checked interface and full
+agreement with the module list in the evidence. The completed ledger
+has no open suffix. Shared proofs can be reused with FH_RESUME only
+for a matching source, transitive graph, proof driver, compiler and
+Lean checker. A full clean check starts with no proof cache.
+
+The update 6 sweeps sampled 1,530 changes in 45 implementation sources.
+Twenty previously accepted changes are reproduced by
+checks/regressions.py. The journal boundary driver covers two more,
+with both comparison sites on the same line checked independently.
+The remaining 14 have equivalence arguments in
+shared/mutation-survivors.tsv. For the 14 sources with changed tests,
+the second sweep in shared/rechecks.tsv rejected 538 of 543 changes.
+Its five equivalent cases are already in the first ledger. The two
+samples overlap and are counted separately.
+
+The web crate now exports SwIo. The added cross-crate test lends its
+row to the original web request and answer functions. A nine-byte
+read beginning three bytes before 4 GiB returns seven bytes, then two.
+The file-host trace advances by the completed count and records the
+second extent at 4 GiB plus four. The native, sanitizer, Pilot and
+wasm32 results live in web-io.json. The web provider keeps ownership
+of the row and operation payloads.
+
+## Checked header selection on 3214567e
+
+The native slot check and legacy search need different filters and
+the same read order. I used the published header_accept with a single
+decoded slot at a time. A host that eagerly read the whole file before
+calling the filter could report a later read error after an earlier
+match. The K controller asks for one offset at a time. A history can
+contain an open and at most seven read completions. The original Rust
+method supplies the next request or the terminal answer in the oracle.
+The mock file takes decoded words. It makes no claim about the web CRC.
+
+The new 168 fixed prefixes and one million seeded inputs cover both
+policies, including unsupported versions, invalid headers, missing
+files, errors, and slot exhaustion. The omission control bypasses the
+generated binding. Seven targeted changes test opening, failure,
+acceptance, result, count and offset. A separate sweep on header.lsrk
+rejected 39 of 40 changes. The surviving change is equivalent over
+all valid prefixes as detailed in identity/mutation-survivors.tsv.
+
+The integration kept the native log version check in K. It observed
+four first calls to that check and 405 to the new slot controller.
+The two Rust test files remain unclaimed. The standalone trace covers
+27 of 30 literal declarations in account_tests and 24 of 26 in next_tests.

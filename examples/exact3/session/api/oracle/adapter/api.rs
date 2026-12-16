@@ -7,10 +7,18 @@ impl Refused {
     pub fn new(code: Code, message: impl Into<String>) -> Self {
         let message = message.into();
         let mut bytes = vec![0; message.len()];
-        assert_eq!(
-            k::sa_refused(code as u32, message.as_bytes(), &mut bytes).unwrap(),
-            code as u32
-        );
+        let result = k::sa_refused(code as u32, message.as_bytes(), &mut bytes).unwrap();
+        let code = [
+            Code::Closed,
+            Code::OutOfOrder,
+            Code::Malformed,
+            Code::UnknownCheckpoint,
+            Code::NotReproduced,
+            Code::Missed,
+            Code::NoHost,
+            Code::Busy,
+            Code::EditRefused,
+        ][result as usize];
         Self {
             code,
             message: String::from_utf8(bytes).unwrap(),
@@ -31,7 +39,7 @@ pub fn parse_checkpoint(id: &str) -> Option<(u64, u64)> {
         .then_some((pair[0], pair[1]))
 }
 pub fn send<T: Serialize>(to: &mut impl io::Write, record: &T) -> io::Result<()> {
-    let payload = encode::<T>(&serde_json::to_vec(record)?, true)?;
+    let payload = encode::<T>(&serde_json::to_vec(record)?, true, false)?;
     let limit = || io::Error::other("session output exceeds storage limit");
     let size = u32::try_from(payload.len())
         .ok()
@@ -128,12 +136,12 @@ pub fn receive<T: DeserializeOwned>(from: &mut impl BufRead) -> io::Result<Optio
         // Try its K schema before delegating foreign visitors and errors.
         -2 | 1 => match wire::<T>(&line) {
             Err(e) if status == -2 && e.kind() == io::ErrorKind::InvalidData => {
-                Ok(Some(serde_json::from_slice(&line)?))
+                read_original(&line)
             }
             Ok(bytes) => match serde_json::from_slice(&bytes) {
                 Ok(item) => Ok(Some(item)),
                 // Foreign visitors must report positions in the original frame.
-                Err(_) => Ok(Some(serde_json::from_slice(&line)?)),
+                Err(_) => read_original(&line),
             },
             Err(e) if e.kind() == io::ErrorKind::InvalidData => {
                 let _ = serde_json::from_slice::<T>(&line)?;
@@ -148,93 +156,48 @@ pub fn receive<T: DeserializeOwned>(from: &mut impl BufRead) -> io::Result<Optio
     }
 }
 
+// Only a foreign visitor can give the original error location or accept
+// nested ignored fields. The installed check tracks each successful recovery.
+fn read_original<T: DeserializeOwned>(line: &[u8]) -> io::Result<Option<T>> {
+    let item = serde_json::from_slice(line)?;
+    Ok(Some(item))
+}
+
 // Convert the foreign Serde representation to the local record schema.
 // Types outside this crate have no session-specific policy.
 fn wire<T>(src: &[u8]) -> io::Result<Vec<u8>> {
-    encode::<T>(src, false)
+    encode::<T>(src, false, false)
 }
 
-fn encode<T>(src: &[u8], outbound: bool) -> io::Result<Vec<u8>> {
+fn encode<T>(src: &[u8], outbound: bool, display: bool) -> io::Result<Vec<u8>> {
     let name = std::any::type_name::<T>();
-    let kind = if name.starts_with("exact_session_api::") {
-        match name.rsplit("::").next().unwrap() {
-            "Request" => 10,
-            "Op" => 11,
-            "Until" => 31,
-            "Code" => 33,
-            "Range" => 34,
-            "Reply" => 35,
-            "Answer" => 37,
-            "Refused" => 38,
-            "DeliveryReport" => 39,
-            "WorkHandle" => 40,
-            "OpenVerdict" => 41,
-            "Ended" => 49,
-            "EditRefused" => 50,
-            "EditedStyle" => 51,
-            "EditPlace" => 52,
-            "Called" => 53,
-            "Recorded" => 54,
-            "Input" => 55,
-            "Handler" => 56,
-            "Commit" => 57,
-            "Revisions" => 58,
-            "Written" => 59,
-            "Issued" => 69,
-            "Cited" => 70,
-            "Settled" => 71,
-            "How" => 72,
-            "Requested" => 73,
-            "Why" => 74,
-            "ProvenanceExpired" => 75,
-            "Stated" => 76,
-            "Noded" => 77,
-            "Absent" => 78,
-            "Excluded" => 79,
-            _ => 0,
-        }
-    } else {
-        0
+    let capacity = || io::Error::other("session wire capacity");
+    let length = u32::try_from(src.len()).map_err(|_| capacity())?;
+    let mut plan = k::SaPlan {
+        kind: 0,
+        capacity: 0,
+        scratch: 0,
     };
-    let kind = if outbound { kind | (1 << 31) } else { kind };
-    let capacity = u32::try_from(src.len())
-        .ok()
-        .and_then(|n| n.checked_add(32))
-        .ok_or_else(|| io::Error::other("session wire capacity"))?;
-    let mut dst = vec![0; capacity as usize];
-    let (mut tape, mut nodes, mut text) = (Vec::new(), Vec::new(), Vec::new());
-    loop {
-        let n = k::sa_encode(kind, src, &mut tape, &mut nodes, &mut text, &mut dst)
+    let (mut tape, mut nodes, mut text, mut dst) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut status = 0;
+    let call = if display { k::sa_format } else { k::sa_encode };
+    while k::sa_plan(name.as_bytes(), outbound, length, status, &mut plan).unwrap() {
+        dst.resize(plan.capacity as usize, 0);
+        tape.resize(plan.scratch as usize, 0);
+        nodes.resize(plan.scratch as usize, 0);
+        text.resize(plan.scratch as usize, 0);
+        status = call(plan.kind, src, &mut tape, &mut nodes, &mut text, &mut dst)
             .map_err(|_| io::Error::other("session wire trap"))?;
-        if n == -3 {
-            let size = nodes
-                .len()
-                .max(128usize)
-                .checked_mul(2)
-                .filter(|n| u32::try_from(*n).is_ok())
-                .ok_or_else(|| io::Error::other("session scratch capacity"))?;
-            tape.resize(size, 0);
-            nodes.resize(size, 0);
-            text.resize(size, 0);
-            continue;
+        if status >= 0 {
+            dst.truncate(status as usize);
+            return Ok(dst);
         }
-        if n == -1 {
-            dst.resize(
-                dst.len()
-                    .checked_mul(2)
-                    .filter(|n| u32::try_from(*n).is_ok())
-                    .ok_or_else(|| io::Error::other("session wire capacity"))?,
-                0,
-            );
-            continue;
-        }
-        if n < 0 {
+        if status == -2 {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "invalid session record",
             ));
         }
-        dst.truncate(n as usize);
-        return Ok(dst);
     }
+    Err(capacity())
 }

@@ -6,6 +6,12 @@ import mutate
 index=Path('oracle/mutation-pins.json')
 def signature(name):
     body=mutate.body(name)
+    if name in ('batch','handoff','watch','payload','execution','host'):
+        import join
+        for path in join.providers():
+            if path.name in body or path.name=='types.lsrk' or (name=='host' and path.name in ('diagnostic.lsrk','render.lsrk')):
+                body+=path.read_text()
+    if name in ('batch','handoff'): body+=Path('oracle/loans.rs').read_text()
     if name=='publish': body+=Path('oracle/receipts.rs').read_text()
     if name=='watch':
         body+=Path('oracle/watch_compare.rs').read_text()

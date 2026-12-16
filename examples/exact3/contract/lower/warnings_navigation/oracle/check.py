@@ -2,19 +2,28 @@ import os,sys,shutil,subprocess,re,platform,hashlib,json
 from join_wn import root,library,lower,Path
 env=os.environ
 src=root/'oracle'
-work=Path(env['CARGO_TARGET_DIR']).resolve()/('wn-mutations' if 'KMUTATE_ROOT' in env else 'wn')
+mode=sys.argv[1] if len(sys.argv)>1 else ''
+if mode in ('','integrate','bench','record') and not env.get('RUST_TREE'):
+    sys.exit('Set RUST_TREE to the pinned Exact3 checkout')
+tree=Path(env['RUST_TREE']).resolve() if env.get('RUST_TREE') else None
+laser=str(Path(shutil.which(env['LASER'])).resolve())
+env['LASER']=laser
+for name in ('CARGO_TARGET_DIR','LASER_CACHE_DIR','LASER_LEAN_CHECK'):
+    env[name]=str(Path(env[name]).resolve())
+if tree:env['RUST_TREE']=str(tree)
+work=Path(env['CARGO_TARGET_DIR'])/('wn-mutations' if 'KMUTATE_ROOT' in env else 'wn')
 work.mkdir(exist_ok=True,parents=True)
 os.chdir(work)
 env['TMPDIR']=str(work)
-tree=Path(env['RUST_TREE']).resolve()
-laser=env['LASER']
 commands=[]
 def run(tag,*cmd,cwd=work):
-    commands.append(' '.join(map(str,cmd)).replace(str(tree),'$RUST_TREE').replace(str(src),'oracle').replace(str(work),'$WORK').replace(laser,'$LASER').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'))
+    line=' '.join(map(str,cmd))
+    if tree:line=line.replace(str(tree),'$RUST_TREE')
+    commands.append(line.replace(str(src),'oracle').replace(str(work),'$WORK').replace(laser,'$LASER').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'))
     print(tag,flush=True)
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     Path(tag+'.log').write_text(p.stdout)
-    if p.returncode:sys.exit(p.stdout[:1300]+p.stdout[-1300:])
+    if p.returncode:sys.exit(p.stdout if len(p.stdout)<2600 else p.stdout[:1300]+p.stdout[-1300:])
     return p.stdout
 def dependencies(test=False):
     action=['test','--no-run'] if test else ['build']
@@ -27,11 +36,12 @@ def dependencies(test=False):
             if f.endswith(('.rlib','.so','.dylib')):deps[j['target']['name']]=Path(f)
         if j.get('reason')=='build-script-executed' and 'contract/lower' in j['package_id']:
             env['OUT_DIR']=j['out_dir']
+            env['CARGO_PKG_VERSION']=j['package_id'].split('#')[-1].split('@')[-1]
     flags=[]
     for p in sorted(set(f.parent for f in deps.values())):flags.extend(['-L','dependency='+str(p)])
     for name in 'contract_lower contract_syntax contract_types contract_analyze exact_kernel_style exact_svg_file exact_plan exact_route exact_motion exact_num exact_color exact_forma icu_locale sha2 serde_json'.split():
         flags.extend(['--extern',name+'='+str(deps[name])])
-    env['CARGO_PKG_VERSION']='0.1.0'
+    assert env.get('CARGO_PKG_VERSION')
     return flags
 
 def harvest():
@@ -69,7 +79,9 @@ def integration():
     results=install.test(work,tree,run)
     return dict(results=results,commands=commands[:],library=hashlib.sha256(Path('libnav.a').read_bytes()).hexdigest(),vectors=hashlib.sha256((src/'vectors.tsv').read_bytes()).hexdigest())
 
-mode=sys.argv[1] if len(sys.argv)>1 else ''
+version=run('laser-version',laser,'--version')
+pin=re.search(r'git=([0-9a-f]{40})',version)[1]
+assert pin==env['K_PIN'],version
 shutil.copy(lower/'types.lsrk','.')
 source=library()
 Path('nav.lsrk').write_text(source)
@@ -91,15 +103,21 @@ if mode=='build':
 if mode not in ('','record','replay','k','stock','probe'):
     sys.exit('expected build, record, replay, k, stock, probe, mutate, integrate, bench or no argument')
 if mode in ('','record'):
-    import capture
+    import capture, unicode_tables
+    scalars=unicode_tables.check(run)
     raw=harvest()
-    collected,tests_in_rust,calls=capture.capture(work,tree,dependencies(test=True),run)
     if mode=='record':
+        collected,tests_in_rust,calls=capture.capture(work,tree,dependencies(test=True),run)
         Path('vectors.tsv').write_text(raw)
         Path('stock.tsv').write_text(collected)
         sys.exit()
     assert raw==(src/'vectors.tsv').read_text(),'Rust answers changed'
-    assert collected==(src/'stock.tsv').read_text(),'Rust test inputs or answers changed'
+    # Capture and replay use separate files. Join before any mutation or
+    # adapter work so a changed Rust answer always invalidates the run.
+    from concurrent.futures import ThreadPoolExecutor
+    executor=ThreadPoolExecutor(max_workers=1)
+    pending=executor.submit(lambda:capture.capture(work,tree,dependencies(test=True),run))
+    collected=(src/'stock.tsv').read_text()
 else:
     raw=(src/'vectors.tsv').read_text()
     collected=(src/'stock.tsv').read_text()
@@ -111,12 +129,18 @@ def replay(name,corpus):
     tests=suite(corpus)
     path=Path(name+'.lsrk')
     path.write_text(source+tests)
-    log=run(name+'-parity',laser,'test',path,'--pilot-fuel','200000000')
-    print(log[-240:],flush=True)
-    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert passed==total and total>=tests.count('pub fn test_cl_wn_')>0
-    if mode=='replay':return
     names=re.findall(r'pub fn (test_cl_wn_\w+)',tests)
+    result=json.loads(run(name+'-parity',laser,'test',path,'--pilot-fuel','200000000',
+        '--native-timeout-ms','3600000','--json'))
+    assert result['ok'] and result['entry_errors']==0 and result['failed']==0
+    entry,=result['entries']
+    assert Path(entry['path'])==path and entry['status']=='complete'
+    assert all(t['status']=='passed' for t in entry['tests'])
+    passed=result['passed']
+    assert passed==len(entry['tests']) and names
+    assert set(names)<={t['name'] for t in entry['tests']}
+    print(name,passed,result['arms'],flush=True)
+    if mode=='replay':return
     path.write_text(source+tests.replace('pub fn test_', '@export_abi\npub fn test_'))
     run(name+'-wasm',laser,'build',path,'--release','--lean','--target=wasm32',*[f for n in names for f in ['--wasm-export','laser_'+n]])
     run(name+'-node','node',src/'wasm.js',str(len(names)),name+'.wasm')
@@ -129,21 +153,33 @@ if mode=='stock':
 first=replay('suite',raw)
 stock=replay('stock',collected)
 if mode=='replay':sys.exit()
+if not mode:
+    observed,tests_in_rust,calls=pending.result()
+    executor.shutdown()
+    assert collected==observed,'Rust test inputs or answers changed'
 native=run('native',*build)
 approved,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',native).groups())
 assert env['K_PIN'][:12] in Path('abi/nav.rs').read_text().splitlines()[0]
-report=dict(host=platform.platform(),rustc=run('rust','rustc','--version').strip(),laser=env['K_PIN'],exact3=env['EXACT3_PIN'],
+report=dict(host=platform.platform(),rustc=run('rust','rustc','--version').strip(),laser=pin,exact3=env['EXACT3_PIN'],
  compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),joined_sha256=hashlib.sha256(source.encode()).hexdigest(),
  vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),commands=commands,rung1=dict(approved=approved,residual=sites-approved),replay=first,stock=stock,stock_sha256=hashlib.sha256(collected.encode()).hexdigest())
-print(report)
+print(report['rung1'],first,stock,flush=True)
 if mode=='k':Path('k.json').write_text(json.dumps(report,indent=2)+'\n')
 if not mode:
     import mutate
-    report['rung2']=mutate.mutations(work)
+    report['unicode_scalars']=scalars
+    report['rung2']=mutate.mutations(work,reuse=True)
     report['diagnostic_faults']=mutate.diagnostic_faults(work,laser,raw+collected,source)
     report['rung3']=integration()['results']
+    report['capture']=dict(tests=tests_in_rust,calls=calls,distinct_across_both=len(set((raw+collected).splitlines())))
     assert report['rung3']['contract-lower']['tests']==tests_in_rust
     assert report['rung3']['contract-lower']['calls']==calls
     assert report['rung3']['contract-lower']['ops']==[3,6,7,8,9,10]
-    report['commands'].extend(['kmutate FILE.lsrk --root . --max 1 --seed 1 --timeout 1800 --run "python3 -B oracle/check.py probe"','WN_BYPASS=OP contract_lower --exact warnings::wn_vector_replay --nocapture'])
-    (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    for result in report['rung2']:
+        if not result['retained']:
+            commands.append('kmutate '+result['file']+' --root . --max 1 --seed 1 --timeout 1800 --run "python3 -B oracle/check.py probe"')
+    commands.append('WN_BYPASS=OP contract_lower --exact warnings::wn_vector_replay --nocapture')
+    assert run('laser-final',laser,'--version')==version,'compiler changed during check'
+    out=work/'evidence.json'
+    out.write_text(json.dumps(report,indent=2)+'\n')
+    print('Evidence',out,flush=True)

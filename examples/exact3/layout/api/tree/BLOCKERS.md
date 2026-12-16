@@ -228,3 +228,72 @@ probe still fails with the diagnostic below.
 ```
 consumer.lsrk: K line 1: $SCRATCH/repros/fields.lsrk: K line 2: public record fields require a fixed-width integer, f32 or f64
 ```
+
+## Update 7 on 3214567e
+
+The boolean import probe above now passes. So does a scalar callback with
+a concrete named callee. Without that caller the compiler reports LSR0105
+and asks for a concrete call. Both are used by the shared tree services.
+The exact stored child projection in repro/style.lsrk still fails check
+with LSR0105 on line 7 and LSR1001 on line 2. The void finalizer in
+repro/undo.lsrk still fails on line 3 with "an operation must return a
+fixed-width scalar". The named callbacks in shared/leaves.lsrk return
+bool and work. A dynamic host MeasureLeaf object still has to outlive
+the slot, the undo record and any outstanding measurement.
+
+### Session integration
+
+The regular group build stages the three shared K source modules in
+scratch. The compiler refused symlinks for sibling modules and a hard
+link across mounts failed with EXDEV. A module search path or a declared
+package import would let the build resolve the existing sources directly.
+The aggregate builder currently accepts only files below each group's
+root and checks for unresolved calls before resolving sibling imports.
+It uses portable.lsrk with the original local slot and field operations.
+The group's linked job and direct tests use the published modules.
+The parent has moved to the same 3214567e pin. The previous failure
+at "update the recorded compiler pin" with 335a4d45 is historical.
+
+### Remaining typed data
+
+K owns the slot and free-list edits, the three retained block IDs and
+the undo depth for measured leaf sources. The stock job still needs
+typed Rust views for all borrowed values. Its leaner K projection does
+not include full calc, grid and nested style objects. LaStyleHold has a
+u32 length. A larger StoredText needs a paged block representation. The
+raw cursor and text scan now keep u64 lengths and offsets. The stock
+adapter keeps the full typed value for restoration. The transaction's
+flat log omits the original tree and turn of its style ticket and keeps
+a bit for an absent source. NOTES.md specifies the shared changes.
+
+The debug writer now needs Rust Debug only for the two style objects.
+The full nested values and matching float formatters are missing. K
+writes the dependency and keyword records, all locally produced
+refusals and escaped UTF-8. These changes supersede the Update 5
+description of six host formatters.
+
+
+## Published field and removed-row follow-up
+
+The group imports shared/fields.lsrk and uses the published field
+and removal operations. The linked adapter no longer keeps a second
+TreeNode or an epoch and ordinal stack. K takes the row and holds the
+rewind entries in a single loan. Rust still carries a typed child vector,
+refusal bitmap, anonymous style cache and borrowed style and source views.
+The job converts a refusal handle back to its original typed variant.
+A linked removal needs 68 + 5*n u64 words, including lazy child keys.
+The u32 span needs paging for more than floor((2^32-1-68)/5) children.
+The tighter directory bound above applies first.
+
+AncestorUndo remains open. Rust still combines the returned old and
+new contributions into the stock walks and selects the kind of shared
+style change using typed calc and grid values. See NOTES.md for the
+requested record fields and journal changes.
+
+The parent seam test reads the two reference loops by name from
+tree/undo.lsrk. Moving those loops to portable.lsrk caused a failure
+at oracle/seams.py:143 with `ValueError: not enough values to unpack
+(expected 1, got 0)`. The reference loops now remain in undo.lsrk.
+The group uses journal.lsrk instead. In a unified module build the
+transaction rewind needs to pass edit h: because la_removed_child
+takes an editable heap loan for both directions.

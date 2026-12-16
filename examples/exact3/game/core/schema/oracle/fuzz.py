@@ -22,6 +22,13 @@ def reference():
     # Call the actual private Schema routines. Keep the original module
     # bodies byte-identical and append two public bridges to a scratch lib.
     extra = '''
+fn schema_bytes<R: Resource + AsRef<[u8]>>(kind: u64, value: &R, dst: &mut [u8]) -> bool {
+    assert_eq!(kind, R::ID);
+    let erased: &dyn AnyResource = value;
+    let typed = erased.as_any().downcast_ref::<R>().unwrap();
+    dst.copy_from_slice(typed.as_ref());
+    true
+}
 pub fn audit_registration(r: Registration) -> Result<(usize,usize), SimError> {
     let schema = registry::Schema::new(r)?;
     Ok((schema.columns.len(),schema.resources.len()))
@@ -65,7 +72,7 @@ def check_fuzz():
         name,ok,bad = line.split()
         assert int(ok)+int(bad)>=1_000_000 and int(ok)>0 and int(bad)>0
         results[name] = dict(accepted=int(ok),refused=int(bad))
-    assert set(results)=={"data","store","layouts","admission","messages","denials"}
+    assert set(results)=={"data","store","layouts","admission","messages","denials","payload","slots","games","rebuild","args_unit","args_bool","args_u32","args_u64","args_f32","args_f64"}
     return results
 
 if __name__=="__main__":

@@ -242,3 +242,175 @@ pub fn test_sa_verdict_spelling() -> bool:
 	if n<1 or not buf.as_slice().eq_at(0, b"{\"a\":[-0,1.00E+02,{},[0.10],-118446744073709551615],\"z\":[]}"): return false
 	if sa_wire(kind: 6, s: b"[1]", edit dst: buf.as_mut_slice().take_mut(2))!=-1: return false
 	return sa_wire(kind: 6, s: b"[1]", edit dst: buf.as_mut_slice().take_mut(3))==3
+
+pub fn test_owned_render() -> bool:
+	var empty: FixedArray[u8, 1]=fixed_new()
+	if sa_row_size(length: 1431655743)!=4294967293: return false
+	if sa_row_size(length: 1431655744)!=0: return false
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=sa_render(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22\x5cu006eode 7\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:1,\x22keys\x22:[]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}}", edit row: empty.as_mut_slice().take_mut(0), edit dst: buf.as_mut_slice())
+	return n==60 and buf.as_slice().eq_at(0, b"node 7 (site 1 [])\x0a  declared at absent\x0a  mounted by absent\x0a")
+
+pub fn test_local_wire() -> bool:
+	var tape: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u64, 1]=fixed_new()
+	var text: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 258]=fixed_new()
+	var src: FixedArray[u8, 257]=fixed_new()
+	src[0]=34
+	for i in 1..<256:
+		src[i]=97
+	src[256]=34
+	if sa_encode(kind: 6, s: src.as_slice(), edit tape: tape.as_mut_slice().take_mut(0), edit nodes: nodes.as_mut_slice().take_mut(0), edit text: text.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-3: return false
+	src[255]=34
+	if sa_encode(kind: 6, s: src.as_slice().take(256), edit tape: tape.as_mut_slice().take_mut(0), edit nodes: nodes.as_mut_slice().take_mut(0), edit text: text.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=256: return false
+	return dst[0]==34 and dst[254]==97 and dst[255]==34
+
+pub fn test_checkpoint_and_frame_edges() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	var bytes: FixedArray[u8, 6]=fixed_new()
+	if sa_parse(id: b"0.+", edit pair: pair.as_mut_slice()): return false
+	if sa_parse(id: b"0.g", edit pair: pair.as_mut_slice()): return false
+	if sa_parse(id: b"0.10000000000000000", edit pair: pair.as_mut_slice()): return false
+	if not sa_parse(id: b"0.+9", edit pair: pair.as_mut_slice()) or pair[1]!=9: return false
+	if sa_refused(code: 8, message: b"denied", edit dst: bytes.as_mut_slice())!=8: return false
+	if not bytes.as_slice().eq_at(0,b"denied"): return false
+	if sa_receive(line: b"1")!=1: return false
+	return sa_send(value: b"1", edit line: bytes.as_mut_slice())==2 and bytes[0]==49 and bytes[1]==10
+
+fn sa_format_example(schema: u32, src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var tape: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u64, 1]=fixed_new()
+	var text: FixedArray[u8, 1]=fixed_new()
+	return sa_format(schema:, src:, edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: text.as_mut_slice(), edit dst:)
+
+pub fn test_format_record() -> bool:
+	if sa_room(length: 4294967263, previous: 0)!=4294967295: return false
+	if sa_room(length: 4294967264, previous: 0)!=0: return false
+	if sa_room(length: 0, previous: 2147483647)!=4294967294: return false
+	if sa_room(length: 0, previous: 2147483648)!=0: return false
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if sa_format_kind(54)!=4 or sa_format_kind(55)!=0 or sa_format_kind(56)!=1: return false
+	if sa_format_kind(57)!=3 or sa_format_kind(59)!=2 or sa_format_kind(70)!=5 or sa_format_kind(74)!=6: return false
+	if sa_format_example(schema: 58, src: b"{}", edit dst: dst.as_mut_slice())!=-2: return false
+	if sa_format_example(schema: 55, src: b"{}", edit dst: dst.as_mut_slice())!=-2: return false
+	let text=b"{\"press\":[\"test\"]}"
+	if sa_format_example(schema: 55, src: text, edit dst: dst.as_mut_slice().take_mut(9))!=-1: return false
+	if sa_format_example(schema: 55, src: text, edit dst: dst.as_mut_slice().take_mut(10))!=10: return false
+	return dst.as_slice().eq_at(0, b"press test")
+
+pub fn test_routing() -> bool:
+	if sa_kind(b"other::Ended")!=0 or sa_kind(b"exact_session_api::")!=0: return false
+	if sa_kind(b"exact_session_api::Other")!=0: return false
+	if sa_kind(b"exact_session_api::record::Request")!=10: return false
+	if sa_kind(b"exact_session_api::record::Op")!=11: return false
+	if sa_kind(b"exact_session_api::record::Until")!=31: return false
+	if sa_kind(b"exact_session_api::record::Code")!=33: return false
+	if sa_kind(b"exact_session_api::record::Range")!=34: return false
+	if sa_kind(b"exact_session_api::record::Reply")!=35: return false
+	if sa_kind(b"exact_session_api::record::Answer")!=37: return false
+	if sa_kind(b"exact_session_api::record::Refused")!=38: return false
+	if sa_kind(b"exact_session_api::record::DeliveryReport")!=39: return false
+	if sa_kind(b"exact_session_api::record::WorkHandle")!=40: return false
+	if sa_kind(b"exact_session_api::record::OpenVerdict")!=41: return false
+	if sa_kind(b"exact_session_api::record::Ended")!=49: return false
+	if sa_kind(b"exact_session_api::record::EditRefused")!=50: return false
+	if sa_kind(b"exact_session_api::record::EditedStyle")!=51: return false
+	if sa_kind(b"exact_session_api::record::EditPlace")!=52: return false
+	if sa_kind(b"exact_session_api::record::Called")!=53: return false
+	if sa_kind(b"exact_session_api::record::Recorded")!=54: return false
+	if sa_kind(b"exact_session_api::record::Input")!=55: return false
+	if sa_kind(b"exact_session_api::record::Handler")!=56: return false
+	if sa_kind(b"exact_session_api::record::Commit")!=57: return false
+	if sa_kind(b"exact_session_api::record::Revisions")!=58: return false
+	if sa_kind(b"exact_session_api::record::Written")!=59: return false
+	if sa_kind(b"exact_session_api::record::Issued")!=69: return false
+	if sa_kind(b"exact_session_api::record::Cited")!=70: return false
+	if sa_kind(b"exact_session_api::record::Settled")!=71: return false
+	if sa_kind(b"exact_session_api::record::How")!=72: return false
+	if sa_kind(b"exact_session_api::record::Requested")!=73: return false
+	if sa_kind(b"exact_session_api::record::Why")!=74: return false
+	if sa_kind(b"exact_session_api::record::ProvenanceExpired")!=75: return false
+	if sa_kind(b"exact_session_api::record::Stated")!=76: return false
+	if sa_kind(b"exact_session_api::record::Noded")!=77: return false
+	if sa_kind(b"exact_session_api::record::Absent")!=78: return false
+	if sa_kind(b"exact_session_api::record::Excluded")!=79: return false
+	var p=SaPlan(kind: 0, capacity: 0, scratch: 0)
+	let name=b"exact_session_api::Ended"
+	if sa_plan(name:, outbound: false, length: 0, status: -1, edit plan: p): return false
+	if sa_plan(name:, outbound: false, length: 4294967264, status: 0, edit plan: p): return false
+	if not sa_plan(name:, outbound: true, length: 4, status: 0, edit plan: p): return false
+	if p.kind!=2147483697 or p.capacity!=36 or p.scratch!=0: return false
+	if not sa_plan(name:, outbound: false, length: 0, status: -1, edit plan: p): return false
+	if p.capacity!=72: return false
+	if not sa_plan(name:, outbound: false, length: 0, status: -3, edit plan: p): return false
+	if p.scratch!=512: return false
+	if not sa_plan(name:, outbound: false, length: 0, status: -3, edit plan: p): return false
+	if p.scratch!=1024: return false
+	p.scratch=2147483648
+	p.capacity=p.scratch
+	if sa_plan(name:, outbound: false, length: 0, status: -3, edit plan: p): return false
+	if sa_plan(name:, outbound: false, length: 0, status: -1, edit plan: p): return false
+	if sa_plan(name:, outbound: false, length: 0, status: -2, edit plan: p): return false
+	if not sa_plan(name:, outbound: false, length: 0, status: 0, edit plan: p): return false
+	return p.kind==49 and p.scratch==0 and p.capacity==32
+
+pub fn test_handle_visitor() -> bool:
+	var f=SaFields(seen: 0)
+	if sa_visit(tag: 42, event: 0, key: b"", index: 0, edit fields: f)!=SA_FAIL: return false
+	if sa_visit(tag: 41, event: 4, key: b"", index: 0, edit fields: f)!=3: return false
+	if sa_visit(tag: 41, event: 1, key: b"text", index: 0, edit fields: f)!=2: return false
+	if sa_visit(tag: 41, event: 1, key: b"tex", index: 0, edit fields: f)!=0: return false
+	if sa_visit(tag: 41, event: 1, key: b"text", index: 0, edit fields: f)!=102: return false
+	if sa_visit(tag: 41, event: 2, key: b"", index: 1, edit fields: f)!=102: return false
+	if sa_visit(tag: 41, event: 2, key: b"", index: 2, edit fields: f)!=3: return false
+	if sa_visit(tag: 41, event: 2, key: b"", index: 3, edit fields: f)!=0: return false
+	if sa_visit(tag: 41, event: 3, key: b"", index: 0, edit fields: f)!=1: return false
+	if sa_visit(tag: 41, event: 0, key: b"", index: 0, edit fields: f)!=1: return false
+	if sa_visit(tag: 41, event: 0, key: b"", index: 0, edit fields: f)!=0: return false
+	if sa_visit(tag: 41, event: 3, key: b"", index: 0, edit fields: f)!=0: return false
+	f.seen=0
+	if sa_visit(tag: 40, event: 4, key: b"", index: 0, edit fields: f)!=9: return false
+	for i in 0..<8:
+		if sa_visit(tag: 40, event: 3, key: b"", index: 0, edit fields: f)!=i+1: return false
+		if sa_visit(tag: 40, event: 0, key: b"", index: 0, edit fields: f)!=i+1: return false
+	if sa_visit(tag: 40, event: 3, key: b"", index: 0, edit fields: f)!=0: return false
+	if sa_visit(tag: 40, event: 1, key: b"verdict", index: 0, edit fields: f)!=9: return false
+	return f.seen==511
+
+pub fn test_record_fields() -> bool:
+	var f=SaFields(seen: 0)
+	if sa_struct(tag: 58, event: 4, key: b"", index: 0, edit fields: f)!=2: return false
+	if sa_struct(tag: 59, event: 4, key: b"", index: 0, edit fields: f)!=4: return false
+	if sa_struct(tag: 69, event: 4, key: b"", index: 0, edit fields: f)!=4: return false
+	if sa_struct(tag: 70, event: 4, key: b"", index: 0, edit fields: f)!=3: return false
+	if sa_struct(tag: 71, event: 4, key: b"", index: 0, edit fields: f)!=3: return false
+	if sa_struct(tag: 73, event: 4, key: b"", index: 0, edit fields: f)!=5: return false
+	if sa_struct(tag: 76, event: 4, key: b"", index: 0, edit fields: f)!=5: return false
+	if sa_struct(tag: 78, event: 4, key: b"", index: 0, edit fields: f)!=2: return false
+	if sa_struct(tag: 59, event: 1, key: b"path", index: 0, edit fields: f)!=1: return false
+	if sa_struct(tag: 59, event: 1, key: b"path", index: 0, edit fields: f)!=101: return false
+	if sa_struct(tag: 59, event: 3, key: b"", index: 0, edit fields: f)!=3: return false
+	return sa_struct(tag: 0, event: 0, key: b"", index: 0, edit fields: f)==SA_FAIL
+
+pub fn test_lib_fields() -> bool:
+	var f=SaFields(seen: 0)
+	if sa_struct(tag: 10, event: 4, key: b"", index: 0, edit fields: f)!=2: return false
+	if sa_struct(tag: 35, event: 4, key: b"", index: 0, edit fields: f)!=3: return false
+	if sa_struct(tag: 38, event: 4, key: b"", index: 0, edit fields: f)!=2: return false
+	if sa_struct(tag: 50, event: 4, key: b"", index: 0, edit fields: f)!=2: return false
+	if sa_struct(tag: 51, event: 4, key: b"", index: 0, edit fields: f)!=3: return false
+	if sa_struct(tag: 52, event: 4, key: b"", index: 0, edit fields: f)!=4: return false
+	if sa_struct(tag: 53, event: 4, key: b"", index: 0, edit fields: f)!=5: return false
+	if sa_struct(tag: 10, event: 1, key: b"seq", index: 0, edit fields: f)!=1: return false
+	if sa_struct(tag: 10, event: 1, key: b"seq", index: 0, edit fields: f)!=101: return false
+	if sa_struct(tag: 10, event: 3, key: b"", index: 0, edit fields: f)!=2: return false
+	return sa_struct(tag: 0, event: 0, key: b"", index: 0, edit fields: f)==SA_FAIL
+
+pub fn test_scalar_progress() -> bool:
+	var tape: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if sa_value_bytes(s: b"]", tape: tape.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if sa_value_bytes(s: b"0", tape: tape.as_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	return dst.as_slice().eq_at(0, b"0")

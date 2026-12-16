@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "9d59a0e85a65e92af16e252673f9e42cd0c8413462aca84907b122da75f31586",
+  "source_sha256": "d79d75a3dbb07297512ed9d252ebbfdf8511d0b81bae1d25c3d00c894eca20b2",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -26,7 +26,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test tests.lsrk",
+      "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
@@ -237,16 +237,16 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 26,
-        "lean_total_sites": 358,
-        "lean_approved_sites": 225,
-        "residual_sites": 133
+        "verified_fns": 27,
+        "lean_total_sites": 359,
+        "lean_approved_sites": 227,
+        "residual_sites": 132
       },
       "wasm32": {
-        "verified_fns": 26,
-        "lean_total_sites": 358,
-        "lean_approved_sites": 225,
-        "residual_sites": 133
+        "verified_fns": 27,
+        "lean_total_sites": 359,
+        "lean_approved_sites": 227,
+        "residual_sites": 132
       }
     },
     "2": {
@@ -301,7 +301,7 @@
       }
     },
     "3": {
-      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
+      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -316,12 +316,12 @@
       "exact_game_post_selected": 1,
       "cases": {
         "keys": [
-          "a_keyed_session_creates_each_module_by_its_key",
           "a_registration_outside_the_table_is_refused_by_name",
+          "a_keyed_session_creates_each_module_by_its_key",
           "a_stale_row_is_refused_by_name",
           "a_table_reads_back_as_written_and_refuses_disorder",
-          "keys_are_installed_before_the_first_frame",
           "seeded_text_for_keys_is_refused",
+          "keys_are_installed_before_the_first_frame",
           "text_with_no_selection_is_refused_with_how_to_declare_it",
           "the_pixel_clear_is_keyed_and_refused_by_name"
         ],
@@ -329,15 +329,15 @@
           "a_late_install_changes_nothing",
           "a_row_keyed_for_another_text_is_refused_in_every_build",
           "a_selection_absent_from_the_table_changes_nothing",
-          "a_stale_row_changes_nothing",
           "a_table_refuses_one_selection_with_two_keys",
+          "a_stale_row_changes_nothing",
           "selections_are_recorded_only_where_a_sink_asks",
           "text_with_no_selection_changes_nothing"
         ],
         "track_text": [
           "a_constant_expression_has_one_value_in_both_halves",
-          "another_crates_definition_is_valid_text",
           "every_literal_in_the_track_text_is_typed",
+          "another_crates_definition_is_valid_text",
           "seeded_a_definition_outside_the_shared_language_is_refused",
           "seeded_an_untyped_constant_expression_is_refused",
           "seeded_track_text_in_the_prelude_is_refused",

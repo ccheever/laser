@@ -11,20 +11,15 @@ import subprocess
 import sys
 import tempfile
 import compiler_guard
+import native_report
+import native_reuse
+from shared_modules import modules
 
 root=Path(__file__).resolve().parents[1]
 work_root=Path(os.environ["AT_WORK"]).resolve()/"shared"
 env=os.environ.copy()
 if env.get("AT_SDKROOT"):
     env["SDKROOT"]=env["AT_SDKROOT"]
-modules={"store":["store_rows"], "recipe":["recipe_rows"],
-         "set":["recipe_set","recipe_rows"], "input":["input_rows"],
-         "lock":["lock"],
-         "building":["building"],
-         "restore":["restore"],
-         "publication":["publication","store_rows"],
-         "snapshot":["snapshot_rows"],
-         "read":["recipe_read"]}
 
 
 def configure(name):
@@ -37,11 +32,12 @@ def configure(name):
     assert count
 
 
-def all_checks():
+def all_checks(previous=None):
+    prior=native_reuse.open_targets(previous)
     results={}
     for name in modules:
         configure(name)
-        results[name]=verify()
+        results[name]=verify(prior)
     return results
 
 
@@ -49,6 +45,31 @@ def prepare(folder):
     folder.mkdir(exist_ok=True,parents=True)
     for name in files:
         shutil.copyfile(root/name,folder/Path(name).name)
+    if suite=="projection":
+        # Each certify no_alloc needs its complete provider in scope.
+        deps=["text","fields","number","position","diagnostic","reader","render","map"]
+        bodies=[(folder/(name+".lsrk")).read_text() for name in deps]
+        provider="\n".join(re.sub(r"^from .*\n","",b,flags=re.M) for b in bodies)
+        (folder/"toml_provider.lsrk").write_text(provider)
+        for filename in ("lock_projection.lsrk",entry):
+            p=folder/filename
+            source=p.read_text()
+            imports=re.findall(r'^from "(?:reader|render|map)\.lsrk" import (.*)$',source,re.M)
+            assert imports
+            rest=re.sub(r'^from "(?:reader|render|map)\.lsrk" import .*\n',"",source,flags=re.M)
+            p.write_text('from "toml_provider.lsrk" import '+", ".join(imports)+"\n"+rest)
+    if suite=="command":
+        # Keep the exact TOML bodies together, as in the world provider.
+        # Splitting position from base_validate loses the no_alloc proof.
+        deps=["text","fields","number","position","diagnostic","render"]
+        pieces=[(folder/(name+".lsrk")).read_text() for name in deps]
+        body="\n".join(re.sub(r"^from .*\n","",x,flags=re.M) for x in pieces)
+        (folder/"render.lsrk").write_text(body)
+        command=folder/"archive_command.lsrk"
+        before='from "render.lsrk" import base_toml_render\nfrom "text.lsrk" import base_validate'
+        after='from "render.lsrk" import base_toml_render, base_validate'
+        assert before in command.read_text()
+        command.write_text(command.read_text().replace(before,after))
 
 
 def run(folder, args):
@@ -60,23 +81,30 @@ def run(folder, args):
 
 
 def native(folder):
-    log=run(folder,[env["LASER"],"test",entry])
-    if "3-arm parity" not in log or f"{count}/{count} passed" not in log:
-        raise RuntimeError(log[:1200])
-    return log
+    return native_report.run(folder,env,entry,count)
 
 
-def verify():
+def verify(prior=None):
     pin=compiler_guard.identity()
     prepare(work)
-    (work/"native.log").write_text(native(work))
+    hashes={k:hashlib.sha256((root/k).read_bytes()).hexdigest() for k in files}
+    reused=False
+    stamp={}
+    if prior is not None:
+        key=native_reuse.key(root,env,pin,hashes,entry)
+        reused=native_reuse.restore(prior,work,suite,entry,count,key,hashes)
+    if not reused:
+        native(work)
+    if prior is not None:
+        stamp=dict(native_key=key,native_reused=reused,
+                   native_sha256=hashlib.sha256((work/"native.log").read_bytes()).hexdigest())
     cmd=[env["LASER"],"build",entry,"--release","--lean","--target=wasm32","-o",suite+".wasm"]
     log=run(work,cmd)
     (work/"wasm.log").write_text(log)
     a,n=map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
     run(work,["node",root/"oracle/wasm.js",suite+".wasm",str(count)])
     compiler_guard.verify(pin)
-    return dict(**pin,files={k:hashlib.sha256((root/k).read_bytes()).hexdigest() for k in files},
+    return dict(**pin,**stamp,files=hashes,
                 native=count,wasm=count,wasm_lean=dict(approved=a,residual=n-a))
 
 

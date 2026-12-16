@@ -1,8 +1,95 @@
 ## For the lead
 
-No new shared declaration is needed. Include observe, jobs and txn once,
-then projection.lsrk and boundary.lsrk. All fifteen production entries
-are listed in SOURCES. Only the oracle join includes the Rust ABI probes.
+### src/incremental.rs
+
+The group join now consumes the lead's shared K modules through
+owners/SOURCES. The flat SOURCES stays usable in the frozen API join.
+For the module build stage the sibling files unchanged, as in oracle/loans.py.
+Include journal.lsrk for the job, slot and session checks.
+
+The transaction join imports shared/fields.lsrk without changing its
+records. The generated LaFieldSave and LaRemovedSave live in the actual
+undo entries. Capture and discard share the tree group's session directory,
+heap and leaf provider. The jobs group also supplies its ordered overlay
+index. Rust lends a typed node, ordinal words and at most 64 child keys.
+K allocates the row and child journal, transfers the slot, records the
+parent epoch and ordinal and moves each child's link and epoch. The
+original held views stay in the producer's heap until displaced or retired.
+
+A full incremental.rs row still needs a published TxnUndo and Chunked<T>
+owner that can keep the generated tickets, graph holds, cache observations,
+typed patch chains and saved root triples across suspension. The current
+stack holds those variants in Rust. CalcTable still needs general CalcValue
+interning. The job needs persistent access to the same cache clock,
+memo slots, bookmark and patch handles as the other groups. The producer
+uses Rust typed views and solver callbacks. Individual record loans cannot
+replace the missing persistent job and undo storage.
+
+### src/incremental/rollback.rs
+
+The runtime now passes at most 64 parents to la_txn_move_links.
+Counter growth returns the completed prefix so it cannot count a link
+twice. The tail debit and saved-head restore use shared/patches.lsrk
+and the job’s actual counter buffers. The inserted bookmark is taken
+once and its overlay is returned for retirement.
+
+The field and removal tickets now survive suspension in the live job.
+The tree provider lends its slot directory, style heap and leaf journal.
+K exchanges the immutable blocks, restores membership, both epochs,
+the paragraph limit and the refusal count, and retires displaced holds.
+It rewinds up to 64 children, checks the parent reservation, free head
+and generation, and returns the exact ordinal and parent epoch once.
+The typed provider retains the actual LayoutRefusal behind its presence
+token and the Box<TreeNode> behind the removal slot. The transaction
+test restores an interrupted prefix and compares the entire tree dump.
+
+For full rollback the shared ticket is sufficient for the journal
+metadata. A persistent TxnUndo and Chunked<T> owner is still missing.
+It must hold the same patch slot, graph references, saved observations
+and insertion key with grew through every budget return. The tree also
+needs an AncestorUndo owner shared with the active job, including pending
+bitmap edits, refusal, dependency and keyword walks. The live producer
+still reattaches the typed parent edge, computes those summaries and
+advances that cursor. The standalone tree test starts la_tree_refresh
+from la_tree_before on the complete K image. It cannot replace that live
+cursor. The job needs a producer callback to release displaced cache and
+graph holds before any slot is reused.
+
+Both rows also need a growth protocol beyond a single u32-length
+Slice. The directory uses 24 header words and 56 words per slot, so
+the current shared loan addresses at most 76,695,844 slots. A heap
+allocation must hold the 56 + 4*n removed row and the n child keys in
+the same address space as the style holds. A paged directory and heap
+with stable references across growth would remove this limit. The
+stress checks below that bound do not establish full R12 parity.
+
+### src/incremental/revalidate.rs
+
+The review adapter borrows the 74 observation words from observe, the
+accepted triple from the K page adapter, and the typed live patch. It
+uses the K view for root comparison, parent routing, question flags
+and patch presence. Isolated completion checks the suspended session,
+generation and job before delivering the answer. Layout proof and
+intrinsic limits travel through LaChildResult. Replay also covers
+the cold retry and 25-word scene cursor with both graph holds.
+
+To keep those objects across the actual Rust await, provide the job’s
+persistent LaFrameOwner and provider continuation arena in the same
+K session as the cache and the live patch handles. The Rust future
+still holds HeldAnswers, HeldFragment, HeldMarks and the validation
+heap. The scene bridge must lend the consumed keys, operation chunks,
+pending pages, heap and stack for each diff, with its two graph holds
+and the same cursor on resume. An isolated 25-word image carries
+indices into those objects. LayoutCheckpoints still polls in Rust.
+
+Please disambiguate lists/child_list.lsrk's private la_child_empty
+from shared/frames.lsrk’s public la_child_empty. The three-arm test
+link exports both symbols. The transaction harness now qualifies the
+private lists constructor in its scratch join so jobs/driver.lsrk can
+call the shared frame constructor. The two frame tests also keep their
+own entry. The producer sources and shared modules stay unchanged.
+
+## Earlier session work (historical)
 
 The combined Rust adapter uses the jobs stack, scheduler, cold paths,
 shape table and release owner from the integration at 513a16a27. It also uses
@@ -47,21 +134,8 @@ first, then tests the combined style and job bindings and the private
 transaction fixtures. The adapter call list lives in
 oracle/adapter/entries.txt. Each listed binding must fail its bypass test.
 
-### Shared inputs at 513a16a27
+## Integration at 03cc742837
 
-The transaction group has no vendored base files. The lead table and
-lengths math sources now match 006. The text group's vendor/base/text.lsrk
-and tree's vendor/base/002/text.lsrk still match 001 and 002. Please
-refresh both in their owner groups. Only the text group's copy appears
-in the production manifest. The transaction code uses base_map64 from
-the lead's table. The transaction join now uses oracle/run.py's unit
-product and the shared base check, with a digest catalog for detached
-API copies. The parent pin now matches compiler update 5.
-The root-key loan is one u64 per key in caller order. The new eviction
-command takes a patched flag. Only the transaction bridge calls it.
-The session journal and shared root directory formats are unchanged.
-
-The rollback row is partial. Integrating the five replay-only restore
-helpers needs a producer loan for tree rows, slot identities, child
-vectors, field snapshots and the same pending ancestor walk used by
-the live job. The Rust job still owns these objects.
+The current text, tree, math and table inputs match base snapshot 007.
+The lead's compiler pin and the lane both use 3214567e. The joined
+API check passed, including the shared tests and peer replay.

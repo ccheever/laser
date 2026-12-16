@@ -7,7 +7,7 @@ Shipping Rust stays in place.
 ## Ownership and interfaces
 
 All K entry names below have the prefix at_catalogue_. Handles in the
-lead's types.lsrk describe the intended job layout. The adapter does
+lead's types.lsrk index payloads within one discovery job. The adapter does
 not retain K references across calls. Borrowed paths are OS bytes,
 text comes from Rust strings, lengths and indices are u32, and worker
 budgets are u64. One job owns each mutable storage window.
@@ -16,20 +16,25 @@ budgets are u64. One job owns each mutable storage window.
 | --- | --- | --- |
 | RELEASE_CONFIG, REMAP_WRAPPER, LOADER | literal | K encodes these bytes. The Rust API retains the original constants. |
 | target, declared_build_environment | target, declared | K chooses the name and checks membership. Rust interns the result. |
-| HostInputs.check, session, development | AtHostInputs | Shared descriptor only. The Rust consumer owns the three PathBuf values. |
+| HostInputs.check, session, development | host_begin, host_row, host_finish, host_error, AtHostInputs | K selects the three artifact handles and the first error. Rust decodes Cargo lines and keeps the PathBuf values. |
+| archive_command | launch, directory_config, assignment, AtArchiveCommand | K selects the launcher, insertion point and both TOML values. Rust holds arguments, constructs Command and sets its environment. |
 | run_recipe_command, run_recipe_output | output, completion, command | The host executes at the chosen cwd and provides process observations. K selects the error class, converts lossy UTF-8, trims success text and composes both diagnostics. |
 | cargo, job_limit, jobs_for | cargo, limit, jobs, job_value, core_error | K parses the environment value and encodes a share. The host counts cores, reads the environment and sets the Command. |
-| run | schedule, next, share, complete, publish, AtCiReceipt | K groups and sorts by directory, maintains worker queues, cancels, recovers join order and selects the first worker error. Rust lends synchronized storage, runs callbacks and moves opaque results by ticket. |
+| run | entries, schedule, next, share, claim, reply, complete, publish, AtCiReceipt | K selects entry directories, manages worker queues and request identities, cancels and selects the first worker error. Rust lends synchronized storage, runs callbacks and moves opaque results by ticket. See NOTES.md for the serial zero-job exception. |
+| publish_with_compiler outcomes | audit, totals | K selects verification and checks worker and entry order. The producer lends hit and bypass observations. |
 | archive_recipes, rust_archive_args, rust_archive_in | recipe, archive | K selects and emits each row including package, target and directory. The build adopts completed rows. |
 | catalogue_flags, push_rustflags | flags, cfg, rustflags | K orders cfg pairs and writes Cargo arguments. Rust interns cfg tokens. |
-| Snapshot.watch, verify, first_changed, present, watched | lookup, watch, watch_next, snapshot, AtCiWatchRow | K orders paths, records the first observation, enumerates entries and compares file-state words. Rust performs I/O, lends storage and still handles directory lists and verification loops. |
-| Settings.hash, bypass, settings | config, build_environment, feed, finish, AtSettings | K classifies common TOML overrides and hashes the stream. Rust chooses fields, interprets target-specific flags and retains the first bypass. |
-| Inputs.bypass, snapshot, loader, wrapper, load, fixture | sources, scope, walk, AtCiGraphRow | K indexes Cargo nodes, selects non-dev dependencies, visits them and chooses source roots. Rust parses metadata and lock records, emits TOML, retains package tables, resolves tools and owns the fixture. |
+| Snapshot.watch, verify, first_changed, present, watched | snapshot_new, listing, lookup, watch, watch_next, stat, changed, AtSnapshot, AtWatchedInput | K orders paths, captures the first state including absence and selects the first change. Rust performs I/O and retains the backing arrays and verification loops. |
+| Settings.hash, bypass, settings | config, build_environment, feed, finish, settings, discover, options, AtSettings | K classifies common TOML overrides, hashes the stream, selects dispatcher options and keeps the first refusal. Rust chooses fields and interprets target-specific flags. |
+| load_recipes arguments, packages, targets | batch, AtRecipeRange, AtRecipeMember, AtSpan | K indexes each argument, resolves the first flag pair and lends the sorted sets. The producer converts spans to arguments and paths. |
+| Inputs.load_from read | read_begin, read_complete, AtRecipeRead | K orders watch and read, validates completion identity and decides when NotFound is allowed. Rust executes the providers and retains the bytes. |
+| Inputs.bypass, snapshot, loader, wrapper, load, fixture | open, refuse, seal, bypassed, AtInputs, sources, scope, walk, AtCiGraphRow | K publishes the early or resolved job, chooses source roots and visits non-dev dependencies. Rust runs the resolver, parses lock records, emits canonical TOML and owns the fixture. |
+| Metadata, Package, Target, Resolve, Node, Dependency, Kind | normalize, metadata, AtCargoMetadata | K builds typed ranges, selects roots, resolves package identity slots and orders features and traversal edges. Rust retains the serde output, strings and filesystem observations. |
 | key, frame, archive_key | key, feed, finish, archive_key | K composes SHA-256 keys and streams framed and raw data. Rust callers outside this group still have their sha2 frame API. |
-| covers, verify_archive | covers | Boolean helper only. Rust performs path and set queries and verifies the listing. |
+| covers, verify_archive | covers, edges, archive_slot, target_slot | K selects package and target rows and applies coverage to a path bucket. Rust interns paths and retains the listing and backing tables. |
 | recipe_bypass, environment_bypass | recipe_bypass, environment | K selects the refusal. The host supplies toolchain containment and displays static reasons. |
 | compiler_loader | loader | K selects an ordered subset of path observations. Rust splits, joins and retains the paths. |
-| target_libraries | feed, finish | Rust lists, watches and selects the fields. The K stream hashes the supplied observations. |
+| target_libraries | directory, feed, finish | K orders library names, compares observations and hashes the stream. Rust lists directories and indexes directory loans by path. |
 
 Archive rows contain NUL-delimited process arguments. This interface
 accepts OS arguments without embedded NUL. The key path uses length
@@ -46,17 +51,20 @@ LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN, EXACT3_PIN,
 RUSTUP_TOOLCHAIN and RUST_TREE. The full run needs the pinned Rust
 checkout, offline Cargo dependencies, kmutate on PATH, Python, Node,
 and the Apple SDK fixtures on macOS. The script uses a private copy of
-the workspace in the build directory and reports failed tests in
+the workspace, reuses its compiled dependencies and reports failed tests in
 evidence.json. The original assertions stay unchanged. The independent
 bypass probe builds a separate instrumented test binary.
 
 Run ./check.sh build without a Rust tree for the joined K static library
 and ABI. Use ./check.sh replay for three native builds or ./check.sh
-bench for nine paired timings and peak RSS on each of three workloads. The lead's order
-file and the local join both include the unchanged snapshot 007 modules
-once. stream.lsrk uses the joined digest compressor directly.
+bench for nine paired timings and peak RSS on each of four workloads.
+The native library, mutation probes and native and Wasm replays all
+import the shared types and operations. The build stages unchanged
+provider files beside the entry module. No shared declaration is
+maintained here. The lead join and this group use the same snapshot
+007 TOML reader. stream.lsrk uses the joined digest compressor directly.
 
-Scaffolding comprises 1,659 lines of oracle code and 434 lines of adapter
+Scaffolding comprises 2,738 lines of oracle code and 1,005 lines of adapter
 Rust. Counts exclude data, generated bindings, docs and check.sh.
 
 
@@ -65,11 +73,18 @@ Rust. Counts exclude data, generated bindings, docs and check.sh.
 The native differential checks one million path queries against the
 Unix PathBuf map and a million each of job limits and UTF-8 conversions.
 It also runs the original runner and process helper modules directly.
+The linked probe compares 2,048 generated batches with the Rust helpers.
+The batch benchmark alternates the device and simulator vectors. Each
+arm reads both ordered sets, the commands and the three selected fields.
+It includes packing and reconstruction in the linked arm. The Rust
+arm uses the original collectors and borrowed command strings.
 No public operation in this group takes a float. Raw measurements in
 oracle/pairs.json separate the sentinel-only parser from the linked
-Result API and the single-directory runner. The latter two include
+Result API and the single-directory runner. The Result and runner workloads include
 Rust argument conversion, callback slots and error allocation as used.
-They exclude filesystem I/O and Cargo execution.
+Both runner arms borrow the same argument vectors. The Rust comparison
+uses the original flag and final-component lookup. Timings exclude
+filesystem I/O and Cargo execution.
 
 oracle/mutation-pins.json ties the four-site sample per file to its
 source, replay and original compiler. A changed replay or missing sample

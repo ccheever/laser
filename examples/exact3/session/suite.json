@@ -1,12 +1,13 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "cases": {
-    "shared": 23,
+    "shared": 46,
     "checks": 287,
-    "archive": 122,
+    "archive": 126,
     "sources": 250,
     "waits": 143,
     "carriers": 25,
+    "transport": 544,
     "jobs": 66,
     "editing": 71
   },
@@ -87,6 +88,14 @@
       "ses_archive_receive",
       "ses_archive_extent",
       "ses_archive_project",
+      "ses_archive_assign",
+      "ses_archive_access",
+      "ses_archive_unpublish",
+      "ses_archive_plan",
+      "ses_archive_page",
+      "ses_archive_compact",
+      "ses_archive_bind",
+      "ses_archive_directory_token",
       "ses_archive_encode",
       "ses_archive_decode",
       "ses_archive_segment"
@@ -192,6 +201,30 @@
       "ses_carrier_save",
       "ses_carrier_take"
     ],
+    "transport": [
+      "ses_id",
+      "ses_socket",
+      "ses_default_dir",
+      "ses_directory",
+      "ses_under_root",
+      "ses_root",
+      "ses_ignore",
+      "ses_ignore_body",
+      "ses_directory_done",
+      "ses_destination",
+      "ses_client_attach",
+      "ses_client_new",
+      "ses_client_done",
+      "ses_client_detach",
+      "ses_client_call",
+      "ses_client_reply",
+      "ses_client_checkpoint",
+      "ses_client_record",
+      "ses_client_refusal",
+      "ses_client_info",
+      "ses_client_pick",
+      "ses_client_message"
+    ],
     "jobs": [
       "ses_paint_publish",
       "ses_paint_offer",
@@ -228,6 +261,9 @@
     ]
   },
   "inputs": {
+    "abandoned.lsrk": "c36f78a4881a1b5de6293fcd9c56939caf77b039a48a02a0c5bbfe2faf14c06c",
+    "borrows.lsrk": "e84f9d5851d92cbcf8703bf3ced3ebaaaa0636d70607549059114c681e7430d3",
+    "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
     "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
     "host_revision.lsrk": "664b87e10979a80765ba080fd61ca6179cac1ea8d6321c416035581b0375c226",
@@ -238,20 +274,21 @@
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "source_index.lsrk": "761858deb7e23c18044544f718488cee572baa15672406501e06e7b92ee14179",
     "source_path.lsrk": "2efd233454c781d3ef17a4df1ce39c853d55f346823522c48225c61ed75b1e28",
+    "spill_handle.lsrk": "6a816dd75399d77eaf0c14f2b69625e8e52b2daaede5f1aaab5e2835fda25c77",
     "staged.lsrk": "6ad226ef94b83018602c919137815ebc020cfd1315ab3431559356cb589aa023",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "726010bc167065a266599ee15547c665e0c5650ac9208a1009848406e6cf20b9",
-  "shared": "e1e175f5b64c9789037b77f0611022e1f846af5c74e26c30e188d2b4f7dbfa52",
-  "replay_sha256": "225441b4a5d4ec5a558e0e3ae2ca9742e6ced1ac1f26ba6cdd3e4264dbf63a8f",
+  "sha256": "69a00c63b05df38dd3a2dc63b001bc92d05da73a77a321937c93c81d22dc9b40",
+  "shared": "e7e05378dc06344fce81de65437696d33c16112ab1867ce3998e51b9296ad77c",
+  "replay_sha256": "f86b8ba187facf8ee2af0c519ffe33f69f700804890be2e4846bf39550712591",
+  "group_passed": 1512,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "group_passed": 964,
-  "group_wasm": 964,
-  "passed": 987,
-  "wasm": 987
+  "group_wasm": 1512,
+  "passed": 1558,
+  "wasm": 1558
 }

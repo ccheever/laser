@@ -1,6 +1,25 @@
 """Batch independent single-function edits into one three-arm build."""
 import re
 faults=[
+    ('edges','keys[i]<<32','keys[i]<<31','ranges'),
+    ('roots','before!=after','before==after','root_match'),
+    ('finish','held[2]=visits','held[2]=0','finish'),
+    ('headers','counts[2]=n','counts[2]=0','headers'),
+    ('pair_source','if cached','if not cached','source'),
+    ('work','entries+base','entries','work'),
+    ('node_equal','if old[i]!=fresh[i]','if false','fields'),
+    ('float_equal','a>4294967295','false','fields'),
+    ('put','index[lo]=row','index[lo]=found','map'),
+    ('pack','words.push(as_u64(text[at+i]))','words.push(0)','map'),
+    ('encode','children>4294967295','children>=4294967295','invalid_layout'),
+    ('encode','or n>4294967295','or n>=4294967295','invalid_layout'),
+    ('item','key:,node:true','key:,node:false','placed'),
+    ('compare','matches.len<fresh.len','matches.len<=fresh.len','order'),
+    ('children','dst[j]=children[at+j]','dst[j]=children[j]','decode'),
+    ('text','if base_validate(s:bytes.tail(at).take(count))!=as_u64(count)','if false','decode'),
+    ('text','dst[j]=bytes[at+j]','dst[j]=bytes[j]','decode'),
+    ('same_edges','previous[i]!=current[i]','previous[i]==current[i]','order'),
+    ('compare','matches[j]=j+1','matches[j]=j','order'),
     ('covered','leaving.len<previous.len or entering.len<next.len or counts.len<2','false','covered'),
     ('parents','held[i]>=8589934592','false','parents'),
     ('encode','roots>4294967295','false','invalid_layout'),
@@ -10,6 +29,7 @@ faults=[
     ('base','if last','if not last','native'),
     ('direct','not dialogs','dialogs','native'),
     ('effect','not revision','revision','native'),
+    ('headers','lo<n and ordered','lo<=n and ordered','headers'),
     ('ack','state[4]=0','state[4]=revision','receipt_0'),
     ('new','session==0','session==1','lifetime'),
     ('generation','generation!=0','generation==0','lifetime'),
@@ -59,3 +79,18 @@ def generate(code):
         packet+='\n@export_abi\n'+check.replace(case+'(',label+'(').replace(name+'(',mutated+'(')+'\n'
         names.append(label)
     return packet,names
+
+def allocation_probes(source):
+    """Substitute a failed event or removal push, retaining the exact failure branches."""
+    probes=[]
+    for name,call,arena in [('put','index.push(row)','index'),('pack','words.push(meta[i])','words')]:
+        start=source.index('fn ce_publish_'+name+'(')
+        fn=re.match(r'fn [^\n]+(?:\n\t[^\n]*)+',source[start:]).group(0)
+        assert call in fn
+        # The removal loop follows the ten-word header. Refuse its
+        # first append, preserving the original handler at that site.
+        prefix,tail=fn.rsplit(call,1)
+        limit='0' if name=='put' else '10'
+        body=prefix+'('+arena+'.len!='+limit+' and '+call+')'+tail
+        probes.append(body.replace('ce_publish_'+name+'(','ce_publish_oom_'+name+'(',1))
+    return '\n\n'+'\n\n'.join(probes)+'\n'

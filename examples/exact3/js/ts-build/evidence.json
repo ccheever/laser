@@ -1,0 +1,38 @@
+{
+  "K_PIN": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "EXACT3_PIN": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Darwin arm64",
+  "rung1": {
+    "native64": {
+      "command": "laser build define.lsrk --lean --release --target=native64 --emit-abi abi",
+      "approved": 509,
+      "residual": 407
+    },
+    "wasm32": {
+      "command": "laser build define.lsrk --lean --release --target=wasm32",
+      "approved": 509,
+      "residual": 407,
+      "node": 3
+    }
+  },
+  "rung2": {
+    "command": "laser test vectors.lsrk --json",
+    "passed": 79,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "reference": {
+      "command": "cargo test --offline --locked -p exact-js-ts-build --no-run --message-format=json && rustc env.rs && ./harvest",
+      "vectors": 78,
+      "sha256": "014afaf9f45b9aea577a7e5d663cce539387126cd2c931638e229a1214c6ac23"
+    },
+    "mutation": {
+      "change": "key.len>128 to >=128",
+      "failed": 3
+    }
+  },
+  "rung3": "not run"
+}

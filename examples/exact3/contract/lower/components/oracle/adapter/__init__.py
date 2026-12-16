@@ -15,6 +15,7 @@ def install(lower):
     code=replace(code,'fn display_only(', 'fn expr_reads', (here/'display.rs').read_text())
     code=code.replace('fn component_reads(component: &Component) -> (BTreeSet<&str>, Vec<usize>)','fn initial_reads(component:&Component)->BTreeSet<&str>')
     code=replace(code,'    let order = derive_order(', '\n}', '    names')
+    code=replace(code,"    fn view<'a>(nodes:", "    crate::components_frames::extra_framed_reads", "    let (_,mut names)=view_projection(component,true);\n")
     code=replace(code,'fn derive_depth(', '/// Whether an element', '')
     code=replace(code,'/// Whether an element', 'pub(crate) struct Prepared', (here.parent/'contexts.rs').read_text()+(here/'contexts.rs').read_text())
     code=replace(code,"fn derive_order<","impl<'a> Lowerer", (here/'occurrences.rs').read_text()+(here/'raw_derives.rs').read_text()+(here/'derives.rs').read_text())
@@ -23,7 +24,14 @@ def install(lower):
     from .preparation import admission
     from .directory import install_directory
     code=install_directory(code,replace)
-    p.write_text(code+'\n'+(here.parent/'view.rs').read_text()+admission(replace))
+    view=(here.parent/'view.rs').read_text().replace('Node::walk(&c.view)','crate::components::view_projection(c,false).0')
+    view=replace(view,'                    let ident=', '                    rows.extend([6,',"""
+                    let flags=crate::components::document_value(&a.value,Some(a)).map_or_else(
+                        ||u32::from(a.value.walk().any(|e|matches!(e,Expr::Ident(id,_) if id==contract_syntax::EXACT_RM_RESOURCE))),
+                        |(flags,_)|flags);
+                    let handler=contract_analyze::is_handler(&a.name,&a.value);
+""").replace('u32::from(ident)+2*u32::from(handler)+4*u32::from(auto)','flags+2*u32::from(handler)')
+    p.write_text(code+'\n'+view+admission(replace)+(here/'forest.rs').read_text()+(here/'checked.rs').read_text())
     p=lower/'components_frames.rs'
     code=replace(p.read_text(),'pub(crate) fn reachable_component_use_counts','/// Link each selectively','')
     code=replace(code,'pub(crate) fn prune_nested_dag','/// Resolve an action',(here/'graph.rs').read_text())
@@ -34,7 +42,7 @@ def install(lower):
     code=replace(code,'fn stmts_pure_local(', '/// Whether `c` has any', (here/'reads.rs').read_text())
     code=replace(code,'/// Collect identifiers', '/// Link each selectively','')
     code=code[:code.index('/// Whether `value` on a')]+(here/'style.rs').read_text()
-    p.write_text(code+'\n'+(here.parent/'view.rs').read_text())
+    p.write_text(code+'\n'+view)
     (lower/'components_frames').mkdir(exist_ok=True)
     shutil.copy(here/'graph_input.rs',lower/'components_frames/graph.rs')
 
@@ -56,12 +64,13 @@ def install(lower):
             svg_arm_owners:registry[1..used].iter().copied().collect(),
 """)
     code=replace(code,'            if self.cx.stops_at_refusal()', '            if let Err(e) = self.node(', (here/'nodes.rs').read_text())
-    code=replace(code,'        if self.sharing.active.len()', '#[derive(Default)]\npub(super) struct SvgFold', (here/'share.rs').read_text()+scoped_reads())
+    code=replace(code,'        if self.sharing.active.len()', '#[derive(Default)]\npub(super) struct SvgFold', (here/'share.rs').read_text()+(here/'scopes.rs').read_text())
     code=install_regions(code,replace)
     services=here.parents[2]/'styles/oracle/adapter'
     link=(services/'fold_link.rs').read_text().replace('cl_ffi::','cl_ffi::ffi::')
     link='\n'.join(line for line in link.splitlines() if 'crate::tags::record(' not in line)
-    graph=(services/'fold_graph.rs').read_text()
+    graph=(services/'fold_graph.rs').read_text().replace('cl_ffi::','cl_ffi::ffi::')
+    graph='\n'.join(line for line in graph.splitlines() if 'crate::tags::record(' not in line)
     code=code.replace('crate::keyframes::condition(', 'component_condition(')
     p.write_text(code+'\nmod component_graph {\n'+link+'\n'+graph+'\n}\n'+(here/'svg.rs').read_text())
 
@@ -136,14 +145,3 @@ def bypasses(work,run):
         p=subprocess.run(['./probe'],cwd=work,env=dict(os.environ,CL_BYPASS=name),stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         assert p.returncode and b'assertion' in p.stdout and not marker.exists(),name
     return sorted(names)
-
-def scoped_reads():
-    body=(here.parent/'reads.rs').read_text().replace("ids:&mut BTreeMap<&'a str,u32>","ids:&mut crate::components::Occurrences")
-    body=body.replace("let next=ids.len() as u32;","").replace("*ids.entry(name).or_insert(next)","ids.add(name.as_bytes())")
-    return body.replace("    emit(e,reader,owner,&mut BTreeMap::new(),&mut out);","""
-    let mut book=crate::components::Occurrences::default();
-    emit(e,reader,owner,&mut book,&mut out);
-    let ids=book.resolve(false).0;
-    for event in out.chunks_exact_mut(6){
-        if event[0]!=2{event[1]=ids[event[1] as usize];}
-    }""")

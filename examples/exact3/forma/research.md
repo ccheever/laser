@@ -849,3 +849,147 @@ return short even with no groups. The first theme-wide sample after
 adoption rejected 1,345 changes with 38 explained equivalents. Both
 samples used compiler 335a4d45. The root base comparison found all
 vendored inputs byte-identical to snapshot 007.
+
+### Folding result publication
+
+`shared/folding.lsrk` moves result ownership into a loan that survives
+more than one override. A failed probe rewinds tentative writes, then
+publishes the complete diagnostic stream under the same key. Exact
+numeric payloads avoid recovering a value from CSS. The two test
+functions are separate K consumers. Early mutations found exact-fit
+and null-handle gaps, including an empty last string. The capacity
+mutation at 24 bytes cannot fit either required length word.
+This gives lower a result store. It does not establish that lower
+has removed its Rust calls. No foreign rows are counted here.
+
+### Design publication
+
+The K parser can be imported as a sibling when staged from the same
+production sources. Its original grammar records need no second
+parser. `shared/design.lsrk` indexes them by source and parent.
+A package override hides the token and its children as one unit.
+A selected when has its own value position. Keeping it distinct
+from the declaration avoids losing the original diagnostic offset.
+Tests exercise two packages with the same short component name and
+different parameter lists. The ambiguity is on component identity.
+An exact home still finds the original declaration.
+
+The shared handoff checked three probes with the original library and
+again with an integrated K build at 335a4d45. The downstream caller
+reproduced all 24 tuple values, both icon records and the diagnostic at
+line 11, column 20 on the three test arms and on wasm32. The first
+fixture had a conditional duration and therefore gave only errors.
+The revised fixture retains that explicit rejection and varies a length
+on the successful path. The replay asserts nonempty values, icons and
+errors to keep an all-error case from passing as coverage.
+
+### Package line bands and override probes
+
+Lower needs two locations for a replacement. The name still refers to
+the declaration, but the value may come from a later condition. Keeping
+the original source and both row handles in the table frame also lets
+lower report an error before translating to a package line. The source
+grammar remains immutable. Table links in FormaDesign are offsets in a
+separate output loan, so a failed append can be retried without exposing
+a partial design. The exact same frozen record type now passes into
+lower's design arena without a second declaration in the parser.
+
+For the three-probe differential, Wasm produced 526, 526 and 530 bytes
+excluding the reserved prefix. The integrated Rust caller converts
+those frames to public types and no longer appends library declarations
+or sets override values. It invokes the K-backed layout and checker.
+The stock side independently clones, selects and joins through the
+original Rust API. Both produced the same two successes and one
+refusal. Tests of the shared result loan separately compare the values
+with the independent reads. Profile substitution, the choice of probe
+sets and foreign call-site adoption remain lower's work.
+
+The focused caller also rejects a missing packet and the next valid
+packet substituted for the requested probe. The shared audit rejects
+153 of 160 sampled changes. Each of the seven remaining changes has
+an equivalence argument in the survivor ledger. In particular the
+two band checks compare the same line whenever the band is nonzero.
+The sibling checks include 15 module tests and one generated consumer,
+plus a separate opt-in consumer using the downstream K declarations.
+The combined build at 3214567e approves 9,251 sites and retains 9,611
+checks on each target. These interface checks add no Forma file credit.
+
+### A generation loan for the CLI
+
+A parse cache can answer before a fold exists. The new generation
+arena records the materialized design and the exact source hash up
+front. It permits one later publication when the result header and
+folding agree on the design, tuple count and probe. A later source
+version cannot observe a fold by reusing the same cache index.
+Original row handles stay in the materialized frames, so the CLI can
+name a package source and still report the precise conditional value.
+
+The extra consumer imports contract/cli's cache table and checks the
+source digest independently. It reads lib.curve from source 35 at its
+original line 4 and reads the selected 8px parameter. The cache grows
+a K arena in Wasm. Growth detached the Node view used to read the
+test return slot, which produced an undefined result even with a
+successful call. Acquiring a fresh view fixed the original binary.
+The two-space base SHA-256 source is unchanged from snapshot 007.
+Only leading indentation is normalized in the joined build.
+The generation sample rejected 39 of 40 mutations. The redundant
+zero-header rejection is enforced inside the Folding reader as well.
+
+### DTCG and Pen callback journal
+
+The CLI needs an import together with its baseline.
+K keeps a generation and a serial with each published row and checks
+the generation before each completion. A selected explicit baseline
+must have the current axes and context mapping. With a header the
+newest kept export with the digest wins before a fresh export. The
+headerless case considers only matching context names and refuses
+two different digests even when the same one occurs more than once.
+
+The public Rust example wrote 5,474 bytes of DTCG. Changing the ink
+colour produced the same SetToken with an explicit, kept or fresh
+baseline. Ordinary DTCG and Pen produced AddToken for ui.pad and
+p.fill respectively. Each had one source value, one mapped and none
+reported. The K handoff tested all seven column handles and checked
+the output bytes. The transfer sample rejected all 40 changes.
+This proves the callback protocol. DTCG conversion, Pen reading,
+edit planning and marking remain separate provider work. The probe
+uses the Rust implementations for those calls. No provider file or
+foreign row is counted on the strength of this test.
+
+### First completed importer
+
+The source-directory snapshot replayed 3,720
+stock calls in 193 test functions. It rejected all
+220 named faults and detected 32 missing bindings. Returning an
+incorrect order after successful settlement changed the result.
+The integrated tests matched stock for 279 Forma and
+205 lower tests plus three full-width cases.
+Each of four public import entry points ran one million generated
+comparisons. This closes Astryx. The archive is the source-directory
+snapshot, before the later package-table and override API for lower.
+
+### CSS sheet and remaining shadcn operations
+
+The K packet distinguishes the counted source, the first theme
+block and the output route for every block. The typed shadcn replies
+now include owners and accepted values. Injecting a wrong answer in
+the declaration copy originally changed nothing. Mutating the actual
+returned pair instead changed the public result. In the focused run,
+all 37 skipped bindings were visible and all four changed successful
+replies changed output. The 121-call transcript matched stock.
+
+The three-group capacity test exercises all shorter outputs through
+an exact 170-byte fit. The first two groups fail for distinct reasons
+and the third accepts a value. Four equivalent sample changes remain
+in replies. An empty list can finish at its count word, but a pair
+needs both offsets and two lengths. The expanded group sample rejected
+1,454 of 1,497, with 43 explanations. The ten shared modules alongside
+it rejected 391 of 400, with nine explanations and 34 test functions
+across the imported probes. Full importer coverage awaits integration.
+
+The combined preview with the four additional modules, the CLI
+generation and transfer APIs and the lower probes verified 1,339
+functions per target. Each target approved 9,527 checks and retained
+9,797. The Wasm library was 835,963 bytes. The preview result in
+[joins.json](shared/oracle/joins.json) includes a digest of the exact
+join. It is separate from the full stock and integrated run.

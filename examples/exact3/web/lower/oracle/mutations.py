@@ -13,11 +13,13 @@ def seed(work,stage,run,laser,tests):
         ('expr_analysis','if read or end!=0','if read and end!=0',['reuse']),
         ('expr_alternatives','if leaves==WEB_LOWER_LIMIT','if leaves==63',['lift']),
         ('expr_alternatives','count=65','count=64',['evidence']),
+        ('witness_review','if header!=0:', 'if header==0:', ['review_']),
+        ('witness_map','if digest:', 'if not digest:', ['artifact_']),
         ('witness','if pos>=56','if pos>56',['digest']),
         ('witness','return as_i64(pos)','return as_i64(pos)+1',['bytes']),
         ('expr_finite','if op==6 or','if op==61 or',['facts']),
         ('lower_fold','if f==23:', 'if false:', ['fold']),
-        ('alternative_fields','if accept(part):','if false:', ['field_']),
+        ('alternative_fields','if accept(part):','if not accept(part):', ['field_']),
         ('finite_keys','if cmp==0:', 'if false:', ['intern_']),
         ('lower_walk','return op==47','return false',['walk_']),
         ('lower_reasons','slots[id*2+1]==0','slots[id*2+1]!=0',['reasons']),
@@ -55,5 +57,8 @@ def seed(work,stage,run,laser,tests):
         p.write_text(mutated+'\n'+'\n'.join(selected).expandtabs(2))
         result=json.loads(run(laser,'test',p,'--json',reject=True))
         assert not result['ok'] and result['failed']>0
+        entry,=result['entries']
+        assert entry['path']==str(p) and entry['status']=='complete' and result['entry_errors']==0
+        assert result['failed']==sum(t['status']=='failed' for t in entry['tests'])
         stage['refused'].append(dict(file=name,original=good,fault=bad,failed=result['failed']))
         print(name,good,result['failed'],flush=True)

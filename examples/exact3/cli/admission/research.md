@@ -454,3 +454,165 @@ canonicalization and the repeated Rust measurement also varies widely.
 All five still pay for converting the full tables on each adapter call.
 Profile the integrated check and reuse a provider loan before attempting
 adoption. No experiment here changes the shipping CLI.
+
+### Admission consumer boundary tests
+
+The first automatic sample of context.lsrk left eleven changes. A Node
+process stalled on the event-dispatch variant. Replaying the very same
+Wasm binary and fixtures in a fresh process failed at the request length
+(one word returned, four expected). Only then was the stalled process
+stopped. The second sample ran independently and rejected that change.
+
+The new private probes cover module shadowing, a zero-length native
+entry buffer, an incomplete site triple, four ways a drawing can be
+ineligible, a text loan shorter than its declared extent, a span past
+EOF and both empty and absolute locale names. The first test source
+used the reserved name out. Renaming the local to rows allowed the build.
+The next sample rejected 38 changes. The remaining malformed input guard
+used two disjunctions. Adding a short plan with a valid site list and
+a valid plan with no result space tests the other disjunction.
+
+The final automatic sample rejected 39 of 40 variants. The surviving
+unconditional clipboard scan has no observable result for named,
+module and send routes. Only the clipboard route reads that predicate.
+The scan is pure on valid provider rows. The guard avoids wasted work.
+See [the sweep](context-mutations.tsv) and the shared survivor ledger.
+
+The Node process for m16 stalled. A direct replay of the identical
+Wasm file with SHA-256 7540852ad8a6b520b81d32ee4adec148fcdb41a2983341d3daf6722f4867db48
+failed its assertion before the stalled child was stopped.
+
+The Node process for m20 stalled. A direct replay of the identical
+Wasm file with SHA-256 f48f918c7db41f88071617f4cad7f7a3182ece52728abe8e655dac4aa8d618bf
+failed its assertion before the stalled child was stopped.
+
+The Node process for m38 stalled. A direct replay of the identical
+Wasm file with SHA-256 5f9f51e2a552dfaff9dbd0a5061f0cc311c6e7347792f431b04673eaaab9d1a9
+failed its assertion before the stalled child was stopped.
+
+## Contract session requests and overlay storage
+
+[ownership] The compiler group supplies the schema, Unix path order,
+canonicalization protocol, ordered key and value ranges, capacity
+negotiation and callback state. Only K mutates the range and byte
+prefixes. A set becomes visible after all inserts. A present empty
+value is distinct from an absent key. The target and editor requests
+borrow one provider handle until the matching completion. Rust still
+populates CompileSession from the finished pairs and calls the actual
+graph compiler. The serde fallback for rejected input and alternate
+shapes remains. The three waiting rows stay partial.
+
+[observed] On 335a4d45 the [comparison](session-comparison.json)
+matched 130 cases. Suppressing the query or replacing its packet
+with a valid install packet changed cases 73, 76, 79, 82 and 88,
+including a symlink alias, with zero-based indexing. The generated
+parser and path comparison ran 1,000,000 inputs, with 560,891 buffer
+and 500,345 path acceptances. This generator exercises the decoder
+and path decisions. It does not compile a million source graphs.
+Two focused tests passed on all three arms. The Wasm run passed
+18,583 calls including the key phases, zero capacities, empty values,
+alias lookup, busy session, stale completion and target flags.
+
+[ergonomics] Passing an editable Slice of CliRange to the owner's
+read-only function produced LSR0105, which expected SlabView.
+Separate the lookup and retryable store to keep the original imports.
+A private local FixedArray of the imported row produced LSR1003
+and LSR0107. A local repeat of the declaration conflicts with the
+owner's type. The typed Rust and Wasm clients now lend their ranges.
+The first scratch control invocation resolved a relative artifact
+path against the CLI checkout. Using the absolute path fixed it.
+
+[performance] The [stream rerun](oracle/session-timing.json) used
+15 alternating triples of 32 calls to the shipping reader, adapter
+and repeated Rust control. Valid batches measured 94.304 ms in Rust
+and 214.623 ms through K. The median paired cost rose 126.40%
+(95% bootstrap interval +37.51% to +193.77%). Peak RSS in bytes
+was 9,404,416 and 10,993,664. Invalid batches measured 5.811 and
+24.042 ms, up 300.54% (+175.72% to +562.40%), with RSS 9,027,584
+and 9,879,552. The Rust control medians moved −3.49% and +42.39%.
+The adapter adds copying, path resolution and a second representation.
+Profile these separately after the graph driver lands. Keep Rust.
+
+## Admission site collection
+
+[observed] On 3214567e, [15,625 maps](site_map-comparison.json)
+matched the BTreeMap of BTreeSets after 1,000,000 insertions. The
+inputs exercise all seven variants, equal and repeated keys, empty
+sets, long and non-ASCII names, embedded NUL, duplicate IDs and
+maximum u32 values. Skipping collection or replacing the returned
+IDs changed 32 of 32 maps each. The 130 streams, 308 site cases,
+264 compiled cases and eight earlier controls also passed. Existing
+vectors were unchanged. Only the two test fixtures that constructed
+the old alias have separate typed input constructors.
+
+[correctness] New keys first reserve bytes and a row, then publish
+the ordinal. Sets use binary search and a backwards shift in the
+same buffer. A duplicate detected at full capacity succeeds. Explicit
+empty keys still suppress fallback searches. The first shared sweep
+missed insertion of an empty key at capacity and collection from an
+exactly full column. Both tests now run. The seeded loop with an
+inclusive upper bound is rejected by the native time limit. The
+rerun rejected 38 of 40. Both survivors require equality under an
+outer inequality. See ../mutation-survivors.tsv. A client change
+rejected empty collections under the strict precondition. The
+combined snapshot preceded the seven new zero-capacity queries.
+All three mutations failed on the revised client sweep.
+
+[ergonomics] LSR0203 rejects a public precondition comparing the
+row count with rows.len/4 when imported. Local checking accepts it.
+The public bound is now the word count, and both exported operations
+validate stride capacity before indexing the backing store. A
+precondition supporting stride would express the actual invariant.
+The compiler log is in scratch/sitemap/require.log.
+
+[performance] The [18 balanced triples](oracle/site_map-timing.json)
+per row each measure 24,576 inputs and full enumeration into the
+same shape. Max RSS includes the whole process. Small batches have
+12 entries and up to four keys. Spread and repeated batches have
+256 entries with up to 64 keys or one key. The K comparison sorts
+its key enumeration in the test to compare against Rust key order.
+The handler requests keys in missing-map order.
+
+| Shape | Rust ms | K ms | Paired median and 95% interval | Rust control and interval | RSS Rust / K bytes |
+|---|---:|---:|---|---|---|
+| Small | 1.268 | 0.999 | −12.02% [−27.00, +15.82] | −25.24% [−46.14, −1.91] | 2,736,128 / 2,703,360 |
+| Spread | 2.801 | 7.270 | +157.37% [+59.73, +283.37] | +63.44% [−32.40, +218.79] | 2,899,968 / 2,981,888 |
+| Repeated | 0.466 | 2.391 | +374.73% [+290.82, +588.19] | +4.51% [−0.60, +69.72] | 2,752,512 / 2,916,352 |
+
+Measure scan, shift and ABI costs on an integrated check. The larger
+cases regress and the small comparison remains unresolved. Keep Rust.
+
+## Host guidance
+
+[observed] On 3214567e, all [288 cases](guidance-comparison.json)
+agreed with the Rust callback. These exercise ten provider keys,
+every ordered pair of keys, embedded NUL, Unicode, a missing last
+byte and generic messages, in both modes. Both controls changed
+all 130 nonempty results. The unmodified 130 stream, 308 site
+and 264 compiled-plan comparisons still passed along with the
+earlier controls. The call uses a named predicate on the selected
+mode. The host owns provider order. The CLI owns the decision to
+request it and the lifetime of the returned hint.
+
+[correctness] The shared sweep refused 40 of 40. The client refused
+26 of 35 with the actual host. The ten nonempty provider responses
+measure 148, 149, 138, 194, 78, 159, 81, 102, 64 and 80 bytes.
+Each has one NUL and two nonempty fields. Unknown input returns
+zero. Invalid UTF-8 returns the maximum u64, also covered in Wasm.
+Thus 511, 512 and 513 byte buffers and thresholds agree. No malformed
+packet can arrive from this provider. The shared tests cover the
+malformed case independently. On an absent response both offsets
+stay zero, so skipping the early return produces the same length.
+See ../mutation-survivors.tsv for each equivalent change. Recheck
+these bounds when replacing the vendored files.
+
+[performance] The [18 rotating triples](oracle/guidance-timing.json)
+each include 9,216 requests. Preview took 0.0142 and 0.2068 ms at
+the median with maximum RSS of 2,686,976 and 2,703,360 bytes. The
+paired change was +1,360.04% (95% bootstrap interval +1,334.19%
+to +1,393.81%). Rust against itself moved +0.29% (−0.59% to +0.89%).
+Native guidance took 0.6843 and 3.3459 ms, with RSS of 2,801,664 and
+2,703,360 bytes. Paired change was +413.04% (+292.99% to +600.38%).
+Rust against itself moved +19.40% (+2.83% to +108.69%). Both paths
+regress. Measure the allocation per callback and the cost of crossing
+the ABI on an integrated check. Keep shipping Rust.
