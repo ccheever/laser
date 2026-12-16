@@ -71,3 +71,5 @@
 [observed] The generated bindings differed only in the command comment across two scratch directories on this Mac. Replacing the source path made the watched digests equal. The Linux reviewer ran the preceding revision’s native stages. This comparison did not test the revised probes on Linux.
 
 [observed] For 10,000 AES-GCM seals, the seven-pair release medians were Rust 1.838 ms and K 10.893 ms. Median peak RSS was 2,080,768 and 2,064,384 bytes respectively on the shared host.
+
+[observed] In an additional scratch trial the selective fallback called K first with the generated arguments, discarded that result and returned the original Rust answer. The comparison failed with `ignored K result sc_p_verify in p_verify at 0`. This trial is separate from the automatic selective bypass and fixed discard controls.

@@ -65,3 +65,5 @@
 [observed] The generated bindings differed only in the command comment across two scratch directories on this Mac. Replacing the source path made the watched digests equal. The Linux reviewer ran the preceding revision’s native stages. This comparison did not test the revised probes on Linux.
 
 [observed] For 100,000 share validations, the seven-pair release medians were Rust 5.964 ms and K 14.092 ms. Median peak RSS was 2,162,688 and 2,129,920 bytes respectively on the shared host.
+
+[observed] In an additional scratch trial the selective fallback called K first with the generated arguments, discarded that result and returned the original Rust answer. The comparison failed with `ignored K result bi_scheme in open at 0`. This trial is separate from the automatic selective bypass and fixed discard controls.
