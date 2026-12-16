@@ -647,5 +647,56 @@
         }
       }
     }
+  },
+  "automatic_directories": {
+    "tree": "2b8e09a89b72efd3a551b4fc01d5460b743a8d3f",
+    "seconds": 56.926,
+    "exit": 0,
+    "groups": [
+      "lead",
+      "snapshot",
+      "gestures",
+      "text",
+      "canvas",
+      "calls",
+      "window",
+      "session",
+      "contracts"
+    ],
+    "native_archives": 20,
+    "laser_builds": 22,
+    "abi_exports_on_both_targets": 776,
+    "units": 20,
+    "provider_files": {
+      "observe": 17,
+      "markdown": 22
+    },
+    "coalesced": 291,
+    "exports": 776,
+    "sha256": "aa5af7183b4073d8b53cea9d324a7c5cc03b71510f2b6a1b3a4bf0e34f851b14",
+    "native64": {
+      "file": "libjoined.a",
+      "bytes": 1392216,
+      "verification": "lean4",
+      "approved": 12044,
+      "residual": 8920,
+      "sha256": "6dd0b207972e98704d79ce018090e902e2ccafd8b3a8dbccc94ec37c2aeae758"
+    },
+    "wasm32": {
+      "file": "joined.wasm",
+      "bytes": 1130103,
+      "verification": "lean4",
+      "approved": 12044,
+      "residual": 8920,
+      "sha256": "89182469d8d18ad5a1f3c1b2a5e8cb7825ff7560a15054e27c0ce4c73a50a915"
+    },
+    "commit": "24158b084ff1952f3ff6fb4656e882cf15f69022",
+    "unset": [
+      "LANE_ROOT",
+      "CARGO_TARGET_DIR",
+      "LASER_CACHE_DIR",
+      "RUST_TREE"
+    ],
+    "clean_checkout": true
   }
 }
