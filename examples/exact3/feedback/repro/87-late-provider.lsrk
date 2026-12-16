@@ -1,0 +1,4 @@
+// The caller supplies std/sha256.lsr after lower-k in the guide.
+pub fn first(msg: Slice[u8]) -> u8:
+	let d: FixedArray[u8,32]=sha256_digest(msg)
+	return d[0]
