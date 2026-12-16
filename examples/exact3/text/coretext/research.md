@@ -47,6 +47,13 @@ This measures refill with reused storage and excludes the copy into
 u16 CFString storage. These capacities do not measure peak memory.
 The timings varied substantially with system load.
 
+[observed] The [verification summary](AUDIT-RESPONSE.md#update-7-verification)
+records the failing integration gate. Stock and mixed agreed on source
+failures and diagnostics. The two plan-specific Apple tests completed
+41 and 38 distinct K calls. All 107 independent bypasses were refused,
+including the table preflight and the new resolution operation.
+The [case ledger](oracle/cases.tsv) counts only completed calls.
+
 ## Update 6, historical results
 
 [observed] On compiler 335a4d45 the unmodified baseline in a fresh
