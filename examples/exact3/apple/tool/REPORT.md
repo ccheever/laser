@@ -1342,3 +1342,26 @@ The audit row is partial at rung 2. The 23 complete rows cover 7,637 lines,
 rows cover 94,852. The three open audit collections share one 228-line
 row. Ordered collection ownership, directory traversal, host requests and
 the full compiler message loop remain.
+
+## Publish catalogue watch state, resident locks and simulator loans
+
+Joined 420 sources on native and wasm32. Both recorded 14,432 approvals and 8,235 residual sites. Five Wasm calls passed. See joined-resident-and-devices.json. Each case count below applies to both targets.
+
+| Published interface | Cases | Mutations | Refused | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| `catalogue::ResidentInputs` | 2 | 63 | 63 | 0 |
+| `catalogue::ResidentInputs::hold(waiting)` | 2 | 62 | 62 | 0 |
+| `catalogue::compile_resident_with(export)` | 2 | 71 | 71 | 0 |
+| `catalogue::ReadFiles` | 1 | 66 | 66 | 0 |
+| `catalogue::DirWatch` | 2 | 92 | 92 | 0 |
+| `catalogue::WatchedDir` | 1 | 41 | 41 | 0 |
+| `catalogue::WatchedSymlink` | 1 | 45 | 45 | 0 |
+| `catalogue::ReadFiles::cargo_home_configs` | 2 | 66 | 66 | 0 |
+| `catalogue::ReadFiles::configured(keyed)` | 2 | 43 | 43 | 0 |
+| `catalogue::DeviceWrapper` | 3 | 100 | 99 | 1 |
+| `devices::command(std::process::Command)` | 2 | 82 | 82 | 0 |
+| `devices::inventory(serde_json::Value)` | 2 | 53 | 52 | 1 |
+
+The combined check revalidated unchanged native logs from the 422-file trial, rebuilt the Wasm tests and linked this exact 420-source graph independently. The final check excludes the unpublished host selection and package owner experiments. An earlier wrapper version missed a short header. The published test now checks that case and the final digest byte. Simulator command and inventory tests used inert process handles and recorded data. No device ran.
+
+No new coverage rung. Consumer adoption and full integration still need verification.

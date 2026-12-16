@@ -69,3 +69,15 @@ audit_environment.lsrk
 dependency_rule.lsrk
 normalized_path.lsrk
 dependency_path.lsrk
+../shared/resident_inputs.lsrk
+../shared/resident_wait.lsrk
+../shared/resident_export.lsrk
+../shared/read_files.lsrk
+../shared/dir_watch.lsrk
+../shared/watched_directory.lsrk
+../shared/watched_symlink.lsrk
+../shared/home_configs.lsrk
+../shared/config_keys.lsrk
+../shared/device_wrapper.lsrk
+../shared/device_command.lsrk
+../shared/device_inventory.lsrk

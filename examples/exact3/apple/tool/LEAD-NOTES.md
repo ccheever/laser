@@ -139,6 +139,26 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/device_wrapper.lsrk`. Use `at_wrapper_bytes` to produce the checkout-specific wrapper. Pass the full bytes to `at_wrapper_digest` and reuse only a regular snapshot accepted by `at_wrapper_valid`. Store the resulting path and digest with `at_wrapper_new` and `at_wrapper_add`. Use the published archive command and TOML configuration emitter for Cargo.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/config_keys.lsrk`. Call `at_config_normal` for present snapshot entries and loaded paths. Supply the parent canonicalization result or the missing handle. Populate the key set with `at_config_watch` and use `at_config_unkeyed` to select the first offending Cargo path in log order.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/home_configs.lsrk`. Use `at_home_mode` to choose no home, ancestor reuse or private copy. Append each successful frozen read with `at_home_append` using immutable byte spans. Use `at_home_link` when traversing parent and home entries. Write, protect and watch the journal entries in their original order.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/watched_symlink.lsrk`. Record link metadata and the raw target in `at_watched_link_new` and store the first observation with `at_watched_link_add`. Supply fresh link metadata and the readlink outcome to `at_watched_link_changed`.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/watched_directory.lsrk`. Build `AtWatchedDir` from the path, registration token, device and inode. Use `at_watched_dir_add` for first registrations, `at_watched_dir_event` on notifications and `at_watched_dir_changed` at verification.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/dir_watch.lsrk`. Construct `AtDirWatch` with the directory and symlink tables. Attach the queue once using `at_dir_watch_attach`. After each poll follow `at_dir_watch_poll`. On drop, repeat `at_dir_watch_close` through the absent handle.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/read_files.lsrk`. Create `AtReadFiles` with `at_read_files_new`. Call `at_read_files_ancestor` on the canonical home and ancestor candidates. After the watch and successful file read use `at_read_files_action` to request chain tracking and private copies. Combine notifications in `at_read_files_changed`.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/resident_export.lsrk`. Use `at_export_new` with the generation, source, destination and Cargo freshness report. Dispatch the operation from `at_export_take`, return the file result to `at_export_finish`, then read the destination only through `at_export_path`.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/resident_wait.lsrk`. Use `at_resident_wait_new` and pass the nonblocking result to `at_resident_wait_step`. Only action 3 invokes the waiting observer. For 2 or 3 make one blocking call and return the completion on the same file. Transfer the held loan only on action 1.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/resident_inputs.lsrk`. Call `at_resident_hold` after lock acquisition. On reopening, use `at_resident_reopen` with the verified marker removal result. `at_resident_configure` installs the checked list before compilation. On successful verification, write the requested marker before closing the file from `at_resident_release`. On drop release without a marker.
+
 For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/cargo_messages.lsrk` with `AtSpan` and the base JSON and pull readers. Give `at_cargo_messages` an empty arena, the unmodified output and private tape and byte storage. Retain the arena and bytes until all artifact, build-script and freshness lookups finish. Use `at_cargo_message_find` with a source line offset and `at_cargo_field` with a quoted key on one canonical object.
 
 For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/audit_paths.lsrk`. Build each normalized `AtAuditPath` with `at_audit_path_new`. Borrow common rows, watched files and the selected package range for `at_audit_known`. On a miss consult `at_audit_exempt` with the canonical path, then `at_audit_path_check` with the host observations. Recurse only on result 1.
@@ -698,6 +718,10 @@ the joined graph. The 16-word TOML reader, diagnostic and renderer keep
 their original names. Their event rows do not cross into catalogue_inputs.
 
 ## devices
+
+For `apple/tool/src/interactive.rs`, `apple/tool/src/simulator.rs` (1,375 lines), import `AtDeviceInventory` from `shared/device_inventory.lsrk`. Send a single complete JSON observation to `at_device_inventory_publish`. Give the unchanged raw slice to pin validation or candidate parsing and release the loan after the last consumer.
+
+For `apple/tool/src/interactive.rs`, `apple/tool/src/simulator.rs` (1,375 lines), use `shared/device_command.lsrk` with `AtCommand` from types.lsrk. Lend the argument table generated by devices/commands.lsrk. Echo the generation and child after at_simctl_wait. Release both capture handles after the caller takes the result.
 
 I kept the production order and retained both native candidate entry points. Integration excludes the PID 1 case. The Swift ratchet, iOS diagnostic mismatch, simulator ownership and loopback constraints remain explicit.
 

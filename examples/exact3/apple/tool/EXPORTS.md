@@ -317,3 +317,51 @@ order files owned by the two writers.
 ## Cargo JSON message rows
 
 `shared/cargo_messages.lsrk` exports `AtCargoMessage`, `at_cargo_messages`, `at_cargo_message_find` and `at_cargo_field`. Rows contain a source byte offset and a canonical JSON span. Invalid lines are skipped. False means discard the private attempt and retry with more room. A missing lookup returns 4294967295.
+
+## Resident lock lifetime
+
+`shared/resident_inputs.lsrk` provides `AtResidentRelease`, `at_resident_hold`, `at_resident_find`, `at_resident_reopen`, `at_resident_configure` and `at_resident_release` for the frozen `AtResidentInputs`. The row takes the held file from `AtStoreLock` once. A missing marker means clear unverified intermediates. A released row cannot reuse a file.
+
+## Resident lock waiting callback
+
+`shared/resident_wait.lsrk` provides `AtResidentWait`, `at_resident_wait_new` and `at_resident_wait_step` over `AtStoreLock`. The stored choice selects quiet or observed waiting. Zero rejects invalid completions and 4 retains the host error.
+
+## Resident archive export
+
+`shared/resident_export.lsrk` exports `AtResidentExport`, `at_export_new`, `at_export_take`, `at_export_finish` and `at_export_path`. Provider 1 copies, 2 runs the fixture. A missing report, missing destination, stale completion or copy error cannot publish the path.
+
+## ReadFiles ownership
+
+`shared/read_files.lsrk` exports `at_read_files_new`, `at_read_files_find`, `at_read_files_ancestor`, `at_read_files_action` and `at_read_files_changed`. The original and ancestor home IDs remain distinct. Action bit 0 watches a config chain and bit 1 copies external config. Directory changes take precedence over changed files.
+
+## Directory watcher ownership
+
+`shared/dir_watch.lsrk` provides `AtDirWatch`, `at_dir_watch_new`, `at_dir_watch_find`, `at_dir_watch_attach`, `at_dir_watch_poll` and `at_dir_watch_close`. Platform 1 closes each Darwin directory handle before the queue. Platform 2 closes the Linux queue only. Poll results 0 to 3 mean done, retry, consume or propagate.
+
+## Watched directory identity
+
+`shared/watched_directory.lsrk` exports `AtWatchedDir`, `at_watched_dir_new`, `at_watched_dir_find`, `at_watched_dir_add`, `at_watched_dir_event` and `at_watched_dir_changed`. A notification remains visible even when a later stat returns the original inode.
+
+## Watched link identity
+
+`shared/watched_symlink.lsrk` exports `AtWatchedSymlink`, `at_watched_link_new`, `at_watched_link_find`, `at_watched_link_add` and `at_watched_link_changed`. Identity includes the device, inode, both change-time fields and target. A missing or replaced link invalidates the observation.
+
+## Frozen Cargo configuration journal
+
+`shared/home_configs.lsrk` exports `AtHomeConfig`, `at_home_mode`, `at_home_name`, `at_home_append`, `at_home_find` and `at_home_link`. Name 1 selects config and 2 config.toml. Spans live in the existing discovery byte store. Empty and repeated reads retain their own slots.
+
+## Loaded configuration key checks
+
+`shared/config_keys.lsrk` exports `AtConfigKey`, `at_config_normal`, `at_config_find`, `at_config_watch` and `at_config_unkeyed`. Only the parent directory is canonicalized. Keys retain the file name. Missing names and parents preserve whole-path identity.
+
+## Device wrapper snapshot
+
+`shared/device_wrapper.lsrk` exports `at_wrapper_new`, `at_wrapper_find`, `at_wrapper_add`, `at_wrapper_bytes`, `at_wrapper_digest` and `at_wrapper_valid` over `AtDeviceWrapper`. A negative result means invalid root UTF-8 (-1) or header (-2). Grow the output loan to the requested count before hashing. Snapshot checks require mode 0555 under mask 0777 and exact file bytes.
+
+## Simulator command and capture ownership
+
+`AtDeviceCommand`, `at_device_command_new`, `at_device_command_spawn`, `at_device_command_wait`, `at_device_command_capture` and `at_device_command_take` own the pending command, child and captures. UINT32_MAX means absent. Keep the directory and environment handles alive through spawn, read stdout first and read stderr only after nonzero exit. A caller can take the envelope once.
+
+## Simulator inventory loans
+
+`at_device_inventory_new`, `at_device_inventory_publish`, `at_device_inventory_find` and `at_device_inventory_release` preserve raw JSON spans with their original spelling. Kind 1 selects pin validation, 2 booted validation, 3 available candidates. Bind each generation to its original storage. UINT32_MAX denotes a lookup miss.

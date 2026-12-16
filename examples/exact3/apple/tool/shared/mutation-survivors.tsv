@@ -46,3 +46,5 @@ shared/root_manifest.lsrk	35	<	<=	A successful sorted tape includes at least the
 shared/root_manifest.lsrk	35	0	1	A successful sorted tape includes at least the 16-word root. Parse and scratch errors are strictly negative.
 shared/root_manifest.lsrk	42	4	5	Kind 5 is an array. base_toml_remove rejects parents above kind 4 before editing, and these three return values are intentionally ignored.
 shared/cargo_messages.lsrk	44	135	136	base_pull checks for at least 135 words. Depth is at most 127 and pushes require depth below 127, so both 7+depth and 8+depth index at most 134. The extra private word cannot be read.
+shared/device_wrapper.lsrk	58	32	33	base_sha256 accepts at least 32 output bytes, writes precisely 32 and returns 32. The private hex loop stops at that returned count, so the extra element is unobserved.
+shared/device_inventory.lsrk	20	>	>=	The surviving start test differs only at storage.len. A nonempty span then fails the length test and an empty one fails base_accept because the empty string is not JSON. An exact-fit valid object rejects the separate changed length test.
