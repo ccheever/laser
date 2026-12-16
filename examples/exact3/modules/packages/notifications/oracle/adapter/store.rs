@@ -53,53 +53,86 @@ impl Table {
     }
 }
 
-// K supplies the ordered position for each Rust payload loan. Only the
-// keys and operation or route bytes cross the ABI. Arbitrary JSON stays lossless.
+// The sorted index and byte spans are defined by K. Values that cannot
+// cross the ABI are lent at K-assigned dense slots, independent of order.
+#[derive(Clone, Debug)]
 pub(crate) struct Indexed<T> {
-    keys: Table,
-    values: Vec<T>,
+    rows: Vec<crate::k::DbBinding>,
+    bytes: Vec<u8>,
+    loans: Vec<T>,
 }
 impl<T> Default for Indexed<T> {
     fn default() -> Self {
         Self {
-            keys: Table::default(),
-            values: vec![],
+            rows: vec![],
+            bytes: vec![],
+            loans: vec![],
         }
     }
 }
 impl<T> Indexed<T> {
-    fn rank(&self, key: &[u8]) -> i64 {
-        crate::k::nt_rank(&self.keys.0, key).unwrap()
+    fn metadata(&self, row: crate::k::DbBinding) -> &[u8] {
+        &self.bytes[row.split as usize..row.end as usize]
     }
-    pub fn get(&self, key: &[u8]) -> Option<(Vec<u8>, &T)> {
-        let fields = self.keys.call(2, key, &[])?;
-        let i = usize::try_from(self.rank(key)).unwrap() - 1;
-        Some((fields, &self.values[i]))
+    pub fn get(&self, key: &[u8]) -> Option<(&[u8], &T)> {
+        let i = crate::k::db_lookup(&self.rows, &self.bytes, key).unwrap();
+        let row = self.rows.get(usize::try_from(i - 1).ok()?)?;
+        Some((self.metadata(*row), &self.loans[row.slot as usize]))
+    }
+    fn change(&mut self, key: &[u8], fields: &[u8], value: Option<T>) -> Option<(Vec<u8>, T)> {
+        let mut next = vec![crate::k::DbBinding::default(); self.rows.len() + 1];
+        let mut dst = vec![0; self.bytes.len() + key.len() + fields.len()];
+        let mut receipt = [0; 3];
+        let n = crate::k::db_bind(
+            &self.rows,
+            &self.bytes,
+            key,
+            fields,
+            value.is_none(),
+            &mut next,
+            &mut dst,
+            &mut receipt,
+        )
+        .unwrap();
+        let [count, slot, old] = receipt.map(|v| v as usize);
+        let removed = match value {
+            Some(v) => {
+                if slot == self.loans.len() {
+                    self.loans.push(v);
+                } else {
+                    self.loans[slot] = v;
+                }
+                None
+            }
+            None if slot < self.loans.len() => Some((
+                self.metadata(self.rows[old]).to_vec(),
+                self.loans.swap_remove(slot),
+            )),
+            None => None,
+        };
+        next.truncate(count);
+        dst.truncate(n as usize);
+        self.rows = next;
+        self.bytes = dst;
+        removed
     }
     pub fn put(&mut self, key: &[u8], fields: &[u8], value: T) {
-        let rank = self.rank(key);
-        let i = usize::try_from(rank.unsigned_abs()).unwrap() - 1;
-        assert!(self.keys.edit(0, key, fields));
-        if rank > 0 {
-            self.values[i] = value;
-        } else {
-            self.values.insert(i, value);
-        }
+        self.change(key, fields, Some(value));
     }
     pub fn remove(&mut self, key: &[u8]) -> Option<(Vec<u8>, T)> {
-        let fields = self.keys.call(2, key, &[])?;
-        let i = usize::try_from(self.rank(key)).unwrap() - 1;
-        assert!(self.keys.edit(1, key, &[]));
-        Some((fields, self.values.remove(i)))
+        self.change(key, &[], None)
     }
     pub fn clear(&mut self) {
-        self.keys.edit(8, &[], &[]);
-        self.values.clear()
+        *self = Self::default();
     }
     pub fn keys(&self) -> Vec<Vec<u8>> {
-        self.keys.keys()
+        self.rows
+            .iter()
+            .map(|row| self.bytes[row.start as usize..row.split as usize].to_vec())
+            .collect()
     }
 }
+
 pub(crate) struct Fifo<T> {
     header: [u64; 2],
     values: Vec<T>,
