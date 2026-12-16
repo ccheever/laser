@@ -113,6 +113,9 @@ for (previous,next) in [
     let pair=json!({"pairs":[{"file":"f.contract","before":previous,"after":next}]});
     out!(compare(&pair),revert_plan(&pair,&[("f.contract".into(),next.into(),"d".into())]));
 }
+let duplicated=format!("{a}\n{a}");
+let pair=json!({"pairs":[{"file":"f.contract","before":duplicated,"after":b}]});
+out!(compare(&pair),revert_plan(&req,&[("f.contract".into(),b.into(),"a".into()),("f.contract".into(),a.into(),"b".into())]));
 let old="forma x\n\ntheme\n  a = 1px\n";
 let new="forma x\n\ntheme\n  a = 2px\n";
 let change=json!({"pairs":[{"file":"x.forma","before":old,"after":new}]});

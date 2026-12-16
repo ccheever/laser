@@ -70,6 +70,7 @@ def install():
     p=src/'forma_history.rs'
     s=p.read_text()
     s=s[:s.index('struct Read {')]+"""struct SyntaxLoan {
+    styles: crate::fe_packet::FeKeys,
     rows: Vec<(Key, Lit, bool)>,
     rest: String,
 }
@@ -82,11 +83,39 @@ def install():
     s=s[:start]+"            let end=history_end(&lines,at)?;\n"+row+s[s.index('            for l in &mut lines[at..=end]'):]
     s=s.replace('rows, rest, spread','rows, rest')
     s=s[:s.index('            let edits: Vec<Value> = state_edits')]+"""            let (changed,stream)=state_edits(&a,&b);
-            let edits: Vec<Value> = stream.map(|edit|edit.json()).collect();
+            let edits: Vec<Value> = stream.map(|(_,edit)|edit.json()).collect();
 """+s[s.index('            let mut out = json!({"file": file, "edits": edits})'):]
     s=s.replace('let edits = state_edits(&a.rows, &b.rows);','let (changed,edits)=state_edits(&a,&b);')
     s=s.replace('if a.rest != b.rest {','if changed {').replace('if edits.is_empty() {','if edits.bytes.is_empty() {')
     assert s.count('if changed {')==2 and 'spread.contains' in s
+    s=s.replace('            rows: Vec::new(),','            rows: Vec::new(), styles: Default::default(),',1)
+    s=s.replace('Ok(SyntaxLoan { rows, rest })','Ok(SyntaxLoan { rows, rest, styles })')
+    i=s.index('    for (i, style) in file.styles.iter().enumerate()')
+    s=s[:i]+"""    let mut styles=crate::fe_packet::FeKeys::default();
+    for style in &file.styles {styles.push(style.name.as_bytes(),styles.len().try_into().unwrap())}
+    let first=styles.resolve(styles.len(),false,false);
+    for (i,style) in file.styles.iter().enumerate() {
+        if first[i] as usize!=i {
+"""+s[s.index('            return Err(format!("{which} declares',i):]
+    s=s.replace('let today = match read(', 'let mut today = match read(')
+    i=s.index('    let styles: Vec<String> = contract_syntax::parse(current)')
+    s=s[:i]+"""    let style_start=today.styles.len();
+    for ((name,_,_),_,_) in a.rows.iter().chain(&b.rows) {today.styles.push(name.as_bytes(),0)}
+    let styles=today.styles.resolve(style_start,false,false);
+"""+s[s.index('    let mut unsets:',i):]
+    s=s.replace('    for edit in edits {','    for (source,edit) in edits {')
+    i=s.index('    for (file, before, after) in pairs(request)? {',s.index('pub fn revert_plan('))
+    s=s[:i]+"""    let versions=pairs(request)?;
+    let found=crate::fe_packet::FeKeys::find(now.iter().map(|v|v.0.as_str()),versions.iter().map(|v|v.0.as_str()),false);
+    for ((file,before,after),index) in versions.into_iter().zip(found) {
+        let current=now.get(index as usize).map(|v|&v.1);
+"""+s[s.index('        if file.ends_with',i):]
+    i=s.index('        let params: std::collections::HashSet')
+    s=s[:i]+"""        let params=crate::fe_packet::FeKeys::find(today.params.iter().map(|p|p.name.value.as_str()),
+            r.ops.iter().map(|op|match op{exact_forma::Op::SetParam{name,..}=>name.as_str(),_=>""}),false);
+        for (op,param) in r.ops.iter().zip(params) {
+"""+s[s.index('            if let exact_forma::Op::SetParam',i):]
+    s=s.replace('!params.contains(name.as_str())','param==u32::MAX')
     p.write_text(s[:s.index('        let now = today')]+(ad/'revert.rs').read_text()+s[s.index('    // The unsets together'):])
     replace('rows','plain','')
     replace('rows','attr_at',(ad/'attributes.rs').read_text())

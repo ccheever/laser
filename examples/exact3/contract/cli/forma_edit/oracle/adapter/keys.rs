@@ -2,7 +2,7 @@
 // chooses the collision policy, initializes buckets and performs queries.
 #[derive(Default)]
 pub(crate) struct FeKeys {
-    pub(crate) data: Vec<u8>,
+    data: Vec<u8>,
     rows: Vec<u32>,
 }
 impl FeKeys {
@@ -12,7 +12,7 @@ impl FeKeys {
         self.rows.extend([start,self.data.len().try_into().unwrap(),value]);
     }
     pub(crate) fn len(&self)->usize {self.rows.len()/3}
-    pub(crate) fn resolve(mut self,insert:usize,paths:bool,last:bool)->Vec<u32>{
+    pub(crate) fn resolve(&mut self,insert:usize,paths:bool,last:bool)->Vec<u32>{
         let mut slots=vec![0;4*insert];
         let mut ids=vec![0;self.len()];
         assert_eq!(crate::fe::cli_fe_keys(&mut self.data,&self.rows,insert.try_into().unwrap(),paths,last,&mut slots,&mut ids),
