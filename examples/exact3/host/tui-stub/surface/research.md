@@ -195,3 +195,14 @@ The host currently reserves the original text length for each
 partition and truncates to K's result, so peak space can include
 three copies. Each loan must fit the u32 ABI. A cumulative listener
 registry above that bound still needs segmented storage.
+
+## Installing surface natives
+
+tui_surface_setup selects the next installation effect, capacity,
+opcode and name. The host resolves the global object and reports whether
+it already has tui. K chooses whether to root that object or request
+creation. Setup completes only after all top-level methods are set.
+The binding retains external native registration and the thread-local
+context. A K trace checks both global branches, every key and capacity,
+the first invalid step and short key storage. The existing Object.keys
+vectors check the externally visible order.

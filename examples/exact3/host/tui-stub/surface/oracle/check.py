@@ -90,6 +90,8 @@ def archive():
 def challenge():
     counts = dict.fromkeys(SURFACE, 0)
     faults = [f for f in FAULTS if f[0] in SURFACE] + [
+        ("properties", "if exists: return", "if not exists: return"),
+        ("properties", "0x7000a", "0x70009"),
         ("frames", "names[at+j]=id[j]", "names[at+j]=0"),
         ("frames", "selected[i]=descriptors[slot]", "selected[i]=descriptors[i]"),
         ("session", "prior==4 and result!=0", "prior==4 and result==0"),
@@ -232,8 +234,8 @@ original = cargo("run", "--quiet", "--example", "harvest")
 assert original.startswith(vectors) and "callback " in original and "wire " in original
 info["live"] = [s for s in original.splitlines() if s.startswith(("callback ", "wire "))]
 info["generated"] = generated()
-info["mutations_refused"] = challenge()
 data["rung2"] = info
 data["rung3"] = integrate()
+info["mutations_refused"] = challenge()
 (here / "evidence.json").write_text(json.dumps(data, indent=2)+"\n")
 print(data["rung1"], info, data["rung3"]["adapted"])

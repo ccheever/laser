@@ -77,13 +77,8 @@ def install_surface(src, replace_between):
                 };
                 set_prop(vm, r_handle, &name, v)?;
             }""")
-    for group, target, prefix in [(2, "r_methods", "surface"), (1, "r_tui", "tui")]:
-        span("    for (name, op) in [", f'            .map_err(|_| format!("failed setting {prefix}.', f"""
-    for (op, name) in surface_fields({group}) {{
-        if op==10 {{ continue; }}
-        let f = alloc_external_native_fn(vm, &name, mod_id, op)
-            .map_err(|_| format!("OOM allocating {prefix}.{{name}}"))?;
-        set_prop(vm, {target}, &name, JsValue::from_object(f))""")
+    span("    let mod_id =","    SURFACE_CTX.with(|cell| {",
+         Path("surface/oracle/adapter/setup.rs").read_text())
     path.write_text(code)
 
 
