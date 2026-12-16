@@ -5,7 +5,7 @@ implementations at rung 2. Twelve still depend on Rust for part of
 their behavior. The unchanged crate tests block rung 3.
 
 * Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f
-* Laser 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039, rustc 1.100.1
+* Laser 3214567e49a7c269f30b969994aa3e2fde1541a2, rustc 1.100.1
 * Eight dependency snapshots refreshed at 49a000de2, base files match 007
 * Lane engine-core-layout. Local commits only. The lane rules
   exclude reviewers, remote commands and publishing.
@@ -36,6 +36,24 @@ build. The native-only field branch has direct K guards.
 | undo.rs | All nine variants, indexed metadata holds, chunk transfer, settlement and retirement order |
 | text_edit.rs | Short and long edits, summary and retirement requests, comparison and compaction cursors |
 
+## Update 7
+
+K now owns sparse reservation page selection, chunked equality,
+wide caption output, table part classification and parent context
+decisions. The map partitions a 64-bit key into a 36-bit page address
+and 28 remaining bits. A full page fits the u32 binding. The wide
+label path uses 4,096-byte windows and one lookahead byte. Tests use
+maximum keys and short windows crossing UTF-8 boundaries. No billion-key
+map or 4 GiB string was allocated. The table row stays partial because
+Rust still traverses the live tree and installs solver children.
+
+The independent audit found three weaknesses in the checks. The
+bridge accepted a Rust select width after calling K. A corrupt radix
+path with a repeated branch bit survived. The clean check reused old
+mutation counts. All three have executable regression checks now.
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for reproductions, fixes
+and the smaller findings.
+
 ## What moved on Update 6
 
 The one coverage increase is `src/inline_tests.rs`, from untouched
@@ -55,51 +73,51 @@ Each source below stays partial.
 
 The adapter supplies allocation loans, typed records, identity and
 session effects. The mixed driver still requires the Rust job. The
-local implementation has 1,568 K lines, 46 ordinary exports and two owner methods. README.md lists
+local implementation has 1,652 K lines, 51 ordinary exports and two owner methods. README.md lists
 the public surface, boundaries and scaffolding counts.
 
 ## Results
 
-The full `./check.sh` run wrote evidence.json and exited 1 at integration.
-The production and replay hashes were checked against the actual joins.
-The layout probes use the 111-file dependency join. The reference
-workspace and the original Rust expectations were unchanged.
+The full gate compares package outcomes with stock by failing name,
+target count, passes, failures, ignored count and exit status. The
+select-enabled build must succeed. Stock failures still block rung 3.
 
-* Lean certified 468 of 927 sites per target. Each retains 459 runtime
-  checks. Before the edits this compiler certified 410 of 826.
-* Native O3, ASan/UBSan, Pilot and Wasm passed 959 tests each. That
-  includes 895 vectors, 29 prior guards and 35 new tests. Of the vectors,
-  883 came from stock Rust on macOS arm64. Twelve exercise the x86-64
-  signed-zero convention. There was no Linux run.
-* The mixed recorder matched all 883 native rows and rejected skipped
-  calls and changed results at all 42 entries. Altered answers changed
-  the recorded rows at 16 entries and triggered checked failures at 26.
-* Ten text and reservation entries each passed a million generated
-  comparisons. Five validators also checked 716,928 malformed strings.
-  One million index operations agreed with BTreeMap. One million line
-  operations and one million intrinsic size operations matched Rust.
-  Both size dimensions include both signs of zero, both infinities,
-  NaN and subnormals. Comparisons use exact stored bits.
-* The table comparisons cover 4,096 generated section orders and
-  4,096 generated sparse span groups.
-* All 250 targeted mutations failed replay. The file sweeps now cover
-  22 implementations. They rejected 770 of 793 changes. The 18 unchanged
-  files retain the 9d7587d8 receipts with 629 of 652 rejected and all
-  23 survivors documented as equivalent. The four edited implementations
-  rejected 141 of 141 on 335a4d45 after retries. F11 remains separate.
-  Its 89 tests passed. See oracle/sweeps.json for each file's pin and digest.
-* The select-enabled adapter library compiled. The unchanged Cargo
-  tests ran with their default configuration.
-* The layout dependency join accepts 11 typed probes. The missing
-  synchronous flush call and the deliberate undeclared-call control
-  both produced LSR0102. All four repository checks passed individually,
-  including 22 caps tests and 2,233 references across 328 LLP documents.
-  The combined `npm run check` passed in 32.94 seconds on the final
-  retry after three 60-second timeouts.
-
-[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) links the independent findings
-to their fixes and checks. The second audit verified the five source rows
-with evidence gaps. Its verdict applies to the reviewed revision. Only the coordinator awards rung 4.
+* Lean certified 481 of 946 sites on each target. The other 465 retain
+  runtime checks. The pre-edit join on this compiler had 472 of 927.
+* All 966 replay cases passed on native O3, ASan/UBSan, Pilot and Wasm.
+  There are 895 committed vectors and 71 guard and ownership tests.
+  Of the vectors, 883 came from stock Rust on macOS arm64. Twelve
+  exercise the x86-64 signed-zero convention. An optimized Rust min and max probe
+  agreed with 24 native inversion cases. This lane ran on macOS only.
+* The traced recorder matched 883 native rows and 20,574 additional
+  words. All 47 skipped calls and all 47 separately linked stock
+  answer controls were rejected. In 57 post-success challenges the
+  recorder exited normally. Thirty-four changed only recorded rows,
+  17 changed only private observations and six changed both. A scratch adapter using Rust's
+  width formula after the K call failed the revised bridge check.
+* Thirteen text, reservation and page operations were exercised on
+  a million generated inputs each. Five validators checked 716,928
+  malformed strings. A million index operations agreed with BTreeMap.
+  One million line operations and one million intrinsic size operations
+  matched Rust. The comparison preserves exact stored size bits,
+  including signed zero, infinity, NaN and subnormals.
+* The table checks cover 4,096 generated section orders and 4,096
+  sparse span groups. The new context replay covers nine kinds, eight
+  display flag combinations and five parent states.
+* All 262 targeted mutations failed replay. Fresh kmutate runs on
+  all 22 implementation files rejected 769 of 793 sampled changes on
+  Update 7. All 24 survivors have equivalence arguments. The completed
+  per-file inputs and pins are in oracle/sweeps.json. The final gate
+  verified two local logs and ran 20 files after the scheduler
+  restart. The 262 targeted results were also local to this run.
+  No committed receipt can skip a clean run.
+* The 111-file layout join accepts 11 typed calls. The still-missing
+  synchronous flush and the deliberate unknown-call control both
+  produced LSR0102. The inline capture ran all 12 original tests.
+  The test-scope check covered 32 files, including its two loan tests.
+* Repository checks passed separately, including 22 caps tests and
+  2,371 references across 337 LLP documents. The combined check
+  exceeded its 60-second budget on five attempts.
 
 | Unchanged Rust tests through the mixed driver | Passed | Failed | Ignored |
 |---|---:|---:|---:|
@@ -108,7 +126,7 @@ with evidence gaps. Its verdict applies to the reviewed revision. Only the coord
 | exact-core-plan | 457 | 1 | 0 |
 | exact-core-http | 6 | 1 | 0 |
 
-The first post-edit comparison was discarded because Cargo reused
+The first Update 6 comparison was discarded because Cargo reused
 an inline capture artifact for the stock driver. The harness now gives
 package tests their own target directory and rejects capture markers.
 The first line-map sweep also had nine timeouts. The pre-edit mixed
@@ -143,23 +161,28 @@ remaining driver integration are required for rung 3.
 
 ## Performance
 
-The release runs contain 17 alternating pairs per workload, 221 pairs
-in total. Stock and mixed driver checksums matched in all 204 process
-pairs. Template resolution in the same process took 18.03 ns in Rust
-and 41.80 ns through K. The table shows paired percentage changes
-relative to stock and median peak process memory in KiB.
+There were 17 alternating release pairs on each of 13 workloads.
+All 204 driver pairs matched checksums across stock Rust, the mixed
+driver and a second stock run. The 17 same-process template pairs
+took a median 18.50 ns per call in Rust and 43.17 ns through K.
+The template sample overlapped an earlier integration check on the
+shared host. The driver comparisons ran after the mutation sweep.
+
+Each change below is the paired mixed time relative to stock. The
+middle half describes the spread across pairs. RSS is median process
+high water in KiB.
 
 | Workload | Paired median | Middle half | Stock RSS | Mixed RSS |
 |---|---:|---:|---:|---:|
-| Sections and rollback | +20.7% | −6.3% to +30.5% | 3,664 | 3,744 |
-| 32 image sizes per turn | +26.0% | +4.2% to +45.0% | 3,232 | 3,280 |
-| Settled line operations | −5.5% | −24.6% to +15.1% | 2,976 | 2,880 |
-| Integrated text mount and rollback | +13.7% | −1.9% to +48.0% | 3,168 | 3,248 |
+| Sections and rollback | +7.4% | −4.2% to +20.0% | 3,632 | 3,696 |
+| 32 image sizes per turn | +4.5% | +2.5% to +6.8% | 3,232 | 3,216 |
+| Settled line operations | +6.7% | +2.0% to +12.8% | 2,944 | 2,880 |
+| Undo across three chunks | +447.4% | +394.8% to +481.4% | 2,736 | 2,704 |
+| Integrated text mount and rollback | +19.6% | +12.6% to +48.1% | 3,184 | 3,248 |
+| 8,192 reservations per turn | −17.6% | −27.8% to −14.5% | 21,696 | 22,944 |
 
-The 8,192-entry reservation batch improved by 27.5% at the median
-and used 1,056 KiB more peak RSS. The second Rust control also ran
-13.2% faster on that workload. Size updates and undo regressed, and
-the spread on lines, sections and rollback leaves parity unresolved.
-See [research.md](research.md) for every comparison, the control
-runs, memory costs and the scope of the remaining work. The port
-does not qualify for adoption.
+The largest reservation batch used 1,248 KiB more peak RSS. The
+128-entry batch took 48.4% longer. The speedup on larger batches
+does not establish parity across primary workloads. Keep shipping
+Rust. [research.md](research.md) gives all 221 pairs in summary,
+including controls, memory costs and the next profiling experiment.

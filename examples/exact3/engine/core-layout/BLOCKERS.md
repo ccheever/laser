@@ -308,8 +308,8 @@ package comparisons and 262 targeted tests finished. I restarted
 the gate with the two-job limit. It requires a complete local log
 for every resumed file. A clean checkout starts without those logs.
 
-The combined repository check exceeded its 60-second limit four times.
-The fourth run passed budgets, caps and issue format and ended with
+The combined repository check exceeded its 60-second limit five times.
+The last two runs passed budgets, caps and issue format and ended with
 
     LLP references and metadata: spawnSync python3 ETIMEDOUT
     Gate exceeded its 60-second budget.
