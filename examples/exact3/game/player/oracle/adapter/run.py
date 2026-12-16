@@ -38,7 +38,7 @@ pub use port::*;
     }
 }
 """
-faults={'ply_volume': 'v^32768', 'ply_stretch': 'v+1'}
+faults={'ply_store':'PlyRing{status:3,..v}', 'ply_fetch':'!v', 'ply_volume': 'v^32768', 'ply_stretch': 'v+1'}
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
     if not fn.startswith(('idp_','kin_','ply_','game_music_','ga_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
@@ -157,6 +157,8 @@ try:
     challenge('ply_stretch','audit_controls','public_stretch')
 finally:
     control.unlink()
+challenge('ply_store','realtime_output','master_volume_survives_silent_interruptions_and_route_changes')
+challenge('ply_fetch','realtime_output','master_volume_survives_silent_interruptions_and_route_changes')
 challenge('ply_volume','realtime_output','master_volume_survives_silent_interruptions_and_route_changes')
 # The committed contract is per test, not a union across the suite.
 observed={t:sorted(primary[t]) for t in sorted(completed.intersection(primary))}

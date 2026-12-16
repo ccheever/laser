@@ -15,6 +15,13 @@ fn abi_helpers() {
     assert_eq!(ply_fast(&mut audio,2).unwrap(),4);
     assert_eq!(&audio[..4], &[1.,2.,5.,6.]);
     let q=PlyRing{capacity:2,head:1,count:1,..Default::default()};
+    assert_eq!(ply_slot_capacity().unwrap(),4096);
+    let mut meta=[0;6];
+    let post=ply_post(&PlyRing{capacity:2,..Default::default()},&mut meta,99,b"abc").unwrap();
+    assert_eq!((post.action,post.bytes,meta[0]),(1,3,99));
+    let mut dst=[0;3];
+    assert!(ply_transfer(b"Xabc",1,&mut dst).unwrap());
+    assert_eq!(&dst,b"abc");
     let r=ply_pop(&q,&[0;6],1).unwrap();
     assert_eq!((r.count,r.head,r.status),(0,0,0));
     assert_eq!(ply_music_trim(4097,4100).unwrap(),4097);

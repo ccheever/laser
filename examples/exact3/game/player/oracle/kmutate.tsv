@@ -150,3 +150,43 @@ player.lsrk	314	1	==	!=	refused	0	return stopped or level==ply_zero or frames==0
 player.lsrk	324	1	==	!=	refused	0	return present and refusals==0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 player.lsrk	331	1	==	!=	refused	0	if state.action==1:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 player.lsrk	342	1	r.sound<sounds	false	refused	0	if r.sound<sounds:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+packets.lsrk	5	1	<=	<	refused	1	requires q.capacity<=ply_max_handoff_batches	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	9	1	>	>=	refused	1	if index>=ply_max_handoff_batches or bytes>ply_max_batch_bytes: return 4294967295	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	9	1	index>=ply_max_handoff_batches or bytes>ply_max_batch_bytes	true	refused	1	if index>=ply_max_handoff_batches or bytes>ply_max_batch_bytes: return 4294967295	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	9	1	>=	>	refused	1	if index>=ply_max_handoff_batches or bytes>ply_max_batch_bytes: return 4294967295	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	9	1	or	and	refused	1	if index>=ply_max_handoff_batches or bytes>ply_max_batch_bytes: return 4294967295	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	9	1	index>=ply_max_handoff_batches or bytes>ply_max_batch_bytes	false	refused	1	if index>=ply_max_handoff_batches or bytes>ply_max_batch_bytes: return 4294967295	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	11	1	or	and	refused	1	if at>room or bytes>room-at: return 4294967295	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	11	1	>	>=	refused	1	if at>room or bytes>room-at: return 4294967295	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	11	1	at>room or bytes>room-at	true	refused	1	if at>room or bytes>room-at: return 4294967295	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	11	1	>	>=	refused	1	if at>room or bytes>room-at: return 4294967295	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	11	1	at>room or bytes>room-at	false	refused	1	if at>room or bytes>room-at: return 4294967295	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	16	1	<=	<	refused	1	requires q.capacity>0 and q.capacity<=ply_max_handoff_batches and q.head<q.capacity and q.count<=q.capacity	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	16	1	and	or	SURVIVED	1	requires q.capacity>0 and q.capacity<=ply_max_handoff_batches and q.head<q.capacity and q.count<=q.capacity	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	16	1	and	or	SURVIVED	1	requires q.capacity>0 and q.capacity<=ply_max_handoff_batches and q.head<q.capacity and q.count<=q.capacity	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	16	1	>	>=	SURVIVED	1	requires q.capacity>0 and q.capacity<=ply_max_handoff_batches and q.head<q.capacity and q.count<=q.capacity	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	16	1	and	or	SURVIVED	1	requires q.capacity>0 and q.capacity<=ply_max_handoff_batches and q.head<q.capacity and q.count<=q.capacity	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	16	1	<	<=	SURVIVED	1	requires q.capacity>0 and q.capacity<=ply_max_handoff_batches and q.head<q.capacity and q.count<=q.capacity	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	16	1	<=	<	refused	1	requires q.capacity>0 and q.capacity<=ply_max_handoff_batches and q.head<q.capacity and q.count<=q.capacity	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	18	1	meta.len/3<q.capacity or start==4294967295	false	refused	1	if meta.len/3<q.capacity or start==4294967295:	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	18	1	or	and	refused	1	if meta.len/3<q.capacity or start==4294967295:	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	18	1	==	!=	refused	1	if meta.len/3<q.capacity or start==4294967295:	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	18	1	meta.len/3<q.capacity or start==4294967295	true	refused	1	if meta.len/3<q.capacity or start==4294967295:	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	18	1	<	<=	refused	1	if meta.len/3<q.capacity or start==4294967295:	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	24	1	!=	==	refused	1	if post.action!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	24	1	post.action!=0	true	refused	1	if post.action!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	24	1	post.action!=0	false	refused	1	if post.action!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	25	1	<	<=	refused	0	for i in 0..<src.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	31	1	start>src.len or dst.len>src.len-start	true	refused	1	if start>src.len or dst.len>src.len-start: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	31	1	or	and	refused	1	if start>src.len or dst.len>src.len-start: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	31	1	>	>=	refused	1	if start>src.len or dst.len>src.len-start: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	31	1	false	true	refused	1	if start>src.len or dst.len>src.len-start: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	31	1	>	>=	refused	1	if start>src.len or dst.len>src.len-start: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	31	1	start>src.len or dst.len>src.len-start	false	refused	1	if start>src.len or dst.len>src.len-start: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	32	1	<	<=	refused	0	for i in 0..<dst.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	33	2	+	-	refused	1	dst[i]=src.at(start+i)	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	34	1	true	false	refused	1	return true	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	39	1	start==4294967295	true	refused	1	if start==4294967295: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	39	1	==	!=	refused	1	if start==4294967295: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	39	1	false	true	refused	1	if start==4294967295: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+packets.lsrk	39	1	start==4294967295	false	SURVIVED	1	if start==4294967295: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
