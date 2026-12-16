@@ -1,0 +1,37 @@
+// Test driver. Rust supplies the signed-store replies, pixel and timer events.
+// Replay only launch recovery with the Delivery group's actual boot code.
+fn at_distribution_launch(edit state: Slice[u64], edit attempt: Slice[u64], pixel,healthy,forget: bool, activate,expected: u64, quarantined: bool) -> bool:
+	var s: FixedArray[u64,16]=fixed_new()
+	if state[0]!=0: s[3]=1
+	s[4]=1
+	s[6]=1
+	s[7]=1
+	s[8]=attempt[4]
+	s[9]=state[2]
+	s[10]=1
+	if del_begin(edit s: s.as_mut_slice(),done: 0,failed: false,reply: 0)!=2: return false
+	let abnormal=del_abnormal(stage: as_u32(attempt[0]),armed: attempt[1]!=0,crash: false,os: false,read: true,present: false,first: attempt[3],stamp: 0)
+	var next=del_begin(edit s: s.as_mut_slice(),done: 2,failed: false,reply: abnormal)
+	if next==3:
+		let fallback=del_demote(active: state[0]!=0,different: state[0]!=state[1],reads: true,verified: state[1]!=0,embedded: true,quarantines: 0,epoch: state[2])
+		if del_begin(edit s: s.as_mut_slice(),done: 3,failed: false,reply: fallback)!=4: return false
+		state[0]=state[1]
+		next=del_begin(edit s: s.as_mut_slice(),done: 4,failed: false,reply: 1)
+	if next!=5: return false
+	next=del_begin(edit s: s.as_mut_slice(),done: 5,failed: false,reply: 0)
+	if next==6: next=del_begin(edit s: s.as_mut_slice(),done: 6,failed: false,reply: 0)
+	if next!=7 or del_begin(edit s: s.as_mut_slice(),done: 7,failed: false,reply: 0)!=8: return false
+	if state[0]!=expected or (s[13]!=0)!=quarantined: return false
+	state[2]=s[9]
+	attempt[0]=1
+	attempt[4]=s[8]
+	if del_boot_change(edit state: attempt,action: 7,now: 0,checked: false,marked: false)!=0: return false
+	if pixel and del_boot_change(edit state: attempt,action: 1,now: 1,checked: false,marked: false)!=0: return false
+	if healthy and del_boot_change(edit state: attempt,action: 5,now: 30001,checked: true,marked: false)!=0: return false
+	if forget: attempt[0]=0
+	if activate!=0:
+		state[1]=state[0]
+		state[0]=activate
+		attempt[0]=0
+		attempt[4]=0
+	return true

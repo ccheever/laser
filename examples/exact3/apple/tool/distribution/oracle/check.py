@@ -40,7 +40,7 @@ def copy():
     shutil.copyfile("oracle/vectors.rs", tool/"examples/distribution_vectors.rs")
 
 from cases import private, archives, replay
-import fixtures, supplement
+import fixtures, supplement, journey
 
 def verify():
     snapshots = Path("../../../base/snapshot")
@@ -103,6 +103,10 @@ def verify():
     if "--record" in sys.argv: path.write_text(json.dumps(more,ensure_ascii=False)+"\n")
     assert more==json.loads(path.read_text())
     tests=list(replay(rows))+list(private(extra))+list(archives(extra))+list(build_cases(extra))+list(supplement.tests(more))
+    journey.extract(root, examples)
+    launches=json.loads(run(cargo+["distribution_journey"],tree))
+    assert launches==json.loads(Path("oracle/fixtures/journeys.json").read_text())
+    tests+=list(journey.tests(launches))
     (work/"replay.lsrk").write_text(source+"".join(tests))
     report=json.loads(run([laser,"test","replay.lsrk","--json","--pilot-fuel=100000000"],env=native))
     assert report["ok"] and report["passed"]==count_tests(tests) and [x["status"] for x in report["entries"]]==["complete"]
@@ -116,6 +120,7 @@ def verify():
     count=int(run(["node",Path("oracle/wasm.js").resolve(),"distribution.wasm",str(count_tests(tests))]))
     evidence["wasm"]=dict(command="laser "+" ".join(wasm[1:]),passed=count,approved=a,residual=n-a)
     evidence["rung2"].update(archives=len(extra["archives"])+len(more["archives"]),journey_assets=len(more["assets"]),
+                             store_launches=sum(len(records) for _,records in launches),
                              configs=len(extra["build"]["configs"])+1,stage_sets=len(extra["build"]["stages"]))
     evidence["joined"]=supplement.joined(more,work,native)
     evidence["generated"]=json.loads(run(paired+["--","generate"],Path("oracle/paired"),lib))
