@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+audit.lsrk	8	1	i>1	false	refused	8	if i>1: return LO_REPLAY_NONE
+audit.lsrk	18	1	!=	==	refused	10	if flags.len!=8 or dst.len<4: return false
+audit.lsrk	23	1	!=	==	refused	8	let records=lo_replay_resolve(old: flags[1]!=0,new: flags[2]!=0,required: required or configured or flags[5]!=0)
+audit.lsrk	51	1	true	false	SURVIVED	8	return true
+audit.lsrk	76	1	<	<=	SURVIVED	8	if dst.len-n<64: return 0

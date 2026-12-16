@@ -1,0 +1,13 @@
+// A request URL has a different admission rule. The second check bypasses
+// that rule to test the underlying parser with the markup base directly.
+pub fn test_web_shapes_fetch_authority() -> bool:
+	let text=b"https://user@example.com/"
+	return not fetch_authority_ok(s: text) and fetch_authority_ok(s: b"https://example.com/")
+
+pub fn test_web_shapes_contact_authority() -> bool:
+	var scratch: FixedArray[u8,512]=fixed_new()
+	var buffer: FixedArray[u8,512]=fixed_new()
+	let base=b"https://markup.invalid/"
+	let a=fetch_parse(s: b"mailto://user@example.com/", base:, edit normalized: scratch.as_mut_slice(), edit dst: buffer.as_mut_slice())
+	let b=fetch_parse(s: b"mailto://example.com/", base:, edit normalized: scratch.as_mut_slice(), edit dst: buffer.as_mut_slice())
+	return a==0 and b==4

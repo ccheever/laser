@@ -1,0 +1,10 @@
+// Alias identity alone does not tell whether the compiled plan has a site.
+fn used(names: Slice[u32], icon: u32) -> bool:
+	for i in 0..<names.len:
+		if names[i]==icon: return true
+	return false
+
+pub fn test_missing_site() -> bool:
+	var names: FixedArray[u32,1]=fixed_new()
+	names[0]=7
+	return used(names: names.as_slice(),icon: 7) and not used(names: names.as_slice().take(0),icon: 7)

@@ -1,0 +1,77 @@
+// The first nine words follow AtJob. Words 9..14 retain the kind,
+// builder, workspace, resident input, freshness and watch loans.
+// Steps are local continuations, each receives one matching completion.
+// 1 watch wrapper, 2 read, 3 key, 4 cache mkdir, 5 exists, 6 declared,
+// 7 lease, 8 validate hit, 9 workspace, 10 announce, 11 publish wrapper,
+// 12 freeze, 13 compile, 14 link, 15 compare flags, 16..18 unlink plan,
+// sites and selections, 19 copy bundle, 20 copy map, 21 read executable,
+// 22 checksum, 23 unchanged, 24 configured, 25 rekey, 26 verify,
+// 27 publish, 28..31 release inputs, workspace, builder and watch.
+// Action 32 is a rejected completion. 33 is terminal, including failure.
+@export_abi
+pub fn at_prebuilt_prepare(edit j: Slice[u64], generation, sequence: u64, step, error, value: u32, cancel: bool, expected, actual: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if j.len!=15 or step>31 or generation==0: return 32
+	if step==0:
+		if sequence!=0 or j[0]!=0 or value>=4 or cancel or error!=0: return 32
+		for i in 0..<15: j[i]=0
+		j[0]=generation
+		j[1]=1
+		j[2]=1
+		j[3]=1
+		j[8]=4294967295
+		j[9]=as_u64(value)
+		return 1
+	if j[0]!=generation or j[1]!=sequence or j[2]!=as_u64(step) or j[3]!=1: return 32
+	var next=step+1
+	if step==28: j[12]=0
+	if step==29: j[11]=0
+	if step==30: j[10]=0
+	if step==31: j[14]=0
+	if step==26: j[12]=0
+	if step==27: j[10]=0
+	if step<28:
+		if error!=0:
+			j[4]=as_u64(error)
+		else:
+			j[6]+=1
+			if step==1: j[14]=1
+			if step==5:
+				if value!=0: next=8
+				else if j[9]!=0: next=7
+			if step==6 and value!=0: j[4]=1
+			if step==7 and value!=0:
+				j[10]=1
+				next=9
+			if step==8: next=28
+			if step==9: j[11]=1
+			if step==13:
+				j[12]=1
+				j[13]=as_u64(value)
+			if step==15 and not at_ci_equal(a: expected,b: actual): j[4]=2
+			if step==25 and not at_ci_equal(a: expected,b: actual): j[4]=3
+			if step==27: j[8]=as_u64(value)
+		if cancel and j[8]==4294967295: j[5]=1
+		if j[4]!=0 or j[5]!=0: next=28
+		if step==8 and j[4]==0 and j[5]==0: j[8]=as_u64(value)
+	if next==28 and j[12]==0: next=29
+	if next==29 and j[11]==0: next=30
+	if next==30 and j[10]==0: next=31
+	if next==31 and j[14]==0: next=32
+	if next==32:
+		next=33
+		j[3]=0
+	j[1]+=1
+	j[2]=as_u64(next)
+	return next
+
+// The selected key must be compared before the resident marker can
+// be written. On mismatch the input handle is dropped unverified.
+@export_abi
+pub fn at_prebuilt_commit_inputs(stage: u32, ok: bool, expected, current: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if stage>4: return 7
+	if not ok: return 5
+	if stage==3 and not at_ci_equal(a: expected,b: current): return 6
+	if stage==4: return 0
+	return stage+1

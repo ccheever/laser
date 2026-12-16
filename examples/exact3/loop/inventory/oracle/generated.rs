@@ -6,6 +6,7 @@ mod adapted;
 use std::collections::BTreeSet;
 
 mod tree_cases;
+mod link_cases;
 mod selection_cases;
 mod stock_cache;
 mod adapted_cache;
@@ -14,6 +15,7 @@ mod lock_cases;
 fn main() {
     let n=std::env::args().nth(1).unwrap().parse().unwrap();
     tree_cases::run(n);
+    link_cases::run(n);
     selection_cases::run(n);
     cache_cases::run();
     lock_cases::run(n);

@@ -453,8 +453,19 @@ fn ce_r_run(id, args: u32, edit h: Slice[u32]) -> u32:
 fn ce_routes(edit f: CeFrame, id: u32, plan, args: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32:
 	let types=plan.read_u32_le(12)
 	if types>=(plan.len-24)/4: return CE_BAD
+	return ce_routes_from(edit f:, id:, table: plan.tail(24+types*4), args:, edit dst:, edit h:)
+
+// The plan ends in one zero byte, which no value starts with: the host
+// supplies the route table on request 169.
+fn ce_routes_asked(plan: Slice[u8]) -> bool:
+	if plan.len<25: return false
+	let types=plan.read_u32_le(12)
+	return types<=(plan.len-25)/4 and plan.len==25+types*4 and plan[plan.len-1]==0
+
+// A routing call against one table value: the plan's, or the scope's reply.
+fn ce_routes_from(edit f: CeFrame, id: u32, table: Slice[u8], args: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32:
 	if not rtInit(edit h:): return CE_SPACE
-	let spec=ce_r_read(s: plan.tail(24+types*4), edit h:)
+	let spec=ce_r_read(s: table, edit h:)
 	if h[5]!=0: return CE_SPACE
 	if spec==0: return CE_BAD
 	let input=ce_r_read(s: args, edit h:)

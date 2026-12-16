@@ -1,3 +1,4 @@
+from "../shared/package_target.lsrk" import at_package_target, at_package_target_sources
 // The job owns the complete provider surface, including siblings that
 // a later update can select. Input is the schema row loan plus provider
 // ID, grants and source contributions (target, ordered relative paths).
@@ -85,14 +86,19 @@ fn at_packages_surface(s: Slice[u8], target: u32, id, module, stem, grants, file
 	if dst.len-n<4: return false
 	n+=4
 	var row=files+5
+	var selected: Arena[u32]=arena_new(0)
+	let choice=at_package_target(mac: target==1)
 	while row<ms_next(s:, p: files):
-		if ms_ord(s:, p: row+5)==target:
-			let list=ms_next(s:, p: row+5)
-			var q=list+5
-			while q<ms_next(s:, p: list):
-				if not at_packages_string_row(s:, p: q, edit dst:, edit n:): return false
-				q=ms_next(s:, p: q)
+		let list=ms_next(s:, p: row+5)
+		var q=list+5
+		var path: FixedArray[u32,1]=fixed_new()
+		while q<ms_next(s:, p: list):
+			path[0]=q
+			if not at_package_target_sources(target: choice, selected: ms_ord(s:, p: row+5), paths: path.as_slice(), edit sources: selected): return false
+			q=ms_next(s:, p: q)
 		row=ms_next(s:, p: row)
+	for j in 0..<selected.len:
+		if not at_packages_string_row(s:, p: selected.at(j), edit dst:, edit n:): return false
 	if not at_packages_close_field(pos: sources, n:, edit dst:): return false
 	var list=ops
 	while list<views:
@@ -144,8 +150,8 @@ pub fn at_packages_resolve(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
 		if at_packages_surface(s:, target: as_u32(mode), id:, module:, stem:, grants:, files:, edit dst: stage.as_mut_slice(), edit n:):
 			if dst.len<n: return -as_i64(n)
 			return as_i64(at_packages_put(s: stage.as_slice().take(n), pos: 0, edit dst:))
-		if size>0x7fffffff: return AT_PACKAGES_INVALID
-		size=size*2
+		if size==0xffffffff: return AT_PACKAGES_INVALID
+		size=at_packages_grow(cap: size)
 	return AT_PACKAGES_INVALID
 
 @export_abi

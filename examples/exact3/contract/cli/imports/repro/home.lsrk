@@ -1,0 +1,5 @@
+from "shared.lsrk" import CliCanonicalPath
+
+// The origin and its canonical directory must be from the same read.
+pub fn cli_repro_home_path(path: CliCanonicalPath) -> u32:
+	return path.canonical

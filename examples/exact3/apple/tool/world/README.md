@@ -2,7 +2,8 @@
 
 The six assigned Rust paths total 2,780 lines. The three production
 modules are bypassed in the Cargo overlay. The test modules stay Rust.
-The default check records integration failures and returns nonzero.
+The default check records every integration status and fails on a new
+failure name, an incomplete run or a changed simulator refusal.
 See [coverage.csv](coverage.csv) for row claims and [research.md](research.md)
 for their limits.
 
@@ -73,15 +74,16 @@ For byte writers, a nonnegative result gives the output length in its low
 32 bits. Bit 32 marks an error string. A negative result requests an
 initialized window of that size in bytes, except that -4294967296 means
 invalid input or workspace. Framed values carry a u32 little-endian
-length followed by their bytes. The event and text loans used by the
-adapter are 16 u32 cells per input byte plus two rows, and one byte per
-input byte. The metadata and workspace jobs retain cursors across host
+length followed by their bytes. The adapter starts with at most 4,096 event words and
+one text byte per input byte. A short event loan grows on retry up to
+the lesser of 16 words per input byte plus two rows and the ABI's
+u32 word limit. No effect or job transition occurs on short scratch. The metadata and workspace jobs retain cursors across host
 effects. Stage, archive and lookup completion tags are documented beside
 their K entry points.
 
 ## Reproduction
 
-Source the lane environment in the shell. In a standalone checkout supply
+In a standalone checkout supply
 LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
 EXACT3_PIN, RUSTUP_TOOLCHAIN and RUST_TREE. Use the pinned Rust checkout
 and offline Cargo cache. The full run needs macOS, Xcode, the simulator SDK,
@@ -96,13 +98,14 @@ because Exact3 embeds the path to its tree in the carrier crate.
 
 | Command | Result |
 | --- | --- |
-| `./check.sh` | Build the native library, harvest Rust again, compare committed vectors, check generated cases, run all four replay arms and seeded faults, overlay the crate, run focused and full integration, and write evidence.json. Propagate failed suites. |
+| `./check.sh` | Build the native library, harvest Rust again, compare committed vectors, check generated cases, run all four replay arms and seeded faults, overlay the crate, run focused and full integration, and write evidence.json. Compare failed tests with same-pin stock controls. |
 | `./check.sh build` | Build the native archive and generated ABI without reading any Rust source. |
 | `./check.sh replay` | Replay the committed vectors under laser test, including the private job cases. |
+| `./check.sh large` | Compare 268,435,454-byte app, Cargo and archive documents with Rust. Exercise event growth and output retries on the actual adapter. |
 | `./check.sh differential` | Run the full differential portion and save its result in scratch. |
-| `./check.sh sweep` | Sample up to four kmutate faults per K file at seed 17. Inspect the per-file TSVs and explain any survivor in mutation-survivors.tsv. |
+| `./check.sh sweep` | Run kmutate for audit and manifest at seed 17 with 40 faults each, two jobs and a focused replay first. Supply file stems to select other modified files. |
 | `./check.sh pipeline` | Compare the original and linked driver using identical recording tools in scratch. Omit each of 40 K calls in turn and require rejection. Included in the full differential check. |
-| `./check.sh controls` | Run the seven failing Apple tests in a stock scratch copy and check the Bun pin. This returns the failing control status. |
+| `./check.sh controls` | Run the seven failing Apple tests in a stock scratch copy and check the Bun pin. On a Bun refusal also run the unchanged stock simulator test. This returns the failing control status. |
 | `./check.sh simulator` | After the linked run, run the stock ignored fixture and compare both simulator builds. Pass stock root, linked root, stock log and linked log to compare two existing runs. |
 | `./check.sh bench` | Record nine alternating optimized pairs and separate peak RSS readings for asset admission. |
 
@@ -110,13 +113,26 @@ For a split run, use the same work directory for the differential run,
 `TMPDIR="$CARGO_TARGET_DIR/world" python3 -B oracle/integration.py full`
 and `./check.sh collect`. Export RUST_TREE first and adjust the directory
 if WORLD_WORK is set. Collection checks source, harness, adapter, compiler
-and reference identities and preserves the test exit status. The sweep
-and stock controls are separate, reproducible audit records. Sweep
-provenance records the compiler and hashes of the K file, sampled report,
-private cases and vectors. Rerun `oracle/sweep.sh NAME` on each edited
-implementation stem. Checkers reject unpublished or stale sample inputs.
+and reference identities. Raw test statuses stay in the record. The
+gate requires each failing name to be in the stock results and refuses
+missing tests or abnormal exits. A blocked simulator must also match the
+stock Bun diagnostic and the exact build assertion. No stock failure
+counts as a pass toward rung 3.
+
+The original 363-vector corpus stays in oracle/vectors.jsonl. New
+module-specific cases live in oracle/audit.jsonl and oracle/manifest.jsonl.
+The harness sorts their union, including duplicates, and checks it against
+a fresh Rust harvest. The standalone recorder harness selects the Apple
+branch of both Rust drivers on Linux for fake xcrun. Real simulator,
+AppKit and full Apple SDK suites are named skips there. The K source is
+identical across hosts.
+
+The unchanged samples retain their original pins. The refreshed samples
+also hash the replay scripts, order, every joined file and all test inputs.
+See [the audit response](AUDIT-RESPONSE.md) for the two subsequent guard
+tests and the equivalent offset comparison.
 
 The group has 1,823 K implementation lines excluding vendors. Scaffolding
-has 1,086 Rust adapter lines, 1,108 Rust observation, fixture, generator and
-benchmark lines, 256 private K test lines and 649 Python, JavaScript and
-shell lines under oracle. All counts exclude generated code and vectors.
+has 1,098 Rust adapter lines, 1,379 Rust observation, fixture, generator and
+benchmark lines, 280 private K test lines and 957 Python, JavaScript and
+shell lines under oracle. These counts exclude generated code and vectors.

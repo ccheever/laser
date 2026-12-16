@@ -7,6 +7,30 @@ The rows stay where the auditor put the true ones: three sources
 row was raised. Every count below was made again under compiler
 `3214567e` (`$K_PIN`) and rustc 1.100.1; see [evidence](evidence.json).
 
+### The full check at 3214567e (fe69a115ef)
+
+One `./check.sh` run, 1,692 s, exit 1 by design (F4 below):
+
+- Rung 1: both targets build and verify with Lean, 1,820 approved sites
+  and 779 residual checks each; base snapshot 007; 157 declarations.
+- Rung 2: 985 Rust rows regenerated from the locked tree and equal to
+  the committed ones; 1,015 replay tests pass on native -O3,
+  ASan/UBSan and Pilot; wasm32 answers 1,782 calls including short
+  buffers; 10,202,010 strict generated comparisons agree (turn 1M,
+  layout, module and selection 1,400,670 each, signature 1M, the module
+  grammar 1M, manifests, inserts and publications 1M each); 25 seeded
+  edits and the 50-fault kmutate sample are refused except
+  difference.lsrk:135, which is recorded; the Rust cases replay 113
+  distinct pairs from 435 calls, 143 passes per arm, and 226 wasm calls.
+- Rung 3: the 21 focused cases and the 7 dependent tests pass; each of
+  the 21 K entries, skipped alone, fails a passing case. The web suite
+  gives 1,033 passed, 51 failed, 250 ignored over 86 targets: the 50
+  stock failures and every_browser_fixture_script_parses_without_a_browser,
+  which the check reran on the unmodified tree, where it fails the same
+  way (bun's rolldown has no native binding on this machine).
+- Edited signatures: 12,990 of 1,000,000 get a different serde_json
+  text; no decision differs.
+
 ### F1. The reader refused valid drawer modules (drawing_module.rs)
 
 Cause [observed]: `web_draw_types` accepted only a bare `0x60` function
@@ -79,9 +103,53 @@ differences in 1,000,000, the first a −3.
 ### The mutation sweep
 
 `oracle/sweep.sh` runs `kmutate FILE --root . --run './check.sh replay'
---max 40` on each of the 14 implementation files, against all committed
-vectors and private tests on the three arms, compiler `3214567e`.
-SWEEP_RESULTS
+--max 40` on each of the 16 implementation files (manifest.lsrk and
+publish.lsrk are new since the audit) on the three arms, compiler
+`3214567e`, each from a frozen clone of a committed revision.
+Each file got 40 seeded faults (bytes.lsrk has 28 sites in all); the
+TSV of the last sweep of each file is in
+[oracle/sweep-results](oracle/sweep-results). A file edited after its
+sweep was swept again (signature, difference). The sweep replays the
+vector kinds that exercise the file (oracle/audit.py groups); every
+survivor was then rerun against the full replay with
+`tools/mut1.py` before it was classified. Survivor reasons are in
+[mutation-survivors.tsv](mutation-survivors.tsv).
+
+| File | Seeded | Refused | Survived | Now refused (new vector or test) | Equivalent | Disclosed, untested |
+|---|---:|---:|---:|---:|---:|---:|
+| bytes | 28 | 27 | 1 | 1 | 0 | 0 |
+| turn | 40 | 40 | 0 | 0 | 0 | 0 |
+| form | 40 | 38 | 2 | 2 | 0 | 0 |
+| layout | 40 | 35 | 5 | 3 | 2 | 0 |
+| signature (first sweep) | 40 | 36 | 4 | 1 | 2 | 1 |
+| signature (after its edit) | 40 | 35+1 timeout | 4 | 2 | 1 | 1+1 timeout |
+| difference (first sweep) | 40 | 33 | 7 | 7 | 0 | 0 |
+| difference (after its edit) | 40 | 38 | 2 | 0 | 1 | 1 |
+| writers | 40 | 40 | 0 | 0 | 0 | 0 |
+| wasm | 40 | 31 | 9 | 1 | 7 | 1 |
+| module | 40 | 38 | 2 | 0 | 2 | 0 |
+| assets | 40 | 30 | 10 | 0 | 9 | 1 |
+| carrier | 40 | 36 | 4 | 1 | 2 | 1 |
+| projection | 40 | 35 | 5 | 4 | 0 | 1 |
+| selection | 40 | 33+1 timeout | 6 | 5 | 1 | 0 |
+| effects | 40 | 32 | 8 | 8 | 0 | 0 |
+| manifest | 40 | 37 | 3 | 3 | 0 | 0 |
+| publish | 40 | 33 | 7 | 4 | 2 | 1 |
+
+"Equivalent" means the changed program gives the same answer on every
+input in the entry's domain; for wasm and module that domain is modules
+wasmparser validated, as the README states. "Disclosed" means the
+programs can differ but no test reaches the case: out-of-space branches
+of unbounded scratch arenas (they fail only on memory exhaustion), the
+exact 2^32-1-byte stored map in publish.lsrk, and one malformed table on
+web_draw_selected mode 0 that no host sends. The sweeps found three
+wrong answers, each fixed after its Rust vector was harvested:
+an ignored field's trailing comma (serde_json says "expected value" or
+"key must be a string", K said "trailing comma"), a third element of the
+legacy signature array (serde_json says "trailing characters"), and a
+last LEB byte of 0x40 had no vector (K was right; now pinned). They also
+found that out of space inside a legacy list is reported as the ListItem
+diagnostic; that needs memory exhaustion and is disclosed, not changed.
 
 ### Item 3, any checkout
 
@@ -89,7 +157,8 @@ SWEEP_RESULTS
 tools and trees come from `LASER`, `LASER_LEAN_CHECK`, `RUST_TREE`,
 `CARGO_TARGET_DIR`, `LASER_CACHE_DIR`, `K_PIN` and `EXACT3_PIN`. All K,
 the vectors and the tests are committed; `./check.sh k` with `RUST_TREE`
-unset built both targets with Lean and passed 633 of 633 on three arms.
+unset built both targets with Lean and passed 1,015 of 1,015 on three
+arms (rerun at fe69a115ef).
 
 ### Update 6
 
@@ -102,7 +171,8 @@ parameters do not move any of these, so no row changed for them.
 ### Not changed
 
 - F3 (signature diagnostic texts) stays disclosed in the two rows; the
-  full check still counts it as a failure.
+  full check still counts it as a failure. The million-input edit study
+  now finds 12,990 different texts (32,835 before), no decision differs.
 - F4: the full `./check.sh` still exits 1 by design while the stock web
   suite fails and signature texts differ; each stage asserts on its own.
 - `web_draw_selected` still maps a `false` from the verifier to −1. That

@@ -114,6 +114,130 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2021 -O -Aexplicit_builtin_cfgs_in_flags --cfg target_os=\"android\" challenge.rs -L . -lstatic=port -o challenge",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_bridge",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_bridge",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_bridge",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_config",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_config",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_config",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_control",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_control",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_control",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_drive",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_drive",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_drive",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_error",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_error",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_error",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_notify",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_notify",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_notify",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_pull",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_pull",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_pull",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_query",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_query",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_query",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_sdk",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_sdk",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_sdk",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_wake",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_wake",
+      "exit": 0
+    },
+    {
+      "command": "./challenge as_wake",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2021 -O -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o skip",
       "exit": 0
     },
@@ -124,10 +248,19 @@
   ],
   "fields": "44d9b033b7ac61f0284f9b7a8502ca8609d5cc040994874c1aea82cd95b456da",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "86f08c7e90aed645af4ac45fa0acee68431d78430432aa2e5352bd83b4605c9a",
+  "base": {
+    "number.lsrk": "007",
+    "text.lsrk": "007"
+  },
+  "sweeps": {
+    "manifest": "3982e4675a5311f963c62ef7ed5feb3c36ef698c5ef56b8f01d6a827dda9b60c",
+    "sampled": 190,
+    "refused": 187
+  },
+  "source": "dfd5878cd62541b6fbdbb8f7f7e65a790c6439bbd703e358fc8f801527a99234",
   "lean": {
-    "approved": 114,
-    "residual": 29
+    "approved": 138,
+    "residual": 37
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -166,6 +299,84 @@
   "generated_streams": 4096,
   "android": "Mock NDK only",
   "adapter_traces": 14,
+  "return_controls": {
+    "entries": 10,
+    "refused": 10,
+    "names": [
+      "as_bridge",
+      "as_config",
+      "as_control",
+      "as_drive",
+      "as_error",
+      "as_notify",
+      "as_pull",
+      "as_query",
+      "as_sdk",
+      "as_wake"
+    ]
+  },
+  "source_controls": {
+    "entries": 11,
+    "refused": 11,
+    "builds": [
+      {
+        "entry": "aaudio.rs/data_callback#0",
+        "variant": "stock",
+        "command": "rustc --edition=2021 -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o entry"
+      },
+      {
+        "entry": "aaudio.rs/error_callback#0",
+        "variant": "stock",
+        "command": "rustc --edition=2021 -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o entry"
+      },
+      {
+        "entry": "aaudio.rs/request_start#0",
+        "variant": "stock",
+        "command": "rustc --edition=2021 -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o entry"
+      },
+      {
+        "entry": "aaudio.rs/request_pause#0",
+        "variant": "stock",
+        "command": "rustc --edition=2021 -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o entry"
+      },
+      {
+        "entry": "aaudio.rs/request_stop#0",
+        "variant": "stock",
+        "command": "rustc --edition=2021 -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o entry"
+      },
+      {
+        "entry": "aaudio.rs/drop#0",
+        "variant": "stock",
+        "command": "rustc --edition=2021 -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o entry"
+      },
+      {
+        "entry": "aaudio.rs/open_aaudio_stream#0",
+        "variant": "incompatible",
+        "command": "rustc --edition=2021 -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o entry"
+      },
+      {
+        "entry": "aaudio.rs/message#0",
+        "variant": "glue",
+        "command": "rustc --edition=2021 -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o entry"
+      },
+      {
+        "entry": "lib.rs/android_window#0",
+        "variant": "stock",
+        "command": "rustc --edition=2021 -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o entry"
+      },
+      {
+        "entry": "lib.rs/api_level#0",
+        "variant": "stock",
+        "command": "rustc --edition=2021 -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o entry"
+      },
+      {
+        "entry": "lib.rs/jni_on_load#0",
+        "variant": "stock",
+        "command": "rustc --edition=2021 -Aexplicit_builtin_cfgs_in_flags --cfg candidate --cfg target_os=\"android\" host.rs -L . -lstatic=port -o entry"
+      }
+    ],
+    "manifest": "aa05a792ab6ff0bba5f85163c2dbd3291d60df3ad8bdf5f43b73e905bab68188"
+  },
   "bypass_detected": [
     "as_bridge",
     "as_control",

@@ -19,16 +19,16 @@
       ],
       "omitted": [],
       "modules": 7,
-      "cache_hits": 6,
+      "cache_hits": 7,
       "opt": "-O3",
       "verification_mode": "lean4",
-      "elapsed_ms": 1259.353,
-      "checks_elided": 492,
+      "elapsed_ms": 583.633,
+      "checks_elided": 497,
       "checks_emitted": 992,
-      "cache_bytes": 254074117,
-      "lean_approved": 946,
-      "lean_total": 1981,
-      "residual": 1035
+      "cache_bytes": 574088719,
+      "lean_approved": 951,
+      "lean_total": 1990,
+      "residual": 1039
     }
   },
   "rung2": {
@@ -45,7 +45,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 41,
+    "tests": 46,
     "vectors": {
       "tracks": 7,
       "classified": 31,
@@ -63,8 +63,9 @@
     "identity_migrations": 1000906,
     "overflow_cases": 16,
     "generated_per_package_digest_bake": 1000000,
-    "wasm": 41,
+    "wasm": 46,
     "mutants_refused": [
+      "first track",
       "tracks",
       "membership",
       "list",
@@ -77,6 +78,10 @@
       "codec",
       "evolution"
     ],
+    "sampled_mutations": {
+      "refused": 462,
+      "SURVIVED": 4
+    },
     "assets": {
       "per_constructor": 1000000,
       "rectangle_refusals": 7814
@@ -104,6 +109,71 @@
         "records": 817,
         "declarations": 11
       },
+      "boundaries": {
+        "profiles": [
+          {
+            "debug": "no",
+            "checked": "no",
+            "stock": {
+              "custom": "Picture(7)",
+              "shadows": "[7, 8, 9, 10, 11] Picture(9854720244099822870) Rectangle { picture: Picture(15005327636553644909), key: 1963067297 }",
+              "tag": "[1, 2]",
+              "tag_enum": "[6, 0, 0, 0]"
+            },
+            "adapted": {
+              "custom": "Picture(7)",
+              "shadows": "[7, 8, 9, 10, 11] Picture(9854720244099822870) Rectangle { picture: Picture(15005327636553644909), key: 1963067297 }",
+              "tag": "[1, 2]",
+              "tag_enum": "[6, 0, 0, 0]"
+            }
+          },
+          {
+            "debug": "no",
+            "checked": "yes",
+            "stock": {
+              "tag": "attempt to add with overflow",
+              "tag_enum": "attempt to add with overflow"
+            },
+            "adapted": {
+              "tag": "attempt to add with overflow",
+              "tag_enum": "attempt to add with overflow"
+            }
+          },
+          {
+            "debug": "yes",
+            "checked": "no",
+            "stock": {
+              "tag": "[1, 2]",
+              "tag_enum": "[6, 0, 0, 0]"
+            },
+            "adapted": {
+              "tag": "[1, 2]",
+              "tag_enum": "[6, 0, 0, 0]"
+            }
+          },
+          {
+            "debug": "yes",
+            "checked": "yes",
+            "stock": {
+              "tag": "attempt to add with overflow",
+              "tag_enum": "attempt to add with overflow"
+            },
+            "adapted": {
+              "tag": "attempt to add with overflow",
+              "tag_enum": "attempt to add with overflow"
+            }
+          }
+        ],
+        "fragmented_records": 817,
+        "fragmented_declarations": 11
+      },
+      "components": {
+        "paths": 3072,
+        "unique": 2048,
+        "expansion_bytes": 1291866,
+        "stock_us": 61736,
+        "integrated_us": 64041
+      },
       "sensitivity": {
         "entries": 10,
         "refused": 10,
@@ -119,7 +189,7 @@
           "select",
           "latest_max"
         ],
-        "expansion_challenges": 20
+        "expansion_challenges": 26
       },
       "core_development": 5,
       "core_look_bake": 4,

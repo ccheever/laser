@@ -8,6 +8,14 @@ def window(text,body,span,part):
 def publish(text,body,span,part):
     text=text.replace('self.view.last = Some(projection);','self.view.promote_input::<DATA>(); self.view.last = Some(projection);')
     text=span(text,'                if self\n                    .window\n                    .in_flight_host_commands','            }\n        } else if', '                self.window.pending_host_commands.drain(Some(shown),true);')
+    # PublicationState.covered_headers: K replaces the set and reports the change.
+    text=span(text,'            if next_covered != self.view.covered_headers {','        }\n        // A live design edit',
+        """            if let Some((leaving, entering)) = self.view.covered_headers.publish(next_covered.into_iter()) {
+                if let Some(session) = &mut self.session {
+                    let _ = session.set_covered_headers(&leaving, &entering);
+                }
+                return self.walk_native(allowed);
+            }""")
     return span(text,'                let cmds = core::mem::take(&mut self.window.resolved_host_commands);','            }\n        }\n        Ok(())','                self.window.pending_host_commands.bind(ack);')
 
 def commands(text):
@@ -35,7 +43,8 @@ def state(text,body,span,part):
     input_generation:u32,''')
     text=text.replace('            last: None,','''            last: None,
             input_view:Storage::default(),input_handle:0,input_generation:0,''')
-    return text+'\n'+part('storage')
+    text=text.replace('covered_headers: alloc::collections::BTreeSet<exact_core::SlotId>,','covered_headers: CoveredHeaders,')
+    return text+'\n'+part('storage')+'\n'+part('headers')
 
 def publisher(text,body,span,part):
     text=text.replace('    parts: Vec<Revision>,','''    pool:BTreeMap<u32,Revision>,

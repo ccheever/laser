@@ -1,0 +1,107 @@
+{
+ "forma_serve::check::tests::a_failure_is_not_built_again": [
+  "cli_digest_of",
+  "cli_fingerprint",
+  "cli_fingerprint_read",
+  "cli_fw_build",
+  "cli_fw_entry",
+  "cli_fw_external",
+  "cli_fw_intern",
+  "cli_fw_order",
+  "cli_fw_read",
+  "cli_fw_session",
+  "cli_fw_visit",
+  "cli_walk_facts"
+ ],
+ "forma_serve::check::tests::the_fingerprint_sees_a_packages_other_files": [
+  "cli_digest_of",
+  "cli_fingerprint",
+  "cli_fingerprint_read",
+  "cli_fw_entry",
+  "cli_fw_external",
+  "cli_fw_intern",
+  "cli_fw_order",
+  "cli_fw_visit",
+  "cli_walk_facts"
+ ],
+ "forma_serve::check::tests::the_fingerprint_sees_directories_and_links": [
+  "cli_digest_of",
+  "cli_fingerprint",
+  "cli_fingerprint_read",
+  "cli_fw_entry",
+  "cli_fw_external",
+  "cli_fw_intern",
+  "cli_fw_order",
+  "cli_fw_visit",
+  "cli_walk_facts"
+ ],
+ "forma_serve::check::tests::a_failing_whole_build_marks_its_key_unknown_and_a_pass_of_the_files_clears_it": [
+  "cli_digest_of",
+  "cli_fingerprint",
+  "cli_fingerprint_read",
+  "cli_fw_build",
+  "cli_fw_entry",
+  "cli_fw_external",
+  "cli_fw_intern",
+  "cli_fw_order",
+  "cli_fw_read",
+  "cli_fw_session",
+  "cli_fw_visit",
+  "cli_walk_facts"
+ ],
+ "forma_serve::check::tests::the_newest_job_is_built_and_a_failure_under_the_key_stands": [
+  "cli_digest_of",
+  "cli_fingerprint",
+  "cli_fingerprint_read",
+  "cli_fw_build",
+  "cli_fw_entry",
+  "cli_fw_external",
+  "cli_fw_intern",
+  "cli_fw_order",
+  "cli_fw_read",
+  "cli_fw_session",
+  "cli_fw_visit",
+  "cli_walk_facts"
+ ],
+ "forma_serve::walk::row_names_tests::a_rows_names_are_its_references_only": [
+  "cli_row_names"
+ ],
+ "forma_serve::walk::tests::a_non_literal_value_keys_verbatim_a_literal_does_not_and_the_header_keys": [
+  "cli_fw_index",
+  "cli_fw_render"
+ ],
+ "forma_serve::walk::tests::literals_dotted_names_and_metadata": [
+  "cli_fw_index",
+  "cli_fw_render"
+ ],
+ "forma_serve::scrub::tests::a_refusal_after_an_unchanged_prefix_stays_within_the_budget": [
+  "cli_app_params",
+  "cli_digest_of",
+  "cli_fingerprint",
+  "cli_fingerprint_read",
+  "cli_fw_build",
+  "cli_fw_diagnostic",
+  "cli_fw_entry",
+  "cli_fw_external",
+  "cli_fw_file",
+  "cli_fw_fresh",
+  "cli_fw_index",
+  "cli_fw_intern",
+  "cli_fw_moved",
+  "cli_fw_order",
+  "cli_fw_params_key",
+  "cli_fw_read",
+  "cli_fw_render",
+  "cli_fw_rows",
+  "cli_fw_session",
+  "cli_fw_touched",
+  "cli_fw_varies",
+  "cli_fw_visit",
+  "cli_params_design",
+  "cli_slot_chains",
+  "cli_sources_key",
+  "cli_walk",
+  "cli_walk_facts",
+  "cli_write_checks"
+ ]
+}

@@ -1,9 +1,0 @@
-file	line	class	was	became	result	seconds	source
-memory.lsrk	17	1	m.sp<2	true	refused	5	if m.sp<2: return false
-memory.lsrk	26	1	<	<=	refused	0	for i in 0..<width:
-memory.lsrk	32	1	<	<=	refused	4	v=wb_unsigned(x: wb_extend(x: v, bits: width*8), narrow: op<48)
-memory.lsrk	46	1	<	<=	refused	5	if m.fuel<cost: return false
-memory.lsrk	48	1	kind==11	true	refused	4	if kind==11:
-memory.lsrk	63	1	wb_byte(s:, edit p:)!=65	true	refused	4	if wb_byte(s:, edit p:)!=65: return WB_BAD
-memory.lsrk	76	1	state.len<wb_storage(index) or mem.len<index[0]*65536	true	refused	3	if state.len<wb_storage(index) or mem.len<index[0]*65536: return false
-memory.lsrk	106	1	at>limit or size>limit-at	false	refused	5	if at>limit or size>limit-at: return false

@@ -34,9 +34,13 @@ def controls(tmp, target, answers):
     import os
     import subprocess
     import resource
-    from sources import MODULES, SURFACE, implementation
+    from sources import MODULES, implementation
     from reload_units import sources
-    files = [implementation(k) for k in MODULES if k not in SURFACE and k != "wake"]
+    import surface_units
+    files = [implementation(k) for k in MODULES if k != "wake"]
+    files.extend(surface_units.sources())
+    files.append(Path("surface/storage/messages.lsrk"))
+    files.append(Path("serve/inert.lsrk"))
     files.extend(p for p in sources() if p.stem != "facade")
     calls = {name for p in files for name in
              re.findall(r"(?m)^@export_abi\npub fn (tui_\w+)\(", p.read_text())}

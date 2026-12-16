@@ -73,7 +73,10 @@ def public_entries(src, tmp):
     let _trace = crate::entry_trace::begin("{name}");
     if std::env::var("TUI_STOCK").as_deref()==Ok("{name}") {{
         let _ = crate::tui_abi::ffi::tui_surface_mount(0.0, &mut [0]).unwrap();
-        return crate::stock_{module}::{name}({args});
+        let answer=crate::stock_{module}::{name}({args});
+        let dir=std::env::var_os("TUI_TRACE").unwrap();
+        std::fs::write(std::path::Path::new(&dir).join("stock"),b"{name}").unwrap();
+        return answer;
     }}
 '''
         code, count = re.subn(r"(^pub fn (\w+)\(([^{}]*?)\)\s*(?:->[^{}]+)?\s*\{)",wrap,path.read_text(),flags=re.M)
@@ -129,14 +132,17 @@ def public_controls(tmp, entries, answers, cargo):
     assert all(v and v != ["tui_surface_mount"] for v in required.values()), required
     exe = Path(os.environ["CARGO_TARGET_DIR"]) / "debug/examples/harvest"
     refused = []
+    stock_returns = {}
     for name in sorted(entries):
         reset()
         p = subprocess.run([exe], capture_output=True, timeout=30, env=dict(os.environ,TUI_STOCK=name))
+        assert (trace/"stock").read_text()==name, (name,p.returncode,p.stderr[-1000:])
         observed = seen()[name]
+        stock_returns[name] = dict(calls=observed,exit=p.returncode,same_output=p.stdout==answers.encode())
         assert observed == ["tui_surface_mount"] and observed != required[name], (name,observed)
         reset()
         poisoned = subprocess.run([exe], capture_output=True, text=True, timeout=30,
                                   env=dict(os.environ,TUI_POISON=name))
         assert seen()[name] and (poisoned.returncode or poisoned.stdout!=answers), name
         refused.append(name)
-    return dict(entries=len(entries),refused=len(refused),poisoned=len(refused),required=required)
+    return dict(entries=len(entries),refused=len(refused),poisoned=len(refused),required=required,stock_returns=stock_returns)

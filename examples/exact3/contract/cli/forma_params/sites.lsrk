@@ -1,0 +1,60 @@
+// Plan provenance. Zero means no origin. Nonzero IDs address the slot
+// order, then the derive order, each starting at one in the joined list.
+@export_abi
+pub fn cli_fp_origin(slots, derives: Slice[u32], split: u32, holds: Slice[u8]) -> u32:
+	facets fuel
+	if split>holds.len: return 0
+	for i in 0..<slots.len:
+		let id=slots[i]
+		if id<split and holds[id]!=0: return id+1
+	for i in 0..<derives.len:
+		let id=derives[i]
+		if id<holds.len-split and holds[split+id]!=0: return split+id+1
+	return 0
+
+// Each read contributes [target, directly named, slot count, derive
+// count, ...slots, ...derives]. Stores past the slot list are dropped
+// at the boundary. Revisit forward references until the set is stable.
+@export_abi
+pub fn cli_sites(rows: Slice[u32], split: u32, edit holds: Slice[u8]) -> bool:
+	facets fuel
+	if split>holds.len: return false
+	for i in 0..<holds.len: holds[i]=0
+	var rounds: u32=0
+	while true:
+		var moved=false
+		var p: u32=0
+		while p<rows.len:
+			if rows.len-p<4: return false
+			let target=rows[p]
+			let named=rows[p+1]
+			let ns=rows[p+2]
+			let nd=rows[p+3]
+			p+=4
+			if ns>rows.len-p: return false
+			let slots=rows.tail(p).take(ns)
+			p+=ns
+			if nd>rows.len-p: return false
+			let derives=rows.tail(p).take(nd)
+			p+=nd
+			if target>=holds.len or holds[target]!=0: continue
+			if named!=0 or cli_fp_origin(slots:,derives:,split:,holds: holds)!=0:
+				holds[target]=1
+				moved=true
+		if not moved or rounds==holds.len: break
+		rounds+=1
+	return true
+
+// A role match is supplied by the style vocabulary. Prefer a direct
+// read, then the first alias in lexical order. The caller supplies
+// the ordered aliases once per plan.
+@export_abi
+pub fn cli_fp_via(text, token, b: Slice[u8], same_role: bool) -> i64:
+	facets fuel
+	if same_role or cli_names(text:,name: token): return -1
+	let list=b.read_u32_le(0)
+	let n=b.read_u32_le(list)
+	for i in 0..<n:
+		let id=cli_fp_at(b:,list:,i:)
+		if cli_names(text:,name: b.tail(id+4).take(b.read_u32_le(id))): return as_i64(i)
+	return -2

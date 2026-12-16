@@ -62,7 +62,7 @@ one CARGO_TARGET_DIR. The following modes isolate individual stages.
   roots.lsrk and its plan and active dependencies.
 
 The oracle directory holds 490 lines of Rust drivers, 170 lines of Rust
-adapter and tracing, 531 Python, 58 shell, 72 JavaScript and 382 K fixture
+adapter and tracing, 538 Python, 58 shell, 72 JavaScript and 382 K fixture
 lines. The shared plan converter belongs to the lead. Fixtures, adapters
 and unchanged dependencies receive no ported-line credit.
 

@@ -1307,3 +1307,64 @@ fn bounds13() {
         eprintln!("bounds13 update: {:?}", r.as_ref().err().map(|e| &e.error));
     }
 }
+
+// An installed root for another domain or channel, sixteen checks of one
+// role under a cap above sixteen, and a stage-two root whose targets and
+// timestamp roles list no key (the shortest supplied body, 50 bytes).
+fn bounds14() {
+    let (a, b, t, s0) = (kp(171), kp(172), kp(173), kp(174));
+    let head = FreshnessPolicy::SignedHead { max_age_secs: 300 };
+    let root = make_root(1, 100, 2000, head, &[&a, &b], &[&t], &[&s0], &[&a, &b]);
+    let state = initial_state(root, 100);
+    let tg = make_targets(1, 100, 400, "k", &[&t]);
+    for edit in 0..2 {
+        let mut st = state.clone();
+        if edit == 0 {
+            st.domain = "other.domain".into();
+        } else {
+            st.channel = "beta".into();
+        }
+        let p = VerifierPolicy::default();
+        let r = record_update(&st, Some(101), &[], None, &tg, &RingEd25519Verifier, p);
+        eprintln!("bounds14 installed: {:?}", r.as_ref().err().map(|e| &e.error));
+        let r = record_chain(&st, Some(101), &[], &RingEd25519Verifier, p);
+        eprintln!("bounds14 installed chain: {:?}", r.as_ref().err().map(|e| &e.error));
+    }
+    let text = String::from_utf8(tg.clone()).unwrap();
+    let payload = text.split_once("\n---\n").unwrap().0.to_string();
+    let mut raw = [0u8; 32];
+    raw.copy_from_slice(t.public_key().as_ref());
+    let sigs: Vec<SignatureEntry> = (0..16u8)
+        .map(|i| {
+            let mut s = [0u8; 64];
+            s.copy_from_slice(t.sign(payload.as_bytes()).as_ref());
+            s[0] ^= i + 1;
+            SignatureEntry { key_id: exact_trust::key_id(&raw), signature: s }
+        })
+        .collect();
+    let env = encode_envelope(&payload, &sigs);
+    for cap in [17, usize::MAX] {
+        let mut p = VerifierPolicy::default();
+        p.max_sig_checks_per_role = cap;
+        let r = record_update(&state, Some(101), &[], None, env.as_bytes(), &RingEd25519Verifier, p);
+        eprintln!("bounds14 cap {cap}: {:?}", r.as_ref().err().map(|e| &e.error));
+    }
+    let p = VerifierPolicy::default();
+    let mut v = record_chain(&state, Some(101), &[], &RingEd25519Verifier, p).unwrap();
+    v.root.targets = RoleKeys { threshold: 0, keys: vec![] };
+    v.root.timestamp = RoleKeys { threshold: 0, keys: vec![] };
+    let r = record_release(&v, Some(101), None, &tg, &RingEd25519Verifier, p);
+    eprintln!("bounds14 empty roles: {:?}", r.as_ref().map(|x| x.next_state.targets_seq_floor).err());
+    // A cap of zero checks, and a caller-built timestamp key with an empty
+    // ID, the last 36 bytes of the stage-two body.
+    let mut zero = VerifierPolicy::default();
+    zero.max_sig_checks_per_role = 0;
+    let r = record_update(&state, Some(101), &[], None, &tg, &RingEd25519Verifier, zero);
+    eprintln!("bounds14 cap 0: {:?}", r.as_ref().err().map(|e| &e.error));
+    let mut v = record_chain(&state, Some(101), &[], &RingEd25519Verifier, p).unwrap();
+    let mut key = [0u8; 32];
+    key.copy_from_slice(s0.public_key().as_ref());
+    v.root.timestamp = RoleKeys { threshold: 1, keys: vec![PublicKeyEntry { key_id: String::new(), public_key: key }] };
+    let r = record_release(&v, Some(101), None, &tg, &RingEd25519Verifier, p);
+    eprintln!("bounds14 empty id: {:?}", r.as_ref().map(|x| x.next_state.targets_seq_floor).err());
+}

@@ -43,6 +43,8 @@ fn main() {
         let mut added=[0;12];
         let mut prev=BTreeSet::new();
         let mut trials=0;
+        let mut store=state::HeaderStore::default();
+        let (mut hits,mut removed,mut resets)=(0,0,0);
         for i in 0..1_000_000 {
             let a=rng.float();
             let b=if i%4==0 {a} else {rng.float()};
@@ -75,9 +77,30 @@ fn main() {
             assert!(entering.eq(next.difference(&prev).map(pack)),"entering {seed} {i}");
             changed+=u32::from(prev!=next);
             recycled+=u32::from(prev.difference(&next).any(|old|next.difference(&prev).any(|new|new.0==old.0)));
+            let change=store.publish_headers(&resolved);
+            assert_eq!(change.is_some(),next!=prev,"membership {seed} {i}");
+            if let Some((gone,added))=change {
+                assert!(gone.into_iter().eq(prev.difference(&next).map(pack)));
+                assert!(added.into_iter().eq(next.difference(&prev).map(pack)));
+            }
             prev=next;
+            let (slot,generation)=if i%3==0 {rng.key()} else {keys.first().copied().unwrap_or((0,0))};
+            let id=exact_core::SlotId{slot,generation};
+            let present=prev.contains(&(slot,generation));
+            assert_eq!(store.contains(&id),present);
+            hits+=u32::from(present);
+            if i%4==2 {
+                assert_eq!(store.remove(&id),prev.remove(&(slot,generation)));
+                removed+=u32::from(present);
+            }
+            if i%113==0 {
+                store.clear();
+                prev.clear();
+                resets+=1;
+            }
+            assert_eq!(store.is_empty(),prev.is_empty());
             trials+=1;
         }
-        println!("{seed} {trials} {equal} {changed} {recycled}");
+        println!("{seed} {trials} {equal} {changed} {recycled} {hits} {removed} {resets}");
     }
 }

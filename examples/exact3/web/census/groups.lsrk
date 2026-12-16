@@ -1,0 +1,26 @@
+// The ordered class index supplies one WebSpan pair per retained key.
+// Mark the first occurrence of each key for cache and JSON consumers.
+@export_abi
+pub fn web_census_heads(store: Slice[u8], spans: Slice[u32], edit heads: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if spans.len%2!=0: return -3
+	let n=spans.len/2
+	if heads.len<n: return -1
+	var count: i64=0
+	for i in 0..<n:
+		let at=2*i
+		let start=spans[at]
+		let size=spans[at+1]
+		if start>store.len or size>store.len-start: return -3
+		let key=store.tail(start).take(size)
+		if base_validate(key)!=as_u64(size): return -2
+		if i>0:
+			let previous=store.tail(spans[at-2]).take(spans[at-1])
+			let cmp=base_compare(a: previous,b: key)
+			if cmp>0: return -3
+			if cmp==0:
+				heads[i]=0
+				continue
+		heads[i]=1
+		count+=1
+	return count

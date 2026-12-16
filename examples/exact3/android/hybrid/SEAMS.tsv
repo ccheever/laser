@@ -4,39 +4,39 @@ Session delta_buf	storage	android/hybrid/src/delta.rs,android/hybrid/src/dialogs
 Session error	payload	android/hybrid/src/deadlines.rs,android/hybrid/src/flight.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs,android/hybrid/src/window.rs	3859	adopted
 Session prev_gesture_styles	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/gestures.rs,android/hybrid/src/lib.rs	3859	adopted
 DialogHostState open	storage	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3643	adopted
-DynamicColourState accent_ancestors	map	android/hybrid/src/delta.rs,android/hybrid/src/dynamic_colours.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3497	published
-DynamicColourState accent_text_nodes	map	android/hybrid/src/delta.rs,android/hybrid/src/dynamic_colours.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3497	published
+DynamicColourState accent_ancestors	map	android/hybrid/src/delta.rs,android/hybrid/src/dynamic_colours.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3497	adopted
+DynamicColourState accent_text_nodes	map	android/hybrid/src/delta.rs,android/hybrid/src/dynamic_colours.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3497	adopted
 Session handle dispatch	callback	android/hybrid/src/jni.rs,android/hybrid/src/jni/gestures.rs,android/hybrid/src/jni/window.rs,android/hybrid/src/lib.rs	3305	published
-AndroidMeasure measure_paragraph	callback	android/hybrid/src/core_engine.rs,android/hybrid/src/jni.rs,android/hybrid/src/measure.rs,android/hybrid/src/tier2_text.rs,android/hybrid/src/window.rs	3262	published
-Session test_ids	map	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/lib.rs	3260	published
-Tier2DeltaState sent_faces	storage	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs,android/hybrid/src/tier2_text.rs	3091	published
-Native view flags	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs,android/hybrid/src/native_views.rs	3050	published
+AndroidMeasure measure_paragraph	callback	android/hybrid/src/core_engine.rs,android/hybrid/src/jni.rs,android/hybrid/src/measure.rs,android/hybrid/src/tier2_text.rs,android/hybrid/src/window.rs	3262	adopted
+Session test_ids	map	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/lib.rs	3260	adopted
+Tier2DeltaState sent_faces	storage	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs,android/hybrid/src/tier2_text.rs	3091	adopted
+Native view flags	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs,android/hybrid/src/native_views.rs	3050	adopted
 DialogHostState last_tail	payload	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs	2782	adopted
-Session prev_quiet	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
-Session roots	storage	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
-Session sent_children	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
-Session sent_nodes	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
-Session snapshot_back_popped	payload	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
+Session prev_quiet	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	adopted
+Session roots	storage	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	adopted
+Session sent_children	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	adopted
+Session sent_nodes	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	adopted
+Session snapshot_back_popped	payload	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	adopted
 JNI string and array loans	payload	android/hybrid/src/jni.rs,android/hybrid/src/jni/gestures.rs,android/hybrid/src/jni/layout.rs,android/hybrid/src/jni/raw.rs,android/hybrid/src/jni/window.rs	2699	published
-LocalCalls pending	payload	android/hybrid/src/jni.rs,android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	2571	published
-DeadlineState arm	storage	android/hybrid/src/deadlines.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2562	published
-PauseableClock	object	android/hybrid/src/deadlines.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2562	published
-PendingHttp started	payload	android/hybrid/src/http.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2533	published
-QueueTransport aborted	storage	android/hybrid/src/http.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2533	published
+LocalCalls pending	payload	android/hybrid/src/jni.rs,android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	2571	adopted
+DeadlineState arm	storage	android/hybrid/src/deadlines.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2562	adopted
+PauseableClock	object	android/hybrid/src/deadlines.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2562	adopted
+PendingHttp started	payload	android/hybrid/src/http.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2533	adopted
+QueueTransport aborted	storage	android/hybrid/src/http.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2533	adopted
 PendingInvokerTransition queue	storage	android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2176	adopted
 JniMeasure bridge	object	android/hybrid/src/jni.rs,android/hybrid/src/jni/window.rs	1943	published
 ScopedEnv release	callback	android/hybrid/src/jni.rs,android/hybrid/src/jni/window.rs	1943	published
-ScopeInvalidations traversal stack	storage	android/hybrid/src/delta.rs,android/hybrid/src/material.rs	1751	published
-HybridGestureSession frame	callback	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
-HybridGestureSession handle	object	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
-HybridGestureSession pending_commits	payload	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
-HybridGestureSession pending_haptics	payload	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
+ScopeInvalidations traversal stack	storage	android/hybrid/src/delta.rs,android/hybrid/src/material.rs	1751	adopted
+HybridGestureSession frame	callback	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	adopted
+HybridGestureSession handle	object	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	adopted
+HybridGestureSession pending_commits	payload	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	adopted
+HybridGestureSession pending_haptics	payload	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	adopted
 AndroidApp registration	object	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	published
 JniWakeBox wake	callback	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	published
 Window before_open	callback	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	published
-LocalCalls active	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	published
-LocalCalls continuations	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	published
-LocalCalls scripts	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	published
-LocalCalls sequences	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	published
-QueueTransport exchanges	map	android/hybrid/src/http.rs,android/hybrid/src/lib.rs	1091	published
-Tier2SessionOps	callback	android/hybrid/src/jni/tier2.rs,android/hybrid/src/tier2_text.rs	490	published
+LocalCalls active	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	adopted
+LocalCalls continuations	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	adopted
+LocalCalls scripts	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	adopted
+LocalCalls sequences	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	adopted
+QueueTransport exchanges	map	android/hybrid/src/http.rs,android/hybrid/src/lib.rs	1091	adopted
+Tier2SessionOps	callback	android/hybrid/src/jni/tier2.rs,android/hybrid/src/tier2_text.rs	490	adopted

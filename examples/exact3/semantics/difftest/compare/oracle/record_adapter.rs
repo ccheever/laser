@@ -1,31 +1,46 @@
 fn dt_encode(scripts:&[Scripted],prepared:&[crate::Prepared],observations:&[Vec<String>],digest:&str)->Result<String,String>{
-    let mut text=Vec::<u8>::new();
-    let mut ends=vec![];
-    let mut counts=vec![];
-    let mut longest=0;
-    let mut push=|s:&str|->Result<(),String>{
-        longest=longest.max(s.len());
-        text.extend_from_slice(s.as_bytes());
-        ends.push(u32::try_from(text.len()).map_err(|_|"gate input too large")?);
-        Ok(())
-    };
-    for ((s,p),lines) in scripts.iter().zip(prepared).zip(observations){
-        push(&s.case.name)?;
-        push(&hash(leanrun::module(&[crate::clone_case(&p.lean)]).as_bytes()))?;
-        counts.push(u32::try_from(lines.len()).map_err(|_|"too many lines")?);
-        for line in lines {push(line)?;}
-    }
-    push(digest)?;
-    for file in programs() {push(&file)?;}
-    let max=u32::MAX as usize;
-    let mut quoted=vec![0;longest.saturating_mul(6).saturating_add(2).min(max)];
-    let mut bytes=vec![0;text.len().saturating_add(64).min(max)];
+    let mut text=Vec::new();
+    dt_encode_into(scripts,prepared,observations,digest,&programs(),&mut text)?;
+    String::from_utf8(text).map_err(|e|e.to_string())
+}
+
+fn dt_encode_into(scripts:&[Scripted],prepared:&[crate::Prepared],observations:&[Vec<String>],
+                  digest:&str,files:&[String],text:&mut Vec<u8>)->Result<(),String>{
+    // One escaped fragment plus the largest pair of surrounding tokens.
+    const PART:usize=1024;
+    let mut quoted=[0;6*PART+2];
+    let mut bytes=[0;6*PART+64];
+    let mut job=[0u64;5];
     loop {
-        let n=crate::dt_ffi::dt_record(&text,&ends,&counts,&mut quoted,&mut bytes).unwrap();
-        match n {
-            -1 if bytes.len()<max=>bytes.resize(bytes.len().saturating_mul(2).min(max),0),
-            n if n<0=>return Err(format!("gate record encoding failed ({n})")),
-            n=>{bytes.truncate(n as usize);return String::from_utf8(bytes).map_err(|e|e.to_string());}
+        let row=job[1] as usize;
+        let item=job[2] as usize;
+        let replay;
+        let mut lines=0;
+        let mut field:&str=match job[0] {
+            0=>"",
+            1=>{lines=observations[row].len() as u64;""}
+            2=>&observations[row][item],
+            3=>&scripts[row].case.name,
+            4=>{
+                replay=hash(leanrun::module(&[crate::clone_case(&prepared[row].lean)]).as_bytes());
+                &replay
+            }
+            5=>digest,
+            6=>&files[item],
+            7=>return Ok(()),
+            _=>unreachable!(),
+        };
+        loop {
+            let mut end=field.len().min(PART);
+            while !field.is_char_boundary(end){end-=1;}
+            let (part,rest)=field.split_at(end);
+            let n=crate::dt_ffi::dt_record_next(scripts.len() as u64,prepared.len() as u64,
+                observations.len() as u64,files.len() as u64,lines,part.as_bytes(),!rest.is_empty(),
+                &mut job,&mut quoted,&mut bytes).unwrap();
+            if n<0{return Err(format!("gate record encoding failed ({n})"))}
+            text.extend_from_slice(&bytes[..n as usize]);
+            if rest.is_empty(){break}
+            field=rest;
         }
     }
 }

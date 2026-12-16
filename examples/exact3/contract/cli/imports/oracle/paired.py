@@ -9,7 +9,7 @@ def paired():
     for old,new in [('k::cli_refused_join','crate::packed'),('k::cli_import_suppression','crate::validate')]:
         assert source.count(old)==1
         source=source.replace(old,new)
-    (work/'matched.rs').write_text(source)
+    (work/'matched.rs').write_text(source.replace('ids::cli_import_ids','crate::rust_ids'))
     args=(work/'recovery.args').read_text().splitlines()
     (work/'paired.args').write_text('\n'.join('paired.rs' if x=='recovery.rs' else
                                       'paired' if x=='recovery' else x for x in args)+'\n')

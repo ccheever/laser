@@ -1,0 +1,99 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, cs_ast_empty
+from "syntax_index.lsrk" import ClSyntaxUse
+from "param_visit.lsrk" import ClParamPart, ClParamAt, ClParamIssue, cl_param_source_parts, cl_param_visit, cl_param_message
+from "param_visit_test.lsrk" import cl_part_fixture
+
+@export_abi
+pub fn cl_param_visit_guard(op, value: u32) -> bool:
+  facets fuel
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  var parts: Arena[ClParamPart]=arena_new(0)
+  var actions: FixedArray[u32,1]=fixed_new()
+  actions[0]=op
+  return not cl_param_source_parts(lease: cs_ast_empty(), entries:, uses:, start: value, actions: actions.as_slice(), everything: true, edit parts:)
+
+@export_abi
+pub fn cl_param_visit_capacity() -> bool:
+  facets fuel
+  if not cl_part_fixture(generation: 41, mode: 0): return false
+  if not cl_part_invalid() or not cl_visit_invalid(): return false
+  if not cl_part_bad_branch(): return false
+  let at=ClParamAt(generation: 42, component: 1, node: 5, span: 8, flags: 0, value: true, quoted: false)
+  var issues: Arena[ClParamIssue]=arena_new(0)
+  var hits: FixedArray[u32,7]=fixed_new()
+  var dst: FixedArray[u8,32]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  if cl_param_visit(at:, generation: 42, component: 1, identity: b"A", names: b"", ends: ends.as_slice().take(0), text: b"param.z", edit hits: hits.as_mut_slice(), edit dst: dst.as_mut_slice(), edit issues:)!=7: return false
+  if cl_param_visit(at:, generation: 42, component: 1, identity: b"A", names: b"", ends: ends.as_slice().take(0), text: b"param.x param.y", edit hits: hits.as_mut_slice(), edit dst: dst.as_mut_slice(), edit issues:)!=4294967295: return false
+  return issues.len==1 and issues.at(0).at.node==5 and issues.at(0).start==6
+
+fn cl_part_invalid() -> bool:
+  facets fuel
+  var lease=cs_ast_empty()
+  lease.generation=1
+  lease.root=0
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  var parts: Arena[ClParamPart]=arena_new(0)
+  var actions: FixedArray[u32,1]=fixed_new()
+  actions[0]=2
+  let none: u32=4294967295
+  if not entries.push(CsAstEntry(kind: 58, tag: 1, start: 0, end: 0, first: 0, count: 0, site: 9, body: 0, staged: none)): return false
+  let leaf=ClSyntaxUse(generation: 1, revision: lease.revision, root: 0, node: 0, depth: 1, parent: none, end: 1, body: 0, span: 9, name: 7, value: none, written: 0, attr: false)
+  if not uses.push(leaf): return false
+  for i in 0..<4:
+    var row=leaf
+    if i==0: row.end=2
+    if i==1: row.attr=true
+    if i==2: row.end=0
+    if i==3: row.body=1
+    uses[0]=row
+    if cl_param_source_parts(lease:, entries:, uses:, start: 0, actions: actions.as_slice(), everything: true, edit parts:): return false
+    if parts.len!=0: return false
+  return true
+
+fn cl_visit_invalid() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  let at=ClParamAt(generation: 8, component: 1, node: 5, span: 8, flags: 0, value: true, quoted: true)
+  var issues: Arena[ClParamIssue]=arena_new(0)
+  var hits: FixedArray[u32,5]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  var place: FixedArray[u8,64]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  let empty=ends.as_slice().take(0)
+  if cl_param_visit(at:, generation: 8, component: 1, identity: b"\xff", names: b"", ends: empty, text: b"x", edit hits: hits.as_mut_slice(), edit dst: dst.as_mut_slice(), edit issues:)!=none: return false
+  if cl_param_visit(at:, generation: 8, component: 1, identity: b"A", names: b"", ends: empty, text: b"\xff", edit hits: hits.as_mut_slice(), edit dst: dst.as_mut_slice(), edit issues:)!=none: return false
+  var item=ClParamIssue(at:, start: 1, end: 1)
+  if cl_param_message(issue: item, generation: 8, component: 1, text: b"x", label: b"A", names: b"", ends: empty, edit place: place.as_mut_slice(), edit dst: dst.as_mut_slice())!=none: return false
+  item.start=0
+  return cl_param_message(issue: item, generation: 8, component: 1, text: b"x", label: b"\xff", names: b"", ends: empty, edit place: place.as_mut_slice(), edit dst: dst.as_mut_slice())==none
+
+// A nested branch whose exclusive end points to itself must fail
+// before descending, even when later actions reach the outer end.
+fn cl_part_bad_branch() -> bool:
+  facets fuel
+  var lease=cs_ast_empty()
+  lease.generation=1
+  lease.root=0
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  var parts: Arena[ClParamPart]=arena_new(0)
+  var actions: FixedArray[u32,4]=fixed_new()
+  let none: u32=4294967295
+  for i in 0..<4:
+    var tag: u32=1
+    var end=i+1
+    var parent: u32=0
+    if i==0 or i==2:
+      actions[i]=3
+      tag=14
+      end=4
+    if i==0: parent=none
+    if i==2: end=i
+    if i==3: parent=2
+    if not entries.push(CsAstEntry(kind: 58, tag:, start: 0, end: 0, first: 0, count: 0, site: 9, body: i, staged: none)): return false
+    if not uses.push(ClSyntaxUse(generation: 1, revision: lease.revision, root: 0, node: i, depth: 1, parent:, end:, body: i, span: 9, name: 7, value: none, written: 0, attr: false)): return false
+  if cl_param_source_parts(lease:, entries:, uses:, start: 0, actions: actions.as_slice(), everything: true, edit parts:): return false
+  return parts.len==0

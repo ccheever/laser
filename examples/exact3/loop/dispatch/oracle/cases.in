@@ -1,0 +1,74 @@
+fn lo_dispatch_case(rr, ee, ss, answer:Slice[u8], visits:u64)->bool:
+	facets no_gc, fuel
+	var rows:FixedArray[u64,64]=fixed_new()
+	var edges:FixedArray[u32,128]=fixed_new()
+	var seeds:FixedArray[u32,64]=fixed_new()
+	var keep:FixedArray[u8,64]=fixed_new()
+	var stack:FixedArray[u32,64]=fixed_new()
+	for i in 0..<rr.len/8:
+		rows[i]=rr.read_u64_le(i*8)
+		keep[i]=77
+	for i in 0..<ee.len/4:
+		edges[i]=ee.read_u32_le(i*4)
+	for i in 0..<ss.len/4:
+		seeds[i]=ss.read_u32_le(i*4)
+	let cost=lo_dispatch_closure(rows:rows.as_slice().take(rr.len/8), edges:edges.as_slice().take(ee.len/4), seeds:seeds.as_slice().take(ss.len/4), edit keep:keep.as_mut_slice(), edit stack:stack.as_mut_slice())
+	return cost==visits and keep.as_slice().eq_at(0,answer)
+
+fn lo_dispatch_groups(data, names, text:Slice[u8], platform,tier:u32, want:Slice[u8])->bool:
+	facets fuel
+	var w:FixedArray[u64,1024]=fixed_new()
+	var titles:FixedArray[u64,64]=fixed_new()
+	var dst:FixedArray[u32,256]=fixed_new()
+	for i in 0..<data.len/8:
+		w[i]=data.read_u64_le(i*8)
+	for i in 0..<names.len/8:
+		titles[i]=names.read_u64_le(i*8)
+	let n=lo_dispatch_commands(w:w.as_slice().take(data.len/8),text:,titles:titles.as_slice().take(names.len/8),platform:,tier:,edit dst:dst.as_mut_slice())
+	if n!=want.len/4: return false
+	var at:u32=0
+	while at<n:
+		let actual=titles[dst[at]]
+		let expected=titles[want.read_u32_le(at*4)]
+		if lo_catalog_compare(text:,a:lo_catalog_span(actual),b:lo_catalog_span(expected))!=1: return false
+		at+=1
+		let count=dst[at]
+		if count!=want.read_u32_le(at*4): return false
+		at+=1
+		for j in 0..<count:
+			if dst[at]!=want.read_u32_le(at*4): return false
+			at+=1
+	return at==n
+
+fn lo_dispatch_request(data,text,pp,shell,names:Slice[u8],platform,tier:u32,err,indices,flags,lengths,stem,ids:Slice[u8])->bool:
+	facets fuel
+	var w:FixedArray[u64,1024]=fixed_new()
+	var positions:FixedArray[u32,64]=fixed_new()
+	var only:FixedArray[u64,64]=fixed_new()
+	var selected:FixedArray[u32,64]=fixed_new()
+	var dst:FixedArray[u8,2048]=fixed_new()
+	for i in 0..<data.len/8:
+		w[i]=data.read_u64_le(i*8)
+	for i in 0..<pp.len/4:
+		positions[i]=pp.read_u32_le(i*4)
+	for i in 0..<names.len/8:
+		only[i]=names.read_u64_le(i*8)
+	let n=lo_dispatch_select(w:w.as_slice().take(data.len/8),text:,positions:positions.as_slice().take(pp.len/4),shell:,only:only.as_slice().take(names.len/8),platform:,tier:,edit selected:selected.as_mut_slice(),edit dst:dst.as_mut_slice())
+	if n==LO_DISPATCH_BAD: return false
+	if err.len!=0: return as_u32(n)==err.len and dst.as_slice().eq_at(as_u32(n>>32),err)
+	if n!=as_u64(indices.len/4): return false
+	for i in 0..<indices.len/4:
+		if selected[i]!=indices.read_u32_le(i*4): return false
+	var ends:FixedArray[u32,128]=fixed_new()
+	let count=lo_dispatch_flags(text:,only:only.as_slice().take(names.len/8),tier:,edit ends:ends.as_mut_slice(),edit dst:dst.as_mut_slice())
+	if count!=lengths.len/4 or not dst.as_slice().eq_at(0,flags): return false
+	for i in 0..<count:
+		if ends[i]!=lengths.read_u32_le(i*4): return false
+	if stem.len==0: return true
+	for i in 0..<ids.len/8:
+		only[i]=ids.read_u64_le(i*8)
+	let size=lo_dispatch_stem_input(text:,ids:only.as_slice().take(ids.len/8),edit scratch:dst.as_mut_slice())
+	var hash:FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:dst.as_slice().take(size),edit dst:hash.as_mut_slice())!=32: return false
+	let written=lo_dispatch_stem(revision:b"HEAD",hash:hash.as_slice(),edit dst:dst.as_mut_slice())
+	return written==stem.len and dst.as_slice().eq_at(0,stem)

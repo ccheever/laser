@@ -85,14 +85,28 @@ interface consumes a parsed count.
 
 Membership, sorted rank and payload slot serve different purposes. Ticket zero and the largest u64 are
 valid. A positive slot identifies a Rust payload with a destructor.
-K keeps a sorted live prefix and reuses the suffix as a free list.
-On erasure it compacts keys while preserving every other payload slot.
-During replay it intersects keys with the rebuilt book and returns
-removed slots in original ticket order. The host drops the corresponding
-values. Binary search takes logarithmic comparisons. Insertion can shift
-the whole prefix. An adversarial series of descending tickets can take
-quadratic work. The generated trace samples a dense range plus both
-ticket extremes. It does not establish a worst-case resource bound.
+The first index sorted a flat array. Removing the smallest ticket
+shifted every remaining row. The audit measured 31.4 seconds on
+80,000 descending inserts followed by removal of the lowest half.
+
+The new index is a compressed binary trie. Branch masks decrease
+strictly from the most significant differing bit. Search visits at
+most 64 branches. A second traversal splices in one new split or
+collapses the removed leaf's parent. Each ancestor has a leaf count
+for selection by rank. No operation shifts later rows. Retaining a
+subset first checks the sorted keep loan, then collects victim slots
+and erases them in reverse order. The host sees ascending ticket order
+and the next insertion reuses the first victim's slot.
+
+One 40-byte arena row provides storage for an independent branch
+and a leaf. The unused branch links a freed slot back into the free
+list. The ticket at the same offset may still be live. The arena and
+Rust value vector stay at their peak capacity until clear or drop.
+A full 64-split path, a single remaining key and refill after emptying
+are exercised on every test backend. The 80,000-ticket benchmark
+took 6.613 ms in K and 1.666 ms in Rust on this Mac. At 20,000 the
+times were 1.383 and 0.407 ms. These are single pairs on a shared
+machine. The audit ran on another machine.
 
 The mount bridge originally gave K Rust-computed key ranks. Equal
 addresses now require K to compare every UTF-8 component in sequence,
@@ -112,20 +126,18 @@ These limits and the remaining typed values rule out full ownership.
 ## Measurements and limits
 
 The last seven paired samples in bench.json had median times of
-41,434,417 ns Rust and 41,453,916 ns K for 10,000 digests. Both
+42,637,583 ns Rust and 47,393,291 ns K for 10,000 digests. Both
 produced 6498737743360762661 in each pair. These samples varied widely
 on the shared machine. The memory baseline covers 4,096 input bytes
 and zero heap bytes per operation by inspection of the two loops.
 It does not measure RSS, the allocator inside the session engine or the
 cost of the adapter's temporary byte tapes.
 
-The pre-edit check on compiler 3214567e reproduced the previous 131
-vectors, 161 tests, 40 targeted mutations and 28 bypasses. See
-baseline.json. The new run matched the same Rust tape and passed 168
-tests on native O3, ASan and UBSan, Pilot and wasm32. Both targets
-had 136 approved sites and 151 residual checks. The eight-group join
-passed all 168 cases and all 49 shared record round trips, with 3,519
-approved sites and 2,409 residual checks per target.
+The post-audit harvest adds ten authorization cases to the original
+131 vectors. All 183 cases passed on native O3, ASan and UBSan, Pilot
+and wasm32. Both targets had 162 approved sites and 168 residual checks.
+The focused 11-group join passed 187 cases and all 49 shared record round trips,
+with 6,885 approved sites and 4,746 residual checks per target.
 
 The generator compares a million iterations on the native binding.
 It extracts digest, parse_checkpoint, the numeric selector expression
@@ -138,33 +150,62 @@ three million viewport comparisons. Each float axis gets signed
 zeros, both infinities, a NaN, positive and negative subnormals and
 random bit patterns. The result is a boolean.
 
-All 55 targeted wasm mutations and 41 binding bypasses were rejected.
-Replacing the initial digest call with crate::digest and the size
-call with a constant separately failed the call inventory check.
-The two new sweeps rejected 78 of 80 automatic faults. The eight
-unchanged files retain their earlier 316 of 319. See sweeps.tsv for
-pins and mutation-survivors.tsv for all five equivalent changes.
+The 59 targeted faults plus the reordered holder check fail their
+paired wasm and native Cargo cases. The new registry sweep refused
+37 changes in 40. The remaining changes affect unused receipt fields,
+an overwritten initializer and a hosted flag that only affects EditStyle.
+Across the eleven files, 428 of 439 automatic mutations were refused.
+The eleven equivalences are in mutation-survivors.tsv. The other ten
+sweeps retain their original results. The manifest now hashes the
+published engine registry and the lead's publication function too.
+
+## Registry and typed storage
+
+The State adapter stores a generated SesResidentEngines value. Its
+224 bytes on the native target contain both the published registry
+and a resident actor. Rust supplies an instance ID, keeps a typed
+engine in the live field and borrows a second local engine for the
+candidate. K chooses slots, issues factory requests, validates make
+receipts and authorizes one disposal per completed attempt. Failed
+creation advances the attempt counter without changing the generation.
+Both engines and capability books remain alive through the comparison.
+The shared publication function uses the same serial to commit the
+new engine, generation, reset marker, checkpoint and revisions.
+Only the returned retirement request authorizes disposal. A successful
+drop receipt frees that slot for the next attempt.
+
+K compares turn URL bytes, work bodies and the final URL. Rust lends
+typed equality for the full Turn and Seen, including fields outside
+the byte slices. The original replay loop, typed board and file checks,
+and factory with its optional compilation session remain Rust.
+The typed verdict stays in Rust until its K Post completion is read
+and consumed. The host still executes the engine and closes the final
+live engine and factory when State goes away.
+
+One million generated registry transitions compare K with an independent
+two-slot model in oracle/generated.rs. These use synthetic make outcomes,
+typed equality outcomes and byte loans. Real engine calls run separately
+through the linked tests. Registry controls skip each of ten entries
+and change each answer after execution. Their live caller exercises
+a captured factory failure, two successful reopens and an event.
+The 11-group replay stages the published dependencies identified in
+joined.json. The 16-group lead join remains blocked as described in
+BLOCKERS.md.
 
 ## Comparison against the pin
 
-A clean sequential comparison had 427 passes, 16 failures and 76
-ignored in exact-session on both sides, with identical failure names.
-Both dependent runs had 14 passes. Cargo reached 40 of the 41
-probed bindings, including all 12 owner operations. No unmodified
-Cargo case reached the viewport validator. Its bit-pattern checks
-and bypass test ran in the standalone drivers. The assigned cases had 45 passes,
-one fixture mismatch and one ignored Chromium case on each side.
-Forcing the latter separately confirmed the missing playwright-core
-module in both builds. The stock fixture failure is a change in the
-actual verification advice. The output now also suggests bounding
-the state slot. No diagnostic files or test expectations were changed.
+The linked and stock runs matched all 47 assigned outcomes. In each
+run the package passed 427 tests, failed 16 and ignored 76. The real
+dependent passed all 14. A fresh process for each of the 38 cases in
+the three replayed files showed between four and 31 distinct K bindings. All reached a journal advance, checkpoint, holder decision
+or file validation. The two reviewed paths also failed original tests
+when their answers were changed after K returned. The presentation
+test saw revision zero. A changed lookup produced UnknownCapability
+where the authorization test expected StaleGeneration.
 
-An earlier simultaneous oracle harvest in a second source tree caused
-Cargo documentation tests to lose local crate artifacts. That run
-was discarded. The final proof stage restored the extra test file
-before the two integration runs. Both suites used a single scratch
-workspace and Cargo target in sequence. All diagnostics for the
-unfiltered failures are in evidence.json. The private K tests still
-cannot establish that the full sequence of engine effects, typed
-payload equality, selection queries or cleanup is correct. This is why
-coverage.csv gives the source build credit only.
+The unfiltered controls, per-case traces, Cargo result changes and
+supplementary checks are recorded separately in evidence.json.
+AUDIT-RESPONSE.md explains exactly what each experiment exercises.
+Matching stock failures cannot establish a green integration suite.
+The actor still depends on Rust engine effects, payload equality and
+the private typed history. Full State ownership remains unproved.

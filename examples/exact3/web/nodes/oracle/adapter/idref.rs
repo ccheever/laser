@@ -31,16 +31,10 @@ impl IdText {
 }
 
 pub(crate) fn arms(plan:&Plan,site:usize)->Vec<exact_plan::ArmsId> {
-    let parent=|node:Option<exact_plan::NodesId>,arm:Option<exact_plan::ArmsId>|
-        [node.map_or(0,|id|id.0+1),arm.map_or(0,|id|id.0+1)];
-    let nodes=(0..plan.nodes.len()).flat_map(|i|{
-        let row=plan.node(exact_plan::NodesId(u32::try_from(i).unwrap()));
-        parent(row.parent,row.arm)
-    }).collect::<Vec<_>>();
-    let regions=plan.regions.iter().flat_map(|r|parent(r.parent,r.arm)).collect::<Vec<_>>();
-    let arms=plan.arms.iter().map(|a|a.region.0).collect::<Vec<_>>();
-    let mut out=vec![0;arms.len()];
-    let n=crate::webnodes_k::ffi::web_nodes_arms(site.try_into().unwrap(),&nodes,&regions,&arms,&mut out).unwrap();
+    let v=crate::plan_view::view(plan);
+    let mut out=vec![0;v.arms.len()];
+    let n=crate::webnodes_k::ffi::web_nodes_arms(site.try_into().unwrap(),
+        &v.nodes,&v.regions,&v.arms,&mut out).unwrap();
     out.truncate(n.try_into().unwrap());
     out.into_iter().map(exact_plan::ArmsId).collect()
 }
@@ -57,4 +51,23 @@ fn component_copies<'a>(plan:&'a Plan<'_>)->Result<&'a std::rc::Rc<[ComponentCop
     let n=usize::try_from(count).map_err(|_|"showModal needs mapped component copies")?;
     ids.truncate(n);
     Ok(plan.facts.dialog_copies.get_or_init(||ids.into_iter().map(ComponentCopy).collect::<Vec<_>>().into()))
+}
+
+fn parent(plan:&Plan,site:usize)->Option<usize>{
+    let v=crate::plan_view::view(plan);
+    let index=crate::webnodes_k::ffi::web_nodes_parent(
+        &v.nodes,&v.regions,&v.arms,site.try_into().unwrap()).unwrap();
+    (index!=crate::plan_view::NONE).then_some(index as usize)
+}
+
+fn id_binding(plan:&Plan,site:usize)->Option<exact_plan::BindingsRow>{
+    binding(plan,site,PropId::Id)
+}
+
+pub(crate) fn site_scope(plan:&Plan,parent:Option<NodesId>,arm:Option<exact_plan::ArmsId>)->Scope {
+    let v=crate::plan_view::view(plan);
+    let index=crate::webnodes_k::ffi::web_nodes_scope(parent.map_or(u32::MAX,|p|p.0),
+        arm.map_or(u32::MAX,|a|a.0),&v.nodes,v.arms.len().try_into().unwrap()).unwrap();
+    u32::try_from(index).unwrap().checked_sub(1)
+        .map(|a|Scope::at_arm(plan,exact_plan::ArmsId(a))).unwrap_or_default()
 }

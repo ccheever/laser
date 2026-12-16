@@ -2,19 +2,17 @@ from "patch_types.lsrk" import CpRowsSpan, CpRowsAddition
 
 owner CpRowsPatch:
 	size: u64=0
+	sealed: bool=false
 	spans: Arena[CpRowsSpan]=arena_new(0)
 	added: Arena[CpRowsAddition]=arena_new(0)
 	pool: Arena[u8]=arena_new(0)
 
-	fn seal(length: u32, triples, ends: Slice[u32], text: Slice[u8]) -> bool:
+	fn seal(length: u64, triples, ends: Slice[u64], text: Slice[u8]) -> bool:
 		facets no_gc, fuel
-		if size!=0: return false
-		if not cp_rows_store_patch(edit spans:, edit added:, edit pool:, length:, triples:, ends:, text:):
-			while spans.len!=0: spans.pop()
-			while added.len!=0: added.pop()
-			while pool.len!=0: pool.pop()
-			return false
-		size=as_u64(length)+1
+		if sealed: return false
+		if not cp_rows_try_patch(edit spans:, edit added:, edit pool:, length:, triples:, ends:, text:): return false
+		size=length
+		sealed=true
 		return true
 
 	fn measure(field: u32) -> u64:
@@ -23,17 +21,17 @@ owner CpRowsPatch:
 		if field==2: return as_u64(added.len)*2
 		return as_u64(pool.len)
 
-	fn view(edit triples: Slice[u32], edit ends: Slice[u32], edit text: Slice[u8]) -> bool:
+	fn view(edit triples: Slice[u64], edit ends: Slice[u64], edit text: Slice[u8]) -> bool:
 		facets no_gc, fuel
-		if size==0: return false
+		if not sealed: return false
 		return cp_rows_patch_view(spans:, added:, pool:, edit triples:, edit ends:, edit text:)
 
-	fn lookup(id: Slice[u8], old: u32) -> u64:
+	fn lookup(id: Slice[u8], old: u64) -> u64:
 		facets no_gc, fuel
 		let found=cp_rows_patch_find(added:, pool:, id:)
 		if found!=0: return found
 		return cp_rows_patch_map(spans:, old:)
 
-	fn position(old: u32) -> u64:
+	fn position(old: u64) -> u64:
 		facets no_gc, fuel
 		return cp_rows_patch_map(spans:, old:)

@@ -51,10 +51,13 @@ pub fn lc_reduce_change(edge: Slice[u8], both: bool, expected, actual: i32) -> i
 	if not both or base_compare(a: edge, b: b"box")==0 or base_compare(a: edge, b: b"fragments")==0: return 0x100000000
 	return as_i64(actual)-as_i64(expected)
 
-fn lcl_suffix(node: u32, edge: Slice[u8], both: bool, expected, actual: i32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+fn lcl_suffix(node: u64, edge: Slice[u8], both: bool, expected, actual: i32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
 	facets fuel
 	let _=lcl_add(s: b"/", edit dst:, edit pos:)
-	let _=lcl_int(value: as_i64(node), edit dst:, edit pos:)
+	// This is a label from Difference, not an index into the packed tree.
+	var label: FixedArray[u8, 20]=fixed_new()
+	let digits=base_digits(bits: node, is_signed: false, edit dst: label.as_mut_slice())
+	let _=lcl_add(s: label.as_slice().take(as_u32(digits)), edit dst:, edit pos:)
 	let _=lcl_add(s: b":", edit dst:, edit pos:)
 	let _=lcl_add(s: edge, edit dst:, edit pos:)
 	let delta=lc_reduce_change(edge:, both:, expected:, actual:)
@@ -64,7 +67,7 @@ fn lcl_suffix(node: u32, edge: Slice[u8], both: bool, expected, actual: i32, edi
 	return lcl_int(value: delta, edit dst:, edit pos:)
 
 @export_abi
-pub fn lc_shape_key(nodes, p, x: Slice[i32], mode, node: u32, edge: Slice[u8], both: bool, expected, actual: i32, edit dst: Slice[u8]) -> i64:
+pub fn lc_shape_key(nodes, p, x: Slice[i32], mode: u32, node: u64, edge: Slice[u8], both: bool, expected, actual: i32, edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if nodes.len==0 or nodes.len%8!=0 or mode>2: return -2
 	var pos: FixedArray[u32, 2]=fixed_new()

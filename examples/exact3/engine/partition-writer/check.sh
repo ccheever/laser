@@ -19,6 +19,9 @@ case ${1:-full} in
         ;;
 esac
 python3 ../../base/refresh.py vendor/base
+if [[ ${1:-full} == full ]]; then
+    python3 oracle/audit.py verify
+fi
 if [[ ${1:-} == audit ]]; then
     python3 oracle/check.py quick
     exec python3 oracle/audit.py

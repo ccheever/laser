@@ -264,7 +264,7 @@ lends a byte range and retains the source spans. The edit distance row
 is an independent u32 loan. Syntax supplies cs_is_method and
 cs_argument. A sizing pass renders the fixed method or the generic
 form without its arbitrary name, then adds the name byte count.
-A short output loan stays untouched. Base snapshot 006 provides
+A short output loan stays untouched. Base snapshot 007 provides
 fields, number and text.
 
 ### Shadow declarations
@@ -426,11 +426,13 @@ and holds recursive types, scopes and the public pointer map.
 The default check runs the supplemental gates first.
 
 The [expansion test](oracle/expand_check.py) uses parsed source
-and the new syntax lease in isolation. It exercises ambiguity and
-expansion on that lease. General expansion, error recovery and
-hygiene remain on the Rust path in the Cargo tests. The extra
-experiments leave `lib.rs` partial. They have independent evidence
-and do not change the original joined build.
+and the syntax lease in isolation. It compares the surviving
+view, error order, exact UTF-8 IDs and messages and all four
+source coordinates with Rust. The [results](inputs/expansion-evidence.json)
+include repeated child instances, an unsupported stateful child
+and four invalid or short requests. The combined Cargo application
+retains Rust for expansion and hygiene. See [NEEDS.md](NEEDS.md)
+for the remaining dependencies of the partial `lib.rs` row.
 
 ## Running the experiment
 
@@ -442,10 +444,24 @@ reuse caches or let check.sh make private temporary directories.
 Use Python 3, Node, Rust 1.100.1, the offline Cargo cache and system
 ar with the compiler selected by K_PIN. Run the script from any directory.
 
-Every check verifies the SHA-256 of each base copy against snapshot
-006, including copies nested under route, num and engine/stdlib. In a
-repository checkout the runner also compares the files byte for byte
-against the published snapshot. Archives use the pinned digests.
+The [clean build record](oracle/fleet-build.json) lists the integration
+and lane revisions, compiler and checker hashes, timings, memory
+and Lean counts. The [report](REPORT.md#clean-integration-build-on-december-15)
+describes which inputs each build includes.
+
+In the repository, compare every base copy to the newest published
+snapshot by content. In an archive, compare the nine copies to
+SHA-256 digests from 007. The six modules in use are identical in
+006 and 007, including the files nested under route, num and
+engine/stdlib.
+
+After the ordinary suites and before publishing evidence, `check.sh` verifies
+[the mutation inputs](inputs/audit-inputs.json). The key includes
+the compiler revision and binary, full vendor sources, Rust answer
+vectors, test program, mutation runner and assembled K. A changed
+key runs the affected sweep from its staged copy. Run
+`python3 oracle/input_audit.py --verify` to check just this step.
+The older lead ledger records historical runs separately.
 
 The oracle reads library paths from Cargo's compiler-artifact messages.
 The URL check compares the base whitespace predicate against char
@@ -459,10 +475,12 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | `./check.sh inputs` | Reharvest all Plan signatures and three route table loans, then exercise short, exact and invalid loans on native and Wasm. |
 | `./check.sh providers` | Run the joined checker with route and Plan providers through Rust comparisons, suppression and the three Cargo suites. |
 | `./check.sh expansion` | Compare normalized K source and Rust expansion, including explicit unpublished cases, retry and stale leases. |
+| `./check.sh bench-expansion` | Time parsing, normalization and checked expansion of an ordinary child and a file with ordered diagnostics. |
 | `./check.sh bench-providers` | Measure actions, 128-level ternary recording and publication with all checker inputs installed. |
 | `python3 oracle/input_audit.py` | Run kmutate on all four supplemental K files using the committed Rust vectors. |
 | `./check.sh joined` | Run both joined builds, direct Wasm, shared tests, generated inputs, suppression and the three joined Cargo suites. Write joined-evidence.json only in scratch. The default gate also requires every independent group. |
-| `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
+| `./check.sh build` | Build the native providers and the full 13-group graph with the four checker inputs. Verify native and Wasm with Lean. This uses no Rust tree, Cargo build or test runner. |
+| `./check.sh imports` | Test the 40 schema records and 13 service records through sibling modules on both targets. |
 | `./check.sh audit` | Seed 40 changes per lead file with kmutate and check explanations for each equivalent survivor. |
 | `./check.sh bench-joined` | Measure the checker with the joined archive, including all installed adapters. |
 | `./check.sh bench-joined facts` | Rebuild all groups and repeat the action control, refinement programs and timed refinement checker with the joined archive. |
@@ -497,10 +515,10 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 3694 |
+| Rust harvesters | 3709 |
 | Rust adapter including 37 lines for constant extraction | 1863 |
-| Rust benchmarks and allocator meter | 967 |
+| Rust benchmarks and allocator meter | 1048 |
 | Rust producer and live checker fixtures | 915 |
-| Python runners | 2726 |
-| K replay helpers and private state tests | 1238 |
-| Shell entry and Node Wasm runners | 23 + 158 |
+| Python runners | 2977 |
+| K replay helpers and private state tests | 1268 |
+| Shell entry and Node Wasm runners | 29 + 302 |

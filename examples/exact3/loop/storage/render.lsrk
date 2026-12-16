@@ -1,0 +1,97 @@
+from "text.lsrk" import base_scalar
+
+fn lo_storage_nonprint(code: u32) -> bool:
+	facets fuel, no_gc
+	let table=LO_STORAGE_DEBUG
+	var lo: u32=0
+	var hi=table.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if table.read_u32_le(mid*4)<=code: lo=mid+1
+		else: hi=mid
+	return (lo&1)!=0
+
+fn lo_storage_quote_byte(c: u8, upper: bool, edit buf: Slice[u8]) -> u32:
+	let lower=b"0123456789abcdef"
+	let caps=b"0123456789ABCDEF"
+	buf[0]=92
+	buf[1]=120
+	let n=as_u32(c)
+	if upper:
+		buf[2]=caps[n>>4]
+		buf[3]=caps[n&15]
+	else:
+		buf[2]=lower[n>>4]
+		buf[3]=lower[n&15]
+	return 4
+
+fn lo_storage_escape(raw: Slice[u8], code: u32, cstr: bool, edit buf: Slice[u8]) -> u32:
+	facets fuel, no_gc
+	if code==0xffffffff: return lo_storage_quote_byte(c: raw[0], upper: not cstr, edit buf:)
+	if code==34 or code==92 or code==9 or code==10 or code==13 or code==0 or (code==39 and cstr):
+		buf[0]=92
+		buf[1]=as_u8(code)
+		if code==9: buf[1]=116
+		if code==10: buf[1]=110
+		if code==13: buf[1]=114
+		if code==0: buf[1]=48
+		return 2
+	if cstr and (code<32 or code==127): return lo_storage_quote_byte(c: raw[0], upper: false, edit buf:)
+	if code<32 or (code>=127 and lo_storage_nonprint(code)):
+		let hex=b"0123456789abcdef"
+		var n=lo_storage_put(edit dst: buf, at: 0, src: b"\\u{")
+		var shift: u32=20
+		while shift>0 and (code>>shift)==0: shift-=4
+		while true:
+			buf[n]=hex[(code>>shift)&15]
+			n+=1
+			if shift==0: break
+			shift-=4
+		buf[n]=125
+		return n+1
+	return lo_storage_put(edit dst: buf, at: 0, src: raw)
+
+// A short loan reports the exact length. Only a complete rendering is published.
+fn lo_storage_piece(edit dst: Slice[u8], pos: u64, bytes: Slice[u8]) -> u64:
+	let end=pos+as_u64(bytes.len)
+	if end<=as_u64(dst.len):
+		let written=lo_storage_put(edit dst:, at: as_u32(pos), src: bytes)
+	return end
+
+// Mode 0 renders a Path, 1 a CStr, 2 the report's list of CStr names.
+@export_abi
+pub fn lo_storage_debug(mode: u32, raw: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel, no_gc
+	if mode>2: return 0
+	var buf: FixedArray[u8,12]=fixed_new()
+	var n: u64=0
+	if mode==2:
+		n=lo_storage_piece(edit dst:, pos: 0, bytes: b"[")
+	else:
+		n=lo_storage_piece(edit dst:, pos: 0, bytes: b"\x22")
+	var p: u32=0
+	while p<raw.len:
+		var end=raw.len
+		if mode==2:
+			let tag=raw[p]
+			p+=1
+			end=lo_storage_end(b: raw, p:)
+			if end==raw.len: return 0
+			if tag!=46 and tag!=55:
+				p=end+1
+				continue
+			if n>1: n=lo_storage_piece(edit dst:, pos: n, bytes: b", ")
+			n=lo_storage_piece(edit dst:, pos: n, bytes: b"\x22")
+		while p<end:
+			let value=base_scalar(s: raw, at: p)
+			let code=as_u32(value)
+			var next=as_u32(value>>32)
+			if code==0xffffffff: next=p+1
+			let count=lo_storage_escape(raw: raw.tail(p).take(next-p), code:, cstr: mode!=0, edit buf: buf.as_mut_slice())
+			n=lo_storage_piece(edit dst:, pos: n, bytes: buf.as_slice().take(count))
+			p=next
+		if mode==2:
+			n=lo_storage_piece(edit dst:, pos: n, bytes: b"\x22")
+			p+=1
+	if mode==2: return lo_storage_piece(edit dst:, pos: n, bytes: b"]")
+	return lo_storage_piece(edit dst:, pos: n, bytes: b"\x22")

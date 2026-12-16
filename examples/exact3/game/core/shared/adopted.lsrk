@@ -1,0 +1,81 @@
+from "root_ops.lsrk" import GcClock, GcIdentity, GcLifetime, GcHandle, GcSpan, GcCapture, GcSim, gc_history_valid, gc_history_vacant
+from "adopted_ops.lsrk" import GcSavesAdoption, gc_saves_step
+
+// A one-shot transfer from the reported loader. Stage 2 asks for
+// registration, 3 for load, 5 continues, 6 restores, 7 forwards a
+// refusal, 8 reports identity rejection, 9 is consumed.
+pub record GcAdoptSlot:
+	stage: GcSavesAdoption
+	saved: GcIdentity
+	current: GcIdentity
+	candidate: GcSim
+	records: u32
+	fields: u32
+
+fn gc_adopt_request(action: u32, ok: bool, old, now: GcIdentity) -> GcSavesAdoption:
+	var none: FixedArray[u64,1]=fixed_new()
+	let empty=none.as_slice().take(0)
+	return gc_saves_step(action:, ok:, logic: old.logic, content: old.content, candidate_logic: now.logic, candidate_content: now.content, saved: b"", current: b"", records: empty, fields: empty)
+
+pub fn gc_adopt_start(inspected: bool, saved, current: GcIdentity) -> GcAdoptSlot:
+	let stage=gc_adopt_request(action: 1, ok: inspected, old: saved, now: current)
+	return GcAdoptSlot(stage:, saved:, current:, candidate: gc_history_vacant(), records: 0, fields: 0)
+
+pub fn gc_adopt_register(edit slot: GcAdoptSlot, accepted: bool) -> bool:
+	if slot.stage.action!=2: return false
+	slot.stage=gc_adopt_request(action: 2, ok: accepted, old: slot.saved, now: slot.current)
+	return true
+
+// Six words per record (id, visited, migrated, changed, defaulted,
+// removed), five per field (id, tag, changed, defaulted, removed).
+// The report bank belongs exclusively to this slot. A failed transfer
+// leaves ownership of the candidate and the report with the loader.
+pub fn gc_adopt_load(edit slot: GcAdoptSlot, ok: bool, edit candidate: GcSim, saved, current: Slice[u8], records, fields: Slice[u64], edit bank: Arena[u64], limit: u32) -> bool:
+	facets fuel
+	if slot.stage.action!=3 or bank.len!=0: return false
+	var stage=gc_adopt_request(action: 3, ok:, old: slot.saved, now: slot.current)
+	if not ok:
+		slot.stage=stage
+		return true
+	if not gc_history_valid(candidate) or records.len%6!=0 or fields.len%5!=0: return false
+	if stage.action==4:
+		stage=gc_saves_step(action: 4, ok: true, logic: slot.saved.logic, content: slot.saved.content, candidate_logic: slot.current.logic, candidate_content: slot.current.content, saved:, current:, records:, fields:)
+	if stage.action==6:
+		if records.len>limit or fields.len>limit-records.len: return false
+		for i in 0..<records.len+fields.len:
+			var word: u64=0
+			if i<records.len: word=records[i]
+			else: word=fields[i-records.len]
+			if not bank.push(word):
+				for j in 0..<i: bank.pop()
+				return false
+		slot.records=records.len/6
+		slot.fields=fields.len/5
+	slot.candidate=candidate
+	candidate=gc_history_vacant()
+	slot.stage=stage
+	return true
+
+// Move exactly once. The result retains its report after the Sim moves.
+pub fn gc_adopt_take(edit slot: GcAdoptSlot, edit dst: GcSim) -> bool:
+	if slot.stage.action!=5 and slot.stage.action!=6: return false
+	if dst.state.history.stamp!=0 or not gc_history_valid(slot.candidate): return false
+	dst=slot.candidate
+	slot.candidate=gc_history_vacant()
+	slot.stage.action=9
+	return true
+
+pub fn gc_adopt_change(slot: GcAdoptSlot, edit bank: Arena[u64], field: bool, index: u32, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if slot.stage.action!=6 and slot.stage.action!=9: return false
+	if as_u64(slot.records)*6+as_u64(slot.fields)*5!=as_u64(bank.len): return false
+	var start: u32=0
+	var count=slot.records
+	var stride: u32=6
+	if field:
+		start=count*6
+		count=slot.fields
+		stride=5
+	if index>=count or dst.len<stride: return false
+	for i in 0..<stride: dst[i]=bank.at(start+index*stride+i)
+	return true

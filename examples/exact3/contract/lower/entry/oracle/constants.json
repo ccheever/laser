@@ -1,0 +1,29 @@
+{
+  "pins": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rung2": {
+    "expressions": 1963,
+    "tests": 31,
+    "wasm": 31,
+    "vectors_sha256": "acd7aeafe96dc9b03fa4a7a92b316d88712456a0b91ec55cac2392d32152488e",
+    "source_sha256": "16b4189816963edb260fb2361c8812c20a81ff2037b6a6d225234de03aa47a23"
+  },
+  "commands": [
+    "$LASER --version",
+    "rustc --version",
+    "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p contract-types -p contract-analyze --message-format=json",
+    "$LASER build fold.lsrk --release --lean --static-lib libfold.a --emit-abi abi",
+    "rustc --edition=2024 -O -C panic=abort constants.rs [Cargo dependencies] -o constants",
+    "./constants",
+    "$LASER test constants.lsrk --json",
+    "$LASER build constants.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 --wasm-export laser_test_cl_entry_constants_0 --wasm-export laser_test_cl_entry_constants_64 --wasm-export laser_test_cl_entry_constants_128 --wasm-export laser_test_cl_entry_constants_192 --wasm-export laser_test_cl_entry_constants_256 --wasm-export laser_test_cl_entry_constants_320 --wasm-export laser_test_cl_entry_constants_384 --wasm-export laser_test_cl_entry_constants_448 --wasm-export laser_test_cl_entry_constants_512 --wasm-export laser_test_cl_entry_constants_576 --wasm-export laser_test_cl_entry_constants_640 --wasm-export laser_test_cl_entry_constants_704 --wasm-export laser_test_cl_entry_constants_768 --wasm-export laser_test_cl_entry_constants_832 --wasm-export laser_test_cl_entry_constants_896 --wasm-export laser_test_cl_entry_constants_960 --wasm-export laser_test_cl_entry_constants_1024 --wasm-export laser_test_cl_entry_constants_1088 --wasm-export laser_test_cl_entry_constants_1152 --wasm-export laser_test_cl_entry_constants_1216 --wasm-export laser_test_cl_entry_constants_1280 --wasm-export laser_test_cl_entry_constants_1344 --wasm-export laser_test_cl_entry_constants_1408 --wasm-export laser_test_cl_entry_constants_1472 --wasm-export laser_test_cl_entry_constants_1536 --wasm-export laser_test_cl_entry_constants_1600 --wasm-export laser_test_cl_entry_constants_1664 --wasm-export laser_test_cl_entry_constants_1728 --wasm-export laser_test_cl_entry_constants_1792 --wasm-export laser_test_cl_entry_constants_1856 --wasm-export laser_test_cl_entry_constants_1920",
+    "node $ENTRY/oracle/constants.js test_cl_entry_constants_0 test_cl_entry_constants_64 test_cl_entry_constants_128 test_cl_entry_constants_192 test_cl_entry_constants_256 test_cl_entry_constants_320 test_cl_entry_constants_384 test_cl_entry_constants_448 test_cl_entry_constants_512 test_cl_entry_constants_576 test_cl_entry_constants_640 test_cl_entry_constants_704 test_cl_entry_constants_768 test_cl_entry_constants_832 test_cl_entry_constants_896 test_cl_entry_constants_960 test_cl_entry_constants_1024 test_cl_entry_constants_1088 test_cl_entry_constants_1152 test_cl_entry_constants_1216 test_cl_entry_constants_1280 test_cl_entry_constants_1344 test_cl_entry_constants_1408 test_cl_entry_constants_1472 test_cl_entry_constants_1536 test_cl_entry_constants_1600 test_cl_entry_constants_1664 test_cl_entry_constants_1728 test_cl_entry_constants_1792 test_cl_entry_constants_1856 test_cl_entry_constants_1920"
+  ]
+}

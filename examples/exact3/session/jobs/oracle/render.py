@@ -18,11 +18,19 @@ def record(host,target):
 
 
 def replay():
-    s=Path("oracle/replay.lsrk").read_text()
+    s=Path("oracle/replay.lsrk").read_text()+"\n"+Path("oracle/worker_tests.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().splitlines()):
         tag,*row=json.loads(raw)
         s+=f"\npub fn test_ses_jobs_{tag}_{i}() -> bool:\n"
-        if tag=="valid":
+        if tag=="walk":
+            registered,app,depth,states,state,text=row
+            flags=int(depth is not None)+2*int(states is not None)
+            s+=f"\tlet call=ses_jobs_verify(verifier: {int(registered)},app: {int(app)},flags: {flags},depth: {depth or 0},states: {states or 0},merge: 1)\n"
+            s+=f"\tif call.state!={state}: return false\n"
+            s+=f"\tvar dst: FixedArray[u8,96]=fixed_new()\n"
+            s+=f"\tfor j in 0..<{len(text)}:\n\t\tif ses_jobs_bounds(worker: call,edit dst: dst.as_mut_slice().take_mut(j))!= -1: return false\n"
+            s+=f"\treturn ses_jobs_bounds(worker: call,edit dst: dst.as_mut_slice().take_mut({len(text)}))=={len(text)} and dst.as_slice().eq_at(0,{lit(text)})\n"
+        elif tag=="valid":
             host,ok=row
             s+=f"\treturn ses_handle_valid(host: {lit(host)})=={b(ok)}\n"
         elif tag=="order":
@@ -75,4 +83,6 @@ def replay():
 """
         else:
             raise ValueError(tag)
-    return s
+    for file in ("records","manifest","schema"):
+        s+=Path("oracle",file+"_tests.lsrk").read_text().replace("ses_jobs_role_bytes(","ses_jobs_roles(")
+    return s+Path("oracle/payload_tests.lsrk").read_text()+"\n"+Path("oracle/ingress_tests.lsrk").read_text()+"\n"+Path("oracle/declaration_tests.lsrk").read_text()
