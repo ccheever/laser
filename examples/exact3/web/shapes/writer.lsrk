@@ -102,6 +102,7 @@ pub fn web_shapes_emit(op: u32, a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8
 	if op==68: return web_shapes_record(a:, e:, t:, edit d:)
 	if op==69: return web_shapes_groups(a:, e:, t:, edit d:)
 	if op==70: return web_shapes_signature(a:, e:, t:, edit d:)
+	if op==75: return web_shapes_piece(a:, e:, t:, edit d:)
 	if op==74: return web_shapes_in_list(a:, e:, t:, edit d:)
 	if op==73: return web_shapes_index(a:, e:, t:, edit d:)
 	if op==72: return web_shapes_segment(a:, e:, edit d:)

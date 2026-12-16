@@ -140,7 +140,9 @@ url::Url semantics**. [repro/markup.lsrk](repro/markup.lsrk) and
 [repro/url.rs](repro/url.rs) use the same two IPv6 references. The K
 sanitizer accepts both. The original URL join rejects the invalid host.
 K now owns trimming, atom refusal, the policy check through the sanitize
-group, plain relative references and final scheme selection. The join at 232–233 still requires
+group, plain relative references, authority-free lowercase contact
+paths and final scheme selection. K also packs the role and style
+flags together with the formatted IEEE metrics. The join at 232–233 still requires
 Rust (2/297 lines, 0.7%). Including the plan and binding boundary at
 130–184 gives 57/297 affected lines (19.2%). The caller still supplies
 the lowering result and fixed value and records links through the

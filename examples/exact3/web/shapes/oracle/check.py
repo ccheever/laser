@@ -154,6 +154,9 @@ if mode not in ('check','dependencies'): build()
 index_count=1000000 if mode in ('check','dependencies') else 4096
 data+=compare(work,run,index_count)
 log['index_comparisons']=index_count
+log['state_checks']=dict(groups=['body intern and runtime','router ancestry','document lookup and insertion','piece flags, CSS and link requests'],
+                        per_group=index_count,seed='438ac17b',float_inputs=['scale','indent'],
+                        float_cases=['+0','-0','subnormal','+inf','-inf','NaN','random bits'])
 actual=''.join(line+'\t'+str(len(bytes.fromhex(line.split('\t')[-1])))+'\n' for line in data.splitlines())
 if refresh or mode in ('quick','capture','regenerate','record'): vectors.write_text(actual)
 if mode=='record': sys.exit()
@@ -214,6 +217,14 @@ if mode=='check':
         if not check_link({'0':masked},full=True):
             refused.append(int(op))
     log['missing_reads_refused']=refused
+    state_refused=[]
+    for name in ['index','list','piece']:
+        for key in ['calls','reads']:
+            masked=deepcopy(web)
+            masked['runtime'][name+'_'+key]=0
+            if not check_link({'0':masked},full=True):
+                state_refused.append(name+'_'+key)
+    log['state_faults_refused']=state_refused
     save()
     from assigned import selected
     assigned=selected(work,log['compiler'],log['joined'])

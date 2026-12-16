@@ -257,3 +257,31 @@ pub fn test_web_shapes_index_capacity() -> bool:
 	var enough: Arena[WebShapesEntry]=arena_new(31)
 	if web_shapes_index_rows(s:, edit rows: short): return false
 	return web_shapes_index_rows(s:, edit rows: enough) and enough.len==1 and short.len==0
+
+// A three-byte reply can hold R0; but has no room for the CSS comma.
+// Discarding a negative metric count would rewind the output cursor.
+pub fn test_web_shapes_piece_metric_space() -> bool:
+	facets fuel
+	var a: FixedArray[u32,9]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var d: FixedArray[u8,5]=fixed_new()
+	a[6]=0x3f800000
+	let short=web_shapes_emit(op: 75, a: a.as_slice(), e: ends.as_slice(), t: b"", edit d: d.as_mut_slice().take_mut(3))
+	if short!= -1: return false
+	let n=web_shapes_emit(op: 75, a: a.as_slice(), e: ends.as_slice(), t: b"", edit d: d.as_mut_slice())
+	return n==5 and d.as_slice().eq_at(0,b"R0;,;")
+
+// Batch output copies the whole text, so neither a leading hole nor
+// an uncovered suffix can rely on an individual field read for rejection.
+pub fn test_web_shapes_batch_endpoints() -> bool:
+	facets fuel
+	var a: FixedArray[u32,1]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	if web_shapes_emit(op: 4, a: a.as_slice(), e: ends.as_slice(), t: b"x", edit d: d.as_mut_slice())!= -3: return false
+	ends[0]=1
+	ends[1]=1
+	if web_shapes_emit(op: 4, a: a.as_slice(), e: ends.as_slice(), t: b"x", edit d: d.as_mut_slice())!= -3: return false
+	ends[0]=0
+	let n=web_shapes_emit(op: 4, a: a.as_slice(), e: ends.as_slice(), t: b"x", edit d: d.as_mut_slice())
+	return n==1 and d[0]==120

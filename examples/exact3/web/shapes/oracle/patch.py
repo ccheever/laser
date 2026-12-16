@@ -185,7 +185,7 @@ def markup(src,capture):
         s+='\n'+Path("oracle/stock-pieces.rs").read_text()+'\n'+Path('oracle/content.rs').read_text().replace('// STOCK LINK',probe)
     else:
         s=s[:s.index('struct Node {')]+s[s.index('pub(crate) fn content'):s.index('fn parse(source:')]
-        s+=table+'\n'+Path('oracle/adapter/content.rs').read_text()
+        s+=table.replace('shapes_bridge::emit(','shapes_bridge::observed_emit(')+'\n'+Path('oracle/adapter/content.rs').read_text()
     path.write_text(s)
 
 def rows(src,capture):

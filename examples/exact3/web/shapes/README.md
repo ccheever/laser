@@ -63,7 +63,7 @@ owns accepted definitions, selectors and window deltas.
 | markup::row, Readers, inspect, deferred_refusal, check_baked, is_empty | web_shapes_path, web_shapes_frame, web_markup_row, web_shapes_authored, web_shapes_live, web_shapes_element and web_shapes_refusal select the reader or diagnostic. web_shapes_defer and web_shapes_bake order deferred and live changes. Rust still parses the authored tree, extracts plan facts and stores the maps |
 | Bake, prepare, deferred_refusal, content | web_shapes_project reads baked sources and writes positional JSON keys. web_shapes_entries emits key and child pairs and table arrays. web_shapes_index manages the composite (site, source) key and allocates stable handles. Rust retrieves the derive answer and retains the parsed documents |
 | source_binding, children, subject, tables, finish | web_shapes_entries and web_shapes_tables write subject names, children and the ordered script. Rust supplies binding facts, selected IDs and activation references |
-| markup::Content, content, settled_content | web_shapes_binding and web_shapes_fixed select reader and text outcomes. K Markdown supplies pieces. web_shapes_link rejects atoms, trims references and chooses allowed schemes. ct_admit_url_scheme supplies K sanitizer policy. Rust supplies lowering and fixed values and resolves references outside the K relative path subset |
+| markup::Content, content, settled_content | web_shapes_binding and web_shapes_fixed select reader and text outcomes. K Markdown supplies pieces. web_shapes_piece combines flags, atom rejection, reference trimming, link requests and CSS. ct_admit_url_scheme supplies K sanitizer policy. Rust supplies lowering and fixed values and resolves the remaining references, including contact URLs with authorities |
 | Content::links_allowed, html, rows | web_shapes_content and web_shapes_metrics format style values, visit links and emit keyed preorder HTML and JS. Rust applies link predicates and records accepted hrefs |
 
 ## Baked row projection
@@ -177,6 +177,13 @@ distinct from the uninstrumented stock controls.
 | 72 | Wide name lists, forwarded or direct curry expressions and ordered callback requests |
 | 73 | An opaque ordered index, mode and key to an interned name, new state, published functions or a document handle |
 | 74 | Shared node, arm and region links, type ranges, decoded operands and names to the list exclusion decision |
+| 75 | Atom, role, style bits, IEEE values and link response to a service request or a complete piece |
+
+In operation 75 the initial reply P requests sanitizer policy for
+the raw href. Q carries a trimmed reference to the general URL resolver.
+R carries the flags, scale, indentation and trimmed href. E is an atom
+error. Simple relative links and lower-case mailto: and tel: paths
+without an authority can complete in K after policy admission.
 
 `./check.sh index` builds both release targets and compares 4,096
 transitions with the original Rust functions. `./check.sh index-bench`

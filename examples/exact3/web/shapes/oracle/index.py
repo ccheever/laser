@@ -21,10 +21,12 @@ def compare(work,run,n):
         +linked+'}}\n')
     shutil.copy('oracle/index-bench.rs',work)
     shutil.copy('oracle/document-index.rs',work)
+    shutil.copy('oracle/piece.rs',work)
     shutil.copy('oracle/index.rs',work)
     shutil.copy('oracle/adapter/bridge.rs',work)
     run('rustc','--edition=2021','-O',work/'index.rs','-L',work,'-lstatic=shapes','-o',work/'index',
         env=dict(os.environ,BINDINGS=str(work/'shapes.rs')))
     rows=run(work/'index','0')
-    run(work/'index',str(n))
+    completed=int(run(work/'index',str(n)))
+    assert completed==n,(completed,n)
     return rows

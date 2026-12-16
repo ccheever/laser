@@ -842,3 +842,24 @@ The publication layer must keep documents alive across calls, so Rust
 retains an append-only payload vector. The projection probe checks one
 document for two rows, a different site, a missing document and five
 reads of K answers. Row ownership remains partial.
+
+### Piece decisions and float inputs
+
+Operation 75 combines the atom check, trim, link requests, scheme
+decision, flags and two numeric styles. The adapter supplies raw fields,
+forwards policy requests to the K sanitizer, and invokes url::Url only
+when K requests general resolution. Lowercase mailto and tel paths
+without an authority no longer need that call. The first Wasm attempt
+before adding the dispatch returned -3 on an expected 46-byte atom
+diagnostic. The fixed comparisons include both zeros, positive and
+negative subnormals, both infinities, quiet and signaling NaN and
+ordinary values. Each scale and indent reaches K by its original bits.
+The output here is CSS text, so the comparison requires exact bytes.
+The generated document path still compares against Rust's actual parse.
+
+The focused linked cases read 90 of 90 piece replies. Short replies
+caught a seeded edit that discarded a CSS failure. A separate batch
+test refuses an uncovered suffix and a leading hole. These had been
+masked by input checks inside some individual operations. The cursor
+comparison on links.lsrk line 113 has an equivalent edit recorded in
+mutation-survivors.tsv.

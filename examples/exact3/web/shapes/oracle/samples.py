@@ -9,7 +9,7 @@ operations = {
     'ancestry': [74], 'index': [73], 'segments': [72], 'candidates': [66], 'literal_data': range(67,71),
     'arms': [10,11,23], 'bake': [45,46,47,48,49,60], 'bindings': [31,32],
     'cache': [63], 'column': [6,7,8,9], 'environment': range(53,60),
-    'factories': range(20,29), 'kept': [61], 'links': [34,64],
+    'factories': range(20,29), 'kept': [61], 'links': [34,64,75],
     'markup': [26,30,43,50,52,65], 'metrics': [33], 'rows': range(40,45),
     'shapes': [50,51,52,61,62], 'sites': [62], 'views': range(1,6),
 }

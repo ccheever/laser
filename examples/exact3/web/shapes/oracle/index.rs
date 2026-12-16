@@ -66,6 +66,7 @@ fn check(record: bool, args: &[u32], state: &str, key: &str, want: &str) {
 include!("current.rs");
 include!("index-bench.rs");
 include!("document-index.rs");
+include!("piece.rs");
 
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
@@ -77,9 +78,11 @@ fn main() {
     let mut docs = Shapes::default();
     let mut sites = BTreeMap::new();
     let mut seed = 0x438ac17bu32;
+    let mut completed = 0usize;
     for i in 0..if record { 32 } else { count } {
         document_index(record, i, &mut docs, &mut sites);
         ancestry::compare(record, i);
+        piece(record, i);
         if i % 16 == 0 {
             shapes = Shapes::default();
         }
@@ -134,5 +137,9 @@ fn main() {
             &body,
             &want,
         );
+        completed += 1;
+    }
+    if !record {
+        println!("{completed}");
     }
 }

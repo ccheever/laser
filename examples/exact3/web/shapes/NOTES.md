@@ -9,7 +9,8 @@ with web. Its Piece adapter also links the published mw and mx K archives
 for wide inputs. The lead's assembler joins chunks, controls, hooks,
 events, active, bindings, sanitize and shapes. Active brings in part
 of Markdown. Append only modules whose bytes are absent from that join. The sanitizer supplies ct_admit_url_scheme. The linked adapter uses web_bindings_style
-for the numeric style bit. Plain relative paths, fragments and queries resolve in K. The URL parser handles possible schemes, authorities and preprocessing. The joined test feeds K declarations into
+for the numeric style bit. Plain relative paths, fragments, queries and lowercase contact paths
+without an authority resolve in K. The URL parser handles possible schemes, authorities and preprocessing. The joined test feeds K declarations into
 web_check_chunk_ratchets. The binding-group reader does not currently
 export runtime_id or fixed_value. The derives group now exports web_derives_indices. The caller must
 provide the matching selection, sorted read set and reached slots. The
