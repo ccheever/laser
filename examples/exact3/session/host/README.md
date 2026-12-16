@@ -68,11 +68,31 @@ readings and requires that skipping either K timing call removes the trace.
 The Rust side lends clocks, environment, file effects and typed Value
 tags. K chooses failure messages and writes the work and timing JSON.
 
-The K interface uses u32 lengths for each loan. Growth and expanded
-output estimates saturate at u32::MAX so a doubling step cannot request
-2^32 elements. The bridge still requires each packed loan to fit.
-Oversized fields would need streaming across calls. A conversion or
-allocation can fail for such data.
+## Field transport
+
+The overlay uses handles for timing stages and work keys and values,
+and for strings written to Stage and Stored. The K base_quote function
+escapes each piece. K still chooses JSON layout and field order.
+host_match accumulates a u64 offset across aligned windows, and
+host_position continues the byte column across windows. Packed container
+shapes, whole JSON parser inputs and unrelated host APIs still have u32
+limits. The public serde interfaces remain partial.
+
+The loan length is a u32. Empty text stays empty. The template contains
+only grammar bytes and nine-byte handles beginning with @. The grammar
+has no literal @. The adapter scans the template once and never rescans
+expanded data. It lends up to four bytes first and up to 65,536 bytes
+thereafter, ending at a UTF-8 boundary. For quoted pieces it removes the
+two temporary framing quotes. K already wrote the outer pair.
+
+The normal check exercises multi-window text, including a four-byte
+scalar, escapes and handle-shaped data. For the separate 64-bit probe,
+set out to the absolute directory containing the generated ABI after
+the full check. Run one probe at a time with room for both input and
+output. The commands and result are recorded in oracle/large.json.
+
+    LANE_ABI="$out/host.rs" rustc --edition=2021 -O oracle/large.rs -Lnative="$out" -lstatic=host -o "$out/large"
+    "$out/large"
 
 ## Independent audit
 
@@ -109,13 +129,24 @@ To check runtime entry coverage, set CARGO_TARGET_DIR and run
 copy, runs all committed tests, and fails if a local implementation
 function was never entered. The release build has no instrumentation.
 
-Use kmutate for each implementation file in this directory.
+The full check runs fixed cases, generated comparisons, integration
+and mutation checks before linking the Wasm suite. A failed link still
+fails the command and leaves the earlier evidence available. K-only
+builds require both native and Wasm output.
 
-    kmutate FILE.lsrk --root . --jobs 2 --seed 1 --max 40 --run 'python3 -B oracle/replay.py'
+For each changed implementation, run the probe from this directory.
 
-The probe joins the copied sources, runs the committed vectors and private
-tests in Wasm and checks the number called. See oracle/kmutate for the
-raw runs and oracle/mutations.tsv for the separate three-arm fault suite.
+    kmutate FILE.lsrk --root . --jobs 2 --seed 1 --max 40 --fast 'python3 -B oracle/fast.py' --run 'python3 -B oracle/replay.py'
+
+The first failing fixed case stops the fast replay. Unresolved samples
+go to the full Wasm replay. The named list in oracle/mutations.tsv uses
+the same fast probe with a three-arm fallback. The driver checks its
+compiler, joined suite and input hashes before reusing oracle/faults.json.
+Remove that file in a disposable copy to force a fresh named run.
+oracle/sweep-inputs.json records the original compiler and replay inputs
+for the independent samples. The check verifies the recorded digest,
+each sampled source and its raw TSV. Older samples retain their original
+join and compiler provenance.
 
 The raw runs predate some guard tests. In oracle/rechecks.tsv each
 surviving change is paired with the test that subsequently caught it or
@@ -126,13 +157,13 @@ several positions on one line. Each matching position was checked.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generator, excluding bench | 1486 |
+| Rust oracle and generator, excluding bench | 1544 |
 | Benchmark | 39 |
-| Rust adapter | 681 |
-| Python adapter including embedded Rust | 471 |
-| Python harness, replay and entry probe | 383 |
+| Rust adapter | 817 |
+| Python adapter including embedded Rust | 466 |
+| Python harness, replay and entry probe | 484 |
 | Wasm runners | 27 |
-| K replay and private checks | 672 |
+| K replay and private checks | 712 |
 
 ## Recorded run
 
@@ -140,10 +171,10 @@ Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The check replayed 315 Rust vectors and
-50 private cases through all three test arms
+55 private cases through all three test arms
 and Wasm. All 110 hand-selected faults were refused.
-The separate kmutate runs refused 357 of 400 changes initially.
-Follow-up tests caught 36 more. The remaining 7 are equivalent.
+The separate kmutate runs refused 395 of 440 changes initially.
+Follow-up tests caught 38 more. The remaining 7 are equivalent.
 The negative controls detected 8 early returns and the same number of stock-body substitutions.
 
 | Generated comparison | Inputs |
@@ -158,9 +189,9 @@ The negative controls detected 8 early returns and the same number of stock-body
 | work | 1,000,000 |
 | timing_json | 1,000,000 |
 
-The mutation samples for edit_timing.lsrk used the compiler above.
+The mutation samples for edit_timing.lsrk and loan.lsrk used the compiler above.
 The unchanged implementations retain their samples from
 91ed8193ec878057442a32463ff2c33e4a7b57be. The full hand-selected
 mutation suite ran with the current compiler.
-The independent Wasm mutation replay also runs 1 supplemental checks in oracle/guards.lsrk. These are excluded from the three-arm count.
-Stock and overlay token_edit_publications matched on 1139 timing rows. The overlay file matched all 131,829 K bytes. Neither bypass produced a row.
+The 1 supplemental tests in oracle/guards.lsrk are included on every arm and Wasm.
+Stock and overlay token_edit_publications matched on 1139 timing rows. The overlay file matched all 131,776 K bytes. Neither bypass produced a row.
