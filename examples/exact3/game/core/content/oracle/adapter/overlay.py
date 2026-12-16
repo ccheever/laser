@@ -74,7 +74,10 @@ sub('look_rows.rs','mod tests {','mod tests {\n    use crate::data::fnv1a;')
 sub('look_rows.rs','let id = fnv1a(T::NAME.as_bytes());','let id = k::gd_fnv1a(T::NAME.as_bytes()).unwrap();')
 replace('content.rs','macro_rules! refusals {','pub(crate) fn raise(',(here/'refusals.rs').read_text())
 replace('content.rs','refusals! {\n    insertion(resource: &\'static str) = "E0498":','pub(crate) fn display(', '')
-sub('content.rs','format!("offset 0 does not hold {what}")','refusal_text(121,"",0,0)')
+replace('content.rs','fn content_limit() -> Fragment {','\n}', """
+fn content_limit() -> Fragment {
+    let what = "at most 256 MiB of distinct active and pending content bytes; split content or reduce pending edits";
+    fragment(121, "E0121", 0, what, 0, 0)""")
 # Hand the sealed four-byte field to the game decoder before the
 # registered maker can observe it. Other layouts keep their own codec.
 sub('sim.rs','let args = data::decode::<G::Args>(&data::encode(&args)).map_err(|_| SimError::Shape {',"""

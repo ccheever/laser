@@ -49,7 +49,7 @@ fn main() {
     .unwrap_err();
     assert_eq!(
         err.downcast_ref::<String>().unwrap(),
-        &refusals::sample(499, "", digest, 0)
+        &refusals::stock(499, "", digest, 0).to_string()
     );
     std::panic::take_hook();
     parts::harvest();
@@ -71,7 +71,16 @@ fn main() {
     source.each(|digest, bytes| println!("hash {digest} {}", hex(bytes)));
     for code in [121, 490, 491, 492, 493, 494, 495, 496, 497, 498, 499] {
         let name = "🚀_a";
-        let txt = refusals::sample(code, name, digest, 0x76543210);
+        let f = refusals::stock(code, name, digest, 0x76543210);
+        let txt = f.to_string();
+        let (argument, wire, pairs) = refusals::project(code, name, &f);
+        println!(
+            "fragment {code} {} {digest} 1985229328 {} {} {}",
+            hex(argument.as_bytes()),
+            hex(txt.as_bytes()),
+            hex(&wire),
+            words(&pairs)
+        );
         println!(
             "refusal {code} {} {digest} 1985229328 {}",
             hex(name.as_bytes()),
@@ -138,7 +147,11 @@ fn command_cases<'a>(d: &'a Description, prefix: &'static str) -> impl Fn(u32, &
         } else {
             panic!("{text}")
         };
-        println!("{prefix}command {node} {code} {} {}", hex(b), hex(text.as_bytes()));
+        println!(
+            "{prefix}command {node} {code} {} {}",
+            hex(b),
+            hex(text.as_bytes())
+        );
     }
 }
 
@@ -299,7 +312,10 @@ fn commands() {
     }
     // Independent small graph for the audit edges. Exercise both record
     // forms with identical members and both sides of each sign bit.
-    let x = || Member { name: "x".into(), ..field(1) };
+    let x = || Member {
+        name: "x".into(),
+        ..field(1)
+    };
     d.nodes = (0..=10).map(Node::Leaf).collect();
     d.nodes.extend([
         hint(10, f64::NEG_INFINITY, f64::INFINITY), // 11
@@ -314,10 +330,22 @@ fn commands() {
         hint(7, i32::MIN as f64, -1.),
     ]);
     let edge = command_cases(&d, "edge_");
-    for v in [f64::INFINITY, f64::MAX, f64::NEG_INFINITY, f64::MIN, f64::NAN] {
+    for v in [
+        f64::INFINITY,
+        f64::MAX,
+        f64::NEG_INFINITY,
+        f64::MIN,
+        f64::NAN,
+    ] {
         edge(11, &v.to_le_bytes());
     }
-    for v in [f32::INFINITY, f32::MAX, f32::NEG_INFINITY, f32::MIN, f32::NAN] {
+    for v in [
+        f32::INFINITY,
+        f32::MAX,
+        f32::NEG_INFINITY,
+        f32::MIN,
+        f32::NAN,
+    ] {
         edge(12, &v.to_le_bytes());
     }
     for n in [15, 16] {

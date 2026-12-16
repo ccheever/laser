@@ -166,10 +166,13 @@ fn compose(root: u32, v: &mut Vec<u8>, x: u64) {
         19..=21 | 23 => v.extend(x.to_le_bytes()),
         22 => v.extend((x as u32).to_le_bytes()),
         24 => v.extend([i32::MIN, i32::MAX, x as i32][x as usize % 3].to_le_bytes()),
-        25 => v.extend([f32::NEG_INFINITY, f32::INFINITY, f32::from_bits(x as u32)]
-                       [x as usize % 3].to_le_bytes()),
-        26 => v.extend([f64::NEG_INFINITY, f64::INFINITY, f64::from_bits(x)]
-                       [x as usize % 3].to_le_bytes()),
+        25 => v.extend(
+            [f32::NEG_INFINITY, f32::INFINITY, f32::from_bits(x as u32)][x as usize % 3]
+                .to_le_bytes(),
+        ),
+        26 => v.extend(
+            [f64::NEG_INFINITY, f64::INFINITY, f64::from_bits(x)][x as usize % 3].to_le_bytes(),
+        ),
         27..=30 => v.push((x % 3) as u8),
         _ => v.extend(x.to_le_bytes()),
     }

@@ -302,3 +302,18 @@ faults.extend([
     ([number, command, edge], 'value>=128', 'value>128', 544),
     ([command, edge], 'tag!=5 or flags==0 or b!=1', 'tag!=5 or flags!=0 or b!=1', 524),
 ])
+
+fragment='gc_content_fragment'
+faults.extend([
+    ([fragment], 'if code==121:', 'if false:', 547),
+    ([fragment], 'plan[1]=id','plan[1]=0',548),
+    ([fragment], 'plan[5]=a','plan[5]=b',550),
+    ([fragment], 'code<=494','code<494',552),
+    ([fragment], 'plan[7]=b','plan[7]=a',552),
+    ([fragment], 'code==498 or code==499','code==499',556),
+    ([fragment], 'if code==499:', 'if false:',557),
+    ([fragment], 'code>499','code>500',558),
+    ([fragment], 'code<490','code<489',558),
+    ([fragment], 'pairs.len<8','pairs.len<=8',548),
+])
+faults.append((['gc_content_print'],'pos>dst.len','pos>=dst.len',559))
