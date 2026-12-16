@@ -54,6 +54,9 @@ def cases(body,tests,lines):
             for c in datas:
                 for n in (c-1,c,c+1):
                     if 0<=n<=4096: add(m,(d+b'a'*n)[:n])
+            # Short word lists reach the arity checks that span guards make.
+            for n in (0,1,2,len(m)-2,len(m)-1):
+                if 0<=n<len(m): add(m[:n],d)
             add(m,d+b'\xff')
             if d: add(m,b'\xff'+d[1:])
     return out

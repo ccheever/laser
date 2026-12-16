@@ -168,7 +168,10 @@ def tests():
         # Every short destination is refused with -1, at the edges of the
         # header words and of the answer, so no capacity guard goes untested.
         caps=sorted({c for c in (0,1,2,3,4,7,8,9,count//4,count//2,count-2,count-1) if 0<=c<count})
-        if caps:
+        if 0<count<=600:
+            # Short answers: every destination length below the answer.
+            code+=f'\tfor c in 0..<{count}:\n\t\tlet buf=d.as_mut_slice()\n\t\tif {call}buf.take_mut(c))!=-1: return false\n'
+        elif caps:
             code+=f'\tvar caps: FixedArray[u32,{len(caps)}]=fixed_new()\n'
             for j,c in enumerate(caps): code+=f'\tcaps[{j}]={c}\n'
             code+=f'\tfor k in 0..<{len(caps)}:\n\t\tlet buf=d.as_mut_slice()\n\t\tif {call}buf.take_mut(caps[k]))!=-1: return false\n'
