@@ -15,12 +15,12 @@ impl Shaper for Provider {
 }
 let unit=LayoutUnit::from_raw;
 let mut seed=193u32;
-for case in 0..64 {
+for case in 0..72 {
     let mut random=||{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed>>24};
-    let text=match case%8 {
+    let text=if case>=64 {"אא\u{ad}בcdef"}else{match case%8 {
         0=>"abcdefgh",1=>"e\u{301}aאאbcあ",2=>"ee\u{301}\u{301}abcd",3=>"あa(א)bcd",
         4=>"ab\u{ad}cdאef",5=>"ḊḊḊḊḊḊḊḊ",6=>"𐴀มaاb(א)",_=>"a\tbc d\ne",
-    };
+    }};
     let mut styles=vec![TextStyle::default();3];
     let variant=case%10;
     match variant {
@@ -47,10 +47,11 @@ for case in 0..64 {
     assert_eq!(packed.len(),8);
     flow.finish_indices();
     let mut levels=crate::bidi::resolve(text,None);
+    if case>=68 {levels.levels[4]=Some(126);}
     if case%4==0 {levels.levels.clear();levels.base=0;}
     let bounds=crate::grapheme::boundaries(text);
     let (scripts,committed)=crate::work::finish(scripts(&flow,&mut Default::default()));
-    let limit=[1,2,3,4,8,4096,0,9][case as usize/8];
+    let limit=[1,2,3,4,8,4096,0,9,10][case as usize/8];
     let mut row=vec![variant,limit as u32,levels.base.into(),(!levels.levels.is_empty())as u32,text.len()as u32];
     row.extend(text.bytes().map(u32::from));
     row.push(bounds.len()as u32);

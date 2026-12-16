@@ -4,7 +4,7 @@ pub(crate) struct IsolatedShape {
     sources: Vec<u32>,
     buffer: Option<ShapeParagraph>,
     reply: Option<ShapedRun>,
-    projected: Vec<Glyph>,
+    projected: Option<itemize_owner::host::Session>,
 }
 
 impl Drop for IsolatedShape {
@@ -20,7 +20,7 @@ impl IsolatedShape {
         let job=engine_k::te_itemize_shape_new(wire(target.start),wire(target.end),
             wire(selected.start),wire(selected.end),flags,run.font.0,run.font.size().to_bits(),
             run.level.0.into(),run.script as u32,style.lang.0,style.font.features.0,0).unwrap();
-        Self{job,bytes:vec![],sources:vec![],buffer:None,reply:None,projected:vec![]}
+        Self{job,bytes:vec![],sources:vec![],buffer:None,reply:None,projected:None}
     }
 
     fn advance(&mut self,text:&str,shared:Option<&ShapeParagraph>,
@@ -37,7 +37,14 @@ impl IsolatedShape {
             0=>{
                 let mut reply=self.reply.take().unwrap();
                 if status.detail==1 {
-                    reply.glyphs=core::mem::take(&mut self.projected).into();
+                    reply.glyphs=if let Some(mut rows)=self.projected.take() {
+                        assert!(rows.publish(0,status.written).unwrap());
+                        (0..status.written).map(|i|{
+                            let mut w=[0;5];
+                            assert!(rows.glyph(0,i,&mut w).unwrap());
+                            Glyph{id:w[0],advance:f32::from_bits(w[1]),x_offset:f32::from_bits(w[2]),y_offset:f32::from_bits(w[3]),cluster:w[4]}
+                        }).collect()
+                    } else {Box::default()};
                     reply.unsafe_to_break=None;
                     reply.unsafe_to_concat=None;
                 }
@@ -46,9 +53,13 @@ impl IsolatedShape {
             }
             1=>{
                 if j.source!=u32::MAX {
-                    let mut g=*glyph.unwrap();
-                    g.cluster=j.source;
-                    self.projected.push(g);
+                    let rows=self.projected.get_or_insert_with(||{
+                        let mut rows=itemize_owner::host::Session::new(1).unwrap();
+                        rows.create(0).unwrap();
+                        rows
+                    });
+                    let g=wire_glyph(glyph);
+                    assert!(rows.append(0,g.id,g.advance,g.x,g.y,j.source,j.received).unwrap());
                 }
                 Poll::Pending
             }

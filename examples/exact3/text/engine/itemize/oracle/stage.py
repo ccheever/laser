@@ -18,6 +18,8 @@ fn te_window(text:&str,at:usize,limit:usize,bounds:Option<(Vec<usize>,usize)>)
 """+block+"Ok((target_end,next))}\n")
 
 def stage(engine):
+    import runpy
+    runpy.run_path(str(folder/"owner.py"))["stage"](engine)
     adapter=folder/"adapter"
     p=engine/"itemize.rs"
     s=p.read_text()
@@ -112,3 +114,5 @@ mutations=[
     ("cache","if not hyphen and","if hyphen and"),
     ("whole","if whole: return 1","if whole: return 2"),
 ]
+
+release_cases=True

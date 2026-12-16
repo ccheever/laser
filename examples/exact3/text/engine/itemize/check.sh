@@ -12,4 +12,6 @@ export CARGO_TARGET_DIR="$TMPDIR/target" CLANG_MODULE_CACHE_PATH="$TMPDIR/clang"
 export RUST_TEST_THREADS=4 PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")"
 if [[ "${1:-}" == bench ]]; then exec python3 oracle/bench.py; fi
-exec python3 ../oracle/section.py itemize "$@"
+if [[ "${1:-}" == sweep ]]; then exec python3 oracle/sweep.py run; fi
+if [[ $# -gt 0 ]]; then exec python3 ../oracle/section.py itemize "$@"; fi
+exec python3 oracle/check.py

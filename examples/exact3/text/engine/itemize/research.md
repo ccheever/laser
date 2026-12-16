@@ -51,3 +51,19 @@ the grapheme producer to restart inside a split cluster. The adapter
 retains a typed table of opaque authored percentages. The K comparison
 uses those IDs and raw layout fields. There is no direct libm operation
 in this group.
+
+## Storage and suspension
+
+The native session owns the projected glyph list through publication
+or cancellation. The Rust host retains the typed shaper reply. It copies
+raw words only for retained glyphs and converts the sealed list back to
+the public Box. The separate storage build consumes the lead's slot,
+column, level, run, safety and ticket types. It publishes the paragraph
+descriptor after all spans, rolling back private appends on refusal.
+The combined engine uses the portable adapter for its public Rust values.
+
+The first sweep accepted a removed-level reset, a zero-width private
+append, and a refusal of level 126. Eight more paragraphs and the direct
+misuse case expose all three. Later faults reached an inactive cache
+cursor, a heap tie, an invalid parent and an invalid safety representation.
+The storage and cache tests now check these boundaries directly.

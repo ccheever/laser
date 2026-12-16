@@ -1,0 +1,31 @@
+// The caller owns the still-pending shaper reply. This job retains only
+// the projected glyphs until the line takes its own typed output.
+record TeItemizeRetained:
+	id: u32
+	advance: u32
+	x: u32
+	y: u32
+	source: u32
+
+owner TeItemizeBuffer:
+	retained: Arena[TeItemizeRetained]=arena_new(0)
+	sealed: u32=0
+
+	fn append(id, advance, x, y, source, limit: u32) -> bool:
+		if sealed!=0 or retained.len>=limit or source==0xffffffff: return false
+		return retained.push(TeItemizeRetained(id:, advance:, x:, y:, source:))
+
+	fn publish(expected: u32) -> bool:
+		if sealed!=0 or expected!=retained.len: return false
+		sealed=1
+		return true
+
+	fn glyph(i: u32, edit dst: Slice[u32]) -> bool:
+		if sealed!=1 or i>=retained.len or dst.len<5: return false
+		let g=retained.at(i)
+		dst[0]=g.id
+		dst[1]=g.advance
+		dst[2]=g.x
+		dst[3]=g.y
+		dst[4]=g.source
+		return true

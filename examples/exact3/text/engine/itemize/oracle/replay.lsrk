@@ -213,18 +213,9 @@ fn te_check_paragraph(row: Slice[u8]) -> bool:
 	let len=row.read_u32_le(16)
 	var text: FixedArray[u8,48]=fixed_new()
 	var points: FixedArray[u32,9]=fixed_new()
-	var local: FixedArray[u32,9]=fixed_new()
 	var bytes: FixedArray[u32,8]=fixed_new()
 	var cells: FixedArray[TeItemizeCell,8]=fixed_new()
 	var markers: FixedArray[TeItemizeMarker,4]=fixed_new()
-	var edges: FixedArray[TeEdge,4]=fixed_new()
-	var boxes: FixedArray[TeInlineBox,4]=fixed_new()
-	var parts: FixedArray[TeInlineEdge,8]=fixed_new()
-	var contexts: FixedArray[u32,8]=fixed_new()
-	var links: FixedArray[u32,4]=fixed_new()
-	var splits: FixedArray[u32,4]=fixed_new()
-	var runs: FixedArray[TeRun,8]=fixed_new()
-	var faces: FixedArray[TeItemizeFace,1]=fixed_new()
 	var p: u32=20
 	for i in 0..<len:
 		text[i]=as_u8(row.read_u32_le(p))
@@ -241,11 +232,26 @@ fn te_check_paragraph(row: Slice[u8]) -> bool:
 	for i in 0..<4:
 		markers[i]=TeItemizeMarker(kind: row.read_u32_le(p), byte: row.read_u32_le(p+4), node: i, generation: 4, align: i, baseline: row.read_u32_le(p+8), style: i%3, direction: 1, continuation: row.read_u32_le(p+12), culled: row.read_u32_le(p+16), padding: as_i32(row.read_u32_le(p+20)), border: as_i32(row.read_u32_le(p+24)), margin: as_i32(row.read_u32_le(p+28)))
 		p+=32
+	return te_itemize_replay_steps(row:, pos: p, initial: job, limit:, text: text.as_slice().take(len), styles: styles.as_slice(), points: points.as_slice().take(n), bytes: bytes.as_slice(), markers: markers.as_slice(), edit cells: cells.as_mut_slice())
+
+fn te_itemize_replay_steps(row: Slice[u8], pos: u32, initial: TeItemizeJob, limit: u64, text: Slice[u8], styles: Slice[TeItemizeMetrics], points, bytes: Slice[u32], markers: Slice[TeItemizeMarker], edit cells: Slice[TeItemizeCell]) -> bool:
+	facets no_gc, fuel
+	var job=initial
+	var p=pos
+	var local: FixedArray[u32,9]=fixed_new()
+	var edges: FixedArray[TeEdge,4]=fixed_new()
+	var boxes: FixedArray[TeInlineBox,4]=fixed_new()
+	var parts: FixedArray[TeInlineEdge,8]=fixed_new()
+	var contexts: FixedArray[u32,8]=fixed_new()
+	var links: FixedArray[u32,4]=fixed_new()
+	var splits: FixedArray[u32,4]=fixed_new()
+	var runs: FixedArray[TeRun,8]=fixed_new()
+	var faces: FixedArray[TeItemizeFace,1]=fixed_new()
 	var work=TeWork(steps: 255, scheduled: 1, releases: 0)
 	var box_job=te_itemize_boxes_new()
 	var polls: u32=0
 	while true:
-		let status=te_itemize_boxes(markers: markers.as_slice(), bytes: bytes.as_slice(), edit job: box_job, edit work:, edit edges: edges.as_mut_slice(), edit boxes: boxes.as_mut_slice(), edit parts: parts.as_mut_slice(), edit links: links.as_mut_slice(), edit contexts: contexts.as_mut_slice(), edit splits: splits.as_mut_slice())
+		let status=te_itemize_boxes(markers: markers, bytes: bytes, edit job: box_job, edit work:, edit edges: edges.as_mut_slice(), edit boxes: boxes.as_mut_slice(), edit parts: parts.as_mut_slice(), edit links: links.as_mut_slice(), edit contexts: contexts.as_mut_slice(), edit splits: splits.as_mut_slice())
 		if status.tag==0: break
 		if status.tag!=1 or polls!=0: return false
 		polls+=1
@@ -257,7 +263,7 @@ fn te_check_paragraph(row: Slice[u8]) -> bool:
 	var checkpoints: u32=0
 	work.steps=255
 	while true:
-		let status=te_itemize_steps(text: text.as_slice().take(len), metrics: styles.as_slice(), splits: splits.as_slice().take(box_job.splits), bounds: points.as_slice().take(n), local: local.as_slice().take(locals), faces: faces.as_slice(), edit cells: cells.as_mut_slice(), edit job:, edit work:, edit runs: runs.as_mut_slice())
+		let status=te_itemize_steps(text: text, metrics: styles, splits: splits.as_slice().take(box_job.splits), bounds: points, local: local.as_slice().take(locals), faces: faces.as_slice(), edit cells: cells, edit job:, edit work:, edit runs: runs.as_mut_slice())
 		if status.tag==1:
 			checkpoints+=1
 			if checkpoints>calls+1: return false
@@ -270,7 +276,7 @@ fn te_check_paragraph(row: Slice[u8]) -> bool:
 		if status.detail==0:
 			if not te_itemize_limit(edit job:, limit:): return false
 		else if status.detail==2:
-			let sub=text.as_slice().tail(job.origin)
+			let sub=text.tail(job.origin)
 			let count=te_grapheme_boundaries(text: sub.take(job.length), edit dst: local.as_mut_slice())
 			if count<0: return false
 			locals=as_u32(count)
@@ -282,6 +288,11 @@ fn te_check_paragraph(row: Slice[u8]) -> bool:
 			if not te_itemize_faces(edit job:, generation: 17, ticket:, count: 1): return false
 			p+=20
 			posts+=1
+	return te_itemize_check_result(row:, pos: p, box_job:, job:, edges: edges.as_slice(), contexts: contexts.as_slice(), boxes: boxes.as_slice(), parts: parts.as_slice(), runs: runs.as_slice())
+
+fn te_itemize_check_result(row: Slice[u8], pos: u32, box_job: TeItemizeBoxes, job: TeItemizeJob, edges: Slice[TeEdge], contexts: Slice[u32], boxes: Slice[TeInlineBox], parts: Slice[TeInlineEdge], runs: Slice[TeRun]) -> bool:
+	facets no_gc, fuel
+	var p=pos
 	if row.read_u32_le(p+4)!=box_job.edges or row.read_u32_le(p+8)!=box_job.boxes or row.read_u32_le(p+12)!=box_job.contexts or row.read_u32_le(p+16)!=job.written: return false
 	p+=20
 	for i in 0..<box_job.edges:
@@ -340,6 +351,7 @@ fn test_te_itemize_refusals() -> bool:
 	face.start=0
 	if te_itemize_range(job:, text:, face:, points: a.as_slice(), origin: 0)!=0: return false
 	var runs: FixedArray[TeRun,1]=fixed_new()
+	if te_itemize_publish(edit job:, edit runs: runs.as_mut_slice(), face:, end: 0): return false
 	if not te_itemize_publish(edit job:, edit runs: runs.as_mut_slice(), face:, end: 3): return false
 	job.seg=3
 	if te_itemize_publish(edit job:, edit runs: runs.as_mut_slice(), face:, end: 4): return false

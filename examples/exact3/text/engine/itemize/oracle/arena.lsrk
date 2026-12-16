@@ -1,0 +1,84 @@
+@export_abi
+fn test_te_itemize_storage() -> bool:
+	facets no_gc, fuel
+	var runs: FixedArray[TeRun,2]=fixed_new()
+	var boxes: FixedArray[TeInlineBox,1]=fixed_new()
+	var parts: FixedArray[TeInlineEdge,2]=fixed_new()
+	var edges: FixedArray[TeEdge,2]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	var spans: Arena[TeSpan]=arena_new(0)
+	var result: Arena[TeItemization]=arena_new(0)
+	var index: Arena[TeRunRange]=arena_new(0)
+	var values: Arena[TeRun]=arena_new(0)
+	var inline_rows: Arena[TeInlineBox]=arena_new(0)
+	var decorations: Arena[TeInlineEdge]=arena_new(0)
+	var paired: Arena[TeEdge]=arena_new(0)
+	var owners: Arena[u32]=arena_new(0)
+	var job=te_itemize_new(generation: 7, base: 1, levels: false)
+	var layout=te_itemize_boxes_new()
+	layout.phase=4
+	layout.boxes=1
+	layout.contexts=3
+	layout.edges=2
+	job.written=2
+	runs[0]=TeRun(start: 0, end: 3, level: 1, script: 10, font_index: 2, font_size_bits: 0, style: 0)
+	runs[1]=TeRun(start: 3, end: 6, level: 1, script: 11, font_index: 3, font_size_bits: 0, style: 0)
+	boxes[0]=TeInlineBox(parent: 0xffffffff, node_index: 9, node_generation: 1, align: 0, style: 0, direction: 1, start: 0, end: 2, boundaries: 3, edge_start: 0, edge_end: 1, culled: 1)
+	for i in 0..<5:
+		if i==1:
+			job.stage=9
+			ids[2]=1
+		if i==2:
+			ids[2]=0xffffffff
+			var invalid=boxes[0]
+			invalid.parent=0
+			boxes[0]=invalid
+		if i==3:
+			var valid=boxes[0]
+			valid.parent=0xffffffff
+			boxes[0]=valid
+		let ok=te_itemize_seal(committed: 5, job:, layout:, runs: runs.as_slice(), boxes: boxes.as_slice(), parts: parts.as_slice(), edges: edges.as_slice(), contexts: ids.as_slice(), edit spans:, edit result:, edit index:, edit values:, edit inline_rows:, edit decorations:, edit paired:, edit owners:)
+		if ok!=(i==3): return false
+		if i<3 and (result.len!=0 or values.len!=0 or index.len!=0 or spans.len!=0 or owners.len!=0 or decorations.len!=0 or paired.len!=0 or inline_rows.len!=0): return false
+	if result.len!=1 or spans.len!=4 or paired.len!=2 or values.len!=2 or inline_rows.len!=1 or decorations.len!=2 or owners.len!=3: return false
+	let desc=result.at(0)
+	if desc.committed_through!=5 or spans.at(desc.runs).count!=2 or spans.at(desc.contexts).count!=3: return false
+	if spans.at(desc.boxes).count!=1 or spans.at(desc.edges).count!=2: return false
+	let at=te_run_containing(rows: index, byte: 3)
+	return values.at(index.at(at).run).font_index==3 and inline_rows.at(0).node_index==9
+
+@export_abi
+fn test_te_itemize_words() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[TeRunSafety]=arena_new(0)
+	var words: Arena[TeSafetyWord]=arena_new(0)
+	var short: Arena[TeSafetyWord]=arena_new(8)
+	var bits: FixedArray[u64,2]=fixed_new()
+	bits[0]=1
+	bits[1]=4
+	if te_itemize_keep_safety(edit rows:, edit words:, run: 1, tag: 4, packed: bits.as_slice()): return false
+	if te_itemize_keep_safety(edit rows:, edit words:, run: 1, tag: 2, packed: bits.as_slice()): return false
+	if te_itemize_keep_safety(edit rows:, edit words:, run: 1, tag: 3, packed: bits.as_slice().take(1)): return false
+	if te_itemize_keep_safety(edit rows:, edit words: short, run: 1, tag: 3, packed: bits.as_slice()): return false
+	if short.len!=0 or rows.len!=0: return false
+	if not te_itemize_keep_safety(edit rows:, edit words:, run: 1, tag: 3, packed: bits.as_slice()): return false
+	if not te_itemize_keep_safety(edit rows:, edit words:, run: 2, tag: 2, packed: bits.as_slice().take(1)): return false
+	if not te_itemize_keep_safety(edit rows:, edit words:, run: 3, tag: 1, packed: bits.as_slice()): return false
+	if words.len!=2 or rows.len!=3: return false
+	return te_safety_at(words:, row: rows.at(0), idx: 66) and not te_safety_at(words:, row: rows.at(1), idx: 66) and te_safety_at(words:, row: rows.at(2), idx: 0xffffffffffffffff)
+
+@export_abi
+fn test_te_itemize_receive() -> bool:
+	var data: FixedArray[u8,3]=fixed_new()
+	var job=te_block_ellipsis(font: 3, size: 0, features: 5, lang: 9, revision: 6, edit text: data.as_mut_slice())
+	let p=LaShapeParagraph(id: 3, text: LaSpan(start: 7, count: 3), hash: 42)
+	let req=te_itemize_shape_input(job:, paragraph: p, revision: 8)
+	if req.lang!=9 or req.metric_revision!=8 or req.paragraph.id!=3 or req.target.end!=3 or req.context.start!=0 or req.font.index!=3 or req.features!=5: return false
+	var wait=te_wait_new(ticket: 8, action: 0)
+	var reply=TeReply(tag: 1, generation: 7, payload: 0)
+	if te_itemize_receive(edit wait:, edit job:, reply:, ticket: 8, font: 1, size: 0, count: 2): return false
+	reply.generation=6
+	if te_itemize_receive(edit wait:, edit job:, reply:, ticket: 7, font: 1, size: 0, count: 2): return false
+	if not te_itemize_receive(edit wait:, edit job:, reply:, ticket: 8, font: 1, size: 0, count: 2): return false
+	if te_itemize_receive(edit wait:, edit job:, reply:, ticket: 8, font: 1, size: 0, count: 2): return false
+	return wait.phase==1 and job.stage==4 and job.received==2
