@@ -13,6 +13,7 @@ def stage(crate):
     body=body.replace("// ACCESSORS",swap[swap.index("impl Configuration {"):swap.index("impl Context {")])
     if Path("oracle/measure.in").exists(): body+=Path("oracle/measure.in").read_text()
     prefix=""
+    body=body.replace("// ENUMERATE",swap[swap.index("fn enumerate<"):swap.index("#[cfg(test)]\nmod pre_transform_tests")])
     if "// ORIGINAL CHAIN" in body:
         bound=next(l.split("const ",1)[1] for l in (src.parent/"present.rs").read_text().splitlines() if "const BOUND:" in l)
         prefix="trait Mode {const PACED:bool;} mod present {use std::time::Duration; pub const "+bound+"}\n"

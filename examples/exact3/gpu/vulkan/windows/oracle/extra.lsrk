@@ -68,3 +68,149 @@ pub fn test_gv_windows_timing_and_sync() -> bool:
 		if (op==5 or op==6) and q[29]!=12345: return false
 		if (op==4 or op>=7) and q[29]!=0: return false
 	return true
+
+fn gv_windows_ack(edit q: Slice[u64], native, value, count: u64) -> u32:
+	facets fuel
+	q[3]=q[0]
+	q[4]=q[1]
+	q[5]=native
+	q[6]=value
+	q[7]=count
+	return gv_window_step(edit q:)
+
+pub fn test_gv_windows_replacement() -> bool:
+	facets fuel
+	for failure in 0..<6:
+		var q: FixedArray[u64,34]=fixed_new()
+		q[15]=22
+		q[16]=8
+		q[17]=9
+		q[19]=1
+		if failure==1: q[18]=2
+		if gv_window_step(edit q: q.as_mut_slice())!=1: return false
+		if q[2]!=2070 or q[10]!=9 or q[11]!=1 or q[23]!=1: return false
+		if failure==2:
+			if gv_windows_ack(edit q: q.as_mut_slice(), native: 4, value: 19, count: 0)!=2: return false
+			if q[14]!=4 or q[21]!=0: return false
+			continue
+		if failure==3: q[8]=1
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 19, count: 0)!=1: return false
+		if q[9]!=19: return false
+		if failure!=1 and failure!=3:
+			if q[2]!=2068: return false
+			if failure==4:
+				if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 3)!=1 or q[14]!=4294967295: return false
+			else:
+				if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 2)!=1 or q[2]!=2069: return false
+				if failure==0:
+					if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 2)!=0 or q[24]!=2 or q[21]!=19: return false
+					continue
+				if gv_windows_ack(edit q: q.as_mut_slice(), native: 4, value: 0, count: 0)!=1 or q[14]!=4: return false
+		if q[2]!=2071 or q[9]!=19: return false
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 0)!=2 or q[21]!=0: return false
+		if failure==1 and q[14]!=2: return false
+		if failure==3 and q[14]!=14: return false
+	return true
+
+pub fn test_gv_windows_modes() -> bool:
+	facets fuel
+	for failure in 0..<6:
+		var q: FixedArray[u64,38]=fixed_new()
+		q[15]=24
+		q[16]=123
+		q[17]=456
+		q[19]=1
+		if failure==5: q[19]=0
+		if gv_window_step(edit q: q.as_mut_slice())!=1 or q[2]!=2072 or q[10]!=456: return false
+		if failure==1:
+			if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 0)!=2 or q[14]!=7: return false
+			continue
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 1, count: 0)!=1 or q[2]!=2064: return false
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 1)!=1 or q[2]!=2065: return false
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 1)!=1 or q[2]!=2066 or q[12]!=34: return false
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 2)!=1 or q[2]!=2067: return false
+		if failure==2:
+			if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 2)!=2 or q[14]!=8: return false
+			continue
+		q[35]=2
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 2)!=1: return false
+		if failure!=5:
+			if q[2]!=2073 or q[12]!=36 or q[10]!=2 or q[13]!=2: return false
+			if failure==3:
+				if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 7, count: 1)!=2 or q[14]!=9: return false
+				continue
+			q[36]=2
+			if failure==4:
+				if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 7, count: 3)!=2 or q[14]!=9: return false
+				continue
+			if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 7, count: 2)!=1 or q[27]!=7: return false
+		if q[2]!=2074 or q[10]!=456: return false
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 9, count: 0)!=0 or q[28]!=9: return false
+		if q[25]!=1 or q[26]!=2: return false
+	return true
+
+pub fn test_gv_windows_attach() -> bool:
+	facets fuel
+	for cmd in 27..<30:
+		var q: FixedArray[u64,32]=fixed_new()
+		q[15]=as_u64(cmd)
+		q[22]=999
+		if cmd==27:
+			if gv_window_step(edit q: q.as_mut_slice())!=2 or q[14]!=10: return false
+			q[17]=1
+		if cmd==28:
+			if gv_window_step(edit q: q.as_mut_slice())!=2 or q[14]!=11: return false
+			q[17]=2
+			q[18]=2
+			q[19]=2
+			if gv_window_step(edit q: q.as_mut_slice())!=2 or q[14]!=12: return false
+			q[20]=3
+		q[14]=0
+		if gv_window_step(edit q: q.as_mut_slice())!=1 or q[2]!=2048+as_u64(cmd): return false
+		if cmd==29: q[8]=1
+		let result=gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 23, count: 0)
+		if cmd==29:
+			if result!=1 or q[14]!=14: return false
+		else:
+			if result!=0: return false
+			q[4]=0
+			q[15]=31
+			q[23]=1
+			if gv_window_step(edit q: q.as_mut_slice())!=4: return false
+			q[23]=0
+			if gv_window_step(edit q: q.as_mut_slice())!=1: return false
+		if q[2]!=2079 or q[9]!=23: return false
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 0)!=1 or q[2]!=2080 or q[9]!=999: return false
+		let end=gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 0)
+		if cmd==29 and end!=2: return false
+		if cmd!=29 and end!=0: return false
+		if q[16]!=0 or q[22]!=0: return false
+	return true
+
+pub fn test_gv_windows_credit_rate() -> bool:
+	facets fuel
+	var short: FixedArray[u64,31]=fixed_new()
+	if gv_window_step(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,32]=fixed_new()
+	if gv_window_step(edit q: q.as_mut_slice())!=4: return false
+	q[15]=34
+	if gv_window_step(edit q: q.as_mut_slice())!=4: return false
+	q[15]=22
+	q[1]=18446744073709551614
+	if gv_window_step(edit q: q.as_mut_slice())!=2 or q[14]!=4294967295: return false
+	q[15]=29
+	if gv_window_step(edit q: q.as_mut_slice())!=3: return false
+	q[1]=1
+	q[15]=30
+	if gv_window_step(edit q: q.as_mut_slice())!=2 or q[14]!=13: return false
+	q[18]=1
+	if gv_window_step(edit q: q.as_mut_slice())!=0: return false
+	q[18]=0
+	q[16]=123
+	q[17]=2
+	if gv_window_step(edit q: q.as_mut_slice())!=0: return false
+	q[17]=4
+	q[20]=60
+	if gv_window_step(edit q: q.as_mut_slice())!=1: return false
+	return q[2]==2078 and q[9]==123 and q[10]==60
+

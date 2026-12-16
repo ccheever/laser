@@ -47,3 +47,15 @@ the queued errors which invoke the driver. Host time, destruction, waits
 and timing operations have protocol tests only. One mutant passed a wait
 timeout to other operations and survived until the unused payload was
 checked. Fresh and stale completion tests include the last u64 ticket.
+
+## Window owner
+
+The actual Rust enumerate loop issued the count and buffer requests for
+three list types. Capturing call capacity revealed the distinction between
+INCOMPLETE at count and values, and successful truncation after a count
+shrinks. The window tests also check cancellation after native creation,
+retirement before a failed replacement, FIFO membership, bounds, and
+release before dropping the window. Seven rate and capacity mutants escaped
+the initial sweep. Additional protocol tests refused all seven. The host
+still owns platform objects and list backing. K determines needed capacity
+before asking for values. No real display has participated in these tests.

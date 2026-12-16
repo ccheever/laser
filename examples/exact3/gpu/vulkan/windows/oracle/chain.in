@@ -91,3 +91,38 @@ mod operations {
         }
     }
 }
+
+mod lists {
+    use ash::vk;
+    type Result<T>=std::result::Result<T,vk::Result>;
+    // ENUMERATE
+    #[test]
+    fn enumerate_calls(){
+        for op in [16,18,20]{
+            for trace in [vec![(0,0)],vec![(-4,0)],vec![(5,0)],vec![(0,2),(-1,0)],
+                vec![(0,2),(0,1)],vec![(0,2),(0,3)],vec![(0,1),(5,1),(0,3),(0,3)],
+                vec![(0,1),(5,1),(-4,0)],vec![(0,1),(5,1),(0,0)]]{
+                let mut q=[0u64;40];
+                q[0]=4;q[15]=op;q[16]=9;
+                let mut index=0;
+                let result=enumerate::<u64>(|n,p|{
+                    let mut expected=q;expected[1]+=1;expected[2]=2048+op+(!p.is_null()) as u64;
+                    expected[9]=9;expected[12]=32;expected[13]=*n as u64;
+                    compare!(gv_window_step,q,expected,1);
+                    q=expected;
+                    let (code,count)=trace[index];index+=1;
+                    q[3]=4;q[4]=q[1];q[5]=code as u32 as u64;q[7]=count as u64;
+                    *n=count;
+                    vk::Result::from_raw(code).result()
+                });
+                assert_eq!(index,trace.len());
+                let mut expected=q;expected[2]=0;
+                let status=match result{
+                    Ok(list)=>{expected[24]=list.len() as u64;0}
+                    Err(e)=>{expected[14]=e.as_raw() as u32 as u64;2}
+                };
+                compare!(gv_window_step,q,expected,status);
+            }
+        }
+    }
+}

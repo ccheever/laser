@@ -47,12 +47,12 @@ def campaigns(old):
         blocks = re.split(rb'(?m)(?=^(?:pub )?fn )',(scratch/'tests').read_bytes())
         tests = b''.join(b for b in blocks if b.startswith(b'fn gv_word') or any(n in b for n in names))
         assert all(b'test_'+n+b'_' in tests for n in names)
-        deps = {'surface.lsrk':['windows.lsrk']}.get(unit,[])
+        deps = {'surface.lsrk':['windows.lsrk'],'window.lsrk':['effects.lsrk']}.get(unit,[])
         inputs = {k:files[k] for k in [unit,*deps]}
-        inputs.update({p:v for p,v in imports.items() if p.encode() in files[unit]})
+        inputs.update({p:v for p,v in imports.items() if p.encode() in b''.join(inputs.values())})
         inputs['tests'] = faults.test_exports(tests)
         inputs['wasm.cjs'] = Path('../oracle/wasm.cjs').read_bytes()
-        cmds = faults.commands("cat " + " ".join([unit,*deps]) + " tests > mutated.lsrk && ")
+        cmds = faults.commands("cat " + " ".join([*deps,unit] if unit=="window.lsrk" else [unit,*deps]) + " tests > mutated.lsrk && ")
         cache = scratch/(unit+'.json')
         prior = json.loads(cache.read_text()) if cache.exists() else old.get(unit)
         if prior and faults.matches(key, prior, inputs, cmds):
