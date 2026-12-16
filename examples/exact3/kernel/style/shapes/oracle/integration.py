@@ -1,7 +1,7 @@
 """Audit the real entry points in both Cargo suites and in the example."""
 from pathlib import Path
 import os, re, subprocess
-import overlay
+import overlay, answers
 
 
 def flags(abi):
@@ -26,7 +26,7 @@ def suites(c,folder,env):
         if env:
             calls = sorted(set(trace.read_text().splitlines()))
             c.stage.setdefault("bindings",{})[package]=calls
-            assert "ks_clip_path_parse" in calls and "ks_shape_outside_parse" in calls
+            assert "ks_clip_dispatch" in calls and "ks_shape_outside_parse" in calls
             if package=="exact-kernel-style":
                 assert "ks_corner_outline" in calls and "ks_corner_inner_outline" in calls
             print(package,calls,flush=True)
@@ -35,25 +35,35 @@ def suites(c,folder,env):
 
 
 def audit(c,here,env):
-    exe=c.target/"integrated/release/examples/shapes"
+    example=c.target/"integrated/release/examples/shapes"
     trace=c.work/"audit.trace"
-    def invoke(skip):
+    def invoke(exe,mode="",name=""):
         trace.write_text("")
-        proc=subprocess.run([exe],env=dict(os.environ,**env,KS_TRACE_PATH=str(trace),KS_SKIP_K=skip),
-                            capture_output=True,timeout=60)
+        opts=dict(KS_SKIP_K="",KS_CHANGE="",KS_TRACE_PATH=str(trace))
+        if mode:
+            opts[mode]=name
+        proc=subprocess.run([exe],env=dict(os.environ,**opts),capture_output=True,timeout=60)
         return proc, set(trace.read_text().splitlines())
-    control,names=invoke("")
-    assert control.returncode==0 and control.stdout==(here/"vectors.txt").read_bytes()
-    entries=set(re.findall(r"k::(ks_\w+)\(","\n".join(p.read_text() for p in (here/"adapter").glob("*.rs"))))
-    assert entries==names,(entries-names,names-entries)
-    refused={}
-    for name in sorted(names):
-        fault,touched=invoke(name)
-        assert name in touched and (fault.returncode or fault.stdout!=control.stdout),name
-        refused[name]=dict(exit=fault.returncode,output_changed=fault.stdout!=control.stdout)
-    print("skipped bindings refused",len(refused),flush=True)
-    c.stage["skipped_calls"]=refused
-    c.stage["commands"].append("KS_SKIP_K=<each skipped_calls key> $CARGO_TARGET_DIR/integrated/release/examples/shapes")
+    modes={"KS_SKIP_K":"skipped_calls","KS_CHANGE":"changed_answers"}
+    for key in modes.values():
+        c.stage[key]={}
+    for exe,files in [(example,list((here/"adapter").glob("*.rs"))),
+                      (c.work/"shape_constants",[here/"constants.rs"])]:
+        control,names=invoke(exe)
+        assert control.returncode==0 and control.stdout
+        if exe==example:
+            assert control.stdout==(here/"vectors.txt").read_bytes()
+        entries=answers.entries(files)
+        assert entries==names,(entries-names,names-entries)
+        for mode,key in modes.items():
+            for name in sorted(names):
+                fault,touched=invoke(exe,mode,name)
+                assert name in touched and (fault.returncode or fault.stdout!=control.stdout),(mode,name)
+                c.stage[key][name]=dict(exit=fault.returncode,output_changed=fault.stdout!=control.stdout)
+            command=str(exe).replace(str(c.target),"$CARGO_TARGET_DIR")
+            c.stage["commands"].append(f"{mode}=<each binding of {exe.name}> {command}")
+    for key in modes.values():
+        print(key,"refused",len(c.stage[key]),flush=True)
 
 
 def compare(g):
