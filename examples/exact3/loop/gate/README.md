@@ -91,3 +91,11 @@ check environment, inspect each survivor and copy the resulting
 Use `python3 -B oracle/stress.py` after building the adapter for the two
 ignored resource-heavy fixtures. The ignored signal subprocess is invoked
 by its parent. The workspace-wide seed test requires Git history.
+
+The supplement in oracle/guards.lsrk exercises queue corruption and stale
+lock completions. After refreshing the primary sweep, run
+`python3 -B oracle/guards.py record` to replay every surviving
+non-equivalent change against those cases. The guard driver tests each
+matching location when two operators on a line have the same spelling.
+Both the primary and supplemental records carry digests. The normal check
+verifies them before accepting their counts.

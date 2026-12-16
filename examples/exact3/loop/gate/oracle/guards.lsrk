@@ -1,0 +1,63 @@
+pub fn test_lo_gate_empty_pending() -> bool:
+	facets no_gc, fuel
+	var empty: FixedArray[u64,6]=fixed_new()
+	var a: FixedArray[u64,11]=fixed_new()
+	var rows: FixedArray[u64,3]=fixed_new()
+	rows[1]=4294967296
+	rows[2]=4294967296
+	if not lo_gate_order(rows: rows.as_slice(), text: b"x", edit q: a.as_mut_slice()): return false
+	if lo_gate_pending(event: 1, payload: 0, edit q: empty.as_mut_slice())!=0: return false
+	a[0]=0
+	a[2]=0
+	if lo_gate_pending(event: 1, payload: 0, edit q: a.as_mut_slice())!=9: return false
+	a[0]=1
+	a[2]=1
+	a[1]=2
+	if lo_gate_pending(event: 1, payload: 0, edit q: a.as_mut_slice())!=9: return false
+	a[1]=0
+	a[2]=3
+	if lo_gate_pending(event: 1, payload: 0, edit q: a.as_mut_slice())!=9: return false
+	a[2]=1
+	if lo_gate_pending(event: 1, payload: 0, edit q: a.as_mut_slice())!=1: return false
+	if lo_gate_pending(event: 7, payload: 0, edit q: a.as_mut_slice())!=9: return false
+	a[6]=1
+	if lo_gate_pending(event: 2, payload: 0, edit q: a.as_mut_slice())!=9: return false
+	a[6]=0
+	a[5]=1
+	if lo_gate_pending(event: 4, payload: 0, edit q: a.as_mut_slice())!=9: return false
+	a[5]=0
+	if lo_gate_pending(event: 4, payload: 0, edit q: a.as_mut_slice())!=4: return false
+	if lo_gate_pending(event: 1, payload: 0, edit q: a.as_mut_slice())!=1 or a[5]!=1: return false
+	return lo_gate_pending(event: 1, payload: 0, edit q: a.as_mut_slice())==0
+
+pub fn test_lo_gate_ascending() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,6]=fixed_new()
+	var q: FixedArray[u64,16]=fixed_new()
+	rows[3]=1
+	if not lo_gate_order(rows: rows.as_slice(), text: b"", edit q: q.as_mut_slice()): return false
+	if lo_gate_pending(event: 1, payload: 0, edit q: q.as_mut_slice())!=1 or q[4]!=1: return false
+	if lo_gate_pending(event: 5, payload: 0, edit q: q.as_mut_slice())!=1: return false
+	return lo_gate_pending(event: 4, payload: 0, edit q: q.as_mut_slice())==9
+
+pub fn test_lo_gate_index_busy_and_stale() -> bool:
+	var st: FixedArray[u64,21]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	let s=st.as_mut_slice()
+	if lo_gate_index(action: 0, name: b"", edit state: s, reply: r.as_slice())!=18: return false
+	if lo_gate_index_ok(edit s:)!=2 or lo_gate_index_ok(edit s:)!=11: return false
+	r[3]=s[2]
+	r[4]=s[3]
+	if lo_gate_index(action: 1, name: b"", edit state: s, reply: r.as_slice())!=11: return false
+	r[0]=s[1]
+	r[3]=0
+	if lo_gate_index(action: 1, name: b"", edit state: s, reply: r.as_slice())!=11: return false
+	r[3]=s[2]
+	r[4]=7
+	if lo_gate_index(action: 1, name: b"", edit state: s, reply: r.as_slice())!=11: return false
+	r[4]=s[3]
+	r[1]=1
+	r[5]=20000001
+	if lo_gate_index(action: 1, name: b"", edit state: s, reply: r.as_slice())!=33 or s[6]!=20000000: return false
+	if lo_gate_index_ok(edit s:)!=11: return false
+	return lo_gate_index_ok(edit s:)==7 and s[16]==2

@@ -87,3 +87,18 @@ The separate ignored processor fixture passed in both forms. The ignored
 read_dir of target/debug/deps returned NotFound on the initial reading.
 It never reached the intended comparison. This is additional evidence
 outside the default test totals. See oracle/stress-result.txt.
+
+## Mutation results
+
+The final six primary sweeps each seeded 40 changes. The first replay
+rejected 224 of 240. Additional queue and index tests rejected 12 more.
+The sweep records do not distinguish duplicate operators on one line.
+The follow-up tested all matching positions. One short queue test initially
+failed to distinguish a missing length check because its cursor was also
+invalid. Making the cursor valid isolated the length check.
+
+Four changes preserve behavior. Two assign the existing value on equality,
+the queue size equality is refused by the subsequent exact size check,
+and the URL terminator cannot itself begin a path. See mutation-survivors.tsv
+for locations. This is a sample. It does not establish exhaustive fault
+coverage.
