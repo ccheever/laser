@@ -27,6 +27,9 @@ assert vectors==counts('wasm-run.log',r'(\d+) Wasm comparisons passed')[0]
 batches=inputs()
 tests=sum(checked(p,p.with_suffix('.json')) for p in batches)
 assert tests==vectors+1
+seed,generated,rejections,miss=counts("generated.log",r'seed (\d+) generated (\d+) errors (\d+) mismatches (\d+)')
+assert generated>=1_000_000 and 0<rejections<generated and miss==0
+reached=json.loads(Path('reached.json').read_text())
 mutations=audit()
 extra=json.loads(Path('boundaries.json').read_text())
 assert set(extra)=={name for name,_,_ in faults}
@@ -48,8 +51,9 @@ report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],host=pl
  joined=dict(approved=approved,residual=sites-approved),focused=dict(approved=focused,residual=checks-focused)),
  rung2=dict(commands=["cargo test --offline --locked -p contract-syntax (capture)",
  "cargo build --offline --locked --release -p contract-syntax", "./driver", "node oracle/wasm.js",
- "laser test <replay> --pilot-fuel 500000000 --json", "bash oracle/mutate.sh (kmutate per file, seed 41)",
- "python3 -B oracle/boundaries.py"],
+ "laser test <replay> --pilot-fuel 500000000 --native-timeout-ms 3600000 --json", "bash oracle/mutate.sh (kmutate per file, seed 41)",
+ "python3 -B oracle/boundaries.py", "./driver generate", "python3 -B oracle/reached.py"],
+ reached=reached,generated=dict(seed=seed,inputs=generated,errors=rejections,mismatches=miss),
  normalization_calls=calls,distinct_projected_inputs=distinct,added= vectors-distinct,
  vectors=vectors,changed=changed,errors=errors,mismatches=diff,wasm=vectors,
  vector_sha256=hashlib.sha256(Path('loans.bin').read_bytes()).hexdigest(),

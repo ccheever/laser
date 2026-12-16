@@ -12,7 +12,7 @@ def audit():
     faults=[]
     for name in (group/'sources.txt').read_text().split():
         changes=list(rows(Path('mutations')/(name+'.tsv')))
-        assert len(changes)>=2 and any(r['result']=='refused' for r in changes),name
+        assert len(changes)==2 and any(r['result']=='refused' for r in changes),name
         for r in changes:
             assert r['file']==name and r['result'] in ('refused','SURVIVED'),r
             if r['result']=='SURVIVED':assert accepted.get(signature(r)),r
