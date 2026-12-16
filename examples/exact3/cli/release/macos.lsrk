@@ -1,0 +1,124 @@
+// The command receives a trimmed identity from xcli_build. Keep original
+// presence separate because a blank identity is itself an error.
+fn xcli_mac_bad(reason: Slice[u8],edit d: Slice[u8]) -> i64:
+	var p: u32=0
+	xcli_p_u(edit d:,edit p:,x: 2)
+	xcli_p_s(edit d:,edit p:,s: b"cli.argument-malformed")
+	xcli_p_s(edit d:,edit p:,s: reason)
+	xcli_p_s(edit d:,edit p:,s: b"No macOS release was published.")
+	xcli_p_s(edit d:,edit p:,s: b"exact build macos --release [--dmg] [--sign-identity <identity> [--notary-profile <profile>]]")
+	return xcli_y_done(n: p,cap: d.len)
+
+fn xcli_mac_product(info: Slice[u32],profile,mode,product: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	xcli_p_u(edit d:,edit p:,x: 6)
+	let start=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: b"{\"target\":\"macos\",\"release\":")
+	xcli_ct_bool(x: info[1],edit d:,edit p:)
+	if info[1]!=0: xcli_p_b(edit d:,edit p:,s: b",\"flavor\":\"release\"")
+	else: xcli_p_b(edit d:,edit p:,s: b",\"flavor\":\"development\"")
+	xcli_p_b(edit d:,edit p:,s: b",\"sdk\":null,\"profile\":")
+	if not xcli_c_quoted(edit d:,edit p:,s: profile): return -1
+	xcli_p_b(edit d:,edit p:,s: b",\"build_mode\":")
+	if mode[0]==34: xcli_p_b(edit d:,edit p:,s: mode)
+	else: xcli_p_b(edit d:,edit p:,s: b"null")
+	xcli_p_b(edit d:,edit p:,s: b",\"permits_native_code_ota\":")
+	if base_compare(a: profile,b: b"app-store")==0 or base_compare(a: profile,b: b"play")==0: xcli_p_b(edit d:,edit p:,s: b"false")
+	else: xcli_p_b(edit d:,edit p:,s: b"true")
+	xcli_p_b(edit d:,edit p:,s: b",\"privacy_manifest\":null,\"symbol_archive\":null")
+	if info[3]!=0:
+		xcli_p_b(edit d:,edit p:,s: b",\"distributable\":false,\"notarized\":false,\"macos_host_pack\":null,\"dsym_archive\":null,\"dmg\":null,\"dmg_bytes\":null,\"hardened_runtime\":")
+		xcli_ct_bool(x: info[5],edit d:,edit p:)
+		xcli_p_b(edit d:,edit p:,s: b",\"signed\":null,\"bundle\":null}")
+		xcli_p_close(edit d:,p:,start:)
+		xcli_p_b(edit d:,edit p:,s: b"build macos (")
+		xcli_p_b(edit d:,edit p:,s: profile)
+		xcli_p_b(edit d:,edit p:,s: b", plan): ok")
+		return xcli_y_done(n: p,cap: d.len)
+	xcli_p_b(edit d:,edit p:,s: b",\"distributable\":")
+	xcli_ct_bool(x: info[6],edit d:,edit p:)
+	xcli_p_b(edit d:,edit p:,s: b",\"notarized\":")
+	xcli_ct_bool(x: info[6],edit d:,edit p:)
+	if not xcli_ios_field(doc: product,key: b"macos_host_pack",edit d:,edit p:): return -2
+	if not xcli_ios_field(doc: product,key: b"plan_digest",edit d:,edit p:): return -2
+	if not xcli_ios_field(doc: product,key: b"dsym_archive",edit d:,edit p:): return -2
+	if not xcli_ios_field(doc: product,key: b"dmg",edit d:,edit p:): return -2
+	if not xcli_ios_field(doc: product,key: b"dmg_bytes",edit d:,edit p:): return -2
+	if not xcli_ios_field(doc: product,key: b"signed",edit d:,edit p:): return -2
+	if not xcli_ios_field(doc: product,key: b"bundle",edit d:,edit p:): return -2
+	let dmg=xcli_co_find(s: product,key: b"dmg")
+	let packaged=product[as_u32(dmg>>32)]==34
+	let signed=xcli_co_find(s: product,key: b"signed")
+	xcli_p_b(edit d:,edit p:,s: b",\"hardened_runtime\":")
+	if packaged: xcli_ct_bool(x: info[14],edit d:,edit p:)
+	else: xcli_ct_bool(x: info[13],edit d:,edit p:)
+	xcli_p_b(edit d:,edit p:,s: b"}")
+	xcli_p_close(edit d:,p:,start:)
+	if info[1]!=0: xcli_p_b(edit d:,edit p:,s: b"build macos (release, ")
+	else: xcli_p_b(edit d:,edit p:,s: b"build macos (development, ")
+	if product[as_u32(signed>>32)]==116: xcli_p_b(edit d:,edit p:,s: b"signed): ")
+	else: xcli_p_b(edit d:,edit p:,s: b"unsigned): ")
+	if not xcli_ios_string(doc: product,span: xcli_co_find(s: product,key: b"bundle"),edit d:,edit p:): return -1
+	if packaged:
+		xcli_p_b(edit d:,edit p:,s: b" + ")
+		if not xcli_ios_string(doc: product,span: dmg,edit d:,edit p:): return -1
+	return xcli_y_done(n: p,cap: d.len)
+
+// phase, release, dmg, plan, unsigned, original identity, notary,
+// pack, export, allow-unpinned, apple, xcode, remote, two runtime bits.
+@export_abi
+pub fn xcli_macos(info: Slice[u32],tag,profile,identity,notary,product: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if info.len!=15 or info[0]>5: return -2
+	let phase=info[0]
+	let has=identity.len!=0
+	let notarize=info[6]!=0
+	let pack=info[7]!=0
+	let exporting=info[8]!=0
+	let unsigned=info[4]!=0
+	let span=dg_trim(b: notary,a: dg_span(lo: 0,hi: notary.len),left: true)
+	if (info[2]!=0 or has or notarize or pack or exporting) and info[1]==0:
+		return xcli_mac_bad(reason: b"packaging, signing and prebuilt archives require --release on macOS",edit d:)
+	if info[9]!=0 or (pack and exporting):
+		return xcli_mac_bad(reason: b"choose either --export-host-pack or a matching --host-pack for macOS",edit d:)
+	if (has and unsigned) or (info[5]!=0 and (not has or base_compare(a: identity,b: b"-")==0)):
+		return xcli_mac_bad(reason: b"specify a signing identity without --unsigned, or omit --sign-identity for ad hoc signing",edit d:)
+	if notarize and (dg_len(a: span)==0 or not has or base_compare(a: profile,b: b"direct")!=0):
+		return xcli_mac_bad(reason: b"notarization requires --profile direct, --sign-identity and a named Keychain profile",edit d:)
+	var p: u32=0
+	if phase==0:
+		xcli_p_u(edit d:,edit p:,x: 1)
+		return xcli_y_done(n: p,cap: d.len)
+	if tag.len>32: return -2
+	var reply: FixedArray[u8,1024]=fixed_new()
+	let n=xcli_s_mode(host: tag,target: b"macos",sdk: false,xcode: info[11]!=0,remote: info[12]!=0,edit output: reply.as_mut_slice())
+	if n==0: return -2
+	let mode=reply.as_slice().take(n)
+	if info[3]!=0: return xcli_mac_product(info:,profile:,mode:,product:,edit d:)
+	if mode[0]!=34: return xcli_bt_unavailable(mode:,edit d:)
+	if xcli_sign_choice(unsigned:,macos: info[10]!=0)==2: xcli_p_u(edit d:,edit p:,x: 4)
+	else if phase==1:
+		xcli_p_u(edit d:,edit p:,x: 5)
+		xcli_p_s(edit d:,edit p:,s: notary.tail(as_u32(span)).take(dg_len(a: span)))
+		if exporting: xcli_p_s(edit d:,edit p:,s: b"MacHostPack")
+		else: xcli_p_s(edit d:,edit p:,s: b"")
+	else if phase==2: return xcli_mac_product(info:,profile:,mode:,product:,edit d:)
+	else if phase==3:
+		xcli_p_u(edit d:,edit p:,x: 7)
+		xcli_p_s(edit d:,edit p:,s: b"check.finding")
+		xcli_p_s(edit d:,edit p:,s: product)
+		xcli_p_s(edit d:,edit p:,s: b"Check the source for this host")
+		xcli_p_u(edit d:,edit p:,x: 4)
+		xcli_p_s(edit d:,edit p:,s: b"exact")
+		xcli_p_s(edit d:,edit p:,s: b"check")
+		xcli_p_s(edit d:,edit p:,s: b"macos")
+		xcli_p_s(edit d:,edit p:,s: b"--json")
+	else if phase==4: xcli_p_u(edit d:,edit p:,x: 8)
+	else:
+		xcli_p_u(edit d:,edit p:,x: 10)
+		xcli_p_s(edit d:,edit p:,s: b"cli.internal")
+		xcli_p_s(edit d:,edit p:,s: product)
+		xcli_p_s(edit d:,edit p:,s: b"The macOS build did not complete.")
+	return xcli_y_done(n: p,cap: d.len)

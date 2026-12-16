@@ -257,3 +257,16 @@ runtime adapter on the same services. It compares calls, arguments,
 findings, text and structured values before recording packet vectors.
 The Cargo overlay uses the real services. It retains the stock table,
 parser and other CLI handlers outside this group.
+
+### macOS requests
+
+xcli_macos checks the original options before requesting host facts
+(1). The trimmed identity and its original presence are separate.
+A plan can publish a null mode when no host is available. The provider
+runs only on request 5. It borrows a trimmed notary profile and the
+export suffix selected by K. K selects the packaged runtime flag if
+a disk image exists, handles admission and tool errors, and formats
+the terminal result. The presentation service still maps refusals
+to diagnostics using the admission context. The packager and host hold
+paths and product handles until K publishes a result. The harness uses
+deterministic packaging services. It never notarizes a bundle.

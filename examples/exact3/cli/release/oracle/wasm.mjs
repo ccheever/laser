@@ -396,4 +396,11 @@ for (const [, , rows] of fs.readFileSync('ios.jsonl','utf8').trim().split('\n').
         verify(dst=>k.laser_xcli_ios(slice(0,info.length),...args,failed,dst,base+128),packet)
     }
 }
+for (const [, , rows] of fs.readFileSync('mac.jsonl','utf8').trim().split('\n').map(s=>JSON.parse(s))) {
+    for (const [info,tag,profile,identity,notary,product,packet] of rows) {
+        info.forEach((n,i)=>mem.writeUInt32LE(n,at(0)+4*i))
+        const args=[tag,profile,identity,notary,product].map((s,i)=>loan(i+1,s))
+        verify(dst=>k.laser_xcli_macos(slice(0,info.length),...args,dst,base+128),packet)
+    }
+}
 console.log(calls)

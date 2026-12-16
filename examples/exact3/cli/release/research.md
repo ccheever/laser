@@ -697,3 +697,28 @@ interval spanned zero. For 1,680 claims the medians were 0.674 and
 2.883 ms with peak RSS 5,242,880 and 5,406,720 bytes. The K claims
 path includes JSON conversion and multiple scans. This is a regression
 at the observed boundary. These samples predate the iOS adapter.
+
+## macOS command
+
+[observed] The host mode planner in vendor/toolchain also serves macOS.
+K preserves the original flag precedence before probing the platform
+and the distinction between an unavailable plan and an unavailable
+build. The original handler and runtime adapter agreed on 64 scenarios,
+113 steps, including an unsigned bundle, export, notary whitespace,
+a maximum u64 disk image size and all three packaging error categories.
+The 68 distinct packet cases passed the three-arm test. This comparison
+uses a recording service for the build_artifacts call. Real signing and
+notarization were not measured. The presentation case checks routing
+to a borrowed mapper. It does not validate the mapper itself.
+
+[observed] The macOS sweep initially left three changes. Adding a
+development product brought the count to 65 calls and 116 steps.
+An invalid phase exercises the input guard. The mode planner always
+writes a nonempty success or a bounded refusal for the four host tags.
+See mutation-survivors.tsv for the independent guard on this invariant.
+
+[observed] Both stock and adapted runs of the original CLI and
+exact-session-verify CLI tests had the same 200 named outcomes in the
+first release-only comparison. All four original iOS tests passed.
+The verifier exercised a real command via EXACT_VERIFY_TEST_BINARY.
+Seven of its cases were ignored by Rust. None is counted as passed.

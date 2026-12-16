@@ -9,7 +9,7 @@ w,report=run.work,run.report
 oracle=Path('release/oracle').resolve()
 print(w,flush=True)
 from stage import stage
-import ios
+import ios, mac
 body=stage(w)
 if mode!='sample':
     run.build(body)
@@ -23,10 +23,11 @@ if mode!='sample':
     symbol_tests=vectors_symbols.replay(oracle)
     push_tests=vectors_push.replay(oracle)
     receipt_tests=vectors_receipt.replay(oracle)
-    report['tests']=run.replay(body,ios.replay(oracle)+tests+vectors_stderr.replay(oracle)+vectors_android.replay(oracle)+vectors_sign.replay()+vectors_step.replay(oracle)+update_tests+why_tests+setup_tests+build_tests+host_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
+    report['tests']=run.replay(body,mac.replay(oracle)+ios.replay(oracle)+tests+vectors_stderr.replay(oracle)+vectors_android.replay(oracle)+vectors_sign.replay()+vectors_step.replay(oracle)+update_tests+why_tests+setup_tests+build_tests+host_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
     print(report['lean'], report['tests']['passed'],flush=True)
 if mode!='bench':
     shutil.copy(oracle/'ios.jsonl',w)
+    shutil.copy(oracle/'mac.jsonl',w)
     vectors_verify.wasm(oracle,w)
     vectors_update.wasm(oracle,w)
     vectors_why.wasm(oracle,w)
@@ -44,7 +45,7 @@ if mode!='bench':
     (w/'manual.lsrk').write_text(body)
     data=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
-        '--wasm-export','laser_xcli_ios','--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
+        '--wasm-export','laser_xcli_macos','--wasm-export','laser_xcli_ios','--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
         '--wasm-export','laser_xcli_wait','--wasm-export','laser_xcli_update',
         '--wasm-export','laser_xcli_android_stderr',
         '--wasm-export','laser_xcli_android_begin','--wasm-export','laser_xcli_android_packet',
@@ -66,7 +67,9 @@ if mode in ('all','bench'):
     os.environ['XCLI_BINDINGS']=str(w/'abi/manual.rs')
     report['rustc']=run.run('rustc','--version').strip()
     verify.compare(run,oracle,w)
-    if mode=='all': ios.compare(run,oracle,w)
+    if mode=='all':
+        ios.compare(run,oracle,w)
+        mac.compare(run,oracle,w)
     verify.generated(run,oracle,w)
     updates.compare(run,oracle,w)
     updates.live(run,oracle,w)
@@ -106,11 +109,30 @@ if mode=='bench':
     measure(w,oracle,report,('resolve','symbolicate'),'symbols-timing.json')
     measure(w,oracle,report,('profile','receipts'),'push-timing.json')
 if mode=='all':
-    import fault_cache
-    report['mutations']=fault_cache.check(run, body, dict(ios=ios.replay(oracle),
+    import fault_cache, suites, sweep, mac_sweep, csv
+    report['integration']=suites.compare(run.tree,w,oracle)
+    for name, module in [('ios', sweep), ('macos',mac_sweep)]:
+        cached=module.sweep()
+        with (oracle.parent/(name+'-mutations.tsv')).open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        with (oracle.parent/'mutation-survivors.tsv').open() as f:
+            reasons=list(csv.DictReader(f,delimiter='\t'))
+        signature=lambda row:tuple(row[k] for k in ('file','line','was','became'))
+        survivors=[signature(row) for row in rows if row['result']=='SURVIVED']
+        assert rows and all(row['result'] in ('refused','SURVIVED') for row in rows)
+        assert survivors==[signature(row) for row in reasons if row['file']==name+'.lsrk' and row['reason']]
+        report[name+'_mutations']=dict(**cached, refused=len(rows)-len(survivors), equivalent=survivors)
+    # These seven controllers and iOS are independent of the macOS
+    # consumer. Their mutation runs link only their original providers.
+    mac_source=(oracle.parent/'macos.lsrk').read_text()
+    assert body.endswith(mac_source)
+    providers=body[:-len(mac_source)]
+    (w/'joined.lsrk').write_text(providers)
+    report['mutations']=fault_cache.check(run, providers, dict(ios=ios.replay(oracle),
         verify=tests, update=update_tests, why=why_tests, setup=setup_tests, push=push_tests,
         symbols=symbol_tests, migrate=migration_tests))
-    import suites
-    report['integration']=suites.compare(run.tree,w,oracle)
+    report['tests'].pop('entries')
+    report['rungs']={'1':'lean and wasm32','2':'tests, Rust comparisons and mutations',
+                     '3':'integration compared by name, stock failures remain'}
     (oracle.parent/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 shutil.rmtree(w)
