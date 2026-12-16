@@ -7,12 +7,16 @@ def report(cmd,code,msg):
     sites=[]
     incomplete=[]
     parts=re.split(r'(?m)^ +(?:Running ([^\n]+\.rs) \([^\n]+\)|Doc-tests (\S+))$',msg)
+    cargo=[parts[0]]
     for unit,doc,part in zip(parts[1::3],parts[2::3],parts[3::3]):
         name=unit or 'doc '+doc
         rows=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out',part)
         if not rows:
             incomplete.append(name)
             continue
+        # Child processes print their own "error:" lines before the harness
+        # result. Only the outer Cargo diagnostics follow the last summary.
+        cargo.append(part.rsplit('test result:',1)[-1])
         passed,failed,ignored,measured,filtered=map(int,rows[-1])
         targets.append((name,passed,failed,ignored,measured,filtered))
         for test in re.findall(r'(?m)^test (\S+) \.\.\. FAILED$',part):
@@ -28,7 +32,7 @@ def report(cmd,code,msg):
     if code or failures:
         result['failures']=sorted(t for _,t in failures)
         result['failure_sites']=sorted(' | '.join(site) for site in sites)
-    errors=re.findall(r'^error: (.*)$',msg,re.M)
+    errors=re.findall(r'^error: (.*)$','\n'.join(cargo),re.M)
     unexpected=[e for e in errors if not re.match(r'(?:test failed, to rerun pass |\d+ targets? failed:)',e)]
     result['valid']=bool(targets and result['passed'] and not incomplete and not unexpected
         and code==(101 if result['failed'] else 0)
@@ -42,6 +46,7 @@ def matches(actual,stock):
 
 def self_test():
     msg="""     Running tests/web.rs (web)
+error: Cannot find module from browser fixture
 test present ... ok
 test another ... FAILED
 thread 'another' (23) panicked at web/tests/web.rs:9:1:
@@ -54,4 +59,5 @@ error: test failed, to rerun pass web
                     ('Running','Skipped'),('test result','truncated'),('test failed,','link failed,')]:
         assert not matches(report([],101,msg.replace(old,new)),ref)
     assert not matches(report([],1,msg),ref)
+    assert not matches(report([],101,msg+'error: could not compile target\n'),ref)
     assert not matches(report([],0,''),report([],0,''))

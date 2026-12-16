@@ -136,6 +136,8 @@ def audit(work,env,log,report):
     # Exercise entries absent from the storefront using the original unit
     # and browser tests. Select only cases with confirmed positive receipts.
     cases=controls.get('extra',{})
+    if 'web_transaction_apply_write' in observed and 'web_transaction_apply_write' not in normal:
+        cases['web_transaction_apply_write']=['test','build_tx_split_browser_fixtures']
     for entry,(target,test) in cases.items():
         if target=='lib':
             args=[re.search(r'Running unittests src/lib.rs \((.*)\)',log)[1],'--exact',test]
