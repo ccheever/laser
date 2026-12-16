@@ -12,6 +12,46 @@ import tempfile
 from combined import assemble
 
 
+def transport_calls():
+    # Keep every observed line, including repeated calls and send failures.
+    api=runpy.run_path("oracle/render.py")
+    tests=[api["replay"]()]
+    for i,raw in enumerate(Path("oracle/calls.jsonl").read_text().splitlines()):
+        _,sent,op,kind,*info=json.loads(raw)
+        if kind=="send_error":
+            body=f"ses_transport_failed_send(op: {op},sent: {sent})"
+        else:
+            actual,text,answer,err=info if info else (0,"",None,None)
+            status=2 if kind=="closed" else 1 if err is not None else 0 if sent==actual else 3
+            if answer is None:
+                answer=255 if err is not None else 256
+            named=api["lit"](text.encode())
+            expected=api["lit"]((text if status<2 else "").encode())
+            body=(f'ses_transport_line(op: {op},answer: {answer},sent: {sent},actual: {actual},'
+                  f'old: b"",named: {named},expected: {expected},status: {status},action: 99)')
+        tests.append(f"pub fn test_ses_transport_capture_{i}() -> bool:\n\treturn {body}\n")
+    assert len(tests)>1
+    return "\n".join(tests)
+
+
+def replay_source(dest):
+    source=(dest/"session.lsrk").read_text()
+    header='from "abandoned.lsrk" import '
+    if header not in source:
+        return source
+    # Keep the published imports for the library. Only the test module
+    # needs a large stack, incompatible with a cross-file arena borrow.
+    rows=source.splitlines(keepends=True)
+    assert sum(line.startswith(header) for line in rows)==1
+    pages=(dest/"abandoned.lsrk").read_text()
+    pages=pages.removeprefix('from "types.lsrk" import SesAbandoned\n')
+    assert "from " not in pages.split("pub record",1)[0].split("//",1)[0]
+    pages=pages.replace("pub fn ses_pages_", "fn ses_pages_")
+    imports=[line for line in rows if line.startswith("from ") and not line.startswith(header)]
+    assert any("SesAbandoned" in line for line in imports)
+    return "".join(imports)+pages+"\n"+"".join(line for line in rows if not line.startswith("from "))
+
+
 def cases(group):
     root=Path.cwd()
     env=os.environ.copy()
@@ -19,6 +59,8 @@ def cases(group):
         os.chdir(group)
         if group in ("checks","sources","carriers","jobs","editing"):
             return runpy.run_path("oracle/render.py")["replay"]()
+        if group=="transport":
+            return transport_calls()
         if group=="archive":
             return "\n".join(Path("oracle",p+".lsrk").read_text() for p in ("trace","vectors","private","pool","bulk"))
         if group=="waits":
@@ -56,7 +98,7 @@ def replay(groups,full,incremental=False):
             report["shared"]=hashlib.sha256(Path("shared/evidence.json").read_bytes()).hexdigest()
         suite=dest/"suite.lsrk"
         with suite.open("w") as out:
-            out.write((dest/"session.lsrk").read_text())
+            out.write(replay_source(dest))
             for name in groups:
                 tests=cases(name)
                 report["cases"][name]=tests.count("pub fn test_")
