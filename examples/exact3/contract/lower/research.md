@@ -2049,3 +2049,22 @@ the remaining five on replay. The remaining equivalent is recorded
 in [the ledger](mutation-survivors.tsv). Across 30 recorded campaigns
 the totals are 1,200 seeds, 1,050 direct refusals, 122 additional
 refusals and 28 equivalents with no timeouts.
+
+## 614-input shared check
+
+A separate `./check.sh shared` at 145559d91e passed 150 sibling
+cases across 42 modules on the three parity arms and release Wasm.
+The 117 contract refusals, 42 capacity probes, 83 CLI and three linked
+style cases per target, 143 record probes for 647 fields and three
+joined Wasm calls passed. Verification, the native archive and Wasm
+each certified 34,455 of 54,831 sites, leaving 20,376 runtime checks.
+The frozen types, complete source, native archive and Wasm module
+are byte-identical to the cold production build. See
+`join_614_checked` in [the evidence](evidence.json). The 534 stock
+tests and 25 additional Rust probes above apply to the 612-input
+build. The newer shared check runs no Rust suites.
+
+The 04:22 and 04:38 UTC fetches were current at aa4e82d684f.
+The compiler, checker, host contracts and frozen record file remained
+unchanged. The ledger contains 42 published and 12 adopted operations
+and 27 open requests. All seven external requests remain.
