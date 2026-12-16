@@ -298,3 +298,18 @@ approved 254 of 424 sites, combined 2,298 of 3,109 per target. With
 the directory replacing OrderedMap, both release checks now fail on
 the adapter (920 against 1,008 and 1,152). This is a regression against
 the previous adapter field-sum check. Both failures match stock by name.
+
+## Batched clip publication
+
+The order walk is now one K continuation across input spans. Each
+request borrows space for 64 output rows. A full loan returns the
+unconsumed cursor and carries the clipped flag forward. The adapter
+only translates the committed rows and returns the original span list
+when K selects the unclipped result. The K test exercises a two-row
+loan and a trailing unclipped span. The latter exposed a lost flag in
+the first mutation run. The final sample rejected 38 of 39 possible
+edits and the remaining assignment is idempotent. The Rust oracle
+compares one million plans with the original split_spans. The test
+and the adapter both call rc_clip_plan. rc_clip_split is now internal
+to that path. A direct adapter call to it would fail the entry audit.
+The local result was 255 of 429 sites and the join 2,299 of 3,114.

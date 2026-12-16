@@ -214,27 +214,36 @@ fn records(n: usize) -> usize {
             order,
         };
         let (spans, ids) = split_spans(&store, vec![(0, 4)]);
-        let mut at = 0;
-        let mut any = false;
-        for (j, (lo, hi)) in spans.into_iter().enumerate() {
-            let run = k::rc_clip_split(
+        let mut page = k::RcClipPlan::default();
+        let mut dst = [k::RcClipRun::default(); 2];
+        let mut committed = vec![];
+        loop {
+            page = k::rc_clip_plan(
+                true,
+                &[4],
                 &[0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0],
                 &mirror,
-                at,
-                4,
-                any,
+                page,
+                &mut dst,
             )
             .unwrap();
-            assert_eq!(
-                (at, run.end, run.clip, run.invalid),
-                (lo, hi, ids.get(j).copied().unwrap_or(0) as u32, 0),
-                "cut #{i} {:?}",
-                store.order
+            assert_ne!(page.status, 3, "cut #{i} {:?}", store.order);
+            committed.extend(
+                dst[..page.used as usize]
+                    .iter()
+                    .map(|r| (r.start, r.end, r.slot)),
             );
-            at = run.end;
-            any = run.any_clipped != 0;
+            if page.status != 2 {
+                break;
+            }
         }
-        assert_eq!(at, 4);
+        assert_eq!(page.status == 1, !ids.is_empty(), "activation #{i}");
+        let expected: Vec<_> = spans
+            .into_iter()
+            .enumerate()
+            .map(|(j, (a, b))| (a, b, ids.get(j).copied().unwrap_or(0) as u32))
+            .collect();
+        assert_eq!(committed, expected, "cut #{i} {:?}", store.order);
         seen += 1;
     }
     seen

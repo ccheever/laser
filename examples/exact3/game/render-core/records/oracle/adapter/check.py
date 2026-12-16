@@ -125,6 +125,12 @@ def exercise(tree, log, entries):
 entries = {'gd_tree','rc_payload_issue','rc_payload_retire','rc_payload_vacant','rc_payload_extent'}
 for path in join.sources(group):
     entries.update(re.findall(r'@export_abi\npub fn (rc_\w+)',path.read_text()))
+# These operations moved inside K. No adapter call may bypass the page.
+internal={'rc_clip_split'}
+body='\n'.join(p.read_text() for p in join.sources(group))
+for name in internal:
+    assert len(re.findall(r'\b'+name+r'\(',body))>=2,name
+entries-=internal
 controls.entries=entries
 bypass.instrument=controls.install
 stock = layout(rust,'stock-release')
