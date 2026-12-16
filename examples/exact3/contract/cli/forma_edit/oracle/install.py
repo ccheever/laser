@@ -10,7 +10,7 @@ def replace(module,name,code):
     p.write_text(s[:start]+code+s[end:])
 def install():
     stage()
-    (src/'fe_packet.rs').write_text((ad/'packet.rs').read_text()+(ad/'reader.rs').read_text())
+    (src/'fe_packet.rs').write_text((ad/'packet.rs').read_text()+(ad/'reader.rs').read_text()+(ad/'keys.rs').read_text())
     shutil.copy(work/'abi/forma_edit.rs',src/'fe.rs')
     import seams
     seams.install()

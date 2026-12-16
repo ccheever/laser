@@ -19,3 +19,4 @@ app.lsrk	39	false	true	The wrapper returns only from_design. cl_cli_params_fold 
 app.lsrk	50	cached!=CLI_FE_NONE	false	The local table has just been loaded with no shown index. Looking it up without a built index always returns the sentinel.
 app.lsrk	63	count==CLI_FE_NONE	false	The entry has matching token handle 1 and its shown index is the borrowed lengths slice count. A valid u32 array in the Wasm address space cannot have 4294967295 elements.
 line_loan.lsrk	6	4	5	The four-iteration loop writes only offsets 0 through 3. All consumers use those four indices, and the array length and unused fifth cell never escape.
+lookup.lsrk	8	and	or	Only cli_fe_keys calls this private helper. It rejects a reversed range or an end beyond data.len before the call, so both preconditions hold on every admitted path.

@@ -1,6 +1,7 @@
 """Build the K production library and replay the checked-in vectors without Rust."""
 import json, re, shlex, hashlib
 from stage import *
+import lookup
 import replay, vendor, verify
 
 directory=work/'standalone'
@@ -33,7 +34,7 @@ base=here.parent/'../../../base/snapshot'/snapshot
 if base.exists():assert (base/'table.lsrk').read_bytes()==(here.parents[1]/'vendor/base/table.lsrk').read_bytes()
 print('Verified base snapshot',snapshot)
 vendor.stage_syntax(directory)
-source='\n'.join(Path(file).read_text() for file in Path('sources.txt').read_text().splitlines())
+source=lookup.source()
 tests=replay.selected('quote ops small param split history row state request selection comments plan')+replay.seam_tests()+(here/'guards.lsrk').read_text()
 expected=count=tests.count('pub fn test_cli_')
 (directory/'forma_edit.lsrk').write_text(source)

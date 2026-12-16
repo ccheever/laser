@@ -1,5 +1,6 @@
 import json, platform, re, shlex, sys
 from stage import *
+import lookup
 
 laser=os.environ['LASER']
 work.mkdir(parents=True,exist_ok=True)
@@ -76,7 +77,7 @@ def main():
         ev['failed_steps'].append('captured operation vectors differ')
         rows=vectors.read_text().splitlines()
     tests+=collect.op_tests(rows,lit)
-    source='\n'.join(Path(x).read_text() for x in Path('sources.txt').read_text().splitlines())
+    source=lookup.source()
     (work/'forma_edit.lsrk').write_text(source)
     (work/'replay.lsrk').write_text(source+'\n'+tests)
     print(run(1,[laser,'build','forma_edit.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libforma_edit.a'])[-400:])
@@ -88,6 +89,7 @@ def main():
         probe='import resource,subprocess;subprocess.run(["./bench"],stdout=subprocess.DEVNULL,check=True);print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)'
         print('Paired process max RSS (bytes on macOS, KiB on Linux)',run(2,[sys.executable,'-c',probe]).strip())
         return
+    ev["key_sweep"]=lookup.differential(run)
     import projection
     run(2,projection.sweep(work))
     add,remove=map(int,run(2,['./edit_sweep']).split())
@@ -213,6 +215,7 @@ def main():
                 with (work/'audit-all.log').open('w') as log:
                     status=subprocess.call([sys.executable,'-Bu',str(here/'audit.py')],stdout=log,stderr=subprocess.STDOUT)
                 if status:ev['failed_steps'].append('audit exit '+str(status))
+            ev['key_mutations']=lookup.audit_keys()
             ev['sampled_mutations']=audit.report()
             m=ev['sampled_mutations']
             if m['unexplained']:ev['failed_steps'].append('sampled mutations')
