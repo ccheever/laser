@@ -42,16 +42,16 @@
     "discover": 90,
     "ordinary": 72
   },
-  "sha256": "bd8df6b029e12cab9c606db3fdb2a5bfa7c0e5f5d2c14005b9e3d062f3a24191",
+  "sha256": "894217dfce6306dbeb9d042d04804888e7fc042f8b595660c515c392b3cfb2d4",
   "vectors_sha256": "69d2bd0deb81114edd47e8a2a183429075ead245a01e65627210cce412264bc3",
   "wasm_vectors": 837,
   "three_arm_tests": 837,
   "native64": {
-    "approved": 3984,
+    "approved": 3985,
     "residual": 1682
   },
   "wasm32": {
-    "approved": 3984,
+    "approved": 3985,
     "residual": 1682
   },
   "mode": "verify"

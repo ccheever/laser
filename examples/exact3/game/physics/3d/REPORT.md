@@ -1597,3 +1597,22 @@ one live id. The proxy shape sample recorded 52 additional rows,
 including 14 successes, two nonfinite reaches and 36 sweep refusals
 with the bound and binary64 value. Wasm replay passed all 1,712
 rows in the staged build.
+
+## Bound changes
+
+The expanded replay passed 1,660 Rust, native, three-arm and Wasm
+comparisons. Coverage includes 133 bound changes, six point lists
+and eight isolated endpoint comparisons. It rejected all 513 seeded
+edits including the prediction retries. Native comparisons detected
+all 48 bypasses. Each Lean target approved 3,624 sites with 1,437
+residual. Tree, refresh and topology passed 11, 10 and 10 tests.
+Hulls passed four with one ignored. Terrain, Search and Drift passed
+837, 1,228 and 480 replays on this closure. Inventory passed 10,541
+three-arm checks across 14 groups.
+
+The initial prepare_origin edit went undetected in staging. Without
+a target, the fallback coordinate duplicated the current pose. New
+cases give the target a smaller coordinate than the current pose.
+The updated sample passed 1,716 comparisons on the three test arms
+and Wasm. The focused tests detected all 25 shape edits and the
+cold cursor comparison that the previous sweep missed.

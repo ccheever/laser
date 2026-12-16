@@ -129,7 +129,7 @@ fn predictions(){
     use exact_game_collide::{Collider,Shape};
     let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
     sim.edit(|w|{
-        for i in 0..132{
+        for i in (0..132).chain([146usize]){
             let h=[0.125f32,0.01,1.,4.][(i/3)%4];
             let g=V::new(0.25,-9.,0.5);
             let x=(i as f32-64.)/16.;
@@ -146,6 +146,7 @@ fn predictions(){
             if i%4==0{b.force.force=[-1.,0.5,x];b.force.torque=[x,0.5,-1.];}
             if i==11 || i==131{b.saved.linear[1]=f32::MAX;}
             if i==35{b.force.force[0]=f32::MAX;}
+            if i==146 {b.saved.angular=[0.0;3];b.force.torque=[0.25,0.,0.];}
             let mut t=KinematicTarget::default();
             if i%3==1{
                 t.active=1;
@@ -186,6 +187,69 @@ fn predictions(){
             row.extend([collider.on,collider.touches,2,(i%5) as _,proxy.allows(&other) as _]);
             put(&mut row,proxy.resting_bound(c.slop));
             put(&mut row,proxy.endpoint_bound(t.pose,c.slop));
+            if i==0 {
+                for n in 0..=5{
+                    let mut points=Vec::new();
+                    for j in 0..n{
+                        let a=j as f32;
+                        points.push(V::new(2.*a-3.,1.-a,if j%2==0{a}else{-a}));
+                    }
+                    let radius:f32=if n==0{0.}else{0.25};
+                    let mut words=vec![32,n,radius.to_bits()];
+                    for &p in &points{v(&mut words,p);}
+                    put(&mut words,crate::broadphase::bounds(&points,radius));
+                    emit("point_bounds",words);
+                }
+                for mode in 0..8{
+                    let mut probe=proxy.clone();
+                    let present=mode!=1;
+                    let c=Collider::new(Shape::Box{half:V::splat(0.25)});
+                    probe.collider=present.then_some(c);
+                    probe.parts=Geometry::from_shape(c,None,None,0).unwrap();
+                    probe.body.pose=Pose::IDENTITY;
+                    probe.body.rot=Quat::IDENTITY;
+                    probe.body.p=V::ZERO;
+                    probe.body.spin=V::ZERO;
+                    probe.body.endpoint_moves=false;
+                    let dx=match mode{3=>0.,4=>f32::from_bits(0x32800000),5=> -f32::from_bits(0x32800000),_=>1.};
+                    let target=Pose{translation:V::X*dx,..Pose::IDENTITY};
+                    probe.body.target=(mode!=0).then_some(target);
+                    probe.body.prescribed_linear=if mode==2{V::X}else{V::ZERO};
+                    if mode==7{probe.body.spin=V::X;}
+                    probe.placed=probe.parts.placed(&probe.body);
+                    let mut words=row[..60].to_vec();
+                    words[0]=33;
+                    words.extend([present as u32,probe.body.target.is_some() as u32,dx.to_bits(),
+                        probe.body.prescribed_linear.x.to_bits(),probe.body.spin.x.to_bits(),observe_endpoint(probe) as u32]);
+                    emit("endpoint_motion",words);
+                }
+            }
+            let mut update=Derived::default();
+            let mut gravity=Gravity3D::default();
+            gravity.acceleration=[g.x,g.y,g.z];
+            update.settings=Some((c,gravity));
+            let id=i as u32%5;
+            let mut subject=proxy.clone();
+            subject.id.index=id;
+            update.slots.resize(id as usize+1,None);
+            update.slots[id as usize]=Some(subject);
+            let wake=i%2!=0 || i%7==0;
+            let mut trace=row.clone();
+            trace[0]=31;
+            trace.extend([id,wake as u32]);
+            put(&mut trace,proxy.bound);
+            trace.push(match update.update_bound(id,wake){
+                Ok(())=>0,
+                Err(StepError::Invalid("nonfinite scalar"))=>1,
+                Err(e)=>panic!("{e:?}"),
+            });
+            let changed=update.get(id).unwrap();
+            trace.push(changed.body.wake as u32);
+            put(&mut trace,changed.bound);
+            let mut leaf=None;
+            update.tree.query(changed.bound,|x|{assert!(leaf.is_none());leaf=Some(x)});
+            trace.push(leaf.unwrap_or(u32::MAX));
+            emit("wake_bound",trace);
             match proxy.predict(c,g){
                 Ok(bounds)=>{row.push(0);put(&mut row,bounds);}
                 Err(StepError::Invalid("nonfinite scalar"))=>row.push(1),

@@ -480,3 +480,34 @@ clone_pairs@resident	dst[5]=t.pairs	dst[5]=t.free
 clone_stale@resident	listed: src[6]!=0	listed: src[6]==0
 clone_bound@resident	if dst.len<9:	if dst.len<=9:
 clone_block@resident	p15: src[15]	p15: src[16]
+change_request@change	if wake and	if true and
+change_asleep@change	(row.flags&1)!=0	(row.flags&1)==0
+change_sticky@change	row.wake=true	row.wake=false
+change_forecast@change	f: row	f: f
+change_failure@change	status: next.status	status: 0
+change_rollback@change	area: prior	area: next.area
+change_refuse@change	install: false	install: true
+change_publish@change	install: true	install: false
+change_slot@change	install: true, id:)	install: true, id: 0)
+change_area@change	area: next.area	area: prior
+audit_pred_0_0@predict	let inf=gm_v3_splat(f32_from_bits(0x7f800000))	let inf=gm_v3_splat(f32_from_bits(0x7f800001))
+audit_pred_1_0@predict	let inf=gm_v3_splat(f32_from_bits(0x7f800000))	let inf=gm_v3_splat(f32_from_bits(0x7f7fffff))
+audit_pred_2_0@predict	let count=points.len/3	let count=points.len/2
+audit_pred_3_0@predict	let count=points.len/3	let count=points.len/4
+audit_pred_4_0@predict	let p=p3_mesh_vec(s: points, at: i*3)	let p=p3_mesh_vec(s: points, at: i*4)
+audit_pred_5_0@predict	let p=p3_mesh_vec(s: points, at: i*3)	let p=p3_mesh_vec(s: points, at: i*2)
+audit_pred_6_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if not b.has_target or not present or p3_moving_prescription(b): return true
+audit_pred_7_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if b.has_target or not present or p3_moving_prescription(b): return false
+audit_pred_8_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if not b.has_target or present or p3_moving_prescription(b): return false
+audit_pred_9_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if false: return false
+audit_pred_10_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if true: return false
+audit_pred_11_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if not b.has_target and not present or p3_moving_prescription(b): return false
+audit_pred_12_0@predict	if not b.has_target or not present or p3_moving_prescription(b): return false	if not b.has_target or not present and p3_moving_prescription(b): return false
+audit_pred_13_0@predict	return not gm_v3_eq(a: a.lo, b: now.lo) or not gm_v3_eq(a: a.hi, b: now.hi)	return not gm_v3_eq(a: a.lo, b: now.lo) and not gm_v3_eq(a: a.hi, b: now.hi)
+audit_pred_14_0@predict	return not gm_v3_eq(a: a.lo, b: now.lo) or not gm_v3_eq(a: a.hi, b: now.hi)	return gm_v3_eq(a: a.lo, b: now.lo) or not gm_v3_eq(a: a.hi, b: now.hi)
+audit_pred_15_0@predict	return not gm_v3_eq(a: a.lo, b: now.lo) or not gm_v3_eq(a: a.hi, b: now.hi)	return not gm_v3_eq(a: a.lo, b: now.lo) or gm_v3_eq(a: a.hi, b: now.hi)
+audit_pred_16_0@predict	if not gm_finite3(accel): return P3Prediction(status: 1, area: start)	if false: return P3Prediction(status: 1, area: start)
+audit_pred_17_0@predict	if not gm_finite3(v): return P3Prediction(status: 1, area: start)	if false: return P3Prediction(status: 1, area: start)
+audit_pred_18_0@predict	let trace=i.xx+i.yy+i.zz	let trace=i.xx-i.yy+i.zz
+audit_pred_18_1@predict	let trace=i.xx+i.yy+i.zz	let trace=i.xx+i.yy-i.zz
+audit_pred_19_0@predict	if not gm_finite3(box.lo) or not gm_finite3(box.hi): return P3Prediction(status: 1, area: box)	if not gm_finite3(box.lo) and not gm_finite3(box.hi): return P3Prediction(status: 1, area: box)

@@ -226,6 +226,15 @@ fn p3_tb_predict(d: Slice[u8]) -> u32:
 	if not p3_tb_box(d:, i: 78, a: rest): return 202
 	let end=p3_endpoint_bound(frame:, s:, pose: f.target, slop:)
 	if not p3_tb_box(d:, i: 84, a: end): return 203
+	if p3_tb_read(d:, i: 0)==31:
+		let id=p3_tb_read(d:, i: 90)
+		let prior=P3Box(lo: p3_bt_v(d:, i: 92), hi: p3_bt_v(d:, i: 95))
+		let decision=p3_bound_change(id:, prior:, wake: p3_tb_read(d:, i: 91)!=0, f: p3_body_wrap(b), frame:, placed:, s:, present:, dt:, slop:, g: p3_bt_v(d:, i: 4))
+		if decision.status!=p3_tb_read(d:, i: 98) or decision.wake!=(p3_tb_read(d:, i: 99)!=0): return 252
+		if not p3_tb_box(d:, i: 100, a: decision.area): return 253
+		let leaf=p3_tb_read(d:, i: 106)
+		if decision.install!=(leaf!=0xffffffff) or (decision.install and decision.id!=leaf): return 254
+		return 0
 	let predicted=p3_predict(f: p3_body_wrap(b), frame:, placed:, s:, present:, dt:, slop:, g: p3_bt_v(d:, i: 4))
 	if predicted.status!=p3_bt_u(d:, i: 90): return 204
 	if predicted.status==0 and not p3_tb_box(d:, i: 91, a: predicted.area): return 205
@@ -295,6 +304,8 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==32: return p3_tb_points(d)
+	if p3_tb_read(d:, i: 0)==33: return p3_tb_endpoint(d)
 	if p3_tb_read(d:, i: 0)==30: return p3_tb_saved(d)
 	if p3_tb_read(d:, i: 0)==29: return p3_tb_selection(d)
 	if p3_tb_read(d:, i: 0)==28: return p3_tb_unchanged(d)

@@ -325,3 +325,18 @@ join and records digests for the source, library and bindings.
 The test methods held and held_bytes account for initialized rows
 only. The allocator may reserve more than this lower bound.
 The observer never uses those methods as a reference for costs.
+
+## Updating a bound
+
+K decides whether to wake a body and computes its predicted bound
+using the updated flag. On failure the new flag is retained, the
+prior bound is returned and the tree receives no update. The caller
+only applies the returned change. The prediction vectors include
+an empty point set, a displacement that moves just one rounded face,
+and an unsaturated torque contribution. Tests of the internal travel
+result distinguish a nonfinite displacement from a one-sided overflow
+when that displacement is added to the original box.
+
+The initial predict.sweep.json lists 20 missed edits. The audit_pred
+seeds repeat each on the expanded vectors. The trace has two additions
+on one line, so both locations are exercised separately.

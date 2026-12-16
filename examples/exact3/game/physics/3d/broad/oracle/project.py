@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("saved_refresh","saved_scan","select_rows","live_proxy","input_value","unchanged","wake_support","retain_support","repair_set","sort_holds","retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
+extra=("probe_endpoint","update_bound","saved_refresh","saved_scan","select_rows","live_proxy","input_value","unchanged","wake_support","retain_support","repair_set","sort_holds","retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -29,6 +29,15 @@ def install(src,skip=False):
                 at=code.index("{",code.index("pub fn "+name+"("))+1
                 code=code[:at]+snippet+code[at:]
     tree.write_text(code+"\n"+tests)
+    endpoint="""
+pub(super) fn probe_endpoint(proxy:&Proxy)->bool{
+    kp::p3_endpoint_moves(&proxy.body.loan(),
+        &geometry::k_frame(&proxy.parts),&geometry::k_frame(&proxy.placed),
+        geometry::k_store(&proxy.parts),proxy.collider.is_some()).unwrap()
+}
+"""
+    if skip:
+        endpoint=endpoint.replace("    kp::p3_endpoint_moves", '    if std::env::var("P3_FAULT").as_deref()==Ok("probe_endpoint"){return false;}\n    kp::p3_endpoint_moves')
     phase=src/"broadphase.rs"
     s=phase.read_text()
     start=s.index("pub(crate) fn minv")
@@ -85,6 +94,13 @@ def install(src,skip=False):
         kp::p3_target_held(&b.loan(),&self.target_only,wake).unwrap()
     }
 """+s[b:]
+    a=s.index("    pub fn update_bound(")
+    b=s.index("    pub fn candidate(",a)
+    change=(adapter/"change.rs").read_text()
+    if skip:
+        at=change.index("{")+1
+        change=change[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("update_bound"){return Ok(());}'+change[at:]
+    s=s[:a]+change+s[b:]
     a=s.index("    pub fn cold_bound(")
     b=s.index("    /// The cursor's low",a)
     s=s[:a]+"""
@@ -355,7 +371,7 @@ def install(src,skip=False):
     s=s.replace("SavedPairs<ManifoldMeta3D>","SavedView").replace("SavedPairs::capture","SavedView::capture")+"\n"+saved
     assert "SavedPairs::capture" in step.read_text()
     step.write_text(step.read_text().replace("SavedPairs::capture","SavedView::capture"))
-    phase.write_text(s)
+    phase.write_text(s+endpoint)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),
     ("refresh","3d",["--lib","--","--include-ignored","--test-threads=1","fallback_tests::","expand_tests::","restore_contract::","broadphase::"]),

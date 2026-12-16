@@ -47,3 +47,10 @@ fn apply_probe(read:&JointRead<Joint3D>,list:&mut Vec<(Entity,Joint3D)>,known:bo
 }
 
 type SavedProbe=SavedPairs<ManifoldMeta3D>;
+
+fn observe_endpoint(mut proxy:Proxy)->bool{
+    let body=proxy.body;
+    let collider=proxy.collider;
+    // ORIGINAL ENDPOINT
+    proxy.body.endpoint_moves
+}

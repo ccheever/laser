@@ -1,0 +1,16 @@
+// Waking happens before prediction. If prediction fails, the wake
+// bit survives and both the proxy bound and the tree stay unchanged.
+record P3BoundChange:
+	status: u32
+	area: P3Box
+	wake: bool
+	install: bool
+	id: u32
+
+@export_abi
+fn p3_bound_change(id: u32, prior: P3Box, wake: bool, f: P3BodyFrame, frame, placed: P3ConvexFrame, s: Slice[u32], present: bool, dt, slop: f32, g: GMV3) -> P3BoundChange:
+	var row=f
+	if wake and (row.flags&1)!=0: row.wake=true
+	let next=p3_predict(f: row, frame:, placed:, s:, present:, dt:, slop:, g:)
+	if next.status!=0: return P3BoundChange(status: next.status, area: prior, wake: row.wake, install: false, id:)
+	return P3BoundChange(status: 0, area: next.area, wake: row.wake, install: true, id:)

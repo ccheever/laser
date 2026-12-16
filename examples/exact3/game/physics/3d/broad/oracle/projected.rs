@@ -36,3 +36,7 @@ type ProbeCold=KColdNeighbors;
 use crate::broadphase::joint_update as apply_probe;
 
 type SavedProbe=SavedView;
+
+fn observe_endpoint(proxy:Proxy)->bool{
+    crate::broadphase::probe_endpoint(&proxy)
+}

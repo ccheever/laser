@@ -43,6 +43,8 @@ def sample(adapter=None,skip=False):
         observer+="\n"+(harness/("projected.rs" if adapter else "stock.rs")).read_text()
         if not adapter:
             raw=(src/"broadphase.rs").read_text()
+            start=raw.index("        if let Some(target) = body")
+            observer=observer.replace("// ORIGINAL ENDPOINT",raw[start:raw.index("        Ok(proxy)",start)])
             a=raw.index("        let rows: Vec<&Joint3D> = match &joints")
             b=raw.index("        let mut list = std::mem::take(&mut self.joints);",a)
             checks=raw[a:b].replace("match &joints","match read").replace("l.max_entity_slots","limit")

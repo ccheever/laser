@@ -1,17 +1,17 @@
 {
   "inputs": {
-    "replay": "639820f7e3eb18de60392d56cd55f120c532489f47795a4009d74597f3937713",
+    "replay": "6263e5cb8bbed38fbd81a55ab2e44a3a90e6c44e867298a7bb88286a35a14e3d",
     "files": {
-      "broad/oracle/replay.lsrk": "0d76c9822e0550daf86fe885927ff1b0f240551c0c479c858b4fa29857244275",
-      "broad/oracle/resident.lsrk": "fedce83f926e886cbf0f21cb343152dbb29e59529d62eee99143d45f90818a37",
-      "broad/oracle/mutations.tsv": "a5ae988aebeae3cc6659579a3eab1d3ad22ecc369dba541f9eb4da3d4cb8917f",
-      "broad/oracle/vectors.txt": "b197c5fa4d7f18ede20a1250500c9e05a9bbec2c1f24c0de77f4e96300a89f15",
+      "broad/oracle/replay.lsrk": "237d372d77c7ab6e75ce80c22296bb32126576745c8ffdbd3eb5731f5134118c",
+      "broad/oracle/resident.lsrk": "cc794fca12435eb6180a75404d6bace432b104de2ecc867de72f52330398ae73",
+      "broad/oracle/mutations.tsv": "869c8d73fcc5d83334392984c43786a52557013ae22cabe4049b2eaf88eb2f8c",
+      "broad/oracle/vectors.txt": "1e072aa6ef9263cbac2ea009c7d5d2e26aafbaf9c5d224ce2b3bd671f6bc2ede",
       "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41"
     }
   },
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "production": "05127e5c8cea96435edbe515a0811efa7aac9d0036de410b37065b34150ace7d",
+  "production": "fe604d3c51e6b3fa574c833c5a882ea7b39146f1efb9c33f5b0f82de02c827dc",
   "rejected": [
     "grow",
     "stale",
@@ -494,6 +494,37 @@
     "clone_pairs",
     "clone_stale",
     "clone_bound",
-    "clone_block"
+    "clone_block",
+    "change_request",
+    "change_asleep",
+    "change_sticky",
+    "change_forecast",
+    "change_failure",
+    "change_rollback",
+    "change_refuse",
+    "change_publish",
+    "change_slot",
+    "change_area",
+    "audit_pred_0_0",
+    "audit_pred_1_0",
+    "audit_pred_2_0",
+    "audit_pred_3_0",
+    "audit_pred_4_0",
+    "audit_pred_5_0",
+    "audit_pred_6_0",
+    "audit_pred_7_0",
+    "audit_pred_8_0",
+    "audit_pred_9_0",
+    "audit_pred_10_0",
+    "audit_pred_11_0",
+    "audit_pred_12_0",
+    "audit_pred_13_0",
+    "audit_pred_14_0",
+    "audit_pred_15_0",
+    "audit_pred_16_0",
+    "audit_pred_17_0",
+    "audit_pred_18_0",
+    "audit_pred_18_1",
+    "audit_pred_19_0"
   ]
 }
