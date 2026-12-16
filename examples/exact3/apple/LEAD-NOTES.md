@@ -9,23 +9,21 @@ that group's implementation or report.
 
 ## Current handoff
 
-Use `./check.sh build` from the Apple root for the fleet check on
-Python 3.9. Keep test execution, provider probes and Rust compilation in
-the regular suite. The [build evidence](build-evidence.json) records
-a clean local merge of aa4e82d684 with 4f0e90196f. It took 46.588 seconds
-on system Python 3.9.6. Both forced target failures returned nonzero,
-even with prior outputs present. The regular comparison now also builds
-both targets before accepting a match with the stock failures.
+The merge through 9103dc16d5 brought in the staffed snapshot lane,
+which now owns that directory. It supersedes the lead's independent
+cache and accessibility implementation. The assignments remain fixed.
+The lead retains the joint visitor check, the fleet build and the
+shared interfaces. The frozen declarations remain unchanged.
 
-Use the sections below for the merged tree at aa4e82d684 and compiler
-3214567e. The session controller, registry, gesture store and snapshot consume
-ten interfaces in [SEAMS.tsv](SEAMS.tsv). The waiting counts retain a
-partial path until its whole obligation is covered.
-Select only the symbols used by a given client. Import nested records
-from their defining file. The [test clients](shared/tests) show the
-exact calling convention.
+### Provider revisions
 
-[Lead](#lead) · [Snapshot](#snapshot) · [Gestures](#gestures) · [Text](#text) · [Canvas](#canvas) · [Calls](#calls) · [Window](#window) · [Session](#session) · [Contracts](#contracts)
+Snapshot, canvas and session have copies from aa4e82d684. The merged
+scene/pixel_grid.lsrk, canvas/list.lsrk, location/url.lsrk and
+plan/observe/vendor/num/{records,utf8}.lsrk changed upstream. The
+unfiltered provider comparison first stopped on the records file.
+The combined runner will verify these copies against their published
+revision in scratch. Each affected group should refresh its own vendor
+copies and associated evidence when adopting the new interfaces.
 
 ## Imports by group
 
@@ -48,15 +46,16 @@ separate operations in [shared/revisions.lsrk](shared/revisions.lsrk).
 
 ## Snapshot
 
-The lead owns these three files. The snapshot module now imports
-`AppleHeld` directly and uses `apple_shared_held_install` to replace
-root publication and cache invalidation. Use `apple_snapshot_cached`
-for either order and `apple_snapshot_retain` after a miss. Empty is a
-valid cached result. Pass the resolved role ordinals in live order
-to `apple_snapshot_accessible`. Use `apple_snapshot_copy_bytes` to
-obtain the complete observation copy count or zero. The scene
-provider still owns typed rows, hit testing and entry loans. Keep those
-two source paths partial until the remaining work is covered.
+Keep both libshot.a and libbranches.a, the existing frozen fields,
+operation 310 and the UTF-8 visit completion. The joint check continues
+to suppress each side independently. Use the shared revisions module
+for identity, generation and release, and the reorder module for the
+callback payload. A numeric handle cannot keep a typed array alive.
+The scene provider must expose typed table loans, complete candidates,
+failure diagnostics, whole revisions and fixture ownership. The
+provider requests are recorded in [NEEDS.md](NEEDS.md). A name request
+must expire the last name independently of the other loans. Keep the C
+callback on the host.
 
 ### hooks
 
@@ -159,6 +158,10 @@ Import from [shared/reorder.lsrk](shared/reorder.lsrk). Collect synchronous UTF-
 
 ## Text
 
+Keep the frozen layouts and publish all six archives in APPLE_LIBRARIES.
+Retain the shaper and CTFont loans with the host, and the hash provider
+request for RandomState. The bucket owner decides the selected slot.
+
 ### hooks
 
 Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants select the host effect. Begin checks the input span. Finish consumes only a matching operation, session, generation and ticket.
@@ -198,6 +201,12 @@ Import from [shared/sessions.lsrk](shared/sessions.lsrk). One session arena owns
 - `apple/tests/styled.rs` (125) — `SessionState`
 
 ## Canvas
+
+Keep the current shared layouts and worker-local acknowledgement slot.
+The slot cannot replace the issued capability. Keep the live scene,
+engine, loader, typed input, plan and carrier requirements for session.rs.
+The waiting ledger counts only its outstanding work. Retain the eight
+shared interfaces already in use.
 
 ### frames
 
