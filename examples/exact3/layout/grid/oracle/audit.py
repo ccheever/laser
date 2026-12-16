@@ -309,6 +309,11 @@ def shared_checks(data,coverage):
         changed.update(paths)
     assert sizes==sorted(sizes,reverse=True)
     assert len(changed)==6 and sum(lengths[p] for p in changed)==5325
+    # Independent run of the installed, post-adoption adapters. Commands
+    # differ, but both paths must exercise exactly the same joined units.
+    adopted=json.loads(Path('oracle/seam-runs/adopted.json').read_text())
+    for key in ('compiler','rust','rustc','base','schema','joined','providers','shared','rung3'):
+        assert data[key]==adopted[key],key
     checks=data['shared']
     owner=checks['owner']
     assert owner['sha256']==digest(seams.covered_cells())

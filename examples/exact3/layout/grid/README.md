@@ -157,11 +157,11 @@ seven lines of C. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 1138 | 2442 | 220 | 41 | 347 |
+| oracle | 1138 | 2454 | 220 | 41 | 335 |
 | geometry/oracle | 1911 | 582 | 783 | 71 | 1295 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
-| place/oracle | 2066 | 801 | 394 | 59 | 472 |
-| sizing/oracle | 2075 | 700 | 800 | 19 | 326 |
+| place/oracle | 2193 | 866 | 394 | 59 | 470 |
+| sizing/oracle | 2110 | 817 | 800 | 19 | 322 |
 | lanes/oracle | 323 | 230 | 143 | 15 | 846 |
 | support/oracle | 603 | 201 | 198 | 16 | 319 |
 | lane_updates/oracle | 198 | 224 | 185 | 23 | 820 |

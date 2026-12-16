@@ -738,3 +738,39 @@ million finalizations per profile. The new scan refusal test caught
 the omitted failure. All 105 fixed mutations were rejected. The
 [handoff above](#sizing-update-at-549c1a092f) still applies. The
 published sizing ledger remains with its writer.
+
+## Placement and sizing adoption at 03cc742837
+
+### place
+
+The [published owner](place/owner.lsrk) now retains both sets of
+coverage keys. The lead joins it with shared/coverage.lsrk and
+shared/lookup.lsrk in the group's order. Its source digest is identical
+to that of the standalone cells build. The [placement adapter](place/oracle/adapter/placement.rs)
+already implements covered_line. The lead checks the call and keeps the
+frame's Walk alias. The older map replacements above are historical.
+
+### sizing
+
+The [sizing ledger](sizing/coverage.csv) now marks the 1,015 lines of
+sizing.rs complete. The placement and sizing overlays both tried to
+replace the same two Rust frame expressions. The staged sizing runner
+checks placement's actual flag assignment and borrow before its own
+tests. The group can remove both frame replacements when it uses
+place/oracle/integration.py from this merge. Its helper for indefinite
+free space now travels with its test in the original source.
+
+The [K reply](shared/coverage.lsrk) always initializes the signed word,
+writing zero on a miss. GdPlacementCells.coverage returns status 1 for
+a miss and 2 for a hit. The placement adapter exposes an Option and
+sizing converts absence back to zero. The separate sessions cannot
+share an arena reference. A future raw reply should retain both the
+status and the word so that a stored zero stays distinct from a miss.
+
+### frame and lanes
+
+The stored selector is unchanged. The [scan](vendor/layout/api/tree/scan.lsrk)
+now uses the tree owner's wide checkpoint. The join includes the scan
+through la_text_scan_step. The separate page classifier belongs to
+tree admission. The [combined check](oracle/seam-runs/adopted.json)
+passed 65 grid and 192 enabled block tests with the three interfaces.
