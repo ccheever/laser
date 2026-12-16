@@ -1,3 +1,4 @@
+import controls
 import json
 import os
 from pathlib import Path
@@ -59,11 +60,17 @@ def cache(old):
     tests = (rust/"gpu/vulkan/tests/reading.rs").read_text()
     head = 'mod k {include!(env!("CACHE_ABI"));}\n'
     (crate/"tests/cache.rs").write_text(head+tests[tests.index("#[path = "):]+Path("oracle/cache.rs").read_text())
+    entries = controls.instrument(S/"abi/cache_unit.rs",[Path("oracle/adapter/private.rs")],"gv_")
     path = S/"cache.jsonl"
+    path.unlink(missing_ok=True)
     log = run(["cargo","rustc","--offline","--locked","--release","--manifest-path",ws/"Cargo.toml","-p","exact-gpu-vulkan","--test","cache","--message-format=json","--",f"-Lnative={S}","-lstatic=cache"],"cache-build",
-              env={"CACHE_ABI":str(S/"abi/cache_unit.rs"),"CACHE_LOG":str(path)})
+              env={"CACHE_ABI":str(S/"abi/traced.rs"),"CACHE_LOG":str(path)})
     exe, = [m["executable"] for m in map(json.loads,log.splitlines()) if m.get("executable") and m["target"]["name"]=="cache"]
-    assert "3 passed; 0 failed" in run([exe,"--test-threads=1"],"cache-host")
+    log,control = controls.compare(exe,"cache-host",entries)
+    assert not control["unreached"]
+    original = re.findall(r"#\[test\]\s*fn (\w+)",tests)
+    assert original and sorted(original)==control["cases"]
+    assert "0 failed" in log and "test cache_traces ... ok" in log
     rows = list(dict.fromkeys(path.read_bytes().splitlines()))
     saved = Path("oracle/cache.jsonl")
     data = b"\n".join(rows)+b"\n"
@@ -76,7 +83,7 @@ def cache(old):
         code += f'''\npub fn test_gv_readings_cache_{i}() -> bool:
 \treturn gv_readings_trace(kind:{kind},name:{lit(name.encode())},events:{lit(events)},fd:{fd},text:{lit(msg.encode())})
 '''
-    result = dict(lean=lean,original_tests=2,traces=len(rows),**replay("cache",files,src,code.encode()))
+    result = dict(lean=lean,original_tests=len(original),controls=control,traces=len(rows),**replay("cache",files,src,code.encode()))
     if g.mode!="test": result["mutations"]=sweep("cache",files,old.get("mutations"))
     return result
 

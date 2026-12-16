@@ -1,3 +1,4 @@
+import controls
 """Exercise the sibling K providers with the actual saved records."""
 import json
 import os
@@ -123,6 +124,7 @@ def check():
     lean = run([laser,"build",S/"measure.lsrk","--release","--lean","--emit-abi",S/"judge","--static-lib",S/"libmeasure.a"],"measure")
     result = dict(lean=re.search(r"\d+/\d+ CheckIr",lean)[0])
     args = ["cargo","rustc","--offline","--locked","--manifest-path",ws/"Cargo.toml","-p","exact-gpu-vulkan","--test","admission","--message-format=json"]
+    entries = controls.instrument(S/"judge/measure.rs",(vendor/"oracle/adapter").glob("*.rs"),"gm_")
     for which in ("stock","k"):
         flags = []
         if which=="k":
@@ -133,9 +135,13 @@ def check():
             finally:
                 os.chdir(old)
             flags = ["--","-Coverflow-checks=yes","--cfg","gm_checked",f"-Lnative={S}","-lstatic=measure"]
-        log = run(args+flags,"admission-build-"+which,env={"GM_ABI":str(S/"judge/measure.rs")})
+        log = run(args+flags,"admission-build-"+which,env={"GM_ABI":str(S/"judge/traced.rs")})
         exe, = [m["executable"] for m in map(json.loads,log.splitlines()) if m.get("executable") and m["target"]["name"]=="admission"]
-        result[which] = integration.count(run([exe,"--test-threads=1"],"admission-"+which))
+        if which=="k":
+            log,result["controls"] = controls.compare(exe,"admission-k",entries)
+        else:
+            log = run([exe,"--test-threads=1"],"admission-stock")
+        result[which] = integration.count(log)
     assert result["stock"]==result["k"]
     del result["stock"]["tests"]
     shutil.copytree(ref,ws/"measurements",dirs_exist_ok=True)
