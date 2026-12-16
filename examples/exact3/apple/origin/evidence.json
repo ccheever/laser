@@ -244,6 +244,11 @@
       "exit": 23
     },
     {
+      "command": "$TMPDIR/negative ao_window",
+      "rung": 0,
+      "exit": 23
+    },
+    {
       "command": "$TMPDIR/negative ao_attempt",
       "rung": 0,
       "exit": 23
@@ -597,7 +602,7 @@
       "dynamic_eq_at": 0
     },
     "lib": {
-      "declarations": 176,
+      "declarations": 178,
       "max_numeric_locals_bytes": 1920,
       "signed_slices": 0,
       "dynamic_eq_at": 0
@@ -609,7 +614,7 @@
       "dynamic_eq_at": 0
     },
     "suite": {
-      "declarations": 430,
+      "declarations": 433,
       "max_numeric_locals_bytes": 4224,
       "signed_slices": 0,
       "dynamic_eq_at": 1
@@ -620,14 +625,15 @@
     "residual": 24
   },
   "lean": {
-    "approved": 570,
-    "residual": 311
+    "approved": 573,
+    "residual": 312
   },
   "provider_lean": {
     "approved": 211,
     "residual": 86
   },
   "snapshot": "007",
+  "vendor_files": 27,
   "native_owner_rows": 1000,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vectors": 219,
@@ -656,13 +662,13 @@
     "scroll": 3
   },
   "test_report_version": 2,
-  "tests": 254,
+  "tests": 255,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 254,
+  "wasm": 255,
   "generated": {
     "per_entry": 1000000,
     "rewritten": 472406,
@@ -704,6 +710,7 @@
       "ao_view",
       "ao_begin",
       "ao_path",
+      "ao_window",
       "ao_attempt",
       "ao_retry",
       "ao_message",
@@ -740,8 +747,8 @@
     ]
   },
   "seeds": {
-    "refused": 59,
-    "failures": 157
+    "refused": 60,
+    "failures": 158
   },
   "integration": {
     "default": {
@@ -818,6 +825,7 @@
     "ao_time",
     "ao_view",
     "ao_wall",
+    "ao_window",
     "ao_zone",
     "ea_location_of",
     "ea_scroll",
@@ -827,7 +835,7 @@
     "queue_push"
   ],
   "adapter_probe_vectors": 219,
-  "adapter_probes": 13,
+  "adapter_probes": 14,
   "adapter_bypass_refused": "presentation::timer_tests::a_launch_clock_past_the_clock_range_refuses_the_open",
   "answer_controls": {
     "ao_remaining": {
@@ -844,6 +852,11 @@
       "case": "attempt::ao_samples_attempt",
       "result": "observation changed",
       "exit": 0
+    },
+    "ao_window": {
+      "case": "attempt::ao_samples_path",
+      "result": "consumer rejected",
+      "exit": 86
     },
     "ao_path": {
       "case": "attempt::ao_samples_path",
@@ -1125,6 +1138,56 @@
       "result": "consumer rejected",
       "exit": 86
     },
+    "ao_live.open_wall": {
+      "case": "ao_samples_wall_launch",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "ao_live.open_clocked": {
+      "case": "startup_tests::fallback_wall_sample_excludes_the_pause_since_elapsed_start",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "ao_live.open_live": {
+      "case": "startup_tests::fallback_wall_sample_excludes_the_pause_since_elapsed_start",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "ao_live.boot_clock": {
+      "case": "clock::ao_samples_errors",
+      "result": "observation changed",
+      "exit": 0
+    },
+    "ao_open.open_wall.entry": {
+      "case": "ao_samples_wall_launch",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "ao_open.open_wall.sample": {
+      "case": "ao_samples_wall_launch",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "ao_open.open_clocked.sample": {
+      "case": "startup_tests::fallback_wall_sample_excludes_the_pause_since_elapsed_start",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "ao_open.open_live.entry": {
+      "case": "startup_tests::fallback_wall_sample_excludes_the_pause_since_elapsed_start",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "ao_offset.open_wall": {
+      "case": "ao_samples_wall_launch",
+      "result": "consumer rejected",
+      "exit": 86
+    },
+    "ao_offset.open_live": {
+      "case": "presentation::timer_tests::a_launch_clock_past_the_clock_range_refuses_the_open",
+      "result": "consumer rejected",
+      "exit": 86
+    },
     "ao_dialog": {
       "case": "presentation::dialog_delivery",
       "result": "consumer rejected",
@@ -1207,6 +1270,18 @@
       "queue_read_error"
     ]
   },
+  "clock_sites": [
+    "ao_live.boot_clock",
+    "ao_live.open_clocked",
+    "ao_live.open_live",
+    "ao_live.open_wall",
+    "ao_offset.open_live",
+    "ao_offset.open_wall",
+    "ao_open.open_clocked.sample",
+    "ao_open.open_live.entry",
+    "ao_open.open_wall.entry",
+    "ao_open.open_wall.sample"
+  ],
   "original_test_bindings": [
     "ao_accept",
     "ao_account",
@@ -1285,16 +1360,16 @@
     ],
     "command": "oracle/mutate.sh",
     "pins": {
-      "attempt.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "begin.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "clock.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "collection.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "attempt.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "begin.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "clock.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "collection.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "diagnostic.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "directory.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "directory.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "lib.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "location.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "location.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "owner.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "presentation.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "presentation.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "queue.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2"
     },
     "reswept": []
