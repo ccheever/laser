@@ -214,3 +214,31 @@ a measured ceiling. In the active shell the compiler binary itself
 reports 3214567e49a7. The compiler bulletin header names dc92ac9b.
 Use the executed version in evidence.json. The driver checks every
 entry, the exact name set, native arms and Pilot fuel.
+
+## Follow-up checks
+
+[observed] The final integrated run captured 178 crate vectors against
+the original and the linked harness, 167 projected Rust block cases and
+20 private tests on three arms and Wasm. Its 34/35 sampled result
+is preserved at efc30264e6 and under integrated_run in evidence.json.
+The last short-buffer test raised private coverage to 21 and refused
+the remaining mutation. The separate ./check.sh differential rerun
+passed all 366 checks per arm and on Wasm, with 35/35 faults refused.
+The compiled source hash, pins, vectors and Lean report agree across
+both runs. No production change separated them.
+
+[observed] ./check.sh probe swapped the K library under unchanged ABI
+bindings, Rust callers and generated Swift constants. All 178 ordinary
+answers matched first. Eight substituted output spellings affected
+exactly 48 vectors, all as predicted. See probe.json. This verifies
+runtime calls for those outputs. The marker experiment cannot establish
+ownership of data assembled in the Rust compatibility layer.
+
+[observed] The 511-source graph verifies with all 15 landed groups in
+order. The lead's 274-file inventory agrees on file lengths and shared
+layout. The exact-macos dependent passed 128 tests and ignored 77 over
+14 suites. Its doc suite contains zero tests. Of 468 library tests,
+423 passed, one failed, 43 were ignored and one was excluded by the
+lead. The simulator guard build separately failed before linking on
+the catalogue stamp. The two checkout tests separately failed at
+git rev-parse HEAD. There is no proof of independent-checkout parity.

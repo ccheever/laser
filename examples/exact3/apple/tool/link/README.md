@@ -32,7 +32,7 @@ The table gives the intended interface. See coverage.csv for the
 subset actually supported. All rows cover subsets.
 A row's line count is the whole Rust file, including remaining work.
 The 937 lines of local production K exclude dependencies. Scaffolding
-has 878 lines of Rust adapters and 1,479 lines of check scripts, test K
+has 878 lines of Rust adapters and 1,501 lines of check scripts, test K
 and Rust harnesses (including benchmarks, excluding vector data).
 Generated ABI files remain in scratch.
 
@@ -62,7 +62,11 @@ the other environment variables above. Run from this folder.
 - ./check.sh build builds the standalone K library with Lean and
   replays the committed vectors on three arms and Wasm without Rust.
 - ./check.sh differential adds fresh Rust vectors, projected blocks,
-  the native version generator and mutation checks, writing differential.json. ./check.sh sweep
+  the native version generator and mutation checks, writing differential.json.
+  After a test-only change, python3 -B oracle/record.py records that
+  result in evidence.json. It checks the production source digest,
+  pins and vector counts, retaining the first run under integrated_run
+  and the original unmodified suite results under rung3. ./check.sh sweep
   repeats the sampled fault check. Remove mutations.json in a disposable
   copy to force a cold sweep. The cache key covers the full tested slice,
   harness and compiler pin.

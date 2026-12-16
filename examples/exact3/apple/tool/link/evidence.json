@@ -19,7 +19,7 @@
       "status": 0
     },
     {
-      "command": "node ./oracle/wasm.js 365",
+      "command": "node ./oracle/wasm.js 366",
       "status": 0
     },
     {
@@ -49,10 +49,6 @@
     {
       "command": "rustc --version",
       "status": 0
-    },
-    {
-      "command": "cargo test --offline --locked -p exact-apple-tool --lib link_oracle::harvest_link",
-      "status": 0
     }
   ],
   "rung1": {
@@ -60,12 +56,12 @@
     "residual": 768
   },
   "rung2": {
-    "passed_per_arm": 365,
-    "wasm": 365,
+    "passed_per_arm": 366,
+    "wasm": 366,
     "native_version_comparisons": 1000000,
     "crate_vectors": 178,
     "projected_vectors": 167,
-    "private": 20,
+    "private": 21,
     "guard_flip_rejected": 3,
     "sweep": {
       "entitle.lsrk": {
@@ -77,7 +73,7 @@
         "sampled": 4
       },
       "sdk.lsrk": {
-        "refused": 3,
+        "refused": 4,
         "sampled": 4
       },
       "hooks.lsrk": {
@@ -202,5 +198,112 @@
         ]
       }
     }
-  }
+  },
+  "integrated_run": {
+    "command": "./check.sh",
+    "commands": [
+      {
+        "command": "laser build link.lsrk --release --lean --static-lib liblink.a --emit-abi abi",
+        "status": 0
+      },
+      {
+        "command": "laser test replay.lsrk --json --pilot-fuel 50000000",
+        "status": 0
+      },
+      {
+        "command": "laser build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "status": 0
+      },
+      {
+        "command": "node ./oracle/wasm.js 365",
+        "status": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib link_oracle::harvest_link",
+        "status": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Awarnings -O sections.rs -o sections",
+        "status": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O generated.rs -L . -lstatic=link -o generated",
+        "status": 0
+      },
+      {
+        "command": "./generated",
+        "status": 0
+      },
+      {
+        "command": "laser test back_guard_flip.lsrk --json --pilot-fuel 50000000",
+        "status": 1
+      },
+      {
+        "command": "laser --version",
+        "status": 0
+      },
+      {
+        "command": "rustc --version",
+        "status": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib link_oracle::harvest_link",
+        "status": 0
+      }
+    ],
+    "rung2": {
+      "passed_per_arm": 365,
+      "wasm": 365,
+      "native_version_comparisons": 1000000,
+      "crate_vectors": 178,
+      "projected_vectors": 167,
+      "private": 20,
+      "guard_flip_rejected": 3,
+      "sweep": {
+        "entitle.lsrk": {
+          "refused": 3,
+          "sampled": 3
+        },
+        "paths.lsrk": {
+          "refused": 4,
+          "sampled": 4
+        },
+        "sdk.lsrk": {
+          "refused": 3,
+          "sampled": 4
+        },
+        "hooks.lsrk": {
+          "refused": 4,
+          "sampled": 4
+        },
+        "minimum.lsrk": {
+          "refused": 4,
+          "sampled": 4
+        },
+        "hosts.lsrk": {
+          "refused": 4,
+          "sampled": 4
+        },
+        "verify.lsrk": {
+          "refused": 4,
+          "sampled": 4
+        },
+        "progress.lsrk": {
+          "refused": 4,
+          "sampled": 4
+        },
+        "link.lsrk": {
+          "refused": 4,
+          "sampled": 4
+        }
+      },
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "mutation_command": "kmutate FILE --root . --jobs 1 --max 4 --seed 1 --out $WORK/FILE.tsv --run 'python3 -B survey.py FILE'"
+    }
+  },
+  "rung2_command": "./check.sh differential"
 }
