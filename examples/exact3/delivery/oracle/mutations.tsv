@@ -179,3 +179,6 @@ record	a.envelope!=b.envelope	a.envelope==b.envelope
 record	hashes[start+k+128]	hashes[start+k]
 evolution	if staged<=b or staged>=count	if staged<b or staged>=count
 evolution	if a.digest!=b.digest	if a.digest==b.digest
+faults	rows[at]=item[0]	rows[at]=rows[at]
+faults	item[0]=rows[at]	item[0]=item[0]
+faults	q[4]=1	q[4]=0

@@ -305,14 +305,14 @@ files, including the case of a successful rename followed by failed sync.
 
 | Component | Lines | What the count includes |
 | --- | ---: | --- |
-| Local K | 3,049 | Handwritten product files |
+| Local K | 3,090 | Handwritten product files |
 | Generated K data | 1 | Unicode Debug range constant |
 | Borrowed K | 1,790 | Trust, SHA-256, SHA-512 and base 007 text |
-| Driver Rust | 3,739 | Includes both delivery and trust fragments |
+| Driver Rust | 3,817 | Includes both delivery and trust fragments |
 | Driver Python | 714 | Installer plus inline Rust replacements |
-| Integration and timing helpers | 1,746 | 1,160 Rust, 586 Python under adapter |
-| Remaining oracle and runner | 4,497 | 1,409 Rust, 2,466 K, 602 Python, 11 JavaScript and 9 shell |
-| Matching original delivery lines | 2,015 | Of 4,404 physical source lines |
+| Integration and timing helpers | 1,819 | 1,227 Rust, 592 Python under adapter |
+| Remaining oracle and runner | 4,532 | 1,409 Rust, 2,501 K, 602 Python, 11 JavaScript and 9 shell |
+| Matching original delivery lines | 2,017 | Of 4,404 physical source lines |
 | Matching original trust lines | 197 | Of 269 lines in the replaced trust lib.rs. Sibling modules are unlinked |
 
 The two matching-line estimates use exact ordered blocks from Python
@@ -965,6 +965,78 @@ The runner rejected the stock substitution, 131 single omissions and
 passed and every changed reply failed. Rust replay lost all 161 markers
 (154 tests passed, 7 failed). Generated comparisons matched
 37,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 7 cases with multiple directory orders and
+1 matched closedir panic.
+
+## Fault and telemetry payloads
+
+[observed] K owns the numeric queue rows and cursor. A first call can
+request storage at an absolute index, leaving the cursor unchanged.
+The second call lends the requested page. K moves the DelEvent row and
+commits the cursor together. A private test uses an index above u32::MAX.
+The adapter supplies a maximum of 4,096 rows per loan. It retains heap
+strings, offset vectors, typed rollback identities and reasons. Public
+serde implementations and Rust ownership of this data keep the row
+partial. The old Vec of whole FaultRecord or TelemetrySample values
+is no longer present.
+
+The generator compares both mixed queue implementations directly with
+the stock Rust types, including all fields of drained records, cloning,
+reuse, zero capacity and growth past the page boundary. An initial
+release Wasm build failed with undefined symbol memmove on a whole-row
+copy. Standalone probes linked eight u64 fields and failed at nine.
+Four u32 fields in their original widths reduced the row from 80 to 64
+bytes with no lost values. The first sweep left five survivors. Testing
+a malformed queue loan and an unknown site tag reduced this to three.
+The remaining edits build an unused table for zero lookups, render an
+unused scratch key or compare for equality after equality has already
+been excluded. The first two may cost work despite equal returned values.
+The timing workload for telemetry measures tag validation only.
+
+### Mutation records at this revision
+
+The runner verifies all 17 samples against their inputs. Each sampled
+file contributed 40 edits. The combined result is 673 refusals, seven
+equivalences and zero timeouts. [Survivor notes](mutation-survivors.tsv)
+explain each equivalence. The [manifest](oracle/mutation-runs.tsv)
+records full pins and input hashes. No historical sample is counted as a
+fresh compiler result.
+
+| Pin | Files | Refused / sampled |
+| --- | --- | ---: |
+| 3214567e49 | assets, boot, collection, directory, evolution, faults, handoff, record, startup, store, transfer | 436/440 |
+| 91ed8193ec | boot_bytes, files, host, lifecycle, manifest, wire | 237/240 |
+
+The store, handoff, boot, startup, record, evolution and faults samples
+changed in this round. The startup sample ran separately after the
+crate-root edit and after the host edit. Assets, collection, directory and transfer
+already had samples on the same compiler. The DelBlob declaration has
+no executable lines and is covered by both clients' input hashes.
+
+[observed] The final revision repeated the nine alternating signed
+pairs on Linux. Median elapsed time was 10.403 ms for Rust and 14.993 ms
+for the mixed build. The median paired difference was 4.828 ms.
+The mixed build took longer in 9 of nine pairs. The median wait4
+peak was 43,824 KiB for Rust and 43,824 KiB for the mixed build.
+The telemetry, K and Rust control medians were 10.757, 5.646 and
+10.794 ms. Separate GNU time samples in fresh stores gave Rust
+peaks of 2,304, 2,304, 2,304 KiB and mixed peaks of
+2,304, 3,072, 2,304 KiB. Combined telemetry peaked at 1,536 KiB.
+The noise and retained Rust prevent any claim of K parity.
+
+[observed] The full queue check at 3214567e49 built 17 modules.
+Lean approved 2,519 sites and left 1,266 runtime checks.
+Rust regenerated 585 vectors. Native O3, ASan/UBSan and Pilot
+passed 684 tests each. Wasm passed 681. All 184 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 131 single omissions and
+6 targeted reply changes. Across 132 consumers, all 161 live sites
+passed and every changed reply failed. Rust replay lost all 161 markers
+(154 tests passed, 7 failed). Generated comparisons matched
+39,000,000 inputs, 1,000,000 additional adapter seeks and both
 Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
 matched, including 701 errors, 701 crashes, one success and one
 cancellation. There were 7 cases with multiple directory orders and

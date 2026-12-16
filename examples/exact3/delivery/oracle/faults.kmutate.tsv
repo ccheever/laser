@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-faults.lsrk	4	1	key.len<part.len	true	refused	4	if key.len<part.len: return false
-faults.lsrk	6	1	<	<=	refused	1	for i in 0..<starts:
-faults.lsrk	8	1	<	<=	refused	1	for j in 0..<part.len:
-faults.lsrk	15	1	false	true	refused	2	return false
-faults.lsrk	25	1	del_contains_folded(key:, part: b"password")	false	refused	3	if del_contains_folded(key:, part: b"password"): return false
-faults.lsrk	28	1	not	(removed)	refused	2	return not del_contains_folded(key:, part: b"user_id")
-faults.lsrk	36	1	!=	==	refused	3	if q.len!=4: return 0xffffffffffffffff
-faults.lsrk	39	1	limit==0	true	refused	2	if limit==0: q[0]=1
-faults.lsrk	45	1	<	<=	refused	2	if action==1 and q[2]<q[0]:
-faults.lsrk	55	1	==	!=	refused	2	if action==2:
-faults.lsrk	58	1	!=	==	refused	3	if action!=1 and action!=2: return 0xffffffffffffffff
-faults.lsrk	67	1	!=	==	refused	4	if base_compare(a: binary,b: want_binary)!=0: return 2
-faults.lsrk	95	1	kind==1	true	refused	2	if kind==1:
-faults.lsrk	95	1	kind==1	false	refused	3	if kind==1:
-faults.lsrk	103	1	i==key.len	true	refused	2	if i==key.len: return 2
-faults.lsrk	104	1	keys[start+i]<key[i]	false	refused	2	if keys[start+i]<key[i]: return 1
-faults.lsrk	106	1	n<key.len	true	refused	2	if n<key.len: return 1
-faults.lsrk	112	1	==	!=	refused	2	if count==0: return 0
-faults.lsrk	118	1	==	!=	refused	2	if kind==1:
-faults.lsrk	118	1	kind==1	true	SURVIVED	3	if kind==1:
-faults.lsrk	129	1	==	!=	refused	2	else if row.code==ids[i]:
-faults.lsrk	129	1	row.code==ids[i]	false	refused	3	else if row.code==ids[i]:
-faults.lsrk	141	1	not found	true	refused	2	if not found: return i
-faults.lsrk	148	1	kind==0	false	refused	3	if kind==0: p=del_copy(edit dst:,pos: 0,data: b"plan site ")
-faults.lsrk	148	1	==	!=	refused	2	if kind==0: p=del_copy(edit dst:,pos: 0,data: b"plan site ")
-faults.lsrk	149	1	kind==1	true	refused	3	if kind==1:
-faults.lsrk	149	1	kind==1	false	refused	2	if kind==1:
-faults.lsrk	153	1	==	!=	refused	3	if kind==2: p=del_copy(edit dst:,pos: 0,data: b"rust file ")
-faults.lsrk	154	1	==	!=	refused	2	if kind==3: p=del_copy(edit dst:,pos: 0,data: b"game site ")
-faults.lsrk	161	1	==	!=	refused	3	if kind==0: p=del_copy(edit dst:,pos: 0,data: b"contract refusal ")
-faults.lsrk	161	1	kind==0	true	refused	3	if kind==0: p=del_copy(edit dst:,pos: 0,data: b"contract refusal ")
-faults.lsrk	163	1	kind==2	true	refused	2	if kind==2: return del_copy(edit dst:,pos: 0,data: b"rust panic")
-faults.lsrk	163	1	kind==2	false	refused	3	if kind==2: return del_copy(edit dst:,pos: 0,data: b"rust panic")
-faults.lsrk	169	1	==	!=	refused	2	if kind==4:
-faults.lsrk	169	1	kind==4	true	refused	3	if kind==4:
-faults.lsrk	174	1	reason==1	false	refused	2	if reason==1: p=del_copy(edit dst:,pos: p,data: b"ExplicitReportUnhealthy")
-faults.lsrk	174	1	reason==1	true	refused	2	if reason==1: p=del_copy(edit dst:,pos: p,data: b"ExplicitReportUnhealthy")
-faults.lsrk	175	1	reason==2	false	refused	2	if reason==2: p=del_copy(edit dst:,pos: p,data: b"SchemaIncompatibility")
-faults.lsrk	194	1	==	!=	refused	3	if tag==0: return DelFault(kind: DelFaultClass.Plan,sites: 1)
-faults.lsrk	195	1	==	!=	refused	2	if tag==1: return DelFault(kind: DelFaultClass.Ibex,sites: count)
+faults.lsrk	10	1	and	or	refused	4	if c>=65 and c<=90: c+=32
+faults.lsrk	10	1	>=	>	refused	4	if c>=65 and c<=90: c+=32
+faults.lsrk	21	1	false	true	refused	4	if del_contains_folded(key:, part: b"email"): return false
+faults.lsrk	22	1	del_contains_folded(key:, part: b"phone")	false	refused	3	if del_contains_folded(key:, part: b"phone"): return false
+faults.lsrk	22	1	false	true	refused	5	if del_contains_folded(key:, part: b"phone"): return false
+faults.lsrk	24	1	del_contains_folded(key:, part: b"secret")	true	refused	7	if del_contains_folded(key:, part: b"secret"): return false
+faults.lsrk	25	1	false	true	refused	4	if del_contains_folded(key:, part: b"password"): return false
+faults.lsrk	60	1	action==1 and q[2]<q[0]	false	refused	4	if action==1 and q[2]<q[0]:
+faults.lsrk	73	1	!=	==	refused	4	if action!=1 and action!=2: return 0xffffffffffffffff
+faults.lsrk	73	1	!=	==	refused	4	if action!=1 and action!=2: return 0xffffffffffffffff
+faults.lsrk	84	1	q.len!=5 or item.len!=1	true	refused	6	if q.len!=5 or item.len!=1: return 0xffffffffffffffff
+faults.lsrk	84	1	!=	==	refused	5	if q.len!=5 or item.len!=1: return 0xffffffffffffffff
+faults.lsrk	84	1	!=	==	refused	4	if q.len!=5 or item.len!=1: return 0xffffffffffffffff
+faults.lsrk	84	1	q.len!=5 or item.len!=1	false	refused	4	if q.len!=5 or item.len!=1: return 0xffffffffffffffff
+faults.lsrk	90	1	slot==0xffffffffffffffff	true	refused	3	if slot==0xffffffffffffffff: return slot
+faults.lsrk	92	1	or	and	refused	3	if slot<base or slot-base>=as_u64(rows.len):
+faults.lsrk	107	1	!=	==	refused	5	if base_compare(a: bundle,b: want_bundle)!=0: return 1
+faults.lsrk	137	1	code>keys.len-cursor	false	refused	4	if code>keys.len-cursor: return false
+faults.lsrk	144	1	i==key.len	false	refused	4	if i==key.len: return 2
+faults.lsrk	145	1	keys[start+i]<key[i]	false	refused	4	if keys[start+i]<key[i]: return 1
+faults.lsrk	153	1	count==0	false	SURVIVED	14	if count==0: return 0
+faults.lsrk	155	1	not del_site_table(edit table:,kind:,keys:)	true	refused	3	if not del_site_table(edit table:,kind:,keys:): return 0
+faults.lsrk	159	1	kind==1	true	SURVIVED	17	if kind==1:
+faults.lsrk	159	1	==	!=	refused	4	if kind==1:
+faults.lsrk	163	1	false	true	refused	4	var found=false
+faults.lsrk	168	1	==	!=	refused	3	if kind==1:
+faults.lsrk	170	1	==	!=	refused	5	else if row.code==ids[i]:
+faults.lsrk	170	1	row.code==ids[i]	false	refused	4	else if row.code==ids[i]:
+faults.lsrk	172	1	<	<=	SURVIVED	17	else if row.code<ids[i]:
+faults.lsrk	178	1	cmp==1	false	refused	5	if cmp==1:
+faults.lsrk	182	1	not found	false	refused	5	if not found: return i
+faults.lsrk	182	1	not found	true	refused	4	if not found: return i
+faults.lsrk	189	1	kind==0	true	refused	4	if kind==0: p=del_copy(edit dst:,pos: 0,data: b"plan site ")
+faults.lsrk	194	1	==	!=	refused	4	if kind==2: p=del_copy(edit dst:,pos: 0,data: b"rust file ")
+faults.lsrk	195	1	==	!=	refused	5	if kind==3: p=del_copy(edit dst:,pos: 0,data: b"game site ")
+faults.lsrk	203	1	kind==1	true	refused	3	if kind==1: p=del_copy(edit dst:,pos: 0,data: b"ibex3 exception ")
+faults.lsrk	210	1	kind==4	false	refused	5	if kind==4:
+faults.lsrk	237	1	tag==2	false	refused	5	if tag==2: return DelFault(kind: DelFaultClass.Panic,sites: 1)
+faults.lsrk	237	1	==	!=	refused	3	if tag==2: return DelFault(kind: DelFaultClass.Panic,sites: 1)
+faults.lsrk	238	1	tag==3	true	refused	3	if tag==3: return DelFault(kind: DelFaultClass.Fatal,sites: 1)

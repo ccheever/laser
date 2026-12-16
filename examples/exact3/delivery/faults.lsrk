@@ -30,8 +30,23 @@ pub fn del_tag(key: Slice[u8]) -> bool:
 // Control words: capacity, next eviction slot, live count, allocated slots.
 // Action 0 starts an empty queue, 1 pushes, 2 takes the next record.
 // All bits set means no record. Payloads live in caller-provided slots.
-@export_abi
-pub fn del_queue(edit q: Slice[u64],action: u32,limit: u64) -> u64:
+// A fault carries its kind, timestamp and up to three numeric arguments.
+// A telemetry sample carries four counters and four optional counters.
+// Absent counters use a value outside the u32 range. Host string and
+// offset slots have the same indices as the numeric rows.
+pub record DelEvent:
+  tag: u32
+  b: u32
+  c: u32
+  d: u32
+  time: u64
+  a: u64
+  late: u64
+  thermal: u64
+  stalls: u64
+  load: u64
+
+fn del_queue_index(edit q: Slice[u64],action: u32,limit: u64) -> u64:
   facets no_gc
   if q.len!=4: return 0xffffffffffffffff
   if action==0:
@@ -58,6 +73,32 @@ pub fn del_queue(edit q: Slice[u64],action: u32,limit: u64) -> u64:
   if action!=1 and action!=2: return 0xffffffffffffffff
   q[1]+=1
   if q[1]==q[0]: q[1]=0
+  return slot
+
+// Commit the cursor and numeric row together. If the requested slot
+// lies outside the loan, return its absolute index with q[4] set. The
+// host can then lend a fresh page without repeating the state change.
+@export_abi
+pub fn del_queue(edit q: Slice[u64],action: u32,limit,base: u64,edit rows: Slice[DelEvent],edit item: Slice[DelEvent]) -> u64:
+  facets no_gc, fuel
+  if q.len!=5 or item.len!=1: return 0xffffffffffffffff
+  var next: FixedArray[u64,4]=fixed_new()
+  for i in 0..<4:
+    next[i]=q[i]
+  let slot=del_queue_index(edit q: next.as_mut_slice(),action:,limit:)
+  q[4]=0
+  if slot==0xffffffffffffffff: return slot
+  if action!=0:
+    if slot<base or slot-base>=as_u64(rows.len):
+      q[4]=1
+      return slot
+    let at=as_u32(slot-base)
+    if action==1:
+      rows[at]=item[0]
+    else:
+      item[0]=rows[at]
+  for i in 0..<4:
+    q[i]=next[i]
   return slot
 
 @export_abi

@@ -54,8 +54,8 @@ remains visible and must be observed by reopening.
 | VersionRange::new, is_valid, reads | paired u32 fields, range_valid, range_reads |
 | CollectionEvolutionEntry, EvolutionManifest, OtaEvolutionVerdict, EvolutionRefusal, check_beta_ota_evolution, check_ga_ota_evolution | evolution. K validates ordered DelSurfaceRow slices, chooses recovery and names the first refused surface. The text packet holds only collection names for this entry. |
 | RollbackEvent, RollbackReason, SafeModeRefusal::check_embedded | rollback payload, safe_mode. K checks readability and produces remediation. |
-| ReleaseIdentity, FaultKind, FaultRecord, TelemetrySample | fault and sample fields. Rust slots retain the actual payloads. |
-| FaultSinkQueue::new, push, drain, len, is_empty, TelemetryRing::new, record, flush | queue. K owns capacity, eviction, publication and removal in FIFO order. |
+| ReleaseIdentity, FaultKind, FaultRecord, TelemetrySample | DelEvent. K stores fault tags, timestamps, numeric arguments and telemetry counters. Rust slots retain owned strings, offsets, rollback identities and reasons. |
+| FaultSinkQueue::new, push, drain, len, is_empty, TelemetryRing::new, record, flush | queue. K owns capacity, eviction, numeric payload publication and FIFO removal. |
 | validate_telemetry_tag_key | tag. K searches borrowed UTF-8 bytes with ASCII case folding. |
 | SymbolLocation, SymbolArchive::ibex_key, SymbolicatedFault, SymbolicationError, symbolicate | ibex, identity, sites, summary, unknown. K selects a table with fault_request, matches digests and builds an arena of numeric or Ibex keys to resolve ordered locations. Rust retains the owned strings. |
 | Delivery::open, open_and_begin_launch, open_and_begin_launch_with_termination, select_launch | open, binary, selection. K checks store identity, binary transition, bootstrap and floors under the transaction lease. |
@@ -141,6 +141,16 @@ recovery comparison lends the active and healthy releases, followed by
 their earlier values. Each DelRelease has two associated 32-byte digests.
 K compares both rows and passes the two match flags to del_recovery.
 
+### Lending queue pages
+
+The queue keeps a 64-bit cursor. K computes a proposed slot in private
+state, then requests a new page if the proposed slot is outside the
+loan. The host can allocate storage and retry with that page. Only an
+in-range operation commits the numeric payload and cursor. The same
+absolute slot indexes the companion values that still need Rust ownership.
+An optional u32 counter uses u64::MAX for absence. A present u32::MAX
+therefore survives the round trip.
+
 ### Directory and collection
 
 The directory driver holds a file or path slot for each handle. K specifies
@@ -169,13 +179,13 @@ separates remaining stock source from the measured driver.
 
 | Component | Lines |
 | --- | ---: |
-| Local K | 3,049 |
+| Local K | 3,090 |
 | Generated K data | 1 constant containing 1,831 range boundaries |
 | Unchanged vendor K | 1,790 |
-| Driver Rust | 3,739 |
+| Driver Rust | 3,817 |
 | Driver Python | 714 |
-| Integration and timing helpers | 1,160 Rust and 586 Python |
-| Remaining oracle and runner | 1,409 Rust, 2,466 K, 602 Python, 11 JavaScript and 9 shell |
+| Integration and timing helpers | 1,227 Rust and 592 Python |
+| Remaining oracle and runner | 1,409 Rust, 2,501 K, 602 Python, 11 JavaScript and 9 shell |
 
 ## Running
 
@@ -214,7 +224,7 @@ Captured libtest output is checked against its summary counts.
 On macOS the Swift mutation subprocess driver runs and is recorded
 separately because it does not call K on its Rust test thread.
 The seeded native probe compares one million cases per operation with
-Rust across 37 operations, including windowed paths, prefix lookups and
+Rust across 39 operations, including windowed paths, prefix lookups and
 multi-batch unions. A separate million seeks go through Asset::seek itself. It prints the first mismatch. See oracle/adapter/generated.rs and oracle/adapter/audit.rs for
 the generators and research.md for their reference boundaries.
 The native check also compares both case mappings and the exact Format-7
