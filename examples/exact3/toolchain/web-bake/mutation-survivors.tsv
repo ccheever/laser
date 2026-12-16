@@ -1,3 +1,9 @@
 file	change	reason
 refusal.lsrk	dst.len-n<2 to <=2	Two remaining bytes cannot fit the escape plus closing quote. Both reject and the prefix is unpublished.
 refusal.lsrk	size<0 to <=0	base_quote writes at least two bytes on success and returns a negative error otherwise.
+num.lsrk	if max: base=0x97 to false	wb_nan_pick gives min (0x96) and max (0x97) the same rule (right operand unless folded), so the base only names the operator.
+num.lsrk	while v>=0x20000000000000 to >	The loops differ only when v is exactly 2^53. That value and the 2^52 the extra step gives (with k one larger) are both exact in f64, so the f32 result is the same.
+exec.lsrk	want>=0x100000000 or want>WB_TABLE or want>max with one or to and	Admission refuses a table whose maximum is absent or whose maxima sum past WB_TABLE (2^20), so max<=2^20<2^32 and want>max alone decides.
+module.lsrk	if i!=2: h=... to if false (constant type hash)	The hash only chooses the first probe slot of the canonical type table; every probe compares the types in full with wb_type_eq, so a constant hash finds the same canonical index, only after more probes.
+module.lsrk	if i>=room to >	room is the element count capped by the bytes left, and every element takes at least one byte. Element i==room is never stored because reading it fails first with wasmparser's end-of-file error, so neither guard fires.
+decode.lsrk	if r.code!=0: return false (in the loop over try_table catch clauses and resume handlers) to if false	The reader is sticky: after a failure every read returns 0 and wb_fail keeps the first error. The loop runs out its bounded count and the function returns r.code==0, the same false with the same error.

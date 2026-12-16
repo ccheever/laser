@@ -87,3 +87,5 @@ skip_stride	let at=m.nodes.start+8*node	let at=m.nodes.start+9*node
 skip_backwards	node=s[at+6]	node=s[at-6]
 skip_triangle	node=s[at+6]	node=s[at+7]
 skip_progress	node=node+1	node=node+0
+topology	if triangles: return m.triangles	if not triangles: return m.triangles
+admission_abi	return p3_mesh_admits(s:, m: p3_mesh_view(s), tri:, feature:, q:, n:)	return false

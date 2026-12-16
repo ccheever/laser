@@ -28,7 +28,20 @@ def reference(run,work,src,dest,info):
     code+=types[types.index('/// How a mutant'):types.index('/// Visit every expression')]
     arith=(src/'arith.rs').read_text()
     code+=arith[arith.index('const EDGES'):arith.index('/// One operand.')]
-    entries=['operand','pair','natural','canon','applies','other_literal','default','add','hex','split']
+    import substitute
+    replacements={
+        'operand':('rng.clone()', '*rng=_saved;stock::operand(rng)'),
+        'pair':('rng.clone()', '*rng=_saved;stock::pair(rng)'),
+        'natural':('rng.clone()', '*rng=_saved;stock::natural(rng)'),
+        'canon':'stock::canon(x)',
+        'applies':'stock::applies(kind,e,role)',
+        'other_literal':('rng.clone()', '*rng=_saved;stock::other_literal(e,rng)'),
+        'default':'let d=stock::Digest::default();Self(d.0,d.1)',
+        'add':('stock::Digest(self.0,self.1)', 'let mut d=_saved;d.add(bytes);*self=Self(d.0,d.1);'),
+        'hex':'stock::Digest(self.0,self.1).hex()',
+        'split':('text.clone()', 'stock::split(_saved,cases,tag)'),
+    }
+    entries=list(replacements)
     for label in ('stock','adapt'):
         body='#[derive(Clone,Copy)] pub(super) struct Digest(pub u64,pub u64);\n'
         for name,_,old,new in parts(src):
@@ -44,11 +57,12 @@ def reference(run,work,src,dest,info):
                 body=body[:at]+f'if skip("{n}"){{return {val};}}'+body[at:]
         code+='mod '+label+' {use super::*;\n'+body+'}\n'
     (work/'rng.rs').write_text((src/'rng.rs').read_text().replace('struct Rng(u64)','struct Rng(pub u64)'))
-    (work/'main.rs').write_text(code)
+    (work/'main.rs').write_text(substitute.instrument(code,replacements))
     flags=libraries(run,src,'contract-syntax')
     (work/'args').write_text('\n'.join(flags)+'\n')
     run('rustc','--edition=2021','-Cpanic=abort','-O',work/'main.rs','-L',work,'-l','static=unit','@'+str(work/'args'),'-o',work/'ref')
     for fault in entries: run(work/'ref',fault,reject=b'assertion `left == right` failed')
+    substitute.check(run,work,entries,info)
     data,count=run(work/'ref').rsplit(b'COUNT ',1)
     count=int(count)
     assert count>=1000000

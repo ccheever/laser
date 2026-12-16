@@ -1,0 +1,28 @@
+host layer lifecycle: passed
+window on a screen of Some(120) frames a second
+live resize: 1/61 pictures skipped
+pacing fallback at the Full cadence of a 120 Hz display: 600 frames over 5.046 s, period 8.33 ms: missed 0, doubled 1, late 497
+pacing display link at the Full cadence of a 120 Hz display: 600 frames over 5.008 s, period 8.33 ms: missed 2, doubled 4, late 0
+pacing seed swap of two valid updates at the Full cadence of a 120 Hz display: refused: ["frame 10 presented drawable 1271; its update handed 1270", "frame 11 presented drawable 1270; its update handed 1271"]
+pacing seed dropped presented handler at the Full cadence of a 120 Hz display: refused: ["frame 20: no presented handler ran"]
+pacing fallback at the Half cadence of a 120 Hz display: 600 frames over 9.988 s, period 16.67 ms: missed 0, doubled 16, late 14
+pacing display link at the Half cadence of a 120 Hz display: 600 frames over 14.163 s, period 16.67 ms: missed 7, doubled 44, late 1
+pacing seed swap of two valid updates at the Half cadence of a 120 Hz display: refused: ["frame 10 presented drawable 2476; its update handed 2475", "frame 11 presented drawable 2475; its update handed 2476"]
+pacing seed dropped presented handler at the Half cadence of a 120 Hz display: refused: ["frame 20: no presented handler ran"]
+power: paused true after 200 ms idle; updates in the next second 0; process CPU 0:03.61 -> 0:03.61
+cycles resize away and back: 200; threads 10 after the first, 9 at the end; device bytes 2768896, 2768896
+cycles rate change: 200; threads 10 after the first, 8 at the end; device bytes 2768896, 2768896
+cycles occlusion: 200; threads 9 after the first, 10 at the end; device bytes 2768896, 3031040
+cycles suspension and return: 200; threads 11 after the first, 10 at the end; device bytes 3031040, 2768896
+cycles lost device: 200; threads 9 after the first, 11 at the end; device bytes 2768896, 2768896
+cycles seeded rate setter that sets nothing: 4; threads 12 after the first, 11 at the end; device bytes 3031040, 2768896
+cycles seeded resize that skips every present: 4; threads 9 after the first, 8 at the end; device bytes 2211840, 1982464
+cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30
+cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer
+FAIL events: rate change cycle 147: updates at 12.0 Hz after setting 60
+FAIL events: rate change cycle 149: updates at 15.0 Hz after setting 60
+FAIL events: rate change cycle 151: updates at 78.6 Hz after setting 60
+teardown first update after the stop: 200 cycles; threads back to the first cycle's 6 after 26.316834ms
+teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 6 after 5.206188958s
+teardown a device lost at once: 200 cycles; threads back to the first cycle's 5 after 5.464431s
+pacing: 3 failures

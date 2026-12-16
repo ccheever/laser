@@ -28,6 +28,47 @@ fn retained_query() {
         Some(Ty::Unknown)
     );
 
+    // Exercise every closed type through the same retained write query
+    // in the original module and in its K replacement. Compare the
+    // resulting Ty, including each member and all nested parameters.
+    use contract_syntax::IdCarrier;
+    let types = [
+        Ty::Unknown,
+        Ty::String,
+        Ty::Number,
+        Ty::Bool,
+        Ty::Unit,
+        Ty::Id("Entity".into(), IdCarrier::Number),
+        Ty::Id("Entity".into(), IdCarrier::String),
+        Ty::Id("Other".into(), IdCarrier::String),
+        Ty::TaggedEnum("T".into()),
+        Ty::Record("R".into()),
+        Ty::Enum(vec!["é".into(), "é".into()]),
+        Ty::Enum(vec!["x".into(), "é".into()]),
+        Ty::Option(Box::new(Ty::Unknown)),
+        Ty::Option(Box::new(Ty::Number)),
+        Ty::List(Box::new(Ty::String)),
+        Ty::BoundedList(Box::new(Ty::String), 4),
+        Ty::BoundedList(Box::new(Ty::String), 9),
+        Ty::Action(None),
+        Ty::Action(Some(vec![])),
+        Ty::Action(Some(vec![Ty::Number, Ty::Unknown])),
+        Ty::Action(Some(vec![Ty::Unknown, Ty::String])),
+    ];
+    let both = choice(var.clone(), Expr::Ident("y".into(), s));
+    for left in &types {
+        for right in &types {
+            let frame = typing.pushed(|scope| {
+                scope.push_let("x", 0, left.clone());
+                scope.push_let("y", 1, right.clone());
+            });
+            assert_eq!(
+                typed(&both, &frame),
+                Some(left.unify(right).unwrap_or(Ty::Unknown))
+            );
+        }
+    }
+
     let attr = |name: &str, value, span| Attr {
         name: name.into(),
         value,
@@ -103,6 +144,23 @@ fn retained_query() {
         &[],
     );
     assert_eq!(all.len(), 2);
+    let inputs = vec![
+        ("missing".into(), false),
+        ("2px".into(), true),
+        ("alsoMissing".into(), true),
+    ];
+    let retried = first_failing(&rows, &["gap"], &design, &folded, &inputs, &[]);
+    let refused = check(
+        &rows,
+        &["gap"],
+        &design,
+        &folded,
+        || exact_forma::parse("forma t\n\ntheme\n  gap = missing\n").ok(),
+        &inputs,
+        &[],
+    );
+    assert!(refused.is_empty());
+    assert_eq!(retried.as_ref().map(|r| r.row.span), Some(point(10)));
     input.push(offers(
         "padding",
         30,
@@ -122,7 +180,7 @@ fn retained_query() {
     let family_query = first_failing(&extra, &["body"], &design, &folded, &[], &[]);
     let expanded = first_failing(&extra, &["gap"], &design, &folded, &[], &[]);
     let result = format!(
-        "{family_query:?} {paired:?} {doubled:?} {first:?}\n{all:?}\n{extra:?}\n{expanded:?}"
+        "{retried:?} {refused:?} {family_query:?} {paired:?} {doubled:?} {first:?}\n{all:?}\n{extra:?}\n{expanded:?}"
     );
     std::fs::write(std::env::var("DR_REPLY").unwrap(), result).unwrap();
 }

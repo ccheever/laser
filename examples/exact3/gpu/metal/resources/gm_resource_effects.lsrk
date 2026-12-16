@@ -1,0 +1,31 @@
+// Selector/argument pairs issued against the current encoder loan.
+// 1 set pipeline, 2 bind destination, 3 bind source, 4 send parameters,
+// 5 dispatch the one-dimensional grid. Each command completes inline.
+@export_abi
+pub fn gm_flight_commands(draw: bool, edit packet: Slice[u32]) -> u32:
+	requires packet.len==6
+	if draw:
+		packet[0]=3
+		packet[1]=0
+		packet[2]=4
+		packet[3]=2
+		packet[4]=5
+		packet[5]=1
+		return 6
+	packet[0]=1
+	packet[1]=0
+	packet[2]=2
+	packet[3]=1
+	return 4
+
+fn gm_write_failure(msg: Slice[u8], edit output: Slice[u8]) -> u32:
+	facets fuel
+	if output.len<msg.len: return msg.len
+	for i in 0..<msg.len: output[i]=msg[i]
+	return msg.len
+
+@export_abi
+pub fn gm_flight_failure(overflow: bool, edit output: Slice[u8]) -> u32:
+	facets fuel
+	if overflow: return gm_write_failure(msg: b"Metal indirect scratch size overflow",edit output:)
+	return gm_write_failure(msg: b"Metal indirect clamp compute encoder allocation failed",edit output:)

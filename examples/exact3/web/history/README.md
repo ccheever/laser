@@ -116,10 +116,27 @@ generated literals and Unicode data, are committed.
   the seeded differential, Unicode comparison and adapter negative controls.
 * `./check.sh seeds` continues a matching saved replay. `./check.sh audit`
   samples six deterministic kmutate edits per implementation, increased
-  to twelve each for web_settings, route_split and route_instances. The command
-  joins the selected exports with all transitive K helpers from the mutant
-  copy. The unmodified closure must pass the same tests first. A survivor
-  must match an exact justified row in mutation-survivors.tsv.
+  to twelve each for web_settings, route_split and route_instances. The
+  command (`oracle/faults.py --reach FILE`) finds the block the edit
+  changed and runs the tests of every entry whose closure holds it. The
+  unmodified closure must pass the same tests first. A survivor must
+  match an exact justified row in mutation-survivors.tsv.
+* `./check.sh sweep [CLASS] [FILE...]` seeds every kmutate fault of one
+  class (1 conditions by default) in the named files and records each
+  result in `sweep-CLASS.tsv`. It runs on the wasm32 arm.
+  `SWEEP_RECHECK=1` retests only the sites that survived last time.
+* `./check.sh edges` regenerates `oracle/edges.tsv` from the committed K.
+  For every literal bound that a writer's guards compare a word, the word
+  count or the byte count with, it takes one value below the bound, the
+  bound and one above it. It also probes truncated word lists and
+  invalid UTF-8. Rust has no answer for these adapter encodings, so a
+  row pins K's refusal code or only requires an answer. The Rust vectors
+  compare the bytes.
+* Every vector also requires -1 at each destination length below the
+  answer when the answer is at most 600 bytes, and at twelve lengths
+  otherwise. `oracle/plan_model.py` adds 160 seeded instance_plan word
+  sets. Its branch order is that of `oracle/instances.rs`, and it agrees
+  with every Rust instance_plan vector.
 * `./check.sh wasm-audit` needs neither a native linker nor RUST_TREE.
   It runs the raw ABI vectors, exports and executes every K test body,
   and reruns the targeted and sampled mutations on wasm32. Its separate

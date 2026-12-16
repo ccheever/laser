@@ -1,0 +1,40 @@
+from "types.lsrk" import AtSpan, AtReadFiles
+
+// Each ReadFiles owns one ordered journal. A span refers to the
+// immutable copy in the same discovery's byte store. Repeated reads
+// retain separate entries, including empty files.
+pub record AtHomeConfig:
+	name: u32
+	bytes: AtSpan
+
+pub fn at_home_mode(row: AtReadFiles) -> u32:
+	if row.cargo_home==4294967295: return 0
+	if row.ancestor_cargo_home!=4294967295: return 1
+	return 2
+
+pub fn at_home_name(name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if name.len==6 and name.eq_at(0,b"config"): return 1
+	if name.len==11 and name.eq_at(0,b"config.toml"): return 2
+	return 0
+
+pub fn at_home_append(edit rows: Arena[AtHomeConfig], name: Slice[u8], bytes: AtSpan, used: u32) -> bool:
+	facets fuel
+	let tag=at_home_name(name:)
+	if tag==0 or bytes.start>used or bytes.length>used-bytes.start: return false
+	return rows.push(AtHomeConfig(name: tag, bytes:))
+
+pub fn at_home_find(rows: Arena[AtHomeConfig], name: u32, first: u32) -> u32:
+	facets no_gc, fuel
+	requires first<=rows.len
+	for i in first..<rows.len:
+		if rows.at(i).name==name: return i
+	return 4294967295
+
+// Parent links preserve relative paths, except the work directory and
+// the private home. Home links preserve shared caches but exclude configs.
+pub fn at_home_link(name: Slice[u8], parent, work, exists: bool) -> bool:
+	facets no_gc, fuel
+	if exists: return false
+	if parent: return not work and (name.len!=17 or not name.eq_at(0,b".exact-cargo-home"))
+	return at_home_name(name:)==0

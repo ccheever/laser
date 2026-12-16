@@ -28,9 +28,9 @@ fn at_ci_probe_snapshot(){
 
 #[test]
 fn at_ci_probe_walk(){
-    let edge=|pkg:&str,kind:&str| Dependency{name:pkg.into(),pkg:pkg.into(),
+    let edge=|pkg:&str,kind:&str| Dependency{identity:u32::MAX,name:pkg.into(),pkg:pkg.into(),
         dep_kinds:vec![Kind{kind:Some(kind.into()),target:None}]};
-    let node=|id:&str,deps|Node{id:id.into(),deps,features:vec![]};
+    let node=|id:&str,deps|Node{identity:u32::MAX,id:id.into(),deps,features:vec![]};
     let rows=[node("pkg", vec![edge("missing","dev"), edge("b","normal"), edge("a","build")]),
               node("a",vec![edge("pkg","normal")]), node("b",vec![])];
     let graph=CatalogueGraph::new(&rows);
@@ -210,4 +210,50 @@ fn at_ci_probe_host(){
             assert_eq!(command.get_args().count(),if cfg!(target_os="macos") && target.ends_with("-apple-darwin"){2}else{0});
         }
     }
+}
+
+#[test]
+fn at_ci_probe_storage(){
+    let paths:Vec<_>=["b","a/","a","a/c"].into_iter().map(PathBuf::from).collect();
+    assert_eq!(shared_paths(&paths,false),[paths[1].clone(),paths[3].clone(),paths[0].clone()]);
+    assert_eq!(shared_paths(&paths,true),paths);
+    assert_eq!(loader_list(&paths,&[1,0,1,1],0),[paths[0].clone(),paths[2].clone(),paths[3].clone()]);
+    assert_eq!(nearest(&[Path::new("a"),Path::new("a/c")],Path::new("a/c/x")),Path::new("a/c"));
+    let map=SourceMap::new(&paths[..2],&paths[2..]);
+    assert_eq!(map.flags,[3,2,1]);
+    assert_eq!(map.roots().collect::<Vec<_>>(),[&paths[1],&paths[0]]);
+    let workspace=root().canonicalize().unwrap();
+    let manifest=workspace.join("Cargo.toml");
+    assert!(exempt_hit(std::slice::from_ref(&workspace),&manifest));
+    assert!(!exempt_hit(std::slice::from_ref(&workspace),&workspace.join(".at_ci_absent_probe")));
+    let mut snapshot=Snapshot::default();
+    snapshot.watch(&manifest).unwrap();
+    snapshot.watch(&workspace.join("Cargo.lock")).unwrap();
+    snapshot.watch(&workspace.join(".at_ci_absent_probe")).unwrap();
+    let files=snapshot.files.common(&manifest,false);
+    assert_eq!(files.len(),1);
+    assert!(snapshot.files.common_hit(&files,&workspace.join("Cargo.lock")));
+    assert!(!snapshot.files.common_hit(&files,&manifest));
+    let listing="a/Cargo.toml\0x\0Cargo.toml\0a/Cargo.toml";
+    assert_eq!(manifest_paths(&workspace,listing),[manifest,workspace.join("a/Cargo.toml")]);
+    snapshot.set_listing((vec!["a".into()],listing.into()));
+    let saved=&snapshot.listings[0].2;
+    check_listing(listing,listing,listing,1,saved).unwrap();
+    assert!(check_listing(listing,listing,"",1,saved).unwrap_err().to_string().contains("manifest list"));
+    assert!(check_listing(listing,listing,"Cargo.toml\0a/Cargo.toml",1,saved).unwrap_err().to_string().contains("source list"));
+    let blank=Inputs::default();
+    assert!(blank.published_wrapper().is_empty());
+    assert_eq!(blank.digests.get(blank.job[0].common),&[0;32]);
+    let mut data=ByteLoan::<0>::new(b"first");
+    data.append(b"second");
+    assert_eq!(data.get(0),b"first");
+    assert_eq!(data.get(1),b"second");
+    drop(data);
+    let (route,call)=begin_metadata(45,7,true,false).unwrap();
+    assert_eq!(route,3);
+    assert_eq!(finish_metadata(call,45,0,7,Err("recorded".into())).err().unwrap().to_string(),"recorded");
+    let k=ci::AtLockIdentity{name:1,version:2,source:0,record:0};
+    assert_eq!(lock_slots(&[k,k],1).unwrap(),[0]);
+    assert!(lock_slots(&[k,k],2).unwrap_err().to_string().contains("repeats"));
+    assert_eq!(digest_slots(&[("a".into(),[5;32]),("b".into(),[4;32])],["b","c","a"]),[Some([4;32]),None,Some([5;32])]);
 }

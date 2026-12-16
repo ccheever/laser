@@ -2,7 +2,8 @@
 from pathlib import Path
 import re
 
-from check import OUT, RUST, join, native
+from check import OUT, RUST, native
+from selector import parts
 from workspace import put
 
 BASE=Path(__file__).resolve().parents[1]
@@ -25,7 +26,7 @@ def replace(source,fn,body):
 
 def attach(root):
     lib=OUT/'inline.lsrk'
-    lib.write_text(join([BASE/f for f in (BASE/'join.txt').read_text().splitlines()]))
+    lib.write_text('\n'.join(parts()))
     counts=native(lib)
     src=root/'layout/corpus/src'
     dest=src/'controls'

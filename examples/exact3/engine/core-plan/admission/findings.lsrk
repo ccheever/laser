@@ -1,0 +1,26 @@
+// Review the unpublished sorted core census once. The first request takes
+// cursor zero. Answer each subsequent one-based cursor with provider support.
+// A forced duplicate is already known to be missing and skips the provider.
+// Zero ends the walk. A malformed loan discards the unpublished book.
+@export_abi
+pub fn cp_admission_review(pool: Slice[u8], duplicate: bool, cursor: u32, supported: bool, edit book: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if book.len<2 or book[0]>as_u64((book.len-2)/3): return 4294967295
+	let n=as_u32(book[0])
+	if cursor>n or book[1]>as_u64(cursor): return 4294967295
+	var i=cursor
+	if i!=0 and not supported:
+		if book[i*3+1]!=0 or book[i*3]==0: return 4294967295
+		book[i*3+1]=book[i*3]
+		book[1]+=1
+	while i<n:
+		let span=book[2+i*3]
+		let at=as_u32(span)
+		let size=as_u32(span>>32)
+		if at>pool.len or size>pool.len-at: return 4294967295
+		i+=1
+		if book[i*3+1]!=0 or book[i*3]==0: return 4294967295
+		if not duplicate or size!=32 or not pool.eq_at(at,b"style-binding.duplicate-computed"): return i
+		book[i*3+1]=book[i*3]
+		book[1]+=1
+	return 0

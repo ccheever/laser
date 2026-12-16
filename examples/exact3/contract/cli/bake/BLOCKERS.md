@@ -25,7 +25,31 @@ I used typed scratch loans at the ABI.
 An editable slice of an initialized local arena would let the K caller
 allocate that scratch itself.
 
-## Remaining dependencies on 335a4d45
+The projection loan can select either the staged or previous table.
+I tried `var source=table.take(size)` followed by `source=extra`.
+LSR1013 requires an immutable slice binding. I used scalar start and
+limit offsets over one loan. A conditional expression selecting an
+immutable subslice of the same loan would simplify this code.
+
+Keeping the count and frame output loops in cli_bake_projection
+also produced the following diagnostic twice.
+
+```text
+Lean certify gate failed on `bake` (889 residual site(s)): cli_bake_projection (function 150) failed Lean cutpoint check
+```
+
+Moving the output loops to cli_projection_write passed. I would like
+to keep the loops in place and see the failing loop and proof condition.
+The seven imported interfaces compile with no changes to their records.
+
+I also tried replacing the wire import in a named fault test while
+the shared modules imported the original. This produced LSR0203 for
+duplicate native exports. Removing the export markers still left
+colliding public names. I now stage one module graph per changed
+dependency. I would like to redirect a whole graph's dependency in
+a test without rebuilding the sibling paths.
+
+## Remaining dependencies on 3214567e
 
 Each row names the first missing capability on a path required for
 completion. The kernel and CLI interface documents reserve these
@@ -37,9 +61,9 @@ so compiler support for shared records alone does not resolve them.
 
 | File | Capability and direct use | Rust lines retained in the adapted checkout |
 |---|---|---:|
-| bake/mod.rs | [Apply a batch of style operations](repro/mod.lsrk) in project, lines 901–918 | 1,047 of 1,421 |
-| bake/layout.rs | [Resolve an inherited property](repro/layout.lsrk) for direction and font size, lines 210 and 374 | 487 of 631 |
-| bake/tree.rs | [Bind and restore a theme](repro/tree.lsrk) across recursive emission, lines 279–380 | 245 of 419 |
+| bake/mod.rs | [Install the root font size for relative style resolution](repro/mod.lsrk) in project, lines 901–918 | 802 of 1,421 |
+| bake/layout.rs | [Resolve an inherited property](repro/layout.lsrk) for direction and font size, lines 210 and 374 | 472 of 631 |
+| bake/tree.rs | [Bind and restore a theme](repro/tree.lsrk) across recursive emission, lines 279–380 | 208 of 419 |
 | tests/it/refreshes.rs | [Compile a source into a plan](repro/compile.lsrk) before runner boot or diagnostics, lines 157, 263–270 and 341 | 368 of 368 |
 | tests/it/midi.rs | [Compile MIDI commands and events](repro/compile.lsrk) in the driver, including lines 17, 26, 44 and 54–57 | 219 of 219 |
 | tests/it/baked_release.rs | [Compile a source into a plan](repro/compile.lsrk) before bake and adoption, lines 116, 172 and 201 | 208 of 208 |
@@ -55,18 +79,22 @@ there measure the files awaiting end-to-end K replay.
 ### Remaining Rust ownership
 
 * **mod.rs** still runs the bytecode interpreter and lends the actual
-  Value objects, including nested payloads, to cached derive handles.
-  K manages cache slots and resource metadata. Rust calls DataSource
-  and Store, applies StyleTree operations and refreshes the session.
-  A tree failure prevents publishing the new roots, sites and journal.
+  Value objects to VM and resource calls. The adapter converts cached
+  Values to and from the trusted VM encoding. K owns their payload pool,
+  resource columns, compact catalog, settings, fact request order,
+  derive table, live scope, graph application and publication. Rust calls
+  DataSource and Store. It also materializes the typed StyleTree through
+  apply and sets its rem basis. The failed projection retains the old
+  roots, sites, frames and journal.
 * **layout.rs** still obtains direction and font size by walking style
   ancestry, lowers the remaining style fields and drives LayoutJob.
   K now measures text using ks_pt_measure, resolves key generations
-  and computes absolute frames. The caller requires the final Rust
-  HashMap of frames. A font size read from only the current node
-  would miss an inherited value.
-* **tree.rs** now keeps the K child, list and slot index intact. Rust
-  supplies expression values, scope payloads and style operations.
+  and computes and retains absolute frames in the shared K table.
+  A font size read from only the current node would miss inheritance.
+* **tree.rs** now uses shared view allocation, sites, roots and frame
+  bindings along with the K child, list and slot index. Rust supplies
+  expression values, typed scope payloads, journals and property or
+  patch loans. K owns the operation arena and its checked prefix.
   Theme binding in emit_node changes the environment seen by setters.
   Storing a tuple alone cannot install that environment.
 * **midi.rs** also needs [path compilation with warnings](repro/compile_path.lsrk)
@@ -82,32 +110,33 @@ there measure the files awaiting end-to-end K replay.
 ### Minimal caller output
 
 ```text
-check layout.lsrk: FAILED (0.27 ms, 1 diags, 0/0 checks deleted)
+check layout.lsrk: FAILED (0.31 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 3:2 (122..175): unknown K function `ks_style_node_ref_computed_row`
     hint: Declare the function or import it from its defining module.
-check mod.lsrk: FAILED (0.34 ms, 1 diags, 0/0 checks deleted)
-  [LSR0102] Error line 3:2 (119..156): unknown K function `ks_style_tree_apply`
+check mod.lsrk: FAILED (0.27 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (121..175): unknown K function `ks_style_tree_set_root_font_size`
     hint: Declare the function or import it from its defining module.
-check tree.lsrk: FAILED (0.30 ms, 1 diags, 0/0 checks deleted)
+check tree.lsrk: FAILED (0.25 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 3:2 (114..149): unknown K function `ks_style_theme_bind`
     hint: Declare the function or import it from its defining module.
-check compile.lsrk: FAILED (0.29 ms, 1 diags, 0/0 checks deleted)
+check compile.lsrk: FAILED (0.30 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 4:2 (187..213): unknown K function `cli_compile`
     hint: Declare the function or import it from its defining module.
-check compile_path.lsrk: FAILED (0.31 ms, 1 diags, 0/0 checks deleted)
+check compile_path.lsrk: FAILED (0.29 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 3:2 (117..164): unknown K function `cli_compile_path_all_warned`
     hint: Declare the function or import it from its defining module.
-check parse_steps.lsrk: FAILED (0.16 ms, 1 diags, 0/0 checks deleted)
+check parse_steps.lsrk: FAILED (0.32 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 3:2 (126..150): unknown K function `cli_tests`
     hint: Declare the function or import it from its defining module.
 ```
 
 ## Integrated gate
 
-The stock contract suite passed 2,275 tests and failed 116. The adapter
-passed 2,276 and failed 115. Each run ignored four tests. The only
-difference was the 10 ms Forma budget at tests/it/forma_rows_check.rs
-line 478, which took 10.511451 ms in stock and passed in the adapter.
+Stock and adapted contract each passed 2,275 tests, failed the same
+116 and ignored four. The 10 ms Forma budget at
+tests/it/forma_rows_check.rs line 478 failed in both runs. The breaking
+write took 11.990540 ms stock and 12.154238 ms adapted. The dependent
+exact-agent-mcp passed all 19 tests both times.
 
 Both runs reproduce the same six scoped failures. The release test at
 line 134 retains the replaced record. In refreshes.rs the overlay shows

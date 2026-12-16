@@ -193,3 +193,16 @@ pub fn code_columns(p: &Plan) -> (Vec<u32>, Vec<u32>) {
     rows!(resource_pages, query_key_expr, next_expr);
     (counts, columns)
 }
+
+// A growth request can still fit the slice ABI when doubling would
+// round its length up to 2^32. Never retry without increasing capacity.
+pub fn larger(len: usize) -> usize {
+    assert!(len < u32::MAX as usize, "K scratch exceeds the slice ABI");
+    len.saturating_mul(2).clamp(1, u32::MAX as usize)
+}
+
+// Every complete tuple consumes at least six bytes (["",0]), even
+// before counting the separators. A triple needs three u64 slots.
+pub fn roster_words(bytes: usize) -> usize {
+    bytes / 6 * 3
+}

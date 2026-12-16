@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+cli.lsrk	40	1	tag==4	false	refused	1	if tag==4: break
+cli.lsrk	45	1	key==0	false	refused	1	if key==0:
+cli.lsrk	51	1	==	!=	refused	1	if tag==2: break
+cli.lsrk	57	1	==	!=	refused	1	if key==16:
+cli.lsrk	62	1	==	!=	refused	1	if key==8 and tag==7: continue
+cli.lsrk	106	1	n<0	true	refused	2	if n<0: return 0xffffffff
+cli.lsrk	175	1	p==0xffffffff	false	SURVIVED	1	if p==0xffffffff: return -1
+cli.lsrk	183	1	n==0xffffffff	false	SURVIVED	1	if n==0xffffffff: return -1

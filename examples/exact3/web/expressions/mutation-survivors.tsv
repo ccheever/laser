@@ -6,3 +6,6 @@ entry.lsrk	50	1	<	<=	The previous num_unsigned write always emits at least one d
 finish.lsrk	26	1	<	<=	Only id 63 enters the additional test. plan_bytecode_stdlib_list_stepped returns false for 63.
 paint.lsrk	59	1	<	<=	The name starts with the five bytes data- and ends in a recognized paint key. A successful write cannot end at zero.
 number_rows.lsrk	27	manual	at+=anchor.len	at+=1	The two fixed hook strings have no nonempty proper prefix equal to a suffix. Matching again inside either match cannot add a hit.
+plan_inputs.lsrk	57	1	<	<=	web_active_handler_codes always writes the body before arguments. Success has at least one word and every failure is negative.
+expr.lsrk	236	1	<	<=	plan_bytecode_js_number_literal returns a negative error or a nonempty finite number. Even zero contributes a digit.
+expr.lsrk	375	1	<=	<	web_expr_disposition writes a tag before its text. A valid length is at least one and every error is negative.

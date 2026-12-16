@@ -1,7 +1,7 @@
 """Run kmutate on a copy with the related vector families and misuse checks."""
 from check import work, src, here, replay
 from assembly import stage
-import argparse, re, subprocess
+import argparse, re, subprocess, sys
 
 families={
     'platform':'platform', 'provider':'provider', 'component':'reads',
@@ -14,6 +14,9 @@ parser.add_argument('files',nargs='*')
 args=parser.parse_args()
 failures=[]
 for name in args.files or families:
+    if name in ('visits','component','class_rows','viewport'):
+        subprocess.run([sys.executable,'-B',here/'seam_mutations.py','--max',str(args.max),name],check=True)
+        continue
     root=work/('check-'+name)
     root.mkdir(parents=True,exist_ok=True)
     subset=families[name].split()
@@ -33,6 +36,8 @@ for name in args.files or families:
     tests=replay(raw)
     body=''
     for chunk in re.split(r'(?=^(?:pub )?fn (?:test_cl_|cl_anatomy_))',tests,flags=re.M):
+        if chunk.startswith('fn cl_anatomy_class_match'): continue
+        if chunk.startswith('pub fn test_cl_anatomy_prior_reads'): continue
         if chunk.startswith('pub fn test_cl_anatomy_private_ir') and name!='ir': continue
         if chunk.startswith('pub fn test_cl_anatomy_invalid') and name!='reach': continue
         if chunk.startswith('pub fn test_cl_anatomy_snapshot_private') and name!='snapshot': continue

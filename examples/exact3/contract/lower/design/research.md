@@ -492,3 +492,204 @@ no integrated timing or evidence of parity. Keep shipping Rust.
 Profile the integrated job once the owners can provide the same
 generation throughout. Measure text copying and repeated document
 indexing separately before considering a cross-call index.
+
+## Independent audit follow-up on Laser 3214567e
+
+[observed] The audit tested design at 20a8bbf59e and the integration
+tree at 03cc742837. It found no wrong answers on its generated sample.
+It identified an integration failure, untested limits and control
+runs that proved less than the previous summary claimed. The
+[audit response](AUDIT-RESPONSE.md) and current evidence supersede
+the older mutation and bypass counts above.
+
+[observed] A compiler error is distinguishable from a failing K
+test in the version 2 report, even when the two processes both
+return 1. The mutation tool writes results in source order. Its
+child processes can run in another order. Matching them by position
+assigned a range syntax error to the wrong expression during driver
+development. Matching the hash of the actual modified input fixes
+this, including multiple occurrences of an operator on one line.
+The revised driver separates compiler rejections, complete failing
+tests and infrastructure errors. It also recompiles the mutated
+function, its callers and a failed witness for every compiled
+sample on every full check. Replay of a witness avoids resampling
+identical inputs. It cannot establish that an unsampled branch is
+covered.
+
+[observed] The common boundary suite changed for all 17 files.
+New sweeps produced 66 test refusals and two invalid range edits
+among 68 mutations. The new scheme sample was also forced in a
+separate checkout without the lane variables. It produced three
+test refusals and one compiler rejection. The independent audit's
+opacity threshold, omitted folded role and changed integer operators
+all survived the previous parity suite. With the new cases the
+three edits failed the initial run, including an overflow trap.
+The additional saturation edit has the same observable output
+for all decimal runs, as explained in mutation-survivors.tsv.
+
+[observed] The Rust package helper can panic while multiplying or
+adding. Results 2^32 and 2^32 + 1 distinguish those errors from
+every legitimate u32 value, including all ones. The K function
+checks the two operations in order when checks are enabled.
+Otherwise it uses wrapping arithmetic. The Rust adapter translates
+the two statuses to the original panic messages. A comparison with
+the original Rust body under all four combinations of overflow
+checks and debug assertions matched 224 outcomes. Each checked
+configuration panicked on 40 of the 56 inputs. Changing debug
+assertions alone did not alter a single result. No state survives
+a call to this pure function. The three new verification sites
+keep runtime checks. No earlier Lean approval was lost.
+
+[observed] During a negative control an empty selection produced
+the expected empty output even though the literal owner function
+was skipped. A new view fixture uses the same ink twice and expects
+the first span in both strict and loose collections. The Plan
+fixture compares the emitted length kind. A replacement of zero
+for a successful scan binding also preserved the real answer
+because the adapter uses slot zero. The live control now replaces
+it with slot one. This is why execution markers alone were weak
+evidence. The Rust suite and private fixtures cover different
+answers.
+
+[observed] No serializer, network operation or thread in the adapter
+implements a claimed operation. Trace files record the executable
+and the fault site. The Rust projection still owns JSON default
+comparisons and packs borrowed names, expressions, axes and rows.
+The generator tests the text paths listed in oracle/generated.rs,
+including order, full public refusal messages and a designated
+sentinel for the Rust string slicing panic. The one-axis pin grammar
+and 256 distinct malformed inputs leave broader grammars open.
+The four File fields and checked jobs are not complete parsers.
+This evidence says nothing about a logical field exceeding the
+u32 ABI. The adapter uses exact or conservative buffer sizes. It
+does not implement chunked multi-gigabyte documents.
+
+[observed] The first integrated run exposed one more ineffective
+control. Replacing the inline count with zero preserved the correct
+answer for external design files. The stock document skip remains.
+The private inline fixture rejects the replacement at answer 133.
+In the final run the 205 passing lower tests reached 27 calls and
+ignored three tests. The 25 dependent tests reached three exports.
+The live harvest reached all 45 exports. Both the early return and
+the post-call replacement changed 23 answers and failed 22 Rust
+tests. In each variant number_tokens changed answer 182. None of
+these observations gives the other five files integrated coverage.
+
+[observed] Both harvests matched the 855 answers. All 899 native
+release, sanitizer, Pilot and Node Wasm tests passed. The two
+isolated loan tests also passed on each target. The first-order
+return suite passed 45 checks plus two schema tests. The distinct
+live mutation run observed exactly 69 failed witnesses and two
+passing schema tests. The million generated comparisons repeated
+the 1,784 reference panics and corresponding K refusals. The
+malformed byte trial count was one million. Lean certified 799
+of 1,435 root sites and 1,146 of 2,110 linked sites, leaving 636
+and 964 runtime checks. The 555-source assembly built with 31,826
+of 50,147 certified. The aggregate result covers compilation only.
+
+[observed] The [audit baseline](oracle/bench-audit.csv) repeats
+the package diagnostics workload with 13 alternating pairs of
+50,000 rewrites. Median elapsed times were 3,387,375 ns for the
+optimized shipping Rust body, 4,040,167 ns for K and 2,971,125 ns
+for the Rust control. Median paired K/Rust was 1.129, with inclusive
+quartiles 0.963 and 1.349 and a range of 0.640 to 1.426. Nine pairs
+favored Rust. The control ratio had median 0.996 and ranged from
+0.599 to 1.135. Process peak RSS was 2,637,824 bytes for K and
+2,654,208 for Rust. Both arms check both implementations before
+measuring. Noise and one memory sample per arm preclude a parity
+or memory advantage claim. Retain Rust and profile the integrated
+job once the remaining generations and sinks can be lent together.
+
+## Shared source maps, roles and Forma inputs at aa4e82d684
+
+[observed] Laser 3214567e and Exact3 fa6a2bcc. The integration fetch
+at 02:55 UTC on December 16 was already current. Six separate commits
+cover the rows in descending Rust size. The group still covers 3,639
+source lines in six partial files. No complete row or higher rung
+follows from exercising an isolated service.
+
+[observed] The scan now asks K for the original spellings that read an
+alias and the canonical names used by Left. Registration occurs only
+for admitted entries. K opens a fresh role store for that batch,
+preserves duplicates and returns unprefixed rows with span ordinals.
+The adapter retains the mapped spans and publishes the list to the
+Rust context. No Rust strip_prefix or alias selection remains there.
+The name index trims whole values before exact and role lookups. That
+distinction matters for non-role names surrounded by Unicode space.
+The retained view packet includes recursively typed defaults. JSON
+objects use sorted keys, arrays preserve order and signed floating zero
+compares equal. Integers and floats have separate tags.
+
+[observed] The checked ABI reports multiplication and addition overflow
+separately. The shared two-argument helper retains wrapping arithmetic.
+cl_source_map_line checks the inverse before accepting a location for
+a kept declaration. For parameter and inline locations the return
+handle selects the whole original span. Rebuilding the visible fields
+would lose the parser occurrence. The binding currently projects both
+span arrays for each call. Keeping them once per declaration should
+remove repeated copying when a checked owner is available.
+
+[observed] The standalone service test merges an app and a package in
+one FormaDesign arena. It keeps the source book for alias resolution,
+materializes the override selection, verifies rollback on short output,
+seals a refusal and maps it back to package source 27, line 4. A second
+case passes two explicit CSS replies through a sealed FormaFolding,
+then writes a Plan axis and token. It checks both deferred slices and
+the default in order. The checked caller still needs to produce those
+answers. These tests do not feed an empty Plan into a live Lowerer.
+
+[observed] The release root certified 812 of 1,467 sites with 655
+residuals. The 22-module link certified 1,354 of 2,452 with 1,098
+residuals. The 590-source parent library compiled with 32,899 of
+52,262 certified. Duplicate private cursor names required local
+qualification in the sibling harness. A long Plan test exhausted
+the Lean tracker's 32-container limit. Moving Plan installation to
+a function of the folded slice and PlanText arena restored the
+Wasm build without changing the assertions.
+
+[observed] Three first samples survived. The tests now supply a
+decreasing and an oversized role end, a short package span and two
+keys sharing a bucket and spelling across different namespaces.
+All 16 fresh samples in role_rows, origins, packages and index then
+failed in tests. The other 14 files keep their original draws. Each
+original suite digest was checked against the earlier joined source
+and tests before recording the current graph and witness digests in
+oracle/replays.json. The shared overflow test now spells the checked
+helper cl_theme_banded. Its inputs and expected results are unchanged.
+
+[observed] The full run matched 858 Rust vectors on both harvests.
+All 903 parity cases and four service tests passed on all three
+native arms and Node Wasm. The 48 inverted-return checks and two
+schema tests passed. The live witness run rejected 70 compiled
+samples and the three audit faults. Two compiler rejections are
+excluded. One million generated comparisons included 1,784 expected
+Rust slice panics, each with its corresponding K refusal. One
+million invalid byte trials ran. All 224 overflow results agreed,
+including 80 panics.
+
+[observed] The first integration attempt reached neither raw helper
+through Rust after moving both calls behind their K services. Tests
+now check the raw ABI against all 42 location cases and 30 band cases.
+Both the skipped call and replaced answer controls detected all 48
+public bindings, with 25 failed tests and 23 changed answers in each
+sweep. The unmodified lower suite reached 28 bindings with 205 tests
+passing and three ignored. The dependent reached three with 25 passing.
+The adapted harvest reached all 48. These controls establish the
+executed subset only. See NOTES.md for the missing owners by file.
+
+[observed] The [paired baseline](oracle/bench-services.csv) uses 13
+alternating batches of 50,000 package message rewrites. Median times
+were 3,658,750 ns for optimized shipping Rust, 3,860,875 ns for K
+and 3,663,542 ns for the Rust repeat. The median paired K/Rust ratio
+was 1.071, with inclusive quartiles 1.045 and 1.108 and range 1.014
+to 1.226. Rust won all 13 pairs. The repeat ratio ranged from 0.855
+to 1.195 with median 0.999. Peak process RSS was 2,605,056 bytes for
+K and 2,654,208 for Rust. Both processes check both implementations.
+These single RSS samples cannot establish a memory advantage.
+
+[decision] Keep shipping Rust. This experiment measures diagnostic
+rewriting only. It does not measure the cost of lending spans and
+names per call or the complete binding. Profile the whole job once
+the source book, checker and builder share one lifetime. Measure
+the effect of retaining a source map and reusing byte buffers there
+before making a performance or adoption decision.

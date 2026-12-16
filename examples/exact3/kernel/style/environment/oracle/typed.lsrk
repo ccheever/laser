@@ -1,0 +1,93 @@
+fn ks_typed_replay(data: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,192]=fixed_new()
+	var i: u32=0
+	while i<data.len:
+		let n=data.read_u32_le(i+4)
+		let m=data.read_u32_le(i+8)
+		let id=data.read_u32_le(i+12)
+		let kind=data.read_u32_le(i+16)
+		let tag=data.read_u32_le(i+24)
+		let bits=data.read_u32_le(i+28)
+		i+=52
+		let text=data.tail(i).take(n)
+		i+=n
+		let expected=data.tail(i).take(m)
+		i+=m
+		var value=ks_style_value_new()
+		value.tag=kind
+		var error=KsError(domain: 0,tag: 1,row: 0,detail: 0,needed: 1,available: 1)
+		let result=ks_cells_convert(id:,edit value:,text:,edit dst: buf.as_mut_slice(),edit error:)
+		if tag==0 and result!=0: return false
+		if tag==1:
+			if result!=4294967296 or value.tag!=0 or value.bits!=f64_to_bits(f32_to_f64(f32_from_bits(bits))): return false
+		if tag==2:
+			if result!=8589934592+as_u64(m) or value.tag!=1 or not buf.as_slice().eq_at(0,expected): return false
+		if tag>=3:
+			if result!=12884901888 or error.domain!=3 or error.tag!=0 or error.row!=id or error.detail!=tag: return false
+			if error.needed!=0 or error.available!=0: return false
+			if ks_cells_reason(code: error.detail,edit dst: buf.as_mut_slice())!=as_u64(m): return false
+			if not buf.as_slice().eq_at(0,expected): return false
+	return i==data.len
+
+@export_abi
+fn test_ks_typed_bounds() -> bool:
+	var buf: FixedArray[u8,4]=fixed_new()
+	var v=ks_style_value_new()
+	var err=KsError(domain: 1,tag: 2,row: 3,detail: 4,needed: 5,available: 6)
+	let bad: u64=17179869184
+	for i in 0..<6:
+		v.tag=i
+		let reply=ks_cells_convert(id: 69,edit value: v,text: b"1lh",edit dst: buf.as_mut_slice().take_mut(3),edit error: err)
+		if i==5 and reply!=bad: return false
+		if i==1 and reply!=8589934596: return false
+		if i!=5 and i!=1 and reply!=0: return false
+		if v.tag!=i or err.row!=3: return false
+	v.tag=1
+	v.text=1
+	if ks_cells_convert(id: 69,edit value: v,text: b"1lh",edit dst: buf.as_mut_slice(),edit error: err)!=bad: return false
+	v.text=0
+	if ks_cells_convert(id: 69,edit value: v,text: b"1lh",edit dst: buf.as_mut_slice(),edit error: err)!=8589934596: return false
+	if not buf.as_slice().eq_at(0,b"16px"): return false
+	var e=ks_environment_new(top: 0,right: 0,bottom: 0,left: 0)
+	let cell: u32=0x41000000
+	var d=ks_dimension_new()
+	d.tag=2
+	d.aBits=0x41400000
+	if ks_cells_basis(e:,cell:,value: d,resolved: false)!=4294967296: return false
+	if ks_cells_gap_env(e:,px: d.aBits,cell:)!=d.aBits: return false
+	e.cellSpaces=1
+	if ks_cells_basis(e:,cell:,value: d,resolved: false)!=as_u64(cell): return false
+	if ks_cells_gap_env(e:,px: d.aBits,cell:)!=cell: return false
+	d.tag=9
+	if ks_cells_basis(e:,cell:,value: d,resolved: false)!=bad: return false
+	d.comparison=1
+	if ks_cells_basis(e:,cell:,value: d,resolved: false)!=8589934592: return false
+	return ks_cells_basis(e:,cell:,value: d,resolved: true)==12884901888
+
+@export_abi
+fn test_ks_typed_screen() -> bool:
+	var tree: FixedArray[u64,2]=fixed_new()
+	var data: FixedArray[u64,4]=fixed_new()
+	var stack: FixedArray[u64,1]=fixed_new()
+	var words: FixedArray[u32,2]=fixed_new()
+	var e=ks_environment_new(top: 0,right: 0,bottom: 0,left: 0)
+	e.viewportWidthBits=0x41000000
+	e.viewportHeightBits=0x41800000
+	words[0]=0x42000000
+	words[1]=0x42800000
+	tree[1]=f64_to_bits(100.0)
+	for i in 0..<8:
+		tree[0]=as_u64(3+(i&1))<<8
+		if i>=2: e.screen=i-2
+		let result=ks_cells_evaluate(e:,words: words.as_slice(),key: 1,cell: 0x41000000,tree: tree.as_slice(),edit data: data.as_mut_slice(),edit stack: stack.as_mut_slice())
+		if i==0 and result!=0x41000000: return false
+		if i==1 and result!=0x41800000: return false
+		if i==2 and result!=0x42000000: return false
+		if i>=3 and result!=17179869184: return false
+	e.screen=0
+	tree[0]=1024
+	if ks_cells_evaluate(e:,words: words.as_slice(),key: 1,cell: 0x41000000,tree: tree.as_slice(),edit data: data.as_mut_slice(),edit stack: stack.as_mut_slice())!=0x42800000: return false
+	tree[0]=32768
+	tree[1]=f64_to_bits(1.0)
+	return ks_cells_evaluate(e:,words: words.as_slice(),key: 1,cell: 0x41000000,tree: tree.as_slice(),edit data: data.as_mut_slice(),edit stack: stack.as_mut_slice())==0x41800000

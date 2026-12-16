@@ -27,21 +27,10 @@ impl RuntimeFault {
     }
     fn render(&self, op: u32, source: &str) -> String {
         let (tag, num, text) = self.parts();
-        let rendered = || -> Option<String> {
-            let size = source.len().checked_add(text.len())?.checked_add(128)?;
-            u32::try_from(size).ok()?;
-            let mut bytes = Vec::new();
-            bytes.try_reserve_exact(size).ok()?;
-            bytes.resize(size, 0);
-            let n =
-                k::ja_render(op, tag, num, source.as_bytes(), text.as_bytes(), &mut bytes).ok()?;
-            if n == u32::MAX || n as usize > size {
-                return None;
-            }
-            bytes.truncate(n as usize);
-            String::from_utf8(bytes).ok()
-        };
-        rendered().unwrap_or_else(|| "fault rendering failed in the K binding".into())
+        format_parts(source, text, |a, b, dst| {
+            k::ja_render(op, tag, num, a, b, dst)
+        })
+        .unwrap_or_else(|| "fault rendering failed in the K binding".into())
     }
     pub fn retires_vm(&self) -> bool {
         k::ja_retires(self.parts().0).unwrap_or(true)

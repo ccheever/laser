@@ -198,6 +198,98 @@ impl Reply {
         }
     }
 }
+// K numbers Reason from one in declaration order.
+const REASONS: [Reason; 11] = [
+    Reason::Table,
+    Reason::Syntax,
+    Reason::Escape,
+    Reason::Utf8,
+    Reason::UnknownRoute,
+    Reason::UnknownParameter,
+    Reason::Duplicate,
+    Reason::Missing,
+    Reason::Type,
+    Reason::Placement,
+    Reason::Limit,
+];
+
+// The serde traits the original derives for Reason. K's codec (serde.lsrk)
+// gives the type and variant names, the indices, and every refusal message;
+// this converts the reply and calls the serializer or deserializer.
+fn reason_fields(code: u8) -> Vec<String> {
+    let r = call(93, &[code], "").expect("K Reason codec");
+    let b = r.bytes(r.1);
+    let mut fields = vec![];
+    let mut at = 0;
+    while at + 8 <= b.len() {
+        let n = u64::from_le_bytes(b[at..at + 8].try_into().unwrap()) as usize;
+        fields.push(String::from_utf8(b[at + 8..at + 8 + n].to_vec()).unwrap());
+        at += 8 + n;
+    }
+    fields
+}
+fn reason_ident(op: u32, raw: &[u8]) -> Result<Reason, String> {
+    let r = call(op, raw, "").expect("K Reason codec");
+    let b = r.bytes(r.1);
+    match b.first() {
+        Some(0) => Ok(REASONS[b[1] as usize]),
+        _ => Err(String::from_utf8_lossy(b.get(1..).unwrap_or(&[])).into_owned()),
+    }
+}
+impl serde::Serialize for Reason {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let code = REASONS.iter().position(|r| r == self).unwrap() as u8 + 1;
+        let f = reason_fields(code);
+        s.serialize_unit_variant(fix(&f[0]), f[1].parse().unwrap(), fix(&f[2]))
+    }
+}
+impl<'de> serde::Deserialize<'de> for Reason {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use serde::de::{EnumAccess, Error, VariantAccess, Visitor};
+        use std::fmt;
+        struct Ident;
+        impl<'de> Visitor<'de> for Ident {
+            type Value = Reason;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("variant identifier")
+            }
+            fn visit_u64<E: Error>(self, n: u64) -> Result<Reason, E> {
+                reason_ident(96, &n.to_le_bytes()).map_err(E::custom)
+            }
+            fn visit_i64<E: Error>(self, n: i64) -> Result<Reason, E> {
+                reason_ident(97, &n.to_le_bytes()).map_err(E::custom)
+            }
+            fn visit_str<E: Error>(self, s: &str) -> Result<Reason, E> {
+                reason_ident(94, s.as_bytes()).map_err(E::custom)
+            }
+            fn visit_bytes<E: Error>(self, b: &[u8]) -> Result<Reason, E> {
+                reason_ident(95, b).map_err(E::custom)
+            }
+        }
+        impl<'de> serde::de::DeserializeSeed<'de> for Ident {
+            type Value = Reason;
+            fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<Reason, D::Error> {
+                d.deserialize_identifier(self)
+            }
+        }
+        struct Whole;
+        impl<'de> Visitor<'de> for Whole {
+            type Value = Reason;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("enum Reason")
+            }
+            fn visit_enum<A: EnumAccess<'de>>(self, a: A) -> Result<Reason, A::Error> {
+                let (reason, unit) = a.variant_seed(Ident)?;
+                unit.unit_variant()?;
+                Ok(reason)
+            }
+        }
+        static VARIANTS: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
+        let variants = VARIANTS.get_or_init(|| (1..=11).map(|c| fix(&reason_fields(c)[2])).collect());
+        d.deserialize_enum(fix(&reason_fields(1)[0]), variants, Whole)
+    }
+}
+
 pub fn run(op: u32, raw: &[u8], replies: &[u8], cfg: &str) -> Result<Reply, Refusal> {
     // The generated ABI carries u32 lengths. Bound the first allocation
     // and stop on an unrepresentable request or a failed reservation.
@@ -227,20 +319,7 @@ pub fn run(op: u32, raw: &[u8], replies: &[u8], cfg: &str) -> Result<Reply, Refu
         }
         let r = Reply(mem, h as usize);
         if r.0[2] != 0 {
-            use Reason::*;
-            let reason = [
-                Table,
-                Syntax,
-                Escape,
-                Utf8,
-                UnknownRoute,
-                UnknownParameter,
-                Duplicate,
-                Missing,
-                Type,
-                Placement,
-                Limit,
-            ][r.0[2] as usize - 1];
+            let reason = REASONS[r.0[2] as usize - 1];
             return Err(Refusal {
                 reason,
                 detail: r.text(r.0[3] as usize),
@@ -298,7 +377,7 @@ pub fn config(rows: &[Route], domains: &BTreeMap<&str, StaticPages>) -> String {
                 match p {
                     Place::Main => "M",
                     Place::Context => "C",
-                    Place::Outlet(k) => k,
+                    Place::Outlet(k) => return field(k),
                 }
                 .to_string()
             }));
@@ -315,6 +394,7 @@ pub fn config(rows: &[Route], domains: &BTreeMap<&str, StaticPages>) -> String {
                 pages(domains.get(r.name))
             )
         })
+        .chain((!domains.is_empty()).then(|| "*".to_string()))
         .collect::<Vec<_>>()
         .join("\n")
 }

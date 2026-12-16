@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+visits.lsrk	17	1	bindings[start+j]==name	true	refused	162	if bindings[start+j]==name:
+visits.lsrk	50	1	not	(removed)	refused	189	if not cl_anatomy_reference(edit visits:,data:,bindings:,generation:,id: i,name: data[p+2]): return false
+component.lsrk	58	1	!=	==	refused	152	while parent!=CL_NONE and not under:
+component.lsrk	62	1	or	and	refused	159	if not under or cl_anatomy_contains(names: prior,key: name): continue
+viewport.lsrk	25	1	and	or	refused	124	if child<values.len and values[child]!=0: return true
+viewport.lsrk	29	1	<=	<	refused	98	if kind<=4: first=1
+class_rows.lsrk	18	1	or	and	refused	100	if keep==1 or attrs[p]==0:
+class_rows.lsrk	63	1	n-own>dst.len-used	false	refused	81	if n-own>dst.len-used: return CL_NONE
+view.lsrk	52	1	row.kind!=13 or row.limit<=found	false	refused	374	if row.kind!=13 or row.limit<=found: continue
+view.lsrk	149	1	==	!=	refused	289	if rows.at(cursor).kind==1 and data[7*cursor+2]==name: return 1

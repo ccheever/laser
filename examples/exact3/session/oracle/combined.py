@@ -59,6 +59,18 @@ def waits_module(group,dest,groups):
     return "\n".join([shared,*chunks])
 
 
+def namespaced(group,source):
+    # Both the host writer and the launch driver have a completion
+    # handler. Qualify the launch export and its callers in scratch.
+    if group=="hosting":
+        source=re.sub(r"\bses_host_complete\b","ses_host_launch_complete",source)
+        source=re.sub(r"\btest_ses_host_stale\b","test_ses_host_launch_stale",source)
+    if group=="origin" and "ses_under_root(root:, dir: path)" in source:
+        source=source.replace("ses_under_root(root:, dir: path)","ses_origin_resolved_root(root:, dir: path)")
+        source+="\n"+Path("oracle/resolved_root.lsrk").read_text()
+    return source
+
+
 def module(group, dest, groups):
     name=group.name
     if name=="waits":
@@ -88,9 +100,17 @@ def module(group, dest, groups):
         raise ValueError(f"{name} has no K implementation yet")
     source=[]
     seen=set()
+    if name=="resident":
+        dependency(Path("shared/engine_registry.lsrk"),dest,seen)
+        source.append(Path("registry_join.lsrk").read_text())
     if name=="archive":
         source.append((group/"vendor/studio/board.lsrk").read_text())
+    shared_board=name=="inspect" and "archive" in groups
     for f in files:
+        if shared_board and f.name=="board.lsrk":
+            if f.read_bytes()!=Path("archive/vendor/studio/board.lsrk").read_bytes():
+                raise ValueError(f"{f} differs from archive studio provider")
+            continue
         if f.relative_to(group).parts[0]=="vendor" and name!="archive":
             dependency(f,dest,seen)
     files=[f for f in files if f.relative_to(group).parts[0]!="vendor"]
@@ -100,6 +120,8 @@ def module(group, dest, groups):
             continue
         def relocate(match):
             path=f.parent/match[1]
+            if shared_board and path.name=="board.lsrk":
+                return ""
             if path.resolve() in local or path.stem in groups:
                 return ""
             if path.is_file():
@@ -120,7 +142,7 @@ def assemble(groups,dest,report):
         group=Path(name)
         stage=dest/("group_"+name)
         stage.mkdir()
-        src=module(group,stage,groups)
+        src=namespaced(name,module(group,stage,groups))
         for f in stage.glob("*.lsrk"):
             target=dest/f.name
             if target.exists() and target.read_bytes()!=f.read_bytes():
@@ -146,7 +168,7 @@ def assemble(groups,dest,report):
         # same K module. Preserve every certification and share private
         # decoder helpers by placing each matched base file here once.
         base=[]
-        for name in ("fields","text","radix","number","pull","json","ignore","digest"):
+        for name in ("fields","cursor","text","radix","number","pull","json","ignore","digest"):
             provider=dest/(name+".lsrk")
             if provider.exists():
                 imports.pop(provider.name,None)

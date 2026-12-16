@@ -35,3 +35,4 @@ def install(tree,here):
     (dst/'snapshot_cases.inc').write_text('fn harvested(){\n'+'\n'.join(blocks)+'\n}\n')
     for name in ('vectors.rs','projection.rs'):
         (dst/('shot_'+name if name=='vectors.rs' else 'projection.inc')).write_bytes((here/name).read_bytes())
+    (dst/'shot_document.inc').write_bytes((here/'document.rs').read_bytes())

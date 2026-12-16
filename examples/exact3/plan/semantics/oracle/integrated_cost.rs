@@ -17,6 +17,18 @@ fn owned_inputs() -> (Plan, Plan) {
     let b = build(["#112233", "label"], "#224466", &["#224466", "#6688aa"]);
     (a, b)
 }
+fn edit_plan(p: &Plan) -> Plan {
+    let mut q = p.clone();
+    q.add_hatch("bench-hatch", 65535);
+    q.add_view(
+        "bench-view",
+        ("bench-ext", "bench-pkg"),
+        true,
+        &["x", "β"],
+        "bench-agent",
+    );
+    q
+}
 fn main() {
     let which = std::env::args().nth(1).unwrap();
     let p = sample();
@@ -31,6 +43,12 @@ fn main() {
         (old, next)
     };
     let run = || match which.as_str() {
+        "plan_edit" => {
+            let q = edit_plan(black_box(&p));
+            black_box(q.view_named(black_box("bench-view")));
+            drop(black_box(q.package_extensions()));
+            drop(black_box(q));
+        }
         "validate" => black_box(&p).validate_semantics().unwrap(),
         "redecode" => drop(black_box(black_box(&p).redecode().unwrap())),
         "design" | "design_owned" => drop(black_box(
@@ -56,6 +74,12 @@ fn main() {
     } else {
         assert!(matches!(edited, std::borrow::Cow::Borrowed(_)));
         assert_eq!(edited.str(edited.theme[0].value), "blue");
+    }
+    if which == "plan_edit" {
+        let q = edit_plan(&p);
+        assert_eq!(q.str(q.hatches.last().unwrap().word), "bench-hatch");
+        assert_eq!(q.str(q.view_named("bench-view").unwrap().binds), "x β");
+        assert_eq!(q.package_extensions().get("bench-ext"), Some(&"bench-pkg"));
     }
     println!("{ns}");
 }

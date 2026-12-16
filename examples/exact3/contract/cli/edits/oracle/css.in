@@ -1,0 +1,27 @@
+pub fn test_cli_css_short() -> bool:
+  var meta: FixedArray[u32,6]=fixed_new()
+  var reads: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,2]=fixed_new()
+  var rows: FixedArray[u32,6]=fixed_new()
+  meta[1]=777
+  if cli_edits_css_test(s: b"var(--n)px", decl: false, budget: 100, edit meta: meta.as_mut_slice(), edit reads: reads.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+  if cli_edits_css_test(s: b"var(--x)", decl: false, budget: 100, edit meta: meta.as_mut_slice(), edit reads: reads.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+  if cli_edits_css_test(s: b"var(--x)", decl: true, budget: 100, edit meta: meta.as_mut_slice(), edit reads: reads.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+  if cli_edits_css_test(s: b"\xff", decl: false, budget: 100, edit meta: meta.as_mut_slice(), edit reads: reads.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if cli_edits_resolve(s: b"", table: b"", rows: rows.as_slice().take(5), declaration: false, remaining: 0, edit meta: meta.as_mut_slice(), edit reads: reads.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  rows[0]=1
+  if cli_edits_resolve(s: b"", table: b"", rows: rows.as_slice(), declaration: false, remaining: 0, edit meta: meta.as_mut_slice(), edit reads: reads.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  rows[0]=0
+  rows[3]=1
+  if cli_edits_resolve(s: b"", table: b"", rows: rows.as_slice(), declaration: false, remaining: 0, edit meta: meta.as_mut_slice(), edit reads: reads.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if cli_edits_resolve(s: b"", table: b"\xff", rows: rows.as_slice(), declaration: false, remaining: 0, edit meta: meta.as_mut_slice(), edit reads: reads.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if meta[1]!=777: return false
+  return cli_edits_css_test(s: b"AA", decl: false, budget: 100, edit meta: meta.as_mut_slice(), edit reads: reads.as_mut_slice(), edit dst: dst.as_mut_slice())==2 and meta[1]==100
+
+pub fn test_cli_css_reason_capacity() -> bool:
+  var meta: FixedArray[u32,6]=fixed_new()
+  var reads: FixedArray[u32,2]=fixed_new()
+  var short: FixedArray[u32,5]=fixed_new()
+  var buf: FixedArray[u8,24]=fixed_new()
+  if cli_edits_css_test(s: b"", decl: true, budget: 1, edit meta: short.as_mut_slice(), edit reads: reads.as_mut_slice(), edit dst: buf.as_mut_slice())!=-1: return false
+  return cli_edits_css_test(s: b")", decl: false, budget: 0, edit meta: meta.as_mut_slice(), edit reads: reads.as_mut_slice(), edit dst: buf.as_mut_slice())==24 and meta[0]==1

@@ -1,0 +1,45 @@
+// Sorted by ticket. Engine capabilities never move when rows shift.
+// Both the stored handle and the return value use one-based slots.
+pub record DevTicket:
+  ticket: u64
+  handle: u32
+
+owner CallIndex:
+  rows: Arena[DevTicket]=arena_new(0)
+
+  fn slot(key: u64, insert: bool) -> u32:
+    facets no_gc, fuel
+    var lo: u32=0
+    var hi=rows.len
+    while lo<hi:
+      let mid=lo+((hi-lo)>>1)
+      let item=rows.at(mid)
+      if item.ticket==key: return item.handle
+      if item.ticket<key: lo=mid+1
+      else: hi=mid
+    if not insert: return 0
+    return dev_insert(edit rows:,lo:,key:,space: dev_capacity)
+
+  fn ordered(edit dst: Slice[u32]) -> bool:
+    facets no_gc, fuel
+    if dst.len!=rows.len: return false
+    for i in 0..<rows.len:
+      dst[i]=rows.at(i).handle
+    return true
+
+// Check representability before growth. Use a named capacity check to
+// exercise a denied reservation without exhausting the host allocator.
+fn dev_capacity(n: u32) -> bool:
+  return n<0xffffffff
+
+fn dev_insert(edit rows: Arena[DevTicket], lo: u32, key: u64, space: fn(u32) -> bool) -> u32:
+  facets no_gc, fuel
+  var i=rows.len
+  let entry=DevTicket(ticket: key,handle: i+%1)
+  if not space(i) or not rows.push(entry): return 0
+  while i>lo:
+    let previous=rows.at(i-1)
+    rows[i]=previous
+    i-=1
+  rows[lo]=entry
+  return entry.handle

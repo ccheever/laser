@@ -123,10 +123,12 @@ def check_overlay(work,run):
     stock=Path(os.environ['RUST_TREE']).resolve()/'game'
     reference={name:suite(stock,work,run,name,'stock') for name in names}
     game=prepare(work,run)
+    from streams import compare
+    streams=compare(game.parent/'android/shell/src',work,run)
     counts, calls, controls, covered = {}, {}, {}, {}
     required=set(Path('oracle/required-calls.txt').read_text().split())
     if sys.platform.startswith('linux'):
-        required.update({'ash_diagnostic','ash_message','ash_sink'})
+        required.update({'ash_diagnostic','ash_message','ash_sink','ash_pipe_access','ash_proc_fd'})
     completed=[]
     test_groups={}
     for name in names:
@@ -173,14 +175,14 @@ def check_overlay(work,run):
     extra,rows=suite(game,work,run,names[0],'thermal')
     assert set(extra)<={case for case,_ in rows}
     bindings=sorted({fn for _,fn in rows})
-    specific={'ash_failed_frame','ash_thermal','ash_unregister','ash_clock_request','ash_nanos','ash_startup','ash_park','ash_worker','ash_manager'}
+    specific={'ash_notice','ash_thermal_error','ash_failed_frame','ash_thermal','ash_unregister','ash_clock_request','ash_nanos','ash_startup','ash_park','ash_worker','ash_manager'}
     if sys.platform=='darwin':
         specific.add('ash_message')
     require_calls(rows,specific)
     test_groups['thermal::tests']=len(extra)
     fixture=dict(passed=len(extra),bindings=bindings,host=sys.platform,
                  extra_darwin_fixture=sys.platform=='darwin')
-    return dict(test_groups=test_groups,thermal=fixture,passed=counts,runtime_calls=calls,stock_bypass=controls,
+    return dict(streams=streams,test_groups=test_groups,thermal=fixture,passed=counts,runtime_calls=calls,stock_bypass=controls,
                 required_bindings=len(required),named_threads_with_calls=covered,
                 stock_test_names_identical=True)
 
@@ -379,9 +381,10 @@ def patch_moves(src,adapter):
     }
 ''')
     s=replace(s,'        if sample.at_ns < old.sample.at_ns','    fn record_move(','''        let kept=self.moves.read(id+POINTER_IDS);
-        let candidate=kept.unwrap_or(old);
+        let a=kept.unwrap_or(old).points_f64();
+        let b=sample.points_f64();
         slot(ash::ash_move_slot(sample.at_ns<old.at_ns,sample==old,kept.is_some(),
-            farther_f64(self.anchors[id],candidate.points_f64(),sample.points_f64())).unwrap())
+            ash::ash_excursion(&self.anchors,id as u32,a[0],a[1],b[0],b[1]).unwrap()).unwrap())
     }
 ''')
     s=replace(s,'            let bit = 1 << id;', '            if self.held_pointer(id).is_none()', '''            let next=ash::ash_new_pointer(seen,sample.id).unwrap();

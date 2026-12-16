@@ -1,0 +1,24 @@
+record SmCursor:
+	status: u32
+	detail: u64
+	token: u64
+	begin: u32
+	end: u32
+	left: u32
+	reverse: bool
+
+record SmRegistry:
+	used: u32
+	serial: u64
+	durable: bool
+
+record SmHandle:
+	status: u32
+	token: u64
+	epoch: u64
+	recorded: u64
+	phase: u32
+
+record SmPart:
+	start: u32
+	end: u32

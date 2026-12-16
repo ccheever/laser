@@ -7,7 +7,11 @@ def run_tests(mode, rust, work):
     tree = rust
     if mode=='adapter':
         tree=overlay.prepare(rust,work,mode)
-        shutil.copytree(work/'abi',work/'linked',dirs_exist_ok=True)
+        (work/'linked').mkdir(exist_ok=True)
+        for name in ['tabs.rs','libtabs.a']:
+            dest=work/'linked'/name
+            src=work/'abi'/name
+            if not dest.exists() or dest.read_bytes()!=src.read_bytes(): shutil.copyfile(src,dest)
         env.update(CARGO_TARGET_DIR=str(work/'adapter-target'),CP_TABS_ABI=str(work/'linked'))
     output=work/(mode+'.tsv')
     output.unlink(missing_ok=True)
@@ -40,10 +44,10 @@ def run_tests(mode, rust, work):
     return row, sorted(jobs)
 
 def integration(rust,work,log):
-    stock,a=run_tests('stock',rust,work)
-    log.append(stock)
     adapter,b=run_tests('adapter',rust,work)
     log.append(adapter)
-    match=bool(a) and a==b and stock.get('census_sha256')==adapter.get('census_sha256')
+    stock,a=run_tests('stock',rust,work)
+    log.append(stock)
+    match=bool(a) and a==b and 'census_sha256' in stock and stock['census_sha256']==adapter.get('census_sha256')
     log.append(dict(command='compare test outcomes and census bytes', exit=int(not match), tests=len(a)))
     if not match or stock['exit'] or adapter['exit']: raise SystemExit(1)

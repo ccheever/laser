@@ -34,3 +34,6 @@ looks.rs	layer_read	1
 looks.rs	gc_owner_ordered_ordinal	1
 view.rs	scene_resize	1
 sim/presentation.rs	scene_present	1
+looks.rs	snapshot_capture	1
+looks.rs	snapshot_resume	1
+looks.rs	gc_views_difference	1

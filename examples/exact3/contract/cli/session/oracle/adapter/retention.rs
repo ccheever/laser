@@ -1,7 +1,7 @@
 use session_bindings::ffi as k;
 
-// Until the graph join these IDs index call-local equivalent values. The
-// zero value denotes the offered object and one denotes a different object.
+// The typed backing remains in Rust. Each checked pair carries the
+// generation K gave it. Zero denotes an unequal structural value.
 pub(crate) struct RetentionState {
     offered: Option<Kept>,
     kept: Option<Kept>,
@@ -10,9 +10,11 @@ pub(crate) struct RetentionState {
     pub(crate) offered_scan: Option<contract_lower::DesignScan>,
     pub(crate) capture: LowerCapture,
     state: k::CliRetentionState,
+    generation: u32,
+    incoming: u32,
 }
 impl RetentionState {
-    pub(crate) fn new(offered: Option<Kept>, stop: StopMode) -> Self {
+    pub(crate) fn new(offered: Option<Kept>, stop: StopMode, previous: u32) -> Self {
         let id = if offered.is_some() { 0 } else { u32::MAX };
         let state = match stop {
             StopMode::RetentionOnly => k::cli_retention_build(id, 0, 0),
@@ -21,6 +23,8 @@ impl RetentionState {
         }
         .unwrap();
         Self {
+            generation: previous,
+            incoming: offered.as_ref().map_or(0, |k| k.row.types),
             offered,
             kept: None,
             paths: Default::default(),
@@ -53,28 +57,33 @@ impl RetentionState {
                 }
             }
         }
-        let offer = k::CliKept {
-            file: 0,
-            strings: 0,
-            mapped: old.mapped.into(),
-            types: 0,
-            expanded: 0,
-            scan: if old.scan.is_some() { 0 } else { u32::MAX },
-        };
-        if !k::cli_retention_reuse(
+        let loan = k::cli_take_loan(
             &mut self.state,
-            &offer,
-            u32::from(old.file != cleared(file)),
-            u32::from(old.strings != *strings),
+            &old.row,
+            if old.file == cleared(file) {
+                old.row.file
+            } else {
+                0
+            },
+            if old.strings == *strings {
+                old.row.strings
+            } else {
+                0
+            },
             mapped.into(),
             true,
         )
-        .unwrap()
-        {
+        .unwrap();
+        if loan.types == u32::MAX {
             return None;
         }
-        let taken = self.offered.take().unwrap();
-        if self.state.offered_scan != u32::MAX {
+        let taken = self
+            .offered
+            .take()
+            .filter(|v| (v.row.types, v.row.expanded) == (loan.types, loan.expanded))
+            .expect("checked pair outside the offered loan");
+        if loan.scan != u32::MAX {
+            assert_eq!(taken.row.scan, loan.scan);
             self.offered_scan = taken.scan;
         }
         Some((taken.types, taken.expanded))
@@ -86,26 +95,24 @@ impl RetentionState {
         mapped: bool,
         checked: contract_types::Checked<'_>,
     ) {
-        let row = k::CliKept {
-            file: 1,
-            strings: if strings.is_some() { 1 } else { u32::MAX },
-            mapped: mapped.into(),
-            types: 1,
-            expanded: 1,
-            scan: if self.capture.design_scan.is_some() {
-                1
-            } else {
-                u32::MAX
-            },
-        };
-        if k::cli_save_loan(&mut self.state, &row).unwrap() {
+        self.generation = k::cli_next_check(self.generation, self.incoming).unwrap();
+        let row = k::cli_save_checked(
+            &mut self.state,
+            self.generation,
+            u32::from(!std::ptr::eq(file, checked.file)),
+            strings.is_some(),
+            mapped,
+            self.capture.design_scan.is_some(),
+        )
+        .unwrap();
+        if row.file != u32::MAX {
             self.kept = Some(Kept {
                 file: cleared(file),
                 strings: strings.clone(),
-                mapped,
+                row,
                 types: checked.types,
                 expanded: checked.expanded,
-                scan: self.capture.design_scan.take(),
+                scan: (row.scan != u32::MAX).then(|| self.capture.design_scan.take().unwrap()),
             });
         }
     }

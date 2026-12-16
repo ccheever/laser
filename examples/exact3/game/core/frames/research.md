@@ -1041,3 +1041,191 @@ supplementary tests. The new final step ran on that build's untouched
 observed bindings and static library. No K, game, overlay, or probe
 source changed between the two runs. The receipt also records a hash
 of the adapter files, checked by the Rust-free inputs command.
+
+## Shared store, deadlines and proof
+
+At integration revision aa4e82d684 the provider check accepted the
+Store imports. [NOTES.md](NOTES.md#for-the-lead) lists the separate
+Game Data differences and the remaining interfaces by row. All ten
+requested rows have partial runtime or replay evidence at rung 2.
+
+### Publication and failure
+
+In the [Fragile game](copies.lsrk) the inactive map is reserved and
+prepared first. The same candidate serial goes through box staging
+and gc_look_until. A countdown reaching zero returns the callback
+failure. The decremented counter survives while the published
+deadline, serial, directory and pending breaks stay unchanged.
+A retained equal value keeps its existing deadline. An empty box
+leaves the latch armed. A present deadline at tick zero is distinct
+from absence. Interruption during disposal after publication leaves
+the new map committed. The release cursor can resume on the next call.
+
+The [tests](oracle/copies.lsrk) keep the canonical writer slice and
+one cloned owner claim live through directory settlement. Another
+case fails on the previous claim of slot two, after slot one already
+retained both values. The proof must release all three holds. Retry
+uses the original Looks clone functions for the rows, free list,
+permutation and log. It copies pending breaks and four-word reads
+before changing either input. Settings code 32 represents absence.
+A previous value invisible at the new serial remains pinned until
+gc_proof_retire. The K check also skips capture and retirement in
+separate builds. Both must fail the snapshot test.
+
+In [declarations](declarations.lsrk) the staging array remains in
+encounter order. A prepared directory relates each key to that array
+and the current epoch. The five original expansion and contraction
+turns cover rebinding to a different position. Tests check a wrong
+epoch, repeated begin, short reservation, a short edit arena and
+an invalid held count. At 1,000 and 8,000 declarations every slot
+is checked again after settlement. The original declaration lookup
+bound applies to the coalescing step. It does not measure sorted
+bank insertion or settlement. The closed replacement removes all
+old keys before re-inserting the live keys. Moving sorted suffixes
+can cost quadratic work. A production reader directory needs delta
+edits, positioned ranges and the corresponding comparison counts.
+
+### Read boundaries and charges
+
+The [reader](readers.lsrk) receives a stable column version and
+observer terms. A missing first row yields an empty read. An internal
+gap refuses the span. Crossing a 64-bit mask boundary in the 512-row
+case also covers a stale version, a disallowed writer and a collection
+that fails after one successful row. The original output prefix and
+stack depth survive. The successful retry sees the new version.
+
+The program merges primary and fallback stamps with independently
+supplied presence. A removed row can remain changed while absent.
+An unchanged fallback can still make it present. The tests include
+duplicate members and the largest u32 index. The two sides charge
+their actual stamp probes. Work for page selection in a live World
+still requires the directory and its positioning costs.
+
+The stock Disjoint game changes ten of 500 members alongside every
+unrelated mover. The [vectors](oracle/readers.txt) contain both
+gathered rows and acceptance of the original 2,560 work and 4,064
+allocation bounds. K starts the sparse pass at the member page.
+Its 64-row output scratch is fixed. The all-mark control walks from
+page zero. The unrelated control admits even nonmember rows.
+
+| Unrelated movers | Ordinary | All marks | Include unrelated |
+| ---: | --- | --- | --- |
+| 8,000 | 10 within bound | 10 over bound | 8,010 over bound |
+| 64,000 | 10 within bound | 10 over bound | 64,010 over bound |
+
+Outside discovery returns one hit and probes one stamp. At 1,000
+and 8,000 the page counts are 2 and 16. The excess scan doubles both.
+The Shrinking tests run directly in the stock library. At 8,192
+and 65,536, the meter counts 1,024 and 8,192 full slots after reset.
+The retained-storage control preserves an excessive reverse peak
+while still visiting just the live pages. These cases check page
+counts, live members and the peak bound. They cannot establish
+the reserved byte capacity of each nested Rust allocation.
+
+The linked adapter converts the Rust Cell to fifteen words for
+gc_frames_report, then reconstructs PresentWork from the K answer.
+The reset and disabled modes return zeroes. This diagnostic bridge
+allocates a temporary meter when counted. It leaves live increments
+in the Rust backing. The linked scope credit now uses the existing
+saturating K addition except on the stock checked-counter fault.
+
+### Updated sweeps
+
+The implementation samples use the existing seed and provider path.
+Each command starts with an unchanged run. Only these three K
+implementations changed.
+
+```sh
+export FRAMES_CORE="$(cd .. && pwd -P)"
+for subject in copies declarations readers; do
+    kmutate "$subject.lsrk" --root . --run "./check.sh $subject" \
+        --max 40 --jobs 1 --seed 13 --out "$TMPDIR/$subject.tsv"
+done
+```
+
+| Implementation | Seeded | Initially refused | New tests | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| copies | 40 | 38 | 0 | 2 |
+| declarations | 40 | 36 | 3 | 1 |
+| readers | 40 | 39 | 0 | 1 |
+
+All three commands returned 1 for survivors and had no timeouts.
+[The ledger](mutation-survivors.tsv) explains each remaining edit.
+The four cover an unused latch, cleanup of an empty or already
+consumed claim, an unreachable full table and the reset of a valid
+local meter. Samples of unchanged implementations keep their old
+pins. The live refusals in the receipt include the added tests.
+
+The [second reader sample](oracle/mutations/seams/readers-before-pressure.tsv)
+reproduced 38 refusals. The first run's refusal at line 61 could
+not be relied upon. Returning success from a failed gs_meter_add
+passed all 23 ordinary reader tests. The
+[short reservation check](oracle/mutations/seams/pressure.py) changes
+only the scratch caller's limit from 54 cells to 53. This causes
+the unmodified provider to deny the bank. The report must refuse
+without overwriting the caller's first word. The unchanged branch
+passed native, ASan/UBSan, Pilot and Wasm. Substituting success
+failed test_gc_frames_short_meter on Wasm. This check is separate
+from the counts in evidence.json.
+
+The [final samples](oracle/mutations/seams/confirmed/) refused
+38 copies, 39 declarations and 39 readers, with no timeouts.
+The remaining four changes agree with the ledger. The input check
+compares the positions, changes and outcomes, checks the compiler
+pin and recomputes [digests](oracle/mutations/seams/store.json)
+over the implementations, providers, generated test bodies,
+vectors, scripts and mutation logs. After reviewing a new sample
+and its controls, use `python3 -B oracle/mutations/seams/verify.py --record`
+to record the digests. The ordinary check never refreshes them.
+
+### Store measurements
+
+The [eight ordering pairs](bench-update9.csv) use the optimized
+`order bench` executable from the clean run. Each round handles 2,000
+overlapping target orders. Rust took a median 235.25 ms and K took
+76.13 ms. Linux wait4 reported a 12,288 KiB peak for the paired
+process. These figures describe just the ordering workload.
+
+For 64,000 live rows, the Field game discards 20 presentations and
+records the next 100. Sorted sample 51 took 490,617 ns with the
+fixed callback and 56,144,185 ns with the regular callback. The
+regular run ranged from 17,934,593 to 96,324,145 ns. The allocation
+counter reported zero for both. The machine was shared.
+
+Lean approved 487 of 860 library sites on native64 and wasm32.
+The updated entries on both targets had the following local counts.
+The receipt lists the ten separate programs.
+
+| Entry | Approved | Residual |
+| --- | ---: | ---: |
+| copies | 130 | 63 |
+| declarations | 21 | 21 |
+| readers | 74 | 41 |
+
+### Verification boundaries
+
+A first full run stopped while linking a sanitizer binary during
+the Field line 66 mutation. The linker could not write the output.
+The direct retry reported five test failures. The full command then
+passed from a clean archive of 678944a2f5 on fresh scratch storage.
+The input archive hashes matched before and after the run. The
+additional short reservation check and sweep verifier were tested
+separately on the same K code. They run automatically in subsequent
+full checks. All 44 deliberately stale inputs were detected.
+
+The [receipt](evidence.json) covers 419 K tests, 1,047 records and
+132 live mutation refusals. The linked run passed 887 Core tests
+and 16 Drift tests. Of 19 ignored Core cases the three assigned
+to Frames also passed separately in release mode. Every one of
+the 20 observed bindings rejected an early return and a substituted
+answer. The 103 private and external Core test files and nine Drift
+fixture sources in the overlay matched the originals byte for byte.
+These results are for Linux x86-64. macOS remains untested.
+
+The Rust-free Frames build passed for both targets. The enclosing
+Core provider check stopped at the Game Data differences listed
+in [NOTES.md](NOTES.md#joined-provider-check). Running Core's
+build script independently as a diagnostic joined 274 sources on
+both targets. Lean approved 8,799 of 16,008 sites, with 7,209 left
+over. Wasm exported all 898 public functions. That diagnostic
+leaves the provider check unresolved.

@@ -7,9 +7,10 @@ def assemble(work, files):
     shutil.copyfile('../shared.lsrk',work/'shared.lsrk')
     # Stage the lead's imports verbatim. The local diagnostics.lsrk file
     # handles Plan errors, so give the shared module a distinct basename.
-    for name in ['context','compile_call','diagnostics','source_graph','source_table']:
+    for name in ['context','compile_call','diagnostics','source_graph','source_table','ts_nodes']:
         shutil.copyfile(Path('../shared')/(name+'.lsrk'), work/('lead_'+name+'.lsrk'))
     src='''from "shared.lsrk" import CliRustOptions, CliValueCrate, CliCompileCx, CliCompileError, CliSource, CliPackage, CliSourceGraph, CliRange
+from "lead_ts_nodes.lsrk" import CliTsType, CliTsNode, cli_ts_plan_node, cli_ts_checked_node, cli_ts_note, cli_ts_lookup
 from "lead_context.lsrk" import CliOverlay, CliDesignOverlay, cli_context_empty, cli_overlay_set, cli_contract_text, cli_design_set, cli_design_text
 from "lead_compile_call.lsrk" import CliCompileCall, CliRankedWarning, cli_compile_begin, cli_compile_resume, cli_compile_warnings
 from "lead_diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write

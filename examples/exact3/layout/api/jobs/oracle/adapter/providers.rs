@@ -5,17 +5,28 @@ fn fixture_step(name:&str, state:&mut [u64], c:&StepContext<'_>, kind:u32)->Opti
     let inverted=name.starts_with("jobs::") && name.ends_with("::Inverted");
     if name=="jobs::TextFrame" || inverted {
         let text=c.tree.text(c.node);
-        let (status,advances)=match c.shaping {
-            []=>(0,Vec::new()),
-            [Ok(run)]=>(1,run.glyphs.iter().map(|g|g.advance).collect()),
+        let px=c.tree.calc_table().get(CalcId(0)).px;
+        let mut step=|status,values:&[f32]|jobs_k::ffi::la_jobs_text_frame(
+            state,node,text.len() as u64,inverted,status,values,px).unwrap();
+        let action=match c.shaping {
+            []=>step(0,&[]),
+            [Ok(run)]=>{
+                let mut chunks=run.glyphs.chunks(1024).peekable();
+                let mut values=Vec::with_capacity(1024);
+                while let Some(chunk)=chunks.next() {
+                    values.clear();
+                    values.extend(chunk.iter().map(|g|g.advance));
+                    if chunks.peek().is_none(){break}
+                    assert_eq!(step(4,&values),1,"invalid text continuation");
+                }
+                step(1,&values)
+            },
             [Err(e)]=>{
                 if inverted {assert_eq!(*e,ShapeFailure::InvalidReply);}
-                (2,Vec::new())
+                step(2,&[])
             },
             _=>panic!("unexpected text batch"),
         };
-        let px=c.tree.calc_table().get(CalcId(0)).px;
-        let action=jobs_k::ffi::la_jobs_text_frame(state,node,text.len() as u64,inverted,status,&advances,px).unwrap();
         return Some(match action {
             1=>FrameStep::Continue,
             3=>FrameStep::Shape(vec![(NodeKey{index:state[1] as u32,generation:(state[1]>>32) as u32},

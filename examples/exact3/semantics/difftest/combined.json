@@ -1,9 +1,10 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "checks": {
     "joined": 0,
+    "category_sample": 0,
     "generate": 0,
     "driver": 0,
     "scripts": 0,
@@ -13,7 +14,7 @@
     "validation": 0,
     "verification": 0,
     "commands": 0,
-    "lead": 1
+    "lead": 0
   },
   "imports": {
     "records": 42,
@@ -48,7 +49,7 @@
       "vendor/contract/types/shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
       "vendor/engine/core-plan/types.lsrk": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
       "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-      "vendor/num/records.lsrk": "e38f415148978d37c45387b1d09456773c8db823ccb1ec10a37ded417dc12650",
+      "vendor/num/records.lsrk": "72c896d56d31b4acf50c93c06acbe8516a075534c78ca0b020ec7190bac735d3",
       "vendor/num/decimal.lsrk": "c261a567d081235b869ee0eaf4313cd218656d739291a4614feb707c35164e08",
       "vendor/engine/origin-state/types.lsrk": "1b480e90b9f68cacf320fd0a0fd49a53d42089bd6e8d5f67189ef7c833a247e9",
       "vendor/engine/origin-state/time.lsrk": "9a0d5c1575dd57bd070ce5f96a3e25b33beb34f51f80184eca41c21fe30aabc6"
@@ -60,19 +61,22 @@
       "pilot"
     ],
     "wasm": 101,
-    "approved": 458,
-    "residual": 339
+    "approved": 459,
+    "residual": 338
   },
   "order": [
     "vendor/plan/types.lsrk",
+    "vendor/engine/core/shared/style.lsrk",
     "vendor/engine/core/types.lsrk",
     "lead/rng.lsrk",
     "lead/state_path.lsrk",
     "lead/census.lsrk",
     "lead/mirror.lsrk",
+    "vendor/contract/cli/proof/literal.lsrk",
     "generate/choice.lsrk",
     "generate/names.lsrk",
     "generate/reads.lsrk",
+    "generate/nav.lsrk",
     "driver/printer.lsrk",
     "scripts/script.lsrk",
     "properties/steps.lsrk",
@@ -96,13 +100,13 @@
     "verification/checks.lsrk",
     "commands/options.lsrk"
   ],
-  "source_sha256": "934dadfde3b3a25dc01287e4c30e8cdfe9354778b4ef7a82227168ef0209e05d",
+  "source_sha256": "87d3390eb1af1598a8af5fd456d17907e56427f9bb641e3972b72526576ff616",
   "native": {
-    "approved": 1984,
-    "residual": 1546
+    "approved": 2156,
+    "residual": 1632
   },
   "wasm32": {
-    "approved": 1984,
-    "residual": 1546
+    "approved": 2156,
+    "residual": 1632
   }
 }

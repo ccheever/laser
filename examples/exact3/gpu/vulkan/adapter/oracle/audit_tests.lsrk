@@ -1,0 +1,83 @@
+fn gv_step_word(b: Slice[u8], i: u32) -> u64:
+	return as_u64(b.read_u32_le(i))|(as_u64(b.read_u32_le(i+4))<<32)
+
+fn gv_step_case(data: Slice[u8]) -> bool:
+	facets fuel
+	var q: FixedArray[u64, 128]=fixed_new()
+	let size=as_u32(data[0])
+	var p: u32=1
+	for i in 0..<size:
+		q[i]=gv_step_word(b: data, i: p)
+		p+=8
+	let count=as_u32(data[p])
+	p+=1
+	for i in 0..<count:
+		let status=data.read_u32_le(p)
+		let code=as_i32(data.read_u32_le(p+4))
+		let expected=as_u32(data[p+8])
+		let n=as_u32(data[p+9])
+		p+=10
+		let got=gv_audit_next(edit q: q.as_mut_slice().take_mut(size), status:, code:)
+		if got!=expected or q[0]!=as_u64(expected): return false
+		for j in 0..<n:
+			if q[as_u32(data[p])]!=gv_step_word(b: data, i: p+1): return false
+			p+=9
+	return p==data.len
+
+@export_abi
+pub fn test_gv_audit_storage() -> bool:
+	facets fuel
+	var q: FixedArray[u64,8]=fixed_new()
+	q[0]=1
+	q[1]=1
+	q[2]=5
+	q[3]=12
+	q[4]=6
+	q[7]=42
+	if gv_audit_next(edit q: q.as_mut_slice().take_mut(6), status: 0, code: 0)!=0 or q[3]!=0: return false
+	if gv_audit_next(edit q: q.as_mut_slice().take_mut(7), status: 0, code: 0)!=90: return false
+	if q[3]!=2 or q[7]!=42: return false
+	return gv_audit_next(edit q: q.as_mut_slice(), status: 0, code: 0)==0
+
+@export_abi
+pub fn test_gv_audit_counts() -> bool:
+	facets fuel
+	var q: FixedArray[u64,11]=fixed_new()
+	q[0]=4
+	q[2]=10
+	q[5]=4294967296
+	for i in 6..<10:
+		q[i]=4294967296
+		if gv_audit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+		q[i]=0
+	q[2]=11
+	if gv_audit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[2]=10
+	return gv_audit_next(edit q: q.as_mut_slice(), status: 0, code: 0)==90
+
+@export_abi
+pub fn test_gv_audit_incomplete() -> bool:
+	facets fuel
+	var q: FixedArray[u64,13]=fixed_new()
+	if gv_audit_next(edit q: q.as_mut_slice().take_mut(0), status: 0, code: 0)!=0: return false
+	q[0]=6
+	q[1]=5
+	q[2]=4
+	if gv_audit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[1]=0
+	for n in 0..<4:
+		if gv_audit_next(edit q: q.as_mut_slice().take_mut(n), status: 0, code: 0)!=0: return false
+		q[2]=as_u64(n)
+		if gv_audit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[2]=14
+	if gv_audit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	for i in 1..<7:
+		q[0]=as_u64(i)
+		q[2]=4
+		if i==6: q[2]=5
+		if gv_audit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[0]=3
+	q[2]=6
+	if gv_audit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[2]=5
+	return gv_audit_next(edit q: q.as_mut_slice(), status: 0, code: 0)==90

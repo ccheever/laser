@@ -1,0 +1,17 @@
+test nil_required_drawable_objects_refuse_then_real_drawable_commits_on_same_handles ... FAILED
+
+failures:
+
+---- nil_required_drawable_objects_refuse_then_real_drawable_commits_on_same_handles stdout ----
+
+thread 'nil_required_drawable_objects_refuse_then_real_drawable_commits_on_same_handles' (819379472) panicked at metal/tests/boundaries.rs:380:9:
+[Reply { submission: SubmissionId(2), generation: 1, body: Committed }, Reply { submission: SubmissionId(2), generation: 1, body: Presentation(PresentSkipped) }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    nil_required_drawable_objects_refuse_then_real_drawable_commits_on_same_handles
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+error: test failed, to rerun pass `-p exact-gpu-metal --test boundaries`

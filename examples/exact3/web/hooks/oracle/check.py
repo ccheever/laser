@@ -7,14 +7,17 @@ tmp = Path(env['TMPDIR'])
 laser = env['LASER']
 mode = sys.argv[1:] or ['check']
 commands = []
-def run(*args, reject=False):
+def run(*args, reject=False, cwd=None):
     label = shlex.join(list(map(str,args))).replace(sys.executable,'python3')
+    label=label.replace(str(Path.cwd())+'/','')
     for key in ('LASER','RUST_TREE','TMPDIR','CARGO_TARGET_DIR','HOME'):
         if env.get(key):
             label = label.replace(env[key], '$'+key)
-    commands.append(label)
-    p = subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
-    if bool(p.returncode) != reject:
+    if cwd: label='(cd "$TMPDIR/wasm-inputs" && '+label.replace('oracle/wasm.mjs','"$OLDPWD/oracle/wasm.mjs"')+')'
+    if not ('--cfg' in label and 'bypass=' in label):
+        commands.append(label)
+    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    if p.returncode != int(reject):
         raise RuntimeError(label+'\n'+p.stdout[-1600:]+p.stderr[-1600:])
     return p.stdout
 
@@ -100,19 +103,45 @@ def reference():
     run('env','EXACT_CONTROL_AUDIT=1','rustc','--edition=2024','-O','oracle/reference.rs','-o',tmp/'audit')
     return normal+''.join('audit'+line+'\n' for line in run(tmp/'audit').splitlines() if line.split()[0] in ('payload','literal','owned') or line.startswith(('control 8 ', 'control 9 ')))
 
-def replay(body, cases):
-    file=tmp/'replay.lsrk'
+def replay(body, cases, mutant=None):
+    file=tmp/((mutant or 'replay')+'.lsrk')
     file.write_text(body+'\n'+cases)
-    return json.loads(run(laser,'test',file,'--json'))
+    expected=set(re.findall(r'^pub fn (test_\w+)\(',cases,re.M))
+    result=json.loads(run(laser,'test',file,'--json','--native-timeout-ms','3600000',reject=bool(mutant)))
+    assert result['test_report_version']==2 and result['entry_errors']==0 and result['fuel_exhausted']==0
+    entry,=result.pop('entries')
+    assert Path(entry['path'])==file and entry['status']=='complete' and not entry['error']
+    statuses={test['name']:test['status'] for test in entry['tests']}
+    assert statuses.keys()==expected and len(statuses)==len(entry['tests'])>0
+    assert set(statuses.values())<=set(['passed','failed'])
+    assert result['passed']+result['failed']==len(expected)
+    assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    assert result['ok']==(not mutant)
+    result['entry']=dict(status=entry['status'],tests=len(statuses),
+        sha256=hashlib.sha256(json.dumps(statuses,sort_keys=True).encode()).hexdigest())
+    if mutant:
+        failures={name for name,status in statuses.items() if status=='failed'}
+        assert failures and failures=={f['test'] for f in result['failures']}
+        for f in result['failures']:
+            assert f['pilot']=='Ok(0)' and f['o3_success'] and f['checked_success'],f
+            assert all(f[k].endswith(' 0 0') for k in ('native-o3','native-asan-ubsan')),f
+            f['path']=file.name
+    else:
+        assert result['passed']==len(expected) and not result['failures']
+    return result
 
+from replay import wasm_inputs
 from join import join
 body=join(tmp)
 file=tmp/'hooks.lsrk'
 file.write_text(body)
 if mode==['harvest']:
     (tmp/'new.tsv').write_text(reference())
+    (tmp/'adoption.tsv').write_text(run(tmp/'ref','adoption'))
     sys.exit()
-lines=Path('oracle/vectors.tsv').read_text().splitlines()
+baseline=Path('oracle/vectors.tsv').read_text().splitlines()
+adoption=Path('oracle/adoption.tsv').read_text().splitlines()
+lines=baseline+adoption
 if mode==['observed']:
     rows=Path('oracle/observed.tsv').read_text().splitlines()
     result=replay(body,'\n'.join(tests(rows)))
@@ -128,8 +157,11 @@ if mode not in (['k'],['bench'],['check'],['differential']):
 if mode==['check']:
     import integration
     integration.before()
-e=dict(host=platform.platform(),rustc=run('rustc','--version').strip(),compiler_pin=env['K_PIN'],
+e=dict(host=platform.platform(),compiler_pin=env['K_PIN'],
        rust_pin=env['EXACT3_PIN'],k_sha256=hashlib.sha256(body.encode()).hexdigest())
+e['compiler']=run(laser,'--version').strip()
+assert env['K_PIN'] in e['compiler']
+if mode!=['k']: e['rustc']=run('rustc','--version').strip()
 build=json.loads(run(laser,'build',file,'--release','--lean','--emit-abi',tmp/'abi','--static-lib',tmp/'libhooks.a','--json'))
 assert build['verification_mode']=='lean4'
 if mode==['bench']:
@@ -150,11 +182,14 @@ commands=[]
 result=replay(body,cases)
 print(result,flush=True)
 assert result['ok']
-wasm_result=json.loads(run('node','oracle/wasm.mjs',wasm))
+wasm_result=json.loads(run('node',Path('oracle/wasm.mjs').resolve(),wasm,cwd=wasm_inputs(tmp/'wasm-inputs')))
 if mode==['k']:
     print(wasm_result)
     sys.exit()
-assert reference().splitlines()==lines, 'pinned reference changed'
+assert reference().splitlines()==baseline, 'pinned reference changed'
+assert run(tmp/'ref','adoption').splitlines()==adoption
+(tmp/'guards.txt').write_text(run(tmp/'ref','guards'))
+wasm_result['guards']=json.loads(run('node','oracle/guards.mjs',wasm,tmp/'guards.txt'))
 observed=Path('oracle/observed.tsv').read_text().splitlines()
 captured=replay(body,'\n'.join(tests(observed)))
 assert captured['ok'] and captured['passed']==len(observed)
@@ -162,9 +197,12 @@ assert captured['ok'] and captured['passed']==len(observed)
 print(captured,flush=True)
 mutant=body.replace('if found==buf.len: return -4','if found==buf.len: return 0')
 assert mutant!=body
-(tmp/'mutant.lsrk').write_text(mutant+'\n'+'\n'.join(tests([x for x in lines if x.startswith('parts')])))
-failed=json.loads(run(laser,'test',tmp/'mutant.lsrk','--json',reject=True))
-assert failed['failures']
+failed=replay(mutant,'\n'.join(tests([x for x in lines if x.startswith('parts')])),'missing_anchor')
+guard='refused.len==4 and refused.eq_at(0,b"true")'
+assert body.count(guard)==1
+row,=[s for s in adoption if s.startswith(f'control 5 {0x241e8f8a699} 0\t7472756565\t')]
+assert bytes.fromhex(row.split('\t')[-1])==b'controlActivate();'
+f1=replay(body.replace(guard,guard.replace('==','>=')),'\n'.join(tests([row])),'f1')
 generated=[]
 for audit in (False,True):
     exe=tmp/('generated-audit' if audit else 'generated')
@@ -173,18 +211,23 @@ for audit in (False,True):
     generated.extend(run(exe).splitlines())
 import owner
 generated.extend(owner.compare(tmp,Path(env["RUST_TREE"])/"web/src",run))
+import bridge
+controls=bridge.verify(tmp,Path(env['RUST_TREE'])/'web/src',run)
+controls['command']='python3 -B oracle/bridge.py'
+controls['build_per_entry']='Repeat the bridge rustc command with --cfg bypass="<entry>"'
 import skip
 skipped=skip.verify(tmp)
 commands.append('python3 -B oracle/skip.py')
 run(sys.executable,'-B','oracle/combined.py')
 e['rung2']=dict(commands=commands,vectors=len(lines),tests=result,wasm=wasm_result,
-                generated=generated,skipped_bindings_refused=skipped,
-                missing_anchor_mutation=failed['failures'],captured_tests=captured)
+                generated=generated,skipped_bindings_refused=skipped,adapter_controls=controls,
+                missing_anchor_mutation=failed['failures'],captured_tests=captured,
+                adoption_vectors=len(adoption),f1_mutation=dict(vector=row,report=f1))
 (tmp/'differential.json').write_text(json.dumps(e,indent=2)+'\n')
 if mode==['differential']:
     print('Differential passed',generated,flush=True)
     sys.exit()
 import mutate,report
-mutate.audit(6)
+mutate.audit()
 integration.adapter()
 report.summarize(e)

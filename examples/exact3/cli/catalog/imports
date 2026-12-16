@@ -3,4 +3,6 @@ text.lsrk base_compare
 pull.lsrk base_pull
 json.lsrk base_json base_accept
 digest.lsrk base_sha256
-dg_reader.lsrk base_toml base_toml_get
+dg_reader.lsrk base_toml base_toml_get base_toml_sorted
+diagnostic.lsrk base_toml_write base_toml_context base_toml_diagnostic
+number.lsrk base_display

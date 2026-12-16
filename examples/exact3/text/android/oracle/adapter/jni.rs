@@ -66,7 +66,7 @@ impl JniAndroidShaperBridge {
         // borrows each array only for the duration of the corresponding call.
         let out = unsafe { drive(s, job, &v, text) };
         let n = s
-            .finish(0, out.ok, v[2] as u32, &out.wire, &out.raw)
+            .finish(0, out.ok, u32::try_from(v[2]).unwrap(), &out.wire, &out.raw)
             .unwrap();
         assert_ne!(n, 0);
         let mut data = vec![0; n as usize];
@@ -113,7 +113,7 @@ unsafe fn drive(s: &mut Session, mut op: u32, v: &[u64; 5], text: Inputs<'_>) ->
             match slot {
                 FN_GET_ENV => {
                     let mut env = ptr::null_mut();
-                    code = call!((*mut Obj,i32)->i32,&mut env,q[1] as i32) as u32;
+                    code = call!((*mut Obj,i32)->i32,&mut env,i32::try_from(q[1]).unwrap()) as u32;
                     env as u64
                 }
                 FN_EXCEPTION_CLEAR => {
@@ -138,28 +138,31 @@ unsafe fn drive(s: &mut Session, mut op: u32, v: &[u64; 5], text: Inputs<'_>) ->
                     let bytes = text[q[1] as usize].as_bytes();
                     let mut dst = vec![0; bytes.len()];
                     let n = s.units(0, bytes, &mut dst).unwrap() as usize;
-                    let chars: Vec<_> = dst[..n].iter().map(|&c| c as u16).collect();
+                    let chars: Vec<_> = dst[..n]
+                        .iter()
+                        .map(|&c| u16::try_from(c).unwrap())
+                        .collect();
                     let p = if chars.is_empty() {
                         ptr::null()
                     } else {
                         chars.as_ptr()
                     };
-                    call!((*const u16,i32)->Obj,p,n as i32) as u64
+                    call!((*const u16,i32)->Obj,p,i32::try_from(n).unwrap()) as u64
                 }
                 FN_GET_ARRAY_LENGTH => call!((Obj)->i32,obj) as u32 as u64,
                 FN_GET_BYTE_ARRAY_REGION => {
-                    wire.resize(q[2] as usize, 0u8);
-                    call!((Obj,i32,i32,*mut i8)->(),obj,0,q[2] as i32,wire.as_mut_ptr().cast());
+                    wire.resize(usize::try_from(q[2]).unwrap(), 0u8);
+                    call!((Obj,i32,i32,*mut i8)->(),obj,0,i32::try_from(q[2]).unwrap(),wire.as_mut_ptr().cast());
                     0
                 }
                 FN_GET_INT_ARRAY_REGION => {
-                    raw.resize(q[2] as usize, 0u32);
-                    call!((Obj,i32,i32,*mut i32)->(),obj,0,q[2] as i32,raw.as_mut_ptr().cast());
+                    raw.resize(usize::try_from(q[2]).unwrap(), 0u32);
+                    call!((Obj,i32,i32,*mut i32)->(),obj,0,i32::try_from(q[2]).unwrap(),raw.as_mut_ptr().cast());
                     0
                 }
                 FN_GET_FLOAT_ARRAY_REGION => {
-                    raw.resize(q[2] as usize, 0u32);
-                    call!((Obj,i32,i32,*mut f32)->(),obj,0,q[2] as i32,raw.as_mut_ptr().cast());
+                    raw.resize(usize::try_from(q[2]).unwrap(), 0u32);
+                    call!((Obj,i32,i32,*mut f32)->(),obj,0,i32::try_from(q[2]).unwrap(),raw.as_mut_ptr().cast());
                     0
                 }
                 FN_EXCEPTION_CHECK => call! (()->u8) as u64,

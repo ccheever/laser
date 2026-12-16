@@ -7,15 +7,21 @@ mod exact_plan {
 use exact_plan::RegionKind;
 struct Region {kind:RegionKind,arm:Option<usize>}
 struct Arm {region:usize}
+struct Slot {owner:Option<usize>}
+struct DefFrame {def:usize}
+struct Def {arm:usize}
+struct Kept(Vec<Option<usize>>);
+impl Kept {fn kept_depth(&self,i:usize)->Option<usize>{self.0[i]}}
 #[derive(PartialEq,Clone,Copy)]
 struct RouteId(u32);
 struct Route {parent:Option<RouteId>}
 struct Split {route:RouteId,width:u32,min_width:u32,min_pane:u32,max_pane:u32}
 #[derive(Default)]
-struct Plan {regions:Vec<Region>,routes:Vec<Route>,route_splits:Vec<Split>}
+struct Plan {regions:Vec<Region>,routes:Vec<Route>,route_splits:Vec<Split>,slots:Vec<Slot>,component_def_frames:Vec<DefFrame>}
 impl Plan {
     fn arm(&self,region:usize)->Arm {Arm{region}}
     fn region(&self,i:usize)->&Region {&self.regions[i]}
+    fn component_def(&self,def:usize)->Def {Def{arm:def}}
 }
 include!(env!("BOUNDARIES"));
 fn boundaries(){
@@ -29,6 +35,36 @@ fn boundaries(){
         words.extend([flags.len() as u32,0]);
         let depth=ancestor(&plan,Some(flags.len()-1));
         emit("instance_depths",&words,b"",format!("\0\x01[{depth}]").as_bytes());
+    }
+    // The whole depth loop of route_instances.rs: kept depths, slots of a
+    // component-framed arm and the ancestor walk, over seeded small plans.
+    let mut seed=0x2545f491u32;
+    let mut next=|n:u32|{seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;seed%n};
+    for _ in 0..48 {
+        let arms=next(5) as usize;
+        let mut plan=Plan::default();
+        let mut words=vec![arms as u32,0];
+        for i in 0..arms {
+            let parent=if i>0 && next(3)!=0 {Some(next(i as u32) as usize)} else {None};
+            let each=next(2)==1;
+            let frame=next(4)==0;
+            plan.regions.push(Region{kind:if each{RegionKind::Each}else{RegionKind::When},arm:parent});
+            if frame {plan.component_def_frames.push(DefFrame{def:i});}
+            words.extend([parent.map_or(0,|p|p as u32+1),each as u32,frame as u32]);
+        }
+        let count=next(4) as usize;
+        let mut kept=vec![];
+        for _ in 0..count {
+            let owner=if arms>0 && next(4)!=0 {Some(next(arms as u32) as usize)} else {None};
+            let depth=if next(4)==0 {Some(next(3) as usize)} else {None};
+            plan.slots.push(Slot{owner});
+            kept.push(depth);
+            words.extend([owner.map_or(0,|a|a as u32+1),depth.map_or(0,|d|d as u32+1)]);
+        }
+        let reached:Vec<u32>=(0..count as u32).collect();
+        let (depths,framed)=all_depths(&plan,&reached,&Kept(kept));
+        let list=depths.iter().map(|d|d.to_string()).collect::<Vec<_>>().join(",");
+        emit("instance_depths",&words,b"",format!("{}\x01[{list}]",framed as u8 as char).as_bytes());
     }
     for (pw,cw) in [(1u32,1u32),(u32::MAX-1,1),(u32::MAX,1),(u32::MAX,2),(u32::MAX,u32::MAX)] {
         let plan=Plan{routes:vec![Route{parent:None},Route{parent:Some(RouteId(0))}],

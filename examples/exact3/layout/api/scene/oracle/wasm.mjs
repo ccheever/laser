@@ -55,7 +55,10 @@ function diff([_,old,root,cost,rows,edges,want]){
   const n=edges.length/3+2
   const s=words(22), ops=words(n*88)
   call("scene_job",s,0,old,root)
-  const args=[s,words(rows),words(edges),words(0),words(n*4),words(81+n*16),words(1024),words(n*8),words(n*2),ops,words(n*2)]
+  // K sizes the page pool, as the adapter does. The bound is loose, so
+  // cap it as the K replay does (oracle/replay.py).
+  const pool=Math.min(call("scene_page_words",words(rows)),262144)
+  const args=[s,words(rows),words(edges),words(0),words(n*4),words(81+n*16),words(pool),words(n*8),words(n*2),ops,words(n*2)]
   for(let i=0;i<=cost+1;i++){
     s.array[12]=BigInt(i!==0)
     s.array[13]=0n

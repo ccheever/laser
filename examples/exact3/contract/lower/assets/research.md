@@ -24,11 +24,45 @@ suite. Input partitions and exact counts are in the evidence JSON.
 The integration workspace replaces the nine bodies, retains the test tails
 and uses a separate generated binding crate to keep the lowering crate's
 unsafe-code prohibition. The vendored SVG bridge uses the same archive.
-The kernel's declaration scope, plan builder, AST producer, theme callbacks
+The kernel's declaration scope, enclosing Rust builder, AST producer, theme callbacks
 and host descriptors remain external. The adapter has to project Rust
 expressions, materialize the resulting lists and apply builder operations.
 Only synchronous calls borrow these values. This is evidence for this
 group in the Rust pipeline. It does not exercise an all-K lowering job.
+
+### Plan admission
+
+K admits the merged family and its stack together. It reads back the
+face range and the first member of each referenced stack using Plan's
+typed accessors. A host transaction maps its local family ID to the
+enclosing builder's ID. K also admits each new sound after hashing and
+returns the interned path and digest with the admitted WAV fields.
+Both operations still need bounded input tables. Fonts additionally
+need the enclosing job's retained stores to avoid repeated indexing.
+
+A profile with at most 65,536 bytes across its four possible strings
+uses the builder's pool. K resolves each admitted ID against the original
+bytes, including embedded zeroes. Above that loan size the typed table
+refers to host strings by slot. This keeps one-based descriptor ordinals
+wide and avoids copying large values. The cases exercise both modes,
+equal strings, missing source, default intent and a rejected third string.
+
+The integration probes independently skip the four calls and change a
+successful answer by flipping a face's italic flag, swapping fallback
+members, reducing a frame count or dropping a profile. The public driver
+compares serialized plans and diagnostics with the stock implementation.
+The six Plan files have 36 sampled edits. The single equivalent change
+reads a zero-length absent stack before returning the same sentinel.
+
+At 0537039127 the clean archive passed 291 tests on each native arm
+and Wasm. The integrated suites reached 78 calls, with 78 rejected
+bypasses and 16 rejected changed results. A separate scratch test
+interleaved 40 profiles, 40 families with stacks and 40 sounds on one
+live builder. After growth, all 120 rows retained their original
+references to the four distinct strings. All three native arms agreed.
+The aggregate plus the extra builder imports in [NOTES.md](NOTES.md)
+passed `laser check` with zero diagnostics. The lead still has to
+enable those imports in the regular aggregate.
 
 ## What changed during replay
 

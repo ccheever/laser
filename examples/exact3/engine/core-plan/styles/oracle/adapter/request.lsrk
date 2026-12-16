@@ -1,0 +1,7 @@
+// The product has already chosen this StyleUnit and tested literalness.
+// Expose the lead's shared record as a scalar for the Rust test overlay.
+@export_abi
+pub fn cp_styles_prepare_request(binding,kind:u32) -> u32:
+	if kind!=1 and kind!=2: return 8
+	let call=cp_style_start(binding:,kind:,enabled:true,literal:false,linked:true)
+	return call.request

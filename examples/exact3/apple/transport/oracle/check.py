@@ -47,6 +47,8 @@ def source():
             print(f.name,snap.name)
     joined='\n'.join(f.read_text() for f in files)
     tests=(root/'oracle/tests.lsrk').read_text()
+    for extra in sorted(root.glob('oracle/*_tests.lsrk')):
+        tests+='\n'+extra.read_text()
     vectors=(root/'oracle/vectors').read_text().splitlines()
     report['vectors']=len(vectors)
     for i,v in enumerate(vectors):
@@ -67,6 +69,10 @@ def build(s,tests):
     report['wasm']=wasm(s+tests)
     result=json.loads(run(laser,'test','replay.lsrk','--json','--pilot-fuel','200000000'))
     assert result['ok'] and result['passed']==report['wasm']['tests'] and not result['fuel_exhausted']
+    assert result['test_report_version']==2 and not result['entry_errors']
+    entry,=result['entries']
+    assert entry['path']=='replay.lsrk' and entry['status']=='complete'
+    assert len(entry['tests'])==result['passed'] and all(t['status']=='passed' for t in entry['tests'])
     report['laser_test']=result
     for line in (root/'oracle/faults').read_text().splitlines():
         orig,mut=line.split(' => ')
@@ -164,6 +170,8 @@ import integration
 from integration import observe, omit
 def save():
     import csv
+    pins=json.loads((root/'oracle/samples.json').read_text())
+    assert set(pins)=={p.name for p in root.glob('*.lsrk')}
     report['mutation_samples']={}
     for f in sorted(root.glob('*.lsrk')):
         table=root/'oracle'/(f.stem+'.tsv')
@@ -175,7 +183,12 @@ def save():
         if survivors:
             explanations=(root/'mutation-survivors.tsv').read_text()
             for r in survivors: assert r['file']+'\t'+r['line']+'\t' in explanations
-        report['mutation_samples'][f.name]=dict(seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
+        pin=pins[f.name]
+        inputs=[f,table,root/'oracle/vectors',root/'oracle/tests.lsrk']
+        extra=root/'oracle'/(f.stem+'_tests.lsrk')
+        if extra.exists(): inputs.append(extra)
+        assert pin['sha256']=={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},f
+        report['mutation_samples'][f.name]=dict(compiler=pin['compiler'],seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
     report['seeded_faults']=len((root/'oracle/faults').read_text().splitlines())
     for r in report['commands']:
         r['command']=re.sub(r'\$TARGET/release/[^ ]+/(?:out/)?([\w-]+)$',r'$TARGET/release/.../\1',r['command'])
@@ -183,10 +196,18 @@ def save():
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
 probe('')
-controls('at_open_error at_transfer at_verdict at_binding at_window at_fragment at_span at_base at_piece at_build at_word at_arg at_specimen at_lossy at_pair at_free at_location at_launch at_ceiling at_reply at_poll at_change at_kept at_link at_probe at_debug at_state'.split(),'')
+controls('at_debug_body at_window_body at_write_body at_open_error at_transfer at_verdict at_binding at_window at_fragment at_span at_base at_piece at_build at_word at_arg at_specimen at_lossy at_pair at_free at_location at_launch at_ceiling at_reply at_poll at_change at_kept at_link at_probe at_debug at_state'.split(),'')
 integration.install(work)
 import adapter.overlay
 artifacts('exact-apple-transport')
+def compare_debug(label):
+    # Use the serde_json artifact selected by each Cargo consumer.
+    exe='debug_'+label
+    compile_rs(root/'oracle/debug.rs',exe,'serde_json')
+    count=int(run('./'+exe))
+    assert count>=1_000_000
+    report.setdefault('debug_comparisons',{})[label]=count
+compare_debug('transport')
 shutil.copyfile(tree/'apple/link_table.rs',work/'link_table.rs')
 outputs=[]
 for mode_name in ['stock_carrier','mixed_carrier']:
@@ -201,10 +222,12 @@ for mode_name in ['stock_carrier','mixed_carrier']:
     if mode_name=='stock_carrier':
         outputs.append(run(exe))
     else:
-        outputs.append(observe(work,report,'carrier','at_ceiling at_reply at_change at_lossy at_link',lambda:run(exe)))
-        omit(report,run,'at_ceiling',exe,reference=outputs[0])
+        outputs.append(observe(work,report,'carrier','at_window_body at_write_body at_ceiling at_reply at_change at_lossy at_link',lambda:run(exe)))
+        for entry in ('at_ceiling','at_window_body','at_write_body'):
+            omit(report,run,entry,exe,reference=outputs[0])
 assert outputs[0]==outputs[1] and outputs[0]
 report['carrier']=outputs[0].splitlines()
+assert all(f"window {n} true" in report["carrier"] for n in [(1<<20)-1,1<<20,(1<<20)+1])
 assert len(report['carrier'])>1
 report['carrier_comparisons']=len(report['carrier'])
 # The inputs package includes carrier.rs by path. Keep its test modules
@@ -221,6 +244,7 @@ sandbox=work/'consumer'
 if sandbox.exists(): shutil.rmtree(sandbox)
 shutil.copytree(inputs,sandbox/'inputs')
 shutil.copytree(work/'mixed_carrier',sandbox/'transport')
+compare_debug('inputs')
 shutil.copyfile(tree/'apple/link_table.rs',sandbox/'link_table.rs')
 with (sandbox/'inputs/lib.rs').open('a') as f: print('\ninclude!(env!("BINDINGS"));',file=f)
 deps='exact_apple_session exact_engine_api exact_engine_worker exact_loader exact_scene serde_json contract exact_core_engine exact_plan'
@@ -238,7 +262,8 @@ module=folder/'carrier.rs'
 module.write_text(module.read_text().replace('mod checks;', 'pub(crate) mod checks;'))
 (folder/'live.rs').write_text((crate/'lib.rs').read_text()+'\ninclude!(env!("BINDINGS"));\n'+(root/'oracle/live.rs').read_text())
 compile_rs(folder/'live.rs','live',deps,'--cfg','mixed')
-report['live']=observe(work,report,'live','at_open_error at_location at_launch at_poll at_transfer at_debug at_state at_probe at_kept',lambda:run('./live')).strip()
+report['live']=observe(work,report,'live','at_open_error at_location at_launch at_poll at_transfer at_debug_body at_debug at_state at_probe at_kept',lambda:run('./live')).strip()
 assert report['live']==report['live_stock']
 omit(report,run,'at_location','./live')
+omit(report,run,'at_debug_body','./live')
 save()

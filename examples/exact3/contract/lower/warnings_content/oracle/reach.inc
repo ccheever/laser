@@ -2,6 +2,15 @@
 // Run separately so the stock test and call counts remain comparable.
 #[test]
 fn wc_live_entries(){
+    let node=|s|Node::Element{tag:"column".into(),attrs:vec![attr(2,"press","#")],
+        children:vec![],span:s,positional:vec![],instance:0};
+    let a=span(50);
+    let mut b=a; b.source_id+=1;
+    let mut c=a; c.end_col+=1;
+    let warnings=names::refusals(&[node(a),node(a),node(b),node(c)]);
+    assert_eq!(warnings.len(),3);
+    assert!(warnings.iter().all(|w|w.id=="lower-press-not-control"));
+    for s in [a,b,c]{assert!(warnings.iter().any(|w|w.span==s));}
     let raw="light-dark( black , #000 )";
     assert_eq!(contrast::split_light_dark(raw),Some(("black","#000")));
     assert!(contrast::same_light_dark(raw));

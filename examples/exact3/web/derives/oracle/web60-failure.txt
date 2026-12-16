@@ -1,3 +1,4 @@
+    Blocking waiting for file lock on package cache
 warning: function `carries` is never used
   --> web/src/address_check.rs:67:15
    |
@@ -20,25 +21,25 @@ warning: constant `LEAF` is never used
 
 warning: `exact-static-web` (lib) generated 3 warnings
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
-    Finished `test` profile [unoptimized] target(s) in 49.20s
+    Finished `test` profile [unoptimized] target(s) in 22.73s
      Running tests/root-submit.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/514c509d1c6a6024/out/root_submit-514c509d1c6a6024)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
      Running tests/root_height.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/c12a26dddd88eed4/out/root_height-c12a26dddd88eed4)
 
 running 5 tests
 test root_height_main_artifacts_differ_only_in_selected_css ... ignored, compares the recorded main publications with the final root-sizing tree
 
-test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 12.85s
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.94s
 
      Running tests/route_conformance.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/fadf63b7a075c30d/out/route_conformance-fadf63b7a075c30d)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
 
      Running tests/route_requests.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/3bc9681412acf6c3/out/route_requests-3bc9681412acf6c3)
 
@@ -49,24 +50,24 @@ failures:
 
 ---- publish_route_requests stdout ----
 
-thread 'publish_route_requests' (1030602419) panicked at web/tests/route_requests.rs:292:5:
-$TMPDIR/.tmpTesKT3/site/control/development index.html raw: 52523 exceeds 51231
-$TMPDIR/.tmpTesKT3/site/control/development index.html brotli: 15065 exceeds 14659
-$TMPDIR/.tmpTesKT3/site/control/development protected/index.html raw: 52238 exceeds 50946
-$TMPDIR/.tmpTesKT3/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$TMPDIR/.tmpTesKT3/site/control/development routes/1.html raw: 52456 exceeds 51164
-$TMPDIR/.tmpTesKT3/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$TMPDIR/.tmpTesKT3/site/shared16/development index.html raw: 64060 exceeds 63509
-$TMPDIR/.tmpTesKT3/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$TMPDIR/.tmpTesKT3/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$TMPDIR/.tmpTesKT3/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+thread 'publish_route_requests' (1048093615) panicked at web/tests/route_requests.rs:292:5:
+$TMPDIR/.tmpUhmd7a/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmpUhmd7a/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmpUhmd7a/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmpUhmd7a/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmpUhmd7a/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmpUhmd7a/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmpUhmd7a/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmpUhmd7a/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmpUhmd7a/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmpUhmd7a/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 failures:
     publish_route_requests
 
-test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.32s
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.23s
 
 error: test failed, to rerun pass `-p exact-static-web --test route_requests`
      Running tests/support/routed_items-test.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7715dd11c768938c/out/routed_items-7715dd11c768938c)
@@ -83,7 +84,7 @@ test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; fini
 running 1 test
 test routed_turn_batch ... ignored, driven by the routed-turn browser differential
 
-test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 error: 1 target failed:
     `-p exact-static-web --test route_requests`

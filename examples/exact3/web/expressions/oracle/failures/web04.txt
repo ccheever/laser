@@ -3,8 +3,8 @@
 running 11 tests
 test counter_closure_ratchet ... FAILED
 test seeded_client_hangup_keeps_the_next_request_alive ... FAILED
-test seeded_active_browser_steps ... FAILED
 test seeded_idle_client_does_not_block_server_shutdown ... FAILED
+test seeded_active_browser_steps ... FAILED
 test seeded_text_geometry has been running for over 60 seconds
 test seeded_text_geometry ... FAILED
 
@@ -13,18 +13,23 @@ failures:
 ---- counter_closure_ratchet stdout ----
 counter document: 1262 raw, 495 Brotli
 
-thread 'counter_closure_ratchet' (3585609) panicked at web/tests/browser_fixture.rs:827:9:
+thread 'counter_closure_ratchet' (1484655) panicked at web/tests/browser_fixture.rs:827:9:
 counter.brotli = 495
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- seeded_client_hangup_keeps_the_next_request_alive stdout ----
 
-thread 'seeded_client_hangup_keeps_the_next_request_alive' (3585841) panicked at web/tests/browser_fixture.rs:593:56:
+thread 'seeded_client_hangup_keeps_the_next_request_alive' (1484842) panicked at web/tests/browser_fixture.rs:593:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- seeded_idle_client_does_not_block_server_shutdown stdout ----
+
+thread 'seeded_idle_client_does_not_block_server_shutdown' (1485166) panicked at web/tests/browser_fixture.rs:545:56:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 
 ---- seeded_active_browser_steps stdout ----
 
-thread 'seeded_active_browser_steps' (3585642) panicked at web/tests/browser_fixture.rs:873:5:
+thread 'seeded_active_browser_steps' (1484718) panicked at web/tests/browser_fixture.rs:873:5:
 bun test v1.3.12 (700fc117)
 
 running 1 test
@@ -35,12 +40,12 @@ failures:
 failures:
     std_site
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 4.48s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 19.77s
 
 
 web/tests/browser.test.mjs:
 
-thread 'std_site' (3585866) panicked at web/tests/browser_fixture.rs:288:56:
+thread 'std_site' (1485042) panicked at web/tests/browser_fixture.rs:288:56:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 36 |   let timer,active=true;
@@ -52,9 +57,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
                                           ^
 error: browser_fixture exited before readiness: 101
       at <anonymous> ($TMPDIR/reference/web/tests/browser.test.mjs:41:38)
-      at async fixtureAddress ($TMPDIR/reference/web/tests/browser.test.mjs:45:28)
-      at async <anonymous> ($TMPDIR/reference/web/tests/browser.test.mjs:89:16)
-(fail) (unnamed) [4518.03ms]
+(fail) (unnamed) [22138.12ms]
 103 |       let timer;
 104 |       try {
 105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
@@ -68,22 +71,17 @@ Expected: 0
 Received: 101
 
       at <anonymous> ($TMPDIR/reference/web/tests/browser.test.mjs:108:22)
-(fail) (unnamed) [13.00ms]
+(fail) (unnamed) [2.00ms]
 
  0 pass
  2 fail
  1 expect() calls
-Ran 2 tests across 1 file. [5.08s]
+Ran 2 tests across 1 file. [24.88s]
 
-
----- seeded_idle_client_does_not_block_server_shutdown stdout ----
-
-thread 'seeded_idle_client_does_not_block_server_shutdown' (3586577) panicked at web/tests/browser_fixture.rs:545:56:
-called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 
 ---- seeded_text_geometry stdout ----
 
-thread 'seeded_text_geometry' (3586598) panicked at web/tests/browser_fixture.rs:790:9:
+thread 'seeded_text_geometry' (1485188) panicked at web/tests/browser_fixture.rs:790:9:
 assertion `left == right` failed: bun test v1.3.12 (700fc117)
 
 web/tests/browser.test.mjs:
@@ -91,12 +89,12 @@ web/tests/browser.test.mjs:
     Blocking waiting for file lock on package cache
    Compiling ring v0.17.14
 killed 1 dangling process
-(fail) (unnamed) [60000.34ms]
+(fail) (unnamed) [60006.34ms]
   ^ a beforeEach/afterEach hook timed out for this test.
 
  0 pass
  1 fail
-Ran 1 test across 1 file. [60.08s]
+Ran 1 test across 1 file. [60.16s]
 
   left: false
  right: true
@@ -109,6 +107,6 @@ failures:
     seeded_idle_client_does_not_block_server_shutdown
     seeded_text_geometry
 
-test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 65.44s
+test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 65.60s
 
 error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`

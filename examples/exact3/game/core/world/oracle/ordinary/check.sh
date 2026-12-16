@@ -25,4 +25,4 @@ for fault in skip replace; do
     echo "refused Shown $fault"
 done
 node "$here/wasm.mjs" | tee wasm.log
-python3 "$here/mutate.py" | tee mutations.log
+python3 "$here/../sweep.py" "$here/mutate.py" -- driver.lsrk shown-*.bin ../dense/dense.txt ../dense/dense-*.bin ../interrupt/*.bin "$here/wasm.mjs" "$here/check.sh" | tee mutations.log

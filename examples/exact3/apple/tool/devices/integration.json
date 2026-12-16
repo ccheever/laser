@@ -3,6 +3,8 @@
     "command": "cargo build --offline --locked -p exact-apple-tool --example device_trace",
     "run": "oracle/traces.py",
     "bypasses": [],
+    "refused": 0,
+    "entries": 0,
     "target": "stock",
     "status": 0,
     "failed": 0,
@@ -79,6 +81,8 @@
       "at_spawn_log_stream",
       "at_write_remembered"
     ],
+    "refused": 64,
+    "entries": 64,
     "target": "linked",
     "status": 0,
     "failed": 0,
@@ -87,6 +91,7 @@
     "calls": 156
   },
   {
+    "suite": "modules",
     "command": "cargo test --offline --locked -p exact-apple-tool --lib -- interactive::interactive_tests:: simulator::pin_tests:: simulator::tests:: --test-threads=1",
     "target": "linked",
     "status": 0,
@@ -96,6 +101,7 @@
     "filtered": 459
   },
   {
+    "suite": "pool",
     "command": "cargo test --offline --locked -p exact-session-ios --lib -- pool::tests:: --test-threads=1",
     "target": "linked",
     "status": 0,
@@ -105,6 +111,7 @@
     "filtered": 58
   },
   {
+    "suite": "simulator",
     "command": "cargo test --offline --locked -p exact-apple-tool --test simulator -- --test-threads=1",
     "target": "linked",
     "status": 0,
@@ -114,6 +121,7 @@
     "filtered": 0
   },
   {
+    "suite": "library",
     "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
     "target": "linked",
     "status": 101,
@@ -125,9 +133,10 @@
     "failures": [
       "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
     ],
-    "output": "ettles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (PID) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 165.55s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+    "output": "ettles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (PID) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 118.83s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
   },
   {
+    "suite": "dependent",
     "command": "cargo test --offline --locked -p exact-session-ios --lib -- --test-threads=1",
     "target": "linked",
     "status": 101,
@@ -138,32 +147,35 @@
     "failures": [
       "test resident_tests::replacement_compile_refusal_leaves_no_output ... FAILED"
     ],
-    "output": "cene\ntest typed_tests::seeded_replay_refuses_changed_reply_request_url_and_work ... ignored, replays accepted replies on a real simulator\ntest typed_tests::seeded_typed_replay_abort_preserves_the_live_session ... ignored, creates and deletes an iOS simulator\ntest typed_tests::seeded_typed_replay_does_not_restore_an_unreachable_handle ... ignored, disconnects a previously recorded process while its replacement is replaying\ntest typed_tests::seeded_unrecorded_field_value_refuses_replacement ... ignored, observes an unsent value in a real UIKit field\ntest typed_tests::typed_replay_work_reports_awaited_binding_bound ... ignored, counts UIKit publication and binding work on real iOS simulators\ntest typed_tests::visibility_work_refuses_missing_and_excess_counters ... ok\ntest typed_tests::why_preserves_the_publication_on_a_replay_abort ... ignored, reads why before and after a native replay abort\n\nfailures:\n\n---- resident_tests::replacement_compile_refusal_leaves_no_output stdout ----\n\nthread 'resident_tests::replacement_compile_refusal_leaves_no_output' (PID) panicked at session/ios/src/resident_tests.rs:723:5:\n$WORK/ex-ios-compile-replace-PID/started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `$WORK/ex-ios-compile-replace-PID/started/source/design/ink.forma`: No such file or directory (os error 2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    resident_tests::replacement_compile_refusal_leaves_no_output\n\ntest result: FAILED. 44 passed; 1 failed; 38 ignored; 0 measured; 0 filtered out; finished in 280.00s\n\nerror: test failed, to rerun pass `-p exact-session-ios --lib`\n"
+    "output": "cene\ntest typed_tests::seeded_replay_refuses_changed_reply_request_url_and_work ... ignored, replays accepted replies on a real simulator\ntest typed_tests::seeded_typed_replay_abort_preserves_the_live_session ... ignored, creates and deletes an iOS simulator\ntest typed_tests::seeded_typed_replay_does_not_restore_an_unreachable_handle ... ignored, disconnects a previously recorded process while its replacement is replaying\ntest typed_tests::seeded_unrecorded_field_value_refuses_replacement ... ignored, observes an unsent value in a real UIKit field\ntest typed_tests::typed_replay_work_reports_awaited_binding_bound ... ignored, counts UIKit publication and binding work on real iOS simulators\ntest typed_tests::visibility_work_refuses_missing_and_excess_counters ... ok\ntest typed_tests::why_preserves_the_publication_on_a_replay_abort ... ignored, reads why before and after a native replay abort\n\nfailures:\n\n---- resident_tests::replacement_compile_refusal_leaves_no_output stdout ----\n\nthread 'resident_tests::replacement_compile_refusal_leaves_no_output' (PID) panicked at session/ios/src/resident_tests.rs:723:5:\n$WORK/ex-ios-compile-replace-PID/started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `$WORK/ex-ios-compile-replace-PID/started/source/design/ink.forma`: No such file or directory (os error 2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    resident_tests::replacement_compile_refusal_leaves_no_output\n\ntest result: FAILED. 44 passed; 1 failed; 38 ignored; 0 measured; 0 filtered out; finished in 272.18s\n\nerror: test failed, to rerun pass `-p exact-session-ios --lib`\n"
   },
   {
-    "command": "cargo test --offline --locked -p exact-session-ios --lib -- resident_tests::replacement_compile_refusal_leaves_no_output --exact --test-threads=1",
+    "suite": "control-library",
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
     "target": "stock",
     "status": 101,
-    "passed": 0,
+    "excluded": "The signal test targets PID 1, outside this lane.",
+    "passed": 423,
     "failed": 1,
-    "ignored": 0,
-    "filtered": 82,
-    "failures": [
-      "test resident_tests::replacement_compile_refusal_leaves_no_output ... FAILED"
-    ],
-    "output": "ed)]`) on by default\n\nwarning: field `0` is never read\n  --> store/file-host/src/native/names.rs:51:10\n   |\n51 |     Read(usize),\n   |     ---- ^^^^^\n   |     |\n   |     field in this variant\n   |\n   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis\nhelp: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field\n   |\n51 -     Read(usize),\n51 +     Read(()),\n   |\n\nwarning: `exact-store-file-host` (lib) generated 2 warnings\n    Finished `test` profile [unoptimized] target(s) in 0.54s\n     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-session-ios/104d39c654d0d83a/out/exact_session_ios-104d39c654d0d83a)\n\nrunning 1 test\ntest resident_tests::replacement_compile_refusal_leaves_no_output ... FAILED\n\nfailures:\n\n---- resident_tests::replacement_compile_refusal_leaves_no_output stdout ----\n\nthread 'resident_tests::replacement_compile_refusal_leaves_no_output' (PID) panicked at session/ios/src/resident_tests.rs:723:5:\n$WORK/ex-ios-compile-replace-PID/started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `$WORK/ex-ios-compile-replace-PID/started/source/design/ink.forma`: No such file or directory (os error 2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    resident_tests::replacement_compile_refusal_leaves_no_output\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 298.32s\n\nerror: test failed, to rerun pass `-p exact-session-ios --lib`\n"
-  },
-  {
-    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result --exact --test-threads=1",
-    "target": "stock",
-    "status": 101,
-    "passed": 0,
-    "failed": 1,
-    "ignored": 0,
-    "filtered": 467,
+    "ignored": 43,
+    "filtered": 1,
     "failures": [
       "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
     ],
-    "output": "ings_passes_and_remains_in_the_result ... FAILED\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (PID) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.07s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+    "output": "ettles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (PID) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 144.03s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+  },
+  {
+    "suite": "control-dependent",
+    "command": "cargo test --offline --locked -p exact-session-ios --lib -- --test-threads=1",
+    "target": "stock",
+    "status": 101,
+    "passed": 44,
+    "failed": 1,
+    "ignored": 38,
+    "filtered": 0,
+    "failures": [
+      "test resident_tests::replacement_compile_refusal_leaves_no_output ... FAILED"
+    ],
+    "output": "cene\ntest typed_tests::seeded_replay_refuses_changed_reply_request_url_and_work ... ignored, replays accepted replies on a real simulator\ntest typed_tests::seeded_typed_replay_abort_preserves_the_live_session ... ignored, creates and deletes an iOS simulator\ntest typed_tests::seeded_typed_replay_does_not_restore_an_unreachable_handle ... ignored, disconnects a previously recorded process while its replacement is replaying\ntest typed_tests::seeded_unrecorded_field_value_refuses_replacement ... ignored, observes an unsent value in a real UIKit field\ntest typed_tests::typed_replay_work_reports_awaited_binding_bound ... ignored, counts UIKit publication and binding work on real iOS simulators\ntest typed_tests::visibility_work_refuses_missing_and_excess_counters ... ok\ntest typed_tests::why_preserves_the_publication_on_a_replay_abort ... ignored, reads why before and after a native replay abort\n\nfailures:\n\n---- resident_tests::replacement_compile_refusal_leaves_no_output stdout ----\n\nthread 'resident_tests::replacement_compile_refusal_leaves_no_output' (PID) panicked at session/ios/src/resident_tests.rs:723:5:\n$WORK/ex-ios-compile-replace-PID/started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `$WORK/ex-ios-compile-replace-PID/started/source/design/ink.forma`: No such file or directory (os error 2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    resident_tests::replacement_compile_refusal_leaves_no_output\n\ntest result: FAILED. 44 passed; 1 failed; 38 ignored; 0 measured; 0 filtered out; finished in 266.25s\n\nerror: test failed, to rerun pass `-p exact-session-ios --lib`\n"
   }
 ]

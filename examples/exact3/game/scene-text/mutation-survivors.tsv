@@ -26,3 +26,4 @@ bake.lsrk	123	> -> >=	At equality adding four fills u64. The current record stil
 bake.lsrk	158	false -> true	The initial equality checks give rank and IDs identical lengths. Insufficient permutation storage is base_sort64's only false return.
 resident.lsrk	251	< -> <=	A successful digest ends after a nonempty prefix and 16 digits. The only failure is negative.
 inspect.lsrk	69	upper false -> true	The mutated argument selects uppercase digits. The decimal index with hex disabled contains no letters.
+lex.lsrk	47	< -> <=	After the position and indentation prefix n is positive. base_padded either advances it or returns a negative status. Zero is unreachable.

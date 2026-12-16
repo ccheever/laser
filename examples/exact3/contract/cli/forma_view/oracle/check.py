@@ -1,0 +1,106 @@
+import os,sys,platform,shutil,subprocess,tempfile,json,resource,hashlib
+from pathlib import Path as P
+env=os.environ
+laser=env["LASER"]
+work=P(env["CARGO_TARGET_DIR"]).resolve()/"forma_view"
+mode=sys.argv[1] if len(sys.argv)>1 else "check"
+vectors=P('oracle/vectors.jsonl')
+def run(args,cwd=work):
+    p=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE)
+    if p.returncode:
+        print(p.stdout[-3000:])
+        p.check_returncode()
+    return p.stdout
+def literal(s):
+    return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else '\\x%02x'%c for c in s.encode())+'"'
+def replay(lines):
+    for i,row in enumerate(lines):
+        tag,s,result=json.loads(row)
+        assert tag=='temp'
+        yield f'pub fn test_cli_fv_{i}() -> bool:\n\treturn cli_fv_temp_name({literal(s)})=={str(result).lower()}\n'
+def stage(d):
+    for f in P("vendor/base").glob("*.lsrk"): shutil.copy(f,d)
+    code='\n'.join(P(x).read_text() for x in P("sources.txt").read_text().splitlines())
+    (d/'view.lsrk').write_text(code)
+    return code
+def test(d,code,lines):
+    (d/'cases.lsrk').write_text(code+'\n'+'\n'.join(replay(lines)))
+    args=[laser,'test','cases.lsrk','--json']
+    r=json.loads(run(args,d))
+    assert r['ok'] and r['passed']>=len(lines)>0 and [e['status'] for e in r['entries']]==['complete']
+    return dict(command='laser test cases.lsrk --json',passed=r['passed'],failed=r['failed'])
+if mode=='fast':
+    with tempfile.TemporaryDirectory() as tmp:
+        d=P(tmp)
+        test(d,stage(d),vectors.read_text().splitlines())
+    sys.exit()
+code=stage(work)
+cmd=[laser,'build','view.lsrk','--lean','--release','--json']
+def build(extra):
+    r=json.loads(run(cmd+extra))
+    assert r["ok"] and r["verification_mode"]=="lean4"
+    return dict(command="laser "+" ".join(cmd[1:]+extra),approved=r["lean_approved"],residual=r["lean_total"]-r["lean_approved"])
+native=build(['--static-lib','libview.a','--emit-abi','abi'])
+wasm=build(['--target=wasm32','-o','view.wasm'])
+if mode=='--k-only':
+    print(test(work,code,vectors.read_text().splitlines()))
+    sys.exit()
+rust=P(env["RUST_TREE"]).resolve()
+src=rust/"contract/cli/src"
+cargo=['cargo','build','--release','--offline','--locked','-p','contract','--message-format=json']
+deps={}
+paths=set()
+for line in run(cargo,rust).splitlines():
+    obj=json.loads(line)
+    if obj['reason']!='compiler-artifact':continue
+    for path in obj['filenames']:
+        if path.endswith(('.rlib','.so','.dylib')):
+            paths.add(P(path).parent)
+            deps[obj['target']['name']]=path
+oracle=work/'oracle'
+def compile_oracle():
+    args=['rustc','--edition=2021','-O','-Cpanic=abort','main.rs','-o','oracle','-L','.','-l','static=view','-Awarnings']
+    for path in sorted(paths):args+=['-L','dependency='+str(path)]
+    for name in ['contract','exact_forma','serde_json']:
+        args+=['--extern',name+'='+deps[name]]
+    header=f'#[path="{src}/forma_answers.rs"] mod answers;\n#[path="abi/view.rs"] mod api;\n'
+    (work/'main.rs').write_text(header+P('oracle/main.rs').read_text())
+    run(args)
+compile_oracle()
+if mode=='bench':
+    samples=[]
+    for i in range(5):
+        pair={}
+        for arm in (['rust','k'] if i%2==0 else ['k','rust']):
+            with tempfile.TemporaryFile() as f:
+                pid=os.fork()
+                if not pid:
+                    os.dup2(f.fileno(),1)
+                    os.execl(oracle,str(oracle),arm)
+                _,status,usage=os.wait4(pid,0)
+                assert status==0
+                f.seek(0)
+                ns,hits,total=json.load(f)
+                pair[arm]=dict(ns=ns,hits=hits,total=total,peak_rss_bytes=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024))
+        assert pair['rust']['hits']==pair['k']['hits']
+        print(pair)
+        samples.append(pair)
+    P('baseline.json').write_text(json.dumps(samples,indent=2)+'\n')
+    sys.exit()
+raw=run([oracle])
+if mode=='record': vectors.write_text(raw)
+assert raw==vectors.read_text(),'reference vectors changed'
+result=test(work,code,raw.splitlines())
+print(result)
+version=run([laser,'--version']).strip()
+assert env['K_PIN'] in version
+report=dict(host=platform.platform(),compiler=version,exact3_pin=env['EXACT3_PIN'],rustc=run(['rustc','--version']).strip(),
+            source_sha256=hashlib.sha256(code.encode()).hexdigest(),rung1=[native,wasm],
+            rung2=dict(cargo=' '.join(cargo),oracle='rustc -O main.rs -l static=view',replay=result,
+                       generated_temp_names=int(run([oracle,'stress']))),rung3=None)
+bad=code.replace('if c==45: continue','if c==46: continue')
+assert bad!=code
+try:test(work,bad,raw.splitlines())
+except subprocess.CalledProcessError:report['rung2']['dash_mutation_refused']=True
+else:raise AssertionError("accepted wrong temp stem")
+P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

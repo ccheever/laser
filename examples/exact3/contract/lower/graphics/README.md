@@ -55,7 +55,7 @@ checkout files are never overwritten.
   and captures process peak RSS. Then `python3 -B oracle/rss.py` writes
   `rss.tsv` for six pairs with one process per arm.
 
-The harness has 1,417 Rust lines, 692 Python lines, 419 K test lines
+The harness has 1,468 Rust lines, 706 Python lines, 462 K test lines
 and 12 JavaScript lines. The adapter adds 1,388 Rust and 52 Python lines.
 These counts exclude generated bindings, committed vectors, the shell
 launcher and all production credit.

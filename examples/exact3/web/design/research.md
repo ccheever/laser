@@ -408,7 +408,7 @@ and timing calls. The generated native owner input limit of i32::MAX
 bytes and the native-only path convention also limit the claim.
 
 
-## Final checks after the publication merge
+## Earlier publication merge on 335a4d45
 
 [observed] The updated publication group exports web_build_for and
 38 other functions. Its build job records the requested attempt but
@@ -426,3 +426,126 @@ suite passes 252 cases on each of the three native test arms and wasm32.
 The standalone Lean result is 414 approved sites out of 720. The
 row remains partial at rung 1 because the linked application still
 uses the Rust owners listed above and the stock suite is red.
+
+## Replacements and indexing on 3214567e
+
+The independent audit reported 66 and 514 MiB in extra peak RSS at
+64 and 512 replacements of a 1 MiB script. The Rust increases were
+3 and 6 MiB. It measured 33, 401 and 6,619 ms for 2k, 8k and 32k
+distinct names in K and 0, 1 and 6 ms in Rust. This exposes two
+separate problems. Old values stayed live in the byte arena and
+insertion searched every prior row.
+
+WebDesignLog now maintains a live prefix. Equal-size updates overwrite
+the row. A shorter or longer update moves later bytes and rebases their
+rows. The order of rows breaks ties between zero-length records at the
+same offset. WebDesignLog and the batch fold both use open addressing,
+a cached 32-bit hash, half-full growth and a full-key comparison.
+The byte arena retains capacity at peak live size. The hash table
+retains the maximum distinct-key count. Neither shrinks. Worst-case
+collision chains and middle-row moves remain linear. The separate
+borrowed streaming scan still does work proportional to the log size.
+
+[Scaling samples](scaling.json) are medians of three fresh processes
+per arm in alternating order. Each process records elapsed time for
+the workload and peak RSS over its lifetime. The adapter packs its
+own input. The Rust arm runs the original EditScripts implementation.
+The two arms measured nearly identical zero-work baselines of 3.47 MiB.
+
+| Replacements | Rust peak MiB | K peak MiB | Rust ms | K ms |
+|---:|---:|---:|---:|---:|
+| 64 | 5.48 | 12.78 | 1.02 | 170.02 |
+| 512 | 9.55 | 11.81 | 19.20 | 1,464.29 |
+
+| Distinct files | Rust ms | K native ms | K packed ms |
+|---:|---:|---:|---:|
+| 2,000 | 0.35 | 0.32 | 0.27 |
+| 8,000 | 3.06 | 1.74 | 2.26 |
+| 32,000 | 6.84 | 6.38 | 3.85 |
+
+The distinct-name medians now favor the indexed versions. At 32k
+names, Rust peaked at 12.16 MiB, native K at 4.98 and packed K at
+5.80. Three repetitions cannot establish a speedup.
+The repeated-key run no longer retains one MiB per write. Copying and
+validating the bytes remains expensive. Profile the joined consumer
+with borrowed immutable bytes before making a performance claim.
+
+## Paired comparisons on 3214567e
+
+Percentages below are median changes in elapsed time relative to
+optimized Rust, with paired bootstrap 95% intervals. The raw JSON
+records the order, input, times in nanoseconds and RSS in bytes.
+Timing ran on a shared machine with concurrent checks.
+
+| Workload | Median change | 95% interval |
+|---|---:|---:|
+| Borrowed retained region | +26.41% | +21.29 to +69.68% |
+| Allocating region adapter vs shipping | −49.32% | −50.09 to −48.58% |
+| Packed routes | +902.30% | +899.24 to +910.56% |
+| Streaming routes vs shipping | +2,300.41% | +2,290.76 to +2,321.70% |
+| Native routes vs shipping | +1,455.26% | +1,437.17 to +1,717.72% |
+| Imported paths | +423.02% | +405.44 to +500.28% |
+| Installed style comparisons | −13.45% | −14.58 to −6.55% |
+| Edit table to public Value | +960.22% | +948.34 to +1,022.97% |
+
+The region process peaked at 2,605,056 bytes. Route peaks ranged
+from 2,637,824 to 2,916,352 bytes. Import peaks were 2,785,280 for
+Rust and 2,850,816 for K. Style peaks were 2,752,512 and 2,605,056.
+The style run excludes initial census conversion. The region noise
+control's upper endpoint was +10.36%. None of this establishes integrated
+parity. Keep shipping Rust. No outside reviews were permitted in this
+lane. The Astra, Fable and Neon seats remain open.
+
+## Language follow-up
+
+The current compiler admits edited arenas across calls, so the index
+and the owner share one insertion implementation. No new syntax was
+needed for that work. The lifetime of a returned source still exceeds
+a method loan. Retain the earlier borrowed-view proposal and test its
+reproducer on each update. The variable-needle overrun in
+repro/eq_at.lsrk needs a compiler correction under the existing
+semantics. The explicit range guards must remain.
+
+## Edit tables with shared JSON on 3214567e
+
+The four construction sites and both timing records in tokens.rs
+now use K. The shared modules supply BaseJsonStep, string escaping,
+number formatting, compact object ordering, string decoding and the
+event reader. Design builds tables from indices, byte lengths and
+typed loans. The edits group's K field writer supplies the six Shift
+fields. The Rust conversion maps K events back into the public enum.
+The scratch installer rejects any leftover json! construction.
+
+An initial conversion through document text changed an already typed
+float, −3.1137467911207397e−162, by two units in the last place.
+A typed tree can also exceed the document parser's nesting bound.
+The adapter now carries a side list for typed floats, nulls and trees
+at depth 120. A null event consumes the next such value. All fields
+outside sites exclude null. Sites use the pinned serde_json map order,
+and typed maps have unique keys. This makes the side list order agree
+with K's traversal. A map with insertion order or duplicate keys would
+require a different protocol. The parser itself still rejects overdeep
+text just as the pinned Rust parser does.
+
+The standalone oracle compares a million generated edit tables against
+the Rust constructors. A second stream compares acceptance and decoded
+values against serde_json from the lockfile. It includes every single
+byte in and outside strings, surrogate escapes, invalid controls,
+exponents, duplicate keys and the depth boundary. The fixture for Shift
+uses a fixed typed input. The Cargo links get the input from edits.
+The float-bit test uses 10,000 draws and skips nonfinite values. The
+typed input test includes a 150-level array. A typed event interface
+that preserves float bits and supports unbounded stacks would let
+the adapter release these outstanding Rust values.
+
+[Table timings](values.json) cover 13 pairs of 4,000 constructions
+of the source-edit table. The optimizing Rust build uses the shipping
+json! expressions for two styles, one typed site, digest and sheet.
+K returns the same Value through the actual adapter. The first two
+arms alternate order. A repeated Rust arm supplies the noise estimate
+of −0.18% [−2.54%, +2.62%]. Median times were 1.554 ms for Rust and
+16.472 ms for K. Separate process peaks were 2,785,280 and 3,014,656
+bytes. This includes argument conversion, temporary JSON bytes and
+one binding call per output event. A typed sink could remove the
+byte round trip. Measure the same cases before deciding whether that
+saves enough to justify adopting the adapter.

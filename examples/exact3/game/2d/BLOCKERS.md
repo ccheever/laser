@@ -122,42 +122,48 @@ have to obtain and release valid renderer tokens. A private function
 parameter can name a K operation known at compile time. It cannot
 capture a live Shelf or act as a stored foreign renderer closure.
 
-The frozen renderer schema explicitly treats public rows as untrusted.
-See game/render-core/PLAN.md and GROUPS.tsv at 9a723f226. Storage and
-scheduling include real K work. The groups for records, producer, assets,
-arrival, sync, passes and frame still lack the corresponding live owners.
-A legal slice and a matching index cannot independently grant access to
-that renderer. The port uses real Rust methods as completions. It never
-reconstructs ids, retains a transient reference or bypasses validation.
+The renderer schema describes values. It cannot confer live authority.
+At merge 42c52d628e the provider lists partial clip and records files
+in records/coverage.csv, partial producer registration and sync in
+producer/coverage.csv, batch in passes/coverage.csv, report in
+frame/coverage.csv and waits in arrival/coverage.csv. In particular,
+the K clip store tracks 64 slots and validates generations. It cannot
+independently mint ids that the actual Records instance will accept.
+The K port uses the real host methods as completions.
 
 The figures measure the remaining Rust surface of each affected region.
 Run `python3 repro/held.py WORK` on the workspace printed by the full
 check. It counts unchanged physical lines there, ignoring blank and
 comment-only lines, with the original file length as denominator.
 The counts include signatures and delimiters and exclude rewritten
-adapter glue. They estimate the affected share, not a measure of effort
-or a claim that every such line must stay Rust. For the picture page the
-range identifies the original bootstrap region. The adapter now dispatches
-K requests for that region. Its size is not a verbatim line count.
+adapter glue. They measure the affected source surface, including
+public Rust wrappers. They are upper estimates of remaining work.
+For the picture example the measured region now spans lines 11–86,
+including the game and view declarations, using the same matching
+rule as the library. Previous reports counted the smaller startup
+region without comparing it against the adapter.
 
 | Rust file and measured lines | Share | Capability needed and remaining work | Minimal K |
 |---|---:|---|---|
-| hud.rs 81–320,459–842 | 491/842 (58.3%) | Live producer clip table. K chooses acquisition, release, slot and view cleanup. Rust retains the real ClipId, HUD looks, shader and record publication. | identity.lsrk |
-| late.rs 10–157 | 89/157 (56.7%) | Renderer-owned wait subscription. K orders both token tables and handles cancellation, readiness, placement failure and rewriting. The shelf closure and Rc wait identity have to remain the same object until cancellation. | loans.lsrk |
-| layers.rs 53–572,608–673 | 416/729 (57.1%) | Live texture registrar. Rust keeps arrays, binding registration, glyph resource declarations and shader specializations. K handles the layer predicate and the checked data windows. | loans.lsrk |
-| lib.rs 204–747 | 478/747 (64.0%) | Producer registration with a live pass. K dispatches the closed kind list and draw plan. Rust retains installed objects and invokes the renderer. | loans.lsrk |
-| particle_report.rs 7–128 | 78/158 (49.4%) | Scoped Reported traversal. K directs generation lookup, budget rejection, style and geometry. Rust feeds posed records and FX readings to the visitor and publishes places. | loans.lsrk |
-| particles.rs 41–186,199–672 | 516/672 (76.8%) | Generation-safe payload allocation. Rust retains per-view rows and FX rings, groups owners, assembles the particle shader and calls the renderer. K controls credit, deadlines, history steps, arrival and payload writes. | identity.lsrk |
-| pictures.rs 33–255,317–419 | 204/419 (48.7%) | Shared live Shelf subscription. Rust holds catalogue and custom glyph state shared with the uploader. A snapshot would miss readiness changes. K chooses array, keep, region and pending actions. | loans.lsrk |
-| sync.rs 11–99,124–167,185–460 | 324/460 (70.4%) | Changes-to-Records session with intact payload generations. Rust enumerates owners and performs record edits. K directs ordering, cache edits, pose flags and batching. | identity.lsrk |
-| text.rs 19–49,400–439,591–768 | 198/768 (25.8%) | Const evaluation across the K ABI for Glyph and GlyphSetId. Rust also retains the live custom set selection and registration. K owns layout, validation, text edits and indexed parts. | glyph.lsrk |
-| examples/picture_wait_wasm.rs 57–70 | 14/86 (16.3%) | K orders shelf creation, arrival, renderer, registration, simulation and view setup. Rust retains the live instances and the renderer loan captured by the upload callback. Catalogue and record construction still use host asset APIs. Both cfg paths run in the overlaid example on the native host. | loans.lsrk |
+| hud.rs 81–320,459–842 | 449/842 (53.3%) | Live producer clip table. K edits the complete held rows, instance keys and pending views. Records::alloc_clip, update_clip and free_clip must use the original ClipId. Rust retains HUD look wrappers, shader registration and record publication. | identity.lsrk |
+| late.rs 10–157 | 89/157 (56.7%) | Renderer-owned wait subscription. K orders both token tables and emits the edit and subscription together before publication. The shelf closure and Rc wait identity have to remain the same object until cancellation. | subscription.lsrk |
+| layers.rs 53–572,608–673 | 242/729 (33.2%) | Live texture registrar. Rust registers arrays and bindings with Registrar::array. K emits declarations, samples and vertex patches including glyph pictures and the placeholder. | loans.lsrk |
+| lib.rs 204–747 | 466/747 (62.4%) | Producer registration with a live pass. K chooses pose callbacks, sampler, quad bytes, kind list and draw plan. Rust retains installed objects and invokes the renderer. | pass.lsrk |
+| particle_report.rs 7–128 | 78/158 (49.4%) | Scoped Reported traversal. K returns the full display time and directs generation lookup, budget rejection, style and geometry. Rust feeds posed records and FX readings to the visitor and publishes places. | pass.lsrk |
+| particles.rs 41–186,199–672 | 398/672 (59.2%) | Generation-safe payload allocation. Rust retains per-view rows and FX rings, groups owners, supplies FX shader constants and calls the renderer. K minifies and assembles the particle shader and controls credit, deadlines, history steps, arrival and payload writes. | identity.lsrk |
+| pictures.rs 33–255,317–419 | 200/419 (47.7%) | Shared live Shelf subscription. Rust holds the catalogue shared with the uploader. K now owns the sorted picture directory and duplicate check. A snapshot would miss readiness changes. K chooses array, keep, region and pending actions. | subscription.lsrk |
+| sync.rs 11–99,124–167,185–460 | 323/460 (70.2%) | Changes-to-Records session with intact payload generations. Rust enumerates owners and performs record edits. K edits and hashes contiguous glyph payloads and directs ordering, pose flags and batching. | identity.lsrk |
+| text.rs 19–49,400–439,591–768 | 192/768 (25.0%) | Const evaluation across the K ABI for Glyph and GlyphSetId. K owns computed set lookup, layout, validation, text edits and indexed parts. Registration still uses the live renderer. | glyph.lsrk |
+| examples/picture_wait_wasm.rs 11–86 | 20/86 (23.3%) | K orders shelf creation, arrival, renderer, registration, simulation and view setup. Rust retains the live instances and the renderer loan captured by the upload callback. K invokes the vendored asset writers and data hasher to build both files. Both cfg paths run in the overlaid example on the native host. | pass.lsrk |
 
-The shader extensions, look wrappers and resource setup above contain
-further separable engineering work. The named capability blocks **full
-ownership**. These are not claims that a different data representation
-or more messages could never move another method. Public Rust const
-constructors are a separate interop limit even with an indexed table.
+The named operation in pass.lsrk is the simplest form of an operation
+supplied by a foreign caller. The same constraint applies to Pass::draw,
+Reported::each_many and the upload passed to Arrival::step. The
+subscription probe isolates a callback that a later sync must invoke.
+An index into host-managed closures works as a mixed implementation.
+Neither observation proves that every operation around a lease must stay
+in Rust. The K shader writers, directory, cache and held rows demonstrate
+work that can move independently.
 
 ### Reproduction
 
@@ -172,6 +178,13 @@ with identical public index and length and two different clips in the
 same slot. The latter demonstrates reuse of a producer number at a
 new epoch. The K compiler accepts both counterexamples. The missing
 part is the authoritative owner that can validate their identities.
+The two negative K cases are staged by the same script. The pass
+probe reports LSR0105, “function parameters require a private function.
+Export a wrapper with a concrete target”. The subscription field
+`ready: fn(u32) -> bool` reports “expected one typed field per line”.
+I wanted a callback loan that expires with the foreign call, and a
+different, retained subscription with explicit cancellation.
+
 The exact Rust diagnostics from private.rs and constant.rs include
 
 ~~~
@@ -195,17 +208,15 @@ disposal and epoch operations before eliminating these tokens.
 
 ## Rust-only tests
 
-The 17 rows at rung 0 have no complete per-file input replay.
+The 15 rows at rung 0 have no complete per-file input replay.
 Ten shared modules and the particle_arrival/wasm.rs helper have no
 independent test invocation. The page harness uses the helper’s loop
 as an oracle up to the allocation handoff. The Placed size, clip lifecycle and arc
 diagnostic cases have no observed K call in particle_content.rs,
-screen_hud.rs and sprites.rs. The glyph declaration test in glyph_text.rs
-still relies on Rust's shader expansion. particle_readback.rs includes
-GPU and particle shader cases. particles.rs rejects invalid FX data
-before K installation. The remaining calls into K in these files do
+screen_hud.rs and sprites.rs. The particles.rs case rejects invalid FX
+data before K installation. The remaining calls into K in these files do
 not justify whole-file credit. The original tests and fixtures stay
-unchanged, including these 17 files.
+unchanged, including these 15 files.
 
 ### ABI probe for the proposed borrowed view
 
@@ -269,3 +280,15 @@ unchanged. The Rust ABI still accepts separate glyph and kerning windows.
 I wanted a checked borrowed view of both windows across a single call,
 with explicit ownership of the backing tables between calls. The scalar
 windows work for the data. They cannot confer renderer authority.
+
+### Retained HUD rows
+
+A numeric public G2Held works as an exported editable row. The compiler
+also produced a Rust mirror with offset and alignment checks. The
+first test used `rows.as_slice().take(count)`. It failed with LSR0107
+"unknown method take for this receiver" and a second LSR1003 loan
+conflict. I wanted the same prefix operation as for scalar slices.
+A shared row loan plus an explicit live count passed. The first
+build also needed parentheses around the shifted tag and the fixture
+needed argument labels. The inserted row stores the instance key offset
+and length in a second window. Erasing a key updates displaced offsets.

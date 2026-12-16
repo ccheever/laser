@@ -107,3 +107,37 @@ from `value`, other payloads from `detail`, and the failure reason from
 Bits 8 and 16 persist across calls. Failed with a placeholder settles
 without pending. The CLI owns error wording, warning deduplication,
 transitive dependency propagation and derive cache invalidation.
+
+## Native handlers and synchronous answers
+
+[shared/native.lsrk](shared/native.lsrk) is an independent sibling module
+for the `Native` portion of `source.rs`. Create a `SeamNative` with
+`seam_native_new()`, an initially empty `Arena[SeamSyncRow]` and an empty
+`Arena[u8]`. Keep these three objects together for one K session. Treat
+the fields and arena contents as read-only outside the module.
+
+`seam_native_set` replaces a registration and returns its old ID. Slot
+0 is the source handler, 1 the host handler, 2 the synchronous host call
+and 3 the topic listener. Zero clears a registration. `seam_native_handler`
+selects the source first, then the host. The caller owns the actual
+callbacks, dispatches the named operations and keeps an ID alive while a
+callable still refers to it.
+
+`seam_native_sync` replaces the entire ordered table. Supply UTF-8 keys
+in strictly increasing byte order, as yielded by Rust SyncAnswers. Append
+each key followed by its answer to one byte slice. Supply three u32 words
+per row giving the exclusive key end, exclusive answer end and the tag.
+Tag 0 delegates to the host and requires an empty answer. Tag 1 stores
+bytes, including a possible zero-length answer. An empty publication
+sets `synced` and removes previous keys. Invalid replacements keep the
+previous table live. Arena storage is reused up to its high water mark.
+
+Capture `state.call` when obtaining a callable. Pass the saved ID and
+the current state and arenas to `seam_native_dispatch` at invocation.
+Supply the key selected by `seam_source_native_key` from the library
+(`extension.sync` with an optional `#owner` suffix), or `named: false`
+if it returned the missing sentinel. The low result word is 0 for no
+callable, 1 to invoke the captured host with the original body, 2 for the
+unsupported response, 3 for a cached answer or 4 for a short buffer.
+The high word is the byte count written for 2 and 3 or required for 4.
+See [the separate caller](oracle/slots_client.lsrk) for a complete example.

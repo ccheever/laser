@@ -1,5 +1,5 @@
         let rows = self.world.schema.registration.page_rows.try_into().unwrap();
-        let mut source = self.world.store.marked_presence::<C>(since);
+        let mut source = self.world.store.schema_windows(self.world.store.slot::<C>(),schema_probe,since.0);
         let mut run = [0; 3];
         std::iter::from_fn(move || loop {
             let item = source.next();

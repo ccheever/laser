@@ -1,2 +1,4 @@
 file	line	was	became	reason
 gestures.lsrk	125	s.code!=0	false	After the list refusal the first failure stays in s.code. The required list field refuses CS_NONE in cs_tree_put. No cursor moves before the caller checks that same status and discards the suffix.
+gestures.lsrk	219	s.code!=0	false	After failing to store the empty modifiers string the required text ID is CS_NONE. cs_tree_put refuses this row, cs_st_error preserves the first capacity error and the parser rolls back without further token reads.
+expect.lsrk	103	s.code!=0	false	If testId allocation fails the first capacity refusal remains in s.code. The only following action tries to publish a tree expectation with CS_NONE in its required text slot. It fails without moving the cursor and the caller rolls back.

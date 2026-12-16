@@ -1,0 +1,112 @@
+pub fn test_cp_windows_refuse_storage() -> u32:
+	facets no_gc, fuel
+	var words: FixedArray[u64,34]=fixed_new()
+	var short: FixedArray[u64,33]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	var tiny: FixedArray[u8,31]=fixed_new()
+	if cp_windows_view(space: false, position: 1, count: 1, children: 0, height: 0, edit dst: words.as_mut_slice(), edit text: text.as_mut_slice())!=1: return 1
+	if cp_windows_view(space: false, position: 0, count: 1, children: 0, height: 0, edit dst: short.as_mut_slice(), edit text: text.as_mut_slice())!=2: return 2
+	if cp_windows_view(space: true, position: 0, count: 0, children: 0, height: 0, edit dst: words.as_mut_slice(), edit text: tiny.as_mut_slice())!=2: return 3
+	var small: FixedArray[u8,4]=fixed_new()
+	var smaller: FixedArray[u8,3]=fixed_new()
+	if cp_windows_key(space: false, position: 0, identity: b"", edit dst: small.as_mut_slice())!=4: return 4
+	if cp_windows_key(space: true, position: 0, identity: b"", edit dst: small.as_mut_slice())!=0: return 5
+	if cp_windows_key(space: false, position: 0, identity: b"x", edit dst: small.as_mut_slice())!=0: return 6
+	if cp_windows_key(space: false, position: 0, identity: b"", edit dst: smaller.as_mut_slice())!=0: return 7
+	if cp_windows_key(space: false, position: 0, identity: b"\xff", edit dst: text.as_mut_slice())!=0: return 8
+	if cp_windows_below(parent: b"", path: b"/\xc0"): return 9
+	if cp_windows_budget(edit state: words.as_mut_slice(), op: 0, bytes: 0)!=3: return 10
+	var budget: FixedArray[u64,4]=fixed_new()
+	if cp_windows_budget(edit state: budget.as_mut_slice(), op: 5, bytes: 0)!=3: return 11
+	if cp_windows_budget(edit state: budget.as_mut_slice(), op: 3, bytes: 67108864)!=0: return 12
+	if cp_windows_budget(edit state: budget.as_mut_slice(), op: 3, bytes: 1)!=1: return 13
+	if cp_windows_budget(edit state: budget.as_mut_slice(), op: 4, bytes: 67108866)!=2: return 14
+	if cp_windows_budget(edit state: budget.as_mut_slice(), op: 4, bytes: 67108865)!=0 or budget[0]!=0: return 15
+	return 0
+
+pub fn test_cp_windows_decisions() -> u32:
+	facets no_gc, fuel
+	if cp_list_prepare(change: 0, subject: false, body: true, enclosing_reads: false, subject_reads: false)!=9: return 1
+	if cp_list_prepare(change: 1, subject: false, body: false, enclosing_reads: true, subject_reads: true)!=7: return 2
+	if cp_list_prepare(change: 2, subject: false, body: false, enclosing_reads: false, subject_reads: false)!=21: return 3
+	if cp_list_prepare(change: 3, subject: false, body: false, enclosing_reads: false, subject_reads: false)!=23: return 4
+	if cp_list_prepare(change: 4, subject: false, body: false, enclosing_reads: false, subject_reads: false)!=4294967295: return 5
+	if cp_windows_run(old: 3, fresh: 4, start: 0, dest: 0, count: 3, prefix: 0, suffix: 0)!=1: return 6
+	if cp_windows_run(old: 3, fresh: 4, start: 0, dest: 1, count: 3, prefix: 0, suffix: 0)!=2: return 7
+	if cp_windows_run(old: 4, fresh: 3, start: 0, dest: 0, count: 3, prefix: 0, suffix: 1)!=3: return 8
+	if cp_windows_run(old: 4, fresh: 3, start: 1, dest: 0, count: 3, prefix: 1, suffix: 0)!=4: return 9
+	if cp_windows_run(old: 4, fresh: 3, start: 1, dest: 0, count: 3, prefix: 0, suffix: 0)!=0: return 10
+	if not cp_session_shown_target(stamp: 8, request: 8) or cp_session_shown_target(stamp: 8, request: 9): return 11
+	if not cp_forest_prepare_turn(retiring: false, found: false, placed: false, scheduled: false, collection: true): return 12
+	if cp_forest_prepare_turn(retiring: false, found: false, placed: false, scheduled: true, collection: true): return 13
+	if cp_forest_subscribe(old: true, fresh: false, source: true)!=2: return 14
+	if cp_forest_subscribe(old: false, fresh: true, source: true)!=1: return 15
+	if cp_forest_subscribe(old: false, fresh: true, source: false)!=0: return 16
+	if not cp_forest_empty(registry: false, edits: false, sites: false, budget: false, panels: false): return 17
+	if cp_forest_empty(registry: false, edits: false, sites: false, budget: false, panels: true): return 18
+	return 0
+
+pub fn test_cp_windows_inputs() -> u32:
+	facets no_gc, fuel
+	var cells: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,1]=fixed_new()
+	var left: FixedArray[u64,1]=fixed_new()
+	cells[0]=4
+	cells[1]=1
+	cells[3]=1
+	let data=cells.as_slice()
+	if cp_windows_changed(dirty: data.take(0), style: true, only: 4)!=0: return 1
+	if cp_windows_changed(dirty: data.take(1), style: true, only: 4)!=2: return 2
+	if cp_windows_changed(dirty: data.take(1), style: false, only: 4)!=1: return 3
+	if cp_windows_changed(dirty: data.take(1), style: true, only: 3)!=1: return 4
+	if cp_windows_changed(dirty: data.take(2), style: true, only: 4)!=1: return 5
+	if not cp_windows_input(enclosing: false, fill: false, lazy: true, literal: false): return 6
+	if cp_windows_input(enclosing: false, fill: false, lazy: true, literal: true): return 7
+	if not cp_windows_input(enclosing: false, fill: true, lazy: false, literal: false): return 8
+	if cp_windows_allowance(left: 4, bytes: 5, release: false, edit dst: left.as_mut_slice()): return 9
+	if not cp_windows_allowance(left: 4, bytes: 4, release: false, edit dst: left.as_mut_slice()) or left[0]!=0: return 10
+	if not cp_windows_allowance(left: 0xffffffffffffffff, bytes: 1, release: true, edit dst: left.as_mut_slice()) or left[0]!=0xffffffffffffffff: return 11
+	if cp_list_render(body: data, style: data, edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return 12
+	if cp_list_invalidate(rows: data.take(1), cells: data, edit dirty: dst.as_mut_slice())!=4294967295: return 13
+	if cp_list_invalidate(rows: data, cells: data.take(1), edit dirty: dst.as_mut_slice())!=4294967295: return 14
+	if cp_list_invalidate(rows: data, cells: data.take(0), edit dirty: dst.as_mut_slice())!=0: return 15
+	if cp_list_enclosing_change(moved: false, subject: false, rows: false, props: false, arguments: b"\x04")!=4: return 16
+	return 0
+
+pub fn test_cp_windows_feedback_edges() -> u32:
+	facets no_gc, fuel
+	var values: FixedArray[u64,4]=fixed_new()
+	if cp_windows_physical(total: 20.0, top: 1.0, bottom: 2.0, height: 22.0)!=1.0: return 1
+	if cp_windows_width(width: 4.0, right: 3.0, left: 2.0)!=0.0: return 2
+	if cp_windows_seek_target(top: 20.0, leading: 2.0, height: 8.0, extent: 4.0, offset: 18.0, maximum: 99.0, block: 3)!=16.0: return 3
+	if cp_windows_seek_target(top: 20.0, leading: 2.0, height: 8.0, extent: 4.0, offset: 19.0, maximum: 99.0, block: 3)!=20.0: return 4
+	if cp_windows_seek_target(top: 20.0, leading: 2.0, height: 8.0, extent: 4.0, offset: 19.0, maximum: 99.0, block: 1)!=18.0: return 5
+	if cp_windows_seek_target(top: 2.0, leading: 2.0, height: 8.0, extent: 4.0, offset: 19.0, maximum: 99.0, block: 2)!=0.0: return 6
+	if cp_windows_seek_target(top: 20.0, leading: 2.0, height: 8.0, extent: 4.0, offset: 19.0, maximum: 10.0, block: 0)!=10.0: return 7
+	if cp_window_feedback(flags: 3, measured: true, within_start: true, within_end: true, handles_start: true, handles_end: true, offset: 1.0, leading: 2.0, maximum: 3.0, extent: 4.0, old_leading: 2.0, old_extent: 4.0, edit dst: values.as_mut_slice())!=22: return 8
+	if values[0]!=f64_to_bits(3.0) or values[1]!=f64_to_bits(5.0): return 9
+	if cp_window_feedback(flags: 0, measured: true, within_start: false, within_end: false, handles_start: false, handles_end: false, offset: 1.0, leading: 2.0, maximum: 3.0, extent: 4.0, old_leading: 2.0, old_extent: 5.0, edit dst: values.as_mut_slice())!=3: return 10
+	if cp_windows_lead(jump: 3, offset: 0.0, height: 1.0, estimate: 1.0, total: 2.0, above: 1.0, below: 1.0, edit dst: values.as_mut_slice())!=2: return 11
+	return 0
+
+pub fn test_cp_windows_capacity() -> u32:
+	if not cp_windows_read_capacity(body: 4294967294, style: 0, capacity: 4294967294): return 1
+	if not cp_windows_read_capacity(body: 1, style: 4294967293, capacity: 4294967294): return 2
+	if cp_windows_read_capacity(body: 4294967295, style: 0, capacity: 4294967295): return 3
+	if cp_windows_read_capacity(body: 1, style: 4294967294, capacity: 4294967295): return 4
+	if cp_windows_read_capacity(body: 1, style: 4294967293, capacity: 4294967293): return 5
+	return 0
+
+pub fn test_cp_windows_lead_limit() -> u32:
+	facets no_gc, fuel
+	var pair: FixedArray[u64,4]=fixed_new()
+	var short: FixedArray[u64,3]=fixed_new()
+	let sign: u64=0x8000000000000000
+	let point=cp_windows_seek_target(top: f64_from_bits(sign), leading: 0.0, height: 10.0, extent: 10.0, offset: 0.0, maximum: 0.0, block: 0)
+	if f64_to_bits(point)!=sign: return 1
+	if cp_windows_lead(jump: 0, offset: 0.0, height: 20.0, estimate: 1.0, total: 30.0, above: 2.0, below: 3.0, edit dst: short.as_mut_slice())!=2: return 2
+	if cp_windows_lead(jump: 0, offset: 0.0, height: 20.0, estimate: 1.0, total: 30.0, above: 2.0, below: 3.0, edit dst: pair.as_mut_slice())!=0: return 3
+	if pair[0]!=f64_to_bits(40.0) or pair[1]!=f64_to_bits(60.0): return 4
+	if cp_windows_lead(jump: 1, offset: 0.0, height: 20.0, estimate: 1.0, total: 30.0, above: 2.0, below: 3.0, edit dst: pair.as_mut_slice())!=0: return 5
+	if pair[0]!=f64_to_bits(5.0) or pair[1]!=f64_to_bits(7.0): return 6
+	return 0

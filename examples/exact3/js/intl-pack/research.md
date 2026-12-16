@@ -1,6 +1,6 @@
 ## Provider ownership
 
-The pinned ICU4X data is immutable. A one-time export traverses the baked providers and records field types and raw values. The serializer in oracle/fields.rs records integers, option discriminants, byte spans and sequence counts in declaration order. The outer envelope of this offline dump is read only by oracle/data.py. That script writes the typed values in traversal order with duplicates, sorted locale and attribute pools, marker metadata and a lookup view for two fallback markers. Both generated K files are committed. The full check repeats the export into scratch and compares the files byte for byte. The library build uses only committed data. Traversal by the Rust serializer and layout by Python keep src/lib.rs partial.
+The pinned ICU4X data is immutable. A one-time export traverses the baked providers and records field types and raw values. The serializer in oracle/fields.rs records integers, option discriminants, byte spans and sequence counts in declaration order. The offline K program in layout.lsrk reads the envelope. It builds sorted locale and attribute pools in a sizing pass, then writes marker metadata and typed values in traversal order with duplicates. It uses jp_inner for the two fallback markers. Python verifies raw digests and quotes K byte literals. Both generated K files are committed. The full check repeats the export into scratch and compares the files byte for byte. The library build uses only committed data. Traversal by the Rust serializer keeps src/lib.rs partial.
 
 K selects the markers, expands the locale closure, interns each surviving record by hash and full byte comparison, assigns IDs in first surviving order, encodes the fields and writes the outer EXICU02 catalogue. K scans markers by hash bytes and heap-sorts selected rows by locale and attribute IDs. The pinned data has 34,929 base and 285 collation rows. The assumption that typed equality and serialized equality coincide is checked by the complete output comparisons for these dictionaries. User-defined provider types are outside the Rust interface.
 
@@ -14,29 +14,37 @@ The first replay accepted en_US. The parser rejects an underscore in the languag
 
 ## Generated comparisons and runtime checks
 
-The generated oracle compares three million grammar-composed locale tags and calendar masks. Each input reaches both public pack functions. Most individual calls add a failing suffix to exercise which locale error wins. The generator serializes every accepted tag in successful batches as well as a sample of single successful filters. For each success both catalogues must match byte for byte. The independent entry example calls both pack functions on thirteen filters. Each bypass must reduce the number of K calls. Changing a catalogue byte or a refusal message after the real K call must also change the trace. The two-marker and one-record fixtures in the entry mutation replay check the exact workspace for both catalogues independently. Sharing the maximum output allowance in the full replay alone could hide a size error.
+The generated oracle compares four million grammar-composed locale tags and calendar masks. Each input reaches both public pack functions. Most individual calls add a failing suffix to exercise which locale error wins. The generator serializes every accepted tag in successful batches as well as a sample of single successful filters. For each success both catalogues must match byte for byte. The independent entry example calls both pack functions on thirteen filters. Each bypass must reduce the number of K calls. Changing a catalogue byte or a refusal message after the real K call must also change the trace. The two-marker and one-record fixtures in the entry mutation replay check the exact workspace for both catalogues independently. Sharing the maximum output allowance in the full replay alone could hide a size error.
 
-The new extension grammar contributed 117,444 accepted tags. The BCP 47 grammar added 404,783 more accepted tags. A total of 1,206,729 parsed successfully. Both pack functions agreed with the pinned Rust on 3,001,180 decisions apiece, including 1,923 successful outputs each. In round 2, seven K cases failed before the malformed-part correction. The six-file mutation run sampled 153 edits and rejected 148. The five equivalent changes are listed individually. The ordinary final-part examples could not detect advancing the cursor to one past the input length when the invalid part was last. A supplementary check requires every advance past a delimiter to consume an actual hyphen. This protects the u32 upper boundary without allocating a 4 GiB test tag.
+The new extension grammar contributed 117,444 accepted tags. The BCP 47 grammar added 404,783 more accepted tags. The fourth million mixes repeated keys and variant boundaries and adds 348,786 accepted tags. In all, 1,555,515 parsed successfully. Both pack functions agreed with the pinned Rust on 4,001,524 decisions apiece, including 2,447 successful outputs each. In round 2, seven K cases failed before the malformed-part correction. The seven mutation logs cover 193 edits, of which 188 were refused. The five equivalent changes are listed individually. The ordinary final-part examples could not detect advancing the cursor to one past the input length when the invalid part was last. A supplementary check requires every advance past a delimiter to consume an actual hyphen. This protects the u32 upper boundary without allocating a 4 GiB test tag.
 
 The first two generators missed collisions between digits and letters. The new one includes all 1,296 ordered pairs and samples a wider grammar with arbitrary subtag lengths, case changes, damaged separators, private use and transformations. Rust determines the outcome. The original validator failed 26 new vectors and returned a different result on 33,780 of the new million tags. Assigning disjoint singleton bits fixed both comparisons. The tag mutation replay now also tests the boolean returned for invalid subdivision lengths and conflicting regions.
 
-## Round 3 verification
+The Darwin audit exposed two more unguarded branches, with zero-leading variants and repeated subdivisions. Both edits passed all 126 original cases. The new tests compare the selected fields of the ICU locale so they see a bad projection even when the asset would be identical. See AUDIT-RESPONSE.md for the changed copies and witnesses. The extra three public pack failures cover long UTF-8 diagnostics up to 131,075 bytes. The ABI still requires a contiguous tag shorter than 4 GiB. Variant repetition scans earlier subtags and can require quadratic work.
 
-Compiler 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25) on Linux x86-64. The 126 main tests and 3 additional ABI cases passed on native O3, ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each have 572 approved sites and 560 residual checks. The native residuals include 314 arithmetic overflow checks, 185 index checks and 61 slice, call or divisor checks. These remain runtime obligations. Both the crate and its dependent passed through the native adapter. See evidence.json for commands and individual counts. The per-file compiler pins for the mutation sweeps are recorded in mutation-pins.tsv.
+Only the offline Rust export interprets the pinned ICU provider types. K requires a typed field stream because the baked providers expose the records through generated Rust macros and serde methods. Neither library target needs that exporter to build. The initial layout mutation replay accepted changes to the collection phase, text validation and fallback capacity. Passing empty buffers during collection and testing invalid pool bytes and a header-only fallback closed those gaps.
+
+## Verification after the Darwin audit
+
+On Linux x86-64, compiler 3214567e and rustc 1.100.1, all 144 vector tests and 3 extra ABI cases passed on native O3, native ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each had 572 approved sites and 560 residual runtime checks. The offline K layout build had 340 approved and 277 residual sites. The seven buffer digests and both regenerated K files matched. Three pack tests and 170 Ibex tests passed, with one upstream ignore. See evidence.json for the commands, digests and counts.
+
+Across 13 public traces the check rejected 26 early returns, observed 39 changed K answers and detected 26 substitutions of stock Rust answers. The audit executable selects one method per process. These are sample paths. The original Rust tests run before any instrumentation.
+
+The full check from a Git archive took 401 seconds with a previously populated Cargo target. The earlier cold run of this crate took 1,094 seconds before the final test and generator additions. Each check compiles isolated changed functions and their callers together and requires the designated failing witnesses. Private K inputs and logs for the separate kmutate sweeps are identified in mutation-pins.tsv. The timings apply to this shared Linux machine. We could not repeat the Darwin load.
 
 ## Measurements
 
-Seven alternating release pairs from ./check.sh bench on a shared host. The median was 18,326,566 ns in Rust and 3,032,223 ns in K. Both implementations run in the same process and check matching results. The wait4 peak below can include the launching process before exec. A separate direct run under GNU time peaked at 14,592 KiB for the combined binary. There is no per-language memory attribution.
+Seven alternating optimized pairs from `./check.sh bench` on a shared host. Median Rust time was 9,456,406 ns and median K time was 1,838,290 ns. The process checks agreement. A direct run under GNU time peaked at 14,884 KiB for the combined binary. The wait4 value below can include the launcher before exec. Neither separates the two implementations.
 
 ~~~text
 pack base en-US Gregorian, Rust ns, K ns
-20361731,1171650
-20473489,767833
-18326566,3032223
-17145132,18103471
-21626850,947743
-18269269,9263338
-15160251,4535880
+20285252,2384249
+13150652,3776579
+17745850,1838290
+9147602,8454712
+9182044,762185
+8634382,616265
+9456406,1421474
 
-peak RSS KiB 74028
+peak RSS KiB 74144
 ~~~

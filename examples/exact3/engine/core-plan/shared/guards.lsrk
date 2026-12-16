@@ -43,13 +43,17 @@ pub fn cp_guard_empty() -> CpGuardSet:
 	facets no_gc
 	return CpGuardSet(right: false, staging: false, current: cp_image_reads(0), next: cp_image_reads(0))
 
+pub fn cp_guard_carry(state: CpGuardSet, reset, guarded: bool) -> u32:
+	facets no_gc
+	if reset and guarded: return 0
+	return state.current.size
+
 // Supply the current bank as live and the inactive bank as work.
 // Reset skips the old set only when the plan has guards.
 pub fn cp_guard_begin(edit state: CpGuardSet, live: Slice[u64], edit work: Slice[u64], reset, guarded: bool) -> bool:
 	facets no_gc, fuel
 	if state.staging: return false
-	var count=state.current.size
-	if reset and guarded: count=0
+	let count=cp_guard_carry(state:, reset:, guarded:)
 	if count>live.len or count>work.len: return false
 	for i in 0..<count: work[i]=live[i]
 	state.next=cp_image_reads(count)

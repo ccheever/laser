@@ -95,7 +95,8 @@ exercise the arithmetic and failure paths without a 4 GiB allocation.
 ## Package and test gate
 
 The unmodified package and dependent command returns 101. The stock
-notes app used 34,200,527 instructions against a ceiling of 33,762,858.
+notes app used 34,301,479 instructions against a ceiling of 33,762,858.
+The group-linked run used 35,438,706 instructions, 3.3% more than stock.
 The integration test process reported "fatal runtime error: stack
 overflow, aborting". Other failures include a shop module syntax error
 and page plan hash mismatches. See evidence.json for named failures
@@ -118,25 +119,25 @@ coverage purposes. No line is ported as test source.
 | forma_rows_style.rs | 208/208 |
 | forma_set_param.rs | 716/716 |
 
-
 ## Observed test calls
 
-The combined adapter returned the same 37 probe answers as Rust. All
-36 single-binding bypasses failed a test or changed an answer. In the
-separate integration trace, 78 of 82 cases reached at least one K binding.
+The combined adapter matched all 68 stock answers. Each of 51
+binding skips and 26 post-call replacements changed an answer or
+failed a test. In the isolated integration trace 81 of 82 cases
+reached at least one K binding.
 
 | Assigned tests | Passed | Observed K calls in this many cases |
 |---|---:|---:|
-| forma_rows_bound | 19/19 | 18 |
-| forma_rows_check | 39/39 | 37 |
+| forma_rows_bound | 19/19 | 19 |
+| forma_rows_check | 39/39 | 38 |
 | forma_rows_shorthand | 5/5 | 5 |
 | forma_rows_style | 7/7 | 7 |
-| forma_set_param | 12/12 | 11 |
+| forma_set_param | 12/12 | 12 |
 
-The four cases with no receipt exercised reused lowering, a worst-case
-write budget, a reused row map and a direct app parameter build. Even
-the two files with receipts in every case call the compiler directly.
-The planner received 317 successful calls from 76 cases. The assigned
-cases also reached operation processing and metadata queries. The
-individual row-edit bindings were exercised by differential probes only. No test file claims full replay.
-See oracle/trace.json for each case and symbol.
+One case called the lowerer directly and recorded no K call.
+
+* `forma_rows_check::a_worst_case_write_is_checked_within_the_budget`
+
+The isolated trace establishes which operations ran in each case. The complete compiler, formatter and transaction remain
+outside the K adapter. No integration file claims full replay.
+See oracle/trace.json for the exact per-test counts.

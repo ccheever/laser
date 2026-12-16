@@ -1,12 +1,23 @@
 include!(env!("BINDINGS"));
 pub use ffi::*;
 
+// Each loan has a u32 element count. A size hint, including the
+// route owner's workspace multiplier, may exceed the needed length.
+pub fn loan_size(count: usize, stride: usize) -> usize {
+    count.saturating_mul(stride).min(u32::MAX as usize)
+}
+
+pub fn next_size(len: usize) -> Option<usize> {
+    let next=loan_size(len,2).max(1);
+    (next>len).then_some(next)
+}
+
 pub fn write(name: &str, len: usize, mut f: impl FnMut(&mut [u8])->Result<i64,LaserError>) -> Result<String,i64> {
-    let mut v=vec![0;len];
+    let mut v=vec![0;loan_size(len,1)];
     loop {
         let n=f(&mut v).expect("Laser K routing trap");
         if n == -1 {
-            v.resize(v.len().max(1).checked_mul(2).unwrap(),0);
+            v.resize(next_size(v.len()).ok_or(-1_i64)?,0);
             continue;
         }
         if let Ok(trace)=std::env::var("WEB_ROUTING_TRACE") {

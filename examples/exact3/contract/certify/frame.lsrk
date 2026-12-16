@@ -34,6 +34,17 @@ fn cc_nul(s: Slice[u8],start: u32) -> u32:
 		i+=1
 	return i
 
+// The vendored analyze frames its text with zero as the boundary: a NUL
+// in a name comes out as 254 and an empty chain member as the lone byte
+// 253. Neither byte occurs in UTF-8, so s[a..b) decodes in place without
+// ambiguity; the result is its length.
+fn cc_unframe(edit s: Slice[u8],a,b: u32) -> u32:
+	facets no_gc, fuel
+	if b==a+1 and s[a]==253: return 0
+	for i in a..<b:
+		if s[i]==254: s[i]=0
+	return b-a
+
 fn cc_frame_doc(h: Slice[u32],x: Slice[u8],w: Slice[u32],kind,action,allowed: u32,edit d: Slice[u8],edit buf: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if d.len==0: return CA_FULL
@@ -62,7 +73,8 @@ fn cc_frame_doc(h: Slice[u32],x: Slice[u8],w: Slice[u32],kind,action,allowed: u3
 		if w[13]!=0:
 			let size=ca_chain(x:, w:, start: w[13], cycle: true, edit d: buf, pos: 0)
 			if size==CA_FULL: return CA_FULL
-			p=cc_header(edit d:, pos: p, parent: fp, tag: CA_UNKNOWN, s: buf.take(size-1), visited: 0)
+			let n=cc_unframe(edit s: buf, a: 0, b: size-1)
+			p=cc_header(edit d:, pos: p, parent: fp, tag: CA_UNKNOWN, s: buf.take(n), visited: 0)
 		var i=w[1]
 		while i!=0:
 			let row=p
@@ -72,7 +84,8 @@ fn cc_frame_doc(h: Slice[u32],x: Slice[u8],w: Slice[u32],kind,action,allowed: u3
 			var start: u32=0
 			while start<size-1:
 				let end=cc_nul(s: buf.take(size), start:)
-				p=cc_header(edit d:, pos: p, parent: row, tag: CA_CHAIN, s: buf.tail(start).take(end-start), visited: 0)
+				let n=cc_unframe(edit s: buf, a: start, b: end)
+				p=cc_header(edit d:, pos: p, parent: row, tag: CA_CHAIN, s: buf.tail(start).take(n), visited: 0)
 				start=end+1
 			if p==CA_FULL: return CA_FULL
 			let updated=ca_word(edit d:, p: row+5, v: p)
@@ -95,11 +108,17 @@ fn cc_only(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit er
 	if size==CA_FULL:
 		h[2]=1
 		return 0
-	let n=ca_check_only_writes(x: tmp.take(size), edit d: errors)
+	// ca_check_only_writes indexes two words per write row of the frame
+	// document, and every row is at least 25 bytes; cc_frame_doc is done
+	// with check, which cc_check sets up again below.
+	if check.len/2<size/25:
+		h[2]=1
+		return 0
+	let n=ca_check_only_writes(x: tmp.take(size), edit w: check, edit d: errors)
 	if n==CA_FULL:
 		h[2]=1
 		return 0
-	let slots=cc_frame_answer(edit h:, answer: errors.take(n))
+	let slots=cc_frame_answer(edit h:, edit answer: errors.take_mut(n))
 	if h[3]!=0 or h[2]!=0: return 0
 	let st=cc_alloc(edit h:, n: 8)
 	if h[2]!=0: return 0
@@ -107,14 +126,15 @@ fn cc_only(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit er
 	let data=cc_pair(edit h:, a: cc_push_all(edit h:, xs: allowed, tail: 0), b: cc_reverse(edit h:, x: slots))
 	return cc_check(edit h:, edit check:, edit tmp:, edit errors:, st:, ob:, kind: 3, a: data)
 
-fn cc_frame_answer(edit h: Slice[u32],answer: Slice[u8]) -> u32:
+fn cc_frame_answer(edit h: Slice[u32],edit answer: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let n=answer.len
 	if answer[0]==0:
 		var start=n-1
 		while start>0 and answer[start-1]!=0:
 			start-=1
-		return cc_error(edit h:, t: answer.tail(start).take(n-start-1))
+		let size=cc_unframe(edit s: answer, a: start, b: n-1)
+		return cc_error(edit h:, t: answer.tail(start).take(size))
 	// Success: 1, the visitor count in the line word, the column word, then
 	// the written slots.
 	let visited=answer.read_u32_le(1)
@@ -123,6 +143,7 @@ fn cc_frame_answer(edit h: Slice[u32],answer: Slice[u8]) -> u32:
 	var i: u32=9
 	while i<n-1 and h[2]==0:
 		let end=cc_nul(s: answer, start: i)
-		slots=cc_pair(edit h:, a: cc_str(edit h:, t: answer.tail(i).take(end-i)), b: slots)
+		let size=cc_unframe(edit s: answer, a: i, b: end)
+		slots=cc_pair(edit h:, a: cc_str(edit h:, t: answer.tail(i).take(size)), b: slots)
 		i=end+1
 	return slots

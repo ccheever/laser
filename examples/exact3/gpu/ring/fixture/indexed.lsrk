@@ -1,0 +1,165 @@
+// Work on the device schema tree. Sharing immutable child offsets lets the
+// depth-only descriptor keep its own load and entry while reusing the rest.
+const rf_source: Slice[u8]=b"\x0a@vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {\x0a let p=array(vec2f(-1,-1),vec2f(1,-1),vec2f(-1,1),vec2f(1,1));return vec4f(p[i],0.25,1);\x0a}\x0a@vertex fn near(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {\x0a let p=array(vec2f(-1,-1),vec2f(3,-1),vec2f(-1,3));return vec4f(p[i],0.75,1);\x0a}\x0a@fragment fn fs()->@location(0) vec4f {return vec4f(1,0,0,1);}\x0a"
+
+fn rf_pair(edit w: Slice[u32], a, b: u32) -> u32:
+	let p=gd_alloc(edit w:, n: 2)
+	w[p]=a
+	w[p+1]=b
+	return p
+
+fn rf_triple(edit w: Slice[u32], a, b, c: u32) -> u32:
+	let p=gd_alloc(edit w:, n: 3)
+	w[p]=a
+	w[p+1]=b
+	w[p+2]=c
+	return p
+
+fn rf_clone(edit w: Slice[u32], src, n: u32) -> u32:
+	let p=gd_alloc(edit w:, n:)
+	for i in 0..<n:
+		w[p+i]=w[src+i]
+	return p
+
+fn rf_push(edit w: Slice[u32], cmd: u32) -> bool:
+	let list=w[w[1]]
+	w[list]+=1
+	w[list+w[list]]=cmd
+	return true
+
+fn rf_depth(edit w: Slice[u32], pass, pipeline, g: u32) -> bool:
+	let h=rf_pair(edit w:, a: 1, b: g)
+	let create=rf_triple(edit w:, a: gd_Command_CreateRenderPipeline, b: h, c: pipeline)
+	let a=rf_push(edit w:, cmd: create)
+	let depth=rf_clone(edit w:, src: pass, n: 4)
+	let empty=rf_pair(edit w:, a: 0, b: 0)
+	w[depth]=empty
+	let begin=rf_pair(edit w:, a: gd_Command_BeginRenderPass, b: depth)
+	let b=rf_push(edit w:, cmd: begin)
+	let set=rf_pair(edit w:, a: gd_Command_SetPipeline, b: h)
+	let c=rf_push(edit w:, cmd: set)
+	let bg=rf_pair(edit w:, a: 0, b: g)
+	let bind=rf_triple(edit w:, a: gd_Command_SetBindGroup, b: 0, c: bg)
+	let d=rf_push(edit w:, cmd: bind)
+	let vertices=rf_pair(edit w:, a: 0, b: 3)
+	let instances=rf_pair(edit w:, a: 0, b: 1)
+	let draw=rf_triple(edit w:, a: gd_Command_Draw, b: vertices, c: instances)
+	let e=rf_push(edit w:, cmd: draw)
+	let end=rf_pair(edit w:, a: gd_Command_EndRenderPass, b: 0)
+	let f=rf_push(edit w:, cmd: end)
+	let attachment=rf_clone(edit w:, src: w[w[pass+1]], n: 3)
+	let load=rf_pair(edit w:, a: gd_DepthLoad_Load, b: 0)
+	w[attachment+1]=load
+	let option=rf_pair(edit w:, a: attachment, b: 0)
+	w[pass+1]=option
+	return true
+
+fn rf_edit(edit w: Slice[u32], g, kind: u32) -> bool:
+	let frame=w[1]
+	let old=w[frame]
+	let list=gd_alloc(edit w:, n: 30)
+	w[frame]=list
+	w[list]=0
+	let data=w[frame+1]
+	let start=w[data]
+	let entry=start+rf_source.len
+	let index=((entry+7)/4)*4
+	let payload=gd_alloc(edit w:, n: index+9)
+	w[frame+1]=payload
+	w[payload]=index+8
+	for i in 0..<start:
+		w[payload+1+i]=w[data+1+i]
+	for i in 0..<rf_source.len:
+		w[payload+1+start+i]=as_u32(rf_source[i])
+	let near=b"near"
+	for i in 0..<4:
+		w[payload+1+entry+i]=as_u32(near[i])
+		w[payload+1+index+2*i]=i
+	let resolve=rf_pair(edit w:, a: 2, b: g)
+	var texture: u32=0
+	var pipeline: u32=0
+	let n=w[old]
+	for i in 0..<n:
+		let c=w[old+1+i]
+		let tag=w[c]
+		if tag==gd_Command_Present: continue
+		if tag==gd_Command_CreateTexture:
+			let d=w[c+2]
+			w[w[d]]=8
+			w[w[d]+1]=8
+			if kind==13:
+				if w[w[c+1]]==0:
+					texture=rf_clone(edit w:, src: d, n: 5)
+				w[d+2]=8
+				w[d+3]=gd_SampleCount_Four
+		if tag==gd_Command_CreateShaderModule:
+			let r=w[c+2]
+			w[r]=start
+			w[r+1]=rf_source.len
+		if tag==gd_Command_CreateBuffer and w[w[c+1]]==0:
+			let d=w[c+2]
+			w[w[d]]=8
+			w[d+1]=6
+		if tag==gd_Command_WriteBuffer and w[w[c+1]]==0:
+			let r=w[c+3]
+			w[r]=index
+			w[r+1]=8
+		if tag==gd_Command_CreateRenderPipeline:
+			let d=w[c+2]
+			w[w[d+4]]=0
+			w[d+7]=gd_Topology_TriangleStrip
+			let strip=rf_pair(edit w:, a: gd_IndexFormat_Uint16, b: 0)
+			w[d+8]=strip
+			if kind==13: w[d+9]=gd_SampleCount_Four
+			if kind==14:
+				pipeline=rf_clone(edit w:, src: d, n: 12)
+				let vs=rf_pair(edit w:, a: entry, b: 4)
+				w[pipeline+2]=vs
+				w[pipeline+3]=0
+				w[pipeline+5]=w[d+4]
+				w[pipeline+7]=gd_Topology_TriangleList
+				w[pipeline+8]=0
+		if tag==gd_Command_BeginRenderPass:
+			let pass=w[c+1]
+			let color=w[w[pass]+1]
+			w[w[w[color+2]+1]+2]=wf_one
+			if kind==13:
+				let create=rf_triple(edit w:, a: gd_Command_CreateTexture, b: resolve, c: texture)
+				let a=rf_push(edit w:, cmd: create)
+				let view=rf_triple(edit w:, a: gd_Command_CreateTextureView, b: resolve, c: resolve)
+				let b=rf_push(edit w:, cmd: view)
+				let opt=rf_pair(edit w:, a: resolve, b: 0)
+				w[color+1]=opt
+			if kind==14:
+				let added=rf_depth(edit w:, pass:, pipeline:, g:)
+		if tag==gd_Command_SetVertexBuffer:
+			w[c]=gd_Command_SetIndexBuffer
+			w[c+1]=w[c+2]
+			w[w[c+1]]=0
+			w[c+2]=gd_IndexFormat_Uint16
+			w[w[c+4]]=8
+		if tag==gd_Command_Draw:
+			let draw=gd_alloc(edit w:, n: 4)
+			w[draw]=gd_Command_DrawIndexed
+			w[draw+1]=w[c+1]
+			w[w[c+1]+1]=4
+			w[draw+2]=0
+			w[draw+3]=w[c+2]
+			let pushed=rf_push(edit w:, cmd: draw)
+			continue
+		if tag==gd_Command_ReadTexture and kind==13: w[c+1]=resolve
+		let pushed=rf_push(edit w:, cmd: c)
+	return true
+
+fn rf_indexed(g, kind: u32, edit dst: Slice[u8]) -> u64:
+	var d: FixedArray[u8,8192]=fixed_new()
+	var w: FixedArray[u32,12288]=fixed_new()
+	let n=wf_scene(g:, edit dst: d.as_mut_slice())
+	if gd_decode(edit w: w.as_mut_slice(), src: d.as_slice().take(as_u32(n)), mode: 0, web: false)!=0: return 0
+	let edited=rf_edit(edit w: w.as_mut_slice(), g:, kind:)
+	if gd_encode(edit w: w.as_mut_slice(), edit dst: d.as_mut_slice(), mode: 0, web: false)!=0: return 0
+	let size=w[2]
+	if size<=dst.len:
+		for i in 0..<size:
+			dst[i]=d[i]
+	return as_u64(size)

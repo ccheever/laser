@@ -1,0 +1,20 @@
+
+@export_abi
+pub fn test_apple_swift_contracts() -> bool:
+	facets fuel
+	if apple_text_swift(s: b"clampBaseline(\xff", file: 1): return false
+	if apple_text_swift(s: b"\xff", file: 1): return false
+	if apple_text_swift(s: b"clampBaseline(clampBaseline(clampBaseline(", file: 2): return false
+	if apple_text_swift(s: b"run.style.numeric == SceneKernelFontVariantNumeric.tabularnums.rawValue", file: 2): return false
+	if apple_text_swift(s: b"clampBaseline(clampBaseline(clampBaseline(", file: 0): return false
+	if apple_text_swift(s: b"", file: 2): return false
+	if apple_text_swift(s: b"clampBaseline(clampBaseline(clampBaseline(run.style.numeric == SceneKernelFontVariantNumeric.tabularnums.rawValue", file: 3): return false
+	return apple_text_swift(s: b"clampBaseline(", file: 1)
+
+@export_abi
+pub fn test_apple_missing_advance() -> bool:
+	var w: FixedArray[u64, 17]=fixed_new()
+	w[0]=0x7ff8000000000000
+	if apple_text_ascii(data: b"0", start: 0, count: 1, widths: w.as_slice())!=0xffffffffffffffff: return false
+	if apple_text_ascii(data: b"1", start: 0, count: 1, widths: w.as_slice().take(16))!=0xffffffffffffffff: return false
+	return apple_text_ascii(data: b"1", start: 0xffffffff, count: 1, widths: w.as_slice())==0xffffffffffffffff

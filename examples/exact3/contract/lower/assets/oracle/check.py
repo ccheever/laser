@@ -92,7 +92,7 @@ def replay(raw):
         assert len(labels.split())==len(args)
         call=', '.join(f'{k}: {v}' for k,v in zip(labels.split(),args))
         cases[tag].append('  if not cl_assets_'+tag+'('+call+'): return false\n')
-    body=(oracle/"doc_cases.lsrk").read_text()+(oracle/"replay.lsrk").read_text()+(oracle/"limits.lsrk").read_text()
+    body=(oracle/"plan_cases.lsrk").read_text()+(oracle/"doc_cases.lsrk").read_text()+(oracle/"replay.lsrk").read_text()+(oracle/"limits.lsrk").read_text()
     for tag,group in cases.items():
         step=1 if tag=="svg" else 8
         for i in range(0,len(group),step):

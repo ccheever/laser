@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/component.lsrk	10	1	!=	==	refused	22	if nodes[pos]!=authored[at] or nodes[pos+1]!=authored[at+1] or nodes[pos+2]!=authored[at+2]: continue
+editing/component.lsrk	10	1	or	and	refused	11	if nodes[pos]!=authored[at] or nodes[pos+1]!=authored[at+1] or nodes[pos+2]!=authored[at+2]: continue
+editing/component.lsrk	13	1	>	>=	refused	17	if start>expr.len or n>expr.len-start: return -1
+editing/component.lsrk	25	1	nodes.len%3!=0 or nodes.len/3!=cli_use_table(p:,k: 0)	true	refused	25	if nodes.len%3!=0 or nodes.len/3!=cli_use_table(p:,k: 0): return -1
+editing/component.lsrk	32	1	cursor<as_u32(n)	false	refused	13	while cursor<as_u32(n):
+editing/component.lsrk	37	1	==	!=	refused	15	if call==CLI_USE_NONE: continue
+editing/component.lsrk	39	1	==	!=	refused	11	if binding==CLI_USE_NONE: continue
+editing/component.lsrk	43	1	offset>bytes.len or length>bytes.len-offset	true	refused	13	if offset>bytes.len or length>bytes.len-offset: return -1
+editing/component.lsrk	47	1	skip!=0	true	refused	26	if skip!=0: continue
+editing/component.lsrk	47	1	skip!=0	false	SURVIVED	46	if skip!=0: continue
+editing/component.lsrk	48	1	dst.len-used<6	false	SURVIVED	55	if dst.len-used<6: return -3
+editing/component.lsrk	52	1	count<0	false	SURVIVED	68	if count<0: return -1
+editing/component.lsrk	53	1	count==0	true	refused	14	if count==0:
+editing/component.lsrk	68	1	request.len!=6 or args.len%4!=0 or cli_use_views_new(p:)==0	false	SURVIVED	64	if request.len!=6 or args.len%4!=0 or cli_use_views_new(p:)==0: return -1
+editing/component.lsrk	70	1	!=	==	refused	11	if request[2]!=4294967295:
+editing/component.lsrk	76	1	args[at+1]!=n or not data.eq_at(args[at],bytes.tail(name).take(n))	true	refused	22	if args[at+1]!=n or not data.eq_at(args[at],bytes.tail(name).take(n)): continue
+editing/component.lsrk	76	1	or	and	SURVIVED	60	if args[at+1]!=n or not data.eq_at(args[at],bytes.tail(name).take(n)): continue
+editing/component.lsrk	79	1	>	>=	SURVIVED	59	if start>data.len or len>data.len-start or len<5: return -1
+editing/component.lsrk	81	1	==	!=	refused	13	if known and data[start]==1: return site+1
+editing/component.lsrk	83	1	may<=0	true	refused	18	if may<=0: return may

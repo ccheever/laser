@@ -1,0 +1,44 @@
+// Each replacement sees the previous pass, including its placeholders.
+// Moving past the whole match implements String::replace on UTF-8.
+fn mr_replace(s, key, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	var p: u32=0
+	while p<s.len:
+		if key.len!=0 and key.len<=s.len-p and s.eq_at(p,key):
+			if not ms_put(edit dst:, edit n:, v: value): return -1
+			p+=key.len
+		else:
+			if n==dst.len: return -1
+			dst[n]=s[p]
+			n+=1
+			p+=1
+	return as_i64(n)
+
+@export_abi
+pub fn mr_sanitize(s, root, host, user: Slice[u8], edit first: Slice[u8], edit second: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s) or s[4]!=7: return -2
+	if base_validate(root)!=as_u64(root.len) or base_validate(host)!=as_u64(host.len) or base_validate(user)!=as_u64(user.len): return -2
+	let list=ms_at(s:, p: 0, i: 4)
+	if list==MS_NONE or s[list+4]!=6 or ms_next(s:, p: list)!=s.len: return -2
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: s.take(list+5)): return -1
+	var p=list+5
+	while p<s.len:
+		if s[p+4]!=1: return -2
+		let msg=s.tail(p+5).take(s.read_u32_le(p)-1)
+		let a=mr_replace(s: msg, key: root, value: b"<workspace>", edit dst: first)
+		if a<0: return -1
+		let b=mr_replace(s: first.take(as_u32(a)), key: host, value: b"<host>", edit dst: second)
+		if b<0: return -1
+		let start=n
+		if not ms_open(tag: 1, edit dst:, edit n:): return -1
+		let c=mr_replace(s: second.take(as_u32(b)), key: user, value: b"<user>", edit dst: dst.tail_mut(n))
+		if c<0: return -1
+		n+=as_u32(c)
+		let close=ms_close(edit dst:, start:, n:)
+		p=ms_next(s:, p:)
+	let seal=ms_close(edit dst:, start: list, n:)
+	let done=ms_close(edit dst:, start: 0, n:)
+	return as_i64(n)

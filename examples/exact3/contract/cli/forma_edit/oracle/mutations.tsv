@@ -71,18 +71,18 @@ rows.lsrk	66	1	layout	true	refused	if layout: return 2
 rows.lsrk	68	1	have.len==0	true	refused	if have.len==0: return 4
 rows.lsrk	75	1	base_validate(text)!=as_u64(text.len) or base_validate(value)!=as_u64(value.len)	false	refused	if base_validate(text)!=as_u64(text.len) or base_validate(value)!=as_u64(value.len): return -2
 rows.lsrk	88	1	>	>=	refused	if size>as_u64(capacity): return -1
-param_edit.lsrk	22	1	false	true	SURVIVED	return false
+param_edit.lsrk	22	1	false	true	refused	return false
 param_edit.lsrk	64	1	list.first>entries.len or not cli_attribute_insert(edit attrs: entries,edit list:,key:,value: i)	true	refused	if list.first>entries.len or not cli_attribute_insert(edit attrs: entries,edit list:,key:,value: i):
 param_edit.lsrk	73	1	false	true	refused	"let kind=cli_fe_param_field(s:, p:, key: b""kind"", literal: false, edit w:, edit dst:)"
-param_edit.lsrk	80	1	false	true	SURVIVED	if not cli_fe_param_attrs(s:,p:,edit entries:,edit list:,edit w:,edit dst:): return false
+param_edit.lsrk	80	1	false	true	refused	if not cli_fe_param_attrs(s:,p:,edit entries:,edit list:,edit w:,edit dst:): return false
 param_edit.lsrk	117	1	start==end	false	refused	if start==end:
 param_edit.lsrk	118	1	cut>=0	true	refused	if cut>=0: return 1
 param_edit.lsrk	155	1	chosen	false	refused	if chosen:
 param_edit.lsrk	183	1	false	true	refused	if attrs.len-p<4: return false
 param_edit.lsrk	207	1	base_validate(component)!=as_u64(component.len) or base_validate(name)!=as_u64(name.len)	true	refused	if base_validate(component)!=as_u64(component.len) or base_validate(name)!=as_u64(name.len): return -2
 param_edit.lsrk	244	1	line>c.header	false	refused	if line>c.header:
-param_edit.lsrk	276	1	not	(removed)	SURVIVED	if not adding or c.count>0: return -2
-param_edit.lsrk	280	1	<	<=	SURVIVED	if to<body: to+=1
+param_edit.lsrk	276	1	not	(removed)	refused	if not adding or c.count>0: return -2
+param_edit.lsrk	280	1	<	<=	refused	if to<body: to+=1
 split.lsrk	11	1	or	and	refused	"if cli_fe_same(a: name, b: b""active"") or cli_fe_same(a: name, b: b""hover"") or cli_fe_same(a: name, b: b""focus-visible"") or cli_fe_same(a: name, b: b""disabled"") or cli_fe_same(a: name, b: b""checked""):"
 split.lsrk	22	1	>	>=	refused	if s[i]<48 or s[i]>57: return 0
 split.lsrk	29	1	==	!=	refused	"if q==CLI_FE_NONE or (s[q]!=1 and s[q]!=4): return cli_fe_error(edit w:, edit dst:, a: b""`value` is a string or a number"", b: b"""", c: b"""")"
@@ -100,12 +100,12 @@ compare.lsrk	43	1	not	(removed)	refused	if not cli_history_note(edit items:,edit
 compare.lsrk	43	1	not cli_history_note(edit items:,edit read:,item:)	false	refused	if not cli_history_note(edit items:,edit read:,item:): return false
 compare.lsrk	44	1	true	false	refused	return true
 compare.lsrk	66	1	true	false	refused	return true
-compare.lsrk	79	1	false	true	SURVIVED	if not cli_fe_order(items:,read: b,other: a,block: key,edit order: right): return false
+compare.lsrk	79	1	false	true	refused	if not cli_fe_order(items:,read: b,other: a,block: key,edit order: right): return false
 compare.lsrk	101	1	or	and	refused	if rows[p+6]>12 or rows[p+6]%8>4: return false
 compare.lsrk	130	1	cli_state_find(edits:,first: 0,key:,order: false)!=CLI_FE_NONE	true	refused	if cli_state_find(edits:,first: 0,key:,order: false)!=CLI_FE_NONE:
 compare.lsrk	138	1	!=	==	refused	if other.style==key.style and other.state==key.state and other.row!=key.row:
 compare.lsrk	189	1	not literal	true	refused	if not literal: return 7
-compare.lsrk	190	1	and	or	SURVIVED	if not now and later: return 8
+compare.lsrk	190	1	and	or	refused	if not now and later: return 8
 compare.lsrk	206	1	depth[0]>0	false	refused	if depth[0]>0: return 2
 placements.lsrk	6	1	places.len%4!=0 or base_validate(text)!=as_u64(text.len) or base_validate(hashes)!=as_u64(hashes.len)	true	refused	if places.len%4!=0 or base_validate(text)!=as_u64(text.len) or base_validate(hashes)!=as_u64(hashes.len): return -2
 placements.lsrk	21	1	or	and	refused	if at>hashes.len or size>hashes.len-at: return -2
@@ -245,7 +245,7 @@ freeze.lsrk	16	1	kind==1 or kind==2	true	refused	if kind==1 or kind==2:
 freeze.lsrk	19	1	==	!=	refused	if kind==3:
 freeze.lsrk	20	1	==	!=	refused	if args[3]==CLI_FE_NONE:
 freeze.lsrk	22	1	==	!=	refused	if args[0]==CLI_FE_NONE or args[2]==CLI_FE_NONE or args[6]==CLI_FE_NONE: return -2
-freeze.lsrk	22	1	or	and	SURVIVED	if args[0]==CLI_FE_NONE or args[2]==CLI_FE_NONE or args[6]==CLI_FE_NONE: return -2
+freeze.lsrk	22	1	or	and	refused	if args[0]==CLI_FE_NONE or args[2]==CLI_FE_NONE or args[6]==CLI_FE_NONE: return -2
 freeze.lsrk	49	1	<	<=	refused	for i in 0..<n:
 freeze.lsrk	58	1	target.component	false	refused	if target.component: dst[1]=1
 freeze.lsrk	60	1	==	!=	refused	if tag==2:

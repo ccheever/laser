@@ -103,6 +103,11 @@ def assets(lower,overlay,work):
                     r'u32::try_from(\1.len()).expect("SVG offset exceeds u32")',body)
         body=re.sub(r'\b(rel|len) as u32',r'u32::try_from(\1).expect("SVG output exceeds u32")',body)
         path.write_text(body+marker+tests)
+    # The asset shims project syntax rows through the same document
+    # module as the standalone assets installer.
+    shutil.copyfile(here.parent/'document.rs',lower/'asset_document.rs')
+    with (lower/'lib.rs').open('a') as f:
+        f.write('\nmod asset_document;\n')
     starts={'font_axes':'/// The `wght`','confined':'/// The bytes of',
             'icon_svg':'/// The fix for a property','icons':'impl Resolved'}
     for module in sorted(here.glob('*.rs')):

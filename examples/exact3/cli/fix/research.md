@@ -376,3 +376,251 @@ measurement in bytes. A negative change means a faster batch.
 Scheduling regressed. The other three intervals cross zero. The
 unchanged Rust controls also varied substantially. Leave Rust in
 place and repeat under lower load before deciding on adoption.
+
+## Item list
+
+[observed] The [comparison](item-comparison.json) matched 4,007
+lists, 48 decisions, 20 schedules, 40 path examples and 84 input
+examples. Skipping the item index and substituting an empty index
+both changed the 14 nonempty results. All 20 schedules retained
+their input records and final file contents under those controls.
+
+[correctness] The first shared sweep missed a final zero-length
+reason and an empty index filling the final four bytes after
+the header. Added both cases. The boundary at used was already
+refused by the following four-byte check. The client sweep caught
+all four changes. The additional Wasm replay executes 115 calls.
+
+[ergonomics] The generated Rust ABI borrows the 14-field projection
+by reference. The initial by-value call failed with E0308. Passing
+the reference preserves the source record. The index is four
+bytes per edit on both targets. The Rust materialization still
+copies fields that could stay borrowed across projections.
+
+The [paired timings](oracle/item-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| rows | 4,007 | 2.609 | 13.764 | +374.51 [-18.86, +965.91] | -1.09 [-57.00, +79.60] | 3,047,424 / 3,702,784 |
+| envelope | 4,007 | 94.272 | 86.385 | -7.01 [-39.74, +74.40] | +6.88 [-62.45, +18.26] | 3,899,392 / 4,243,456 |
+| apply | 4 | 188.898 | 218.436 | +16.62 [-11.36, +22.05] | +9.10 [-23.73, +35.32] | 3,014,656 / 3,440,640 |
+| dry | 4 | 169.127 | 142.628 | -9.47 [-29.74, +34.25] | +11.55 [-30.70, +22.15] | 3,096,576 / 3,424,256 |
+| handler | 4 | 193.907 | 184.516 | -11.06 [-18.49, +11.99] | -17.83 [-24.29, +12.20] | 7,913,472 / 8,601,600 |
+
+The intervals cross zero on every workload and the row median
+is much slower. The Rust controls varied widely too. The comparison
+remains unresolved. Keep Rust in production.
+
+## One outcome per decided file
+
+[observed] The [comparison](outcome-comparison.json) matched all
+4,007 model inputs, 48 file decisions, 20 schedules, 40 paths and
+84 input cases. Replacing or skipping the outcome lookup changed
+all 48 decision results and 14 nonempty schedules. Neither control
+changed the input or the resulting file bytes. An earlier control
+reported rehearsal after a real write and tripped the oracle's
+unchanged-file assertion. The final substitute is an empty Applied
+payload. This preserves the ability to compare the side effects.
+
+K stores six words per decided file and one copy of its payload.
+Skipped non-machine edits keep their offsets into the group tail.
+A short reserve commits neither the table nor its bytes. K checks
+the source phase, tag and reason before writing. Rust retains
+foreign allocations and materializes the typed values. The API
+uses six explicit words because a shared payload sum cannot cross
+the ABI. No additional language change is proposed in this trial.
+The three reviewers remain unavailable under the lane brief.
+
+The [paired timings](oracle/outcome-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| apply | 4 | 94.304 | 109.448 | -7.73 [-21.07, +92.28] | +31.27 [-32.14, +191.32] | 3,031,040 / 3,424,256 |
+| dry | 4 | 188.764 | 204.779 | +18.24 [-7.36, +36.37] | +4.89 [-16.01, +62.11] | 3,031,040 / 3,473,408 |
+| handler | 4 | 523.309 | 514.792 | -3.27 [-31.45, +36.35] | -4.50 [-35.53, +32.38] | 7,979,008 / 8,765,440 |
+
+All three intervals cross zero. The control also varies substantially.
+Keep shipping Rust. On the final item and outcome build 456 replays
+passed on all three arms and Wasm made 12,457 calls. The first outcome
+sweep missed a stale byte count on tag 2 and an empty skip detail.
+The expanded checks rejected both changes, leaving one equivalent
+comparison at the end of the suffix. Both client mutations failed.
+See [the final log](../shared/fix_outcome-sweep.log).
+
+## Failure detail and write receipt loans
+
+[observed] The [measurement](written-comparison.json) covers all
+4,007 lists and the full outcome comparison. Skipping and replacing
+reason storage each changed the result on 3,362 lists, with unchanged
+artifacts. The written controls changed the artifacts of 2,205 lists.
+The control builds mutate only the adapter in scratch.
+
+K checks space for three prefixed fields before the first write.
+A revision needs one length and its bytes. Both paths leave the old
+end intact when short. The byte count retains all 64 bits on both
+targets. The initial sample missed the three high prefix bytes. A
+direct check of the private writer now exercises all four with one
+six-byte allocation. Testing a private function in its source file
+requires naming that file as well as the importer on Update 7.
+
+The [paired timings](oracle/written-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| rows | 4,007 | 3.861 | 9.984 | +273.47 [+86.91, +370.11] | -63.19 [-77.24, +2.76] | 3,080,192 / 3,719,168 |
+| envelope | 4,007 | 73.567 | 87.138 | +18.38 [+4.53, +119.28] | +7.94 [-33.06, +112.40] | 3,981,312 / 4,259,840 |
+| handler | 4 | 147.507 | 172.723 | +5.88 [-15.54, +21.89] | -1.39 [-30.26, +13.94] | 7,929,856 / 8,683,520 |
+
+The row and envelope intervals show regressions. The integrated
+handler interval includes both signs. The extra ABI calls and repeated
+materialization are candidates for a separate profiling pass. Keep the
+current language and shipping Rust. No independent review was available.
+
+The final shared sweeps refused all 40 reason faults and all 15 written
+faults. Both clients refused all four changes each. The private prefix
+test is also executed by the shared driver.
+
+## Typed rows, counts and result constructors
+
+[observed] The [differential check](projection-comparison.json)
+matched all 4,007 item lists and 84 handler inputs. The private
+record arrays on Update 7 fit small tests. A real row may contain
+thousands of items so it retains an interval in the immutable packet.
+The same framing represents the ordered member list of a file decision.
+
+The model adapter only constructs foreign values and resolves typed
+borrows. Each projection starts with the same independent item
+loan. K owns escaping and decoding. This adds a second walk of the
+JSON and an event buffer initially twice the JSON length. The
+client checks every token against events derived from the Rust
+results, including short output. The 524-test build ran 13,081
+Wasm calls before an extra one-byte-short check was added.
+
+The [paired timings](oracle/projection-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| rows | 4,007 | 2.347 | 6.316 | +132.79 [-25.14, +236.42] | -15.78 [-81.91, +61.67] | 3,129,344 / 3,801,088 |
+| envelope | 4,007 | 82.605 | 140.484 | +60.24 [+33.98, +192.36] | -16.58 [-45.72, +23.20] | 3,932,160 / 4,358,144 |
+| handler | 4 | 185.801 | 179.905 | -0.10 [-23.27, +15.83] | -5.43 [-29.67, +26.81] | 7,946,240 / 8,601,600 |
+
+The envelope regressed. Rows and the integrated handler remain
+unresolved. Avoid the second walk by emitting tags alongside the
+original projection in a separate optimization pass. No syntax or
+language change is needed for that experiment. Keep Rust in place.
+Astra, Fable and Neon remain unavailable under the lane instructions.
+
+The row module refused 32 of 36 mutations. All four remaining changes
+are equivalent on the public domain. The projection check initially
+accepted a skipped capacity test after unquoting. A single byte of
+text with room for only the tag and length now catches it. The second
+sweep rejected 39 of 40 changes. Tag 13 cannot be emitted by base_pull.
+See [the equivalence ledger](../mutation-survivors.tsv).
+
+## Record ranges and file requests
+
+The [controller comparison](controller-comparison.json) matched
+4,007 model inputs, 48 decisions, 20 schedules, 40 paths and 84
+handler cases. K passed 585 replays on each arm and 13,191 Wasm
+calls. The shared sweep refused 39 of 40 changes. The remaining
+zero-length range already fails the minimum length guard. No seed
+was available for the three forwarding exports.
+
+The two cursors occupy 16 and 12 bytes. Reusing the projection row
+also avoids an intermediate Rust vector of group ordinals. Host
+storage still backs the typed loan and the reader buffers. The
+remaining Rust fallback handles noncanonical diagnostic inputs and
+the exact failure strings. No language extension is needed for
+either cursor. The lane brief excludes the design panel.
+
+The [paired timings](oracle/controller-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| schedule | 48 | 104.425 | 116.904 | +11.95 [-1.93, +98.89] | -0.26 [-25.48, +64.69] | 3,112,960 / 3,620,864 |
+| apply | 4 | 132.587 | 129.087 | +9.85 [-10.29, +41.30] | +14.17 [-22.81, +27.77] | 3,063,808 / 3,424,256 |
+| dry | 4 | 96.871 | 137.435 | +18.63 [-3.77, +36.75] | -8.78 [-29.05, +50.42] | 3,047,424 / 3,506,176 |
+| handler | 4 | 269.272 | 258.042 | -8.25 [-38.83, +40.81] | +20.83 [-30.91, +60.60] | 8,060,928 / 8,765,440 |
+
+These measurements do not establish parity. Retain Rust.
+
+## Record compatibility
+
+The old exceptional path reparsed the selected array as a Rust Value
+and retried deserialization one root at a time. K now reuses the
+operation reader's four-word tape, replaces dead parent indices
+with unquoted lengths and walks five-word schema frames. A sorted
+scan over decoded names selects the final duplicate. This keeps the
+fast path's existing storage layout. The slower path visits keys in
+quadratic time in the number of distinct fields. The largest known
+record has 13 fields and an unknown name stops the walk. A future
+pass could reuse the first parse and avoid initializing a worst-case
+tape of four u32 words per input byte. The compatibility path also
+reserves two byte buffers of the input length, a 640-word stack and
+a growable reply. The 16 MiB input limit still applies.
+
+An initial monolithic walk failed Lean's cutpoint check. Moving the
+two nested traversals into named functions made the same loop pass.
+A loop span in the diagnostic would help distinguish which guard
+needs attention. No language change was needed. Array lengths inside
+tagged edit actions and exact-size error buffers each exposed an
+incorrect assumption. The directed checks now cover both. The lane
+brief excludes external reviews, so all three review seats stay open.
+
+The timing run measured the version before the early short-buffer
+check was removed. None of the measured rows exercised that check.
+Invalid-record feeds [false], duplicate inserts an earlier non-string
+id before the original id, and handler retains the ordinary multi-file
+request. The reference runs the unchanged handler in both controls.
+Host file effects and adapter allocations count in all three tasks.
+
+The [paired timings](oracle/normalize-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| invalid-record | 32 | 9.977 | 11.572 | +70.29 [+13.51, +190.74] | +40.64 [-32.55, +178.63] | 7,798,784 / 8,241,152 |
+| duplicate | 4 | 280.311 | 171.909 | -7.14 [-33.59, +28.15] | +14.09 [-20.94, +42.24] | 7,962,624 / 8,716,288 |
+| handler | 4 | 217.439 | 215.280 | +9.97 [-7.16, +21.45] | -17.90 [-33.54, -6.96] | 7,962,624 / 8,667,136 |
+
+Invalid-record regressed. Both other comparisons remain unresolved.
+Keep Rust in place. Profile scratch allocation, parsing and file effects
+separately before reconsidering adoption.
+
+The full check matched 4,007 model lists, 48 decisions, 20 schedules,
+40 paths, 18 file cases, six replacement tests and 84 handler inputs.
+Both million-input generators passed. The 1,334-case compatibility
+comparison covered typed success and the ordinal and message on refusal.
+The full check passed 614 cases per arm and 13,346 Wasm calls and
+refused all 87 directed changes. The expanded run added 57 of the
+Rust cases to all three arms and checked every short reply size on
+Wasm. The join built 168 sources for native and Wasm.
+
+The initial shape sweep rejected 32 of 40 changes. The expanded
+tests rejected 38. Two early returns are equivalent on full buffers.
+The normalizer sweep rejected 36 of 40. Varying each scratch length
+independently rejected three more. The fourth tests a nonexistent
+schema code. See [the equivalences](../mutation-survivors.tsv).

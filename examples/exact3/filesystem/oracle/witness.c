@@ -31,6 +31,15 @@ uint32_t laser_fs_api(FsSession *session, uint32_t op, uint32_t fd, uint32_t arg
                      LaserMutSliceU8 b, uint32_t pid, bool mac, FsIo *q) {
     uint32_t status = actual_fs_api(session, op, fd, arg, limit, name, aux,
                                    data, token, log, b, pid, mac, q);
+    if (!status && op == 14 && getenv("FS_CHALLENGE")) {
+        // The probe walks one ordinary file. Perturb its path and the
+        // final success independently of the OS effects and entry count.
+        if (q->op == 19) {
+            if (q->a >= b.len || b.len - q->a <= 4 || b.ptr[q->a + 4] != 'p') abort();
+            b.ptr[q->a + 4] = 'P';
+        }
+        if (!q->op && !q->err) q->err = 5;
+    }
     if (!status && !q->op) record(op);
     return status;
 }

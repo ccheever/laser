@@ -1,11 +1,41 @@
 file	line	class	was	became	result	seconds	source
-storage.lsrk	7	1	r.file==key.len	true	refused	10	if r.file==key.len:
-storage.lsrk	37	1	!=	==	refused	12	if added+as_u64(item.file)!=as_u64(text.len): return 2
-storage.lsrk	43	1	not	(removed)	refused	11	if not data.push(text[j]): return 1
-storage.lsrk	66	1	or	and	refused	13	if old.c!=item.c or old.d!=item.d or old.e!=item.e: return no
-storage.lsrk	66	1	old.c!=item.c or old.d!=item.d or old.e!=item.e	false	refused	10	if old.c!=item.c or old.d!=item.d or old.e!=item.e: return no
-storage.lsrk	73	1	==	!=	refused	10	if mode==1 or same>1: return 2
-storage.lsrk	74	1	!=	==	refused	14	if base_validate(key)!=as_u64(key.len): return 2
-storage.lsrk	75	1	cost>0xffffffffffffffff-bytes	true	refused	9	if cost>0xffffffffffffffff-bytes: return 1
-storage.lsrk	81	1	not data.push(key[i])	true	refused	13	if not data.push(key[i]): return 1
-storage.lsrk	103	1	text.len<n	false	refused	9	if text.len<n: return -2-as_i64(n)
+storage.lsrk	5	1	slots.len==0	true	refused	6	if slots.len==0: return rows.len
+storage.lsrk	5	1	slots.len==0	false	refused	4	if slots.len==0: return rows.len
+storage.lsrk	11	1	r.file==key.len	false	refused	6	if r.file==key.len:
+storage.lsrk	11	1	r.file==key.len	true	refused	5	if r.file==key.len:
+storage.lsrk	14	1	data.at(r.start+j)!=key[j]	false	refused	5	if data.at(r.start+j)!=key[j]:
+storage.lsrk	47	1	mode==2 or fields.len!=7	true	refused	4	if mode==2 or fields.len!=7: return 2
+storage.lsrk	48	1	>	>=	refused	6	if fields[6]>2: return 2
+storage.lsrk	51	1	added+as_u64(item.file)!=as_u64(text.len)	true	refused	4	if added+as_u64(item.file)!=as_u64(text.len): return 2
+storage.lsrk	51	1	added+as_u64(item.file)!=as_u64(text.len)	false	refused	4	if added+as_u64(item.file)!=as_u64(text.len): return 2
+storage.lsrk	52	1	not web_design_valid_route(text:, r: item)	false	refused	4	if not web_design_valid_route(text:, r: item): return 2
+storage.lsrk	61	1	not	(removed)	refused	5	if not web_design_log_room(used:, old:, incoming: text.len): return 1
+storage.lsrk	61	1	not web_design_log_room(used:, old:, incoming: text.len)	true	refused	4	if not web_design_log_room(used:, old:, incoming: text.len): return 1
+storage.lsrk	61	1	not web_design_log_room(used:, old:, incoming: text.len)	false	refused	7	if not web_design_log_room(used:, old:, incoming: text.len): return 1
+storage.lsrk	67	1	not	(removed)	refused	4	if not data.push(0): return 1
+storage.lsrk	68	1	<	<=	refused	4	if slot<rows.len:
+storage.lsrk	68	1	slot<rows.len	false	refused	6	if slot<rows.len:
+storage.lsrk	69	1	old!=text.len	false	refused	4	if old!=text.len:
+storage.lsrk	73	1	text.len>old	true	refused	4	if text.len>old: at=tail-1-j
+storage.lsrk	91	1	or	and	refused	7	if mode==2 or fields.len!=7: return -1
+storage.lsrk	91	1	==	!=	refused	6	if mode==2 or fields.len!=7: return -1
+storage.lsrk	92	1	fields[6]>2	false	refused	6	if fields[6]>2: return -1
+storage.lsrk	96	1	not	(removed)	refused	4	if not web_design_valid_route(text:, r: item): return -1
+storage.lsrk	99	1	==	!=	refused	5	if slot==rows.len: return no
+storage.lsrk	101	1	old.policy!=item.policy or old.a!=item.a or old.b!=item.b	true	refused	6	if old.policy!=item.policy or old.a!=item.a or old.b!=item.b: return no
+storage.lsrk	101	1	!=	==	refused	5	if old.policy!=item.policy or old.a!=item.a or old.b!=item.b: return no
+storage.lsrk	101	1	!=	==	refused	5	if old.policy!=item.policy or old.a!=item.a or old.b!=item.b: return no
+storage.lsrk	102	1	old.c!=item.c or old.d!=item.d or old.e!=item.e	false	refused	5	if old.c!=item.c or old.d!=item.d or old.e!=item.e: return no
+storage.lsrk	102	1	!=	==	refused	6	if old.c!=item.c or old.d!=item.d or old.e!=item.e: return no
+storage.lsrk	109	1	mode==1 or same>1	false	refused	6	if mode==1 or same>1: return 2
+storage.lsrk	110	1	base_validate(key)!=as_u64(key.len)	false	refused	4	if base_validate(key)!=as_u64(key.len): return 2
+storage.lsrk	111	1	cost>0xffffffffffffffff-bytes	false	refused	7	if cost>0xffffffffffffffff-bytes: return 1
+storage.lsrk	113	1	==	!=	refused	6	if slot==rows.len:
+storage.lsrk	114	1	not web_design_log_room(used: data.len, old: 0, incoming: key.len)	false	refused	7	if not web_design_log_room(used: data.len, old: 0, incoming: key.len): return 1
+storage.lsrk	117	1	not data.push(key[i])	true	refused	5	if not data.push(key[i]): return 1
+storage.lsrk	129	1	==	!=	refused	7	if not related or mode==1 or expected!=rows.len: return false
+storage.lsrk	129	1	not related or mode==1 or expected!=rows.len	false	refused	5	if not related or mode==1 or expected!=rows.len: return false
+storage.lsrk	129	1	not	(removed)	refused	4	if not related or mode==1 or expected!=rows.len: return false
+storage.lsrk	131	1	rows.at(i).same==0	false	refused	4	if rows.at(i).same==0: return false
+storage.lsrk	136	1	or	and	refused	6	if slot>=rows.len or fields.len<8: return -1
+storage.lsrk	139	1	text.len<n	true	refused	4	if text.len<n: return -2-as_i64(n)

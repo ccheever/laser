@@ -1,0 +1,65 @@
+
+pub fn test_gc_schema_session() -> bool:
+	facets no_gc, fuel
+	var bodies: FixedArray[u32, 6]=fixed_new()
+	var lengths: FixedArray[u32, 6]=fixed_new()
+	var src: FixedArray[u8, 33]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var ticks: FixedArray[u64, 2]=fixed_new()
+	var seen: FixedArray[u64, 2]=fixed_new()
+	ticks[1]=91
+	for i in 0..<6:
+		bodies[i]=6-i
+	for i in 0..<4:
+		src[i*8]=as_u8(40+i)
+		lengths[i+i/2*2]=8
+	for mode in 0..<3:
+		let r=gc_schema_session(bodies: bodies.as_slice(), lengths: lengths.as_slice(), src: src.as_slice().take(32), ticks: ticks.as_slice(), mode:, edit dst: dst.as_mut_slice(), edit seen: seen.as_mut_slice())
+		if r.status!=0 or r.first!=42 or r.written!=32 or r.slot!=5 or r.pos!=8: return false
+		if not r.retired or r.hook!=mode or r.count!=2 or seen[1]!=91: return false
+		for i in 0..<4:
+			if dst[i*8]!=as_u8(43-i): return false
+	lengths[5]=9
+	let refused=gc_schema_session(bodies: bodies.as_slice(), lengths: lengths.as_slice(), src: src.as_slice(), ticks: ticks.as_slice(), mode: 0, edit dst: dst.as_mut_slice(), edit seen: seen.as_mut_slice())
+	if refused.status!=2 or refused.pos!=8 or refused.at!=8 or refused.first!=2 or refused.slot!=5: return false
+	if dst[0]!=1 or dst[8]!=2 or dst[16]!=0 or dst[24]!=0: return false
+	bodies[0]=1
+	return gc_schema_session(bodies: bodies.as_slice(), lengths: lengths.as_slice(), src: src.as_slice(), ticks: ticks.as_slice(), mode: 0, edit dst: dst.as_mut_slice(), edit seen: seen.as_mut_slice()).status==3
+
+pub fn test_gc_schema_session_edges() -> bool:
+	facets no_gc, fuel
+	var bodies: FixedArray[u32, 2]=fixed_new()
+	var sizes: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var ticks: FixedArray[u64, 1]=fixed_new()
+	var seen: FixedArray[u64, 1]=fixed_new()
+	bodies[0]=1
+	bodies[1]=3
+	sizes[0]=8
+	for i in 0..<6:
+		var n: u32=2
+		var m: u32=8
+		if i==1: n=1
+		if i==2: m=7
+		if i==3: sizes[0]=9
+		if i==4:
+			sizes[0]=7
+			sizes[1]=1
+		if i==5:
+			bodies[0]=3
+			bodies[1]=4
+			sizes[0]=0
+			sizes[1]=0
+		let sample: Slice[u8]=b"abcdefgh"
+		var length: u32=8
+		if i==5: length=0
+		let r=gc_schema_session(bodies: bodies.as_slice(), lengths: sizes.as_slice().take(n), src: sample.take(length), ticks: ticks.as_slice(), mode: 0, edit dst: dst.as_mut_slice().take_mut(m), edit seen: seen.as_mut_slice())
+		if i==0:
+			if r.status!=0 or r.count!=0 or r.written!=8 or dst[7]!=104: return false
+		if i>=1 and i<=3:
+			if r.status!=3 or r.retired: return false
+		if i==4:
+			if r.status!=1 or r.slot!=0 or r.first!=1: return false
+		if i==5:
+			if r.status!=0 or r.count!=1 or r.first!=0: return false
+	return true

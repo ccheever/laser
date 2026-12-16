@@ -90,13 +90,29 @@ impl Lowerer<'_> {
                 0 | 8 => {
                     state.fill(0);
                     if rc == 0 {
-                        let digest = std::str::from_utf8(&dst[..64]).unwrap();
+                        let mut pool = vec![0; source.len() + 64];
+                        let mut row = [0; 7];
+                        assert!(
+                            asset_ffi::cl_assets_plan_sound(
+                                text.as_bytes(),
+                                &ends,
+                                index,
+                                &info,
+                                &dst,
+                                &mut pool,
+                                &mut row
+                            )
+                            .unwrap()
+                        );
+                        let get = |a: u32, b: u32| {
+                            std::str::from_utf8(&pool[a as usize..b as usize]).unwrap()
+                        };
                         self.b.sound(
-                            source,
-                            info[0],
-                            info[1],
-                            u8::try_from(info[2]).unwrap(),
-                            digest,
+                            get(row[0], row[1]),
+                            row[4],
+                            row[5],
+                            u8::try_from(row[6]).unwrap(),
+                            get(row[2], row[3]),
                         );
                     }
                     index += 1;

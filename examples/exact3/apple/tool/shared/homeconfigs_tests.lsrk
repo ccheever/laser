@@ -1,0 +1,43 @@
+from "types.lsrk" import AtSpan, AtReadFiles
+from "read_files.lsrk" import at_read_files_new
+from "home_configs.lsrk" import AtHomeConfig, at_home_mode, at_home_name, at_home_append, at_home_find, at_home_link
+
+@export_abi
+pub fn test_at_home_journal() -> bool:
+	facets fuel
+	let none: u32=4294967295
+	var rows: Arena[AtHomeConfig]=arena_new(0)
+	let empty=AtSpan(start: 4, length: 0)
+	let data=AtSpan(start: 1, length: 3)
+	if not at_home_append(edit rows:, name: b"config.toml", bytes: data, used: 4): return false
+	if not at_home_append(edit rows:, name: b"config", bytes: empty, used: 4): return false
+	if not at_home_append(edit rows:, name: b"config.toml", bytes: empty, used: 4): return false
+	if at_home_append(edit rows:, name: b"config.tomlx", bytes: empty, used: 4): return false
+	if at_home_append(edit rows:, name: b"configx", bytes: empty, used: 4): return false
+	if at_home_append(edit rows:, name: b"config", bytes: data, used: 3): return false
+	if at_home_append(edit rows:, name: b"config", bytes: empty, used: 3): return false
+	if rows.len!=3 or rows.at(0).bytes.start!=1 or rows.at(0).bytes.length!=3: return false
+	if rows.at(1).bytes.length!=0 or rows.at(2).bytes.start!=4: return false
+	if at_home_find(rows:, name: 2, first: 0)!=0 or at_home_find(rows:, name: 2, first: 1)!=2: return false
+	if at_home_find(rows:, name: 1, first: 1)!=1 or at_home_find(rows:, name: 1, first: 2)!=none: return false
+	return at_home_find(rows:, name: 2, first: 3)==none
+
+@export_abi
+pub fn test_at_home_policy() -> bool:
+	facets fuel
+	var row=at_read_files_new(snapshot: 0, dirs: 0, home: 4294967295, configs: 1)
+	if at_home_mode(row:)!=0: return false
+	row.cargo_home=4294967294
+	if at_home_mode(row:)!=2: return false
+	row.ancestor_cargo_home=4294967294
+	if at_home_mode(row:)!=1: return false
+	if at_home_link(name: b"config", parent: false, work: false, exists: false): return false
+	if at_home_link(name: b"config.toml", parent: false, work: false, exists: false): return false
+	if at_home_link(name: b".exact-cargo-home", parent: true, work: false, exists: false): return false
+	if at_home_link(name: b"scratch", parent: true, work: true, exists: false): return false
+	if at_home_link(name: b"vendor", parent: true, work: false, exists: true): return false
+	if not at_home_link(name: b"config", parent: true, work: false, exists: false): return false
+	if not at_home_link(name: b".exact-cargo-homex", parent: true, work: false, exists: false): return false
+	if not at_home_link(name: b".exact-cargo-homE", parent: true, work: false, exists: false): return false
+	if not at_home_link(name: b".package-cache", parent: false, work: true, exists: false): return false
+	return at_home_name(name: b"Config")==0 and at_home_name(name: b"config.tomL")==0

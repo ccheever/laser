@@ -1,0 +1,2 @@
+record AndroidClock:
+	now: fn() -> u64

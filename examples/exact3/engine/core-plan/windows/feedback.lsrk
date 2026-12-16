@@ -1,0 +1,97 @@
+fn cp_windows_positive(value: f64) -> f64:
+	if value>0.0: return value
+	return 0.0
+
+@export_abi
+pub fn cp_windows_physical(total, top, bottom, height: f64) -> f64:
+	return cp_windows_positive(total+top+bottom-height)
+
+@export_abi
+pub fn cp_windows_width(width, right, left: f64) -> f64:
+	return cp_windows_positive(width-right-left)
+
+@export_abi
+pub fn cp_windows_seek_target(top, leading, height, extent, offset, maximum: f64, block: u32) -> f64:
+	var target=top
+	if block==1: target=top-(height-extent)/2.0
+	else if block==2 or (block==3 and top>=offset+leading): target=top+extent-height
+	if target<0.0: return 0.0
+	if target>maximum: return maximum
+	return target
+
+// Return 1 when a wider trial may be trimmed to available row wrappers.
+// The last pair always holds the fallback compact lead.
+@export_abi
+pub fn cp_windows_lead(jump: u32, offset, height, estimate, total, above, below: f64, edit dst: Slice[u64]) -> u32:
+	if jump>2 or dst.len!=4: return 2
+	var a=height*above
+	var b=height*below
+	var trial: u32=0
+	if jump!=0:
+		a=height*0.25
+		b=height*0.35
+	if jump==2:
+		let head=cp_windows_positive(offset)
+		let tail=cp_windows_positive(total-offset-height)
+		let side=height*0.45
+		if side-b>=estimate:
+			let wider=cp_windows_positive(side-head)-cp_windows_positive(side-tail)
+			dst[0]=f64_to_bits(side-wider)
+			dst[1]=f64_to_bits(side+wider)
+			trial=1
+		let shift=cp_windows_positive(a-head)-cp_windows_positive(b-tail)
+		a-=shift
+		b+=shift
+	dst[2]=f64_to_bits(a)
+	dst[3]=f64_to_bits(b)
+	if trial==0:
+		dst[0]=dst[2]
+		dst[1]=dst[3]
+	return trial
+
+// Keep an existing segment loan (0), request compact (1), or cut a
+// contiguous number of *positive rows* from the wider loan (2).
+@export_abi
+pub fn cp_windows_trim(needed, slots, required, above: u32, wider, base: u64) -> u64:
+	if needed<=slots: return 0
+	if required==0 or required>=slots or (base>>32)<(wider>>32) or as_u32(base)>as_u32(wider): return 1
+	let spare=slots-required
+	var skip=(needed-slots)/2
+	if above>spare and skip<above-spare: skip=above-spare
+	if skip>above: skip=above
+	return 0x200000000|as_u64(skip)
+
+// The residual skip and take live in cursor. Empty pieces are omitted.
+@export_abi
+pub fn cp_windows_cut(edit cursor: Slice[u32], first, end: u32) -> u64:
+	if cursor.len!=2 or first>end: return 0xffffffffffffffff
+	var cut=cursor[0]
+	if cut>end-first: cut=end-first
+	cursor[0]-=cut
+	let start=first+cut
+	var count=cursor[1]
+	if count>end-start: count=end-start
+	cursor[1]-=count
+	if count==0: return 0
+	return (as_u64(start)<<32)|as_u64(start+count)
+
+// State bits 0 and 1 arm the two edges. Start wins a tie. Return
+// reached_start, reached and stable measurement in bits 2, 3 and 4.
+@export_abi
+pub fn cp_window_feedback(flags: u32, measured, within_start, within_end, handles_start, handles_end: bool, offset, leading, maximum, extent, old_leading, old_extent: f64, edit dst: Slice[u64]) -> u32:
+	if flags>3 or dst.len<2: return 4294967295
+	var start=(flags&1)!=0 or (measured and not within_start)
+	var edge=(flags&2)!=0 or (measured and not within_end)
+	var result: u32=0
+	if handles_start and start and within_start:
+		start=false
+		result=4
+	else if handles_end and edge and within_end:
+		edge=false
+		result=8
+	if start: result+=1
+	if edge: result+=2
+	if measured and old_leading==leading and old_extent==extent: result+=16
+	dst[0]=f64_to_bits(cp_windows_positive(offset+leading))
+	dst[1]=f64_to_bits(maximum+leading)
+	return result

@@ -1,0 +1,60 @@
+{
+  "revision": "75f76676771f20c0c0b0fccd000f112a7cb17cd1",
+  "vendor": {
+    "../vendor/api/api.lsrk": "ae2324a4f00f59ccbdc99e07511670fc917a16664725399df3fca1500afc7fbe",
+    "../vendor/api/batch.lsrk": "ba49a1b79fcabe6761b62ab6691c2e404c4891f39e658703ab20b16bb492bcf9",
+    "../vendor/api/batch_test.lsrk": "3aba690ff9974652081ba61cfcc6c60f1dcc9429547bcdbd369add9681af20ca",
+    "../vendor/api/bytes.lsrk": "307b7c13f43576a5ca744cf854a22bb3956b57c268cb63523ca6c3bfb05d1b09",
+    "../vendor/api/utf8.lsrk": "1874fe962a979d18e6b3658bfd55ec76a5b1df56e45ba49b1b13c1b28986cf09",
+    "../vendor/files/files.lsrk": "823af41f968bcca2b232b456b2b072675283eafa5ee6662cfcb6c1b7ee7c9ba6",
+    "../vendor/files/interface_test.lsrk": "05a4d491559ea54a0519b3842128df17eb3c3bb4cc52d435cc5cccaa054040eb",
+    "../vendor/files/utf8.lsrk": "c9671352afa67e0ac9cfdad7e364c85fcfe98dd0fd1b58acba3dfe9a316987d9"
+  },
+  "files": {
+    "crc": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "key": "6fb463e48803a451fdc47bcda20f34f0a0d72688f69c9b2883e368d9d3dc6e5c",
+      "report": "86dde2a3b14323aaeff94aec89ca0e7171013c8d39b2ef880b5714012110a5b4"
+    },
+    "eight": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "key": "5d49870aebc6b0eae8877558ce25938e72b3eddd102c13ce7729fbcc60269570",
+      "report": "c7e506868b6c499c621e10bb6322d2f9c7dfea1ef4deb2e3554ba8cb5593377a"
+    },
+    "format": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "key": "1d7b25d980da17772c6fba610ab0d0cea22da45e2e84f999bc334593bb22445b",
+      "report": "cbc09751d644a5c8357000d97277c8b98677199a3e681ba7d37dcb92b712c689"
+    },
+    "header": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "key": "642fa9f8ce9b3b4f4cdae2469ab6d8e6e09d49717c0562cfe8741dc484a0eb6b",
+      "report": "aeb4e6a45580b439548d12436df2c2bf9ba28ef11cc58565148361d43192c378"
+    },
+    "heads": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "key": "4c05cf2955aeda6b441c7161db547c565dd13f43dcc4537f232e2fe89d32db64",
+      "report": "cc70cbb3d7aa84e0eabf6928e2078287cff8ec4a2c69a862700bc68c28ab0b6a"
+    },
+    "layout": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "key": "cfce6b86abce1a084d7af17ff8306d344e0c4c360eabceb8b392fdebd43676fa",
+      "report": "036a4c7f54f3cd5ec65e00d6b69c08f0edfc92446e7cecbe706f40b81b4a64e8"
+    },
+    "manifest": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "key": "f42efe00468d7224ddad231f3904081c695fefe4ea28e01368b345e826b10739",
+      "report": "a8067e0e5107ea737b14df96389bc61db1d042e0ade5ad3097a2c7d326828d9b"
+    },
+    "slot": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "key": "59a5518999d46391ef7b1869a6408fb318e283d1c59d172d881a5a4c403e72eb",
+      "report": "419eb76c3f45067791db2dbd96020efbcd2a9c6661d0dab4d63c50ff9d3b0ba0"
+    },
+    "work": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "key": "f8771dcee4af003abefc82fe9e8bca32bc56846332994e74db4fa04a0e974426",
+      "report": "ec528570f670bcfacdce29081428e9ea1a3d1646775726c95ce812f6f23af3f7"
+    }
+  }
+}

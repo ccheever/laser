@@ -7,3 +7,4 @@ shadows	paint_color	if color.tag==7: return KsShadowList	if color.tag==8: return
 dimension	segment_axis	d.x<16 and d.y<16	d.x<15 and d.y<16
 resolve	role_matching	role: (rows[p+5]&1)!=0	role: false
 computed	ancestor_direction	if property==42: return node>>31	if property==42: return node>>30
+relative	retained_slot	plan[count]=256+right	plan[count]=255+right

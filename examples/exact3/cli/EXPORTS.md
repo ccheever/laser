@@ -199,3 +199,113 @@ order:,names:,at:,edit files:,edit groups:) after saving a file.
 Lend at least bound file slots and used bytes. A short loan leaves
 the pending request untouched. Give groups up to used to the
 grouping operation after binding all requests.
+
+## Shared transfers for release, admission and catalog
+
+Use the unchanged [Contract definitions](admission/vendor/session/shared.lsrk)
+for `CliCompileSession`, `CliStore`, `CliRequest`, `CliCompletion` and
+`CliResult`. Stage as contract_cli.lsrk as in oracle/join.py. The Contract
+owner retains the graph and overlay state. See admission/session.lsrk for
+call and resume. The outstanding graph driver is tracked in NEEDS.md.
+
+Import the following records from [cli_transfers.lsrk](shared/cli_transfers.lsrk).
+These are CLI request and completion fields. Where a field identifies
+a provider object, supply a nonzero invocation-local handle to the
+provider's unchanged value. Keep the provider and all byte loans live
+until terminal publication or cancellation, then release them together.
+A zero offset or handle means absent. Empty text still has an offset.
+Use the v1 framing in PLAN.md for bytes and lists. A list of rows is a
+list of offsets to packed fields in declaration order. Flags are 0 or 1.
+Validate lengths, UTF-8 for text and provider handles at ingestion.
+These declarations confer no file coverage. A published seam still
+needs a consumer.
+
+| Record | Producer and lifetime |
+|---|---|
+| XcliFaultAndArchive | Release retains the fault path spelling and resolved archive path. Phase 0 requests a fault, 1 reports its error, 2 holds a Delivery fault handle and requests an archive, 3 reports its error, 4 lends both handles to the resolver. Only errors carry a message. |
+| XcliAdmissionPlan | Keep the provider plan and source map together. Platform uses xcli_check_platform 1 through 5. An admitted collection sets is_origin. |
+| XcliRefusal | Host callback supplies message and optional key, hint and site list. Use admission_sites triples and preserve their order until ranges are resolved. |
+| XcliDiagnosticEdit, XcliDiagnosticFile, XcliDiagnosticReplacement | Check retains the title and applicability in diagnostic declaration order, files in source order, displayed paths and revisions and the ordered replacement lists. Byte intervals are half open. |
+| XcliReportAccumulator | Check owns findings, text lines and holes. Freeze previous at the finding count before host callbacks. Preserve error count and ok separately. |
+| XcliParseFailure | Catalog retains the table path or schema label and original parser message. First and end delimit the input byte span, both all ones if unavailable. |
+| XcliInspectionReceipt | Module lends target text, provider release handle, selected link strings and optional output name through receipt publication. |
+| XcliManifestError | Module owns the message, optional parse failure offset and operation 1 for inspect or 2 for create. |
+| XcliFormatCompletion | Fmt receives formatted text on success or a provider diagnostic on failure with optional source path and provider span. |
+| XcliProviderSuccess | Update retains provider result handle and display text. Supply the original provider request step 5 through 12. The age warning is an input bit on update only. |
+| XcliSessionReplays | Verify keeps committed and pending Next lists separate. A valid claim appends all pending commands at once. Invalid input discards that claim. Fact is a text offset. |
+| XcliReceiptLookup | Build why retains directory, optional app root and revision. Completion carries exactly one build handle or error text. |
+| XcliBufferSet, XcliBuffer | For the editor input, first is a zero-based row index into a loan of Buffer rows. Check count against remaining rows. Path and source are UTF-8 offsets. Release after overlay insertion or refusal. |
+
+The joined check tests all fields in separate producer and consumer
+modules, including edits of local arrays through row slices.
+
+## shared/fix_item.lsrk
+
+XcliFixItems holds count and used. XcliFixItem holds the zero-based
+ask, a one-based group or zero, and the offset of a skip detail
+when group is zero. Pass the bound XcliFixAsks, completed group
+count, the final count and item suffix of xcli_fix_groups, and
+one writable u32 slot per request to xcli_items_index. The table
+is scratch until a nonzero used size is returned. Keep the suffix
+and slots immutable for xcli_items_get. Its absent ask is 0xffffffff.
+
+XcliFixProjection holds the 14 u32 fields of a typed item loan in
+wire order. xcli_items_append writes exactly 56 bytes at a valid
+destination position. xcli_items_commit publishes the ordered
+offset list after a 12-byte header and updates its first word.
+The caller retains the data and every referenced diagnostic.
+
+## shared/fix_outcome.lsrk
+
+XcliFixResults holds count and used. Initialize with xcli_results_open.
+Lend six u32 slots per group and one byte store to xcli_results_save.
+Supply the terminal file state and its payload. False leaves both
+prefixes and the cursor unchanged. Grow and retry a capacity failure
+without repeating the filesystem call.
+
+xcli_results_get takes that state, the table, the XcliFixItem and
+the immutable item suffix. It returns XcliFixOutcome. Tags 0 through
+3 follow the Rust declaration order. Tag 4 refuses lookup. Read
+size bytes from start in the byte store for ids 0 through 3 or in
+the suffix for id 4. Id 0 carries a revision and a byte count in low
+and high words. Ids 1 through 4 mean I/O, stale revision, invalid edit
+and reader required.
+
+## shared/fix_reason.lsrk and shared/fix_written.lsrk
+
+Initialize XcliFixReason and XcliFixWritten with xcli_fix_reason_start
+and xcli_fix_written_start at the first free byte. Lend the prefix
+through end. xcli_fix_reason_save takes id, detail and title as UTF-8
+loans followed by diagnostic category and severity. It saves the three
+length-prefixed fields and retains the two tags. xcli_fix_written_save
+takes revision bytes and a u64 byte count. xcli_fix_written_count
+recovers it from the low and high words. Both writers return false
+without edits on a short loan. Keep the prefix and retry after growth.
+
+## shared/fix_rows.lsrk
+
+xcli_row_counts reads the first 16 bytes of projection 1 as
+XcliFixCounts, in applied, would_apply, skipped and failed order.
+The next word counts rows. xcli_row_at takes that packet and a byte
+offset. Start at 20, then pass the previous end. XcliFixRow holds
+the first item ordinal, the byte offset of its member list, the
+count of u32 ordinals and the exclusive end. A zero count signals
+an absent, empty or truncated row. End then equals the input offset.
+Use this same reader for the nonempty groups of xcli_fix_groups.
+
+## shared/fix_controller.lsrk
+
+XcliFixRecords holds two half-open ranges into the original read loan.
+xcli_record_ranges takes the read size and the selector result. An end
+of zero refuses publication. Stop zero means no producer. Otherwise
+argv through stop holds the command, in either order relative to the
+records at first through end.
+
+xcli_decisions_open borrows the output of xcli_fix_groups and returns
+XcliFixDecisions with groups, done and at. Zero at refuses the packet.
+Supply the immutable packet and number of completed decisions to
+xcli_decisions_next. A nonempty XcliFixRow requests one file decision
+using first for the path and items through end for ordered ordinals.
+A zero count leaves the cursor unchanged. A stale completion cannot
+advance the request. On completion of all groups the suffix at at
+belongs to xcli_items_index.

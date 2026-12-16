@@ -8,7 +8,7 @@ modules = {
     'arrive': ('arrive', 'encodings|bound|open', 'arrival'),
     'examples': ('examples', 'walk|key|level|level_limit|pending', 'staging_space|example'),
     'lib': ('vendor/game/core/views/pixels lib', 'pixels', 'size'),
-    'views': ('vendor/game/core/views/pixels lib views', 'safe|dirty', 'view'),
+    'views': ('vendor/game/core/views/pixels lib views', 'safe', 'view'),
     'reload': ('vendor/game/core/vendor/game/data/text vendor/game/core/looks/name_work publications reload', 'kept|reconcile', 'reload'),
     'refusal': ('vendor/game/core/vendor/game/data/text refusal', 'refusal', 'error_utf8|message_space'),
     'colours': ('vendor/game/data/types vendor/game/core/vendor/game/data/text vendor/game/data/digest vendor/game/data/index vendor/base/snapshot/006/fields vendor/base/snapshot/006/number report colours', 'colours', 'colour'),

@@ -28,6 +28,30 @@
       "status": 0
     },
     {
+      "cmd": "rustc --edition=2021 -O sparse.rs -L . -lstatic=data -o sparse",
+      "status": 0
+    },
+    {
+      "cmd": "./sparse",
+      "status": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -C overflow-checks=yes -C debug-assertions=no metrics.rs -L . -lstatic=data -o metrics",
+      "status": 0
+    },
+    {
+      "cmd": "./metrics",
+      "status": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -C overflow-checks=no -C debug-assertions=yes metrics.rs -L . -lstatic=data -o metrics",
+      "status": 0
+    },
+    {
+      "cmd": "./metrics",
+      "status": 0
+    },
+    {
       "cmd": "rustc --edition=2021 -O seams.rs -L . -lstatic=data -o seams",
       "status": 0
     },
@@ -172,14 +196,14 @@
     "window_changes_restart_only_the_feed_that_reads_the_changed_field": 14
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "cbd01f4c1414385df1603a0157b2c83c125c55b0b3a885fd71704d05d319f04b",
+  "sha256": "39a5b4bdba38720c61f3db4e19964fc872d46d6b9699dd6fb04050e7bea2b30c",
   "native64": {
-    "approved": 275,
-    "residual": 201
+    "approved": 300,
+    "residual": 198
   },
   "wasm32": {
-    "approved": 275,
-    "residual": 201
+    "approved": 300,
+    "residual": 198
   },
   "base": {
     "vendor/base/007/text.lsrk": [
@@ -190,6 +214,10 @@
   },
   "host_update": "] Error line 3:1 (78..181): function parameters require a private function. Export a wrapper with a concrete target",
   "generated": {
+    "keys": 1000000,
+    "haptics": 1000000,
+    "max_ordered": false,
+    "min_ordered": false,
     "clock_inputs": 1000,
     "visits": 812,
     "headers": 1000000,
@@ -198,6 +226,22 @@
     "conditional": 1000000,
     "turns": 64000,
     "host_updates": 8192
+  },
+  "sparse": {
+    "inputs": 308,
+    "entries": 11,
+    "page_bytes": 1536,
+    "pages": 3
+  },
+  "overflow": {
+    "overflow-checks=yes debug-assertions=no": {
+      "inputs": 72,
+      "panics": 32
+    },
+    "overflow-checks=no debug-assertions=yes": {
+      "inputs": 72,
+      "panics": 0
+    }
   },
   "imported_headers": 3,
   "row_import": {
@@ -211,7 +255,7 @@
     "turns.lsrk": 2
   },
   "replay": {
-    "passed": 80,
+    "passed": 92,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -219,7 +263,7 @@
     ],
     "failed": 0
   },
-  "wasm_tests": 80,
+  "wasm_tests": 92,
   "sweeps": {
     "conditional_map": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -231,7 +275,8 @@
         "if next.count>=rows.len"
       ],
       "failed_tests": 2,
-      "source": "ecd22738f38b648a862d78d1b021d6c23edd7fd07074bb15bcdcfbd16f17df83"
+      "source": "ecd22738f38b648a862d78d1b021d6c23edd7fd07074bb15bcdcfbd16f17df83",
+      "inputs": "872dd2c2d193c1dba766439f862b3ef4815812524265e54fe3f973bc9071f047"
     },
     "turns": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -243,7 +288,8 @@
         "handles[store.count]=0"
       ],
       "failed_tests": 2,
-      "source": "6440bf2aae628eefb6690fc0dc659ff498a906799fe1ca190f72d2b05214fe49"
+      "source": "6440bf2aae628eefb6690fc0dc659ff498a906799fe1ca190f72d2b05214fe49",
+      "inputs": "689f1e011b2a2b310ec1139b2d3d727193eb6022cb6e8b6c8c9f20273784921c"
     },
     "paths": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -255,7 +301,8 @@
         "if request==2: return 256+12"
       ],
       "failed_tests": 1,
-      "source": "350eff3a1ccde33dd769bbd719952dd66d97a03b5dd6ca7d2d77448a119c6bed"
+      "source": "350eff3a1ccde33dd769bbd719952dd66d97a03b5dd6ca7d2d77448a119c6bed",
+      "inputs": "d423a01e367f06d53ccec27fa3944ede62640dde641eb055dfbb5f40bf00f3f0"
     },
     "header_rows": {
       "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -267,7 +314,8 @@
         "flags=flags|2"
       ],
       "failed_tests": 1,
-      "source": "a7f93eeae52e4c010f69c71ca975e2fc666d2f890bbc29b7757593edc2d67df5"
+      "source": "a7f93eeae52e4c010f69c71ca975e2fc666d2f890bbc29b7757593edc2d67df5",
+      "inputs": "a3c979dabfbc3fcc51817969697a5cd24f035065dded9eefc4ff657d9023fa32"
     },
     "header_batch": {
       "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -279,7 +327,8 @@
         "spans[0]=saved[1]"
       ],
       "failed_tests": 2,
-      "source": "8fd26f59b84d5342d2348e30c19f7be7e9d6739c54403d1e17b857e1cad0ea5c"
+      "source": "8fd26f59b84d5342d2348e30c19f7be7e9d6739c54403d1e17b857e1cad0ea5c",
+      "inputs": "a3c979dabfbc3fcc51817969697a5cd24f035065dded9eefc4ff657d9023fa32"
     },
     "visits": {
       "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -291,7 +340,8 @@
         "f[0]+=2"
       ],
       "failed_tests": 2,
-      "source": "1614b55f988a3f9b19ad5c8567419a6370517b4006d03d6b00a47a2d8e5354e7"
+      "source": "1614b55f988a3f9b19ad5c8567419a6370517b4006d03d6b00a47a2d8e5354e7",
+      "inputs": "0a13f181d741a57a277fafb29bfe93a005e417a303958b259c6d9e56d97f101d"
     },
     "surface": {
       "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -303,7 +353,8 @@
         "mid=end+text.len"
       ],
       "failed_tests": 2,
-      "source": "3cd891938cd6c5aaa341d2b541e6f857b29d0dbdccc53052f7972132e8faa53b"
+      "source": "3cd891938cd6c5aaa341d2b541e6f857b29d0dbdccc53052f7972132e8faa53b",
+      "inputs": "44f666f9e1088885d910d321c0321b5e22e1b444b3fcc8e296b6553b11729486"
     },
     "authority": {
       "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -315,10 +366,11 @@
         "words[3]=generation"
       ],
       "failed_tests": 1,
-      "source": "09736eaaf02183c09b4861216d19db63aa1456c62931ad02fb57df5790ea9f9a"
+      "source": "09736eaaf02183c09b4861216d19db63aa1456c62931ad02fb57df5790ea9f9a",
+      "inputs": "072ccb65232a7ede11bc7188ba3ac0fa58ab1dc11806687bc6b7649d8c07772f"
     },
     "subscriptions": {
-      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "cmd": "./oracle/sweep.sh subscriptions",
       "seeded": 40,
       "refused": 40,
@@ -326,11 +378,12 @@
         "previous+1",
         "previous+2"
       ],
-      "failed_tests": 2,
-      "source": "f5ac8787f98b8ebd73b5e5bd89b1a0b09a1f1a20d511a35fc6d74ecd8ad0bd5d"
+      "failed_tests": 4,
+      "source": "f392568dd582027d06fcacf1f293a6b18b0b4237aeed3241545a6019052a8070",
+      "inputs": "abfd76c90e5eb6a553a5feb6c93eda4aed37208d67fd9c0500e3b72641e33249"
     },
     "ibex_carrier": {
-      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "cmd": "./oracle/sweep.sh ibex_carrier",
       "seeded": 40,
       "refused": 40,
@@ -339,10 +392,11 @@
         "d[2]==63"
       ],
       "failed_tests": 1,
-      "source": "3970fc1ef685b75b46a5cfd7ada0d5229d8f90dccbe3650df7b0eabcd0cf2fe5"
+      "source": "47bf0908e2347bbd7da11a926bab0a3de92acf190c4736ba9a587b39b83faa15",
+      "inputs": "d5d8ce3d81f4421f071170d058353254cb2d802206c7fa843438537ff5ccd32a"
     },
     "facts": {
-      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "cmd": "./oracle/sweep.sh facts",
       "seeded": 40,
       "refused": 40,
@@ -351,22 +405,24 @@
         "bytes>=16777216"
       ],
       "failed_tests": 1,
-      "source": "7d28a59351591aab8092ba97f8e72ed78f94c1110b9e5635964b507cc0a3be75"
+      "source": "7d28a59351591aab8092ba97f8e72ed78f94c1110b9e5635964b507cc0a3be75",
+      "inputs": "c5e34f0ae7a4e8f54ae66ef695e393077aeefcf942437e8de84ffcd6b2f22289"
     },
     "replies": {
-      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "cmd": "./oracle/sweep.sh replies",
       "seeded": 40,
-      "refused": 39,
+      "refused": 40,
       "targeted": [
         "status<300",
         "status<=300"
       ],
       "failed_tests": 1,
-      "source": "5cfa4efe3cf8e43193c7a49070d951ee207ce039bdf51869b30ca159e0efa0c4"
+      "source": "8a2ab5fafc7a2262dc93b7369bfdda8bbb0b414a63f05d5a770cb4d589347248",
+      "inputs": "2cf0ba43964b5bea4e0e2cccaffd9ad4c8617488991704e5a8cb185c013cb848"
     },
     "clock": {
-      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "cmd": "./oracle/sweep.sh clock",
       "seeded": 40,
       "refused": 40,
@@ -375,7 +431,8 @@
         "if due==3: batch"
       ],
       "failed_tests": 1,
-      "source": "8d1e5a3cd607fb300590b2c358ebb4ed7478cdc3868e9651e32226caf9672de4"
+      "source": "207eff147df6f411b530179bba66915c9d4aae314fa293916e9a5d90317c7da1",
+      "inputs": "745b869752127d00235c98635384f678a6812430c5aa7d812c1840779734396c"
     },
     "delivery": {
       "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -387,7 +444,8 @@
         "if not sample: op=CE_DATA_SAMPLE"
       ],
       "failed_tests": 2,
-      "source": "7a0a669dd8e1480e4ad2759dacab86283853dd8bbf845e18f2904256efced51d"
+      "source": "7a0a669dd8e1480e4ad2759dacab86283853dd8bbf845e18f2904256efced51d",
+      "inputs": "d5e75b6707aa6c3773799d9f119949016a58974f8aa5dc4fe542579f374f63d0"
     },
     "kept": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -399,13 +457,15 @@
         "if forbidden: return 2"
       ],
       "failed_tests": 1,
-      "source": "26b6fc72476a2de4be4ef85ce5170be4f0db55256cfc427c7a9621f528108ba4"
+      "source": "26b6fc72476a2de4be4ef85ce5170be4f0db55256cfc427c7a9621f528108ba4",
+      "inputs": "4b8f1ce358fcd7c4983323963e8d3b3248bae1d27687c8f2fd8e46f3fbb48995"
     }
   },
   "dependencies": {
     "command": "lead oracle/combined.py assemble, laser check dependencies.lsrk",
-    "sha256": "65055ced5d6eb12cd0374f71746fd359089af377d201d321966dcfbb672342b5"
+    "sha256": "229a2a5488ef8c91028107b671794f63ade948f96dff3813612ba554a896496e"
   },
+  "integration_status": "complete",
   "integration": {
     "RUSTFLAGS": "--cfg exact_native --cfg exact_typography --cfg exact_app_calls --cfg exact_canvas_images",
     "runs": {
@@ -414,14 +474,16 @@
         "exit": 0,
         "passed": 3,
         "failed": 0,
-        "ignored": 0
+        "ignored": 0,
+        "failures": []
       },
       "stock": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --lib --test ibex_app_calls --test local_modules --test pages_engine --test surface_messages",
         "exit": 0,
         "passed": 97,
         "failed": 0,
-        "ignored": 0
+        "ignored": 0,
+        "failures": []
       },
       "stock-contract": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test contract",
@@ -429,6 +491,7 @@
         "passed": 0,
         "failed": 0,
         "ignored": 0,
+        "failures": [],
         "blocker": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
       },
       "stock-oracle": {
@@ -437,6 +500,11 @@
         "passed": 12,
         "failed": 3,
         "ignored": 0,
+        "failures": [
+          "oracle::a_direct_action_matches_lean_after_commit_and_after_refusal",
+          "oracle::programs_match_ledger",
+          "oracle::seeded_observation"
+        ],
         "panic": [
           "semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 278848) should be <= len (is 0)",
           "semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 3670016) should be <= len (is 0)",
@@ -449,6 +517,10 @@
         "passed": 100,
         "failed": 2,
         "ignored": 0,
+        "failures": [
+          "development::tests::authored_tests_record_committed_clipboard_text_in_order",
+          "development::tests::clipboard_package_writes_share_the_committed_command_order"
+        ],
         "panic": [
           "engine/core-engine/src/development/tests.rs:137:68:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2, \\\"command.writeText\\\": 1, \\\"modules.send\\\": 1}\"",
           "engine/core-engine/src/development/tests.rs:84:68:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2}\""
@@ -460,6 +532,7 @@
         "passed": 2,
         "failed": 0,
         "ignored": 0,
+        "failures": [],
         "RUSTFLAGS": ""
       },
       "stock-observed": {
@@ -467,28 +540,32 @@
         "exit": 0,
         "passed": 19,
         "failed": 0,
-        "ignored": 0
+        "ignored": 0,
+        "failures": []
       },
       "adapter-live": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test ce_data harvest_ -- --nocapture --test-threads=1",
         "exit": 0,
         "passed": 3,
         "failed": 0,
-        "ignored": 0
+        "ignored": 0,
+        "failures": []
       },
       "adapter": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine -p exact-engine-worker --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --lib --test ibex_app_calls --test local_modules --test pages_engine --test surface_messages",
         "exit": 0,
         "passed": 138,
         "failed": 0,
-        "ignored": 0
+        "ignored": 0,
+        "failures": []
       },
       "adapter-extra": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test layout_env_1245 --test motion_press_keyframes --test multi_window_1212 --test native_views --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test targets --test wave2_image_sizes -- --test-threads=1",
         "exit": 0,
         "passed": 178,
         "failed": 0,
-        "ignored": 2
+        "ignored": 2,
+        "failures": []
       },
       "adapter-contract": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test contract",
@@ -496,6 +573,7 @@
         "passed": 0,
         "failed": 0,
         "ignored": 0,
+        "failures": [],
         "blocker": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
       },
       "adapter-oracle": {
@@ -504,6 +582,11 @@
         "passed": 12,
         "failed": 3,
         "ignored": 0,
+        "failures": [
+          "oracle::a_direct_action_matches_lean_after_commit_and_after_refusal",
+          "oracle::programs_match_ledger",
+          "oracle::seeded_observation"
+        ],
         "panic": [
           "semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 278848) should be <= len (is 0)",
           "semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 3670016) should be <= len (is 0)",
@@ -516,7 +599,10 @@
         "CE_DATA_SKIP": "ce_data_dispatch",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "kept_answers_tests::kept_conditional_304_promotes_current_zero_rewrite_and_scrubs_vary_star_or_no_store_1240_004"
+        ]
       },
       "skip-ce_data_turn_append": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --lib type_from_host_and_clock",
@@ -524,7 +610,10 @@
         "CE_DATA_SKIP": "ce_data_turn_append",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "origin_hooks::tests::type_from_host_and_clock_to_work_on_core_engine"
+        ]
       },
       "skip-ce_cancelled_work": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --lib kept_conditional_304",
@@ -532,7 +621,10 @@
         "CE_DATA_SKIP": "ce_cancelled_work",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "kept_answers_tests::kept_conditional_304_promotes_current_zero_rewrite_and_scrubs_vary_star_or_no_store_1240_004"
+        ]
       },
       "skip-ce_data_host_request": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test surface_messages chronobounce_post_message",
@@ -540,7 +632,10 @@
         "CE_DATA_SKIP": "ce_data_host_request",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "chronobounce_post_message_drains_fifo_and_surface_updates_hud"
+        ]
       },
       "skip-ce_data_host_updated": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test surface_messages chronobounce_post_message",
@@ -548,7 +643,10 @@
         "CE_DATA_SKIP": "ce_data_host_updated",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "chronobounce_post_message_drains_fifo_and_surface_updates_hud"
+        ]
       },
       "skip-ce_data_host_commit": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test surface_messages chronobounce_post_message",
@@ -556,7 +654,10 @@
         "CE_DATA_SKIP": "ce_data_host_commit",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "chronobounce_post_message_drains_fifo_and_surface_updates_hud"
+        ]
       },
       "skip-ce_data_visit_step": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --lib type_from_host_and_clock",
@@ -564,7 +665,10 @@
         "CE_DATA_SKIP": "ce_data_visit_step",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "origin_hooks::tests::type_from_host_and_clock_to_work_on_core_engine"
+        ]
       },
       "skip-ce_data_headers": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --lib kept_conditional_304",
@@ -572,7 +676,10 @@
         "CE_DATA_SKIP": "ce_data_headers",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "kept_answers_tests::kept_conditional_304_promotes_current_zero_rewrite_and_scrubs_vary_star_or_no_store_1240_004"
+        ]
       },
       "skip-ce_data_surface_drain": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test surface_messages chronobounce_post_message",
@@ -580,7 +687,10 @@
         "CE_DATA_SKIP": "ce_data_surface_drain",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "chronobounce_post_message_drains_fifo_and_surface_updates_hud"
+        ]
       },
       "skip-ce_data_surface_push": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test surface_messages plant_life_post_message",
@@ -588,7 +698,10 @@
         "CE_DATA_SKIP": "ce_data_surface_push",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "plant_life_post_message_drains_fifo_and_surface_updates_hud"
+        ]
       },
       "skip-ce_publish_module_value": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test local_modules live_samples_commit",
@@ -596,7 +709,10 @@
         "CE_DATA_SKIP": "ce_publish_module_value",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "live_samples_commit_in_order_and_retirement_revokes_the_producer"
+        ]
       },
       "skip-ce_drive_ibex_calls_with_fence": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test ibex_app_calls core_engine_drives",
@@ -604,7 +720,10 @@
         "CE_DATA_SKIP": "ce_drive_ibex_calls_with_fence",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "core_engine_drives_precompiled_ibex_app_calls_end_to_end"
+        ]
       },
       "skip-ce_set_surface_record": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test surface_messages surface_record_enforces",
@@ -612,7 +731,10 @@
         "CE_DATA_SKIP": "ce_set_surface_record",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "surface_record_enforces_size_limit_unread_ignore_and_duplicate_key_refusal"
+        ]
       },
       "skip-ce_deliver_reply": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test pages_engine only_demand_advances",
@@ -620,7 +742,10 @@
         "CE_DATA_SKIP": "ce_deliver_reply",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "only_demand_advances_the_live_chain"
+        ]
       },
       "skip-ce_data_keep_bind": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --lib kept_conditional_304",
@@ -628,7 +753,10 @@
         "CE_DATA_SKIP": "ce_data_keep_bind",
         "passed": 0,
         "failed": 1,
-        "ignored": 0
+        "ignored": 0,
+        "failures": [
+          "kept_answers_tests::kept_conditional_304_promotes_current_zero_rewrite_and_scrubs_vary_star_or_no_store_1240_004"
+        ]
       },
       "adapter-development": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --features exact-core-engine/development --lib --test ibex_app_calls --test local_modules --test pages_engine --test surface_messages",
@@ -636,6 +764,10 @@
         "passed": 100,
         "failed": 2,
         "ignored": 0,
+        "failures": [
+          "development::tests::authored_tests_record_committed_clipboard_text_in_order",
+          "development::tests::clipboard_package_writes_share_the_committed_command_order"
+        ],
         "panic": [
           "engine/core-engine/src/development/tests.rs:137:68:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2, \\\"command.writeText\\\": 1, \\\"modules.send\\\": 1}\"",
           "engine/core-engine/src/development/tests.rs:84:68:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2}\""
@@ -647,8 +779,87 @@
         "passed": 2,
         "failed": 0,
         "ignored": 0,
+        "failures": [],
         "RUSTFLAGS": ""
       }
+    },
+    "binding_controls": {
+      "entries": 72,
+      "refused": 72,
+      "symbols": [
+        "cd_kept_declared",
+        "ce_accepts_reply",
+        "ce_cancelled_work",
+        "ce_capability_info",
+        "ce_capability_ticket",
+        "ce_check_reply_admitted",
+        "ce_clock_due",
+        "ce_clock_due_armed",
+        "ce_data_accept_live",
+        "ce_data_advance",
+        "ce_data_call_answer",
+        "ce_data_call_visits",
+        "ce_data_call_write",
+        "ce_data_conditional_new",
+        "ce_data_delivery_step",
+        "ce_data_dispatch",
+        "ce_data_due_around_reply",
+        "ce_data_due_finish",
+        "ce_data_due_result",
+        "ce_data_fact_source",
+        "ce_data_firing",
+        "ce_data_headers",
+        "ce_data_host_commit",
+        "ce_data_host_request",
+        "ce_data_host_updated",
+        "ce_data_keep_bind",
+        "ce_data_keep_commit",
+        "ce_data_land",
+        "ce_data_limit_total",
+        "ce_data_lookup",
+        "ce_data_path_cancelled_work",
+        "ce_data_path_check_reply_admitted",
+        "ce_data_path_deliver_reply",
+        "ce_data_path_deliver_reply_unlanded",
+        "ce_data_path_released_http",
+        "ce_data_path_replay_delivered",
+        "ce_data_receipt",
+        "ce_data_replay_clock",
+        "ce_data_replay_times",
+        "ce_data_revalidate",
+        "ce_data_routed",
+        "ce_data_sample_reply",
+        "ce_data_seek",
+        "ce_data_surface_count",
+        "ce_data_surface_drain",
+        "ce_data_surface_push",
+        "ce_data_turn_append",
+        "ce_data_turn_begin",
+        "ce_data_turn_get",
+        "ce_data_turn_index",
+        "ce_data_visit_begin",
+        "ce_data_visit_step",
+        "ce_deliver_reply",
+        "ce_drive_ibex_calls",
+        "ce_drive_ibex_calls_with_fence",
+        "ce_facts_start",
+        "ce_live_due",
+        "ce_publish_module_value",
+        "ce_record",
+        "ce_released_calls",
+        "ce_released_http",
+        "ce_replay_delivered",
+        "ce_set_activities",
+        "ce_set_place",
+        "ce_set_surface_record",
+        "ce_set_time",
+        "ce_set_window_focus",
+        "ce_set_window_page",
+        "ce_take_clipboard_writes",
+        "ce_take_haptics",
+        "ce_update_host_facts",
+        "ce_work_events"
+      ]
     },
     "worker_thread": [
       "cd_kept_declared",
@@ -779,7 +990,6 @@
         "ce_deliver_reply",
         "ce_drive_ibex_calls",
         "ce_drive_ibex_calls_with_fence",
-        "ce_open_ibex_carrier",
         "ce_released_calls",
         "ce_work_events"
       ],
@@ -835,7 +1045,6 @@
         "ce_check_reply_admitted",
         "ce_data_dispatch",
         "ce_data_path_check_reply_admitted",
-        "ce_data_sample_words",
         "ce_publish_module_value",
         "ce_work_events"
       ],
@@ -987,6 +1196,7 @@
   "rung3": "blocked by stock contract, scene mirror and native development failures",
   "joined": {
     "command": "lead oracle/combined.py assemble, laser check joined.lsrk",
-    "error": "ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk"
+    "private_owner": "snapshot/mount.lsrk CeProjection -> CeSnapshotProjection",
+    "sha256": "79a249dfc9db81bbb8b642e7845f5d9fabb8c61a4da1455d2cf395689aef7aeb"
   }
 }

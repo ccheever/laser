@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+transition.lsrk	6	1	not lo_policy_fits(s:, size: data.len)	false	refused	17	if not lo_policy_fits(s:, size: data.len): return false
+transition.lsrk	81	1	not pt_init(edit t:) or selected.len<files.len/4	true	refused	13	if not pt_init(edit t:) or selected.len<files.len/4: return ~0
+transition.lsrk	82	1	or	and	refused	12	if files.len%4!=0 or not pt_utf(message): return LO_POLICY_ERROR
+transition.lsrk	88	1	not	(removed)	refused	28	if files[j+1]!=~as_u64(0) and not lo_policy_valid(data:, word: files[j+1]): return LO_POLICY_ERROR
+transition.lsrk	101	1	len==LO_POLICY_NONE	false	SURVIVED	24	if len==LO_POLICY_NONE: return ~0
+transition.lsrk	108	1	w.full	true	refused	24	if w.full: return ~0
+transition.lsrk	123	1	p.err==1	false	refused	18	if p.err==1: return ~0
+transition.lsrk	152	1	plan	true	refused	22	if plan: return 0
+transition.lsrk	158	1	!=	==	refused	20	while row!=0:
+transition.lsrk	162	1	and	or	refused	19	if w.pos==0 and not w.full: return 0

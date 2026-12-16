@@ -1,5 +1,5 @@
 """Build only in caller-owned scratch. Check every Laser test entry."""
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
+import hashlib, json, os, platform, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from render import replay
 
@@ -7,29 +7,33 @@ target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 laser=os.environ['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 session=Path(os.environ.get('SES_PARENT','..')).resolve()
-sys.path.insert(0,str(session/'oracle'))
+sys.path.insert(0,'vendor/session')
 from replay_result import complete
 
-def run(*cmd, cwd=None, env=None, reject=False):
+def run(*cmd, cwd=None, env=None):
     line=shlex.join(list(map(str,cmd))).replace(laser,'$LASER').replace(str(work),'$BUILD').replace(str(target),'$CARGO_TARGET_DIR')
     phase.setdefault('commands',[]).append(line)
     p=subprocess.run(cmd,cwd=cwd,env=env,text=True,capture_output=True)
-    if reject:
-        assert p.returncode==1 and complete(json.loads(p.stdout),cmd[2])['failed'],line
-    elif p.returncode:
+    if p.returncode:
         print(p.stdout[-2000:],p.stderr[-2500:],flush=True)
         raise RuntimeError(line)
     return p.stdout
 
 def stage(work):
     shutil.copyfile(session/'types.lsrk',work/'types.lsrk')
+    # The host formatter calls private base_emit. Include the same single
+    # base closure as the lead, including the editing splice consumer.
     imports,body=[],[]
-    for name in Path('sources.order').read_text().split():
-        if name.startswith('vendor/'):
-            shutil.copyfile(name,work/Path(name).name)
-            continue
+    providers=['vendor/base/'+p+'.lsrk' for p in ('fields','text','radix','number','pull','json')]
+    providers+=['vendor/session/lines.lsrk','vendor/studio/board.lsrk']
+    local=[name for name in Path('sources.order').read_text().split() if not name.startswith('vendor/')]
+    for name in providers+local:
         for line in Path(name).read_text().splitlines():
-            (imports if line.startswith('from "') else body).append(line)
+            if line.startswith('from "'):
+                if line.startswith('from "types.lsrk"'): imports.append(line)
+                continue
+            if line=='@export_abi' and name.startswith('vendor/'): continue
+            body.append(line)
     return '\n'.join(imports+body)+'\n'
 
 def main():
@@ -46,6 +50,22 @@ def main():
             phase[arch]=dict(approved=n,residual=v['lean_total_sites']-n)
         run(laser,'build',impl,'--lean','--release','--emit-abi',work,'--static-lib',work/'libpick.a')
         run(laser,'build',impl,'--lean','--release','--target=wasm32','-o',work/'pick.wasm')
+    if mode=='library':
+        library=target/'selection-library'
+        library.mkdir(exist_ok=True)
+        for name in ['pick.rs','libpick.a']:
+            shutil.copyfile(work/name,library/name)
+        return
+    if mode=='bench':
+        shutil.copyfile('oracle/bench.rs',work/'bench.rs')
+        run('rustc','--edition=2021','-Awarnings','-O',work/'bench.rs','-L',work,'-lstatic=pick','-o',work/'bench')
+        raw=run(work/'bench')
+        print(raw)
+        report['workload']='65536 lower bounds over 256 edits'
+        report['columns']=['rust_ns','k_ns','control_rust_ns','row_bytes','checksum']
+        report['samples']=[list(map(int,s.split(','))) for s in raw.splitlines()]
+        Path('bench.json').write_text(json.dumps(report,indent=2)+'\n')
+        return
     phase=report['rung2']={}
     tests=replay()
     suite=work/'replay.lsrk'
@@ -56,24 +76,32 @@ def main():
     print(stats['passed'],stats['arms'],flush=True)
     if mode=='replay': return
     run(laser,'build',suite,'--lean','--release','--target=wasm32','-o',work/'suite.wasm')
-    n=int(run('node',session/'checks/oracle/wasm.js',work/'suite.wasm'))
+    n=int(run('node',Path('vendor/session/wasm.js'),work/'suite.wasm'))
     assert n==stats['passed']
     phase.update(passed=n,arms=stats['arms'],wasm=n,sha256=hashlib.sha256((source+tests).encode()).hexdigest())
-    if mode=='k-only': return
-    from bootstrap import bootstrap
-    assert bootstrap(work,Path(os.environ['RUST_TREE']))==Path('oracle/history.jsonl').read_text()
-    phase['history_vectors']=len(Path('oracle/history.jsonl').read_text().splitlines())
-    phase['reference']='rustc private section extraction'
-    phase['mutations']=[]
-    for i,line in enumerate(Path('oracle/seeds.tsv').read_text().splitlines()):
-        old,new=line.split('\t')
-        assert old in source and old!=new
-        mutant=work/f'mutant{i}.lsrk'
-        mutant.write_text(source.replace(old,new,1)+tests)
-        run(laser,'test',mutant,'--json',reject=True)
-        phase['mutations'].append(line)
-        print('refused',line,flush=True)
+    if mode=='k-only':
+        print(report['rung1'],flush=True)
+        return
+    from refuse import check
+    phase['negative']=check(laser,source,tests,work,complete)
+    if mode=='negative':
+        (target/'selection-portable.json').write_text(json.dumps(report,indent=2)+'\n')
+        return
+    from verify import reference,sweeps
+    from stock import prepare,probe
+    from linked import linked
+    from integrate import compare
+    tree=work/'rust'
+    prepare(tree,Path(os.environ['RUST_TREE']))
+    probe(tree,work,run)
+    phase['reference']=reference(work)
+    linked(tree,work,work,run)
+    phase['probes']=dict(stock_passed=2,linked_passed=2,byte_identical=True)
+    phase['sweeps']=sweeps()
+    phase=report['rung3']={}
+    compare(tree,work,phase)
     Path('evidence.json').write_text(json.dumps(report,indent=2).replace(str(session),'$SESSION')+'\n')
+    if not phase['passed']: raise SystemExit(1)
 
 with tempfile.TemporaryDirectory(dir=target,prefix='pick_') as tmp:
     work=Path(tmp)

@@ -1,0 +1,93 @@
+from "paged_tree.lsrk" import la_wide_slot_request, la_wide_slot_writable, la_wide_slot_insert, la_wide_slot_take, la_wide_slot_restore
+
+@export_abi
+pub fn la_tree_slot_page(header: Slice[u64], identity,turn: u64) -> u64:
+	return la_wide_slot_request(header:, key: la_slot_key(identity:, turn:, index: 0, generation: 0))
+
+@export_abi
+pub fn la_tree_page_insert(edit header: Slice[u64], edit page: Slice[u64], first: u32, parent: u64, edit result: Slice[u32]) -> bool:
+	if header.len!=24 or result.len!=3: return false
+	var row: FixedArray[u64, 56]=fixed_new()
+	row[2]=parent
+	var key=la_slot_key(identity: header[4], turn: header[0], index: 0, generation: 0)
+	if not la_wide_slot_insert(edit header:, edit page:, first:, edit row: row.as_mut_slice(), edit key:): return false
+	result[0]=key.index
+	result[1]=key.generation
+	result[2]=key.grew
+	return true
+
+@export_abi
+pub fn la_tree_page_take(edit header: Slice[u64], edit page: Slice[u64], index,generation: u32, undo,grew: bool, edit saved: Slice[u64]) -> bool:
+	if header.len!=24: return false
+	var key=la_slot_key(identity: header[4], turn: header[0], index:, generation:)
+	if grew: key.grew=1
+	return la_wide_slot_take(edit header:, edit page:, first: index, key:, undo_insert: undo, edit saved:)
+
+@export_abi
+pub fn la_tree_page_next(header,page: Slice[u64], link: u64, edit next: Slice[u64]) -> bool:
+	if header.len!=24 or page.len!=56 or next.len!=1 or link==0 or link>header[1]: return false
+	if page[1]!=0 or page[2]>header[1] or page[2]==link: return false
+	next[0]=page[2]
+	return true
+
+// The eight-word ticket travels with the immutable byte allocation.
+fn la_tree_pages(w: Slice[u64]) -> LaPagedText:
+	return LaPagedText(tree: w[0], storage: w[1], version: w[2], length: w[3], written: w[4], class: as_u32(w[5]), parts: w[6], refs: w[7])
+
+@export_abi
+pub fn la_tree_page_open(edit w: Slice[u64], tree,storage,version,length: u64) -> bool:
+	if w.len!=8 or w[7]!=0: return false
+	let text=la_wide_text_begin(tree:, storage:, version:, length:)
+	w[0]=text.tree
+	w[1]=text.storage
+	w[2]=text.version
+	w[3]=text.length
+	w[4]=text.written
+	w[5]=as_u64(text.class)
+	w[6]=text.parts
+	w[7]=text.refs
+	return true
+
+@export_abi
+pub fn la_tree_page_write(edit w: Slice[u64], offset: u64, bytes: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if w.len!=8: return false
+	var text=la_tree_pages(w)
+	let page=la_wide_text_page(text:, offset:)
+	if not la_wide_text_write(edit text:, page:, bytes:, edit dst:): return false
+	w[4]=text.written
+	w[5]=as_u64(text.class)
+	w[6]=text.parts
+	return true
+
+@export_abi
+pub fn la_tree_page_hold(edit w: Slice[u64], tree,storage,version: u64, retain: bool) -> u32:
+	if w.len!=8: return 0
+	var text=la_tree_pages(w)
+	var status: u32=1
+	if retain:
+		if not la_wide_text_retain(edit text:, tree:, storage:, version:): return 0
+	else:
+		status=la_wide_text_release(edit text:, tree:, storage:, version:)
+	w[7]=text.refs
+	return status
+
+@export_abi
+pub fn la_tree_page_scan(w: Slice[u64], bytes: Slice[u8], index,generation,rule: u32, edit checkpoint: Slice[u64]) -> u32:
+	facets fuel
+	if w.len!=8 or checkpoint.len!=9: return 3
+	let text=la_tree_pages(w)
+	let page=la_wide_text_page(text:, offset: checkpoint[0])
+	return la_wide_text_scan(text:, page:, bytes:, node: LaNodeKey(index:, generation:), rule:, edit checkpoint:)
+
+@export_abi
+pub fn la_tree_page_restore(edit header: Slice[u64], edit page: Slice[u64], index,generation: u32, edit saved: Slice[u64]) -> bool:
+	if header.len!=24: return false
+	let key=la_slot_key(identity: header[4], turn: header[0], index:, generation:)
+	return la_wide_slot_restore(edit header:, edit page:, first: index, key:, edit saved:)
+
+@export_abi
+pub fn la_tree_page_live(header,page: Slice[u64], index,generation: u32) -> bool:
+	if header.len!=24: return false
+	let key=la_slot_key(identity: header[4], turn: header[0], index:, generation:)
+	return la_wide_slot_writable(header:, page:, first: index, key:)

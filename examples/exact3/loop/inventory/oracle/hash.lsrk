@@ -1,0 +1,22 @@
+pub fn test_lo_inventory_short_hash() -> bool:
+	facets no_gc, fuel
+	var frame: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var parts: FixedArray[u64,1]=fixed_new()
+	parts[0]=1
+	if lo_inventory_digest(data:b"a",parts:parts.as_slice(),edit scratch:frame.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	parts[0]=0
+	if lo_inventory_digest(data:b"",parts:parts.as_slice(),edit scratch:frame.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(63))!=0: return false
+	return lo_inventory_digest(data:b"",parts:parts.as_slice(),edit scratch:frame.as_mut_slice(),edit dst:dst.as_mut_slice())==64
+
+pub fn test_lo_inventory_missing_manifest() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,2]=fixed_new()
+	var indices: FixedArray[u32,1]=fixed_new()
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var absent: FixedArray[u8,23]=fixed_new()
+	words[0]=1
+	if lo_inventory_implementation(data:b"x",files:words.as_slice(),edit indices:indices.as_mut_slice(),edit scratch:scratch.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	words[1]=0xffffffffffffffff
+	return lo_inventory_content(identity:b"",data:b"x",entries:words.as_slice(),edit scratch:scratch.as_mut_slice(),edit absent:absent.as_mut_slice(),edit dst:dst.as_mut_slice())==64

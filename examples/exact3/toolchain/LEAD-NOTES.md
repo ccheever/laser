@@ -6,7 +6,75 @@ types.lsrk. On 3214567e the shared probe checks
 mutable calls and read-only round trips for every field, plus the
 native copies and both empty-slice refusals for every row type. Keep host calls on scalar and slice
 loans. All 26 declarations remain in the original shared module.
-See PLAN.md for the joining contract.
+All 26 layouts also support local arrays passed directly for editing
+in a sibling. See PLAN.md for the joining contract and bounds.
+
+## Payload read completion
+
+The last argument to xtc_payload_step now borrows an immutable file.
+On a successful operation 8, supply the byte count in reply word 7.
+Pass the file straight through to xtc_diagnostic on tag 80. The name
+pool keeps only names and error text. No shared row or symbol changed.
+See PLAN.md for the complete lifetime rules.
+
+## archive
+
+One joined overlay run failed `seeded_optional_parts_share_the_origin_deadline`
+at toolchain/tests/archive.rs:638. The error code matched
+`toolchain.origin-timeout`, but the first part's cache directory was absent.
+Stock passed 96 cases. The overlay passed 95 and failed one. See the
+[captured failure](oracle/deadline-failure.txt) and
+[ten immediate reruns](oracle/deadline-pairs.json). Both binaries
+passed all five pairs with the same deadline. Each overlay retry
+recorded 945 K calls, including 31 to xtc_payload_step. A second
+complete run in the checkout passed 96 of 96 on both builds with
+the original budget. The isolated archive case passed there too.
+
+Trace the first part's install and publication relative to the
+shared 800 ms deadline in the original optional-parts test. The
+server delays each reply by 480 ms. Distinguish scheduling time from
+an incorrect expiry or cleanup before changing behavior. Keep the
+timeout, success criteria and unmodified original test.
+
+## Outstanding calls after the joined run
+
+The unmodified toolchain suite passed 96 cases on both builds. It called
+137 of the 162 required K bindings. Run `./check.sh` from the crate
+root, then `python3 -B oracle/review.py` to list these failures. The
+independent origin and group oracles remain separate evidence. Keep
+the original test inputs and the binding audit intact.
+
+### storage
+
+The suite never called xtc_admit_step. Route the original cache
+admission path through the K admission job, including manifest reads
+and refusals. Report any branch that requires a Windows host.
+
+### transport
+
+The suite never called xtc_release_decode, xtc_release_read_reason
+or xtc_roots_text. Connect release decoding, read refusals and
+certificate-root diagnostics to the original fetch and release paths.
+Identify absent live fixtures separately from bypassed code.
+
+### client
+
+The suite never called xtc_client_confirm, xtc_client_step,
+xtc_update_age, xtc_update_receipt or xtc_update_text. Follow the
+original update and confirmation calls through the cache transaction.
+Keep the exact first error and exposed prefix on each failure path.
+
+### publish
+
+The suite never called xtc_ledger_accept, xtc_ledger_line,
+xtc_publish_durable, xtc_publish_frame, xtc_publish_held,
+xtc_publish_lookup, xtc_publish_main, xtc_publish_name,
+xtc_publish_record_hash, xtc_publish_record_of, xtc_publish_stage,
+xtc_publish_staged, xtc_record_path, xtc_signer_load, xtc_signer_name
+or xtc_stage_text. Trace the original executable and publisher paths
+into the signer, ledger, backup and stage controllers. Separate any
+missing command-line fixture from a call still handled by Rust.
+The CLI diagnostic fixture fails identically on both implementations.
 
 Payload remains with the lead. Eight production groups are open for
 handoff with existing code and checks. Rotation has completed its two

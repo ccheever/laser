@@ -84,3 +84,31 @@ A separate sweep of [shared/io.lsrk](shared/io.lsrk) with the joined
 tests and frozen vectors rejected all 129 generated edits. None timed
 out. The 23 mutations in the regular check include five new cases for
 the published interface.
+
+## Round 3
+
+**C2 and N3.** The check regenerates the hashes and counts from the
+joined source under K_PIN, checks every requested test entry for
+completion and compares the new report to the committed evidence.
+Stale pins, joins, proof totals or required counts cause a nonzero exit
+after all stages. The fresh report stays in the build directory.
+The host and optional suites are recorded separately.
+
+**C4.** The [adapter probes](oracle/adapter/generated.rs) link the
+staged adapter beside the original crate. A separate instrumented build
+counts calls inside the emitted K entries. Each probe first supplies
+the correct Rust answer without calling K and requires rejection.
+It then requires equal results and a call to the named entry during
+the operation. The test also checks that every declared K entry was
+probed. The normal Cargo tests and native and Wasm replays use the
+unmodified build. The seeded generator prints the first differing
+case and input. See rungs.3.adapter in [evidence](evidence.json).
+
+The file inventory default, publication, retirement and refusal
+comparison each have a dedicated probe. One million generated pairs
+exercise all five tags with equal and unequal Unicode strings. The
+native and Wasm standalone imports and web fixture still run.
+
+The earlier 378c10b8 implementation sweep and 3214567e shared module
+sweep above stand. There were no K or frozen vector changes here in
+round 3. The committed evidence now includes the runtime probes.

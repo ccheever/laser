@@ -1,0 +1,43 @@
+// All slots in a compilation share one publication cursor. No payload
+// can be read until the last read succeeds. Empty is distinct from absent.
+owner Library:
+	session completed: u32=0
+	// Native arenas have signed 32-bit element counts. Pack four
+	// bytes per word to cover the full u32 byte range.
+	data: Arena[u32]=arena_new(0)
+	used: u32=0
+	ready: bool=false
+
+	fn gb_save(index: u32, src: Slice[u8], last: bool, limit: u32) -> bool:
+		facets no_gc, fuel
+		if ready or not gb_room(index:, cursor: completed, used:, n: src.len): return false
+		for i in 0..<src.len:
+			let offset=used%4
+			if offset==0:
+				if data.len>=limit or not data.push(0): return false
+			let j=used/4
+			data[j]=data[j]|(as_u32(src[i])<<(8*offset))
+			used+=1
+		if last:
+			ready=true
+			completed+=1
+		return true
+
+	fn gb_size(count: u32) -> u64:
+		facets no_gc
+		if not ready or completed!=count: return 18446744073709551615
+		return as_u64(used)
+
+	fn gb_load(count, start: u32, edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if not ready or completed!=count: return false
+		if start>used or dst.len>used-start: return false
+		for i in 0..<dst.len:
+			let at=start+i
+			dst[i]=as_u8(data[at/4]>>(8*(at%4)))
+		return true
+
+fn gb_room(index, cursor, used, n: u32) -> bool:
+	facets no_gc
+	if index!=cursor or cursor==4294967295: return false
+	return n<=4294967295-used

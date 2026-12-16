@@ -32,6 +32,9 @@ def changes():
             arms.append(f"({t},{tag}) => {action},")
     effects = {
         "cs_member_put": "match (type_id, variant) {" + "".join(arms) + "_ => unreachable!()}",
+        "cs_mem_window": "out_ret ^= 1;",
+        "cs_argument_overflows": "out_ret = !out_ret;",
+        "cs_failure_fragment": 'crate::replace_text(dst,&mut out_ret,b"!",b"?");',
         "cs_is_method": "out_ret = !out_ret;",
         "cs_anatomy_is_empty": "out_ret = !out_ret;",
         "cs_step_kind": 'crate::replace_text(dst,&mut out_ret,b"Tap",b"Drag");',

@@ -1,0 +1,83 @@
+// Dense solver slots. Anchor indexes an immutable manifold key column.
+// The core wide anchor for a carrier is stored at this body's slot.
+pub record P3FlightRow:
+	at: f32
+	rx: f32
+	ry: f32
+	rz: f32
+	held: bool
+	mx: f64
+	my: f64
+	mz: f64
+	advances: u32
+	clamped: bool
+	fixed_by: u32
+	projected: bool
+	projected_at: f32
+	nx: f32
+	ny: f32
+	nz: f32
+	anchor: u32
+	carrier: u32
+	count: u32
+	ax: f32
+	ay: f32
+	az: f32
+	a: u32
+	bx: f32
+	by: f32
+	bz: f32
+	b: u32
+	cx: f32
+	cy: f32
+	cz: f32
+	c: u32
+
+pub fn p3_flight_begin(rx, ry, rz: f32, held: bool, mx, my, mz: f64) -> P3FlightRow:
+	return P3FlightRow(at: 0.0, rx:, ry:, rz:, held:, mx:, my:, mz:, advances: 0, clamped: false, fixed_by: 0xffffffff, projected: false, projected_at: 0.0, nx: 0.0, ny: 0.0, nz: 0.0, anchor: 0xffffffff, carrier: 0xffffffff, count: 0, ax: 0.0, ay: 0.0, az: 0.0, a: 0, bx: 0.0, by: 0.0, bz: 0.0, b: 0, cx: 0.0, cy: 0.0, cz: 0.0, c: 0)
+
+pub fn p3_flight_plane(edit row: P3FlightRow, x, y, z: f32, other: u32) -> bool:
+	requires row.count<=3
+	if row.count==3: return false
+	if row.count==0:
+		row.ax=x
+		row.ay=y
+		row.az=z
+		row.a=other
+	else if row.count==1:
+		row.bx=x
+		row.by=y
+		row.bz=z
+		row.b=other
+	else:
+		row.cx=x
+		row.cy=y
+		row.cz=z
+		row.c=other
+	row.count=row.count+1
+	return true
+
+pub fn p3_flight_store(edit rows: Arena[P3FlightRow], slot, bodies: u32, row: P3FlightRow) -> bool:
+	requires row.count<=3 and slot<=rows.len
+	if slot>=bodies: return false
+	if row.fixed_by!=0xffffffff and row.fixed_by>=bodies: return false
+	if row.carrier!=0xffffffff and row.carrier>=bodies: return false
+	if row.count>0 and row.a>=bodies: return false
+	if row.count>1 and row.b>=bodies: return false
+	if row.count>2 and row.c>=bodies: return false
+	if slot==rows.len: return rows.push(row)
+	rows[slot]=row
+	return true
+
+pub fn p3_flight_capacity(rows: Arena[P3FlightRow], i, j, limit: u32) -> u32:
+	requires i<rows.len and j<rows.len
+	let a=rows.at(i).advances
+	let b=rows.at(j).advances
+	if a>=limit or b>=limit: return 0
+	if a>b: return limit-a
+	return limit-b
+
+pub fn p3_flight_clear(edit rows: Arena[P3FlightRow]) -> u32:
+	let n=rows.len
+	rows.clear()
+	return n

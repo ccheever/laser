@@ -100,20 +100,20 @@ See the plan for storage, rollback and release rules.
 | Ty::contains_list_maximum | ct_ag_maximum | type store |
 | Ty::flattened | ct_ag_combine | type store |
 | Ty::from_roster | ct_ag_roster | type store |
-| Ty::is_complete | ct_ty_is_complete | type store |
-| Ty::is_string | ct_ty_is_string | type store |
+| Ty::is_complete | ct_value_walk | type store |
+| Ty::is_string | ct_value_string | type store |
 | Ty::list_maximum | ct_ag_maximum | type store |
 | Ty::matches_roster | ct_ag_roster | type store |
 | Ty::unify | ct_ag_unify | type store |
 | Types::component_scope | ct_component_scope and ct_component_find | component declaration directory |
 | activity_option_type | ct_ev_command | inference result |
-| ascribe | ct_ascribe | inference result |
-| check | ct_check | check result |
-| check_all | ct_check_all | check result |
-| check_all_expanded | ct_check_all_expanded | check result |
-| check_all_for_verification | ct_check_all_for_verification | check result |
-| check_all_with_holes | ct_check_all_with_holes | check result |
-| check_declarations | ct_check_declarations | check result |
+| ascribe | ct_value_fit and ct_value_error | inference result |
+| check | ct_checker_begin and ct_checker_next with borrowed services | check result |
+| check_all | ct_checker_begin and ct_checker_next with borrowed services | check result |
+| check_all_expanded | ct_checker_begin and ct_checker_next with borrowed services | check result |
+| check_all_for_verification | ct_checker_begin and ct_checker_next with borrowed services | check result |
+| check_all_with_holes | ct_checker_begin and ct_checker_next with borrowed services | check result |
+| check_declarations | ct_decl_next, ct_decl_name and ct_decl_text with Rust declaration storage | check result |
 | collection_count_error | ct_collections_count | inference result |
 | event_record | ct_ev_record | event roster or output |
 | handler_accepts | ct_ev_handler | event roster or output |
@@ -122,7 +122,7 @@ See the plan for storage, rollback and release rules.
 | handler_parameters | ct_ev_handler | event roster or output |
 | handler_payload | ct_ev_handler | event roster or output |
 | handler_signature | ct_ev_handler | event roster or output |
-| infer | ct_infer_occurrence for checked sites, mixed checker for a new computation | inference result |
+| infer | ct_infer_occurrence for checked sites, ct_expr_type, ct_resolve_name, ct_resolve_member and ct_operand_rule in the mixed checker | inference result |
 | infer_recording_ternaries | ct_infer_recording_ternaries | inference result |
 | is_handler | ct_ev_handler | event roster or output |
 | page_status | ct_ev_pages | inference result |
@@ -379,6 +379,59 @@ ordered display, span, purity and external-call observations for the
 same parsed component. The run also reports the component checker
 workload and counts allocations in separate builds.
 
+### Joined driver
+
+The driver borrows one three-word checker continuation per file.
+`ct_checker_begin` records the expansion policy and source-site
+mode. The host answers the requested service, then passes that
+operation and reply to `ct_checker_next`. Release all unpublished
+rows on preflight failure. Placement errors and final diagnostics
+carry the file's collected holes.
+
+The declaration cursor in `ct_decl_next` returns a service number
+and input index. The adapter uses `ct_frame_find` for the first
+action, shape or function with a given name and `ct_decl_name` for
+the collision result. K checks all signatures before function bodies.
+A failed service ends the walk and drops the partial result. The
+mixed checker still materializes Shapes, Scope and Ty in Rust and
+uses Rust to expand syntax, manage borrowed children and memoize
+ternaries. K chooses the type rules and diagnostic bytes for
+operators, literals, templates, source arguments, members, name
+lookup and incompatible branches. A source lease cannot be shared
+across file generations.
+
+### Separate allocation experiment
+
+After `./check.sh bench-joined producer`, use the scratch directory
+printed on its first line as `work`. From this directory run
+`python3 oracle/profile_allocations.py "$work"` to split the
+single-threaded allocation totals by active adapter. Add `--trial`
+to compare shipping Rust, the original joined library and a
+scratch copy with stack buffers for call and component replies.
+The profile checks the original six archives against Cargo. Keep
+the source and target directories from the same build. The trial
+changes only the temporary copy and leaves the normal gate alone.
+
+### Checker inputs
+
+The [provider overlay](oracle/providers.py) stages the vendored
+route table and Plan signature modules into a separate joined build.
+It keeps the checked K region alive in Shapes and gets the Params
+fields directly from that region. The host still constructs the
+initial Rust table and materializes recursive checker objects.
+
+The provider overlay also installs an iterative K stack for
+`infer_recording_ternaries`. The Rust adapter borrows expressions
+and holds recursive types, scopes and the public pointer map.
+The default check runs the supplemental gates first.
+
+The [expansion test](oracle/expand_check.py) uses parsed source
+and the new syntax lease in isolation. It exercises ambiguity and
+expansion on that lease. General expansion, error recovery and
+hygiene remain on the Rust path in the Cargo tests. The extra
+experiments leave `lib.rs` partial. They have independent evidence
+and do not change the original joined build.
+
 ## Running the experiment
 
 Source lane-env.sh in the lane. A clean checkout can use the shared
@@ -402,6 +455,12 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | Command | Work |
 |---|---|
 | `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
+| `./check.sh build-inputs` | Build the provider archive and Wasm module and verify the syntax API with no Rust tree. |
+| `./check.sh inputs` | Reharvest all Plan signatures and three route table loans, then exercise short, exact and invalid loans on native and Wasm. |
+| `./check.sh providers` | Run the joined checker with route and Plan providers through Rust comparisons, suppression and the three Cargo suites. |
+| `./check.sh expansion` | Compare normalized K source and Rust expansion, including explicit unpublished cases, retry and stale leases. |
+| `./check.sh bench-providers` | Measure actions, 128-level ternary recording and publication with all checker inputs installed. |
+| `python3 oracle/input_audit.py` | Run kmutate on all four supplemental K files using the committed Rust vectors. |
 | `./check.sh joined` | Run both joined builds, direct Wasm, shared tests, generated inputs, suppression and the three joined Cargo suites. Write joined-evidence.json only in scratch. The default gate also requires every independent group. |
 | `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
 | `./check.sh audit` | Seed 40 changes per lead file with kmutate and check explanations for each equivalent survivor. |
@@ -438,10 +497,10 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 2353 |
+| Rust harvesters | 3694 |
 | Rust adapter including 37 lines for constant extraction | 1863 |
-| Rust benchmarks and allocator meter | 907 |
+| Rust benchmarks and allocator meter | 967 |
 | Rust producer and live checker fixtures | 915 |
-| Python runners | 2027 |
-| K replay helpers and private state tests | 1037 |
+| Python runners | 2726 |
+| K replay helpers and private state tests | 1238 |
 | Shell entry and Node Wasm runners | 23 + 158 |

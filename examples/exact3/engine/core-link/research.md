@@ -11,13 +11,13 @@ mutation changes the image tag. No inference about colour admission itself
 follows from this test.
 
 [observed] Stock Cargo tests fail before execution with E0063 on missing
-`Links.clipboard` in body.expr and products/style.expr, among others.
+`Links.clipboard` in body.expr and products/panel.expr, among others.
 The twenty .expr fixtures all omit the required field. Building the two
 libraries directly allows a differential without changing fixtures.
 
 [observed] Nine alternating pairs of 30,000 image scans with 14,000
-hits each gave medians of 1,150,750 ns for Rust and 13,356,834 ns for
-K including ABI packing, a ratio of 11.61 ([timings](bench.csv)).
+hits each gave medians of 1,141,959 ns for Rust and 27,506,084 ns for
+K including ABI packing, a ratio of 24.09 ([timings](bench.csv)).
 Both callers used rustc -O on the same Cargo dependencies. Rust reads
 the original iterator. The K caller allocated and copied up to 420
 bytes per call. Neither measurement includes decoding the 15 plans.
@@ -26,10 +26,47 @@ should reuse a column of kind bytes on a retained plan.
 
 [observed] For five more alternating pairs on this Mac, each process
 ran just one arm. Median maximum resident set size from /usr/bin/time
--l was 3,964,928 bytes for Rust and 4,128,768 for K ([RSS](bench-memory.csv)).
+-l was 3,981,312 bytes for Rust and 4,177,920 for K ([RSS](bench-memory.csv)).
 The runs were on a shared host. These are whole processes including common plan
 storage, harness, linked code and allocator. The small median difference
 does not measure the cost of the loan. No whole-crate benchmark ran.
+
+## Update 7 changes
+
+[observed] The baseline at eaad05b00b ran before these changes. It
+passed 2,012 replays. Both full builds failed on the pinned expressions.
+No coverage row changed status. These are additional pieces of partial
+files, with their remaining shared contracts in [the lead notes](NOTES.md).
+
+* lib.rs now orders and deduplicates resource IDs by decimal spelling
+  before writing the fetch selector. Four-bit digits 1 through 10
+  reserve zero for the end, so the order is 1, 10, 2. A u32 has at
+  most ten digits. Binary search and shifting can take quadratic time
+  for reverse order. The reference probe takes the set construction
+  and formatting statements from the pinned emitter. Rust still
+  computes page and admission facts. The layout and Tier 2 decoders
+  bind K output bytes to static literals without caches.
+* style.rs now resumes after each typed parse or arm reply. The K
+  instruction cursor requests only direct returns and jumps to the last
+  byte. Refusal stops both scans. The reference records every parse
+  and arm callback in order, including those before a malformed suffix.
+* paint_values.rs now converts easing variants. Cubic checks run after
+  narrowing to f32. Tests vary each axis independently through signed
+  zero, subnormal inputs, infinities, NaN and rounding across 1.0.
+* predicates.rs projects closed binding outcomes as edits in source
+  order. K updates four nested side and ink records and checks the
+  final inherited text colour. The stock reducer uses the original
+  initializers and final loop. The wider plan check exercises the
+  projection through the public colour query.
+* math.rs now stores five-word scalar rows in a shared buffer. K scans
+  it under a borrowed lock, chooses offsets and requests growth. Only
+  comparison owners need a typed table. Two u32 header words and a
+  u32 slice length limit one loan to 858,993,458 rows. This ABI does
+  not cover a larger Rust Vec. The owner and synchronization boundary
+  remains mixed.
+* grid.rs now calls one K controller to append parsed tracks, retry
+  growth, update the sorted index and select the installation outcome.
+  The raw parser and typed installation remain in the adapter.
 
 ## Text, fonts and drivers
 
@@ -110,7 +147,7 @@ extra lowering attempt for avoiding a separate typed vector per input.
 Duplicate IDs still occupy space until the end of the operation. The
 bridge materializes only the selected slices for the Rust installer.
 The mixed comparison captures the installer map for a real two-column
-plan and changes the append reply. The kernel raw parser and template
+plan and changes the grid controller reply. The kernel raw parser and template
 discovery are still Rust dependencies.
 
 [observed] The first storage sweep missed a fault that added the used
@@ -137,7 +174,7 @@ suffix refuses the template.
 [observed] K writes all 28 MathOp formats with raw float bits. It
 checks environment dependencies and appends live inputs, including
 the one-input partial change when a root would overflow u16. The interner
-issues lock, candidate, append, clone and unlock requests. K compares
+issues lock, opaque comparison, retention, decode, unlock and growth requests. K compares
 payloads with signed zero equal and NaNs unequal. The host supplies
 opaque Compare equality and keeps the typed objects under its mutex.
 The lowered leaves include all ten viewport units. The vendored
@@ -272,9 +309,9 @@ claim about GridTracks::parse on raw CSS.
 [observed] The gate builds the reference with locked offline Cargo,
 uses the reported artifacts and links a separate ABI crate. It
 changes the reply of one named ABI function at a time in a scratch
-build after first requiring equality with unmodified Rust. All 911
-checks agreed across 74 entries, including private callers. Skipping K
-and discarding the challenged replies each exposed 74 missing entries.
+build after first requiring equality with unmodified Rust. All 931
+checks agreed across 80 entries, including private callers. Skipping K
+and discarding the challenged replies each exposed 80 missing entries.
 The three Tier 2 wrappers now have 90 challenges across the 15 apps.
 A Rust return after K only on SVG plans exposed one missing entry,
 plan_tier2_text_promotions. The earlier suite accepted that change.
@@ -309,8 +346,8 @@ equivalences and their justifications are in [the register](mutation-survivors.t
 
 ## Final gate
 
-[observed] The release library compared 1,919 frozen vectors, 42 additional
-template-store replays and 51 private cases on optimized native, ASan/UBSan with forced checks,
+[observed] The replay suite compared 2,163 frozen vectors, 42 additional
+template-store replays, one dimension-store replay and 56 private cases on optimized native, ASan/UBSan with forced checks,
 Pilot and Node Wasm. The deliberate image-tag change failed. The
 separate deterministic generators compared these cases on the native
 ABI. Each row gives the measured number of calls to the tested entry
@@ -318,44 +355,52 @@ or group. Generated cases are additional to the frozen corpus.
 
 | Workload | Cases | Observed result |
 |---|---:|---|
+| Stored dimensions | 698 | Insert, repeated lookup in reverse order, bitwise reconstruction and opaque comparison owners |
+| Border override sequences | 1,000,000 | All four sides, inherited text and repeated overrides |
+| Cubic easing values | 1,000,000 | All four narrowed words or refusal |
+| Open padding programs | 1,000,000 | Parse trace, arm trace and early stop |
+| Fetch selectors | 100,000 | Full strings including duplicate and prefix IDs |
 | CLI argument lists | 1,000,000 | 874,170 errors, including option and I/O paths |
 | Authored percentage spellings | 1,000,000 | 592,418 refusals |
 | Generated plans | 1,000,000 | 17,000,000 comparisons, 3,000,000 Tier 2 challenges and 148,382 press hits |
 | app.json bytes | 1,000,000 | 361,975 decoded, with public error text checked for malformed input |
 | Bytecode bodies | 1,000,000 | 975,074 errors |
-| Canonical grid tracks | 1,000,000 | 475,321 refusals |
+| Canonical grid tracks and controller polls | 1,000,000 each | 475,321 refusals |
 | Commands | 1,000,000 | All agreed |
 | Return instruction paths | 1,000,000 | 116,922 positive |
 | Scroll-edge words and safe-area sets | 1,000,000 each | 109,522 active cases in the generator |
 
 [observed] The overlay and the stock build both stopped before the
 whole suite with E0063, missing field `clipboard` in initializer of
-`Links`. Both builds first reported products/style.expr. All twenty frozen expressions
+`Links`. The stock build reported body.expr and the mixed build reported products/panel.expr. All twenty frozen expressions
 omit that required field. No fixture or assertion was changed.
 Ignored release tests also rely on native linker symbols and section
 retention that the combined library does not establish. Some other
 targets ran to completion through the mixed adapter. No row receives
 rung 3 and no test source is marked replayed.
 
-[observed] Lean approved 2,369 library sites with 1,733 residual.
-The Wasm test build had 11,877 approved and 3,609 residual. The bad
-image tag passed only 1,977 of 2,012 tests. Of 1,043 deterministic
-mutations in 27 local files, 1,024 failed and 19 were equivalent.
-The [sweep index](mutation-index.json) retains the original compiler
-and checksums for 24 unchanged groups. The three changed groups covered 119
-mutations on 3214567e. One extra 40-fault run repeated the product
-group when its generated suite gained a trailing blank line. It produced
-identical rows and the index keeps both pins. In the original box suite changing the em finite
+[observed] Lean approved 2,455 library sites with 1,767 residual.
+The Wasm test build had 13,467 approved and 3,817 residual. The bad
+image tag passed only 2,227 of 2,262 tests. Of 1,278 deterministic
+mutations across 33 files, 1,254 failed and 24 were equivalent.
+The [sweep index](mutation-index.json) retains all 27 original groups
+with their pins. The six new files supplied 235 mutations on 3214567e,
+of which 230 failed. The first dimension-store sweep missed the exact
+two-word header and a bad cursor on a read. The strengthened tests
+reject both changes. The remaining flag mutation reaches only scalar
+or mismatched rows, which ignore opaque equality. In the original box suite changing the em finite
 check to accept infinity passed. Both signed infinities now have
 adjacent finite controls. A scratch copy fails laser_test_cl_20.
 Each file received up to 40 faults, including the partial implementations.
 No timeout occurred. Every survivor is explained in the register.
+The gate additionally rejected all seven named regressions.
+A clean export reproduced all 33 retained result groups byte for byte.
 The grouped replay probes a sample of each implementation. The
 million-case comparisons run separately on the original library.
 
 [observed] The mixed run passed 61 core-link tests with 18 ignored,
 21 exact-core-products tests and 45 CLI process comparisons.
-The default check finished in 1,348.68 s on the shared Mac with a warm
+The default check finished in 1,384.27 s on the shared Mac with a warm
 Cargo cache. It exited 0 for the claimed scope. [Evidence](evidence.json)
 keeps both full-build failures with exit 101, marks the full gate false
 and records the effective pin per mutation group. The strict mode

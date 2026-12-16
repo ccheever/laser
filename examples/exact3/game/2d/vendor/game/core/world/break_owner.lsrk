@@ -1,0 +1,29 @@
+from "fields.lsrk" import GcEntity
+
+// Tree takes an exclusive loan of a drained page. A partial iteration
+// still consumes the whole page. Reuse its arena on the next append.
+owner GcBreakPage:
+	rows: Arena[GcEntity]=arena_new(2048)
+	drained: bool=false
+
+	fn append(index, generation: u32) -> bool:
+		facets no_gc
+		if drained:
+			rows.clear()
+			drained=false
+		if rows.len>=256: return false
+		return rows.push(GcEntity(index:, generation:))
+
+	fn take() -> u32:
+		facets no_gc
+		if drained: rows.clear()
+		drained=true
+		return rows.len
+
+	fn read(ordinal: u32, edit result: Slice[u32]) -> bool:
+		facets no_gc
+		if not drained or ordinal>=rows.len or result.len<2: return false
+		let entity=rows.at(ordinal)
+		result[0]=entity.index
+		result[1]=entity.generation
+		return true

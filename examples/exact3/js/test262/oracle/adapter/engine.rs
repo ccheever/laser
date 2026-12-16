@@ -1,26 +1,44 @@
-// Runtime projection of K profile bytes into Engine's required static slices.
-fn profile_text(es: bool, field: u32) -> String {
+// The trait requires static strings. The generated literal projection
+// only lends addresses for the bytes selected by the K profile.
+fn engine_name(es: bool) -> &'static str {
+    profile_list(es, 0)[0]
+}
+
+fn profile_list(es: bool, field: u32) -> &'static [&'static str] {
     let mut buf = vec![0; 128];
     loop {
         let n = crate::ffi::t262_profile(es, field, &mut buf).unwrap();
         if n != u32::MAX {
+            return profile_view(&buf[..n as usize]);
+        }
+        extend_loan(&mut buf, 1);
+    }
+}
+
+fn engine_text(event: u32, a: &str, b: &str) -> String {
+    let mut buf = vec![0; (a.len() + b.len() + 64).min(u32::MAX as usize)];
+    loop {
+        let n = crate::ffi::t262_engine_text(event, a.as_bytes(), b.as_bytes(), &mut buf).unwrap();
+        if n != u32::MAX {
             buf.truncate(n as usize);
             return String::from_utf8(buf).unwrap();
         }
-        buf.resize(buf.len() * 2, 0);
+        extend_loan(&mut buf, 1);
     }
 }
-fn engine_name(es: bool) -> &'static str {
-    static NAMES: [std::sync::OnceLock<String>; 2] = [const { std::sync::OnceLock::new() }; 2];
-    NAMES[es as usize].get_or_init(|| profile_text(es, 0))
+
+fn test_host() -> String {
+    let mut buf = vec![0; 512];
+    loop {
+        let n = crate::ffi::t262_host(&mut buf).unwrap();
+        if n != u32::MAX {
+            buf.truncate(n as usize);
+            return String::from_utf8(buf).unwrap();
+        }
+        extend_loan(&mut buf, 1);
+    }
 }
-fn profile_list(es: bool, field: u32) -> &'static [&'static str] {
-    static STORAGE: [std::sync::OnceLock<String>; 6] = [const { std::sync::OnceLock::new() }; 6];
-    static VIEWS: [std::sync::OnceLock<Vec<&str>>; 6] = [const { std::sync::OnceLock::new() }; 6];
-    let i = es as usize * 3 + field as usize - 1;
-    let s = STORAGE[i].get_or_init(|| profile_text(es, field));
-    VIEWS[i].get_or_init(|| s.split_ascii_whitespace().collect())
-}
+
 fn profile_for(es: bool) -> Profile {
     Profile {
         sloppy: false,

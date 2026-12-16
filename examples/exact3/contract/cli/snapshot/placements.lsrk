@@ -1,0 +1,48 @@
+// The plan supplies node parent/arm pairs and its original UTF-8 pool.
+// Publish the eight name/root pairs together. The backing owner appends
+// missing placement names in the same order as their returned IDs.
+fn cli_placement_lookup(offsets: Slice[u32], text, key: Slice[u8], fallback: u32) -> u32:
+	for i in 0..<offsets.len-1:
+		let start=offsets[i]
+		if offsets[i+1]-start==key.len and text.eq_at(start,key): return i
+	return fallback
+
+fn cli_placement_name(index: u32, offsets: Slice[u32], text: Slice[u8], fallback: u32) -> u32:
+	if index==0: return cli_placement_lookup(offsets:, text:, key: b"lockScreen", fallback:)
+	if index==1: return cli_placement_lookup(offsets:, text:, key: b"compactLeading", fallback:)
+	if index==2: return cli_placement_lookup(offsets:, text:, key: b"compactTrailing", fallback:)
+	if index==3: return cli_placement_lookup(offsets:, text:, key: b"minimal", fallback:)
+	if index==4: return cli_placement_lookup(offsets:, text:, key: b"expanded.leading", fallback:)
+	if index==5: return cli_placement_lookup(offsets:, text:, key: b"expanded.trailing", fallback:)
+	if index==6: return cli_placement_lookup(offsets:, text:, key: b"expanded.center", fallback:)
+	return cli_placement_lookup(offsets:, text:, key: b"expanded.bottom", fallback:)
+
+// 0xffffffff represents no string. A near-full pool can still reuse IDs.
+@export_abi
+pub fn cli_activity_placements(nodes, offsets: Slice[u32], text: Slice[u8], edit dst: Slice[u32]) -> i64:
+	return cli_placement_rows(nodes:, offsets:, text:, limit: 4294967295, edit dst:)
+
+// -4 carries the snapshot-placement refusal. Size errors cannot mask it.
+pub fn cli_placement_rows(nodes, offsets: Slice[u32], text: Slice[u8], limit: u32, edit dst: Slice[u32]) -> i64:
+	if nodes.len%2!=0 or offsets.len==0: return -2
+	if offsets[0]!=0 or offsets[offsets.len-1]!=text.len: return -2
+	for i in 1..<offsets.len:
+		if offsets[i]<offsets[i-1]: return -2
+	var roots: FixedArray[u32, 8]=fixed_new()
+	var count: u32=0
+	for i in 0..<nodes.len/2:
+		if nodes[2*i]==0 and nodes[2*i+1]==4294967295:
+			if count==8: return -4
+			roots[count]=i
+			count+=1
+	if count!=8: return -4
+	if dst.len<16: return -1
+	var next=offsets.len-1
+	for i in 0..<8:
+		let id=cli_placement_name(index: i, offsets:, text:, fallback: next)
+		if id==next:
+			if next>=limit: return -3
+			next+=1
+		dst[2*i]=id
+		dst[2*i+1]=roots[i]
+	return 8

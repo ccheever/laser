@@ -1,0 +1,47 @@
+@export_abi
+pub fn test_cp_admission_review() -> u32:
+  var b:FixedArray[u64,11]=fixed_new()
+  let pool=b"astyle-binding.duplicate-computedz"
+  if cp_admission_review(pool:,duplicate:false,cursor:0,supported:true,edit book:b.as_mut_slice())!=0: return 1
+  b[0]=3
+  b[2]=4294967296
+  b[3]=71
+  b[5]=137438953473
+  b[6]=3
+  b[8]=4294967329
+  b[9]=2
+  if cp_admission_review(pool:,duplicate:true,cursor:0,supported:false,edit book:b.as_mut_slice())!=1: return 2
+  if cp_admission_review(pool:,duplicate:false,cursor:1,supported:true,edit book:b.as_mut_slice())!=2: return 3
+  if cp_admission_review(pool:,duplicate:true,cursor:1,supported:true,edit book:b.as_mut_slice())!=3: return 4
+  if b[1]!=1 or b[7]!=3 or b[4]!=0 or b[10]!=0: return 5
+  if cp_admission_review(pool:,duplicate:true,cursor:3,supported:false,edit book:b.as_mut_slice())!=0: return 6
+  if b[1]!=2 or b[10]!=2: return 7
+  if cp_admission_review(pool:,duplicate:true,cursor:3,supported:false,edit book:b.as_mut_slice())!=4294967295: return 8
+  if cp_admission_review(pool:,duplicate:true,cursor:4,supported:true,edit book:b.as_mut_slice())!=4294967295: return 9
+  if cp_admission_review(pool:,duplicate:true,cursor:0,supported:true,edit book:b.as_mut_slice())!=4294967295: return 10
+  b[1]=0
+  b[7]=0
+  b[10]=0
+  b[0]=4
+  if cp_admission_review(pool:,duplicate:false,cursor:0,supported:true,edit book:b.as_mut_slice())!=4294967295: return 11
+  b[0]=3
+  if cp_admission_review(pool:,duplicate:true,cursor:2,supported:true,edit book:b.as_mut_slice())!=3: return 12
+  b[8]=34
+  if cp_admission_review(pool:,duplicate:true,cursor:2,supported:true,edit book:b.as_mut_slice())!=3: return 21
+  b[8]=4294967330
+  if cp_admission_review(pool:,duplicate:true,cursor:2,supported:true,edit book:b.as_mut_slice())!=4294967295: return 13
+  b[8]=4294967331
+  if cp_admission_review(pool:,duplicate:true,cursor:2,supported:true,edit book:b.as_mut_slice())!=4294967295: return 14
+  b[8]=4294967329
+  b[9]=0
+  if cp_admission_review(pool:,duplicate:true,cursor:2,supported:true,edit book:b.as_mut_slice())!=4294967295: return 15
+  b[0]=1
+  b[2]=137438953472
+  if cp_admission_review(pool:,duplicate:true,cursor:0,supported:true,edit book:b.as_mut_slice())!=1: return 16
+  b[2]=133143986177
+  if cp_admission_review(pool:,duplicate:true,cursor:0,supported:true,edit book:b.as_mut_slice())!=1: return 17
+  if cp_admission_review(pool:,duplicate:true,cursor:1,supported:false,edit book:b.as_mut_slice())!=0: return 18
+  if b[1]!=1 or b[4]!=71: return 19
+  var short:FixedArray[u64,1]=fixed_new()
+  if cp_admission_review(pool:,duplicate:true,cursor:0,supported:false,edit book:short.as_mut_slice())!=4294967295: return 20
+  return 0

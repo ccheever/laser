@@ -1,33 +1,33 @@
 file	line	class	was	became	result	seconds	source
-effects/clipboard.lsrk	8	1	and	or	refused	2	if st[0]!=0 and st[1]==session and st[2]==as_u64(generation) and st[3]==as_u64(lifecycle) and st[4]==as_u64(account): return true
-effects/clipboard.lsrk	23	1	st.len<15	true	refused	2	if st.len<15: return -2
-effects/clipboard.lsrk	24	1	==	!=	refused	3	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
-effects/clipboard.lsrk	24	1	not	(removed)	refused	2	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
-effects/clipboard.lsrk	24	1	or	and	refused	3	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
-effects/clipboard.lsrk	24	1	==	!=	refused	3	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
-effects/clipboard.lsrk	24	1	st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len))	true	refused	2	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
-effects/clipboard.lsrk	24	1	or	and	refused	3	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
-effects/clipboard.lsrk	24	1	or	and	refused	2	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
-effects/clipboard.lsrk	24	1	<	<=	refused	3	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
-effects/clipboard.lsrk	29	1	size>queue.len-(pos-head)	true	refused	2	if size>queue.len-(pos-head): return -1
-effects/clipboard.lsrk	29	1	size>queue.len-(pos-head)	false	refused	2	if size>queue.len-(pos-head): return -1
-effects/clipboard.lsrk	30	1	>	>=	refused	3	if size>queue.len-pos:
-effects/clipboard.lsrk	30	1	size>queue.len-pos	false	refused	2	if size>queue.len-pos:
+effects/clipboard.lsrk	8	1	and	or	refused	4	if st[0]!=0 and st[1]==session and st[2]==as_u64(generation) and st[3]==as_u64(lifecycle) and st[4]==as_u64(account): return true
+effects/clipboard.lsrk	23	1	st.len<15	true	refused	6	if st.len<15: return -2
+effects/clipboard.lsrk	24	1	==	!=	refused	6	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
+effects/clipboard.lsrk	24	1	not	(removed)	refused	6	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
+effects/clipboard.lsrk	24	1	or	and	refused	6	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
+effects/clipboard.lsrk	24	1	==	!=	refused	5	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
+effects/clipboard.lsrk	24	1	st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len))	true	refused	6	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
+effects/clipboard.lsrk	24	1	or	and	refused	5	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
+effects/clipboard.lsrk	24	1	or	and	refused	5	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
+effects/clipboard.lsrk	24	1	<	<=	refused	6	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
+effects/clipboard.lsrk	29	1	size>queue.len-(pos-head)	true	refused	3	if size>queue.len-(pos-head): return -1
+effects/clipboard.lsrk	29	1	size>queue.len-(pos-head)	false	refused	4	if size>queue.len-(pos-head): return -1
+effects/clipboard.lsrk	30	1	>	>=	refused	4	if size>queue.len-pos:
+effects/clipboard.lsrk	30	1	size>queue.len-pos	false	refused	4	if size>queue.len-pos:
 effects/clipboard.lsrk	32	1	<	<=	refused	0	for i in 0..<pos:
-effects/clipboard.lsrk	50	1	<	<=	refused	2	if st.len<15: return -2
-effects/clipboard.lsrk	50	1	st.len<15	true	refused	2	if st.len<15: return -2
-effects/clipboard.lsrk	51	1	st[6]!=0 or st[7]==st[8]	false	refused	2	if st[6]!=0 or st[7]==st[8]: return -3
+effects/clipboard.lsrk	50	1	<	<=	refused	4	if st.len<15: return -2
+effects/clipboard.lsrk	50	1	st.len<15	true	refused	5	if st.len<15: return -2
+effects/clipboard.lsrk	51	1	st[6]!=0 or st[7]==st[8]	false	refused	4	if st[6]!=0 or st[7]==st[8]: return -3
 effects/clipboard.lsrk	51	1	st[6]!=0 or st[7]==st[8]	true	refused	3	if st[6]!=0 or st[7]==st[8]: return -3
-effects/clipboard.lsrk	52	1	or	and	refused	2	if st[8]>as_u64(queue.len) or st[7]>st[8]: return -2
-effects/clipboard.lsrk	57	1	<	<=	refused	3	if dst.len<text.len: return -1
-effects/clipboard.lsrk	59	1	==	!=	refused	2	if st[11]==0:
-effects/clipboard.lsrk	62	1	false	true	refused	3	let _=clip_writer_open(session:, generation:, tv: false, granted: true, edit state: st.tail_mut(9))
-effects/clipboard.lsrk	62	1	true	false	refused	2	let _=clip_writer_open(session:, generation:, tv: false, granted: true, edit state: st.tail_mut(9))
-effects/clipboard.lsrk	63	1	==	!=	refused	2	if st[5]==0xffffffffffffffff: return -3
-effects/clipboard.lsrk	63	1	st[5]==0xffffffffffffffff	false	refused	2	if st[5]==0xffffffffffffffff: return -3
-effects/clipboard.lsrk	65	1	request==0	false	refused	2	if request==0: return -3
+effects/clipboard.lsrk	52	1	or	and	refused	7	if st[8]>as_u64(queue.len) or st[7]>st[8]: return -2
+effects/clipboard.lsrk	57	1	<	<=	refused	5	if dst.len<text.len: return -1
+effects/clipboard.lsrk	59	1	==	!=	refused	7	if st[11]==0:
+effects/clipboard.lsrk	62	1	false	true	refused	5	let _=clip_writer_open(session:, generation:, tv: false, granted: true, edit state: st.tail_mut(9))
+effects/clipboard.lsrk	62	1	true	false	refused	4	let _=clip_writer_open(session:, generation:, tv: false, granted: true, edit state: st.tail_mut(9))
+effects/clipboard.lsrk	63	1	==	!=	refused	3	if st[5]==0xffffffffffffffff: return -3
+effects/clipboard.lsrk	63	1	st[5]==0xffffffffffffffff	false	refused	5	if st[5]==0xffffffffffffffff: return -3
+effects/clipboard.lsrk	65	1	request==0	false	refused	4	if request==0: return -3
 effects/clipboard.lsrk	68	1	<	<=	refused	0	for i in 0..<text.len:
-effects/clipboard.lsrk	74	1	st.len<15 or st[5]!=ticket or st[6]==0	false	refused	3	if st.len<15 or st[5]!=ticket or st[6]==0: return false
-effects/clipboard.lsrk	74	1	st.len<15 or st[5]!=ticket or st[6]==0	true	refused	3	if st.len<15 or st[5]!=ticket or st[6]==0: return false
-effects/clipboard.lsrk	74	1	!=	==	refused	2	if st.len<15 or st[5]!=ticket or st[6]==0: return false
-effects/clipboard.lsrk	74	1	false	true	refused	2	if st.len<15 or st[5]!=ticket or st[6]==0: return false
+effects/clipboard.lsrk	74	1	st.len<15 or st[5]!=ticket or st[6]==0	false	refused	5	if st.len<15 or st[5]!=ticket or st[6]==0: return false
+effects/clipboard.lsrk	74	1	st.len<15 or st[5]!=ticket or st[6]==0	true	refused	7	if st.len<15 or st[5]!=ticket or st[6]==0: return false
+effects/clipboard.lsrk	74	1	!=	==	refused	6	if st.len<15 or st[5]!=ticket or st[6]==0: return false
+effects/clipboard.lsrk	74	1	false	true	refused	5	if st.len<15 or st[5]!=ticket or st[6]==0: return false

@@ -1,0 +1,24 @@
+
+fn test_driver_limits()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,32]=fixed_new()
+  if ts_append(edit dst:dst.as_mut_slice(),at:32,s:b"")!=32: return false
+  if ts_append(edit dst:dst.as_mut_slice(),at:31,s:b"x")!=32: return false
+  if ts_dec(edit dst:dst.as_mut_slice(),at:32,x:0)!=0xffffffff: return false
+  if ts_dec(edit dst:dst.as_mut_slice(),at:31,x:0)!=32: return false
+  if ts_config(entry:b"",extensions:false,edit dst:dst.as_mut_slice())!=-1: return false
+  if ts_argv(kind:4,entry:b"",definitions:b"",edit dst:dst.as_mut_slice().take_mut(8))!=-1: return false
+  var ends:FixedArray[u32,1]=fixed_new()
+  let h=ts_harness(entry:b".ts",names:b"",ends:ends.as_slice().take(0),edit dst:dst.as_mut_slice())
+  return h==8589934619 and dst.as_slice().eq_at(0,b"import * as app from \"./\";\n")
+
+fn test_manifest_limits()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,12]=fixed_new()
+  if ts_bind(s:b"x",edit dst:dst.as_mut_slice())!= -1: return false
+  if ts_uint(edit dst:dst.as_mut_slice(),at:13,x:4)!=0xffffffff: return false
+  var cuts:FixedArray[u32,3]=fixed_new()
+  cuts[1]=5
+  cuts[2]=4
+  if ts_valid_cuts(text:b"abcd",cuts:cuts.as_slice()): return false
+  return true

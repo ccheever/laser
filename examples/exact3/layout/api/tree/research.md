@@ -861,3 +861,149 @@ tracked functions were entered. Both stock release suites passed,
 including normally ignored cases. The check refused all 36 directed
 mutants, 34 method omissions, 73 binding bypasses and the six journal
 answer replacements. See evidence.json and oracle/reach.tsv.
+
+## Six published services on aa4e82d684
+
+I took the 1,429-line style file first, followed by 998 lines of undo
+and 35 lines of state output. Counts use wc -l. All three still have
+Rust work at the adapter boundary. The release overlay changes bodies
+and adds argument projections only in the temporary workspace. The
+pinned Exact3 source is the reference.
+
+### Calculations, slots and immutable text
+
+The linked table now owns a seven-word row loan plus the session,
+live count and comparison flag of LaCalculationStore. The scratch
+workspace exposes the private coefficient and exponent to the adapter.
+A bounded CalcValue input becomes a prefix of LaCalcInstruction in K.
+la_calcs_encode accepts a whole fixed record slice. The group trims
+the scalar result to the original length before calling the lengths
+validator and evaluator. The Rust vector backs borrowed references.
+Its rows are populated by la_calcs_read after K accepts an insertion.
+The incremental checkpoint calls la_calcs_pop once per rollback credit.
+A direct replay also imports that same loan with la_tree_import_calc
+and reads it through la_layout_tree_calc_table.
+
+The header and the current 56-word slot cross the ABI separately
+for issuance, reuse and withdrawal. A one-based link can reach
+0x100000000. The removal adapter projects a header and one slot.
+Separate tests cover that last index, a child at the preceding index,
+a short header, an exhausted directory and restoration from the free
+list. These are sparse page fixtures. They do not allocate 2^32 nodes.
+
+The text producer reuses the incoming String allocation. A separate
+page of at most 16 KiB avoids aliasing the K input and output. A first
+version allocated a different destination, which would violate the
+address transfer in box_children_restarts_after_a_dropped_store_reuses_the_text_address.
+The final producer writes every page, even after the visible summary
+is known. The original source address, tree and version participate
+in the scan checkpoint. The snapshot keeps a separate page lease.
+A direct case starts with a written prefix of 2^32 bytes, writes the
+last three bytes and resumes the final scan. The seeded generator
+continues until one million nonempty strings have crossed both page
+operations. Empty inputs, invalid UTF-8 at the string boundary and
+page splits inside scalars are also covered.
+
+### Undo and the shared journal
+
+The scratch entry takes the node owner portion of txn/owners/capture
+and joins the shared journal with two member path corrections.
+LaFieldSave now holds the style. A 12-word extension preserves the
+journal key, source ticket and reference count. The original 16-word
+hold stays in the record. One boxed record holds one K journal row.
+Rust still owns the enclosing stack and provides a borrowed callback
+view. Rollback checks source depth before transfer. Commit drains
+provider saves in the original job phase. A repeated push to a live
+record, a reused ordinal, wrong depth and a second take all fail.
+
+After moving to page loans two of 48 library tests failed.
+rollback_restoring_wide_parents_renumbers_only_one_per_charge refused
+la_tree_prepare_fields and rollback_restores_admission_and_a_stale_branch_is_skipped
+refused la_tree_remove_child. The absolute free-list head could exceed
+the projected count of one. The field view now hides that unrelated
+link. Rewinding a child restores the original count, free link and
+absolute child key before returning. Both cases passed on the next run.
+
+The dependency and keyword phases pass one level of credit to
+la_ancestors_advance. K retains the pending proof and next key across
+page boundaries. The published full-directory test also exercises a
+67-row walk, a denied resume after identity changes, and a second
+charge. Bitmap and refusal edits still require typed child and ordinal
+loans from the Rust job. See NOTES.md for the remaining provider needs.
+
+### State output and the aggregate join
+
+The shared writer controls all 40 box and 16 text fields. K also
+formats writing mode, sides, overflow, margins, simple lengths and
+resolved dependencies. Unsupported values yield without advancing
+the field. The adapter supplies the Debug bytes of just that field
+and K completes its name and punctuation. The integrated comparison
+includes i32::MIN, signed zero, nonintegral float fallback, vertical
+lengths, optional line height and selected margin bits.
+
+The parent command from layout/api was ./check.sh build with the
+Rust variables unset. At aa4e82d684 the parent combined entry selected
+session and provider but lacked la_tree_bind_removed and
+la_tree_take_removed. Moving those operations to the end of provider
+preserves the group's assembled implementation byte for byte. The
+parent now stops at oracle/groups.py line 121 on the reserved
+fields.lsrk sibling. The tree group cannot rename the parent's generated
+preamble. The lead request is recorded in NOTES.md.
+
+The initial random samples missed refusal of a short header, a
+short calculation table, a repeated journal push and invalid style
+tags. Each was exercised by a new direct case before resampling.
+The first K-only build of 2569db86fb passed. I stopped its redundant
+comparison during Cargo compilation and restarted from ebc3adf179
+to include the final tag and cursor cases and record the correct
+production filename for each moved function in the reach table.
+
+The ebc3adf179 run passed both builds and all 181 replay cases.
+The independent freestanding binding compile then reported
+`owner.c:2504:97: error: unknown type name 'LaserArena'`.
+The generated laser_rt.h guards the arena types in freestanding
+builds with LASER_WASM_STORAGE. The standard K Wasm build had already
+enabled them. Defining the same switch for each clang binding object
+compiled the owner successfully. I stopped the remaining fault workers
+of that failed comparison and restarted the full check with this flag.
+Two new removal samples after the file move required checking that a
+wrong parent cannot publish a child key, and that a saved absolute key
+mismatch prevents a rewind even with a matching slot generation.
+
+The next clean run on 26f53460ff passed 181 replay cases and the
+adapter bypasses. The paid_by_use integration case then reported
+`an example with no leaf links leaf code` with left 2 and right 0.
+The binary exposed the Rc<dyn MeasureLeaf> drop routine through an
+unconditional duplicate source view on HeldFields. JournalLeaves
+already owns the source view under the saved ordinal. Removing the
+redundant Rc keeps its destructor out of empty trees. The unmodified
+paid_by_use test then reported 0, 9 and 56 leaf symbols in no_leaf,
+seeded_leaf_storage and with_leaf respectively. Its three job symbol
+counts were 80, 80 and 88. I stopped the remaining fault workers of
+the failed run and restarted from a clean archive.
+
+The first new child refusal assertion inspected word 72, in the
+rewind block of the two-child fixture. That missed the early write
+to the key list at word 76. The final assertion follows the actual
+list offset in word 27, checks the offset and retains the original
+rewind-block check.
+
+### Final verification on fea82fd4dc
+
+The clean run used an archive of examples/exact3/layout/api and
+examples/exact3/base/snapshot with output outside the archive. The
+before and after manifests of 1,157 regular files matched. The answers
+matched oracle/answers.txt byte for byte. The compiler certified 3,501
+of 5,604 sites on each target. All 181 main and 29 limit cases passed
+on the three test arms. Native reach recorded all 414 production and
+24 adapter functions. The two unmodified Rust release suites passed
+112 and 67 tests with no ignored cases. The controls rejected 34 method
+omissions, 86 binding bypasses, 16 corrupt replies and 36 directed
+mutations. The latest random samples on all six edited production files
+were rejected. See oracle/audit.tsv and REPORT.md for the ledger.
+
+The clean comparison and the independent sweep briefly overlapped
+at the transition to the parallel fault phase of the earlier
+ebc3adf179 run. I paused that comparison until the independent
+workers finished. The final clean comparison ran its own fault
+workers and Cargo without a concurrent random sweep.

@@ -1,0 +1,47 @@
+
+pub fn test_ses_selection_scene_12() -> bool:
+	var nodes: FixedArray[SesSelectNode,3]=fixed_new()
+	var sites: FixedArray[SesSelectLocation,2]=fixed_new()
+	var work: FixedArray[u32,2]=fixed_new()
+	nodes[0]=SesSelectNode(site: 0,number: 2,parent: 0,component: 0,keys: 1,label: 0)
+	nodes[1]=SesSelectNode(site: 1,number: 3,parent: 2,component: 1,keys: 1,label: 1)
+	nodes[2]=SesSelectNode(site: 1,number: 4,parent: 2,component: 2,keys: 1,label: 2)
+	sites[0]=SesSelectLocation(site: 0,place: 1)
+	sites[1]=SesSelectLocation(site: 1,place: 2)
+	let selected=ses_select_target(scene: nodes.as_slice(),tag: 0,label: 2,number: 0)
+	if selected!=3: return false
+	let item=nodes[as_u32(selected)-1]
+	return ses_select_node(scene: nodes.as_slice(),locations: sites.as_slice(),place: 2,keys: item.keys,component: item.component,edit work: work.as_mut_slice())==3
+
+pub fn test_ses_selection_scene_13() -> bool:
+	var nodes: FixedArray[SesSelectNode,3]=fixed_new()
+	var sites: FixedArray[SesSelectLocation,2]=fixed_new()
+	var work: FixedArray[u32,2]=fixed_new()
+	nodes[0]=SesSelectNode(site: 0,number: 2,parent: 0,component: 0,keys: 1,label: 0)
+	nodes[1]=SesSelectNode(site: 1,number: 3,parent: 2,component: 1,keys: 1,label: 1)
+	nodes[2]=SesSelectNode(site: 1,number: 4,parent: 2,component: 2,keys: 1,label: 2)
+	sites[0]=SesSelectLocation(site: 0,place: 1)
+	sites[1]=SesSelectLocation(site: 1,place: 2)
+	return ses_select_target(scene: nodes.as_slice(),tag: 1,label: 0,number: 1)==0
+
+pub fn test_ses_selection_scene_14() -> bool:
+	var nodes: FixedArray[SesSelectNode,3]=fixed_new()
+	var sites: FixedArray[SesSelectLocation,2]=fixed_new()
+	var work: FixedArray[u32,2]=fixed_new()
+	nodes[0]=SesSelectNode(site: 0,number: 2,parent: 0,component: 0,keys: 1,label: 0)
+	nodes[1]=SesSelectNode(site: 1,number: 3,parent: 2,component: 1,keys: 1,label: 1)
+	nodes[2]=SesSelectNode(site: 1,number: 4,parent: 2,component: 2,keys: 1,label: 2)
+	sites[0]=SesSelectLocation(site: 0,place: 1)
+	sites[1]=SesSelectLocation(site: 1,place: 2)
+	return ses_select_target(scene: nodes.as_slice(),tag: 0,label: 3,number: 0)==0
+
+pub fn test_ses_selection_scene_15() -> bool:
+	var nodes: FixedArray[SesSelectNode,3]=fixed_new()
+	var sites: FixedArray[SesSelectLocation,2]=fixed_new()
+	var work: FixedArray[u32,2]=fixed_new()
+	nodes[0]=SesSelectNode(site: 0,number: 2,parent: 0,component: 0,keys: 1,label: 0)
+	nodes[1]=SesSelectNode(site: 1,number: 3,parent: 2,component: 1,keys: 1,label: 1)
+	nodes[2]=SesSelectNode(site: 1,number: 4,parent: 2,component: 2,keys: 1,label: 2)
+	sites[0]=SesSelectLocation(site: 0,place: 1)
+	sites[1]=SesSelectLocation(site: 1,place: 2)
+	return ses_select_target(scene: nodes.as_slice(),tag: 2,label: 0,number: 0)==0

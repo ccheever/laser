@@ -1,3 +1,5 @@
+from "shared.lsrk" import T262Span, T262Row
+
 fn t262_name(tag: u32,edit dst: Slice[u8],pos: u32) -> u32:
 	if tag==0: return t262_put(edit dst:,pos:,s:b"passed")
 	if tag==1: return t262_put(edit dst:,pos:,s:b"passed-strict")
@@ -120,3 +122,65 @@ pub fn t262_feature(edit counts: Slice[u64],tag: u32) -> bool:
 	if i>2: i=2
 	counts[i]+=1
 	return true
+
+// Sort observations once. Adjacent equal names form a group. The
+// bounded report retains the first forty groups by failure count,
+// preserving key order on ties. No per-feature heap or host map.
+@export_abi
+pub fn t262_features(data: Slice[u8],rows: Slice[T262Row],edit ids: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var counts: FixedArray[u64,3]=fixed_new()
+	if not t262_order(data:,rows:,values:counts.as_slice(),mode:0,edit ids:): return 0xffffffff
+	var keys: FixedArray[T262Row,40]=fixed_new()
+	var pass: FixedArray[u64,40]=fixed_new()
+	var strict: FixedArray[u64,40]=fixed_new()
+	var misses: FixedArray[u64,40]=fixed_new()
+	var kept: u32=0
+	var i: u32=0
+	while i<rows.len:
+		let first=rows[ids[i]]
+		let name=data.take(first.key.hi).tail(first.key.lo)
+		for c in 0..<3: counts[c]=0
+		while i<rows.len:
+			let r=rows[ids[i]]
+			if not t262_eq(a:name,b:data.take(r.key.hi).tail(r.key.lo)): break
+			if not t262_feature(edit counts:counts.as_mut_slice(),tag:r.tag): return 0xffffffff
+			i+=1
+		var k=kept
+		while k>0 and misses[k-1]<counts[2]:
+			if k<40:
+				keys[k]=keys[k-1]
+				pass[k]=pass[k-1]
+				strict[k]=strict[k-1]
+				misses[k]=misses[k-1]
+			k=k-1
+		if k<40:
+			keys[k]=first
+			pass[k]=counts[0]
+			strict[k]=counts[1]
+			misses[k]=counts[2]
+			if kept<40: kept+=1
+	var n: u32=0
+	for j in 0..<kept:
+		let span=keys[j].key
+		n=t262_put(edit dst:,pos:n,s:b"| ")
+		n=t262_put(edit dst:,pos:n,s:data.take(span.hi).tail(span.lo))
+		n=t262_put(edit dst:,pos:n,s:b" | ")
+		n=t262_dec(edit dst:,pos:n,value:pass[j])
+		n=t262_put(edit dst:,pos:n,s:b" | ")
+		n=t262_dec(edit dst:,pos:n,value:strict[j])
+		n=t262_put(edit dst:,pos:n,s:b" | ")
+		n=t262_dec(edit dst:,pos:n,value:misses[j])
+		n=t262_put(edit dst:,pos:n,s:b" |\x0a")
+	return n
+
+@export_abi
+pub fn t262_reason_row(index: u32,reason: Slice[u8],count: u64,edit dst: Slice[u8]) -> u32:
+	if index>=60: return 0
+	var n=t262_put(edit dst:,pos:0,s:b"| ")
+	for i in 0..<reason.len:
+		if reason[i]==124: n=t262_put(edit dst:,pos:n,s:b"\x5c")
+		n=t262_put(edit dst:,pos:n,s:reason.take(i+1).tail(i))
+	n=t262_put(edit dst:,pos:n,s:b" | ")
+	n=t262_dec(edit dst:,pos:n,value:count)
+	return t262_put(edit dst:,pos:n,s:b" |\x0a")

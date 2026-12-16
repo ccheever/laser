@@ -12,8 +12,13 @@ pub fn test_ce_projection_invalid_order() -> bool:
 	p[0]=1
 	w[0]=18446744073709551615
 	w[1]=1
-	if ce_projection_stays(n: 2, places: p.as_slice(), weights: w.as_slice(), edit keep: k.as_mut_slice())!=2: return false
-	return k[0]==3
+	if ce_projection_weighted(n: 2, places: p.as_slice(), weights: w.as_slice(), checked: true, edit keep: k.as_mut_slice())!=2: return false
+	if k[0]!=3 or k[1]!=0: return false
+	if ce_projection_stays(n: 2, places: p.as_slice(), weights: w.as_slice(), edit keep: k.as_mut_slice())!=0: return false
+	if k[0]!=1 or k[1]!=0: return false
+	w[0]=18446744073709551614
+	if ce_projection_weighted(n: 2, places: p.as_slice(), weights: w.as_slice(), checked: true, edit keep: k.as_mut_slice())!=0: return false
+	return k[0]==1 and k[1]==1
 
 @export_abi
 pub fn test_ce_projection_order_boundary() -> bool:

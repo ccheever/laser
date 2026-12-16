@@ -26,13 +26,21 @@ def dependencies(roles=False):
         for f in ('types','rom','common','build/rows'):
             prefix+='\n'+join.joined(schema/(f+'.lsrk')).expandtabs(2)
         for f in ('vendor/kernel/style/words','design/theme','design/roles'):
-            prefix+='\n'+join.joined(root/(f+'.lsrk')).expandtabs(2)
+            fragment=join.joined(root/(f+'.lsrk')).expandtabs(2)
+            # Only use theme helpers through the scoped leaf walk. The
+            # later design owner and lint exports require a full Forma job.
+            if f=='design/theme':
+                fragment=fragment[:fragment.index('\n// Origin dispatch')]
+            prefix+='\n'+fragment
     return prefix+'\n'
 
 def stage(work,body,roles=True):
     (work/'types.lsrk').write_bytes((root/'types.lsrk').read_bytes())
     import re
     modules=re.findall(r'^from "([^"]+)" import .*',body,re.M)
+    if roles and 'occurrences.lsrk' not in modules:
+        body='from "occurrences.lsrk" import ClOccurrence, cl_occ_add\n'+body
+        modules.append('occurrences.lsrk')
     for name in set(modules):
         (work/name).write_bytes((root/'shared'/name).read_bytes())
     if 'expansion.lsrk' in modules:

@@ -11,6 +11,8 @@ def read(file):
 
 
 def review(root):
+    from sweep_inputs import verify
+    print('Verified fast samples',verify(root))
     groups = [root / row['group'] for row in read(root / 'GROUPS.tsv')]
     sources = {p for folder in groups for p in folder.glob('*.lsrk')}
     sources.update(p for p in (root / 'shared').rglob('*.lsrk') if p.name != 'probe.lsrk')

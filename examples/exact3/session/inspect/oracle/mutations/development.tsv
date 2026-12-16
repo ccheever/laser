@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+development.lsrk	8	1	p>bytes.len or bytes.len-p<37	false	refused	1	if p>bytes.len or bytes.len-p<37: return false
+development.lsrk	27	1	not	(removed)	refused	2	if not ses_inspect_place(bytes:, p:, edit dst: places.tail_mut(8*i)): return -2
+development.lsrk	37	1	<	<=	SURVIVED	1	if size<0: return size
+development.lsrk	41	1	len<0	false	SURVIVED	2	if len<0: return len
+development.lsrk	42	1	!=	==	refused	1	if not ses_inspect_revision(required: site.verify!=0, published: site.published!=0, local: len!=0, expected: revision, actual: label.as_slice().take(as_u32(len))): return -20
+development.lsrk	59	1	found.matches>1	false	refused	1	if found.matches>1: return -22

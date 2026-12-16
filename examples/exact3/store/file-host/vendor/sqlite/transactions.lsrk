@@ -1,8 +1,7 @@
 // op zero starts an epoch advance or user batch. 1/2 change the sync
 // setting, 3/4 acquire an immediate transaction, 5 reads its epoch,
 // 6 applies entries, 7 stamps, 8 commits. 9 rolls back by dropping.
-@export_abi
-pub fn sq_transaction(op: u32, advance, layout, strict, previous, sticky: bool, requested, recorded: u64, failure: u32) -> u32:
+fn sq_transition(op: u32, advance, layout, strict, previous, sticky: bool, requested, recorded: u64, failure: u32) -> u32:
 	if failure!=0:
 		if op>=5 and op<=7: return 9
 		if failure==SA_HOST and not advance: return 13
@@ -36,8 +35,7 @@ pub fn sq_budget(wal, edit: u64, advance, layout: bool) -> u64:
 
 // Each edit feeds one key length and value length. A 33rd entry is a
 // refusal, including a delete. The caller never fetches a later entry.
-@export_abi
-pub fn sq_credit(edit state: Slice[u64], wal, limit, reserve: u64, entry, end: bool, bytes: u64) -> u32:
+fn sq_charge(edit state: Slice[u64], wal, limit, reserve: u64, entry, end: bool, bytes: u64) -> u32:
 	if state.len!=2: return 2
 	if limit>=wal: return 0
 	if wal>reserve: return 2
@@ -51,8 +49,7 @@ pub fn sq_credit(edit state: Slice[u64], wal, limit, reserve: u64, entry, end: b
 
 // A read callback can reenter a cursor that already holds a snapshot.
 // Never open a second transaction on that path.
-@export_abi
-pub fn sq_gather(op: u32, nested, failed: bool, index, length: u64) -> u32:
+fn sq_snapshot(op: u32, nested, failed: bool, index, length: u64) -> u32:
 	if failed: return 6
 	if op==0 or op==1:
 		if index<length: return 1
@@ -161,3 +158,89 @@ pub fn sq_delete(op: u32, failed: bool) -> u32:
 pub fn sq_scan_sql(reverse: bool) -> u32:
 	if reverse: return 17
 	return 16
+
+
+// The host lends the generated record for the life of a connection.
+// Only opaque SQLite resources and the original error payload stay outside.
+pub record SqHandle:
+	epoch: u64
+	wal_limit: u64
+	edit_limit: u64
+	local_payload: u64
+	strict: u32
+	sticky: u32
+
+fn sq_attached(edit h: SqHandle, opened: Slice[u64]) -> bool:
+	requires opened.len==16
+	h.epoch=opened[2]
+	h.wal_limit=opened[13]
+	h.edit_limit=opened[14]
+	h.local_payload=opened[15]
+	h.strict=1
+	h.sticky=0
+	return true
+
+@export_abi
+pub fn sq_attach(edit h: SqHandle, opened: Slice[u64]) -> bool:
+	if opened.len!=16: return false
+	return sq_attached(edit h:, opened:)
+
+pub record SqCommit:
+	op: u32
+	recorded: u64
+	stamp: u8
+	pragma: u32
+
+// A failed synchronous pragma leaves the previous setting in force.
+// A failed write is latched only after its transaction has rolled back.
+@export_abi
+pub fn sq_transaction(edit h: SqHandle, edit tx: SqCommit, advance, layout, strict: bool, failure: u32) -> u32:
+	let op=tx.op
+	if failure==0:
+		if op==1: h.strict=1
+		if op==2: h.strict=0
+	let next=sq_transition(op:, advance:, layout:, strict:, previous: h.strict!=0, sticky: h.sticky!=0, requested: h.epoch, recorded: tx.recorded, failure:)
+	if next==1: tx.pragma=24
+	if next==2: tx.pragma=25
+	if next==13: h.sticky=1
+	tx.op=next
+	return next
+
+pub record SqEdit:
+	key: u32
+	value: u32
+
+// The first call borrows no entries. Ask for the bounded prefix only
+// in the reserve window. Refuse on the first oversized edit.
+@export_abi
+pub fn sq_credit(wal, limit, reserve: u64, supplied: bool, entries: Slice[SqEdit]) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 2]=fixed_new()
+	let first=sq_charge(edit state: state.as_mut_slice(), wal:, limit:, reserve:, entry: false, end: false, bytes: 0)
+	if first!=1 or not supplied: return first
+	for i in 0..<entries.len:
+		let row=entries[i]
+		let size=as_u64(row.key)+as_u64(row.value)
+		let reply=sq_charge(edit state: state.as_mut_slice(), wal:, limit:, reserve:, entry: true, end: false, bytes: size)
+		if reply!=1: return reply
+	return 0
+
+pub record SqCursor:
+	index: u64
+	nested: u32
+	op: u32
+
+// Validation and lookup both start at the first key. A failed
+// completion does not advance either pass.
+@export_abi
+pub fn sq_gather(edit cursor: SqCursor, nested, failed: bool, length: u64) -> u32:
+	let op=cursor.op
+	if not failed:
+		if op==1 or op==5:
+			if cursor.index>=length: return 6
+			cursor.index=cursor.index+1
+		if op==2 and nested: cursor.nested=1
+		if op==4: cursor.index=0
+	let next=sq_snapshot(op:, nested: cursor.nested!=0, failed:, index: cursor.index, length:)
+	cursor.op=next
+	return next

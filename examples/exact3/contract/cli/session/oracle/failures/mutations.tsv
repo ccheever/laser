@@ -159,6 +159,18 @@ cx.lsrk	148	1	not	(removed)	refused	8	if not cli_overlays_replace(edit overlays:
 cx.lsrk	156	1	r.status!=0	false	refused	9	if r.status!=0: return r	refused	3214567e
 cx.lsrk	156	1	!=	==	refused	9	if r.status!=0: return r	refused	3214567e
 cx.lsrk	156	1	r.status!=0	true	refused	8	if r.status!=0: return r	refused	3214567e
+kept_slot.lsrk	6	1	writable	false	refused	3	if writable: return slot	-	3214567e
+kept_slot.lsrk	6	1	writable	true	refused	3	if writable: return slot	-	3214567e
+kept_slot.lsrk	7	1	slot>=rows.len	true	refused	3	if slot>=rows.len: return CLI_SESSION_NONE	-	3214567e
+kept_slot.lsrk	7	1	>=	>	refused	4	if slot>=rows.len: return CLI_SESSION_NONE	-	3214567e
+kept_slot.lsrk	7	1	slot>=rows.len	false	refused	6	if slot>=rows.len: return CLI_SESSION_NONE	-	3214567e
+kept_slot.lsrk	10	1	row.file==CLI_SESSION_NONE or held.types==CLI_SESSION_NONE or held.expanded==CLI_SESSION_NONE	false	refused	3	if row.file==CLI_SESSION_NONE or held.types==CLI_SESSION_NONE or held.expanded==CLI_SESSION_NONE: return CLI_SESSION_NONE	-	3214567e
+kept_slot.lsrk	10	1	==	!=	refused	4	if row.file==CLI_SESSION_NONE or held.types==CLI_SESSION_NONE or held.expanded==CLI_SESSION_NONE: return CLI_SESSION_NONE	-	3214567e
+kept_slot.lsrk	10	1	or	and	refused	3	if row.file==CLI_SESSION_NONE or held.types==CLI_SESSION_NONE or held.expanded==CLI_SESSION_NONE: return CLI_SESSION_NONE	-	3214567e
+kept_slot.lsrk	10	1	row.file==CLI_SESSION_NONE or held.types==CLI_SESSION_NONE or held.expanded==CLI_SESSION_NONE	true	refused	5	if row.file==CLI_SESSION_NONE or held.types==CLI_SESSION_NONE or held.expanded==CLI_SESSION_NONE: return CLI_SESSION_NONE	-	3214567e
+kept_slot.lsrk	10	1	or	and	refused	8	if row.file==CLI_SESSION_NONE or held.types==CLI_SESSION_NONE or held.expanded==CLI_SESSION_NONE: return CLI_SESSION_NONE	-	3214567e
+kept_slot.lsrk	10	1	==	!=	refused	7	if row.file==CLI_SESSION_NONE or held.types==CLI_SESSION_NONE or held.expanded==CLI_SESSION_NONE: return CLI_SESSION_NONE	-	3214567e
+kept_slot.lsrk	10	1	==	!=	refused	8	if row.file==CLI_SESSION_NONE or held.types==CLI_SESSION_NONE or held.expanded==CLI_SESSION_NONE: return CLI_SESSION_NONE	-	3214567e
 observe.lsrk	7	1	not active	true	refused	3	if not active: return used	-	3214567e
 observe.lsrk	7	1	not active	false	refused	2	if not active: return used	-	3214567e
 observe.lsrk	8	1	used>=paths.len	false	refused	3	if used>=paths.len: return CLI_SESSION_NONE	-	3214567e
@@ -239,46 +251,46 @@ path_order.lsrk	46	1	a<b	true	refused	2	if a<b: return -1	-	91ed8193 or 335a4d45
 path_order.lsrk	47	1	a>b	false	refused	6	if a>b: return 1	-	91ed8193 or 335a4d45
 path_order.lsrk	47	1	>	>=	refused	4	if a>b: return 1	-	91ed8193 or 335a4d45
 path_order.lsrk	47	1	a>b	true	refused	2	if a>b: return 1	-	91ed8193 or 335a4d45
-retained.lsrk	16	1	<=	<	refused	5	requires stop<=1	-	3214567e
-retained.lsrk	24	1	==	!=	refused	10	return stop==1	-	3214567e
-retained.lsrk	30	1	>	>=	refused	6	if state.offered==CLI_SESSION_NONE or mapped>1: return false	-	3214567e
-retained.lsrk	30	1	false	true	refused	11	if state.offered==CLI_SESSION_NONE or mapped>1: return false	-	3214567e
-retained.lsrk	30	1	state.offered==CLI_SESSION_NONE or mapped>1	false	refused	8	if state.offered==CLI_SESSION_NONE or mapped>1: return false	-	3214567e
-retained.lsrk	30	1	state.offered==CLI_SESSION_NONE or mapped>1	true	refused	7	if state.offered==CLI_SESSION_NONE or mapped>1: return false	-	3214567e
-retained.lsrk	32	1	not entries.push(offer)	true	refused	7	if not entries.push(offer): return false	-	3214567e
-retained.lsrk	32	1	not entries.push(offer)	false	refused	7	if not entries.push(offer): return false	-	3214567e
-retained.lsrk	32	1	false	true	SURVIVED	7	if not entries.push(offer): return false	-	3214567e
-retained.lsrk	35	1	==	!=	refused	3	let at=cli_retention_try(entries:, edit state: trial, parses:, file:, strings:, mapped: mapped==1)	-	3214567e
-retained.lsrk	36	1	==	!=	refused	6	if at==CLI_SESSION_NONE: return false	-	3214567e
-retained.lsrk	36	1	at==CLI_SESSION_NONE	false	refused	8	if at==CLI_SESSION_NONE: return false	-	3214567e
-retained.lsrk	38	1	true	false	refused	12	return true	-	3214567e
-retained.lsrk	42	1	state.keep==0	true	refused	6	if state.keep==0: return false	-	3214567e
-retained.lsrk	42	1	state.keep==0	false	refused	13	if state.keep==0: return false	-	3214567e
-retained.lsrk	42	1	false	true	refused	8	if state.keep==0: return false	-	3214567e
-retained.lsrk	44	1	not cli_retention_save(edit entries:, edit state:, row:)	true	refused	1	if not cli_retention_save(edit entries:, edit state:, row:): return false	-	3214567e
-retained.lsrk	44	1	not	(removed)	refused	9	if not cli_retention_save(edit entries:, edit state:, row:): return false	-	3214567e
-retained.lsrk	59	1	not	(removed)	refused	6	if not types_equal: types=1	-	3214567e
-retained.lsrk	59	1	not types_equal	false	refused	9	if not types_equal: types=1	-	3214567e
-retained.lsrk	59	1	not types_equal	true	refused	9	if not types_equal: types=1	-	3214567e
-retained.lsrk	60	1	not expanded_equal	false	refused	11	if not expanded_equal: expanded=1	-	3214567e
-retained.lsrk	60	1	not	(removed)	refused	7	if not expanded_equal: expanded=1	-	3214567e
-retained.lsrk	60	1	not expanded_equal	true	refused	4	if not expanded_equal: expanded=1	-	3214567e
-retained.lsrk	64	1	not	(removed)	refused	8	return not cli_retention_refused(edit state:)	-	3214567e
-retained.lsrk	71	1	errors.len!=0	true	refused	7	if errors.len!=0: first=errors[0]	-	3214567e
-retained.lsrk	71	1	errors.len!=0	false	refused	9	if errors.len!=0: first=errors[0]	-	3214567e
-retained.lsrk	78	1	reused	false	refused	8	if reused: state.reused=1	-	3214567e
-retained.lsrk	85	1	!=	==	refused	3	return environment_value!=CLI_SESSION_NONE	-	3214567e
-retained.lsrk	91	1	==	!=	refused	5	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-	3214567e
-retained.lsrk	91	1	or	and	refused	6	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-	3214567e
-retained.lsrk	91	1	s.offered==CLI_SESSION_NONE or not accepted or done>count	true	refused	9	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-	3214567e
-retained.lsrk	91	1	not	(removed)	refused	8	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-	3214567e
-retained.lsrk	91	1	>	>=	refused	8	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-	3214567e
-retained.lsrk	91	1	or	and	refused	8	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-	3214567e
-retained.lsrk	92	1	done==count	false	refused	5	if done==count: return CLI_SESSION_NONE	-	3214567e
-retained.lsrk	104	1	not cli_retention_keep_paths(edit state:, paths: 0)	false	refused	7	if not cli_retention_keep_paths(edit state:, paths: 0): return false	-	3214567e
-retained.lsrk	104	1	not	(removed)	refused	5	if not cli_retention_keep_paths(edit state:, paths: 0): return false	-	3214567e
-retained.lsrk	104	1	not cli_retention_keep_paths(edit state:, paths: 0)	true	refused	6	if not cli_retention_keep_paths(edit state:, paths: 0): return false	-	3214567e
-retained.lsrk	109	1	true	false	refused	10	return true	-	3214567e
+retained.lsrk	16	1	<=	<	refused	10	requires stop<=1	-	3214567e
+retained.lsrk	31	1	state.offered==none or mapped>1 or offer.file==none	false	refused	4	if state.offered==none or mapped>1 or offer.file==none: return empty	-	3214567e
+retained.lsrk	31	1	state.offered==none or mapped>1 or offer.file==none	true	refused	6	if state.offered==none or mapped>1 or offer.file==none: return empty	-	3214567e
+retained.lsrk	37	1	==	!=	refused	6	if loan.types==none or loan.expanded==none: return empty	-	3214567e
+retained.lsrk	37	1	==	!=	refused	7	if loan.types==none or loan.expanded==none: return empty	-	3214567e
+retained.lsrk	37	1	or	and	refused	6	if loan.types==none or loan.expanded==none: return empty	-	3214567e
+retained.lsrk	54	1	not cli_kept_save(edit entries:, edit state: trial, edit capture:, file:, strings:, mapped:)	true	refused	1	if not cli_kept_save(edit entries:, edit state: trial, edit capture:, file:, strings:, mapped:): return cli_empty_loan()	-	3214567e
+retained.lsrk	71	1	>	>=	SURVIVED	8	if offered>last: last=offered	-	3214567e
+retained.lsrk	72	1	last>=4294967294	false	refused	5	if last>=4294967294: return CLI_SESSION_NONE	-	3214567e
+retained.lsrk	72	1	last>=4294967294	true	refused	7	if last>=4294967294: return CLI_SESSION_NONE	-	3214567e
+retained.lsrk	79	1	false	true	refused	8	if generation==0 or generation==CLI_SESSION_NONE: return false	-	3214567e
+retained.lsrk	79	1	generation==0 or generation==CLI_SESSION_NONE	true	refused	9	if generation==0 or generation==CLI_SESSION_NONE: return false	-	3214567e
+retained.lsrk	79	1	or	and	SURVIVED	10	if generation==0 or generation==CLI_SESSION_NONE: return false	-	3214567e
+retained.lsrk	86	1	false	true	SURVIVED	8	if not rows.push(root): return false	-	3214567e
+retained.lsrk	90	1	not	(removed)	refused	6	if not cs_file_publish(edit lease: doc, edit entries: rows, edit links: edges, cells: cells.as_slice(), root: 0, diagnostics: empty.as_slice().take(0)): return false	-	3214567e
+retained.lsrk	92	1	not ct_checked_create(edit file: header.as_mut_slice(), generation: checked, authored:, expanded:, types:)	false	refused	1	if not ct_checked_create(edit file: header.as_mut_slice(), generation: checked, authored:, expanded:, types:): return false	-	3214567e
+retained.lsrk	92	1	false	true	refused	10	if not ct_checked_create(edit file: header.as_mut_slice(), generation: checked, authored:, expanded:, types:): return false	-	3214567e
+retained.lsrk	92	1	not	(removed)	refused	8	if not ct_checked_create(edit file: header.as_mut_slice(), generation: checked, authored:, expanded:, types:): return false	-	3214567e
+retained.lsrk	96	1	not	(removed)	refused	10	if not ct_checked_release(edit file: header.as_mut_slice(), generation: checked): return false	-	3214567e
+retained.lsrk	96	1	not ct_checked_release(edit file: header.as_mut_slice(), generation: checked)	true	refused	1	if not ct_checked_release(edit file: header.as_mut_slice(), generation: checked): return false	-	3214567e
+retained.lsrk	97	1	false	true	refused	9	if not ok: return false	-	3214567e
+retained.lsrk	97	1	not ok	false	refused	9	if not ok: return false	-	3214567e
+retained.lsrk	103	1	scan_present	false	refused	9	if scan_present: scan=generation	-	3214567e
+retained.lsrk	103	1	scan_present	true	refused	10	if scan_present: scan=generation	-	3214567e
+retained.lsrk	107	1	not cli_borrow_checked(edit capture:, generation:, checked: generation, authored:, types: generation, expanded: generation)	true	refused	9	if not cli_borrow_checked(edit capture:, generation:, checked: generation, authored:, types: generation, expanded: generation): return cli_empty_loan()	-	3214567e
+retained.lsrk	117	1	not	(removed)	refused	7	if not types_equal: types=1	-	3214567e
+retained.lsrk	117	1	not types_equal	false	refused	8	if not types_equal: types=1	-	3214567e
+retained.lsrk	118	1	not	(removed)	refused	5	if not expanded_equal: expanded=1	-	3214567e
+retained.lsrk	122	1	not	(removed)	refused	7	return not cli_retention_refused(edit state:)	-	3214567e
+retained.lsrk	129	1	errors.len!=0	true	refused	10	if errors.len!=0: first=errors[0]	-	3214567e
+retained.lsrk	129	1	errors.len!=0	false	refused	8	if errors.len!=0: first=errors[0]	-	3214567e
+retained.lsrk	149	1	>	>=	refused	6	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-	3214567e
+retained.lsrk	149	1	==	!=	refused	7	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-	3214567e
+retained.lsrk	149	1	not	(removed)	refused	9	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-	3214567e
+retained.lsrk	149	1	s.offered==CLI_SESSION_NONE or not accepted or done>count	true	refused	9	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-	3214567e
+retained.lsrk	149	1	or	and	refused	8	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-	3214567e
+retained.lsrk	150	1	==	!=	refused	9	if done==count: return CLI_SESSION_NONE	-	3214567e
+retained.lsrk	150	1	done==count	true	refused	10	if done==count: return CLI_SESSION_NONE	-	3214567e
+retained.lsrk	162	1	false	true	refused	4	if not cli_retention_keep_paths(edit state:, paths: 0): return false	-	3214567e
+retained.lsrk	162	1	not cli_retention_keep_paths(edit state:, paths: 0)	false	refused	7	if not cli_retention_keep_paths(edit state:, paths: 0): return false	-	3214567e
 session.lsrk	42	1	count>entries.len/2 or raw==CLI_SESSION_NONE or key==CLI_SESSION_NONE or text==CLI_SESSION_NONE	true	refused	5	if count>entries.len/2 or raw==CLI_SESSION_NONE or key==CLI_SESSION_NONE or text==CLI_SESSION_NONE: return CLI_SESSION_NONE	-	3214567e
 session.lsrk	42	1	==	!=	refused	9	if count>entries.len/2 or raw==CLI_SESSION_NONE or key==CLI_SESSION_NONE or text==CLI_SESSION_NONE: return CLI_SESSION_NONE	-	3214567e
 session.lsrk	42	1	or	and	refused	9	if count>entries.len/2 or raw==CLI_SESSION_NONE or key==CLI_SESSION_NONE or text==CLI_SESSION_NONE: return CLI_SESSION_NONE	-	3214567e

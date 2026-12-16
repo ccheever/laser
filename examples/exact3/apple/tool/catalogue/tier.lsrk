@@ -1,0 +1,80 @@
+// Cargo and hourly names use exact bytes. The absent publisher and
+// the explicitly empty publisher have different admission rules.
+@export_abi
+pub fn at_catalogue_reads(present: bool, publishes: Slice[u8], declared: bool, resource: Slice[u8]) -> bool:
+	facets no_gc
+	return declared or not present or (publishes.len==resource.len and publishes.eq_at(0,resource))
+
+// 1 load the keyed catalogue, 2 probe a private directory first,
+// 3 publish by key, 4 publish with a possible private handoff,
+// 5 refuse a reader without the prerequisite. The publisher variable
+// uses std::env::var(...).ok(), including for malformed Unix bytes.
+@export_abi
+pub fn at_catalogue_prepare(prepare, simulator, declared, present: bool, publishes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let valid=present and base_validate(s: publishes)==as_u64(publishes.len)
+	var own=false
+	if simulator: own=at_catalogue_reads(present: true, publishes:, declared: false, resource: b"cache:apple-simulator")
+	else: own=at_catalogue_reads(present: true, publishes:, declared: false, resource: b"cache:apple-device")
+	if declared: return 2
+	if valid and not own: return 5
+	if prepare:
+		if valid: return 4
+		return 3
+	if valid: return 2
+	return 1
+
+// An hourly products path has a row parent and a run parent. Preserve
+// raw Unix spelling including non-UTF-8 directory components.
+@export_abi
+pub fn at_catalogue_tier(products: Slice[u8], simulator: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if products.len==0 or products[0]!=47: return 0
+	let leaf=at_audit_last(file: products)
+	if leaf.parent==0: return 0
+	let row=at_audit_last(file: products.take(leaf.parent))
+	var end=row.parent
+	if end==0: end=1
+	let run=products.take(end)
+	if simulator: return at_audit_join_path(base: run, name: b"prebuilt-apple-simulator", edit dst:)
+	return at_audit_join_path(base: run, name: b"prebuilt-apple-device", edit dst:)
+
+// Request 1 is symlink_metadata on the directory. Request 2 reads
+// the stamp. A missing private directory (4) permits keyed fallback.
+// A symlink or a failed stamp read refuses even an empty expected key.
+@export_abi
+pub fn at_catalogue_verify(phase: u32, private, ok, missing: bool, stamp, expected: Slice[u8]) -> u32:
+	facets no_gc
+	if phase==0: return 1
+	if phase==1:
+		if ok: return 2
+		if private and missing: return 4
+		return 5
+	if phase!=2: return 6
+	if not ok: return 5
+	if private:
+		if stamp.len==7 and stamp.eq_at(0,b"private"): return 3
+	else if stamp.len==expected.len and stamp.eq_at(0,expected): return 3
+	return 5
+
+@export_abi
+pub fn at_catalogue_stamp_path(directory: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return at_audit_join_path(base: directory, name: b"stamp", edit dst:)
+
+@export_abi
+pub fn at_catalogue_tier_error(issue: u32, simulator: bool, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if issue==1:
+		if simulator: return at_audit_path_emit(a: b"simulator catalogue reader has no cache:apple-simulator prerequisite", b: b"; declare it in prebuilt", c: b"", d: b"", edit dst:)
+		return at_audit_path_emit(a: b"device catalogue reader has no cache:apple-device prerequisite", b: b"; declare it in prebuilt", c: b"", d: b"", edit dst:)
+	if issue==2: return at_audit_path_emit(a: b"invalid private Apple catalogue ", b: text, c: b"; rerun its publisher", d: b"", edit dst:)
+	if issue==3:
+		let tail=b" was not published or has a stale stamp; run exact-apple-tool prebuild "
+		if simulator: return at_audit_path_emit(a: b"simulator catalogue for inputs ", b: text, c: tail, d: b"simulator", edit dst:)
+		return at_audit_path_emit(a: b"device catalogue for inputs ", b: text, c: tail, d: b"device", edit dst:)
+	if issue==4:
+		let tail=b"); prepare and link in one build"
+		if simulator: return at_audit_path_emit(a: b"simulator catalogue inputs are unkeyable (", b: text, c: tail, d: b"", edit dst:)
+		return at_audit_path_emit(a: b"device catalogue inputs are unkeyable (", b: text, c: tail, d: b"", edit dst:)
+	return 0

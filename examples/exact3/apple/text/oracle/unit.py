@@ -26,13 +26,39 @@ struct Metrics {width:f32,height:f32,baseline:f32}
 fn visible(y:f32,height:f32,scroll_y:f32,viewport_h:f32)->u32 {
     let vis_top = '''+vis+check+''' 1
 }
+fn enabled(windows:bool,lists:bool)->bool {
+    if !windows { return false; }
+    if !lists { return false; }
+    true
+}
 fn main(){
+    for w in [true,false] {
+        for l in [true,false] {
+            case!(apple_text_for_plan,enabled(w,l),w,l);
+        }
+    }
+    for present in [true,false] {
+        for len in [0u64,1,u64::MAX] {
+            for (product,selected,canvas) in [(true,false,false),(false,false,false),(false,true,false),(false,true,true),(false,false,true)] {
+                let path=if !present || len==0 {0} else if product {1} else if canvas {3} else if selected {2} else {1};
+                case!(apple_text_create_styled,path,present,len,product,selected,canvas);
+            }
+        }
+    }
     for (space,white) in [Normal,Nowrap,Pre,PreLine,PreWrap].into_iter().enumerate(){
         for width in [Definite(-0.),Definite(0.),Definite(-1.),Definite(80.),Definite(f32::INFINITY),MinContent,MaxContent] {
             let (tag,bits)=match width {Definite(w)=>(0,w.to_bits()),MinContent=>(1,0),MaxContent=>(2,0)};
             let out:f32=match width {'''+offer+'''};
             case!(apple_text_offer,out.to_bits(),tag,bits,space);
         }
+    }
+    let mut seed=0x5eedu32;
+    for _ in 0..64 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let white=Normal;
+        let width=Definite(f32::from_bits(seed));
+        let out:f32=match width {'''+offer+'''};
+        case!(apple_text_offer,out.to_bits(),0,seed,0);
     }
     let mut arena=Vec::new();
     for word in ["small","","large","wght=900","café","例","🧭"] {
@@ -59,6 +85,11 @@ fn main(){
         case!(apple_text_budget,bench,count,false);
         case!(apple_text_budget,prep,count,true);
     }
+    for v in [0xff9af638,0x7f800001,0x7fc00000,0x7f800000,0xff800000,1,0x80000000,0x43480001] {
+        for y in [300.0f32,301.0] {
+            case!(apple_text_visible,visible(y,10.,0.,f32::from_bits(v)),y.to_bits(),10f32.to_bits(),0u32,v);
+        }
+    }
     for s in [0f32,200.,-100.] {
         for v in [0f32,200.,240.] {
             for y in [-11f32,-10.,0.,89.,90.,91.,300.,301.,340.,341.,500.,501.,540.,541.] {
@@ -70,6 +101,8 @@ fn main(){
 '''
 
 faults=[
+    ('windows and lists','windows or lists','apple_text_for_plan'),
+    ('bytes==0','bytes==1','apple_text_create_styled'),
     ('return 2147483648','return 0','apple_text_offer'),
     ('as_u64(size)<<32','as_u64(size)<<31','apple_text_span'),
     ('bytes<=256','bytes<256','apple_text_label'),
@@ -79,45 +112,48 @@ faults=[
 
 paths=['src/text.rs','src/mac_text.rs','src/tier2_text.rs']
 def install(tree):
+    import os
+    dest=Path(os.environ['CARGO_TARGET_DIR'])/'apple-unit-text'
+    adapter=Path(__file__).resolve().parent/'adapter'
+    with (tree/'src/lib.rs').open('a') as f:
+        for name in ['styled','bucket','fonts','flow']:
+            print(f'#[allow(dead_code,unused_imports)] #[path="{dest}/{name}abi/{name}.rs"] mod {name}_k;',file=f)
+        print(f'#[allow(dead_code,unused_imports)] #[path="{dest}/tierabi/tier.rs"] mod tier_k;',file=f)
+    build=tree/'build.rs'
+    build.write_text(build.read_text().rsplit('}',1)[0]+
+        'println!("cargo:rustc-link-lib=static=fonts");println!("cargo:rustc-link-lib=static=flow");println!("cargo:rustc-link-lib=static=styled");println!("cargo:rustc-link-lib=static=bucket");println!("cargo:rustc-link-lib=static=appletexttier");}\n')
     p=tree/paths[0]
     s=p.read_text()
-    a=s.index('    let range = (')
-    b=s.index('    arena.extend',a)
-    s=s[:a]+'''    let span=crate::k_text::apple_text_span(
-        u32::try_from(arena.len()).expect("measurement arena exceeds u32"),
-        u32::try_from(text.len()).expect("measurement string exceeds u32")).unwrap();
-    let range=(span as u32,(span>>32) as u32);
-'''+s[b:]
-    a=s.index('        let width = match r.width')
-    b=s.index('        #[cfg(exact_apple_canvas)]',a)
-    s=s[:a]+'''        let (kind,bits)=match r.width {
-            Definite(w)=>(0,w.to_bits()),MinContent=>(1,0),MaxContent=>(2,0)
-        };
-        let space=match p.white_space { Nowrap=>1, Pre=>2, _=>0 };
-        let width=f32::from_bits(crate::k_text::apple_text_offer(kind,bits,space).unwrap());
-'''+s[b:]
-    p.write_text(s)
+    a=s.index('fn bytes(')
+    b=s.index('#[cfg(not(exact_core_product))]\nimpl Session')
+    canvas="""
+        #[cfg(exact_apple_canvas)]
+        let width=if action==2 {
+            let unwrapped=unsafe { *loan.as_ptr().add(1).cast::<MeasureParagraph>() };
+            min_content::width(r,runs,&arena,|parts,bytes| {
+                min_content::advance(self.0,parts,&unwrapped,bytes)
+            })
+        } else {width};
+        #[cfg(exact_apple_canvas)]
+        if action==3 || width.is_nan() {
+            assert!(call.finish(0,-1).unwrap());
+            return unsafe { *result.as_ptr().cast::<Metrics>() };
+        }"""
+    s=s[:a]+'use exact_schema::{TextStyle, Paragraph, AxisOffer};\n'+(adapter/'input.rs').read_text()+(adapter/'styled.rs').read_text().replace('// CANVAS',canvas)+s[b:]
+    s=s.replace('if bytes.is_null() || len == 0 {','if crate::k_text::apple_text_create_styled(!bytes.is_null(),len as u64,cfg!(exact_core_product),true,cfg!(exact_apple_canvas)).unwrap()==0 {')
+    p.write_text(s.replace('MeasureRun, ResolvedStyle','MeasureRun'))
     p=tree/paths[1]
-    s=p.read_text()
-    a=s.index('        if run.text.len()')
-    b=s.index('            return self.platform.measure',a)
-    s=s[:a]+'''        let flags=1 | (((run.style==request.paragraph.strut) as u32)<<1)
-            | ((run.inline.is_none() as u32)<<2) | ((run.edges.is_empty() as u32)<<3)
-            | (((request.height==AxisOffer::MaxContent) as u32)<<4)
-            | ((request.exclusions.is_empty() as u32)<<5) | (((request.atoms==Default::default()) as u32)<<6);
-        if !crate::k_text::apple_text_label(run.text.len() as u64,flags).unwrap() {
-'''+s[b:]
-    s=s.replace('if answer.width.is_finite() && answer.height.is_finite() && answer.baseline.is_finite() {','''let action=crate::k_text::apple_text_store(answer.width.to_bits(), answer.height.to_bits(),
-            answer.baseline.to_bits(), self.entries.borrow()[index].len() as u32).unwrap();
-        if action!=0 {''').replace('if bucket.len() == WAYS {','if action==2 {')
-    p.write_text(s)
+    s=p.read_text().replace('use std::collections::VecDeque;', '')
+    s=s[:s.index('    if const { super::LINKS')]+"""    let windows=const { super::LINKS.selection() & exact_core_plan::WINDOWS != 0 };
+    if !crate::k_text::apple_text_for_plan(windows,windows && crate::plan_has_list(plan)).unwrap() {
+        return platform;
+    }
+    cached(platform)
+}
+
+"""+s[s.index('fn cached('):]
+    p.write_text(s[:s.index('fn cached(')]+(adapter/'mac.rs').read_text()+s[s.index('#[cfg(test)]'):])
     p=tree/paths[2]
     s=p.read_text().replace('(count as usize).clamp(12, 2000)','crate::k_text::apple_text_budget(count,false).unwrap() as usize').replace('(count as usize).clamp(1, 5000)','crate::k_text::apple_text_budget(count,true).unwrap() as usize')
-    a=s.index('                if p.y + p.height < vis_top')
-    b=s.index('                p.prepared.settings',a)
-    s=s[:a]+'''                match crate::k_text::apple_text_visible(p.y.to_bits(),p.height.to_bits(),
-                    scroll_y.to_bits(),viewport_h.to_bits()).unwrap() {
-                    0 => continue, 2 => break, _ => {}
-                }
-'''+s[b:]
-    p.write_text(s)
+    import runpy
+    p.write_text(runpy.run_path(str(adapter/'tier.py'))['install'](s))

@@ -113,3 +113,42 @@ impl Syntax {
         self.row(20, 0, &fields)
     }
 }
+
+// The Forma parser's size/tag/line/column header and text fields.
+// Unobserved condition lists and metadata stay in the borrowed Design.
+#[derive(Default)]
+pub struct FormaInput(pub Vec<u8>);
+impl FormaInput {
+    fn word(&mut self, n: u32) {
+        self.0.extend(n.to_le_bytes());
+    }
+    fn string_field(&mut self, s: &str) {
+        self.word(s.len().try_into().unwrap());
+        self.0.extend(s.as_bytes());
+    }
+    pub fn row(&mut self, tag: u32, line: u32, col: u32, name: &str, value: &str, value_col: u32) {
+        let start = self.0.len();
+        for x in [0, tag, line, col] {
+            self.word(x)
+        }
+        if tag != 11 {
+            self.string_field(name)
+        }
+        if matches!(tag, 3..=6 | 11) {
+            if tag != 11 {
+                self.word(u32::MAX)
+            }
+            self.word(value_col);
+            self.string_field(value);
+        }
+        let size = u32::try_from(self.0.len() - start).unwrap();
+        self.0[start..start + 4].copy_from_slice(&size.to_le_bytes());
+    }
+    pub fn word_at(bytes: &[u8], at: usize) -> u32 {
+        u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap())
+    }
+    pub fn field(bytes: &[u8], at: usize) -> String {
+        let n = Self::word_at(bytes, at) as usize;
+        String::from_utf8(bytes[at + 4..at + 4 + n].to_vec()).unwrap()
+    }
+}

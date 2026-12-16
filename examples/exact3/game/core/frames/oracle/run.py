@@ -344,7 +344,7 @@ result = dict(compiler_pin=compiler,exact3_pin=env.get('EXACT3_PIN') or
                      '2':dict(tests=n+more+retained,main=n,additional=more,warm=retained,commands=commands['2'])})
 integrated=output/'bridge'
 integrated.mkdir()
-for src in owned.providers('pair'):
+for src in [*owned.providers('pair'),home.parent/'shared/meter.lsrk']:
     shutil.copyfile(src,integrated/src.name)
     assert src.read_bytes()==(integrated/src.name).read_bytes()
 (integrated/'frames.lsrk').write_text(bridge())
@@ -361,6 +361,7 @@ with sp.Popen(['python3','-B',oracle/'mutate.py']) as faults:
 finish(result,output,integrated)
 r=result['rungs']['2']
 r['vectors']['fixes']=len(Path('fixes.txt').read_text().splitlines())
+r['vectors']['table']=len(Path('warm/table.txt').read_text().splitlines())
 r['field_runs']=field_runs
 for name,entry in closed.items():
     r[name]=dict(tests=entry['tests'],sha256=entry['sha256'])

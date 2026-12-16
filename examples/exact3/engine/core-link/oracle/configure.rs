@@ -1,5 +1,11 @@
 use exact_plan::*;
 pub fn cases() {
+    generate(false)
+}
+pub fn polls() {
+    generate(true)
+}
+fn generate(polls: bool) {
     let mut p =
         contract::compile("component App\n  view\n    view grid-template-columns=\"1fr 1fr\"\n")
             .unwrap();
@@ -57,6 +63,23 @@ pub fn cases() {
             .map(|v| probes::tracks(v.1).is_some())
             .collect::<Vec<_>>();
         let answer = probes::configured(&p);
+        if polls {
+            let strings = inputs
+                .iter()
+                .map(|&(_, raw)| {
+                    let css = exact_kernel_style::style::GridTracks::parse(raw)
+                        .map(|g| g.css().to_owned());
+                    let words = probes::tracks(raw).map(|ts| {
+                        ts.into_iter()
+                            .flat_map(super::values::record)
+                            .collect::<Vec<_>>()
+                    });
+                    (css, words)
+                })
+                .collect::<Vec<_>>();
+            println!("{}", serde_json::json!(["grid_step", ids, strings, answer]));
+            continue;
+        }
         println!(
             "{}",
             serde_json::json!(["configure", ids, responses, answer])

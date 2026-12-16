@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+position.lsrk	24	1	>	>=	refused	3	while p>0:
+position.lsrk	27	1	last==s.len	true	refused	3	if last==s.len:
+position.lsrk	32	1	==	!=	refused	3	if last==s.len: return none
+position.lsrk	38	1	first==0 and not provenance	true	refused	3	if first==0 and not provenance: return none
+position.lsrk	38	1	first==0 and not provenance	false	refused	4	if first==0 and not provenance: return none
+position.lsrk	38	1	==	!=	refused	3	if first==0 and not provenance: return none

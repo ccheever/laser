@@ -1,0 +1,158 @@
+from "shared.lsrk" import LcCapture
+from "captures.lsrk" import lc_capture_relocate
+
+fn lcc_push(edit dst: Slice[u8], edit pos: Slice[u32], s: Slice[u8]) -> bool:
+	facets fuel
+	return base_append(s:, edit dst:, edit state: pos)
+
+fn lcc_num(edit dst: Slice[u8], edit pos: Slice[u32], n: u64) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 20]=fixed_new()
+	let size=base_digits(bits: n, is_signed: false, edit dst: buf.as_mut_slice())
+	return lcc_push(edit dst:, edit pos:, s: buf.as_slice().take(as_u32(size)))
+
+fn lcc_status(pos: Slice[u32]) -> i64:
+	if pos[1]!=0: return -1
+	return as_i64(pos[0])
+
+fn lcc_error_text(code: i64, seed: u64, got, want: u32, identity: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var state: FixedArray[u32, 2]=fixed_new()
+	let pos=state.as_mut_slice()
+	if code== -3:
+		let _=lcc_push(edit dst:, edit pos:, s: b"a capture file needs a header")
+	if code== -4 or code== -5:
+		if code== -4:
+			let _=lcc_push(edit dst:, edit pos:, s: b"the development")
+		else:
+			let _=lcc_push(edit dst:, edit pos:, s: b"the held-out")
+		let _=lcc_push(edit dst:, edit pos:, s: b" captures are not of generation ")
+		let _=lcc_push(edit dst:, edit pos:, s: identity)
+		let _=lcc_push(edit dst:, edit pos:, s: b" with the other set; recapture both")
+	if code==1:
+		let _=lcc_push(edit dst:, edit pos:, s: b"missing capture for seed ")
+		let _=lcc_num(edit dst:, edit pos:, n: seed)
+	if code==2:
+		let _=lcc_push(edit dst:, edit pos:, s: b"expected seed ")
+		let _=lcc_num(edit dst:, edit pos:, n: seed)
+		let _=lcc_push(edit dst:, edit pos:, s: b" first")
+	if code>=3 and code<=5:
+		let _=lcc_push(edit dst:, edit pos:, s: b"seed ")
+		let _=lcc_num(edit dst:, edit pos:, n: seed)
+		if code==3:
+			let _=lcc_push(edit dst:, edit pos:, s: b": the writers now produce another document than the one measured; recapture")
+		if code==4:
+			let _=lcc_push(edit dst:, edit pos:, s: b": expected one frames digest of 32 lowercase hexadecimal digits")
+		if code==5:
+			let _=lcc_push(edit dst:, edit pos:, s: b": captured ")
+			let _=lcc_num(edit dst:, edit pos:, n: as_u64(got))
+			let _=lcc_push(edit dst:, edit pos:, s: b" of ")
+			let _=lcc_num(edit dst:, edit pos:, n: as_u64(want))
+			let _=lcc_push(edit dst:, edit pos:, s: b" boxes")
+	if code==6:
+		let _=lcc_push(edit dst:, edit pos:, s: b"extra captures in development")
+	if code==7:
+		let _=lcc_push(edit dst:, edit pos:, s: b"extra captures in held-out")
+	return lcc_status(pos)
+
+// The field parser accepts offsets into the original file. Reserve all
+// headers first so that every list span stays relative to this frame tape.
+fn lcc_tabbed(s: Slice[u8], begin, end: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var count: u32=0
+	for i in begin..<end:
+		if s[i]==9: count+=1
+	if dst.len<2 or count>(dst.len-1)/17: return -1
+	var used=1+17*count
+	for i in 0..<used: dst[i]=0
+	dst[0]=as_i32(count)
+	var at=begin
+	for j in 0..<count:
+		let stop=lcc_stop(s:, at: at+1, end:, sep: 9)
+		let result=lcc_row(s:, begin: at+1, end: stop, used:, p: 1+j*17, edit dst:)
+		if result<0: return result
+		used=as_u32(result)
+		at=stop
+	return as_i64(used)
+
+// A positive status is the diagnostic length. Neither set is published
+// until both return zero. Absolute digest spans refer to the held file.
+fn lcc_set(n, corpus, set_id: u32, file: Slice[u8], offset: u32, v2, v4, v5, observation: Slice[u8], edit work: Slice[u8], edit index: Slice[u64], edit frames: Slice[i32], edit msg: Slice[u8]) -> i64:
+	facets fuel
+	if as_u64(n)>lc_ranges_len(corpus): return -2
+	let first=lc_ranges_seeds(corpus:, set_id:)
+	if index.len<4*n: return -1
+	var html: FixedArray[u8, 8192]=fixed_new()
+	var key: FixedArray[u8, 32]=fixed_new()
+	var boxes: FixedArray[u32, 1]=fixed_new()
+	var number: FixedArray[u64, 1]=fixed_new()
+	var entries: Arena[LcCapture]=arena_new(0)
+	var start=offset
+	var used: u32=0
+	for i in 0..<n:
+		let seed=first+as_u64(i)
+		if start==file.len: return lcc_error_text(code: 1, seed:, got: 0, want: 0, identity: b"", edit dst: msg)
+		let stop=lcc_stop(s: file, at: start, end: file.len, sep: 10)
+		var end=stop
+		if stop<file.len and end>start and file[end-1]==13: end-=1
+		let tab=lcc_stop(s: file, at: start, end:, sep: 9)
+		if base_integer(s: file.take(tab).tail(start), is_signed: false, edit dst: number.as_mut_slice())!=0 or number[0]!=seed:
+			return lcc_error_text(code: 2, seed:, got: 0, want: 0, identity: b"", edit dst: msg)
+		let len=lc_captures_generated(seed:, edit html: html.as_mut_slice(), edit boxes: boxes.as_mut_slice())
+		if len<0: return len
+		if not lc_captures_document_digest(corpus:, v2:, v4:, v5:, observation:, html: html.as_slice().take(as_u32(len)), edit work:, edit dst: key.as_mut_slice()): return -1
+		if end-tab<33 or not file.eq_at(tab+1, key.as_slice()) or (end-tab>33 and file[tab+33]!=9):
+			return lcc_error_text(code: 3, seed:, got: 0, want: 0, identity: b"", edit dst: msg)
+		let payload=tab+33
+		var row=LcCapture(seed:, expected: set_id, first: used, count: 0)
+		if set_id==1:
+			if end-payload!=33 or not lc_captures_is_digest(file.take(end).tail(payload+1)):
+				return lcc_error_text(code: 4, seed:, got: 0, want: 0, identity: b"", edit dst: msg)
+			row.first=payload+1
+			row.count=32
+		else:
+			let size=lcc_tabbed(s: file, begin: payload, end:, edit dst: frames.tail_mut(used))
+			if size== -1: return -1
+			if size<0:
+				return lc_captures_diagnostic(code: size, browser: false, seed:, data: file, detail: frames.tail(used), edit dst: msg)
+			if as_u32(frames[used])!=boxes[0]:
+				return lcc_error_text(code: 5, seed:, got: as_u32(frames[used]), want: boxes[0], identity: b"", edit dst: msg)
+			row.count=as_u32(size)
+			used+=row.count
+		var limit=frames.len
+		if set_id==1: limit=file.len
+		let first_word=row.first
+		row.first=0
+		if not lcc_store_row(edit rows: entries, row:, limit:): return -1
+		if not lc_capture_relocate(edit rows: entries, seed:, first: first_word, limit:): return -2
+		start=stop
+		if start<file.len: start+=1
+	if start<file.len: return lcc_error_text(code: 6+as_i64(set_id), seed: 0, got: 0, want: 0, identity: b"", edit dst: msg)
+	for i in 0..<entries.len:
+		let row=entries.at(i)
+		index[4*i]=row.seed
+		index[4*i+1]=as_u64(row.expected)
+		index[4*i+2]=as_u64(row.first)
+		index[4*i+3]=as_u64(row.count)
+	return 0
+
+@export_abi
+pub fn lc_captures_parse_both(corpus: u32, dev, held, v2, v4, v5, observation: Slice[u8], edit work: Slice[u8], edit index: Slice[u64], edit frames: Slice[i32], edit msg: Slice[u8]) -> i64:
+	facets fuel
+	var identity: FixedArray[u8, 32]=fixed_new()
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	let pair=lc_captures_pair(corpus:, dev:, held:, edit work:, edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice())
+	if pair== -1 or pair== -2: return as_i64(pair)
+	if pair!=0: return lcc_error_text(code: as_i64(pair), seed: 0, got: 0, want: 0, identity: identity.as_slice(), edit dst: msg)
+	return lcc_sets(n: as_u32(lc_ranges_len(corpus)), offsets: offsets.as_slice(), corpus:, dev:, held:, v2:, v4:, v5:, observation:, edit work:, edit index:, edit frames:, edit msg:)
+
+// The public reader requires the complete extent. Private tests can
+// also exercise commit and rollback with a one-row prefix of each set.
+fn lcc_sets(n: u32, offsets: Slice[u32], corpus: u32, dev, held, v2, v4, v5, observation: Slice[u8], edit work: Slice[u8], edit index: Slice[u64], edit frames: Slice[i32], edit msg: Slice[u8]) -> i64:
+	facets fuel
+	if as_u64(n)>lc_ranges_len(corpus): return -2
+	let cut=4*n
+	if index.len<2*cut: return -1
+	let status=lcc_set(n:, corpus:, set_id: 0, file: dev, offset: offsets[0], v2:, v4:, v5:, observation:, edit work:, edit index: index.take_mut(cut), edit frames:, edit msg:)
+	if status!=0: return status
+	return lcc_set(n:, corpus:, set_id: 1, file: held, offset: offsets[1], v2:, v4:, v5:, observation:, edit work:, edit index: index.tail_mut(cut), edit frames:, edit msg:)

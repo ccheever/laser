@@ -194,8 +194,10 @@ The seven probes select 45 entries. For each one the harness requires
 both an early exit and a changed K reply to break the check. The
 scheduler probe carries the fault flag into its worker threads. A
 failed assertion, divergent verdict or missing batch must follow a
-witness from the changed binding.
+witness from the changed binding. The third trial substitutes the Rust
+answer after the altered call. It must restore agreement at the
+[observed boundary](research.md).
 
-The local harness and adapter sources occupy 1,733 Rust lines, 705
+The local harness and adapter sources occupy 1,733 Rust lines, 848
 Python lines, 558 K replay lines and 19 shell lines. The shared reply
 proxy adds 54 Python lines at the crate root.

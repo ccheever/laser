@@ -241,22 +241,21 @@ fn validate(r: &ShapeRequest<'_>, op: u32, font: FontInstance, glyphs: &[Glyph])
 
 fn shape_run(em: f32, r: &ShapeRequest<'_>) -> ShapedRun {
     let mut v = encode(8, r);
-    v.extend([em.to_bits(), WINDOW as u32]);
+    v.extend([em.to_bits(), WINDOW as u32, 0]);
     let bytes = r
         .target
         .end
         .saturating_sub(r.target.start)
         .min(r.paragraph.len())
         .min(WINDOW);
-    let next = bytes * 5 + 3;
-    let mut words = vec![0; next + 2];
+    let mut words = vec![0; bytes * 5 + 5];
     let mut flags = vec![0; bytes * 2];
     let mut glyphs = Vec::new();
     let mut breaks = Vec::new();
     let mut concat = Vec::new();
     loop {
-        let n = text_k::la_text_call(&v, r.paragraph.as_bytes(), &mut words, &mut flags).unwrap()
-            as usize;
+        let n = text_k::la_text_shape_window(&mut v, r.paragraph.as_bytes(), &mut words, &mut flags)
+            .unwrap() as usize;
         assert!(n >= 3, "invalid shaping bounds");
         glyphs.extend(words[3..n].chunks_exact(5).map(|w| Glyph {
             id: w[0],
@@ -268,7 +267,6 @@ fn shape_run(em: f32, r: &ShapeRequest<'_>) -> ShapedRun {
         let count = words[2] as usize;
         breaks.extend(flags[..count].iter().map(|b| *b != 0));
         concat.extend(flags[count..2 * count].iter().map(|b| *b != 0));
-        v[1..3].copy_from_slice(&words[next..]);
         if v[1] == v[2] {
             break;
         }

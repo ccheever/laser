@@ -406,6 +406,57 @@ Rust's `{:#?}` needed a small pretty-printer state (position, depth,
 pretty). Nested writes are indented by Rust's own PadAdapter, so K
 writes each value at depth 0.
 
-[inferred] The rows remove a decode and an encode per call from the
-anchor paths. Whether that shows in the simulation workload is measured
-below.
+[observed] The first exhaustive kmutate run of the new `contacts.lsrk`
+(738 faults, compiler 3214567e) left 85 survivors. Most were
+equivalent (ignored `bool` returns of text helpers, `braced` on a
+field that is not first, a midpoint of `/3`, a digit buffer longer
+than any printed value). Others were gaps that the new vectors close:
+- the Down and Up phase text;
+- each field read back from a written row, with zero ray fields for a
+  row without a ray;
+- the search across one player's views;
+- the whole result of every admit;
+- three Rust anchor vectors in which a key read one byte off reorders
+  one player's contacts;
+- the Rust save and admission vectors that reach `gc_events_empty` and
+  `gc_events_transition` from `pending.lsrk` and `state.lsrk`, added to
+  the contacts suite.
+
+The bypass check found that no Rust suite reached
+`gc_events_rows_primary`. Only `game/session` calls
+`Sim::contact_anchor`. `oracle/queries.rs` now asks it at six ticks of
+two held pointers, on unmodified Rust and through the adapter.
+
+[observed] The adapter's allocations are bounded by the other groups'
+tests. A content test bounds a load at 128 allocations. The first
+version read into rows allocated before the call and went one over.
+Reading first into empty slices, and allocating only on K's capacity
+refusal, matches the original's zero allocations for empty lists.
+
+## The published pending directory (compiler 3214567e)
+
+[observed] The lead published `shared/pending.lsrk`: `GcPendingRow`
+(tick, player, tag, view, contact, payload handle) in an
+`Arena[GcPendingRow]`, with push, edit, remove, copy, at and argument
+operations. Its push rule agrees with `Input::push` by reading. A
+pointer supersedes only pointers, and a contact only the same slot, at
+the same tick, player and view. The rank counts arguments at or before
+the tick, and insertion comes after equal ticks. It has no switch for
+the debug fault `AdmissionKeepsHeldMove`.
+
+It frees no line of `src/input.rs` yet:
+- An export taking `Arena[GcPendingRow]` checks, but its Rust binding is
+  "C only. No Rust ABI" ([repro](repro/arena_export.lsrk)). The Rust
+  adapter keeps the queue between ticks, so it can only lend a row slice
+  that an export copies into a per-call arena and back.
+- The frozen tests and other groups' code borrow the typed values from
+  the Vecs a directory would replace: `&mut Vec<InputEvent>` from
+  `held_moves`, `&mut Vec<u8>` from `Pending::arguments`, and
+  `&InputEvent` from `queued`, at the call sites listed in NOTES.md. A
+  directory kept beside those Vecs would mirror them, not own them.
+
+[inferred] The row moves when those callers take `gc_pending_at`,
+`gc_pending_argument` and `gc_pending_copy` in their groups' adapters
+and the functions accept slices or a Rust-bindable arena. The public
+`held_moves` stays a Rust Vec while the tests that take and reassign it
+are frozen.

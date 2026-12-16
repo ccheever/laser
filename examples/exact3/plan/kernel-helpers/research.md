@@ -530,3 +530,33 @@ baseline is now 5.674 ms for Rust and 18.375 ms for K (median paired
 ratio 3.03), against 21.948 ms and 83.232 ms in the earlier record on a
 more loaded host; the ratio, not the absolute time, is the comparable
 figure. LSR1002 (no returned slice view) still applies.
+
+## Compiler update 7 and the two partial files
+
+The check passed on 3214567e before any change and again after the one
+change to the scripts, with the same K library (SHA-256 7e1148e5). Lean
+approved 3,894 of 6,730 sites, four more than on 335a4d45; no count
+fell. The native three-arm suite took 172 s to 208 s on a host at a
+load average near 250, so both suite runs now pass
+`--native-timeout-ms 3600000`. Mutant batches keep the five-minute
+default: a hung mutant becomes `invalidated`, which the check already
+counts as not refused. The suite and every mutant file are single
+files, so update 7's change to multi-file `laser test` did not apply.
+
+STEER asked to move what Rust still holds in bridge.rs and
+decorations.rs into K. Reading the adapter line by line, what remains
+is either a call into exact-kernel-style (StyleProps::set_dynamic,
+theme tables, metrics, the wide, profiled and platform colour
+interners, the roles install, color_text) or the conversion of K's
+answers into kernel-style and Motion Rust types for Rust callers. Every
+one of those kernel files is partial in the kernel/style lane at this
+merge. Updates 6 and 7 (shared records, row arrays lent for editing)
+are what that lane needs to move the patch into K, but doing it here
+would fork its types file. The rows stay partial, BLOCKERS.md names the
+capability per file with its reproducer and the 406 lines held back,
+and no row was raised.
+
+The mixed-grant baseline on 3214567e is 11.778 ms for Rust and
+43.122 ms for K (median paired ratio 2.95, range 1.30 to 5.10) at a
+load average near 250. The ratio is in line with 335a4d45 (3.03); the
+absolute times follow the load.

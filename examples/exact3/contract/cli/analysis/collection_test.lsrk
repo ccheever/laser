@@ -1,0 +1,40 @@
+from "collection.lsrk" import cli_collection_begin, cli_compile_path_ported, cli_compile_path_ported_for_target, cli_port_compiled_captured, cli_compile_path_collection_mapped, cli_collection_finish, cli_collection_error
+
+pub fn test_cli_collection_request() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32,5]=fixed_new()
+	let none: u32=4294967295
+	if cli_compile_path_ported(edit call: c.as_mut_slice())!=4 or c[0]!=2 or c[1]!=1 or c[2]!=none or c[3]!=0 or c[4]!=0: return false
+	if cli_compile_path_ported_for_target(target: 9,edit call: c.as_mut_slice())!=4 or c[0]!=2 or c[1]!=1 or c[2]!=9 or c[3]!=0 or c[4]!=0: return false
+	if cli_port_compiled_captured(capture: 1,edit call: c.as_mut_slice())!=4 or c[0]!=1 or c[1]!=1 or c[2]!=none or c[3]!=1 or c[4]!=0: return false
+	if cli_compile_path_collection_mapped(edit call: c.as_mut_slice())!=4 or c[0]!=2 or c[1]!=1 or c[2]!=none or c[3]!=1 or c[4]!=1: return false
+	for mode in 0..<4:
+		if cli_collection_begin(mode:,capture: 6,target: 15,port: 0,edit call: c.as_mut_slice())!=4: return false
+		if c[1]!=1: return false
+		if (c[0]==6)!=(mode==2) or (c[2]==15)!=(mode==1): return false
+	for i in 0..<8:
+		if cli_collection_begin(mode: 4,capture: i,target: 7,port: 0,edit call: c.as_mut_slice())!=4: return false
+		if c[0]!=i or c[1]!=0 or c[2]!=7 or c[3]!=0 or c[4]!=0: return false
+	if cli_collection_begin(mode: 5,capture: 1,target: 7,port: 1,edit call: c.as_mut_slice())!=3: return false
+	if cli_collection_begin(mode: 1,capture: 8,target: 7,port: 1,edit call: c.as_mut_slice())!=3: return false
+	if cli_collection_begin(mode: 1,capture: 1,target: 7,port: 2,edit call: c.as_mut_slice())!=3: return false
+	return cli_collection_begin(mode: 1,capture: 1,target: 7,port: 1,edit call: c.as_mut_slice().take_mut(4))==2
+
+pub fn test_cli_collection_publication() -> bool:
+	var d: FixedArray[u64,13]=fixed_new()
+	let x: u32=4294967295
+	d[0]=99
+	if cli_collection_finish(required: 2,tag: 0,plan: 5,map: 3,envelope: x,directory: x,edit dst: d.as_mut_slice())!=3: return false
+	if cli_collection_finish(required: 0,tag: 2,plan: 5,map: 3,envelope: 1,directory: 4,edit dst: d.as_mut_slice())!=3: return false
+	if cli_collection_finish(required: 0,tag: 0,plan: x,map: 3,envelope: x,directory: x,edit dst: d.as_mut_slice())!=3: return false
+	if cli_collection_finish(required: 0,tag: 0,plan: 5,map: x,envelope: x,directory: x,edit dst: d.as_mut_slice())!=3: return false
+	if cli_collection_finish(required: 1,tag: 1,plan: 5,map: 3,envelope: x,directory: 4,edit dst: d.as_mut_slice())!=3: return false
+	if cli_collection_finish(required: 1,tag: 1,plan: 5,map: 3,envelope: 1,directory: x,edit dst: d.as_mut_slice())!=4: return false
+	if cli_collection_finish(required: 1,tag: 1,plan: 5,map: 3,envelope: 1,directory: 4,edit dst: d.as_mut_slice().take_mut(12))!=2: return false
+	if cli_collection_finish(required: 0,tag: 0,plan: 5,map: 3,envelope: x,directory: x,edit dst: d.as_mut_slice().take_mut(9))!=2: return false
+	if cli_collection_finish(required: 1,tag: 0,plan: 5,map: 3,envelope: x,directory: x,edit dst: d.as_mut_slice())!=1 or d[0]!=99: return false
+	if cli_collection_finish(required: 0,tag: 0,plan: 5,map: 3,envelope: x,directory: x,edit dst: d.as_mut_slice().take_mut(10))!=0: return false
+	if d[0]!=20 or d[1]!=0 or d[2]!=0 or d[3]!=2 or d[8]!=5 or d[9]!=3: return false
+	if cli_collection_finish(required: 1,tag: 1,plan: 5,map: 3,envelope: 1,directory: 4,edit dst: d.as_mut_slice())!=0: return false
+	if d[0]!=20 or d[1]!=1 or d[2]!=0 or d[3]!=1 or d[4]!=19 or d[5]!=0 or d[6]!=1 or d[7]!=4: return false
+	return d[8]==1 and d[9]==1 and d[10]==5 and d[11]==3 and d[12]==4

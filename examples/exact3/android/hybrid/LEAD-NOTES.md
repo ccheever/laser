@@ -318,8 +318,8 @@ the encoded projection separately from the ordered open dialogs.
 
 ## Handoff after 9980dd6e74
 
-The lead owns dialogs and shared files. Every other group has its own
-directory and may adopt the following interfaces independently. Add
+The lead maintains shared files. Dialogs adopted the stack, frame
+store and invoker queue. Other groups can adopt them independently. Add
 the named API file to your join.txt using a relative path such as
 `../shared/rows_api.lsrk`. Put dependencies before their callers and
 keep the current group implementation files in the list. The release
@@ -961,12 +961,21 @@ has replied. A stale sample does not schedule another decode.
 
 ### Motion provider refresh
 
-Merge 57161bf81b includes the motion owner's new timeline and clock
-rows. Refresh motion/vendor/motion from ../../motion as a unit,
-including both siblings in join, the playback modules, the assembly
-recipe and the matching adapter. The commit and cue types used by
-shared/oracle/motiontype.py are unchanged. The motion group owns
-this refresh after handoff.
+The lead claimed motion in fb89cd75ed. The selected owner files from
+aa4e82d684 are unchanged, including clock_rows and timeline_rows.
+The first combined check encountered this error when both the parent
+and standalone motion checks imported the provider.
+
+```text
+File "motion/vendor/motion/oracle/schemas.py", line 3
+    from test_report import complete, TIMEOUT
+ModuleNotFoundError: No module named 'test_report'
+```
+
+The provider needs oracle/test_report.py beside schemas.py. The lead
+copied it from the owner in 3ca308c0b6. The isolated provider then built
+on native and wasm32 and installed its adapter into a clean scratch
+workspace. Keep that file with the assembly recipe on future refreshes.
 
 ## HTTP exchange slots
 
@@ -997,3 +1006,23 @@ and commit the returned count only after transfer.
 In jni/tier2.rs preserve the environment and shaper handle for the
 request. Perform only the returned reset, publish, entries or count
 operation.
+
+## Group handoff after the motion refresh
+
+### Lead
+
+The group named lead owns fields.rs and fields_1246.rs. Its directory
+is open for the assigned fields lane. The original harness, field
+receipt and ledger live in the parent. Keep the four existing field
+implementations in the joined release. If a standalone check and
+ledger are added under lead/, tell the parent through NOTES.md so the
+combined runner can execute the new harness alongside the parent
+field controls. The 31 frozen record layouts are unchanged. Keep
+the source-only and Rust mirror cases distinct from field calls.
+
+### Effects
+
+The parent runs effects/check.sh in a private copy and leaves the
+group receipt unchanged. All local requests in the shared index
+are available. Keep each adopted interface in the group release
+list and record new consumer requirements in NOTES.md.

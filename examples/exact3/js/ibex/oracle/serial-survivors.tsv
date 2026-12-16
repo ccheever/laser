@@ -1,0 +1,3 @@
+file	line	column	class	was	became	result	seconds	source
+local.lsrk	4	28	1	<	<=	SURVIVED	2	"if not send or package.len<6 or not package.eq_at(0,b""local/""): return false"
+local.lsrk	18	45	1	<	<=	SURVIVED	2	"if base_find(s: op, needle: b""#"", start: 0)<0: return 3"

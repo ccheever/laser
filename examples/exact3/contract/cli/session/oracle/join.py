@@ -2,9 +2,12 @@
 import shutil
 from pathlib import Path
 
-peers='active_policy policy_config context session_state with_context compile_call diagnostics retention cache_tables'.split()
+peers='active_policy policy_config context session_state with_context compile_call diagnostics retention cache_tables kept_rows'.split()
 
 def stage(root,work):
+    for group,name in [('syntax','document'),('types','checked')]:
+        filename=name+'.lsrk'
+        shutil.copyfile(root/'../vendor/contract'/group/'shared'/filename,work/filename)
     for name in peers:
         shutil.copyfile(root/'../shared'/(name+'.lsrk'),work/(name+'.lsrk'))
     shutil.copyfile(root/'../shared/overlays.lsrk',work/'bulk.lsrk')

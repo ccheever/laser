@@ -24,6 +24,14 @@ pub fn test_cl_components_subject_guard() -> bool:
   if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(4),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(3))!=CL_NONE: return false
   if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice().take_mut(3),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(6),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  // A literal low word may be the absent binding sentinel.
+  r[0]=0
+  r[3]=CL_NONE
+  r[4]=0
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=10: return false
+  r[0]=7
+  r[4]=10
   r[3]=CL_NONE
   if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
   r[3]=1

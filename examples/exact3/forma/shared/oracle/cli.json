@@ -4,7 +4,7 @@
     "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
     "shared/cache_tables.lsrk": "08f49030859a3e061877ba5b058dc1d8a2cb7eafbce9fbf8c250206e3b77ac86"
   },
-  "caller": "00c220c40cf1643186e4606d11bae4fb567312612c55fa6f1e8ad051f430a227",
+  "caller": "6b7eb831a471bdc8e7994a496ac216a44fb0c012b501d86343ae86cd93c81e66",
   "passed": 1,
   "arms": [
     "native-o3",
@@ -14,6 +14,6 @@
   "wasm": [
     "laser_test_forma_lower_handoff"
   ],
-  "approved": 809,
-  "residual": 948
+  "approved": 4892,
+  "residual": 4796
 }

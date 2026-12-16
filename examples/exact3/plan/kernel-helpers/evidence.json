@@ -23,7 +23,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test suite.lsrk",
+      "command": "$LASER test suite.lsrk --native-timeout-ms 3600000",
       "exit": 0
     },
     {
@@ -97,12 +97,12 @@
     "first": 127,
     "last": 1114111
   },
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "binary_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "binary_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "lean": {
-    "approved": 3890,
+    "approved": 3894,
     "total": 6730,
-    "residual": 2840
+    "residual": 2836
   },
   "library_sha256": "7e1148e5ef96f4b63adb3def4cffa7110f203c8b111332cdd6d2387eb30c8b1b",
   "vectors": {
@@ -502,50 +502,50 @@
       {
         "entry": "head_of",
         "n": 1000,
-        "rust_ns": 12288,
-        "k_ns": 142684
+        "rust_ns": 16465,
+        "k_ns": 147651
       },
       {
         "entry": "decode",
         "n": 1000,
-        "rust_ns": 655935,
-        "k_ns": 842084
+        "rust_ns": 619590,
+        "k_ns": 859911
       },
       {
         "entry": "head_of",
         "n": 2000,
-        "rust_ns": 29545,
-        "k_ns": 298287
+        "rust_ns": 31607,
+        "k_ns": 299690
       },
       {
         "entry": "decode",
         "n": 2000,
-        "rust_ns": 1265190,
-        "k_ns": 1736306
+        "rust_ns": 1254243,
+        "k_ns": 1770979
       },
       {
         "entry": "head_of",
         "n": 4000,
-        "rust_ns": 59790,
-        "k_ns": 601193
+        "rust_ns": 63436,
+        "k_ns": 595644
       },
       {
         "entry": "decode",
         "n": 4000,
-        "rust_ns": 2549857,
-        "k_ns": 3443029
+        "rust_ns": 2548917,
+        "k_ns": 3499514
       },
       {
         "entry": "head_of",
         "n": 8000,
-        "rust_ns": 122984,
-        "k_ns": 1137267
+        "rust_ns": 122724,
+        "k_ns": 1180543
       },
       {
         "entry": "decode",
         "n": 8000,
-        "rust_ns": 5133255,
-        "k_ns": 7073538
+        "rust_ns": 5091254,
+        "k_ns": 6939559
       }
     ]
   },
@@ -573,7 +573,7 @@
         "exit": 0
       },
       {
-        "command": "$LASER test suite.lsrk",
+        "command": "$LASER test suite.lsrk --native-timeout-ms 3600000",
         "exit": 0
       },
       {

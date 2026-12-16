@@ -1,0 +1,60 @@
+{
+  "workload": "strata with packing",
+  "trees": 19000,
+  "checksum": 12687258782376201656,
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "uptime": "03:54:38 up 32 days, 20:46, 8192 users,  load average: 273.14, 232.30, 199.19",
+  "samples": [
+    {
+      "rust": {
+        "ns": 29919225,
+        "peak_rss_native_units": 106752
+      },
+      "k": {
+        "ns": 227464280,
+        "peak_rss_native_units": 106752
+      }
+    },
+    {
+      "k": {
+        "ns": 166994582,
+        "peak_rss_native_units": 106752
+      },
+      "rust": {
+        "ns": 67200802,
+        "peak_rss_native_units": 105216
+      }
+    },
+    {
+      "rust": {
+        "ns": 112751272,
+        "peak_rss_native_units": 106752
+      },
+      "k": {
+        "ns": 88183291,
+        "peak_rss_native_units": 106752
+      }
+    },
+    {
+      "k": {
+        "ns": 118562396,
+        "peak_rss_native_units": 105984
+      },
+      "rust": {
+        "ns": 29977011,
+        "peak_rss_native_units": 105984
+      }
+    },
+    {
+      "rust": {
+        "ns": 31555922,
+        "peak_rss_native_units": 106752
+      },
+      "k": {
+        "ns": 237736792,
+        "peak_rss_native_units": 105984
+      }
+    }
+  ]
+}

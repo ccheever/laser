@@ -3,13 +3,24 @@ from pathlib import Path
 import hashlib, re, shutil
 
 def paths():
-    return [Path("owners")/name for name in Path("owners/SOURCES").read_text().split()]
+    return [Path(folder)/name for folder in ("owners","live")
+            for name in Path(folder,"SOURCES").read_text().split()]
 
 def imports(text):
     return re.findall(r'^from "(\w+\.lsrk)" import (.+)$',text,re.M)
 
 def body(text):
     return re.sub(r'^from ".+?" import .+\n','',text,flags=re.M)
+
+def qualify_walkers(text):
+    # The flat tree and its callers use the original read-only restore
+    # loan. The added tree journal declares a different mutable loan.
+    for verb in ("restore","orphan"):
+        text=text.replace("la_simple_tree_"+verb+"_children(", "la_txn_old_"+verb+"_children(")
+    return text
+
+def transaction_body(text):
+    return qualify_walkers(body(text))
 
 def stage(work,shared,text):
     # Stage unmodified siblings, including transitive dependencies.

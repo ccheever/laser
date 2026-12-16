@@ -1,0 +1,42 @@
+from "placement.lsrk" import cli_check_app_termination, cli_check_app_termination_omitting_bindings, cli_check_app_termination_without_entry_maps, cli_check_termination, cli_termination_warning, cli_compile_file_warned, cli_termination_gather, cli_termination_extent
+
+pub fn test_cli_placement_modes() -> bool:
+	if cli_check_app_termination()!=260 or cli_check_app_termination_omitting_bindings()!=4 or cli_check_app_termination_without_entry_maps()!=256: return false
+	if cli_check_termination(warnings: false,mapped: false,expected: b"one",actual: b"")!=0: return false
+	if cli_check_termination(warnings: true,mapped: false,expected: b"",actual: b"")!=4: return false
+	if cli_check_termination(warnings: true,mapped: true,expected: b"one",actual: b"on")!=1: return false
+	if cli_check_termination(warnings: true,mapped: true,expected: b"one",actual: b"ona")!=1: return false
+	if cli_check_termination(warnings: true,mapped: true,expected: b"one",actual: b"one1")!=1: return false
+	return cli_check_termination(warnings: true,mapped: true,expected: b"one",actual: b"one")==5
+
+pub fn test_cli_placement_retry() -> bool:
+	let id=b"lower-termination-bound"
+	if cli_termination_warning(id:,root: true)!=3 or cli_termination_warning(id:,root: false)!=1: return false
+	if cli_termination_warning(id: b"lower-termination-bounD",root: true)!=0: return false
+	if cli_termination_warning(id: b"lower-termination-bound1",root: true)!=0: return false
+	if cli_termination_warning(id: b"",root: true)!=0: return false
+	let tags=b"\x03\x00\x01\x00"
+	if cli_compile_file_warned(mapped: false,success: true,first: 0,tags:)!=4: return false
+	if cli_compile_file_warned(mapped: true,success: true,first: 0,tags:)!=0: return false
+	if cli_compile_file_warned(mapped: false,success: false,first: 0,tags:)!=0: return false
+	if cli_compile_file_warned(mapped: false,success: true,first: 1,tags:)!=0: return false
+	if cli_compile_file_warned(mapped: false,success: true,first: 4,tags:)!=0: return false
+	return cli_compile_file_warned(mapped: false,success: true,first: 5,tags:)==3
+
+pub fn test_cli_placement_suffix() -> bool:
+	let old=b"\x03\x01\x00\x03\x00"
+	let retry=b"\x00\x01\x03\x00"
+	var ids: FixedArray[u32,5]=fixed_new()
+	if cli_termination_gather(first: 6,old:,retry:,edit ids: ids.as_mut_slice())!=-2: return false
+	if cli_termination_gather(first: 5,old:,retry: b"",edit ids: ids.as_mut_slice())!=5: return false
+	if cli_termination_gather(first: 1,old:,retry:,edit ids: ids.as_mut_slice().take_mut(2))!=-1: return false
+	if cli_termination_gather(first: 1,old:,retry:,edit ids: ids.as_mut_slice().take_mut(4))!=-1: return false
+	if cli_termination_gather(first: 1,old:,retry:,edit ids: ids.as_mut_slice())!=5: return false
+	return ids[0]==0 and ids[1]==2 and ids[2]==4 and ids[3]==6 and ids[4]==7
+
+pub fn test_cli_placement_limit() -> bool:
+	if not cli_termination_extent(original: 4294967295,added: 0): return false
+	if not cli_termination_extent(original: 0,added: 4294967295): return false
+	if not cli_termination_extent(original: 2147483648,added: 2147483647): return false
+	if cli_termination_extent(original: 2147483648,added: 2147483648): return false
+	return not cli_termination_extent(original: 4294967295,added: 1)

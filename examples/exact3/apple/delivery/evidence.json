@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
@@ -22,6 +22,14 @@
     {
       "command": "$LASER test replay.lsrk --json --pilot-fuel 200000000",
       "status": 0
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
     },
     {
       "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
@@ -94,6 +102,10 @@
     {
       "command": "./skip control",
       "status": 0
+    },
+    {
+      "command": "OMIT=ad_publish ./skip control",
+      "status": 101
     },
     {
       "command": "OMIT=ad_open ./skip control",
@@ -216,6 +228,10 @@
       "status": 101
     },
     {
+      "command": "APPLE_OMIT=ad_publish ./mixed_test --exact apple_c_abi_handles_null_and_empty_inputs_without_ub",
+      "status": 101
+    },
+    {
       "command": "rustc --print cfg",
       "status": 0
     }
@@ -224,21 +240,22 @@
     "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "vendor/delivery/host.lsrk": "6d2623a34b2fb5bb987f89bcecc5f0175965f730e062ebd58ad934f3d1d17aaa",
-    "vendor/delivery/wire.lsrk": "c1130a716934d2da862d9cf1e2e5c642d7d6070e3544960a224a5f22229b39b3",
+    "vendor/delivery/wire.lsrk": "6fbe4a213108cf6a8616535cff2d584da6b1bf53c4413e75565d285f56d4f437",
     "file.lsrk": "389e7862b3e82a96dd2eed6e0f3a4ea75297a04a7a069025c13c0eb93cd2d6d3",
-    "host.lsrk": "da40ad3a4d68b52242905bb45f479cd4fdfeaed795cd0c44af26d722ada98162"
+    "host.lsrk": "da40ad3a4d68b52242905bb45f479cd4fdfeaed795cd0c44af26d722ada98162",
+    "publication.lsrk": "9d9b743c83c79bc2296295375eea49cabe0a5aee4666fde6e685a82e703c9fe8"
   },
-  "base": "006",
+  "base": "007",
   "vectors": 42,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": "130/235 CheckIr sites approved by Lean, 105 residual",
+  "lean": "135/251 CheckIr sites approved by Lean, 116 residual",
   "wasm": {
-    "tests": 50,
-    "lean": "223/330"
+    "tests": 51,
+    "lean": "233/351"
   },
   "laser_test": {
     "ok": true,
-    "passed": 50,
+    "passed": 51,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -248,22 +265,239 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 3391.48
+    "elapsed_ms": 3772.724,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_ad_clock",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_live",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_file",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_open",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_bad_digest",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_late_errors",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_file_error",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_different_bytes",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_publication",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_41",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
   },
   "test_processes": [
     {
       "binary": "exact_apple_delivery-7ff028c7e3ece934",
-      "peak_rss_bytes": 2998272,
+      "peak_rss_bytes": 2981888,
       "ignored": 0
     },
     {
       "binary": "delivery_host-8c0c60a501f544ea",
-      "peak_rss_bytes": 191037440,
+      "peak_rss_bytes": 191348736,
       "ignored": 0
     },
     {
       "binary": "mixed_test",
-      "peak_rss_bytes": 191234048,
+      "peak_rss_bytes": 191643648,
       "ignored": 0
     }
   ],
@@ -283,88 +517,89 @@
     ],
     "pairs": [
       [
-        2254542,
-        5286208,
-        2254500
+        4168000,
+        4115166,
+        2168291
       ],
       [
-        2916750,
-        4629125,
-        2169375
+        2168958,
+        59198708,
+        2163125
       ],
       [
-        1725917,
-        4717209,
-        2061500
+        2174083,
+        4105709,
+        2168500
       ],
       [
-        2244459,
-        4315417,
-        2184000
+        2028791,
+        4125042,
+        1203291
       ],
       [
-        2186167,
-        4941292,
-        2175709
+        23362750,
+        4119625,
+        24839833
       ],
       [
-        1726792,
-        4800791,
-        1228625
+        2172042,
+        4177917,
+        20575250
       ],
       [
-        2507250,
-        5016125,
-        1634167
-      ],
-      [
-        2171833,
-        8702000,
-        2170416
-      ],
-      [
-        2172417,
-        4129000,
+        2170416,
+        4111125,
         2171875
       ],
       [
-        2173542,
-        4122583,
-        2180083
+        2171833,
+        4116584,
+        2171375
       ],
       [
-        2170084,
-        6271584,
-        2513292
+        2928125,
+        5362292,
+        2171666
       ],
       [
-        2169083,
-        5374000,
-        1975792
+        2172834,
+        6583500,
+        2171750
       ],
       [
-        2170041,
-        5480500,
-        2391792
+        1204583,
+        12523083,
+        1209583
       ],
       [
-        2552625,
-        5873959,
-        2858167
+        1198750,
+        5867084,
+        1204667
       ],
       [
-        4968375,
-        5982584,
-        2845500
+        2171208,
+        4107375,
+        2171250
+      ],
+      [
+        2075459,
+        4115375,
+        2171916
+      ],
+      [
+        1207958,
+        4194375,
+        1206250
       ]
     ],
-    "median_ratio": 2.3011445081044024,
+    "median_ratio": 1.923497335686879,
     "range": [
-      1.2041329408508818,
-      4.006753742115531
+      0.17633305154572984,
+      27.29361656611147
     ]
   },
   "skips_refused": [
+    "ad_publish",
     "ad_open",
     "ad_step",
     "ad_file_error",
@@ -407,6 +642,7 @@
       "ad_finish",
       "ad_handle",
       "ad_open",
+      "ad_publish",
       "ad_step",
       "del_prior"
     ]
@@ -416,7 +652,8 @@
     "ad_open",
     "ad_open",
     "ad_open",
-    "ad_error"
+    "ad_error",
+    "ad_publish"
   ],
   "integrated": [
     "apple_c_abi_handles_null_and_empty_inputs_without_ub",
@@ -438,33 +675,44 @@
   },
   "mutation_samples": {
     "file.lsrk": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "seeded": 9,
       "refused": 9,
       "survived": 0,
       "sha256": "5ef7021ca328e38b48efc02ed6c65b02780d0cc701321af3173dcd1aae3d4ff2"
     },
     "host.lsrk": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "seeded": 40,
       "refused": 40,
       "survived": 0,
       "sha256": "10a1c08de46b02c9134fb549d2f3b8f655be5d7a2db731c3b88455470a22bf92"
+    },
+    "publication.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 15,
+      "refused": 15,
+      "survived": 0,
+      "sha256": "c6ae97a231a3233fbf88b1ba29ffe8a9500304dc42cf5c85691318633354cf57"
     }
   },
-  "seeded_faults": 4,
+  "seeded_faults": 5,
   "lines": {
     "check.sh": 6,
     "file.lsrk": 12,
     "host.lsrk": 94,
-    "oracle/adapter/lib.rs": 505,
-    "oracle/check.py": 213,
+    "oracle/adapter/lib.rs": 511,
+    "oracle/check.py": 227,
     "oracle/integration.py": 58,
     "oracle/open.rs": 56,
-    "oracle/probe.rs": 207,
+    "oracle/probe.rs": 210,
+    "oracle/publication_tests.lsrk": 12,
     "oracle/tests.lsrk": 106,
     "oracle/wasm.js": 14,
+    "publication.lsrk": 20,
     "vendor/base/radix.lsrk": 58,
     "vendor/base/text.lsrk": 229,
     "vendor/delivery/host.lsrk": 139,
-    "vendor/delivery/wire.lsrk": 51
+    "vendor/delivery/wire.lsrk": 63
   }
 }

@@ -1,0 +1,132 @@
+fn name_words(q:&mut Vec<u64>,name:&[u8])->u64 {
+    let at=q.len() as u64;
+    q.push(name.len() as u64);
+    q.extend(name.iter().map(|&x|x as u64));
+    at
+}
+
+fn pipeline_words(cx:&ffi::Context,formats:&Formats,frame:&Frame,shader:Option<&Shader>,
+    render:Option<&PipelineDesc>,compute:Option<&ComputePipelineDesc>,
+    view:&ValidationView<'_,'_>)->Result<Vec<u64>,String> {
+    let l=&cx.properties.limits;
+    let [x,y,z]=l.max_compute_work_group_size;
+    let mut q=vec![0,l.framebuffer_color_sample_counts.as_raw() as u64,
+        l.framebuffer_depth_sample_counts.as_raw() as u64,l.max_color_attachments as u64,
+        l.max_vertex_input_bindings as u64,cx.profile.independent_blend as u64,0,
+        l.max_vertex_input_binding_stride as u64,l.max_vertex_input_attribute_offset as u64,
+        l.max_vertex_input_attributes as u64,l.max_vertex_output_components as u64,
+        l.max_fragment_input_components as u64,l.max_fragment_output_attachments as u64,
+        x as u64,y as u64,z as u64,l.max_compute_work_group_invocations as u64,
+        0,0,0,shader.is_some() as u64,0,0,0,0,0];
+    let layout;
+    if let Some(d)=render {
+        layout=&d.layout;
+        q[0]=cv::samples(d.samples).as_raw() as u64;
+        q[17]=d.targets.len() as u64;
+        q[18]=d.depth.is_some() as u64;
+        q[19]=d.vertices.len() as u64;
+        for t in &d.targets {
+            let blend=t.blend.as_ref().map_or(0,|b|{
+                u64::from_le_bytes([1,b.color.src as u8,b.color.dst as u8,b.color.operation as u8,
+                    b.alpha.src as u8,b.alpha.dst as u8,b.alpha.operation as u8,0])
+            });
+            q.extend([t.format as u64,formats.optimal(cv::format(t.format)).as_raw() as u64,blend,t.write_mask as u64]);
+        }
+        if let Some(t)=&d.depth {
+            q.extend([t.format as u64,formats.optimal(cv::format(t.format)).as_raw() as u64,0,0]);
+        }
+        for v in &d.vertices {
+            q.extend([v.stride,v.step as u64,v.attributes.len() as u64]);
+            for a in &v.attributes {
+                q.extend([a.format as u64,a.offset,a.location as u64,
+                    formats.features[&cv::vertex(a.format)].buffer_features.as_raw() as u64]);
+            }
+        }
+        q[24]=name_words(&mut q,arena(frame,d.vertex_entry)?);
+        if let Some(r)=d.fragment_entry {q[25]=name_words(&mut q,arena(frame,r)?);}
+    } else {
+        let d=compute.unwrap();
+        layout=&d.layout;
+        q[24]=name_words(&mut q,arena(frame,d.entry)?);
+    }
+    let Some(s)=shader else {return Ok(q)};
+    let a=&s.artifact;
+    q[23]=q.len() as u64;
+    q.push(a.vertex_layouts.len() as u64);
+    for digest in &a.vertex_layouts {q.extend(digest.iter().map(|&x|x as u64));}
+    let start=q.len();
+    q[21]=start as u64;
+    q.push(a.reflection.entries.len() as u64);
+    q.resize(q.len()+7*a.reflection.entries.len(),0);
+    for (i,e) in a.reflection.entries.iter().enumerate() {
+        let p=start+1+i*7;
+        q[p]=e.stage as u64;
+        q[p+1]=name_words(&mut q,e.name.as_bytes());
+        if let Some(Some(local))=s.local_sizes.get(i) {
+            q[p+2]=q.len() as u64;
+            q.extend(local.map(u64::from));
+        }
+        q[p+3]=q.len() as u64;
+        q.push(e.bindings.len() as u64);
+        for b in &e.bindings {
+            q.extend([b.group as u64,b.binding as u64,b.kind as u64,b.min_binding_size]);
+        }
+        q[p+4]=q.len() as u64;
+        q.push(e.vertex_inputs.len() as u64);
+        q.extend(e.vertex_inputs.iter().map(|&x|x as u64));
+        for (j,list) in [&a.interfaces[i].inputs,&a.interfaces[i].outputs].into_iter().enumerate(){
+            q[p+5+j]=q.len() as u64;
+            q.push(list.len() as u64);
+            for v in list {q.extend([v.location as u64,v.kind as u64,v.components as u64]);}
+        }
+    }
+    let start=q.len();
+    q[22]=start as u64;
+    q.push(0);
+    for (group,g) in view.layout(layout)?.iter().enumerate() {
+        for b in view.bindings(g)? {
+            q[start]+=1;
+            q.extend([group as u64,b.binding as u64,b.kind as u64,b.visibility as u64]);
+        }
+    }
+    Ok(q)
+}
+
+fn draw_words(p:&Preflight<'_>,c:&Command,v:&ValidationView<'_,'_>)->Result<Vec<u64>,String> {
+    let profile=&p.cx.profile;
+    let (_,d)=v.drawing();
+    let mut a=vec![0,0,0,0,p.caps.0 as u64,profile.full_draw_index as u64,
+        profile.maintenance5 as u64,profile.robustness2 as u64,(profile.vertex_binding!=Path::Legacy) as u64,
+        cv::samples(d.samples).as_raw() as u64,0];
+    if let Command::Draw(r,i)|Command::DrawIndexed(r,_,i)=c {
+        a[..4].copy_from_slice(&[r.start as u64,r.end as u64,i.start as u64,i.end as u64]);
+    }
+    for (&(g,b),&n) in p.pipeline_minimums(p.pass.pipeline.unwrap()).into_iter().flatten() {
+        let size=v.group(g)?.iter().find_map(|e|match e.resource {
+            BindingResource::Buffer(_,_,s) if e.binding==b=>Some(s),_=>None,
+        });
+        a[10]+=1;
+        a.extend([n,size.unwrap_or(0)]);
+    }
+    let start=a.len();
+    a.push(0);
+    for slot in 0..v.layout(&d.layout)?.len() {
+        for b in v.group(slot as u32)? {
+            match b.resource {
+                BindingResource::Texture(h)=>{
+                    let f=v.attachment(&h)?.format;
+                    a.extend([0,f as u64,p.formats.optimal(cv::format(f)).as_raw() as u64]);
+                }
+                BindingResource::Sampler(h)=>a.extend([1,h.index as u64,p.sampler(h.index).1 as u64]),
+                _=>continue,
+            }
+            a[start]+=1;
+        }
+    }
+    a.push(d.vertices.len() as u64);
+    for vertex in &d.vertices {
+        a.extend([vertex.stride,vertex.step as u64,vertex.attributes.len() as u64]);
+        for attr in &vertex.attributes {a.extend([attr.format as u64,attr.offset]);}
+    }
+    Ok(a)
+}

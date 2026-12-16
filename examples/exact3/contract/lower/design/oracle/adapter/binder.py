@@ -33,6 +33,9 @@ def install(src):
         let slices:Vec<_>=if flags&16!=0 {mapped.iter().map(|&i|strings[i as usize].clone()).collect()}else{Vec::new()};
         if flags==2 {
 '''+s[end:]
+    start=s.index('        if let Some((_, row)) = &role {')
+    end=s.index('        entries.push(ThemeEntry {',start)
+    s=s[:start]+s[end:]
     start=s.index('        cx.motion = entries')
     end=s.index('        // The app',start)
     s=s[:start]+Path(__file__).with_name('entries.inc').read_text()+s[end:]

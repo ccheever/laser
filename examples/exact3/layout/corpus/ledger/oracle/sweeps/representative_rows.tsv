@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+representative_rows.lsrk	6	1	<	<=	refused	1	if row.len<3: return -1
+representative_rows.lsrk	6	1	row.len<3	true	refused	1	if row.len<3: return -1
+representative_rows.lsrk	6	1	row.len<3	false	refused	1	if row.len<3: return -1
+representative_rows.lsrk	6	2	-	+	refused	0	if row.len<3: return -1
+representative_rows.lsrk	7	1	offset>file.len	false	refused	1	if offset>file.len: return -2
+representative_rows.lsrk	7	1	>	>=	refused	1	if offset>file.len: return -2
+representative_rows.lsrk	7	1	offset>file.len	true	refused	1	if offset>file.len: return -2
+representative_rows.lsrk	7	2	-	+	refused	0	if offset>file.len: return -2
+representative_rows.lsrk	9	1	<	<=	refused	1	while at<file.len:
+representative_rows.lsrk	9	1	at<file.len	false	refused	1	while at<file.len:
+representative_rows.lsrk	12	2	>>	<<	refused	1	let next=as_u32(bounds>>32)
+representative_rows.lsrk	13	1	or	and	refused	1	if end==at or file[at]!=35:
+representative_rows.lsrk	13	1	end==at or file[at]!=35	true	refused	1	if end==at or file[at]!=35:
+representative_rows.lsrk	13	1	==	!=	refused	1	if end==at or file[at]!=35:
+representative_rows.lsrk	13	1	end==at or file[at]!=35	false	refused	1	if end==at or file[at]!=35:
+representative_rows.lsrk	13	1	!=	==	refused	1	if end==at or file[at]!=35:
+representative_rows.lsrk	14	2	-	+	refused	1	let line=file.tail(at).take(end-at)
+representative_rows.lsrk	15	1	!=	==	refused	1	if base_validate(line)!=as_u64(line.len): return -2
+representative_rows.lsrk	15	1	base_validate(line)!=as_u64(line.len)	true	refused	1	if base_validate(line)!=as_u64(line.len): return -2
+representative_rows.lsrk	15	1	base_validate(line)!=as_u64(line.len)	false	refused	1	if base_validate(line)!=as_u64(line.len): return -2
+representative_rows.lsrk	15	2	-	+	refused	0	if base_validate(line)!=as_u64(line.len): return -2
+representative_rows.lsrk	16	3	0	1	refused	1	row[0]=at
+representative_rows.lsrk	27	1	==	!=	refused	1	if seed.len==0: return -1
+representative_rows.lsrk	27	1	seed.len==0	true	refused	1	if seed.len==0: return -1
+representative_rows.lsrk	27	1	seed.len==0	false	refused	1	if seed.len==0: return -1
+representative_rows.lsrk	27	2	-	+	refused	0	if seed.len==0: return -1
+representative_rows.lsrk	27	3	1	0	refused	1	if seed.len==0: return -1
+representative_rows.lsrk	27	3	1	2	refused	1	if seed.len==0: return -1
+representative_rows.lsrk	28	1	base_integer(s: field, is_signed: false, edit dst: seed)==0	false	refused	1	if base_integer(s: field, is_signed: false, edit dst: seed)==0: return 0
+representative_rows.lsrk	28	1	false	true	refused	1	if base_integer(s: field, is_signed: false, edit dst: seed)==0: return 0
+representative_rows.lsrk	28	1	==	!=	refused	1	if base_integer(s: field, is_signed: false, edit dst: seed)==0: return 0
+representative_rows.lsrk	28	1	base_integer(s: field, is_signed: false, edit dst: seed)==0	true	refused	1	if base_integer(s: field, is_signed: false, edit dst: seed)==0: return 0
+representative_rows.lsrk	34	1	false	true	refused	2	let n=lc_captures_render_frames(rows:, compared: false, edit dst:)
+representative_rows.lsrk	35	1	n<0	false	refused	2	if n<0: return n
+representative_rows.lsrk	35	1	<	<=	SURVIVED	3	if n<0: return n
+representative_rows.lsrk	35	1	n<0	true	refused	2	if n<0: return n
+representative_rows.lsrk	36	1	<	<=	refused	0	for i in 0..<as_u32(n):
+representative_rows.lsrk	37	1	dst[i]==9	false	refused	2	if dst[i]==9: dst[i]=32
+representative_rows.lsrk	37	1	dst[i]==9	true	refused	2	if dst[i]==9: dst[i]=32
+representative_rows.lsrk	37	1	==	!=	refused	2	if dst[i]==9: dst[i]=32

@@ -1,10 +1,13 @@
 # Apple tool port
 
-The lead owns this directory's shared files, controls, selection and catalogue. Each
+The lead owns this directory's shared files and catalogue. Each
 other writer works only in the directory named in [GROUPS.tsv](GROUPS.tsv).
 It owns the implementation, oracle, adapter, coverage, evidence and notes
 for those paths. Keep one coverage row across the whole tree per assigned
-Rust file. The root coverage file holds controls. Selection and catalogue have their own tables. The manifest is the
+Rust file. Controls and selection are available for new writers. Controls may
+seed its local coverage.csv from the root table, making paths relative
+to controls/. The checker prefers a landed group table and otherwise
+uses the original root table. Selection and catalogue have local tables. The manifest is the
 inventory until each group lands. The 274 files total 117,666 physical
 lines. The unrelated nested fixture package in tests/canvas/resident/data
 and the externally included transport, canvas and calls_wire sources do

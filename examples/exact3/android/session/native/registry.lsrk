@@ -1,0 +1,59 @@
+from "fields.lsrk" import AndroidShell
+
+owner AndroidRegistry:
+	issued:Arena[AndroidShell]=arena_new(0)
+	cursor:u32=0
+	closing:u32=0
+	bytes:Arena[u8]=arena_new(0)
+	pending:u32=0
+	size:u64=0
+
+	fn issue(address:u64) -> bool:
+		if address==0 or closing!=0: return false
+		return issued.push(AndroidShell(address:))
+
+	fn release_next() -> u64:
+		closing=1
+		if cursor>=issued.len: return 0
+		let row=issued.at(cursor)
+		cursor=cursor+1
+		return row.address
+
+	// Retain the encoded record until the VM accepts a read-only view.
+	// An oversized notification remains pending and is never truncated.
+	fn need_drain() -> bool:
+		return pending==0
+
+	fn begin(length:u64) -> bool:
+		if pending!=0: return false
+		size=length
+		pending=1
+		return length<=2147483647
+
+	fn stage(src:Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if pending==0 or size>2147483647 or as_u64(src.len)!=size or bytes.len!=0: return false
+		for i in 0..<src.len:
+			if not bytes.push(src[i]):
+				while bytes.len>0:
+					bytes.pop()
+				return false
+		return true
+
+	fn length() -> u64:
+		return size
+
+	fn write(edit dst:Slice[u8]) -> bool:
+		if pending==0 or size!=as_u64(dst.len) or bytes.len!=dst.len: return false
+		for i in 0..<dst.len:
+			dst[i]=bytes.at(i)
+		return true
+
+	fn complete(success:bool) -> bool:
+		facets no_gc, fuel
+		if pending==0 or not success or as_u64(bytes.len)!=size: return false
+		while bytes.len>0:
+			bytes.pop()
+		pending=0
+		size=0
+		return true

@@ -320,4 +320,3 @@ pub fn test_ea_inventory_12() -> bool:
 	if t.owner!=1: return false
 	if t.sites!=5: return false
 	return true
-

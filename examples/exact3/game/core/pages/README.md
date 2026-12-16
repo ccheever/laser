@@ -2,8 +2,8 @@
 
 This is the pages group of [game core](../PLAN.md). [Coverage](coverage.csv)
 records one complete source, two partial sources and ten replayed test
-files. See [the Update 4 audit response](AUDIT-RESPONSE.md) for the
-earlier repairs. The Update 6 receipt stops at rung 2. The full core suites fail
+files. See [the audit response](AUDIT-RESPONSE.md) for the
+fixes and their checks. The Update 7 receipt stops at rung 2. The full core suites fail
 outside the assigned paths. See [REPORT](REPORT.md) for the failures.
 Run `./check.sh` with RUST_TREE pointing at Exact3, EXACT3_PIN and
 K_PIN set to the two commits under test, LASER and
@@ -64,8 +64,9 @@ and validates it before opening a simulation.
 | Index, Node, Range | `gc_pages_*` path, edit, seek, step, digest and changes | directory | paged_index.rs |
 | PagedDifference, PagedMut, PagedPage, PagedVec | store reexports | game/store | paged.rs |
 
-The typed adapter uses gc_pages_begin and gc_pages_resume for insert,
-remove, pop, update, upsert and hinted fallback. gc_pages_select and
+The typed adapter uses gc_pages_open_turn and gc_pages_next_turn for insert,
+remove, pop, update, upsert and hinted fallback. K sets or clears
+the persistent poison flag before each user operation. gc_pages_select and
 gc_pages_selected stage retain decisions. A separate block root holds
 rejected keys in iteration order until all predicates have returned.
 Unwinding during selection drops the pending root. gc_pages_wire and
@@ -145,16 +146,21 @@ covers separate reexport tests for comparisons and supported text.
 The map remains partial. See the [generic type](repro/entry.lsrk)
 and [field loan](repro/borrow.lsrk) reproducers.
 
-The oracle has 3,130 source lines including K tests and measurement
-code. The adapter has 1,801 lines including scripts. These counts
-exclude vectors and generated ABI files. Production K has 1,930 lines
+The oracle has 3,342 source lines including K tests and measurement
+code. The adapter has 1,930 lines including scripts. These counts
+exclude vectors and generated ABI files. Production K has 1,959 lines
 before the lead's prelude. Only the Rust paths in the ledger count
 towards coverage.
 
 The public word loan has a u32 length. A pool also refuses to publish
 a new root when all nonzero u32 serials are spent. Reusing one would
 make a stale handle valid. The caller can enlarge a short loan up to
-the ABI limit. No equivalence claim extends beyond these limits.
+the ABI limit. The typed adapter uses separate private pools where
+each live owner holds a distinct descriptor until Drop. In those
+pools gc_pages_clone_loan can roll over the serial. Never expose
+the handle of such a pool to a raw client. The growth calculation
+saturates at u32::MAX if a complete page still fits. The public
+raw path retains its exhaustion refusal.
 
 ## Reproduction
 
@@ -162,9 +168,10 @@ Run `./check.sh build` without Rust or `./check.sh` for the whole
 receipt. The check sets CARGO_PROFILE_RELEASE_LTO=false for mixed
 Cargo and rustc links. For a standalone replay of oracle/evidence.py
 from the results directory, export that same setting and preserve the
-original tool, pin and tree variables. The check records development
-and release outcomes separately
-and exits nonzero if either suite fails. The full run needs the reference
+original tool, pin and tree variables. The check runs stock and linked development and release suites.
+It exits nonzero on a mismatch, a build failure or a failed group
+check. Shared failures appear in both sections of the evidence.
+matched_stock can be true while full_check_passed is false. The full run needs the reference
 Cargo cache, Node, and the Bun version named by Exact3 or a newer one. A scratch workspace holds
 the integration build. The harness fingerprints the ten source files
 and save fixture, runs the nine public test modules against stock Rust,
@@ -188,7 +195,9 @@ arithmetic. A separate three-arm trace checks the
 direction and sequence of 685 calls to the comparator. The two store-only projections
 use a separate three-arm replay. The map compares canonical encodings,
 including stored NaNs and signed zeros. There is no floating-point
-arithmetic producing a platform NaN in this code. Read [evidence](evidence.json) and
+arithmetic producing a platform NaN in this code. A computed
+NaN would be compared by class. Raw stored values must retain their
+bits in a field loan, including the sign of zero and NaN payloads. Read [evidence](evidence.json) and
 [research](research.md) for what each run establishes.
 
 The [seeded decoder comparison](oracle/decode.rs) runs 1.2 million
@@ -206,6 +215,12 @@ and produce the same answers as a second executable built against stock
 Rust. Replacing a trace segment with the corresponding stock execution
 must fail that operation's check. Each required return is also removed
 individually with all other return names and the answer preserved.
+The check also reruns the original range test with each stream
+reply perturbed and challenges one actual reply at each listed
+entry. [The control builds](oracle/adapter/clients.sh) issue that
+call and use the unmodified stock answer, which the sensitivity
+test must refuse. [The audit response](AUDIT-RESPONSE.md) explains
+the scope and limitations of these checks.
 The receipt keeps the generated scalar run's distinct return names,
 per-name counts and hashes of the full trace and matched answers.
 The complete trace remains in linked.calls in scratch.
@@ -214,7 +229,12 @@ allocation traffic on the same two libraries with tracing disabled.
 Its clock readings are diagnostic. The allocation check compares the
 median bytes per edit at 64,000 and 1,000 entries for maps and sets.
 
-Update 6 resampled only cells and keycells. The other reports retain
+Update 7 resampled pool and turns. [Their input hashes](mutation-inputs.tsv)
+cover each source, the replay and committed vectors, the actual shared
+prelude, the compiler pin and executable. Use oracle/sweep_key.py with
+the group path and section name to reproduce a key. [The sample
+counts](mutation-sample.tsv) retain the compiler pin for each run.
+The other reports retain
 their original compiler pin. To repeat the full sample, run from
 this directory with TMPDIR in the scratch area. The command uses the
 committed vectors and native execution. For cells and keycells it

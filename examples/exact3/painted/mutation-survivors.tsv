@@ -1,6 +1,3 @@
 file	line	was	became	reason
-scene.lsrk	67	<	<=	Only width == n can add a pass. Its first middle is n so the inner loop breaks before a write. Doubling fits since n <= u32::MAX/100.
 scene.lsrk	69	<	<=	At start == n the extra iteration sets middle = n + width and breaks before a write. The row count bound prevents overflow.
-scene.lsrk	71	>=	>	At middle == n the right run is empty. Each remaining left id is copied unchanged through merge space then back. All merge slots are overwritten with sibling links before traversal.
-scene.lsrk	73	>	>=	Only end == n changes branches and the assignment sets end to its existing value n.
 projection.lsrk	221	pass==0	false	For uncovered nodes the only extra action on pass zero is a pure ancestor lookup on the validated tree. Ownership and drawing writes require pass one or two, so no output or count changes.

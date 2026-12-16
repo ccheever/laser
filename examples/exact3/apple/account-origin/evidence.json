@@ -1,11 +1,55 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
     {
       "command": "$LASER build origin.lsrk --release --lean --emit-abi abi --static-lib abi/liborigin.a --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build challenge.lsrk --release --lean --static-lib abi/libchallenge.a --json",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked -p exact-apple-account-origin --example ao_probe -- -L $WORK/abi -lstatic=origin",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/ao_probe",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked -p exact-apple-account-origin --example ao_probe -- -L $WORK/abi -lstatic=challenge",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/ao_probe",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked -p exact-apple-account-origin --example ao_probe -- -L $WORK/abi -lstatic=challenge",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/ao_probe",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked -p exact-apple-account-origin --config profile.dev.package.exact-apple-account-origin.opt-level=3 --example ao_large -- -O -L $WORK/abi -lstatic=origin",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/ao_large lossy",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/ao_large view",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/ao_large record",
       "exit": 0
     },
     {
@@ -29,12 +73,28 @@
       "exit": 0
     },
     {
+      "command": "$LASER build replay.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "node wasm.js",
+      "exit": 0
+    },
+    {
       "command": "$LASER build replay.lsrk --target=wasm32 --release --lean --json",
       "exit": 0
     },
     {
       "command": "node wasm.js",
       "exit": 0
+    },
+    {
+      "command": "$LASER test replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test replay.lsrk --json",
+      "exit": 1
     },
     {
       "command": "$LASER test replay.lsrk --json",
@@ -79,21 +139,58 @@
     {
       "command": "cargo test --offline --locked -p exact-apple-account-origin --lib carrier::tests::a_header_value_with_a_newline_stays_one_header -- --exact",
       "exit": 101
+    },
+    {
+      "command": "./oracle/mutate.sh carrier launch view wait",
+      "exit": 0
     }
   ],
-  "base": "006",
+  "base": "007",
   "rung1": {
-    "approved": 701,
-    "residual": 643,
-    "source": "7e8a7a4674524f86978c486d4c446cfdd01b1d6b3e5a448e5c32433d30d7ef5f"
+    "approved": 718,
+    "residual": 638,
+    "source": "1d14572c373182e3a2f44fdc1bb50888af15df3f262d5624ca0783b098842900"
   },
   "silent_scan": {
-    "functions": 155,
+    "functions": 163,
     "dynamic_eq_at": [
       "if k==a and dst.eq_at(j+8,dst.tail(p+8).take(a)): return 0",
       "if end-begin==name.len and keys.eq_at(begin,name): return i"
     ],
     "largest_fixed_array_bytes": 16000
+  },
+  "adapter_result_pairs": {
+    "pairs": {
+      "ao_lossy": [
+        "a\ufffd",
+        "a?"
+      ],
+      "ao_view_text": [
+        "invalid utf-8 sequence of 1 bytes from index 1; supply UTF-8",
+        "invalid utf-8 sequence of 1 bytes from index 1; probe"
+      ],
+      "ao_sheet": [
+        "0",
+        "1"
+      ],
+      "ao_response": [
+        "timeout",
+        "refused"
+      ],
+      "ao_header_error": [
+        "the carrier's headers do not decode; answer them as encode_headers writes them",
+        "probe"
+      ]
+    },
+    "discarded_results_refused": [
+      "ao_lossy",
+      "ao_view_text"
+    ]
+  },
+  "large": {
+    "lossy": 1500000000,
+    "view": 4294967312,
+    "record": 239000000
   },
   "grammar": {
     "seed": 417,
@@ -108,22 +205,6 @@
     ],
     "headers_valid": 419884,
     "records_valid": 69557
-  },
-  "kmutate_snapshot": {
-    "command": "./oracle/mutate.sh carrier ffi host launch startup view wait",
-    "seed": 417,
-    "sample_cap": 40,
-    "counts": {
-      "carrier.lsrk": 40,
-      "ffi.lsrk": 40,
-      "host.lsrk": 40,
-      "launch.lsrk": 40,
-      "startup.lsrk": 40,
-      "view.lsrk": 40,
-      "wait.lsrk": 11
-    },
-    "refused": 249,
-    "equivalent": 2
   },
   "rust_cases": [
     "a_cold_launch_before_first_unlock_calls_the_keychain_on_the_start_thread_only",
@@ -176,21 +257,24 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 288,
+    "passed": 304,
     "failed": 0,
     "fuel_exhausted": 0,
-    "rust_vectors": 256,
+    "rust_vectors": 268,
     "seeded_failures": {
-      "wait": 74,
+      "wait": 75,
       "host": 1,
       "ffi": 3,
       "carrier": 6,
       "launch": 1,
+      "M9": 1,
+      "query_names": 1,
       "startup": 2,
       "view": 1
     }
   },
-  "wasm": 288,
+  "wasm_debug": 304,
+  "wasm": 304,
   "integration": {
     "passed": 43,
     "ignored": 3,
@@ -342,6 +426,7 @@
       ],
       "a_request_in_flight_with_no_deadline_waits_for_its_wake": [
         "ao_batch",
+        "ao_delay",
         "ao_engine",
         "ao_follow",
         "ao_grants",
@@ -367,7 +452,6 @@
         "ao_trying",
         "ao_validate",
         "ao_verdict_stale",
-        "ao_wait",
         "ao_write",
         "ao_wrote"
       ],
@@ -1153,6 +1237,7 @@
       ],
       "the_door_opens_without_waiting_for_a_lease_another_handle_holds": [
         "ao_batch",
+        "ao_delay",
         "ao_engine",
         "ao_follow",
         "ao_grants",
@@ -1176,7 +1261,6 @@
         "ao_trying",
         "ao_validate",
         "ao_verdict_stale",
-        "ao_wait",
         "ao_write",
         "ao_wrote"
       ]
@@ -1186,6 +1270,7 @@
       "ao_after",
       "ao_batch",
       "ao_decode",
+      "ao_delay",
       "ao_encode",
       "ao_engine",
       "ao_explain",
@@ -1228,7 +1313,6 @@
       "ao_verdict",
       "ao_verdict_stale",
       "ao_view_text",
-      "ao_wait",
       "ao_write",
       "ao_wrote"
     ],
@@ -1237,6 +1321,7 @@
       "ao_after",
       "ao_batch",
       "ao_decode",
+      "ao_delay",
       "ao_encode",
       "ao_engine",
       "ao_explain",
@@ -1279,7 +1364,6 @@
       "ao_verdict",
       "ao_verdict_stale",
       "ao_view_text",
-      "ao_wait",
       "ao_write",
       "ao_wrote"
     ]
@@ -1287,23 +1371,23 @@
   "unmodified_rust_lines": {
     "carrier.rs": {
       "original": 200,
-      "retained": 136,
-      "overlay": 214
+      "retained": 152,
+      "overlay": 252
     },
     "ffi.rs": {
       "original": 240,
-      "retained": 212,
-      "overlay": 261
+      "retained": 200,
+      "overlay": 239
     },
     "host.rs": {
       "original": 465,
       "retained": 301,
-      "overlay": 546
+      "overlay": 548
     },
     "launch.rs": {
       "original": 149,
-      "retained": 87,
-      "overlay": 179
+      "retained": 140,
+      "overlay": 275
     },
     "startup.rs": {
       "original": 244,
@@ -1313,7 +1397,7 @@
     "view.rs": {
       "original": 251,
       "retained": 222,
-      "overlay": 260
+      "overlay": 274
     }
   },
   "swift_doubles": [
@@ -1322,8 +1406,33 @@
     "the_swift_host_defers_prewarm_follows_unlock_coalesces_wakes_and_keeps_no_answer"
   ],
   "bypass": {
-    "disabled": 57,
+    "disabled": 59,
     "refused": true
+  },
+  "kmutate": {
+    "command": "./oracle/mutate.sh carrier ffi host launch startup view wait",
+    "seed": 417,
+    "sample_cap": 40,
+    "counts": {
+      "carrier.lsrk": 40,
+      "ffi.lsrk": 40,
+      "host.lsrk": 40,
+      "launch.lsrk": 40,
+      "startup.lsrk": 40,
+      "view.lsrk": 40,
+      "wait.lsrk": 21
+    },
+    "refused": 253,
+    "equivalent": 8,
+    "compiler": {
+      "carrier.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ffi.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "host.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "launch.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "startup.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "view.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "wait.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+    }
   },
   "rung3": "No Cargo dependent in the reference workspace. Partial overlay."
 }

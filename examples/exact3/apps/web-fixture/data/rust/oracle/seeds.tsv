@@ -1,0 +1,6 @@
+test_wf_0_0	expected one string	expected one number
+test_wf_0_1	argc!=1 or not string_arg	argc!=1 and not string_arg
+test_wf_0_4	u8=97	u8=98
+test_wf_1_4	unit=98	unit=97
+test_wf_3_0	tag:1,text:source	tag:2,text:source
+test_wf_invalid	op==1	op==0

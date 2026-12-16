@@ -1,0 +1,6 @@
+pub fn test_cli_v_view_empty_loan() -> bool:
+	facets fuel
+	var dst: FixedArray[u32,1]=fixed_new()
+	if cli_vocab_views(kind: 1, edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if cli_vocab_views(kind: 1, edit dst: dst.as_mut_slice())!=-1: return false
+	return dst[0]>0

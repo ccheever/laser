@@ -49,6 +49,7 @@ impl StepLoan {
 #[derive(Default)]
 struct TileLoan {
     rows: Vec<gp_engine::gp_TileInfo>,
+    count: u32,
     slab: Vec<u32>,
     cursor: u32,
 }
@@ -75,7 +76,7 @@ impl TileLoan {
             )
             .collect();
         let r = &t.scissor;
-        let mut row = gp_engine::gp_TileInfo {
+        let row = gp_engine::gp_TileInfo {
             masked: masked as u32,
             assemble: t.assemble.len() as u32,
             saves: t.saves.len() as u32,
@@ -87,11 +88,20 @@ impl TileLoan {
             height: r.height,
             start: 0,
         };
+        self.rows
+            .resize(self.count as usize + 1, Default::default());
         self.slab.resize(self.cursor as usize + 7 * copies.len(), 0);
         assert!(
-            gp_engine::gp_stage_tile(&mut row, &copies, &mut self.slab, &mut self.cursor).unwrap()
+            gp_engine::gp_stage_tile(
+                &mut self.rows,
+                &mut self.count,
+                &row,
+                &copies,
+                &mut self.slab,
+                &mut self.cursor
+            )
+            .unwrap()
         );
-        self.rows.push(row);
     }
     fn region(&self, tile: u32, op: u32, index: u32) -> (u32, d::Rect, u32, u32) {
         let mut r = gp_engine::gp_Halo::default();

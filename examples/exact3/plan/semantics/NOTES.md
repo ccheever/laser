@@ -1,16 +1,28 @@
 ## For the lead
 
-No new shared type is needed. The live overlay links the module that
-imports shared/records.lsrk, shared/rows.lsrk and shared/tables.lsrk.
-The original join still runs for the three test arms. Include
-publication.lsrk from semantics/order. The codec now supplies the
-presence bits through its common projection. The update 3 request for
-a separate presence mask is resolved.
+The semantics overlay now imports the Plan operations from shared/plan.lsrk
+alongside shared/records.lsrk, shared/rows.lsrk and shared/tables.lsrk.
+plan_pool and plan_str serve the string suffix. plan_edit_add_hatch,
+plan_edit_add_view, plan_edit_module_substitute and plan_edit_tool_face
+edit the table arena. plan_view_by_tag and plan_packages_by_extension
+serve the two lookups. No private copy of those definitions is needed.
 
-Keep lib.rs partial while callers retain a growable Vec after a call.
-The ten affected methods and helpers span 130 of 1,499 lines. The
-minimal fixed-loan case is repro/lend_rows.lsrk. The remaining change
-would require coordinating edits through calls with the other crates.
+**The missing operation is a mutable, growable row loan that survives
+return to the Rust caller.** plan/build/rows.rs:71 generates
+`Rows::to_mut(&mut self) -> &mut Vec<R>`. Other Plan fields are directly
+mutable Vecs. Callers can append, reserve, mutate and reallocate without
+another call into K. The published PlanTable, cells and synchronous
+edits do not return such a loan or receive later buffer changes.
+`plan_open` requires an admitted encoded plan. These public methods
+also run on partially built plans and intern strings before rejecting
+an invalid index. Serializing and reopening them would change behavior.
+
+Keep plan/src/lib.rs partial until the coordinator can move callers to
+edits through the K session or provide equivalent shared ownership.
+The ten methods and helpers that publish state span 130 of 1,499 lines.
+See repro/lend_rows.lsrk for the smaller fixed-loan case. The shared
+codec's presence flags resolve the earlier optional-header request.
+Include publication.lsrk from semantics/order in the production join.
 
 ## Earlier integration notes
 

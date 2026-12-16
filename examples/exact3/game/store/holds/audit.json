@@ -1,0 +1,70 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "archive_sha256": "4f2a4682d487b10509497827aa7e2e79c30d79350a28cc8917210857f70af3e0",
+  "files_sha256": {
+    "holds/owner.lsrk": "5638dcf015caaa6b3686aa1d6417e05ac8fa74fd38ea4e9e43e91027ae2bfd7f",
+    "holds/guard.lsrk": "84dad4a53c57b70180952cb57abf5856fe0ce434bcaf9b90321d1b547bb9b355",
+    "holds/notice.lsrk": "0ce0354b93da77005c943a5eafd3b788cbcc8a842ff0292f2545fc2335c5cc3c"
+  },
+  "command": "./check.sh audit",
+  "seed": 1,
+  "maximum": 40,
+  "fast": true,
+  "files": {
+    "holds/owner.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "holds/guard.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": [
+        [
+          "holds/guard.lsrk",
+          "48",
+          "false",
+          "true"
+        ]
+      ]
+    },
+    "holds/notice.lsrk": {
+      "seeded": 40,
+      "refused": 35,
+      "equivalent": [
+        [
+          "holds/notice.lsrk",
+          "12",
+          "23",
+          "24"
+        ],
+        [
+          "holds/notice.lsrk",
+          "27",
+          ">",
+          ">="
+        ],
+        [
+          "holds/notice.lsrk",
+          "27",
+          "i>start",
+          "true"
+        ],
+        [
+          "holds/notice.lsrk",
+          "35",
+          "<",
+          "<="
+        ],
+        [
+          "holds/notice.lsrk",
+          "35",
+          "start<n",
+          "true"
+        ]
+      ]
+    }
+  },
+  "historical": "holds/oracle/review/history.json"
+}

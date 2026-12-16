@@ -1,0 +1,8 @@
+pub fn test_dynamic() -> bool:
+	facets fuel
+	return sized(15)
+
+fn sized(n:u32) -> bool:
+	facets fuel
+	var a: Arena[u32]=arena_new(as_u64(n)*4)
+	return a.push(2)

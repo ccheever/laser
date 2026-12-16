@@ -10,6 +10,7 @@
       "cl_image_svg_paths"
     ],
     "color_profile.rs": [
+      "cl_assets_plan_profile",
       "cl_assets_declarations",
       "cl_assets_syntax_attrs",
       "cl_assets_default_intent",
@@ -38,6 +39,8 @@
       "cl_assets_root",
       "cl_assets_stack_step",
       "cl_assets_template",
+      "cl_assets_plan_family",
+      "cl_assets_plan_stack",
       "cl_declare_fonts",
       "cl_family_stacks",
       "cl_font_use",
@@ -92,6 +95,7 @@
       "cl_images_hint"
     ],
     "sounds.rs": [
+      "cl_assets_plan_sound",
       "cl_assets_declarations",
       "cl_assets_sound_step",
       "cl_sounds_parse"
@@ -142,6 +146,8 @@
       "cl_images_check_tag"
     ],
     "supplement": [
+      "cl_assets_plan_profile",
+      "cl_assets_plan_sound",
       "cl_assets_bundled_arm",
       "cl_assets_declarations",
       "cl_assets_default_intent",
@@ -167,6 +173,8 @@
       "cl_bundled_raster",
       "cl_color_profile_error",
       "cl_declare_color_profiles",
+      "cl_assets_plan_family",
+      "cl_assets_plan_stack",
       "cl_declare_fonts",
       "cl_family_stacks",
       "cl_font_use",

@@ -136,3 +136,21 @@ pub fn cli_grants_check(kept: bool, status: u64, name, data: Slice[u8], paths, i
 	state[9]=0
 	if cli_ts(data.tail(paths[id*2]).take(paths[id*2+1])): state[9]=1
 	return cli_request(code: 15, edit state:)
+
+// A file ID indexes one (start, length) pair. Cursor words publish the
+// byte count and the file count. A failed reservation changes neither.
+@export_abi
+pub fn cli_grant_path(path: Slice[u8], edit data: Slice[u8], edit paths: Slice[u32], edit cursor: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if cursor.len<2: return -1
+	let start=cursor[0]
+	let id=cursor[1]
+	if start>data.len or id>paths.len/2: return -2
+	if path.len>data.len-start or id==paths.len/2: return -1
+	for j in 0..<path.len:
+		data[start+j]=path[j]
+	paths[id*2]=start
+	paths[id*2+1]=path.len
+	cursor[0]=start+path.len
+	cursor[1]=id+1
+	return as_i64(id)

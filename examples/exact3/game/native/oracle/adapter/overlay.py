@@ -59,16 +59,6 @@ def overlay(root,work):
     cfg.parent.mkdir(exist_ok=True)
     with cfg.open('a') as out:
         out.write('[profile.test.package.exact-game-native]\ndebug = 0\nopt-level = 0\n')
-    if os.environ.get('GN_STAGE'):
-        # Reuse compilation of a byte-identical, privately prebuilt tree.
-        # Preserve timestamps only for identical inputs. Cargo owns its
-        # fingerprints, dependency graph, link flags and target directory.
-        built=P(os.environ['GN_STAGE']).parent/'prebuilt/game'
-        for folder in [native/'src',native/'examples',shim]:
-            for path in folder.rglob('*.rs'):
-                prior=built/path.relative_to(game)
-                if prior.is_file() and prior.read_bytes()==path.read_bytes():
-                    shutil.copystat(prior,path)
     return game
 
 def install(src):
@@ -315,7 +305,7 @@ fn gn_notice(kind:u32,text:&str)->String{
     pressed: gn::GnKeys,''')
     body('window.rs','            keys: vec![],','            seed,','''            keys: vec![],
             pressed: gn::GnKeys::default(),''')
-    body('window.rs','        self.keys.retain(', '        self.forward(Event::Key(code, down))','''        let room=self.pressed.used as usize+4+code.len();
+    body('window.rs','        self.keys.retain(', '        self.forward(Event::Key(code, down))','''        let room=(self.pressed.used as usize+4+code.len()).min(u32::MAX as usize);
         if self.keys.len()<room {self.keys.resize(room,0);}
         assert!(gn::gn_key(&mut self.pressed,&mut self.keys,code.as_bytes(),down).unwrap());''')
     body('window.rs','        for code in self.keys.clone()', '        for &button in PointerButton::ALL', '''        loop {

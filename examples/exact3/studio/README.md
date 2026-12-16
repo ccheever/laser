@@ -98,8 +98,11 @@ ABI binds each operation at run time. No original Studio implementation
 is linked into the replacement library. The root Rust workspace is a
 reference. Only a scratch copy gets an adapter.
 
-## Development server
+## Supplemental development server comparison
 
+The [server package](server/coverage.csv) maintains the sole coverage
+row for studio/server/src/main.rs. Its implementation is independent.
+The comparison here adds no Rust lines or rungs to this port.
 The original dependent still runs unchanged against the K board.
 A separate copy of the binary substitutes these private functions.
 K borrows each UTF-8 input for one call and the caller owns the output.
@@ -148,12 +151,27 @@ Its test modules are loaded directly from the reference copy.
   selection. It verifies each response, alternates order after warmup and
   runs a second Rust control each round. Times include the boundary.
 
+On a loaded host the browser can miss the session's 15-second deadline.
+The optional launcher keeps the carrier's original arguments and uses
+software rendering with fewer background processes. To reproduce the
+browser environment used in the passing archive run, export STUDIO_HEADLESS
+with the absolute path of the Chromium headless shell and run these
+commands from Studio with a private target directory.
+
+```sh
+mkdir -p "$CARGO_TARGET_DIR"
+export CHROME="$CARGO_TARGET_DIR/launch-headless"
+clang oracle/launch-headless.c -o "$CHROME"
+./check.sh
+```
+
 ## Scope and test data
 
 The seven implementation files contain 766 physical lines. The handwritten
 Rust carrier is 953 lines including build.rs and the 97-line server adapter.
-Other harness code comprises 1,083 Rust lines, 618 Python lines,
-44 JavaScript lines, four shell lines and 373 K lines of helpers and private tests. These counts exclude
+Other harness code comprises 1,083 Rust lines, 623 Python lines,
+44 JavaScript lines, four shell lines, 28 C lines and 373 K lines of
+helpers and private tests. These counts exclude
 generated bindings, vector data and unchanged vendor files. The two
 host interfaces use many different Rust variants. Their conversions make
 the carrier larger than the original source. The replacement keeps the
@@ -196,6 +214,6 @@ in a Git archive on macOS arm64. The board library and board tests
 reached rung 3. The seven independent canvas fixtures are rung 2.
 Rust and K each passed 9 board tests. The dependent server passed
 5 tests. Each of the three Laser arms and WebAssembly ran
-193 saved tests. The [study](research.md) gives the scope of the
-live traces, earlier browser timeouts and separate benchmark and
+288 saved tests (223 suite and 65 archive). The [study](research.md) gives the scope of the
+live traces, earlier browser timeouts and Update 5 benchmark and
 [mutation sample](oracle/kmutate.tsv). Linux was not run here.

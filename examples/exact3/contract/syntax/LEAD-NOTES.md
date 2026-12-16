@@ -569,3 +569,362 @@ promotion for downstream usage. The separate source-vendor.py closure
 includes the joined declaration and block drivers. Use the fresh
 entry points and selection rules in EXPORTS.md. Keep the published
 record shapes stable when adding productions or expanding calls.
+
+## Consumer checks through ed81f7fca5
+
+The full aggregate check requires the equality, expanded and source
+logs. Source reports include 205 comparisons, six storage or
+component controls, six selection and cycle checks, 14 operand paths,
+six expansion refusals and 16 local action cases. The native replay
+must cover their sum. Keep mode numbers and the vendor interfaces
+in EXPORTS.md stable. The normalizer check needs to produce its
+evidence.json in the fresh work directory printed on its first line.
+The current comparison alone has no mutation or three-arm report.
+
+## Consumer replay through d82a7b697f
+
+The shared reader passed 278 Rust comparisons, including all 60
+Contract files of 480 bytes or less under the pin's contract tree.
+All 326 cases agreed byte for byte between native64 and wasm32.
+The consumer log collector accepted these counts and the ledger
+rejoined 152 K sources. Controls, operand, error and action counts
+are unchanged from ed81f7fca5. These comparisons cover the fields
+selected in oracle/source.rs and the first diagnostic on rejection.
+
+## Route, resource, source and region additions
+
+Through 466fea2ea1 the reader consumes route tables, resource clauses
+and typed sources. Use the vendor script to pick up source_routes,
+source_resources and source_endpoints. The source_lines map in
+SEAMS.tsv remains the parser's input line index. In the 104-file
+Wasm sample, larger test loans left 26 pending declarations. The
+first pending heads were 13 components, five keyframes, four styles,
+three collections and one function. See research.md. Keep the
+separate compiled document and source-generation checks.
+
+Use cs_expand_checked_regions for the instance behind a conditional
+or keyed loop tag. It has a final empty edit Arena[u32]. Read index
+tag minus one only on success. A route table is now readable but
+its expansion still returns 4. Pending lifting, slot projection
+and capture across a loop binder must not silently publish an
+expanded component. Keep the earlier calls and layouts intact.
+
+## Consumer checks through 466fea2ea1
+
+The seven source tests passed on all three execution paths. The
+release replay now requires at least 339 source projections and
+394 native results, including seven region comparisons. Keep the
+host counts in oracle/evidence.py and oracle/source_native.rs in
+sync with the JS driver. All nine reductions and the single-byte
+negative trace were rejected in scratch/fresh/log-audit. The
+published layouts and signatures stayed stable through this update.
+The separate 152-source ledger check passed. A current combined
+evidence.json is still missing, as described above.
+
+## Integration review at 03cc742837 on compiler 3214567e
+
+The published groups still cover all 93 paths once. All 16 groups
+have 1,310 to 5,479 lines, with dependencies before consumers.
+Keep every path and K record layout unchanged. The inspection
+fixture import is fixed at 262fe62bc4. No group edits are needed
+for that failure.
+
+### tree
+
+Keep the tuple mapping in tree/schema.lsrk. The reader now uses
+optional type 180 rows for ResourceDecl.identity and RouteDecl.parent.
+The two Stmt.Call counts remain direct cell values.
+
+### members
+
+Use the u64 argument selector with u32 storage indices. The aggregate
+already checks the 007 marker separately. Keep the existing manifest.
+
+### walk
+
+The scratch ledger uses the brief's per-file counts. Keep row IDs
+for tuple entries and range IDs for edge lists. No schema change.
+
+### expr
+
+Keep the original EOF count after cs_ex_expand. Use cs_ex_commit
+when the parent owns a tree. The child payloads keep the expression
+parser's token and argument IDs. No schema change.
+
+### decl
+
+Keep src/routes.rs in this group and src/inline/routes.rs in inline.
+The source reader resumes the route and resource parsers with a
+32-word checkpoint per live declaration. It keeps completed replies
+in a separate loan.
+
+### view
+
+Keep one frame per suspended production and the current callback
+layout. Preserve the group's own line counts. Only the aggregate
+ledger adjusts them to the brief.
+
+### steps
+
+The shared reader uses cs_st_parse for the launch, font, sound
+and test branches. Keep the fresh evidence report and manifest
+order. No additional expression ID is reserved.
+
+### scope
+
+Keep the selected motion subset in slots.lsrk. No second motion
+join is needed. The resolved dependency is recorded in NEEDS.md.
+For a supported screen body, vendor shared/source.lsrk and its
+siblings with shared/source-vendor.py. Use cs_source_read for
+the raw document. A pending production returns 4 without a File.
+
+### normalize
+
+The raw reader uses cs_source_read without normalization. After
+merging and scope resolution call cs_source_normalize with a new
+generation. It invokes cs_normalize_merged once. The old generation
+remains live. A normalization diagnostic withholds the new root.
+Keep the route split step in the fast path. Inline must compare
+its route handling against cs_norm_splits before sharing that step.
+
+The current normalize/check.sh ends in oracle/stock.sh after the
+driver writes compare.log. The aggregate expects evidence.json
+in the freshly printed work directory. Its absence would fail
+oracle/groups.py at evidence.read_bytes(). Please run the parity
+and mutation stages and generate the report there with both pins,
+including the parity.log and seed.log consumed by oracle/evidence.py.
+No earlier report is copied into the check.
+
+## All sixteen manifests at aa4e82d684
+
+The earlier decisions for members, walk, expr, decl, view and steps
+still apply. No path moves. Only normalize advances to done.
+
+### normalize
+
+The earlier evidence request is resolved in the merged check script.
+Keep the separate raw entry and the once-only cs_normalize_merged
+call. Keep cs_norm_splits as the sole route split operation.
+
+### inline
+
+Approved. Use the root oracle/join.py with tree and inline in the group
+list. It now appends the expansion shapes to the tree tables during
+assembly. Use cs_tree_put for types 115 through 119 in shared.lsrk
+order. Owner tags 0 and 1 are empty. Tag 2 carries a u32 and a u8.
+A present Instance.parent uses type 199. The early set holds type 180
+rows. Use 203 for (String, Vec<Instance>), 204 for (String, row 205),
+205 for (Expr, Owner), 206 for (String, row 207) and 207 for
+(Owner, u32). Keep the existing type 176 for region entries.
+Build children first. Use shared/document.lsrk to read the same rows
+by cs_ast_child and cs_ast_field. This replaces private expansion
+payload copies. Share cs_norm_splits with normalize.
+
+### tree
+
+Keep tree/schema.lsrk as the AST prefix. ID 202 remains absent.
+The shared extension lives in shared/expansion_schema.py and is
+checked against the published K document reader. No tree edits
+are needed. The standalone tree boundary case still applies.
+
+### scope
+
+Keep the motion subset in slots.lsrk. Publish appended text ranges
+with kind zero for clock, rescope and screen generation.
+
+### substitute
+
+Keep the manifest and existing field shapes. The aggregate resolves
+claims by path and preserves the brief's per-file counts.
+
+### format
+
+Keep parser replies as caller loans. For supported raw and normalized
+files use cs_source_read and cs_source_normalize from shared/source.lsrk.
+Keep explicit refusal for unsupported productions. No schema change.
+
+### migrate
+
+Keep cursor and shared/edits.lsrk in the join. Keep formatter requests
+distinct from parser replies until the formatter can complete them.
+The evidence collector now checks the Rust revision in the rust field.
+
+### parse_cases
+
+The root stages the harness in its own workspace with RUST_TREE set.
+Keep the harness out of the production join. No schema change.
+
+### cursor
+
+Use shared/writes.lsrk with shared/document.lsrk and shared/locations.lsrk
+for CollectionSyntax.writes. Call cs_writes_begin once per lease revision
+with an empty CsSpanEntry arena. Use cs_writes_set or cs_writes_read
+from tuple 186 and cs_writes_get with a Span row. Replacement retains
+the original key and the last CollectionWrite. Drop the arena on release.
+
+## Imported parser operations
+
+Use [the parser recipe](EXPORTS.md#parser-calls-for-independent-k-modules)
+to generate the matching K siblings. No host adapter is required.
+
+### cursor
+
+Use children.lsrk for the shared block, item result and discarding
+callbacks. cs_child_next and cs_child_resume alternate with a single
+saved CsParser per active child. Keep each isolated side buffer
+separate. Use pending.lsrk for the pending free and method call
+arenas, including argument IDs, edit bounds and stable resolution.
+
+### expr
+
+Pass the live pending prefix from cs_p_expr_effects to cs_pending_receive.
+Keep the EOF count and the argument-list loan. The parser module exposes
+cs_ex_parse and cs_p_attr_value on the same state layout.
+
+### decl
+
+Use cs_child_block, cs_child_next, cs_child_resume and cs_child_close
+from children.lsrk for block item callbacks. Keep the declaration
+checkpoint beside that child. Use cs_p_action from parser.lsrk for
+supported nested statements. Collection writes still request a child.
+
+### view
+
+Use cs_p_attr_value from parser.lsrk for the grammar's attr_value.
+A whole negative number retains the minus occurrence. Unary references
+and compound expressions keep their shape. The result precedes the
+attribute's unit check.
+
+### migrate
+
+Use cs_p_source_text from parser.lsrk for the lazy line table and
+numeric or margin spellings. Keep one state and lines loan per source.
+
+### lex
+
+Use parser.lsrk for the runtime Span constructors, compact formatting
+and coordinate stream in place of host projection. Keep the caller's
+hasher, flags and const contexts outside these runtime operations.
+
+## Declaration and view child operations
+
+### decl
+
+Import cs_p_decl_loan, cs_decl_parse, cs_decl_step and cs_decl_query
+from the generated parser.lsrk. Keep the 32-word checkpoint private
+to that declaration. Resource request 3 can call cs_view_step with
+operation 10 for the target. Keep your four-word replies. Do not copy
+adapter-owned private row IDs to a File.
+
+### view
+
+Import cs_view_step, cs_view_packed_step and cs_view_capacity from
+parser.lsrk. The packed step's short-loan retry restores the original
+frame. The resource consumer now tests both an endpoint alias and a
+qualified fallback with a real declaration suspension.
+
+### steps
+
+Use cs_steps_parse from parser.lsrk with the existing steps loan
+layout. No operation numbers changed. The shared source entry
+continues to call the internal production directly.
+
+## File keyframes
+
+### view
+
+The shared source reader now uses cs_p_keyframes_decl directly.
+Keep selector triples and attribute token order. CS_VIEW_VALUE calls
+the expression parser and numeric folding before the physical unit
+check. The parent records the resolved tag in frame word 5. The
+declaration name is recorded only after the block succeeds.
+
+### normalize
+
+Keyframes arrive in File field 12 with type 179 selector rows.
+Use the same merged entry for these documents.
+
+### parse_cases
+
+Use shared/source-vendor.py for keyframe source tests. The release
+suite compares the numeric payloads, ordering and refusal locations.
+
+## Constant styles in the File reader
+
+### view
+
+cs_source_style in shared/source_styles.lsrk drives cs_p_parse_style_vnext
+and cs_p_parse_indented_style_rows_pub. Leave the key offsets and first
+repeated index in source order. The reader supplies the owner spelling
+and restores the parser and document offsets after a disabled row.
+
+### normalize
+
+Read File field 7 for the type 29 declaration list and field 3 of
+the style for its attribute list. Each retained attribute has a written
+flag and a source extent. Inherited and parameterized styles remain
+pending in the source reader.
+
+### parse_cases
+
+Use shared/source-vendor.py for constant style files. The first
+diagnostic includes the original spelling, source and position.
+A later invalid value precedes duplicate checking in the same block.
+
+## Signature failures
+
+### parse_cases
+
+cs_source_read now reports malformed function and action signatures,
+repeated parameters, retired return syntax, writes clauses and missing
+function bodies. Repeated names use the second site and cite the first.
+Keep status 4 for refinements the source reader cannot publish yet.
+
+## Element arguments and margin text
+
+### migrate
+
+Read NameSpans field 3 on a successful cs_source_read lease. Type
+174 pairs contain the attribute span and a type 201 value holding
+the source span and original spelling. Use the first line's end
+column for a multiline value. A disabled File declaration still
+contributes migration spelling. A skipped view section does not.
+
+### parse_cases
+
+The File reader accepts positional values after named attributes,
+platform names, bare autofocus and empty props, inject or provide
+sections. It reports unquoted lengths and retired else-if syntax.
+
+## Task schedules in the File reader
+
+### decl
+
+cs_source_task drives cs_p_task and cs_decl_more_task. Request 4 uses
+cs_p_parse_duration_expr with a fresh expression log boundary. Gate,
+key and option expressions use request 1. Keep the saved header and
+option tail offsets for subsequent expressions.
+
+### parse_cases
+
+Use cs_source_read for mount, gated and keyed task headers and
+every, after, frame and change entries. The schedule kind is the
+scalar in field 1 of type 52. Row 183 holds the duration expression,
+action spelling and timer keyword span. Options are type 184 triples.
+
+## Action writes
+
+### decl
+
+cs_source_write drives cs_p_collection_write and request 2 through
+cs_p_call_args. Keep the token for the optional result and the target
+and operation tokens. The File producer uses the collection operation
+ordinal in type 70. This release covers action body entries directly.
+Nested collection children in statement controls still return 201.
+
+### parse_cases
+
+cs_source_read publishes action writes in NameSpans field 5. Read
+CollectionSyntax field 1 into cs_writes_read. A disabled statement
+can leave a command in the captured body while the map entry and
+extent disappear, as in the pinned action_body implementation.

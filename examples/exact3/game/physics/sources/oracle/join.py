@@ -3,7 +3,10 @@ from pathlib import Path
 import re
 
 def joined():
-    own='\n'.join(p.read_text() for p in [Path('types.lsrk'),*sorted(p for p in Path('.').glob('*.lsrk') if p.name!='types.lsrk')])
+    own='\n'.join(p.read_text() for p in [Path('types.lsrk'),*sorted(p for p in Path('.').glob('*.lsrk') if p.name not in ('types.lsrk','rows.lsrk'))])
+    # Shared numeric rows keep their defining module in native, Pilot and Wasm.
+    imports=re.findall(r'^from "rows.lsrk" import .+$',own,re.M)
+    own=re.sub(r'^from "rows.lsrk" import .+$','',own,flags=re.M)
     symbols={}
     for p in sorted(Path('vendor').rglob('*.lsrk')):
         for match in re.finditer(r'(?m)^(?:@export_abi\n)?(?:pub )?(?:record|sum|fn|const) (\w+)[^\n]*(?:\n\t[^\n]*)*',p.read_text()):
@@ -17,5 +20,5 @@ def joined():
                 result[key]=symbols[key]
                 add(symbols[key])
     add(own)
-    return '\n\n'.join([*result.values(),own])+'\n'
+    return '\n\n'.join([*imports,*result.values(),own])+'\n'
 if __name__=='__main__': print(joined())

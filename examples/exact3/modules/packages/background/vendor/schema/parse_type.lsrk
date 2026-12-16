@@ -107,7 +107,8 @@ fn ms_source_type(s, owner: Slice[u8], result: bool, edit dst: Slice[u8], edit n
 		if s[pos]!=62: return ms_contract_token(s:, start: pos, msg: b"expected \x60>\x60, found ", edit dst:)
 		level-=1
 		if opens[level]!=0: return ms_retired_list(inner: s.tail(opens[level]).take(pos-opens[level]), edit dst:)
-		if depth==128: return ms_type_depth(edit dst:)
+		// A postfix list may have filled the stack before this option closes.
+		if depth == 128: return ms_type_depth(edit dst:)
 		kinds[depth]=6
 		depth+=1
 		pos=ms_space(s:, i: pos+1)

@@ -46,7 +46,7 @@ impl Lowerer<'_> {
             let value=match op {
                 61=>{replies[pos]=self.ty_id(&types[arg as usize])?;continue}
                 62=>{replies[pos]=self.ty_id(&types[arg as usize])?;private=Some(Asm::new());continue}
-                63=>{code=Some(self.b.code(private.take().unwrap()));continue}
+                63=>{code=Some(crate::expr::finish(&mut self.b,private.take().unwrap()));continue}
                 64=>{
                     let mut buf=vec![0;name.len()+6];
                     let n=cl_ffi::cl_expressions_derive_name(name.as_bytes(),&mut buf).unwrap();

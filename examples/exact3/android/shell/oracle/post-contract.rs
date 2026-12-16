@@ -82,6 +82,21 @@ fn main() {
         }};
     }
     assert_eq!(text_roundtrip!(stock), text_roundtrip!(candidate));
+    macro_rules! wrap_growth {
+        ($m:ident) => {{
+            let q=$m::PostInbox::new();
+            for i in 0..126 { assert!(q.push(i,"x".into())); }
+            q.take_batch(&mut Vec::new());
+            q.finish_batch(Vec::new(),false);
+            for i in 0..6 { assert!(q.push(i+800,format!("new {i}").into())); }
+            let failed=catch_unwind(AssertUnwindSafe(||q.finish_batch(
+                (0..128).map(|i|(i,format!("tail {i}").into())).collect(),false))).is_err();
+            let mut out=Vec::new();
+            q.take_batch(&mut out);
+            (failed,out)
+        }};
+    }
+    assert_eq!(wrap_growth!(stock),wrap_growth!(candidate));
     let expected = run!(stock);
     let actual = run!(candidate);
     std::panic::set_hook(prior);

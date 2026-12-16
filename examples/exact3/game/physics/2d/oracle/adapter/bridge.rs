@@ -1,5 +1,7 @@
 use super::*;
 pub use p2_bridge::*;
+// The K row receives the target convention, never a host-computed minimum.
+pub const IEEE_ZERO: bool=cfg!(target_arch="aarch64");
 pub fn v(p: V) -> GMV2 { GMV2 { x:p.x, y:p.y } }
 pub fn unpack(p: GMV2) -> V { V::new(p.x,p.y) }
 pub fn vector(p: Vec3) -> GMV3 { GMV3 { x:p.x, y:p.y, z:p.z } }

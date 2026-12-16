@@ -25,11 +25,8 @@ fn cam_parked(s: CamState) -> CamShot:
 	return CamShot(pose: GMPose(t: s.shown, q: s.rot, s: s.tmp), lens: s.lens, cut: false, moving: false)
 
 fn cam_publish(edit s: CamState, op: u32, a: Slice[u32], shot: CamShot, moving, hook: bool) -> u32:
-	// Leaf rigs construct cameras here. Wrappers can forward arbitrary
-	// child shots and validate only when constructing a new camera.
-	if s.kind<=3:
-		let status=cam_check_lens(edit s:, l: shot.lens)
-		if status!=0: return status
+	// Every rig refuses an invalid lens where Rust builds its camera, before
+	// it records anything; publication forwards the shot it is given.
 	// Frame and Director adopt a projection only when the next step consumes
 	// it, as Rust keeps it in a cell outside the motion. A cut, a shared-motion
 	// pull or a push in between keeps the stepped camera.
@@ -38,8 +35,12 @@ fn cam_publish(edit s: CamState, op: u32, a: Slice[u32], shot: CamShot, moving, 
 	else if s.kind==6 and op!=1:
 		let _=cam_park(edit s:, shot:)
 	else:
+		// Rust keeps the camera, not the shot: a cut published now (a
+		// pending cut rides on the shot) is not shown again by a replay.
+		var kept=shot
+		kept.cut=false
 		s.has=true
-		s.last=shot
+		s.last=kept
 	var motion=moving
 	var cut=s.pending or shot.cut
 	var apply=hook
@@ -198,12 +199,18 @@ fn cam_child(edit s: CamState, op: u32, a: Slice[u32]) -> u32:
 		return 0
 	if a[15]==0: return 1
 	let shot=cam_input(a)
+	if s.phase==2:
+		// The first projection's camera is the previous shot of the second.
+		s.last=shot
+		return cam_ask(edit s:, phase: 1, slot: 0, request: 27)
+	// Framed::project validates a projection before it keeps the shot.
+	if op!=1:
+		let status=cam_check_lens(edit s:, l: shot.lens)
+		if status!=0: return status
 	s.last=shot
-	if s.phase==2: return cam_ask(edit s:, phase: 1, slot: 0, request: 27)
 	s.has=true
 	s.reply=shot
-	if op==1: return 0
-	return cam_validate(shot.lens)
+	return 0
 
 // CloneSharesMotion is deliberately broken. Only the Rust Motion fields
 // cross the test mutex. Children, configuration and work counters stay local.

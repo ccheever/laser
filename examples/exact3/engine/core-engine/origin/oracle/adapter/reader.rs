@@ -7,15 +7,6 @@ impl<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELECT: u32>
 where
     Self: DataPath,
 {
-    fn origin_shell(&self) -> k::CeEngine {
-        k::CeEngine {
-            session_id: self.view.scene.session(),
-            session: self.session.is_some() as u32,
-            plan: 1,
-            ..Default::default()
-        }
-    }
-
     fn origin_nodes(&self, images: bool) -> Vec<u32> {
         let Some(s) = self.session.as_ref() else {
             return Vec::new();

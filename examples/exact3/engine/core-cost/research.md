@@ -10,7 +10,7 @@ Rust call boundary have separate costs. Shipping Rust remains in place.
 
 ## Sources and baseline
 
-Snapshot 006 supplies strict UTF-8 validation, search and decimal support.
+Snapshot 007 supplies strict UTF-8 validation, search and decimal support.
 engine/cost supplies its byte writers and law. The modules list joins
 unmodified files because ec_put and ec_uint are private. Each source step
 validates before writing. Press replaces the first occurrence, all other
@@ -127,7 +127,7 @@ and adapter path with the pinned Rust allocator.
 
 ## Local helpers and evidence limits
 
-Base snapshot 006 supplies the map, numeric and UTF-8 helpers in
+Base snapshot 007 supplies the map, numeric and UTF-8 helpers in
 vendor/base. The byte and law helpers are from engine/cost. The
 viewport is from engine/api alongside its original model and types.
 No shared type was redefined. The local cc_member and cc_kinds build the
@@ -219,8 +219,8 @@ their typed objects, perform observer calls, and resolve capability loans.
 
 ## Audit follow-up
 
-The compiler update preserved the source and option refusals. The latest
-base copy is snapshot 006, including its unchanged public radix API.
+The compiler update preserved the source and option refusals. The
+base copy for that run was snapshot 006, including its unchanged public radix API.
 The new helpers for link selection do not supply a plan emitter or
 admission check. K selects the final positioned scroll in the turn
 journal, keeps the worst accepted frame class, requests each scene
@@ -238,9 +238,9 @@ must fail before popping the stack.
 
 ## Independent audit rerun
 
-The full run uses compiler update 4. In a separate comparison the
+The earlier audit used compiler update 4. In a separate comparison the
 pre-update join went from 968 of 1,421 approved sites to 969 on this
-compiler. The current join approves 972 of 1,426. Changing only the two
+compiler. The audit join approved 972 of 1,426. Changing only the two
 debug additions for width and instruction capture to wrapping in a
 scratch copy removed two residual checks and left 972 approvals. The
 checked paths stay in the library because debug overflow must fail.
@@ -270,3 +270,82 @@ now prepares the uncharged reply without changing the observation or
 delivery sequence. The request trace failed on the old command on all
 three arms. The audit runner reintroduces that command as a regression
 test. The release comparison checks the recorded sample fields independently.
+
+## Compiler update 7
+
+The previous implementation passed all 193 replays on 3214567e. The
+first invocation of the vendor check stopped at the snapshot marker.
+All five base modules were already byte-identical to 007. The baseline
+was measured on a separate archive with the marker refreshed and the
+previous mutation results carried forward. The same 1,426 sites now
+have 980 approvals, up from 972. Both original ignored table failures
+are recorded separately from K compilation and replay.
+
+All shared records are declared in requests.lsrk. The import check
+combines the pre-existing private vendor helpers on the application
+side and compiles that application against the actual requests module.
+The native, Pilot and Wasm runs use the declaration-order join so the
+same private helper implementations serve every entry. The compiler
+emits the Rust layouts and checks the field offsets. No handwritten
+struct mirror or Rust cache of phase names is needed.
+
+* Drive writes a bounded command stream and lends the typed request
+  rows to cc_route. The argument writer emits label, method, path and
+  payload offsets. K selects measured and unmeasured variants and
+  optional frame retention before the host enters a bracket.
+  cc_advance records the previous take, charges the sample, chooses
+  the next effect and formats its label. An overflow still publishes
+  earlier successful fields in the Rust order. Rust executes Engine
+  methods and open observers and retains the public Sample.
+* Notes keeps a packed label buffer in release order. Removing a
+  capability moves the last opaque handle into its former slot.
+  cc_release shifts the labels and fixes the surviving slot index.
+  The duplicate reply path leaves both stores intact. The original
+  rebuilding of a label list on every search is gone. The K writer
+  formats log lines from host Debug and Display fragments. Rust still
+  converts malformed response text with from_utf8_lossy.
+* Calibration stores CCCapture in the thread-local cell. CCRoot retains
+  the slot, generation and original constraints across flushes. The
+  driver asks K for the widened width without changing the saved
+  width. The real poll and LayoutDelta emission are scoped Rust calls.
+  The empty capture is a portable differential. Linux cannot establish
+  a nonzero retired-instruction reading.
+* Classes restores the item index after the destructive traversal
+  check. K writes the roots, children and side lines and supplies the
+  49 probe coordinates in order, then finds the first mismatch.
+  Rust invokes Snapshot.hit, supplies typed side Debug output and
+  formats the final scene-specific diagnostic.
+* The library uses CCCount offsets and writes fully qualified names
+  into the caller's byte loan. cc_missing handles the shape of the
+  result from DYNAMIC.admit. Its coverage excludes the actual admission
+  decision and Plan decoder, which remain in the dependency.
+* Launch uses CCLaunch to select Hello, issue the measurement request,
+  prepare the printed bytes and retain the handle. The recorded
+  executable comparison invokes both mains with the same clock and
+  drop observer. The live example runs in baseline mode on Linux.
+
+The coverage file uses rung 2 for the portable portions of calibration,
+classes and lib. The reference observations in oracle/facts.tsv cover
+the empty thread-local capture, binary32 coordinate pairs and the
+three work counter groups before and after the Rows press. Each is
+regenerated with the stock crate and with the staged adapter. These
+observations are separate from physical footprint and instruction
+measurements. The generated float corpus uses exact result bits,
+including NaNs on this host. The arithmetic comparisons use Rust
+expressions for the projected fields and the original grid source.
+
+The mutation driver hashes each source and its focused replay including
+the transitive calls. A change to a vector or shared helper can update
+the sweep of a caller whose own source is unchanged. The retained
+entries identify their original compiler. New controls also disable
+individual calls for the typed storage and launch paths. Evidence
+records the controls that actually ran.
+
+The handoff run on 3214567e approved 1,206 of 1,682 sites. All 226
+replays passed on the three compiler arms and Wasm. Each Cargo workspace
+passed 25 original tests and ten supplemental cases. The release heap
+runs agreed on all 15 live readings. The adapter's list-reply peak was
+15,282 bytes higher at 1,000 rows and 44,238 bytes lower at 10,000 rows.
+All 27 bypass checks rejected the intended faults. The check still
+exits 1 for the two table failures in each workspace. The exact law
+and fixture diagnostics are in evidence.json.

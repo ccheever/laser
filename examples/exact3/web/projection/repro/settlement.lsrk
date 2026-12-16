@@ -1,0 +1,11 @@
+from "types.lsrk" import WebPlan
+from "facts_plan.lsrk" import web_plan_new, web_plan_projection
+
+// Both calls have the same input plan. Only the engine can supply the
+// booted plan and matching view, journal and handler generation.
+pub fn test_web_projection_boot_loan() -> bool:
+	facets fuel
+	let source=web_plan_new(plan: 3, timers: 1, facts: 2)
+	let a=web_plan_projection(source:, booted: 7, timers: 4, facts: 5)
+	let b=web_plan_projection(source:, booted: 8, timers: 4, facts: 5)
+	return a.plan==7 and b.plan==8 and a.facts==b.facts

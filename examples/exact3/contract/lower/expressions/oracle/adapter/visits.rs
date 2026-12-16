@@ -62,9 +62,16 @@ fn reference(asm:&mut Asm,kind:u32,target:u32,ty:&Ty,locals:u16,visit:Option<Vis
     let rows=[7,0,0,target,kind];
     let mut bytes=[0;16];
     let result=cl_ffi::cl_expr_typed(1,visit.map_or(0,|v|v.scope),0,id,locals.into(),kind,target,u32::MAX,true,
-                                   &loan.types,&rows,&[],&mut bytes,&[]).unwrap();
+                                   &loan.types,&rows,&[],&mut bytes,&[],&[]).unwrap();
     let size=result as u32 as usize;
     assert!(size>0);
     asm.expressions_append(&bytes[..size]);
     loan.values[(result>>32) as usize].clone()
+}
+
+pub(crate) fn finish(builder: &mut exact_plan::builder::PlanBuilder, asm: Asm) -> exact_plan::Code {
+    let (bytes, labels, patches) = asm.expressions_parts();
+    builder.expressions_admit(bytes, |scratch, pool, spans| {
+        cl_ffi::cl_expr_finish(scratch, &labels, &patches, pool, spans).unwrap()
+    })
 }

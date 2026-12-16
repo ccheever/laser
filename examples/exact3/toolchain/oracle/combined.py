@@ -58,6 +58,8 @@ def main():
         print('Coverage preflight failed',exc,flush=True)
         out['failures'].append('coverage preflight')
     try:
+        from sweep_inputs import verify
+        out['pinned_samples']=verify(root)
         counts=validate(root)
         print('Unambiguous mutation targets',sum(counts.values()),flush=True)
     except (OSError,AssertionError,ValueError) as exc:

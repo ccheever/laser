@@ -1,5 +1,6 @@
 use cl_ffi as k;
 use exact_kernel_style::style::{calc, metrics::Column, scale, theme};
+use exact_kernel_style::{style::StyleValue, StyleId};
 use theme::Kind::{Color, Length};
 
 mod reference {
@@ -52,7 +53,33 @@ fn main() {
             (other, base, false, Length, true),
         ]);
         let _bound = theme::bind(&table);
-        let host = scale::COLUMNS[r % scale::COLUMNS.len()].1;
+        let column = (r % scale::COLUMNS.len()) as u32;
+        let (name, host) = scale::COLUMNS[column as usize];
+        let terminal = host == Column::Terminal;
+        let mut buf = [0; 8];
+        assert_eq!(collection_column(column, terminal, &mut buf), Some(name));
+        assert_eq!(collection_column(column, !terminal, &mut buf), None);
+        assert_eq!(
+            collection_cell(base, column),
+            scale::of(base, host).map(|v| scale::css(v).into())
+        );
+        let folded = collection_fold(&expr, column, false);
+        assert_eq!(
+            folded,
+            scale::evaluate(&expr, host),
+            "column {column} {expr}"
+        );
+        let style = StyleValue::Text(literal.as_str().into());
+        let mut expected = exact_kernel_style::StyleProps::default();
+        expected.set_dynamic(StyleId::MarginTop, &style).unwrap();
+        let exact_kernel_style::style::Dimension::Points(v) = expected.margin_top else {
+            panic!("{literal}")
+        };
+        assert_eq!(
+            collection_style(&style).map(f32::to_bits),
+            Some(v.to_bits()),
+            "{literal}"
+        );
         let depth = ((r >> 13) % 10) as u8;
         let input = match i % 10 {
             0 => format!("MIN(token, {literal})"),
@@ -68,7 +95,7 @@ fn main() {
         };
         for text in [input.as_str(), "token"] {
             let want = reference::run(text, &table, host, depth);
-            let got = measure_length_in(text, &table, host, depth);
+            let got = measure_length_in(text, &table, column, depth);
             assert_eq!(
                 got, want,
                 "theme {SEED:x} {i} {text:?} {base} {other} {alias:?} {depth}"
@@ -91,12 +118,19 @@ fn main() {
         dimensions += 1;
     }
     // Exercise both input positions with each special bit pattern.
-    for value in [0.0, -0.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN,
-                  f64::from_bits(1), f64::from_bits(0x8000000000000001)] {
+    for value in [
+        0.0,
+        -0.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+        f64::from_bits(0x8000000000000001),
+    ] {
         let want = Ok(1 << 32 | u64::from(calc::narrow(value).to_bits()));
         assert_eq!(k::cl_col_normalize(false, 2, 1, 0, value.to_bits()), want);
         assert_eq!(k::cl_col_normalize(false, 1, 2, value.to_bits(), 0), want);
         dimensions += 2;
     }
-    println!("seed={SEED:x} theme={theme_cases} alias={alias_cases} normalize={dimensions}");
+    println!("seed={SEED:x} theme={theme_cases} alias={alias_cases} normalize={dimensions} scale={theme_cases} style={theme_cases}");
 }

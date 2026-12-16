@@ -3,10 +3,17 @@ from pathlib import Path
 import os, subprocess, sys
 g=Path(sys.argv[1])
 def read(name): return (g/name).read_text()
-directory=''.join(read(name+'.lsrk') for name in ['pool','cursor','index'])
-production=''.join(read('../vendor/game/data/'+f+'.lsrk') for f in ['text','digest'])
-production+=''.join(read(name) for name in read('join').splitlines())
+from join_sources import join, prelude
+from parity import test as run_test
+prefix=prelude(g)
+production=join(g,'join')
+assert prefix+production==Path('pages.lsrk').read_text()
 cases=[
+    ('owned_poison','state.poison=request.poison','state.poison=0','owned_poison'),
+    ('rollover','if fresh==0: p[3]=4294967295','if false: p[3]=4294967295','private_rollover'),
+    ('capacity_limit','if n>2147483647: return 4294967295','if n>2147483647: return 0','capacity_limit'),
+    ('new_serial','if p[3]>=4294967295: return 0','if false: return 0','new_serial'),
+    ('clone_poison','if p[3]>=4294967295 or p[a+4]!=0: return 0','if p[3]>=4294967295: return 0','clone_poison'),
     ('stream_cmp','if order>=2: return 2','if order>2: return 2','key_reply'),
     ('ticket_store','prior=key','prior=prior','key_stack'),
     ('ticket_column','row: ticket%64','row: ticket%63','key_position'),
@@ -81,22 +88,22 @@ def select(s, root):
     return ''.join('pub fn test_gc_pages_'+part for part in s.split('pub fn test_gc_pages_')[1:] if part.startswith(root))
 failures=[]
 for name,old,new,test in cases:
-    if test=='order': body=directory+read('oracle/order.lsrk')
+    if test=='order': body=production+read('oracle/order.lsrk')
     elif test=='validation': body=read('registration.lsrk')
     elif test.startswith('index') or test=='retry':
-        body=directory+read('oracle/replay.lsrk')
+        body=production+read('oracle/replay.lsrk')
     elif test.startswith('map'): body=production+read('oracle/map_replay.lsrk')
     else:
-        body={'control':read('policy.lsrk'),'stream_policy':read('stream.lsrk').split('// Numeric game')[0]}.get(test,production)
+        body=production
         body+=select(read('oracle/edges.lsrk')+read('oracle/boundaries.lsrk'),test)
     assert old in body,(name,old)
     file=Path('seed_'+name+'.lsrk')
-    file.write_text(body.replace(old,new)+select(vectors,test))
-    result=subprocess.run([os.environ['LASER'],'test',file],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    Path('seed_'+name+'.log').write_text(result.stdout)
-    if not result.returncode or 'FAIL test_gc_pages_'+test not in result.stdout:
+    file.write_text(prefix+body.replace(old,new)+select(vectors,test))
+    try:
+        run_test(file,test)
+    except (AssertionError,ValueError) as e:
         failures.append(name)
-        print('unexpected',name,result.stdout[-900:],flush=True)
+        print('unexpected',name,str(e)[-900:],flush=True)
     else:
         print('refused',name,flush=True)
 assert not failures,failures

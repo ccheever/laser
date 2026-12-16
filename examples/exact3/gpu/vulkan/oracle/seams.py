@@ -1,7 +1,6 @@
 """Build the shared K graph as imported modules and execute its public tests."""
 from pathlib import Path
 import csv,json,os,re,shutil,subprocess,hashlib
-from seam_sweep import campaign
 root=Path(__file__).resolve().parents[1]
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def inventory():
@@ -32,6 +31,7 @@ def stage(folder):
     return '\n'.join(imports)+'\n'
 
 def check():
+    from seam_sweep import campaign
     names=inventory()
     folder=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'vulkan_seams'
     folder.mkdir(exist_ok=True)

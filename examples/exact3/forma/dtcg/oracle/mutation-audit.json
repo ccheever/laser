@@ -1,0 +1,16 @@
+{
+  "dtcg/extend.lsrk": {
+    "refused": 40
+  },
+  "dtcg/merge.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "dtcg/names.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "dtcg/pointers.lsrk": {
+    "refused": 40
+  }
+}

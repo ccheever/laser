@@ -1,0 +1,158 @@
+# Placed geometry experiment
+
+## Differential
+
+The inherited observer covers table sealing and decoding, placed frames,
+mass, support, convex and mesh contacts, and ordered sweep callbacks.
+The new negative-zero input uses the same Rust constructor. In the pin,
+game/physics/core/src/math.rs check_vec3 calls check_finite and norm_zero
+on each offset component. Copying the original offset preserved the sign
+bit. shape.lsrk now calls pc_norm_zero before publishing the frame.
+The measure rows include an empty part whose placement is arbitrary.
+An absent collider instead produces zero and identity axes.
+
+## Timing rule
+
+Measure the mixed primitive mass workload in oracle/bench.rs. Use a
+single optimized driver, alternate execution order and retain raw wall
+nanoseconds and a repeated Rust control. Compare all ten output words
+before timing, then compare the accumulated digest for every sample.
+Each measurement uses a preconstructed box and capsule and cycles
+power-of-two scales. Report the sizes of both input frames, live return
+values and whole-process peak RSS. The loop has no scratch or heap
+allocation. It includes generated native ABI cost on the K side.
+A busy shared host and one process cannot establish performance parity.
+
+The first 11 pairs of 200,000 calls had median Rust 6,730,822 ns,
+K 8,540,436 ns and Rust control 6,102,008 ns. Digest
+4507890536971976335 agreed in every run. The Rust input was 64 bytes
+and the ABI frame 68 bytes. Optional results occupied 44 bytes each.
+The process peak was 12,521,472 bytes including startup. These are
+observations of this host and build only.
+
+## Native projection
+
+The separate integration build reaches bodies for rigid pose validation,
+broad for p3_tree_node_batch, and terrain for source sealing and contact.
+The Rust visitor consumes the cursor one part at a time. Triangle corners
+come from the same K node as the next cursor. The two-sided triangle
+connectivity is constant. The first integration used the original
+physics-core Convex constructors. The extended integration installs
+pc_convex from the existing vendor tree in a private copy of that
+crate. The bridge translates the packed result into its private
+fields. The typed World, reference-counted shape mirrors and
+cross-version Reader remain Rust. No external crate or copied base
+snapshot was added. The existing parent vendor tree supplies game/math,
+game/physics/core, game/data and game/spatial.
+
+The unmodified native tests passed the 15 selected library cases,
+including all matrix and rest cases, and all four cases in the queries
+target. Physics-hulls passed five with ignored cases enabled. The
+independent free-flight and contact witnesses stay in the Rust test
+oracle. The test rows only claim rung 1 because the full scenes run
+through native K, while the three-arm differential exercises smaller
+geometry operations.
+
+## Comparison and controls
+
+The 1,696 committed rows passed native optimized, native ASan/UBSan
+and Pilot in one complete v2 test entry. The Wasm and native projections
+matched those rows, including 152 shape requests and 144 convex queries.
+Lean approved 2,537 sites and left 978 residual on each target. The
+one-million-input stream produced 387,038 accepted tables, 237,244
+short reads, 240,590 invalid counts and 135,128 invalid topologies.
+The first uncached run rejected 215 seeded changes. A second run
+matched the seed hashes. The independent native faults changed output
+in 33 out of 33 cases. Six separate query bypasses each failed at
+least one original test. The query_core method occurs in both sets.
+
+The first full integration passed 459 tests, failed two, and ignored
+165. Running only the two affected targets on untouched Rust passed
+four, failed two and ignored six. Thread IDs are the only normalization
+in the captured failure text. The assertions match in full.
+
+| Assertion | Actual bytes | Expected bytes | First unequal offset | Actual and expected byte |
+|---|---:|---:|---:|---|
+| durable_save.rs line 132, this build writes the earlier bytes | 5,318 | 5,733 | 1,788 | 2 and 0 |
+| observe.rs line 553, generated-4 loaded boundary | 5,143 | 5,544 | 882 | 2 and 0 |
+
+The first query fault driver failed to build with E0425 (missing
+QueryWork) and E0609 (missing Work.counts). Its debug assertions
+were enabled while its linked physics-core used the release layout.
+The independent fault driver now uses the corresponding release
+configuration. The Cargo test runs use their original debug settings.
+
+## Shared records and costs
+
+The geometry closure omits body, proxy, geometry, shape_spans,
+mesh_view and regions. The separate exchange test joins the published
+records directly and passes all 1,696 rows. It follows child to root,
+reconstructs the accepted pose, moves the retained geometry and
+compares centre and basis bits. It also checks the part count, rejects
+a mismatched key, reads a hull through its span, validates mesh roots,
+takes capsule travel from a body row and compares region offers with
+the original ranking calculation. This probe makes no claim about
+whole-world retention between steps.
+
+The five public integer records qualify for the lead's separate import
+test. Our frame and query calls need floats, nested values and arena
+loans. The frozen exchange therefore still uses one source join.
+The K query cursor makes the resume position explicit. It permits the
+Rust closure to stop owning a triangle before the next request. Typed
+storage and borrowing across the game query interface remain work
+for the combined port.
+
+A second timed run of the same workload through check.sh bench gave
+medians of 3,886,842 ns in Rust, 5,518,951 ns through K and 3,903,313 ns
+for the repeated Rust control. Peak RSS was 12,533,760 bytes. The
+different wall times with unchanged answers illustrate the shared
+machine noise. Both runs include the same ten-word digest check.
+
+## Bounded sweep
+
+I interrupted an initial shape sweep started with the earlier budget.
+It reported 124 possible faults and a passing control before termination
+(exit by signal 15, then an assertion on the missing result). It has
+no credited results. After the shared machine guidance changed, the
+replacement run used two scratch workers. It sampled ten changes each
+in shape and dispatch, plus two in each of the other sixteen files.
+All 52 were refused, with no timeouts and no survivors. This is a
+sample. The older equivalence notes in mutation-survivors.tsv describe
+previous wider sweeps. The per-file log, source, compiler, script,
+vector and joined replay hashes are in sweep.json.
+
+## Extended constructor and combined gate
+
+The rerun using the K convex constructor had identical test status
+hashes, totals and normalized assertions to the initial run for each
+of the four suites. All 202 test and fixture files checked against the
+pin were unchanged. The copied core module reconstructs private Vec
+fields from the K-packed convex. K computes the segment edge, polygon
+normals and the second winding of a two-sided triangle. Only the
+extended Cargo build uses that projection. The independent query
+bypass control still links the stock optimized physics-core crate.
+
+The lead's check.sh build-joined in a scratch copy passed all 14 groups.
+I compared the recorded source digest with the live joined sources.
+It was eeabd3934dc6c04f60d3b52ff98386e98eb8a22f9d59325a2570647b327286e7.
+Lean reported 4,395 approved and 1,786 residual sites each on native64
+and wasm32. Five import tests and 71 tests in 23 shared modules passed.
+The shared modules also refused 84 invalid preconditions. The contact
+limits test ran 104 calls, rejected 15 seeded faults and recorded four
+equivalent changes. These counts describe the lead's shared gate.
+They are separate from the geometry sweep and the 215 seeded edits.
+
+The final check.sh bench linked an identical generated source, binding
+and object to the extended integration run. Over 11 pairs of 200,000
+calls the medians were 3,463,505 ns for Rust, 5,175,376 ns through K
+and 3,505,925 ns for the Rust control. Process peak RSS was 12,492,800
+bytes. The K median was about 1.49 times the Rust median on this run.
+The raw samples, compiler and toolchain are in bench.json.
+
+## Repository validation
+
+The combined npm gate exceeded its 60-second limit three times. The
+first run timed out checking budgets and the later runs reached the
+budget tests. Running each component directly returned zero for all
+four. repository-checks.txt preserves the output with the executable
+path replaced by $NODE. The original timeout remains in force.

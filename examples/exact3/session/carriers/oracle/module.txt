@@ -1,0 +1,10 @@
+factory denied
+factory fixture [7, 0, 255]
+module 0 é [0, 7]
+answer 5 8 [0, 7]
+module 18446744073709551615 é [0, 7]
+answer 5 8 [0, 7]
+closed s: The app.ts module thread closed. Reopen the session.
+starts fail 0
+starts ok 1
+starts ok 2

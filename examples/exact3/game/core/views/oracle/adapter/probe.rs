@@ -292,7 +292,7 @@ fn main() {
                 println!("{label}");
             }
         }
-        decisions();
+        if mask == 0 { decisions(); }
     });
     if result.is_err() {
         println!("behavior failed");

@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/declaration.rs,1486,src,untouched,0,,packages
-contract/cli/src/declaration/files.rs,116,src,untouched,0,,packages
-contract/cli/src/declaration/implementation.rs,259,src,untouched,0,,packages
-contract/cli/src/declaration/json.rs,87,src,untouched,0,,packages
-contract/cli/src/declaration/permissions.rs,74,src,untouched,0,,packages
-contract/cli/src/declaration/schema.rs,83,src,untouched,0,,packages
-contract/cli/src/package_views.rs,388,src,untouched,0,,packages
-contract/cli/tests/it/package_designs.rs,542,test,untouched,0,,packages
-contract/cli/tests/it/package_icons.rs,863,test,untouched,0,,packages
-contract/cli/tests/it/packages.rs,1292,test,untouched,0,,packages
+contract/cli/src/declaration.rs,1485,src,partial,2,declaration.lsrk shapes.lsrk frames.lsrk values.lsrk signature.lsrk typed.lsrk reader.lsrk store.lsrk,K builds typed fields and shapes and traverses bytes and option paths. Rust retains preflight and File assembly and ModuleDecl substitute policy
+contract/cli/src/declaration/files.rs,115,src,partial,2,files.lsrk ../paths/workspace_policy.lsrk,K owns component search and capture storage. Rust holds Arc leases and the boundary and calls canonicalize and Resolved::read and read_under. Single-loan and open-count limits remain
+contract/cli/src/declaration/implementation.rs,258,src,partial,2,implementation.lsrk providers.lsrk typed.lsrk reader.lsrk,K orders export keys and validates groups and selected paths and builds owners and digests. Rust resolves origins and merges targets and shared policy
+contract/cli/src/declaration/json.rs,86,src,complete,2,json_types.lsrk,K owns both predicates within the UTF-8 loan. Rust lends Value strings
+contract/cli/src/declaration/permissions.rs,73,src,complete,2,permissions.lsrk store.lsrk values.lsrk typed.lsrk,K owns target order and first cycle on borrowed typed values and on raw JSON. IDs and loans are u32
+contract/cli/src/declaration/schema.rs,82,src,partial,2,schema.lsrk schema_steps.lsrk typed.lsrk reader.lsrk,K builds an ordered operation prefix and deferred error and formats requests. Rust admits ModuleDecl and decodes local ViewCommandDecl and TypeRef
+contract/cli/src/package_views.rs,387,src,partial,2,package_views.lsrk placed.lsrk typed.lsrk reader.lsrk,K owns dependency names and standard tag lookup and collision decisions and unique placement tags. Rust owns package discovery and Plan access and lowerer DeclaredView
+contract/cli/tests/it/package_designs.rs,541,test,untouched,0,,11 of 15 case threads reached K. Graph and watch inputs remain unverified
+contract/cli/tests/it/package_icons.rs,862,test,untouched,0,,10 of 21 case threads reached K. Graph and watch inputs remain unverified
+contract/cli/tests/it/packages.rs,1291,test,replayed,1,placed.lsrk typed.lsrk oracle/adapter/placed.rs,All 16 case inputs reached the K binding predicate. Four runtime assertions fail in both arms

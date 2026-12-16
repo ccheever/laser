@@ -43,6 +43,94 @@ impl Results {
         );
     }
 }
+
+// Hosts composed from UTS 46 atoms: mapped, ignored, deviation and
+// disallowed scalars, marks, joiners, bidi letters and numbers, dots that
+// map to full stops, percent escapes, random scalars and Punycode labels.
+fn label(r: &mut Seed) -> String {
+    const ATOMS: &[&str] = &[
+        "a", "z", "q", "0", "9", "-", "--", "A", "Z", "\u{df}", "\u{3c2}", "\u{e9}", "e\u{301}", "\u{301}",
+        "\u{94d}", "\u{915}", "\u{939}", "\u{93f}", "\u{200c}", "\u{200d}", "\u{627}", "\u{628}", "\u{661}",
+        "\u{663}", "1", "\u{5e9}", "\u{5d0}", "\u{5b4}", "\u{216b}", "\u{ff46}", "\u{ff21}", "\u{ff0e}",
+        "\u{3002}", "\u{ad}", "\u{fffd}", "\u{7f}", "%41", "%c3%a4", "%ff", "%2e", "%", "_", "~", "!",
+        "\u{1f600}", "\u{1100}", "\u{1161}", "\u{11a8}", "\u{ac00}", "\u{149}", "\u{fdfa}", "\u{1c5}",
+        "\u{130}", "\u{34f}", "\u{1d7d8}", "xn--", "XN--", "ab", "\u{e0001}", "\u{2488}", "\u{644}",
+        "\u{64b}", "\u{6f0}", "\u{200f}", "\u{2044}", "\u{a0}", "\u{2028}", "\u{1e9e}", "\u{3a3}",
+    ];
+    let mut s = String::new();
+    match r.draw(10) {
+        0 => {
+            s.push_str("xn--");
+            for _ in 0..r.draw(14) {
+                s.push(b"abcdefghijklmnopqrstuvwxyz0123456789-"[r.draw(37)] as char);
+            }
+        }
+        1 => {
+            for _ in 0..r.draw(4) + 1 {
+                let mut c = r.draw(0x110000) as u32;
+                if r.draw(2) == 0 {
+                    c %= 0x3000;
+                }
+                s.push(char::from_u32(c).unwrap_or('\u{fffd}'));
+            }
+        }
+        2..=5 => {
+            // Mostly valid scalars, so that most hosts pass and the
+            // successful encodings are compared too.
+            const VALID: &[&str] = &[
+                "a", "k", "z", "7", "-", "\u{e9}", "\u{df}", "\u{3c2}", "\u{4e1c}", "\u{4eac}", "\u{ac00}",
+                "\u{627}", "\u{644}", "\u{645}", "\u{5d0}", "\u{5e9}", "\u{915}", "\u{93f}", "\u{94d}",
+                "\u{e01}", "\u{430}", "\u{3b1}", "\u{661}", "\u{6f1}", "E", "\u{c9}", "\u{ff41}",
+            ];
+            for _ in 0..r.draw(6) + 1 {
+                s.push_str(r.word(VALID));
+            }
+        }
+        _ => {
+            for _ in 0..r.draw(6) + 1 {
+                s.push_str(r.word(ATOMS));
+            }
+        }
+    }
+    s
+}
+fn host(r: &mut Seed) -> String {
+    let mut parts = vec![];
+    // One host in three uses left-to-right scripts only, so the bidi rule
+    // leaves it valid and the Punycode output is compared.
+    let calm = r.draw(3) == 0;
+    for _ in 0..r.draw(4) + 1 {
+        let mut l = if calm {
+            const LTR: &[&str] = &[
+                "a", "k", "z", "7", "-", "\u{e9}", "\u{df}", "\u{3c2}", "\u{4e1c}", "\u{ac00}", "\u{915}",
+                "\u{93f}", "\u{e01}", "\u{430}", "\u{3b1}", "E", "\u{c9}", "\u{ff41}", "\u{1100}\u{1161}",
+            ];
+            (0..r.draw(5) + 1).map(|_| r.word(LTR)).collect()
+        } else {
+            label(r)
+        };
+        // Reuse the ASCII form Rust gives a Unicode label so that valid
+        // A-labels, including RTL and joiner labels, reach the decoder.
+        if r.draw(3) == 0 {
+            if let Some(h) = url::Url::parse(&format!("https://{l}")).ok().and_then(|u| u.host_str().map(str::to_owned)) {
+                if r.draw(2) == 0 {
+                    l = h.to_ascii_uppercase();
+                } else {
+                    l = h;
+                }
+            }
+        }
+        parts.push(l);
+    }
+    let mut h = parts.join(r.word(&[".", ".", ".", "\u{3002}", "%2e"]));
+    match r.draw(12) {
+        0 => h.push('.'),
+        1 => h.push_str(".1"),
+        2 => h = format!("{}.{}", r.draw(300), h),
+        _ => {}
+    }
+    h
+}
 fn main() {
     let mut r = Seed(1241);
     let mut frames = Results::default();
@@ -438,6 +526,23 @@ fn main() {
         let bad = expected.as_ref().is_none_or(|(_, status, _)| *status != 0);
         graphs.compare(|| format!("{value}"), expected, got, bad);
     }
+    let mut hosts = Results::default();
+    for i in 0..1_000_000 {
+        let _ = i;
+        let source = format!(
+            "{}{}{}{}",
+            r.word(&["https://", "https://", "http://", "https:", "HTTP://", "https:\\\\"]),
+            r.word(&["", "", "", "", "", "", "", "", "@", ":@", "u@", ":p@", "u:@", "@@", "%40@"]),
+            host(&mut r),
+            r.word(&["", "", "", ":443", ":80", ":8080", "/p?q#f", ":x", "#", "/\u{e9}"]),
+        );
+        let expected = url_origin(&source);
+        let got = k::web_preview_origin(source.as_bytes(), &mut dst).unwrap();
+        let actual = (got >= 0).then(|| String::from_utf8(dst[..got as usize].to_vec()).unwrap());
+        let bad = expected.is_none();
+        hosts.compare(|| format!("{source:?}"), expected, actual, bad);
+    }
+    hosts.report("web_preview_origin (composed UTS 46 hosts)");
     frames.report("web_preview_admit");
     errors.report("web_world_bridge (adapter diagnostic)");
     graphs.report("web_modules_graph");

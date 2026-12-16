@@ -359,6 +359,7 @@ fn path_ops(l:&mut Lowerer<'_>,scope:&contract_types::Scope) {
                 let mut parts=Vec::new();
                 let mut load=Asm::new();
                 if index!=0 { parts.push(PathPart::Text("/".into())); load.str(l.b.str("/")); }
+                let start=load.position() as usize;
                 if kind==0 {
                     parts.push(PathPart::Text("?".into()));
                     load.str(l.b.str("?"));
@@ -385,6 +386,9 @@ fn path_ops(l:&mut Lowerer<'_>,scope:&contract_types::Scope) {
                 }
                 assert_eq!(suffix,&[Opcode::Return as u8]);
                 let carrier=if kind==0 {u32::MAX}else{tag};
+                let text=if kind==0 {l.b.str("?").0}else{u32::MAX};
+                let from=if kind==0 {start}else{prefix.len()};
+                answer("path_bytes",format!("cl_attributes_path_bytes(kind:{kind},index:{index},carrier:{carrier},text:{text},expected:{})",lit(&program[from..program.len()-1])));
                 answer("path_ops",format!("cl_routes_path(kind:{kind},index:{index},carrier:{carrier})=={ops}"));
             }
         }

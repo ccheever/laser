@@ -1,0 +1,11 @@
+file	line	was	became	reason
+tree.lsrk	43	>	>=	Assigning the existing link count on a tie leaves the maximum unchanged.
+tree.lsrk	60	<	<=	The added tag 16 has all four low flag bits zero. Neither conditional write fires.
+payload.lsrk	35	>=	>	A shortest JSON spelling with three bytes cannot begin with e. A scientific spelling needs at least a digit and a signed exponent.
+payload.lsrk	40	>	>=	The sixteen integral digits in this magnitude range start with 9. The scan stops at a nonzero digit before reaching zero.
+payload.lsrk	44	>	>=	On a tie the assignment stores the current maximum.
+payload.lsrk	81	<	<=	String width includes both quotes or returns -2. Zero is outside the range.
+payload.lsrk	101	<	<=	A numeric spelling has at least one digit or returns -2. Zero is outside the range.
+entry.lsrk	16	false	true	Starting changed true only suppresses early exit. Extra bounded passes over a closed set cannot add any names.
+entry.lsrk	23	not changed	false	The early exit only skips idempotent scans after the fixed point. The maximum pass count still covers every simple path.
+images.lsrk	18	>=	>	Only app:/ at exactly five bytes changes branch. Stripping it refuses the empty path. Keeping it refuses the colon.

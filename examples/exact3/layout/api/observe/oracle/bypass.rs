@@ -19,6 +19,9 @@ fn main() {
     assert_eq!(la_obs_find(&tree,u32::MAX.into()).unwrap(),7);
     let mut hi=[0;8];
     assert_eq!(la_obs_put(&mut hi,u64::MAX,1).unwrap(),1);
+    let mut best=[0;16];
+    assert!(la_obs_window(&mut best,&hi,0,0).unwrap());
+    assert_eq!(best[3],1);
     let mut ordered=[0];
     assert!(la_saved_view(&hi,&mut ordered).unwrap());
     assert_eq!(ordered,[u64::MAX]);

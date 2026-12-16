@@ -1,0 +1,184 @@
+from "number.lsrk" import base_digits
+from "pull.lsrk" import base_pull
+from "ignore.lsrk" import base_skip_field
+from "json.lsrk" import base_unquote, base_quote
+from "codec.lsrk" import base_hex
+from "policy.lsrk" import ts_mode
+
+fn ts_request_key(s:Slice[u8])->u32:
+  if s.len==7 and s.eq_at(0,b"app_dir"): return 1
+  if s.len==12 and s.eq_at(0,b"contract_dts"): return 2
+  if s.len==7 and s.eq_at(0,b"sources"): return 4
+  if s.len==8 and s.eq_at(0,b"dep_root"): return 8
+  if s.len==3 and s.eq_at(0,b"dev"): return 16
+  if s.len==14 and s.eq_at(0,b"skip_typecheck"): return 32
+  return 0
+
+// Parts contain start and end pairs for the app, declarations and dependency,
+// a presence bit, a source count and one pair for each source. The status is
+// the build mode, -1 for capacity, -2 for syntax and -3 for a release skip.
+@export_abi
+pub fn ts_request(s:Slice[u8],edit scratch:Slice[u8],edit data:Slice[u8],edit parts:Slice[u32])->i32:
+  facets no_gc, fuel
+  if parts.len<8 or data.len<s.len or scratch.len<s.len: return -1
+  var state:FixedArray[u32,135]=fixed_new()
+  var next:FixedArray[u32,1]=fixed_new()
+  var seen:u32=0
+  var used:u32=0
+  var dev=false
+  var skip=false
+  parts[4]=0
+  parts[5]=0
+  parts[6]=0
+  parts[7]=0
+  let open=base_pull(s:,edit state:state.as_mut_slice())
+  if open!=1 and open!=3: return -2
+  while true:
+    var tag=base_pull(s:,edit state:state.as_mut_slice())
+    var key:u32=0
+    if open==3:
+      if tag==4: break
+      if tag!=5: return -2
+      let size=base_unquote(s:,start:state[3],edit next:next.as_mut_slice(),edit dst:scratch)
+      if size<0: return -2
+      key=ts_request_key(scratch.take(as_u32(size)))
+      if key==0:
+        if base_skip_field(s:,edit state:state.as_mut_slice(),edit stack:scratch)<0: return -2
+        continue
+      if (seen&key)!=0: return -2
+      tag=base_pull(s:,edit state:state.as_mut_slice())
+    else:
+      if tag==2: break
+      key=seen+1
+      if key>32: return -2
+    seen=seen|key
+    if key>=16:
+      if tag!=8 and tag!=12: return -2
+      if key==16:
+        dev=tag==8
+      else:
+        skip=tag==8
+      continue
+    if key==8 and tag==7: continue
+    if key==4 and tag!=1: return -2
+    var at:u32=0
+    if key==2: at=2
+    if key==8:
+      at=4
+      parts[6]=1
+    while true:
+      if key==4:
+        tag=base_pull(s:,edit state:state.as_mut_slice())
+        if tag==2: break
+        if parts[7]>=(parts.len-8)/2: return -1
+        at=8+parts[7]*2
+        parts[7]+=1
+      if tag!=6: return -2
+      let n=base_unquote(s:,start:state[3],edit next:next.as_mut_slice(),edit dst:data.tail_mut(used))
+      if n<0: return -2
+      parts[at]=used
+      used+=as_u32(n)
+      parts[at+1]=used
+      if key!=4: break
+  if (seen|8)!=63 or base_pull(s:,edit state:state.as_mut_slice())!=0: return -2
+  let mode=ts_mode(dev:,skip:)
+  if mode<0: return -3
+  return mode
+
+fn ts_cli_put(edit dst:Slice[u8],p:u32,s:Slice[u8])->u32:
+  facets no_gc, fuel
+  if p>dst.len or s.len>dst.len-p: return 0xffffffff
+  for i in 0..<s.len:
+    dst[p+i]=s[i]
+  return p+s.len
+
+fn ts_cli_string(edit dst:Slice[u8],p:u32,s:Slice[u8])->u32:
+  facets no_gc, fuel
+  if p>dst.len: return 0xffffffff
+  let n=base_quote(s:,edit dst:dst.tail_mut(p))
+  if n<0: return 0xffffffff
+  return p+as_u32(n)
+
+fn ts_cli_number(edit dst:Slice[u8],p,value:u32)->u32:
+  facets no_gc, fuel
+  if p>dst.len: return 0xffffffff
+  let n=base_digits(bits:as_u64(value),is_signed:false,edit dst:dst.tail_mut(p))
+  if n<0: return 0xffffffff
+  return p+as_u32(n)
+
+// On success a and b are the admitted source and pretty manifest. On error
+// they carry the code and message. The output is a single serde Result.
+@export_abi
+pub fn ts_response(ok:bool,a,b,ibc:Slice[u8],located:bool,file:Slice[u8],line,col:u32,edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var p:u32=0
+  if ok:
+    p=ts_cli_put(edit dst:,p:,s:b"{\"Ok\":[")
+    p=ts_cli_string(edit dst:,p:,s:a)
+    p=ts_cli_put(edit dst:,p:,s:b",")
+    p=ts_cli_string(edit dst:,p:,s:b)
+    p=ts_cli_put(edit dst:,p:,s:b",\"")
+    if p>dst.len: return -1
+    let n=base_hex(s:ibc,edit dst:dst.tail_mut(p))
+    if n<0: return -1
+    p=ts_cli_put(edit dst:,p:p+as_u32(n),s:b"\"]}")
+  else:
+    p=ts_cli_put(edit dst:,p:,s:b"{\"Err\":{\"code\":")
+    p=ts_cli_string(edit dst:,p:,s:a)
+    p=ts_cli_put(edit dst:,p:,s:b",\"message\":")
+    p=ts_cli_string(edit dst:,p:,s:b)
+    p=ts_cli_put(edit dst:,p:,s:b",\"location\":")
+    if located:
+      p=ts_cli_put(edit dst:,p:,s:b"{\"file\":")
+      p=ts_cli_string(edit dst:,p:,s:file)
+      p=ts_cli_put(edit dst:,p:,s:b",\"line\":")
+      p=ts_cli_number(edit dst:,p:,value:line)
+      p=ts_cli_put(edit dst:,p:,s:b",\"col\":")
+      p=ts_cli_number(edit dst:,p:,value:col)
+      p=ts_cli_put(edit dst:,p:,s:b"}")
+    else:
+      p=ts_cli_put(edit dst:,p:,s:b"null")
+    p=ts_cli_put(edit dst:,p:,s:b"}}")
+  if p==0xffffffff: return -1
+  return as_i64(p)
+
+// A source location remains optional even for a mapped segment.
+@export_abi
+pub fn ts_error(prelude,dep:bool,symbol,reason:Slice[u8],bundle:u32,located:bool,file:Slice[u8],line,col:u32,edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var p:u32=0
+  if prelude:
+    p=ts_cli_put(edit dst:,p:,s:b"bundle refused: forbidden global \x60")
+    p=ts_cli_put(edit dst:,p:,s:symbol)
+    p=ts_cli_put(edit dst:,p:,s:b"\x60")
+  else:
+    p=ts_cli_put(edit dst:,p:,s:b"JS admission refused \x60")
+    p=ts_cli_put(edit dst:,p:,s:symbol)
+    if dep:
+      p=ts_cli_put(edit dst:,p:,s:b"\x60 in node_modules at ")
+    else:
+      p=ts_cli_put(edit dst:,p:,s:b"\x60 in app at ")
+    if located:
+      p=ts_cli_put(edit dst:,p:,s:file)
+      p=ts_cli_put(edit dst:,p:,s:b":")
+      p=ts_cli_number(edit dst:,p:,value:line)
+      p=ts_cli_put(edit dst:,p:,s:b":")
+      p=ts_cli_number(edit dst:,p:,value:col)
+      p=ts_cli_put(edit dst:,p:,s:b" (")
+    p=ts_cli_put(edit dst:,p:,s:b"bundle line ")
+    p=ts_cli_number(edit dst:,p:,value:bundle)
+    if located: p=ts_cli_put(edit dst:,p:,s:b")")
+    p=ts_cli_put(edit dst:,p:,s:b": ")
+    p=ts_cli_put(edit dst:,p:,s:reason)
+    if symbol.len==11 and symbol.eq_at(0,b"[<dynamic>]"):
+      p=ts_cli_put(edit dst:,p:,s:b"; use \x60switch\x60/\x60if\x60 or \x60Map.get(...)\x60 instead of dynamic object key indexing (\x60obj[key]\x60), or \x60.at(i)\x60 for array lookup")
+  if p==0xffffffff: return -1
+  return as_i64(p)
+
+@export_abi
+pub fn ts_invalid_input(name:Slice[u8],edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  let p=ts_cli_put(edit dst:,p:0,s:b"Invalid TypeScript input ")
+  let n=ts_cli_put(edit dst:,p:,s:name)
+  if n==0xffffffff: return -1
+  return as_i64(n)

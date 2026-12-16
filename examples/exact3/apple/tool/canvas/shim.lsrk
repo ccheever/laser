@@ -1,0 +1,96 @@
+// Debug on Unix paths quotes invalid bytes as upper-case hexadecimal.
+// For scalar values use the same Unicode transition table as the recorder.
+fn at_canvas_escape(cp: u32) -> bool:
+	facets no_gc, fuel
+	if cp<127: return cp<32
+	let edges=canvas_ESCAPE_EDGES
+	var lo: u32=0
+	var hi=edges.len/4
+	while lo<hi:
+		let mid=(lo+hi)/2
+		if edges.read_u32_le(mid*4)<=cp: lo=mid+1
+		else: hi=mid
+	return (lo&1)==1
+
+fn at_canvas_quote(s: Slice[u8], edit dst: Slice[u8], start: u64) -> u64:
+	facets no_gc, fuel
+	let lower=b"0123456789abcdef"
+	let upper=b"0123456789ABCDEF"
+	var pos=num_byte(edit dst:, pos: start, c: 34)
+	var i: u32=0
+	while i<s.len:
+		let pair=base_scalar(s:, at: i)
+		let cp=as_u32(pair)
+		if cp==0xffffffff:
+			let b=as_u32(s[i])
+			pos=num_bytes(edit dst:, pos:, s: b"\\x")
+			pos=num_byte(edit dst:, pos:, c: as_u32(upper[b>>4]))
+			pos=num_byte(edit dst:, pos:, c: as_u32(upper[b&15]))
+			i+=1
+			continue
+		let end=as_u32(pair>>32)
+		if cp==34 or cp==92:
+			pos=num_byte(edit dst:, pos:, c: 92)
+			pos=num_byte(edit dst:, pos:, c: cp)
+		else if cp==0: pos=num_bytes(edit dst:, pos:, s: b"\\0")
+		else if cp==9: pos=num_bytes(edit dst:, pos:, s: b"\\t")
+		else if cp==10: pos=num_bytes(edit dst:, pos:, s: b"\\n")
+		else if cp==13: pos=num_bytes(edit dst:, pos:, s: b"\\r")
+		else if at_canvas_escape(cp):
+			pos=num_bytes(edit dst:, pos:, s: b"\\u{")
+			var shift: u32=20
+			while shift!=0 and (cp>>shift)==0: shift-=4
+			while true:
+				pos=num_byte(edit dst:, pos:, c: as_u32(lower[(cp>>shift)&15]))
+				if shift==0: break
+				shift-=4
+			pos=num_byte(edit dst:, pos:, c: 125)
+		else: pos=num_bytes(edit dst:, pos:, s: s.tail(i).take(end-i))
+		i=end
+	return num_byte(edit dst:, pos:, c: 34)
+
+// Paths are raw OS byte loans from the workspace. The carrier supplies
+// the package, constructor expression and rewritten patch section.
+@export_abi
+pub fn at_canvas_shim(data, package, apple, development, api, patches: Slice[u8], calls: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos=num_bytes(edit dst:, pos: 0, s: b"[package]\nname = \"exact-canvas-product\"\nversion = \"0.0.0\"\nedition = \"2021\"\n[lib]\npath = \"link.rs\"\ncrate-type = [\"staticlib\"]\n[dependencies]\napp-data = { path = ")
+	pos=at_canvas_quote(s: data, edit dst:, start: pos)
+	pos=num_bytes(edit dst:, pos:, s: b", package = ")
+	pos=at_canvas_quote(s: package, edit dst:, start: pos)
+	pos=num_bytes(edit dst:, pos:, s: b" }\nexact-apple-session = { path = ")
+	pos=at_canvas_quote(s: apple, edit dst:, start: pos)
+	pos=num_bytes(edit dst:, pos:, s: b", features = [\"canvas-draw\"] }\nexact-apple-development = { path = ")
+	pos=at_canvas_quote(s: development, edit dst:, start: pos)
+	pos=num_bytes(edit dst:, pos:, s: b", features = [\"canvas-draw\"")
+	if calls: pos=num_bytes(edit dst:, pos:, s: b", \"app-calls\"")
+	pos=num_bytes(edit dst:, pos:, s: b"] }\nexact-engine-api = { path = ")
+	pos=at_canvas_quote(s: api, edit dst:, start: pos)
+	pos=num_bytes(edit dst:, pos:, s: b" }\n[workspace]\n\n")
+	pos=num_bytes(edit dst:, pos:, s: patches)
+	return at_canvas_size(pos:, cap: dst.len)
+
+@export_abi
+pub fn at_canvas_link(source: Slice[u8], undrawn: bool, edit dst: Slice[u8]) -> i64:
+	var pos=num_bytes(edit dst:, pos: 0, s: b"\nextern crate exact_apple_development;\nuse std::ffi::c_void;\nuse exact_apple_session::StyledMeasure;\nuse exact_engine_api::Viewport;\n#[no_mangle]\npub unsafe extern \"C\" fn exact_host_canvas_session(\n    bytes: *const u8, len: usize, id: u64, width: f32, height: f32, font: f32,\n    measure: StyledMeasure, links: *mut c_void, scale: f64, wake: usize,\n    signal: extern \"C\" fn(usize), release: extern \"C\" fn(usize),\n) -> *mut c_void {\n    exact_apple_session::canvas::create(\n        || app_data::")
+	pos=num_bytes(edit dst:, pos:, s: source)
+	pos=num_bytes(edit dst:, pos:, s: b", (bytes, len), id, Viewport { width, height, font },\n        measure, links, scale, (wake, signal, release), ")
+	if undrawn: pos=num_bytes(edit dst:, pos:, s: b"true")
+	else: pos=num_bytes(edit dst:, pos:, s: b"false")
+	pos=num_bytes(edit dst:, pos:, s: b",\n    )\n}\n")
+	return at_canvas_size(pos:, cap: dst.len)
+
+@export_abi
+pub fn at_canvas_typecheck(draws, clock: bool, failed: u32, first, second: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var pos: u64=0
+	if not draws or not clock:
+		pos=num_bytes(edit dst:, pos:, s: b"Caltrain type-check requires its Canvas field and deadline selection")
+	else:
+		if (failed&1)!=0:
+			pos=num_bytes(edit dst:, pos:, s: b"Caltrain clockless: ")
+			pos=num_bytes(edit dst:, pos:, s: first)
+		if (failed&2)!=0:
+			if pos!=0: pos=num_byte(edit dst:, pos:, c: 10)
+			pos=num_bytes(edit dst:, pos:, s: b"Caltrain seek clock: ")
+			pos=num_bytes(edit dst:, pos:, s: second)
+	return at_canvas_size(pos:, cap: dst.len)

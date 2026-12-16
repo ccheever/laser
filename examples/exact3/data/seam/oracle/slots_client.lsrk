@@ -1,0 +1,123 @@
+from "native.lsrk" import SeamNative, SeamSyncRow, seam_native_new, seam_native_set, seam_native_sync, seam_native_handler, seam_native_dispatch
+
+fn same_bytes(a,b: Slice[u8]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+fn slot_case(stage: u32,new_call: bool,key: Slice[u8],action: u64,expected: Slice[u8]) -> bool:
+	facets fuel
+	var state=seam_native_new()
+	var rows: Arena[SeamSyncRow]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var dst: FixedArray[u8,32]=fixed_new()
+	if state.synced or state.call!=0: return false
+	if seam_native_set(edit state:,slot: 2,id: 10)!=0: return false
+	let old=state.call
+	if seam_native_set(edit state:,slot: 2,id: 20)!=10: return false
+	let fresh=state.call
+	if seam_native_set(edit state:,slot: 2,id: 0)!=20 or state.call!=0: return false
+	var captured=old
+	if new_call: captured=fresh
+	var index: FixedArray[u32,15]=fixed_new()
+	index[0]=3
+	index[1]=5
+	index[2]=1
+	index[3]=10
+	index[4]=10
+	index[5]=1
+	index[6]=14
+	index[7]=14
+	index[9]=17
+	index[10]=18
+	index[11]=1
+	index[12]=21
+	index[13]=25
+	index[14]=1
+	if stage>=1:
+		if not seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a.a\x00\xffa.a#1a.aba.bbz.zlast",index: index.as_slice()): return false
+		if state.count!=5 or pool.len!=25: return false
+	if stage==2:
+		if not seam_native_sync(edit state:,edit rows:,edit pool:,data: b"",index: index.as_slice().take(0)): return false
+		if state.count!=0: return false
+	if state.synced!=(stage!=0): return false
+	let result=seam_native_dispatch(state:,rows:,pool:,captured:,named: key.len!=0,key:,edit dst: dst.as_mut_slice())
+	if (result&4294967295)!=action: return false
+	if action==1:
+		if captured==10: return same_bytes(a: expected,b: b"old")
+		return captured==20 and same_bytes(a: expected,b: b"new")
+	let n=as_u32(result>>32)
+	if n!=expected.len or not same_bytes(a: expected,b: dst.as_slice().take(n)): return false
+	if n!=0:
+		let small=seam_native_dispatch(state:,rows:,pool:,captured:,named: true,key:,edit dst: dst.as_mut_slice().take_mut(n-1))
+		if small!=((as_u64(n)<<32)|4): return false
+	return seam_native_dispatch(state:,rows:,pool:,captured:,named: true,key:,edit dst: dst.as_mut_slice().take_mut(n))==result
+
+pub fn test_registrations() -> bool:
+	facets fuel
+	var state=seam_native_new()
+	if seam_native_handler(state)!=0: return false
+	if seam_native_set(edit state:,slot: 1,id: 4)!=0 or seam_native_handler(state)!=4: return false
+	if seam_native_set(edit state:,slot: 0,id: 3)!=0 or seam_native_handler(state)!=3: return false
+	if seam_native_set(edit state:,slot: 0,id: 0)!=3 or seam_native_handler(state)!=4: return false
+	if seam_native_set(edit state:,slot: 1,id: 0)!=4 or seam_native_handler(state)!=0: return false
+	if seam_native_set(edit state:,slot: 3,id: 9)!=0 or state.announce!=9: return false
+	if seam_native_set(edit state:,slot: 4,id: 8)!=0: return false
+	return seam_native_set(edit state:,slot: 3,id: 0)==9 and state.announce==0
+
+pub fn test_replace() -> bool:
+	facets fuel
+	var state=seam_native_new()
+	var rows: Arena[SeamSyncRow]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var index: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	if seam_native_dispatch(state:,rows:,pool:,captured: 0,named: false,key: b"",edit dst: dst.as_mut_slice())!=0: return false
+	index[0]=1
+	index[1]=2
+	index[2]=1
+	index[3]=3
+	index[4]=3
+	if not seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a1b",index: index.as_slice()): return false
+	if not seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a2b",index: index.as_slice()): return false
+	if rows.len!=2 or pool.len!=3: return false
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a3a",index: index.as_slice()): return false
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"b3a",index: index.as_slice()): return false
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a3bc",index: index.as_slice()): return false
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a3",index: index.as_slice()): return false
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a3b",index: index.as_slice().take(5)): return false
+	index[3]=1
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a3b",index: index.as_slice()): return false
+	index[3]=4
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a3b",index: index.as_slice()): return false
+	index[3]=3
+	index[2]=2
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a3b",index: index.as_slice()): return false
+	index[2]=0
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a3b",index: index.as_slice()): return false
+	let r=seam_native_dispatch(state:,rows:,pool:,captured: 1,named: true,key: b"a",edit dst: dst.as_mut_slice())
+	return r==4294967299 and dst[0]==50 and state.count==2
+
+pub fn test_empty_and_prefix_keys() -> bool:
+	facets fuel
+	var state=seam_native_new()
+	var rows: Arena[SeamSyncRow]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var idx: FixedArray[u32,6]=fixed_new()
+	// Empty keys and zero-length host rows are legal in SyncAnswers.
+	idx[3]=1
+	idx[4]=1
+	if not seam_native_sync(edit state:,edit rows:,edit pool:,data: b"a",index: idx.as_slice()): return false
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"",index: idx.as_slice().take(4)): return false
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"",index: idx.as_slice().take(5)): return false
+	idx[0]=2
+	idx[1]=2
+	idx[3]=3
+	idx[4]=3
+	if seam_native_sync(edit state:,edit rows:,edit pool:,data: b"aba",index: idx.as_slice()): return false
+	if state.count!=2 or rows[0].key_end!=0: return false
+	idx[0]=1
+	idx[1]=1
+	return seam_native_sync(edit state:,edit rows:,edit pool:,data: b"aab",index: idx.as_slice())

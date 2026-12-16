@@ -108,23 +108,7 @@ def install():
             id:"forma-import-source",message:why,line:1,col:1,
         }]));
     }''')
-    replace('forma_import','            if kind.is_dir() {','                let name = p',"""            let tag=match (kind.is_dir(),file,kind.is_symlink()) {
-                (true,_,_)=>1, (_,true,false)=>2, (_,true,true)=>3, _=>0
-            };
-            let step=crate::fe::ffi::cli_fe_source_step(tag,out.len() as u32,entry.file_name().as_encoded_bytes()).unwrap();
-            match step {
-                1 => stack.push(p),
-                3 => return Err(std::io::Error::other("more than 10,000 JSON files")),
-                2 => {""")
-    replace('forma_import','                out.push((name, std::fs::read_to_string(&p)?));','fn import_json',"""                out.push((name, std::fs::read_to_string(&p)?));
-                }
-                _ => {}
-            }
-        }
-    }
-    Ok(source_pairs(&out.iter().flat_map(|(n,t)|[n.as_str(),t.as_str()]).collect::<Vec<_>>(),false))
-}
-""")
+    replace('forma_import','fn read_source(path:', 'fn import_json', (adapter/'walk.rs').read_text())
     append('forma_import','adapter/op.rs','adapter/import.rs','adapter/sources.rs')
     replace('forma_import_css','/// One custom property declaration read','/// The source\'s name','')
     replace('forma_import_css','fn without_block','/// A token\'s mark','')
@@ -140,7 +124,7 @@ def install():
         .replace('match checked(&text,', 'match checked(&mut lease,&text,')
         .replace('let (said, folded) = match checked', 'let (said, folded, header) = match checked')
         .replace('Vec<exact_forma::Checked>), String>', 'Vec<exact_forma::Checked>, Vec<u8>), String>')
-        .replace('said.collect(), Vec::new()', 'said.collect(), Vec::new(), css_header(app,false,12)')
+        .replace('said.collect(), Vec::new()', 'said.collect(), Vec::new(), css_header(app,2,12)')
         .replace('said.collect(), folding.tokens', 'said.collect(), folding.tokens, header'))
     append(css,'adapter/markers.rs','adapter/css.rs','adapter/read.rs',
            'adapter/refusal_fields.rs','adapter/admission.rs')

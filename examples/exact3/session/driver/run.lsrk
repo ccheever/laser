@@ -1,4 +1,5 @@
-from "../types.lsrk" import SesRequest, SesCompletion, SesTestResult
+from "../types.lsrk" import SesRequest, SesCompletion, SesTestResult, SesHit
+from "../shared/hits.lsrk" import ses_hit_append, ses_hit_next
 from "vendor/base/text.lsrk" import base_validate, base_find, base_scalar, base_compare, base_whitespace
 from "vendor/base/number.lsrk" import base_float, base_display
 

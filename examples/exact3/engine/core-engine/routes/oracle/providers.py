@@ -30,11 +30,13 @@ def deps():
 
 def verify():
     latest=max(p for p in P('../../../base/snapshot').iterdir() if p.name.isdigit())
-    for file in P('vendor').rglob('*.lsrk'):
+    for file in sorted(P('vendor').rglob('*')):
+        if not file.is_file(): continue
         owner=file.parts[1]
         if owner=='core-route':
             original=P('../../core-route')/file.relative_to('vendor/core-route')
-            if original.exists(): assert original.read_bytes()==file.read_bytes(),file
+            assert original.read_bytes()==file.read_bytes(),file
+            print(file,'matches',original)
             continue
         folder={'location':P('../../../location'),'engine':P('../engine'),'base':latest,'route':P('../../../route'),'state':P('../state'),'windows':P('../windows')}[owner]
         original=folder/(file.relative_to('vendor/route') if owner=='route' else file.name)

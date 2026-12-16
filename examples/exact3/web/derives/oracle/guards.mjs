@@ -229,6 +229,15 @@ export function leafGuards(call,assert) {
         [5,0,[],[0],-3],[0,64,[],[0],-3],[0,0,[],[],-3],[0,0,[255],[0],-2],[4,63,[],[0],-3],[0,63,[65],[0],1]
     ])assert.equal(call('leaf_updates_emit',[mode,flags,Buffer.from(src),u(),u(...issue)],200).n,n)
     const src=Buffer.from('const bindingCache=new Map(),regionCache=new Map();')
+    const near=Buffer.from(src)
+    near[0]=88
+    const missed=call('leaf_updates_emit',[3,0,near,u(),u(0)],8192)
+    assert.equal(missed.n,-3)
+    assert.equal(missed.issue,41)
+    const partial=Buffer.from('X*turn.validate*/prepared=view();')
+    const turn=call('leaf_updates_emit',[1,0,partial,u(),u(99)],128)
+    assert.equal(turn.n,-3)
+    assert.equal(turn.issue,0)
     for(const [inputs,ids] of [[u(),''],[u(0),'0'],[u(4294967295,10),'4294967295,10']]){
         const r=call('leaf_updates_emit',[3,0,src,inputs,u(0)],8192)
         assert(r.n>0)

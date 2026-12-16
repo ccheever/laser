@@ -312,11 +312,11 @@ fn ce_input_plan_effects(slots:Slice[u32],router:bool,root:u32,host,debug:bool,a
 		if op==0: break
 		if op<32: return 4294967295
 		if accept(op):
+			if effects.len>=dst.len: return 4294967295
 			var arg:u32=0
 			if op==32: arg=index
 			if op==39: arg=cursor[2]
 			if not effects.push(CeInputEffect(op:,arg:)): return 4294967295
-	if effects.len>dst.len: return 4294967295
 	for i in 0..<effects.len:
 		let e=effects.at(i)
 		dst[i]=(as_u64(e.arg)<<32)|as_u64(e.op)
@@ -341,9 +341,13 @@ fn ce_input_prefix(prefix,name:Slice[u8],edit dst:Slice[u8]) -> u32:
 
 @export_abi
 pub fn ce_input_refused(revisions:Slice[u64],revision:u64) -> bool:
+	return ce_input_refused_in(revisions:,revision:,capacity:revisions.len)
+
+// A truncated copy cannot establish that a revision was never refused.
+fn ce_input_refused_in(revisions:Slice[u64],revision:u64,capacity:u32) -> bool:
 	var rows:Arena[u64]=arena_new(0)
 	for i in 0..<revisions.len:
-		if not rows.push(revisions[i]): return true
+		if rows.len>=capacity or not rows.push(revisions[i]): return true
 	return ce_receiver_refused(edit rows:,revision:)
 
 @export_abi
@@ -353,3 +357,17 @@ pub fn ce_input_haptic(name:Slice[u8]) -> bool:
 @export_abi
 pub fn ce_input_seek(name:Slice[u8],arity:u32) -> bool:
 	return arity==7 and name.len==14 and name.eq_at(0,b"scrollIntoView")
+
+// Low byte is EventKind, bit 8 checks eligibility and bit 9 brackets
+// the cancel handler with a command drain. 255 rejects non-dialog events.
+@export_abi
+pub fn ce_input_dialog_action(kind:u32) -> u32:
+	if kind==0: return 256
+	if kind==1: return 63
+	if kind==2: return 550
+	return 255
+
+@export_abi
+pub fn ce_input_record_decision(verdict:u32,request:u64,node,generation,allowed:u32,edit dst:Slice[u64]) -> bool:
+	if verdict!=0: return false
+	return ce_native_decision(request:,node:,generation:,allowed:,edit dst:)

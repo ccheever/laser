@@ -46,3 +46,43 @@ pub fn test_cl_design_scheme_pool() -> bool:
   if cl_theme_scheme_job(generation: 0,app: 1,keys: 1,rows: row.as_slice(),values: vals.as_slice(),spelling: text.as_slice().take(2),edit scratch: work.as_mut_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
   if cl_theme_scheme_job(generation: 0,app: 0,keys: 1,rows: row.as_slice(),values: vals.as_slice(),spelling: text.as_slice(),edit scratch: work.as_mut_slice(),edit result: result.as_mut_slice())!=0: return false
   return cl_theme_scheme_job(generation: 0,app: 1,keys: 1,rows: row.as_slice(),values: vals.as_slice(),spelling: text.as_slice(),edit scratch: work.as_mut_slice(),edit result: result.as_mut_slice())==1 and result[0]==2 and result[1]==3
+
+// At 1 - 1e-9, include equality and the next representable alpha.
+// A value one ulp below the threshold cannot hide the second mode.
+pub fn test_cl_design_opacity_edge() -> bool:
+  var row: FixedArray[u32,8]=fixed_new()
+  var vals: FixedArray[u64,4]=fixed_new()
+  var work: FixedArray[u32,5]=fixed_new()
+  var result: FixedArray[u32,3]=fixed_new()
+  row[7]=2
+  vals[0]=1
+  vals[2]=1
+  vals[3]=0x3fefffffff768fa2
+  for i in 0..<3:
+    vals[1]=0x3fefffffff768fa0+as_u64(i)
+    let count=cl_theme_one_scheme_tokens(app: 1,keys: 1,rows: row.as_slice(),values: vals.as_slice(),edit scratch: work.as_mut_slice(),edit result: result.as_mut_slice())
+    if count!=1 or result[1]!=as_u32(i==0) or result[2]!=1: return false
+  return true
+
+// The app alias (0) names only the folded role (2) of a fixed package
+// token. Its declared role (1) is distinct. A conditional breaks the edge.
+pub fn test_cl_design_folded_role() -> bool:
+  var rows: FixedArray[u32,16]=fixed_new()
+  var vals: FixedArray[u64,2]=fixed_new()
+  var work: FixedArray[u32,12]=fixed_new()
+  var result: FixedArray[u32,6]=fixed_new()
+  vals[0]=1
+  vals[1]=0x3ff0000000000000
+  rows[4]=2
+  rows[7]=1
+  rows[8]=1
+  rows[9]=2
+  rows[10]=1
+  rows[11]=2
+  rows[12]=1
+  rows[14]=1
+  rows[15]=1
+  for i in 0..<2:
+    rows[5]=i
+    if cl_theme_one_scheme_tokens(app: 1,keys: 3,rows: rows.as_slice(),values: vals.as_slice(),edit scratch: work.as_mut_slice(),edit result: result.as_mut_slice())!=i: return false
+  return result[0]==0 and result[1]==0

@@ -1,0 +1,121 @@
+pub fn test_ci_saved_listing() -> bool:
+	facets fuel
+	var raw: FixedArray[u8,48]=fixed_new()
+	var keys: FixedArray[AtSpan,2]=fixed_new()
+	var saved: FixedArray[AtSourceListing,1]=fixed_new()
+	let names=b"z/Cargo.toml\x00a\x00Cargo.toml\x00z/Cargo.toml"
+	if at_catalogue_manifests(listing: names,edit raw: raw.as_mut_slice(),edit keys: keys.as_mut_slice())!=3: return false
+	if keys[0].length!=10 or not raw.as_slice().eq_at(keys[0].start,b"Cargo.toml"): return false
+	let before=b"Cargo.toml\x00z/Cargo.toml"
+	if not at_catalogue_save_listing(argc: 7,size: before.len,edit dst: saved.as_mut_slice()): return false
+	if at_catalogue_verify_listing(manifests: names,before:,after: before,argc: 7,saved: saved.as_slice())!=1: return false
+	if at_catalogue_verify_listing(manifests: names,before:,after: b"",argc: 7,saved: saved.as_slice())!=2: return false
+	if at_catalogue_verify_listing(manifests: names,before:,after: names,argc: 7,saved: saved.as_slice())!=3: return false
+	if at_catalogue_verify_listing(manifests: names,before:,after: names,argc: 6,saved: saved.as_slice())!=0: return false
+	return at_catalogue_verify_listing(manifests: b"",before:,after: names,argc: 7,saved: saved.as_slice())==2
+
+pub fn test_ci_common_freeze() -> bool:
+	facets fuel
+	var files: FixedArray[AtWatchedInput,3]=fixed_new()
+	var dst: FixedArray[AtInputPath,1]=fixed_new()
+	var all_paths: FixedArray[AtInputPath,3]=fixed_new()
+	files[0]=AtWatchedInput(path: 0,state: 0)
+	files[1]=AtWatchedInput(path: 1,state: 4294967295)
+	files[2]=AtWatchedInput(path: 2,state: 12)
+	if at_catalogue_common_files(files: files.as_slice(),manifest: 0,fixture: false,edit dst: dst.as_mut_slice())!=2: return false
+	if at_catalogue_common_hit(saved: dst.as_slice(),path: 2)!=2: return false
+	if at_catalogue_common_hit(saved: dst.as_slice(),path: 0)!=1: return false
+	return at_catalogue_common_files(files: files.as_slice(),manifest: 0,fixture: true,edit dst: all_paths.as_mut_slice())==4
+
+pub fn test_ci_path_sets() -> bool:
+	facets fuel
+	let raw=b"za/aa/c"
+	var keys: FixedArray[AtSpan,4]=fixed_new()
+	keys[0]=AtSpan(start: 0,length: 1)
+	keys[1]=AtSpan(start: 1,length: 2)
+	keys[2]=AtSpan(start: 3,length: 1)
+	keys[3]=AtSpan(start: 4,length: 3)
+	var rows: FixedArray[AtSourceScope,4]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	if at_catalogue_source_map(raw:,keys: keys.as_slice(),split: 2,edit dst: rows.as_mut_slice())!=4: return false
+	if rows[0].path!=1 or rows[0].flags!=3 or rows[1].flags!=2 or rows[2].flags!=1: return false
+	if at_catalogue_nearest(raw:,keys: keys.as_slice(),split: 2)!=2: return false
+	if at_catalogue_nearest(raw:,keys: keys.as_slice(),split: 4)!=0: return false
+	if at_catalogue_shared_watch(raw:,keys: keys.as_slice(),fixture: false,edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=1 or dst[1]!=3 or dst[2]!=0: return false
+	if at_catalogue_shared_watch(raw:,keys: keys.as_slice(),fixture: true,edit dst: dst.as_mut_slice())!=5 or dst[3]!=3: return false
+	if at_catalogue_exempt(raw:,keys: keys.as_slice(),resolved: true)!=2: return false
+	if at_catalogue_exempt(raw:,keys: keys.as_slice(),resolved: false)!=1: return false
+	keys[3]=keys[0]
+	if at_catalogue_exempt(raw:,keys: keys.as_slice(),resolved: true)!=1: return false
+	keys[3]=AtSpan(start: 7,length: 1)
+	return at_catalogue_source_map(raw:,keys: keys.as_slice(),split: 2,edit dst: rows.as_mut_slice())==0
+
+pub fn test_ci_loader_selection() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	ids[0]=5
+	ids[2]=5
+	if at_catalogue_loader_list(ids: ids.as_slice(),keep: b"\x01\x00\x01",slot: 0,edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=5 or dst[1]!=5: return false
+	if at_catalogue_loader_list(ids: ids.as_slice(),keep: b"\x01\x00\x01",slot: 1,edit dst: dst.as_mut_slice())!=0: return false
+	return at_catalogue_loader_list(ids: ids.as_slice(),keep: b"\x00\x00\x00",slot: 0,edit dst: dst.as_mut_slice())==1
+
+pub fn test_ci_lock_slots() -> bool:
+	facets fuel
+	var keys: FixedArray[AtLockIdentity,4]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	keys[0]=AtLockIdentity(name: 1,version: 2,source: 4294967295,record: 0)
+	keys[1]=AtLockIdentity(name: 1,version: 2,source: 3,record: 1)
+	keys[2]=AtLockIdentity(name: 1,version: 2,source: 0,record: 0)
+	keys[3]=AtLockIdentity(name: 1,version: 3,source: 3,record: 0)
+	if at_catalogue_identities(keys: keys.as_slice(),split: 2,empty: 0,edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0 or dst[1]!=4294967295: return false
+	keys[1]=keys[2]
+	if at_catalogue_identities(keys: keys.as_slice(),split: 2,empty: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	var ids: FixedArray[AtSpan,4]=fixed_new()
+	for i in 0..<4: ids[i]=AtSpan(start: i,length: 1)
+	if not at_catalogue_digests(raw: b"abbc",keys: ids.as_slice(),split: 2,edit dst: dst.as_mut_slice()): return false
+	return dst[0]==1 and dst[1]==4294967295
+
+pub fn test_ci_resolver_once() -> bool:
+	var dst: FixedArray[AtMetadataCall,1]=fixed_new()
+	if at_catalogue_resolve(generation: 4,recipe: 3,loader: 2,recorded: false,bypass: true,edit dst: dst.as_mut_slice())!=1: return false
+	if at_catalogue_resolve(generation: 4,recipe: 3,loader: 2,recorded: false,bypass: false,edit dst: dst.as_mut_slice())!=2: return false
+	if at_catalogue_resolved(generation: 4,recipe: 3,loader: 1,value: 0,length: 1,failed: false,edit dst: dst.as_mut_slice()): return false
+	if not at_catalogue_resolved(generation: 4,recipe: 3,loader: 2,value: 0,length: 1,failed: false,edit dst: dst.as_mut_slice()): return false
+	if dst[0].phase!=2 or at_catalogue_resolved(generation: 4,recipe: 3,loader: 2,value: 0,length: 1,failed: false,edit dst: dst.as_mut_slice()): return false
+	if at_catalogue_resolve(generation: 5,recipe: 3,loader: 2,recorded: true,bypass: false,edit dst: dst.as_mut_slice())!=3: return false
+	return at_catalogue_resolved(generation: 5,recipe: 3,loader: 2,value: 1,length: 2,failed: true,edit dst: dst.as_mut_slice()) and dst[0].phase==3 and dst[0].value==1
+
+pub fn test_ci_watch_callback() -> bool:
+	facets fuel
+	var dst: FixedArray[AtWatchCall,1]=fixed_new()
+	var tape: FixedArray[u64,16]=fixed_new()
+	var words: FixedArray[u64,16]=fixed_new()
+	tape[1]=8
+	tape[15]=91
+	if at_catalogue_watch_request(generation: 5,ticket: 1,slot: 3,edit dst: dst.as_mut_slice())!=1: return false
+	if at_catalogue_watch_request(generation: 5,ticket: -2,slot: 3,edit dst: dst.as_mut_slice())!=4: return false
+	if at_catalogue_observed(generation: 4,sequence: 1,slot: 3,error: 0,tape: tape.as_slice(),edit dst: dst.as_mut_slice(),edit words: words.as_mut_slice())!=0: return false
+	if at_catalogue_observed(generation: 5,sequence: 1,slot: 3,error: 0,tape: tape.as_slice(),edit dst: dst.as_mut_slice(),edit words: words.as_mut_slice())!=17: return false
+	if words[1]!=8 or words[15]!=91: return false
+	if at_catalogue_watch_request(generation: 6,ticket: -2,slot: 3,edit dst: dst.as_mut_slice())!=4: return false
+	if at_catalogue_observed(generation: 6,sequence: 1,slot: 3,error: 2,tape: tape.as_slice().take(0),edit dst: dst.as_mut_slice(),edit words: words.as_mut_slice())!=1: return false
+	if at_catalogue_watch_request(generation: 7,ticket: -2,slot: 3,edit dst: dst.as_mut_slice())!=4: return false
+	return at_catalogue_observed(generation: 7,sequence: 1,slot: 3,error: 13,tape: tape.as_slice().take(0),edit dst: dst.as_mut_slice(),edit words: words.as_mut_slice())==-1 and dst[0].error==13
+
+pub fn test_ci_discovery_storage() -> bool:
+	facets fuel
+	var jobs: FixedArray[AtDiscoveryBytes,1]=fixed_new()
+	var rows: FixedArray[AtSpan,2]=fixed_new()
+	var bytes: FixedArray[u8,4]=fixed_new()
+	if at_catalogue_bytes_add(generation: 2,first: true,value: b"abc",edit jobs: jobs.as_mut_slice(),edit rows: rows.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=1: return false
+	if at_catalogue_bytes_add(generation: 2,first: false,value: b"de",edit jobs: jobs.as_mut_slice(),edit rows: rows.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=0: return false
+	if at_catalogue_bytes_add(generation: 2,first: false,value: b"d",edit jobs: jobs.as_mut_slice(),edit rows: rows.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=2: return false
+	if not bytes.as_slice().eq_at(0,b"abcd") or rows[1].start!=3: return false
+	if at_catalogue_bytes_get(generation: 2,slot: 1,jobs: jobs.as_slice(),rows: rows.as_slice(),bytes: bytes.as_slice())!=2: return false
+	if not at_catalogue_bytes_release(generation: 2,edit jobs: jobs.as_mut_slice()): return false
+	if at_catalogue_bytes_get(generation: 2,slot: 1,jobs: jobs.as_slice(),rows: rows.as_slice(),bytes: bytes.as_slice())!=0: return false
+	return at_catalogue_bytes_add(generation: 3,first: true,value: b"",edit jobs: jobs.as_mut_slice(),edit rows: rows.as_mut_slice(),edit bytes: bytes.as_mut_slice())==1

@@ -1,0 +1,9 @@
+@export_abi
+pub fn test_jc_message_capacity() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	if jc_message(code: 20,name: b"\xff",detail: b"",seconds: 0,ns: 0,edit dst: dst.as_mut_slice())!=4294967295: return false
+	if jc_message(code: 20,name: b"",detail: b"\xff",seconds: 0,ns: 0,edit dst: dst.as_mut_slice())!=4294967295: return false
+	if jc_message(code: 10,name: b"",detail: b"",seconds: 100,ns: 0,edit dst: dst.as_mut_slice())!=4294967295: return false
+	if jc_millis(seconds: 1,ns: 0,pos: 1,edit dst: dst.as_mut_slice())!=4294967295: return false
+	if jc_millis(seconds: 1,ns: 0,pos: 0,edit dst: dst.as_mut_slice())!=4: return false
+	return dst.as_slice().eq_at(0,b"1000")

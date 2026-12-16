@@ -1,0 +1,79 @@
+// The simulation supplies typed loans. Neither the query nor the receipt
+// outlives the inspection. Keep the exact first coordinate payload.
+record GwfArgs:
+	bodies: u32
+	rest: bool
+	panic_at: u64
+
+record GwfReceipt:
+	a: i32
+	b: i32
+
+@export_abi
+pub fn gwf_setup(bodies: u32, rest: bool, panic_at: u64) -> GwfArgs:
+	return GwfArgs(bodies:, rest:, panic_at:)
+
+@export_abi
+pub fn gwf_identity(content: bool) -> u64:
+	if content: return 0
+	return 0x647269667401
+
+@export_abi
+pub fn gwf_schema() -> u64:
+	return 0x00d21f705eed0001
+
+@export_abi
+pub fn gwf_compact() -> bool:
+	return true
+
+// The atlas probe has precedence even if the failing tick coincides.
+@export_abi
+pub fn gwf_tick(now, at: u64) -> u32:
+	return gwf_tick_mode(now:,at:,checked: true)
+
+@export_abi
+pub fn gwf_tick_mode(now,at: u64, checked: bool) -> u32:
+	if at==4294967295: return 1
+	if now==18446744073709551615:
+		if at!=0 and checked: return 3
+		return 0
+	if at!=0 and now+1==at: return 2
+	return 0
+
+@export_abi
+pub fn gwf_panic(at: u64, edit dst: Slice[u8]) -> u32:
+	let msg=b"fixture panic at tick "
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=as_u32(base_digits(bits: at, is_signed: false, edit dst: digits.as_mut_slice()))
+	if dst.len<msg.len+n: return 0
+	let p=gd_copy(edit dst:, at: 0, src: msg)
+	return gd_copy(edit dst:, at: p, src: digits.as_slice().take(n))
+
+fn gwf_number(edit dst: Slice[u8], p: u32, n: i32) -> u32:
+	return p+as_u32(base_digits(bits: as_u64(as_i64(n)), is_signed: true, edit dst: dst.tail_mut(p)))
+
+fn gwf_json(edit dst: Slice[u8], delivery: bool, bits: u32, pointer: GwfReceipt) -> u32:
+	facets fuel
+	var p: u32=0
+	if delivery:
+		p=gd_copy(edit dst:, at: 0, src: b"{\"x_bits\":")
+		p+=as_u32(base_digits(bits: as_u64(bits), is_signed: false, edit dst: dst.tail_mut(p)))
+	else:
+		p=gd_copy(edit dst:, at: 0, src: b"{\"x\":")
+		p+=as_u32(base_display(bits: as_u64(bits), single: true, json: false, edit dst: dst.tail_mut(p)))
+	p=gd_copy(edit dst:, at: p, src: b",\"pointer\":[")
+	p=gwf_number(edit dst:, p:, n: pointer.a)
+	p=gd_copy(edit dst:, at: p, src: b",")
+	if not delivery: p=gd_copy(edit dst:, at: p, src: b" ")
+	p=gwf_number(edit dst:, p:, n: pointer.b)
+	return gd_copy(edit dst:, at: p, src: b"]}")
+
+@export_abi
+pub fn gwf_inspect(delivery, present: bool, x: u32, a,b: i32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var bits: u32=0
+	if present: bits=x
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let n=gwf_json(edit dst: buf.as_mut_slice(), delivery:, bits:, pointer: GwfReceipt(a:,b:))
+	if dst.len<n: return 0
+	return gd_copy(edit dst:, at: 0, src: buf.as_slice().take(n))

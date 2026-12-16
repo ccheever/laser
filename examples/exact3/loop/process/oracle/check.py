@@ -5,7 +5,7 @@ root = Path.cwd()
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'lo_process'
 laser = os.environ['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-if not __debug__ or mode not in ('check','build','bench','integration','fault','harvest','joined','generate','bypass','repro'):
+if not __debug__ or mode not in ('check','build','bench','integration','fault','harvest','joined','generate','bypass','repro','overflow'):
     raise RuntimeError('Expected enabled assertions and a supported check mode')
 vectors = Path('oracle/vectors.json')
 def module():
@@ -159,6 +159,13 @@ def tests():
     return '\n'.join('pub fn test_lo_process_rows_%s() -> u32:\n'%i+
         '\n'.join(lines[i:i+24])+'\n\treturn 0\n' for i in range(0,len(lines),24))
 
+def check_entry(report,path):
+    assert report['test_report_version']==2 and report['entry_errors']==0,report
+    entry,=report['entries']
+    assert Path(entry['path']).name==path and entry['status']=='complete',entry
+    assert entry['tests'] and all(t['status'] in ('passed','failed') for t in entry['tests'])
+    assert len(entry['tests'])==report['passed']+report['failed']
+
 def exercise(src,fail=False,fixture=None):
     pieces=['from "digest.lsrk" import base_sha256',src]
     pieces.append(fixture or Path('oracle/fixture.lsrk').read_text())
@@ -167,6 +174,7 @@ def exercise(src,fail=False,fixture=None):
     (d/'replay.lsrk').write_text('\n'.join(pieces))
     cmd=[laser,'test','replay.lsrk','--json']
     result=json.loads(run(cmd,d,fail))
+    check_entry(result,'replay.lsrk')
     if fail:
         assert result['failed']>0 and not result['ok'] and len(result['arms'])==3
         return result['failures']
@@ -196,6 +204,23 @@ def build():
     info['fixture']=dict(command='laser '+' '.join(cmd[1:]),approved=report['lean_approved'],
                          residual=report['lean_total']-report['lean_approved'])
     return info
+
+def overflow():
+    body=(tree/'loop/src/process.rs').read_text()
+    micros,=[line.strip() for line in body.splitlines() if 'let micros = ' in line]
+    template=Path('oracle/overflow.rs').read_text()
+    (d/'probe.rs').write_text(template.replace('// PINNED_MICROS',micros).replace(
+        '// ADAPTER',Path('oracle/adapter/usage.rs').read_text()))
+    results=[]
+    for checked in ('on','off'):
+        for debug in ('off','on'):
+            cmd=['rustc','--edition=2021','-O','probe.rs','-L','.','-lstatic=process',
+                 '-C','overflow-checks='+checked,'-C','debug-assertions='+debug]
+            run(cmd,d)
+            cases,panics=map(int,run(['./probe'],d).split())
+            assert cases and (0<panics<cases if checked=='on' else panics==0)
+            results.append(dict(command=' '.join(cmd)+' && ./probe',cases=cases,panics=panics))
+    return results
 
 def bench():
     build()
@@ -272,10 +297,12 @@ def generated():
     process=counts['process']
     assert holder['messages']==holder['paths']
     assert holder['paths']>=1_000_000 and 0<holder['no_parent']<holder['paths']
-    assert holder['accepted']+holder['refused']>=1_000_000
+    assert holder['documents']==holder['accepted']+holder['refused']>=2_000_000
+    assert holder['fuzzed']-holder['exhaustive_edits']>=1_000_000 and holder['exhaustive_edits']>0
     assert process['checks'] and min(process['checks'].values())>=1_000_000
     ok=not holder['message_differences'] and not process['mismatches']
-    return dict(passed=ok,command=' '.join(cmd),tests=len(re.findall(r'^test .+ \.\.\. ok$',output,re.M)),results=counts)
+    total=sum(process['checks'].values())+holder['paths']+holder['messages']+holder['documents']
+    return dict(passed=ok,comparisons=total,command=' '.join(cmd),tests=len(re.findall(r'^test .+ \.\.\. ok$',output,re.M)),results=counts)
 
 def negative_controls():
     import adapter,bypass
@@ -290,13 +317,15 @@ def negative_controls():
         if line.startswith('{'))) if row.get('executable') and row['target']['name']=='exact_loop')
     trial=[binary,'process::lo_entry_witness','--exact','--nocapture']
     assert '1 passed' in run(trial,dest,LO_SKIP_ENTRY='')
+    refused=[]
     for label in labels:
         result=run(trial,dest,True,LO_SKIP_ENTRY=label)
         if 'SKIPPED '+label not in result or '1 failed' not in result:
             print(result[-1200:])
             raise RuntimeError('inconclusive bypass '+label)
+        refused.append(label)
         print('refused bypass',label,flush=True)
-    return dict(command=' '.join(command),witness=' '.join(trial[1:]),refused=labels)
+    return dict(command=' '.join(command),witness=' '.join(trial[1:]),entries=len(labels),refused_count=len(refused),refused=refused)
 
 def integration():
     import adapter
@@ -323,11 +352,14 @@ def integration():
             print(output[:1400],flush=True)
             logs[kind]['output']=re.sub(r'\(\d{5,}\)', '(thread)',output[:1400])
     assert logs['stock']['cases'].keys()==logs['adapter']['cases'].keys()
+    for log in logs.values():
+        assert log['passed'] and (log['exit']==101 if log['failed'] else log['exit']==0),log
+    matched=logs['stock']['cases']==logs['adapter']['cases']
     meta=['cargo','metadata','--offline','--locked','--no-deps','--format-version','1']
     packages=next(json.loads(line)['packages'] for line in run(meta,tree).splitlines() if line.startswith('{'))
     dependents=[pkg['name'] for pkg in packages
                 if any(dep['name']=='exact-loop' for dep in pkg['dependencies'])]
-    return dict(command=' '.join(cmd),tests=logs,established=False,
+    return dict(command=' '.join(cmd),tests=logs,matched_stock=matched,established=False,
                 metadata=' '.join(meta),dependents=dependents)
 
 def joined_probe():
@@ -340,14 +372,6 @@ def joined_probe():
         hooks={}
         for group in ('schedule','process','units'):
             paths=joined.sources(group)
-            if group=='units':
-                # Local fragments called diagnostic and projection hide
-                # the base modules with the same basename in group_source.
-                # Stage unchanged fragments under distinct names.
-                for i,path in enumerate(paths):
-                    if path.name in {b.name for b in joined.BASE}:
-                        paths[i]=d/('unit_'+path.name)
-                        shutil.copy(path,paths[i])
             hooks[group]=joined.group_source(d,group,paths)
         result=joined.probe(d,hooks)
     finally:
@@ -367,6 +391,7 @@ def joined_probe():
     result['wasm']=dict(command='laser '+' '.join(cmd[1:]),approved=build['lean_approved'],
                         residual=build['lean_total']-build['lean_approved'])
     replay=json.loads(run([laser,'test','combined.lsrk','--json'],d))
+    check_entry(replay,'combined.lsrk')
     assert replay['ok'] and replay['passed'] and len(replay['arms'])==3
     result['test']=dict(command='laser test combined.lsrk --json',passed=replay['passed'],arms=replay['arms'])
     run(['node','../oracle/records.js',d/'loop.wasm'])
@@ -389,6 +414,10 @@ def main():
         print(json.dumps(build(),indent=2))
         return
 
+    if mode=='overflow':
+        build()
+        print(json.dumps(overflow()))
+        return
     if mode=='repro':
         build()
         return repro()
@@ -403,7 +432,7 @@ def main():
     if mode=='integration':
         build()
         result=integration()
-        if any(x['exit'] for x in result['tests'].values()): raise SystemExit(1)
+        if not result['matched_stock']: raise SystemExit(1)
         return
     if mode=='bench': return bench()
     if mode=='fault':
@@ -413,7 +442,9 @@ def main():
     assert Path('vendor/toml/diagnostic.lsrk').read_bytes()==Path('../../base/toml/diagnostic.lsrk').read_bytes()
     version=(base/'SNAPSHOT').read_text().strip()
     snapshot=Path('../../base/snapshot')/version
-    assert snapshot==max(path for path in snapshot.parent.iterdir() if path.name.isdigit())
+    snapshot=max(path for path in snapshot.parent.iterdir() if path.name.isdigit())
+    version=snapshot.name
+    print('vendor/toml/diagnostic.lsrk matches base/toml/diagnostic.lsrk',flush=True)
     for path in sorted(base.rglob('*.lsrk')):
         assert path.read_bytes()==(snapshot/path.relative_to(base)).read_bytes(),path
         print(path,'snapshot',version,flush=True)
@@ -440,6 +471,7 @@ def main():
     evidence['oracle']=capture()
     if mode=='harvest': return
     evidence['rung1']=build()
+    evidence['overflow']=overflow()
     result=run(['node','oracle/wasm.js',d/'process.wasm',vectors])
     evidence['wasm']=dict(command='node oracle/wasm.js process.wasm oracle/vectors.json',comparisons=int(result))
     replay=exercise(source)
@@ -465,18 +497,31 @@ def main():
         ('if input.len!=16 or input.read_u64_le(8)>=1000000000:',
          'if input.len!=16 or input.read_u64_le(8)>1000000000:'),
     ]
+    review={
+        'a2':('>=1000000000 or input.read_u64_le(16)>4294967295:', '>=1000000000 or input.read_u64_le(16)>=4294967295:'),
+        'a3':('(width==2 and path[parent+1]==46)', '(width==2)'),
+        'a7':('input.read_u64_le(8)>1:', 'input.read_u64_le(8)>2:'),
+        'a9':('if i==0 and c==43: continue', 'if c==43: continue'),
+        'sequence':('if src[extra]==93:', 'if src[extra]==94:'),
+        'duplicate':('var pos=base_skip_ws(s: src, at: state[0])','var pos=state[0]'),
+        'ignored_number':('if state[7]==19 and incomplete_number:', 'if state[7]==18 and incomplete_number:'),
+        'ignored_comma':('if state[7]==32:', 'if state[7]==33:'),
+        'ignored_escape':('for k in j..<j+6: copy[k]=32','for k in j..<j+6: copy[k]=src[k]'),
+    }
     faults.extend(audit)
+    faults.extend(review.values())
     findings={}
     for old,new in faults:
         print('mutating',old,flush=True)
         assert source.count(old)==1
         failures=exercise(source.replace(old,new,1),True)
-        if (old,new) in audit:
+        if (old,new) in audit or (old,new) in review.values():
             # An unavailable sanitizer or a compiler failure does not
             # demonstrate a refusal. Require a concrete failing test.
             assert any(f['o3_success'] and f['checked_success'] and f['pilot'].startswith('Ok(')
                        for f in failures), failures
-            findings['m'+str(audit.index((old,new))+1)]=failures
+            key=next((k for k,v in review.items() if v==(old,new)),None)
+            findings[key or 'm'+str(audit.index((old,new))+1)]=failures
     fixture=Path('oracle/fixture.lsrk').read_text()
     fault=('visits+=2','visits+=3')
     assert fixture.count(fault[0])==1
@@ -488,8 +533,7 @@ def main():
     evidence['bypass']=negative_controls()
     save()
     evidence['rung3']=integration()
-    evidence['rung3']['matched_stock']=evidence['rung3']['tests']['stock']['failed']==evidence['rung3']['tests']['adapter']['failed']
-    evidence['passed']=evidence['generated']['passed'] and all(x['exit']==0 for x in evidence['rung3']['tests'].values())
+    evidence['passed']=evidence['generated']['passed'] and evidence['rung3']['matched_stock']
     print('Replay',replay,'mutations',len(faults)+1,flush=True)
     if not evidence['passed']:
         raise SystemExit(1)

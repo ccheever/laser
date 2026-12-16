@@ -12,6 +12,7 @@ cl_form_group
 cl_hist_words
 cl_interior
 cl_keyboard_depth
+cl_label_chunk
 cl_leaf_sizing
 cl_lines
 cl_measured
@@ -24,8 +25,10 @@ cl_paragraph
 cl_place
 cl_quantize_terminal_style
 cl_res_change
+cl_res_chunk
 cl_res_find
 cl_res_index
+cl_res_page
 cl_root_meta
 cl_scroll_bounds
 cl_select_measure
@@ -33,6 +36,8 @@ cl_select_refresh
 cl_shift
 cl_sizes
 cl_summary
+cl_table_context
+cl_table_part
 cl_terminal_kind
 cl_text_work
 cl_undo_cursor

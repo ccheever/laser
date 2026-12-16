@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+index.lsrk	9	1	!=	==	refused	4	if kind!=0 or style!=0 or start!=0 or source_start!=0 or source_end!=end or end!=text.len: return false
+index.lsrk	9	1	or	and	SURVIVED	5	if kind!=0 or style!=0 or start!=0 or source_start!=0 or source_end!=end or end!=text.len: return false
+index.lsrk	9	1	false	true	refused	5	if kind!=0 or style!=0 or start!=0 or source_start!=0 or source_end!=end or end!=text.len: return false
+index.lsrk	9	1	or	and	SURVIVED	5	if kind!=0 or style!=0 or start!=0 or source_start!=0 or source_end!=end or end!=text.len: return false
+index.lsrk	9	1	kind!=0 or style!=0 or start!=0 or source_start!=0 or source_end!=end or end!=text.len	false	refused	5	if kind!=0 or style!=0 or start!=0 or source_start!=0 or source_end!=end or end!=text.len: return false
+index.lsrk	9	1	or	and	refused	5	if kind!=0 or style!=0 or start!=0 or source_start!=0 or source_end!=end or end!=text.len: return false
+index.lsrk	11	1	<	<=	refused	0	for i in 0..<text.len:
+index.lsrk	13	1	b==9 or b==10 or b==13 or (b==32 and space)	false	refused	5	if b==9 or b==10 or b==13 or (b==32 and space): return false
+index.lsrk	13	1	or	and	SURVIVED	5	if b==9 or b==10 or b==13 or (b==32 and space): return false
+index.lsrk	13	1	or	and	refused	5	if b==9 or b==10 or b==13 or (b==32 and space): return false
+index.lsrk	13	1	and	or	refused	5	if b==9 or b==10 or b==13 or (b==32 and space): return false
+index.lsrk	14	1	==	!=	refused	4	space=b==32
+index.lsrk	15	1	true	false	refused	5	return true
+index.lsrk	23	1	dst.len<2 and start<text.len	true	refused	66	if dst.len<2 and start<text.len: return -2
+index.lsrk	23	1	dst.len<2 and start<text.len	false	SURVIVED	6	if dst.len<2 and start<text.len: return -2
+index.lsrk	23	1	and	or	refused	4	if dst.len<2 and start<text.len: return -2
+index.lsrk	26	1	and	or	refused	4	while at<text.len and count<dst.len/2:
+index.lsrk	26	1	at<text.len and count<dst.len/2	false	refused	5	while at<text.len and count<dst.len/2:
+index.lsrk	29	1	==	!=	refused	7	if cp==0xffffffff: return -1
+index.lsrk	45	1	not te_flow_needs_indices(length: text.len, count:)	false	refused	5	if not te_flow_needs_indices(length: text.len, count:): return 0
+index.lsrk	46	1	>	>=	refused	5	if text.len>dst.len: return -2
+index.lsrk	49	1	<	<=	refused	5	while at<text.len:
+index.lsrk	49	1	at<text.len	false	refused	6	while at<text.len:
+index.lsrk	51	1	as_u32(d)==0xffffffff	false	SURVIVED	6	if as_u32(d)==0xffffffff: return -1
+index.lsrk	59	1	i!=count	false	refused	4	if i!=count: return -1
+index.lsrk	59	1	!=	==	refused	5	if i!=count: return -1
+index.lsrk	67	1	>=	>	refused	5	if byte>=text.len: return count
+index.lsrk	67	1	byte>=text.len	false	refused	5	if byte>=text.len: return count
+index.lsrk	72	1	!=	==	refused	4	if (text[i]&192)!=128: result+=1
+index.lsrk	72	1	(text[i]&192)!=128	false	refused	7	if (text[i]&192)!=128: result+=1
+index.lsrk	78	1	==	!=	refused	6	if styles.len==0: return count==0 or available!=0
+index.lsrk	78	1	==	!=	refused	5	if styles.len==0: return count==0 or available!=0
+index.lsrk	79	1	false	true	refused	5	if styles.len!=count: return false
+index.lsrk	79	1	styles.len!=count	false	refused	6	if styles.len!=count: return false
+index.lsrk	80	1	<	<=	refused	0	for i in 0..<styles.len:
+index.lsrk	81	1	styles[i]>=available	false	refused	6	if styles[i]>=available: return false
+index.lsrk	81	1	>=	>	refused	6	if styles[i]>=available: return false
+index.lsrk	81	1	styles[i]>=available	true	refused	4	if styles[i]>=available: return false
+index.lsrk	82	1	true	false	refused	4	return true
+index.lsrk	86	1	styles.len==0	false	refused	4	if styles.len==0: return 0

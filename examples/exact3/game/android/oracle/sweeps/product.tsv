@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+product.lsrk	7	1	done==0	false	refused	1	if done==0: return 27
+product.lsrk	7	1	==	!=	refused	1	if done==0: return 27
+product.lsrk	7	1	done==0	true	refused	1	if done==0: return 27
+product.lsrk	7	3	27	26	refused	1	if done==0: return 27
+product.lsrk	8	1	done==27	false	refused	1	if done==27:
+product.lsrk	8	1	done==27	true	refused	1	if done==27:
+product.lsrk	8	1	==	!=	refused	1	if done==27:
+product.lsrk	8	3	27	26	refused	1	if done==27:
+product.lsrk	9	1	assets	false	refused	1	if assets: return 28
+product.lsrk	9	1	assets	true	refused	1	if assets: return 28
+product.lsrk	9	3	28	29	refused	1	if assets: return 28
+product.lsrk	10	3	1	0	refused	1	return 1
+product.lsrk	11	1	done==28	true	refused	1	if done==28: return 1
+product.lsrk	11	1	done==28	false	refused	1	if done==28: return 1
+product.lsrk	11	1	==	!=	refused	1	if done==28: return 1
+product.lsrk	11	3	28	29	refused	1	if done==28: return 1
+product.lsrk	12	1	done==1	false	refused	1	if done==1:
+product.lsrk	12	1	done==1	true	refused	1	if done==1:
+product.lsrk	12	1	==	!=	refused	1	if done==1:
+product.lsrk	13	1	kept	false	refused	1	if kept: return 2
+product.lsrk	13	1	kept	true	refused	1	if kept: return 2
+product.lsrk	15	1	==	!=	refused	1	if done==2 or done==4: return 3
+product.lsrk	15	1	or	and	refused	1	if done==2 or done==4: return 3
+product.lsrk	15	1	done==2 or done==4	false	refused	1	if done==2 or done==4: return 3
+product.lsrk	15	1	done==2 or done==4	true	refused	1	if done==2 or done==4: return 3
+product.lsrk	15	1	==	!=	refused	1	if done==2 or done==4: return 3
+product.lsrk	15	3	2	1	refused	1	if done==2 or done==4: return 3
+product.lsrk	15	3	4	3	refused	1	if done==2 or done==4: return 3
+product.lsrk	15	3	3	2	refused	1	if done==2 or done==4: return 3
+product.lsrk	15	3	2	3	refused	1	if done==2 or done==4: return 3
+product.lsrk	16	1	done==3	false	refused	1	if done==3:
+product.lsrk	16	1	done==3	true	refused	1	if done==3:
+product.lsrk	16	1	==	!=	refused	1	if done==3:
+product.lsrk	16	3	3	4	refused	1	if done==3:
+product.lsrk	16	3	3	2	refused	1	if done==3:
+product.lsrk	17	1	opening	true	refused	1	if opening: return 5
+product.lsrk	17	1	opening	false	refused	1	if opening: return 5
+product.lsrk	18	1	ended	true	refused	1	if ended: return 6
+product.lsrk	18	1	ended	false	refused	1	if ended: return 6
+product.lsrk	19	3	4	3	refused	1	return 4

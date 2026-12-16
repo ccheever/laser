@@ -1,0 +1,175 @@
+// Render only formats and sample counts reachable from the executor's
+// image and vertex types. An unknown value refuses publication.
+fn gv_note_format(edit dst: Slice[u8], at: u32, f: u64) -> u32:
+	facets fuel
+	if f==9: return gv_workers_append(edit dst:, at:, s: b"R8_UNORM")
+	if f==37: return gv_workers_append(edit dst:, at:, s: b"R8G8B8A8_UNORM")
+	if f==43: return gv_workers_append(edit dst:, at:, s: b"R8G8B8A8_SRGB")
+	if f==44: return gv_workers_append(edit dst:, at:, s: b"B8G8R8A8_UNORM")
+	if f==50: return gv_workers_append(edit dst:, at:, s: b"B8G8R8A8_SRGB")
+	if f==83: return gv_workers_append(edit dst:, at:, s: b"R16G16_SFLOAT")
+	if f==97: return gv_workers_append(edit dst:, at:, s: b"R16G16B16A16_SFLOAT")
+	if f==98: return gv_workers_append(edit dst:, at:, s: b"R32_UINT")
+	if f==100: return gv_workers_append(edit dst:, at:, s: b"R32_SFLOAT")
+	if f==103: return gv_workers_append(edit dst:, at:, s: b"R32G32_SFLOAT")
+	if f==106: return gv_workers_append(edit dst:, at:, s: b"R32G32B32_SFLOAT")
+	if f==109: return gv_workers_append(edit dst:, at:, s: b"R32G32B32A32_SFLOAT")
+	if f==126: return gv_workers_append(edit dst:, at:, s: b"D32_SFLOAT")
+	if f==145: return gv_workers_append(edit dst:, at:, s: b"BC7_UNORM_BLOCK")
+	if f==146: return gv_workers_append(edit dst:, at:, s: b"BC7_SRGB_BLOCK")
+	if f==157: return gv_workers_append(edit dst:, at:, s: b"ASTC_4X4_UNORM_BLOCK")
+	if f==158: return gv_workers_append(edit dst:, at:, s: b"ASTC_4X4_SRGB_BLOCK")
+	if f==171: return gv_workers_append(edit dst:, at:, s: b"ASTC_8X8_UNORM_BLOCK")
+	if f==172: return gv_workers_append(edit dst:, at:, s: b"ASTC_8X8_SRGB_BLOCK")
+	return 0
+
+fn gv_note_model(edit dst: Slice[u8], m: u64) -> u32:
+	facets fuel
+	if m==0: return gv_workers_append(edit dst:, at: 0, s: b"Adreno620: ")
+	if m==1: return gv_workers_append(edit dst:, at: 0, s: b"Minimum11: ")
+	if m==2: return gv_workers_append(edit dst:, at: 0, s: b"RenderPass1: ")
+	if m==3: return gv_workers_append(edit dst:, at: 0, s: b"NarrowFormats: ")
+	return 0
+
+fn gv_note_sample(edit dst: Slice[u8], at: u32, samples: u64) -> u32:
+	facets fuel
+	if samples==1: return gv_workers_append(edit dst:, at:, s: b"TYPE_1")
+	if samples==2: return gv_workers_append(edit dst:, at:, s: b"TYPE_2")
+	if samples==4: return gv_workers_append(edit dst:, at:, s: b"TYPE_4")
+	return 0
+
+fn gv_note_usage(edit dst: Slice[u8], at: u32, usage: u64) -> u32:
+	facets fuel
+	var n=at
+	if (usage&4)!=0: n=gv_workers_append(edit dst:, at: n, s: b"SAMPLED_IMAGE")
+	if (usage&16)!=0:
+		if n!=at: n=gv_workers_append(edit dst:, at: n, s: b" | ")
+		n=gv_workers_append(edit dst:, at: n, s: b"COLOR_ATTACHMENT")
+	if (usage&32)!=0:
+		if n!=at: n=gv_workers_append(edit dst:, at: n, s: b" | ")
+		n=gv_workers_append(edit dst:, at: n, s: b"DEPTH_STENCIL_ATTACHMENT")
+	if (usage&1)!=0:
+		if n!=at: n=gv_workers_append(edit dst:, at: n, s: b" | ")
+		n=gv_workers_append(edit dst:, at: n, s: b"TRANSFER_SRC")
+	if (usage&2)!=0:
+		if n!=at: n=gv_workers_append(edit dst:, at: n, s: b" | ")
+		n=gv_workers_append(edit dst:, at: n, s: b"TRANSFER_DST")
+	return n
+
+fn gv_note_vertex(q: Slice[u64], edit dst: Slice[u8], at, index, bindings: u32) -> u32:
+	facets fuel
+	if q[8]>(q[2]-as_u64(bindings))/2: return 0
+	let attrs=bindings+as_u32(q[8])*2
+	if as_u64(index)>=(q[2]-as_u64(attrs))/3: return 0
+	let j=attrs+3*index
+	var stride: u64=0
+	for i in 0..<as_u32(q[8]):
+		let k=bindings+2*i
+		if q[k]==q[j]:
+			stride=q[k+1]
+			break
+	var n=gv_workers_append(edit dst:, at:, s: b"vertex attribute ")
+	n=gv_note_format(edit dst:, at: n, f: q[j+1])
+	if n==0: return 0
+	n=gv_workers_append(edit dst:, at: n, s: b" at ")
+	n=gv_workers_number(edit dst:, at: n, value: q[j+2])
+	n=gv_workers_append(edit dst:, at: n, s: b" stride ")
+	return gv_workers_number(edit dst:, at: n, value: stride)
+
+fn gv_note_text(q: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let tag=as_u32(q[3]&4294967295)
+	let i=as_u32(q[3]>>32)
+	var n=gv_note_model(edit dst:, m: q[1])
+	if n==0: return 0
+	if tag==1:
+		n=gv_workers_append(edit dst:, at: n, s: b"device feature ")
+		n=gv_workers_number(edit dst:, at: n, value: as_u64(i))
+		return gv_workers_append(edit dst:, at: n, s: b" enabled but absent")
+	if tag==5: return gv_workers_append(edit dst:, at: n, s: b"second-generation render pass constructor")
+	if tag==9: return gv_workers_append(edit dst:, at: n, s: b"unequal target blend without independentBlend")
+	if tag==11: return gv_workers_append(edit dst:, at: n, s: b"vertex input counts")
+	if tag==13: return gv_workers_append(edit dst:, at: n, s: b"32-bit indices without fullDrawIndexUint32")
+	if tag==14:
+		if as_u64(i)>=(q[2]-4)/2: return 0
+		n=gv_workers_append(edit dst:, at: n, s: b"linear sampler beside ")
+		n=gv_note_format(edit dst:, at: n, f: q[5+2*i])
+		if n==0: return 0
+		return gv_workers_append(edit dst:, at: n, s: b" without linear filtering")
+	if tag==6:
+		if q[2]<5 or as_u64(i)>=(q[2]-5)/3: return 0
+		n=gv_workers_append(edit dst:, at: n, s: b"render pass attachment ")
+		n=gv_note_format(edit dst:, at: n, f: q[5+3*i])
+		if n==0: return 0
+		n=gv_workers_append(edit dst:, at: n, s: b" ")
+		return gv_note_sample(edit dst:, at: n, samples: q[6+3*i])
+	if tag>=2 and tag<=4:
+		if q[2]!=12: return 0
+		n=gv_workers_append(edit dst:, at: n, s: b"image ")
+		if tag==4:
+			n=gv_workers_append(edit dst:, at: n, s: b"of ")
+			n=gv_workers_number(edit dst:, at: n, value: q[11])
+			n=gv_workers_append(edit dst:, at: n, s: b" bytes, Extent3D { width: ")
+			n=gv_workers_number(edit dst:, at: n, value: q[7])
+			n=gv_workers_append(edit dst:, at: n, s: b", height: ")
+			n=gv_workers_number(edit dst:, at: n, value: q[8])
+			n=gv_workers_append(edit dst:, at: n, s: b", depth: ")
+			n=gv_workers_number(edit dst:, at: n, value: q[9])
+			return gv_workers_append(edit dst:, at: n, s: b" }")
+		n=gv_note_format(edit dst:, at: n, f: q[4])
+		if n==0: return 0
+		if tag==2:
+			n=gv_workers_append(edit dst:, at: n, s: b" without ")
+			return gv_note_usage(edit dst:, at: n, usage: q[5])
+		n=gv_workers_append(edit dst:, at: n, s: b" with ")
+		return gv_note_sample(edit dst:, at: n, samples: q[6])
+	if q[2]<10 or q[6]>(q[2]-10)/4: return 0
+	let formats=10+4*as_u32(q[6])
+	if q[7]>q[2]-as_u64(formats): return 0
+	if tag==12: return gv_note_vertex(q:, edit dst:, at: n, index: i, bindings: formats+as_u32(q[7]))
+	if tag==10:
+		n=gv_workers_append(edit dst:, at: n, s: b"pipeline depth ")
+		n=gv_note_format(edit dst:, at: n, f: q[5])
+	else if tag==7 or tag==8:
+		if as_u64(i)>=q[6] or as_u64(i)>=q[7]: return 0
+		n=gv_workers_append(edit dst:, at: n, s: b"pipeline target ")
+		n=gv_note_format(edit dst:, at: n, f: q[formats+i])
+		if n==0: return 0
+		if tag==7:
+			n=gv_workers_append(edit dst:, at: n, s: b" without COLOR_ATTACHMENT")
+			if q[10+4*i]!=0: n=gv_workers_append(edit dst:, at: n, s: b" | COLOR_ATTACHMENT_BLEND")
+			return n
+	else: return 0
+	if n==0: return 0
+	n=gv_workers_append(edit dst:, at: n, s: b" with ")
+	return gv_note_sample(edit dst:, at: n, samples: q[4])
+
+// The tail starts with the number of occupied words. Entries are a
+// byte length followed by little-endian words. A drain transfers that
+// prefix to the caller, who must consume it before lending storage again.
+@export_abi
+pub fn gv_note_next(edit q: Slice[u64], status: u32, code: i32) -> u32:
+	facets fuel
+	if q.len<5 or q[2]<4 or q[2]>=as_u64(q.len): return 0
+	let base=as_u32(q[2])
+	if q[base]>=as_u64(q.len-base): return 0
+	if q[0]==7:
+		q[3]=q[base]
+		q[base]=0
+		q[0]=90
+		return 90
+	var text: FixedArray[u8,320]=fixed_new()
+	let len=gv_note_text(q:, edit dst: text.as_mut_slice())
+	let words=(len+7)/8
+	let start=base+1+as_u32(q[base])
+	if len==0 or q.len-start<=words: return 0
+	q[start]=as_u64(len)
+	for i in 0..<words:
+		var word: u64=0
+		for j in 0..<8:
+			let k=8*i+j
+			if k<len: word=word|(as_u64(text[k])<<(8*as_u64(j)))
+		q[start+1+i]=word
+	q[base]+=as_u64(1+words)
+	q[0]=90
+	return 90

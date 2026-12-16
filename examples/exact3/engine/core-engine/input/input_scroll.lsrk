@@ -80,7 +80,7 @@ pub fn ce_input_shift(offset,maximum,current,measured,before,after:f64,edit dst:
 	var shown=offset
 	if before!=after:
 		limit=maximum+current-measured
-		if not (limit>=0.0): limit=0.0
+		if not (limit>0.0): limit=0.0
 		shown=ce_input_clamp(x:offset+(after-before),limit:)
 	dst[0]=f64_to_bits(shown)
 	dst[1]=f64_to_bits(limit)
@@ -112,7 +112,7 @@ pub fn ce_input_edge(start,end:bool) -> u32:
 	return 0
 
 @export_abi
-pub fn ce_input_settle(attempt,target:u32,edge,measured:bool,offset,corrected,maximum,prior,limit:f64,edit next:Slice[u64]) -> u32:
+pub fn ce_input_settle(attempt,target:u32,edge,measured:bool,offset,corrected,maximum,prior,limit:f64,ieee_zero:bool,edit next:Slice[u64]) -> u32:
 	if next.len==0 or target>3 or attempt>=10000: return 16
 	var mode=target
 	if edge and mode==3: mode=1
@@ -120,7 +120,9 @@ pub fn ce_input_settle(attempt,target:u32,edge,measured:bool,offset,corrected,ma
 	if mode==2: value=maximum
 	if mode==3 and not measured:
 		value=offset
-		if offset>maximum or offset!=offset: value=maximum
+		if offset>=maximum or offset!=offset: value=maximum
+		if ieee_zero and offset==0.0 and maximum==0.0:
+			value=f64_from_bits(f64_to_bits(offset)|f64_to_bits(maximum))
 	if not edge and measured and value==prior and maximum==limit:
 		next[0]=f64_to_bits(value)
 		return 0

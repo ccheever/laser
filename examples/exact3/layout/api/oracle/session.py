@@ -180,9 +180,20 @@ def focused(joined=None, extra=""):
             calls=set(re.findall(r"\b\w+\b",blocks[name]))
             pending.extend((calls & blocks.keys())-keep)
     source="\n".join(s for k,s in blocks.items() if k in keep)
-    if joined.startswith('from "fields.lsrk" import '):
-        from imports import consumer
-        source=consumer(source,(OUT/"fields.lsrk").read_text())
+    # Declaration slicing drops imports. Rebuild the header from the
+    # surviving uses. K rejects unused names, even on a needed sibling.
+    from groups import IMPORT
+    from imports import consumer
+    used=set(re.findall(r"\b\w+\b",re.sub(r"//[^\n]*","",source)))
+    headers=[]
+    for file,symbols in IMPORT.findall(joined):
+        if file=="exchange.lsrk" or (file=="fields.lsrk" and 'from "exchange.lsrk" import ' not in joined):
+            source=consumer(source,(OUT/file).read_text(),module=file)
+            continue
+        required=[name for name in symbols.split(", ") if name in used]
+        if required:
+            headers.append(f'from "{file}" import {", ".join(required)}')
+    source="\n".join([*headers,source])
     return source,tests
 
 

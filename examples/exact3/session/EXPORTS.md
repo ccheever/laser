@@ -128,6 +128,9 @@ validates the location against the tag. Type, Target, TargetAt, Compile
 and Expectation use 1 through 5 respectively. ses_refusal_matches
 compares message bytes. ses_refusal_rule returns 1 for refused, 2 for
 no target or 3 for expectation. The diagnostic provider owns range data.
+Editing now uses ses_refusal_write and ses_refusal_rule for every
+Refusal diagnostic. The output borrows the message and returns the
+selected rule, loss and command arguments in the same call.
 
 ## Candidate edits
 
@@ -146,6 +149,9 @@ results -1 through -5 denote changed declaration, missing revision,
 changed use, missing caller and no capacity. ses_site_revalidate sets
 the held reference only for a matching revision. ses_site_latest finds
 the newest matching place.
+Editing routes graph reads, held identity resolution and caller lookup
+through ses_edit_site_step. The result uses the shared site capture.
+The held caller retains its original source slice.
 
 ## Style requests
 
@@ -442,3 +448,43 @@ or discard. Each packed pair puts the first item in the low 32 bits.
 
 The consumer tracks 674 lines in `engine/core-engine/src/image_sizes.rs`.
 This export contributes zero lines to session coverage.
+
+## Resident engine registry
+
+Import [shared/engine_registry.lsrk](shared/engine_registry.lsrk)
+alongside types.lsrk. Keep one SesEngineRegistry per resident. Initialize
+it with ses_engine_registry using the actor's current generation and
+engine slot and a reusable factory slot. The factory outlives every
+attempt. A nonzero resource names a host-owned typed engine and its
+Capability, Seen, Event and Reply pools. Never overwrite an occupied
+slot. The registry owns slot selection and lifetime. All operations on
+one registry are serialized. A zero serial never authorizes a host call.
+
+1. Call ses_engine_make with the new compile input. Dispatch op 48 to
+   the registered factory with the current session, generation and odd
+   attempt serial. Echo these keys to ses_engine_made. Success returns a
+   fresh nonzero resource distinct from live. Failure returns resource
+   zero after disposing of any unfinished host object. Retrying gets
+   another serial even if the generation did not change.
+2. Call ses_engine_lend with the make serial before borrowing the live
+   and candidate pools for a journal comparison. Pass canonical byte
+   slices and the typed release equality result to ses_engine_compare.
+   It consumes that loan. A mismatch persists until the decision. End
+   any aborted comparison with equal false. Both pool slots remain
+   valid through the comparison.
+3. Validate the candidate through ses_resident_rebuild only after
+   all loans end and the serial, candidate engine and generation match.
+   Include the registry's failed flag in the turn check. Retain the
+   candidate on a capacity retry. Call ses_engine_decide once with the
+   final replay, URL, release and edit checks, including successful
+   resident publication in replay. On failure it returns the candidate
+   for disposal. Success advances the generation and returns the old
+   live slot. Dispatch op 49 and echo the request keys and retired slot
+   to ses_engine_dropped. Keep the slot occupied until acknowledgment.
+4. Send ses_state_handle's Post request to ses_engine_post before
+   dispatch. Pass the event to the live engine and supply its verdict
+   handle and size to ses_engine_posted. Pass the returned nonzero
+   serial completion to ses_resident_complete. Hold the typed verdict
+   until ses_engine_consumed confirms its serial and handle. The actor
+   can then decide whether to Run with ses_resident_run_input. The
+   actor serial must increase across rebuilds.

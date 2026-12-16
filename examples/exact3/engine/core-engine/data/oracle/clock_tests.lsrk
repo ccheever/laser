@@ -1,21 +1,21 @@
 pub fn test_ce_data_due() -> bool:
 	if not ce_issued_deadline(data: true,selection: 0) or ce_issued_deadline(data: false,selection: 2): return false
 	if not ce_issued_deadline(data: false,selection: 1) or not ce_issued_deadline(data: false,selection: 262144): return false
-	if ce_clock_due(at_ms: 4.0,now: 3.0,delta: 0.0,by: false,live: true)!=-1.0: return false
-	if ce_clock_due(at_ms: 4.0,now: 3.0,delta: 0.0,by: false,live: false)!=4.0: return false
-	if ce_clock_due(at_ms: 4.0,now: 5.0,delta: 0.0,by: false,live: false)!=5.0: return false
-	if ce_clock_due(at_ms: 4.0,now: 4.0,delta: 0.0,by: true,live: true)!=4.0: return false
-	if ce_clock_due(at_ms: 4.0,now: 4.0,delta: -1.0,by: true,live: false)!=-1.0: return false
-	if ce_clock_due(at_ms: 4.0,now: 1.0,delta: 9007199254740991.0,by: true,live: false)!=-1.0: return false
-	if ce_clock_due(at_ms: 4.0,now: 0.0,delta: 9007199254740991.0,by: true,live: false)!=9007199254740991.0: return false
-	if ce_data_seek(at_ms: 5.0,end: 3.0,sample: 5.0)!=5.0: return false
-	if ce_data_seek(at_ms: 5.0,end: 4.0,sample: 3.0)!=-1.0: return false
-	if ce_data_seek(at_ms: 5.0,end: 5.0,sample: 3.0)!=5.0: return false
-	if ce_live_due(arrival: 5.0,sample: 3.0,now: 4.0)!=4.0: return false
-	if ce_live_due(arrival: 5.0,sample: 7.0,now: 4.0)!=5.0: return false
-	if ce_clock_due_armed(end: 5.0,sample: 3.0,live: true)!=3.0: return false
-	if ce_clock_due_armed(end: 5.0,sample: 3.0,live: false)!=5.0: return false
-	if ce_clock_due_armed(end: 5.0,sample: 6.0,live: true)!=5.0: return false
+	if ce_clock_due(at_ms: 4.0,now: 3.0,delta: 0.0,by: false,live: true,ordered: false)!=-1.0: return false
+	if ce_clock_due(at_ms: 4.0,now: 3.0,delta: 0.0,by: false,live: false,ordered: false)!=4.0: return false
+	if ce_clock_due(at_ms: 4.0,now: 5.0,delta: 0.0,by: false,live: false,ordered: false)!=5.0: return false
+	if ce_clock_due(at_ms: 4.0,now: 4.0,delta: 0.0,by: true,live: true,ordered: false)!=4.0: return false
+	if ce_clock_due(at_ms: 4.0,now: 4.0,delta: -1.0,by: true,live: false,ordered: false)!=-1.0: return false
+	if ce_clock_due(at_ms: 4.0,now: 1.0,delta: 9007199254740991.0,by: true,live: false,ordered: false)!=-1.0: return false
+	if ce_clock_due(at_ms: 4.0,now: 0.0,delta: 9007199254740991.0,by: true,live: false,ordered: false)!=9007199254740991.0: return false
+	if ce_data_seek(at_ms: 5.0,end: 3.0,sample: 5.0,ordered: false)!=5.0: return false
+	if ce_data_seek(at_ms: 5.0,end: 4.0,sample: 3.0,ordered: false)!=-1.0: return false
+	if ce_data_seek(at_ms: 5.0,end: 5.0,sample: 3.0,ordered: false)!=5.0: return false
+	if ce_live_due(arrival: 5.0,sample: 3.0,now: 4.0,ordered: false)!=4.0: return false
+	if ce_live_due(arrival: 5.0,sample: 7.0,now: 4.0,ordered: false)!=5.0: return false
+	if ce_clock_due_armed(end: 5.0,sample: 3.0,live: true,ordered: false)!=3.0: return false
+	if ce_clock_due_armed(end: 5.0,sample: 3.0,live: false,ordered: false)!=5.0: return false
+	if ce_clock_due_armed(end: 5.0,sample: 6.0,live: true,ordered: false)!=5.0: return false
 	if not ce_data_limit_total(live: true,armed: true): return false
 	if ce_data_limit_total(live: false,armed: true): return false
 	if not ce_data_limit_total(live: false,armed: false): return false
@@ -47,11 +47,10 @@ pub fn test_ce_data_live() -> bool:
 	if not ce_data_accept_live(uncaptured: false,selected: false,due: 2,at_ms: 2.0,arrival: 9007199254740991.0): return false
 	if ce_data_accept_live(uncaptured: false,selected: false,due: 2,at_ms: 2.0,arrival: 1.0): return false
 	if ce_data_accept_live(uncaptured: false,selected: false,due: 2,at_ms: 2.0,arrival: 9007199254740992.0): return false
-	if ce_data_replay_clock(live: true,samples: 1,due: false,scheduled: false,at_ms: 1.0,cutoff: 2.0,expected: 0.0)!=6: return false
-	if ce_data_replay_clock(live: true,samples: 2,due: true,scheduled: true,at_ms: 1.0,cutoff: 1.0,expected: 1.0)!=0: return false
-	if ce_data_replay_clock(live: false,samples: 0,due: true,scheduled: false,at_ms: 2.0,cutoff: 1.0,expected: 1.0)!=0: return false
-	if ce_data_replay_clock(live: false,samples: 0,due: true,scheduled: true,at_ms: 2.0,cutoff: 1.0,expected: 1.0)!=6: return false
-	if ce_data_replay_clock(live: false,samples: 0,due: true,scheduled: true,at_ms: 1.0,cutoff: 1.0,expected: 2.0)!=6: return false
+	if ce_data_replay_clock(due: true,scheduled: true,at_ms: 1.0,cutoff: 1.0,expected: 1.0)!=0: return false
+	if ce_data_replay_clock(due: true,scheduled: false,at_ms: 2.0,cutoff: 1.0,expected: 1.0)!=0: return false
+	if ce_data_replay_clock(due: true,scheduled: true,at_ms: 2.0,cutoff: 1.0,expected: 1.0)!=6: return false
+	if ce_data_replay_clock(due: true,scheduled: true,at_ms: 1.0,cutoff: 1.0,expected: 2.0)!=6: return false
 	if not ce_data_due_around_reply(at_ms: 1.0,cutoff: 1.0,due: 2): return false
 	if ce_data_due_around_reply(at_ms: 1.0,cutoff: 1.0,due: 1): return false
 	if ce_data_due_around_reply(at_ms: 2.0,cutoff: 1.0,due: 2): return false
@@ -60,19 +59,71 @@ pub fn test_ce_data_live() -> bool:
 
 pub fn test_ce_data_equal_clock_zero() -> bool:
 	let negative=f64_from_bits(0x8000000000000000)
-	if f64_to_bits(ce_data_seek(at_ms: 0.0,end: 0.0,sample: negative))!=0x8000000000000000: return false
+	if f64_to_bits(ce_data_seek(at_ms: 0.0,end: 0.0,sample: negative,ordered: false))!=0x8000000000000000: return false
 	return f64_to_bits(ce_data_advance(target: negative,now: 0.0))==0
 
 pub fn test_ce_data_clock_exact_bits() -> bool:
 	let minus=f64_from_bits(0x8000000000000000)
 	let nan=f64_from_bits(0x7ff8000000000000)
 	let inf=f64_from_bits(0x7ff0000000000000)
-	if f64_to_bits(ce_data_seek(at_ms: 0.0,end: minus,sample: 0.0))!=0: return false
-	if f64_to_bits(ce_live_due(arrival: 0.0,sample: minus,now: 0.0))!=0x8000000000000000: return false
-	if f64_to_bits(ce_clock_due_armed(end: 0.0,sample: minus,live: true))!=0x8000000000000000: return false
-	if ce_clock_due(at_ms: 1.0,now: nan,delta: 2.0,by: false,live: false)!=1.0: return false
-	if ce_clock_due(at_ms: inf,now: 0.0,delta: 0.0,by: false,live: false)!=-1.0: return false
-	if ce_clock_due(at_ms: 0.0,now: 0.0,delta: nan,by: true,live: false)!=-1.0: return false
-	if ce_data_seek(at_ms: 0.0,end: nan,sample: 1.0)!=1.0: return false
-	if ce_live_due(arrival: nan,sample: 7.0,now: 3.0)!=7.0: return false
-	return ce_clock_due_armed(end: nan,sample: 3.0,live: true)==3.0
+	if f64_to_bits(ce_data_seek(at_ms: 0.0,end: minus,sample: 0.0,ordered: false))!=0: return false
+	if f64_to_bits(ce_live_due(arrival: 0.0,sample: minus,now: 0.0,ordered: false))!=0x8000000000000000: return false
+	if f64_to_bits(ce_clock_due_armed(end: 0.0,sample: minus,live: true,ordered: false))!=0x8000000000000000: return false
+	if ce_clock_due(at_ms: 1.0,now: nan,delta: 2.0,by: false,live: false,ordered: false)!=1.0: return false
+	if ce_clock_due(at_ms: inf,now: 0.0,delta: 0.0,by: false,live: false,ordered: false)!=-1.0: return false
+	if ce_clock_due(at_ms: 0.0,now: 0.0,delta: nan,by: true,live: false,ordered: false)!=-1.0: return false
+	if ce_data_seek(at_ms: 0.0,end: nan,sample: 1.0,ordered: false)!=1.0: return false
+	if ce_live_due(arrival: nan,sample: 7.0,now: 3.0,ordered: false)!=7.0: return false
+	return ce_clock_due_armed(end: nan,sample: 3.0,live: true,ordered: false)==3.0
+
+pub fn test_ce_clock_due_ordered_zero() -> bool:
+	let minus=f64_from_bits(0x8000000000000000)
+	return f64_to_bits(ce_clock_due(at_ms: 0.0,now: minus,delta: 0.0,by: false,live: false,ordered: true))==0
+
+pub fn test_ce_seek_ordered_zero() -> bool:
+	let minus=f64_from_bits(0x8000000000000000)
+	return f64_to_bits(ce_data_seek(at_ms: 0.0,end: 0.0,sample: minus,ordered: true))==0
+
+pub fn test_ce_armed_ordered_zero() -> bool:
+	let minus=f64_from_bits(0x8000000000000000)
+	return f64_to_bits(ce_clock_due_armed(end: minus,sample: 0.0,live: true,ordered: true))==0x8000000000000000
+
+pub fn test_ce_live_ordered_zero() -> bool:
+	let minus=f64_from_bits(0x8000000000000000)
+	return f64_to_bits(ce_live_due(arrival: minus,sample: 0.0,now: 0.0,ordered: true))==0x8000000000000000
+
+pub fn test_ce_clock_zero_tie_modes() -> bool:
+	let minus=f64_from_bits(0x8000000000000000)
+	if f64_to_bits(ce_clock_due(at_ms: 0.0,now: minus,delta: 0.0,by: false,live: false,ordered: false))!=0x8000000000000000: return false
+	if f64_to_bits(ce_clock_due_armed(end: minus,sample: 0.0,live: true,ordered: false))!=0: return false
+	if f64_to_bits(ce_live_due(arrival: minus,sample: 0.0,now: 0.0,ordered: false))!=0: return false
+	if f64_to_bits(ce_data_seek(at_ms: 0.0,end: minus,sample: minus,ordered: true))!=0x8000000000000000: return false
+	if f64_to_bits(ce_data_seek(at_ms: 0.0,end: minus,sample: 0.0,ordered: true))!=0: return false
+	if f64_to_bits(ce_live_due(arrival: 0.0,sample: minus,now: 0.0,ordered: true))!=0x8000000000000000: return false
+	if f64_to_bits(ce_live_due(arrival: 0.0,sample: 0.0,now: 0.0,ordered: true))!=0: return false
+	if ce_data_seek(at_ms: 0.0,end: 2.0,sample: 5.0,ordered: true)!=5.0: return false
+	if ce_live_due(arrival: 5.0,sample: 2.0,now: 0.0,ordered: true)!=2.0: return false
+	return ce_clock_due_armed(end: 5.0,sample: 2.0,live: false,ordered: true)==5.0
+
+pub fn test_ce_clock_negative_infinity() -> bool:
+	let n=f64_from_bits(0xfff0000000000000)
+	return ce_clock_due(at_ms: n,now: n,delta: 0.0,by: false,live: false,ordered: false)==-1.0
+
+pub fn test_ce_clock_replay_times() -> bool:
+	var times: FixedArray[u64,3]=fixed_new()
+	var short: FixedArray[u64,2]=fixed_new()
+	if ce_data_replay_times(edit times: short.as_mut_slice(),live: false,samples: 0,now: 2,cutoff: 3,first: 4,last: 5)!=6: return false
+	if ce_data_replay_times(edit times: times.as_mut_slice(),live: false,samples: 0,now: 2,cutoff: 3,first: 4,last: 5)!=0: return false
+	if times[0]!=2 or times[1]!=2 or times[2]!=2: return false
+	if ce_data_replay_times(edit times: times.as_mut_slice(),live: true,samples: 1,now: 1,cutoff: 3,first: 4,last: 5)!=6: return false
+	if times[0]!=2 or times[1]!=2 or times[2]!=2: return false
+	if ce_data_replay_times(edit times: times.as_mut_slice(),live: true,samples: 2,now: 2,cutoff: 3,first: 4,last: 5)!=0: return false
+	if times[0]!=3 or times[1]!=4 or times[2]!=5: return false
+	return ce_data_replay_times(edit times: times.as_mut_slice(),live: true,samples: 4294967296,now: 2,cutoff: 3,first: 4,last: 5)==0
+
+pub fn test_ce_clock_no_route() -> bool:
+	var a: FixedArray[u32,4]=fixed_new()
+	if ce_data_due_result(edit batch: a.as_mut_slice(),due: 4,verdict: 0,routed: false,reset: false)!=0: return false
+	if a[2]!=0 or a[3]!=0: return false
+	if ce_data_due_result(edit batch: a.as_mut_slice(),due: 4,verdict: 0,routed: false,reset: true)!=0: return false
+	return a[2]==0 and a[3]==1

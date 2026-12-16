@@ -1,8 +1,8 @@
 # Session transport at compiler 3214567e
 
-Seven assigned files and 1,953 Rust lines have differential evidence.
-The directory source is complete at rung 2. Client storage moved into
-K, with a foreign API boundary and a size limit still open.
+Both published interfaces have real callers. No status changed.
+The directory source was already complete at rung 2. Client remains
+partial at rung 2. The five original Rust test files remain replayed.
 
 | Highest rung | Files | Rust lines | Coverage |
 |---|---:|---:|---|
@@ -14,72 +14,71 @@ K, with a foreign API boundary and a size limit still open.
 
 ## Ownership
 
-**directories.rs** moved from partial to complete. K normalizes Unix
-absolute names, handles dots and repeated slashes across pages, sizes
-output, hashes in chunks, compares components and chooses when to
-retry at the canonical root. K directs exclusive creation, write and
-cleanup. Rust supplies current_dir, temp_dir, canonicalize, OpenOptions,
-write_all, file release, OS error values and PathBuf conversions.
+**client.rs** imports shared/client_log.lsrk. K selects the page before
+writing, publishes only after a successful append and looks up each
+ordinal in the captured prefix. Each page retains its own K arenas of
+typed error rows and message bytes. The adapter lends the directory
+storage and supplies opaque owner handles at K's request. The log can
+span multiple u32 byte arenas. A single message or checkpoint must fit
+a u32 slice. The wide boundary test uses descriptors, without allocating
+4 GiB. See research.md for the exact cases.
 
-**client.rs** remains partial. One persistent K owner holds the request
-and line descriptors, checkpoint arena, typed diagnostic rows and
-message bytes. K also owns growth, rollback, release and reply
-selection. The adapter retains the UnixStream pair, BufReader, RefCell
-and foreign Engine and session API projections. The generated owner
-binding has a separate handwritten Send assertion for exclusive
-thread transfer. Rust still provides the Debug spelling of an
-unexpected Answer and the API wire methods. A single diagnostic
-arena has u32 indices. See BLOCKERS.md and the two files in repro/.
+The stream pair, buffered reader, RefCell, API wire methods, Engine
+payload conversion and Debug spelling of unexpected Answer values
+remain in Rust. The native generated binding needs a Send assertion
+for exclusive thread transfer. NOTES.md describes the missing foreign
+projection. The separate owner build keeps the executable shared
+imports in the ordinary native and wasm32 graph.
+
+**directories.rs** imports shared/root_choice.lsrk. The K scanner
+retains independent component cursors, and the shared choice issues
+one ticket on a lexical miss. K checks the completion and returns the
+terminal contained bit. A failed operation consumes the ticket. Rust
+supplies Unix operations and PathBuf conversions. The two-argument
+ses_under_root remains available to origin.
 
 ## Checks
 
-I ran the entire default check before editing the port and again on
-the final implementation. The compiler and Rust pins come from
-the environment and tools. Both package runs keep failure diagnostics
-in evidence.json. The pre-change evidence is in commit 2e42f2e7bb.
+- Native64 and wasm32 each passed Lean verification with 114 approved
+  sites and 63 residuals. The three Laser arms and wasm32 passed the
+  110 portable checks plus 443 calls captured from 35 original tests.
+  A separate replay of all 553 frozen cases used an absent Rust tree.
+- The generator compared one million path pairs for eleven entries,
+  including paged and single-slice root checks, and 29 filesystem
+  cases. Both linked examples matched 51 exchanges and 31 path rows.
+  One million client calls across 15,625 independently attached socket
+  pairs produced identical transcripts of 43,256,377 bytes.
+- The runner rejected 62 targeted K mutations. The binding probe
+  detected all 35 skipped calls and all 35 replaced answers.
+  The two edited K files each rejected 38 of 40 sampled changes with
+  zero timeouts. Both sweeps returned 1 for two equivalent survivors
+  each. mutation-survivors.tsv records each reason. The absolute.lsrk
+  sample from the same compiler pin is unchanged.
+- Stock and linked runs each passed 35 enabled assigned cases and the
+  separately invoked browser lease. All four lease cases also passed
+  with the K registry. The real dependent exact-session-host-engine
+  passed 14 of 14 on each build.
+- The nine benchmark pairs of 8,192 absent socket names had a median
+  paired difference of -3.58% for K. Peak RSS was 1,572,864 bytes in
+  Rust and 2,359,296 in K. The shared machine gave noisy timings.
+- Repository checks passed 22 budget tests, issue formatting and
+  2,371 references in 337 LLP documents.
 
-- Native64 and wasm32 passed Lean verification with 104 approved
-  sites and 61 residuals each. The baseline had 77 approved and 50
-  residuals each. The eight-group scratch assembly verified with
-  3,496 of 5,831 sites approved on each target.
-- Each of native O3, native ASan/UBSan, Pilot and wasm32 passed the
-  108 portable checks plus 443 captured calls. All 551 frozen checks
-  also ran with an absent Rust source path.
-- The optimized directory generator compared one million inputs
-  across ten operations and 29 filesystem cases. The client generator
-  compared 43,256,377 bytes of transcript for a million calls over
-  15,625 independently attached socket pairs. Both builds matched 51
-  scripted exchanges and 31 path rows.
-- The check rejected 52 targeted K mutations and detected 29 skipped
-  bindings or owner methods. Three new default sweeps rejected 116
-  of 120 edits. Each sweep exited 1. The four equivalent survivors
-  have explanations in mutation-survivors.tsv and the samples are
-  pinned in oracle/sweeps.json.
-- Each build passed the 35 enabled cases across the five assigned
-  targets and the separately invoked browser lease. A supplementary
-  run covered all four lease cases with a K registry in the test
-  process. The real dependent exact-session-host-engine passed 14
-  of 14 on each build.
-- The nine paired samples of 8,192 absent socket lookups gave a
-  median paired difference of -2.10% for K. Each process peaked at
-  1,572,864 bytes. This sample covers only socket naming.
+## Integration limits
 
-Repository checks passed all 22 budget tests, issue formatting and
-2,305 references across 337 LLP documents. The five Rust test files
-matched the pinned originals byte for byte. The recorded counts and
-failures were checked against the Cargo logs, and the portable results
-and digest matched the independent differential run.
-
-## Rung 3 remains blocked
-
-Stock and linked exact-session each passed 432 cases, failed 11 and
-ignored 73. Both Cargo commands exited 101. The default check returned
-1 after recording both sets of failures. The same names failed before
-and after the port changes. They affect the two selection cases, the
+The default check exited 1. Stock and linked exact-session each passed
+432, failed 11 and ignored 73. Both Cargo commands exited 101. The same
+names failed on both builds. They cover two selection cases, the
 hostless test count, a termination fixture, the named host walk, notes
-CLI, the missing module-failed node and four record CLI assertions.
-All are outside the seven assigned files. No tests were relaxed.
+CLI, a missing module-failed node and four record CLI assertions.
+All are outside the seven assigned files. evidence.json retains both
+sets of diagnostics. These failures block rung 3.
 
-The next integration step is to repeat the unfiltered comparison
-when the stock failures are addressed at a new pin. NOTES.md records
-the joined renderer and foreign Answer projection needed from the lead.
+The full session joined target fails on conflicting ses_host_complete
+and st_declared names in other groups. Its k-only target passes all
+46 shared cases then stops at the missing selection renderer. A
+separate nine-group scratch build including origin verified on both
+targets with 4,067 approved and 2,677 residual sites. A replay of the
+eight groups with registered renderers and the shared suite passed
+1,890 cases on each of the four targets. NOTES.md lists those groups
+and the additional staging required by the lead's isolated runner.

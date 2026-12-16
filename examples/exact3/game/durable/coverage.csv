@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/durable/src/lib.rs,226,src,complete,3,types.lsrk name.lsrk store.lsrk shared/session.lsrk bytes.lsrk storage.lsrk ../../store/api/native/backing.lsrk,K owns blob arena and capacity and fault schedule. Rust supplies calls and copies answers.
+game/durable/src/lib.rs,226,src,complete,3,types.lsrk name.lsrk store.lsrk shared/session.lsrk bytes.lsrk storage.lsrk ../../store/api/native/backing.lsrk oracle/adapter/abi.lsrk,K owns blob arena and capacity and fault schedule. Rust supplies calls and copies answers. FaultStore Debug streams K rows and schedule into Rust fmt.
 game/durable/src/refusal.rs,14,src,complete,3,refusal.lsrk,Four codes and full templates
 game/durable/tests/store.rs,105,test,replayed,3,names_test.lsrk store_test.lsrk,All eight tests including debug seeds

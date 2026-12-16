@@ -291,4 +291,36 @@ fn audit_cases() {
     let contours=big.user_contours_within(scale,&mut left).unwrap();
     let words=pack::contour_words(&contours);
     vector(28,&pack::path_words(&big,scale),200000,words.len() as u64,Some(vec![]));
+    public_masks();
+
+}
+
+// Public masks need not have been emitted by the rasterizer. Preserve
+// the original descriptor order, including empty and overflowing spans.
+fn public_masks() {
+    fn record(spans: Vec<RowSpan>, queries: &[(u32,u32)]) {
+        let mask = SparseStripMask { spans, ..Default::default() };
+        for &(x,y) in queries {
+            let mut input = vec![x,y,mask.spans.len() as u32];
+            for s in &mask.spans {
+                let n = s.bytes.len();
+                assert!(n<=8);
+                input.extend([s.x,s.y,s.width,n as u32]);
+                input.extend(s.bytes.iter().map(|&b| u32::from(b)));
+                input.resize(input.len()+8-n,0);
+            }
+            vector(29,&input,0,0,Some(vec![u32::from(mask.coverage(x,y))]));
+        }
+    }
+    let solid = |x,y,width| RowSpan { x,y,width,bytes: vec![] };
+    for start in [0xffff_fff0,0xffff_fff5] {
+        record(vec![solid(start,0,0x20)], &[(5,0),(0xffff_fff5,0),(start,1)]);
+    }
+    record(vec![solid(u32::MAX-1,u32::MAX,1)], &[(u32::MAX-1,u32::MAX),(u32::MAX,u32::MAX)]);
+    record(vec![solid(0xffff_fff0,0,16)], &[(0xffff_fff0,0)]);
+    record(vec![], &[(0,0)]);
+    let row = |x,y,bytes: &[u8]| RowSpan{x,y,width:bytes.len() as u32,bytes:bytes.to_vec()};
+    record(vec![solid(10,5,4),row(0,1,&[1,2,3,4]),row(2,3,&[9,8]),solid(0,0,8),
+                row(5,9,&[7,7]),row(1,2,&[4,5,6])],
+           &[(5,9),(6,9),(7,9),(0,0),(10,5),(0,1),(3,3),(1,2),(4,2)]);
 }

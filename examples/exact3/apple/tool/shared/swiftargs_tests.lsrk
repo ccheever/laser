@@ -1,0 +1,27 @@
+from "swift_arguments.lsrk" import at_swift_arguments
+
+@export_abi
+pub fn test_at_swift_arguments() -> bool:
+	facets fuel
+	var host: FixedArray[u8,6]=fixed_new()
+	var flags: FixedArray[u8,5]=fixed_new()
+	var dst: FixedArray[u8,11]=fixed_new()
+	var short: FixedArray[u8,10]=fixed_new()
+	var empty: FixedArray[u8,1]=fixed_new()
+	host[0]=2
+	host[4]=32
+	host[5]=97
+	flags[0]=1
+	flags[4]=98
+	short[0]=77
+	if at_swift_arguments(host: host.as_slice(), flags: flags.as_slice(), cached: false, edit dst: short.as_mut_slice())!= -11 or short[0]!=77: return false
+	if at_swift_arguments(host: host.as_slice(), flags: flags.as_slice(), cached: true, edit dst: empty.as_mut_slice())!= -6: return false
+	if at_swift_arguments(host: host.as_slice(), flags: flags.as_slice(), cached: true, edit dst: short.as_mut_slice())!=6: return false
+	if short[0]!=2 or short[5]!=97 or short[6]!=0: return false
+	if at_swift_arguments(host: host.as_slice(), flags: flags.as_slice(), cached: false, edit dst: dst.as_mut_slice())!=11: return false
+	for i in 0..<6:
+		if dst[i]!=host[i]: return false
+	for i in 0..<5:
+		if dst[6+i]!=flags[i]: return false
+	if at_swift_arguments(host: host.as_slice(), flags: b"", cached: false, edit dst: dst.as_mut_slice())!=6: return false
+	return at_swift_arguments(host: b"", flags: b"", cached: false, edit dst: empty.as_mut_slice())==0

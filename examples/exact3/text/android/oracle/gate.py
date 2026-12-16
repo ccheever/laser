@@ -1,4 +1,4 @@
-import jni, source, fixtures, native, integrate, wasm, mutations, vendor
+import entries, jni, source, fixtures, native, integrate, wasm, mutations, vendor
 from concurrent.futures import ThreadPoolExecutor
 import json, os, platform, subprocess, sys, re, hashlib
 from pathlib import Path
@@ -15,18 +15,18 @@ def run(*args, cwd=out, **kw):
         p.check_returncode()
     return p.stdout
 
-def rust():
-    log = run('cargo','build','--release','--offline','--locked','-p','exact-text-android','-p','exact-text','--message-format=json',cwd=tree)
+def rust(unwind=False):
+    log = run('cargo','build',*([] if unwind else ['--release']),'--offline','--locked','-p','exact-text-android','-p','exact-text','--message-format=json',cwd=tree)
     libs = {d['target']['name']:Path(f) for d in map(json.loads,log.splitlines())
             if d['reason']=='compiler-artifact' for f in d['filenames'] if f.endswith('.rlib')}
-    return ['rustc','--edition=2024','-O','-Cpanic=abort',*[f'-Ldependency={p.parent}' for p in libs.values()],
+    return ['rustc','--edition=2024','-O','-Cpanic=unwind' if unwind else '-Cpanic=abort',*[f'-Ldependency={p.parent}' for p in libs.values()],
             *[f'--extern={n}={libs[n]}' for n in ('exact_text_android','exact_layout','exact_text')]]
 
 def harvest():
     run(*rust(),Path('oracle/make.rs').resolve(),'-o','make')
     data=run(out/'make')
     path=Path('oracle/clusters.jsonl')
-    if mode=='harvest': path.write_text(data)
+    if mode=='harvest': (out/path.name).write_text(data)
     assert path.read_text()==data
 
 def suite():
@@ -51,17 +51,18 @@ def test(code):
     return {k:r[k] for k in ('arms','passed','failed')}
 
 def main():
+    if mode=='recover': print(test(source.checks(source.owner())+fixtures.sessions()+source.join('oracle/recovery'))); return
     if mode=='jni-replay': print(test(jni.replay())); return
     if mode=='jni' and all((out/file).exists() for file in ['libandroid.a','libowned.a','owned.rs','android.rs']):
         print(jni.build(out,laser,run))
         print(test(jni.replay()))
         print(jni.comparison(tree,out,run,rust(),10000))
         return
-    if mode not in ('check','build','bench','harvest','codec','replay','jni'):
-        raise SystemExit('usage: check.sh [build|bench|replay|codec|wasm|harvest|jni|jni-replay]')
+    if mode not in ('check','build','bench','harvest','codec','replay','jni','entries'):
+        raise SystemExit('usage: check.sh [build|bench|replay|codec|wasm|harvest|jni|jni-replay|entries|recover]')
     src=source.portable()
     if mode=='codec': print(test(source.private(src)+source.join('session').split('\n\tfn step(')[0]+suite()+fixtures.replay())); return
-    if mode=='replay': print(test(source.checks(source.owner())+suite()+fixtures.replay()+fixtures.sessions())); return
+    if mode=='replay': print(test(source.checks(source.owner())+suite()+fixtures.replay()+fixtures.sessions()+source.join('oracle/recovery'))); return
     path=out/'android.lsrk'
     path.write_text(src)
     e['rung1']={'commands':['laser verify android.lsrk --lean --json','laser build android.lsrk --release --lean --emit-abi . --static-lib libandroid.a']}
@@ -85,6 +86,7 @@ def main():
     e['rung1']['commands']+=['laser build jni_owner.lsrk --owner TaJni --release --lean --emit-abi . --static-lib libjni_owner.a',
                               'laser verify jni_owner.lsrk --lean --json']
     if mode=='build': return
+    if mode=='entries': print(entries.compare(tree,out,run,rust(True))); return
     if mode=='jni':
         print(test(jni.replay()))
         print(jni.comparison(tree,out,run,rust(),10000))
@@ -94,6 +96,13 @@ def main():
     e.update(compiler=version,compiler_pin=re.search(r'git=(\w+)',version)[1],
              exact3_pin=os.environ['EXACT3_PIN'],rustc=run('rustc','--version',cwd=tree).strip())
     assert e['compiler_pin']==os.environ['K_PIN']
+    pinned=(tree/'rust-toolchain.toml').read_text()
+    toolchain=re.search(r'channel\s*=\s*"(.*?)"',pinned)[1]
+    assert e['rustc'].split()[1]==toolchain
+    assert run('cargo','--version',cwd=tree).split()[1]==toolchain
+    e['coverage']=entries.coverage(tree)
+    e['adapter_hashes']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                         for p in sorted(Path('oracle/adapter').glob('*.rs'))}
     if mode=='bench':
         flags=native.compile_adapter(tree,out,run,rust())
         print(run(native.binary('bench',flags,out,run)),end='')
@@ -107,7 +116,7 @@ def main():
     if mode=='harvest': jni.harvest(tree,out,run,rust(),True); return
     tests=suite()
     e['rung2']=dict(commands=['cargo build --release --offline --locked -p exact-text-android -p exact-text',
-                                'rustc -O oracle/make.rs && ./make','laser test replay.lsrk --pilot-fuel 200000000 --json'],**test(source.checks(source.owner())+tests+fixtures.replay()+fixtures.sessions()))
+                                'rustc -O oracle/make.rs && ./make','laser test replay.lsrk --pilot-fuel 200000000 --json'],**test(source.checks(source.owner())+tests+fixtures.replay()+fixtures.sessions()+source.join('oracle/recovery')))
     mutant=out/'mut.lsrk'
     mutant.write_text(src.replace('if not rtl:', 'if rtl:')+tests)
     m=subprocess.run([laser,'test',mutant,'--json'],cwd=out,capture_output=True,text=True)
@@ -145,6 +154,9 @@ def main():
     e['rung2']['wasm_sessions']=n
     e['rung2']['commands'].append('node oracle/wasm.mjs . stream*')
     e['rung3']=integrate.integration(tree,out)
+    e['rung3']['public_api']=entries.compare(tree,out,run,rust(True))
+    e['rung3']['public_api']['command']='cargo build --offline --locked -p exact-text-android -p exact-text, rustc -Cpanic=unwind oracle/entries.rs with instrumented bindings'
+    print('Public API',e['rung3']['public_api'])
     fault=out/'faults'
     fault.mkdir(exist_ok=True)
     e['rung2']['commands']+=['oracle/mutations.py semantic (Lean Wasm builds and Node)',
@@ -161,19 +173,25 @@ def main():
     e['rung2']['rejected']+=targeted
     e['rung2']['kmutate']={'recorded_and_retested':{**first,**second,'jni/bridge':jni.sweep()},
         'receipts':json.loads(Path('oracle/mutations/pins.json').read_text()),
-        'jni_sampling':"kmutate jni/bridge.lsrk --root . --timeout 45 --jobs 2 --run 'TA_SUFFIX=jm$$ ./check.sh jni-replay' --out jni.tsv",
+        'jni_sampling':"kmutate jni/bridge.lsrk --root . --timeout 90 --run 'TA_SUFFIX=auditj ./check.sh jni-replay' --out jni.tsv",
+        'session_sampling':"kmutate session.lsrk --root . --timeout 90 --jobs 2 --run 'TA_SUFFIX=as$$ ./check.sh recover' --out session.tsv",
         'sampling':'kmutate FILE.lsrk --root . --timeout 45 --run ./check.sh <codec for clusters and codec, wasm for other files> --out FILE.tsv',
         'details':'Raw sweep results in oracle/mutations. Rebuild every non-equivalent survivor with added witnesses.'}
     receipts=e['rung2']['kmutate']['receipts']
     assert receipts.keys()==e['sha256'].keys()
     for file,receipt in receipts.items():
         assert receipt['source']==e['sha256'][file]
+        assert receipt['compiler_pin']==e['compiler_pin']
+        assert receipt['inputs']==mutations.inputs(file,e['compiler_pin']),file
         assert hashlib.sha256(Path(receipt['sample']).read_bytes()).hexdigest()==receipt['sha256']
     e['ok']=True
     print('Portable, native, mutation and integration checks passed')
 
 if __name__=='__main__':
-    if mode=='check': Path('evidence.json').write_text('{"ok":false}\n')
+    receipt=out/'evidence.json'
+    if mode=='check': receipt.write_text('{"ok":false}\n')
     try: main()
     finally:
-        if mode=='check': Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+        if mode=='check':
+            receipt.write_text(json.dumps(e,indent=2)+'\n')
+            print('Evidence written to',receipt)

@@ -1,0 +1,103 @@
+fn cp_windows_bands(data, feedback: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var nodes: Arena[CpIndexNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var undo: Arena[CpIndexUndo]=arena_new(0)
+	var ranges: Arena[u64]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var ends: FixedArray[u32,200]=fixed_new()
+	var keys: FixedArray[u8,400]=fixed_new()
+	for i in 0..<200:
+		keys[i*2]=as_u8(i/100)
+		keys[i*2+1]=as_u8(i%100)
+		ends[i]=2*i+2
+	if cp_size_index_new(edit s:, edit nodes:, estimate: f64_to_bits(5.0))!=0: return 1
+	msg[0]=4294967295
+	if cp_size_index_replace_keys(edit s:, edit nodes:, edit bytes:, key_data: keys.as_slice(), ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=0: return 2
+	let row=cp_index_leaf(edit s:, nodes:, i: 100)
+	msg[0]=100
+	msg[1]=s.epoch
+	msg[2]=row.generation
+	msg[3]=0
+	if cp_index_measure(edit s:, edit nodes:, edit undo:, edit msg: msg.as_mut_slice())!=0 or msg[0]!=1: return 3
+	var at: u32=0
+	var code: u32=10
+	while at<data.len:
+		let slots=data.read_u32_le(at)
+		msg[0]=data.read_u64_le(at+8)
+		msg[1]=f64_to_bits(100.0)
+		let jump=data.read_u32_le(at+16)
+		let status=cp_windows_row_window(edit s:, nodes:, edit ranges:, edit msg: msg.as_mut_slice(), jump:, slots:, estimate: 5.0, above: 1.5, below: 2.0)
+		if status!=0 or msg[2]!=data.read_u64_le(at+24) or msg[3]!=data.read_u64_le(at+32): return code
+		if msg[3]!=as_u64(ranges.len): return code
+		at+=40
+		for i in 0..<ranges.len:
+			if ranges.at(i)!=data.read_u64_le(at): return code
+			at+=8
+		code+=1
+	var margin: FixedArray[u64,4]=fixed_new()
+	var answer=CpWindowFeedback(offset_bits: 0, maximum_bits: 0, measured: 0, reached_start: 0, reached: 0)
+	var p: u32=0
+	while p<feedback.len:
+		var arms=feedback.read_u32_le(p)
+		let offset=f64_from_bits(feedback.read_u64_le(p+8))
+		let result=cp_windows_evaluate(edit s:, nodes:, edit ranges:, offset:, height: 100.0, estimate: 5.0, above: 1.5, below: 2.0, jump: 0, slots: 30, margin: margin.as_slice(), handles_start: true, handles_end: true, old_leading: 0.0, old_extent: 995.0, edit arms:, edit answer:)
+		if result!=0: return 200
+		let flags=arms|(as_u32(answer.reached_start)<<2)|(as_u32(answer.reached)<<3)|(as_u32(answer.measured)<<4)
+		if flags!=feedback.read_u32_le(p+16) or answer.offset_bits!=feedback.read_u64_le(p+24) or answer.maximum_bits!=feedback.read_u64_le(p+32): return 201
+		p+=40
+	var arms: u32=3
+	if cp_windows_evaluate(edit s:, nodes:, edit ranges:, offset: 0.0, height: 0.0, estimate: 5.0, above: 1.5, below: 2.0, jump: 0, slots: 30, margin: margin.as_slice(), handles_start: true, handles_end: true, old_leading: 0.0, old_extent: 995.0, edit arms:, edit answer:)!=0: return 202
+	if arms!=3 or ranges.len!=0: return 203
+	return cp_windows_read_counts(edit s:, nodes:)
+
+pub fn test_cp_windows_providers() -> u32:
+	facets no_gc, fuel
+	var region=CpMountedRegion(links: 1, live: 5, position: 2, program: 2, reads: 3, rows: 4, positions: 0)
+	var dst: FixedArray[u32,3]=fixed_new()
+	if cp_session_windows(region:, selected: false, nested: 8, edit dst: dst.as_mut_slice()): return 1
+	if not cp_session_windows(region:, selected: true, nested: 8, edit dst: dst.as_mut_slice()): return 2
+	if dst[0]!=2 or dst[1]!=1 or dst[2]!=8: return 3
+	if not cp_session_windows(region:, selected: true, nested: 0, edit dst: dst.as_mut_slice()) or dst[2]!=5: return 4
+	var short: FixedArray[u32,2]=fixed_new()
+	if cp_session_windows(region:, selected: true, nested: 9, edit dst: short.as_mut_slice()): return 9
+	if cp_windows_same(a: 1, b: 2, left: 1, right: 2, x: b"", y: b"", argument: true): return 10
+	if cp_windows_same(a: 2, b: 1, left: 1, right: 2, x: b"", y: b"", argument: true): return 11
+	if not cp_windows_same(a: 3, b: 2, left: 1, right: 2, x: b"a", y: b"a", argument: true): return 12
+	if not cp_windows_same(a: 2, b: 3, left: 1, right: 2, x: b"a", y: b"a", argument: true): return 13
+	region.program=1
+	if cp_session_windows(region:, selected: true, nested: 0, edit dst: dst.as_mut_slice()): return 5
+	if cp_windows_same(a: 2, b: 2, left: 1, right: 2, x: b"same", y: b"same", argument: false): return 6
+	if not cp_windows_same(a: 2, b: 2, left: 1, right: 2, x: b"same", y: b"same", argument: true): return 7
+	if cp_windows_same(a: 2, b: 2, left: 1, right: 2, x: b"same", y: b"else", argument: true): return 8
+	return 0
+
+// A fitting trial should cost one window. Only a shifting jump needs a
+// separate total_height read. Compare counters on the same tree.
+fn cp_windows_read_counts(edit s: CpIndexState, nodes: Arena[CpIndexNode]) -> u32:
+	facets no_gc, fuel
+	var ranges: Arena[u64]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	for jump in 0..<3:
+		var lead: FixedArray[u64,4]=fixed_new()
+		let before=s.entries
+		var total: f64=0.0
+		if jump==2: total=cp_size_index_total_height(edit s:, nodes:)
+		let trial=cp_windows_lead(jump:, offset: 400.0, height: 100.0, estimate: 5.0, total:, above: 1.5, below: 2.0, edit dst: lead.as_mut_slice())
+		if trial>1: return 204
+		msg[0]=f64_to_bits(400.0)
+		msg[1]=f64_to_bits(100.0)
+		msg[2]=lead[0]
+		msg[3]=lead[1]
+		msg[4]=4294967295
+		msg[5]=4294967295
+		if cp_size_index_window_led(edit s:, nodes:, edit ranges:, edit msg: msg.as_mut_slice())!=0: return 205
+		let slots=cp_windows_count(ranges:, before: s.length)
+		let cost=s.entries-before
+		let next=s.entries
+		msg[0]=f64_to_bits(400.0)
+		msg[1]=f64_to_bits(100.0)
+		if cp_windows_row_window(edit s:, nodes:, edit ranges:, edit msg: msg.as_mut_slice(), jump:, slots:, estimate: 5.0, above: 1.5, below: 2.0)!=0: return 206
+		if s.entries-next!=cost: return 207+jump
+	return 0

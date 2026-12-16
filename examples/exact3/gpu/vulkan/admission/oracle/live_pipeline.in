@@ -1,0 +1,56 @@
+use crate::{*,convert as cv};
+use self::limits::{Formats,Minimums,minimums};
+
+struct Shader{artifact:BakedVulkanShader,local_sizes:Vec<Option<[u32;3]>>}
+struct Preflight<'a>{
+    cx:&'a ffi::Context,formats:&'a Formats,frame:&'a Frame,module:Shader,
+    compute_checked:bool,compute_pipeline:Option<u32>,
+}
+impl Preflight<'_>{
+    fn shader(&self,index:u32)->Option<&Shader>{(index!=0).then_some(&self.module)}
+    fn compute_pipeline_minimums(&self,_:u32)->Option<&Minimums>{None}
+}
+pub fn run(cx:&ffi::Context)->Vec<Result<(),String>>{
+    let mut a=f16_artifact();
+    let e=&mut a.reflection.entries[0];
+    e.stage=Stages::Compute;
+    e.name="cs".to_string();
+    a.vertex_layouts=vec![exact_gpu_manifest::vertex_layouts_digest(&[])];
+    let module=Shader{artifact:a,local_sizes:vec![Some([8,1,1])]};
+    let layout=Handle::new(1,1);
+    let frame=Frame{bytes:b"csx".to_vec(),commands:vec![
+        Command::CreatePipelineLayout(layout,vec![]),
+        Command::CreateBuffer(Handle::new(2,1),BufferDesc{size:256,usage:BufferUsage::UNIFORM})]};
+    let formats=limits::formats(cx);
+    let mut p=Preflight{cx,formats:&formats,frame:&frame,module,compute_checked:false,compute_pipeline:None};
+    let mut output=vec![];
+    for format in [Format::Rgba8Unorm,Format::Depth32Float]{
+        let d=TextureDesc{size:Size{width:128,height:4},format,samples:SampleCount::One,usage:TextureUsage(8),layers:0};
+        for n in [1,33]{output.push(p.texture(&d,n));}
+    }
+    let table=ResourceTable::new(1,Capabilities(u32::MAX));
+    let result=validate_native(&frame,&table,|cmd,v|{
+        if !matches!(cmd,Command::CreateBuffer(..)){return Ok(());}
+        for length in [2,3] {
+            let d=ComputePipelineDesc{layout,shader:Handle::new(3,1),entry:ByteRange{offset:0,length}};
+            output.push(p.compute_pipeline(&d,&v).map(|_|()));
+        }
+        let color=|write_mask|ColorTarget{format:Format::Rgba8Unorm,blend:None,write_mask};
+        let mut render=PipelineDesc{layout,shader:Handle::new(0,1),vertex_entry:ByteRange{offset:0,length:2},
+            fragment_entry:None,vertices:vec![],targets:vec![color(15),color(1)],depth:None,
+            topology:Topology::TriangleList,strip_index:None,samples:SampleCount::Four,
+            cull:Cull::None,front:FrontFace::Ccw};
+        output.push(p.pipeline(&render,&v).map(|_|()));
+        render.samples=SampleCount::One;
+        output.push(p.pipeline(&render,&v).map(|_|()));
+        render.shader=Handle::new(3,1);
+        output.push(p.pipeline(&render,&v).map(|_|()));
+        output.push(p.check_compute_dispatch(&v));
+        p.compute_pipeline=Some(2);
+        output.push(p.check_compute_dispatch(&v));
+        output.push(p.check_compute_dispatch(&v));
+        Ok(())
+    });
+    assert!(result.is_ok() && p.compute_checked);
+    output
+}

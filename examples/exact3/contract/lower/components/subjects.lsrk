@@ -2,11 +2,14 @@ from "types.lsrk" import ClJob, ClTyping
 from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve
 from "typed.lsrk" import ClTypedBody, cl_typed_find
 from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push
-from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_active, cl_checked_emit, cl_checked_admit, cl_checked_leave, cl_checked_finish
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_active, cl_checked_emit, cl_checked_leave, cl_checked_finish
 
-// One checked projection per call. With no builder handle, return the
-// complete body to append. With a handle, verify the actual builder
-// range before committing. Never retain an arena across the ABI.
+from "records.lsrk" import PlanCode, PlanText
+from "admission.lsrk" import cl_admit_pending
+
+// Admit once in a private Plan builder. The live bridge copies that
+// range to the caller. A supplied published range is for differential
+// checks of an external builder offset and does not issue a second commit.
 @export_abi
 pub fn cl_sharing_subject(generation: u64, scope, type_id, locals, code_id: u32, rows, edges: Slice[u32], published: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> u32:
   facets fuel
@@ -32,16 +35,18 @@ pub fn cl_sharing_subject(generation: u64, scope, type_id, locals, code_id: u32,
       if not cl_occ_resolve(edit rows: visits,generation:,scope:,id:,kind:,target:,type_id:): return CL_NONE
   let body=cl_checked_emit(edit state:,regions:,visits:,generation:,region:,visit: id,type_id:,rows:,edges:,edit scratch:,edit bodies:,edit bytes:)
   if cl_typed_find(bodies:,generation:,scope:,id:,body:)==CL_NONE: return CL_NONE
-  let row=bodies.at(body)
-  if code_id==CL_NONE:
-    if row.length>dst.len or published.len!=0: return CL_NONE
-    for i in 0..<row.length: dst[i]=bytes.at(row.start+i)
-    if not cl_checked_finish(edit state:,generation:,builder: 0,result: CL_NONE,capture: CL_NONE,errors: CL_NONE,warnings: CL_NONE): return CL_NONE
-    return row.length
-  if published.len!=row.length: return CL_NONE
-  for i in 0..<row.length:
-    if published[i]!=bytes.at(row.start+i): return CL_NONE
-  if not cl_checked_admit(edit state:,regions:,edit bodies:,generation:,builder: 0,region:,visit: id,body:,code_id:): return CL_NONE
+  var code: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  let admitted=cl_admit_pending(edit state:,regions:,edit bodies:,bytes:,generation:,builder: 0,region:,visit: id,body:,edit code:,edit index:,edit links:)
+  if admitted.offset==CL_NONE: return CL_NONE
   if not cl_checked_leave(edit state:,regions:,generation:,region:): return CL_NONE
-  if not cl_checked_finish(edit state:,generation:,builder: 0,result: code_id,capture: CL_NONE,errors: CL_NONE,warnings: CL_NONE): return CL_NONE
-  return bodies.at(body).code_id
+  if not cl_checked_finish(edit state:,generation:,builder: 0,result: admitted.offset,capture: CL_NONE,errors: CL_NONE,warnings: CL_NONE): return CL_NONE
+  if code_id==CL_NONE:
+    if admitted.len>dst.len or published.len!=0: return CL_NONE
+    for i in 0..<admitted.len: dst[i]=code.at(admitted.offset+i)
+    return admitted.len
+  if published.len!=admitted.len: return CL_NONE
+  for i in 0..<admitted.len:
+    if published[i]!=code.at(admitted.offset+i): return CL_NONE
+  return code_id

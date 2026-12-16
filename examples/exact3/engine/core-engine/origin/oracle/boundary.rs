@@ -101,3 +101,60 @@ fn native_observation() {
         Verdict::Queued
     );
 }
+
+// Exercise compaction across repeated loans, then append into the retained
+// suffix. Read indices from actual Turn payloads on both implementations.
+#[test]
+fn turn_loans() {
+    let mut e = CoreEngine::new(compile(DRAFT), 84, host()).unwrap();
+    let mut seed = 0x645A_297B_u64;
+    let mut expected = Vec::new();
+    assert!(e.latest_turn().is_none());
+    e.forget_turns(u64::MAX);
+    for index in 0..512_u64 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        e.record_external_delivery(index, Verdict::AppRefused);
+        expected.push(index);
+        let before = match index % 8 {
+            0 => u64::MAX,
+            1 => 0,
+            2 => index,
+            _ => (seed >> 32) % (index + 2),
+        };
+        e.forget_turns(before);
+        expected.retain(|&i| i >= before || i == index);
+        for from in [0, before, index, u64::MAX] {
+            let suffix: Vec<_> = expected.iter().copied().filter(|&i| i >= from).collect();
+            assert_eq!(e.call_turns(from).map(|t| t.index).collect::<Vec<_>>(), suffix);
+            assert_eq!(e.call_turn_heads(from).map(|t| t.index).collect::<Vec<_>>(), suffix);
+        }
+        assert_eq!(e.latest_turn().unwrap().index, index);
+    }
+}
+
+#[test]
+fn terminal_without_data() {
+    let mut engine = CoreEngine::<false>::open_terminal(
+        compile(GRID), 85, Box::new(Cell),
+        Viewport { width: 640., height: 384., font: 16. },
+        exact_core_link::terminal(),
+    ).unwrap();
+    assert!(!engine.is_open());
+    assert!(engine.open_terminal_with_surface("/gone", Default::default()).is_err());
+    assert!(!engine.is_open());
+    let inits = engine.open_terminal_with_surface("/", Default::default()).unwrap();
+    let (fresh, _, report) = engine.reload_terminal_plan(
+        compile(GRID), 86, &inits, Default::default(),
+    ).unwrap();
+    assert!(!report.route_reset);
+    for (e, id) in [(&engine, 85), (&fresh, 86)] {
+        assert!(e.is_open());
+        assert_eq!(e.session(), id);
+        let turn = e.latest_turn().unwrap();
+        assert_eq!(turn.index, 0);
+        assert!(turn.released.is_empty() && turn.cancelled.is_empty());
+    }
+    engine.retire_step();
+    assert!(!engine.is_open());
+    assert!(fresh.is_open());
+}

@@ -79,3 +79,14 @@ shared/pending.lsrk	57	false	true	refused
 shared/pending.lsrk	61	q.count==0	true	refused
 shared/pending.lsrk	61	q.count==0	false	refused
 shared/pending.lsrk	62	true	false	refused
+shared/factory.lsrk	11	mode==0	false	refused
+shared/factory.lsrk	11	==	!=	refused
+shared/factory.lsrk	11	mode==0	true	refused
+shared/factory.lsrk	11	0	1	refused
+shared/factory.lsrk	17	>=	>	refused
+shared/factory.lsrk	17	and	or	refused
+shared/factory.lsrk	17	<=	<	refused
+shared/factory.lsrk	17	1	0	refused
+shared/factory.lsrk	17	1	2	refused
+shared/factory.lsrk	17	5	4	refused
+shared/factory.lsrk	17	5	6	refused

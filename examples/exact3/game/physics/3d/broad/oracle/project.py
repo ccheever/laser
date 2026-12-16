@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("incidence","slots","held","candidate","cold_bound","material","rolling")
+extra=("expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -97,6 +97,32 @@ def install(src,skip=False):
         incidence=incidence[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("incidence"){return;}' +incidence[at:]
     a=s.index("    pub fn incidence(")
     s=s[:a]+incidence+s[s.index("\n}",a):]
+    family=(adapter/"family.rs").read_text()
+    if skip:
+        at=family.index("{")+1
+        family=family[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok(if add{"add_child"}else{"drop_child"}){return;}'+family[at:]
+        at=family.index("result.truncate(n")
+        family=family[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("family"){return Vec::new().into_iter();}'+family[at:]
+        at=family.index("{",family.index("fn retain_movers"))+1
+        family=family[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("movers"){return;}'+family[at:]
+    s=s[:s.index("    pub fn family(")]+family+s[s.index("    fn owner("):]
+    s=s.replace("self.movers.retain(|i| old.binary_search(i).is_err());","self.retain_movers(old);")
+    s=s.replace("self.children[p.body.id.index as usize].retain(|&k| k != id)","self.change_child(p.body.id.index,id,false)")
+    a=s.index("                let r = root.index as usize;")
+    b=s.index("                self.children[r].push(id);",a)+len("                self.children[r].push(id);")
+    s=s[:a]+"                self.change_child(root.index,id,true);"+s[b:]
+    owner=(adapter/"path.rs").read_text()
+    if skip:
+        at=owner.index("{")+1
+        owner=owner[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("owner"){return Ok(None);}'+owner[at:]
+    a=s.index("    fn owner(")
+    s=s[:a]+owner+s[s.index("    /// Whether the row of column",a):]
+    expand=(adapter/"expand.rs").read_text()
+    if skip:
+        at=expand.index("{")+1
+        expand=expand[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("expand"){return Ok(());}'+expand[at:]
+    a=s.index("    pub(crate) fn expand(")
+    s=s[:a]+expand+s[s.index("    pub fn refresh(",a):]
     phase.write_text(s)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),

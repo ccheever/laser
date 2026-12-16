@@ -46,7 +46,9 @@ def assignments():
     return groups
 
 
-def production(group):
+def production(group, *, with_owners=False):
+    # Flat consumers compile exactly SOURCES. Only the module join
+    # stages the sibling dependencies required by the owner variants.
     # Local paths only. Explicit order supports nested directories.
     folder = Path(group)
     manifest = folder / "SOURCES"
@@ -58,13 +60,20 @@ def production(group):
                        if not {"oracle","tests","vendor","fixtures"} & set(p.parts)
                        and p.stem not in ("bench","test","tests") and not p.stem.startswith("test_")
                        and not p.stem.endswith("_tests"))
-    if group=="tree":
+    if with_owners and group=="tree":
         paths=[folder/"session.lsrk" if p.name=="portable.lsrk" else p for p in paths]
-        if folder/"provider.lsrk" not in paths:
-            paths.append(folder/"provider.lsrk")
-    if group=="observe" and folder/"saved.lsrk" not in paths:
+        for file in ("provider.lsrk","journal.lsrk"):
+            if folder/file not in paths:
+                paths.append(folder/file)
+    if with_owners and group=="observe" and folder/"saved.lsrk" not in paths:
         paths.append(folder/"saved.lsrk")
-    if group=="txn":
+    if with_owners and group=="jobs":
+        # The adapter calls live-frame operations from these six clients.
+        # link() merges the import headers before emitting any bodies.
+        for file in (folder/"CONSUMERS").read_text().split():
+            if folder/file not in paths:
+                paths.append(folder/file)
+    if with_owners and group=="txn":
         owners=folder/"owners"
         for file in (owners/"SOURCES").read_text().split():
             if owners/file not in paths:
@@ -75,6 +84,31 @@ def production(group):
 
 
 IMPORT=re.compile(r'^from "(\w+\.lsrk)" import (.+)$',re.M)
+
+
+def _collect_names(path,text,declarations,calls):
+    src=re.sub(r"//[^\n]*","",text)
+    for symbol in re.findall(r"^(?:pub )?(?:fn|const|record|slab|sum|owner) +(\w+)",src,re.M):
+        if symbol in declarations:
+            raise ValueError(f"{symbol} defined in {path} and {declarations[symbol]}")
+        declarations[symbol]=path
+    calls.update(re.findall(r"\b((?:la_|lu_|base_|La[A-Z])\w*)\(",src))
+
+
+def _check_names(declarations,calls):
+    missing=sorted(calls-declarations.keys())
+    if missing:
+        raise ValueError(f"unresolved joined calls {missing}")
+    return len(declarations)
+
+
+def names(sources):
+    """Check a flat entry as used by graph, scene, jobs and lists."""
+    declarations={}
+    calls=set()
+    for path in sources:
+        _collect_names(path,read_source(path),declarations,calls)
+    return _check_names(declarations,calls)
 
 
 def link(sources,folder):
@@ -88,6 +122,16 @@ def link(sources,folder):
     calls=set()
     for path in sources:
         text=read_source(path)
+        if path=="tree/undo.lsrk" and "tree/journal.lsrk" in sources:
+            # Match tree's production join. The two reference loops
+            # remain available to the independent shared replay.
+            text,reference=text.split("// Parent reference loops.")
+            assert reference.count("\nfn ")==2
+        if path=="txn/restore.lsrk" and "tree/journal.lsrk" in sources:
+            # The journal implementation takes the caller's editable
+            # heap, unlike the read-only reference loop in the flat join.
+            text=text.replace("la_simple_tree_restore_children(edit m:, h:,",
+                              "la_simple_tree_restore_children(edit m:, edit h:,")
         # Disambiguate only the private helper in the generated entry.
         if path=="lists/child_list.lsrk":
             text=re.sub(r"\bla_child_empty\b","la_list_empty_placement",text)
@@ -97,12 +141,7 @@ def link(sources,folder):
             imports.setdefault(file,set()).update(symbols.split(", "))
         if path!=sources[0]:
             parts.append(IMPORT.sub("",text))
-        src=re.sub(r"//[^\n]*","",text)
-        for symbol in re.findall(r"^(?:pub )?(?:fn|const|record|slab|sum|owner) +(\w+)",src,re.M):
-            if symbol in declarations:
-                raise ValueError(f"{symbol} defined in {path} and {declarations[symbol]}")
-            declarations[symbol]=path
-        calls.update(re.findall(r"\b((?:la_|lu_|base_|La[A-Z])\w*)\(",src))
+        _collect_names(path,text,declarations,calls)
     header=[]
     for file,symbols in imports.items():
         for symbol in symbols:
@@ -110,15 +149,13 @@ def link(sources,folder):
                 raise ValueError(f"{symbol} in both {file} and {declarations[symbol]}")
             declarations[symbol]=file
         header.append(f'from "{file}" import {", ".join(sorted(symbols))}')
-    missing=sorted(calls-declarations.keys())
-    if missing:
-        raise ValueError(f"unresolved joined calls {missing}")
+    _check_names(declarations,calls)
     folder.mkdir(parents=True,exist_ok=True)
     dependencies={}
     todo=list(imports.items())
     while todo:
         file,symbols=todo.pop()
-        assert file!="fields.lsrk" and re.fullmatch(r"\w+\.lsrk",file)
+        assert file!="exchange.lsrk" and re.fullmatch(r"\w+\.lsrk",file)
         path=Path("shared")/file
         text=path.read_text()
         published=set(re.findall(r"^pub (?:fn|record|const) (\w+)",text,re.M))
@@ -127,13 +164,13 @@ def link(sources,folder):
             shutil.copyfile(path,folder/file)
             dependencies[file]=hashlib.sha256(path.read_bytes()).hexdigest()
             todo.extend((name,set(items.split(", "))) for name,items in IMPORT.findall(text))
-    sibling=folder/"fields.lsrk"
+    sibling=folder/"exchange.lsrk"
     sibling.write_text(fields)
     body="\n".join(header+parts)
     assert body.count("\nfn lu_product(")==1
     body=body.replace("\nfn lu_product(","\n@export_abi\nfn lu_product(")
     joined=folder/"combined.lsrk"
-    joined.write_text(consumer(body,fields))
+    joined.write_text(consumer(body,fields,module=sibling.name))
     return {"symbols":len(declarations),"siblings":dependencies,
             "sha256":hashlib.sha256(joined.read_bytes()).hexdigest(),
             "record_module":{"path":sibling.name,"records":len(public),
@@ -236,7 +273,7 @@ def check_group(tree,group,entry):
     return proc.returncode
 
 
-def combined(evidence, check_groups=True, checkpoint=None):
+def combined(evidence, check_groups=True, checkpoint=None, *, build_only=False):
     from vendor import check as vendor_check
     groups = assignments()
     sources = list(SOURCES)
@@ -247,7 +284,7 @@ def combined(evidence, check_groups=True, checkpoint=None):
     for group in groups:
         if group == "core":
             continue
-        files = production(group)
+        files = production(group, with_owners=True)
         sources.extend(files)
         command = Path(group) / "check.sh"
         if not (files or command.exists()):
@@ -287,8 +324,15 @@ def combined(evidence, check_groups=True, checkpoint=None):
     for target,flags in [("native64",["--static-lib",OUT/"libcombined.a"]),("wasm32",["-o",OUT/"combined.wasm"])]:
         result["targets"][target]=verify(joined,target)
         build(joined,target,flags)
-    # Load the linked module with no runtime and exercise its wide multiply.
     module=OUT/"combined.wasm"
+    result["unit_product"]="core/product.lsrk"
+    result["wasm"]={"bytes":module.stat().st_size,
+                    "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}
+    if build_only:
+        # The integration build ends at the two Lean-checked artifacts.
+        # Only joined and the full gate execute the consumer replays.
+        return
+    # Load the linked module with no runtime and exercise its wide multiply.
     probe=json.loads(subprocess.check_output(["node","oracle/product.mjs",module],text=True))
     print("joined wasm32 products",probe["products"],"imports",probe["imports"],flush=True)
     result["commands"].append("node oracle/product.mjs combined.wasm")
@@ -299,9 +343,7 @@ def combined(evidence, check_groups=True, checkpoint=None):
     from seams import check as check_seams
     result["shared"]=check_seams()
     result["commands"].append("python3 -B oracle/seams.py")
-    result["unit_product"]="core/product.lsrk"
-    result["wasm"]={**probe,"bytes":module.stat().st_size,
-                    "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}
+    result["wasm"].update(probe)
     if checkpoint:
         checkpoint(evidence)
 
@@ -311,7 +353,7 @@ if __name__=="__main__":
     assert replay or len(sys.argv)==1
     report={**provenance(),"groups_checked":False,"replay":replay}
     check_pin(report)
-    combined(report,check_groups=False)
+    combined(report,check_groups=False,build_only=not replay)
     if replay:
         from peers import check
         # The fast join works without the Rust checkout. The full

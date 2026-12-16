@@ -1,0 +1,68 @@
+pub fn test_web_design_log_replacement() -> bool:
+	var s: WebDesignLog=WebDesignLog()
+	var f: FixedArray[u32, 7]=fixed_new()
+	if s.store(text: b"", fields: f.as_slice())!=0: return false
+	f[0]=1
+	f[1]=2
+	if s.store(text: b"a00", fields: f.as_slice())!=0: return false
+	if s.store(text: b"b11", fields: f.as_slice())!=0: return false
+	for i in 0..<20:
+		if s.store(text: b"a22", fields: f.as_slice())!=0: return false
+	if s.allocated()!=6: return false
+	f[0]=0
+	if s.store(text: b"zz", fields: f.as_slice())!=0: return false
+	if s.compare(text: b"zz", fields: f.as_slice())!=5: return false
+	f[0]=1
+	if s.compare(text: b"b11", fields: f.as_slice())!=5: return false
+	f[1]=4
+	if s.store(text: b"a3333", fields: f.as_slice())!=0: return false
+	if s.compare(text: b"a3333", fields: f.as_slice())!=9: return false
+	f[1]=0
+	if s.store(text: b"a", fields: f.as_slice())!=0: return false
+	if s.compare(text: b"a", fields: f.as_slice())!=1: return false
+	f[1]=2
+	if s.compare(text: b"b11", fields: f.as_slice())!=5: return false
+	return s.work()==4 and s.count()==3 and s.allocated()==10
+
+pub fn test_web_design_route_index() -> bool:
+	var s: WebDesignLog=WebDesignLog()
+	var v: WebDesignLog=WebDesignLog()
+	var f: FixedArray[u32, 7]=fixed_new()
+	var spans: FixedArray[u32, 224]=fixed_new()
+	var w: FixedArray[u64, 8]=fixed_new()
+	let keys=b"abcdefghijuvwxyzzyxwvujihgfedcba"
+	f[0]=1
+	for i in 0..<keys.len:
+		let key=keys.tail(i).take(1)
+		spans[7*i]=1
+		if s.store(text: key, fields: f.as_slice())!=0: return false
+		if v.mark(key:, same: 1, cost: 2)!=0: return false
+	if not v.agrees(related: true, expected: 16) or s.count()!=16: return false
+	for j in 0..<keys.len:
+		if s.compare(text: keys.tail(j).take(1), fields: f.as_slice())!=1: return false
+	for k in 0..<2:
+		if web_design_scripts(text: keys, spans: spans.as_slice(), split: 16, compare: as_u8(k), related: 1, edit work: w.as_mut_slice())!=0: return false
+		if w[0]!=16 or w[3]!=16 or w[6]!=1: return false
+	return v.work()==64
+
+pub fn test_web_design_capacity_limits() -> bool:
+	if web_design_index_size(0)!=8 or web_design_index_size(8)!=16: return false
+	if web_design_index_size(0x7fffffff)!=0xfffffffe: return false
+	return web_design_index_size(0x80000000)==0xffffffff and web_design_index_size(0xffffffff)==0xffffffff
+
+pub fn test_web_design_bucket_wrap() -> bool:
+	// A and T share bucket seven. c and k share bucket six.
+	var w: FixedArray[u64, 8]=fixed_new()
+	var f: FixedArray[u32, 28]=fixed_new()
+	var s: WebDesignLog=WebDesignLog()
+	let names=b"ATck"
+	for i in 0..<4:
+		f[7*i]=1
+		if s.store(text: names.tail(i).take(1), fields: f.as_slice().take(7))!=0: return false
+	for i in 0..<4:
+		if s.compare(text: names.tail(i).take(1), fields: f.as_slice().take(7))!=1: return false
+	if web_design_scripts(text: b"ATTA", spans: f.as_slice(), split: 2, compare: 0, related: 1, edit work: w.as_mut_slice())!=0 or w[6]!=1: return false
+	if web_design_scripts(text: b"ckkc", spans: f.as_slice(), split: 2, compare: 1, related: 1, edit work: w.as_mut_slice())!=0 or w[6]!=1: return false
+	if w[7]!=0: return false
+	if web_design_scripts(text: b"", spans: f.as_slice().take(0), split: 0, compare: 1, related: 1, edit work: w.as_mut_slice())!=0: return false
+	return w[7]==0 and w[6]==1

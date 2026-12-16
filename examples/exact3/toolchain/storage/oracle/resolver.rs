@@ -81,6 +81,9 @@ pub(crate) fn resolve(input: &Path) -> Result<(PathBuf, PathBuf)> {
 }
 
 pub(crate) fn entered(input: &Path) -> Result<Vec<(u64, u64)>> {
+    Ok(entered_words(input)?.chunks_exact(2).map(|p| (p[0],p[1])).collect())
+}
+fn entered_words(input: &Path) -> Result<Vec<u64>> {
     let mut source = input.to_owned();
     let mut at = vec![];
     let mut stack = vec![];
@@ -135,10 +138,8 @@ pub(crate) fn entered(input: &Path) -> Result<Vec<(u64, u64)>> {
     if j[2] != 0 {
         return Err(refused(j[2], status));
     }
-    Ok(ids[..j[5] as usize]
-        .chunks_exact(2)
-        .map(|p| (p[0], p[1]))
-        .collect())
+    ids.truncate(j[5] as usize);
+    Ok(ids)
 }
 
 // Capacity belongs to the host. K alone publishes resolved rows and
@@ -209,7 +210,7 @@ pub(crate) fn separate(dirs: &[&Path], nested: Option<(usize, usize)>) -> Result
             1 => spelling = dirs[j[3] as usize],
             2 => (resolved, existing) = resolve(spelling)?,
             3 => absolute = std::path::absolute(spelling).map_err(io_error)?,
-            4 => way = entered(&absolute)?,
+            4 => way = entered_words(&absolute)?,
             5 => {
                 own = match fs::metadata(&existing) {
                     Ok(m) => Some((m.dev(), m.ino())),
@@ -218,16 +219,15 @@ pub(crate) fn separate(dirs: &[&Path], nested: Option<(usize, usize)>) -> Result
                 };
                 r[1] = own.is_some() as u64;
             }
-            6 => line = entered(&existing)?,
+            6 => line = entered_words(&existing)?,
             7 => {
                 let (d, i) = own.unwrap_or_default();
-                rows.extend([j[5], d, i, 0]);
-                for path in [&line, &way] {
-                    rows.extend([pairs.len() as u64, path.len() as u64]);
-                    for &(v, n) in path {
-                        pairs.extend([v, n]);
-                    }
-                }
+                let start = pairs.len();
+                pairs.resize(start + line.len() + way.len(), 0);
+                let mut row = [0; 8];
+                assert!(xtc::xtc_place_chain(j[5] != 0, d, i, start.try_into().unwrap(),
+                    &line, &way, &mut row, &mut pairs[start..]).unwrap());
+                rows.extend(row);
                 locations.push(&resolved, j[5] != 0, d, i);
             }
             8 => {
@@ -250,7 +250,7 @@ pub(crate) fn separate(dirs: &[&Path], nested: Option<(usize, usize)>) -> Result
 }
 pub(crate) fn apart(origin: &str, at: [&Path; 2], app: &Path, warm: bool) -> Result<[PathBuf; 2]> {
     let mut first = PathBuf::from(origin);
-    let mut failures = std::collections::BTreeMap::new();
+    let mut failure = None;
     let mut places = Locations::default();
     let mut j = [0; 14];
     let mut r = [0; 2];
@@ -269,16 +269,13 @@ pub(crate) fn apart(origin: &str, at: [&Path; 2], app: &Path, warm: bool) -> Res
             },
             2 => {
                 let inputs = [first.as_path(), at[0], at[1], app];
-                let dirs: Vec<_> = j[5..5 + j[8] as usize]
-                    .iter()
-                    .map(|&n| inputs[n as usize])
-                    .collect();
+                let dirs = [j[5],j[6],j[7]].map(|n| inputs[n as usize]);
                 let outer = j[9] as usize;
                 let nested = (outer != 0).then(|| (outer, outer - 1));
-                match separate(&dirs, nested) {
+                match separate(&dirs[..j[8] as usize], nested) {
                     Ok(v) => places = v,
                     Err(e) => {
-                        failures.insert(j[1], e);
+                        if j[10] == 0 { failure = Some((j[1], e)); }
                         r[1] = 1;
                     }
                 }
@@ -287,7 +284,9 @@ pub(crate) fn apart(origin: &str, at: [&Path; 2], app: &Path, warm: bool) -> Res
         }
     }
     if j[10] != 0 {
-        return Err(failures.remove(&j[10]).unwrap());
+        let (ticket, error) = failure.unwrap();
+        assert_eq!(ticket, j[10]);
+        return Err(error);
     }
     if j[2] != 0 {
         return Err(refused(j[2], String::new()));

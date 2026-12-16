@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+fonts.lsrk	7	1	<	<=	refused	1	while lo<hi:
+fonts.lsrk	7	1	lo<hi	false	refused	1	while lo<hi:
+fonts.lsrk	10	1	<	<=	refused	1	if item.stack<face or (item.stack==face and item.size<size):
+fonts.lsrk	10	1	and	or	refused	1	if item.stack<face or (item.stack==face and item.size<size):
+fonts.lsrk	29	1	==	!=	refused	1	if handle==0: return false
+fonts.lsrk	29	1	handle==0	true	refused	1	if handle==0: return false
+fonts.lsrk	31	1	<	<=	refused	1	if i<rows.len:
+fonts.lsrk	33	1	false	true	refused	1	if prior.stack==face and prior.size==size: return false
+fonts.lsrk	33	1	prior.stack==face and prior.size==size	false	refused	1	if prior.stack==face and prior.size==size: return false
+fonts.lsrk	36	1	not	(removed)	refused	1	if not rows.push(row): return false
+fonts.lsrk	45	1	index>=rows.len or key.len<2	false	refused	1	if index>=rows.len or key.len<2: return 0
+fonts.lsrk	52	1	==	!=	refused	1	if rows.len==0: return 0

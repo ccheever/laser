@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+scene.lsrk	9	1	or	and	SURVIVED	28	if n>spans.len or n>buckets.len/2 or n>sizes.len or n>refs.len: return 11
+scene.lsrk	49	1	status!=0	false	refused	23	if status!=0: return as_u64(status)

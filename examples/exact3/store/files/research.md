@@ -50,6 +50,13 @@ checkout and coverage stayed unchanged. A clean archive of store/api
 and store/files passed the K-only check without those web fixtures
 and produced the same joined source as the full run.
 
+## Third audit
+
+[observed] The [audit response](AUDIT-RESPONSE.md) describes the
+runtime call probes and seeded comparisons recorded under
+`rungs.3.adapter` in the evidence. Earlier timing results below predate
+these probes. The timing binary runs without instrumentation.
+
 ## One bench run before round 2
 
 1,000 replays of 1,024 publish and retire sequences with varied failures.

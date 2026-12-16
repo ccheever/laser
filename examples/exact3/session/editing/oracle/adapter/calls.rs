@@ -98,3 +98,9 @@ impl<'a> Calls<'a> {
         Some((*span, &args[..self.origin[at + 1] as usize]))
     }
 }
+
+// The original test also runs a prefix scan with this two-coordinate
+// predicate. Ask the same K index reader to compare a one-row site.
+fn same_start(a: Span, b: Span) -> bool {
+    k::ses_edit_get(&[0, a.line, a.col], &[0], 0, b.line, b.col).unwrap() == 1
+}

@@ -20,7 +20,7 @@ def tests():
         elif kind=="image": text+=image(args,i)
         else:
             raise ValueError(kind)
-    return text+parse_tests()+Path('oracle/runtime.lsrk').read_text()+Path('oracle/publication.lsrk').read_text()+Path('oracle/selection.lsrk').read_text()+Path('oracle/compile.lsrk').read_text()+Path('oracle/ledger.lsrk').read_text()+Path('oracle/catalog.lsrk').read_text()+Path('oracle/walk.lsrk').read_text()+Path('oracle/subjects.lsrk').read_text()
+    return text+parse_tests()+Path('oracle/runtime.lsrk').read_text()+Path('oracle/publication.lsrk').read_text()+Path('oracle/selection.lsrk').read_text()+Path('oracle/compile.lsrk').read_text()+Path('oracle/ledger.lsrk').read_text()+Path('oracle/catalog.lsrk').read_text()+Path('oracle/walk.lsrk').read_text()+''.join(Path('oracle',name+'.lsrk').read_text() for name in ('loans','styles','subjects'))
 
 def image(args,i):
     data,plan,hexdata,items,size,violations,opaque=args

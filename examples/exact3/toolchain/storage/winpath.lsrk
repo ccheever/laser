@@ -1,0 +1,83 @@
+// Windows host supplies the byte boundary of the drive or share root.
+// Keep only one live ancestor, plus a replacement during its close.
+// Operations: 1 root, 2 identity, 3 child, 4 close, 5 grow identity loan.
+// Completion: ticket, error (1 missing), handle, volume, file number.
+// Status: 1 IO, 2 invalid directory name, 99 canceled. Publish only on
+// success after the last close. Single mode is local_windows::identity.
+fn xtc_win_path_end(edit j: Slice[u64]) -> u32:
+	let held=j[7]
+	if held!=0:
+		j[7]=0
+		return xtc_win_request(edit j:,op: 4,handle: held)
+	if j[2]==0: j[9]=j[8]
+	j[0]=0
+	return 0
+
+fn xtc_win_identify(edit j: Slice[u64], room: u32) -> u32:
+	if j[8]+2>as_u64(room):
+		j[10]=j[8]+2
+		return xtc_win_request(edit j:,op: 5,handle: 0)
+	return xtc_win_request(edit j:,op: 2,handle: j[7])
+
+fn xtc_win_descend(path: Slice[u8], edit j: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var cursor=as_u32(j[6])
+	while cursor<path.len:
+		if xtc_win_sep(path[cursor]):
+			cursor+=1
+			continue
+		let start=cursor
+		while cursor<path.len and not xtc_win_sep(path[cursor]): cursor+=1
+		let length=cursor-start
+		if length==1 and path[start]==46: continue
+		let leaf=path.tail(start).take(length)
+		if (length==2 and leaf.eq_at(0,b"..")) or base_validate(leaf)!=as_u64(length):
+			j[2]=2
+			return xtc_win_path_end(edit j:)
+		j[4]=as_u64(start)
+		j[5]=as_u64(length)
+		j[6]=as_u64(cursor)
+		return xtc_win_request(edit j:,op: 3,handle: j[7])
+	return xtc_win_path_end(edit j:)
+
+@export_abi
+pub fn xtc_win_entered_step(action: u32, single: bool, path: Slice[u8], root: u32, edit j: Slice[u64], edit ids: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j.len<32 or root>path.len: return 255
+	if action==0:
+		if j[1]!=0: return 255
+		j[5]=as_u64(root)
+		if single: j[5]=as_u64(path.len)
+		j[6]=j[5]
+		return xtc_win_request(edit j:,op: 1,handle: 0)
+	let op=j[0]
+	if op==0 or op>5: return 255
+	if action==2:
+		if j[2]==0: j[2]=99
+		if op==4: return 4
+		return xtc_win_path_end(edit j:)
+	if action!=1 or reply.len!=5 or reply[0]!=j[1]: return 255
+	let pending=j[3]
+	let gen=j[24]
+	if not xtc_storage_live(edit j:,token: pending,generation: gen,release: op==4): return 255
+	if op==4:
+		if j[7]==0 or j[2]!=0: return xtc_win_path_end(edit j:)
+		return xtc_win_identify(edit j:,room: ids.len)
+	if reply[1]!=0:
+		let missing=reply[1]==1 and (op==3 or (single and op==1))
+		if not missing: j[2]=1
+		return xtc_win_path_end(edit j:)
+	if op==5: return xtc_win_identify(edit j:,room: ids.len)
+	if op==2:
+		if j[8]+2>as_u64(ids.len): return 255
+		let i=as_u32(j[8])
+		ids[i]=reply[3]
+		ids[i+1]=reply[4]
+		j[8]+=2
+		return xtc_win_descend(path:,edit j:)
+	let handle=reply[2]
+	let old=j[7]
+	if not xtc_storage_acquire(edit j:,token: handle,role: as_u32(op)): return 255
+	j[7]=handle
+	if op==3: return xtc_win_request(edit j:,op: 4,handle: old)
+	return xtc_win_identify(edit j:,room: ids.len)

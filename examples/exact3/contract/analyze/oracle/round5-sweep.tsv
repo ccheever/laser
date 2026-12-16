@@ -1,0 +1,201 @@
+file	line	original	edit	outcome	sha256
+advice.lsrk	36	else if t==CA_NUMBER or t==CA_BOOL:	else if t==CA_NUMBER and t==CA_BOOL:	MISMATCH 950 7	70bbb745c038e5f1dc3fc02f4425accbfe75f8522f82a6f2bc6e3e679c1f98f4
+advice.lsrk	36	else if t==CA_NUMBER or t==CA_BOOL:	else if true:	MISMATCH 332 7	de1bfb2ae642e5429027856e57377cf11c326afcc3d382bb917534e64288626d
+advice.lsrk	40	for j in 0..<n:	for j in 0..<=n:	compile invalid inclusive range	9f7f33683dc774021b2f3b790d2fa296448d57c26a82f0044093723806db06e0
+advice.lsrk	57	if x[ty+25+j]==63: return false	if true: return false	MISMATCH 331 7	9f8b0e646282a60959eaee54b09e20de802909eed9f3925d2ba2e1bfb7ea87e6
+advice.lsrk	64	if t==CA_STR or t==CA_TEMPLATE: return ca_text(edit d:, p: pos, s: b"string")	if t==CA_STR or t!=CA_TEMPLATE: return ca_text(edit d:, p: pos, s: b"string")	MISMATCH 441 7	10d344f6666d41995902f7a0a6388ec8794c65973e7375012120f00d4097ce11
+advice.lsrk	65	if t==CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	if t!=CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	MISMATCH 438 7	24dd730ae2bb417f329c5d95e6d0264484bbd2b3cc3bd5268c8f748bebbf6fff
+advice.lsrk	65	if t==CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	if t==CA_BOOL or t!=CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	MISMATCH 438 7	65c77af41e3c0d3cfd5ca51c7fb0213183a273430da7afb5ea32a1a533a00646
+advice.lsrk	65	if t==CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	if t==CA_BOOL or t==CA_EQ or t!=CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	MISMATCH 438 7	e8f7102d1648dfa45c35d9653bcf6eefa9942e452f685ff5cf30209aa47dd1be
+advice.lsrk	65	if t==CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	if t==CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY and t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")	MISMATCH 955 7	e8c53a61dc81b07e977b6bf6cb691cbdc075ad4c661f5232ab52924eb2a177b1
+advice.lsrk	66	if t==CA_IDENT or t==CA_MEMBER:	if t!=CA_IDENT or t==CA_MEMBER:	MISMATCH 438 7	e8dc9483e0e9fda5f09cc0fcc008e05fd9b4e29cf9c742d81b90d27573b7d57a
+advice.lsrk	66	if t==CA_IDENT or t==CA_MEMBER:	if t==CA_IDENT and t==CA_MEMBER:	MISMATCH 438 7	d01a7ee22984515fa56ae0f292316cde5a45a8a7f42e1437efa69d5205951497
+advice.lsrk	68	if ca_complete(x:, ty:) and not ca_is(x:, a: ty, s: b"action"): return ca_name(edit d:, p: pos, x:, i: ty)	if false: return ca_name(edit d:, p: pos, x:, i: ty)	MISMATCH 438 7	4c2995f5f0f4e9d624768a231b7f99f8940c1357352ca933b12e17009cdf5442
+advice.lsrk	69	if (t==CA_MEMBER or t==CA_INVOKE) and ca_is(x:, a: arg, s: b"length"): return ca_text(edit d:, p: pos, s: b"number")	if (t!=CA_MEMBER or t==CA_INVOKE) and ca_is(x:, a: arg, s: b"length"): return ca_text(edit d:, p: pos, s: b"number")	FAIL test_advice_member_length	23ed1bd3ea85a1e86109404d0e4385287955ef0c75f12725254068ba313e6ce8
+advice.lsrk	70	if t==CA_TYPED: return ca_name(edit d:, p: pos, x:, i: arg)	if false: return ca_name(edit d:, p: pos, x:, i: arg)	FAIL test_typed_advice	daf2120ed83ecc78c0e7531c57ab654fa1dc4334534e9a4110ff7b99a3d6c62e
+advice.lsrk	87	while a<end:	while false:	MISMATCH 438 7	83729d5e6eb09e252bc2204d6ff4c205abdaf771ec6a1c03f0ee7851c3992cd4
+advice.lsrk	105	if end>d.len: return CA_FULL	if true: return CA_FULL	MISMATCH 631 7	286b8da11dcc2a28f9147fbb2c0f3a9a7ea24115f446fe9117e104ef3362aad7
+advice.lsrk	106	if end>=pos+2 and d[end-2]==91 and d[end-1]==93: return end-2	if end>=pos+2 and d[end-2]==91 and d[end-1]!=93: return end-2	MISMATCH 631 7	6774093ba6e11f675a4d1afeb4d9e44d937e08b6e63b227f16e3db707b34ac8f
+advice.lsrk	109	if ca_tag(x:, i: index)==CA_BIND and ca_same(x:, a: index, b: arg): return ca_text(edit d:, p: pos, s: b"number")	if true: return ca_text(edit d:, p: pos, s: b"number")	FAIL test_advice_outside_loop	8c61210b825fbdfb2a8326b54edabff47dc002f417f5f60bc74c0c2846d3e2bc
+advice.lsrk	121	while node!=0:	while false:	MISMATCH 603 7	a338d81de77a7816150df563456fd23c2829e6263c06d9e410d17e9df08f459c
+advice.lsrk	130	if p>tail or tail-p<2: return CA_FULL	if p>tail and tail-p<2: return CA_FULL	capacity check 605	796c3c0fcaee477d119950b8ef24086059970ea7f3f2c05fd2ea4a2546c09c8f
+advice.lsrk	135	else if t==CA_EXPR and ca_is(x:, a: node, s: b"Some"):	else if t==CA_EXPR or ca_is(x:, a: node, s: b"Some"):	FAIL test_resource_advice	d48b339e68b8c0ed2297dec1afeff3b536abd58342f91c87780e82699cda2d5c
+advice.lsrk	135	else if t==CA_EXPR and ca_is(x:, a: node, s: b"Some"):	else if true:	MISMATCH 438 7	9cb1f174a7a122850a9cc76d423c1cc50fc98ae606dc5a43e88b5d855c1a852e
+advice.lsrk	136	if p>=tail: return CA_FULL	if true: return CA_FULL	MISMATCH 613 7	ecac0b63c1652628ab0708de0344460adf58f188cd6de3d0bb4b31b45cf13b8e
+advice.lsrk	147	if node==0 or (end-p==6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")	if node!=0 or (end-p==6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")	MISMATCH 438 7	f24048ff28d1c90182c835e693e341f65acc1df913c451849ad5a0cb53f30d5f
+advice.lsrk	147	if node==0 or (end-p==6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")	if node==0 or (end-p!=6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")	FAIL test_type_constructor	8d97c246d0b7505e78c4403a7d8419f79a578654603be57f7343c78a3a8db24b
+advice.lsrk	165	if end==p:	if end!=p:	MISMATCH 331 7	81fe614cb5483221a327603341250955a8c66cdfc17a07445c580d464722c07b
+advice.lsrk	166	if not quoted: return ca_text(edit d:, p: pos, s: b"\xe2\x80\xa6")	if true: return ca_text(edit d:, p: pos, s: b"\xe2\x80\xa6")	MISMATCH 957 7	f238b7facd72081843f2cc0bda5f6dbda2be441cfc64a2a025417d00951291a3
+advice.lsrk	170	if quoted:	if false:	MISMATCH 331 7	03b5a2e3b8fd01a1eac35c98244d89a1d18e6e10610373cfb718daf7b1a4563b
+advice.lsrk	198	if first!=0:	if false:	MISMATCH 331 7	f8abfff2356ffa52f1cfff93791107525b9554b1183bf3b10ae32a3009217cbd
+advice.lsrk	198	if first!=0:	if first==0:	MISMATCH 325 7	1d9bb7ea8827eefe1e284c5914930e6223cc9e9e00a2c43990ff2f9021fe5df7
+advice.lsrk	200	if append:	if false:	MISMATCH 581 7	5ddbcbf09d103fc829388e2f85834e9a34df446d26c7383fd77fff45f7f6d7cc
+advice.lsrk	204	else if not append:	else if true:	MISMATCH 328 7	dd9c2c5968eb7f3e76083514e06acd1bbdeb18192e4df17a98dd380df82eba75
+advice.lsrk	206	if append: p=ca_payload(x:, i:, declaration: false, edit d:, pos: p)	if append: p=ca_payload(x:, i:, declaration: true, edit d:, pos: p)	MISMATCH 328 7	39444e15bb1a95eda988f982fb473f8ddde80511c41a32364f6371d156c620aa
+advice.lsrk	210	if r==0: break	if false: break	MISMATCH 328 7	bbd66cae432ee4fbd4b3b452c815b8c6dcff89d7ad5cae1385eadc402dc85861
+advice.lsrk	210	if r==0: break	if r!=0: break	MISMATCH 325 7	87d6d55047d4f76ad16cc27a50c3890c76e23eea26a5be63de979c620f07502a
+advice.lsrk	214	if first!=0 or append or pass!=0:	if first!=0 or append and pass!=0:	MISMATCH 325 7	a807a9ee00d2bf7a84538c3ff9ea9848e7bc202d41ee16c1f7ad4ae7d0833cd5
+advice.lsrk	218	while arg!=0:	while false:	MISMATCH 331 7	04055a746aa0551c33d7f5300076ec1e4190ab4d996dc5a849dd3ea976bdb600
+advice.lsrk	234	if append:	if true:	MISMATCH 331 7	3f36e0040dbadaa63ef9182f69e2c5dedea7de8f5e46ac9bd0db28271fc63064
+advice.lsrk	239	if first!=0 or append:	if first==0 or append:	MISMATCH 325 7	31ee35de7150aa99d5ecbdd5c847690760832de2cf5446114289e43c4a79bfa8
+advice.lsrk	245	if pass!=0:	if true:	MISMATCH 325 7	92e5c8db2abc29fabd778fbad1d21d70fa08e0f1b6183c3c761c4fde914dc00b
+format.lsrk	10	else if point>=CA_ESCAPES.read_u32_le(mid*8+4):	else if false:	MISMATCH 1547 19	f6163265c5d79ecbdd4e20f2bfc85e25eb6d9f000612d41dd8f5f06603227a40
+format.lsrk	10	else if point>=CA_ESCAPES.read_u32_le(mid*8+4):	else if true:	MISMATCH 507 22	a46c9ec7a2b2173e26574dcb555dcb479de78a121b7a46a0e89823134c38acac
+format.lsrk	35	if ch>=128:	if true:	MISMATCH 503 22	68243db324b41be132e0a0b83a54a948ff7700860845e33b7561460645a8dd47
+format.lsrk	46	if ch==34 or ch==92:	if true:	MISMATCH 447 22	4e74ce846a3c12f898cd03f91366c96a67b9168db432e5754e21d0cd8ab93cb2
+format.lsrk	49	else if ch==10 or ch==9 or ch==13 or ch==0:	else if ch==10 or ch==9 or ch==13 and ch==0:	MISMATCH 505 22	3d9567108ab665b75ff39ea40008eda1ce64b2f8aa3be6a8052a35584234e9ef
+format.lsrk	51	if ch==10:	if true:	MISMATCH 505 22	96e28e26bcf287ca5f8b187962e6fdad5721660cad389e8289c6592309590a9d
+format.lsrk	55	else if ch==13:	else if ch!=13:	MISMATCH 505 22	afca80fa866ff4c6f0a4e4236dd1b24c555da64875b59f651a265228fbe84cf3
+format.lsrk	59	else if ch<32 or ch==127:	else if ch<32 or ch!=127:	MISMATCH 447 22	2609ff76461a6d7905f348a040021d1e9f6c876522f20315af679b622df05b09
+format.lsrk	71	if a==z: return p	if a!=z: return p	MISMATCH 914 22	416a9cbd9a9b0bfce1407861ca2f33e9c90c2bb336bc39b8211d9a23ba4477bc
+format.lsrk	71	if a==z: return p	if false: return p	trap private	67b5ddbe55906f9a7815e9d81f29fa0f848d533f9ac27f41c870784998162b30
+format.lsrk	74	if neg!=(lit!=i):	if neg!=(lit==i):	MISMATCH 914 22	e9bd0fb08be474121c97bf3260d886aa78d623e2fc414465af2860dbc65da1c4
+format.lsrk	74	if neg!=(lit!=i):	if true:	MISMATCH 914 22	8853489dad2b7f38014dd0fafc08f29e044eb1747e7f39e50d72b7b3dd8457a1
+format.lsrk	80	while j<z:	while j<=z:	MISMATCH 917 22	6c3c459bd57dbdaf2a2263ac4b4b0c7e64c359a6e435e1891fa2e2c416414a84
+format.lsrk	85	if start==j and (x[j]==48 or x[j]==46): start+=1	if start==j and (x[j]!=48 or x[j]==46): start+=1	MISMATCH 917 22	9cf4940fc11ec8a70c262b7622101bc1df762e7a407631ca74d719c7d006a7d4
+format.lsrk	85	if start==j and (x[j]==48 or x[j]==46): start+=1	if start==j and (x[j]==48 or x[j]!=46): start+=1	MISMATCH 917 22	bde490c98568506277059cdf94f8ec86105800a2bb31b1bab6e76bec9268354b
+format.lsrk	87	if point-a>16 or (start>point and start-point>4):	if point-a>16 and (start>point and start-point>4):	MISMATCH 917 22	5fee054c71e421f5030547154113bbcbaf9202d802bea20919226b320b11dcb2
+format.lsrk	89	if last>start:	if true:	MISMATCH 917 22	b3991e40256dc62c1b77efc99e19df620402d76d1b9e958e8475fcf462d7b91b
+format.lsrk	93	if x[j]!=46: p=ca_byte(edit d:, p:, v: x[j])	if true: p=ca_byte(edit d:, p:, v: x[j])	equivalent	047c46068f2ed37d94907af98433edc7daaf1d46fa4c79fd01019775c8e47d6d
+format.lsrk	95	if start>point:	if true:	trap 921	857ba8c8386abc8a645c90d662cab915142e300f11e7b920c56d9e4846785cb8
+format.lsrk	115	for j in 0..<n:	for j in 0..<=n:	compile invalid inclusive range	462318555e8f87750da411612490bdc631c6f283416310930816e5307d558d25
+format.lsrk	120	if lit==5:	if lit!=5:	MISMATCH 447 22	f302fe0ab65534c238b945f7c7a0f3b4460cfeddc0163222635e44bf0bcb8830
+format.lsrk	122	else if lit==6:	else if false:	trap 1109	b6ff1c6aa59350ed6f2709f6dcb0eab5aa157e954597f324f52edbf8123fad34
+format.lsrk	122	else if lit==6:	else if lit!=6:	MISMATCH 447 22	52ec6241a3682b56790932466b47265e18b5875a52aa7b92265cfa6c4679e875
+format.lsrk	122	else if lit==6:	else if true:	MISMATCH 447 22	cf82dc16fba59094114252b53cf4aa650ae85591f5387995c9d6350ade664f02
+format.lsrk	124	else if ca_tag(x:, i:)==CA_NUMBER:	else if ca_tag(x:, i:)!=CA_NUMBER:	MISMATCH 447 22	6f279444b01a89adcbf3aff3c380613a4674361c46fc765c5362967cfe764660
+format.lsrk	124	else if ca_tag(x:, i:)==CA_NUMBER:	else if false:	MISMATCH 914 22	bf6235b4bc953b61f08eb704722e706d687446d4087ee729ab9a561c6cef071c
+format.lsrk	162	if t!=CA_SET:	if t==CA_SET:	MISMATCH 447 22	823462b4971980efbc61de74db34c79a1dc8401cfabcbca54ba4e14ba29a44d0
+format.lsrk	162	if t!=CA_SET:	if true:	MISMATCH 447 22	c83d0d241b27cff8e385cacd0b5821623c5dc20113e8613f9dcf7e79d2d9557d
+format.lsrk	173	if slot!=0:	if false:	MISMATCH 447 22	28df0afbddd599eb5b769f43c295b93688707beb1a280e79abb2163cf4316eb6
+format.lsrk	173	if slot!=0:	if slot==0:	MISMATCH 447 22	20822d492d387571534ff7eaa1f9d50f8ab362a45e67a6e81c425df6e6001b61
+format.lsrk	174	if t!=CA_STAYS:	if false:	MISMATCH 447 22	b9d0b90f328a40925351c402152857c37e36bcb905dc89934825cdf19552af11
+format.lsrk	174	if t!=CA_STAYS:	if t==CA_STAYS:	MISMATCH 447 22	d20c9e10f20ec7d8718abdd534dfa40e3ce151330be4fc3f70d8868502fabf22
+format.lsrk	176	if w[24]!=0: return CA_FULL	if w[24]==0: return CA_FULL	MISMATCH 447 22	aa6010631c75e308668dc57c82e99e99277770a014b9d810356744e3a803141e
+format.lsrk	177	if not ca_fits(x:, w:, v: initial, test:):	if false:	MISMATCH 447 22	ca2034bac7c7f6debdf83584587e6a4b3c4364c07fe496eb99e3013bbf777d70
+format.lsrk	177	if not ca_fits(x:, w:, v: initial, test:):	if true:	MISMATCH 447 22	28a9e6e73f86c15b446f1f9684534685cd56a847f01cbaf07e84e037fc815180
+format.lsrk	188	if (tag==CA_ASSIGN or tag==CA_SEND) and ca_same(x:, a: i, b: line):	if (tag!=CA_ASSIGN or tag==CA_SEND) and ca_same(x:, a: i, b: line):	MISMATCH 447 22	32b6fbc158c8b0ebbf7bc2e9e1f8890176c5669b1f124512deb965d2deb2dd07
+format.lsrk	188	if (tag==CA_ASSIGN or tag==CA_SEND) and ca_same(x:, a: i, b: line):	if true:	MISMATCH 447 22	6a7854553f26c2b3053a3090a7e8eef4c3eb89620757a3c67e11369cd204b4f9
+format.lsrk	191	if not (t==CA_STAYS and same) and not ca_fits(x:, w:, v: w[i+21], test:):	if not (t==CA_STAYS or same) and not ca_fits(x:, w:, v: w[i+21], test:):	MISMATCH 447 22	501fecd1161a75a67d2a501a748314187fede452e522ad571620940acf5bc247
+format.lsrk	192	if tag==CA_ASSIGN:	if false:	MISMATCH 447 22	c6aae0269bbd812aadaafdeaeab26827abb8226a8b1d1f5e936d6177f2e82a03
+format.lsrk	192	if tag==CA_ASSIGN:	if tag!=CA_ASSIGN:	MISMATCH 447 22	16e2697f78df4988b7667fb7f8ebc595e16e9331324045cef707b9ec3eb0b566
+limits.lsrk	4	return input<=0xffffffff and workspace<=0xffffffff and output<=0xfffffffc	return input<0xffffffff and workspace<=0xffffffff and output<=0xfffffffc	FAIL test_ca_width_limits	45ef1d2db8ac58f0415f47cf6dc520e17bd66be0ab596cfcaf6a9fd20c18ff7d
+limits.lsrk	4	return input<=0xffffffff and workspace<=0xffffffff and output<=0xfffffffc	return input<=0xffffffff and workspace<0xffffffff and output<=0xfffffffc	FAIL test_ca_width_limits	3fad6414a15175e041560ac0d55b541bd06ff3513446f65235506510f8b74a74
+limits.lsrk	4	return input<=0xffffffff and workspace<=0xffffffff and output<=0xfffffffc	return input<=0xffffffff and workspace<=0x100000000 and output<=0xfffffffc	FAIL test_ca_width_limits	6f9895bdd39fd5c3435a41c760cfb9d59ffe1c043bc7f08d01d991243fea3703
+limits.lsrk	4	return input<=0xffffffff and workspace<=0xffffffff and output<=0xfffffffc	return input<=0xffffffff and workspace<=0xffffffff and output<0xfffffffc	FAIL test_ca_width_limits	760d890679ebfd708c42b8d8fc5e789a68c02eccf8d6351c96d6390d00913f2f
+limits.lsrk	4	return input<=0xffffffff and workspace<=0xffffffff and output<=0xfffffffc	return input<=0xffffffff and workspace<=0xffffffff or output<=0xfffffffc	FAIL test_ca_width_limits	c4940e184698da5389bbfc1abfab825e475cf501d8ae07f239d7805023564c5a
+limits.lsrk	4	return input<=0xffffffff and workspace<=0xffffffff and output<=0xfffffffc	return input<=0xffffffff or workspace<=0xffffffff and output<=0xfffffffc	FAIL test_ca_width_limits	2a678990210b29fb00a90f6633e980771e410d29041fe16774c34bda0be9809e
+limits.lsrk	21	while c!=0 and ca_tag(x:, i: c)==CA_COMPONENT:	while c!=0 and ca_tag(x:, i: c)!=CA_COMPONENT:	MISMATCH 1018 7	c7a625a968a3f1efbc4023dbda6f91847a72352c08a35b63f34bbd30a07341f9
+limits.lsrk	21	while c!=0 and ca_tag(x:, i: c)==CA_COMPONENT:	while c!=0 or ca_tag(x:, i: c)==CA_COMPONENT:	MISMATCH 325 7	e93945ec311b19101b63af0241ae7644a12bf08f041e927c39d76b561e3cdf77
+limits.lsrk	21	while c!=0 and ca_tag(x:, i: c)==CA_COMPONENT:	while c==0 and ca_tag(x:, i: c)==CA_COMPONENT:	MISMATCH 1018 7	027b58c9b35d06cf6b41f6fa3ac74fecb1e7ead684f9aa15a1e44d4111ef61da
+limits.lsrk	21	while c!=0 and ca_tag(x:, i: c)==CA_COMPONENT:	while false:	MISMATCH 1018 7	2c92a1bcaaa6278ab1cc343b74b29ddc79dd9c6f25ac5968efb57c89233dcac7
+limits.lsrk	23	if types==0: return ca_missing_type(n: index, edit d:)	if false: return ca_missing_type(n: index, edit d:)	FAIL test_short_type_table	359aafd5582367aff3a9627470d6cf29c3f81600770ed2f7e9742cbe17bf1cae
+limits.lsrk	23	if types==0: return ca_missing_type(n: index, edit d:)	if true: return ca_missing_type(n: index, edit d:)	MISMATCH 325 7	80a8a5ac5a7913492fc81e71852d077fe96b4a6f49127993775edadbeba8ad9b
+limits.lsrk	23	if types==0: return ca_missing_type(n: index, edit d:)	if types!=0: return ca_missing_type(n: index, edit d:)	MISMATCH 325 7	255d16be640d673a9e402337bbe282165910e727b5fc0fc8cf70001e2c498fc6
+limits.lsrk	25	if index==0: scope=ca_first(x:, root: 1, tag: CA_ROOT)	if false: scope=ca_first(x:, root: 1, tag: CA_ROOT)	FAIL test_missing_expanded	3e2be182a9e8e5cde299add656ae02710a7ac4fe3d99317c3c59a954bb18b307
+limits.lsrk	25	if index==0: scope=ca_first(x:, root: 1, tag: CA_ROOT)	if index!=0: scope=ca_first(x:, root: 1, tag: CA_ROOT)	MISMATCH 414 7	4cc9297083b46606351455100f40ed72b45435dca33edd42e9ae0640066c8769
+limits.lsrk	25	if index==0: scope=ca_first(x:, root: 1, tag: CA_ROOT)	if true: scope=ca_first(x:, root: 1, tag: CA_ROOT)	MISMATCH 414 7	2f2d4ce04222f55d521eac2e10fd4087b22a0cce78b742b29bfe8234541f4fc0
+limits.lsrk	26	for j in 0..<6:	for j in 0..<7:	equivalent	c1564ca91e4ad2743ece96cb1cad731f588d710b830121d6aacbe20d1e4da37e
+limits.lsrk	26	for j in 0..<6:	for j in 0..<=6:	compile invalid inclusive range	59c10caf7dd75cea7fb71c72749033b72adfd0e60df41edcd821c40afbe55a1c
+limits.lsrk	28	if j==1: tag=CA_STATE	if false: tag=CA_STATE	MISMATCH 1020 7	56da01479a279a2428b797180b78aab6db83b933537c63ead3eca9487904466a
+limits.lsrk	28	if j==1: tag=CA_STATE	if j!=1: tag=CA_STATE	MISMATCH 1518 7	eb815d96c98b3d497f46ed6f8ce0b4580044e919884c4c91ce690a04b1b2bc65
+limits.lsrk	28	if j==1: tag=CA_STATE	if true: tag=CA_STATE	MISMATCH 1032 7	861bcc12e39c908bb85424a9fd12e01a854bb10aae3d31dd9ab00bd7b527f10c
+limits.lsrk	29	if j==2: tag=CA_DERIVE	if false: tag=CA_DERIVE	MISMATCH 1022 7	f079f2984a02021f454080a602d17ec87b37d71259cc87cec2c714f96052bbc5
+limits.lsrk	29	if j==2: tag=CA_DERIVE	if j!=2: tag=CA_DERIVE	MISMATCH 1020 7	a661a2b8efdd89820f82bfe9998478b313c0b27c4af4e83138e555162d7b1426
+limits.lsrk	29	if j==2: tag=CA_DERIVE	if true: tag=CA_DERIVE	MISMATCH 1020 7	49b383bcaa495dbd27264350e453ade5617793d350bf76ea5d35c3bc7a87fc0a
+limits.lsrk	30	if j==3: tag=CA_RESOURCE	if false: tag=CA_RESOURCE	MISMATCH 1024 7	8b53ba073cf097d76d176a5939b508c3f624d5aadc91c2b13304e6d8609128ee
+limits.lsrk	30	if j==3: tag=CA_RESOURCE	if j!=3: tag=CA_RESOURCE	MISMATCH 1020 7	16b9dc97abf24a5decd0b510c0e2750bcd3b03230457c4011b10c022dd775ef4
+limits.lsrk	30	if j==3: tag=CA_RESOURCE	if j==2: tag=CA_RESOURCE	MISMATCH 1022 7	5ea8d85b98a8cdac513bbe6b6be4e9a80b6f5a4d7815c7c6a8e75c4baf367011
+limits.lsrk	30	if j==3: tag=CA_RESOURCE	if true: tag=CA_RESOURCE	MISMATCH 1020 7	e3dacb15539f35f31a41cbfed5e666456bea77058b6aae0b79e1df88417c0efb
+limits.lsrk	31	if j==4: tag=CA_MUTATION	if false: tag=CA_MUTATION	MISMATCH 1026 7	d9849710b3f057a1ce518c8b955ff3c1bbc6ec45932d6325396644712c99889a
+limits.lsrk	31	if j==4: tag=CA_MUTATION	if j!=4: tag=CA_MUTATION	MISMATCH 1020 7	ab8bbffb7995d0c4be10d8de0e3411db1bf45a4c377c9e643ccd9076003b4525
+limits.lsrk	31	if j==4: tag=CA_MUTATION	if true: tag=CA_MUTATION	MISMATCH 1020 7	899c5c7ee3ea7d159d726843267fc1215fcbcfe76f4887ef0846e3fff908dcec
+limits.lsrk	32	if j==5: tag=CA_ACTION	if false: tag=CA_ACTION	MISMATCH 1028 7	3456ce46771c60d3bd4550a19d792bc64d5c18d99693bc44f5ea34a0e1b61416
+limits.lsrk	32	if j==5: tag=CA_ACTION	if j!=5: tag=CA_ACTION	MISMATCH 1020 7	ed8bba346e9053fbb5cbb12608a75e9eee06c3df36ca17b914b0c8141a63492b
+limits.lsrk	32	if j==5: tag=CA_ACTION	if true: tag=CA_ACTION	MISMATCH 1020 7	14b29cce18a254bbf09fed03c4901015c1a47f473286a40e7858da407f1537c3
+limits.lsrk	34	if j==0: need+=ca_count(x:, root: scope, tag: CA_INJECT)	if false: need+=ca_count(x:, root: scope, tag: CA_INJECT)	FAIL test_missing_inject	32009bd45e4a17df1f0d77f01e0c4e865dd88ab3d5786a1d0edad1a8dd7a1c50
+limits.lsrk	34	if j==0: need+=ca_count(x:, root: scope, tag: CA_INJECT)	if j!=0: need+=ca_count(x:, root: scope, tag: CA_INJECT)	MISMATCH 1518 7	db516086495c05b2561d3e6ac8ac6a9d08813674e59e73026295a3d050fdc921
+limits.lsrk	34	if j==0: need+=ca_count(x:, root: scope, tag: CA_INJECT)	if true: need+=ca_count(x:, root: scope, tag: CA_INJECT)	MISMATCH 1518 7	043b58891c2832902af7b00eb7f77457db61920a7eed426eaf039b5a71f8acf4
+limits.lsrk	36	if have<need: return ca_missing_type(n: have, edit d:)	if false: return ca_missing_type(n: have, edit d:)	MISMATCH 1020 7	840615bf555e9a15022636477c575df1c3a25efcaf319937946783304844ff6b
+limits.lsrk	36	if have<need: return ca_missing_type(n: have, edit d:)	if have<=need: return ca_missing_type(n: have, edit d:)	MISMATCH 325 7	fe642e06d19f17c21a166b1bf1ba06a895630316d5cd95a5fb7f69bff58e64eb
+limits.lsrk	36	if have<need: return ca_missing_type(n: have, edit d:)	if true: return ca_missing_type(n: have, edit d:)	MISMATCH 325 7	c6c9f6eb0995f35bf0eef0efaf8b5c5988260ae967ef76a54e8a9eede0a6a441
+url.lsrk	5	if pos>d.len: return CA_FULL	if false: return CA_FULL	trap private	a957dd8f12c89890480cd105fdc2dfdf558e532dcba6ad7d8270e8e93687b6e8
+url.lsrk	5	if pos>d.len: return CA_FULL	if pos>=d.len: return CA_FULL	FAIL test_origin_invalid_utf8	5ea100018334bbc5e7120deb5e8e76e4c8db6241dfe186b84eb3d18201e0f2f5
+url.lsrk	5	if pos>d.len: return CA_FULL	if true: return CA_FULL	MISMATCH 926 7	32ddee898a293b8cc519f167e2b8fc1e70684c63e544572a5d39cee01a783068
+url.lsrk	6	let src=x.tail(i+25).take(ca_len(x:, i:))	let src=x.tail(i-25).take(ca_len(x:, i:))	MISMATCH 926 7	30f45189afac06908d0c18366be83e2a972283f9097a40b026da64ed556dbd3c
+url.lsrk	8	if (code>>32)==7: return CA_FULL	if (code<<32)==7: return CA_FULL	FAIL test_http_retry	0cb780bb56bade537a92f378cc70b9a4207abeae4d2c40b486c90499bf725d70
+url.lsrk	8	if (code>>32)==7: return CA_FULL	if (code>>32)!=7: return CA_FULL	MISMATCH 926 7	68ff20350d8616a09e255a6e441f7f1d9081e02043271c9d577e9a71f5af0a22
+url.lsrk	8	if (code>>32)==7: return CA_FULL	if false: return CA_FULL	FAIL test_http_retry	5bc6dd7a1bf373aff4a52c63ba9d1f91405acf34f63a5a11528efab20605449c
+url.lsrk	8	if (code>>32)==7: return CA_FULL	if true: return CA_FULL	MISMATCH 926 7	235f9cfed3c66bbb1ba5a8992b19b9520b2ef0bf42a94952149c6ff737ccc719
+url.lsrk	9	if (code>>32)!=0: return 1	if (code<<32)!=0: return 1	MISMATCH 926 7	46d552e64a2f864178c26741a19b9f1232ac26280dc41b0654c1c12b682d4fe9
+url.lsrk	9	if (code>>32)!=0: return 1	if (code>>32)==0: return 1	MISMATCH 926 7	889df462c4c3216108c42aab784fbb9219b8826ab868744e73e36002f456870b
+url.lsrk	9	if (code>>32)!=0: return 1	if false: return 1	MISMATCH 928 7	de7540c5b475ebe30bcdb2ac921c3bb3d20778d5102bc1816fa19bb97219d173
+url.lsrk	9	if (code>>32)!=0: return 1	if true: return 1	MISMATCH 926 7	71d840b1ce319d5ac39c8ddefaf6c07ff6cfbb9deca1c66c16d318e908bca5a5
+url.lsrk	10	return 7+as_u32(code)	return 7-as_u32(code)	trap 926	de7fe6f54895dc147b748cfa53bfa026a56ee785bbabe3abed3ba058e1b7c86f
+url.lsrk	14	if pos>d.len: return CA_FULL	if false: return CA_FULL	trap private	4552b6e66fd128f88321b5d5d8fe7544fd205bd38e7e628f921ad3873f65cd85
+url.lsrk	14	if pos>d.len: return CA_FULL	if pos>=d.len: return CA_FULL	FAIL test_origin_invalid_utf8	f04e8e69d094e4596c1f58a33ddd1b7b7b42944dd610a388a282f6e1a1a52df9
+url.lsrk	14	if pos>d.len: return CA_FULL	if true: return CA_FULL	MISMATCH 927 7	dba4f17feff6b16b3c52915eb90a5aa6a61363c34258cd8336b49a36530d0880
+url.lsrk	15	let src=x.tail(i+25).take(ca_len(x:, i:))	let src=x.tail(i-25).take(ca_len(x:, i:))	MISMATCH 927 7	857be98e4c32417996ec464ded3e72c2c8da09e431d77f3f422efacebb346053
+url.lsrk	17	if (code>>32)==7: return CA_FULL	if (code<<32)==7: return CA_FULL	FAIL test_http_retry	0375f95e373a49097a4debe074db0491b55d67273cadf3325377a23690e227ff
+url.lsrk	17	if (code>>32)==7: return CA_FULL	if (code>>32)!=7: return CA_FULL	MISMATCH 927 7	d5164c7f664f1ec223bbae01f008b3dce500249da593bb98762439748642b5d9
+url.lsrk	17	if (code>>32)==7: return CA_FULL	if false: return CA_FULL	FAIL test_http_retry	f669f1ea52f1a85aae6eb013dbd1f08670aaa663740a0293080f6718f0279efd
+url.lsrk	17	if (code>>32)==7: return CA_FULL	if true: return CA_FULL	MISMATCH 927 7	d233e54adbff2654b9ba3b1cafee142582d9bdbb62503fa42565d46acc636009
+url.lsrk	18	let end=pos+as_u32(code)	let end=pos-as_u32(code)	MISMATCH 927 7	425c4fd673cffe07e8770e76ac6b06552ed852652a8e624776eb57f2e6a6af57
+url.lsrk	19	for j in pos..<end:	for j in pos..<=end:	compile invalid inclusive range	c97a8fa6663cc567956cb5f8f78e72d847649f9e5e3f0a12a7aad3dc9b7c583a
+url.lsrk	26	while cap!=0:	while cap==0:	MISMATCH 926 7	99bcc10f6a024ba20f1289361431c7cba5ea25ba81265b123aa72a9a3c041b80
+url.lsrk	26	while cap!=0:	while false:	MISMATCH 926 7	ee6c0bb5f304abb13f023381782da04bd5e9b2f81c3aa03388fdfad5304b5c3b
+url.lsrk	27	if ca_tag(x:, i: cap)==CA_HTTP:	if ca_tag(x:, i: cap)!=CA_HTTP:	MISMATCH 926 7	8a1e5ed3e54991c5c11eed945515cd748ed4b7a45534e48f168a069293bb5b09
+url.lsrk	27	if ca_tag(x:, i: cap)==CA_HTTP:	if false:	MISMATCH 926 7	3d42327ddce4db3c70fa253928362c149696110f0f9411b30fc5d915198a1171
+url.lsrk	27	if ca_tag(x:, i: cap)==CA_HTTP:	if true:	FAIL test_separate_origin	177cbd767cde88cdeba41d842c32ac595d561231c5d1c8365c693eb5122b9702
+url.lsrk	29	if n==CA_FULL: return CA_FULL	if false: return CA_FULL	FAIL test_origin_storage	7b17ce3046fe4b1955cee7dbffdc6c3bddd6e3647a57d1d946571033254641e4
+url.lsrk	29	if n==CA_FULL: return CA_FULL	if n!=CA_FULL: return CA_FULL	MISMATCH 926 7	a9c8c8f5ce019941cdecf236524bc4e97932d91ea00c9c35ba0438bd657791c7
+url.lsrk	29	if n==CA_FULL: return CA_FULL	if true: return CA_FULL	MISMATCH 926 7	6448975a5608df5f2dd2d6274f438cb48cb16d0be08ab7b3eb1dcbd3e6991334
+url.lsrk	30	if n==size:	if false:	MISMATCH 926 7	ed5e6b6fbd7879a50af554d08146250701cceffc506ae02dbe1660fbf18d8895
+url.lsrk	30	if n==size:	if n!=size:	MISMATCH 926 7	b2a43670b6d28be2187c0c5b0407a7930221b801a4b4c10aaf9fe525210dbccc
+url.lsrk	30	if n==size:	if true:	MISMATCH 1751 7	8b4f360e7ff5afe2bb7d4909d5dee460c82da4acfd62a3ec5c71436ff96d70c1
+url.lsrk	31	let allowed=x.tail(cap+25).take(n-7)	let allowed=x.tail(cap+25).take(n+7)	MISMATCH 926 7	7e5468116e71cf686d1c00e4d823bd081fb011d1ec7382a94d0584d622c7f00b
+url.lsrk	31	let allowed=x.tail(cap+25).take(n-7)	let allowed=x.tail(cap-25).take(n-7)	MISMATCH 926 7	b63458155dac496426b40b144fbd1cf2f5932acd8e3a51be28b5707a74381507
+url.lsrk	32	let origin=x.tail(url+25).take(n-7)	let origin=x.tail(url+25).take(n+7)	MISMATCH 926 7	691c445061ac454a7a343028c2374ebecff1c1127afaa37c298d94898bd67d5f
+url.lsrk	32	let origin=x.tail(url+25).take(n-7)	let origin=x.tail(url-25).take(n-7)	MISMATCH 926 7	ce72f0b032ea76519ce3e948e500d7a9f1741ccc4eed4933b0cdfa96119c0378
+url.lsrk	33	if ct_url_eq(a: origin,b: allowed): return 1	if false: return 1	MISMATCH 926 7	ad764c490df8e86f16fe67d6bab6a3929b18dc749418bd416a58be934aa7c1d8
+url.lsrk	33	if ct_url_eq(a: origin,b: allowed): return 1	if true: return 1	MISMATCH 1766 7	4f388304fa61d8618b1d817c205cd36243a9818bc7ad067ad058b0fa30f75315
+values.lsrk	29	if a==0: return 1	if false: return 1	FAIL test_list_no_space	60f388fd85e996b11cc508fa588de5ef46a91ed671aebf5b67bc8eb487865e42
+values.lsrk	36	if v!=1 or ty==0: return v	if v==1 or ty==0: return v	FAIL test_finite_set_storage	5d0425d757d3e34f96f82aff026de1dae83a65e10076d8e8b9fd459bc03994d0
+values.lsrk	43	if ca_tag(x:, i:)==CA_BOOL:	if true:	MISMATCH 447 22	24f96798fc8df103c1060c47b5153da985cb8c351322849d9119916b9e0d1174
+values.lsrk	44	if ca_is(x:, a: i, s: b"true"): return 6	if false: return 6	MISMATCH 1109 22	3cb89fad19e4f24f2b71a9ab7b841cc4022eb7039f5ea157163ddd3bb1626ea7
+values.lsrk	44	if ca_is(x:, a: i, s: b"true"): return 6	if true: return 6	FAIL test_class_and_flips	ff8718613675b9644d03fd0b86ccdbff35432a73411a80e9d1a8820313dc9ee5
+values.lsrk	52	if lit>=20 and x[lit]==0: return lit-20	if lit>=20 or x[lit]==0: return lit-20	trap 447	5d75d955f421cf230180a5809babbaf35b8d7687d262806670059df4d54daca1
+values.lsrk	52	if lit>=20 and x[lit]==0: return lit-20	if true: return lit-20	trap 447	51b0872c6cba9f15775f85924ec665ff4d9826d51933b10ba2b1736ff0253510
+values.lsrk	57	if a==b: return true	if true: return true	MISMATCH 447 22	de35959db0a1ae48bdaf890ba4e52e37d05b0701ea30f8bcd4754c1e8cdd5bb6
+values.lsrk	66	if ca_len(x:, i: j)>ca_len(x:, i:):	if true:	FAIL test_negated_literals	ad31a145576d1ce0b86b5149ebdf83da13fa61b2d2360d22fb79c01b0ee62481
+values.lsrk	72	if x[neg+26+k]!=x[pos+25+k]: return false	if true: return false	MISMATCH 909 22	6124731df810fa3478014d34155472034cb615215802fbfd7dc5a68e188363a9
+values.lsrk	73	return true	return false	MISMATCH 909 22	c1c4e8ca4956bebf2b34ee9fda63035dbefb8d764ef96c8617b46980569c91cb
+values.lsrk	74	if t!=ca_tag(x:, i: j) and t!=CA_VALUE and ca_tag(x:, i: j)!=CA_VALUE: return false	if t!=ca_tag(x:, i: j) or t!=CA_VALUE and ca_tag(x:, i: j)!=CA_VALUE: return false	MISMATCH 1097 22	26707b9586effa1cf17d9a90785d091c22547182e60d32390a26e6bc88078767
+values.lsrk	75	if t==CA_STR or ca_tag(x:, i: j)==CA_STR: return t==ca_tag(x:, i: j) and ca_same(x:, a: i, b: j)	if t==CA_STR or ca_tag(x:, i: j)==CA_STR: return t!=ca_tag(x:, i: j) and ca_same(x:, a: i, b: j)	MISMATCH 1097 22	a0b99c63f430dfa2f7987d2157cc105464bf0abecb3a08dfe6d944cc8a4fd369
+values.lsrk	80	if lit<7: return false	if false: return false	FAIL test_boolean_at_number_tag	88c08aa89898f91844ed829c626c4f749b20d568aee73ec88ea0b049915dc755
+values.lsrk	82	if ca_tag(x:, i:)!=CA_NUMBER: return false	if ca_tag(x:, i:)!=CA_NUMBER: return true	MISMATCH 447 22	811e7acdd3fc6f6cf51adfedb343069749a9f29443d4cc90fa376c93fb157074
+values.lsrk	95	if n==33: return 5	if n!=33: return 5	MISMATCH 447 22	401f0d832b93fc2477fbc621cb8fa55e49c9e0bd7f9826320df250b6c0018cad
+values.lsrk	95	if n==33: return 5	if true: return 5	MISMATCH 447 22	1335fcac796491078c972ee2b72dd980bd4a48ca54d8878a8ded2fd2f5d979cc
+values.lsrk	99	if lit<7: return 1	if false: return 1	trap private	2d5ca4ef637257c51534ae1d2bf83dec0fc9819881da1d0157ee2b3ee9e83af2
+values.lsrk	101	if t==CA_STR:	if true:	MISMATCH 447 22	2a68e3ee76ae7f8e2ece605ece25a7d73d7b8f05a9eeb894436807443c508b87
+values.lsrk	102	if kind!=0 and kind!=4: return 1	if kind!=0 and kind==4: return 1	FAIL test_class_and_flips	d3686402dd9290ab9e4289cef0b7224f9d54fd9dd72395d4f2a1817d4ddac9d5
+values.lsrk	105	if t!=CA_NUMBER or kind==4: return 1	if t==CA_NUMBER or kind==4: return 1	MISMATCH 447 22	ef87b70d7da6d6a3b7312469aaebe7e5fc6ad91acb56ebc9a85a589429a05d45
+values.lsrk	107	if not ca_integer(x:, lit:): kind=3	if false: kind=3	FAIL test_class_and_flips	7f460616fd1f60621ce1dbf41fdf50c91e6c1eeb2873f4653bf0e02c58afe57f
+values.lsrk	117	if n!=33:	if false:	FAIL test_class_and_flips	bd1977b4f443eafb8c69805aa327457697ba596f97f597f3297f97c38efbe47c
+values.lsrk	117	if n!=33:	if true:	timeout vector 471	9e8dfe0b0780896179eac21addb8ac7efc2f0be713f3a728303744392b95b4c2
+values.lsrk	129	if a>=5 and b>=5 and w[a]<33 and w[b]<33:	if a>5 and b>=5 and w[a]<33 and w[b]<33:	FAIL test_first_vector_slot	4f09014014beb91665ce5b6ed17184127c712e76f04b38c45dd7373ec3de4822
+values.lsrk	129	if a>=5 and b>=5 and w[a]<33 and w[b]<33:	if a>=5 and b>=5 or w[a]<33 and w[b]<33:	trap 478	f9bb21aaf8e83f57d75ae75310b55e65abc9f5db9befd8fe1882bcce0bbb9a55
+values.lsrk	139	var found=false	var found=true	MISMATCH 1101 22	728c5c70b1a554c7bab9fda30a053fe1509c6fdeacfdceb26abab6418166ed2b
+values.lsrk	143	if not found:	if found:	MISMATCH 1101 22	9ceec9d339c29ffa82c28d25466797b5e9751b17111740ee44253273bfaefa5e
+values.lsrk	146	if size<=32:	if true:	MISMATCH 916 22	4c954959058a34197930592bad72e690f38b7600ce75b4faedeceec73a873e02
+values.lsrk	152	if (u==2 or u==3) and (v==2 or v==3): return 3	if (u==2 or u==3) and (v!=2 or v==3): return 3	MISMATCH 913 22	fdab45f5be36109ef7dc12c4052cbccc3df48247c09053fa41d572c17166f7a5
+values.lsrk	153	if u==4 and v==4: return 4	if true: return 4	FAIL test_list_not_literal_set	0542e862734ca200b1b041b961228eb3642c536098d1d499f1791be6e2af37d8
+values.lsrk	161	while a>=5 and b>=5 and w[a]==33 and w[b]==33:	while a>=5 and b>5 and w[a]==33 and w[b]==33:	FAIL test_first_vector_slot	3fa5395058a3c16f702f32b06c6fc2ff2ecb01479844d816d9a3f385b95290f5
+values.lsrk	161	while a>=5 and b>=5 and w[a]==33 and w[b]==33:	while a>=5 and b>=5 and w[a]==33 and w[b]!=33:	FAIL test_first_vector_slot	d252925e0cd03cb45f234a0e90a2c108d42b3b11c0a5b0bb2c00284dcee091ad
+values.lsrk	166	for j in 0..<depth:	for j in 0..<=depth:	compile invalid inclusive range	6f7ed6785a15a5efb4d9da1769df473c7ba53f23f4924b5e17a726f330b43228
+values.lsrk	174	if k!=2 and k!=3: return 1	if k!=2 or k!=3: return 1	MISMATCH 908 22	2c1e336cfaa59e638a52dfc50455e1e86bf89864b6e75047353bcbb28f0b8cc4
+values.lsrk	189	if ca_tag(x:, i: test)==CA_WHOLE: return ca_integer(x:, lit:)	if ca_tag(x:, i: test)!=CA_WHOLE: return ca_integer(x:, lit:)	MISMATCH 447 22	09f0e391c0f251ea73584f725f2dd30cee974d1e084f9e9d8cd54df0638e1d44
+values.lsrk	189	if ca_tag(x:, i: test)==CA_WHOLE: return ca_integer(x:, lit:)	if true: return ca_integer(x:, lit:)	MISMATCH 495 22	fbe04d04822db83862833634b1840003f6b839e670137dfad4561ed6483f8a11
+values.lsrk	200	if n==33: return false	if false: return false	trap 479	be5758699c9aecf394cd5cbab8bea74ef4623d2f592164343e0ddaeea352b8a5
+values.lsrk	200	if n==33: return false	if n!=33: return false	MISMATCH 447 22	89cf91a18e2ef531e411763a2d9ff9c1d8da12b9b6a2da4bd70330e8d8f113e9
+values.lsrk	201	for i in 0..<n:	for i in 0..<=n:	compile invalid inclusive range	dfe1615fe7a74cecf6677d621df219ab9862d867774a24cd1ad4c447d414cc9f

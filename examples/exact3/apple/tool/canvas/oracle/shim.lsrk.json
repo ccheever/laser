@@ -1,0 +1,15 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "file": "shim.lsrk",
+  "sha256": "917470c18343ce8a72de6b6fb8b8ffe48cfd676092a18dc13379f7f1b118731f",
+  "replay": "afa5417ff5b41bdfac59207583a0bd78238f891b1e87958d512fe630da055da1",
+  "limit": 3,
+  "exit": 0,
+  "summary": "kmutate: shim.lsrk: 143 possible faults, trying 3; unchanged copy passed in 15 s\nkmutate: shim.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "rows": [
+    "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+    "shim.lsrk\t21\t1\ti<s.len\tfalse\trefused\t13\twhile i<s.len:",
+    "shim.lsrk\t43\t1\ttrue\tfalse\trefused\t15\twhile true:",
+    "shim.lsrk\t86\t1\tnot draws or not clock\tfalse\trefused\t15\tif not draws or not clock:"
+  ]
+}

@@ -112,3 +112,25 @@ fn capsule() {
         }
     }
 }
+
+// A pointer's press anchor once its down has been admitted: the primary
+// anchor list answers, through whichever crate this file is linked against.
+#[test]
+fn held_anchor() {
+    let mut sim = Sim::new::<ReadPress>((), 7, Identity::default()).unwrap();
+    let pointer = |tick: u64, view: u32, phase: PointerPhase, at: [i32; 2]| InputEvent {
+        at: Tick(tick),
+        player: Player(1),
+        kind: InputKind::Pointer(Pointer { position: at, view_size: [9, 9], view, phase, ray: None }),
+    };
+    sim.input(pointer(1, 5, PointerPhase::Down, [3, -4])).unwrap();
+    sim.input(pointer(1, 6, PointerPhase::Down, [i32::MIN, i32::MAX])).unwrap();
+    sim.input(pointer(4, 5, PointerPhase::Up, [0, 0])).unwrap();
+    for _ in 0..6 {
+        let tick = sim.tick().0;
+        for (player, view) in [(1, 5), (1, 6), (0, 5), (1, 7)] {
+            println!("HOLD {tick} {player} {view} {:?}", sim.contact_anchor(Player(player), view));
+        }
+        sim.step(1);
+    }
+}

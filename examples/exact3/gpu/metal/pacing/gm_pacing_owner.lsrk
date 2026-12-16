@@ -1,0 +1,116 @@
+from "rows.lsrk" import GmPacingSlot, GmPaced
+from "shared.lsrk" import GmPacing
+from "gm_visitors.lsrk" import gm_link_begin, gm_link_deliver, gm_link_detached
+from "gm_pacing.lsrk" import gm_pacing_step
+
+// Host loans one retain slot, one fault and one orphan per run.
+// Zero is absent in GmPacingSlot. Serial zero is still a valid update.
+// The mutex protects this whole call. No loan survives a wait.
+@export_abi
+pub fn gm_link_slot(edit slot: GmPacingSlot, op: u32, arg, now: u64, flag: bool) -> u64:
+	if op==0: return gm_link_begin(edit slot:)
+	if op==1:
+		return as_u64(gm_link_deliver(edit slot:,generation: arg,now:,incoming: 1,drops_paused: flag))
+	if op==6:
+		if slot.fault!=0: return 0
+		slot.fault=1
+		return 1
+	if op==7: return gm_link_detached(edit slot:,ok: flag)
+	if op==8:
+		if slot.detached==0: slot.orphan=1
+		return as_u64(slot.detached)
+	if op==9:
+		slot.stopping=1
+		slot.pending=0
+		return 5
+	if op==10:
+		slot.paused=0
+		if flag: slot.paused=1
+		slot.last_resumed_ns=now
+		return 0
+	var s: FixedArray[u64,9]=fixed_new()
+	s[0]=as_u64(slot.pending)
+	s[1]=as_u64(slot.awaiting_resize)
+	s[2]=as_u64(slot.idle)
+	s[3]=as_u64(slot.paused)
+	s[4]=slot.delivered
+	s[6]=slot.last_resumed_ns
+	s[7]=slot.generation
+	let action=gm_pacing_step(edit s: s.as_mut_slice(),op:,argument: arg,now:,stopping: slot.stopping!=0,flag:)
+	slot.awaiting_resize=as_u32(s[1])
+	slot.idle=as_u32(s[2])
+	slot.paused=as_u32(s[3])
+	slot.last_resumed_ns=s[6]
+	slot.generation=s[7]
+	if action==4: slot.pending=1
+	if action==5: slot.pending=0
+	return as_u64(action)
+
+// Begin once under the lock. On a spurious wake poll the same deadline.
+// 0 timeout, 1 wait, 2 take, 3 fault, 4 post resume then poll again.
+@export_abi
+pub fn gm_link_take(edit slot: GmPacingSlot, begin, expired: bool, now: u64) -> u32:
+	if begin:
+		slot.idle=0
+		if slot.paused!=0:
+			slot.paused=0
+			slot.last_resumed_ns=now
+			return 4
+	if slot.fault!=0: return 3
+	if slot.awaiting_resize==0 and slot.pending!=0:
+		slot.pending=0
+		return 2
+	if expired: return 0
+	return 1
+
+// Join only after the report or a terminated thread. Join failure wins
+// over the report. The caller caches any terminal result before unlocking.
+@export_abi
+pub fn gm_link_retire(report: u32, finished: bool) -> u32:
+	if report!=0: return 1
+	if finished: return 2
+	return 0
+
+@export_abi
+pub fn gm_pacing_wait(left_ns: u64) -> u64:
+	if left_ns>5000000: return 5000000
+	return left_ns
+
+// Private enum order differs from the public one. A reported failure
+// permanently blocks nextDrawable until the layer is replaced.
+fn gm_pacing_project(paced: GmPaced, report: u32) -> GmPacing:
+	if paced.kind==0: return GmPacing(kind: 1,reason: paced.reason)
+	if paced.kind==1: return GmPacing(kind: 0,reason: 0xffffffff)
+	if paced.kind==2:
+		if report==0: return GmPacing(kind: 2,reason: paced.reason)
+		if report==1: return GmPacing(kind: 1,reason: paced.reason)
+	return GmPacing(kind: 3,reason: 0xffffffff)
+
+@export_abi
+pub fn gm_pacing_state(kind, report: u32) -> u32:
+	let paced=GmPaced(kind:,pacer: 0,reason: 0)
+	let state=gm_pacing_project(paced:,report:)
+	return state.kind
+
+// 0 Metal, 1 Core Animation, 2 layer fallback, 3 still stopping,
+// 4 failed detach. The class probes are read only after stop_link.
+@export_abi
+pub fn gm_pacing_start(kind: u32, metal, ca: bool) -> u32:
+	if kind==2: return 3
+	if kind==3: return 4
+	if metal: return 0
+	if ca: return 1
+	return 2
+
+@export_abi
+pub fn gm_pacing_alive(shared, pending, link: bool) -> u32:
+	var count: u32=0
+	if shared:
+		count=1
+		if pending: count=2
+	if link: count+=1
+	return count
+
+@export_abi
+pub fn gm_pacing_capacity() -> u32:
+	return 600

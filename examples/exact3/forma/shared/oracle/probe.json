@@ -1,0 +1,70 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "counts": {
+    "values": 24,
+    "icons": 2,
+    "errors": 1,
+    "designs": 31,
+    "checked_values": 71,
+    "checked_icons": 2,
+    "checked_errors": 26
+  },
+  "guards": {
+    "original": "0",
+    "skipped": "1",
+    "wrong_probe": "1",
+    "failure_paths": "0"
+  },
+  "sources": {
+    "design.lsrk": "5424f8bdc8eb5b38b9495fc6139f63cd0893ad47ed997f3c58ace28a8ff2e7f9",
+    "folding.lsrk": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df",
+    "forma_parser.lsrk": "fcb4a7132c022a8312e2499e154ada125c7dc734fbcbf40cdd15dfbe847024c5",
+    "forma_probe_kernel.lsrk": "fa215b97272dc7668354dd20f43da7c75c8a1e94b763323f8a666a8958afef77",
+    "forma_types.lsrk": "2f508b088b3dc2f4e866c4f87fc9727f650f6bfced32a3fdf3ec84646708ff35",
+    "materialize.lsrk": "94fbd13a215e88cc61d2c9ffdf9c5b14c712169a263d337a012b8a58b79b6e72",
+    "probe.lsrk": "7de24e0384c247fec54b8539a00e2f5c077469d40d38af998b528cd791b4c613",
+    "test_probe.lsrk": "5c2f81f943e1d1ddfd9620bce71d019e179b6f37401941aa55cb529c27b006de"
+  },
+  "passed": 32,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "wasm": [
+    "laser_test_forma_lower_handoff",
+    "laser_test_forma_checked_0",
+    "laser_test_forma_checked_1",
+    "laser_test_forma_checked_2",
+    "laser_test_forma_checked_3",
+    "laser_test_forma_checked_4",
+    "laser_test_forma_checked_5",
+    "laser_test_forma_checked_6",
+    "laser_test_forma_checked_7",
+    "laser_test_forma_checked_8",
+    "laser_test_forma_checked_9",
+    "laser_test_forma_checked_10",
+    "laser_test_forma_checked_11",
+    "laser_test_forma_checked_12",
+    "laser_test_forma_checked_13",
+    "laser_test_forma_checked_14",
+    "laser_test_forma_checked_15",
+    "laser_test_forma_checked_16",
+    "laser_test_forma_checked_17",
+    "laser_test_forma_checked_18",
+    "laser_test_forma_checked_19",
+    "laser_test_forma_checked_20",
+    "laser_test_forma_checked_21",
+    "laser_test_forma_checked_22",
+    "laser_test_forma_checked_23",
+    "laser_test_forma_checked_24",
+    "laser_test_forma_checked_25",
+    "laser_test_forma_checked_26",
+    "laser_test_forma_checked_27",
+    "laser_test_forma_checked_28",
+    "laser_test_forma_checked_29",
+    "laser_test_forma_checked_30"
+  ],
+  "approved": 4749,
+  "residual": 4782
+}

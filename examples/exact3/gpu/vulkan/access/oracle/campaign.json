@@ -1,0 +1,147 @@
+{
+  "inputs": "c4b3973d7aee548850f04e8cfa33e6ced872b63f2d96fde69b0f59b1b0d79472",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "commands": [
+    {
+      "command": "cc -std=c11 -I $S/abi -c $S/sweep.c -o $S/sweep.o",
+      "exit": 0
+    },
+    {
+      "command": "kmutate $S/seed_hazards/hazards.lsrk --root $S/seed_hazards --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/hazards.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate $S/seed_access/access.lsrk --root $S/seed_access --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/access.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate $S/seed_timestamps/timestamps.lsrk --root $S/seed_timestamps --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/timestamps.tsv",
+      "exit": 1
+    },
+    {
+      "command": "kmutate $S/seed_legacy/legacy.lsrk --root $S/seed_legacy --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/legacy.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate $S/seed_transfer/transfer.lsrk --root $S/seed_transfer --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/transfer.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate $S/seed_effects/effects.lsrk --root $S/seed_effects --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/effects.tsv",
+      "exit": 0
+    }
+  ],
+  "files": {
+    "hazards.lsrk": {
+      "total": 40,
+      "refused": 40,
+      "survivors": [],
+      "stamp": "b293b9c9f32218822e253a62632e89e38cab4e45fb437b290ea9e72d4f886439",
+      "cases": "d2d91f28a418b397cef591a2eafb5a50a3425c7420b630006734b841c28e610a"
+    },
+    "access.lsrk": {
+      "total": 40,
+      "refused": 40,
+      "survivors": [],
+      "stamp": "96bcaea1284fa1b8afd6b19192f95500f7c90b492cdcbd63930e97c537241a78",
+      "cases": "1ae6c002dc64eb499d4ff6144b5a0446951b2548076def55a616382a9b270ff9"
+    },
+    "timestamps.lsrk": {
+      "total": 40,
+      "refused": 36,
+      "survivors": [
+        {
+          "file": "timestamps.lsrk",
+          "line": "14",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "SURVIVED",
+          "seconds": "3",
+          "source": "if n>GV_ACCESS_PASS_LIMIT: n=GV_ACCESS_PASS_LIMIT"
+        },
+        {
+          "file": "timestamps.lsrk",
+          "line": "39",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "SURVIVED",
+          "seconds": "2",
+          "source": "if q.len<7: return 3"
+        },
+        {
+          "file": "timestamps.lsrk",
+          "line": "110",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "SURVIVED",
+          "seconds": "2",
+          "source": "if op>5: return 4"
+        },
+        {
+          "file": "timestamps.lsrk",
+          "line": "120",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "SURVIVED",
+          "seconds": "3",
+          "source": "if q[7]>q[2]: q[7]=q[2]"
+        }
+      ],
+      "stamp": "bceb9489807bb4241887033e9026b5c9841abf09668431a0078f547832a7040b",
+      "cases": "484bd40c5a15c5e0be16958bdbfb11b66d3fd9cadc0faf2497c0f204ae0983b4"
+    },
+    "legacy.lsrk": {
+      "total": 40,
+      "refused": 40,
+      "survivors": [],
+      "stamp": "ba604ca514bc8ab046218e03d3f09e8e503b492caff0b2c1ff22882c835a0a7e",
+      "cases": "fa08e8ba6f220093f9e8967279920cf041374069ba8c337a57e509d272d5d971"
+    },
+    "transfer.lsrk": {
+      "total": 40,
+      "refused": 39,
+      "survivors": [
+        {
+          "file": "transfer.lsrk",
+          "line": "113",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "SURVIVED",
+          "seconds": "3",
+          "source": "var discard=false"
+        }
+      ],
+      "command": {
+        "command": "kmutate $S/original/transfer.lsrk --root $S/original --jobs 2 --max 40 --timeout 120 --fast if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk guards > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc fast.o libmut.a -lm -o compare && ./compare --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk guards > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc sweep.o libmut.a -lm -o compare && ./compare --out $S/transfer.lsrk.tsv",
+        "exit": 1
+      },
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "stamp": "8b328e14dea6089c12f0b61f23ab8cfb156b07676ce883a3019af8e85c5902cc",
+      "cases": "3e8b3504f771cdb09e53843ed0b9182bd20275a05310205f454a64bd2c5e7837"
+    },
+    "effects.lsrk": {
+      "total": 40,
+      "refused": 40,
+      "survivors": [],
+      "stamp": "d788aeb3743ad38d6a8b7eafb80aa34fa1a95d057aa5c829b5b81f4765ed2e65",
+      "cases": "227bf82c2cb25caf7759356d1164ea92a5663196067302bc849646cc8b69e0cc"
+    }
+  },
+  "verified_sources": {
+    "hazards.lsrk": "709c3f4d0ce4454a367d409fb3aeb24739fd02cc85973beb4faa34b6eb4c41d1",
+    "access.lsrk": "474e471681a7207c43c46018261b8146ed86fe2d24c36610876dc57fb9bcedfb",
+    "timestamps.lsrk": "929853a4b3f418a12919eb8599625eff53a2c9c176117afe502b367e27dd15f9",
+    "legacy.lsrk": "f66eb4f70622e0f6e81efe4e75ca33dd2bf8a3f9a73829d1e7767561fd38a920",
+    "transfer.lsrk": "bb890094341defb9b83eb3e2c103051ee5ad905398a6da54931b34465f431686",
+    "effects.lsrk": "44ea7a404bdc2d5cdf67142bd3a7259b7e73f74c6143ca602f3e4158b86116fe",
+    "../shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+    "oracle/expanded-vectors": "73ebfe4c304bae47032e676669677fe22ffeedb78fdcacbea18db402b827b59a",
+    "oracle/expanded_guards.lsrk": "a61ca4d4778a3dcdc555a232b479aeb424035880bf850bc858936e74dfe16584",
+    "oracle/mutation.py": "0a20c91403596c8819fb9388e78e67dc31573b3d56277a3ef66b5db10ce246fc"
+  }
+}

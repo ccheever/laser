@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+families.lsrk	12	1	or	and	refused	30	if declarations.len%3!=0 or dst.len<names.len: return CL_NONE
+families.lsrk	12	1	<	<=	refused	21	if declarations.len%3!=0 or dst.len<names.len: return CL_NONE
+families.lsrk	12	1	!=	==	refused	20	if declarations.len%3!=0 or dst.len<names.len: return CL_NONE
+families.lsrk	12	1	declarations.len%3!=0 or dst.len<names.len	false	refused	2	if declarations.len%3!=0 or dst.len<names.len: return CL_NONE
+families.lsrk	18	1	<	<=	refused	0	for i in 0..<declarations.len/3:
+families.lsrk	21	1	>	>=	refused	8	if span==CL_NONE or end<start or end>names.len: return CL_NONE
+families.lsrk	21	1	<	<=	refused	13	if span==CL_NONE or end<start or end>names.len: return CL_NONE
+families.lsrk	21	1	or	and	refused	4	if span==CL_NONE or end<start or end>names.len: return CL_NONE
+families.lsrk	21	1	or	and	refused	13	if span==CL_NONE or end<start or end>names.len: return CL_NONE
+families.lsrk	26	1	!=	==	refused	19	if start!=names.len: return CL_NONE
+families.lsrk	26	1	start!=names.len	true	refused	22	if start!=names.len: return CL_NONE
+families.lsrk	34	1	tokens.len%2!=0	true	refused	13	if tokens.len%2!=0: return CL_NONE
+families.lsrk	34	1	tokens.len%2!=0	false	refused	3	if tokens.len%2!=0: return CL_NONE
+families.lsrk	41	1	<	<=	refused	21	if name==CL_NONE or end<start or end>css.len: return CL_NONE
+families.lsrk	41	1	name==CL_NONE or end<start or end>css.len	true	refused	7	if name==CL_NONE or end<start or end>css.len: return CL_NONE
+families.lsrk	41	1	or	and	refused	9	if name==CL_NONE or end<start or end>css.len: return CL_NONE
+families.lsrk	42	1	false	true	refused	29	let id=cl_measures_add(edit rows:,edit values:,generation:,name:,kind: 8,inherited: false,css: css.tail(start).take(end-start))
+families.lsrk	43	1	==	!=	refused	18	if id==CL_NONE: return CL_NONE
+families.lsrk	43	1	id==CL_NONE	true	refused	16	if id==CL_NONE: return CL_NONE
+families.lsrk	45	1	start!=css.len	true	refused	16	if start!=css.len: return CL_NONE
+families.lsrk	50	1	<	<=	refused	0	for i in 0..<row.count: dst[i]=values.at(row.first+i)
+families.lsrk	59	1	rows.len%3!=0	false	refused	20	if rows.len%3!=0: return CL_NONE
+families.lsrk	63	1	<	<=	refused	0	for i in 0..<rows.len/3:
+families.lsrk	67	1	name==CL_NONE or key==CL_NONE or end<start or end>pairs.len	false	refused	14	if name==CL_NONE or key==CL_NONE or end<start or end>pairs.len: return CL_NONE
+families.lsrk	67	1	==	!=	refused	5	if name==CL_NONE or key==CL_NONE or end<start or end>pairs.len: return CL_NONE
+families.lsrk	67	1	==	!=	refused	13	if name==CL_NONE or key==CL_NONE or end<start or end>pairs.len: return CL_NONE
+families.lsrk	67	1	or	and	refused	10	if name==CL_NONE or key==CL_NONE or end<start or end>pairs.len: return CL_NONE
+families.lsrk	67	1	name==CL_NONE or key==CL_NONE or end<start or end>pairs.len	true	refused	9	if name==CL_NONE or key==CL_NONE or end<start or end>pairs.len: return CL_NONE
+families.lsrk	67	1	or	and	refused	17	if name==CL_NONE or key==CL_NONE or end<start or end>pairs.len: return CL_NONE
+families.lsrk	68	1	cl_font_store_find(stacks:,generation:,key:,cache: false)==CL_NONE	true	refused	21	if cl_font_store_find(stacks:,generation:,key:,cache: false)==CL_NONE:
+families.lsrk	69	1	true	false	refused	23	let id=cl_font_store_add(edit stacks:,edit faces:,generation:,name:,key:,stack: i,cache: false,declared: true,pairs: pairs.tail(start).take(end-start))
+families.lsrk	69	1	false	true	refused	12	let id=cl_font_store_add(edit stacks:,edit faces:,generation:,name:,key:,stack: i,cache: false,declared: true,pairs: pairs.tail(start).take(end-start))
+families.lsrk	70	1	==	!=	refused	27	if id==CL_NONE: return CL_NONE
+families.lsrk	70	1	id==CL_NONE	false	refused	10	if id==CL_NONE: return CL_NONE
+families.lsrk	72	1	start!=pairs.len	false	refused	13	if start!=pairs.len: return CL_NONE
+families.lsrk	73	1	false	true	refused	10	let found=cl_font_store_find(stacks:,generation:,key: query,cache: false)
+families.lsrk	74	1	found==CL_NONE	false	refused	30	if found==CL_NONE: return 0
+families.lsrk	74	1	found==CL_NONE	true	refused	10	if found==CL_NONE: return 0
+families.lsrk	76	1	font.faces==CL_NONE	true	refused	16	if font.faces==CL_NONE: return 0
+families.lsrk	76	1	==	!=	refused	6	if font.faces==CL_NONE: return 0

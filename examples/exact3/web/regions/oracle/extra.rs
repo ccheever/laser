@@ -77,6 +77,10 @@ component App
     for text in [keyed, &guarded, &fragment] {
         let compiled = contract::compile(text).unwrap();
         let plan = Plan::new(&compiled);
+        let mut sparse=plan.selection();
+        sparse.facts.route_arms=Some(BTreeMap::from([(SPARSE_NAME_GUARDS,0)]));
+        let sites=plan.regions.iter().map(|r|route_candidates(&sparse,r.parent,r.arm)).collect::<Vec<_>>();
+        cases.push(json!(["sparse-sites",sites]));
         cases.push(json!(["keyed",guarded_frames(&plan),admit_stack_entry(&plan).is_err(),
             reads_entry_fragment(&plan,codes(&plan))]));
     }

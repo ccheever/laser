@@ -1,0 +1,176 @@
+// The table stores offsets into the original immutable bytes. Each entry
+// has a header, an end of shape/digest and a length-prefixed body. A
+// capability uses the same layout with a length-prefixed name as header.
+// Publish the table only with code zero. 12 and 13 request larger loans.
+record GcSavesParsed:
+	code: u32
+	at: u32
+	detail: u64
+	why: u32
+	version: u32
+	logic: u64
+	content: u64
+	hz: u32
+	shape_end: u32
+	columns: u32
+	resources: u32
+	sealed: u32
+	tick: u64
+	seed: u64
+	args: u32
+	content_args: u32
+	allocator: u32
+	input: u32
+	messages: u32
+	cues: u32
+	digest: u64
+	caps: u32
+	order: u64
+
+fn gc_saves_start(h: GcSavesHead) -> GcSavesParsed:
+	return GcSavesParsed(code: h.code, at: h.at, detail: 0, why: 0, version: h.version, logic: h.logic, content: h.content, hz: 0, shape_end: 0, columns: 0, resources: 0, sealed: 0, tick: 0, seed: 0, args: 0, content_args: 0, allocator: 0, input: 0, messages: 0, cues: 0, digest: 0, caps: 0, order: 0)
+
+fn gc_saves_bad(p: GcSavesParsed, code, at, why: u32, detail: u64) -> GcSavesParsed:
+	var result=p
+	result.code=code
+	result.at=at
+	result.why=why
+	result.detail=detail
+	return result
+
+fn gc_saves_decode(p: GcSavesParsed, r: GDReader) -> GcSavesParsed:
+	var code: u32=4
+	if r.code==1: code=3
+	if r.code==8: code=13
+	return gc_saves_bad(p:, code:, at: r.at, why: r.why, detail: 0)
+
+fn gc_saves_shape(src: Slice[u8], edit r: GDReader, edit nodes: Slice[u64]) -> bool:
+	let shape=gd_shape_decode(src: src.tail(r.pos), edit nodes:)
+	if shape.code!=0:
+		let at=r.pos+shape.at
+		return gd_error(edit r:, code: shape.code, at:, why: shape.why)
+	r.pos+=shape.pos
+	return true
+
+fn gc_saves_entries(src: Slice[u8], resources, scan: bool, p: GcSavesParsed, edit r: GDReader, edit rows: Slice[u32], edit nodes: Slice[u64]) -> GcSavesParsed:
+	var q=p
+	let at=r.pos
+	let count=gd_length(edit r:, src:, count: true)
+	if r.code!=0: return gc_saves_decode(p: q, r:)
+	if count>(src.len-r.pos)/9: return gc_saves_bad(p: q, code: 4, at:, why: 9, detail: 0)
+	let first=p.columns
+	if count>rows.len/3-first: return gc_saves_bad(p: q, code: 12, at:, why: count, detail: as_u64(first)+as_u64(count))
+	if resources: q.resources=count
+	else: q.columns=count
+	for i in 0..<count:
+		let k=(first+i)*3
+		rows[k]=r.pos
+		if src.len-r.pos<9: return gc_saves_bad(p: q, code: 3, at: src.len, why: 0, detail: 0)
+		let id=src.read_u64_le(r.pos)
+		let storage=src[r.pos+8]
+		r.pos+=9
+		if storage==0 or storage==2:
+			if not gc_saves_shape(src:, edit r:, edit nodes:): return gc_saves_decode(p: q, r:)
+		else:
+			if storage!=1 or not resources: return gc_saves_bad(p: q, code: 6, at: r.pos, why: as_u32(storage), detail: id)
+			if not gd_take(edit r:, limit: src.len, size: 8): return gc_saves_decode(p: q, r:)
+			q.sealed+=1
+		rows[k+1]=r.pos
+		if resources and i>0:
+			var start=i-1
+			if scan: start=0
+			for j in start..<i:
+				let previous=src.read_u64_le(rows[(first+j)*3])
+				q.order+=1
+				if previous==id: return gc_saves_bad(p: q, code: 7, at: r.pos, why: 0, detail: id)
+				if not scan and previous>id: return gc_saves_bad(p: q, code: 4, at: r.pos, why: 10, detail: 0)
+	return q
+
+fn gc_saves_caps(src: Slice[u8], p: GcSavesParsed, edit r: GDReader, edit rows: Slice[u32]) -> GcSavesParsed:
+	var q=p
+	let first=p.columns+p.resources
+	let count=gd_length(edit r:, src:, count: true)
+	if r.code!=0: return gc_saves_decode(p:, r:)
+	q.caps=count
+	for i in 0..<count:
+		let start=r.pos
+		let n=gd_blob(edit r:, src:, text: true)
+		if r.code!=0: return gc_saves_decode(p: q, r:)
+		let rest=src.tail(start+4)
+		for j in 0..<i:
+			let before=rows[(first+j)*3]
+			if src.read_u32_le(before)!=n: continue
+			let previous=src.tail(before+4)
+			if gc_saves_name(saved: previous.take(n), current: rest.take(n)):
+				return gc_saves_bad(p: q, code: 9, at: start+4, why: n, detail: 0)
+		if i>=rows.len/3-first: return gc_saves_bad(p: q, code: 12, at: start, why: count, detail: as_u64(first)+as_u64(i)+1)
+		let k=(first+i)*3
+		rows[k]=start
+		rows[k+1]=r.pos
+		rows[k+2]=r.pos
+		let _=gd_blob(edit r:, src:, text: false)
+		if r.code!=0: return gc_saves_decode(p: q, r:)
+	if not gd_end(edit r:, limit: src.len): return gc_saves_decode(p: q, r:)
+	return q
+
+@export_abi
+pub fn gc_saves_parse(src: Slice[u8], scan: bool, edit rows: Slice[u32], edit nodes: Slice[u64]) -> GcSavesParsed:
+	var p=gc_saves_start(gc_saves_head(src))
+	if p.code!=0: return p
+	if src.len<40: return gc_saves_bad(p:, code: 3, at: src.len, why: 0, detail: 0)
+	p.hz=src.read_u32_le(28)
+	let chance=src.read_u64_le(32)
+	if chance!=GC_CHANCE_ID: return gc_saves_bad(p:, code: 5, at: 32, why: 0, detail: chance)
+	var r=gd_reader()
+	r.pos=40
+	if not gc_saves_shape(src:, edit r:, edit nodes:): return gc_saves_decode(p:, r:)
+	p.shape_end=r.pos
+	p=gc_saves_entries(src:, resources: false, scan:, p:, edit r:, edit rows:, edit nodes:)
+	if p.code!=0: return p
+	p=gc_saves_entries(src:, resources: true, scan:, p:, edit r:, edit rows:, edit nodes:)
+	if p.code!=0: return p
+	if src.len-r.pos<16: return gc_saves_bad(p:, code: 3, at: src.len, why: 0, detail: 0)
+	p.tick=src.read_u64_le(r.pos)
+	p.seed=src.read_u64_le(r.pos+8)
+	r.pos+=16
+	p.args=r.pos
+	p.content_args=r.pos
+	let a=gd_blob(edit r:, src:, text: false)
+	if r.code!=0: return gc_saves_decode(p:, r:)
+	if p.sealed!=0:
+		p.content_args=r.pos
+		let b=gd_blob(edit r:, src:, text: false)
+		if r.code!=0: return gc_saves_decode(p:, r:)
+	p.allocator=r.pos
+	let c=gd_blob(edit r:, src:, text: false)
+	if r.code!=0: return gc_saves_decode(p:, r:)
+	let total=p.columns+p.resources
+	var nonempty=GD_NONE
+	var empty: FixedArray[u8, 1]=fixed_new()
+	for i in 0..<total:
+		let k=i*3
+		let pos=r.pos
+		rows[k+2]=pos
+		let n=gd_blob(edit r:, src:, text: false)
+		if r.code!=0: return gc_saves_decode(p:, r:)
+		let storage=src[rows[k]+8]
+		if storage==2:
+			let rest=src.tail(pos+4)
+			// A one-byte output loan checks the entire compressed stream
+			// without allocating the advertised decoded length.
+			let block=gc_lz_decompress(src: rest.take(n), edit dst: empty.as_mut_slice())
+			if block.status==GC_BLOCK_INVALID: return gc_saves_bad(p:, code: 4, at: block.at, why: 11, detail: 0)
+		if storage==1 and n!=0 and nonempty==GD_NONE: nonempty=rows[k]
+	if nonempty!=GD_NONE: return gc_saves_bad(p:, code: 8, at: nonempty, why: 0, detail: src.read_u64_le(nonempty))
+	p.input=r.pos
+	let d=gd_blob(edit r:, src:, text: false)
+	if r.code!=0: return gc_saves_decode(p:, r:)
+	p.messages=r.pos
+	let e=gd_blob(edit r:, src:, text: false)
+	if r.code!=0: return gc_saves_decode(p:, r:)
+	p.cues=r.pos
+	let f=gd_blob(edit r:, src:, text: false)
+	if r.code!=0: return gc_saves_decode(p:, r:)
+	p.digest=gd_read(edit r:, src:, kind: 4)
+	if r.code!=0: return gc_saves_decode(p:, r:)
+	return gc_saves_caps(src:, p:, edit r:, edit rows:)

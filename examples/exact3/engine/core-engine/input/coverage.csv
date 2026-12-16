@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/gesture_commit.rs,263,src,complete,2,gesture_commit.lsrk,Parser and mounted height. Reader and Value conversion in bridge
+engine/core-engine/src/gesture_commit.rs,263,src,partial,2,gesture_commit.lsrk,Rust branches on carried type and empty name and matches ids while walking parents
 engine/core-engine/src/host_commands.rs,326,src,partial,2,host_commands.lsrk reorder.lsrk command_store.lsrk storage.lsrk,K retains pending and resolved payloads and stamped flights and walks checked child ranges. Rust supplies Session and reader conversion and set_app_scheme
 engine/core-engine/src/input.rs,1496,src,partial,2,input.lsrk control_input.lsrk command_store.lsrk storage.lsrk,K owns delivery order and command queues plus projection and shown handles and turn indices. Rust dispatches Session and applies snapshot and window effects
 engine/core-engine/src/input_scroll.rs,563,src,partial,2,input_scroll.lsrk holds.lsrk storage.lsrk,K matches covered paths and retains coverage and turn handles. Session measures windows and journal::write converts Value

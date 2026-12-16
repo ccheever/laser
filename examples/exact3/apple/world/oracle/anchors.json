@@ -5,9 +5,9 @@
     "anchors_update_with_zero_record_commits_and_hidden_view_rests",
     "--test-threads=1"
   ],
-  "source_sha256": "6cec1325836e0b5154c43bf7ec294f73a26f47e819bf70b427571b7147620844",
+  "source_sha256": "4382ae9cf62d20f1c69ab23bbacc4be74c496023c197ddfe3a429bc34ebe6a5a",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "passed": {
     "stock": 20,
     "integrated": 20,

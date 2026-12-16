@@ -10,6 +10,7 @@ fn scrub(scene: &HwuiVectorScene, x: f32) {
 }
 
 fn main() {
+    facade_vectors();
     session_vectors();
     extra();
     include!("bomb.inc");

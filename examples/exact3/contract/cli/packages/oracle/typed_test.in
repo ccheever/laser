@@ -1,0 +1,119 @@
+from "typed.lsrk" import cli_package_project
+
+fn cli_project_text(d: Slice[u64], b: Slice[u8], id: u32, text: Slice[u8]) -> bool:
+	facets fuel
+	if as_u64(id)>=d[1]: return false
+	let at=d.len-(id+1)*5
+	if d[at]!=0 or d[at+1]!=0 or d[at+3]!=as_u64(text.len): return false
+	return b.eq_at(as_u32(d[at+2]),text)
+
+fn cli_project_item(d: Slice[u64], id, i: u32) -> u32:
+	let at=d.len-(id+1)*5
+	if d[at+3]<=as_u64(i): return 4294967295
+	return as_u32(d[as_u32(d[at+2])+i])
+
+fn cli_project_case(op: u32, tape, strings, arg: Slice[u8], status: i64, expect: Slice[u8], meta: u64) -> bool:
+	facets fuel
+	var events: FixedArray[u64,256]=fixed_new()
+	for i in 0..<tape.len/8:
+		events[i]=tape.read_u64_le(i*8)
+	var rows: FixedArray[u64,2048]=fixed_new()
+	var buffer: FixedArray[u8,2048]=fixed_new()
+	let got=cli_package_project(op:, events: events.as_slice().take(tape.len/8), strings:, arg:, edit d: rows.as_mut_slice(), edit b: buffer.as_mut_slice())
+	if got!=status: return false
+	if status<0: return true
+	return cli_project_compare(d: rows.as_slice(), b: buffer.as_slice(), op:, status:, expect:, meta:)
+
+fn cli_project_compare(d: Slice[u64], b: Slice[u8], op: u32, status: i64, expect: Slice[u8], meta: u64) -> bool:
+	facets fuel
+	let root=as_u32(d[4])
+	if status!=0: return cli_project_text(d:, b:, id: root, text: expect)
+	if op==17:
+		if d[7]!=4294967295: return cli_project_text(d:, b:, id: as_u32(d[7]), text: expect)
+		if d[6]!=meta: return false
+		return cli_project_text(d:, b:, id: as_u32(d[5]), text: expect)
+	if d[5]!=meta: return false
+	if op==13 or op==15: return true
+	if op==4 or op==12 or op==16:
+		let at=d.len-(root+1)*5
+		let n=as_u32(d[at+3])
+		var pos: u32=0
+		for i in 0..<n:
+			if expect.len-pos<4: return false
+			let len=expect.read_u32_le(pos)
+			pos+=4
+			if len>expect.len-pos: return false
+			let word=cli_project_item(d:, id: root, i:)
+			if not cli_project_text(d:, b:, id: word, text: expect.tail(pos).take(len)): return false
+			pos+=len
+		return pos==expect.len
+	if op==10 or op==11:
+		var ty=root
+		if op==10:
+			let row=cli_project_item(d:, id: root, i: 0)
+			if not cli_project_text(d:, b:, id: cli_project_item(d:, id: row, i: 0), text: b"x"): return false
+			ty=cli_project_item(d:, id: row, i: 1)
+		for pos in 0..<expect.len:
+			let at=d.len-(ty+1)*5
+			if d[at]!=38 or d[at+1]!=as_u64(expect[pos]): return false
+			ty=cli_project_item(d:, id: ty, i: 0)
+			if expect[pos]==2: return cli_project_text(d:, b:, id: ty, text: expect.tail(pos+1))
+		return false
+	return cli_project_text(d:, b:, id: root, text: expect)
+
+pub fn test_cli_project_capacity() -> bool:
+	facets fuel
+	var events: FixedArray[u64,2]=fixed_new()
+	events[0]=6
+	events[1]=1
+	var d: FixedArray[u64,100]=fixed_new()
+	var b: FixedArray[u8,2]=fixed_new()
+	let words=d.as_mut_slice()
+	let buf=b.as_mut_slice()
+	if cli_package_project(op: 7, events: events.as_slice(), strings: b"x", arg: b"", edit d: words.take_mut(7), edit b: buf)!= -1: return false
+	if cli_package_project(op: 7, events: events.as_slice(), strings: b"x", arg: b"", edit d: words.take_mut(8), edit b: buf)!= -1: return false
+	if cli_package_project(op: 7, events: events.as_slice(), strings: b"x", arg: b"\xff", edit d: words.take_mut(8), edit b: buf)!= -2: return false
+	if cli_package_project(op: 7, events: events.as_slice(), strings: b"x", arg: b"", edit d: words, edit b: buf.take_mut(0))!= -1: return false
+	if cli_package_project(op: 7, events: events.as_slice().take(1), strings: b"x", arg: b"", edit d: words, edit b: buf)!= -2: return false
+	if cli_package_project(op: 7, events: events.as_slice(), strings: b"x", arg: b"\xff", edit d: words, edit b: buf)!= -2: return false
+	return cli_package_project(op: 7, events: events.as_slice(), strings: b"x", arg: b"", edit d: words, edit b: buf)==0
+
+pub fn test_cli_project_schema_prefix() -> bool:
+	facets fuel
+	var events: FixedArray[u64,48]=fixed_new()
+	// {schemaVersion:1, name:"app", operations:[{name:"a",slice:"s"},{}]}
+	events[0]=3
+	events[2]=5
+	events[3]=13
+	events[4]=9
+	events[5]=1
+	events[6]=5
+	events[7]=4
+	events[8]=6
+	events[9]=3
+	events[10]=5
+	events[11]=10
+	events[12]=1
+	events[14]=3
+	events[16]=5
+	events[17]=4
+	events[18]=6
+	events[19]=1
+	events[20]=5
+	events[21]=5
+	events[22]=6
+	events[23]=1
+	events[24]=4
+	events[26]=3
+	events[28]=4
+	events[30]=2
+	events[32]=4
+	var d: FixedArray[u64,1024]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	let status=cli_package_project(op: 17, events: events.as_slice().take(34), strings: b"schemaVersionnameappoperationsnameaslices", arg: b"d", edit d: d.as_mut_slice(), edit b: b.as_mut_slice())
+	if status!=0: return false
+	let rows=d.as_slice()
+	let first=cli_project_item(d: rows, id: as_u32(rows[4]), i: 0)
+	let request=cli_project_item(d: rows, id: first, i: 2)
+	if not cli_project_text(d: rows, b: b.as_slice(), id: request, text: b"schema:s:d"): return false
+	return cli_project_text(d: rows, b: b.as_slice(), id: as_u32(rows[7]), text: b"operation missing `name`")

@@ -1,0 +1,89 @@
+from "number.lsrk" import base_digits
+from "process.lsrk" import lo_process_tail
+from "text.lsrk" import base_validate, base_compare
+const LO_STORAGE_LOG_LIMIT: u32=8000
+const LO_STORAGE_MARK: Slice[u8]=b"\xe2\x80\xa6 output omitted \xe2\x80\xa6\n"
+
+fn lo_storage_at(s: Slice[u8], i: u32, term: Slice[u8]) -> bool:
+	return i<=s.len and term.len<=s.len-i and s.eq_at(i,term)
+
+fn lo_storage_count(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<s.len:
+		if (s[i]&192)!=128: n+=1
+	return n
+
+// The test pattern has precedence at the start of its line, even if
+// another diagnostic occurs before its trailing FAILED capture.
+fn lo_storage_hit(s: Slice[u8], omitted: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<omitted:
+		let line=i==0 or s[i-1]==10
+		var p=i
+		if lo_storage_at(s:, i:, term: b": "): p+=2
+		if (line or p!=i) and (lo_storage_at(s:, i: p, term: b"error:") or lo_storage_at(s:, i: p, term: b"error[")):
+			if p>=omitted: return 0
+			return p+6
+		if line:
+			if lo_storage_at(s:, i:, term: b"test "):
+				var end=i+5
+				while end<s.len and s[end]!=10 and s[end]!=13:
+					end+=1
+				var next=end
+				if next<s.len and s[next]==13: next+=1
+				if (next==s.len or s[next]==10) and end-i>=16 and s.eq_at(end-11,b" ... FAILED"):
+					if end-10>=omitted: return 0
+					return end
+			if lo_storage_at(s:, i:, term: b"fatal:") or lo_storage_at(s:, i:, term: b"(fail)"): return i+6
+		if lo_storage_at(s:, i:, term: b"\x22level\x22:\x22error\x22"): return i+15
+		if lo_storage_at(s:, i:, term: b"panicked at"): return i+11
+	return 0
+
+fn lo_storage_excerpt(s: Slice[u8], hit, omitted, start: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var head=hit
+	while head>0 and s[head-1]!=10: head-=1
+	var cursor=head+lo_process_tail(s: s.tail(head).take(hit-head), limit: 256)
+	var cutoff=omitted
+	while cutoff<s.len and s[cutoff]!=10: cutoff+=1
+	if cutoff<s.len: cutoff+=1
+	var pos=start
+	for line in 0..<3:
+		if cursor>=cutoff: break
+		var end=cursor
+		while end<cutoff and s[end]!=10: end+=1
+		var stop=end
+		if stop<cutoff and stop>cursor and s[stop-1]==13: stop-=1
+		var n: u32=0
+		while cursor<stop:
+			if (s[cursor]&192)!=128:
+				if n==512: break
+				n+=1
+			dst[pos]=s[cursor]
+			pos+=1
+			cursor+=1
+		dst[pos]=10
+		pos+=1
+		cursor=end
+		if cursor<cutoff: cursor+=1
+	return lo_storage_put(edit dst:, at: pos, src: LO_STORAGE_MARK)
+
+@export_abi
+pub fn lo_storage_failure_log(log, prefix: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(log)!=as_u64(log.len) or base_validate(prefix)!=as_u64(prefix.len): return 0xffffffff
+	let n=lo_storage_count(prefix)
+	if n>LO_STORAGE_LOG_LIMIT or dst.len<32000: return 0xffffffff
+	var pos=lo_storage_put(edit dst:, at: 0, src: prefix)
+	var omitted=lo_process_tail(s: log, limit: as_u64(LO_STORAGE_LOG_LIMIT-n))
+	let hit=lo_storage_hit(s: log, omitted:)
+	if hit!=0:
+		var excerpt: FixedArray[u8,6200]=fixed_new()
+		let extent=lo_storage_excerpt(s: log, hit:, omitted:, start: 0, edit dst: excerpt.as_mut_slice())
+		let snippet=excerpt.as_slice().take(extent)
+		if lo_storage_count(snippet)>LO_STORAGE_LOG_LIMIT-n: return 0xffffffff
+		pos=lo_storage_put(edit dst:, at: pos, src: snippet)
+		let used=lo_storage_count(dst.take(pos))
+		omitted+=lo_process_tail(s: log.tail(omitted), limit: as_u64(LO_STORAGE_LOG_LIMIT-used))
+	return lo_storage_put(edit dst:, at: pos, src: log.tail(omitted))

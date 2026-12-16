@@ -6,3 +6,4 @@ limits.lsrk	19	pos==CL_NONE	false	After prefix failure the offset is u32::MAX. b
 limits.lsrk	20	false	true	The surviving edit toggles upper, the letter case of hexadecimal digits. Decimal mode never reads upper. The other edit on this line switches radix and fails the vectors.
 limits.lsrk	21	<	<=	base_padded returns -1 or an offset after one or more digits. Zero is unreachable.
 limits.lsrk	21	end<0	false	The only negative result is -1. Its low word is CL_NONE, which cl_put immediately returns without writing for every suffix.
+visits.lsrk	166	parent!=4294967295	false	For the root, cl_occ_add sees an empty arena and rejects any non-sentinel parent before pushing. The following id!=i returns false with no edits to table or answers.

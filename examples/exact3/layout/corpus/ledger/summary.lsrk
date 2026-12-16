@@ -1,0 +1,192 @@
+from "shared.lsrk" import LcSpan, LcOutcome
+from "summaries.lsrk" import LcCounts, lc_counts_new, lc_counts_add, lc_counts_admit
+from "keys.lsrk" import lc_variety_add
+
+// Table indices 0..18 = family, 19..25 = stratum, 26..33 = scenario,
+// 34 = total. Each observation contains the raw outcome tag, unpublished count,
+// strata bits and five byte offsets delimiting digest, two shapes and reason.
+fn lc_ledger_family(f: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if f==0: return lc_ranges_copy(s: b"block", edit dst:)
+	if f==1: return lc_ranges_copy(s: b"flex", edit dst:)
+	if f==2: return lc_ranges_copy(s: b"grid", edit dst:)
+	if f==3: return lc_ranges_copy(s: b"positioned", edit dst:)
+	if f==4: return lc_ranges_copy(s: b"mixed", edit dst:)
+	if f==5: return lc_ranges_copy(s: b"text", edit dst:)
+	if f>18: return -2
+	return lc_ranges_name(corpus: f-5, edit dst:)
+
+fn lc_ledger_title(title: Slice[u8], cols: u32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	let _=lcl_add(s: title, edit dst:, edit pos:)
+	let _=lcl_add(s: b"\tmatched\tdiffers\trefused\ttrapped", edit dst:, edit pos:)
+	if cols>4:
+		let _=lcl_add(s: b"\tunpublished", edit dst:, edit pos:)
+	if cols>5:
+		let _=lcl_add(s: b"\trecoverable", edit dst:, edit pos:)
+	return lcl_add(s: b"\n", edit dst:, edit pos:)
+
+fn lc_ledger_columns(counts: Slice[u32], at, n: u32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<n:
+		let _=lcl_add(s: b"\t", edit dst:, edit pos:)
+		let _=lcl_uint(value: as_u64(counts[at+i]), edit dst:, edit pos:)
+	return lcl_add(s: b"\n", edit dst:, edit pos:)
+
+fn lc_ledger_admit(f, set_id: u32, row: Slice[u32], totals: LcCounts, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	let accepted=row[0]+row[1]+row[4]
+	let required=lc_generate_minimum(f)
+	if lc_counts_admit(row: totals, total: 500, minimum: as_u64(required)): return true
+	if pos[0]!=0:
+		let _=lcl_add(s: b"\n", edit dst:, edit pos:)
+	var name: FixedArray[u8, 64]=fixed_new()
+	let set_len=lc_ranges_set_name(set_id:, edit dst: name.as_mut_slice())
+	let _=lcl_add(s: name.as_slice().take(as_u32(set_len)), edit dst:, edit pos:)
+	let _=lcl_add(s: b" ", edit dst:, edit pos:)
+	let n=lc_ledger_family(f:, edit dst: name.as_mut_slice())
+	let _=lcl_add(s: name.as_slice().take(as_u32(n)), edit dst:, edit pos:)
+	let _=lcl_add(s: b": accepted ", edit dst:, edit pos:)
+	let _=lcl_uint(value: as_u64(accepted), edit dst:, edit pos:)
+	let _=lcl_add(s: b", refused ", edit dst:, edit pos:)
+	let _=lcl_uint(value: as_u64(row[2]), edit dst:, edit pos:)
+	let _=lcl_add(s: b", trapped ", edit dst:, edit pos:)
+	let _=lcl_uint(value: as_u64(row[3]), edit dst:, edit pos:)
+	let _=lcl_add(s: b", recoverable ", edit dst:, edit pos:)
+	let _=lcl_uint(value: as_u64(row[5]), edit dst:, edit pos:)
+	let _=lcl_add(s: b"; expected 500 documents and at least ", edit dst:, edit pos:)
+	let _=lcl_uint(value: as_u64(required), edit dst:, edit pos:)
+	return lcl_add(s: b" accepted", edit dst:, edit pos:)
+
+fn lc_ledger_reason(data: Slice[u8], first, end, used: u32, edit reasons: Slice[u32]) -> u32:
+	facets fuel
+	let value=data.tail(first).take(end-first)
+	var at=used
+	while at>0:
+		let k=3*(at-1)
+		let old=data.tail(reasons[k]).take(reasons[k+1]-reasons[k])
+		let order=base_compare(a: old, b: value)
+		if order==0:
+			reasons[k+2]+=1
+			return used
+		if order<0: break
+		at-=1
+	var i=3*used
+	while i>3*at:
+		i-=1
+		reasons[i+3]=reasons[i]
+	reasons[i]=first
+	reasons[i+1]=end
+	reasons[i+2]=1
+	return used+1
+
+
+fn lc_ledger_count(start: u64, rows: Slice[u32], data: Slice[u8], edit counts: Arena[LcCounts], edit reasons: Slice[u32], edit used: u32) -> bool:
+	facets fuel
+	for i in 0..<rows.len/8:
+		let r=rows.tail(i*8).take(8)
+		if r[0]>5 or r[2]>127 or r[7]>data.len: return false
+		for j in 3..<7:
+			if r[j]>r[j+1]: return false
+		let seed=start+as_u64(i)
+		let f=lc_generate_family(seed)
+		let col=r[0]
+		var tag=col
+		if col==5: tag=0
+		let outcome=LcOutcome(tag:, unpublished: r[1], difference: 0xffffffff, message_first: r[6], message_count: r[7]-r[6])
+		if not lc_counts_add(edit rows: counts, index: f, outcome:, recovered: col==5): return false
+		if not lc_counts_add(edit rows: counts, index: 34, outcome:, recovered: col==5): return false
+		let scenario=lc_generate_scenario(seed)
+		if scenario!=0xffffffff:
+			if not lc_counts_add(edit rows: counts, index: 26+scenario, outcome:, recovered: col==5): return false
+			if tag==3: used=lc_ledger_reason(data:, first: r[6], end: r[7], used:, edit reasons:)
+		for j in 0..<7:
+			if (r[2]&(1<<j))!=0 and not lc_counts_add(edit rows: counts, index: 19+j, outcome:, recovered: col==5): return false
+	return true
+
+fn lc_ledger_distinct(rows: Slice[u32], data: Slice[u8], edit slots: Slice[u64], edit variety: Slice[u32]) -> bool:
+	facets fuel
+	for j in 0..<3:
+		for k in 0..<slots.len: slots[k]=0
+		for i in 0..<rows.len/8:
+			let at=i*8+3+j
+			let key=LcSpan(first: rows[at], count: rows[at+1]-rows[at])
+			if not lc_variety_add(edit slots:, data:, key:, projection: j, edit counts: variety): return false
+	return true
+
+fn lc_ledger_tail(corpus, cols, used: u32, start: u64, counts, reasons: Slice[u32], data: Slice[u8], edit dst: Slice[u8], edit pos: Slice[u32]) -> i64:
+	facets fuel
+	var name: FixedArray[u8, 128]=fixed_new()
+	let _=lc_ledger_title(title: b"# stratum", cols:, edit dst:, edit pos:)
+	for i in 0..<7:
+		let n=lc_ledger_stratum(i:, edit dst: name.as_mut_slice())
+		let _=lcl_add(s: name.as_slice().take(as_u32(n)), edit dst:, edit pos:)
+		if not lc_ledger_columns(counts: counts, at: 114+6*i, n: cols, edit dst:, edit pos:): return -1
+	if corpus!=0:
+		let _=lc_ledger_title(title: b"# scenario", cols:, edit dst:, edit pos:)
+		let scenarios=lc_generate_strata(corpus+5)
+		for i in 0..<scenarios:
+			let n=lc_generate_stratum(seed: start+as_u64(i), edit dst: name.as_mut_slice())
+			let _=lcl_add(s: name.as_slice().take(as_u32(n)), edit dst:, edit pos:)
+			if not lc_ledger_columns(counts: counts, at: 156+6*i, n: cols, edit dst:, edit pos:): return -1
+		if used>0:
+			let _=lcl_add(s: b"# refusal reason\tcount\n", edit dst:, edit pos:)
+			for i in 0..<used:
+				let k=i*3
+				let _=lcl_add(s: data.tail(reasons[k]).take(reasons[k+1]-reasons[k]), edit dst:, edit pos:)
+				let _=lc_ledger_columns(counts: reasons, at: k+2, n: 1, edit dst:, edit pos:)
+	if pos[1]!=0: return -1
+	return as_i64(pos[0])
+
+@export_abi
+pub fn lc_ledger_summary(corpus, set_id: u32, rows: Slice[u32], data: Slice[u8], admission: bool, edit slots: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if corpus>=14 or set_id>1 or rows.len%8!=0 or as_u64(rows.len/8)>lc_ranges_len(corpus): return -2
+	if base_validate(data)!=as_u64(data.len): return -2
+	var counts: FixedArray[u32, 210]=fixed_new()
+	var variety: FixedArray[u32, 3]=fixed_new()
+	var reasons: FixedArray[u32, 1500]=fixed_new()
+	var used: u32=0
+	var totals: Arena[LcCounts]=arena_new(2240)
+	for i in 0..<35:
+		if not totals.push(lc_counts_new()): return -1
+	let start=lc_ranges_seeds(corpus:, set_id:)
+	if not lc_ledger_count(start:, rows:, data:, edit counts: totals, edit reasons: reasons.as_mut_slice(), edit used:): return -2
+	for i in 0..<35:
+		let r=totals.at(i)
+		counts[i*6]=as_u32(r.matched)
+		counts[i*6+1]=as_u32(r.differs)
+		counts[i*6+2]=as_u32(r.refused)
+		counts[i*6+3]=as_u32(r.trapped)
+		counts[i*6+4]=as_u32(r.unpublished)
+		counts[i*6+5]=as_u32(r.recoverable)
+	let all=totals.at(34)
+	let missing=all.differing_unpublished
+	var pos: FixedArray[u32, 2]=fixed_new()
+	var cols: u32=4
+	if corpus!=0: cols=5+set_id
+	var name: FixedArray[u8, 128]=fixed_new()
+	if not admission:
+		let _=lc_ledger_title(title: b"# family", cols:, edit dst:, edit pos: pos.as_mut_slice())
+	for i in 0..<6:
+		let f=lc_ranges_families(corpus:, index: i)
+		if f==0xffffffff: break
+		if admission:
+			if not lc_ledger_admit(f:, set_id:, row: counts.as_slice().tail(6*f), totals: totals.at(f), edit dst:, edit pos: pos.as_mut_slice()): return -1
+		else:
+			if i>=rows.len/8: continue
+			let n=lc_ledger_family(f:, edit dst: name.as_mut_slice())
+			let _=lcl_add(s: name.as_slice().take(as_u32(n)), edit dst:, edit pos: pos.as_mut_slice())
+			if not lc_ledger_columns(counts: counts.as_slice(), at: f*6, n: cols, edit dst:, edit pos: pos.as_mut_slice()): return -1
+	if admission: return as_i64(pos[0])
+	let _=lcl_add(s: b"all", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lc_ledger_columns(counts: counts.as_slice(), at: 204, n: cols, edit dst:, edit pos: pos.as_mut_slice())
+	if corpus!=0:
+		if not lc_ledger_distinct(rows:, data:, edit slots:, edit variety: variety.as_mut_slice()): return -1
+		let _=lcl_add(s: b"# differing documents that also hold an unpublished inline box\t", edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_uint(value: as_u64(missing), edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: b"\n# variety\tdocuments\tlayout shapes\ttopologies\n", edit dst:, edit pos: pos.as_mut_slice())
+		let n=lc_ranges_name(corpus:, edit dst: name.as_mut_slice())
+		let _=lcl_add(s: name.as_slice().take(as_u32(n)), edit dst:, edit pos: pos.as_mut_slice())
+		let _=lc_ledger_columns(counts: variety.as_slice(), at: 0, n: 3, edit dst:, edit pos: pos.as_mut_slice())
+	return lc_ledger_tail(corpus:, cols:, used:, start:, counts: counts.as_slice(), reasons: reasons.as_slice(), data:, edit dst:, edit pos: pos.as_mut_slice())

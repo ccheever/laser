@@ -236,8 +236,14 @@ mod scaling {
         use crate::cl_ffi;
         include!(concat!(env!("CL_ADAPTER"), "/scale.rs"));
         pub fn witnesses() {
+            assert_eq!(column_names().collect::<Vec<_>>(),scale::COLUMNS.map(|c| c.0));
+            for kind in [forma::Kind::BoxShadow,forma::Kind::TextShadow] {
+                for s in ["0 1px 2px -exact-platform-color(ios named:space.md, #000000)","0 space.md -1px red","space.md 0 1px 2px red","space.md 0","0 space.md red,0 0 blue"] {
+                    assert_eq!(refusal(kind,"id",s),super::refusal(kind,"id",s),"{s:?}");
+                }
+            }
             for (i,(_,c)) in scale::COLUMNS.into_iter().enumerate() {
-                for s in ["space.lg", "radius.sm", "calc(space.md - 12px)", "0px space.md red", "0px min(space.md, 8px) inset"] {
+                for s in ["space.lg", "radius.sm", "CaLc(radius.full", "calc(space.md - 12px)", "0px space.md red", "0px min(space.md, 8px) inset"] {
                     assert_eq!(evaluate(s,i),scale::evaluate(s,c),"{s:?} {i}");
                     assert_eq!(shadow(s,i),scale::fold_lengths(s, |n| scale::of(n,c).map(scale::css)),"{s:?} {i}");
                 }
@@ -585,6 +591,9 @@ fn errors(v: Vec<LowerError>) -> Vec<(&'static str, String, Span)> {
     v.into_iter().map(|e| (e.id, e.message, e.span)).collect()
 }
 fn witnesses() {
+    probes::material();
+    probes::checked();
+    package_test::check();
     for value in [
         ParamValue::Number(f64::MAX.next_down()),
         ParamValue::Number(f64::MAX),
@@ -896,8 +905,27 @@ mod storage {
     }
 }
 mod probes {
+    use exact_forma as forma;
+    include!(concat!(env!("CL_ADAPTER"), "/checked.rs"));
+    include!(concat!(env!("CL_ADAPTER"), "/fold.rs"));
+    pub fn checked() {
+        let mut f=exact_forma::check("forma app\ntheme\n  app.fast = 7ms\n  app.slow = 8ms\n",&exact_forma::Vocab::default()).unwrap();
+        f.tokens.push(f.tokens[0].clone());
+        assert_eq!(motion_projection(&f),vec![("app.fast".into(),"7ms".into()),("app.slow".into(),"8ms".into()),("app.fast".into(),"7ms".into())]);
+        let index=Folded::new(&f);
+        assert_eq!(index.pick("app.fast",false),Some(0));
+        assert_eq!(index.pick("app.slow",false),Some(1));
+        assert_eq!(index.pick("app.slow",true),None);
+    }
     use crate::cl_ffi;
     include!(concat!(env!("CL_ADAPTER"), "/probe.rs"));
+    pub fn material() {
+        let design=exact_forma::parse("forma app\nparams\n  Tile.gap = 1px\n").unwrap();
+        let v=exact_forma::At{line:22,col:7,value:"18px".to_owned()};
+        let probe=probe_tables(&design,&[(0,&v)],"exact.probe0");
+        assert_eq!(probe.params[0].value,v);
+        assert_eq!(design.params[0].value.value,"1px");
+    }
     pub fn compare(s:&str,i:usize) {
         let candidate=format!("exact.probe{}{}",i%8,s);
         let names=["exact.probe0","exact.probe1.dial2","exact.probe03",s,&candidate];
@@ -995,4 +1023,30 @@ fn uses(file: &mut contract_syntax::File, s: &str, i: usize) {
         })
         .collect();
     assert_eq!(&indices[..n as usize], expected, "{read:?} {a:?} {b:?}");
+}
+
+mod package_test {
+    use crate::cl_ffi;
+    use exact_forma as forma;
+    use contract_syntax::DesignSource;
+    include!(concat!(env!("CL_ADAPTER"),"/package.rs"));
+    mod vars {
+        use super::*;
+        use crate::probes::Folded;
+        include!(concat!(env!("CL_ADAPTER"),"/declarations.rs"));
+        pub fn compare() {
+            let f=forma::check("forma app\ntheme\n  app.fast = 7ms\n  app.slow = 8ms\n",&forma::Vocab::default()).unwrap();
+            let names=vec!["param.x".to_owned(),"app.slow".to_owned()];
+            assert_eq!(variable_projection(&names,Some(&f),true),vec![(names[1].clone(),Some(forma::Kind::Duration))]);
+        }
+    }
+    pub fn check() {
+        vars::compare();
+        let design=forma::parse("forma app\ntheme\n  kit.fast = 3ms\n").unwrap();
+        let source=DesignSource{path:"kit.forma".into(),home:"kit".into(),source_id:7,bindable:false,package:Some("@scope/kit".into()),root:None,text:"forma kit\ntheme\n  kit.fast = 4ms\n  kit.next = 6ms\n".into()};
+        let d=merged_design(Some(design),&[source]).unwrap();
+        assert_eq!(d.tokens.len(),2);
+        assert_eq!(d.tokens[0].value.value,"3ms");
+        assert_eq!(d.tokens[1].name.line,(1<<28)+4);
+    }
 }

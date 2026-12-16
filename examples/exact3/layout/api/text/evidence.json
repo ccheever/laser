@@ -11,7 +11,11 @@
   "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "joined_sha256": "3566d5c59b8f7269262ec2803cc6366820e8f5be53dd3c6657f485cf83437728",
+  "module_sha256": {
+    "exchange.lsrk": "3bcc622d443397b2b94882a2d0dceed10be8b280ad045f7da8e2447eaa8094e3",
+    "postings.lsrk": "e5658138462eb18a6480b8de052ecab7d5fa4183920be6d85f02232bc0ffcf64"
+  },
+  "joined_sha256": "f02eae3fd58dc2583420d92f6710a063fa01b15a698b446c25081e9fdbe672da",
   "rung1": {
     "commands": [
       "laser verify text.lsrk --target={native64,wasm32} --lean --json",
@@ -20,16 +24,16 @@
       "laser build owned.lsrk --owner LaTextStorage --release --lean --emit-abi . --static-lib libowned.a"
     ],
     "native64": {
-      "approved": 1332,
-      "total": 2446,
-      "residual": 1114
+      "approved": 1494,
+      "total": 2686,
+      "residual": 1192
     },
     "wasm32": {
-      "approved": 1332,
-      "total": 2446,
-      "residual": 1114
+      "approved": 1494,
+      "total": 2686,
+      "residual": 1192
     },
-    "owner_sha256": "5b887c8b16001f9e3850d6932eb8c19496f2fbf5673a3f218f87c2347b0895af"
+    "owner_sha256": "e51fbaeecbc2f3dbaf770ca2e92cc565a19a7ee4f159f97ff0a2d05d59663f43"
   },
   "debug_table_sha256": "532d95848c14b78f13712d5b264d953be54b799e14757e17a0e0d47c683ee988",
   "rung2": {
@@ -40,6 +44,7 @@
       "laser test replay.lsrk --json",
       "laser test mutation.lsrk",
       "laser test replay.lsrk --json (retained line table and paragraph)",
+      "laser test replay.lsrk --json (shared shape dispatch, collector and posting lifetime)",
       "oracle/owner.py replays owner mutations on Wasm",
       "rustc -Copt-level=3 oracle/generated.rs with stock exact_layout and text_k",
       "oracle/witness.py replays the kmutate survivors on Wasm",
@@ -48,7 +53,7 @@
     ],
     "cases": 498,
     "test": {
-      "passed": 589,
+      "passed": 598,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -57,7 +62,7 @@
       ]
     },
     "owner": {
-      "passed": 6,
+      "passed": 8,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -65,7 +70,16 @@
         "pilot"
       ]
     },
-    "owner_witnesses_rejected": 12,
+    "dispatch": {
+      "passed": 1,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "owner_witnesses_rejected": 14,
     "generated": {
       "seed": 20261215,
       "ordering_seed": 20261216,
@@ -329,7 +343,7 @@
       }
     ],
     "mutations_rejected": 50,
-    "witnesses_rejected": 112,
+    "witnesses_rejected": 120,
     "wasm_vectors": 498,
     "vectors_sha256": "3a015a354f0fa1d56ce2ae48d15a654c1aebd62318000805abee4f6d076d3b8d",
     "line_vectors": 35,
@@ -356,8 +370,8 @@
     "suites": {
       "routes": {
         "wide_cases": 49,
-        "skips_rejected": 72,
-        "answers_rejected": 72,
+        "skips_rejected": 73,
+        "answers_rejected": 73,
         "entries": [
           "font",
           "default_font",
@@ -393,6 +407,7 @@
           "valid",
           "shaper",
           "shape",
+          "direct_shape",
           "accept",
           "glyph",
           "metrics",

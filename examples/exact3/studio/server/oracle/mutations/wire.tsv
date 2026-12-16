@@ -1,0 +1,42 @@
+76c2be5eb0e326ac4af9a7b0e66868f14036e54bf776d0e919e0d3067bfcda01
+file	line	class	was	became	result	seconds	source
+wire.lsrk	6	1	pos==SS_BAD or pos>dst.len or s.len>dst.len-pos	false	refused	22	if pos==SS_BAD or pos>dst.len or s.len>dst.len-pos: return SS_BAD
+wire.lsrk	6	1	>	>=	refused	16	if pos==SS_BAD or pos>dst.len or s.len>dst.len-pos: return SS_BAD
+wire.lsrk	6	1	>	>=	refused	9	if pos==SS_BAD or pos>dst.len or s.len>dst.len-pos: return SS_BAD
+wire.lsrk	6	1	pos==SS_BAD or pos>dst.len or s.len>dst.len-pos	true	refused	16	if pos==SS_BAD or pos>dst.len or s.len>dst.len-pos: return SS_BAD
+wire.lsrk	6	1	or	and	refused	19	if pos==SS_BAD or pos>dst.len or s.len>dst.len-pos: return SS_BAD
+wire.lsrk	6	1	or	and	refused	18	if pos==SS_BAD or pos>dst.len or s.len>dst.len-pos: return SS_BAD
+wire.lsrk	6	1	==	!=	refused	12	if pos==SS_BAD or pos>dst.len or s.len>dst.len-pos: return SS_BAD
+wire.lsrk	14	1	false	true	refused	16	let n=base_digits(bits: x, is_signed: false, edit dst: tmp.as_mut_slice())
+wire.lsrk	18	1	status==200	true	refused	8	if status==200: return ss_put(edit dst:,pos:,s:b"OK")
+wire.lsrk	18	1	==	!=	refused	7	if status==200: return ss_put(edit dst:,pos:,s:b"OK")
+wire.lsrk	19	1	==	!=	refused	17	if status==400: return ss_put(edit dst:,pos:,s:b"Bad Request")
+wire.lsrk	19	1	status==400	true	refused	17	if status==400: return ss_put(edit dst:,pos:,s:b"Bad Request")
+wire.lsrk	20	1	==	!=	refused	13	if status==403: return ss_put(edit dst:,pos:,s:b"Forbidden")
+wire.lsrk	20	1	status==403	false	refused	8	if status==403: return ss_put(edit dst:,pos:,s:b"Forbidden")
+wire.lsrk	21	1	status==404	true	refused	7	if status==404: return ss_put(edit dst:,pos:,s:b"Not Found")
+wire.lsrk	21	1	status==404	false	refused	12	if status==404: return ss_put(edit dst:,pos:,s:b"Not Found")
+wire.lsrk	22	1	==	!=	refused	17	if status==405: return ss_put(edit dst:,pos:,s:b"Method Not Allowed")
+wire.lsrk	22	1	status==405	true	refused	11	if status==405: return ss_put(edit dst:,pos:,s:b"Method Not Allowed")
+wire.lsrk	23	1	status==408	false	refused	15	if status==408: return ss_put(edit dst:,pos:,s:b"Request Timeout")
+wire.lsrk	23	1	status==408	true	refused	12	if status==408: return ss_put(edit dst:,pos:,s:b"Request Timeout")
+wire.lsrk	24	1	status==413	true	refused	8	if status==413: return ss_put(edit dst:,pos:,s:b"Payload Too Large")
+wire.lsrk	24	1	status==413	false	refused	11	if status==413: return ss_put(edit dst:,pos:,s:b"Payload Too Large")
+wire.lsrk	25	1	status==503	false	refused	12	if status==503: return ss_put(edit dst:,pos:,s:b"Service Unavailable")
+wire.lsrk	29	1	==	!=	refused	26	if kind==0: return ss_put(edit dst:,pos:,s:b"text/plain")
+wire.lsrk	29	1	kind==0	false	refused	13	if kind==0: return ss_put(edit dst:,pos:,s:b"text/plain")
+wire.lsrk	29	1	kind==0	true	refused	10	if kind==0: return ss_put(edit dst:,pos:,s:b"text/plain")
+wire.lsrk	30	1	==	!=	refused	12	if kind==1: return ss_put(edit dst:,pos:,s:b"text/html; charset=utf-8")
+wire.lsrk	30	1	kind==1	true	refused	12	if kind==1: return ss_put(edit dst:,pos:,s:b"text/html; charset=utf-8")
+wire.lsrk	30	1	kind==1	false	refused	10	if kind==1: return ss_put(edit dst:,pos:,s:b"text/html; charset=utf-8")
+wire.lsrk	31	1	==	!=	refused	22	if kind==2: return ss_put(edit dst:,pos:,s:b"application/json")
+wire.lsrk	32	1	kind==3	false	refused	11	if kind==3: return ss_put(edit dst:,pos:,s:b"text/javascript; charset=utf-8")
+wire.lsrk	32	1	kind==3	true	refused	8	if kind==3: return ss_put(edit dst:,pos:,s:b"text/javascript; charset=utf-8")
+wire.lsrk	32	1	==	!=	refused	6	if kind==3: return ss_put(edit dst:,pos:,s:b"text/javascript; charset=utf-8")
+wire.lsrk	33	1	kind==4	false	refused	7	if kind==4: return ss_put(edit dst:,pos:,s:b"text/css; charset=utf-8")
+wire.lsrk	59	1	entropy.len!=32 or dst.len<64	false	rechecked	20	if entropy.len!=32 or dst.len<64: return false
+wire.lsrk	59	1	or	and	rechecked	10	if entropy.len!=32 or dst.len<64: return false
+wire.lsrk	59	1	!=	==	refused	7	if entropy.len!=32 or dst.len<64: return false
+wire.lsrk	59	1	entropy.len!=32 or dst.len<64	true	refused	16	if entropy.len!=32 or dst.len<64: return false
+wire.lsrk	59	1	<	<=	refused	12	if entropy.len!=32 or dst.len<64: return false
+wire.lsrk	60	1	==	!=	refused	10	return base_hex(s:entropy,edit dst:)==64

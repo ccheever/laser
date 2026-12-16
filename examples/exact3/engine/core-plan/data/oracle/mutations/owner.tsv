@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+owner.lsrk	2	3	0	1	refused	5	ids: Arena[u32]=arena_new(0)
+owner.lsrk	3	3	0	1	refused	5	writes: Arena[u32]=arena_new(0)
+owner.lsrk	4	3	0	1	refused	6	used: u32=0
+owner.lsrk	13	1	n!=CP_DATA_NONE	true	refused	27	if n!=CP_DATA_NONE: used=n
+owner.lsrk	13	1	n!=CP_DATA_NONE	false	refused	14	if n!=CP_DATA_NONE: used=n
+owner.lsrk	13	1	!=	==	refused	7	if n!=CP_DATA_NONE: used=n

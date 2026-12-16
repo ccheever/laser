@@ -1197,3 +1197,113 @@ fn bounds11() {
     let r = record_release(&v, Some(101), Some(&stamp(2, 100, 200, &|_| {})), &tg, &RingEd25519Verifier, policy);
     eprintln!("bounds11 caller: {:?}", r.as_ref().map(|x| x.next_state.timestamp_seq_floor).err());
 }
+
+// Rotation and self-signature edges: a next root naming another domain, a
+// version jump, a next root issued in the future, a next root its own new
+// keys do not sign, an overlapping epoch list at floor 0 and 1, a clock at
+// a multiple of 256, a time floor in the future for the chain alone and for
+// the self-signature check, sixteen bad signatures from one key, and a root
+// issued in the future or signed by too few keys checked on its own.
+fn bounds12() {
+    let (a, b, c, d, t) = (kp(161), kp(162), kp(163), kp(164), kp(165));
+    let (s0, s1) = (kp(166), kp(167));
+    let policy = VerifierPolicy::default();
+    let head = FreshnessPolicy::SignedHead { max_age_secs: 300 };
+    let id = |k: &Ed25519KeyPair| {
+        let mut raw = [0u8; 32];
+        raw.copy_from_slice(k.public_key().as_ref());
+        exact_trust::key_id(&raw)
+    };
+    let root = make_root(1, 100, 2000, head, &[&a, &b], &[&t], &[&s0], &[&a, &b]);
+    let state = initial_state(root.clone(), 100);
+    let next_meta = exact_trust::parse_root(&make_root(2, 100, 2000, head, &[&a, &b], &[&t], &[&s0, &s1], &[&a, &b])).unwrap().1;
+    let chain = |st: &TrustState, now: u64, next: &[u8]| {
+        let r = record_chain(st, Some(now), &[next], &RingEd25519Verifier, policy);
+        eprintln!("bounds12 chain: {:?}", r.as_ref().map(|x| x.next_state.timestamp_floor_keys.clone()).map_err(|e| &e.error));
+    };
+    let mut m = next_meta.clone();
+    m.domain = "other.example".into();
+    chain(&state, 101, &sign_payload(&serialize_root(&m), &[&a, &b]));
+    let mut m = next_meta.clone();
+    m.version = 3;
+    chain(&state, 101, &sign_payload(&serialize_root(&m), &[&a, &b]));
+    let mut m = next_meta.clone();
+    m.issued_at = 402;
+    chain(&state, 101, &sign_payload(&serialize_root(&m), &[&a, &b]));
+    let fresh = make_root(2, 100, 2000, head, &[&c, &d], &[&t], &[&s0], &[&a, &b, &c]);
+    chain(&state, 101, &fresh);
+    let next = sign_payload(&serialize_root(&next_meta), &[&a, &b]);
+    for floor in [0, 1] {
+        let mut st = state.clone();
+        st.timestamp_seq_floor = floor;
+        st.timestamp_floor_keys = Some(vec![id(&s0)]);
+        chain(&st, 101, &next);
+    }
+    let late = make_targets(1, 400, 600, "h", &[&t]);
+    let r = record_update(&state, Some(512), &[], None, &late, &RingEd25519Verifier, policy);
+    eprintln!("bounds12 now 512: {:?}", r.as_ref().err().map(|e| &e.error));
+    let mut st = state.clone();
+    st.time_floor = 1000;
+    let r = record_chain(&st, Some(101), &[], &RingEd25519Verifier, policy);
+    eprintln!("bounds12 floor: {:?}", r.as_ref().err().map(|e| &e.error));
+    // Sixteen bad signatures from the one targets key.
+    let text = String::from_utf8(make_targets(1, 100, 400, "h", &[&t])).unwrap();
+    let payload = text.split_once("\n---\n").unwrap().0.to_string();
+    let sigs: Vec<SignatureEntry> = (0..16u8)
+        .map(|i| {
+            let mut s = [0u8; 64];
+            s.copy_from_slice(t.sign(payload.as_bytes()).as_ref());
+            s[0] ^= i + 1;
+            SignatureEntry { key_id: id(&t), signature: s }
+        })
+        .collect();
+    let env = encode_envelope(&payload, &sigs);
+    let r = record_update(&state, Some(101), &[], None, env.as_bytes(), &RingEd25519Verifier, policy);
+    eprintln!("bounds12 sixteen: {:?}", r.as_ref().err().map(|e| &e.error));
+    // The self-signature check: a time floor in the future, a root issued
+    // in the future, a root signed by one of its two keys.
+    let mut ahead = exact_trust::parse_root(&root).unwrap().1;
+    ahead.issued_at = 1000;
+    let ahead = sign_payload(&serialize_root(&ahead), &[&a, &b]);
+    let alone = make_root(1, 100, 2000, head, &[&a, &b], &[&t], &[&s0], &[&a]);
+    for (bytes, floor) in [(root.clone(), 1000), (ahead, 0), (alone, 0)] {
+        let mut st = initial_state(bytes, 100);
+        st.time_floor = floor;
+        let n = Some(101);
+        let dp = packet(0, &st, n, &[], None, &[], policy, Default::default());
+        let trace = Trace::default();
+        let r = exact_trust::verify_root_self_signature(&st.root_bytes, n, &trace, policy);
+        eprintln!("bounds12 self: {:?}", r.as_ref().err());
+        emit(dp, trace, None, false, Default::default(), 0, r.as_ref().err());
+    }
+    // A caller-built automated root whose timestamp role needs two of its
+    // two keys, with a timestamp signed by one.
+    let auto = FreshnessPolicy::Automated { max_age_secs: 300 };
+    let aroot = make_root(1, 100, 2000, auto, &[&a, &b], &[&t], &[&s0, &s1], &[&a, &b]);
+    let mut v = record_chain(&initial_state(aroot, 100), Some(101), &[], &RingEd25519Verifier, policy).unwrap();
+    v.root.timestamp.threshold = 2;
+    let tg = make_targets(1, 100, 400, "h", &[&t]);
+    let ts = make_timestamp(1, 100, 200, 1, &tg, &[&s0]);
+    let r = record_release(&v, Some(101), Some(&ts), &tg, &RingEd25519Verifier, policy);
+    eprintln!("bounds12 caller: {:?}", r.as_ref().err());
+}
+// The shortest request: empty domain, channel and root bytes, no stamp,
+// targets, epoch list or chain. K reads exactly the 352-byte header.
+fn bounds13() {
+    let policy = VerifierPolicy::default();
+    let mut st = initial_state(Vec::new(), 0);
+    st.domain.clear();
+    st.channel.clear();
+    for n in [None, Some(0)] {
+        let dp = packet(0, &st, n, &[], None, &[], policy, Default::default());
+        assert_eq!(dp.len(), 352);
+        let trace = Trace::default();
+        let r = exact_trust::verify_root_self_signature(&st.root_bytes, n, &trace, policy);
+        eprintln!("bounds13 self: {:?}", r.as_ref().err());
+        emit(dp, trace, None, false, Default::default(), 0, r.as_ref().err());
+        let r = record_chain(&st, n, &[], &RingEd25519Verifier, policy);
+        eprintln!("bounds13 chain: {:?}", r.as_ref().err().map(|e| &e.error));
+        let r = record_update(&st, n, &[], None, b"", &RingEd25519Verifier, policy);
+        eprintln!("bounds13 update: {:?}", r.as_ref().err().map(|e| &e.error));
+    }
+}

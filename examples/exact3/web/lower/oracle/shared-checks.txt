@@ -10,3 +10,4 @@ kmutate: witness_review.lsrk: 66 possible faults, trying 8; unchanged copy passe
 kmutate: witness_review.lsrk: 8 seeded, 6 refused, 0 timed out, 2 SURVIVED
   SURVIVED witness_review.lsrk:3  `false` -> `true`   if rows.len%6!=0: return false
   SURVIVED witness_review.lsrk:30  `<` -> `<=`   if web_lower_put(edit dst: rebuilt, pos: 0, s: previous)<0: return -1
+The first per-entry replacement sweep stopped at web_lower_template_slot. Changing the returned ten-byte length to eleven left the exact-sized Vec unchanged after truncate. The revised probe shortens positive lengths to force an observable change.

@@ -136,6 +136,8 @@ def main():
     tests['bounds']=''
     tests['audit']=''
     tests['tree']=''
+    tests['rows']=''
+    tests['space']=''
     tests['limits']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))

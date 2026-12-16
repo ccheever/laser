@@ -1,0 +1,99 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "schema_sha256": "a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520",
+  "cwd": "shared",
+  "command": "$LASER test model_work_tests.lsrk animation_work_tests.lsrk playing_slots_tests.lsrk --json",
+  "native": {
+    "ok": true,
+    "passed": 7,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "model_work_tests.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_g3_model_work_pass",
+            "status": "passed"
+          },
+          {
+            "name": "test_g3_model_work_width",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      },
+      {
+        "path": "animation_work_tests.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_g3_motion_counts",
+            "status": "passed"
+          },
+          {
+            "name": "test_g3_motion_retention",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      },
+      {
+        "path": "playing_slots_tests.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_g3_playing_prefix",
+            "status": "passed"
+          },
+          {
+            "name": "test_g3_playing_refusal",
+            "status": "passed"
+          },
+          {
+            "name": "test_g3_playing_stride",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  },
+  "wasm": [
+    {
+      "build": "$LASER build model_work_tests.lsrk --release --target=wasm32 --lean -o suite.wasm",
+      "run": "node ../oracle/wasm.mjs laser_test_g3_model_work_pass laser_test_g3_model_work_width",
+      "passed": 2,
+      "sha256": "262323585cb3a299591ae736b2fd7cd5b41ccadbbff885ee00b34a8650664ce7"
+    },
+    {
+      "build": "$LASER build animation_work_tests.lsrk --release --target=wasm32 --lean -o suite.wasm",
+      "run": "node ../oracle/wasm.mjs laser_test_g3_motion_counts laser_test_g3_motion_retention",
+      "passed": 2,
+      "sha256": "2d2182b9df038ad74faede1b85894bd56e4a98ae40f67545bf6378ce6052a1a8"
+    },
+    {
+      "build": "$LASER build playing_slots_tests.lsrk --release --target=wasm32 --lean -o suite.wasm",
+      "run": "node ../oracle/wasm.mjs laser_test_g3_playing_prefix laser_test_g3_playing_refusal laser_test_g3_playing_stride",
+      "passed": 3,
+      "sha256": "dd3fc339d674e313a28afc46bca13bffc9fd0e62aaf2f5d3d770258abaab08e8"
+    }
+  ]
+}

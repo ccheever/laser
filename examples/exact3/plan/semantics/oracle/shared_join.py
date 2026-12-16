@@ -4,6 +4,12 @@ import re,shutil
 
 def imported(plan, work, body):
     lines=[]
+    if 'fn plan_semantics_load(' in body:
+        # Keep the shared Plan's private dependencies in its module.
+        ops=(Path(__file__).parent/'adapter/plan_ops.lsrk').read_text()
+        shutil.copyfile(plan/'shared/plan.lsrk',work/'plan.lsrk')
+        lines.extend(re.findall(r'(?m)^from .*',ops))
+        body+='\n'+re.sub(r'(?m)^from .*\n','',ops)
     providers={}
     for stem,kind in [('records','record'),('rows','fn'),('tables','fn')]:
         path=plan/'shared'/(stem+'.lsrk')

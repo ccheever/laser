@@ -1,0 +1,35 @@
+from "schema.lsrk" import AshAnchor, AshEvent
+
+// The anchor holds the projection as the world saw it, widened only after
+// the f32 divide. The latest sample may have a different density.
+@export_abi
+pub fn ash_origin(edit origins: Slice[AshAnchor], id, x, y, d: u32) -> bool:
+	if id>=origins.len: return false
+	let scale=f32_from_bits(d)
+	origins[id]=AshAnchor(x: f32_to_f64(f32_from_bits(x)/scale), y: f32_to_f64(f32_from_bits(y)/scale))
+	return true
+
+@export_abi
+pub fn ash_excursion(origins: Slice[AshAnchor], id: u32, ax, ay, bx, by: f64) -> bool:
+	if id>=origins.len: return false
+	let origin=origins[id]
+	return ash_farther(ox: origin.x, oy: origin.y, ax:, ay:, bx:, by:)
+
+// Admission and filling a new immutable row happen together. The caller
+// pins a successful row beside its optional sealed move run.
+@export_abi
+pub fn ash_packet(edit q: Slice[u32], moves: u32, edit row: AshEvent, tag: u32, id: i32, stamp, wall: u64, phase, a, b, c, flag: u32) -> u32:
+	if q.len<2: return 64
+	if tag>6: return 64
+	let slot=ash_settle(edit q:, moves:)
+	if slot==64: return 64
+	row.tag=tag
+	row.id=id
+	row.at_ns=stamp
+	row.wall_ns=wall
+	row.phase=phase
+	row.a=a
+	row.b=b
+	row.c=c
+	row.flag=flag
+	return slot

@@ -41,20 +41,48 @@ patch. A borrowed frame or scratch view never survives its call.
 
 ## Checks and boundaries
 
-Run `./geometry/check.sh integrated` from the crate directory. The
-pinned observer uses the original query fixture constructors, writes
-bit patterns for every active field and checks validation refusals.
-The native projection runs these inputs again through generated K
-bindings. Bypass runs replace one method at a time and must change the
-output. The stream driver compares one million tables, including short
-reads, extra bytes, invalid counts, invalid sealed items and nonzero
-start offsets. Every success is encoded again. The native Cargo tests
-are copied unmodified to a scratch workspace and checked byte for byte.
+From this directory run `./check.sh` with the compiler, Rust tree and
+build directories from PORTING.md. The default mode is `integrated`.
+The following commands let a reviewer repeat a particular stage.
 
-World resource access, authored query validation, spatial indexing,
-terrain source facets and the game/physics/core query consumer still
-have Rust clients. These limit the claim for the module and query files.
-See coverage.csv and the crate report for the exact scope.
+| Command | Work |
+|---|---|
+| `./check.sh differential` | Rebuild Wasm, all three test arms and the native observer. Reharvest Rust answers, compare every row, check bypasses and run the stream and shared record tests. |
+| `./check.sh integrated` | Add the copied Cargo workspace, physics-hulls, full 3D and query bypass controls. Compare actual failures with unmodified Rust. |
+| `./check.sh mutate` | Refresh the bounded kmutate sweep for changed inputs. Each worker has a private scratch copy. |
+| `./check.sh bench` | Print 11 raw sample pairs and Rust controls for mixed primitive mass. |
+
+The observer uses the original query fixture constructors. It records
+bit patterns for active fields, order, error returns and progress.
+One million table streams include short reads, extra bytes, invalid
+counts, invalid topology and nonzero start offsets. Every success is
+encoded again. The grouped check reuses the 215 seeded rejections only
+for matching code, compiler, vectors and replay. The separate sweep
+has its own input hashes in sweep.json.
+
+The native check verifies the test files against the pin. It runs the
+assigned cases and the dependent with ignored tests enabled, then runs
+the full 3D suite with Cargo's normal selection. A matching stock
+failure passes the regression comparison but leaves `rung3_passed`
+false. See integration.json for the full assertions and evidence.json
+for commands and counts. Counts from overlapping runs are separate.
+
+K selects the necessary columns, validates the reference and chooses
+the next convex part or triangle. The extended native build uses the
+vendored physics-core query constructor and the broad, terrain and body
+providers. The regular four-group build takes typed Rust clients at
+those boundaries. Rust still owns the World, authored shape retrieval,
+evolving field reader, retained table mirrors, visitor closures and
+downstream query work. The shared-record tests borrow the lead's actual
+records in a separate join. See NOTES.md for the remaining dependencies.
+
+### Line counts
+
+The 18 production sources in join have 1,501 lines. The local oracle
+has 478 lines of handwritten Rust adapters, 683 lines of other Rust
+(including the benchmark), 721 lines of K probes and 524 lines of
+Python. These counts exclude generated bindings, lead scripts and
+other groups' providers. No scaffolding contributes to coverage.
 
 ## Swept regions
 
@@ -97,3 +125,32 @@ The bridge uses temporary keys for a single call. The replay also
 checks distinct generations and ordinals, the optional lower bound,
 every live point and the original private nearest-point calculation.
 Both calculations use the convex provider's unsigned depth key.
+
+## Rust interface and ownership
+
+The following map covers the three assigned production files, including
+crate-visible entries. A provider name identifies the group supplying
+that implementation. The coverage table records the tested subset.
+
+| Rust entry | K entry or representation | Owner and lifetime |
+|---|---|---|
+| ConvexHull3D, TriMesh3D reexports | P3Hull, P3Mesh | Convex and mesh seal immutable words |
+| Shapes3D, seal, Data | P3Shapes, p3_shapes_seal, p3_shapes_schema, p3_shapes_encode, p3_shapes_decode | Shape table owns the words, World retains each snapshot. Reader lends the evolving field plan |
+| Geometry, Kind, read, from_shape, profile_shape | P3ConvexFrame, P3GeoInput, p3_geo_read, p3_from_shape, p3_geo_profile | Caller lends collider, optional reference, table and motion rows. K validates before returning a frame |
+| attach, place, placed | p3_geo_attach, p3_geo_place | Caller retains local frame and replaces placed copy |
+| child_reach, reach, turn | p3_geo_child, p3_geo_size | Core and rounded distances by value |
+| solid_radius, sweep_slop, bounds, lowest, interior | p3_geo_limit, p3_geo_bounds, p3_geo_lowest, p3_geo_inside | Sealed store loan and frame value |
+| len, part, cluster_intersects | p3_geo_len, P3PartRow, p3_geo_intersects | Ordinal borrows placement and cluster range |
+| Part capsule_travel, is_mesh, arm, clamp_normal, interior | p3_capsule_travel, frame tag, p3_part_arm, p3_clamp_normal, p3_geo_inside | Values valid for current placement |
+| canonical, separating_axis, face_height, covers, front | p3_geo_canonical, p3_separating_axis, p3_geo_height, p3_geo_covers, p3_geo_front | Read-only part loans |
+| Proxy local_plane, support_plane, authored_support | p3_local_plane, p3_authored_support | Child offset, relative input and root pose loaned for one axis |
+| Witness, Patch, nearest | P3Witness, P3Patch, p3_geo_nearest | Patch owns up to four ordered witnesses |
+| GeoScratch, held_bytes | P3ContactScratch, p3_scratch_charge | Temporary arenas released by K, Rust reports retained adapter buffers |
+| contact, sweep_patch, source_contact | p3_part_contact, p3_owned_contact, p3_owned_mesh_contact, terrain p3_owned_source_contact | Per-call scratch, counters only published on success |
+| sweep_regions | p3_sweep_pair, p3_sweep_scan, p3_sweep_pick | Caller lends ranking and output buffers, consumer provides rank callbacks |
+| source_offset, source_patch, mesh_window | frame centre, terrain source and window providers | Source owns visible and ghost facets |
+| VolumeMoment, volume_moment | p3_volume_moment, p3_geo_mass | Optional result owns volume, centre and six inertia components |
+| PLANAR_QUERY, cast_shape | p3_query_planar, p3_cast_shape, p3_query_finite | Query caller retains validated pose and owns output loans |
+| Frame new, place, reach, Geometry query_core | P3MeshFrame, p3_query_frame, p3_query_place, p3_query_reach, p3_query_core, p3_query_fill, physics-core pc_convex | Binary64 values, topology and coordinates loaned for conversion to Convex |
+| query_parts | p3_query_parts, p3_query_node, p3_query_corner | Caller owns resumable cursor and visit closure |
+| query_leaves, query_node_visits | broad p3_tree_begin, p3_tree_query, P3TreeWalk.visits | Derived owns tree, visitor consumes ordered ids |

@@ -1,192 +1,255 @@
-file	line	was	became	result
-values/view.lsrk	5	or	and	refused
-values/view.lsrk	6	c[11]==0 or c[11]>=0x7f800000	false	refused
-values/view.lsrk	7	c[10]==1	true	refused
-values/view.lsrk	8	c[11]>=0x40490fdb	false	refused
-values/view.lsrk	9	c[12]==0 or c[12]>=0x7f800000	true	refused
-values/view.lsrk	10	(c[13]&0x7fffffff)>=0x7f800000	true	refused
-values/view.lsrk	17	<	<=	refused
-values/view.lsrk	17	src.len<31 or mixed.len<15	false	refused
-values/view.lsrk	20	not	(removed)	refused
-values/view.lsrk	24	src[10]==src[25]	false	refused
-values/view.lsrk	31	x<zero	true	refused
-values/view.lsrk	38	m.len<16 or r>3	true	refused
-values/view.lsrk	50	src.len<39 or m.len<26	false	refused
-values/view.lsrk	52	fault!=4	true	refused
-values/view.lsrk	56	!=	==	refused
-values/view.lsrk	59	!=	==	refused
-values/view.lsrk	59	status!=0 and src[10]==src[25]	true	refused
-values/view.lsrk	65	==	!=	refused
-values/view.lsrk	74	pixel	false	refused
-values/view.lsrk	74	pixel	true	refused
-values/view.lsrk	82	!=	==	refused
-values/view.lsrk	83	or	and	refused
-values/view.lsrk	83	width==0 or height==0 or src[31]<width or src[32]<height	true	refused
-values/view.lsrk	83	==	!=	refused
-values/view.lsrk	98	snap	false	refused
-values/view.lsrk	105	<	<=	refused
-values/view.lsrk	107	==	!=	refused
-values/view.lsrk	108	fault!=3	true	refused
-values/view.lsrk	109	==	!=	refused
-values/view.lsrk	110	sy==zero	true	refused
-values/view.lsrk	112	not rc_axis(edit m:,r: 0,axis: right,t:,scale: one/(h*aspect),offset: sx)	true	refused
-values/view.lsrk	113	not rc_axis(edit m:,r: 1,axis: up,t:,scale: one/h,offset: sy)	true	refused
-values/view.lsrk	113	not	(removed)	refused
-values/view.lsrk	118	not rc_axis(edit m:,r: 0,axis: right,t:,scale: f/aspect,offset: zero)	false	refused
-values/view.lsrk	118	not rc_axis(edit m:,r: 0,axis: right,t:,scale: f/aspect,offset: zero)	true	refused
-values/view.lsrk	120	not	(removed)	refused
-values/view.lsrk	125	fault==1	true	refused
-values/view.lsrk	127	j==3	true	refused
-values/view.lsrk	128	sx!=zero or fault==2	false	refused
-values/view.lsrk	129	or	and	refused
-values/project.lsrk	2	or	and	refused
-values/project.lsrk	2	m.len<16 or r>3	true	refused
-values/project.lsrk	2	m.len<16 or r>3	false	refused
-values/project.lsrk	2	>	>=	refused
-values/project.lsrk	2	<	<=	refused
-values/project.lsrk	3	+	-	refused
-values/project.lsrk	3	+	-	refused
-values/project.lsrk	3	+	-	refused
-values/project.lsrk	3	+	-	refused
-values/project.lsrk	3	+	-	refused
-values/project.lsrk	9	or	and	refused
-values/project.lsrk	9	<	<=	refused
-values/project.lsrk	9	m.len<26 or query.len<9 or dst.len<6	false	refused
-values/project.lsrk	9	m.len<26 or query.len<9 or dst.len<6	true	refused
-values/project.lsrk	9	<	<=	refused
-values/project.lsrk	9	<	<=	refused
-values/project.lsrk	9	or	and	refused
-values/project.lsrk	13	!=	==	refused
-values/project.lsrk	18	pair	false	refused
-values/project.lsrk	18	pair	true	refused
-values/project.lsrk	22	w<=zero	false	refused
-values/project.lsrk	22	w<=zero	true	refused
-values/project.lsrk	22	<=	<	refused
-values/project.lsrk	31	not pair	false	refused
-values/project.lsrk	31	not pair	true	refused
-values/project.lsrk	31	not	(removed)	refused
-values/project.lsrk	32	+	-	refused
-values/project.lsrk	32	+	-	refused
-values/project.lsrk	33	+	-	refused
-values/project.lsrk	37	+	-	refused
-values/project.lsrk	38	-	+	refused
-values/project.lsrk	39	query[7]!=0 and m[25]!=0	true	refused
-values/project.lsrk	39	!=	==	refused
-values/project.lsrk	39	query[7]!=0 and m[25]!=0	false	refused
-values/project.lsrk	39	and	or	refused
-values/project.lsrk	39	!=	==	refused
-values/project.lsrk	41	+	-	refused
-values/project.lsrk	43	+	-	refused
-values/project.lsrk	44	+	-	refused
-values/project.lsrk	46	+	-	refused
-values/faults.lsrk	5	tag>=125 or word!=(tag>>6)	true	refused
-values/faults.lsrk	5	tag>=125 or word!=(tag>>6)	false	refused
-values/faults.lsrk	5	or	and	refused
-values/faults.lsrk	5	!=	==	refused
-values/faults.lsrk	5	>=	>	refused
-values/faults.lsrk	5	>>	<<	refused
-values/faults.lsrk	5	125	124	refused
-values/faults.lsrk	5	6	7	refused
-values/faults.lsrk	5	6	5	refused
-values/faults.lsrk	5	0	1	refused
-values/faults.lsrk	5	125	126	refused
-values/faults.lsrk	6	&	|	refused
-values/faults.lsrk	6	<<	>>	refused
-values/faults.lsrk	6	1	2	refused
-values/faults.lsrk	6	63	62	refused
-values/faults.lsrk	6	63	64	refused
-values/faults.lsrk	6	1	0	refused
-values/faults.lsrk	10	not enabled	true	refused
-values/faults.lsrk	10	not enabled	false	refused
-values/faults.lsrk	10	false	true	refused
-values/faults.lsrk	10	not	(removed)	refused
-values/faults.lsrk	11	0	1	refused
-values/faults.lsrk	12	1	0	refused
-values/faults.lsrk	12	1	2	refused
-values/faults.lsrk	13	!=	==	refused
-values/faults.lsrk	13	|	&	refused
-values/faults.lsrk	13	&	|	refused
-values/faults.lsrk	13	&	|	refused
-values/faults.lsrk	13	0	1	refused
-values/looks.lsrk	5	0x13b3f5afa0862d1c	0x13b3f5afa0862d1b	refused
-values/looks.lsrk	5	0x13b3f5afa0862d1c	0x13b3f5afa0862d1d	refused
-values/looks.lsrk	9	0xffc28d752b99bd39	0xffc28d752b99bd38	refused
-values/looks.lsrk	9	0xffc28d752b99bd39	0xffc28d752b99bd3a	refused
-values/looks.lsrk	13	0	1	refused
-values/looks.lsrk	17	2	3	refused
-values/looks.lsrk	17	2	1	refused
-values/looks.lsrk	22	!=	==	refused
-values/looks.lsrk	22	a.len!=10 or b.len!=10	true	refused
-values/looks.lsrk	22	false	true	refused
-values/looks.lsrk	22	or	and	refused
-values/looks.lsrk	22	!=	==	refused
-values/looks.lsrk	22	a.len!=10 or b.len!=10	false	refused
-values/looks.lsrk	22	10	11	refused
-values/looks.lsrk	22	10	9	refused
-values/looks.lsrk	22	10	9	refused
-values/looks.lsrk	22	10	11	refused
-values/looks.lsrk	23	<	<=	refused
-values/looks.lsrk	23	10	9	refused
-values/looks.lsrk	23	10	11	refused
-values/looks.lsrk	24	false	true	refused
-values/looks.lsrk	24	f32_from_bits(a[i])!=f32_from_bits(b[i])	false	refused
-values/looks.lsrk	24	f32_from_bits(a[i])!=f32_from_bits(b[i])	true	refused
-values/looks.lsrk	24	!=	==	refused
-values/looks.lsrk	25	true	false	refused
-values/refusal.lsrk	9	==	!=	refused
-values/refusal.lsrk	9	tag==0 or tag==5	false	refused
-values/refusal.lsrk	9	or	and	refused
-values/refusal.lsrk	9	==	!=	refused
-values/refusal.lsrk	9	tag==0 or tag==5	true	refused
-values/refusal.lsrk	10	==	!=	refused
-values/refusal.lsrk	13	n==0xffffffff	true	refused
-values/refusal.lsrk	13	n==0xffffffff	false	refused
-values/refusal.lsrk	13	==	!=	refused
-values/refusal.lsrk	14	==	!=	refused
-values/refusal.lsrk	14	tag==3 or tag==6	true	refused
-values/refusal.lsrk	14	tag==3 or tag==6	false	refused
-values/refusal.lsrk	14	or	and	refused
-values/refusal.lsrk	14	==	!=	refused
-values/refusal.lsrk	20	tag==0	false	refused
-values/refusal.lsrk	20	tag==0	true	refused
-values/refusal.lsrk	20	==	!=	refused
-values/refusal.lsrk	21	!=	==	refused
-values/refusal.lsrk	21	tag!=1	false	refused
-values/refusal.lsrk	21	tag!=1	true	refused
-values/refusal.lsrk	22	sampled	false	refused
-values/refusal.lsrk	22	sampled	true	refused
-values/refusal.lsrk	27	tag==0	false	refused
-values/refusal.lsrk	27	tag==0	true	refused
-values/refusal.lsrk	27	==	!=	refused
-values/refusal.lsrk	28	tag==1	true	refused
-values/refusal.lsrk	28	tag==1	false	refused
-values/refusal.lsrk	28	==	!=	refused
-values/refusal.lsrk	29	tag==2	true	refused
-values/refusal.lsrk	29	==	!=	refused
-values/refusal.lsrk	29	tag==2	false	refused
-values/refusal.lsrk	30	tag==3	true	refused
-values/refusal.lsrk	30	==	!=	refused
-values/refusal.lsrk	30	tag==3	false	refused
-values/refusal.lsrk	31	==	!=	refused
-values/refusal.lsrk	31	tag==4	false	refused
-values/refusal.lsrk	31	tag==4	true	refused
-values/refusal.lsrk	32	tag==5	true	refused
-values/refusal.lsrk	32	tag==5	false	refused
-values/refusal.lsrk	32	==	!=	refused
-values/mirrored.lsrk	5	false	true	refused
-values/mirrored.lsrk	5	m.len<16	false	refused
-values/mirrored.lsrk	5	<	<=	refused
-values/mirrored.lsrk	5	m.len<16	true	refused
-values/mirrored.lsrk	5	16	17	refused
-values/mirrored.lsrk	5	16	15	refused
-values/mirrored.lsrk	7	flip	true	refused
-values/mirrored.lsrk	7	flip	false	refused
-values/mirrored.lsrk	8	<	<=	refused
-values/mirrored.lsrk	8	4	5	refused
-values/mirrored.lsrk	8	4	3	refused
-values/mirrored.lsrk	9	+	-	refused
-values/mirrored.lsrk	9	1	2	refused
-values/mirrored.lsrk	9	4	5	refused
-values/mirrored.lsrk	9	4	3	refused
-values/mirrored.lsrk	9	1	0	refused
-values/mirrored.lsrk	11	true	false	refused
+file	line	was	became	result	reason
+values/view.lsrk	9	c.len<15 or c[10]>1	true	refused	-
+values/view.lsrk	9	c.len<15 or c[10]>1	false	refused	-
+values/view.lsrk	10	or	and	refused	-
+values/view.lsrk	10	>=	>	refused	-
+values/view.lsrk	12	>=	>	refused	-
+values/view.lsrk	12	c[11]>=0x40490fdb	true	refused	-
+values/view.lsrk	14	(c[13]&0x7fffffff)>=0x7f800000	false	refused	-
+values/view.lsrk	15	(c[14]&0x7fffffff)>=0x7f800000	true	refused	-
+values/view.lsrk	21	src.len<31 or mixed.len<15	false	refused	-
+values/view.lsrk	24	not	(removed)	refused	-
+values/view.lsrk	42	>	>=	refused	-
+values/view.lsrk	42	false	true	refused	-
+values/view.lsrk	55	>	>=	refused	-
+values/view.lsrk	55	src[33]>2 or src[36]>1 or src[37]>1 or src[38]>4	false	refused	-
+values/view.lsrk	57	fault!=4	true	refused	-
+values/view.lsrk	59	now!=0	false	refused	-
+values/view.lsrk	61	old!=0	false	refused	-
+values/view.lsrk	64	!=	==	refused	-
+values/view.lsrk	71	!=	==	refused	-
+values/view.lsrk	82	snap	true	refused	-
+values/view.lsrk	88	src[31]<width or src[32]<height	true	refused	-
+values/view.lsrk	88	<	<=	refused	-
+values/view.lsrk	88	<	<=	refused	-
+values/view.lsrk	98	<	<=	refused	-
+values/view.lsrk	100	src[33]!=0	false	refused	-
+values/view.lsrk	111	<	<=	refused	-
+values/view.lsrk	114	fault!=3	true	refused	-
+values/view.lsrk	115	==	!=	refused	-
+values/view.lsrk	116	==	!=	refused	-
+values/view.lsrk	118	not rc_axis(edit m:,r: 0,axis: right,t:,scale: one/(h*aspect),offset: sx)	true	refused	-
+values/view.lsrk	120	not rc_axis(edit m:,r: 2,axis: back,t:,scale: half/RC_ORTHOGRAPHIC_DEPTH,offset: half)	true	refused	-
+values/view.lsrk	124	not rc_axis(edit m:,r: 0,axis: right,t:,scale: f/aspect,offset: zero)	false	refused	-
+values/view.lsrk	124	not	(removed)	refused	-
+values/view.lsrk	125	not	(removed)	refused	-
+values/view.lsrk	128	<	<=	refused	-
+values/view.lsrk	131	fault==1	true	refused	-
+values/view.lsrk	134	or	and	refused	-
+values/view.lsrk	134	sx!=zero or fault==2	false	refused	-
+values/view.lsrk	135	sy!=zero or fault==2	false	refused	-
+values/view.lsrk	142	camera.len<15	false	refused	-
+values/project.lsrk	2	m.len<16 or r>3	false	refused	-
+values/project.lsrk	2	m.len<16 or r>3	true	refused	-
+values/project.lsrk	2	>	>=	refused	-
+values/project.lsrk	2	or	and	refused	-
+values/project.lsrk	2	<	<=	refused	-
+values/project.lsrk	9	<	<=	refused	-
+values/project.lsrk	9	or	and	refused	-
+values/project.lsrk	9	m.len<26 or query.len<9 or dst.len<6	true	refused	-
+values/project.lsrk	9	m.len<26 or query.len<9 or dst.len<6	false	refused	-
+values/project.lsrk	9	<	<=	refused	-
+values/project.lsrk	9	or	and	refused	-
+values/project.lsrk	9	<	<=	refused	-
+values/project.lsrk	13	>	>=	refused	-
+values/project.lsrk	13	or	and	refused	-
+values/project.lsrk	13	query[8]>3 or query[7]>1 or m[25]>1	false	refused	-
+values/project.lsrk	13	or	and	refused	-
+values/project.lsrk	13	>	>=	refused	-
+values/project.lsrk	13	query[8]>3 or query[7]>1 or m[25]>1	true	refused	-
+values/project.lsrk	13	>	>=	refused	-
+values/project.lsrk	14	!=	==	refused	-
+values/project.lsrk	19	pair	true	refused	-
+values/project.lsrk	19	pair	false	refused	-
+values/project.lsrk	23	<=	<	refused	-
+values/project.lsrk	23	w<=zero	true	refused	-
+values/project.lsrk	23	w<=zero	false	refused	-
+values/project.lsrk	32	not pair	false	refused	-
+values/project.lsrk	32	not	(removed)	refused	-
+values/project.lsrk	32	not pair	true	refused	-
+values/project.lsrk	40	query[7]!=0 and m[25]!=0	true	refused	-
+values/project.lsrk	40	query[7]!=0 and m[25]!=0	false	refused	-
+values/project.lsrk	40	and	or	refused	-
+values/project.lsrk	40	!=	==	refused	-
+values/project.lsrk	40	!=	==	refused	-
+values/project.lsrk	45	-	+	refused	-
+values/project.lsrk	46	query[8]==3	true	refused	-
+values/project.lsrk	46	==	!=	refused	-
+values/project.lsrk	46	query[8]==3	false	refused	-
+values/project.lsrk	52	query[8]==2	true	refused	-
+values/project.lsrk	52	==	!=	refused	-
+values/project.lsrk	52	query[8]==2	false	refused	-
+values/faults.lsrk	6	>=	>	refused	-
+values/faults.lsrk	6	tag>=125 or word!=(tag>>6)	true	refused	-
+values/faults.lsrk	6	or	and	refused	-
+values/faults.lsrk	6	!=	==	refused	-
+values/faults.lsrk	6	tag>=125 or word!=(tag>>6)	false	refused	-
+values/faults.lsrk	6	>>	<<	refused	-
+values/faults.lsrk	6	6	7	refused	-
+values/faults.lsrk	6	0	1	refused	-
+values/faults.lsrk	6	125	126	refused	-
+values/faults.lsrk	6	125	124	refused	-
+values/faults.lsrk	6	6	5	refused	-
+values/faults.lsrk	7	<<	>>	refused	-
+values/faults.lsrk	7	&	|	refused	-
+values/faults.lsrk	7	1	0	refused	-
+values/faults.lsrk	7	63	64	refused	-
+values/faults.lsrk	7	1	2	refused	-
+values/faults.lsrk	7	63	62	refused	-
+values/faults.lsrk	11	not enabled	true	refused	-
+values/faults.lsrk	11	false	true	refused	-
+values/faults.lsrk	11	not	(removed)	refused	-
+values/faults.lsrk	11	not enabled	false	refused	-
+values/faults.lsrk	12	0	1	refused	-
+values/faults.lsrk	13	1	2	refused	-
+values/faults.lsrk	13	1	0	refused	-
+values/faults.lsrk	14	!=	==	refused	-
+values/faults.lsrk	14	&	|	refused	-
+values/faults.lsrk	14	|	&	refused	-
+values/faults.lsrk	14	&	|	refused	-
+values/faults.lsrk	14	0	1	refused	-
+values/faults.lsrk	19	fault.tag==0	false	refused	-
+values/faults.lsrk	19	==	!=	refused	-
+values/faults.lsrk	19	fault.tag==0	true	refused	-
+values/faults.lsrk	19	false	true	refused	-
+values/faults.lsrk	19	0	1	refused	-
+values/faults.lsrk	20	-	+	refused	-
+values/faults.lsrk	20	1	2	refused	-
+values/faults.lsrk	20	1	0	refused	-
+values/looks.lsrk	2	0x13b3f5afa0862d1c	0x13b3f5afa0862d1b	refused	-
+values/looks.lsrk	3	0xffc28d752b99bd39	0xffc28d752b99bd3a	refused	-
+values/looks.lsrk	3	0xffc28d752b99bd39	0xffc28d752b99bd38	refused	-
+values/looks.lsrk	4	0	1	refused	-
+values/looks.lsrk	5	2	3	refused	-
+values/looks.lsrk	20	delivery	true	refused	-
+values/looks.lsrk	20	delivery	false	refused	-
+values/looks.lsrk	21	0	1	refused	-
+values/looks.lsrk	22	0	1	refused	-
+values/looks.lsrk	29	header.len<9	false	refused	-
+values/looks.lsrk	29	header.len<9	true	refused	-
+values/looks.lsrk	29	<	<=	refused	-
+values/looks.lsrk	29	0	1	refused	-
+values/looks.lsrk	29	9	10	refused	-
+values/looks.lsrk	29	9	8	refused	-
+values/looks.lsrk	31	==	!=	refused	-
+values/looks.lsrk	31	end==0xffffffff	false	refused	-
+values/looks.lsrk	31	end==0xffffffff	true	refused	-
+values/looks.lsrk	32	0	1	refused	-
+values/looks.lsrk	34	2	1	refused	-
+values/looks.lsrk	34	2	3	refused	-
+values/looks.lsrk	36	1	2	refused	-
+values/looks.lsrk	36	4	5	refused	-
+values/looks.lsrk	36	4	3	refused	-
+values/looks.lsrk	37	<	<=	refused	-
+values/looks.lsrk	37	9	10	refused	-
+values/looks.lsrk	37	9	8	refused	-
+values/looks.lsrk	44	a.len!=10 or b.len!=10	true	refused	-
+values/looks.lsrk	44	false	true	refused	-
+values/looks.lsrk	44	!=	==	refused	-
+values/looks.lsrk	44	or	and	refused	-
+values/looks.lsrk	44	!=	==	refused	-
+values/looks.lsrk	44	a.len!=10 or b.len!=10	false	refused	-
+values/looks.lsrk	45	<	<=	refused	-
+values/looks.lsrk	45	10	11	refused	-
+values/looks.lsrk	46	f32_from_bits(a[i])!=f32_from_bits(b[i])	false	refused	-
+values/looks.lsrk	46	f32_from_bits(a[i])!=f32_from_bits(b[i])	true	refused	-
+values/looks.lsrk	46	false	true	refused	-
+values/looks.lsrk	46	!=	==	refused	-
+values/looks.lsrk	47	true	false	refused	-
+values/mirrored.lsrk	5	false	true	refused	-
+values/mirrored.lsrk	5	m.len<16	false	refused	-
+values/mirrored.lsrk	5	<	<=	refused	-
+values/mirrored.lsrk	5	m.len<16	true	refused	-
+values/mirrored.lsrk	5	16	17	refused	-
+values/mirrored.lsrk	5	16	15	refused	-
+values/mirrored.lsrk	7	flip	true	refused	-
+values/mirrored.lsrk	7	flip	false	refused	-
+values/mirrored.lsrk	8	<	<=	refused	-
+values/mirrored.lsrk	8	4	5	refused	-
+values/mirrored.lsrk	8	4	3	refused	-
+values/mirrored.lsrk	9	+	-	refused	-
+values/mirrored.lsrk	9	1	2	refused	-
+values/mirrored.lsrk	9	4	5	refused	-
+values/mirrored.lsrk	9	4	3	refused	-
+values/mirrored.lsrk	9	1	0	refused	-
+values/mirrored.lsrk	11	true	false	refused	-
+values/catalog.lsrk	9	id==2	false	refused	-
+values/catalog.lsrk	11	id==3	true	refused	-
+values/catalog.lsrk	13	id==4	false	refused	-
+values/catalog.lsrk	19	id==7	false	refused	-
+values/catalog.lsrk	29	==	!=	refused	-
+values/catalog.lsrk	31	id==13	false	refused	-
+values/catalog.lsrk	31	==	!=	refused	-
+values/catalog.lsrk	33	==	!=	refused	-
+values/catalog.lsrk	35	id==15	true	refused	-
+values/catalog.lsrk	43	==	!=	refused	-
+values/catalog.lsrk	45	==	!=	refused	-
+values/catalog.lsrk	49	id==22	false	refused	-
+values/catalog.lsrk	63	id==29	true	refused	-
+values/catalog.lsrk	65	id==30	true	refused	-
+values/catalog.lsrk	67	id==31	true	refused	-
+values/catalog.lsrk	67	==	!=	refused	-
+values/catalog.lsrk	69	id==32	false	refused	-
+values/catalog.lsrk	75	==	!=	refused	-
+values/catalog.lsrk	77	==	!=	refused	-
+values/catalog.lsrk	77	id==36	false	refused	-
+values/catalog.lsrk	79	==	!=	refused	-
+values/catalog.lsrk	81	==	!=	refused	-
+values/catalog.lsrk	85	==	!=	refused	-
+values/catalog.lsrk	87	id==41	false	refused	-
+values/catalog.lsrk	89	id==42	true	refused	-
+values/catalog.lsrk	89	id==42	false	refused	-
+values/catalog.lsrk	91	==	!=	refused	-
+values/catalog.lsrk	93	id==44	true	refused	-
+values/catalog.lsrk	99	id==47	true	refused	-
+values/catalog.lsrk	99	id==47	false	refused	-
+values/catalog.lsrk	101	id==48	false	refused	-
+values/catalog.lsrk	101	id==48	true	refused	-
+values/catalog.lsrk	107	id==51	false	refused	-
+values/catalog.lsrk	113	id==54	false	refused	-
+values/catalog.lsrk	113	id==54	true	refused	-
+values/catalog.lsrk	117	id==56	true	refused	-
+values/catalog.lsrk	125	==	!=	refused	-
+values/catalog.lsrk	131	==	!=	refused	-
+values/catalog.lsrk	139	==	!=	refused	-
+values/catalog.lsrk	149	id==72	true	refused	-
+values/refusal.lsrk	15	==	!=	refused	-
+values/refusal.lsrk	17	tag==2	true	refused	-
+values/refusal.lsrk	17	tag==2	false	refused	-
+values/refusal.lsrk	21	end==0xffffffff	true	refused	-
+values/refusal.lsrk	27	tag==0	true	refused	-
+values/refusal.lsrk	27	tag==0	false	refused	-
+values/refusal.lsrk	27	==	!=	refused	-
+values/refusal.lsrk	28	tag!=1	false	refused	-
+values/refusal.lsrk	28	tag!=1	true	refused	-
+values/refusal.lsrk	29	sampled	false	refused	-
+values/refusal.lsrk	33	==	!=	refused	-
+values/refusal.lsrk	34	tag==1	true	refused	-
+values/refusal.lsrk	36	tag==3	true	refused	-
+values/refusal.lsrk	37	tag==4	true	refused	-
+values/refusal.lsrk	38	==	!=	refused	-
+values/refusal.lsrk	49	tag==1280	false	refused	-
+values/refusal.lsrk	50	or	and	refused	-
+values/refusal.lsrk	51	mode==6	true	refused	-
+values/refusal.lsrk	51	==	!=	refused	-
+values/refusal.lsrk	52	==	!=	refused	-
+values/refusal.lsrk	54	==	!=	refused	-
+values/refusal.lsrk	54	mode==2 or mode==4	false	refused	-
+values/refusal.lsrk	58	==	!=	refused	-
+values/refusal.lsrk	58	start==0xffffffff	false	refused	-
+values/refusal.lsrk	60	n==0xffffffff	true	refused	-
+values/refusal.lsrk	61	mode>=3	false	refused	-
+values/refusal.lsrk	69	>=	>	refused	-
+values/refusal.lsrk	72	dst.len<n+2	true	refused	-
+values/refusal.lsrk	78	digit>9	true	refused	-
+values/refusal.lsrk	86	or	and	refused	-
+values/refusal.lsrk	88	n==0xffffffff	false	refused	-
+values/refusal.lsrk	91	row[5+tags.len]!=0	true	refused	-
+values/refusal.lsrk	106	or	and	refused	-
+values/refusal.lsrk	106	<	<=	refused	-
+values/refusal.lsrk	112	delivery	false	refused	-
+values/refusal.lsrk	117	b>=32	true	refused	-
+values/refusal.lsrk	124	==	!=	refused	-
+values/refusal.lsrk	129	>	>=	SURVIVED	The two comparisons differ only at byte 16. Bytes come exclusively from the immutable catalog. Its hex slots start at 17. A zero low nibble would also trap on the preceding checked subtraction before reaching this branch.
+values/refusal.lsrk	129	b>16	false	refused	-
+values/refusal.lsrk	136	used<=0	true	refused	-

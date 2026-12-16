@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+admission.lsrk	38	1	phase==0	false	refused	15	if phase==0:
+admission.lsrk	75	1	not	(removed)	refused	17	if not cli_diagnostic_push(edit rows:, batch:, row:): return false
+admission.lsrk	80	1	pos<0	true	refused	20	if pos<0: return pos
+admission.lsrk	111	1	flags>3	true	refused	14	if flags>3: return -2
+admission.lsrk	120	1	not	(removed)	refused	15	if not outside.push(words[3]+3): return -3
+admission.lsrk	165	1	==	!=	refused	26	if phase==11 and fields==1 and n==0:

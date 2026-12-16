@@ -20,15 +20,61 @@ fn web_surfaces_trim(s: Slice[u8]) -> u64:
 		i=next
 	return (as_u64(start)<<32)|as_u64(stop-start)
 
-// Delimiters, whitespace and identifier joins are ASCII. Once validated,
-// the bytes of all other scalars pass through without reinterpretation.
+// State across windows of one trimmed line: mode (start, text or
+// comment), previous byte, open quote, pending backslash and whether any byte was emitted.
+fn web_surfaces_tokens(s: Slice[u8], after, last: u8, edit state, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var mode=state[0]
+	var prev=state[1]
+	var quote=state[2]
+	var any_output=state[4]!=0
+	var escaped=state[3]!=0
+	var at: u32=0
+	if mode==0 and s.len!=0:
+		mode=1
+		if s[0]==47 and ((s.len>1 and s[1]==47) or (s.len==1 and after==47)): mode=2
+	if mode==1:
+		for i in 0..<s.len:
+			let b=s[i]
+			if quote!=0:
+				if escaped: escaped=false
+				else if b==92: escaped=true
+				else if b==quote: quote=0
+			else if b==34 or b==39 or b==96 or (b==47 and (not any_output or web_surfaces_regex(prev))):
+				quote=b
+			else if b==32:
+				var next=after
+				if i+1<s.len: next=s[i+1]
+				if not web_surfaces_word(prev) or not web_surfaces_word(next): continue
+			if at==dst.len: return -1
+			dst[at]=b
+			at+=1
+			prev=b
+			any_output=true
+		if last!=0:
+			if at==dst.len: return -1
+			dst[at]=10
+			at+=1
+			prev=10
+	if last!=0:
+		mode=0
+		quote=0
+		escaped=false
+	state[0]=mode
+	state[1]=prev
+	state[2]=quote
+	state[3]=0
+	if escaped: state[3]=1
+	if any_output: state[4]=1
+	return as_i64(at)
+
 @export_abi
 pub fn web_emit_module_js(source: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if base_validate(source)!=as_u64(source.len): return -2
 	var at: u32=0
 	var pos: u32=0
-	var prev: u8=0
+	var state: FixedArray[u8,5]=fixed_new()
 	while pos<source.len:
 		let start=pos
 		while pos<source.len and source[pos]!=10: pos+=1
@@ -36,25 +82,37 @@ pub fn web_emit_module_js(source: Slice[u8], edit dst: Slice[u8]) -> i64:
 		if pos<source.len: pos+=1
 		let trimmed=web_surfaces_trim(line)
 		let s=line.tail(as_u32(trimmed>>32)).take(as_u32(trimmed))
-		if s.len==0 or (s.len>=2 and s.eq_at(0,b"//")): continue
-		var quote: u8=0
-		var escaped=false
-		for i in 0..<s.len:
-			let b=s[i]
-			if quote!=0:
-				if escaped: escaped=false
-				else if b==92: escaped=true
-				else if b==quote: quote=0
-			else if b==34 or b==39 or b==96 or (b==47 and (at==0 or web_surfaces_regex(prev))):
-				quote=b
-			else if b==32:
-				if not web_surfaces_word(prev) or i+1>=s.len or not web_surfaces_word(s[i+1]): continue
-			if at==dst.len: return -1
-			dst[at]=b
-			at+=1
-			prev=b
-		if at==dst.len: return -1
-		dst[at]=10
-		at+=1
-		prev=10
+		let size=web_surfaces_tokens(s:, after: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.tail_mut(at))
+		if size<0: return size
+		at+=as_u32(size)
 	return as_i64(at)
+
+// For larger strings the host lends scalar-aligned windows. Keep absolute
+// trimmed endpoints so even a whitespace run longer than u32 stays cheap.
+@export_abi
+pub fn web_surfaces_module_scan(src: Slice[u8], offset: u64, edit bounds: Slice[u64]) -> i64:
+	facets fuel
+	if bounds.len<3: return -1
+	if offset>0xffffffffffffffff-as_u64(src.len): return -3
+	var n: u32=0
+	while n<src.len and src[n]!=10: n+=1
+	let line=src.take(n)
+	if base_validate(line)!=as_u64(n): return -2
+	let trimmed=web_surfaces_trim(line)
+	let width=as_u32(trimmed)
+	if width!=0:
+		let first=offset+(trimmed>>32)
+		if bounds[0]==bounds[1]: bounds[0]=first
+		bounds[1]=first+as_u64(width)
+	bounds[2]=0
+	if n<src.len:
+		bounds[2]=1
+		n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn web_surfaces_module_part(s: Slice[u8], after, last: u8, edit state, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<5: return -1
+	if base_validate(s)!=as_u64(s.len): return -2
+	return web_surfaces_tokens(s:, after:, last:, edit state:, edit dst:)

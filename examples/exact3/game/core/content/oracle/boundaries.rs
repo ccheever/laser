@@ -116,6 +116,7 @@ mod refusals;
 fn compare_refusals() {
     let mut x = 0xc13e_4068_7d2a_5ea1u64;
     let mut cases = 0;
+    let mut fragments = 0;
     for i in 0..4096 {
         x ^= x << 13;
         x ^= x >> 7;
@@ -124,7 +125,42 @@ fn compare_refusals() {
         let a = [0, u64::MAX, x, !x][i % 4];
         let b = x.rotate_right(11);
         for code in [121, 490, 491, 492, 493, 494, 495, 496, 497, 498, 499] {
-            let expected = refusals::sample(code, name, a, b);
+            let f = refusals::stock(code, name, a, b);
+            let expected = f.to_string();
+            let (argument, wire, pairs) = refusals::project(code, name, &f);
+            for text in [expected.as_bytes(), &[][..]] {
+                let mut storage = [0; 512];
+                let end = text.len() + wire.len();
+                let mut slots = [u64::MAX; 8];
+                let short = k::gc_content_fragment(
+                    code,
+                    17,
+                    argument.as_bytes(),
+                    a,
+                    b,
+                    text,
+                    &mut storage[..end - 1],
+                    &mut slots,
+                )
+                .unwrap();
+                assert_eq!(short, 0, "short case {i} code {code}");
+                assert_eq!(slots, [u64::MAX; 8]);
+                let count = k::gc_content_fragment(
+                    code,
+                    17,
+                    argument.as_bytes(),
+                    a,
+                    b,
+                    text,
+                    &mut storage[..end],
+                    &mut slots,
+                )
+                .unwrap();
+                assert_eq!(&slots[..2 * count as usize], pairs, "case {i} code {code}");
+                assert_eq!(&storage[..text.len()], text);
+                assert_eq!(&storage[text.len()..end], wire, "case {i} code {code}");
+                fragments += 1;
+            }
             let mut out = [0; 512];
             let n = k::gc_content_refusal(code, name.as_bytes(), a, b, &mut out).unwrap();
             assert_eq!(&out[..n as usize], expected.as_bytes());
@@ -138,4 +174,5 @@ fn compare_refusals() {
     }
     assert_eq!(cases, 45056);
     println!("refusal messages {cases}");
+    println!("refusal fragments {fragments}");
 }

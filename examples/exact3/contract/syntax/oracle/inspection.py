@@ -4,13 +4,19 @@ import os
 import runpy
 import shutil
 import subprocess
+import sys
 import tempfile
 
 src=Path(__file__).resolve().parents[1]
 def replay():
     for name in ("document.lsrk","document_tests.lsrk"):
         shutil.copyfile(src/"shared"/name,name)
-    v=runpy.run_path(str(src/"shared/file_vectors.py"))
+    # run_path on a file does not add its directory to the import path.
+    sys.path.insert(0, str(src/"shared"))
+    try:
+        v=runpy.run_path(str(src/"shared/file_vectors.py"))
+    finally:
+        sys.path.pop(0)
     number,flag,branch,body,attr=(v[key] for key in ("number","boolean","branch","then","attr"))
     # Function body, component action (if and let), then view attribute.
     exp=[number,58,0,7,9,0]

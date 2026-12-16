@@ -12,6 +12,11 @@ def test_lines(i,r,literal):
            f"\tlet data={literal(r['wire'])}",
            f"\tvar scratch: FixedArray[u32, {size}]=fixed_new()",
            f"\tvar dst: FixedArray[u64, {cap}]=fixed_new()",
+           "\tdst[0]=47",
+           "\tdst[9]=67",
+           "\tif at_selection_wire_sources(data:, edit work: scratch.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(8))!=PLAN_INVALID or dst[0]!=47: return false",
+           "\tlet minimum=at_selection_wire_sources(data:, edit work: scratch.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(9))",
+           "\tif minimum==PLAN_INVALID or dst[9]!=67: return false",
            "\tlet tag=at_selection_wire_sources(data:, edit work: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())"]
     if "sources" in r:
         lines.append(f"\tif tag!=0 or dst[0]!={len(r['sources'])}: return false")
@@ -58,7 +63,8 @@ def comparison(r):
            f"temp[{size}]=31;dst[{cap}]=33;"]
     def call(n,rows):
         return f"laser_at_selection_wire_sources(data,(LaserMutSliceU32){{temp,{n}}},(LaserMutSliceU64){{dst,{rows}}},&tag)"
-    lines.append(f"if({call(size,8)}||tag!=37)return 1;")
+    lines.append(f"dst[0]=47;dst[9]=67;if({call(size,8)}||tag!=37||dst[0]!=47)return 1;")
+    lines.append(f"if({call(size,9)}||tag==37||dst[9]!=67)return 1;")
     if "sources" in r:
         lines.append(f"if({call(0,cap)}||tag!=UINT32_MAX||!dst[0]||dst[0]>{size})return 1;")
         if r["capacity"]>9:

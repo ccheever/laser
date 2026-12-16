@@ -84,6 +84,21 @@ for (const row of (readFileSync("oracle/vectors.tsv","utf8")+readFileSync("oracl
             assert.equal(ram[heap+16],0)
             ram[heap+32+6]^=1
             calls++
+            for(const [at,change] of [[11,36],[20,29]]) {
+                ram[heap+32+at]=change
+                assert.equal(k.laser_web_dataset_status(heap,heap+16),0)
+                assert.equal(ram[heap+16],0)
+                ram[heap+32+at]=code[at]
+                calls++
+            }
+            ram[heap+32+code.length]=40
+            for(const len of [code.length-1,code.length+1]) {
+                ram.writeUInt32LE(len,heap+4)
+                assert.equal(k.laser_web_dataset_status(heap,heap+16),0)
+                assert.equal(ram[heap+16],0)
+                calls++
+            }
+            ram.writeUInt32LE(code.length,heap+4)
         }
         assert.equal(k.laser_web_dataset_reads(heap,heap+16),0)
         assert.equal(ram.readBigInt64LE(heap+16),3n)
@@ -209,6 +224,11 @@ if(k.laser_web_dataset_reads) {
     }
 }
 if(k.laser_web_expr_scope) {
+    const names=Buffer.alloc(16)
+    for(const [flags,text] of [[1,"items[1],items[0]"],[3,"items[1],indices[1],items[0],indices[0]"]]){
+        call("expr_scope",[2,flags,0,0,names],text.length,Buffer.from(text))
+        for(let cap=0;cap<text.length;cap++) call("expr_scope",[2,flags,0,0,names],cap,-1)
+    }
     call("expr_policy",[33,62,0],1,Buffer.from([12]))
     call("expr_policy",[33,63,0],1,-3)
     call("expr_policy",[61,0,0],1,-3)
@@ -246,7 +266,16 @@ if(k.laser_web_dataset_constant) {
     call("dataset_constant",[0,0,invalid,empty,Buffer.alloc(8)],0,-2)
     call("dataset_constant",[0,0,Buffer.from('{"a":"b"}'),empty,Buffer.alloc(8)],0,-1)
 }
+if(process.env.EXPR_FILE==="expr.lsrk")assert(k.laser_web_expressions_reader_probe)
 if(k.laser_web_expr_read) {
+    for(const word of ["","A","é","𐐀","a🙂b"]){
+        const facts=Buffer.alloc(4+Buffer.byteLength(word))
+        facts.writeUInt32LE(facts.length-4)
+        facts.write(word,4)
+        const code=Buffer.from("0200000000210228","hex")
+        const value=Buffer.from(String(word.length))
+        call("expr_read",[code,facts,empty,0,0,Buffer.alloc(128),Buffer.alloc(12)],value.length,value)
+    }
     function read(code,flags,want,bits,resultFlags) {
         const expected=typeof want==="number"?want:Buffer.from(want)
         call("expr_read",[Buffer.from(code),empty,empty,flags,0,Buffer.alloc(256),Buffer.alloc(12)],expected.length??0,expected,bits,resultFlags)
@@ -262,6 +291,21 @@ if(k.laser_web_expr_read) {
     read([9,0,0,33,32,40],0,"elementGeometry(p0,typeof k==='undefined'?null:k,true)",0)
     read([33,0,40],8,"$clockAt",0,1)
     read([9,0,0,33,57,40],0,"$range(p0)",32,0)
+    read([9,0,0,9,1,0,33,39,40],0,"p0.concat(p1)",undefined,0)
+    read([9,0,0,33,58,40],0,"p0.flat()",undefined,0)
+    read([1,1,1,0,21,40],0,"(true===false)",0,1)
+    read([9,0,0,9,1,0,21,40],0,"(equal(p0,p1))",1,1)
+    // The false arm binds one additional local, despite equal stack height.
+    read([1,1,30,13,0,0,0,4,29,16,0,0,0,4,37,3,40],0,-12)
+    call("expr_read",[Buffer.of(7,0,0,0,0,40),Buffer.of(3,0,0,0,0,112,48),empty,
+        0,0,Buffer.alloc(2),Buffer.alloc(12)],2,Buffer.from("p0"),0,0)
+    // Opening parenthesis fits, but the next operand copy cannot fit.
+    call("expr_read",[Buffer.of(1,1,27,40),empty,empty,0,0,Buffer.alloc(6),Buffer.alloc(12)],0,-1)
+    if(k.laser_web_expressions_reader_probe){
+        assert.equal(k.laser_web_expressions_reader_probe(heap),0)
+        assert.equal(Buffer.from(k.memory.buffer)[heap],1)
+        calls++
+    }
     read([0],0,-3)
     read([255],0,-3)
     read([36],0,-10)
@@ -374,6 +418,12 @@ if(k.laser_web_expr_frames){
     }
 }
 if (k.laser_web_dataset_collect) {
+    const sizeCode=Buffer.from("0200000000020100000021022e0100000028","hex")
+    const sizeFacts=Buffer.concat([Buffer.of(23,0,0,0),Buffer.from("exact-slider-thumb-size"),Buffer.of(1,0,0,0,65)])
+    const sizeResult=call("dataset_program",[sizeCode,sizeFacts,empty,0,0,Buffer.of(0),
+        Buffer.alloc(512),Buffer.alloc(512),Buffer.alloc(4096),Buffer.alloc(32),Buffer.alloc(16)],
+        128,Buffer.from('({"data-exact-slider-thumb-size":"1"})'))
+    assert.equal(Buffer.from(k.memory.buffer).readUInt32LE(sizeResult[10]+8),2)
     const corpus=readFileSync("oracle/paint.tsv","utf8").trimEnd().split("\n")
     const original=corpus.filter(x=>x.startsWith("paint\t")).values()
     const rows=corpus.concat(readFileSync("oracle/program.tsv","utf8").trimEnd().split("\n")).values()
@@ -484,6 +534,11 @@ if(k.laser_web_dataset_plan) {
     }
     const bind={nodes:node,bindings:[0,11,0,6,0]}
     plan(1,1,bind)
+    plan(1,1,{...bind,resources:[...one,...one]})
+    plan(1,0,{derives:[6]})
+    plan(1,-3,{...bind,bindings:[0,11,0,7,0],roots:0})
+    plan(2,-3,{...bind,bindings:[0,11,7,0,0]})
+    plan(2,-3,{...bind,bindings:[0,11,0,7,0]})
     for(const change of [{router:1},{resources:[]},{bindings:[1,11,0,6,0]},{bindings:[0,12,0,6,0]}])
         plan(1,0,{...bind,...change})
     plan(1,-1,{...bind,roots:0})
@@ -520,6 +575,10 @@ if(k.laser_web_dataset_plan) {
     }
     plan(0,0,{given:[1],data:simple})
     plan(0,1,{given:[6]})
+    plan(0,1,{given:[6],resources:[],roots:1,ends:0})
+    plan(0,1,{given:[6],roots:1,ends:1})
+    plan(0,-3,{given:[6],resources:[...one,7,0,1,0,0,0,0]})
+    plan(0,1,{given:[6],data:"2a0100000028"+slot,resources:[...one,7,0,1,0,0,0,0],args:[span(6,6)]})
     plan(0,-3,{given:[7]})
     plan(0,-1,{given:[6],roots:0})
     plan(0,-1,{given:[6],stack:0})

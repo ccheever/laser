@@ -63,9 +63,10 @@ helper only if it is absent, so the adapters compose on one tree.
 
 ## Result
 
-The run recorded in `evidence.json` took 41 minutes. It applied all twelve
-adapters, including the geometry adapter's computed-style row. Lean
-approved 3,938 of the join's sites, with 3,858 residual. Exact-core passed
+The run recorded in `evidence.json` took 35 minutes. It applied all twelve
+adapters, including the geometry adapter's computed-style row and the
+protocol adapter's K journal, with layout's row state as the journal's
+tag 18. Lean approved 4,004 of the join's sites, with 3,867 residual. Exact-core passed
 233, the SDUI host 17, exact-core-plan 186, exact-core-layout 6 and
 exact-core-engine 248. The laws passed 28 tests: 20 in `turn_laws`, 7 in
 `dep_gate` and the seeded test. The laws refused 2 of the 12 seeds (order

@@ -19,6 +19,12 @@ def case(kind, xs):
         yield f"let raw=SesBetween(turn: {at}, tag: {tag}, payload: {slot}, arrival: 7, edit: 8, source: 9)"
         yield f"if ses_between_call(raw)!={slot if call else 0} or ses_between_edit(raw)!={8 if tag==0 else 0}: return false"
         yield f"return ses_between_call(e)=={slot if call else 0} and ses_between_edit(e)=={8 if change is not None else 0}"
+    elif kind=="message":
+        tag,n,a,b,c,want=xs
+        size=len(want.encode())
+        yield f"var result_bytes: FixedArray[u8,{size}]=fixed_new()"
+        yield f"let n=ses_history_message(kind: {tag},value: {n},generation: 0,a: {literal(a)},b: {literal(b)},c: {literal(c)},edit dst: result_bytes.as_mut_slice())"
+        yield f"return n=={size} and result_bytes.as_slice().eq_at(0,{literal(want)})"
     elif kind=="find":
         target,err = xs
         assert err.startswith("no node has test ID")

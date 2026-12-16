@@ -8,6 +8,8 @@ env = os.environ
 work = Path(env['TMPDIR'])
 laser = env['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+relative=mode=='differential'
+if relative:mode='check'
 report = dict(host=platform.platform(), compiler_pin=env['K_PIN'], rust_pin=env['EXACT3_PIN'])
 commands = report['commands'] = []
 
@@ -174,6 +176,11 @@ def main():
     for path_regression in regressions:
         extra+='\n'+path_regression.read_text()
     cases=tests()+'\n'+extra
+    if mode=='substitution':
+        import substitution
+        build(path)
+        substitution.check(work,run)
+        return
     if mode=='mutate':
         mutants.audit(source,cases,int(sys.argv[2]) if len(sys.argv)>2 else 5)
         return
@@ -233,17 +240,21 @@ def main():
     report['bypass']=call_audit.bypass(folder)
     report['save_vectors']=scenarios.fixtures(work,run)
     report['scenarios']=scenarios.audit(folder)
-    if mode=='focused': return
+    if mode=='focused':
+        import substitution
+        report['substitutions']=substitution.check(work,run)
+        return
     if mode in ('check','resume'):
         import resume
         stamp=resume.fingerprint(source,cases,['../types.lsrk','../shared/plan_view.lsrk','order','oracle/saves/order','oracle/mutants.py'])
         stamp.update(limit=5)
         root=work/'audit'
-        reused=mode=='resume' and resume.verify(root,stamp)
+        reused=resume.verify(root,stamp)
         rerun=[]
-        if not reused and mode=='resume' and regressions:
+        if not reused and regressions:
             prior=dict(stamp,cases=resume.digest(base_cases.encode()))
             if resume.verify(root,prior):
+                (root/'source_logs.json').unlink(missing_ok=True)
                 rerun=[p.stem for p in regressions]
                 env['AUDIT_ONLY']=','.join(rerun)
                 results=mutants.audit(source,cases,5)
@@ -254,9 +265,10 @@ def main():
         if not reused:
             if mode=='resume' and env.get('MUTATION_REQUIRE_SAMPLE'):
                 raise RuntimeError('Current inputs do not match the selected mutation results')
+            (root/'source_logs.json').unlink(missing_ok=True)
             mutants.audit(source,cases,5)
         audit_pin=json.loads((root/'stamp.json').read_text())['inputs']['k']
-        report['mutation_inputs']=dict(reused=reused,extra_sweeps=rerun,pin=audit_pin)
+        report['mutation_inputs']=dict(reused=reused,extra_sweeps=rerun,pin=audit_pin,inputs=stamp)
         if reused and (root/'source_logs.json').exists():
             report['mutation_inputs']['samples']=json.loads((root/'source_logs.json').read_text())
         (work/'dep-retry.log').unlink(missing_ok=True)
@@ -268,12 +280,23 @@ def main():
         import history_results
         report['stock_histories']=history_results.stock(work,mode=='resume')
         report['equal_histories']=report['stock_histories']['reports']==report['scenarios']['reports']
+    # Keep replacement binaries away from the primary Cargo comparisons.
+    import substitution
+    report['substitutions']=substitution.check(work,run)
     (work/'before-join.json').write_text(json.dumps(report,indent=2)+'\n')
     finish(folder)
+
+def distinguish_archives(report):
+    # Carry previous observations separately. They are not Update 7 tests.
+    metadata=report['mutation_inputs'].get('samples',{})
+    current=report['sample']['files']
+    historical={p:current.pop(p) for p,entry in metadata.items() if entry['pin']!=report['compiler_pin']}
+    if historical:report['sample']['archived_files']=historical
 
 def finish(folder):
     import summary
     report['sample']=summary.sample(work)
+    distinguish_archives(report)
     report['joins']=combine.check(work)
     report['integration']=summary.suite_log(work,folder)
     report['hourly']=summary.hourly(folder,work)
@@ -286,8 +309,12 @@ def finish(folder):
     report['rung3']=False
     report['ownership_gap']='Borrowed plan and census state, projection and edit publication still need sibling owners.'
     report['suites_passed']=all(not r['exit'] and r['passed'] for r in report['integration']['linked'].values())
+    import differential
+    report['differential']=differential.contrast(report)
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     if not report['hourly_observed']:sys.exit('Missing linked or stock hourly observations')
+    if not report['differential']['passed']:sys.exit('Stock comparison failed. See evidence.json')
+    if relative:return
     if (not report['suites_passed'] or any(hourly[side]['exit'] for side in ('adapter','rust'))
         or report['stock_histories']['exit'] or report['scenarios']['exit'] or not report['equal_histories']):
         sys.exit('Integrated suites failed. See oracle/integration-output.txt and evidence.json')

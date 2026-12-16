@@ -6,7 +6,10 @@ the live [frame header](../shared.lsrk) and decides which payload is
 live, whether scratch or a saved placement can move, and when a call
 finishes. A returned request is consumed before the next transition.
 The ABI shim cannot use a saved draft twice. No pointer into a Rust
-object crosses a call.
+object crosses a call. On the first layout or intrinsic question,
+[fx_children_open](../shared/factory.lsrk) matches the stored tag
+and invokes the appropriate layout API constructor. The adapter
+converts the returned walk to the API cursor for this question.
 
 | Rust item | K in [state.lsrk](state.lsrk) | Transfer |
 | --- | --- | --- |

@@ -1,0 +1,81 @@
+file	line	class	was	became	result	seconds	source
+carrier.lsrk	7	1	base_compare(a: s,b: b"exactSignOut")==0	false	refused	2	if base_compare(a: s,b: b"exactSignOut")==0: return true
+carrier.lsrk	8	1	base_compare(a: s,b: b"exactDelivery")==0	false	refused	1	if base_compare(a: s,b: b"exactDelivery")==0: return true
+carrier.lsrk	10	1	base_compare(a: s,b: b"exactPage")==0	false	refused	1	if base_compare(a: s,b: b"exactPage")==0: return true
+carrier.lsrk	11	1	base_compare(a: s,b: b"exactSurface")==0	false	refused	2	if base_compare(a: s,b: b"exactSurface")==0: return true
+carrier.lsrk	12	1	base_compare(a: s,b: b"exactCanvasPerformance")==0	true	refused	2	if base_compare(a: s,b: b"exactCanvasPerformance")==0: return true
+carrier.lsrk	12	1	==	!=	refused	4	if base_compare(a: s,b: b"exactCanvasPerformance")==0: return true
+carrier.lsrk	12	1	base_compare(a: s,b: b"exactCanvasPerformance")==0	false	refused	2	if base_compare(a: s,b: b"exactCanvasPerformance")==0: return true
+carrier.lsrk	13	1	==	!=	refused	1	if base_compare(a: s,b: b"exactTime")==0: return true
+carrier.lsrk	13	1	true	false	refused	2	if base_compare(a: s,b: b"exactTime")==0: return true
+carrier.lsrk	14	1	==	!=	refused	2	if base_compare(a: s,b: b"exactTransport")==0: return true
+carrier.lsrk	14	1	base_compare(a: s,b: b"exactTransport")==0	true	refused	1	if base_compare(a: s,b: b"exactTransport")==0: return true
+carrier.lsrk	15	1	base_compare(a: s,b: b"exactMIDI")==0	false	refused	2	if base_compare(a: s,b: b"exactMIDI")==0: return true
+carrier.lsrk	17	1	base_compare(a: s,b: b"startActivity")==0	true	refused	2	if base_compare(a: s,b: b"startActivity")==0: return true
+carrier.lsrk	19	1	==	!=	refused	1	return base_compare(a: s,b: b"endActivity")==0
+carrier.lsrk	24	1	false	true	refused	2	if base_validate(name)!=as_u64(name.len): return false
+carrier.lsrk	24	1	base_validate(name)!=as_u64(name.len)	false	refused	2	if base_validate(name)!=as_u64(name.len): return false
+carrier.lsrk	24	1	base_validate(name)!=as_u64(name.len)	true	refused	3	if base_validate(name)!=as_u64(name.len): return false
+carrier.lsrk	25	1	not	(removed)	refused	1	return not ibx_host_source(name) and not module_row and not fetch
+carrier.lsrk	33	1	done==0	true	refused	2	if done==0: return 1
+carrier.lsrk	34	1	done==1 and not success	true	refused	1	if done==1 and not success: return 6
+carrier.lsrk	35	1	not success	true	refused	2	if not success: return 7
+carrier.lsrk	35	1	not success	false	refused	1	if not success: return 7
+carrier.lsrk	36	1	==	!=	refused	1	if done==1: return 2
+carrier.lsrk	37	1	done==2	false	refused	1	if done==2: return 3
+carrier.lsrk	37	1	==	!=	refused	1	if done==2: return 3
+carrier.lsrk	38	1	done==3	true	refused	2	if done==3:
+carrier.lsrk	38	1	==	!=	refused	1	if done==3:
+carrier.lsrk	39	1	==	!=	refused	2	if replaced and counter[0]==18446744073709551615: return 8
+carrier.lsrk	43	1	==	!=	refused	2	if done==8:
+carrier.lsrk	44	1	not replaced or counter[0]!=18446744073709551615	true	refused	1	if not replaced or counter[0]!=18446744073709551615: return 0
+carrier.lsrk	47	1	==	!=	refused	1	if done==4: return 5
+carrier.lsrk	54	1	and	or	refused	2	if done==0 and success: return 1
+carrier.lsrk	54	1	done==0 and success	true	refused	1	if done==0 and success: return 1
+carrier.lsrk	55	1	done==1 and success	false	refused	2	if done==1 and success: return 2
+carrier.lsrk	58	1	and	or	refused	2	if done==4 and success: return 5
+carrier.lsrk	58	1	done==4 and success	false	refused	1	if done==4 and success: return 5
+carrier.lsrk	59	1	done==5 and success	false	refused	1	if done==5 and success: return 6
+carrier.lsrk	59	1	done==5 and success	true	refused	1	if done==5 and success: return 6
+carrier.lsrk	61	1	or	and	refused	1	if done==7 or done==9: return 10
+carrier.lsrk	61	1	done==7 or done==9	true	refused	2	if done==7 or done==9: return 10
+local.lsrk	4	1	not send or package.len<6 or not package.eq_at(0,b"local/")	true	refused	2	if not send or package.len<6 or not package.eq_at(0,b"local/"): return false
+local.lsrk	4	1	not send or package.len<6 or not package.eq_at(0,b"local/")	false	refused	2	if not send or package.len<6 or not package.eq_at(0,b"local/"): return false
+local.lsrk	4	1	false	true	refused	2	if not send or package.len<6 or not package.eq_at(0,b"local/"): return false
+local.lsrk	4	1	or	and	refused	2	if not send or package.len<6 or not package.eq_at(0,b"local/"): return false
+local.lsrk	4	1	<	<=	refused	2	if not send or package.len<6 or not package.eq_at(0,b"local/"): return false
+local.lsrk	4	1	not	(removed)	refused	2	if not send or package.len<6 or not package.eq_at(0,b"local/"): return false
+local.lsrk	5	1	false	true	refused	1	if base_validate(package)!=as_u64(package.len) or base_validate(op)!=as_u64(op.len): return false
+local.lsrk	5	1	base_validate(package)!=as_u64(package.len) or base_validate(op)!=as_u64(op.len)	false	refused	2	if base_validate(package)!=as_u64(package.len) or base_validate(op)!=as_u64(op.len): return false
+local.lsrk	5	1	!=	==	refused	4	if base_validate(package)!=as_u64(package.len) or base_validate(op)!=as_u64(op.len): return false
+local.lsrk	7	1	false	true	refused	3	if op[j]==46: return false
+local.lsrk	7	1	op[j]==46	false	refused	2	if op[j]==46: return false
+local.lsrk	15	1	base_validate(op)!=as_u64(op.len) or base_validate(text)!=as_u64(text.len)	true	refused	2	if base_validate(op)!=as_u64(op.len) or base_validate(text)!=as_u64(text.len): return 2
+local.lsrk	15	1	!=	==	refused	2	if base_validate(op)!=as_u64(op.len) or base_validate(text)!=as_u64(text.len): return 2
+local.lsrk	15	1	!=	==	refused	5	if base_validate(op)!=as_u64(op.len) or base_validate(text)!=as_u64(text.len): return 2
+local.lsrk	17	1	not known	false	refused	3	if not known: return 2
+local.lsrk	18	1	base_find(s: op, needle: b"#", start: 0)<0	true	refused	2	if base_find(s: op, needle: b"#", start: 0)<0: return 3
+local.lsrk	18	1	base_find(s: op, needle: b"#", start: 0)<0	false	refused	2	if base_find(s: op, needle: b"#", start: 0)<0: return 3
+local.lsrk	18	1	<	<=	refused	2	if base_find(s: op, needle: b"#", start: 0)<0: return 3
+local.lsrk	19	1	options	false	refused	2	if options: return 5
+local.lsrk	20	1	base_compare(a: text, b: b"{}")!=0	false	refused	2	if base_compare(a: text, b: b"{}")!=0: return 4
+local.lsrk	20	1	!=	==	refused	4	if base_compare(a: text, b: b"{}")!=0: return 4
+local.lsrk	36	1	==	!=	refused	2	if ids[0]==18446744073709551615:
+local.lsrk	36	1	ids[0]==18446744073709551615	true	refused	2	if ids[0]==18446744073709551615:
+local.lsrk	37	1	not wrap	false	refused	2	if not wrap: return 4294967294
+local.lsrk	41	1	<	<=	refused	0	for slot in 0..<rows.len:
+local.lsrk	44	1	==	!=	refused	4	if vacant==rows.len: vacant=slot
+local.lsrk	44	1	vacant==rows.len	false	refused	2	if vacant==rows.len: vacant=slot
+local.lsrk	46	1	==	!=	refused	2	if row.id==key:
+local.lsrk	46	1	row.id==key	false	refused	2	if row.id==key:
+local.lsrk	46	1	row.id==key	true	refused	1	if row.id==key:
+local.lsrk	52	1	complete	false	refused	2	if complete: return 4294967295
+local.lsrk	52	1	complete	true	refused	2	if complete: return 4294967295
+local.lsrk	53	1	==	!=	refused	2	if vacant==rows.len: return 4294967293
+local.lsrk	62	1	base_validate(text)!=as_u64(text.len)	false	refused	2	if base_validate(text)!=as_u64(text.len): return 0
+local.lsrk	66	1	dst.len<n+2 or text.len>dst.len-n-2	false	refused	3	if dst.len<n+2 or text.len>dst.len-n-2: return 0
+local.lsrk	66	1	dst.len<n+2 or text.len>dst.len-n-2	true	refused	2	if dst.len<n+2 or text.len>dst.len-n-2: return 0
+local.lsrk	70	1	ok	false	refused	4	if ok: dst[n+1]=43
+local.lsrk	70	1	ok	true	refused	1	if ok: dst[n+1]=43
+local.lsrk	75	1	<	<=	refused	1	for j in 0..<s.len:
+local.lsrk	81	1	and	or	refused	3	return ids.len>=2 and ids[1]!=0 and unsettled

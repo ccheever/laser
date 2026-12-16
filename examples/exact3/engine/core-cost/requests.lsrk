@@ -1,0 +1,81 @@
+// Four adjacent UTF-8/byte ranges per action. The adapter borrows them
+// until it has performed the effect. All offsets are exclusive ends.
+pub record CCRequest:
+	cmd: u8
+	start: u32
+	label: u32
+	method: u32
+	path: u32
+	end: u32
+	distance: f64
+
+// Collapse identical effects after attaching their arguments. Commands
+// for draining, frame retention, shown input and body accounting are
+// selected here, before entering any measured bracket.
+fn cc_effect(c: u8, family, kind: u32, odd, frames, pending: bool) -> u8:
+	if c==112 or c==121 or c==100: return 103
+	if c==49 or c==117 or c==119 or c==102 or c==118 or c==122: return 114
+	if c>=48 and c<=53: return 79
+	if c==105: return 120
+	if c==88: return 67
+	if c==87: return 85
+	if c==83: return 69
+	if c==115 and family==4: return 74
+	if c==75 and not frames: return 45
+	if c==66 and family==8: return 86
+	if c==73 or c==84:
+		if family==2: return 84
+		return 73
+	if c==78 and odd: return 89
+	if c==82 and kind==2 and not pending: return 90
+	return c
+
+pub fn cc_route(code: Slice[u8], family, kind: u32, odd, frames, pending: bool, edit rows: Slice[CCRequest]) -> bool:
+	facets fuel
+	requires rows.len>=code.len
+	for i in 0..<code.len:
+		let effect=cc_effect(c: code[i], family:, kind:, odd:, frames:, pending:)
+		rows[i].cmd=effect
+	return true
+
+// A take returns its observation on the next call. Record that result
+// before selecting the next bracket, including an empty blocked take.
+pub record CCPresentation:
+	step: u32
+	attempts: u32
+	recorded: u32
+	changes: u64
+	label: u32
+
+pub record CCHeld:
+	start: u32
+	end: u32
+	slot: u32
+
+pub record CCCapture:
+	active: u32
+	instructions: u64
+
+pub record CCRoot:
+	present: u32
+	slot: u32
+	generation: u32
+	width: i32
+	height: i32
+	widened: i32
+
+pub record CCProbe:
+	x: f32
+	y: f32
+	here: u32
+	there: u32
+
+pub record CCCount:
+	start: u32
+	end: u32
+	value: u64
+
+pub record CCLaunch:
+	step: u32
+	entry: u32
+	bytes: u32

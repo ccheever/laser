@@ -75,7 +75,7 @@ loaded and unloaded paths. Cancellation is an additional protocol test.
 ## Reproduction
 
 Use a Unix host with the pinned Rust toolchain, Node, Clang, Laser,
-Lean and kmutate on the lane environment. The check uses the lead's
+Lean and kmutate on PATH. The check uses the lead's
 scratch-tree builder and compiler wrapper. It compares harvested vectors
 byte for byte, then checks the native, sanitizer, Pilot and Wasm results.
 The final stages run stock and adapted Cargo suites including
@@ -115,7 +115,10 @@ They do not implement a general runner, product parser or lowering pass.
 
 The check compares committed vectors before the mutation stage. The audit
 uses one worker with the default kmutate sample on each production file.
-New guard cases run with the vectors. For edits found before a new guard
+A SHA-256 digest covers the staged dependencies, production file and
+replay tests with their separate lengths. An identical input retains the
+recorded mutation result and its original compiler pin. New guard cases
+run with the vectors. For edits found before a new guard
 was added, confirm.py replays the changed functions and callers alongside
 the unmodified version. A witness requires the control to pass and all
 three arms to report false or the same bounds trap on the mutant.
@@ -129,13 +132,13 @@ are excluded from port work.
 | Scaffolding | Lines |
 |---|---:|
 | Rust adapter | 585 |
-| Rust oracle | 1,006 |
-| Python harness | 1,154 |
+| Rust oracle | 1,052 |
+| Python harness | 1,310 |
 | K fixtures and tests | 576 |
 | JavaScript Wasm replay | 61 |
-| Vendored Rust projection packer | 812 |
-| Vendored K test dependencies | 1,722 |
-| Vendored K production dependencies | 4,724 |
+| Vendored Rust projection packer | 1,162 |
+| Vendored K test dependencies | 2,794 |
+| Vendored K production dependencies | 4,730 |
 
 The profile tab-separated inputs store hex payloads with a dash for a
 zero-length answer. An empty field within a row is an empty input.

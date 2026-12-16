@@ -1,4 +1,4 @@
-"""Call each adapter with one generated binding returning before its K call."""
+"""For every binding independently skip K or replace the answer after K runs."""
 from pathlib import Path
 import re
 import shutil
@@ -9,7 +9,7 @@ def probe(run,work,target,dest):
     example.mkdir(exist_ok=True)
     src=Path("oracle/adapter")
     shutil.copyfile(src/"probe.rs",example/"main.rs")
-    adapters=""
+    adapters=(src/"probe.rs").read_text().replace("ses_bindings::","k::")
     for name in ("directories.rs","client.rs"):
         code=(src/name).read_text().replace("use ses_bindings as k;","use crate::ses_bindings as k;")
         (example/name).write_text(code)
@@ -17,26 +17,31 @@ def probe(run,work,target,dest):
     lines=Path("oracle/lines.rs").read_text().replace("fn main()", "pub fn main()")
     lines=lines.replace("use exact_session::{","use crate::{")
     (example/"lines.rs").write_text(lines)
-    entries=[]
-    def inject(match):
-        name=match[1]
-        entries.append(name)
-        value="Default::default()"
-        return match[0]+f'\n if std::env::args().nth(1).as_deref()==Some("{name}") {{ return Ok({value}); }}'
-    lib=re.sub(r"^pub fn (ses_\w+)\(.*?\) -> Result<.*?> \{",inject,
-               (dest/"transport.rs").read_text(),flags=re.M)
-    assert set(entries)==set(re.findall(r"k::(ses_\w+)",adapters)) and entries
+    functions=[]
     methods=[]
-    def skip_method(match):
-        name=match[1]
-        methods.append(name)
-        return match[0]+f'\n if std::env::args().nth(1).as_deref()==Some("{name}") {{ return Ok(Default::default()); }}'
-    lib=re.sub(r"^    pub fn r#(\w+)\(.*?\) -> Result<.*?> \{",skip_method,lib,flags=re.M)
+    def inject(match):
+        name=match["name"]
+        (methods if match["owner"] else functions).append(name)
+        # A fresh K directory is all zeros. Poison its count explicitly.
+        value="SesClientLog {count: 1, pages: 0}" if name=="ses_transport_log" else "Default::default()"
+        return (match["signature"]+
+                f'\n if std::env::args().nth(1).as_deref()==Some("skip_{name}") {{ return Ok({value}); }}'+
+                '\n let answer = (|| {'+match["body"]+'})();'+
+                f'\n if std::env::args().nth(1).as_deref()==Some("replace_{name}") {{ return Ok({value}); }}'+
+                '\n answer\n'+match["indent"]+'}')
+    pattern=(r"^(?P<signature>(?P<indent> *)pub fn (?P<owner>r#)?(?P<name>\w+)\([^\n]*?\) -> Result<[^\n]*?> \{)"
+             r"(?P<body>.*?)^(?P=indent)\}")
+    def adapter_call(match):
+        if match["owner"] or match["name"].startswith("ses_"):
+            return inject(match)
+        return match[0]
+    lib=re.sub(pattern,adapter_call,(dest/"transport.rs").read_text(),flags=re.M|re.S)
+    assert set(functions)==set(re.findall(r"k::(ses_\w+)",adapters)) and functions
     assert methods and all(re.search(r"\."+name+r"\(",adapters) for name in methods)
-    entries.extend(methods)
+    entries=[mode+"_"+name for mode in ("skip","replace") for name in functions+methods]
     (example/"ses_bindings.rs").write_text(lib+(src/"send.rs").read_text())
     run("cargo","rustc","--offline","--locked","-p","exact-session","--example","transport_probe","--",
-        f"-Lnative={dest}","-lstatic=transport",cwd=work)
+        f"-Lnative={dest}","-lstatic=transport","-lstatic=line",cwd=work)
     exe=target/"debug/examples/transport_probe"
     expected=Path("oracle/lines.jsonl").read_text()
     assert run(exe).stdout==expected

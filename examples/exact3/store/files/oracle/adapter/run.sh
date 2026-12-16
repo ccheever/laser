@@ -5,6 +5,7 @@ mv trimmed.toml store/conformance/Cargo.toml
 sed -n '1,56{ /forbid(unsafe_code)/d; s/, PartialEq//; s/^        false$/        kept_by_default(_file)/; p; }' "$RUST_TREE/store/files/src/lib.rs" >store/files/src/lib.rs
 cat "$dir/oracle/adapter/lib.rs" >>store/files/src/lib.rs
 rm -f store/files/tests/names.rs store/files/tests/expected.bin
+python3 "$common/adapter/audit.py" "$root/store/files/src/lib.rs"
 cargo generate-lockfile --offline
 cargo test --offline --locked -p exact-store-files -p exact-store-faults --tests
 cargo test --offline --locked -p exact-store-web --lib checks::open_law

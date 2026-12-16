@@ -1,0 +1,69 @@
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_append, cli_source_unit
+from "static_data.lsrk" import cli_graph_data_size, CliGraphData, cli_graph_spec, cli_graph_extension, cli_graph_canonical, cli_graph_consult_data, cli_graph_data_read, cli_graph_load_static_data, cli_graph_data_lookup, cli_check_text_data_decls
+
+fn cli_graph_file(spec, path: Slice[u8], key: u32, inside: bool, data: Slice[u8], status, count, visits: u32) -> bool:
+	facets no_gc, fuel
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	var cache: Arena[CliGraphData]=arena_new(0)
+	var consulted: Arena[u32]=arena_new(0)
+	if not cli_source_append(edit units:,edit table:,unit: CliSourceUnit(path: 0,origin: 1,home: 2,digest: 4,text: 3)): return false
+	let format=cli_graph_spec(spec)
+	var result=format
+	if format<=2:
+		var folded: u32=4294967295
+		if inside: folded=1
+		if not cli_graph_consult_data(edit consulted:,folded:,target: 2): return false
+		result=cli_graph_canonical(format:,key:,inside:,cached: 0,path:)
+		if result==12:
+			result=cli_graph_data_read(policy: true,limit: 16777216,failed: false,bytes: data)
+			if result==0:
+				let unit=CliSourceUnit(path: key,origin: 1,home: 5,digest: 7,text: 6)
+				result=cli_graph_load_static_data(edit units:,edit table:,edit cache:,unit:,format:)
+				if cache.len!=1 or cache.at(0).format!=format or cache.at(0).text!=6 or cache.at(0).home!=5: return false
+				let item=cli_source_unit(units:,table:,id: 1)
+				if item.path!=key or item.digest!=7: return false
+	return result==status and count==table.count and visits==consulted.len
+
+pub fn test_cli_graph_cache() -> bool:
+	facets no_gc, fuel
+	var units: Arena[CliSourceUnit]=arena_new(20)
+	var table=cli_source_table(units)
+	var cache: Arena[CliGraphData]=arena_new(0)
+	let unit=CliSourceUnit(path: 4,origin: 1,home: 2,digest: 4,text: 3)
+	if not cli_source_append(edit units:,edit table:,unit:): return false
+	if cli_graph_load_static_data(edit units:,edit table:,edit cache:,unit:,format: 1)!=0: return false
+	if cli_graph_load_static_data(edit units:,edit table:,edit cache:,unit:,format: 1)!=11: return false
+	if cli_graph_load_static_data(edit units:,edit table:,edit cache:,unit:,format: 2)!=4: return false
+	let next=CliSourceUnit(path: 5,origin: 1,home: 2,digest: 4,text: 3)
+	if cli_graph_load_static_data(edit units:,edit table:,edit cache:,unit: next,format: 1)!=13: return false
+	if table.count!=1 or cache.len!=1 or cli_graph_data_lookup(cache:,key: 4)!=0: return false
+	var full: Arena[CliGraphData]=arena_new(1)
+	if cli_graph_load_static_data(edit units:,edit table:,edit cache: full,unit:,format: 1)!=13: return false
+	var visits: Arena[u32]=arena_new(4)
+	if cli_graph_consult_data(edit consulted: visits,folded: 9,target: 8) or visits.len!=0: return false
+	if not cli_graph_consult_data(edit consulted: visits,folded: 4294967295,target: 7): return false
+	if cli_graph_consult_data(edit consulted: visits,folded: 9,target: 8): return false
+	if cli_graph_consult_data(edit consulted: visits,folded: 4294967295,target: 8): return false
+	return visits.len==1 and visits.at(0)==7
+
+pub fn test_cli_graph_bounds() -> bool:
+	if cli_check_text_data_decls(b"")!=4294967295 or cli_check_text_data_decls(b"\x01")!=4294967295: return false
+	if cli_graph_spec(b"./a\\b.md")!=3 or cli_graph_spec(b"./a\x00.md")!=3: return false
+	if cli_graph_spec(b"./\xff.txt")!=5 or cli_graph_spec(b"./ok.md")!=2: return false
+	if cli_graph_spec(b"./ok.json")!=1 or cli_graph_spec(b"./ok.txt")!=2: return false
+	if cli_graph_spec(b".a")!=3 or cli_graph_spec(b"../a.json")!=1: return false
+	if cli_graph_extension(b".txt")!=4 or cli_graph_extension(b"a.txt/./")!=2: return false
+	if cli_graph_extension(b"")!=4 or cli_graph_extension(b"a.md/noext")!=4: return false
+	if cli_graph_canonical(format: 2,key: 4,inside: true,cached: 2,path: b"")!=11: return false
+	if cli_graph_canonical(format: 2,key: 4,inside: true,cached: 1,path: b"")!=4: return false
+	if cli_graph_data_read(policy: false,limit: 0,failed: false,bytes: b"")!=8: return false
+	if cli_graph_data_read(policy: true,limit: 0,failed: true,bytes: b"")!=7: return false
+	if cli_graph_data_read(policy: true,limit: 1,failed: false,bytes: b"ab")!=9: return false
+	return cli_graph_data_read(policy: true,limit: 1,failed: false,bytes: b"a")==0
+
+pub fn test_cli_graph_data_size() -> bool:
+	if cli_graph_data_size(limit: 16777216,size: 16777216)!=0: return false
+	if cli_graph_data_size(limit: 16777216,size: 16777217)!=10: return false
+	if cli_graph_data_size(limit: 16777215,size: 16777216)!=9: return false
+	return cli_graph_data_size(limit: 4294967296,size: 4294967297)==10

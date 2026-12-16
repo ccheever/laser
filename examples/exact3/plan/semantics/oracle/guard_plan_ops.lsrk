@@ -1,0 +1,79 @@
+pub fn test_plan_shared_hatch() -> bool:
+	var output: FixedArray[u8,8]=fixed_new()
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var r: FixedArray[u32,14]=fixed_new()
+	if plan_semantics_apply(data: b"\x29\x01\x00\x00\x00\x00\x00\x00\x00\x04\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 11, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 1, i: 65535, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))!=1: return false
+	if r[0]!=5 or r[1]!=65535 or r[12]!=1 or r[13]!=1 or r[6]!=0 or r[7]!=1 or output[0]!=122: return false
+	if plan_semantics_apply(data: b"\x29\x01\x00\x00\x00\x00\x00\x00\x00\x04\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 11, name: b"p", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 1, i: 0, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(0), edit result: r.as_mut_slice().take_mut(14))!=0: return false
+	return r[0]==2 and r[1]==0 and r[13]==1
+
+pub fn test_plan_shared_view() -> bool:
+	var output: FixedArray[u8,8]=fixed_new()
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var r: FixedArray[u32,14]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	if plan_semantics_apply(data: b"\x2a\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 26, name: b"x", extension: b"f", package: b"q", binds: b"ab", agent: b"y", ends: ends.as_slice().take(2), op: 2, i: 1, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(7), edit result: r.as_mut_slice().take_mut(14))!=5: return false
+	if r[12]!=2 or r[13]!=1 or r[0]!=5 or r[1]!=6 or r[2]!=7 or r[3]!=1 or r[4]!=8 or r[5]!=9: return false
+	if r[6]!=0 or r[7]!=1 or r[8]!=2 or r[9]!=3 or r[10]!=6 or r[11]!=7: return false
+	if not output.as_slice().eq_at(0,b"xfqa by"): return false
+	if plan_semantics_apply(data: b"\x2a\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 26, name: b"t", extension: b"e", package: b"p", binds: b"b", agent: b"a", ends: ends.as_slice().take(1), op: 2, i: 0, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))!=0: return false
+	return r[3]==0 and r[0]==0 and r[4]==3
+
+pub fn test_plan_shared_replace_3() -> bool:
+	var output: FixedArray[u8,8]=fixed_new()
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var r: FixedArray[u32,14]=fixed_new()
+	if plan_semantics_apply(data: b"\x0d\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 35, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 3, i: 0, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))!=1: return false
+	if r[0]!=5 or r[12]!=3 or r[13]!=0: return false
+	if plan_semantics_apply(data: b"\x0d\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 35, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 3, i: 1, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))!=1 or r[12]!=0 or r[7]!=1 or output[0]!=122: return false
+	return plan_semantics_apply(data: b"\x0d\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 35, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 3, i: 4294967296, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))==1 and r[12]==0
+
+pub fn test_plan_shared_replace_4() -> bool:
+	var output: FixedArray[u8,8]=fixed_new()
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var r: FixedArray[u32,14]=fixed_new()
+	if plan_semantics_apply(data: b"\x11\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 40, name: b"\xff", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 4, i: 0, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))!=PLAN_NONE: return false
+	if plan_semantics_apply(data: b"\x11\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 40, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 4, i: 0, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))!=1: return false
+	if r[0]!=5 or r[12]!=4 or r[13]!=0: return false
+	if plan_semantics_apply(data: b"\x11\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 40, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 4, i: 1, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))!=1 or r[12]!=0 or r[7]!=1 or output[0]!=122: return false
+	return plan_semantics_apply(data: b"\x11\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 40, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 4, i: 4294967296, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))==1 and r[12]==0
+
+pub fn test_plan_shared_refusal() -> bool:
+	var output: FixedArray[u8,8]=fixed_new()
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var r: FixedArray[u32,14]=fixed_new()
+	if plan_semantics_apply(data: b"", split: 1, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 1, i: 1, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))!=PLAN_NONE: return false
+	if plan_semantics_apply(data: b"\x21", split: 1, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 1, i: 1, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))!=PLAN_NONE: return false
+	if plan_semantics_apply(data: b"\x21", split: 0, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 1, i: 1, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))!=PLAN_NONE: return false
+	if plan_semantics_apply(data: b"", split: 0, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 5, i: 1, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))!=PLAN_NONE: return false
+	if plan_semantics_apply(data: b"", split: 0, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 1, i: 65536, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))!=PLAN_NONE: return false
+	if plan_semantics_apply(data: b"", split: 0, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 1, i: 1, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(13))!=PLAN_NONE: return false
+	r[6]=77
+	if plan_semantics_apply(data: b"", split: 0, name: b"z", extension: b"", package: b"", binds: b"", agent: b"", ends: ends.as_slice().take(0), op: 1, i: 1, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(0), edit result: r.as_mut_slice().take_mut(14))!=PLAN_NONE: return false
+	if r[6]!=77: return false
+	if plan_semantics_apply(data: b"", split: 0, name: b"z", extension: b"", package: b"", binds: b"x", agent: b"", ends: ends.as_slice().take(0), op: 2, i: 1, edit scratch: scratch.as_mut_slice(), edit output: output.as_mut_slice().take_mut(8), edit result: r.as_mut_slice().take_mut(14))!=PLAN_NONE: return false
+	return true
+
+pub fn test_plan_shared_catalog() -> bool:
+	var pairs: FixedArray[u64,1]=fixed_new()
+	if plan_semantics_catalog(data: b"\x2a\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 26, tag: b"t", list: false, edit result: pairs.as_mut_slice().take_mut(1))!=0: return false
+	if plan_semantics_catalog(data: b"\x2a\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 26, tag: b"x", list: false, edit result: pairs.as_mut_slice().take_mut(1))!=PLAN_NONE: return false
+	if plan_semantics_catalog(data: b"", split: 1, tag: b"t", list: false, edit result: pairs.as_mut_slice().take_mut(1))!=PLAN_NONE: return false
+	if plan_semantics_catalog(data: b"\x2a\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 26, tag: b"", list: true, edit result: pairs.as_mut_slice().take_mut(0))!=PLAN_NONE: return false
+	if plan_semantics_catalog(data: b"\x2a\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\x74\x01\x00\x00\x00\x65\x01\x00\x00\x00\x70\x01\x00\x00\x00\x62\x01\x00\x00\x00\x61", split: 26, tag: b"", list: true, edit result: pairs.as_mut_slice().take_mut(1))!=1: return false
+	return pairs[0]==8589934593
+
+pub fn test_plan_shared_lent_prefix() -> bool:
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	let data=b"\x29\x01\x00\x00\x00\x00\x00\x00\x00\x04\x00\x01\x00\x00\x00t"
+	if not plan_semantics_projected(data:, split: 11, edit tables:, edit cells:, edit spans:): return false
+	let t=plan_hatches_of(tables:)
+	return t.lent and t.rows==1 and cells.len==0 and spans.len==1 and spans.at(0).offset==15

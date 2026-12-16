@@ -1,0 +1,38 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined": {
+    "commands": [
+      "$LASER verify session.lsrk --lean --target=native64 --json",
+      "$LASER verify session.lsrk --lean --target=wasm32 --json",
+      "$LASER build session.lsrk --release --lean --emit-abi . --static-lib libsession.a",
+      "$LASER build session.lsrk --release --lean --target=wasm32 -o session.wasm"
+    ],
+    "groups": [
+      "checks",
+      "archive",
+      "sources",
+      "waits",
+      "carriers",
+      "transport",
+      "jobs",
+      "editing",
+      "launch"
+    ],
+    "sha256": "9a0605cfca4c3e464ac312cb87dc053b0138a597b50aea73d552ccbbbe66738f",
+    "native64": {
+      "approved": 4096,
+      "residual": 2727
+    },
+    "wasm32": {
+      "approved": 4096,
+      "residual": 2727
+    },
+    "bytes": {
+      "libsession.a": 552392,
+      "session.wasm": 486148
+    }
+  }
+}

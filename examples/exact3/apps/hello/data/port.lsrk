@@ -1,0 +1,9 @@
+// UnknownSource carries the complete source, including embedded NUL.
+@export_abi
+pub fn hd_query(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if base_validate(s)!=as_u64(s.len): return 2
+	if dst.len<s.len: return 0
+	for i in 0..<s.len: dst[i]=s[i]
+	return 1

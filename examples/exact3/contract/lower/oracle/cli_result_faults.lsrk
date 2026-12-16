@@ -1,0 +1,67 @@
+from "cli_app.lsrk" import ClCliApp
+from "records.lsrk" import PlanError, PlanCodeError, PlanTable, PlanText, PlanHeader, PlanBytes
+from "builder.lsrk" import plan_codec_empty_header
+from "checked.lsrk" import CtFileLease, ct_checked_create, ct_checked_seal
+from "cli_plan.lsrk" import ClPlanLowering, cl_cli_plan_begin
+from "cli_result.lsrk" import ClCliBuild, cl_cli_build_begin, cl_cli_build_encode, cl_cli_result_find
+from "cli_result_test.lsrk" import cl_fixture_result
+
+@export_abi
+pub fn cl_cli_result_guard(op, value: u32) -> bool:
+  facets fuel
+  var file: FixedArray[u32,7]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation: 6, authored: 3, expanded: 4, types: 2): return false
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation: 6): return false
+  var dst: Arena[u8]=arena_new(0)
+  var job=cl_cli_plan_begin(generation: 17, checked: 5, wrapper: false, flags: 0)
+  job.phase=13
+  var kind: u32=0
+  var builder: u32=0
+  var stop: u32=0
+  if op==0: kind=value
+  if op==1: builder=value
+  if op==2: stop=value
+  let state=cl_cli_build_begin(job:, checked: 5, revision: 6, builder:, kind:, stop:, terminal: false, file: file.as_slice(), dst:)
+  return state.app.phase==1
+
+@export_abi
+pub fn cl_cli_result_capacity() -> bool:
+  facets fuel
+  if not cl_fixture_result(kind: 0, mode: 5, terminal: false): return false
+  var file: FixedArray[u32,7]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation: 1, authored: 3, expanded: 4, types: 2): return false
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation: 1): return false
+  var job=cl_cli_plan_begin(generation: 17, checked: 5, wrapper: false, flags: 0)
+  job.phase=13
+  var dst: Arena[u8]=arena_new(0)
+  var state=cl_cli_build_begin(job:, checked: 5, revision: 1, builder: 8, kind: 0, stop: 0, terminal: false, file: file.as_slice(), dst:)
+  state.app.phase=39
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var spans: Arena[PlanText]=arena_new(0)
+  var labels: Arena[u8]=arena_new(0)
+  var empty: Arena[u8]=arena_new(0)
+  var strings: FixedArray[u8,8]=fixed_new()
+  var raw: FixedArray[u8,1]=fixed_new()
+  var instructions: FixedArray[u8,1]=fixed_new()
+  let header=plan_codec_empty_header()
+  let t=PlanTable(first: 0, rows: 0, width: 0, lent: false, source: PlanBytes(offset: 0, len: 0), wire_size: 0)
+  for i in 0..<60:
+    if not tables.push(t): return false
+  // Each mismatched count alone invalidates a refreshed loan.
+  for i in 0..<3:
+    state.nodes=as_u32(i==0)
+    state.regions=as_u32(i==1)
+    state.uses=as_u32(i==2)
+    if cl_cli_build_encode(edit state:, edit job:, generation: 17, builder: 8, header:, tables:, cells:, spans:, edit labels:, text: empty, bytes: empty, code: empty, edit strings: strings.as_mut_slice(), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice(), edit dst:)!=5: return false
+  if not dst.push(17): return false
+  state.app.phase=42
+  state.length=1
+  job.phase=15
+  job.result=1
+  let bad: u64=0xffffffffffffffff
+  if cl_cli_result_find(state:, job:, generation: 17, dst:)!=bad: return false
+  job.result=0
+  if cl_cli_result_find(state:, job:, generation: 17, dst:)!=1: return false
+  state.length=2
+  return cl_cli_result_find(state:, job:, generation: 17, dst:)==bad

@@ -74,11 +74,11 @@ def install(lower,work,harvest=False):
     with (src/'warnings.rs').open('a') as f:
         f.write('\nmod wc;\n')
         if harvest:
-            (warnings/'wc_fixtures.rs').write_text((here/'fixtures.rs').read_text()+(here/'count_cases.inc').read_text())
+            (warnings/'wc_fixtures.rs').write_text((here/'fixtures.rs').read_text()+(here/'count_cases.inc').read_text()+(here/'boundaries.inc').read_text())
             f.write('#[cfg(test)] mod wc_fixtures;\n')
         else:
             helpers=(here/'fixtures.rs').read_text().split('#[test]')[0]
-            (warnings/'wc_reach.rs').write_text(helpers+(here/'reach.inc').read_text())
+            (warnings/'wc_reach.rs').write_text(helpers+(here/'reach.inc').read_text()+(here/'boundaries.inc').read_text())
             f.write('#[cfg(test)] mod wc_reach;\n')
     for module in sorted({r[0] for r in entries}):
         path=warnings/(module+'.rs')
@@ -112,7 +112,9 @@ def install(lower,work,harvest=False):
                 original=original.replace('fn names_may_match(', 'fn original_names_may_match(')+"""
 pub(super) fn names_may_match(a:&Expr,b:&Expr)->bool{
     let r=original_names_may_match(a,b);
-    super::wc::save(20,&Tree::pair(a,b).data,&[r as u8]);
+    let mut tree=Tree::pair(a,b);
+    tree.classify();
+    super::wc::save(20,&tree.data,&[r as u8]);
     r
 }
 """

@@ -424,6 +424,7 @@ fn main() {
         case(&format!("component A\n  state x = 0\n  action go\n    x = 1\n  after \"go\" \"frame\"\n    {allowed}\n  view\n    text \"a\"\n"),50000,false);
     }
     generated_systems();
+    name_cases();
 }
 
 // Added after the kmutate pass on 91ed8193 and kept last so the numbers
@@ -706,5 +707,91 @@ fn extra() {
             request(&e, c, &p, &caps, 50000, 0),
             answer(certify_property(&f, &e, c, &p, &caps)),
         );
+    }
+}
+
+// G1, added after the analyze re-vendoring and kept last. The vendored
+// analyze keeps an empty name apart from a missing one and frames NUL in
+// names. Parsed source has neither, but a caller can build both into the
+// AST: a call chain's callee or caller, the After target, a written slot
+// and an allowed list. A case whose expansion or certification fails in
+// Rust is left out (stderr).
+fn name_cases() {
+    let source = "component A\n  state x = 0\n  state y = 0\n  action help\n    y = 1\n  action go\n    x = 1\n    help()\n  after \"go\" \"frame\"\n    only writes x\n  view\n    text \"a\"\n";
+    for name in ["", "\0", "a\0", "help"] {
+        for part in 0..4 {
+            let mut f = contract_syntax::parse(source).unwrap();
+            let c = &mut f.components[0];
+            match part {
+                0 => {
+                    c.actions[0].name = name.into();
+                    for s in &mut c.actions[1].body {
+                        if let Stmt::Command { name: n, .. } = s {
+                            *n = name.into();
+                        }
+                    }
+                }
+                1 => {
+                    c.actions[1].name = name.into();
+                    c.properties[0].kind = PropertyKind::After(name.into());
+                }
+                2 => {
+                    c.states[1].name = name.into();
+                    if let Stmt::Assign { target, .. } = &mut c.actions[0].body[0] {
+                        *target = name.into();
+                    }
+                }
+                _ => {
+                    c.properties[0].lines[0].form =
+                        PropertyForm::OnlyWrites(vec![name.into(), "x".into()]);
+                }
+            }
+            let Ok(e) = contract_syntax::inline::expand(&f) else {
+                eprintln!("name_cases {name:?} {part}: expansion fails");
+                continue;
+            };
+            let c = &f.components[0];
+            let p = &c.properties[0];
+            let caps = Default::default();
+            let run = std::panic::AssertUnwindSafe(|| certify_property(&f, &e, c, p, &caps));
+            match std::panic::catch_unwind(run) {
+                Ok(v) => record(request(&e, c, p, &caps, 50000, 0), answer(v)),
+                Err(_) => eprintln!("name_cases {name:?} {part}: Rust panics"),
+            }
+        }
+    }
+    // A send cycle (the mutation's `then` is the sender, named NAME),
+    // whose reason names the action and the chain in one framed text.
+    for name in ["", "\0", "a\0", "help"] {
+        let mut f = contract_syntax::parse(source).unwrap();
+        let span = f.components[0].states[0].span;
+        f.components[0].actions[1].name = name.into();
+        f.components[0].properties[0].kind = PropertyKind::After(name.into());
+        f.components[0].mutations.push(contract_syntax::MutationDecl {
+            name: "reply".into(),
+            shape: TypeExpr::Named("number".into(), span),
+            mode: contract_syntax::MutationMode::Queue,
+            refreshes: vec![],
+            then: Some((name.into(), span)),
+            span,
+        });
+        f.components[0].actions[1].body.push(Stmt::Send {
+            target: "reply".into(),
+            source: "source".into(),
+            args: vec![],
+            span,
+        });
+        let Ok(e) = contract_syntax::inline::expand(&f) else {
+            eprintln!("name_cases {name:?} cycle: expansion fails");
+            continue;
+        };
+        let c = &f.components[0];
+        let p = &c.properties[0];
+        let caps = Default::default();
+        let run = std::panic::AssertUnwindSafe(|| certify_property(&f, &e, c, p, &caps));
+        match std::panic::catch_unwind(run) {
+            Ok(v) => record(request(&e, c, p, &caps, 50000, 0), answer(v)),
+            Err(_) => eprintln!("name_cases {name:?} cycle: Rust panics"),
+        }
     }
 }

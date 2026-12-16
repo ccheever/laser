@@ -1,0 +1,6 @@
+pub fn test_cli_v_guides_table_widths() -> bool:
+	if cli_v_start(t: CLI_RECIPES, id: 0)!=(CLI_RECIPES_COUNT*2+1)*4: return false
+	if cli_v_start(t: CLI_PATTERNS, id: 0)!=(CLI_PATTERNS_COUNT*2+1)*4: return false
+	if cli_v_start(t: CLI_V_ALIASES, id: 0)!=(CLI_V_ALIASES_COUNT*2+1)*4: return false
+	if cli_v_start(t: CLI_V_CONCEPTS, id: 0)!=(CLI_V_CONCEPTS_COUNT*4+1)*4: return false
+	return true

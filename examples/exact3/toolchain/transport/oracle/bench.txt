@@ -1,0 +1,10 @@
+transport SDK MacOSX26.5.sdk
+transport Lean 2546 1290 residual
+SemVer labels, 1000000 calls, elapsed ns and peak process bytes
+{"rust": {"ns": 110993708, "accepted": 500000, "peak_bytes": 6012928}, "k": {"ns": 24958458, "accepted": 500000, "peak_bytes": 5963776}, "control": {"ns": 71327958, "accepted": 500000, "peak_bytes": 6012928}}
+{"k": {"ns": 15569167, "accepted": 500000, "peak_bytes": 5963776}, "rust": {"ns": 33766708, "accepted": 500000, "peak_bytes": 5980160}, "control": {"ns": 77823750, "accepted": 500000, "peak_bytes": 5980160}}
+{"rust": {"ns": 60551458, "accepted": 500000, "peak_bytes": 6012928}, "k": {"ns": 13708083, "accepted": 500000, "peak_bytes": 5947392}, "control": {"ns": 46664042, "accepted": 500000, "peak_bytes": 5996544}}
+{"k": {"ns": 10582292, "accepted": 500000, "peak_bytes": 5947392}, "rust": {"ns": 61616209, "accepted": 500000, "peak_bytes": 6012928}, "control": {"ns": 60607042, "accepted": 500000, "peak_bytes": 5996544}}
+{"rust": {"ns": 64521792, "accepted": 500000, "peak_bytes": 5996544}, "k": {"ns": 10466333, "accepted": 500000, "peak_bytes": 5947392}, "control": {"ns": 42857625, "accepted": 500000, "peak_bytes": 5996544}}
+{"k": {"ns": 10959417, "accepted": 500000, "peak_bytes": 5947392}, "rust": {"ns": 55215583, "accepted": 500000, "peak_bytes": 5996544}, "control": {"ns": 87067500, "accepted": 500000, "peak_bytes": 6012928}}
+{"rust": {"ns": 40904417, "accepted": 500000, "peak_bytes": 5996544}, "k": {"ns": 22293917, "accepted": 500000, "peak_bytes": 5963776}, "control": {"ns": 88043417, "accepted": 500000, "peak_bytes": 5996544}}

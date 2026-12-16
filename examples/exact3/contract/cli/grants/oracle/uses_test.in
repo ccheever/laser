@@ -25,13 +25,14 @@ fn cli_uses_case(data, rs, ss, types, fs, ms, ls, want: Slice[u8]) -> bool:
 	let nm=cli_unpack(data: ms, edit rows: modules.as_mut_slice())
 	let nl=cli_unpack(data: ls, edit rows: lines.as_mut_slice())
 	let n=cli_unpack(data: want, edit rows: expected.as_mut_slice())
-	for less in 0..<2:
-		if less>n: break
-		let size=cli_grant_uses(data:, resources: resources.as_slice().take(nr), stmts: stmts.as_slice().take(ns), shapes: shapes.as_slice().take(nh), fields: fields.as_slice().take(nf), modules: modules.as_slice().take(nm), lines: lines.as_slice().take(nl), edit output: output.as_mut_slice().take_mut(n-less))
-		if less>0:
-			if size!=-1: return false
-		else:
-			if size!=as_i64(n): return false
-			for i in 0..<n:
-				if output[i]!=expected[i]: return false
+	let size=cli_grant_uses(data:, resources: resources.as_slice().take(nr), stmts: stmts.as_slice().take(ns), shapes: shapes.as_slice().take(nh), fields: fields.as_slice().take(nf), modules: modules.as_slice().take(nm), lines: lines.as_slice().take(nl), edit output: output.as_mut_slice().take_mut(n))
+	if size!=as_i64(n): return false
+	if not cli_uses_equal(got: output.as_slice(), want: expected.as_slice(), n:): return false
+	if n==0: return true
+	return cli_grant_uses(data:, resources: resources.as_slice().take(nr), stmts: stmts.as_slice().take(ns), shapes: shapes.as_slice().take(nh), fields: fields.as_slice().take(nf), modules: modules.as_slice().take(nm), lines: lines.as_slice().take(nl), edit output: output.as_mut_slice().take_mut(n-1))==-1
+
+fn cli_uses_equal(got, want: Slice[u32], n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if got[i]!=want[i]: return false
 	return true

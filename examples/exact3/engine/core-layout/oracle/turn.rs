@@ -256,3 +256,30 @@ pub fn reservation_trace(ops: &[u32]) -> Vec<u32> {
     while driver.rollback().is_none() {}
     result
 }
+
+// These observations run first on the original private Rust methods.
+// Use the same inputs at the live adapter boundary as in the wide K loans.
+pub fn loan_sample() -> Vec<u32> {
+    let mut v=table::context_sample();
+    let mut d=inspectable_driver();
+    let ids=[SlotId{slot:16383,generation:16383},SlotId{slot:16384,generation:16384},
+             SlotId{slot:u32::MAX,generation:u32::MAX}];
+    for &id in &ids {
+        d.reservations.insert(id,Rc::from("held"));
+    }
+    for id in ids {
+        v.push(d.reservations.get(&id).map_or(0, |s| s.len() as u32));
+    }
+    let value="x".repeat(4095)+"日";
+    for current in [&*value,"unmatched"] {
+        v.extend(option_case(LayoutKind::Select,true,true,current,&[
+            (true,"caption",&value),(false,"",""),(true,"",&value)]));
+    }
+    let mut ops=Vec::new();
+    for text in [&value,&value,&(value.clone()+"!")] {
+        ops.extend([7,2,text.len() as u32]);
+        ops.extend(text.bytes().map(u32::from));
+    }
+    v.extend(reservation_trace(&ops));
+    v
+}

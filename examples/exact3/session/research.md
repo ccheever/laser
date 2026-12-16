@@ -791,3 +791,120 @@ bodies and both sides of the 64-hop bound. The original component
 program supplies the file, node order, authored coordinates and missing
 queries for the mapped lookup. The live adapter keeps the source map
 and Plan borrowed from the same compilation.
+
+## Proof and overlay loans
+
+The proof oracle extracts both private Rust functions and their nested
+attribute removal helper from the pinned tree. The candidate must
+preserve every byte before and after the cut. Equal trees alone would
+allow comment and whitespace changes. The stock cases also exercise
+a change to a nested child. K directs parse, removal on each side and
+comparison in that order. The host still walks and modifies the AST.
+The empty literal and a cut on an empty string distinguish inclusive
+length checks from strict ones.
+
+The compiler callback receives the original path and all unmodified
+overlays in order, followed by one replacement. Per-call path tokens
+avoid retaining Rust pointers. Byte comparisons on raw Unix components
+collapse repeated separators. The path result still borrows a contiguous
+range of the original path. The before and after loans are distinct
+even when their contents compare equal.
+
+## Literal admission in a compiled view
+
+The Contract CLI projection now supplies the component view resolver
+and binding queries. Each lookup borrows the same Plan used for the
+source map. The static-ID request uses Contract's
+K projection over the engine's K value evaluator. The query fixture preserves the late and persistent variants
+and the case where a file is absent. Rust still owns the parsed source
+and the live map. The adapter copies the CLI projection fields without
+creating a second K schema.
+
+Style uses the owner's scale and role readers and schema vocabulary.
+The check compares each source against its owner before selecting the
+required private functions. The current num UTF-8 reader and the older
+waits copy have different implementations. The style reader's private
+symbol is scoped to editing during staging. The owner file is unchanged.
+The Contract CLI forma_params row for forma_uses.rs is still untouched.
+ses_edit_mention is a local implementation of its names predicate.
+It considers nonoverlapping exact matches, rejects word continuations
+and excludes identifiers after a hash. Replace it when that port lands.
+
+The compiler refused two negative replay fixtures with LSR1003. A
+zero-length loan kept the original array shared while the test changed
+the next input. Separate empty storage permits the mutation without
+changing the production code.
+
+## Component replacement, diagnostic records and selected callers
+
+Use the CLI evaluator only after resolving an actual mounted node.
+The resolver borrows the same Plan projection as origin lookup. An
+empty static ID must survive the round trip, so a present value
+stores its length plus one in the high word. The engine's evaluator
+source also declares two tests. The standalone build keeps those
+files verbatim and stages just their implementation definitions.
+
+An origin lookup originally tested only whether a name started inside
+the pool and had the requested declared size. A truncated loan could
+still reach eq_at. Checking the size against the remaining pool fixes
+that case. Two of twenty sampled literal mutations escaped the first
+run. The new missing-origin and malformed instruction cases pass on
+the unchanged reader and reject the changed guards. Both replacements
+of an individual or in the name guard were tested.
+
+An argument edit borrows the full use and the authored declaration
+from one Plan. A candidate may be assembled before the caller proves
+the syntax, but the signed diff stays unpublished until proof succeeds.
+The selection protocol separately verifies the held declaration,
+revision, keys, use and caller. A held identity can legitimately have
+no caller even when the mapped instance has one. K preserves that
+distinction. The range loan on a refusal belongs to Diag.
+
+### Original edit replay
+
+The binding recorder lives at the generated crate root. A first
+instrumented Cargo build failed with E0425 because the public entries
+live inside ffi. Qualifying the recorder at the crate root allowed
+the same tests to run unchanged. The logged returns cover 30 original
+edit cases and one component case across 42 entries. This catches a
+case that never reached K even when Cargo reports success. A missed
+call within a case still needs the individual ABI fault checks.
+
+The new candidate tests also distinguish the end of a valid expression
+from a truncated alias. Checking the name span before eq_at lets the
+entry reject a bad byte loan before comparing a single byte.
+
+### Recorded edit admission
+
+The application can replay an admitted edit when the same file also
+contains a computed test ID. This is different from fresh admission,
+where the computed site can still veto a single literal. The replay
+selector consumes the ordered candidate projection and clears every
+unused name request. The position selector reuses the writer's
+preorder spans and distinguishes a byte start from a mapped line
+and column. Duplicate literal IDs remain accessible by source place.
+The linked Rust syntax tree still supplies parse results.
+
+### CSS admission
+
+The style row provider now supplies ks_rows_takes and the matching
+relative policy, replacing the local F32 list. Codecs here use two
+different numberings. Schema F32 is 2 and the style row adapter's F32
+selector is 1. K also calls ks_rows_scan and ks_rows_unsets, carrying
+the returned byte cursor across writes. The runtime style object,
+platform metric lookup and individual set_dynamic operations still
+come from kernel/style. The role and shorthand control decisions
+are tested against the Rust style_text body and its write outcomes.
+
+### Restored spelling and compiler ranges
+
+The original undo reader parses the design once for name resolution
+and again to recover the authored text. The K implementation reuses
+the declaration offset in the same packet. The eight vendored Forma
+files are byte copies of the provider. The scratch build selects the
+grammar and name index declarations alongside the existing schema,
+number and style providers. Duplicate names, an explicit dial and an
+explicit token with the same spelling exercise different outcomes.
+Contract source positions use byte columns. The returned diagnostic
+reports a character column. A two-byte initial letter on the second
+line reveals an accidental conversion in either direction.

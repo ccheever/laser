@@ -28,4 +28,6 @@ vendor/locations/table.lsrk
 ledger.lsrk
 catalog.lsrk
 walk.lsrk
+loans.lsrk
+styles.lsrk
 subjects.lsrk

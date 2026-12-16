@@ -1,0 +1,121 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "approved": 3375,
+    "residual": 2047,
+    "ir_hash": "11a79011ebef25622560f7bc4990a25c2feb1dd52aac75a089d0066d0769dc30"
+  },
+  "wasm": {
+    "passed": 1230,
+    "approved": 8713,
+    "residual": 2055,
+    "bytes": 1820425,
+    "sha256": "c23cc7dd65e1f01b9e3c059dcb59880707882cfebfba70cdc952cb1dc6ecdb7e"
+  },
+  "reference_failures": {
+    "exact-macos": {
+      "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+      "status": 0,
+      "failed": false,
+      "diagnostics": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 12.61s"
+      ]
+    },
+    "exact-cli": {
+      "command": "cargo test --offline --locked -p exact-cli --test fixtures -- --exact every_cli_id_is_produced_by_its_fixture",
+      "status": 101,
+      "failed": true,
+      "diagnostics": [
+        "push.evolution-refused: the CLI produces",
+        "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+        "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.76s"
+      ]
+    }
+  },
+  "replay": {
+    "ok": true,
+    "passed": 1230,
+    "failed": 0,
+    "pilot_fuel": 30000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 102628.251,
+    "test_report_version": 2,
+    "entry_errors": 0
+  },
+  "integration": {
+    "exact-macos": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-macos",
+      "status": 101,
+      "suites": 14,
+      "passed": 127,
+      "failed": 1,
+      "ignored": 77,
+      "failures": [
+        "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
+      ],
+      "diagnostics": [
+        "main/main.swift:2895: Precondition failed: only the resting offset is due",
+        "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
+        "error: 1 target failed:"
+      ]
+    },
+    "exact-cli": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+      "status": 101,
+      "suites": 21,
+      "passed": 166,
+      "failed": 1,
+      "ignored": 0,
+      "failures": [
+        "every_cli_id_is_produced_by_its_fixture"
+      ],
+      "diagnostics": [
+        "push.evolution-refused: the CLI produces",
+        "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+        "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+        "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
+        "error: 1 target failed:"
+      ]
+    }
+  },
+  "paired_navigation_reruns": {
+    "stock-navigation_insets": [
+      [
+        0,
+        [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 8.67s"
+        ]
+      ],
+      [
+        101,
+        [
+          "main/main.swift:2895: Precondition failed: only the resting offset is due",
+          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 9.77s"
+        ]
+      ]
+    ],
+    "exact-macos": [
+      [
+        0,
+        [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 7.70s"
+        ]
+      ],
+      [
+        101,
+        [
+          "main/main.swift:2895: Precondition failed: only the resting offset is due",
+          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 14.29s"
+        ]
+      ]
+    ]
+  }
+}

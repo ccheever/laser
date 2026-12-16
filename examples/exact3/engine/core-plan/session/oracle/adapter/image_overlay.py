@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil
 
 
-def install_image(state, directory, replace):
+def install_image(state, directory, replace, *, session_abi=False):
     shutil.copyfile(Path(__file__).with_name("image_bridge.rs"), directory / "image_bridge.rs")
     src = state.read_text()
     first = src.index("struct Image<'a, const DATA")
@@ -17,20 +17,21 @@ def install_image(state, directory, replace):
     ]:
         assert body.count(old) == 1, old
         body = body.replace(old, new)
-    read = """        self.state
-            .graph
-            .read(cell, self.changes, &mut self.reads)
-            .cloned()
-            .ok_or(Trap::Malformed { pc })"""
-    assert body.count(read) == 3
-    body = body.replace(read, """        let stored = self.state.graph.slots.get(cell);
-        let staged = self.changes.value(cell);
-        match self.reads.slot(cell, false, false, stored.is_some(), staged.is_some(), false) {
-            2 => Ok(stored.unwrap().value.clone()),
-            4 => Ok(staged.unwrap().clone()),
-            8 => Err(Trap::Malformed { pc }),
-            code => panic!("read status {code}"),
-        }""")
+    for name, request in [
+        ("mutation", "u32::from(failed), index, None"),
+        ("resource_failure", "3, index, None"),
+        ("mutation_failure", "2, index, None"),
+        ("resource", "4 + part as u32, i as usize, Some(part)"),
+    ]:
+        method = "    fn " + name + "("
+        assert body.count(method) == 1, method
+        start = body.index(" -> Result<Value, Trap> {", body.index(method)) + len(" -> Result<Value, Trap> {")
+        end = body.index("\n    }", start)
+        body = body[:start] + "\n        self.data_read(" + request + ", pc)" + body[end:]
+    driver = Path(__file__).with_name("data_read.rs").read_text()
+    if not session_abi:
+        driver = driver.replace("use port::native::ffi as k;", "use crate::clock_abi as k;")
+    body += "\n" + driver
     take = "core::mem::take(&mut image.reads)"
     assert head.count(take) == 1
     state.write_text(head.replace(take, take + ".finish()") + body)
@@ -51,6 +52,22 @@ def install_image(state, directory, replace):
             19 => Err(Trap::BadScope { pc, depth: 0 }),
             code => panic!("read status {code}"),
         }""")
+    if session_abi:
+        replace(state, "        self.journal\n            .push(format!(\"router ", "\n    }", """
+            let mut bytes = Vec::new();
+            loop {
+                let width = port::native::ffi::cp_session_refusal_text(
+                    intent.as_bytes(), message.as_bytes(), &mut bytes,
+                ).unwrap() as usize;
+                if width == bytes.len() { break; }
+                bytes.resize(width, 0);
+            }
+            self.journal.push(String::from_utf8(bytes).unwrap());""")
+        replace(state, "        self.params\n            .get(index as usize)", "\n    }", """
+            match port::native::ffi::cp_session_param_loan(index.into(), self.params.len() as u64).unwrap() {
+                0 => Err(Trap::BadParam { pc, index }),
+                loan => Ok(self.params[loan as usize - 1].clone()),
+            }""")
     for filename, field, count in [
         ("mount.rs", "image.reads", 3),
         ("settlement.rs", "scope.reads", 3),

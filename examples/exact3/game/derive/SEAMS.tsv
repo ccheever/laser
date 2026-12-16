@@ -1,0 +1,2 @@
+seam	kind	rows waiting	lines waiting	state
+game/derive::Data derive	callback	game/core/src/authoring.rs,game/core/src/hier.rs,game/core/src/input.rs,game/core/src/outbox.rs,game/core/src/registry.rs,game/core/src/sim/types.rs	4212	published

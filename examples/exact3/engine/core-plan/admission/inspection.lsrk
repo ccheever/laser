@@ -1,0 +1,58 @@
+// Select the full validator only when the product admits page tables.
+@export_abi
+pub fn cp_inspect_selected(select, mask: u32, pages: bool) -> bool:
+	return (select&mask&524288)!=0 and pages
+
+@export_abi
+pub fn cp_links_admit_linked(loan: u32, accepted: bool) -> u32:
+	if accepted: return loan
+	return 0
+
+@export_abi
+pub fn cp_admission_resource_gaps(data, source, fetch: bool, resources, fetches: u32) -> u32:
+	var gaps:u32=0
+	if (not data or not source) and (resources!=0 or fetches!=0): gaps=1
+	if data and not fetch and fetches!=0: gaps=gaps|2
+	return gaps
+
+@export_abi
+pub fn cp_admission_surface(surface: Slice[u8], terminal: bool) -> bool:
+	if surface.len==0: return true
+	if surface.len==3 and surface.eq_at(0,b"gui"): return true
+	return terminal and surface.len==8 and surface.eq_at(0,b"terminal")
+
+// Map a timer to the completion catalogue, with frame taking priority.
+@export_abi
+pub fn cp_admission_timer(frame, change: bool) -> u32:
+	if frame: return 0
+	if change: return 1
+	return 2
+
+// Count path segments by the first byte after a slash. A single slash
+// denotes a root, recorded separately by the caller.
+@export_abi
+pub fn cp_admission_segments(pattern: Slice[u8]) -> u64:
+	var start=true
+	var literal:u64=0
+	var param:u64=0
+	for i in 0..<pattern.len:
+		let c=pattern[i]
+		if c==47:
+			start=true
+		else:
+			if start:
+				if c==58: param+=1
+				else: literal+=1
+			start=false
+	return (param<<32)|literal
+
+@export_abi
+pub fn cp_admission_evaluator(select: u32, product, needed, missing: bool) -> u32:
+	if not needed: return 0
+	if (select&4)==0: return 1
+	if product and not missing: return 2
+	return 0
+
+@export_abi
+pub fn cp_admission_failure_gap(data: bool, fetches: u32, records, linked, failure: bool) -> bool:
+	return data and fetches!=0 and records and linked and not failure

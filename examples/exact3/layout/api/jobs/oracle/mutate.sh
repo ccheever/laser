@@ -11,6 +11,9 @@ for file in "$@"; do
     result="$TMPDIR/$file.tsv"
     rm -f "$result"
     kmutate "$file" --root . --run './check.sh test' --out "$result" || [[ -s "$result" ]]
-    [[ $(wc -l < "$result") -eq 41 ]]
+    # The named deterministic provider has only thirty possible edits.
+    expected=40
+    if [[ "$file" == deterministic.lsrk ]]; then expected=30; fi
+    [[ $(wc -l < "$result") -eq $((expected + 1)) ]]
 done
 python3 -B oracle/audit.py "$@"

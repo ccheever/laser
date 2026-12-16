@@ -8,7 +8,7 @@ fn lookup(slots: &mut [u64], raw: u32) -> Option<u32> {
 }
 
 impl Identities {
-    fn see(&mut self, t: &Tables) -> Vec<u32> {
+    fn see(&mut self, t: &Tables) -> (Vec<u32>,Vec<u64>) {
         let n = t.items.len();
         let mut items = Vec::with_capacity(n * 3);
         let mut children = vec![];
@@ -28,6 +28,7 @@ impl Identities {
         self.map.resize(words as usize, 0);
         self.history.resize(used + n, 0);
         let mut order = vec![0; n];
+        let mut index=vec![0;4*n];
         let result = crate::k::cc_walk(
             fresh,
             &t.roots,
@@ -36,7 +37,7 @@ impl Identities {
             used as u32,
             &mut self.history,
             &mut self.map,
-            &mut vec![0; 4 * n],
+            &mut index,
             &mut vec![0; n],
             &mut order,
         )
@@ -44,7 +45,7 @@ impl Identities {
         assert_ne!(result, u64::MAX, "invalid frame");
         self.history.truncate((result >> 32) as usize);
         order.truncate(result as u32 as usize);
-        order
+        (order,index)
     }
 }
 fn pack(lines: &[String]) -> (Vec<u8>, Vec<u32>) {

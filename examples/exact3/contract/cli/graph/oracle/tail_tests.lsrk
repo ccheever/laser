@@ -1,0 +1,111 @@
+from "shared.lsrk" import CliSourceGraph, CliGraphBase, CliSource, CliPackage, CliRange, CliCompileError
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table
+from "tail.lsrk" import CliGraphAsset, CliGraphTable, cli_graph_base_tail_with_design, cli_graph_base_from_compiled, cli_graph_string_file, cli_graph_base_design_facts
+
+fn cli_graph_tail_case(mode, design, budget: u32, expected, paths, ids: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	var visits: FixedArray[u32,4]=fixed_new()
+	var n: u32=0
+	let outcome=cli_graph_fixture(mode:,edit units:,edit table:,edit visits: visits.as_mut_slice(),edit n:)
+	if outcome<0: return false
+	let err=as_u32(outcome)
+	let base=cli_graph_base_from_compiled(units:,table:,fallback: 10,store: 20,base: 30,images: 40,params: 50,identities: 60,errors: 70,app: 80)
+	if base.root_key!=1 or base.loaded_identities!=60 or base.identities!=60 or base.app_root!=80: return false
+	var issue: FixedArray[CliCompileError,1]=fixed_new()
+	var ne: u32=0
+	if err!=0: ne=1
+	issue[0]=CliCompileError(pass: 1,id: err,message: 2,span: 3,file: 1,related: 0)
+	var tables: FixedArray[CliGraphTable,3]=fixed_new()
+	tables[0]=CliGraphTable(rank: 3,path: 6,canonical: 4294967295)
+	tables[1]=CliGraphTable(rank: 1,path: 40,canonical: 4)
+	tables[2]=CliGraphTable(rank: 2,path: 5,canonical: 4294967295)
+	var images: FixedArray[CliGraphAsset,2]=fixed_new()
+	images[0]=CliGraphAsset(path: 8,origin: 0,owner: 4294967295,exists: 0)
+	images[1]=CliGraphAsset(path: 9,origin: 0,owner: 4294967295,exists: 1)
+	var icons: FixedArray[CliGraphAsset,3]=fixed_new()
+	icons[0]=CliGraphAsset(path: 10,origin: 4294967295,owner: 0,exists: 1)
+	icons[1]=CliGraphAsset(path: 11,origin: 1,owner: 1,exists: 0)
+	icons[2]=CliGraphAsset(path: 12,origin: 0,owner: 4294967295,exists: 1)
+	var homes: FixedArray[CliPackage,2]=fixed_new()
+	homes[0]=CliPackage(name: 15,version: 16,root: 17,manifest: 18)
+	homes[1]=CliPackage(name: 19,version: 16,root: 17,manifest: 20)
+	var designs: FixedArray[CliSource,1]=fixed_new()
+	designs[0]=CliSource(path: 13,origin: 1)
+	var unmade: FixedArray[u32,1]=fixed_new()
+	unmade[0]=14
+	var library: FixedArray[u32,1]=fixed_new()
+	library[0]=21
+	var extra: u32=0
+	if mode>=7: extra=1
+	if mode==8: icons[0]=CliGraphAsset(path: 10,origin: 4294967295,owner: 2,exists: 0)
+	var linked_count=extra*2
+	if mode==9: linked_count=5
+	var issues_count=ne
+	if mode==10: issues_count=5
+	var images_count=extra*2
+	if mode==11: images_count=5
+	var designs_count=extra
+	if mode==12: designs_count=5
+	var icons_count=extra*3
+	if mode==13: icons_count=5
+	// Make the first manifest an existing consultation in mode 15.
+	// Only the library append can exhaust the four-path budget.
+	var owner_limit: u32=0
+	var path_limit: u32=0
+	if mode==14: owner_limit=1
+	if mode==15:
+		path_limit=16
+		homes[0]=CliPackage(name: 15,version: 16,root: 17,manifest: 10)
+	var sources: Arena[CliSource]=arena_new(budget)
+	var packages: Arena[CliPackage]=arena_new(0)
+	var consulted: Arena[u32]=arena_new(path_limit)
+	var errors: Arena[CliCompileError]=arena_new(0)
+	var owners: Arena[CliPackage]=arena_new(owner_limit)
+	var lists: Arena[CliRange]=arena_new(0)
+	var graph=CliSourceGraph(sources: 99,packages: 99,consulted: 99,errors: 99,owners: 99)
+	let ok=cli_graph_base_tail_with_design(units:,table:,app: 0,design:,linked: homes.as_slice(), linked_len: linked_count,inputs: visits.as_slice().take(n),issues: issue.as_slice(), issues_len: issues_count,images: images.as_slice(), images_len: images_count,tables: tables.as_slice(),designs: designs.as_slice(), designs_len: designs_count,icons: icons.as_slice(), icons_len: icons_count,homes: homes.as_slice(),unmade: unmade.as_slice().take(extra),library: library.as_slice().take(extra),edit sources:,edit packages:,edit consulted:,edit errors:,edit owners:,edit lists:,edit graph:)
+	if budget!=0 or mode>=8: return not ok and graph.sources==99 and lists.len==0
+	if not ok or lists.len!=5 or lists.at(graph.sources).end!=expected.len: return false
+	if sources.len!=expected.len or consulted.len!=paths.len or errors.len!=ids.len: return false
+	for i in 0..<sources.len:
+		if sources.at(i).path!=as_u32(expected[i]): return false
+	for i in 0..<consulted.len:
+		if consulted.at(i)!=as_u32(paths[i]): return false
+	for i in 0..<errors.len:
+		if errors.at(i).id!=as_u32(ids[i]): return false
+	if extra!=0:
+		if owners.len!=1 or owners.at(0).name!=15 or packages.len!=2 or packages.at(1).name!=19: return false
+		if sources.at(6).origin!=1: return false
+	return true
+
+pub fn test_cli_graph_asset_order() -> bool:
+	if not cli_graph_string_file(b"x.json") or cli_graph_string_file(b".json") or cli_graph_string_file(b"foo.JSON"): return false
+	return cli_graph_tail_case(mode: 7,design: 3,budget: 0,expected: b"\x01\x09\x03\x04\x05\x06\x0d\x0c",paths: b"\x0a\x0b\x0e\x08\x15\x12",ids: b"")
+
+pub fn test_cli_graph_tail_exhaustion() -> bool:
+	for i in 8..<16:
+		if not cli_graph_tail_case(mode: i,design: 3,budget: 0,expected: b"",paths: b"",ids: b""): return false
+	for i in 1..<8:
+		if not cli_graph_tail_case(mode: 7,design: 3,budget: i*8,expected: b"",paths: b"",ids: b""): return false
+	return true
+
+fn cli_graph_fact_limit(design, read, parses: bool, n: u32) -> bool:
+	var small: Arena[u8]=arena_new(n)
+	return cli_graph_base_design_facts(design:,read:,parses:,tokens: b"[]",refused: b"[]",motion: b"[]",unread: b"None",edit bytes: small)
+
+fn cli_graph_facts_test(design, read, parses: bool, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var bytes: Arena[u8]=arena_new(0)
+	if not cli_graph_base_design_facts(design:,read:,parses:,tokens: b"[]",refused: b"[]",motion: b"[]",unread: b"None",edit bytes:): return false
+	if bytes.len!=expected.len or not bytes.as_slice().eq_at(0,expected): return false
+	for n in 1..<expected.len:
+		if cli_graph_fact_limit(design:,read:,parses:,n:): return false
+	return true
+
+pub fn test_cli_graph_facts() -> bool:
+	if not cli_graph_facts_test(design: false,read: false,parses: false,expected: b"no design\npackages unread None\n"): return false
+	if not cli_graph_facts_test(design: true,read: false,parses: false,expected: b"design unreadable\npackages unread None\n"): return false
+	if not cli_graph_facts_test(design: true,read: true,parses: true,expected: b"parses true\ntokens []\nrefused []\nmotion []\npackages unread None\n"): return false
+	return cli_graph_facts_test(design: true,read: true,parses: false,expected: b"parses false\ntokens []\nrefused []\nmotion []\npackages unread None\n")

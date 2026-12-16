@@ -1,0 +1,38 @@
+// Validation begins only after the whole action has succeeded. Keep
+// a single argument loan live. The first refusal retains both the
+// original send pc and the argument ordinal. No prefix is published.
+// Cursor words are request, count, send index, pc, arity, argument.
+pub fn cp_session_sends(data: bool, count: u64, edit cursor: Slice[u64]) -> u32:
+	facets no_gc
+	if cursor.len!=6: return 8
+	for i in 0..<6: cursor[i]=0
+	cursor[1]=count
+	cursor[0]=3
+	if data and count!=0: cursor[0]=1
+	return as_u32(cursor[0])
+
+// 1 needs a send header, 2 needs a plan value, 3 accepts the entire
+// batch, 4 propagates NonFiniteSourceArgument. Terminal cursors stay
+// closed. A stale reply cannot advance to a subsequent argument.
+pub fn cp_session_send_reply(request: u32, at, pc, arity, arg: u64, value: Slice[u8], edit cursor: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if cursor.len!=6 or cursor[0]!=as_u64(request) or cursor[2]!=at or at>=cursor[1]: return 8
+	if request==1:
+		if arg!=0 or value.len!=0: return 8
+		cursor[3]=pc
+		cursor[4]=arity
+		cursor[5]=0
+	else if request==2:
+		if pc!=cursor[3] or arity!=cursor[4] or arg!=cursor[5] or arg>=arity: return 8
+		if not cd_finite(s: value):
+			cursor[0]=4
+			return 4
+		cursor[5]=arg+1
+	else: return 8
+	if cursor[5]<arity:
+		cursor[0]=2
+		return 2
+	cursor[2]=at+1
+	if cursor[2]==cursor[1]: cursor[0]=3
+	else: cursor[0]=1
+	return as_u32(cursor[0])

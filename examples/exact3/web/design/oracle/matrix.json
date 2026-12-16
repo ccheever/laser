@@ -1,0 +1,42 @@
+{
+  "stock": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mechanism_matrix -- --exact every_mechanism_and_pair_publishes",
+    "exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0,
+    "binaries": 1,
+    "failures": []
+  },
+  "linked": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mechanism_matrix -- --exact every_mechanism_and_pair_publishes",
+    "exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0,
+    "binaries": 1,
+    "failures": []
+  },
+  "positive_control": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test token_shape",
+    "exit": 0,
+    "passed": 3,
+    "failed": 0,
+    "ignored": 0,
+    "binaries": 1,
+    "failures": []
+  },
+  "matrix-linked_sites": [],
+  "matrix-control_sites": [
+    "bridge.rs:154:web_design_agrees",
+    "bridge.rs:179:web_design_transition",
+    "bridge.rs:199:web_design_sheet_change",
+    "bridge.rs:40:web_design_range_mode",
+    "bridge.rs:88:web_design_scripts",
+    "payload.rs:12:web_design_payload",
+    "payload.rs:41:web_design_event",
+    "table.rs:61:web_design_table",
+    "tokens.rs:431:web_design_prepare_source",
+    "tokens.rs:752:web_design_prepare_token_edit"
+  ]
+}

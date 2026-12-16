@@ -20,13 +20,12 @@ impl Lowerer<'_> {
             _=>unreachable!(),
         };
         let mut bytes=[0;10];
-        let emit=|id,admitted:&[u8],dst:&mut [u8]|cl_ffi::cl_handlers_literal(tag,lo,hi,u32::from(locals),id,admitted,dst).unwrap();
-        let size=emit(u32::MAX,&[],&mut bytes);
-        assert!(size>0 && size as usize<=bytes.len());
-        let code=self.b.attribute_body(bytes[..size as usize].to_vec());
-        let at=code.offset as usize;
-        let admitted=&self.b.plan().code[at..at+code.len as usize];
-        assert_eq!(emit(code.offset,admitted,&mut bytes),code.len);
+        let spans:Vec<_>=self.b.attribute_index().flat_map(|c|[c.offset,c.len]).collect();
+        let reply=cl_ffi::cl_handlers_literal(tag,lo,hi,u32::from(locals),&self.b.plan().code,&spans,&mut bytes).unwrap();
+        assert_ne!(reply,u64::MAX);
+        let code=Code{offset:(reply>>32) as u32,len:reply as u32};
+        assert!(code.len>0 && code.len as usize<=bytes.len());
+        self.b.attribute_commit(code,&bytes[..code.len as usize]);
         Ok(code)
     }
 }

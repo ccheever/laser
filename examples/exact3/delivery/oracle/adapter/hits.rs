@@ -42,7 +42,7 @@ pub fn challenge(name:&'static str, expected:bool, mut run:impl FnMut()->bool) {
 // A target is one caller, not one symbol. No allocation or file activity
 // on the signed journey. The test binary runs once per intervention.
 #[track_caller]
-fn site(symbol:&'static str) -> u8 {
+fn site(symbol:&'static str,after:bool) -> u8 {
     use std::{cell::RefCell,collections::BTreeSet,io::Write};
     thread_local! {
         static CONFIG:(Option<std::path::PathBuf>,Option<String>)=(
@@ -57,6 +57,7 @@ fn site(symbol:&'static str) -> u8 {
         let key=format!("{}:{}:{}",file,at.line(),symbol);
         if let Some(target)=target {
             if let Some(mode)=target.strip_prefix(&key).and_then(|v|v.strip_prefix('/')) {
+                if !after {return mode.parse().unwrap();}
                 LOG.with(|log|{
                     if log.borrow_mut().insert(key.clone()) {
                         std::fs::write(std::env::var_os("DELIVERY_MARK").unwrap(), &key).unwrap();
@@ -65,6 +66,7 @@ fn site(symbol:&'static str) -> u8 {
                 return mode.parse().unwrap()
             }
         }
+        if !after {return 0;}
         if let (Some(dir),Some(name))=(dir,std::thread::current().name()) {
             if name.bytes().all(|c|c.is_ascii_alphanumeric() || c==b'_' || c==b':') &&
                LOG.with(|log|log.borrow_mut().insert(key.clone())) {
@@ -74,4 +76,29 @@ fn site(symbol:&'static str) -> u8 {
         }
         0
     })
+}
+
+// For a single target, record the ordinary ABI reply stream in the
+// passing test. A fresh process substitutes it from Rust at that target
+// only. The replay must leave no live marker even if the test still passes.
+fn capture(bytes: &[u8]) {
+    use std::io::Write;
+    let path=std::env::var_os("DELIVERY_RECORD").unwrap();
+    std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap()
+        .write_all(bytes).unwrap();
+}
+
+fn replay<const N:usize>() -> [u8;N] {
+    use std::{cell::RefCell, io::Read};
+    thread_local! {
+        static INPUT: RefCell<std::io::BufReader<std::fs::File>>=RefCell::new(
+            std::io::BufReader::new(std::fs::File::open(std::env::var_os("DELIVERY_RECORD").unwrap()).unwrap()));
+    }
+    thread_local! {
+        static MARK: ()=std::fs::write(std::env::var_os("DELIVERY_BYPASS").unwrap(),b"replayed").unwrap();
+    }
+    let mut buf=[0;N];
+    INPUT.with(|input|input.borrow_mut().read_exact(&mut buf).unwrap());
+    MARK.with(|_|());
+    buf
 }

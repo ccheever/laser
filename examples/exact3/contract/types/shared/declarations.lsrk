@@ -1,0 +1,69 @@
+from "operands.lsrk" import ct_operand_write
+
+// One cursor per file. Operation in the high word, input position
+// in the low word. Zero starts the walk. A failed service discards
+// the cursor and the unpublished shape store together.
+fn ct_decl_count(op, shapes, enums, functions: u32) -> u32:
+	if op==7 or op==11 or op==14: return shapes
+	if op==15: return enums
+	if op==19 or op==20: return functions
+	return 1
+
+// 1 component names, 2 routes, 3..6 builtins, 7 shape names,
+// 8 enum names, 9 cycles, 10 enum payloads, 11 shape fields,
+// 12 host shapes, 13 depths, 14..15 bounds, 16 collections,
+// 17 unheld fields, 18 static data, 19 signatures, 20 bodies,
+// 21 function cycles and 22 publish. Zero output is invalid.
+@export_abi
+pub fn ct_decl_next(op, index, shapes, enums, functions: u32) -> u64:
+	facets no_gc, fuel
+	if op>=22: return 0
+	let count=ct_decl_count(op:,shapes:,enums:,functions:)
+	if index>=count: return 0
+	if index+1<count: return (as_u64(op)<<32)|as_u64(index+1)
+	var next=op+1
+	while next<22:
+		if ct_decl_count(op: next,shapes:,enums:,functions:)!=0: break
+		next+=1
+	return as_u64(next)<<32
+
+// The K name index supplies the first occurrence. Reserved means
+// a builtin shape for a shape name, or an authored shape or one of
+// the compiler record constructors for a function name.
+// 0 invalid input, 1 publish, 2 skip this action, 3..7 refusal.
+@export_abi
+pub fn ct_decl_name(kind, index, first, reserved, data: u32) -> u32:
+	if kind>2 or first>index or reserved>1 or data>1: return 0
+	if kind==0:
+		if first!=index: return 2
+	else if kind==1:
+		if first!=index: return 3
+		if reserved==1: return 4
+	else:
+		if reserved==1: return 5
+		if data==1: return 6
+		if first!=index: return 7
+	return 1
+
+// 8 missing parameter type, 9 incorrect function result.
+// 10..12 are the holder strings passed to type resolution.
+@export_abi
+pub fn ct_decl_text(code: u32, a,b,c: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==3: return ct_operand_write(before: b"shape `",a:,between: b"` declared twice",b: b"",after: b"",edit dst:)
+	if code==4: return ct_operand_write(before: b"`",a:,between: b"` is a shape the compiler declares; name the app's shape another way",b: b"",after: b"",edit dst:)
+	if code==5: return ct_operand_write(before: b"`fn ",a:,between: b"` has a shape's name, and `",b: a,after: b"(field=\xe2\x80\xa6)` builds that shape: pick another",edit dst:)
+	if code==6: return ct_operand_write(before: b"`fn ",a:,between: b"` collides with `data ",b: a,after: b"`",edit dst:)
+	if code==7: return ct_operand_write(before: b"`fn ",a:,between: b"` declared twice",b: b"",after: b"",edit dst:)
+	if code==8: return ct_operand_write(before: b"parameter `",a:,between: b"` of `fn ",b:,after: b"` needs a type",edit dst:)
+	if code==9:
+		if c.len>=dst.len: return 4294967295
+		let end=ct_operand_write(before: b"`fn ",a:,between: b"` declares `",b:,after: b"` but its body is `",edit dst: dst.take_mut(dst.len-c.len-1))
+		if end==4294967295: return end
+		for i in 0..<c.len: dst[end+i]=c[i]
+		dst[end+c.len]=96
+		return end+c.len+1
+	if code==10: return ct_operand_write(before: b"field `",a:,between: b"` of shape `",b:,after: b"`",edit dst:)
+	if code==11: return ct_operand_write(before: b"parameter `",a:,between: b"` of `fn ",b:,after: b"`",edit dst:)
+	if code==12: return ct_operand_write(before: b"the result of `fn ",a:,between: b"`",b: b"",after: b"",edit dst:)
+	return 0

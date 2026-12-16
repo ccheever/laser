@@ -1,0 +1,19 @@
+from "types.lsrk" import SesBetween
+
+// Operations 0..2 are Studio, SetToken, SetStyle. 3 is any other
+// operation. The source variant is 0 absent, 1 declaration, 2 argument.
+// Presence is independent of the borrowed text or timestamp value.
+@export_abi
+pub fn ses_history_capture(edit entries: Slice[SesBetween], rank: u32, turn: u64, tag, operation, source: u32, arrival, change: bool) -> bool:
+	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+	let slot=rank+1
+	var time: u32=0
+	if arrival: time=slot
+	var edit_slot: u32=0
+	if change: edit_slot=slot
+	var place: u32=0
+	if source!=0:
+		let selected=ses_history_source(argument: source==2,payload: slot)
+		place=selected.tag+1
+	entries[rank]=ses_between_new(turn:,tag:,op: operation+1,arrival: time,change: edit_slot,source: place)
+	return true

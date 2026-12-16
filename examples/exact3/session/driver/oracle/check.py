@@ -9,9 +9,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import runpy
+from seeds import refuse
+sys.path.append(str(Path("../oracle").resolve()))
+from replay_result import complete
 from render import replay
 
 mode=sys.argv[1] if len(sys.argv)>1 else "all"
+if mode not in ("all","portable","bench","replay","k-only","seeds","link","sample"):
+    raise SystemExit("expected all, portable, bench, replay, k-only, seeds, link or sample")
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 target.mkdir(exist_ok=True,parents=True)
 work=Path(tempfile.mkdtemp(dir=target,prefix="driver_"))
@@ -27,6 +33,9 @@ def run(*args,cwd=None,check=True):
     report["commands"].setdefault(phase,[]).append(line)
     p=subprocess.run(args,cwd=cwd,capture_output=True,text=True)
     if check and p.returncode:
+        if len(args)>1 and args[1]=="test":
+            for entry in json.loads(p.stdout)["entries"]:
+                print(entry["status"],entry["error"],[t for t in entry["tests"] if t["status"]!="passed"][:15])
         print(line,(p.stdout+p.stderr)[-3000:])
         raise RuntimeError(line)
     return p
@@ -34,6 +43,15 @@ def run(*args,cwd=None,check=True):
 
 def predicate():
     s=(src/"session/src/test_driver.rs").read_text()
+    helpers=s[s.index("fn edit_distance"):s.index("fn drive(")]+s[s.index("fn format_requests"):s.index("fn run_lines(")]
+    clock=s[s.index("let by_ms = arg"):s.index("Event::Clock { by_ms:")]
+    (work/"private.inc").write_text(helpers+"fn clock(arg:&str)->Result<f64,&'static str>{"+clock+"Ok(by_ms)}")
+    shutil.copyfile("oracle/private.rs",work/"private.rs")
+    run("rustc","--edition=2021","-O","private.rs",cwd=work)
+    result=run(work/"private").stdout
+    private=Path("oracle/private.tsv")
+    assert private.read_text()==result
+    report["private_vectors"]=len(result.splitlines())
     body=s[s.index("let (actual, expected)"):s.index("if !holds {")]
     (work/"predicate.rs").write_text("""
 #[derive(Clone,Copy)]
@@ -55,8 +73,6 @@ fn reference(pair:bool,n:u32,c:u32,a:f64,b:f64,e:f64,w:f64)->Result<u32,String>{
     run("rustc","--edition=2021","-O","reference.rs",cwd=work)
     v=run(work/"reference").stdout
     frozen=Path("oracle/layout.tsv")
-    if mode=="freeze":
-        frozen.write_text(v)
     assert v==frozen.read_text()
     report["vectors"]=len(v.splitlines())
 
@@ -71,11 +87,18 @@ def main():
             snap=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
             assert f.read_bytes()==(snap/f.name).read_bytes()
             report.setdefault("base",{})[f.name]=snap.name
+            print(f.name,"matches base",snap.name,flush=True)
         shutil.copyfile(f,work/f.name)
     shutil.copyfile(os.environ.get("SES_DRIVER_TYPES","../types.lsrk"),work/"types.lsrk")
+    shared=Path(os.environ.get("SES_DRIVER_TYPES","../types.lsrk")).resolve().parent/"shared"
+    shutil.copyfile(shared/"hits.lsrk",work/"hits.lsrk")
+    source=source.replace('"../shared/hits.lsrk"','"hits.lsrk"')
     source=source.replace('"../types.lsrk"','"types.lsrk"').replace('"vendor/base/','"')
     impl=work/"session.lsrk"
     impl.write_text(source)
+    if mode=="seeds":
+        print(len(refuse(run,laser,work,source,replay())))
+        return
     if mode!="replay":
         report[phase]={}
         for arch in ["native64","wasm32"]:
@@ -86,7 +109,6 @@ def main():
         run(laser,"build",impl,"--lean","--release","--emit-abi",work,"--static-lib",work/"libsession.a")
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",work/"session.wasm")
     if mode=="link":
-        import runpy
         print(runpy.run_path("oracle/adapter/link.py")["link"](run,laser,work))
         return
     phase="rung2"
@@ -104,21 +126,57 @@ def main():
         print(json.dumps(report["bench"]))
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
+    if mode not in ("k-only","replay"):
+        shutil.copyfile("oracle/compare.rs",work/"compare.rs")
+        projection=Path("oracle/adapter/driver.rs").read_text()
+        emit=projection[projection.index("fn emit("):projection.index("fn msg(")]
+        (work/"generated.rs").write_text(Path("oracle/generated.rs").read_text()+"\n"+emit)
+        run("rustc","--edition=2021","-O","compare.rs","-Lnative=.","-lstatic=session",cwd=work)
+        requested=5000 if mode=="sample" else 1000000
+        cases,valid,lossy=map(int,run(work/"compare",str(requested)).stdout.split())
+        print(cases,"generated cases per comparison",flush=True)
+        if mode=="sample":
+            assert cases==requested
+            return
+        assert cases>=1000000 and 0<valid<cases and 0<lossy<cases
+        report["generated"]=dict(each=cases,accepted_clocks=valid,lossy_http=lossy,
+            comparisons=["clock","HTTP","chunked HTTP","layout","measured bits","number","hint","declared","join","equal","hintable","settle","message fields","join fields"])
     suite=work/"suite.lsrk"
     tests=replay()
     suite.write_text(source+"\n"+tests)
-    data=json.loads(run(laser,"test",suite,"--json").stdout)
+    data=complete(json.loads(run(laser,"test",suite,"--json").stdout),suite)
     assert data["ok"] and data["passed"]==tests.count("pub fn test_")
     assert set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     report[phase]=dict(passed=data["passed"],arms=data["arms"])
     print(report[phase],flush=True)
     if mode=="replay": return
     run(laser,"build",suite,"--lean","--release","--target=wasm32","-o",work/"suite.wasm")
-    n=int(run("node","../checks/oracle/wasm.js",work/"suite.wasm").stdout)
+    n=int(run("node","oracle/wasm.js",work/"suite.wasm").stdout)
     assert n==data["passed"]
     report[phase]["wasm"]=n
     if mode=="k-only": return
-    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    report[phase]["rejected"]=refuse(run,laser,work,source,tests)
+    print(len(report[phase]["rejected"]),"seeded changes refused",flush=True)
+    link=runpy.run_path("oracle/adapter/link.py")
+    dest=link["link"](run,laser,work)
+    controls=link["skips"](run,dest)
+    report[phase]["skips"]=controls["skipped"]
+    report[phase]["substitutions"]=controls["substituted"]
+    print(len(report[phase]["skips"]),"skips and Rust substitutions refused per control",flush=True)
+    report["source_hashes"]={f:hashlib.sha256(Path(f).read_bytes()).hexdigest()
+        for f in Path("sources.order").read_text().split()+["oracle/adapter/driver.rs","oracle/harvest.rs"]}
+    if mode=="portable":
+        (target/"driver-portable.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
+    from integration import environment, packages, finish
+    from fingerprint import validate
+    validate()
+    environment(target)
+    phase="stock"
+    reference=packages(run,target/"driver_ref",src,None)
+    phase="rung3"
+    actual=packages(run,target/"driver_k",src,dest)
+    finish(report,reference,actual,(src/"session/src/test_driver_tests.rs").read_text())
 
 
 try:

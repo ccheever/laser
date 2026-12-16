@@ -38,7 +38,11 @@ class Independent:
             path = shutil.which(tool)
             if path:
                 add(h, tool, Path(path).read_bytes())
-        for name in ("GROUPS.tsv", "types.lsrk", "check.sh"):
+        # Staffing is parent bookkeeping. A standalone check depends
+        # on group order, directory name, paths and prerequisites only.
+        manifest = (root / "GROUPS.tsv").read_bytes().splitlines()
+        add(h, "GROUPS.tsv", b"\n".join(b"\t".join(line.split(b"\t")[:3]) for line in manifest))
+        for name in ("types.lsrk", "check.sh"):
             add(h, name, (root / name).read_bytes())
         for name in ("oracle", "vendor"):
             files(h, root / name, name)

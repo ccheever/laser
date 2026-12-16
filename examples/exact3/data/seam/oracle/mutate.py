@@ -1,5 +1,5 @@
 """Slice each mutant to its callers' vectors and their transitive callees."""
-import re, json
+import re, report
 
 def select(source,lines,needle):
     pieces=re.split(r'(?m)(?=^(?:pub )?(?:fn|record|sum|const) )',source)
@@ -40,7 +40,7 @@ def check(d,portable,regular,render,run,laser,native,hosted):
         src+="\n"+probes(src,"lib" if extra else "encoding")[0]
         sub,cases=select(src,lines,"// SEAM_MUTATE")
         mutant.write_text(sub.replace(before+" // SEAM_MUTATE",after)+render(cases))
-        j=json.loads(run(laser,"test",mutant,*flags,"--json",bad=True))
+        j=report.tests(run(laser,"test",mutant,*flags,"--json",bad=True),mutant,mutant=True)
         assert j["failed"]>0 and len(j["arms"])==3
         refused.append([key,before,j["failed"]])
     return refused

@@ -5,9 +5,9 @@
     "shader_key.lsrk": "c38adaeac5c35fb3455c6e9749e05e5b4af644baa1841b83d271b7b4e0bb46d5",
     "command.lsrk": "e51002b3c1ab75a2d7863320011bde770d64bc74d4e188c337301d2e597c5448"
   },
-  "consumer": "b2f50499c978caed5632fd128ca5860eb9f1cda5a681b66723e88524142f0456",
-  "tests": 9,
-  "passed": 9,
+  "consumer": "c2dd0e344973bc06b60f299acbfe5ad097aa0002e058b24340c6450ba1fbd94e",
+  "tests": 10,
+  "passed": 10,
   "arms": [
     "native-asan-ubsan",
     "native-o3",
@@ -27,7 +27,7 @@
       "residual": 76
     },
     "consumer.lsrk native64": {
-      "approved": 46,
+      "approved": 49,
       "residual": 3
     },
     "handle.lsrk wasm32": {
@@ -43,14 +43,16 @@
       "residual": 76
     },
     "consumer.lsrk wasm32": {
-      "approved": 46,
+      "approved": 49,
       "residual": 3
     }
   },
-  "wasm": 9,
+  "wasm": 10,
   "probe": [
     "commands: 200827 single commands of all 41 variants at exact and short loans, 20000 frames equal to encode and encode_live",
     "handles: 239867 operations answered as Rust's validator answers ({\"accepted\": 94022, \"cancel\": 14994, \"commit\": 29937, \"refused 38\": 6570, \"refused 39\": 93999, \"refused 39 before creation\": 1855, \"refused 40\": 7029, \"refused 41\": 36392, \"reset\": 1937}); rows grew 5 times",
-    "keys: 200000 key pairs ordered as Rust orders them; 9736 rebuilds kept the key order"
+    "type boundaries: 162 fields take their last valid value and refuse the first invalid one",
+    "handle values: 100026 orders, texts and preconditions as Rust's types give them",
+    "keys: 200000 key pairs ordered as Rust orders them; 9424 rebuilds kept the key order"
   ]
 }

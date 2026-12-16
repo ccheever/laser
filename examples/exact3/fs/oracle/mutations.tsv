@@ -109,3 +109,12 @@ numeric	m10 chmod high bit	as_u32(dst[0])&4095	as_u32(dst[0])&2047
 private_copy_alias	copy inode	dev==to_dev and ino==to_ino	dev!=to_dev and ino==to_ino
 private_window	window parent width	dots and n==2	dots and n==3
 private_window_contract	window exact fit	end-at>st[3]	end-at>=st[3]
+private_utf16_edges	N3 low surrogate maximum	low>57343	low>57342
+private_swapped_document	N5 Unix inode guard	dev!=held_dev or ino!=held_ino	dev!=held_dev
+private_signed_zero	N12 checked negative zero	0-%as_u32(dst[0])	4294967295-as_u32(dst[0])+1
+private_wait_timeout	C zero timeout	return dst[0]	return 0
+private_text_charge	A skipped escape cost	size+=2	size+=1
+private_stat_charge	G constant stat charge	return n+efs_digits(size)+efs_digits(modified)+efs_digits(as_u64(mode))+86	return 64
+private_copy_root	D1 and D3 destination before source	if efs_reach_next(to.tail(efs_offset(to)))==0: return 9	if false: return 9
+private_doc_notdir	D2 lost directory kind	kind>=7 and kind<=9	kind>=8 and kind<=9
+private_directory_charge	D4 directory equality	n>left: return efs_MAX	n>=left: return efs_MAX

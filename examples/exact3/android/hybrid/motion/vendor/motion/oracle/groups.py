@@ -104,6 +104,9 @@ def publish(report):
         if ok:
             g=groups[name]
             paths=validate(name,g)
+            if name=="playback":
+                from schemas import siblings
+                paths+=siblings()
             names={p.stem for p in paths}
             if name=="foundation":
                 names.add("types")

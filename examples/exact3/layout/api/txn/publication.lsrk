@@ -5,7 +5,7 @@
 // 5 enqueue dirty, 6 reclaim dirty set, 7 solve, 8 release scratch,
 // 9 done, 10 invalid. Errors after acquisition go through release.
 @export_abi
-pub fn la_txn_review_poll(edit state: Slice[u32], retiring: bool, roots,dirty,queued: u32, failed: bool) -> u32:
+pub fn la_txn_review_poll(edit state: Slice[u64], retiring: bool, roots,dirty,queued: u64, failed: bool) -> u32:
 	if state.len<2: return 10
 	if state[0]==0:
 		if retiring: return (8<<9)|257

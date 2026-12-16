@@ -3,7 +3,7 @@ engine/partition-writer/examples/device_worker.rs,70,example,complete,3,device.l
 engine/partition-writer/src/close_tests.rs,681,test,replayed,3,worker.lsrk lifecycle.lsrk writer.lsrk,15 original tests in the K-backed Cargo suite
 engine/partition-writer/src/cost_tests.rs,533,test,replayed,3,writer.lsrk serve.lsrk,7 original tests in the K-backed Cargo suite including the direct-port comparison control
 engine/partition-writer/src/law_tests.rs,348,test,replayed,3,worker.lsrk lifecycle.lsrk writer.lsrk,6 original tests in the K-backed Cargo suite
-engine/partition-writer/src/lib.rs,967,src,complete,3,writer.lsrk serve.lsrk served.lsrk effects.lsrk,"K selects admission, step, epoch, fencing, reconciliation and messages. Rust hosts paths, directories and engine calls"
+engine/partition-writer/src/lib.rs,967,src,complete,3,writer.lsrk serve.lsrk served.lsrk effects.lsrk,"K selects admission, step, epoch, fencing, reconciliation and messages. Rust hosts paths, directories, engine calls and overflow panic delivery"
 engine/partition-writer/src/paged.rs,321,src,complete,3,paged.lsrk load.lsrk effects.lsrk writer.lsrk,"Batch policy, recovery, pending successor, publication and door refusals. Rust hosts directory and PagedCollection handles"
 engine/partition-writer/src/paged/door_tests.rs,171,test,replayed,3,paged.lsrk load.lsrk serve.lsrk,3 original tests in the K-backed Cargo suite
 engine/partition-writer/src/paged/load.rs,82,src,complete,3,load.lsrk,"Checkpoint transition, streaming SHA-256 comparison and acknowledgement. Collection API supplies Wire row bytes"
@@ -14,7 +14,7 @@ engine/partition-writer/src/paged_epoch_tests.rs,780,test,replayed,3,paged.lsrk 
 engine/partition-writer/src/paged_tests.rs,1376,test,replayed,3,paged.lsrk load.lsrk serve.lsrk,20 original tests in the K-backed Cargo suite
 engine/partition-writer/src/repairs_tests.rs,905,test,replayed,3,writer.lsrk serve.lsrk,22 original tests in the K-backed Cargo suite
 engine/partition-writer/src/seeds_tests.rs,406,test,replayed,3,writer.lsrk serve.lsrk,12 original tests in the K-backed Cargo suite
-engine/partition-writer/src/served.rs,444,src,complete,3,served.lsrk effects.lsrk writer.lsrk,"K selects source, rank, grants, waits, leases and repair. Rust lends engine handles and borrows views"
+engine/partition-writer/src/served.rs,444,src,complete,3,served.lsrk effects.lsrk writer.lsrk,"K selects source, rank, grants, sequence exhaustion, waits, leases and repair. Rust lends descriptor windows, engine handles and borrowed views"
 engine/partition-writer/src/served_faults_tests.rs,700,test,replayed,3,writer.lsrk served.lsrk effects.lsrk,13 original tests in the K-backed Cargo suite
 engine/partition-writer/src/served_lost_tests.rs,559,test,replayed,3,writer.lsrk served.lsrk effects.lsrk,16 original tests in the K-backed Cargo suite
 engine/partition-writer/src/served_outcome_tests.rs,458,test,replayed,3,writer.lsrk served.lsrk effects.lsrk,12 original tests in the K-backed Cargo suite
@@ -23,7 +23,7 @@ engine/partition-writer/src/served_settles_tests.rs,335,test,replayed,3,writer.l
 engine/partition-writer/src/served_tests.rs,539,test,replayed,3,writer.lsrk served.lsrk effects.lsrk,7 original tests in the K-backed Cargo suite
 engine/partition-writer/src/session_tests.rs,408,test,replayed,3,worker.lsrk lifecycle.lsrk writer.lsrk,3 original tests in the K-backed Cargo suite
 engine/partition-writer/src/tests.rs,1347,test,replayed,3,writer.lsrk serve.lsrk,2 original tests in the K-backed Cargo suite
-engine/partition-writer/src/worker.rs,948,src,complete,3,worker.lsrk lifecycle.lsrk serve.lsrk,"K owns FIFO, cancellation, observer and wake policy. Rust hosts threads, locks, timers, callbacks and joins"
+engine/partition-writer/src/worker.rs,948,src,complete,3,worker.lsrk lifecycle.lsrk serve.lsrk,"K chooses rooted paths, FIFO handoff, waiting, cancellation, observer counts and wakes. Rust hosts path bytes and display, threads, locks, timers, callbacks, joins and overflow panic delivery"
 engine/partition-writer/src/worker_order_tests.rs,54,test,replayed,3,worker.lsrk lifecycle.lsrk writer.lsrk served.lsrk,One original test in the K-backed Cargo suite
 engine/partition-writer/src/worker_probe_tests.rs,115,test,replayed,3,worker.lsrk lifecycle.lsrk writer.lsrk,Unmodified private probes exercised by worker and close tests
 engine/partition-writer/src/worker_tests.rs,1481,test,replayed,3,worker.lsrk lifecycle.lsrk writer.lsrk,39 original tests in the K-backed Cargo suite

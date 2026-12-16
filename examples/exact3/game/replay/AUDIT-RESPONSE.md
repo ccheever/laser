@@ -1,5 +1,22 @@
 # Replay audit response
 
+## After the three reviews
+
+The following review sections preserve the scope and counts at their
+respective revisions. The [current evidence](evidence.json) supersedes
+those counts. Text now reaches rung 3 with K cursor state, framing,
+budgets and field encoding. The core inspector now reads saves in the
+capsule, codec and history paths. Those three files still retain live or
+typed Rust objects. See [the research log](research.md) for the ownership
+changes, generated inspection cases and independent samples.
+
+The current check verifies 231 call sites. It rejects 187 early returns,
+187 substitutions from successful stock runs, four private text bypasses,
+the discarded equality result, both altered frame comparisons and three
+altered text answers. Stock substitutions reuse one compiled test suite
+per profile. The source review guard separately pins the generated
+overlay and the Rust wrapper and driver.
+
 ## Third review at 549c1a092
 
 The review verified six implementation rows and fourteen test files with

@@ -1,0 +1,27 @@
+pub fn test_cli_v_invalid_recipes() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	if cli_recipe(name: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_recipe(name: b"every", edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_pattern(name: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_pattern(name: b"tabs", edit dst: dst.as_mut_slice())!=-1: return false
+	return true
+
+fn cli_v_check_comment(src, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,96]=fixed_new()
+	var w=cli_v_writer()
+	cli_v_summary(edit dst: dst.as_mut_slice(), edit w:, source: src)
+	return w.n==as_u64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cli_v_comment_edges() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	if cli_recipe(name: b"missing", edit dst: dst.as_mut_slice())!=0: return false
+	if not cli_v_check_comment(src: b"", expected: b"."): return false
+	if not cli_v_check_comment(src: b"/", expected: b"."): return false
+	if not cli_v_check_comment(src: b"//", expected: b"."): return false
+	if not cli_v_check_comment(src: b"// ", expected: b"."): return false
+	if not cli_v_check_comment(src: b"// short   ", expected: b"short."): return false
+	if not cli_v_check_comment(src: b"// Starter: A...", expected: b"A."): return false
+	return cli_v_check_comment(src: b"// plain text  \n// Starter: second", expected: b"plain text Starter: second.")

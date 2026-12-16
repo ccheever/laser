@@ -100,9 +100,10 @@ struct Plan {
     header: Vec<u8>,
     caps: Vec<u32>,
     payload: u64,
+    id: u64,
 }
 impl Plan {
-    fn new(shape: Shape, payload: u64) -> Self {
+    fn new(shape: Shape, payload: u64, id: u64) -> Self {
         let mut h = Writer::new();
         shape.encode(&mut h);
         let mut caps = vec![];
@@ -111,6 +112,7 @@ impl Plan {
             header: h.into_bytes(),
             caps,
             payload,
+            id,
         }
     }
     fn check(
@@ -140,6 +142,48 @@ impl Plan {
                 self.header
             )
         });
+        // The second implementation uses a declared graph, a reader
+        // and writer and an unpublished journal of canonical byte spans.
+        let mut bytes = vec![0; src.len()];
+        let mut run = [0; 12];
+        let planned =
+            gc::gc_registration_plan_rows(n, src.len() as u64, self.payload, 64, &mut run).unwrap();
+        if store && planned.code != 0 {
+            assert_eq!(
+                (planned.code, planned.at, planned.why),
+                (row.code, row.at, row.why)
+            );
+        } else {
+            let got = gc::gc_schema_declared(
+                &self.header,
+                &self.caps,
+                src,
+                self.id,
+                self.payload / 64,
+                &[8, 64, 64 + self.payload],
+                n,
+                &mut vec![0; 12 + 8 * self.header.len()],
+                &mut bytes,
+            )
+            .unwrap();
+            let at = if store && n != 0 && matches!(got.code, 1 | 2) {
+                got.at + 12
+            } else {
+                got.at
+            };
+            assert!(
+                got.code == row.code
+                    && match got.code {
+                        0 => got.written == row.written && bytes == dst,
+                        1 => at == row.at,
+                        2 => at == row.at && got.why == row.why,
+                        5 | 6 => got.ty == row.ty && got.tag == row.tag,
+                        _ => false,
+                    },
+                "case {i} store={store} n={n} shape={:?} src={src:?} {got:?} expected {row:?}",
+                self.header
+            );
+        }
         let got = match row.code {
             0 => {
                 dst.truncate(row.written as usize);
@@ -191,7 +235,7 @@ fn rows(r: &mut Stream) -> [u32; 2] {
     let reg = Registration::new().list(list());
     let plans = [Item::ID, Numbers::ID, Strings::ID].map(|id| {
         let (entry, shape) = reg.saved_column(id).unwrap();
-        Plan::new(shape, (entry.kind)(64).page_bytes())
+        Plan::new(shape, (entry.kind)(64).page_bytes(), id)
     });
     let types = [
         Item::shape(),
@@ -201,7 +245,7 @@ fn rows(r: &mut Stream) -> [u32; 2] {
         f64::shape(),
         data::Seq::<u16, 4>::shape(),
     ];
-    let typed = types.map(|shape| Plan::new(shape, 0));
+    let typed = types.map(|shape| Plan::new(shape, 0, 0));
     let mut store = 0;
     let mut plain = 0;
     let mut src = vec![];
@@ -495,10 +539,13 @@ fn count(label: &str, n: u32) {
     println!("{label} {n} {}", CASES - n);
 }
 fn main() {
+    count("windows", windows(&mut Stream(0x71cf4552)));
     let mut r = Stream(0x20c3b10d);
     let [typed, stored] = rows(&mut r);
     count("data", typed);
     count("store", stored);
+    count("declared", typed);
+    count("staged", stored);
     count("layouts", layouts(&mut r));
     let mut names: Vec<&'static str> = vec!["", "\n", "💡", "\0", "\r\n", "\x60", "é", "x"];
     for _ in 0..1024 {
@@ -517,6 +564,9 @@ fn main() {
     count("games", bindings(&mut r));
     count("rebuild", columns(&mut r));
     arguments(&mut r);
+    selections(&mut r);
+    digests(&mut r);
+    edges(&mut r);
 }
 
 // A byte-owned type like save/resource_work.rs::Wide. The other type is
@@ -841,4 +891,218 @@ fn arguments(r: &mut Stream) {
         }
         count(name, accepted);
     }
+}
+
+// Cross-check a second population of standalone decodes against the
+// stock API. Every type sees the same fixed short inputs, followed by
+// length, tag and arbitrary-byte damage on freshly encoded values.
+fn edges(r: &mut Stream) {
+    fn compare<T: Data>(name: &str, r: &mut Stream, make: fn(&mut Stream) -> T) {
+        let plan = Plan::new(T::shape(), 0, 0);
+        let mut yes = 0;
+        let mut total = 0;
+        for src in [
+            &[][..],
+            &[0],
+            &[1],
+            &[2],
+            &[255],
+            &[0, 0],
+            &[0; 4],
+            &[255; 4],
+            &[1, 0, 0, 0, 255],
+            &[0; 8],
+            &[1, 1, 1],
+            &[0xc0, 0x80],
+            &[1, 0, 0, 0, 2],
+        ] {
+            yes += u32::from(plan.check(total, 1, src, false, decode::<T>(src)));
+            total += 1;
+        }
+        for i in 0..140_000 {
+            let mut src = data::encode(&make(r));
+            corrupt(r, i, &mut src);
+            if i % 29 == 0 {
+                src.insert(0, i as u8);
+            }
+            yes += u32::from(plan.check(total, 1, &src, false, decode::<T>(&src)));
+            total += 1;
+        }
+        println!("edge_{name} {yes} {}", total - yes);
+    }
+    compare("bool", r, |r| r.pick(2) != 0);
+    compare("u8", r, |r| r.next() as u8);
+    compare("i16", r, |r| r.next() as i16);
+    compare("u32", r, |r| r.next() as u32);
+    compare("u64", r, Stream::next);
+    compare("f32", r, |r| f32::from_bits(r.next() as u32));
+    compare("f64", r, |r| f64::from_bits(r.next()));
+    compare("option", r, |r| {
+        (r.pick(2) != 0).then(|| [r.next() as u8, r.next() as u8])
+    });
+    compare("list", r, |r| {
+        (0..r.pick(6))
+            .map(|_| (r.pick(2) != 0).then(|| r.next() as u16))
+            .collect::<Vec<_>>()
+    });
+    compare("enum", r, |r| match r.pick(3) {
+        0 => Choice::Empty,
+        1 => Choice::Value(r.next() as u16),
+        _ => Choice::Nested((r.pick(2) != 0).then(|| [r.next() as u8, 0])),
+    });
+}
+
+fn selections(r: &mut Stream) {
+    let (mut saved, mut supplied) = (0, 0);
+    for i in 0..CASES {
+        let mut rows = Vec::new();
+        let mut cols = Vec::new();
+        let mut init = Vec::new();
+        for list in 0..r.pick(7) {
+            rows.extend([if list % 2 == 0 { 0 } else { 7 }, r.next(), 0, 0]);
+            for _ in 0..r.pick(5) {
+                let id = r.pick(6) as u64;
+                let tag = 1 + r.pick(2) as u64;
+                rows.extend([tag, id, 0, 0]);
+                cols.push((tag, id));
+            }
+            for _ in 0..r.pick(6) {
+                let supplied = r.pick(2) != 0;
+                init.push(supplied);
+                rows.extend([3, r.next(), 0, 0]);
+            }
+        }
+        let id = r.pick(6) as u64;
+        let want = cols
+            .iter()
+            .position(|v| *v == (1, id))
+            .map_or(u32::MAX, |x| x as u32);
+        assert_eq!(
+            gc::gc_registration_saved_slot(&rows, id),
+            Ok(want),
+            "case {i} rows={rows:?} id={id}"
+        );
+        saved += u32::from(want != u32::MAX);
+        let start = if i % 113 == 0 {
+            u32::MAX
+        } else {
+            r.pick(init.len() + 1) as u32
+        };
+        let want = init
+            .iter()
+            .enumerate()
+            .skip(start as usize)
+            .find(|(_, v)| **v)
+            .map_or(u32::MAX, |(j, _)| j as u32);
+        let wire: Vec<_> = init
+            .iter()
+            .map(|x| [if *x { 12u64 } else { 10 }, r.next(), 0, 0])
+            .flatten()
+            .collect();
+        assert_eq!(
+            gc::gc_registration_supplied_ids(&wire, start),
+            Ok(want),
+            "case {i} init={init:?} start={start}"
+        );
+        supplied += u32::from(want != u32::MAX);
+    }
+    count("saved", saved);
+    count("supplied", supplied);
+}
+
+fn digests(r: &mut Stream) {
+    let mut total = 0;
+    for i in 0..CASES {
+        let n = if i < 3 {
+            65535 + i as usize
+        } else {
+            r.pick(81)
+        };
+        let bytes: Vec<_> = (0..n).map(|_| r.next() as u8).collect();
+        let mut h = data::Hasher::new();
+        h.bytes(&bytes);
+        let cut = if i < 3 { 65536.min(n) } else { r.pick(n + 1) };
+        let mut state = [0; 6];
+        let first =
+            gc::gc_engine_resource_chunk(&bytes[..cut], n as u64, true, cut == n, &mut state)
+                .unwrap();
+        let got = if cut == n {
+            first
+        } else {
+            assert_eq!(first, 0);
+            gc::gc_engine_resource_chunk(&bytes[cut..], n as u64, false, true, &mut state).unwrap()
+        };
+        assert_eq!(got, h.finish(), "digest {i} bytes={bytes:?} split={cut}");
+        total += 1;
+    }
+    println!("digest {total} 0");
+}
+
+// Construct consistent recent masks from the actual row stamps. The
+// reference always checks every row independent of the sparse shortcut.
+fn windows(r: &mut Stream) -> u32 {
+    let mut positive = 0;
+    for i in 0..CASES {
+        let since = (r.pick(17) + 1) as u64;
+        let mut sides = [[0; 8]; 2];
+        let mut stamps = [[0; 64]; 2];
+        let mut changed = 0u64;
+        let mut pages = 0;
+        let mut probes = 0;
+        let first = i % 3 == 0;
+        let excess = i % 11 == 0;
+        let every = i % 23 == 0;
+        for (m, side) in sides.iter_mut().zip(stamps.iter_mut()) {
+            m[2] = if r.pick(20) == 0 { 14 } else { 0 };
+            m[3] = 11;
+            m[4] = 6;
+            m[7] = r.next();
+            let n = r.pick(65);
+            for _ in 0..n {
+                side[r.pick(64)] = r.next() % 17;
+            }
+            m[1] = m[2].max(*side.iter().max().unwrap());
+            m[0] = m[1].max(r.next() % 17);
+            for (j, &stamp) in side.iter().enumerate() {
+                if stamp > 11 {
+                    m[5] |= 1 << j;
+                } else if stamp > 6 {
+                    m[6] |= 1 << j;
+                }
+                if m[2].max(stamp) > since {
+                    changed |= 1 << j;
+                }
+            }
+            if first && m[0] > since {
+                pages += 1 + u64::from(excess);
+            }
+            if m[1] > since && m[2] <= since {
+                let n = side
+                    .iter()
+                    .filter(|&&s| s > 11 || (since < 11 && s > 6))
+                    .count();
+                probes += if n > 16 || every || since < 6 {
+                    64
+                } else {
+                    n as u64
+                };
+            }
+        }
+        let got = gc::gc_engine_window(
+            &sides[0], &sides[1], &stamps[0], &stamps[1], since, first, excess, every,
+        )
+        .unwrap();
+        assert_eq!(
+            (got.changed, got.present, got.pages, got.probes),
+            (
+                changed,
+                changed & (sides[0][7] | sides[1][7]),
+                pages,
+                probes
+            ),
+            "case {i}"
+        );
+        positive += u32::from(changed != 0);
+    }
+    positive
 }

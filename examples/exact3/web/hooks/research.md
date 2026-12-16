@@ -388,3 +388,118 @@ had 85 passes, six failures and 21 ignored on each path with matching
 assertions. Rung 3 remains refused. The two npm attempts timed out at
 60.01 seconds during ref-check. The four individual commands passed,
 including 22 cap tests and 2,233 references across 328 LLP documents.
+
+## Update 7 audit follow-up for LLP 0042
+
+[observed] On 3214567e49a7c269f30b969994aa3e2fde1541a2 the isolated
+join has 1,676 approvals and 175 residual sites on each target. The
+combined join has 3,858 approvals and 1,213 residual sites per target.
+The native and Wasm counts each gained four approvals with unchanged
+production K. There were no vendor changes. All four plan files and
+base text matched their upstream bytes.
+
+[observed] The adoption guard was correct. Its direct caller was missing
+from the harvested corpus. The auditor's mutant emitted 59 bytes instead
+of 18 for `truee`. The isolated test now fails on every arm when the
+comparison changes. The 144 additional Rust rows and two new private K
+tests bring the three-arm total to 3,361 per arm. Rust produced 7,415
+observations and the same 2,657 distinct captures. Wasm checked 5,943
+calls including short destinations, plus 24,576 seeded predicate
+answers. The 40-fault campaign rejected 39 and left one unreachable
+difference. Its status and the historical campaigns are separate.
+
+[observed] A low-bit choice coupled the seeded generator to the previous
+token count. Rotating the word before selecting length and mode exercised
+499,895 presses and 500,105 non-presses in each million. Each mode
+compared 749,636 runtime refusals including public diagnostics. The
+combined generated total in evidence.json is 24,122,880. These are
+comparisons, not distinct real documents.
+
+[observed] The adapter probe now runs stock and adapter entries with the
+same projected sibling facts. It changes the result after a successful K
+call, then repeats the experiment once per entry with a stock fallback
+compiled in. All 32 fallbacks and all 31 skipped bindings were detected.
+An overlapping standalone test initially raced another rustc link of the
+same binary. The guard builds now have separate temporary directories.
+The full differential rerun passed.
+
+[observed] The first draft of the capacity tests declared arenas inside
+loops. LSR1005 rejected consumption of an outer moved value. Moving
+each allocation into a function whose return ends the loan kept
+ordinary counted loops and passed the ownership checks. Scoped
+allocation inside loops would remove three small test helpers. This
+is an ergonomics observation. No new language guarantee is needed.
+
+[observed] The new transport exercised 33 different split placements
+against Rust with small windows. The first window carries the start
+of a page and its activation descriptor. A continuing edit stays
+separate from the rest of the page. Rust appends only K-returned
+pieces. No multi-gigabyte allocation was measured. A large packed plan
+or substitution table is still subject to u32 offsets. This is a
+remaining limit on adoption.
+
+### Optimized section measurements
+
+[observed] Six paired rounds in owner-3214567e.txt give elapsed-time
+changes relative to Rust in the same round. The minimum and maximum
+are the observed range. The process peak was 4,603,904 bytes for the
+combined executable.
+
+| Workload | Median | Minimum | Maximum |
+|---|---:|---:|---:|
+| 10,000 visit substitutions | +3.0% | −29.5% | +74.3% |
+| 1,000 sets of individual writers | −61.5% | −87.0% | +15.0% |
+| 1,000 writer sets with batched rows | −35.5% | −90.0% | +22.7% |
+| Repeat Rust writers | −16.9% | −54.4% | +50.4% |
+
+[inferred] Scheduling and cache effects are large enough to change the
+sign even between repeated Rust runs. The reusable K destination also
+omits the adapter's fresh allocation and retry costs. Profile allocation,
+pool copying and page materialization together in the separate integrated
+pass. Preserve Rust until both the upstream correctness gates and
+per-workload optimized parity have evidence. The lane excludes reviewers,
+so the requested independent seats remain open.
+
+### Integrated process costs and remaining inputs
+
+[observed] The original root-submit test builds a page, dispatches input
+and submission events, checks publication bytes and runs compression.
+The full check preserves the stock binary before installing the adapter
+and repeats the test against both executables. Each program has a warmup
+and six timed starts with alternating order. The parent measures elapsed
+nanoseconds and child peak RSS using wait4. HOOK_CALLS is unset for
+these samples. Evidence stores the binary hashes and each pair.
+
+| Root-submit process | Median time | Median peak RSS | Peak range in bytes |
+|---|---:|---:|---:|
+| Stock Rust | 90.22 ms | 56,672,256 B | 56,524,800–57,180,160 |
+| Rust with K | 91.43 ms | 56,877,056 B | 56,098,816–57,016,320 |
+
+[observed] The median paired change was +3.64% in time (−31.81% to
++15.61%) and +0.13% in peak RSS (−1.64% to +0.87%). The mixed build
+uses Cargo's test profile and release K. Startup, the offline runner,
+compression and test assertions are included. This is a process cost
+baseline. A shipping build comparison and attribution of the adapter
+costs remain open.
+
+[observed] Stock and adapter agreed on all 927 original files, 20
+supplemental form pages and 3,837 generated exchange files. The
+upstream schedule generator plus the earlier mixed cases produced
+8,682 synthetic traces, 25,856 frames and 720 rebuilds. The new
+current-grammar form probe used the fixture's colons and exercised
+four additional pages. The unmodified retained_source still panics
+at form.rs:205. Real Chromium observations remain unavailable with
+the offline host. The 9,664-byte script fails the 8,909-byte bound
+in both builds.
+
+### Final gate on Update 7
+
+[observed] All 88 web targets agreed by name and counts. Both builds
+had 1,038 passes, 46 failures and 250 ignored tests. The 48 panic
+diagnostics on each side include one more offline std_site diagnostic
+than the historical retry. All six dependent failures and assertions
+matched, with 85 passes and 21 ignored tests. The adapter recorded
+92,173 assigned calls and 1,892,462 full-suite calls. Both archive
+objects matched the linked rlib. The stock comparison passed and rung 3
+remains blocked. The aggregate npm check exceeded 60 seconds on both
+attempts. All four components passed when run independently.

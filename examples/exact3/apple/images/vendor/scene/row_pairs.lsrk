@@ -245,6 +245,28 @@ fn scene_match(data: Slice[u32], w: SceneWindow, edit scratch: Slice[u32], edit 
 	var b: FixedArray[u32, 1024]=fixed_new()
 	let left=work.left
 	let right=work.right
+	// Measure all leaving rows exactly once, including unmatched rows.
+	// With the adapter's scratch loan, keep their preorder shapes after
+	// the candidate lists. Each directory entry points to [size, words].
+	let directory=left+right
+	var end=directory
+	let cache=left<=scratch.len-directory
+	if cache: end+=left
+	for i in 0..<left:
+		if cache: scratch[directory+i]=0
+		let old=scratch[i]
+		if old==0: continue
+		let n=scene_shape(data:, w:, at: old, held: true, edit work:, edit shape: a.as_mut_slice())
+		if n==0:
+			scratch[i]=0
+			continue
+		if cache and scratch.len-end>2*n:
+			scratch[directory+i]=end
+			scratch[end]=n
+			end+=1
+			for k in 0..<2*n:
+				scratch[end+k]=a[k]
+			end+=2*n
 	for pass in 0..<2:
 		for j in 0..<right:
 			let new=scratch[left+j]
@@ -254,8 +276,18 @@ fn scene_match(data: Slice[u32], w: SceneWindow, edit scratch: Slice[u32], edit 
 			for i in 0..<left:
 				let old=scratch[i]
 				if old==0: continue
-				let na=scene_shape(data:, w:, at: old, held: true, edit work:, edit shape: a.as_mut_slice())
-				if scene_pair_fits(a: a.as_slice(), b: b.as_slice(), na:, nb:, exact: pass==0, bare: w.seed==4):
+				var slot: u32=0
+				if cache: slot=scratch[directory+i]
+				var fits=false
+				if slot!=0:
+					let shape=scratch.tail(slot+1)
+					fits=scene_pair_fits(a: shape, b: b.as_slice(), na: scratch[slot], nb:, exact: pass==0, bare: w.seed==4)
+				else:
+					// Preserve the small-loan ABI without counting cache misses.
+					var local=work
+					let na=scene_shape(data:, w:, at: old, held: true, edit work: local, edit shape: a.as_mut_slice())
+					fits=scene_pair_fits(a: a.as_slice(), b: b.as_slice(), na:, nb:, exact: pass==0, bare: w.seed==4)
+				if fits:
 					if work.count>=pairs.len/2: return false
 					pairs[work.count*2]=data[new]
 					pairs[work.count*2+1]=data[old]

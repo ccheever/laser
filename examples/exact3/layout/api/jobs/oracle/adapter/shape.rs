@@ -172,3 +172,27 @@ fn check_all(input: &ShapeInput, run: &ShapedRun) -> bool {
         }
     }
 }
+
+fn settle(
+    ticket: ShapeTicket,
+    index: usize,
+    input: &ShapeInput,
+    reply: Result<ShapedRun, ShapeFailure>,
+    valid: bool,
+) -> Result<ShapedRun, ShapeFailure> {
+    let code = match &reply {
+        Ok(_) => 1 << 32,
+        Err(failure) => (2 << 32) | *failure as u64,
+    };
+    let status = k::la_jobs_settle(
+        &ticket_words(ticket), &key(input), input.paragraph.len() as u64, index as u64,
+        reply.as_ref().map_or(0, |run| run.glyphs.len() as u64), code, valid,
+    ).unwrap();
+    match status {
+        1 => Ok(reply.unwrap()),
+        2 => Err(ShapeFailure::Unavailable),
+        3 => Err(ShapeFailure::SessionClosed),
+        4 => Err(ShapeFailure::InvalidReply),
+        _ => panic!("invalid shape settlement"),
+    }
+}

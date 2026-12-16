@@ -20,3 +20,5 @@ commands.lsrk
 canvas_store.lsrk
 facts_update.lsrk
 web.lsrk
+loans.lsrk
+covered_slots.lsrk

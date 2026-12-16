@@ -2,13 +2,11 @@
 // identifies two source ranges. The original tree outlives the call.
 use contract_syntax::{Attr,BinOp,Expr,Node,Span,TemplatePart};
 use contract_types::Checked;
-use std::collections::BTreeMap;
 
 #[derive(Default)]
 pub struct Tree {
     pub data: Vec<u8>,
     pub sites: Vec<Span>,
-    pub coordinates: BTreeMap<Span,u32>,
     parent: u32,
 }
 // Project TypeExpr just as for Expr. Nested type source locations are not
@@ -32,12 +30,15 @@ impl Tree {
         t.start(0,"",Span::default());
         t
     }
-    fn pos(&self)->u32 { self.data.len().try_into().unwrap() }
+    fn pos(&self)->u32 { self.data.len().try_into().expect("warning projection exceeds u32") }
+    fn extent(&self,n:usize)->u32{
+        let len=u32::try_from(n).expect("warning payload exceeds u32");
+        self.pos().checked_add(21).and_then(|at|at.checked_add(len)).expect("warning projection exceeds u32");
+        len
+    }
     pub fn start(&mut self,kind:u8,text:&str,span:Span) {
         let at=self.pos();
-        let next=u32::try_from(self.coordinates.len()).unwrap();
-        let key=*self.coordinates.entry(span).or_insert(next);
-        for v in [0,self.parent,key,u32::try_from(text.len()).unwrap(),u32::try_from(self.sites.len()).unwrap()] {
+        for v in [0,self.parent,0,self.extent(text.len()),u32::try_from(self.sites.len()).unwrap()] {
             self.data.extend(v.to_le_bytes());
         }
         self.sites.push(span);
@@ -248,7 +249,7 @@ impl Tree {
     // oracle capture fills the equivalence-class field used by vector replay.
     pub(super) fn count_row(&mut self,tag:u8,raw:&[u8],ordinal:u32,loan:u32){
         let at=self.pos();
-        for v in [0,self.parent,loan,raw.len().try_into().unwrap(),ordinal]{
+        for v in [0,self.parent,loan,self.extent(raw.len()),ordinal]{
             self.data.extend(v.to_le_bytes());
         }
         self.data.push(tag);

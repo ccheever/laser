@@ -1,0 +1,3 @@
+file	line	change	reason
+decimal.lsrk	48	> to >= at i64::MAX	The coefficient 2^63-1 never rounds back. For places 0 through 17 and exponent <= -2 the scaled binary candidate near 2^63 is an even integer, at least one away from this odd coefficient. For positive trailing zero count z the exact integer would require the odd significand (2^63-1)*5^z to fit 53 bits. Both programs return -7. The max coefficient is an oracle vector.
+declarations_index.lsrk	41	< to <= in key ordering	Only new keys enter the ordered insertion path. Equal byte sequences replace an existing entry in lc_declaration_set, so base_compare against a prior key cannot return zero in that branch.

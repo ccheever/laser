@@ -44,9 +44,9 @@ products matter. The native C build disables contraction.
 
 See [evidence.json](evidence.json) for the compiler pin, source hashes,
 commands, counts for each test group and the mutation witnesses. The
-native and Wasm32 library builds each report 1,099 of 1,369 sites approved
-by Lean, 270 residual. The native object including test probes reports
-1,117 of 1,387. The Wasm replay reports 1,532 of 1,900, 368 residual.
+native and Wasm32 library builds each report 1,097 of 1,369 sites approved
+by Lean, 272 residual. The native object including test probes reports
+1,115 of 1,387. The Wasm replay reports 1,529 of 1,900, 371 residual.
 The separate verify JSON reports ok and certify_ok, with 156 of 215
 functions verified and 287 entries labeled errors in its static analysis.
 These diagnostics include potential arithmetic overflow. The build's
@@ -93,6 +93,53 @@ The original test file is byte-compared and the motion tree checked
 recursively. Motion exercises actual CSS parsing and conversion calls
 through the public API. Its other tests also run, so the total includes
 cases which do not exercise color.
+
+## Compiler Update 7
+
+The merge at 03cc742837 left all three source rows complete and
+the test row replayed. The unedited check first stopped with
+`ValueError: unexpected compiler pin 3214567e49a7c269f30b969994aa3e2fde1541a2`.
+I refreshed the manifest from K_PIN and the two actual binaries in a
+scratch archive. The existing full run then passed, including the 53
+regression mutations and both integration suites. The check still
+requires the declared pin, the binary identities and 89 Rust digests.
+
+Compared with 378c10b8, Lean approved two fewer sites in the unchanged
+library. Comparing spans and kinds isolates the products `n*32` and `m*32`
+in num_exact at vendor/num/decimal.lsrk lines 109 and 110. The replay
+lost three approvals overall. It also retains a check for `count*8` in
+color_replay_profile at oracle/replay.lsrk line 48. The previous replay
+log has totals only. The lane's BLOCKERS.md gives the diagnostics and
+reproducer. Guards remain active at all residual sites.
+
+The expanded [native comparison](oracle/generated.rs) runs one million
+cases for each of six text paths. The CSS generator combines function
+names, profiles, channels, separators, alpha forms, nesting, broken
+delimiters and control characters. Other generators vary word counts,
+ASCII case, units, exponents, bytes and unknown names. Invalid UTF-8
+is tested separately in K. The byte sweep covers all 256 values and
+132 malformed sequences. The size probes include one million bytes of
+profile name suffix, whitespace or decimal digits, and one million
+nested opening and closing parentheses. The largest theoretical u32
+slices were not allocated. The float probes rotate both zeros, the
+two infinities, NaN and the smallest positive subnormal through
+arguments including alpha and t. They add 360 mixes.
+
+The adapter check records the ordered K symbols after a successful
+ABI status. The [instrumentation](oracle/observe.py) seeds an early
+return at each adapter entry in a separate scratch copy. A replay of
+the first answer would pass a value-only comparison. The missing call
+trace detects the bypass. The check exercises 24 public functions
+and two numeric test probes. It checks one witness per entry. In a
+separate negative control, I replaced the XyzD50 path in Space::name
+with the original Rust answer. The observer stopped with
+`missing or unexpected K calls for ["color_name"]`. Other inputs are
+covered separately by the differential and original suites.
+
+A clean archive passed `./check.sh k` with the lane and Rust tree
+variables unset. I also altered copies of the successful JSON report.
+The reader rejected all nine changes, including an invalidated entry,
+a missing test, a second path and a missing execution mode.
 
 ## Failures and authoring friction
 
@@ -170,8 +217,10 @@ the ABI statuses.
 
 ## Mutation sampling
 
-I ran kmutate once per joined file and once on the alternative data
-constant. The checked native build used the copied K and committed
+The recorded kmutate run used compiler
+`378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe` once per joined file
+and once on the alternative data constant. Update 7 changed no
+implementation file, vector block or K test, so the sample is retained. The checked native build used the copied K and committed
 vectors. Of 786 changes, 494 were refused initially. This includes
 build refusals under kmutate's definition. Additional observations
 rejected 137 of the remaining 292. The [ledger](mutation-survivors.tsv)

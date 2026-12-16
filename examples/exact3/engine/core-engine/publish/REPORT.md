@@ -1,9 +1,10 @@
-# Publication after Update 6
+# Publication audit on 3214567e
 
-Keep shipping Rust. No row advanced. The six assigned files remain at
-rung 2. [Coverage](coverage.csv) counts 1323 partial production lines
-and 1576 lines in four replayed test files, including the generated
-module listed as src in the inventory.
+Keep shipping Rust. The regression check passed. The full engine
+suite still cannot compile its unmodified contract test. See the
+[finding-by-finding response](AUDIT-RESPONSE.md) and
+[coverage table](coverage.csv). The six Rust paths occur once
+each across the port and their line counts match the pinned files.
 
 | Highest rung | Files | Rust lines |
 | --- | ---: | ---: |
@@ -13,100 +14,120 @@ module listed as src in the inventory.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-## What moved
+Four test files covering 1576 lines are replayed. Both production
+files covering 1323 lines are partial. No further reviewer was
+convened under the lane restrictions.
 
-* publisher.rs (703 lines, b5aa8c78d6) now uses CePublishQueue.
-  K retains pending revisions, node and entry payloads, child and
-  UTF-8 spans, and sorted event maps. It compares node geometry and
-  merges pending changes. Rust still compares roots and typed sides
-  and applies the resulting revisions to the shown snapshot.
-* publish.rs (620 lines, de9d31723c) now combines receipt effects,
-  hold transfer and acknowledgement charges. K computes projection
-  charges, sorts and deduplicates covered keys, merges them, selects
-  row sources and uses the lead's K default matcher. The Rust view
-  retains the shared set and arbitrary application callback. Typed
-  projection installation, native producer and session effects remain
-  outside K. [Notes](NOTES.md) request the shared loans.
+## What changed
 
-## Checks
+* In publisher.rs (703 lines), K now preserves malformed typed
+  revisions and delays their failure until reading or folding.
+  The owner retains data, tracks order and receipt state, detaches
+  batches and computes the merge. Rust constructs and unpacks
+  Revision, compares typed Sides and reads and applies Snapshot.
+* In publish.rs (620 lines), K sorts mixed covered-header sets with
+  base_sort64, scans monotone keys directly and returns the work operands on overflow
+  so the caller charges them with the correct Rust arithmetic and
+  mutation order. The covered-header and pair decisions, candidate
+  state, refusal history and command accounting use K. The adapter
+  still computes staging inputs including menu and stacking facts.
+  Rust retains the session, typed numbering and installation, native
+  scene production, entry conversion, covered header set, application
+  callback and typed command payloads.
+* The row-pair provider now matches the scene checkout. The harness
+  tests the reported scan work as well as pair order. The base text
+  dependency matches snapshots 005, 006 and 007 byte for byte.
 
-The pre-edit run in d3452b032b used compiler 335a4d45. It passed 163
-checks, refused 46 seeded faults and approved 216 sites per target
-with 92 residual checks. The same fixture error below was present.
-The post-edit build used 3214567e. [Evidence](evidence.json) records
-the full compiler and Exact3 pins and the commands.
+## Evidence
 
-* Native64 and wasm32 Lean verification approved 448 sites each with
-  349 residual checks. Both release builds passed. The lead's 185-input
-  graph passed laser check with zero diagnostics.
-* 221 checks passed on optimized native, sanitized native, Pilot and
-  Wasm. The final unit replay on the same production digest refused
-  all 55 direct mutations, including the extra header probe.
-  The publisher sweep refused 40/40 during the compiler rollout. The
-  controller sweep refused 39/40. An added test rejected the remaining
-  exact edit on all three native arms. The declarations had zero
-  candidates. See [mutation history](oracle/mutation/README.md).
-* Stock and adapted Cargo captures passed four cases each and matched
-  all eight header rows and 96 generated bit observations. The Rust-only
-  control passed 17 tests and the trace gate rejected all 17. Removing
-  each required operation individually gave 387 rejected omissions.
-* The [joint projection check](projection.json) repeated 17 scoped
-  cases successfully. Fifteen reached K projection flags. Two exercise
-  the publisher directly. These are repeats of the ordinary suites.
-* After the aggregate build failure, the remaining default engine
-  targets passed 249 cases. This includes 89 library, three regular
-  row-pair, 142 other integration, 14 Lean oracle and one explicitly
-  enabled ignored row-pair benchmark. Four library cases and one
-  platform test remained ignored. The doc target had zero cases.
-  exact-core-products passed all 21 dependent cases.
-* The native and typography configuration passed ten repeat cases
-  (six kept, three regular row-pair and the ignored benchmark).
-  The native trace check rejected 18 single-operation omissions.
-  The full run ended with the expected diagnostic below.
+[The run record](evidence.json) identifies both pins, the compiler
+source, host and commands. The same K join verified on native64 and
+wasm32 with 787 approved sites and 558 residual checks each. The
+134-input publication graph and 254-input full engine graph both
+passed laser check with zero diagnostics on integration aa4e82d684.
 
-    Unresolved integration checks: stock_contract, engine
+* The 236 cases passed on native -O3, ASan/UBSan, Pilot and Wasm.
+  The batch rejected 57 directed mutations. Four queue edits and
+  four controller edits failed on targeted replay. The two
+  remaining substitutions preserve results and state as documented in [the equivalence list](mutation-survivors.tsv). See the
+  [mutation history](oracle/mutation/README.md).
+* The [span comparison](spans.json) matched Rust on a million
+  inputs per operation. The copy refused 690441. All typed
+  revisions were retained and readable. The two-part fold refused
+  683093. [Geometry and headers](edges.json) matched on two million
+  cases each. The [four arithmetic modes](overflow.json) matched on
+  600 cases each, including partial state after overflow.
+* The default engine binaries passed 254 tests. These comprise 94
+  library cases including five additional guards, three regular
+  row-pair cases, 142 other integration cases, 14 Lean comparisons
+  and the explicitly enabled row-pair benchmark. Five other tests
+  remained ignored. The doc target had zero cases. The real dependent
+  exact-core-products passed 21 tests.
+* The [native and typography run](native.json) separately passed
+  13 cases including the additional refusal membership check. The
+  [joint projection build](projection.json) passed 17. The stock
+  and adapted capture each passed seven cases with matching header
+  and geometry observations. The [command probe](commands.json)
+  matched five histories and eight deferred error outcomes.
+* The integration controls cover 94 sites and 75 operations.
+  Each of 75 selected early returns failed its Rust test. The
+  three audited call-site substitutions had matching Rust answers
+  and were rejected by the source gate. The [three linked K
+  mutations](integrated-mutants.json) and [two successful return
+  substitutions](answers.json) failed their intended Rust assertions.
 
-## Open failures
+## Open integration work
 
-Both the stock contract target and the adapted full engine build
-failed at the same unmodified fixture. The full check exits nonzero.
+Stock contract, adapted contract and the aggregate engine build
+each exited 101 on the same fixture. Any new failure fails the
+regression check. The contract remains a rung 3 blocker.
 
     error[E0063]: missing field `clipboard` in initializer of `Links`
      --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1
-      |
-    1 | exact_core_plan::Links {
-      | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`
 
-The two [minimal reproductions](BLOCKERS.md) identify the publication
-blockers. The K scene provider rejects an Entry removal with status 26.
-The compiler rejects the stored collector field at line 2 with
-"expected one typed field per line". A tag for the default body alone
-cannot represent the user-supplied collector. Full guard and large-input
-equivalence are unproved. The lane excludes independent review.
+The scene removal probe returns 26. The stored collector probe
+reports “expected one typed field per line” at line 2. The next
+integration step needs live typed scene and projection access,
+bounded descriptor reuse, an application callback with the required
+lifetime and chunked transport for aggregates exceeding u32.
+[Notes for the lead](NOTES.md) lists the provider operations.
+[Blockers](BLOCKERS.md) records the reproductions and diagnostics.
 
-Repository checks passed separately. Seven budget categories passed,
-the cap tests passed 22/22, issue format passed and ref-check resolved
-2288 references across 337 LLP documents with zero errors or unchecked
-entries. The aggregate npm run timed out on the shared machine.
+## Performance
 
-    caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
-    issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
-    LLP references and metadata: spawnSync python3 ETIMEDOUT
-    Gate exceeded its 60-second budget.
-    4 check(s) failed in 60.13s.
+The [receipt benchmark](baseline.txt) took a median 1.0787 times
+optimized Rust with a paired 95% bootstrap interval of 1.0702 to
+1.0884. Receipt state used 48 bytes versus 40. The [publication
+bridge](publication.txt) took 0.6083 times optimized Rust, interval
+0.6070 to 0.6121, for one whole and four deltas on a 128-child tree.
+The [meter](memory.txt) counted 148 requests and 162100 cumulative
+bytes in the bridge, including eight requests for 16384 bytes in K.
+Rust used 290 requests and 177024 bytes. Peak memory was unmeasured.
 
-## Performance decision
+The [header comparison](header-cost.json) on 2048 slots took 0.7110
+times Rust on sorted keys, 0.7141 on reverse and 1.8643 on mixed.
+The [earlier insertion path](header-insertion.json) took 2.1416,
+43.2695 and 11.8224 respectively. The new path still consumed 140136
+cumulative bytes versus 78632 for Rust on this fixture.
 
-[Publication](publication.txt) took a median 0.5240 times optimized
-Rust (95% bootstrap interval 0.2100 to 0.7059) for one whole and four
-deltas on a 128-child tree. [Receipt](baseline.txt) took 1.0955 times
-Rust (0.9076 to 1.5417) with 48 versus 40 bytes of state. For a single
-publication cycle the [meter](memory.txt) counted 124 requests and
-136388 cumulative bytes on the bridge against 290 and 177024 bytes
-on Rust. The small cycle needed no separate K arena growth. A large
-control packet triggered six runtime requests and 129024 cumulative
-bytes. These are allocation requests, with peak memory unmeasured.
+Receipts regressed. The 95% intervals on reverse and mixed headers
+crossed parity, with wide intervals on their Rust controls too.
+The bridge still performs Rust work and the measurement excludes
+full engine installation. No engine-wide parity or adoption claim.
+[Research](research.md) records the paired controls and earlier runs.
 
-The receipt interval permits regression and the publication path still
-uses Rust. There is no whole-engine parity result. [Research](research.md)
-records the timing controls, limitations and prior measurements.
+## Reproduction checks
+
+An archive of the committed engine directory passed all 236 K cases
+with RUST_TREE, EXACT3_BASE, LANE_ROOT and CE_ENGINE_ROOT unset.
+A scan of 762 tracked coverage tables found each assigned path once.
+The last publisher mutation sample spanned a provider merge. The
+[mutation record](oracle/mutation/README.md) separates those inputs
+from the single-join samples and the ten targeted replays.
+
+The repository wrapper `npm run check` timed out. Its final output
+was “Gate exceeded its 60-second budget. 5 check(s) failed in 60.19s.”
+Running the same four commands independently passed seven budget
+categories, 22 cap tests, issue format and the reference check
+(337 LLP documents, 2371 references, zero errors or unchecked links).
+The combined time limit remains unmet.

@@ -1,4 +1,5 @@
 """Read stock results, replay observed operation transcripts and test K-only state."""
+import threading
 import os,sys,json,hashlib,shutil,re,struct,subprocess,shlex,platform,tempfile
 from pathlib import Path
 
@@ -6,13 +7,13 @@ root=Path.cwd()
 src=root/'storage'
 oracle=src/'oracle'
 sys.path.insert(0,str(root/'oracle'))
-from source import assemble
+from graph import assemble
 from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/storage'
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
-assert mode in ('build','harvest','full','mutate','replay','resolve','marker','walk')
-if mode=='mutate':
+assert mode in ('bench','edges','integration','build','harvest','full','mutate','replay','resolve','marker','walk')
+if mode in ('edges','mutate'):
     temp=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temp.name)
 laser=os.environ['LASER']
@@ -34,8 +35,32 @@ def run(rung,args,refuse=False,directory=work,record=report['rungs']):
     if refuse and result.returncode and re.search(r'Error: storage assertion [1-9][0-9]*', log):
         entry['expected']='storage assertion'
     elif result.returncode or refuse:
-        raise RuntimeError(entry['command']+'\n'+log[-2100:])
+        raise RuntimeError(entry['command']+'\n'+(log if len(log)<2350 else log[:1400]+log[-950:]))
     return log
+
+def benchmark(exe):
+    # wait4 reports each fresh child separately. Darwin reports bytes.
+    def sample(engine):
+        with tempfile.TemporaryFile() as out:
+            p=subprocess.Popen([exe,'bench',engine],cwd=work,stdout=out)
+            _,status,usage=os.wait4(p.pid,0)
+            p.returncode=os.waitstatus_to_exitcode(status)
+            assert p.returncode==0,engine
+            out.seek(0)
+            row=json.load(out)
+            row['rss_bytes']=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024)
+            return row
+    for engine in ['rust','k']:sample(engine)
+    pairs=[]
+    for i in range(7):
+        engines=['rust','k'] if i%2==0 else ['k','rust']
+        pair=[sample(e) for e in engines+['rust']]
+        assert len({(x['inputs'],x['bytes']) for x in pair})==1
+        pairs.append(pair)
+        print(json.dumps(pair),flush=True)
+    (src/'baseline.json').write_text(json.dumps(dict(workload='marker round trip',
+        compiler=report['compiler'],rustc=report['rustc'],host=report['host'],
+        source=report['source_sha256'],pairs=pairs),indent=2)+'\n')
 
 def harvest():
     tree=Path(os.environ['RUST_TREE'])
@@ -69,19 +94,23 @@ def harvest():
     validate+=lib[lib.index('pub(crate) const ALLOWED_PARTS'):lib.index('pub fn manifest(root:')]
     (work/'validation_reference.rs').write_text(validate)
     nt=(tree/'toolchain/src/local_windows.rs').read_text()
+    path_ref=body(lib,'fn refuse(')+body(lib,'fn io(')
+    path_ref+=body(nt,'pub(super) fn identity(')+body(nt,'pub(super) fn entered(')
+    (work/'winpath_reference.rs').write_text(path_ref)
     windows=body(lib,'fn refuse(')+body(cache,'pub fn differs(')+body(cache,'pub fn unread(')
     windows+=body(nt,'fn open_error(')+body(win,'fn timestamp(')+body(win,'fn visit(')
     windows+=cache[cache.index('#[derive(Debug, Serialize'):cache.index('#[derive(Serialize, Deserialize)]')]
     (work/'win_reference.rs').write_text(windows)
     (work/'winwrite_reference.rs').write_text(body(lib,'fn refuse(')+body(lib,'fn io(')+body(win,'pub(super) fn write_files('))
     (work/'reference.rs').write_text(reference)
-    for name in ['winwrite.rs','tree.rs','tree_cases.rs','admit_cases.rs','admit_driver.rs','admission.rs','admission_cases.rs','driver.rs','installer.rs','resolver.rs','marker.rs','markers.rs','walk.rs','walk_cases.rs','windows.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
+    for name in ['winpath.rs','winwrite.rs','tree.rs','tree_cases.rs','admit_cases.rs','admit_driver.rs','admission.rs','admission_cases.rs','driver.rs','installer.rs','resolver.rs','marker.rs','markers.rs','walk.rs','walk_cases.rs','windows.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
         shutil.copyfile(oracle/name,work/name)
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree.resolve())+'/')
     (work/'Cargo.toml').write_text(manifest)
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=storage'])
     exe=target/'release/xtc-storage-oracle'
+    if mode=='bench':return benchmark(exe)
     report['rungs']['2']['walk_pairs']=int(run(2,[exe,'walk']))
     print(report['rungs']['2']['walk_pairs'],'cache walk comparisons',flush=True)
     report['rungs']['2']['admit_pairs']=int(run(2,[exe,'admit']))
@@ -120,6 +149,10 @@ def check_case(row):
     if k=='difference':
         name,what,tag,reason=args
         return f'return xtc_difference_trial(name: {lit(name.encode())}, extra: {lit(what.encode())}, tag: {tag}, expected: {lit(reason.encode())})'
+    if k=='winpath':
+        single,path,tape,status,ids=args
+        words=[v for pair in ids for v in pair]
+        return f'return xtc_storage_winpath(single: {str(single).lower()},path: {lit(path.encode())},tape: {lit(tape)},status: {status},expected: {lit(words)})'
     if k=='winwrite':
         count,inputs,tape,status=args
         return f'return xtc_winwrite_trial(count: {count}, inputs: {lit(inputs)}, tape: {lit(tape)}, status: {status})'
@@ -189,14 +222,20 @@ def trial(rows):
     tests=['test_xtc_storage_private']
     body='\n'+(oracle/'replay.lsrk').read_text()
     for i,row in enumerate(rows):
-        name=f'test_storage_{i}'
+        name=f'test_xtc_storage_{i}'
         body+=f'\npub fn {name}() -> bool:\n\tfacets no_gc, fuel\n\t{check_case(row)}\n'
         tests.append(name)
     body+='\n@export_abi\npub fn xtc_storage_tests() -> u32:\n\tfacets no_gc, fuel\n'
     for i,name in enumerate(tests):body+=f'\tif not {name}(): return {i+1}\n'
     return body+'\treturn 0\n'
 
+# Limit concurrent compiler processes independently of Cargo's job count.
+slots=threading.BoundedSemaphore(int(os.getenv('XTC_STORAGE_WORKERS','2')))
 def wasm(code,refuse=False,directory=work,record=report['rungs']):
+    with slots:
+        run_wasm(code,refuse,directory,record)
+
+def run_wasm(code,refuse,directory,record):
     (directory/'cases.lsrk').write_text(code)
     (directory/'run.js').write_text("""const {exports:m}=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync('cases.wasm')))
 m.memory.grow(1)
@@ -206,21 +245,58 @@ if(st)throw Error('trap '+st)
 const failed=new DataView(m.memory.buffer).getUint32(p,true)
 if(failed)throw Error('storage assertion '+failed)
 """)
-    run(1,[laser,'build','cases.lsrk','--release','--lean','--target=wasm32','-o','cases.wasm'],False,directory,record)
+    stack=['--wasm-ld-arg=-zstack-size=131072'] if mode in ('mutate','edges') else []
+    run(1,[laser,'build','cases.lsrk','--release','--lean','--target=wasm32',*stack,'-o','cases.wasm'],False,directory,record)
     run(2,['node','run.js'],refuse,directory,record)
 
+def boundaries():
+    extra=(oracle/'edges.lsrk').read_text()
+    code=source+'\n'+extra+"""
+@export_abi
+pub fn xtc_storage_tests() -> u32:
+	facets no_gc, fuel
+	if not test_xtc_storage_edges(): return 1
+	return 0
+"""
+    (work/'edges.lsrk').write_text(code)
+    log=run(2,[laser,'test','edges.lsrk'])
+    actual,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
+    assert actual==total and actual>0
+    wasm(code)
+    pairs=json.loads((oracle/'edge-seeds.json').read_bytes())
+    for old,new in pairs:
+        assert source.count(old)==1 and old!=new,old
+        wasm(code.replace(old,new,1),True)
+    report.update(three_arm=actual,wasm32=actual,refused=len(pairs),
+                  tests_sha256=sha(extra.encode()),seeds_sha256=sha((oracle/'edge-seeds.json').read_bytes()))
+    print('storage boundary suite',actual,'passed and',len(pairs),'refused',flush=True)
+
+def integration():
+    from adapter.run import integrated
+    integrated(work,report['rungs']['3'])
+
 def check():
+    if mode=='edges':
+        return boundaries()
     if mode not in ('mutate','replay'):
+        snapshot=max((root.parent/'base/snapshot').glob('[0-9][0-9][0-9]'))
+        for file in sorted((root/'vendor/base').glob('*.lsrk')):
+            assert (snapshot/file.name).read_bytes()==file.read_bytes(),file.name
+        report['base_snapshot']=snapshot.name
+        print('storage base snapshot',snapshot.name,flush=True)
         run(1,[laser,'verify','xtc.lsrk','--lean'])
         log=run(1,[laser,'build','xtc.lsrk','--release','--lean','--static-lib','libstorage.a','--emit-abi','.'])
         a,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('storage Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
-        run(2,[root/'shared/places/check.sh'])
+        if mode=='integration':
+            report['rustc']=run(2,['rustc','--version']).strip()
+            return integration()
+        run(2,[root/'shared/places/check.sh','--mutate'])
         report['places_sha256']=sha((root/'shared/places/evidence.json').read_bytes())
         data=harvest()
-        if mode in ('resolve','marker','walk'):return
+        if mode in ('bench','resolve','marker','walk'):return
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)
             return
@@ -229,7 +305,9 @@ def check():
     rows=[json.loads(line) for line in raw.splitlines()]
     body=trial(rows)
     if mode=='mutate':
-        wasm(source+body)
+        tests=(oracle/'edges.lsrk').read_text()
+        body=body.replace('if not test_xtc_storage_private():', 'if not test_xtc_storage_edges() or not test_xtc_storage_private():')
+        wasm(source+body+'\n'+tests)
         return
     counts=report['rungs']['2']
     counts.update(vectors=len(rows),private_tests=1,sha256=sha(raw))
@@ -245,20 +323,33 @@ def check():
         counts['wasm_skip']='missing node or wasm-ld'
         if mode=='full':raise RuntimeError('Wasm mutation runner unavailable')
     if mode=='replay':return
+    report['replay_sha256']=sha((source+body).encode())
     from mutations import compare_seeds
-    compare_seeds(oracle, work, source, raw, body,
-                  None, wasm, report['rungs'])
-    print('storage refused',counts['refused'],'mutations',flush=True)
-    report['rungs']['3']['status']='see the combined overlay'
+    # Cargo only reads the completed native library and bindings. Wasm
+    # faults use private directories and a different rung of the report.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        suites=pool.submit(integration)
+        compare_seeds(oracle, work, source, raw, body,
+                      None, wasm, report['rungs'])
+        print('storage refused',counts['refused'],'mutations',flush=True)
+        suites.result()
 try:
     check()
     report['passed']=True
+    report['rungs']['3']['qualified']=report['rungs']['3'].get('status')=='Unix suites passed'
 except BaseException as exc:
     report.update(passed=False,error=str(exc)[-1500:])
     raise
 finally:
-    if mode=='full':
+    if mode in ('full','integration','edges'):
         data=json.dumps(report,indent=2)
         for val,key in [(str(work),'$WORK'),(str(target),'$CARGO_TARGET_DIR'),(laser,'$LASER'),(str(root),'$CRATE')]:
             data=data.replace(val,key)
-        (src/'evidence.json').write_text(data+'\n')
+        if os.getenv('LANE_ROOT'):data=data.replace(os.environ['LANE_ROOT'],'$LANE_ROOT')
+        if mode=='edges':
+            (target/'xtc/storage/edges.json').write_text(data+'\n')
+        elif mode=='full':
+            (src/'evidence.json').write_text(data+'\n')
+        else:
+            (work/'integration.json').write_text(data+'\n')

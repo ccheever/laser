@@ -1,0 +1,78 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": {
+    "approved": 395,
+    "residual": 76
+  },
+  "commands": [
+    "$LASER build $CARGO_TARGET_DIR/port-sky/sky.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/port-sky/abi --static-lib $CARGO_TARGET_DIR/port-sky/libsky.a",
+    "$LASER verify $CARGO_TARGET_DIR/port-sky/sky.lsrk --lean",
+    "$LASER --version",
+    "rustc --version",
+    "$LASER build $CARGO_TARGET_DIR/port-sky/sky.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/port-sky/sky.wasm",
+    "node oracle/wasm.cjs $CARGO_TARGET_DIR/port-sky/sky.wasm sky",
+    "rustc --edition=2021 -O oracle/main.rs -o $CARGO_TARGET_DIR/port-sky/reference -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/280d36e10b0bca2a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-3d/31f7cec5c0a440ad/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/ac03a3c44ada2edb/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips/f3439b4ba8e8e72a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips-indexed/b74c857bc80f66b1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-drift/0b12ad79129f4d43/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/7aacc567818b59ea/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/5b40d2bb3b676f06/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-hosted/43ac25c184791be0/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/d2310376f5c82312/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh/98a9f403623100cb/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-post/f58183abac63e29d/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/80a7e541817c087f/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/40ae1c4493955af9/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-sound/ec97b9aa70ef919e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web/d2b616ef83919535/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web-sound/04329902c3d0d096/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/d1073aaedcf3168c/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/aae8b9da5a0f509a/out -L dependency=$CARGO_TARGET_DIR/debug/build/itoa/84f56dd2e7161286/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/memchr/94b56baadf826f80/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_core/29953523b1d315e6/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_json/5b332ae5b70e9ac1/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out -L dependency=$CARGO_TARGET_DIR/debug/build/zmij/6e40ed9fcd0eb524/out --extern exact_game_sky=$CARGO_TARGET_DIR/debug/libexact_game_sky.rlib --extern exact_game_3d=$CARGO_TARGET_DIR/debug/build/exact-game-3d/31f7cec5c0a440ad/out/libexact_game_3d-31f7cec5c0a440ad.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib",
+    "$CARGO_TARGET_DIR/port-sky/reference",
+    "$LASER test $CARGO_TARGET_DIR/port-sky/suite.lsrk --json",
+    "$LASER test $OUT/bad.lsrk --json",
+    "$LASER test $OUT/bad.lsrk --json",
+    "$LASER test $OUT/bad.lsrk --json",
+    "kmutate FILE --root . --max 1 --seed 709 --run './check.sh test' --timeout 1800",
+    "python3 oracle/adapter/run.py $OUT/packages.jsonl",
+    "rustc --edition=2021 $RUST_TREE/game/fixtures/storm/examples/review.rs --test (same externs as Storm, linked to adapter) && $OUT/review",
+    "cargo test --offline --locked --no-fail-fast -p exact-game-guide -p exact-game-sky -p exact-game-web-sounding -p exact-game-save-check -p exact-game-native-sound -p exact-game-storm --message-format=json",
+    "./check.sh bench"
+  ],
+  "wasm": "sky one native-ABI call in WebAssembly passed",
+  "replay": {
+    "passed": 8,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "cases": [
+      "test_sky_0",
+      "test_sky_1",
+      "test_sky_2",
+      "test_vortex",
+      "test_sky_lifecycle",
+      "test_sky_payload",
+      "test_vortex_publication",
+      "test_shader_lengths"
+    ]
+  },
+  "refused": [
+    "v[3]<=0.0 => v[3]<0.0",
+    "s[33]<=0.0 => s[33]<0.0",
+    "v[2]=-210.0 => v[2]=-209.0"
+  ],
+  "mutation_samples": [
+    "vortex.lsrk",
+    "effect.lsrk",
+    "sky.lsrk"
+  ],
+  "adapter_bypass": "refused",
+  "integration": {
+    "sky/lib.rs": 1,
+    "sky/sky_and_vortex.rs": 4,
+    "fixtures/storm/storm.rs": 2,
+    "fixtures/storm/review.rs": 1
+  },
+  "ignored": 0,
+  "benchmark": {
+    "samples": 7,
+    "median": {
+      "calls": 100000,
+      "rust_ns": 38701875,
+      "k_ns": 66617084,
+      "rust_allocated_bytes": 0,
+      "k_allocated_bytes": 0,
+      "checksum": 100000
+    }
+  }
+}

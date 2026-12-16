@@ -6,18 +6,24 @@ cd "$(dirname "$0")"
 export S="${CARGO_TARGET_DIR:?}/gpu-bake" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$S/bin"
 export TMPDIR="$S"
-for file in vendor/base/006/*.lsrk; do
-    cmp "$file" "../../base/snapshot/006/${file##*/}"
-    echo "$file matches snapshot 006"
+snapshots=(../../base/snapshot/[0-9][0-9][0-9])
+latest=${snapshots[${#snapshots[@]}-1]}
+for file in vendor/base/*/*.lsrk; do
+    cmp "$file" "$latest/${file##*/}"
+    echo "$file matches snapshot ${latest##*/}"
 done
 for file in vendor/{device,manifest}/*.lsrk; do cmp "$file" "../${file#vendor/}"; done
-while read -r part; do cat "$part.lsrk"; echo; done <order > "$S/bake.lsrk"
+bash oracle/manifest.sh
+mkdir -p "$S/store" "$S/stream"
+"$LASER" build owned/streaming.lsrk --owner WordStream --release --lean --emit-abi "$S/stream" --static-lib "$S/stream/libstreaming.a"
+"$LASER" build owned/libraries.lsrk --owner Library --release --lean --emit-abi "$S/store" --static-lib "$S/store/liblibraries.a"
+python3 oracle/join.py >"$S/bake.lsrk"
 "$LASER" build "$S/bake.lsrk" --target=native64 --release --lean --emit-abi "$S/abi" --static-lib "$S/libbake.a" >"$S/build.log"
 head -3 "$S/build.log"
 if [[ ${1:-} == build ]]; then exit; fi
 : "${RUST_TREE:?}" "${EXACT3_PIN:?}" "${K_PIN:?}"
 grep -F "\"$(rustc --version | cut -d' ' -f2)\"" "$RUST_TREE/rust-toolchain.toml"
-cargo build --manifest-path "$RUST_TREE/gpu/Cargo.toml" --offline --locked --release -p exact-gpu-bake --features vulkan --message-format=json >"$S/artifacts"
+cargo build --manifest-path "$RUST_TREE/gpu/Cargo.toml" --offline --locked --release -p exact-gpu-bake --features vulkan,naga/hlsl-out --message-format=json >"$S/artifacts"
 python3 oracle/link.py
 if [[ ${1:-} == bench ]]; then
     "$S/oracle" bench
@@ -38,6 +44,14 @@ if [[ $(uname -s) == Linux ]]; then
 fi
 "$S/oracle" >"$S/vectors"
 cmp oracle/vectors "$S/vectors"
+"$S/oracle" generated 1000000 | tee "$S/generated"
+for vectors in oracle/owned/*.vectors; do
+    module=${vectors##*/}
+    module=${module%.vectors}
+    "$S/oracle" "${module}_vectors" >"$S/$module.vectors"
+    cmp "$vectors" "$S/$module.vectors"
+    "$S/oracle" "$module" 1000000 | tee -a "$S/generated"
+done
 python3 oracle/replay.py
 "$LASER" test "$S/replay.lsrk" --json >"$S/tests.json" || { cat "$S/tests.json"; exit 1; }
 "$S/oracle" scale | tee "$S/scale"

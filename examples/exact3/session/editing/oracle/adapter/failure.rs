@@ -12,7 +12,10 @@ fn edit_failure(app: &Path, mut request: impl FnMut(&[u8], bool, &mut [u8]) -> i
             -2 if canonical.is_none() => {
                 canonical = Some(app.canonicalize().unwrap_or_else(|_| app.to_owned()));
             }
-            -1 => dst.resize(dst.len() * 2, 0),
+            -1 => {
+                assert!(dst.len() < u32::MAX as usize);
+                dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize), 0)
+            }
             n => {
                 dst.truncate(n.try_into().unwrap());
                 return Refusal::Compile(String::from_utf8(dst).unwrap());

@@ -1,0 +1,301 @@
+use ash::vk::Handle;
+use ffi::laser;
+
+pub(super) struct Hazards(Vec<u64>);
+impl Default for Hazards {
+    fn default() -> Self {
+        Self(vec![0; 21])
+    }
+}
+impl Hazards {
+    pub fn commit(&mut self, later: Self) {
+        *self = self.publish(Some(&later))
+    }
+    fn publish(&self, later: Option<&Self>) -> Self {
+        // A queue owns one generation for the lifetime of these loans.
+        let mut q = vec![0; 21];
+        let pending = later.map_or(0, |h| h.0[16]);
+        q[..5].copy_from_slice(&[1, 1, self.0[16], pending, later.is_some() as u64]);
+        for state in std::iter::once(self).chain(later) {
+            q.extend_from_slice(&state.0[21..21 + 21 * state.0[16] as usize]);
+        }
+        assert_eq!(laser::gv_access_publish(&mut q).unwrap(), 0);
+        Self(q)
+    }
+    fn call(&mut self, words: [u64; 15]) {
+        let q = &mut self.0;
+        q[..15].copy_from_slice(&words);
+        loop {
+            match laser::gv_access_table(q).unwrap() {
+                0 => return,
+                3 => {
+                    q[0] = 2;
+                    assert_eq!(laser::gv_access_dispatch(q).unwrap(), 3);
+                    let (size, from, to, n) =
+                        (q[0] as usize, q[1] as usize, q[2] as usize, q[3] as usize);
+                    q.resize(size, 0);
+                    q.copy_within(from..from + n, to);
+                    q[..15].copy_from_slice(&words);
+                }
+                _ => panic!("invalid hazard command"),
+            }
+        }
+    }
+    fn remove(&mut self, space: u64, id: u32, mips: u32, layers: u32) {
+        self.call([
+            5,
+            space,
+            id as u64,
+            0,
+            mips as u64,
+            0,
+            layers as u64,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+        ])
+    }
+    pub fn remove_image(&mut self, id: u32, t: &Texture) {
+        self.remove(1, id, t.levels, t.desc.layers.max(1))
+    }
+    pub fn remove_buffer(&mut self, id: u32) {
+        self.remove(0, id, 0, 0)
+    }
+    pub fn remove_surface(&mut self, id: u32) {
+        self.remove(2, id, 0, 0)
+    }
+}
+
+pub(super) struct Accesses<'a> {
+    pub changes: Hazards,
+    _old: &'a Hazards,
+}
+impl<'a> Accesses<'a> {
+    pub fn new(old: &'a Hazards) -> Self {
+        Self {
+            changes: old.publish(None),
+            _old: old,
+        }
+    }
+    fn texture(
+        &mut self,
+        op: u64,
+        id: u32,
+        t: &Texture,
+        r: vk::ImageSubresourceRange,
+        l: Layout,
+        s: Scope,
+        w: bool,
+        kept: bool,
+    ) {
+        self.changes.call([
+            op,
+            1,
+            id as u64,
+            r.base_mip_level as u64,
+            r.level_count as u64,
+            r.base_array_layer as u64,
+            r.layer_count as u64,
+            l.as_raw() as u64,
+            s.0.as_raw(),
+            s.1.as_raw(),
+            w as u64,
+            kept as u64,
+            t.desc.usage.contains(TextureUsage::TRANSIENT) as u64,
+            t.raw.raw().as_raw(),
+            r.aspect_mask.as_raw() as u64,
+        ])
+    }
+    pub fn initialize_transient_image(&mut self, id: u32, t: &Texture) {
+        self.texture(
+            2,
+            id,
+            t,
+            t.range(0, t.levels, 0, t.desc.layers.max(1)),
+            Layout::default(),
+            Scope::default(),
+            false,
+            false,
+        )
+    }
+    pub fn initialize_image(&mut self, id: u32, t: &Texture, s: Scope) {
+        self.texture(
+            1,
+            id,
+            t,
+            t.range(0, t.levels, 0, t.desc.layers.max(1)),
+            Layout::default(),
+            s,
+            false,
+            false,
+        )
+    }
+    pub fn image(
+        &mut self,
+        id: u32,
+        t: &Texture,
+        r: vk::ImageSubresourceRange,
+        l: Layout,
+        s: Scope,
+        w: bool,
+    ) {
+        self.texture(0, id, t, r, l, s, w, false)
+    }
+    pub fn stored(&mut self, id: u32, t: &Texture, mip: u32, kept: bool) {
+        self.texture(
+            3,
+            id,
+            t,
+            t.range(mip, 1, 0, 1),
+            Layout::default(),
+            Scope::default(),
+            false,
+            kept,
+        )
+    }
+    pub fn define(
+        &mut self,
+        enc: &ffi::Encoder,
+        c: &mut Counters,
+        id: u32,
+        t: &Texture,
+        r: vk::ImageSubresourceRange,
+    ) {
+        #[cfg(test)]
+        if enc.cx.trace.borrow().seed == crate::trace::Seed::KeepDiscarded {
+            return;
+        }
+        self.texture(
+            4,
+            id,
+            t,
+            r,
+            Layout::default(),
+            Scope::default(),
+            false,
+            false,
+        );
+        self.dispatch(enc, c, Some(t))
+    }
+    pub fn swap_image(
+        &mut self,
+        id: u32,
+        p: &crate::present::Picture,
+        l: Layout,
+        s: Scope,
+        w: bool,
+    ) {
+        self.changes.call([
+            0,
+            2,
+            id as u64,
+            p.index as u64,
+            1,
+            0,
+            1,
+            l.as_raw() as u64,
+            s.0.as_raw(),
+            s.1.as_raw(),
+            w as u64,
+            0,
+            0,
+            p.image.as_raw(),
+            1,
+        ])
+    }
+    pub fn buffer(&mut self, id: u32, b: &ffi::Buffer, s: Scope, w: bool) {
+        self.changes.call([
+            0,
+            0,
+            id as u64,
+            0,
+            1,
+            0,
+            1,
+            0,
+            s.0.as_raw(),
+            s.1.as_raw(),
+            w as u64,
+            0,
+            0,
+            b.raw().as_raw(),
+            0,
+        ])
+    }
+    pub fn host_reads<'b>(&mut self, chunks: impl IntoIterator<Item = &'b ffi::Buffer>) {
+        for b in chunks {
+            self.changes
+                .call([6, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, b.raw().as_raw(), 0])
+        }
+    }
+    pub fn flush(&mut self, enc: &ffi::Encoder, c: &mut Counters) {
+        self.dispatch(enc, c, None)
+    }
+    fn dispatch(&mut self, enc: &ffi::Encoder, c: &mut Counters, clear: Option<&Texture>) {
+        let q = &mut self.changes.0;
+        let base = 21 + 21 * q[15] as usize;
+        loop {
+            let begin = q[18];
+            q[0] = clear.is_some() as u64;
+            let status = laser::gv_access_dispatch(q).unwrap();
+            match status {
+                0 | 5 => return,
+                1 | 2 => {}
+                _ => panic!("invalid hazard event cursor"),
+            }
+            let (mut bs, mut ims) = (vec![], vec![]);
+            let mut zero = None;
+            for r in q[base + begin as usize * 12..base + q[18] as usize * 12].chunks_exact(12) {
+                let src = Scope(Stage::from_raw(r[6]), Access::from_raw(r[7]));
+                let dst = Scope(Stage::from_raw(r[8]), Access::from_raw(r[9]));
+                if r[0] == 0 {
+                    bs.push(raw_barrier(vk::Buffer::from_raw(r[10]), src, dst));
+                } else {
+                    let range = vk::ImageSubresourceRange::default()
+                        .aspect_mask(vk::ImageAspectFlags::from_raw(r[11] as u32))
+                        .base_mip_level(r[2] as u32)
+                        .level_count(1)
+                        .base_array_layer(r[3] as u32)
+                        .layer_count(1);
+                    if r[0] == 2 {
+                        zero = Some(range);
+                        continue;
+                    }
+                    ims.push(
+                        vk::ImageMemoryBarrier2::default()
+                            .image(vk::Image::from_raw(r[10]))
+                            .subresource_range(range)
+                            .old_layout(Layout::from_raw(r[4] as i32))
+                            .new_layout(Layout::from_raw(r[5] as i32))
+                            .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                            .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                            .src_stage_mask(src.0)
+                            .src_access_mask(src.1)
+                            .dst_stage_mask(dst.0)
+                            .dst_access_mask(dst.1),
+                    );
+                }
+            }
+            if q[19] + q[20] != 0 {
+                c.barrier_calls(enc.barrier(&bs, &ims));
+                c.buffer_barriers(q[19]);
+                c.image_barriers(q[20]);
+            }
+            if let Some(range) = zero {
+                enc.zero_image(clear.unwrap().raw.allocated(), range)
+            }
+        }
+    }
+}
+pub(super) fn buffer_barrier(
+    b: &ffi::Buffer,
+    s: Scope,
+    d: Scope,
+) -> vk::BufferMemoryBarrier2<'static> {
+    raw_barrier(b.raw(), s, d)
+}

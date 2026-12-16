@@ -33,6 +33,8 @@ def random_inputs(root):
     import random
     rng=random.Random(1116015)
     basic=json.loads((root/'oracle/inputs.json').read_text())
+    added=json.loads((root/'oracle/audit-inputs.json').read_text())
+    basic=basic[:-len(added)]
     words=[x[0] for x in basic if len(x)==1 and x[0] and x[0][0]!='-']
     extras=['data-', 'aria-', 'a--b', 'a-b_', 'a-b-1','x-3', '-ø', '--abc','𝄞','a'*4096,'!\n\t"\\\r\f\x01\x08','α','X.Y', 'a-','--help']
     for _ in range(220):
@@ -72,20 +74,31 @@ def cli(root,work,rust,run,report,bench=False):
     captured=json.loads((oracle/'captured.json').read_text())
     assert all(k in keys for k in captured)
     extra=random_inputs(root)
-    (work/'inputs.json').write_text(json.dumps(keys+extra))
+    audit=json.loads((oracle/'audit-inputs.json').read_text())
+    assert keys[-len(audit):]==audit
+    roster=keys[:-len(audit)]+extra
+    (work/'inputs.json').write_text(json.dumps(roster+audit))
     vectors=run(2,'./commands')
-    assert vectors.encode()==gzip.decompress((oracle/'commands.jsonl.gz').read_bytes())
+    original=gzip.decompress((oracle/'commands.jsonl.gz').read_bytes())
+    assert vectors.encode().startswith(original)
+    supplement=oracle/'audit-commands.jsonl'
+    assert vectors.encode()==original+supplement.read_bytes()
+    (work/'combined.gz').write_bytes(gzip.compress(vectors.encode(),mtime=0))
     rows=list(map(json.loads,vectors.split('\n')[:-1]))
-    assert [r[0] for r in rows]==keys+extra
-    report.update(commands=len(rows),captured=len(captured),distinct_captured=len(set(map(tuple,captured))),random_and_boundary=len(extra))
+    assert [r[0] for r in rows]==roster+audit
+    report.update(commands=len(rows),captured=len(captured),distinct_captured=len(set(map(tuple,captured))),random_and_boundary=len(extra),audit_inputs=len(audit))
     projections=sections(root,work,rust,run,False)
     report['sections']=len(projections.split('pub fn test_cli_section_'))-1
     projections+='\n'+views.tests(root,rust,lit)
+    import snapshots
+    snapshots.generate(root,work,rust,run,report)
+    snapshots.inventory(root,work,run,report)
     generated(root,work,rust,run,report)
+    projections+='\n'+'\n'.join(p.read_text() for p in sorted((oracle/'mutation').glob('*.lsrk')) if p.stem!='compile')
     (work/'vtest.lsrk').write_text(src+'\n'+projections+'\n'+tests(rows)+'\n'+(oracle/'bounds.lsrk').read_text())
     run(2,laser,'test','vtest.lsrk','--pilot-fuel','500000000')
     run(1,laser,'build','tryout.lsrk','--release','--lean','--target=wasm32','--wasm-export','laser_cli_vocab_run','-o','vocab.wasm')
-    result=run(2,'node',oracle/'wasm.js','vocab.wasm',oracle/'commands.jsonl.gz')
+    result=run(2,'node',oracle/'wasm.js','vocab.wasm','combined.gz')
     assert result.startswith(str(len(rows))+' ')
     report['wasm_commands']=len(rows)
     # Bypass the command adapter. The native oracle must report the discrepancy.
@@ -97,6 +110,13 @@ def cli(root,work,rust,run,report,bench=False):
         (work/'adapter/vocab.rs').write_text('pub use crate::vocab::run;')
         run(2,*cmd,'-o','substitute')
         run(2,'./substitute',bypass=True)
+        adapter=(oracle/'adapter/vocab.rs').read_text()
+        point='        if status == -1 {'
+        assert adapter.count(point)==1
+        (work/'adapter/vocab.rs').write_text(adapter.replace(point,'        return crate::vocab::run(args);\n'+point))
+        run(2,*cmd,'-Aunreachable_code','-o','discard')
+        run(2,'./discard',bypass=True)
+        report['command_controls']=['skip','substitute','discard']
     finally:
         shutil.copy(oracle/'adapter/vocab.rs',work/'adapter')
 
@@ -110,7 +130,9 @@ def generated(root,work,rust,run,report):
     (h/'raw_functions.rs').write_text(s+'\npub fn reference_names(s:&str)->Vec<String>{names(s)}\n')
     run(2,'rustc','--edition=2021','-Cpanic=abort','-O','h/cli/src/commands.rs','--cfg','k','--cfg','generated','-Aunreachable_code','-L','.','-lstatic=tryout','@commands.args','-o','generated')
     report['generated']=run(2,'./generated').strip()
+    counts=dict(pair.split('=') for pair in report['generated'].split() if '=' in pair)
     assert report['generated'].startswith('generated 1000000 per reader')
+    assert int(counts['lookup'])>=1_000_000 and 0<int(counts['refused'])<int(counts['lookup'])
 
 def sections(root,work,rust,run,capture):
     h=work/'sections/cli/src'
@@ -148,9 +170,13 @@ def failures(root,work,run):
     from prepare import prepare
     src=prepare(root,work)
     with gzip.open(root/'oracle/commands.jsonl.gz','rt') as f:
-        rows=[v for v in map(json.loads,f) if v[0] in (['every','after','every','tabs','tabs'],['--json','slice','paddin'],['--bad'],['paddin'],['tabs'],['every'],['slice'])]
+        rows=[v for v in map(json.loads,f) if v[0] in (['UINotificationFeedbackGeneratorx'],['cont'],['--json','cont'],['every','after','every','tabs','tabs'],['--json','slice','paddin'],['--bad'],['paddin'],['tabs'],['every'],['slice'])]
+    audit=[json.loads(line) for line in (root/'oracle/audit-commands.jsonl').read_text().splitlines()]
+    rows.extend(v for v in audit if v[0] in (['UINotificationFeedbackGeneratorx'],['cont'],['--json','cont']))
     checks=tests(rows)+'\n'+(root/'oracle/bounds.lsrk').read_text()
     faults=[
+        ('long_alias','if name.len>140: return 0','if name.len>24: return 0'),
+        ('four_matches','if n>=4: break','if n>=5: break'),
         ('streams','info[at]=as_u32(w.n)','info[at]=as_u32(ew.n)'),
         ('status','exit_code=1','exit_code=0'),
         ('json','b"--json"): return 1','b"--json"): return 2'),

@@ -813,3 +813,227 @@ build or benchmark ran during the timed frames. These CPU readings
 do not measure browser startup or isolate the cost of the page
 transition. A later profiling pass should separate host dispatch,
 ABI crossing and record publication before attempting to batch them.
+
+## Source completion pass on 3214567e
+
+After merging 42c52d628e, I repeated the full gate before editing.
+Both 1,008/1,516 counts held. The 2,240 vectors, 283 permanent
+mutations and both per-case tables matched byte for byte. The
+address seed changed one captured line. All 257 primary and 94
+captured tests passed, as did the 269 combined Wasm tests. The
+unchanged suites passed 236 + 2 timing and 62 dependent cases.
+The compiler update did
+not supply a live renderer boundary. The provider at this merge
+reports partial clip, records, producer/sync, producer/registrar,
+batch, arrival and report rows in its group coverage tables.
+
+### hud.rs
+
+K now owns the held table and the pending view set. The native binding
+allocates caller storage for G2Held and the associated key bytes. It
+decodes a temporary Owner only for renderer publication. Ordered erasure
+and swap removal have different effects, so both are tested. Sixteen
+deterministic 24-step traces use ScreenHud::find_held and update_held.
+The retained line estimate fell from 491 to 449 in the selected regions.
+The byte pool copies each retained instance key, whereas Rust shares
+an Rc. Measure that cost before considering adoption. The renderer
+still owns the clip lease, so this source stays partial.
+
+### text.rs
+
+One sorted u32 per computed set holds a 16-bit id and its original
+ordinal. Unique u16 keys bound that ordinal even at a full directory.
+K detects the first duplicate in source order before applying atlas
+limits, then uses binary search during layout. Insertion moves a suffix
+in place. The worst case remains quadratic at preparation. The new
+directory adds four retained bytes per set and removes a repeated
+linear search. The original public const constructors still cannot
+call an exported binding during Rust const evaluation.
+
+### lib.rs
+
+The new K registration operation writes all 48 geometry bytes, selects
+one of the three pose operations and independently selects the sampler.
+A logging registrar exercises the original pose, sampler and quad code
+from register_shared over 32 combinations. It matched the first set of
+vectors derived from the enumerated flags. The live draw pass, generic
+look registration and borrowed producer callbacks still require Rust.
+
+### layers.rs
+
+The layer writer is one K scan over the input. It emits bindings,
+sampling paths, the placeholder, kept atlas and glyph declarations,
+vertex and fragment edits. The installed function pointer became a
+presence tag. K reuses the integer printer and takes picture sizes
+as a borrowed list. The original Arrays::patch_shader matched all
+160 generated combinations byte for byte, including a separate size
+query with no output capacity. Fourteen selections also replay through
+Pilot, both native builds and Wasm. The registered shader goes through
+the crate's existing byte fixtures. The retained line estimate fell
+from 416 to 242. Actual array registration still uses the renderer.
+
+### particles.rs
+
+The adapter now lends the three FX constants as inputs. The K
+implementation contains the 2D source and picture fallback, compacts
+the source with the unchanged FX minifier and performs region and
+metadata substitution. I vendored game/data/text.lsrk for gd_utf8.
+The original patch body and K agree on lengths and bytes with and
+without region support for empty, combined and repeated markers.
+Two full FX inputs replay on all three arms and Wasm. The first
+preview removed the generation helper that the overlay appended
+after SOURCE. I narrowed the removal to that constant and rebuilt.
+The new path pays for compaction on registration instead of at Rust
+compile time. The renderer still owns the generation-bearing payload.
+
+### sync.rs
+
+Glyph cache payloads now use a single editable byte window in token
+order. K moves the suffix, writes the affected row or removes it and
+hashes the entire live prefix in a single call. Rust compares opaque
+PayloadId tokens, supplies backing capacity and lends individual rows
+to the renderer. The row and token vectors can grow independently.
+The debug count uses row capacity plus the injected index allocation.
+A nine-edit trace from the original methods uses u32 ranks for token
+order and verifies every intermediate digest. The first incremental
+Rust probe ran before the library existed. It passed on retry.
+
+### pictures.rs
+
+The prepared rows no longer duplicate the set id. One K operation
+checks computed and picture-backed conflicts, inserts the key and
+ordinal and returns the placement. Both kinds now search their
+directories with the same lower bound. This removes the per-picture
+allocation and scan of all prior ids. The actual Shelf can still
+change between upload and placement. Retaining a copy of its entries
+would lose that transition.
+
+### particle_report.rs
+
+G2Display returns the display tick and the phase in one operation.
+All 60 clock comparisons use the original Time expression, including
+negative zero, both infinities, NaNs and positive and negative subnormals.
+The adapter still has to walk Reported::each_many and append the places
+while its FX and renderer loans are valid. Two scalar calls became one
+record return. That changes no count of retained original lines.
+
+### late.rs
+
+The wait operation now returns both the renderer request and the
+ordered table edit before any host write. Its replay checks the action
+against Rust and the requested edits with both present and absent
+scopes. A stored Shelf::ready closure and an Rc cancellation identity
+still have to survive later sync calls. A named operation does not
+keep such a subscription alive.
+
+### picture_wait_wasm.rs
+
+K now constructs the actual 40-byte palette record and 92-byte
+catalogue. It computes the digest from the record and the startup
+group id from its name. All bytes and the digest matched the original
+picture example. The joined code uses whole definitions from the
+unchanged record, catalogue, digest and type providers. The page
+still captures the live renderer in Arrival::step. Native cfg checks
+do not exercise the browser handoff.
+
+### Controls for the completion pass
+
+The default check submits one joined file per positive run. It now
+requires a complete version 2 entry, every expected test name, all
+three arms and a successful exit. For the deliberate failures it
+still checks each Pilot result in the text log. Three old seeds now
+include surrounding text so their original substitutions stay unique.
+The shader control substitutes one output byte after a successful K
+call. Each of four glyph picture counts and both particle configurations
+must propagate exactly that change through the actual wrappers.
+
+The ten edited modules had 400 sampled edits. Of the 11 initial
+survivors, the two HUD, quad, fixed shader capacity, saturation and
+phase cases are equivalent. The two ambiguous comparisons in kerning
+and frame selection have one equivalent occurrence each. The other
+six candidate edits all failed named Wasm tests on replay. This
+includes both positions in the example capacity guard. The first
+test only compared the return code. Checking the unchanged header
+also detects publication to a short destination. The layer tests now
+include absent shelf state with nonempty glyph sizes and an unflipped
+pivot away from the center.
+
+### What the revised checks cover
+
+The ten sample revisions reconstituted all ten test programs and
+packed mutation drivers byte for byte. [The manifest](oracle/completion-manifest.json)
+includes each vendor tree digest, compiler, checker, K module, both
+vector sets and exact trial. Layer and example retries used the
+subsequent tests. No previous count was promoted to the new pin.
+
+Of 367 copied files, 366 are game dependencies and one is base text.
+At 42c52d628e I refreshed core/content/content and fx/owner and
+copied 168 additional provider files including the shared rows.
+These changes left the joined source, archive, binding and Wasm
+identical. Neither refreshed file contributes to the join.
+
+The MIR inspector follows the generated result through unwrap and
+rejects a wildcard discard. The stock variants prepend a generated
+call, leave the entire original body in place and drop the value.
+They compile separately. Synthetic arguments establish no runtime
+equivalence. Runtime evidence comes from Rust comparisons, visits
+after native calls, per-case counts, bypass controls and the focused
+substitutions. An arbitrary conditional fallback in an unprobed
+branch could escape this local use check.
+
+The generated Rust layout checks put G2Held at 56 bytes before the
+instance key. Each pending view adds four bytes. G2Display occupies
+16 bytes. The shader writer borrows up to eight u32 size words.
+These are representation costs. The frame RSS below also includes
+Rust allocations, executable pages and unrelated game state.
+
+All six optimization profiles returned zero sign differences in
+the original anchor and projection loops. The final gate now rejects
+a nonzero difference count, including mixed-zero extrema. On this
+arm64 target a separate optimized Rust probe matched the minimum
+and maximum from g2_projection for all four ordered pairs of zeros.
+The rule is still fixed in the K body. No x86-64 result is inferred
+from the local comparison.
+
+### Measured cost after the source completion pass
+
+The [paired sort measurements](oracle/order-completion.csv) gave
+795,625 ns for Rust, 804,708 ns for K and 810,125 ns for the Rust repeat
+over 524,288 calls per sample. The median paired changes were
+−0.57% [−2.42%, +2.84%] for K and +0.91% [+0.16%, +3.72%] for the repeat.
+All checksums matched. Both sides have a forced call boundary,
+a 65,536-byte input and an eight-byte digest. Neither allocates
+inside the loop. Inlining in shipping Rust may change the result.
+
+The [frame measurements](oracle/frames-completion.csv) compare the
+shipping game release configuration with the same build using the
+mixed implementation without tracing. Executable sizes were
+2,712,880 and 2,849,360 bytes. The benchmarks use three warmup
+triples and 21 recorded triples in rotating order. The 95% intervals
+are from 5,000 paired bootstrap resamples with seed 2031. Each frame
+process runs 10,000 warm CPU frames. Times are medians in ns/frame.
+They exclude setup, GPU submission and encoding. Median peak RSS in
+KiB includes the entire process. The encoded packets matched in every
+run, including warmups. Positive changes indicate a slowdown.
+
+| Workload | Rust | Mixed | Rust repeat | Mixed vs Rust | Repeat vs Rust | Peak RSS KiB, Rust / mixed / repeat |
+|---|---:|---:|---:|---|---|---|
+| Empty | 231.76 | 232.03 | 233.72 | −0.87% [−4.32%, +7.62%] | +1.22% [−4.43%, +8.75%] | 4,112 / 4,128 / 4,128 |
+| 16,384 particles | 650.27 | 711.68 | 662.92 | +7.78% [+5.22%, +11.96%] | +0.93% [−2.86%, +6.16%] | 4,480 / 4,544 / 4,496 |
+| Lantern 50 | 1,488.96 | 1,547.95 | 1,504.60 | +8.28% [−4.18%, +21.06%] | +6.60% [−2.52%, +18.05%] | 7,072 / 7,152 / 7,024 |
+| Lantern 80 | 1,749.79 | 1,617.96 | 1,526.28 | −10.03% [−25.22%, +2.40%] | −11.35% [−23.49%, −1.89%] | 7,040 / 7,104 / 7,056 |
+
+The comparison uses the median of the within-triple ratios. Dividing
+the separate timing medians can give a different answer, particularly
+on the sort workload. Every frame packet matched. Median peak RSS
+increased by 16 to 80 KiB and the mixed executable grew by 136,480
+bytes. No other benchmark or build in this lane ran during timing.
+
+Keep shipping Rust. With 16,384 particles the mixed slowdown was
+7.78% and even the lower limit of the paired interval was 5.22%.
+The other three frame intervals and the sort interval crossed zero.
+The Rust repeat at tick 80 was also faster, so that sample gives no
+reason to credit the apparent improvement to K. The next performance
+investigation should separate the particle history, payload transfer,
+ABI call count and renderer publication costs in full frames. This
+run does not identify the cause of the regression.

@@ -7,3 +7,139 @@ pub fn test_at_canvas_bad_loan() -> bool:
 	if at_recorded_canvas_check_plan(rows: b"\x0a\x02\x00\x00\x00\x00\x00\x00\x00", names: b"x", edit dst: buf.as_mut_slice())!=-4294967296: return false
 	if at_recorded_canvas_check_plan(rows: b"\x0a\x01\x00\x00\x00\x01\x00\x00\x00", names: b"x", edit dst: buf.as_mut_slice())!=-4294967296: return false
 	return at_recorded_canvas_check_plan(rows: b"\x0a\x00\x00\x00\x00\x01\x00\x00\x00", names: b"\xff", edit dst: buf.as_mut_slice())==-4294967296
+
+pub fn test_at_canvas_capacity() -> bool:
+	var buf: FixedArray[u8, 12]=fixed_new()
+	let map=b"EC2D\x01\x00\x00\x00\x28\x00\x00\x00\x00\x00\x00\x00"
+	if at_recorded_canvas_commands(s: map, edit dst: buf.as_mut_slice().take_mut(11))!=-12: return false
+	if at_recorded_canvas_commands(s: map, edit dst: buf.as_mut_slice())!=12: return false
+	if not buf.as_slice().eq_at(0,b"+.beginPath\x00"): return false
+	if at_canvas_inputs(bits: 2, edit dst: buf.as_mut_slice())!=-22: return false
+	if at_canvas_clock(bits: 0, swift: false, edit dst: buf.as_mut_slice())!=0: return false
+	return at_canvas_flags(bits: 0, recipe: b"[]", edit dst: buf.as_mut_slice())==2
+
+pub fn test_at_canvas_path_refusals() -> bool:
+	var buf: FixedArray[u8, 100]=fixed_new()
+	let a=at_canvas_args(command: b"check", target: b"", directory: b"\xff", manifest: b"\xff", flags: b"", edit dst: buf.as_mut_slice())
+	let first=b"!canvas build output path is not UTF-8"
+	if a!=as_i64(first.len) or not buf.as_slice().eq_at(0,first): return false
+	let b=at_canvas_args(command: b"", target: b"", directory: b"", manifest: b"\x80", flags: b"", edit dst: buf.as_mut_slice())
+	let second=b"!canvas manifest path is not UTF-8"
+	return b==as_i64(second.len) and buf.as_slice().eq_at(0,second)
+
+pub fn test_at_canvas_empty_surface() -> bool:
+	var buf: FixedArray[u8, 144]=fixed_new()
+	let a=at_recorded_canvas_check_plan(rows: b"\x0a\x00\x00\x00\x00\x00\x00\x00\x00", names: b"", edit dst: buf.as_mut_slice())
+	let text=b"UIKit cannot present Canvas surface `` on plan node 0. Remove these nodes or use a host that presents their surfaces."
+	return a==as_i64(text.len) and buf.as_slice().eq_at(0,text)
+
+pub fn test_at_canvas_job() -> bool:
+	facets fuel
+	for fail_at in 0..<15:
+		var state: FixedArray[u64, 6]=fixed_new()
+		let initial=at_canvas_begin(generation: 82, edit state: state.as_mut_slice())
+		if initial!=1: return false
+		var releases: u32=0
+		for step in 1..<16:
+			let action=state[2]
+			if action==0: break
+			let seq=state[1]
+			if action==15: releases+=1
+			if action!=15 and action!=as_u64(step): return false
+			if at_canvas_complete(generation: 81, sequence: seq, action:, ok: true, present: false, cancel: false, edit state: state.as_mut_slice())!=0xffffffff: return false
+			if at_canvas_complete(generation: 82, sequence: seq+1, action:, ok: true, present: false, cancel: false, edit state: state.as_mut_slice())!=0xffffffff: return false
+			if at_canvas_complete(generation: 82, sequence: seq, action: action+1, ok: true, present: false, cancel: false, edit state: state.as_mut_slice())!=0xffffffff: return false
+			let next=at_canvas_complete(generation: 82, sequence: seq, action:, ok: action!=as_u64(fail_at), present: false, cancel: false, edit state: state.as_mut_slice())
+			if as_u64(next)!=state[2]: return false
+		if state[2]!=0 or state[3]!=as_u64(fail_at) or state[4]!=0: return false
+		if (state[5]==1)!=(fail_at==0): return false
+		if (releases==1)!=(fail_at==0 or fail_at>6): return false
+	return true
+
+pub fn test_at_canvas_cancel() -> bool:
+	var state: FixedArray[u64, 6]=fixed_new()
+	let start=at_canvas_begin(generation: 5, edit state: state.as_mut_slice())
+	if start!=1: return false
+	if at_canvas_complete(generation: 5, sequence: 1, action: 1, ok: true, present: false, cancel: false, edit state: state.as_mut_slice())!=2: return false
+	if at_canvas_complete(generation: 5, sequence: 2, action: 2, ok: true, present: true, cancel: false, edit state: state.as_mut_slice())!=5: return false
+	if at_canvas_complete(generation: 5, sequence: 3, action: 5, ok: true, present: false, cancel: false, edit state: state.as_mut_slice())!=6: return false
+	if at_canvas_complete(generation: 5, sequence: 4, action: 6, ok: true, present: false, cancel: true, edit state: state.as_mut_slice())!=15: return false
+	if at_canvas_complete(generation: 5, sequence: 5, action: 15, ok: false, present: false, cancel: true, edit state: state.as_mut_slice())!=0: return false
+	return state[3]==6 and state[4]==0 and state[5]==0
+
+pub fn test_at_canvas_product_fields() -> bool:
+	var fields: FixedArray[u8, 13]=fixed_new()
+	if at_canvas_fields(id: b"org.exact.resident-canvas", bits: 4095, edit dst: fields.as_mut_slice())!=13: return false
+	for i in 0..<13:
+		if fields[i]!=1: return false
+	let p=at_canvas_product(archive: 20, flags: 32, features: 41, drawers: 18, id: b"", bits: 0)
+	if p.archive!=20 or p.rust_flags!=32 or p.rust_features!=41 or p.drawers!=18: return false
+	for j in 0..<12:
+		if at_canvas_fields(id: b"org.exact.resident-canvas2", bits: 1<<j, edit dst: fields.as_mut_slice())!=13: return false
+		var expected=j+2
+		if j==0: expected=1
+		if j==11: expected=2
+		for k in 0..<13:
+			if (fields[k]==1)!=(k==expected): return false
+	return true
+
+pub fn test_at_canvas_typecheck() -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	if at_canvas_typecheck(draws: true, clock: true, failed: 0, first: b"", second: b"", edit dst: buf.as_mut_slice())!=0: return false
+	let msg=b"Caltrain type-check requires its Canvas field and deadline selection"
+	if at_canvas_typecheck(draws: false, clock: true, failed: 0, first: b"", second: b"", edit dst: buf.as_mut_slice())!=as_i64(msg.len): return false
+	if not buf.as_slice().eq_at(0,msg): return false
+	if at_canvas_typecheck(draws: true, clock: false, failed: 0, first: b"", second: b"", edit dst: buf.as_mut_slice())!=as_i64(msg.len): return false
+	let both=b"Caltrain clockless: A\nCaltrain seek clock: B"
+	if at_canvas_typecheck(draws: true, clock: true, failed: 3, first: b"A", second: b"B", edit dst: buf.as_mut_slice())!=as_i64(both.len): return false
+	return buf.as_slice().eq_at(0,both)
+
+pub fn test_at_canvas_staging() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	if at_canvas_features(calls: false, edit dst: dst.as_mut_slice())!=11 or not dst.as_slice().eq_at(0,b"canvas-draw"): return false
+	if at_canvas_features(calls: true, edit dst: dst.as_mut_slice())!=21 or not dst.as_slice().eq_at(0,b"canvas-draw app-calls"): return false
+	let lock=b"lock the Canvas archive: busy"
+	if at_canvas_failure(action: 7, detail: b"busy", edit dst: dst.as_mut_slice())!=as_i64(lock.len) or not dst.as_slice().eq_at(0,lock): return false
+	let copy=b"stage the Canvas product archive: denied"
+	if at_canvas_failure(action: 12, detail: b"denied", edit dst: dst.as_mut_slice())!=as_i64(copy.len) or not dst.as_slice().eq_at(0,copy): return false
+	return at_canvas_failure(action: 5, detail: b"busy", edit dst: dst.as_mut_slice())==4 and dst.as_slice().eq_at(0,b"busy")
+
+// A component boundary is no evidence that the bytes preceding it agree.
+pub fn test_at_canvas_path_identity() -> bool:
+	if at_canvas_same_path(a: b"aa/x", b: b"bb/x"): return false
+	if at_canvas_same_path(a: b"aa/x", b: b"aa/y"): return false
+	if at_canvas_same_path(a: b"/", b: b"."): return false
+	if at_canvas_same_path(a: b"a", b: b"a/b"): return false
+	if at_canvas_same_path(a: b"./x", b: b"x"): return false
+	if not at_canvas_same_path(a: b"/a//./b/", b: b"/a/b"): return false
+	if at_canvas_extension(b"path/.a"): return false
+	return at_canvas_extension(b"path/a.a/./")
+
+pub fn test_at_canvas_requests() -> bool:
+	var buf: FixedArray[u8, 64]=fixed_new()
+	if at_canvas_program(mode: 0, edit dst: buf.as_mut_slice())!=8 or not buf.as_slice().eq_at(0,b"\x01\x02\x03\x04\x05\x06\x07\x08"): return false
+	if at_canvas_program(mode: 1, edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"\x09\x0a\x0b\x0c\x0d\x0e\x0f"): return false
+	if at_canvas_program(mode: 2, edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"\x10\x0c\x11\x12"): return false
+	if at_canvas_program(mode: 3, edit dst: buf.as_mut_slice())!=0: return false
+	if at_canvas_program(mode: 1, edit dst: buf.as_mut_slice().take_mut(6))!=-7: return false
+	if at_canvas_request(key: 1, edit dst: buf.as_mut_slice())!=as_i64(b"Cargo.toml".len) or not buf.as_slice().eq_at(0,b"Cargo.toml"): return false
+	if at_canvas_request(key: 2, edit dst: buf.as_mut_slice())!=as_i64(b"canvas-link".len) or not buf.as_slice().eq_at(0,b"canvas-link"): return false
+	if at_canvas_request(key: 3, edit dst: buf.as_mut_slice())!=as_i64(b"apple".len) or not buf.as_slice().eq_at(0,b"apple"): return false
+	if at_canvas_request(key: 4, edit dst: buf.as_mut_slice())!=as_i64(b"apple/development".len) or not buf.as_slice().eq_at(0,b"apple/development"): return false
+	if at_canvas_request(key: 5, edit dst: buf.as_mut_slice())!=as_i64(b"engine/api".len) or not buf.as_slice().eq_at(0,b"engine/api"): return false
+	if at_canvas_request(key: 6, edit dst: buf.as_mut_slice())!=as_i64(b"Cargo.lock".len) or not buf.as_slice().eq_at(0,b"Cargo.lock"): return false
+	if at_canvas_request(key: 7, edit dst: buf.as_mut_slice())!=as_i64(b"link.rs".len) or not buf.as_slice().eq_at(0,b"link.rs"): return false
+	if at_canvas_request(key: 8, edit dst: buf.as_mut_slice())!=as_i64(b"EXACT_HOURLY_PRIVATE_TARGET".len) or not buf.as_slice().eq_at(0,b"EXACT_HOURLY_PRIVATE_TARGET"): return false
+	if at_canvas_request(key: 9, edit dst: buf.as_mut_slice())!=as_i64(b"EXACT_HOURLY_PRODUCTS".len) or not buf.as_slice().eq_at(0,b"EXACT_HOURLY_PRODUCTS"): return false
+	if at_canvas_request(key: 10, edit dst: buf.as_mut_slice())!=as_i64(b"rust-canvas-product".len) or not buf.as_slice().eq_at(0,b"rust-canvas-product"): return false
+	if at_canvas_request(key: 11, edit dst: buf.as_mut_slice())!=as_i64(b"archive.lock".len) or not buf.as_slice().eq_at(0,b"archive.lock"): return false
+	if at_canvas_request(key: 12, edit dst: buf.as_mut_slice())!=as_i64(b"libexact_canvas_product.a".len) or not buf.as_slice().eq_at(0,b"libexact_canvas_product.a"): return false
+	if at_canvas_request(key: 13, edit dst: buf.as_mut_slice())!=as_i64(b"apps/caltrain".len) or not buf.as_slice().eq_at(0,b"apps/caltrain"): return false
+	if at_canvas_request(key: 14, edit dst: buf.as_mut_slice())!=as_i64(b"app.contract".len) or not buf.as_slice().eq_at(0,b"app.contract"): return false
+	if at_canvas_request(key: 15, edit dst: buf.as_mut_slice())!=as_i64(b"build\x00--message-format=json-render-diagnostics".len) or not buf.as_slice().eq_at(0,b"build\x00--message-format=json-render-diagnostics"): return false
+	if at_canvas_request(key: 16, edit dst: buf.as_mut_slice())!=as_i64(b"check".len) or not buf.as_slice().eq_at(0,b"check"): return false
+	if at_canvas_request(key: 17, edit dst: buf.as_mut_slice())!=as_i64(b"build".len) or not buf.as_slice().eq_at(0,b"build"): return false
+	if at_canvas_request(key: 18, edit dst: buf.as_mut_slice())!=as_i64(b"cargo".len) or not buf.as_slice().eq_at(0,b"cargo"): return false
+	if at_canvas_request(key: 19, edit dst: buf.as_mut_slice())!=as_i64(b"Caltrain clockless type-check passed".len) or not buf.as_slice().eq_at(0,b"Caltrain clockless type-check passed"): return false
+	if at_canvas_request(key: 20, edit dst: buf.as_mut_slice())!=as_i64(b"Caltrain seek clock type-check passed".len) or not buf.as_slice().eq_at(0,b"Caltrain seek clock type-check passed"): return false
+	return at_canvas_request(key: 21, edit dst: buf.as_mut_slice())==0

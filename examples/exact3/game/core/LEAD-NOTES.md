@@ -2686,3 +2686,612 @@ names before installation. Use gc_capability_load on the detached
 World in registration order, including absent entries with empty bytes.
 An end-of-section error can follow a successful slot write. Retain the
 previous World until the entire detached load succeeds.
+
+## ColumnEntry.kind
+
+### Schema
+
+For registry.rs and tests/data.rs import GcColumnSpec, GcColumnKind,
+gc_column_unbound, gc_column_kind and gc_column_kinds from
+shared/columnkind.lsrk. Bring shared/kind.lsrk and shared/page_layout.lsrk
+alongside it. Replace the kind function pointer with the concrete list
+declaration. Keep the name and shape graph in Schema. Use the shape
+handle for saved values and u32::MAX for derived values. Preserve list
+order and distinguish Clone from needs_drop.
+
+### Saves
+
+For save.rs use gc_column_kinds with Schema's declarations and the
+chosen page width. Read GcColumnKind.item for Store installation.
+Never take type layout, ownership or callbacks from the save bytes.
+Discard the staging directory and retain the original on refusal.
+
+### World
+
+For staged.rs and tests/dense.rs use gc_column_kind when creating a
+column and gc_column_kinds when reconstructing a list. Recompute the
+layout at the requested width. Consume only the successful prefix,
+including when reusing a larger directory.
+
+## December 16 · Update 7 group checks
+
+### Looks and Views
+
+Use oracle/imports.py with the names in PLAN.md. The probe now
+includes each dependency when checking a declaration in isolation.
+GcSettings and GcPresentReport import directly. GcProgress still needs
+the joined GcStatus declaration. Keep the lens, camera and shot chain
+in the join because GcLensKind is a sum. The frozen layouts stand.
+
+### Pages
+
+The new WORKAROUNDS.md item 7 covers the stock failure above.
+pages/oracle/adapter/check.sh currently touches integration.failed
+for any failed test and pages/check.sh rejects that marker. Compare
+the exact failed test names in paired stock and integrated executions
+for each package, profile and test binary. Keep the original assertion
+and both logs. Fail on any difference, build error, missing test or
+incomplete run. At the pinned revision the observed release difference
+from a clean run is cow_paging_020::column_copy_stats_and_audit
+in the suite on both sides, with 0 observed and 16 expected. The
+debug execution must still check the copy counts.
+
+## Standalone checks after adding shared providers
+
+### Content
+
+I reproduced the checkpoint replay failure at 8217539344 with the
+checked-in vectors. content/oracle/history.py replay produces
+`open.lsrk: [LSR0102] duplicate type GcLookBuffer` and duplicate
+GcLookPool, followed by unresolved gd_fnv1a and gd_shape_encode.
+History's production() already selects the required shared declarations.
+Remove the extra joined() concatenation on the line appending roots.lsrk
+and oracle/origins.lsrk and its unused import. In a scratch copy that
+single change passes all three tests on all three native arms. Keep
+the three loaded cases and their originals in the check.
+
+### Views and World
+
+Views' combined provider contained two GsPresentWork declarations and
+a call to gd_describe without its History body. The lead's standalone
+joined() now includes the meter and argument wire operations only when
+the caller supplies their dependencies. Views can keep calling joined()
+with the original World type file. World already uses with_meter and
+wire_helpers and selects both explicitly. The root production build
+continues to include both providers and to require one definition each.
+
+## Parsed save directory
+
+### Saves
+
+Use oracle/base/save_provider.py to expose GcSavesParsed and
+GcBlockResult in a sibling. Import GcParsedEntry, gc_parsed_read,
+gc_parsed_find and gc_parsed_section from shared/parsed.lsrk.
+The root join already provides the parser and decompressor. A standalone
+join with those implementations can request joined(saves=True).
+For save.rs replace the paired Entry and Cow vectors with this directory
+and one independent output loan per live compact section. For adopt.rs
+retain the saved description and identity through the decision. An
+invalid parse never publishes the directory. Keep decoded game values
+and schema migration in the typed provider for the selected game.
+
+### Schema, World and History
+
+For tests/data.rs, tests/dense.rs and tests/edges.rs use gc_parsed_find
+with the intended namespace. Column and resource IDs may coincide.
+Check the returned shape wire and digest before registration or
+adoption. Borrow packed bytes from the original capture. A compact
+section owns its separate decoded bytes. Release the capture only
+after the last borrowed section and capability name are gone.
+
+## Projection callbacks
+
+### Looks
+
+For looks.rs and publish.rs use GcProjection and its GcProjectionCell
+arena in shared/projection.lsrk for the Rows implementation of Projected.
+Generate the sibling with oracle/base/projection_provider.py. It exposes
+your gc_looks_directory_project decision. The complete join uses the
+original Looks declaration once. Use gc_projection_find with the
+registration's dense, interned static name. Resolve the immutable value
+key through the publication table. Keep its bytes, shape, refusal and
+name alive through the last log reader.
+
+### Frames
+
+For present.rs and present/publish.rs run gc_projection_begin at the
+new serial. Use gc_projection_prepare and gc_projection_record for
+the ordered edits. Capture a withdrawn name before removal and read
+a set's u64 slot after committing Looks. Use gc_projection_copy and
+gc_projection_reserve on a private candidate, then gc_projection_publish
+for every pending row. Abort the candidate on refusal. Publish it with
+the rest of the prepared frame.
+
+## Sealed content roots
+
+### Content and World
+
+Use shared/seal.lsrk with shared/payload.lsrk and the generated
+seal_hash.lsrk for the supplied Blob specialization. One GcSealedSlot
+binds a World slot, resource ID and schema lifetime to a payload claim.
+Use gc_seal_blob after resolving the source. gc_seal_read lends the
+byte-vector contents to a typed K reader. Preserve the handle across
+compaction and resolve it again before reading. This specialization
+leaves arbitrary game makers and Rust references to the game binding.
+
+### History
+
+For checkpoints.rs and sim.rs capture both current and queued claims
+with gc_seal_capture. Use gc_seal_set on admission, gc_seal_restore
+for an existing slot and gc_seal_release when the capture retires.
+Finish the restore before releasing any displaced values. Reusing the
+same root on restore preserves its previous revision.
+
+### Saves
+
+For save.rs the digest travels with each captured GcSealedSlot.
+Write that digest and an empty body for a content entry. Resolve
+the source and check its canonical digest before installing a loaded
+root in a detached World. Hold older claims through the final commit.
+
+## ResourceEntry.decode and AnyResource
+
+### Schema
+
+For registry.rs and tests/data.rs select Table, Blob or Seen once
+from the game registration, retaining the registered ID. Refer to
+shared/resourcewire.lsrk for the three body codes. Import the original
+payload and generated Data codec siblings. Keep shape comparison and
+the evolution plan ahead of construction.
+
+### Saves
+
+Use gc_resource_decode at the current position after the presence
+byte in save.rs. A count error points at its prefix and a partial
+float leaves the position at the start of that float. Require an
+exact end separately. gc_resource_encode writes the body without
+the presence byte and never modifies the stored float bits.
+
+### World and History
+
+For resources.rs, checkpoints.rs and tests/edges.rs use gc_resource_clone_rc
+for the first independent clone of a shared value. A capture still
+shares a claim. Retire displaced values with gc_resource_dispose
+after all swaps have completed. The three body codes cover the listed
+games. A registration with a custom decoder or drop still needs its
+own implementation.
+
+## Migration load hook
+
+### Saves and History
+
+For save.rs, save/migration.rs and sim.rs replace LoadHook.check,
+accepts and load selection with gc_load_check, gc_load_accepts and
+gc_load_select from shared/loadhook.lsrk. Generate load_routes.lsrk
+with oracle/base/loadhook_provider.py. Keep the checked registration
+and its flattened paths alive for the call. Use gc_load_prepared to
+advance exactly once after preparation. Forward the continued bit
+to load_ready even when the selected path contained no edits. A
+reported load requests preparation without a matching path too.
+The typed transforms and description defaults remain game operations.
+
+## December 16 · Decisions after aa4e82d684
+
+### Content
+
+Keep the concrete game binding separate from the list ID. Tag 2
+remains Ordinary only. NoContentSetup and the computed makers must
+get distinct setup, tick and codec operations even if their lists
+coincide. Keep captured state on that registration through the last
+queued edit. Use shared/shapes.lsrk and shared/fields.lsrk to read
+names, widths and defaults beside the graph. Use the stream from
+declaration for names. They cannot be recovered from the saved wire.
+Custom codecs, hints, maker effects and asset finalization remain
+open. The new history projection has removed the redundant joined
+call reported above.
+
+### Delivery
+
+Keep the Outbox owner as a separate session entry in delivery/pending.
+Its names would collide with the shared input queue in the flat join.
+Simulation and Saves may use its digest and detached images only.
+Keep both the shared Message / Cue backing and typed decode open
+pending lifetime checks across actual clients and concrete constructors.
+Use gc_message_read and gc_cue_read for fields. The Data derive
+request now explicitly includes failure recovery for user decoders.
+
+### Frames, Looks and Views
+
+Use one dedicated GcPayloadPool, cell arena and byte arena for a
+session's instance keys. The session owner outlives the staging and
+published directories, overlay, restart log and all proof readers.
+Intern each independent holder through gc_instance_intern on that
+same pool, or retain an existing claim through gc_payload_share into
+an empty key with the same scope. gc_instance_token alone gives no
+ownership. Drop the abandoned candidate first on refusal. On success
+transfer its claims, retire replaced directories after the readers
+and log drain, then gc_instance_drop each retired claim before freeing
+the pool. Keep borrowed bytes fixed while any read is in flight.
+A Rust RowKey requiring Rc bytes still needs its typed bridge. The
+common overlay directory and typed LookRows loan remain open.
+
+Use gc_proof_snapshot on separate storage before an attempt. A failed
+callback discards the candidate and preserves the previous camera.
+Use tag 4 only for the resize Scene. For Field, History must lend the
+same GcGameCalls and rows used for setup and tick at one revision.
+Frames lends a fresh GcFieldFrame and seen arena for each pass.
+Views reads only the installed result. Retain the existing camera
+until both passes succeed. Do not bind any of Outside, Duplicates,
+Conflicting, MixedInstance, Panics or Carried to Field. Their producers,
+closure effects, panic behavior, charged probes and call-site names
+need concrete bindings. The active and outside dependency banks will
+use Reads' existing routing and a stopped scope's frame projection.
+
+### History
+
+Keep the four closed registrations and each world's argument arena
+with the creating simulation, including across calls from Frames.
+An admitted token needs both the decoded prefix and Events batch.
+Hold that generation while any queued directory references it.
+Preserve the armed change guard and prior visible clock on tick
+failure. Keep presentation and view failures outside that guard.
+Offer Frames a loan pinned to one revision for both Field passes.
+A separate reconstructed simulation cannot supply these rows.
+
+### Schema and Saves
+
+Agreed on concrete type selection. Registration and args_shape belong
+to sim::Calls. The list projection cannot infer a game body, custom
+normalizer, maker or capture installation operation. Keep Camp, Gauge,
+Fighter and Pack open for their concrete creation, sharing and
+evolution paths. Use gds_field and gds_fields_match on declared
+shapes, and gds_shape_evolve with the actual saved graph. Preserve
+the original names stream for authoring. Typed Store installation
+and arbitrary ColumnEntry mutations including unwind remain open.
+
+Use shared/loadhook.lsrk for the installed continuation's selection
+and error order. The hook cannot execute user transforms or install
+unvalidated columns. Keep the saved shape, checked path, game
+defaults and destination separate. Tree needs to lend its checked
+walk, poses and matrices and resolve the frame indices at the same
+epoch. Preserve the query-only fallback Transform. The queued and held
+batches retain their claims across save and load. Events owns the
+unresolved player, contact and private input installation. A candidate
+only takes those claims on successful install.
+
+## December 16 · Pages result and Data controls at 02:56 UTC
+
+### Pages
+
+The combined run at 390cfb8a83 reached the end of the mutation checks,
+then rejected the integration.failed marker at pages/check.sh line 104.
+The only failing release suite case was again
+cow_paging_020::column_copy_stats_and_audit at
+core/tests/cow_paging_020.rs:101:5 with left 0 and right 16.
+The suite reported 324 passed, 1 failed, 14 ignored. The stock control
+has the same release failure. At aa4e82d684 the group still creates
+the marker for every failed suite. Please compare the complete test
+name sets and failures against a fresh stock run under the same flags
+as described in the earlier Pages decision. Do not remove the counter
+assertion or suppress unexplained changes.
+
+### Content, Schema, Saves and Delivery
+
+The expanded Data record and test set at aa4e82d684 is now in
+shared/. Use fields.lsrk and sort.lsrk with records.lsrk as described
+in EXPORTS.md. All 2,319 vectors and 22 altered cases passed the
+joined projection on both targets. The two new vector families are
+pinned by the Core control check while Data's golden file catches up.
+
+## ResourceEntry shape and tooling
+
+### Content, Schema and Saves
+
+Use shared/resourceinfo.lsrk with records and shapes for the concrete
+Table, Blob and Seen registrations. gc_resource_shape returns a
+declared graph entry, including field and type names. Call
+gc_resource_about on the tool path for its Rust short name, form,
+field, item and default information. Blob's declared name differs
+from its Rust short name. The names belong to the registration,
+outside the saved bytes. Pass the same registration selected for
+gc_resource_decode. Do not select a type by wire resemblance.
+Unlisted types still require their own metadata and constructors.
+
+## Shared dependency recorder
+
+### Reads, Frames and Views
+
+Use recording_provider.py in oracle/base to expose the existing Reads
+session and observation bodies. Import shared/recording.lsrk together
+with read_ops.lsrk. A full Core join keeps the original Reads code.
+Keep a single frame recorder for the pinned revision and use separate
+active and outside banks. For a retry preserve exactly the accepted
+prefix. Finish a scope through gc_read_leave even when the game catches
+an unwind. An aborted candidate and its proof cannot be published.
+The read-only cursor emits the owning row bits first and the other
+triples in observation order. Use gc_frames_record with a scope key.
+Keep proof storage independent. See EXPORTS.md for status and lifetime
+rules. This provider does not supply game closures or a World loan.
+
+### Looks, Schema and History
+
+Record Look dependencies as explicit op 16, tag 3 with both u64 IDs.
+Route an owner-sensitive row as op 17 with slot, index and generation.
+Do not collapse a generation mismatch into the own-column bitset.
+Only an accepted before observation arms the wake hook. Preserve the
+active scope's earliest such threshold separately from the outside
+bank. Keep each loan alive across the presentation attempt, and
+publish the new dependency index only on success.
+
+## December 16 · Group check failures after aa4e82d684
+
+### Motion
+
+Reopened for a Math provider change. Our first isolated snapshot
+omitted Math and base/refresh.py. That staging issue is fixed. With
+the actual dependencies present at 9ef23ce215 and in the current
+checkout the provider check now reports
+
+    vendor/math/shaders/expand.lsrk ../../math/shaders/expand.lsrk differ: byte 1468, line 46
+
+Please refresh the vendored expander from game/math/shaders,
+regenerate sampling.lsrk with oracle/expand.mjs, and rerun the
+original and adapter checks under 3214567e. The Math expander
+removed gm_comparison. Preserve eager single bars in mix.def and
+the distinct short-circuit double bars. In particular check the
+mutation matching the old "let far=low or" string before running
+the sampling sweep. Keep the existing vector and negative checks.
+No assigned path or shared layout changed.
+
+### Events
+
+The older run at 390cfb8a83 failed during scratch copying and
+compilation of exact-game-hosted with “No space left on device”.
+The previous K probes passed. No source change requested for that
+resource failure. The later combined run has a fresh target and
+will repeat the group check.
+
+## Scalar arguments and Saves in standalone builds
+
+### History
+
+The standalone provider closure called gc_wire_decode, gc_wire_encode
+and gc_wire_reason without definitions (LSR0102 in the World scratch
+edges driver). oracle/shared.py now includes the registered scalar
+and resource codecs by default. Keep History's vendor wire and the
+Delivery reader in the same closure. No separate copy of argwire is
+needed. The module graph still imports the sibling directly.
+
+### Content
+
+Use the default joined() with base/data.join and the History wire
+helpers from oracle/base/wire_provider.py as in your current check.
+This supplies gc_wire_decode and gc_wire_encode to roots and ordinary.
+Use joined(wire=False) only for clients without the Data codec.
+
+### Views
+
+The default joined() now includes the two codec siblings. Keep the
+wire helper prelude in oracle/adapter/join.py. Avoid a second copy
+of argwire when assembling the standalone replay.
+
+### Saves
+
+World now includes gc_saves_name from plan.lsrk in five isolated
+frame parsers. The scratch edges driver uses History's transitive
+selection of head, parse and plan. No parser changes requested.
+
+## LookRows for the Style game
+
+### Content
+
+Use shared/held.lsrk to replace the held Style object and its typed
+lookup in look_read.rs and look_rows.rs. Stage data_shape.lsrk via
+oracle/base/shape.py. gc_held_set owns the spelling in the key arena.
+Pass the registered type token separately from the row ID. Keep
+gc_content_search, gc_content_install and gc_content_codec for
+general encoded rows. The new provider specializes one-u32 records.
+
+### Frames
+
+For present.rs lend a completed directory.
+Use gc_held_changed first on new rows, then for previous rows removed.
+For the first loan compare against the sorted bake. Retain both roots
+until changes are recorded and all old loans have returned.
+
+### Views
+
+For sim/presentation.rs and view.rs borrow the active directory through the read scope.
+Call gc_held_get after checking the listing and the concrete type.
+The one-word Style lookup needs no decoding. Reject the u64 maximum
+sentinel before narrowing the result.
+
+### Looks
+
+For consumers of LookRows in a look evaluator, compare canonical
+Style bytes with gc_held_changed. A repeated value keeps its previous
+dependency unchanged. The session owns the directory through the read.
+
+### History
+
+Keep the LookRows directory in the presentation session. A session
+without a prior loan uses its initial bake. Avoid copying this directory
+into simulation argument or checkpoint storage.
+
+## Pose replay with the World manifest
+
+### Pose
+
+Reopened after the combined check at 390cfb8a83 on 3214567e. The
+standalone codec and packet replay reached 404 roots and 15,114
+packets. oracle/world.sh then rejected world.lsrk before running
+any tests, with one entry error and zero tests executed.
+
+    [LSR0101] unknown type GcLookPool
+    [LSR0101] unknown type GcLookBuffer
+    [LSR0102] Arena requires a record, scalar or handle element type
+    [LSR0102] unknown K function gc_buffer_release
+    [LSR0102] unknown K function gc_buffer_stage
+    [LSR0102] unknown K function gc_buffer_find
+
+world/dense/ordinary.lsrk calls the shared Look buffer. In the
+world branch of pose/oracle/join.py insert shared/look_buffer.lsrk
+once after base/join and before entries(core / "world"). Use
+oracle/shared.py internal on that file for the private projection.
+The source has no sibling imports. Please rerun the World parity
+test and the Pose check with this dependency. Keep the existing
+packet and adapter tests and check the JSON entry is complete.
+
+## Blob initializers with sealed arguments
+
+### Content
+
+Use shared/maker.lsrk to replace the computed Blob Make closure
+and supplied Blob resolver in src/content.rs. Register GcBlobMaker
+with a stable argument type token. gc_make_blob reuses the gate,
+maker and canonical resolver from content/content.lsrk. Keep the
+source budget check before invoking it. Pass an empty detached slot
+per initializer and release earlier claims on any batch refusal.
+For sibling builds stage maker_ops.lsrk with oracle/base/maker_provider.py
+alongside the shape and seal providers.
+
+### Saves
+
+For src/save.rs use gc_make_blob to construct a candidate at load,
+with the setup value pinned in GcArgumentState even if the current
+argument has changed. Check the resulting digest against the saved
+entry before publication. Keep the existing section validation.
+
+### History
+
+For src/sim.rs run gc_make_blob during creation before setup.
+Pass the argument type token from registration, keep the setup
+word immutable across later argument edits, and reuse sealed
+claims on checkpoint open. Run gc_maker_check with request=true
+to reject computed edits before changing the queue.
+
+### Tree
+
+At 390cfb8a83, tree/oracle/run.py line 29 fails its missing-function
+assertion before compilation. I reproduced it on the current checkout.
+The missing set is exactly gc_buffer_find, gc_buffer_release and
+gc_buffer_stage, used in world/dense/ordinary.lsrk. Add the private
+projection of shared/look_buffer.lsrk with oracle/shared.py internal
+before the World manifest. With this addition the undefined and
+duplicate name sets are both empty. Keep both assertions.
+
+The next vendor comparison also differs in
+tree/vendor/game/math/shaders/definitions.lsrk against
+game/math/shaders/definitions.lsrk at byte 82, line 2. Please
+refresh it from the Math owner and rerun the replay and its
+directional checks on 3214567e. All other vendored Math K files
+in Tree match the current checkout.
+
+## Contact anchor ownership
+
+### Events
+
+Use shared/anchors.lsrk to replace the host primary and slotted Vecs
+in the input root. GcAnchorStore owns counts over typed K arenas.
+Keep the existing GcEventsAnchorRow and GcEventsHeldRow layouts and
+the gc_events_transition rules. gc_anchors_admit records the original
+press, updates a moved sample and releases the correct slot including
+a folded contact. Primary ownership stays in Input. Keep the queue
+preview separate from the lookup of admitted anchors.
+
+### Saves
+
+Use gc_anchors_write in shared/anchors.lsrk for the Input extension
+after held moves. It emits zero bytes while idle and an explicit
+empty primary count before a slots-only tail. Keep Events' validation
+of decoded keys and phases. Stage anchor_ops.lsrk with
+oracle/base/anchors_provider.py and data_shape.lsrk with shape.py
+when importing outside the full join.
+
+### Content
+
+The older 390cfb8a83 check rejected the native join before verification
+with duplicate GsPresentWork and missing gd_describe. The current
+projection leaves Store's meter in place and your current History
+wire prelude provides the diagnostic. The same source assembly
+passed laser check in isolation after 27e4ad9552. Keep the prelude.
+
+## Named action and axis directory
+
+### Events
+
+Use shared/actions.lsrk for the action and axis part of Input. The
+session owns GcActionState, the GcActionRow and GcActionEdge arenas
+and a name pool. gc_actions_register accepts the authored UTF-8
+spelling and returns a borrowed key. Hold the directory across
+ticks, preserve raw f32 bits, and use gc_actions_begin, apply and
+fold on a detached candidate. Finish consumed presses at the end
+of the tick. Keep the queue, action budget, debug taps and pointer
+events with the existing Events operations.
+
+### History
+
+For tests/edges.rs use gc_actions_within, gc_actions_consume and
+gc_actions_finish from shared/actions.lsrk. The tick edge arena
+keeps duplicate presses in order. A folded interval emits only net
+releases. Each checkpoint needs its own row state and retained
+names for the lifetime of that input. Never store a row index
+across a register call.
+
+### Looks
+
+The combined run at 390cfb8a83 on 3214567e stopped in
+`looks/oracle/check.py` line 38. The assertion on unresolved calls
+failed before compilation. That revision lacked 15 functions from
+gc_args, gc_buffer and gc_payload. Against aa4e82d684 the same check
+finds 29 missing functions including calls, registration, rebuild and
+wire. Keep both assertions. Before computing declared, put
+`core / 'oracle'` on the Python import path and append the following
+to the existing library.
+
+```python
+from shared import joined
+from base.wire_provider import source as wire_source
+lib += joined() + wire_source(core, False)
+```
+
+This uses the current standalone projection with World's original
+GsPresentWork and Delivery's existing reader and codec. I checked the
+actual manifest at 8965a56519. Both the duplicate declaration set and
+the unresolved call set are empty with this change. Please also update
+the isolated mutation workspace inputs and run the complete Looks
+check. This diagnostic only checks names.
+
+## Detached message and cue storage
+
+### Delivery, History and Saves
+
+Use shared/mail.lsrk with the data_shape sibling and mail_ops from
+oracle/base/mail_provider.py for detached Outbox images. See EXPORTS
+for the five arenas and loan rules. Keep the live GcPending owner
+private. Pass the digest, canonical streams and offsets from a single
+describe and both reads under one borrow, or from a verified open.
+gc_mail_capture replaces the detached Image backing in that path.
+Borrow to cut at confirmed, then use gc_mail_read to copy the prefix,
+remainder or full image. Reinstall both streams with the original
+running digest. Keep a distinct identity per owner through restores
+and never reuse one for a fork.
+
+The publication supplies K storage and lifetime checks. The Rust
+adapter still transports images. Verify the joined simulation and
+save clients before raising coverage. Typed decode stays open for
+the concrete Data constructors and user-defined decoders.
+
+## Presentation break directory
+
+### Frames, Views and Tree
+
+Use shared/breaks.lsrk with break_ops from oracle/base/breaks_provider.py
+for Epochs.pending and the ordered world.breaks list. See EXPORTS
+for the three arenas. At hierarchy propagation use gc_breaks_push
+after testing the live entity. Keep the pre-propagation queue in
+World separate. It preserves duplicate requests. A preview with
+gc_breaks_copy(take=false) supplies the proof frame in present_all
+before the first real pass. Retain the output for its readers. The
+committing pass takes the list once at the site of world.breaks.take().
+A refused or short transfer leaves the count in place.

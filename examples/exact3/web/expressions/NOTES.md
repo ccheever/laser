@@ -25,8 +25,8 @@ The open part of dataset.rs needs the following beyond the published
 view and walk. A binding value must be evaluated with the same refusals
 as lower_checked, returning an exact-plan value handle or a refusal.
 For layout, each surviving key needs its byte range after callbacks,
-branches and record projection, including the case where folding a
-computed paint width admits rules. Snapshot collection consumes those
+branches and record projection, including a computed paint width.
+The literal text Length example now passes through the dedicated fold. Snapshot collection consumes those
 ranges against the same code pool. The current shared tables supply
 neither evaluated values nor those ranges. Expressions and lower must
 supply the evaluator and its fact producer. The host still obtains baked

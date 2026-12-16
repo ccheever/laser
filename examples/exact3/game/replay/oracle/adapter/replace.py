@@ -56,9 +56,9 @@ def apply(src):
             }
         }
 ''')
-    region('codec','                        23 if r.hash.is_none()', '                        256..=511 =>', '''                        23=>r.hash=Some(data::decode(&p.bytes).map_err(malformed)?),
-                        24=>r.emitted=Some(data::decode(&p.bytes).map_err(malformed)?),
-                        25=>r.chain=data::decode(&p.bytes).map_err(malformed)?,
+    region('codec','                        23 if r.hash.is_none()', '                        256..=511 =>', '''                        23=>r.hash=Some(scalar_read(tag,&p.bytes)?.value),
+                        24=>r.emitted=Some(scalar_read(tag,&p.bytes)?.value),
+                        25=>r.chain=scalar_read(tag,&p.bytes)?.value,
 ''')
     region("capsule","use exact_game_data::{Data, Hasher, Writer};","use std::fmt;", "use exact_game_data::{Data,Writer};\nuse grbindings::ffi as k;\n")
     def swap(module,old,new):
@@ -82,7 +82,8 @@ def apply(src):
         let interval=needs.hashed!=0;
 ''')
     region('recorder','        let kept = interval','        Ok(Growth {','''        let save=(needs.checkpoint!=0).then(||(state.tick(),state.save()));
-        let charge=plan(r.frames.iter().map(|f|part(f.bytes().len()) as u64).sum(),
+        let sizes:Vec<_>=r.frames.iter().map(|f|f.bytes().len() as u64).collect();
+        let charge=plan(grbindings::ffi::gr_total(&sizes,true).unwrap(),
             save.as_ref().map_or(0,|s|s.1.len() as u64));
         let kept=charge.keep!=0;
         let len=charge.length as usize;
@@ -167,9 +168,14 @@ def apply(src):
     swap('history','if begins >= to || ends <= from {','if !grbindings::ffi::gr_intersects(begins.0,ends.0,from.0,to.0).unwrap() {')
     swap('history','if crate::capsule::digest(&bytes) != digest && !unchecked {',
         'if grbindings::ffi::gr_read_chunk(&bytes,len,digest).unwrap()!=0 && !unchecked {')
-    swap('history','added.iter().map(|r| encoded(r).len()).sum::<usize>()','''added.iter().map(|r|
-            grbindings::ffi::gr_archive_bytes(r.hash.is_some(),r.emitted.is_some(),grbindings::width(r.frames.len()),
-                r.frames.iter().map(|f|f.bytes().len() as u64).sum()).unwrap() as usize).sum::<usize>()''')
+    swap('history','added.iter().map(|r| encoded(r).len()).sum::<usize>()','''{
+            let sizes:Vec<_>=added.iter().map(|r|{
+                let payloads:Vec<_>=r.frames.iter().map(|f|f.bytes().len() as u64).collect();
+                let bytes=k::gr_total(&payloads,false).unwrap();
+                k::gr_archive_bytes(r.hash.is_some(),r.emitted.is_some(),grbindings::width(r.frames.len()),bytes).unwrap()
+            }).collect();
+            k::gr_total(&sizes,false).unwrap()
+        }''')
     swap('rule','fed: Option<exact_game_core::Tick>,','fed: grbindings::ffi::GrSupply,')
     swap('rule','fed: None,','fed: grbindings::ffi::gr_supply_new(sim.tick().0,sim.tick().0).unwrap(),')
     region('rule','        if tick >= self.capsule.end_tick()', '            for e in self','''        self.fed=grbindings::ffi::gr_supply_before(&self.fed,tick.0,self.capsule.end_tick().0).unwrap();
@@ -359,7 +365,7 @@ def apply(src):
     swap('recorder','fault!(self,DenseTicks),false).unwrap()','fault!(self,DenseTicks),self.rule.as_ref().is_some_and(|r|r.policy==Policy::History)).unwrap()')
     region('recorder',"        // A history's archive is bounded", '            let tick = growth.end', '''        if growth.decision==957 {
 ''')
-    swap('history','self.held.archive += added.iter()', 'let added=added.iter()')
+    swap('history','self.held.archive += {', 'let added={')
     region('history','        if self.held.over.is_none() && due {','                self.held.over = Some(self.keeper.last().0);','''        let h=grbindings::ffi::GrHeld{archive:self.held.archive as u64,spilled:self.held.spilled,
             copied:self.held.copied,copied_at:self.copied_at,over:self.held.over.is_some() as u32,code:0};
         let next=grbindings::ffi::gr_history_after(&h,added as u64,sim.counters().bytes_copied(),self.limit,due).unwrap();
@@ -620,3 +626,56 @@ def apply(src):
         }
         Ok(step.unwrap())''')
     swap('rollback','assert!(window > 0,','assert!(grbindings::ffi::gr_window_valid(window).unwrap(),')
+
+    region('replay', '    for (id, variants) in &saved.enums {', '        let mut after = None;', '''    let ids:Vec<_>=now.enums.iter().map(|(id,_)|*id).collect();
+    for (id, variants) in &saved.enums {
+        let group=grbindings::ffi::gr_first_key(&ids,*id).unwrap();
+        let declared=now.enums.get(group as usize).map_or(&[][..],|(_,rows)|rows.as_slice());
+        let keys:Vec<_>=declared.iter().map(|v|grbindings::ffi::GrVariantKey{tag:v.tag,fingerprint:v.print}).collect();
+''')
+    swap('replay','let Some(at) = declared.iter().position(|n| n.tag == v.tag) else {','''let key=grbindings::ffi::gr_match_key(&keys,v.tag,v.print).unwrap();
+            let at=key.position as usize;
+            let Some(n)=declared.get(at) else {''')
+    swap('replay','            let n = &declared[at];','')
+    swap('replay','let by_print = declared.iter().find(|d| d.print == v.print);','let by_print=declared.get(key.by_print as usize);')
+
+    region('events','    let kind = root\n','    let mut names = Names::new();','''    let tags:Vec<_>=root.fields.iter().map(|f|u64::from(f.tag)).collect();
+    let at=grbindings::ffi::gr_first_key(&tags,2).unwrap();
+    let kind=root.fields.into_iter().nth(at as usize).ok_or_else(refusal::kind_shape)?.shape;
+''')
+    swap('events','if names.iter().any(|(_, name)| name.is_empty()) {','''let widths:Vec<_>=names.iter().map(|p|p.1.len() as u64).collect();
+    if (grbindings::ffi::gr_first_key(&widths,0).unwrap() as usize)<widths.len() {''')
+    region('events','    if names\n        .windows(2)','    Ok((kind, names))','''    let pairs:Vec<_>=names.windows(2).map(|p|
+        grbindings::ffi::gr_name_pair(p[0].1.as_bytes(),p[1].1.as_bytes(),p[0].0==p[1].0).unwrap()).collect();
+    let mut rows=vec![0;names.len()];
+    let count=grbindings::ffi::gr_unique_names(&pairs,&mut rows).unwrap();
+    if count==u32::MAX {return Err(refusal::name_conflict());}
+    let names=rows[..count as usize].iter().map(|&i|std::mem::take(&mut names[i as usize])).collect();
+''')
+    region('events','    let named = |(_, variants):','    let (shape, names) = contract(shapes)?;', '''    let widths:Vec<_>=inputs.enums.iter().flat_map(|(_,variants)|variants).map(|v|v.name.len() as u64).collect();
+    if (grbindings::ffi::gr_first_key(&widths,0).unwrap() as usize)<widths.len(){return Ok(());}
+''')
+
+    with (src/'codec.rs').open('a') as f:
+        f.write('\n'+shim('encoding')+shim('saved'))
+    swap('codec','tick: data::decode(&p.bytes).map_err(malformed)?,','tick: Tick(scalar_read(tag,&p.bytes)?.value),')
+    swap('codec','Sim::inspect(&p.bytes)','saved(&p.bytes,false)')
+    swap('codec','data::decode::<Identity>(&take(1)?).map_err(malformed)?','''{
+                let id=scalar_read(1,&take(1)?)?;
+                Identity{logic:id.value,content:id.content}
+            }''')
+    swap('codec','data::decode(&take(4)?).map_err(malformed)?','scalar_read(4,&take(4)?)?.value as u32')
+    swap('codec','data::decode::<Tick>(&take(8)?).map_err(malformed)?','Tick(scalar_read(8,&take(8)?)?.value)')
+    swap('codec','data::decode(&take(9)?).map_err(malformed)?','Tick(scalar_read(9,&take(9)?)?.value)')
+    for tag in (5,6,10,11,13):
+        swap('codec',f'data::decode(&take({tag})?).map_err(malformed)?',f'scalar_read({tag},&take({tag})?)?.value')
+    swap('history','Sim::inspect(&save)','crate::codec::saved(&save,false)')
+    swap('history','            .arguments;','            .arguments.to_vec();')
+    swap('history','w.len(records.len());','w.raw(&crate::codec::scalar_bytes(4,records.len() as u64,0));')
+    swap('history','w.bytes(&encoded(r))','w.raw(&crate::codec::block(None,&encoded(r)))')
+    swap('capsule','            w.u16(frame.tag());\n            w.bytes(&frame.bytes());',
+         '            w.raw(&crate::codec::block(Some(frame.tag()),&frame.bytes()));')
+
+    region('text','fn utf8(', '#[track_caller]', '')
+    swap('text','let len = w.as_bytes().len() + 7 + payload;', 'let len = grbindings::ffi::gr_part_size(grbindings::width(w.as_bytes().len()),grbindings::width(payload)).unwrap() as usize;')
+    swap('text','room(w, hex.len() / 2)?;', 'room(w, grbindings::ffi::gr_hex_size(grbindings::width(hex.len())).unwrap() as usize)?;')

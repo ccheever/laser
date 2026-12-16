@@ -1,7 +1,7 @@
 """Drive the stock example and replace only non-test Rust bodies in scratch."""
 from stock import reset,overlay,crate,base,tree,P
 from adapter.install import install
-from calls import verify as challenge, observed
+from calls import verify as challenge, observed, stock_controls
 from guards import guard
 import subprocess,re,tempfile,csv,os,sys
 
@@ -72,6 +72,7 @@ def integrate(commands,sweep):
     reset()
     devices=[device('original-device',commands)]
     oracle=guard('stock',commands)
+    cases=stock_controls(base,commands)
     install(crate)
     os.environ['PW_BUILD']=str(base)
     results={'unchanged_test_files':verify()}
@@ -107,4 +108,5 @@ def integrate(commands,sweep):
     results['extended']=n
     print('extended',n,flush=True)
     results['calls']=challenge(base,commands)
+    results['calls']['stock_cases']=cases
     return results

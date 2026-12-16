@@ -23,7 +23,7 @@ fn gd_sz_replay(v: Slice[u8], steps: u32) -> u32:
 	let upper=as_i32(gd_sz_word(v:, i: 5))
 	let min_content=gd_sz_word(v:, i: 6)!=0
 	let align=as_u32(gd_sz_word(v:, i: 7))
-	let item_count=as_u32(gd_sz_word(v:, i: 10))
+	let item_count=as_u64(gd_sz_word(v:, i: 10))
 	var s=gd_axis_sizing_new(first: 0, count:, gap:, definite:, basis:, lower:, upper:, min_content:, align:)
 	var a=s.axis
 	a.ratio_minimum=as_u8(gd_sz_word(v:, i: 8))
@@ -47,7 +47,9 @@ fn gd_sz_replay(v: Slice[u8], steps: u32) -> u32:
 			input=gd_sz_read_input(v:, i: 11+j*10)
 			if not simple.push(input.track): return 1
 		let r=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count:, input:)
-		let code=r.tag+s.limit_steps*4+r.payload*%8
+		var payload=r.payload
+		if r.tag==2: payload=as_u32((s.collected-1)&4294967295)
+		let code=r.tag+s.limit_steps*4+payload*%8
 		if as_i64(code)!=gd_sz_word(v:, i: pos): return pos
 		pos=pos+1
 		if r.tag==0:

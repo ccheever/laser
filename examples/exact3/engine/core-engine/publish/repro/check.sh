@@ -1,6 +1,5 @@
 #!/bin/bash
 set -eu
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/ce-publish/repro"
 mkdir -p "$TMPDIR"

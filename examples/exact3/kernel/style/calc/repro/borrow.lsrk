@@ -1,0 +1,4 @@
+// The caller needs a stable borrow from the registered entry.
+record KsBorrowProbe:
+	generation: u64
+	nodes: Slice[u64]

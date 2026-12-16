@@ -59,9 +59,10 @@ pub fn test_ci_watch_change() -> bool:
 
 pub fn test_ci_watch_capacity() -> bool:
 	facets fuel
-	var page: Arena[AtWatchedInput]=arena_new(1)
-	let row=AtWatchedInput(path: 1,state: 0)
-	return not at_ci_recorded(row:,path: 1,edit page:) and page.len==0
+	var files: FixedArray[AtWatchedInput,1]=fixed_new()
+	files[0]=AtWatchedInput(path: 1,state: 3)
+	if at_snapshot_slice_watch(edit files: files.as_mut_slice(),slot: 1,state: 0): return false
+	return files[0].path==1 and files[0].state==3
 
 pub fn test_ci_watch_invalid_slot() -> bool:
 	facets fuel

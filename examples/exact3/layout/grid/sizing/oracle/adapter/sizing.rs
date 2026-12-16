@@ -17,10 +17,29 @@ pub(crate) enum ContributionNeed {
     Full,
 }
 
-fn session() -> Session {
+// Rust's sizing arithmetic panics on overflow only where the build has
+// overflow checks, which stable Rust cannot name in cfg. K stops where the
+// first Rust operation overflows (kind 1 multiply, 2 add, 3 negate, 4
+// subtract), leaving Rust's state at that point. The adapter then performs
+// that operation with Rust's own operator: with overflow checks it panics as
+// the original does, with the same message; otherwise it wraps, returns, and
+// K resumes with wrapping arithmetic. Nothing is kept between calls: the
+// layout crates allow no process state.
+fn overflow(kind: u64) {
+    use core::hint::black_box;
+    match kind {
+        1 => drop(black_box(black_box(i128::MAX) * black_box(2))),
+        2 => drop(black_box(black_box(i128::MAX) + black_box(1))),
+        3 => drop(black_box(-black_box(i128::MIN))),
+        4 => drop(black_box(black_box(i64::MIN) - black_box(1))),
+        _ => unreachable!("unknown overflow kind"),
+    }
+}
+
+fn session(checked: bool) -> Session {
     let mut s = Session::new(1).unwrap();
     s.create(0).unwrap();
-    assert!(s.check_products(0, cfg!(debug_assertions)).unwrap());
+    assert!(s.check_products(0, checked).unwrap());
     s
 }
 
@@ -75,7 +94,9 @@ impl AxisSizing {
         min_content: bool,
         align: ContentAlign,
     ) -> Self {
-        let mut s = session();
+        // Steps stop where Rust's arithmetic first overflows, until a stop
+        // shows that this build wraps.
+        let mut s = session(true);
         assert!(s
             .init(
                 0,
@@ -128,13 +149,17 @@ impl AxisSizing {
         let mut request = [0];
         let mut data = [0; 14];
         let mut cycle = false;
-        let mut delta = 0;
+        // The placement owner's reply for the line: 1 absent, 2 a stored
+        // delta. K decides what an absent line contributes.
+        let (mut covered, mut value) = (1, 0);
         let mut error = None;
         if s.request_line(0, &mut request).unwrap() {
             let line = request[0];
             let style = ctx.tree.style(ctx.node);
             let fixed = [&style.grid.columns, &style.grid.rows][axis];
-            delta = coverage.covered_line(axis, line).unwrap_or_default();
+            if let Some(delta) = coverage.covered_line(axis, line) {
+                (covered, value) = (2, delta);
+            }
             let explicit =
                 repeat.track(line, fixed, style.grid_container.auto_repeat[axis].as_ref());
             match Track::new(
@@ -151,18 +176,22 @@ impl AxisSizing {
                 Err(e) => error = Some(LayoutRefusal::InvalidLength(e)),
             }
         }
-        let mut result = [0; 5];
-        assert!(s
-            .step(
-                0,
-                item_count.try_into().unwrap(),
-                &data,
-                delta,
-                cycle,
-                error.is_some(),
-                &mut result
-            )
-            .unwrap());
+        let mut result = [0; 6];
+        let mut run = |s: &mut Session, result: &mut [u64; 6]| {
+            assert!(s
+                .step(0, item_count as u64, &data, covered, value, cycle, error.is_some(), result)
+                .unwrap())
+        };
+        run(s, &mut result);
+        if result[0] == 4 {
+            // K stopped where Rust panics, with Rust's partial state and before
+            // any field below changes. Rust's own operator decides: with
+            // overflow checks it panics here; otherwise the build wraps and
+            // the same step resumes with wrapping arithmetic.
+            overflow(result[5]);
+            assert!(s.wrapping(0).unwrap());
+            run(s, &mut result);
+        }
         self.inner = LayoutUnit::from_raw(result[2] as i32);
         self.cyclic_percentages = result[3] != 0;
         #[cfg(debug_assertions)]
@@ -170,8 +199,9 @@ impl AxisSizing {
             budget.layout_work.grid_limit_tracks += u32::try_from(result[4]).unwrap();
         }
         match result[0] {
-            4 => panic!("flex arithmetic overflow"),
             0 if result[1] == u64::from(u32::MAX) => panic!("axis allocation failure"),
+            // Rust indexes past its tracks here; K changed nothing.
+            5 => panic!("track index out of bounds"),
             0 => Progress::Refused(error.unwrap()),
             1 => Progress::Continue,
             2 => Progress::Collect(usize::try_from(result[1]).unwrap()),
@@ -250,16 +280,23 @@ impl AxisSizing {
 
     pub fn area(&self, span: Range<usize>) -> (i64, LayoutUnit) {
         let mut dst = [0; 2];
-        assert!(self
+        let found = self
             .session
             .borrow_mut()
             .area(
                 0,
                 span.start.try_into().unwrap(),
                 span.end.try_into().unwrap(),
-                &mut dst
+                &mut dst,
             )
-            .unwrap());
+            .unwrap();
+        if !found {
+            if dst[0] == 4 {
+                // Rust subtracts one from an end of zero before indexing.
+                overflow(4);
+            }
+            panic!("track index out of bounds");
+        }
         (dst[0] as i64, LayoutUnit::from_raw(dst[1] as i32))
     }
 
@@ -273,27 +310,28 @@ impl AxisSizing {
     }
 
     pub fn positioned_edge(&self, line: i64, start: bool) -> Option<LayoutUnit> {
-        let x = self
-            .session
-            .borrow_mut()
-            .edge(0, line, start, cfg!(debug_assertions))
-            .unwrap();
+        let mut s = self.session.borrow_mut();
+        let mut x = s.edge(0, line, start, true).unwrap();
         if x == i64::MAX {
-            panic!("line offset overflow")
+            // Rust subtracts the first line from this one and K found that
+            // the subtraction overflows.
+            overflow(4);
+            x = s.edge(0, line, start, false).unwrap();
         }
         i32::try_from(x).ok().map(LayoutUnit::from_raw)
     }
 }
 
-pub(crate) fn finalize_simple_tracks(
-    tracks: &mut [Track],
+fn simple(
+    tracks: &[Track],
+    checked: bool,
     gap: LayoutUnit,
     basis: Option<LayoutUnit>,
     min: LayoutUnit,
     max: LayoutUnit,
     align: ContentAlign,
-) -> LayoutUnit {
-    let mut s = session();
+) -> (Session, i64) {
+    let mut s = session(checked);
     i32::try_from(tracks.len()).expect("axis exceeds arena capacity");
     for t in tracks.iter() {
         assert!(s.append(0, &track(t)).unwrap());
@@ -309,8 +347,10 @@ pub(crate) fn finalize_simple_tracks(
             align as u32,
         )
         .unwrap();
-    assert_ne!(inner, i64::MAX, "flex arithmetic overflow");
-    let raw = i32::try_from(inner).expect("axis allocation failure");
+    (s, inner)
+}
+
+fn read_back(s: &mut Session, tracks: &mut [Track]) {
     for (i, t) in tracks.iter_mut().enumerate() {
         let mut dst = [0; 3];
         assert!(s.read(0, i.try_into().unwrap(), &mut dst).unwrap());
@@ -318,5 +358,28 @@ pub(crate) fn finalize_simple_tracks(
         t.start = dst[1] as i64;
         t.fr_frozen = dst[2] != 0;
     }
+}
+
+pub(crate) fn finalize_simple_tracks(
+    tracks: &mut [Track],
+    gap: LayoutUnit,
+    basis: Option<LayoutUnit>,
+    min: LayoutUnit,
+    max: LayoutUnit,
+    align: ContentAlign,
+) -> LayoutUnit {
+    let (mut s, mut inner) = simple(tracks, true, gap, basis, min, max, align);
+    if inner == i64::MAX {
+        // The checked run stopped where Rust's arithmetic first overflows.
+        // Compute the wrapping answer from the untouched input, leave the
+        // tracks as Rust leaves them at that point, then let Rust decide.
+        let kind = s.overflow(0).unwrap();
+        let (release, wrapped) = simple(tracks, false, gap, basis, min, max, align);
+        read_back(&mut s, tracks);
+        overflow(kind.into());
+        (s, inner) = (release, wrapped);
+    }
+    let raw = i32::try_from(inner).expect("axis allocation failure");
+    read_back(&mut s, tracks);
     LayoutUnit::from_raw(raw)
 }

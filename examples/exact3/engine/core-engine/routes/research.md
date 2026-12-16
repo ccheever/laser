@@ -31,27 +31,38 @@ inside a failed constructor.
 
 ## Checks and missed cases
 
-After adopting the shared engine declarations the group has 122 tests
-and its providers have five. Each suite runs on optimized native,
+The group has 130 tests and its providers have six. Each suite runs on optimized native,
 ASan/UBSan, Pilot and wasm32. The two provider archives have separate
 builds. Wasm covers the suites only. See evidence.json for the native64
 and wasm32 Lean counts.
 
-The five changed implementations use compiler 3214567e49 for the new
-sweeps. Twelve retain their results on 335a4d4504. The declaration
-files have no executable behavior. oracle/sweep-pins.tsv binds the
-source, compiler and output for each of the 17 implementations.
-The five sweeps rejected 191 of 200 seeded changes. All 17 together
-rejected 661 of 673. The twelve equivalent mutations appear in
-mutation-survivors.tsv. Each sweep passed its unchanged control.
+Nine implementations have sweeps on 3214567e49. Eight retain their
+results on 335a4d4504. The declaration files have no executable behavior.
+oracle/sweep-pins.tsv records both the source and output digests and a
+digest over the compiler pin, file, associated tests and vectors and
+all vendor inputs. The four audit sweeps rejected 159 of 160 seeded
+changes. All 17 together rejected 661 of 673. The twelve equivalent
+mutations appear in mutation-survivors.tsv. Each sweep passed its
+unchanged control.
+
 The initial new sweeps exposed two missing assertions. The portable
 placeholder must keep stack zero even with a selected tab. When every
 dialog prefix exactly fills its buffer a show in the last prefix must
 still be visible. After adding those cases both mutants failed.
 
-There are 17 targeted implementation faults and eight substitutions
-at shared call sites. In the adapter, ten controls short-circuit one
-call at a time and require a named original Rust test to fail.
+There are 18 targeted implementation faults and eight substitutions
+at shared call sites. In the adapter, twelve controls short-circuit one
+call at a time and require a named original Rust test to fail. The
+test-only projection takes its selector and slot set from the pin.
+There are also 119 source substitutions checked at build time.
+AUDIT-RESPONSE.md describes how they differ from the runtime checks.
+
+For dialogs the comparison now splices the pinned lookup loop and
+back-guard method into reader fixtures. All six root lists and 111
+guard combinations matched. This includes duplicate names, overlapping
+root walks and a slot still present in the published number map after
+leaving the reader. A walk through the outlet must skip the front
+pane even if that walk started as a request for the detail pane.
 
 Earlier sweeps missed unmatched queue fences, stale inspector handles,
 unselected dialog release, clear without emission and explicit parent
@@ -182,10 +193,29 @@ buffers on the K path. The selector uses no additional K heap.
 
 | Input | Rust median ms | K median ms | Rust requested bytes | K requested bytes |
 |---|---:|---:|---:|---:|
-| Shuffled | 5.657 | 6.394 | 3,200,000 | 5,120,000 |
-| Sorted | 2.788 | 2.443 | 3,200,000 | 5,120,000 |
+| Shuffled | 4.190 | 4.214 | 3,200,000 | 5,120,000 |
+| Sorted | 3.203 | 2.440 | 3,200,000 | 5,120,000 |
 
 The K bridge requested 60% more memory on both inputs. The shuffled
-median regressed by about 13%. The ordered median improved by about 12%.
+median regressed by about 0.6%. The ordered median improved by about 24%.
 The short runs use reduced records on a shared machine. They give no
 whole-engine or peak memory estimate. Raw samples are in oracle/bench.txt.
+
+## Performance debt on reverse-order inputs
+
+A separate single sample forces every inserted element to move the
+entire sorted prefix. At 2,000 and 20,000 entries the selector took
+3.09 and 281 ms in K against 0.058 and 0.563 ms in Rust. At 10,000 and
+100,000 slots the mount sort took 67 and 5,941 ms against 0.072 and
+2.96 ms for Rust BTreeSet collection. The byte counts in the small
+benchmark exclude these scaling samples. Both K paths retain quadratic
+worst cases. A stable merge sort and an index for each outlet and
+column could replace the shifts and later-entry scans.
+
+The display bridge sends fields larger than one MiB in chunks. K
+uses the provider's formatting rules for the two insertion points
+and emits the prefix and separator just once. The comparisons split
+Unicode inside scalars and include embedded zero bytes. Workspace
+hints and doubling stop at the final representable u32 length. Scene,
+name and provider graphs still need to fit their own u32 address
+spaces. No multi-gigabyte graph was allocated in this experiment.

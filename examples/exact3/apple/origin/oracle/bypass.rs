@@ -13,7 +13,11 @@ fn main() {
     }
     expect!(ao_product(true, false), 0x10801);
     expect!(ao_account(true), 3);
-    expect!(ao_registry(1, 6), 561);
+    expect!(ao_register(&mut [0; 7], 6), 2);
+    expect!(
+        ao_check_links(&[0; 7], b"\x04", &[], b"", 0, 0, false, 0, 0),
+        1
+    );
     expect!(ao_start(true, 0, 0, false), true);
     expect!(ao_draw(0), true);
     expect!(ao_bind(255, true), 31);

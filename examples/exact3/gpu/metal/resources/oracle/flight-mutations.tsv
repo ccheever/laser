@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gm_resource_flight.lsrk	23	1	>	>=	SURVIVED	57	if n>0xffffffff: return 0xffffffff
+gm_resource_flight.lsrk	23	1	n>0xffffffff	true	refused	23	if n>0xffffffff: return 0xffffffff
+gm_resource_flight.lsrk	32	1	or	and	refused	8	if bypass or scan.draws==0: return 0
+gm_resource_flight.lsrk	32	1	bypass or scan.draws==0	false	refused	15	if bypass or scan.draws==0: return 0
+gm_resource_flight.lsrk	32	1	bypass or scan.draws==0	true	refused	23	if bypass or scan.draws==0: return 0
+gm_resource_flight.lsrk	40	1	scan.draws<=0xffffffff	true	refused	13	if scan.draws<=0xffffffff:
+gm_resource_flight.lsrk	40	1	scan.draws<=0xffffffff	false	SURVIVED	16	if scan.draws<=0xffffffff:
+gm_resource_flight.lsrk	41	1	false	true	refused	20	let status=gm_indirect_open(edit request:,edit span: row,generation:,draws: as_u32(scan.draws),commands:,cursor: transfer.indirect_cursor,capacity:,slots:,bypass: false,edit next: next.as_mut_slice())
+gm_resource_flight.lsrk	42	1	status!=1	false	SURVIVED	21	if status!=1: return status
+gm_resource_flight.lsrk	46	1	plan==3	true	refused	20	if plan==3: return 3
+gm_resource_flight.lsrk	53	1	==	!=	refused	11	if plan==2:
+gm_resource_flight.lsrk	53	1	plan==2	true	refused	22	if plan==2:
+gm_resource_flight.lsrk	71	1	request.operation==1794	false	refused	18	if request.operation==1794: batch.indirect_cursor=scan.next
+gm_resource_flight.lsrk	82	1	status!=1	false	refused	25	if status!=1: return status
+gm_resource_flight.lsrk	83	1	==	!=	refused	19	if op==1793: batch.indirect_cursor=scan.next
+gm_resource_flight.lsrk	83	1	op==1793	true	refused	40	if op==1793: batch.indirect_cursor=scan.next
+gm_resource_flight.lsrk	83	1	op==1793	false	refused	23	if op==1793: batch.indirect_cursor=scan.next
+gm_resource_flight.lsrk	84	1	==	!=	refused	11	if request.operation==1799:
+gm_resource_flight.lsrk	84	1	request.operation==1799	true	refused	20	if request.operation==1799:
+gm_resource_flight.lsrk	84	1	request.operation==1799	false	refused	23	if request.operation==1799:
+gm_resource_flight.lsrk	86	1	<	<=	refused	16	if end<scan.commands:
+gm_resource_flight.lsrk	92	1	==	!=	refused	16	if op==1798 and (dispatched&0xffffffff)==0: return 5
+gm_resource_flight.lsrk	92	1	and	or	refused	16	if op==1798 and (dispatched&0xffffffff)==0: return 5
+gm_resource_flight.lsrk	92	1	op==1798 and (dispatched&0xffffffff)==0	true	refused	19	if op==1798 and (dispatched&0xffffffff)==0: return 5
+gm_resource_flight.lsrk	98	1	==	!=	refused	17	requires lengths.len==4 and needed.len==1
+gm_resource_flight.lsrk	101	1	not gm_clamp_append(edit rows: caches,value: cache)	true	refused	0	if not gm_clamp_append(edit rows: caches,value: cache): return 6
+gm_resource_flight.lsrk	107	1	<=	<	refused	6	if event<=1:
+gm_resource_flight.lsrk	107	1	event<=1	false	refused	14	if event<=1:
+gm_resource_flight.lsrk	108	1	==	!=	refused	18	answer=gm_indirect_pipeline(edit pool: pool.as_mut_slice(),completed: event==1,ok:)
+gm_resource_flight.lsrk	109	1	event==2	false	refused	10	else if event==2:
+gm_resource_flight.lsrk	109	1	==	!=	refused	14	else if event==2:
+gm_resource_flight.lsrk	111	1	event==3	true	refused	15	else if event==3:
+gm_resource_flight.lsrk	113	1	event==4	false	refused	33	else if event==4:
+gm_resource_flight.lsrk	120	1	!=	==	refused	18	if pool[3]!=0:
+gm_resource_flight.lsrk	129	1	<	<=	refused	0	for i in 0..<4: lengths[i]=pool[i]
+gm_resource_flight.lsrk	137	1	completed	false	refused	18	if completed: event=1
+gm_resource_flight.lsrk	137	1	completed	true	refused	21	if completed: event=1
+gm_resource_flight.lsrk	144	1	wrapped	true	refused	13	if wrapped: event=5
+gm_resource_flight.lsrk	145	1	false	true	SURVIVED	17	return gm_flight_pool(edit cache:,edit lengths:,event:,bytes:,ok: false,edit needed:)
+gm_resource_flight.lsrk	151	1	false	true	SURVIVED	45	return gm_flight_pool(edit cache:,edit lengths:,event: 3,bytes:,ok: false,edit needed: tmp.as_mut_slice())

@@ -1,6 +1,8 @@
 from pathlib import Path
 import os,shutil,subprocess,json,tempfile
 def prepare(d):
+    from prepare import schema_debug
+    schema_debug(d)
     for f in [*Path('vendor/base/007').glob('*.lsrk'), *Path('.').glob('*.lsrk')]:
         shutil.copy(f,d/f.name)
     body=Path('oracle/env.lsrk').read_text().replace('import ts_insert','import ts_validate, ts_insert')

@@ -1,0 +1,32 @@
+// Low byte is the Naga stage. Bit 8 selects vertex pulling and the
+// layout mappings. A combined stage is refused before calling Naga.
+@export_abi
+pub fn gb_pipeline(stage, mappings: u32) -> u32:
+	facets no_gc
+	if stage==3: return 4
+	var selected: u32=0
+	if stage==1: selected=3
+	else if stage!=0: return 4294967295
+	if mappings!=0: selected+=256
+	return selected
+
+@export_abi
+pub fn gb_slot_text(code, limit: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==4: return gm_add(edit dst:, at: 0, text: b"runtime storage binding arrays are unsupported")
+	if code==5: return gm_add(edit dst:, at: 0, text: b"combined Metal entry stage is unsupported")
+	if code==6: return gm_add(edit dst:, at: 0, text: b"Metal vertex stride exceeds u32")
+	if code==7: return gm_add(edit dst:, at: 0, text: b"empty vertex layout has zero stride")
+	if code==8: return gm_add(edit dst:, at: 0, text: b"Metal vertex attribute offset exceeds u32")
+	if code==9: return gm_add(edit dst:, at: 0, text: b"Metal bake requires vertex, fragment, or compute entry points")
+	if code==10: return gm_add(edit dst:, at: 0, text: b"vertex buffer slot overflow: reserve buffer 30 for sizes")
+	var n=gm_add(edit dst:, at: 0, text: b"Metal ")
+	if code==1: n=gm_add(edit dst:, at: n, text: b"buffer")
+	else if code==2: n=gm_add(edit dst:, at: n, text: b"texture")
+	else if code==3: n=gm_add(edit dst:, at: n, text: b"sampler")
+	else: return GM_NONE
+	n=gm_add(edit dst:, at: n, text: b" slot ")
+	n=gm_number(edit dst:, at: n, v: limit)
+	n=gm_add(edit dst:, at: n, text: b" exceeds the available ")
+	n=gm_number(edit dst:, at: n, v: limit)
+	return gm_add(edit dst:, at: n, text: b" slots")

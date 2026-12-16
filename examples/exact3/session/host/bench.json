@@ -6,9 +6,11 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "setup": {
     "commands": [
+      "$LASER --version",
       "python3 $EXACT3/base/refresh.py vendor/base/007"
     ]
   },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "base": "7 files match 007, copied 0",
   "sha256": "165c00a4666e3315cdbb6fb296461e75f6c924c995ed2f01f656192a8a4cdd5a",
   "rung1": {
@@ -37,29 +39,29 @@
       "time -l $CARGO_TARGET_DIR/release/examples/lane_bench paired"
     ],
     "rust": {
-      "max_rss_bytes": 2015232,
+      "max_rss_bytes": 2031616,
       "samples": [
-        "711583"
+        "671667"
       ]
     },
     "k": {
-      "max_rss_bytes": 2015232,
+      "max_rss_bytes": 2031616,
       "samples": [
-        "30957875"
+        "19420334"
       ]
     },
     "paired": {
       "max_rss_bytes": 2031616,
       "samples": [
-        "654833 31552458",
-        "660500 65954167",
-        "1811292 44070583",
-        "636792 18207875",
-        "631458 17249542",
-        "682833 24552000",
-        "684333 30609375",
-        "655041 28632750",
-        "659291 19489833"
+        "918875 19591500",
+        "683334 17801125",
+        "789333 21716375",
+        "668000 18228167",
+        "671917 19984833",
+        "660209 17203084",
+        "657709 26762417",
+        "652000 48735000",
+        "3920250 16043791"
       ]
     }
   }

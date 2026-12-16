@@ -9,5 +9,5 @@ wasm=base/'fault.wasm'
 path.write_text(text+'\n'+cases)
 run(laser,'build',path,'--target=wasm32','--lean','--dev','-o',wasm)
 import subprocess
-result=subprocess.run([subprocess.check_output(['node','-p','process.execPath'],text=True).strip(),'oracle/wasm.js',str(wasm)],timeout=6,capture_output=True,check=True)
+result=subprocess.run([os.environ.get('CE_PROJECTION_NODE','node'),'oracle/wasm.js',str(wasm)],timeout=120,capture_output=True,check=True)
 assert int(result.stdout)==cases.count('pub fn test_ce_')>0

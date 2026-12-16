@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+vm_api.lsrk	5	1	<	<=	refused	9	if words.len<4: return false
+vm_api.lsrk	18	1	!=	==	refused	11	if seed.len!=32 or locale.len!=2 or zone.len!=3: return false
+vm_api.lsrk	18	1	or	and	refused	10	if seed.len!=32 or locale.len!=2 or zone.len!=3: return false
+vm_api.lsrk	20	1	and	or	refused	8	return t262_put(edit dst:locale,pos:0,s:b"en")==2 and t262_put(edit dst:zone,pos:0,s:b"UTC")==3
+vm_api.lsrk	77	1	==	!=	refused	8	if n==0 or n==0xffffffff or m==0xffffffff: return 0xffffffffffffffff

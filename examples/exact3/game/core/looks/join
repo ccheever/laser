@@ -12,3 +12,6 @@ spare_index.lsrk
 log_window.lsrk
 lifecycle.lsrk
 declaration.lsrk
+scalar.lsrk
+dispatch.lsrk
+codec.lsrk

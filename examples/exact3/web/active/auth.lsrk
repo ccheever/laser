@@ -125,3 +125,42 @@ pub fn web_active_auth_reply_fields(declared: u32, src: Slice[u8], edit dst: Sli
 	let hook=b"/*account.reply.raw*/"
 	if declared!=0: return web_events_replace(src:, hook:, value: b",raw:parsed", edit dst:)
 	return web_events_replace(src:, hook:, value: b"", edit dst:)
+
+// Resolve a small, freshly interned table against the plan without packing
+// the old pool into one u32 slice. Keep the first id of a repeated string.
+@export_abi
+pub fn web_active_auth_resolve(index: u32, length: u64, value, data: Slice[u8], ends: Slice[u32], edit ids: Slice[u32]) -> bool:
+	facets fuel
+	if ids.len!=ends.len: return false
+	var start: u32=0
+	for i in 0..<ids.len:
+		let end=ends[i]
+		if end<start or end>data.len: return false
+		if ids[i]==0xffffffff and as_u64(end-start)==length:
+			if value.len!=end-start: return false
+			if data.eq_at(start,value): ids[i]=index
+		start=end
+	return true
+
+@export_abi
+pub fn web_active_auth_commit(original, count: u32, edit ids, edit rows, edit append: Slice[u32]) -> i64:
+	facets fuel
+	if count>3 or rows.len<1+9*count or append.len<ids.len: return -1
+	if rows[0]!=ids.len: return -3
+	var n: u32=0
+	for i in 0..<ids.len:
+		if ids[i]==0xffffffff:
+			if n>=0xffffffff-original: return -3
+			ids[i]=original+n
+			append[n]=i
+			n+=1
+	for i in 0..<count:
+		let base=1+9*i
+		for j in 1..<9:
+			if j==5 or j==6: continue
+			if j>6 and rows[base+6]==0: continue
+			let id=rows[base+j]
+			if id>=ids.len: return -3
+			rows[base+j]=ids[id]
+	rows[0]=original+n
+	return as_i64(n)

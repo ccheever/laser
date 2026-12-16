@@ -1,10 +1,11 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_source": "K_PIN or LASER_PIN",
-  "binary_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "portable_library_sha256": "960e469ebe5d9048db88ef014a274523002896359881a9de55d6e7be3de2ad9d",
+  "binary_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "aggregate_vectors": 2097,
+  "aggregate_vectors": 2145,
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "reference": [
     5,
@@ -206,7 +207,434 @@
     "$LASER test $TMPDIR/mutant145.lsrk --json",
     "$LASER test $TMPDIR/mutant146.lsrk --json",
     "$LASER test $TMPDIR/mutant147.lsrk --json",
+    "$LASER test $TMPDIR/mutant148.lsrk --json",
+    "$LASER test $TMPDIR/mutant149.lsrk --json",
     "cargo test --target-dir $TMPDIR/overlay-target --offline --locked --manifest-path $TMPDIR/integrated/Cargo.toml -p caltrain-data -p exact-plan-analysis",
+    "cargo test --no-run --offline --locked --message-format=json --target-dir $TMPDIR/overlay-target --manifest-path $TMPDIR/integrated/Cargo.toml -p exact-data-seam -p exact-logic-abi",
+    "cargo test --no-run --offline --locked --message-format=json --target-dir $TMPDIR/control-target --manifest-path $TMPDIR/fallback/Cargo.toml -p exact-data-seam -p exact-logic-abi",
+    "rustc --edition=2021 -Awarnings -L $TMPDIR -L dependency=$TMPDIR/control-target/debug/build/arcstr/b70e5874703a9cfe/out -L dependency=$TMPDIR/control-target/debug/build/block-buffer/a29e9ea01cb55ae3/out -L dependency=$TMPDIR/control-target/debug/build/cfg-if/223a1fa9d79757e0/out -L dependency=$TMPDIR/control-target/debug/build/cpufeatures/205edbdf192385c8/out -L dependency=$TMPDIR/control-target/debug/build/crypto-common/966a77ce2d6befa4/out -L dependency=$TMPDIR/control-target/debug/build/digest/1c18d78cb41994f0/out -L dependency=$TMPDIR/control-target/debug/build/displaydoc/597c68f7e3302d33/out -L dependency=$TMPDIR/control-target/debug/build/exact-canvas/1c645d92acc6df6d/out -L dependency=$TMPDIR/control-target/debug/build/exact-color/189cfd33dece6f7d/out -L dependency=$TMPDIR/control-target/debug/build/exact-data-seam/cb047223f488bebd/out -L dependency=$TMPDIR/control-target/debug/build/exact-grants/93dcfeec72557ae7/out -L dependency=$TMPDIR/control-target/debug/build/exact-js-value/ddee070f83db3f4d/out -L dependency=$TMPDIR/control-target/debug/build/exact-logic-abi/8ec9177a553fee62/out -L dependency=$TMPDIR/control-target/debug/build/exact-motion/b2723c7967614d1c/out -L dependency=$TMPDIR/control-target/debug/build/exact-num/31e6d14b3a05ff24/out -L dependency=$TMPDIR/control-target/debug/build/exact-plan/8dabc5d77bbfa074/out -L dependency=$TMPDIR/control-target/debug/build/form_urlencoded/1c0191811299b8ac/out -L dependency=$TMPDIR/control-target/debug/build/generic-array/55a004890d310d5c/out -L dependency=$TMPDIR/control-target/debug/build/icu_collections/7c6275294aa64a9e/out -L dependency=$TMPDIR/control-target/debug/build/icu_locale_core/f2d51900b24d9320/out -L dependency=$TMPDIR/control-target/debug/build/icu_normalizer/a356bdf5db84a44c/out -L dependency=$TMPDIR/control-target/debug/build/icu_normalizer_data/0345f12734fd0347/out -L dependency=$TMPDIR/control-target/debug/build/icu_properties/5df4b78828de80e8/out -L dependency=$TMPDIR/control-target/debug/build/icu_properties_data/791329f3671f90e2/out -L dependency=$TMPDIR/control-target/debug/build/icu_provider/45ad6173caeda01d/out -L dependency=$TMPDIR/control-target/debug/build/idna/2b220c2ab4961f26/out -L dependency=$TMPDIR/control-target/debug/build/idna_adapter/28dc2c418c6c2d45/out -L dependency=$TMPDIR/control-target/debug/build/itoa/06a19cdac396b6d9/out -L dependency=$TMPDIR/control-target/debug/build/libc/c79f1c66f26c3038/out -L dependency=$TMPDIR/control-target/debug/build/libm/51622fcd2ef53dde/out -L dependency=$TMPDIR/control-target/debug/build/litemap/682f4dc36e970d94/out -L dependency=$TMPDIR/control-target/debug/build/memchr/548c58f0616a96d1/out -L dependency=$TMPDIR/control-target/debug/build/percent-encoding/14d90dfb0258b2a8/out -L dependency=$TMPDIR/control-target/debug/build/potential_utf/e4525ba653f87672/out -L dependency=$TMPDIR/control-target/debug/build/proc-macro2/52f009ba568319db/out -L dependency=$TMPDIR/control-target/debug/build/quote/31cec5ea5b1375aa/out -L dependency=$TMPDIR/control-target/debug/build/seam-k/09e15c1049efc72b/out -L dependency=$TMPDIR/control-target/debug/build/serde/d5bf7e2ca613665e/out -L dependency=$TMPDIR/control-target/debug/build/serde_core/930b38825966e4c6/out -L dependency=$TMPDIR/control-target/debug/build/serde_derive/5c82f2ec980b2028/out -L dependency=$TMPDIR/control-target/debug/build/serde_json/1e87316e01673751/out -L dependency=$TMPDIR/control-target/debug/build/sha2/44d0743b3b58f791/out -L dependency=$TMPDIR/control-target/debug/build/smallvec/cb8d99dfa28ce243/out -L dependency=$TMPDIR/control-target/debug/build/stable_deref_trait/73624c5e4dd3c2a2/out -L dependency=$TMPDIR/control-target/debug/build/syn/c1fc8c7b80739e2c/out -L dependency=$TMPDIR/control-target/debug/build/synstructure/2e96b21b27f24f17/out -L dependency=$TMPDIR/control-target/debug/build/tinystr/0d4f721508e95cee/out -L dependency=$TMPDIR/control-target/debug/build/triomphe/d811b90eb9369d81/out -L dependency=$TMPDIR/control-target/debug/build/typenum/38922340cd36dcd3/out -L dependency=$TMPDIR/control-target/debug/build/unicode-ident/afc80865ee5c7db4/out -L dependency=$TMPDIR/control-target/debug/build/url/67fb4dea5430fd66/out -L dependency=$TMPDIR/control-target/debug/build/utf8_iter/1996b27e44649fb6/out -L dependency=$TMPDIR/control-target/debug/build/utf_types/5a7899eed659de44/out -L dependency=$TMPDIR/control-target/debug/build/version_check/8a6974a2bfecabd2/out -L dependency=$TMPDIR/control-target/debug/build/writeable/de7d83e73cd0c7b4/out -L dependency=$TMPDIR/control-target/debug/build/yoke-derive/f4fe3fd6b60dc50e/out -L dependency=$TMPDIR/control-target/debug/build/yoke/61cd66cdfe875b40/out -L dependency=$TMPDIR/control-target/debug/build/zerofrom-derive/f3a750470c9cae80/out -L dependency=$TMPDIR/control-target/debug/build/zerofrom/861d42ffe315d2f9/out -L dependency=$TMPDIR/control-target/debug/build/zerotrie/7158bc00055940f5/out -L dependency=$TMPDIR/control-target/debug/build/zerovec-derive/7b35719bb855d46f/out -L dependency=$TMPDIR/control-target/debug/build/zerovec/61287b0c59ef0053/out -L dependency=$TMPDIR/control-target/debug/build/zmij/35dbf342eb9bfba1/out --extern exact_data_seam=$TMPDIR/control-target/debug/build/exact-data-seam/cb047223f488bebd/out/libexact_data_seam-cb047223f488bebd.rlib --extern serde_json=$TMPDIR/control-target/debug/build/serde_json/1e87316e01673751/out/libserde_json-1e87316e01673751.rlib --extern exact_plan=$TMPDIR/control-target/debug/build/exact-plan/8dabc5d77bbfa074/out/libexact_plan-8dabc5d77bbfa074.rlib --extern exact_num=$TMPDIR/control-target/debug/build/exact-num/31e6d14b3a05ff24/out/libexact_num-31e6d14b3a05ff24.rlib --cfg seam_overlay oracle/vectors.rs -o $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env $TMPDIR/overlay-target/debug/build/exact-data-seam/325331613bf0ea53/out/exact_data_seam-325331613bf0ea53 --test-threads=1",
+    "cd $TMPDIR/fallback/data/seam && env $TMPDIR/control-target/debug/build/exact-data-seam/325331613bf0ea53/out/exact_data_seam-325331613bf0ea53 --test-threads=1",
+    "cd $TMPDIR/integrated/data/seam && env $TMPDIR/overlay-target/debug/build/exact-logic-abi/0067125427860c04/out/exact_logic_abi-0067125427860c04 --test-threads=1",
+    "cd $TMPDIR/fallback/data/seam && env $TMPDIR/control-target/debug/build/exact-logic-abi/0067125427860c04/out/exact_logic_abi-0067125427860c04 --test-threads=1",
+    "cd $TMPDIR/integrated/data/seam && env $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=0:1:seam_retirement_step $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=0:1:seam_retirement_step SEAM_STOCK_ENTRY=0 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=1:1:seam_retirement_step $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=1:1:seam_retirement_step SEAM_STOCK_ENTRY=1 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=2:1:seam_retirement_same $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=2:1:seam_retirement_same SEAM_STOCK_ENTRY=2 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=3:1:seam_retirement_step $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=3:1:seam_retirement_step SEAM_STOCK_ENTRY=3 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=4:1:seam_retirement_step $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=4:1:seam_retirement_step SEAM_STOCK_ENTRY=4 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=5:1:seam_retirement_step $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=5:1:seam_retirement_step SEAM_STOCK_ENTRY=5 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=6:3:seam_retirement_step $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=6:3:seam_retirement_step SEAM_STOCK_ENTRY=6 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=7:1:seam_retirement_step $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=7:1:seam_retirement_step SEAM_STOCK_ENTRY=7 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=8:1:seam_request_class $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=8:1:seam_request_class SEAM_STOCK_ENTRY=8 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=9:1:seam_request_class $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=9:1:seam_request_class SEAM_STOCK_ENTRY=9 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=10:1:seam_request_class $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=10:1:seam_request_class SEAM_STOCK_ENTRY=10 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=11:1:seam_request_class $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=11:1:seam_request_class SEAM_STOCK_ENTRY=11 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=12:1:seam_request_class $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=12:1:seam_request_class SEAM_STOCK_ENTRY=12 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=13:1:seam_request_class $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=13:1:seam_request_class SEAM_STOCK_ENTRY=13 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=14:3:seam_request_class $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=14:3:seam_request_class SEAM_STOCK_ENTRY=14 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=15:1:seam_request_body $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=15:1:seam_request_body SEAM_STOCK_ENTRY=15 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=16:1:seam_request_body $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=16:1:seam_request_body SEAM_STOCK_ENTRY=16 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=17:1:seam_request_timeout $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=17:1:seam_request_timeout SEAM_STOCK_ENTRY=17 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=18:2:seam_request_timeout $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=18:2:seam_request_timeout SEAM_STOCK_ENTRY=18 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=19:1:seam_request_ceiling $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=19:1:seam_request_ceiling SEAM_STOCK_ENTRY=19 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=20:1:seam_request_long_poll $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=20:1:seam_request_long_poll SEAM_STOCK_ENTRY=20 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=21:1:seam_request_stream $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=21:1:seam_request_stream SEAM_STOCK_ENTRY=21 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=22:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=22:1: SEAM_STOCK_ENTRY=22 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=23:1: $TMPDIR/overlay-target/debug/build/exact-logic-abi/0067125427860c04/out/exact_logic_abi-0067125427860c04 --test-threads=1",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=23:1: SEAM_STOCK_ENTRY=23 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-target/debug/build/exact-logic-abi/0067125427860c04/out/exact_logic_abi-0067125427860c04 --test-threads=1",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=24:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=24:1: SEAM_STOCK_ENTRY=24 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=25:1:seam_request_socket_url $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=25:1:seam_request_socket_url SEAM_STOCK_ENTRY=25 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=26:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=26:1: SEAM_STOCK_ENTRY=26 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=27:1: $TMPDIR/overlay-target/debug/build/exact-data-seam/325331613bf0ea53/out/exact_data_seam-325331613bf0ea53 --test-threads=1",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=27:1: SEAM_STOCK_ENTRY=27 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-target/debug/build/exact-data-seam/325331613bf0ea53/out/exact_data_seam-325331613bf0ea53 --test-threads=1",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=28:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=28:1: SEAM_STOCK_ENTRY=28 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=29:1:seam_upload_started $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=29:1:seam_upload_started SEAM_STOCK_ENTRY=29 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=30:1:seam_upload_sent $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=30:1:seam_upload_sent SEAM_STOCK_ENTRY=30 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=31:1:seam_upload_message $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=31:1:seam_upload_message SEAM_STOCK_ENTRY=31 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=32:1:seam_upload_message $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=32:1:seam_upload_message SEAM_STOCK_ENTRY=32 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=33:1:seam_upload_enable $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=33:1:seam_upload_enable SEAM_STOCK_ENTRY=33 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=34:1:seam_request_http_set_prefetch $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=34:1:seam_request_http_set_prefetch SEAM_STOCK_ENTRY=34 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=35:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=35:1: SEAM_STOCK_ENTRY=35 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=36:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=36:1: SEAM_STOCK_ENTRY=36 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=37:1:seam_request_http_cache_name $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=37:1:seam_request_http_cache_name SEAM_STOCK_ENTRY=37 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=38:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=38:1: SEAM_STOCK_ENTRY=38 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=39:1:seam_request_http_redirect_name $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=39:1:seam_request_http_redirect_name SEAM_STOCK_ENTRY=39 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=40:1:seam_presence_parse $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=40:1:seam_presence_parse SEAM_STOCK_ENTRY=40 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=41:1:seam_presence_locked $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=41:1:seam_presence_locked SEAM_STOCK_ENTRY=41 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=42:1:seam_presence_name $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=42:1:seam_presence_name SEAM_STOCK_ENTRY=42 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=43:1:seam_failure_name $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=43:1:seam_failure_name SEAM_STOCK_ENTRY=43 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=44:1:seam_failure_parse $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=44:1:seam_failure_parse SEAM_STOCK_ENTRY=44 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=45:1:seam_failure_of_kind $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=45:1:seam_failure_of_kind SEAM_STOCK_ENTRY=45 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=46:1:seam_failure_seam_error $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=46:1:seam_failure_seam_error SEAM_STOCK_ENTRY=46 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=47:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=47:1: SEAM_STOCK_ENTRY=47 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=48:1:seam_process_size $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=48:1:seam_process_size SEAM_STOCK_ENTRY=48 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=49:1:seam_process_op_name $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=49:1:seam_process_op_name SEAM_STOCK_ENTRY=49 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=50:1:seam_process_op_name $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=50:1:seam_process_op_name SEAM_STOCK_ENTRY=50 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=51:1:seam_process_declared_name $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=51:1:seam_process_declared_name SEAM_STOCK_ENTRY=51 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=52:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=52:1: SEAM_STOCK_ENTRY=52 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=53:1:seam_local_network_origin_name $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=53:1:seam_local_network_origin_name SEAM_STOCK_ENTRY=53 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=54:1:seam_local_network_state_name $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=54:1:seam_local_network_state_name SEAM_STOCK_ENTRY=54 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=55:1:seam_local_network_state_parse $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=55:1:seam_local_network_state_parse SEAM_STOCK_ENTRY=55 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=56:1:seam_local_network_decode $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=56:1:seam_local_network_decode SEAM_STOCK_ENTRY=56 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=57:1:seam_local_network_step $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=57:1:seam_local_network_step SEAM_STOCK_ENTRY=57 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=58:1:seam_local_network_step $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=58:1:seam_local_network_step SEAM_STOCK_ENTRY=58 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=59:1:seam_local_network_step $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=59:1:seam_local_network_step SEAM_STOCK_ENTRY=59 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=60:1:seam_local_network_step $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=60:1:seam_local_network_step SEAM_STOCK_ENTRY=60 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=61:1:seam_local_network_step $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=61:1:seam_local_network_step SEAM_STOCK_ENTRY=61 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=62:1:seam_local_network_step $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=62:1:seam_local_network_step SEAM_STOCK_ENTRY=62 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=63:1:seam_request_io_grants $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=63:1:seam_request_io_grants SEAM_STOCK_ENTRY=63 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=64:1:seam_grants_own $TMPDIR/overlay-target/debug/build/exact-data-seam/325331613bf0ea53/out/exact_data_seam-325331613bf0ea53 --test-threads=1",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=64:1:seam_grants_own SEAM_STOCK_ENTRY=64 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-target/debug/build/exact-data-seam/325331613bf0ea53/out/exact_data_seam-325331613bf0ea53 --test-threads=1",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=65:1:seam_grants_redacted $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=65:1:seam_grants_redacted SEAM_STOCK_ENTRY=65 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=66:1:seam_grants_admitting $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=66:1:seam_grants_admitting SEAM_STOCK_ENTRY=66 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=67:1:seam_listen_grant_prefix $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=67:1:seam_listen_grant_prefix SEAM_STOCK_ENTRY=67 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=68:1:seam_listen_defaults $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=68:1:seam_listen_defaults SEAM_STOCK_ENTRY=68 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=69:1:seam_listen_end_name $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=69:1:seam_listen_end_name SEAM_STOCK_ENTRY=69 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=70:1:seam_listen_standing_name $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=70:1:seam_listen_standing_name SEAM_STOCK_ENTRY=70 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=71:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=71:1: SEAM_STOCK_ENTRY=71 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=72:1:seam_listen_under $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=72:1:seam_listen_under SEAM_STOCK_ENTRY=72 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=73:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=73:1: SEAM_STOCK_ENTRY=73 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=74:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=74:1: SEAM_STOCK_ENTRY=74 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=75:1:seam_listen_admitting $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=75:1:seam_listen_admitting SEAM_STOCK_ENTRY=75 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=76:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=76:1: SEAM_STOCK_ENTRY=76 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=77:1:seam_local_network_static_risk $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=77:1:seam_local_network_static_risk SEAM_STOCK_ENTRY=77 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=78:1:seam_process_summary $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=78:1:seam_process_summary SEAM_STOCK_ENTRY=78 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=79:1:base_encode64 $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=79:1:base_encode64 SEAM_STOCK_ENTRY=79 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=80:1:seam_encoding_unbase64 $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=80:1:seam_encoding_unbase64 SEAM_STOCK_ENTRY=80 SEAM_STOCK_MARK=$TMPDIR/stock-hit SEAM_TRACE=$TMPDIR/stock-trace-80 $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=81:1:seam_encoding_quote $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=81:1:seam_encoding_quote SEAM_STOCK_ENTRY=81 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=82:1:seam_encoding_str $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=82:1:seam_encoding_str SEAM_STOCK_ENTRY=82 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=83:1:seam_encoding_num $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=83:1:seam_encoding_num SEAM_STOCK_ENTRY=83 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=84:1:seam_encoding_bool $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=84:1:seam_encoding_bool SEAM_STOCK_ENTRY=84 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=85:1:seam_encoding_after_key $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=85:1:seam_encoding_after_key SEAM_STOCK_ENTRY=85 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=86:1:seam_encoding_duplicate $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=86:1:seam_encoding_duplicate SEAM_STOCK_ENTRY=86 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=87:1:seam_canvas_capture_path $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=87:1:seam_canvas_capture_path SEAM_STOCK_ENTRY=87 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=88:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=88:1: SEAM_STOCK_ENTRY=88 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=89:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=89:1: SEAM_STOCK_ENTRY=89 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=90:1:seam_launch_env_value $TMPDIR/overlay-target/debug/build/exact-data-seam/325331613bf0ea53/out/exact_data_seam-325331613bf0ea53 --test-threads=1",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=90:1:seam_launch_env_value SEAM_STOCK_ENTRY=90 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-target/debug/build/exact-data-seam/325331613bf0ea53/out/exact_data_seam-325331613bf0ea53 --test-threads=1",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=91:1:seam_launch_env_value $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=91:1:seam_launch_env_value SEAM_STOCK_ENTRY=91 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=92:1:seam_secrets_default $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=92:1:seam_secrets_default SEAM_STOCK_ENTRY=92 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=93:1:seam_secrets_default $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=93:1:seam_secrets_default SEAM_STOCK_ENTRY=93 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=94:1:seam_request_new $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=94:1:seam_request_new SEAM_STOCK_ENTRY=94 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=95:1:seam_request_new $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=95:1:seam_request_new SEAM_STOCK_ENTRY=95 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=96:1:seam_request_new $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=96:1:seam_request_new SEAM_STOCK_ENTRY=96 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=97:1:seam_request_new $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=97:1:seam_request_new SEAM_STOCK_ENTRY=97 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=98:1:seam_request_new $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=98:1:seam_request_new SEAM_STOCK_ENTRY=98 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=99:1:seam_request_new $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=99:1:seam_request_new SEAM_STOCK_ENTRY=99 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=100:1:seam_request_new $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=100:1:seam_request_new SEAM_STOCK_ENTRY=100 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=101:1:seam_request_new $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=101:1:seam_request_new SEAM_STOCK_ENTRY=101 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=102:1:seam_request_new $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=102:1:seam_request_new SEAM_STOCK_ENTRY=102 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=103:1:seam_request_new $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=103:1:seam_request_new SEAM_STOCK_ENTRY=103 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=104:1:seam_encoding_number $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=104:1:seam_encoding_number SEAM_STOCK_ENTRY=104 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=105:1:seam_encoding_number $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=105:1:seam_encoding_number SEAM_STOCK_ENTRY=105 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=106:2:seam_grants_link $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=106:2:seam_grants_link SEAM_STOCK_ENTRY=106 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=107:1: $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=107:1: SEAM_STOCK_ENTRY=107 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=108:1:seam_grants_word $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=108:1:seam_grants_word SEAM_STOCK_ENTRY=108 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=109:1:seam_grants_word $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=109:1:seam_grants_word SEAM_STOCK_ENTRY=109 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=110:1: $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=110:1: SEAM_STOCK_ENTRY=110 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=111:1: $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=111:1: SEAM_STOCK_ENTRY=111 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=112:1:seam_grants_list $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=112:1:seam_grants_list SEAM_STOCK_ENTRY=112 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=113:1:seam_grants_list $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=113:1:seam_grants_list SEAM_STOCK_ENTRY=113 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=114:1:seam_grants_list $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=114:1:seam_grants_list SEAM_STOCK_ENTRY=114 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=115:1:seam_request_surface $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=115:1:seam_request_surface SEAM_STOCK_ENTRY=115 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=116:1:seam_request_summary $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=116:1:seam_request_summary SEAM_STOCK_ENTRY=116 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=117:1:seam_request_body_written $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=117:1:seam_request_body_written SEAM_STOCK_ENTRY=117 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=118:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=118:1: SEAM_STOCK_ENTRY=118 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=119:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=119:1: SEAM_STOCK_ENTRY=119 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=120:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=120:1: SEAM_STOCK_ENTRY=120 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=121:1:seam_source_target $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=121:1:seam_source_target SEAM_STOCK_ENTRY=121 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=122:1:seam_store_runner_owned $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=122:1:seam_store_runner_owned SEAM_STOCK_ENTRY=122 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=123:1: $TMPDIR/overlay-target/debug/build/exact-data-seam/325331613bf0ea53/out/exact_data_seam-325331613bf0ea53 --test-threads=1",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=123:1: SEAM_STOCK_ENTRY=123 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-target/debug/build/exact-data-seam/325331613bf0ea53/out/exact_data_seam-325331613bf0ea53 --test-threads=1",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=124:1: $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=124:1: SEAM_STOCK_ENTRY=124 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=125:1: $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=125:1: SEAM_STOCK_ENTRY=125 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=126:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=126:1: SEAM_STOCK_ENTRY=126 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=127:1:seam_store_socket_open $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=127:1:seam_store_socket_open SEAM_STOCK_ENTRY=127 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=128:1:seam_store_socket_amount $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=128:1:seam_store_socket_amount SEAM_STOCK_ENTRY=128 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=129:1:seam_store_socket_set $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=129:1:seam_store_socket_set SEAM_STOCK_ENTRY=129 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=130:1:seam_store_socket_set $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=130:1:seam_store_socket_set SEAM_STOCK_ENTRY=130 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=131:1:seam_store_socket_set $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=131:1:seam_store_socket_set SEAM_STOCK_ENTRY=131 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=132:1:seam_store_socket_set $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=132:1:seam_store_socket_set SEAM_STOCK_ENTRY=132 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=133:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=133:1: SEAM_STOCK_ENTRY=133 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=134:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=134:1: SEAM_STOCK_ENTRY=134 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=135:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=135:1: SEAM_STOCK_ENTRY=135 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=136:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=136:1: SEAM_STOCK_ENTRY=136 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=137:1:seam_store_socket_note $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=137:1:seam_store_socket_note SEAM_STOCK_ENTRY=137 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=138:1:seam_store_socket_note $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=138:1:seam_store_socket_note SEAM_STOCK_ENTRY=138 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=139:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=139:1: SEAM_STOCK_ENTRY=139 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=140:1:seam_store_membership $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=140:1:seam_store_membership SEAM_STOCK_ENTRY=140 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=141:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=141:1: SEAM_STOCK_ENTRY=141 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=142:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=142:1: SEAM_STOCK_ENTRY=142 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=143:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=143:1: SEAM_STOCK_ENTRY=143 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=144:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=144:1: SEAM_STOCK_ENTRY=144 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=145:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=145:1: SEAM_STOCK_ENTRY=145 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=146:1:seam_source_native_handler $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=146:1:seam_source_native_handler SEAM_STOCK_ENTRY=146 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=147:1: $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=147:1: SEAM_STOCK_ENTRY=147 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=148:1:seam_failure_new $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=148:1:seam_failure_new SEAM_STOCK_ENTRY=148 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=149:1:seam_store_presence_message $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=149:1:seam_store_presence_message SEAM_STOCK_ENTRY=149 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=150:1:seam_store_presence_message $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=150:1:seam_store_presence_message SEAM_STOCK_ENTRY=150 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=151:3:seam_store_presence_key $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=151:3:seam_store_presence_key SEAM_STOCK_ENTRY=151 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=152:1:seam_store_presence_select $TMPDIR/overlay-target/debug/build/exact-data-seam/325331613bf0ea53/out/exact_data_seam-325331613bf0ea53 --test-threads=1",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=152:1:seam_store_presence_select SEAM_STOCK_ENTRY=152 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-target/debug/build/exact-data-seam/325331613bf0ea53/out/exact_data_seam-325331613bf0ea53 --test-threads=1",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=153:1:seam_store_presence_select $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=153:1:seam_store_presence_select SEAM_STOCK_ENTRY=153 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=154:1:seam_store_presence_select $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=154:1:seam_store_presence_select SEAM_STOCK_ENTRY=154 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=155:1:seam_store_presence_select $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=155:1:seam_store_presence_select SEAM_STOCK_ENTRY=155 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=156:1: $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=156:1: SEAM_STOCK_ENTRY=156 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=157:1:seam_store_presence_capable $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=157:1:seam_store_presence_capable SEAM_STOCK_ENTRY=157 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=158:1:seam_store_presence_capability $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=158:1:seam_store_presence_capability SEAM_STOCK_ENTRY=158 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=159:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=159:1: SEAM_STOCK_ENTRY=159 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=160:1:seam_store_presence_take $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=160:1:seam_store_presence_take SEAM_STOCK_ENTRY=160 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=161:1: $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=161:1: SEAM_STOCK_ENTRY=161 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=162:1: $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=162:1: SEAM_STOCK_ENTRY=162 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=163:1: $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=163:1: SEAM_STOCK_ENTRY=163 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=164:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=164:1: SEAM_STOCK_ENTRY=164 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=165:1:seam_auth_load $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=165:1:seam_auth_load SEAM_STOCK_ENTRY=165 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=166:1:seam_auth_json $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=166:1:seam_auth_json SEAM_STOCK_ENTRY=166 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=167:1:seam_auth_summary $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=167:1:seam_auth_summary SEAM_STOCK_ENTRY=167 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=168:1:seam_auth_same $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=168:1:seam_auth_same SEAM_STOCK_ENTRY=168 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=169:1:seam_auth_decode $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=169:1:seam_auth_decode SEAM_STOCK_ENTRY=169 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=170:1:seam_auth_loopback $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=170:1:seam_auth_loopback SEAM_STOCK_ENTRY=170 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=171:1:seam_auth_loopback $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=171:1:seam_auth_loopback SEAM_STOCK_ENTRY=171 SEAM_STOCK_MARK=$TMPDIR/stock-hit SEAM_TRACE=$TMPDIR/stock-trace-171 $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=172:1:seam_auth_accept $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=172:1:seam_auth_accept SEAM_STOCK_ENTRY=172 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=173:1:seam_auth_accept $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=173:1:seam_auth_accept SEAM_STOCK_ENTRY=173 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=174:1:seam_auth_carrier $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=174:1:seam_auth_carrier SEAM_STOCK_ENTRY=174 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=175:1:seam_auth_refusal $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=175:1:seam_auth_refusal SEAM_STOCK_ENTRY=175 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=176:1:seam_auth_check $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=176:1:seam_auth_check SEAM_STOCK_ENTRY=176 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=177:3:seam_auth_next $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=177:3:seam_auth_next SEAM_STOCK_ENTRY=177 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=178:1:seam_auth_authority $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=178:1:seam_auth_authority SEAM_STOCK_ENTRY=178 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=179:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=179:1: SEAM_STOCK_ENTRY=179 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=180:1:seam_auth_callback $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=180:1:seam_auth_callback SEAM_STOCK_ENTRY=180 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=181:3:seam_auth_variable $TMPDIR/overlay-vectors entries",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=181:3:seam_auth_variable SEAM_STOCK_ENTRY=181 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors entries",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=182:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=182:1: SEAM_STOCK_ENTRY=182 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=183:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=183:1: SEAM_STOCK_ENTRY=183 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=184:1:seam_fetch_template_encode $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=184:1:seam_fetch_template_encode SEAM_STOCK_ENTRY=184 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=185:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=185:1: SEAM_STOCK_ENTRY=185 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=186:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=186:1: SEAM_STOCK_ENTRY=186 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=187:1:seam_fetch_template_write $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=187:1:seam_fetch_template_write SEAM_STOCK_ENTRY=187 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=188:1:seam_fetch_template_write $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=188:1:seam_fetch_template_write SEAM_STOCK_ENTRY=188 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=189:1:seam_lib_untyped $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=189:1:seam_lib_untyped SEAM_STOCK_ENTRY=189 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=190:1:seam_fetch_template_write $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=190:1:seam_fetch_template_write SEAM_STOCK_ENTRY=190 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=191:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=191:1: SEAM_STOCK_ENTRY=191 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=192:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=192:1: SEAM_STOCK_ENTRY=192 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=193:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=193:1: SEAM_STOCK_ENTRY=193 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=194:1:seam_request_preload_launch $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=194:1:seam_request_preload_launch SEAM_STOCK_ENTRY=194 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=195:1:seam_request_preload_launch $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=195:1:seam_request_preload_launch SEAM_STOCK_ENTRY=195 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=196:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=196:1: SEAM_STOCK_ENTRY=196 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=197:1:seam_canvas_limits $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=197:1:seam_canvas_limits SEAM_STOCK_ENTRY=197 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=198:1:seam_canvas_limits $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=198:1:seam_canvas_limits SEAM_STOCK_ENTRY=198 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=199:1:seam_canvas_reply $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=199:1:seam_canvas_reply SEAM_STOCK_ENTRY=199 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=200:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=200:1: SEAM_STOCK_ENTRY=200 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=201:1: $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=201:1: SEAM_STOCK_ENTRY=201 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=202:1:seam_canvas_image $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=202:1:seam_canvas_image SEAM_STOCK_ENTRY=202 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=203:1:seam_canvas_read $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=203:1:seam_canvas_read SEAM_STOCK_ENTRY=203 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=204:1:seam_grants_normalized $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=204:1:seam_grants_normalized SEAM_STOCK_ENTRY=204 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=205:1:seam_fetch_template_lookup $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=205:1:seam_fetch_template_lookup SEAM_STOCK_ENTRY=205 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
+    "cd $TMPDIR/integrated/data/seam && env SEAM_RESULT_FAULT=206:1:seam_fetch_template_lookup $TMPDIR/overlay-vectors",
+    "cd $TMPDIR/fallback/data/seam && env SEAM_RESULT_FAULT=206:1:seam_fetch_template_lookup SEAM_STOCK_ENTRY=206 SEAM_STOCK_MARK=$TMPDIR/stock-hit $TMPDIR/control-vectors",
     "cargo build --offline --locked --release --message-format=json --target-dir $TMPDIR/stock-target --manifest-path $TMPDIR/stock/Cargo.toml -p exact-data-seam",
     "rustc --edition=2021 -O -Clto=thin -Ccodegen-units=1 -Cpanic=abort -L dependency=$TMPDIR/stock-target/release -L dependency=$TMPDIR/stock-target/release/build/arcstr/c4eb76d8dd133997/out -L dependency=$TMPDIR/stock-target/release/build/block-buffer/9cb8425c98a7d57f/out -L dependency=$TMPDIR/stock-target/release/build/cfg-if/ff44e8dc73765f2c/out -L dependency=$TMPDIR/stock-target/release/build/cpufeatures/9b84b68f00c3118d/out -L dependency=$TMPDIR/stock-target/release/build/crypto-common/7d59e564be41c619/out -L dependency=$TMPDIR/stock-target/release/build/digest/85db8a2b12769271/out -L dependency=$TMPDIR/stock-target/release/build/displaydoc/cbc87a819c9c2ecf/out -L dependency=$TMPDIR/stock-target/release/build/exact-canvas/1161e5523eb5a05b/out -L dependency=$TMPDIR/stock-target/release/build/exact-color/7e6fd6db4a4b281e/out -L dependency=$TMPDIR/stock-target/release/build/exact-grants/a982707210956e7e/out -L dependency=$TMPDIR/stock-target/release/build/exact-js-value/04ca6e2369277c8b/out -L dependency=$TMPDIR/stock-target/release/build/exact-motion/1d5f3c0f4456d9b4/out -L dependency=$TMPDIR/stock-target/release/build/exact-num/352f0a224b7a148d/out -L dependency=$TMPDIR/stock-target/release/build/exact-plan/084e03d8f5d8a40f/out -L dependency=$TMPDIR/stock-target/release/build/form_urlencoded/4650667fab225772/out -L dependency=$TMPDIR/stock-target/release/build/generic-array/5b7cb7054e3a7d39/out -L dependency=$TMPDIR/stock-target/release/build/icu_collections/f14359b470eae6b2/out -L dependency=$TMPDIR/stock-target/release/build/icu_locale_core/69d48b0187c25597/out -L dependency=$TMPDIR/stock-target/release/build/icu_normalizer/af944ba671dcc138/out -L dependency=$TMPDIR/stock-target/release/build/icu_normalizer_data/48ec2679f24dff97/out -L dependency=$TMPDIR/stock-target/release/build/icu_properties/3c116e1bb11bbf96/out -L dependency=$TMPDIR/stock-target/release/build/icu_properties_data/a6a1aa06edeaf50f/out -L dependency=$TMPDIR/stock-target/release/build/icu_provider/a1b48eada140a7e7/out -L dependency=$TMPDIR/stock-target/release/build/idna/0bc586c5e381c1c9/out -L dependency=$TMPDIR/stock-target/release/build/idna_adapter/2818f39cd44a94a3/out -L dependency=$TMPDIR/stock-target/release/build/itoa/1a1fc5e262f35976/out -L dependency=$TMPDIR/stock-target/release/build/itoa/c67f757efd93451d/out -L dependency=$TMPDIR/stock-target/release/build/libc/a3bbe2171fdfea9e/out -L dependency=$TMPDIR/stock-target/release/build/libm/be8e5b2c39cc39a9/out -L dependency=$TMPDIR/stock-target/release/build/litemap/547fb2adf5df4b0f/out -L dependency=$TMPDIR/stock-target/release/build/memchr/42219181e0b25cde/out -L dependency=$TMPDIR/stock-target/release/build/memchr/9c158d48b3fcd6c3/out -L dependency=$TMPDIR/stock-target/release/build/percent-encoding/7485ad619986b594/out -L dependency=$TMPDIR/stock-target/release/build/potential_utf/b5cd4bff359f74aa/out -L dependency=$TMPDIR/stock-target/release/build/proc-macro2/893baa26f28bffbb/out -L dependency=$TMPDIR/stock-target/release/build/quote/cde9d318c92bda2d/out -L dependency=$TMPDIR/stock-target/release/build/serde/e26f8f5d48326b48/out -L dependency=$TMPDIR/stock-target/release/build/serde_core/6264852e2b2e9d8e/out -L dependency=$TMPDIR/stock-target/release/build/serde_core/cd911af1dbaa7f95/out -L dependency=$TMPDIR/stock-target/release/build/serde_derive/fc362a8333e25200/out -L dependency=$TMPDIR/stock-target/release/build/serde_json/a4c885f6e1a7da04/out -L dependency=$TMPDIR/stock-target/release/build/serde_json/e92bdcf0d0d02397/out -L dependency=$TMPDIR/stock-target/release/build/sha2/41794eba6989724c/out -L dependency=$TMPDIR/stock-target/release/build/smallvec/e407f73440164f4a/out -L dependency=$TMPDIR/stock-target/release/build/stable_deref_trait/27f52824eac61148/out -L dependency=$TMPDIR/stock-target/release/build/syn/150a5f817449adb8/out -L dependency=$TMPDIR/stock-target/release/build/synstructure/20dee7252848a51b/out -L dependency=$TMPDIR/stock-target/release/build/tinystr/602bd1b4cfce14b8/out -L dependency=$TMPDIR/stock-target/release/build/triomphe/2de55fd08ba65a69/out -L dependency=$TMPDIR/stock-target/release/build/typenum/cb78278dc6f24c3d/out -L dependency=$TMPDIR/stock-target/release/build/unicode-ident/51140b2e485de1bd/out -L dependency=$TMPDIR/stock-target/release/build/url/a39911a184c70ab1/out -L dependency=$TMPDIR/stock-target/release/build/utf8_iter/1888d17bc50a8629/out -L dependency=$TMPDIR/stock-target/release/build/utf_types/1a79d6cf3250a7ae/out -L dependency=$TMPDIR/stock-target/release/build/version_check/a8461fa90df65349/out -L dependency=$TMPDIR/stock-target/release/build/writeable/05e7c0c2b046626e/out -L dependency=$TMPDIR/stock-target/release/build/yoke-derive/aadf6749c069a200/out -L dependency=$TMPDIR/stock-target/release/build/yoke/f70ca935d7571d57/out -L dependency=$TMPDIR/stock-target/release/build/zerofrom-derive/dcd724cc9dfaf6fe/out -L dependency=$TMPDIR/stock-target/release/build/zerofrom/593c541caec2636e/out -L dependency=$TMPDIR/stock-target/release/build/zerotrie/7fb576c6b3fed07c/out -L dependency=$TMPDIR/stock-target/release/build/zerovec-derive/85fd1acd66008a1a/out -L dependency=$TMPDIR/stock-target/release/build/zerovec/8da261b9a49a6398/out -L dependency=$TMPDIR/stock-target/release/build/zmij/6ede8ec0c094e549/out -L dependency=$TMPDIR/stock-target/release/build/zmij/f29ea5ebf4066c2a/out --extern exact_data_seam=$TMPDIR/stock-target/release/libexact_data_seam.rlib oracle/shared.rs -o $TMPDIR/shared-reference",
     "$TMPDIR/shared-reference",
@@ -215,7 +643,15 @@
     "$LASER verify $TMPDIR/shared/client.lsrk --lean --target=native64 --json",
     "$LASER verify $TMPDIR/shared/client.lsrk --lean --target=wasm32 --json",
     "$LASER build $TMPDIR/shared/client.lsrk --release --lean --target=wasm32 -o $TMPDIR/shared/client.wasm",
-    "node oracle/wasm.js $TMPDIR/shared/client.wasm"
+    "node oracle/wasm.js $TMPDIR/shared/client.wasm",
+    "cargo build --offline --locked --release --message-format=json --target-dir $TMPDIR/stock-target --manifest-path $TMPDIR/stock/Cargo.toml -p exact-data-seam",
+    "rustc --edition=2021 -O -Clto=thin -Ccodegen-units=1 -Cpanic=abort -L dependency=$TMPDIR/stock-target/release -L dependency=$TMPDIR/stock-target/release/build/arcstr/c4eb76d8dd133997/out -L dependency=$TMPDIR/stock-target/release/build/block-buffer/9cb8425c98a7d57f/out -L dependency=$TMPDIR/stock-target/release/build/cfg-if/ff44e8dc73765f2c/out -L dependency=$TMPDIR/stock-target/release/build/cpufeatures/9b84b68f00c3118d/out -L dependency=$TMPDIR/stock-target/release/build/crypto-common/7d59e564be41c619/out -L dependency=$TMPDIR/stock-target/release/build/digest/85db8a2b12769271/out -L dependency=$TMPDIR/stock-target/release/build/displaydoc/cbc87a819c9c2ecf/out -L dependency=$TMPDIR/stock-target/release/build/exact-canvas/1161e5523eb5a05b/out -L dependency=$TMPDIR/stock-target/release/build/exact-color/7e6fd6db4a4b281e/out -L dependency=$TMPDIR/stock-target/release/build/exact-grants/a982707210956e7e/out -L dependency=$TMPDIR/stock-target/release/build/exact-js-value/04ca6e2369277c8b/out -L dependency=$TMPDIR/stock-target/release/build/exact-motion/1d5f3c0f4456d9b4/out -L dependency=$TMPDIR/stock-target/release/build/exact-num/352f0a224b7a148d/out -L dependency=$TMPDIR/stock-target/release/build/exact-plan/084e03d8f5d8a40f/out -L dependency=$TMPDIR/stock-target/release/build/form_urlencoded/4650667fab225772/out -L dependency=$TMPDIR/stock-target/release/build/generic-array/5b7cb7054e3a7d39/out -L dependency=$TMPDIR/stock-target/release/build/icu_collections/f14359b470eae6b2/out -L dependency=$TMPDIR/stock-target/release/build/icu_locale_core/69d48b0187c25597/out -L dependency=$TMPDIR/stock-target/release/build/icu_normalizer/af944ba671dcc138/out -L dependency=$TMPDIR/stock-target/release/build/icu_normalizer_data/48ec2679f24dff97/out -L dependency=$TMPDIR/stock-target/release/build/icu_properties/3c116e1bb11bbf96/out -L dependency=$TMPDIR/stock-target/release/build/icu_properties_data/a6a1aa06edeaf50f/out -L dependency=$TMPDIR/stock-target/release/build/icu_provider/a1b48eada140a7e7/out -L dependency=$TMPDIR/stock-target/release/build/idna/0bc586c5e381c1c9/out -L dependency=$TMPDIR/stock-target/release/build/idna_adapter/2818f39cd44a94a3/out -L dependency=$TMPDIR/stock-target/release/build/itoa/1a1fc5e262f35976/out -L dependency=$TMPDIR/stock-target/release/build/itoa/c67f757efd93451d/out -L dependency=$TMPDIR/stock-target/release/build/libc/a3bbe2171fdfea9e/out -L dependency=$TMPDIR/stock-target/release/build/libm/be8e5b2c39cc39a9/out -L dependency=$TMPDIR/stock-target/release/build/litemap/547fb2adf5df4b0f/out -L dependency=$TMPDIR/stock-target/release/build/memchr/42219181e0b25cde/out -L dependency=$TMPDIR/stock-target/release/build/memchr/9c158d48b3fcd6c3/out -L dependency=$TMPDIR/stock-target/release/build/percent-encoding/7485ad619986b594/out -L dependency=$TMPDIR/stock-target/release/build/potential_utf/b5cd4bff359f74aa/out -L dependency=$TMPDIR/stock-target/release/build/proc-macro2/893baa26f28bffbb/out -L dependency=$TMPDIR/stock-target/release/build/quote/cde9d318c92bda2d/out -L dependency=$TMPDIR/stock-target/release/build/serde/e26f8f5d48326b48/out -L dependency=$TMPDIR/stock-target/release/build/serde_core/6264852e2b2e9d8e/out -L dependency=$TMPDIR/stock-target/release/build/serde_core/cd911af1dbaa7f95/out -L dependency=$TMPDIR/stock-target/release/build/serde_derive/fc362a8333e25200/out -L dependency=$TMPDIR/stock-target/release/build/serde_json/a4c885f6e1a7da04/out -L dependency=$TMPDIR/stock-target/release/build/serde_json/e92bdcf0d0d02397/out -L dependency=$TMPDIR/stock-target/release/build/sha2/41794eba6989724c/out -L dependency=$TMPDIR/stock-target/release/build/smallvec/e407f73440164f4a/out -L dependency=$TMPDIR/stock-target/release/build/stable_deref_trait/27f52824eac61148/out -L dependency=$TMPDIR/stock-target/release/build/syn/150a5f817449adb8/out -L dependency=$TMPDIR/stock-target/release/build/synstructure/20dee7252848a51b/out -L dependency=$TMPDIR/stock-target/release/build/tinystr/602bd1b4cfce14b8/out -L dependency=$TMPDIR/stock-target/release/build/triomphe/2de55fd08ba65a69/out -L dependency=$TMPDIR/stock-target/release/build/typenum/cb78278dc6f24c3d/out -L dependency=$TMPDIR/stock-target/release/build/unicode-ident/51140b2e485de1bd/out -L dependency=$TMPDIR/stock-target/release/build/url/a39911a184c70ab1/out -L dependency=$TMPDIR/stock-target/release/build/utf8_iter/1888d17bc50a8629/out -L dependency=$TMPDIR/stock-target/release/build/utf_types/1a79d6cf3250a7ae/out -L dependency=$TMPDIR/stock-target/release/build/version_check/a8461fa90df65349/out -L dependency=$TMPDIR/stock-target/release/build/writeable/05e7c0c2b046626e/out -L dependency=$TMPDIR/stock-target/release/build/yoke-derive/aadf6749c069a200/out -L dependency=$TMPDIR/stock-target/release/build/yoke/f70ca935d7571d57/out -L dependency=$TMPDIR/stock-target/release/build/zerofrom-derive/dcd724cc9dfaf6fe/out -L dependency=$TMPDIR/stock-target/release/build/zerofrom/593c541caec2636e/out -L dependency=$TMPDIR/stock-target/release/build/zerotrie/7fb576c6b3fed07c/out -L dependency=$TMPDIR/stock-target/release/build/zerovec-derive/85fd1acd66008a1a/out -L dependency=$TMPDIR/stock-target/release/build/zerovec/8da261b9a49a6398/out -L dependency=$TMPDIR/stock-target/release/build/zmij/6ede8ec0c094e549/out -L dependency=$TMPDIR/stock-target/release/build/zmij/f29ea5ebf4066c2a/out --extern exact_data_seam=$TMPDIR/stock-target/release/libexact_data_seam.rlib oracle/slots.rs -o $TMPDIR/slots-reference",
+    "$TMPDIR/slots-reference",
+    "$LASER test $TMPDIR/slots/client.lsrk --json",
+    "$LASER verify $TMPDIR/slots/client.lsrk --lean --target=native64 --json",
+    "$LASER verify $TMPDIR/slots/client.lsrk --lean --target=wasm32 --json",
+    "$LASER build $TMPDIR/slots/client.lsrk --release --lean --target=wasm32 -o $TMPDIR/slots/client.wasm",
+    "node oracle/wasm.js $TMPDIR/slots/client.wasm"
   ],
   "k_sha256": "8b8f538d0fac265d08fbbd1bbd9ba8a512881adcfe61c447ae456f4a5d92bb7d",
   "hosted_sha256": "27db54b1b7c487e5b8d1ae7b92463e3f8dd82d6c835472778400c183a04d9a4c",
@@ -443,25 +879,25 @@
     },
     "scale_ns": {
       "vectors": [
-        "keys 500 83208 99584",
-        "keys 2000 261917 308541",
-        "keys 5000 751500 948042",
-        "lines 2500 1335333",
-        "lines 5000 2719292",
-        "lines 10000 4723625",
-        "lines 20000 9972209"
+        "keys 500 63292 67334",
+        "keys 2000 218084 240125",
+        "keys 5000 538959 626792",
+        "lines 2500 2571458",
+        "lines 5000 2578000",
+        "lines 10000 5286084",
+        "lines 20000 9760959"
       ],
       "overlay-vectors": [
-        "keys 500 143167 569625",
-        "keys 2000 188166 561000",
-        "keys 5000 488333 1364417",
-        "lines 2500 4733958",
-        "lines 5000 2359208",
-        "lines 10000 3617042",
-        "lines 20000 8167458"
+        "keys 500 144459 415125",
+        "keys 2000 172375 527791",
+        "keys 5000 442958 1458375",
+        "lines 2500 980292",
+        "lines 5000 1760167",
+        "lines 10000 3515083",
+        "lines 20000 7238167"
       ]
     },
-    "entry_rows": 24,
+    "entry_rows": 26,
     "counts": [
       60,
       2,
@@ -469,7 +905,7 @@
       1,
       0
     ],
-    "paired_vector_rows": 2097,
+    "paired_vector_rows": 2145,
     "additional_dependents": {
       "packages": [
         "caltrain-data",
@@ -1480,26 +1916,1307 @@
       "fetch_template//graphql_error": [
         "seam_fetch_template_lookup"
       ]
+    },
+    "result_controls": {
+      "installed": 207,
+      "refused": 207,
+      "results": {
+        "retirement//instance": {
+          "probe": "vectors",
+          "selector": "0:1:seam_retirement_step",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "retirement//retire": {
+          "probe": "vectors",
+          "selector": "1:1:seam_retirement_step",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "retirement//eq": {
+          "probe": "vectors",
+          "selector": "2:1:seam_retirement_same",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "retirement//failure": {
+          "probe": "vectors",
+          "selector": "3:1:seam_retirement_step",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "retirement//strong_count": {
+          "probe": "vectors",
+          "selector": "4:1:seam_retirement_step",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "retirement//clone": {
+          "probe": "vectors",
+          "selector": "5:1:seam_retirement_step",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "retirement//drop": {
+          "probe": "vectors",
+          "selector": "6:3:seam_retirement_step",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "retirement//default": {
+          "probe": "vectors",
+          "selector": "7:1:seam_retirement_step",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "request//is_ordered": {
+          "probe": "vectors",
+          "selector": "8:1:seam_request_class",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//is_plain_http": {
+          "probe": "vectors",
+          "selector": "9:1:seam_request_class",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//has_effects": {
+          "probe": "vectors",
+          "selector": "10:1:seam_request_class",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//is_held": {
+          "probe": "vectors",
+          "selector": "11:1:seam_request_class",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//is_native": {
+          "probe": "vectors",
+          "selector": "12:1:seam_request_class",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//is_auth": {
+          "probe": "vectors",
+          "selector": "13:1:seam_request_class",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "process//is_process": {
+          "probe": "entries",
+          "selector": "14:3:seam_request_class",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//body_from_refusal": {
+          "probe": "vectors",
+          "selector": "15:1:seam_request_body",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//body_to_refusal": {
+          "probe": "vectors",
+          "selector": "16:1:seam_request_body",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//timeout_refusal": {
+          "probe": "vectors",
+          "selector": "17:1:seam_request_timeout",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//idle_timeout_refusal": {
+          "probe": "entries",
+          "selector": "18:2:seam_request_timeout",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//ceiling_refusal": {
+          "probe": "vectors",
+          "selector": "19:1:seam_request_ceiling",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//long_poll_refusal": {
+          "probe": "vectors",
+          "selector": "20:1:seam_request_long_poll",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request/impl Answer {/stream": {
+          "probe": "vectors",
+          "selector": "21:1:seam_request_stream",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request_http//prefetch_refusal": {
+          "probe": "vectors",
+          "selector": "22:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "request_http//preload_refusal": {
+          "probe": "exact_logic_abi",
+          "selector": "23:1:",
+          "observed": "test failure",
+          "stock_refused": true
+        },
+        "request_socket//protocols": {
+          "probe": "vectors",
+          "selector": "24:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request_socket//socket_url": {
+          "probe": "entries",
+          "selector": "25:1:seam_request_socket_url",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "request_socket//protocols_refusal": {
+          "probe": "vectors",
+          "selector": "26:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "request_socket//check_protocols": {
+          "probe": "exact_data_seam",
+          "selector": "27:1:",
+          "observed": "test failure",
+          "stock_refused": true
+        },
+        "upload//upload_progress_refusal": {
+          "probe": "vectors",
+          "selector": "28:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "upload//upload_started": {
+          "probe": "vectors",
+          "selector": "29:1:seam_upload_started",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "upload//sent": {
+          "probe": "vectors",
+          "selector": "30:1:seam_upload_sent",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "upload/impl Message {/upload_progress": {
+          "probe": "vectors",
+          "selector": "31:1:seam_upload_message",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "upload/impl Message {/upload_start": {
+          "probe": "vectors",
+          "selector": "32:1:seam_upload_message",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "upload/impl Request {/upload_progress": {
+          "probe": "vectors",
+          "selector": "33:1:seam_upload_enable",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request_http//prefetch": {
+          "probe": "vectors",
+          "selector": "34:1:seam_request_http_set_prefetch",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "request_http//preload": {
+          "probe": "vectors",
+          "selector": "35:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request_http/impl CacheMode {/parse": {
+          "probe": "vectors",
+          "selector": "36:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request_http/impl CacheMode {/name": {
+          "probe": "vectors",
+          "selector": "37:1:seam_request_http_cache_name",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "request_http/impl Redirect {/parse": {
+          "probe": "vectors",
+          "selector": "38:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request_http/impl Redirect {/name": {
+          "probe": "vectors",
+          "selector": "39:1:seam_request_http_redirect_name",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "presence//from_word": {
+          "probe": "entries",
+          "selector": "40:1:seam_presence_parse",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "presence//locked": {
+          "probe": "vectors",
+          "selector": "41:1:seam_presence_locked",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "presence//word": {
+          "probe": "entries",
+          "selector": "42:1:seam_presence_name",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "failure//name": {
+          "probe": "vectors",
+          "selector": "43:1:seam_failure_name",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "failure//from_name": {
+          "probe": "entries",
+          "selector": "44:1:seam_failure_parse",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "failure//of_kind": {
+          "probe": "vectors",
+          "selector": "45:1:seam_failure_of_kind",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "failure//seam_error": {
+          "probe": "vectors",
+          "selector": "46:1:seam_failure_seam_error",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "failure//exposed_code": {
+          "probe": "vectors",
+          "selector": "47:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "process//size": {
+          "probe": "vectors",
+          "selector": "48:1:seam_process_size",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "process//name": {
+          "probe": "vectors",
+          "selector": "49:1:seam_process_op_name",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "process//declared": {
+          "probe": "vectors",
+          "selector": "50:1:seam_process_op_name",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "process//declared_name": {
+          "probe": "vectors",
+          "selector": "51:1:seam_process_declared_name",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "process//process": {
+          "probe": "vectors",
+          "selector": "52:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "local_network/impl CallOrigin {/word": {
+          "probe": "vectors",
+          "selector": "53:1:seam_local_network_origin_name",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "local_network/impl State {/word": {
+          "probe": "vectors",
+          "selector": "54:1:seam_local_network_state_name",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "local_network//parse": {
+          "probe": "vectors",
+          "selector": "55:1:seam_local_network_state_parse",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "local_network//from_u8": {
+          "probe": "entries",
+          "selector": "56:1:seam_local_network_decode",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "local_network//to_u8": {
+          "probe": "entries",
+          "selector": "57:1:seam_local_network_step",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "local_network//launch": {
+          "probe": "vectors",
+          "selector": "58:1:seam_local_network_step",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "local_network//launch_once": {
+          "probe": "vectors",
+          "selector": "59:1:seam_local_network_step",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "local_network//prompts": {
+          "probe": "vectors",
+          "selector": "60:1:seam_local_network_step",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "local_network//fact": {
+          "probe": "vectors",
+          "selector": "61:1:seam_local_network_step",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "local_network//report": {
+          "probe": "vectors",
+          "selector": "62:1:seam_local_network_step",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//io_grants": {
+          "probe": "vectors",
+          "selector": "63:1:seam_request_io_grants",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "grants//own": {
+          "probe": "exact_data_seam",
+          "selector": "64:1:seam_grants_own",
+          "observed": "test failure",
+          "stock_refused": true
+        },
+        "grants//redacted": {
+          "probe": "entries",
+          "selector": "65:1:seam_grants_redacted",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "grants//admitting": {
+          "probe": "entries",
+          "selector": "66:1:seam_grants_admitting",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "listen//grant_prefix": {
+          "probe": "vectors",
+          "selector": "67:1:seam_listen_grant_prefix",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "listen//default": {
+          "probe": "vectors",
+          "selector": "68:1:seam_listen_defaults",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "listen/impl EndReason {/name": {
+          "probe": "vectors",
+          "selector": "69:1:seam_listen_end_name",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "listen/impl Standing {/name": {
+          "probe": "vectors",
+          "selector": "70:1:seam_listen_standing_name",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "listen//grant_refusal": {
+          "probe": "vectors",
+          "selector": "71:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "listen//under": {
+          "probe": "entries",
+          "selector": "72:1:seam_listen_under",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "listen//refusal": {
+          "probe": "vectors",
+          "selector": "73:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "listen//unix_path": {
+          "probe": "vectors",
+          "selector": "74:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "listen//admitting": {
+          "probe": "vectors",
+          "selector": "75:1:seam_listen_admitting",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "local_network//refusal": {
+          "probe": "vectors",
+          "selector": "76:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "local_network//static_risk": {
+          "probe": "vectors",
+          "selector": "77:1:seam_local_network_static_risk",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "process//summary": {
+          "probe": "vectors",
+          "selector": "78:1:seam_process_summary",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "encoding//base64": {
+          "probe": "entries",
+          "selector": "79:1:base_encode64",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "encoding//unbase64": {
+          "probe": "entries",
+          "selector": "80:1:seam_encoding_unbase64",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "encoding//quote": {
+          "probe": "vectors",
+          "selector": "81:1:seam_encoding_quote",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "encoding//field_str": {
+          "probe": "entries",
+          "selector": "82:1:seam_encoding_str",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "encoding//field_num": {
+          "probe": "vectors",
+          "selector": "83:1:seam_encoding_num",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "encoding//field_bool": {
+          "probe": "vectors",
+          "selector": "84:1:seam_encoding_bool",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "encoding//after_key": {
+          "probe": "entries",
+          "selector": "85:1:seam_encoding_after_key",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "encoding//has_duplicate_top_level_key": {
+          "probe": "vectors",
+          "selector": "86:1:seam_encoding_duplicate",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "canvas_capture//path_refusal": {
+          "probe": "vectors",
+          "selector": "87:1:seam_canvas_capture_path",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "canvas_capture//media_type_of": {
+          "probe": "vectors",
+          "selector": "88:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "canvas_capture/impl Encoding {/new": {
+          "probe": "vectors",
+          "selector": "89:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "launch_env//given": {
+          "probe": "exact_data_seam",
+          "selector": "90:1:seam_launch_env_value",
+          "observed": "test failure",
+          "stock_refused": true
+        },
+        "launch_env//value": {
+          "probe": "vectors",
+          "selector": "91:1:seam_launch_env_value",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "secrets//begin_effect": {
+          "probe": "vectors",
+          "selector": "92:1:seam_secrets_default",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "secrets//finish": {
+          "probe": "vectors",
+          "selector": "93:1:seam_secrets_default",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "request//get": {
+          "probe": "vectors",
+          "selector": "94:1:seam_request_new",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//native": {
+          "probe": "vectors",
+          "selector": "95:1:seam_request_new",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//auth": {
+          "probe": "vectors",
+          "selector": "96:1:seam_request_new",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//socket": {
+          "probe": "vectors",
+          "selector": "97:1:seam_request_new",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//post_json": {
+          "probe": "vectors",
+          "selector": "98:1:seam_request_new",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//storage": {
+          "probe": "vectors",
+          "selector": "99:1:seam_request_new",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//capture_surface": {
+          "probe": "vectors",
+          "selector": "100:1:seam_request_new",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//restore_surface": {
+          "probe": "vectors",
+          "selector": "101:1:seam_request_new",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//listen": {
+          "probe": "vectors",
+          "selector": "102:1:seam_request_new",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//continuation": {
+          "probe": "vectors",
+          "selector": "103:1:seam_request_new",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "encoding//push_to": {
+          "probe": "entries",
+          "selector": "104:1:seam_encoding_number",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "encoding/impl std::fmt::Display for Num/fmt": {
+          "probe": "entries",
+          "selector": "105:1:seam_encoding_number",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "grants//validate": {
+          "probe": "entries",
+          "selector": "106:2:seam_grants_link",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "grants//parse_with": {
+          "probe": "entries",
+          "selector": "107:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "grants//secrets": {
+          "probe": "entries",
+          "selector": "108:1:seam_grants_word",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "grants//launch_names": {
+          "probe": "entries",
+          "selector": "109:1:seam_grants_word",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "grants//presence": {
+          "probe": "entries",
+          "selector": "110:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "grants//admitting_request": {
+          "probe": "entries",
+          "selector": "111:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "grants//refusal": {
+          "probe": "vectors",
+          "selector": "112:1:seam_grants_list",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "grants//declared": {
+          "probe": "entries",
+          "selector": "113:1:seam_grants_list",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "grants//with_declared": {
+          "probe": "entries",
+          "selector": "114:1:seam_grants_list",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//check_surface_grant": {
+          "probe": "vectors",
+          "selector": "115:1:seam_request_surface",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//summary": {
+          "probe": "vectors",
+          "selector": "116:1:seam_request_summary",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request//body_written": {
+          "probe": "vectors",
+          "selector": "117:1:seam_request_body_written",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request/impl Reply {/message": {
+          "probe": "vectors",
+          "selector": "118:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request/impl Reply {/send": {
+          "probe": "vectors",
+          "selector": "119:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request/impl Reply {/drop": {
+          "probe": "vectors",
+          "selector": "120:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "source//text": {
+          "probe": "vectors",
+          "selector": "121:1:seam_source_target",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "store//runner_owned": {
+          "probe": "vectors",
+          "selector": "122:1:seam_store_runner_owned",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "store/presence//has": {
+          "probe": "exact_data_seam",
+          "selector": "123:1:",
+          "observed": "test failure",
+          "stock_refused": true
+        },
+        "store/presence//writes_locked": {
+          "probe": "entries",
+          "selector": "124:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/presence//settle_entries": {
+          "probe": "entries",
+          "selector": "125:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/presence//adopt_occupancy": {
+          "probe": "vectors",
+          "selector": "126:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/socket//is_open": {
+          "probe": "entries",
+          "selector": "127:1:seam_store_socket_open",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "store/socket//buffered_amount": {
+          "probe": "vectors",
+          "selector": "128:1:seam_store_socket_amount",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/socket//new": {
+          "probe": "entries",
+          "selector": "129:1:seam_store_socket_set",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/socket//resource": {
+          "probe": "vectors",
+          "selector": "130:1:seam_store_socket_set",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/socket//ticket": {
+          "probe": "vectors",
+          "selector": "131:1:seam_store_socket_set",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/socket//set_socket_open": {
+          "probe": "entries",
+          "selector": "132:1:seam_store_socket_set",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/socket//set_socket_call": {
+          "probe": "vectors",
+          "selector": "133:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/socket//socket_call": {
+          "probe": "vectors",
+          "selector": "134:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/socket//socket": {
+          "probe": "vectors",
+          "selector": "135:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/socket//end_socket_call": {
+          "probe": "vectors",
+          "selector": "136:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/socket//note_socket_overload": {
+          "probe": "vectors",
+          "selector": "137:1:seam_store_socket_note",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "store/socket//socket_overload": {
+          "probe": "vectors",
+          "selector": "138:1:seam_store_socket_note",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "store/socket//send": {
+          "probe": "vectors",
+          "selector": "139:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store//is_granted": {
+          "probe": "vectors",
+          "selector": "140:1:seam_store_membership",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/impl Store {/read": {
+          "probe": "vectors",
+          "selector": "141:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store//set": {
+          "probe": "vectors",
+          "selector": "142:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store//set_durable": {
+          "probe": "vectors",
+          "selector": "143:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store//forget": {
+          "probe": "vectors",
+          "selector": "144:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store//forget_durable": {
+          "probe": "vectors",
+          "selector": "145:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "source//handler": {
+          "probe": "vectors",
+          "selector": "146:1:seam_source_native_handler",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "source//hosted_call": {
+          "probe": "entries",
+          "selector": "147:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "failure//error": {
+          "probe": "vectors",
+          "selector": "148:1:seam_failure_new",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/presence//locked_message": {
+          "probe": "vectors",
+          "selector": "149:1:seam_store_presence_message",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "store/presence//unsupported_message": {
+          "probe": "vectors",
+          "selector": "150:1:seam_store_presence_message",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "store/presence//entry_name": {
+          "probe": "entries",
+          "selector": "151:3:seam_store_presence_key",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/presence//presence_entry": {
+          "probe": "exact_data_seam",
+          "selector": "152:1:seam_store_presence_select",
+          "observed": "test failure",
+          "stock_refused": true
+        },
+        "store/presence//admits_entry": {
+          "probe": "vectors",
+          "selector": "153:1:seam_store_presence_select",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "store/presence//presence_of": {
+          "probe": "entries",
+          "selector": "154:1:seam_store_presence_select",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/presence//call_snapshot": {
+          "probe": "vectors",
+          "selector": "155:1:seam_store_presence_select",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "store/presence//occupancy": {
+          "probe": "entries",
+          "selector": "156:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/presence//presence_capable": {
+          "probe": "entries",
+          "selector": "157:1:seam_store_presence_capable",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/presence//set_presence_capable": {
+          "probe": "entries",
+          "selector": "158:1:seam_store_presence_capability",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/presence//locked": {
+          "probe": "vectors",
+          "selector": "159:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/presence//take_locked_read": {
+          "probe": "vectors",
+          "selector": "160:1:seam_store_presence_take",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "store/presence//set_locked": {
+          "probe": "entries",
+          "selector": "161:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/presence//written_plain": {
+          "probe": "entries",
+          "selector": "162:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "store/presence//absent": {
+          "probe": "entries",
+          "selector": "163:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "auth//parse": {
+          "probe": "vectors",
+          "selector": "164:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "auth//from_json": {
+          "probe": "vectors",
+          "selector": "165:1:seam_auth_load",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//to_json": {
+          "probe": "vectors",
+          "selector": "166:1:seam_auth_json",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//summary_with": {
+          "probe": "entries",
+          "selector": "167:1:seam_auth_summary",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//same": {
+          "probe": "vectors",
+          "selector": "168:1:seam_auth_same",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//decode": {
+          "probe": "vectors",
+          "selector": "169:1:seam_auth_decode",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//declared_fixture": {
+          "probe": "vectors",
+          "selector": "170:1:seam_auth_loopback",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//loopback_callback": {
+          "probe": "entries",
+          "selector": "171:1:seam_auth_loopback",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//accept": {
+          "probe": "vectors",
+          "selector": "172:1:seam_auth_accept",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//one_code_or_error": {
+          "probe": "vectors",
+          "selector": "173:1:seam_auth_accept",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//carrier_callback": {
+          "probe": "vectors",
+          "selector": "174:1:seam_auth_carrier",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//session_grant_refusal": {
+          "probe": "vectors",
+          "selector": "175:1:seam_auth_refusal",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//check_grants": {
+          "probe": "vectors",
+          "selector": "176:1:seam_auth_check",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//query_pairs": {
+          "probe": "entries",
+          "selector": "177:3:seam_auth_next",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//origin": {
+          "probe": "vectors",
+          "selector": "178:1:seam_auth_authority",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//origin_admits": {
+          "probe": "vectors",
+          "selector": "179:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//callbacks": {
+          "probe": "vectors",
+          "selector": "180:1:seam_auth_callback",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "auth//fixture_origin": {
+          "probe": "entries",
+          "selector": "181:3:seam_auth_variable",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "fetches//declared_request": {
+          "probe": "vectors",
+          "selector": "182:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "fetches//decode_source_reply": {
+          "probe": "vectors",
+          "selector": "183:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "fetch_template//encode": {
+          "probe": "vectors",
+          "selector": "184:1:seam_fetch_template_encode",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "fetch_template//expand": {
+          "probe": "vectors",
+          "selector": "185:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "fetch_template//argument": {
+          "probe": "vectors",
+          "selector": "186:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "fetch_template//text": {
+          "probe": "vectors",
+          "selector": "187:1:seam_fetch_template_write",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "fetch_template//request_json_into": {
+          "probe": "vectors",
+          "selector": "188:1:seam_fetch_template_write",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "encoding//untyped_json": {
+          "probe": "vectors",
+          "selector": "189:1:seam_lib_untyped",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "encoding//value_json": {
+          "probe": "vectors",
+          "selector": "190:1:seam_fetch_template_write",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request_preload//secret_in_origin": {
+          "probe": "vectors",
+          "selector": "191:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "fetches//decode_reply_of": {
+          "probe": "vectors",
+          "selector": "192:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "fetches//request_of": {
+          "probe": "vectors",
+          "selector": "193:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "request_preload/impl Launch {/new": {
+          "probe": "vectors",
+          "selector": "194:1:seam_request_preload_launch",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "request_preload/impl LaunchRequest {/new": {
+          "probe": "vectors",
+          "selector": "195:1:seam_request_preload_launch",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "request_preload//fill": {
+          "probe": "vectors",
+          "selector": "196:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "canvas//default": {
+          "probe": "vectors",
+          "selector": "197:1:seam_canvas_limits",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "canvas//native": {
+          "probe": "vectors",
+          "selector": "198:1:seam_canvas_limits",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "canvas//from_seam": {
+          "probe": "vectors",
+          "selector": "199:1:seam_canvas_reply",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "canvas//json": {
+          "probe": "vectors",
+          "selector": "200:1:",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "canvas_capture//from_fetch": {
+          "probe": "vectors",
+          "selector": "201:1:",
+          "observed": "panic",
+          "stock_refused": true
+        },
+        "canvas_capture//refused": {
+          "probe": "vectors",
+          "selector": "202:1:seam_canvas_image",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "canvas_capture//captured_image": {
+          "probe": "vectors",
+          "selector": "203:1:seam_canvas_read",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "grants//normalized_json": {
+          "probe": "vectors",
+          "selector": "204:1:seam_grants_normalized",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "fetch_template//pointer": {
+          "probe": "vectors",
+          "selector": "205:1:seam_fetch_template_lookup",
+          "observed": "different answer",
+          "stock_refused": true
+        },
+        "fetch_template//graphql_error": {
+          "probe": "vectors",
+          "selector": "206:1:seam_fetch_template_lookup",
+          "observed": "different answer",
+          "stock_refused": true
+        }
+      },
+      "outcomes": {
+        "different answer": 121,
+        "panic": 80,
+        "test failure": 6
+      },
+      "stock_family": [
+        "retirement//instance",
+        "retirement//retire",
+        "retirement//eq",
+        "retirement//failure",
+        "retirement//strong_count",
+        "retirement//clone",
+        "retirement//drop",
+        "retirement//default"
+      ],
+      "selectors_sha256": "d0e1ea67c7dff61e97c6a6157fc0eaf331cdc1814cbc906e0449bc52471a394d"
     }
   },
   "rung1": {
     "native64": {
-      "approved": 3640,
-      "residual": 1831,
+      "approved": 3647,
+      "residual": 1824,
       "functions": 562
     },
     "wasm32": {
-      "approved": 3640,
-      "residual": 1831,
+      "approved": 3647,
+      "residual": 1824,
       "functions": 562
     },
     "hosted": {
-      "approved": 5232,
-      "residual": 2540,
+      "approved": 5240,
+      "residual": 2532,
       "functions": 947
     }
   },
   "rung2": {
+    "portable": {
+      "ok": true,
+      "passed": 177,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 24551.71,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entry_status": "complete"
+    },
     "generated_rounds": 1000000,
     "hosted": {
       "ok": true,
@@ -1513,12 +3230,15 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 53595.427,
-      "pointer_width": 64
+      "elapsed_ms": 59189.187,
+      "pointer_width": 64,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entry_status": "complete"
     },
     "native_vectors": 79,
-    "vectors": 2018,
-    "tests": 173,
+    "vectors": 2066,
+    "tests": 177,
     "private": [
       "seam_guard_failure()",
       "seam_guard_presence()",
@@ -1586,7 +3306,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 173,
+    "wasm": 177,
     "host_wasm": 10,
     "refused": [
       [
@@ -1777,7 +3497,7 @@
       [
         "encoding",
         "if found!=SEAM_NONE: return SEAM_NONE",
-        13
+        14
       ],
       [
         "encoding",
@@ -1892,7 +3612,7 @@
       [
         "auth",
         "if b==43: b=32",
-        9
+        10
       ],
       [
         "auth",
@@ -1917,32 +3637,32 @@
       [
         "auth",
         "if not auth: return",
-        9
+        5
       ],
       [
         "auth",
         "if back: return 0",
-        8
+        5
       ],
       [
         "auth",
         "if not http: return n",
-        1
-      ],
-      [
-        "auth",
-        "if u.colon>0 and u.host==u.path:",
         2
       ],
       [
         "auth",
+        "if u.colon>0 and u.host==u.path:",
+        3
+      ],
+      [
+        "auth",
         "if a.len!=b.len: return false",
-        4
+        3
       ],
       [
         "auth",
         "if s[i]==64: start=i+1",
-        1
+        2
       ],
       [
         "fetch_template",
@@ -2297,12 +4017,12 @@
       [
         "auth",
         "for j in end+1..<host.len:",
-        1
+        2
       ],
       [
         "auth",
         "seam_chars(message.take(m))>500",
-        1
+        2
       ],
       [
         "auth",
@@ -2328,6 +4048,16 @@
         "encoding",
         "if nodes[id+3]!=0: return false",
         12
+      ],
+      [
+        "auth",
+        "for i in u.host..<u.path:",
+        2
+      ],
+      [
+        "encoding",
+        "if depth!=1: continue",
+        3
       ]
     ]
   },
@@ -2347,7 +4077,10 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 2106.491
+      "elapsed_ms": 1390.087,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entry_status": "complete"
     },
     "wasm": 18,
     "lean": {
@@ -2374,7 +4107,45 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 1605.224
+      "elapsed_ms": 1172.059,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entry_status": "complete"
+    }
+  },
+  "native_slots": {
+    "module": "shared/native.lsrk",
+    "sha256": "73b3c42bcf5bb2616fd71da71440f3ecfa5c4aa3598edc51abc879488ab1495d",
+    "vectors": 30,
+    "tests": {
+      "ok": true,
+      "passed": 33,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 1202.504,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entry_status": "complete"
+    },
+    "wasm": 33,
+    "lean": {
+      "native64": {
+        "approved": 73,
+        "residual": 4,
+        "functions": 35
+      },
+      "wasm32": {
+        "approved": 73,
+        "residual": 4,
+        "functions": 35
+      }
     }
   }
 }

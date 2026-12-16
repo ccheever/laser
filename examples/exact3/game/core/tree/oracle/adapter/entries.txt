@@ -1,3 +1,4 @@
+gc_read_epoch_slot
 gc_read_epochs_start_over
 gc_read_pose_epoch
 gc_read_poses_marked
@@ -10,7 +11,9 @@ gc_tree_compose
 gc_tree_decode
 gc_tree_dependency
 gc_tree_despawn
+gc_tree_encode
 gc_tree_epoch
+gc_tree_epoch_slot
 gc_tree_fault
 gc_tree_feed
 gc_tree_grow

@@ -1,3 +1,4 @@
+from "requests.lsrk" import CCLaunch
 @export_abi
 pub fn cc_launch(arg: Slice[u8]) -> bool:
 	facets fuel
@@ -22,3 +23,18 @@ pub fn cc_launch_request(step: u32, arg: Slice[u8], success: bool) -> u32:
 	if step==1 and not cc_launch(arg): return 0
 	if step==4: return 0
 	return step+1
+
+// The executable has one measured product. K selects the Hello entry
+// at the measurement request and publishes the record before retention.
+@export_abi
+pub fn cc_launch_core(arg: Slice[u8], ok: bool, instructions, ns: u64, edit state: Slice[CCLaunch], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	requires state.len==1
+	let step=cc_launch_request(step: state[0].step,arg:,success: ok)
+	if step==2: state[0].entry=1
+	if step==3:
+		let n=cc_report(instructions:,ns:,edit dst:)
+		if n==EC_SHORT: return EC_SHORT
+		state[0].bytes=n
+	state[0].step=step
+	return step

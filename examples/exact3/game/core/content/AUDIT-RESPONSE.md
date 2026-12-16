@@ -1,5 +1,89 @@
 # Content audit response
 
+## Integration review at 03cc742837
+
+### F1. Missing gd_describe
+
+The audited join removed the data_codec import from shared/argwire.lsrk
+without providing the wire error writer. It failed with LSR0102 at
+joined lines 2806 and 2807. The earlier Content update added the lead's
+wire projection. Commit 72de2976c9 resolves the public dependencies
+before the lead's shared projection removes imports. It checks for
+exactly one definition of gd_describe, the scalar decoder, setup and
+shape registration. It also checks for duplicate declarations and
+uses the lead's with_meter helper when the World join contains the
+same Store counter. No compiler or shared provider was edited.
+
+The new checkout includes the integration changes through aa4e82d684.
+The separate sibling imports exercise the argument, payload, calls,
+registration and wire modules. The group also verifies its base
+dependencies against the newest snapshot by bytes. No local vendored
+copy appears in STALE-BASE.tsv.
+
+### F2. Missing command boundaries
+
+The auditor found no wrong answer in unmodified K. The missing cases
+are now in the stock harvest and the seeded generator. The K replay
+checks both the result code and the complete UTF-8 diagnostic.
+
+| Audit mutation | Stock cases in the edge graph | What must happen |
+|---|---|---|
+| A3 drops the finite check | 0–9 | Reject both infinities and NaN inside infinite bounds. Accept both finite extrema for f32 and f64. |
+| A4 drops the named-record check | 10–15 | Reject a named wrapper as a numeric shape. Accept 0 and 1 through the identical positional wrapper and refuse 2 outside its extent. |
+| A8 sign-extends 0x7fffffff | 16–35 | Accept i32::MAX in 0 through 3,000,000,000. Reject i32::MIN there and accept it in the negative interval. Check i16 and i8 boundaries too. |
+
+The three exact changes are retained in oracle/mutations.py. The
+seed-23 sweep also found two member checks and a text boundary.
+The new isolated tests supply a truncated pair, an end offset and
+a child at 2^32 or 2^32+1. The equality mutation now traps in the
+isolated test. Dropping the width check returns the wrong depth
+or aliases a valid child. The text test accepts an empty append at
+the end and rejects a nonempty append there or any append past it.
+
+The clean replay passed 560/560 and rejected all 220 targeted faults.
+For each of 200, 201 and 202, the log recorded `pilot=Ok(0)` and
+zero from each native arm. All seven isolated guard changes failed.
+A second seed-23 sample refused 12/12 for each of command_value,
+display and fragment. Two edits changed `..<` to invalid `..<=`
+and failed parsing. The other results include the previously missed
+width, member and append changes. The compiler pin and input hashes
+are recorded in oracle/sample-9-inputs.tsv.
+
+### Adapter and remaining coverage
+
+The installer derives its call inventory from the final overlaid
+sources, including the fixture and the Game Data hash. Each entry
+has its own pre-call bypass and post-success replacement control.
+The command and extent text buffers can now grow to u32::MAX
+without jumping from 2 GiB to 4 GiB. Generated cases include
+infinite bounds, both one-field record forms and both i32 extrema.
+
+Work continued on partial src/content.rs. K now uses the published
+GdsNotes and GdsFragment to construct the ordered arguments and
+tagged receipt body for all eleven Content refusals. The host still
+provides static string identities, typed game callbacks, retained
+resources and the public Fragment. See BLOCKERS.md for the other
+open source ranges. No partial source was promoted.
+
+### Clean check result
+
+With compiler 3214567e49 the clean clone of 3d17abacc9 passed the
+full check on Linux. The build with no Rust tree configured produced
+identical K and Wasm bytes. Stock and adapter agreed on 503 vectors.
+The unchanged tests passed in Core (887), Scene (127) and the selected
+Scene Text targets (27). The last group exercised both the command
+walk and its diagnostics. Every one of the 55 assigned tests reached
+K. This restores local rung 3 evidence for command_value.rs after
+the independent audit confirmed rung 2.
+
+There were 62 installed bindings, 62 detected skips, 62 detected
+wrong results and one detected whole-adapter bypass. An independent
+count assertion caught the first receipt reporting only 12 bindings.
+The final writer keeps the installed list separate from each bake
+test's calls. Reissuing the receipt changed only that count.
+
+## Earlier review at f871cbfb9
+
 The independent review of f871cbfb9 confirmed the command-value port
 and found five gaps. The lane merged 2cd2451f3 and 3b5476346. The
 group's coverage table uses wc -l counts. The coordinator owns rung 4.
@@ -124,7 +208,7 @@ M1 and M3 through M7 already failed the independent checks. The new
 tests supplement those checks. The sampled faults do not constitute an
 exhaustive search.
 
-## Final check
+## Earlier verification
 
 A fresh archive of 4521d43f7 on Linux passed ./check.sh and retained
 the same checkout digest. The final replay passed all 463 cases and

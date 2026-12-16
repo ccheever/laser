@@ -143,7 +143,7 @@ fn more_cases() {
             0
         };
         assert_eq!(
-            ffi::cli_fe_source_step(kind, len as u32, path.as_bytes()).unwrap(),
+            ffi::cli_fe_pick(kind, len as u32, path.as_bytes()).unwrap(),
             action,
             "{round} {path:?}"
         );

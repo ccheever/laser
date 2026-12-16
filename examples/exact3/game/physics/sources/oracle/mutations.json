@@ -286,5 +286,61 @@
   [
     "pub fn ps_change(edit state: Slice[u64]) -> u32:\n\tif state[0]==PS_REFUSED:",
     "pub fn ps_change(edit state: Slice[u64]) -> u32:\n\tif false:"
+  ],
+  [
+    "if found: original=",
+    "if not found: original="
+  ],
+  [
+    "if words[2*mid]<=owner:",
+    "if words[2*mid]<owner:"
+  ],
+  [
+    "if slots[j]>=PS_NONE:",
+    "if slots[j]>PS_NONE:"
+  ],
+  [
+    "return a.code<b.code",
+    "return a.code>b.code"
+  ],
+  [
+    "if state[1]<6:",
+    "if state[1]<5:"
+  ],
+  [
+    "if state[0]==3: return fetch|4",
+    "if state[0]==3: return 4"
+  ],
+  [
+    "if i<6: offset=6",
+    "if i<6: offset=0"
+  ],
+  [
+    "dst[i]=r.slot",
+    "dst[i]=0"
+  ],
+  [
+    "rows[pos]=rows[pos-1]",
+    "rows[pos]=rows[pos]"
+  ],
+  [
+    "if picks[j]==lo: duplicate=true",
+    "if picks[j]!=lo: duplicate=true"
+  ],
+  [
+    "surface: side)",
+    "surface: 2)"
+  ],
+  [
+    "dst[1]=PsDirection(primary: j, second: i)",
+    "dst[1]=PsDirection(primary: i, second: j)"
+  ],
+  [
+    "if state[0]<length: return 5",
+    "if state[0]<length: return 4"
+  ],
+  [
+    "state[2]=owner",
+    "state[2]=receipt+1"
   ]
 ]

@@ -1,0 +1,34 @@
+from "shared.lsrk" import GmSurfaceConfig
+from "gm_view.lsrk" import gm_surfaces_view, gm_surfaces_writes, gm_surfaces_enable_timeout, gm_surfaces_equal, gm_surfaces_srgb, gm_surfaces_check_size, gm_surfaces_return, gm_surfaces_window, gm_surfaces_remove
+
+fn gm_test_view(view, restore: bool, a,b,c,d,e,f: u32) -> bool:
+	facets fuel
+	var batch: FixedArray[u32,6]=fixed_new()
+	if gm_surfaces_writes(view:,restore:,edit batch: batch.as_mut_slice().take_mut(5))!=0: return false
+	if batch[0]!=0 or gm_surfaces_writes(view:,restore:,edit batch: batch.as_mut_slice())!=6: return false
+	return batch[0]==a and batch[1]==b and batch[2]==c and batch[3]==d and batch[4]==e and batch[5]==f
+
+pub fn test_gm_view_settings() -> bool:
+	var config=GmSurfaceConfig(width: 0,height: 0,format: 0,allows_next_drawable_timeout: 0)
+	if gm_surfaces_view(edit config:,width: 12,height: 16)!=3: return false
+	if config.width!=12 or config.height!=16 or config.format!=2 or config.allows_next_drawable_timeout!=1: return false
+	if not gm_surfaces_srgb(view: true,format: 2) or not gm_surfaces_srgb(view: false,format: 3) or gm_surfaces_srgb(view: false,format: 2): return false
+	if gm_surfaces_enable_timeout(raw: false,enabled: false) or gm_surfaces_enable_timeout(raw: true,enabled: true): return false
+	if not gm_surfaces_enable_timeout(raw: true,enabled: false): return false
+	if gm_surfaces_check_size(window: true,raw: true)!=1 or gm_surfaces_check_size(window: false,raw: true)!=2: return false
+	if gm_surfaces_check_size(window: false,raw: false)!=0: return false
+	if not gm_surfaces_equal(w: 0.0,h: 16.0,width: 0.0,height: 16.0): return false
+	if gm_surfaces_equal(w: 1.5,h: 16.0,width: 1.0,height: 16.0): return false
+	return not gm_surfaces_equal(w: 1.0,h: 1.0,width: 1.0,height: 16.0)
+
+pub fn test_gm_view_ownership() -> bool:
+	if gm_surfaces_return(link: false,inspected: false,held: false,source: 2)!=0: return false
+	if gm_surfaces_return(link: true,inspected: false,held: false,source: 2)!=1: return false
+	if gm_surfaces_return(link: true,inspected: true,held: true,source: 2)!=2: return false
+	if gm_surfaces_return(link: true,inspected: true,held: false,source: 2)!=3: return false
+	if gm_surfaces_return(link: true,inspected: true,held: false,source: 1)!=4: return false
+	if gm_surfaces_window(upgraded: false,completed: false,failed: false)!=0: return false
+	if gm_surfaces_window(upgraded: true,completed: false,failed: false)!=1: return false
+	if gm_surfaces_window(upgraded: true,completed: true,failed: true)!=2: return false
+	if gm_surfaces_window(upgraded: true,completed: true,failed: false)!=0: return false
+	return gm_surfaces_remove(false) and not gm_surfaces_remove(true)

@@ -203,3 +203,8 @@ wrapping.lsrk	79	1	overflow==2	true	refused	2	if overflow==2:
 wrapping.lsrk	95	1	k>0	false	refused	2	if k>0: trailing=2+3*((k-1)/2)
 wrapping.lsrk	95	1	k>0	true	refused	2	if k>0: trailing=2+3*((k-1)/2)
 wrapping.lsrk	97	1	k%2==0	false	refused	2	if k%2==0: fitted=trailing
+inline/selector.lsrk	7	1	==	!=	refused	2	if lc_control_digest_kind(family:)==1:
+inline/selector.lsrk	7	1	lc_control_digest_kind(family:)==1	false	refused	3	if lc_control_digest_kind(family:)==1:
+inline/selector.lsrk	7	1	lc_control_digest_kind(family:)==1	true	refused	2	if lc_control_digest_kind(family:)==1:
+inline/selector.lsrk	7	3	1	0	refused	2	if lc_control_digest_kind(family:)==1:
+inline/selector.lsrk	7	3	1	2	refused	2	if lc_control_digest_kind(family:)==1:

@@ -11,7 +11,12 @@ with five little-endian u32s and a byte. They give exclusive subtree end,
 parent byte offset, coordinate equality class, payload byte length, occurrence
 handle and kind. The spelling follows immediately. The zero root also serves
 as the absent reference. The adapter retains the actual Span for
-publication. Live count rows use the third word for a sparse native loan.
+publication. Live SVG, name, key, sound and navigation jobs supply
+source ID, line, column and end column to cl_warnings_span_keys.
+K checks the row count, clears the supplied scratch slots and assigns
+dense classes in first-occurrence order. Hash collisions compare all
+four words. The expression occurrence stays separate. Entries which
+never inspect identity can leave the class field at zero. Live count rows use the third word for a sparse native loan.
 Only the independent capture fills coordinate classes on those rows.
 K checks nesting, parent, extent, sequential occurrence and text at admission.
 The producer supplies the typed tree invariant, including arity. See
@@ -25,7 +30,13 @@ in source order. K chooses traversal order and every reported site.
 
 cl_warnings_content selects an operation from dispatch.lsrk. The result
 is an initialized byte count. 0xfffffffe requests more space and 0xffffffff
-rejects the projection. Neither publishes output. Each diagnostic carries
+rejects the job, including scratch allocation failure. Neither
+publishes output. Only a short output buffer is retryable in the
+diagnostic ABI. The adapter stops at the largest representable
+reply. Projection extents are checked before appending each row.
+A projected tree over 4 GiB remains outside this experimental ABI.
+The native test bridge fails explicitly there. Rust's original
+visitors can in principle operate on larger inputs. Each diagnostic carries
 an exclusive end, source row offset and diagnostic code, then UTF-8 message
 bytes. Resolve the row against this generation before building the shared
 nine-word diagnostic. See the adapter for ID spellings. Drop the complete
@@ -139,7 +150,9 @@ duplicate warnings and order.
   a node, expression and statement let respectively. 61 enters an each
   body. 62 and 63 enter the some region of a node or expression/statement.
   65 binds arrow parameters, 66 starts a function and 67 an action.
-  54 requests a hole type. The terminal pair is (0,0).
+  54 requests a hole type. The walk answers directly for a single
+  number (56), string (20) or boolean (29) operand. Other operands
+  need a checked fact or a provider reply. The terminal pair is (0,0).
 * The walk fills replies at offset + 37. Run cl_warnings_counts. Missing a
   required reply refuses publication. Discard partial output on either
   refusal. Replay the plans in oracle/scopes.tsv by occurrence index,

@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+owners.lsrk	56	1	or	and	refused	15	if c==10 or c==13 or c==9 or c==0 or c==34 or c==92:
+owners.lsrk	56	1	or	and	refused	18	if c==10 or c==13 or c==9 or c==0 or c==34 or c==92:
+owners.lsrk	56	1	or	and	refused	18	if c==10 or c==13 or c==9 or c==0 or c==34 or c==92:
+owners.lsrk	108	1	n==0	false	refused	19	if n==0: return ~0
+owners.lsrk	108	1	==	!=	refused	16	if n==0: return ~0
+owners.lsrk	115	1	<	<=	refused	1	for i in 0..<msg.len:
+owners.lsrk	127	1	n==-4294967297	true	refused	19	if n==-4294967297: return ~0
+owners.lsrk	137	1	shared!=0	true	refused	17	if shared!=0: m=events[shared+8]
+owners.lsrk	165	1	file[j]==47	false	refused	15	if file[j]==47: return false
+owners.lsrk	198	1	not lo_policy_missing(path:, edit w:, edit dst:)	false	refused	22	if not lo_policy_missing(path:, edit w:, edit dst:): return ~0

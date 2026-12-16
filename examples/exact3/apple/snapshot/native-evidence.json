@@ -1,41 +1,90 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
     {
+      "command": "rustc --version",
+      "seconds": 0.628,
+      "exit": 0
+    },
+    {
+      "command": "$LASER --version",
+      "seconds": 0.125,
+      "exit": 0
+    },
+    {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 0.196,
+      "seconds": 6.891,
+      "exit": 0
+    },
+    {
+      "command": "$LASER build branches.lsrk --owner AppleBranches --release --lean --emit-abi branchesabi --static-lib ./libbranches.a --json",
+      "seconds": 2.31,
       "exit": 0
     },
     {
       "command": "rustc --version",
-      "seconds": 0.047,
+      "seconds": 0.566,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 9.369,
+      "seconds": 32.623,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-images --features gestures --test gesture_reorder_abi",
+      "seconds": 40.94,
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_native",
+      "seconds": 17.43,
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/apple-native/debug/examples/shot_native",
+      "seconds": 0.265,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 7.615,
+      "seconds": 16.961,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-images --features gestures --test gesture_reorder_abi",
+      "seconds": 33.435,
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_native",
+      "seconds": 17.552,
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/apple-native/debug/examples/shot_native",
+      "seconds": 0.329,
       "exit": 0
     }
   ],
-  "base": "006",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": "007",
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
-    "lean_approved": 320
+    "lean_approved": 1110
   },
   "lean": {
-    "approved": 320,
-    "residual": 461
+    "approved": 1110,
+    "residual": 1121
+  },
+  "branches": {
+    "approved": 31,
+    "residual": 41
   },
   "rustflags": "--cfg exact_native --cfg exact_typography --cfg exact_scene_admission",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "stock": [
     "snapshot::only_tied_active_titles_need_reading_order",
     "snapshot_tests::a_kind_or_role_uikit_does_not_present_is_refused_by_name",
@@ -49,6 +98,18 @@
     "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
     "tests::two_sessions_have_independent_owned_snapshots"
   ],
+  "stock_image": [
+    "image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated"
+  ],
+  "stock_observed": [
+    "true",
+    "[3, 4] [1, 3]",
+    "[51]",
+    "[]",
+    "[4602678819172646912, 4607182418800017408, 4609434218613702656, 4616189618054758400]",
+    "1 4 1116143616 0 [108, 105, 115, 116, 98, 111, 97, 114, 100]",
+    "1"
+  ],
   "adapted": [
     "snapshot::only_tied_active_titles_need_reading_order",
     "snapshot_tests::a_kind_or_role_uikit_does_not_present_is_refused_by_name",
@@ -61,5 +122,71 @@
     "snapshot_tests::session_snapshot_visit_reorders_syncs_empty_and_populated_scenes",
     "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
     "tests::two_sessions_have_independent_owned_snapshots"
-  ]
+  ],
+  "adapted_image": [
+    "image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated"
+  ],
+  "adapted_observed": [
+    "true",
+    "[3, 4] [1, 3]",
+    "[51]",
+    "[]",
+    "[4602678819172646912, 4607182418800017408, 4609434218613702656, 4616189618054758400]",
+    "1 4 1116143616 0 [108, 105, 115, 116, 98, 111, 97, 114, 100]",
+    "1"
+  ],
+  "adapter_calls": {
+    "apple_snapshot_base": 1,
+    "apple_snapshot_finish": 1,
+    "apple_snapshot_inert": 1,
+    "apple_snapshot_measure": 1,
+    "apple_snapshot_next": 2,
+    "apple_snapshot_pixels": 1,
+    "apple_snapshot_title": 1,
+    "apple_snapshot_visit": 1,
+    "apple_snapshot_visit_reorders": 1,
+    "scene_sparse_update": 1
+  },
+  "bypass": {
+    "apple_snapshot_base": "vectors",
+    "apple_snapshot_finish": "exit",
+    "apple_snapshot_inert": "vectors",
+    "apple_snapshot_measure": "vectors",
+    "apple_snapshot_next": "exit",
+    "apple_snapshot_pixels": "exit",
+    "apple_snapshot_title": "exit",
+    "apple_snapshot_visit": "exit",
+    "apple_snapshot_visit_reorders": "exit",
+    "scene_sparse_update": "vectors"
+  },
+  "replace": {
+    "apple_snapshot_base": "vectors",
+    "apple_snapshot_finish": "exit",
+    "apple_snapshot_inert": "vectors",
+    "apple_snapshot_measure": "vectors",
+    "apple_snapshot_next": "exit",
+    "apple_snapshot_pixels": "exit",
+    "apple_snapshot_title": "exit",
+    "apple_snapshot_visit": "exit",
+    "apple_snapshot_visit_reorders": "exit",
+    "scene_sparse_update": "vectors"
+  },
+  "fallback": {
+    "apple_snapshot_base": "no observed dependence",
+    "apple_snapshot_finish": "no observed dependence",
+    "apple_snapshot_inert": "no observed dependence",
+    "apple_snapshot_measure": "no observed dependence",
+    "apple_snapshot_next": "no observed dependence",
+    "apple_snapshot_pixels": "no observed dependence",
+    "apple_snapshot_title": "no observed dependence",
+    "apple_snapshot_visit": "no observed dependence",
+    "apple_snapshot_visit_reorders": "no observed dependence",
+    "scene_sparse_update": "no observed dependence"
+  },
+  "controls": {
+    "adapter_calls": 10,
+    "bypass": 10,
+    "replace": 10,
+    "fallback": 10
+  }
 }

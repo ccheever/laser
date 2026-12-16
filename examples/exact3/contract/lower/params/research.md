@@ -983,3 +983,226 @@ rung 3 for the two partial rows. All five remain partial.
 The final repository check passed in 21.80 seconds after the coverage
 and harness updates. Each of the five assigned Rust paths appeared
 exactly once in the Exact3 coverage ledgers.
+
+## Live syntax and checked handles after 03cc742837
+
+I read the lead's File, Expr, Attr and Checked transfer rules and used
+the published syntax document, syntax_index and facts services. The
+group imports their declarations. The standalone join takes the
+lead's actual modules, including the checked types dependencies. The
+direct consumer stages the original sibling modules. These paths
+exercise the same production functions.
+
+### Four row commits in source-size order
+
+* At a82eb667f1 the File path reads component and parameter rows, keeps
+  explicit empty identities distinct from missing ones and returns
+  the app design before package designs. Rust packs the fields needed
+  for this operation. It translates the selected ordinals and design
+  IDs to the caller's payloads. Reading a File does not rebuild a
+  checked Forma design.
+* At b84f72880a the variable pass indexes literals by occurrence. The
+  checked case uses an authored File ID and a separate expanded root.
+  K seals and matches the loan, reads the authored identity and
+  releases the loan. Slot zero identifies the caller's opaque type
+  table for this call. No type inference is claimed. K propagates
+  value and initializer flags, skips ordinary computation and
+  condition data, and checks template text separately from holes.
+  Rust still supplies element lists, attribute style flags, operand
+  lists, role and kind information, spans and materialized proposals.
+* At 5a90b02452 the image path visitor computes branch, data, symbol
+  and URL actions in K. It skips the rest of a whole callback subtree
+  using the exclusive end of the indexed use. The first operand of
+  addition and the first part of a template determine whether the
+  source begins with a symbol prefix. The host performs the scoped
+  naming callback. Style changes share one publication batch.
+* At 170bdc323c the motion pass selects parent-local ordinals in K.
+  It preserves repeated attribute names. The pass batches proposals
+  across styles, keyframes and element rows. A component use reports
+  sites without editing the caller's arguments. Rust still supplies
+  the enclosing view traversal, design merge, checked folds, token
+  payloads and component use sites.
+
+Each projection lives for a single synchronous call. The adapter
+assigns IDs as it copies observed fields and keeps the original
+objects alive until the answer returns. Unobserved lists are empty.
+Expression variants outside the observed set use an operand list.
+For typed expressions the inner expression matters and the type is
+opaque. A projected root cannot be used as the full checked File.
+The adapter supplies equality and refusal bits and holds candidate
+payloads. K indexes the original document, matches each parent and
+ordinal, stages accepted value replacements against original IDs,
+commits once and builds a fresh index. It checks source IDs and spans
+again before returning body handles. The adapter consumes the result
+only on success and looks up each returned body. A checked root
+writer, mutable naming service and the Forma and kernel inputs in
+BLOCKERS.md are still needed. None of the five files is complete.
+
+### Additional controls
+
+The first helper fixture needed a declared return type. It now returns
+a boolean and every consumer checks it. The sibling module exercises
+seven new document tests. The generated driver separately checks five
+new ABI results, including duplicate names, changed bodies and
+branch decisions. These witnesses run before the existing million
+iteration groups. They do not extend the random input counts for
+these exports. The direct comparisons and ABI controls alone cannot
+establish rung 3. Only overlapping traces from passing suites count.
+
+### Document bounds and incremental sweep
+
+I ran the 40-fault sample only for file, scan, publish, parts and
+motion_rows. The per-file refusal counts were 39, 38, 33, 38 and 39.
+The respective survivor counts were 1, 2, 7, 2 and 1. No trial timed
+out in this sample. The nonzero kmutate exits are preserved.
+The original sample for the other 24 files stays in oracle/kmutate.tsv.
+Each row's source was checked against the current file and line.
+All 36 survivor keys across both sets have individual explanations
+in mutation-survivors.tsv. The arguments apply to the projections
+in this group, with sufficient allocation space and valid leases.
+
+Cases added after the first sample distinguish empty from absent
+identities, authored from expanded handles, string and template
+prefixes, let initializers from ignored operands, truncated batches
+from exact ones, non-additions from additions and leading holes from
+literal template text. The last fixture checks invalid document
+publication, an invalid parent with zero attributes, and an unowned
+expression after an attribute. The original runner skipped those
+paths. The focused faults on publish line 16 and scan line 78 now
+trap instead of returning the expected refusal. Each motion_rows
+line 13 mutation accepts the invalid ordinal on an empty parent.
+I repeated all 40 seeded trials for each of those three files after
+adding these checks. Two negative visits in scan and parts, and
+the publication guards on a second index, remain unreachable with
+the described input and allocation assumptions.
+
+The first clean check at 170bdc323c passed 166 three-arm tests and
+detected all 63 targeted mutations. It failed reading the result of
+laser_test_cl_params_document_branches in Node. The test grew linear
+memory and the old Uint8Array had detached. That run ended before
+the extra CLI completed. I kept no coverage claim from that attempt.
+After refreshing the view, all 166 exports in the existing Wasm
+binary returned status zero and byte one. At fae5278236 I also moved
+the document bounds fixture into the common replay and direct tests.
+
+### Final verification of the live document path
+
+The clean checkout at fae5278236 passed 21 sibling tests and 167
+combined tests on Native -O3, ASan/UBSan and Pilot. The full Wasm
+runner passed all 167. Every targeted mutation had a complete report
+and at least one failed test. The new mutation fixture was included
+in all modes. The 780 committed vectors matched Rust byte for byte.
+The verifier certified 2,063 of 3,593 sites on the production join
+and 4,012 of 5,865 for Wasm. Both the frozen record import and
+the lead aggregate built. The latter joined 558 files and certified
+31,848 of 50,178 sites. All 29 group sources appeared in its manifest.
+
+The three passing suites reported 205, 25 and 177 passes with 3, 0
+and 2 ignores for contract-lower, exact-core-eval and exact-engine-origin
+respectively. Their successful ABI receipts covered 40, 11 and 18
+distinct entries. All three reached cl_params_file, cl_var_tokens_scan
+and cl_params_publish. The other two new operations ran in the
+generated driver and in the additional CLI. The CLI traced
+cl_params_parts in 48 processes and cl_motion_rows in 31. A failing
+suite cannot supply their missing passing overlap. The same five
+files remain partial at rung 3.
+
+The clean group check exited 1 because the extra contract CLI exited
+101. I reused the unmodified stock7 control described above at the
+same Rust pin, compiler, flags and fixture root. The comparator
+matched all 1,877 reported statuses, 25 completed target summaries
+and six failing targets. The stack overflow makes both logs incomplete.
+The adapter's 36,977,685 Notes instructions exceed the stock result
+by 3,073,900. The stock run also exceeded the 33,762,858 budget.
+Both costs are in oracle/cli-current.json. No budget was adjusted.
+
+The repository check twice ran out of its 60 seconds during LLP
+reference validation. A retry passed unchanged in 51.43 seconds,
+including 22 regression tests and 2,305 reference checks. The
+compiler, source, vector, sibling input and replay hashes match
+evidence.json. All five assigned paths appear once in the ledgers.
+
+## Design, Folding and kernel style after aa4e82d684
+
+I took the four affected files in descending size. For params.rs
+the source book holds parsed records and each selected override in
+one generation. The K materializer emits handles for the original
+and selected design in one arena. The adapter copies the returned
+At fields and dial spans before calling layout and the checker.
+The response writer accepts actual checked CSS, numeric bits and
+icon fields. K seals a fold with the provider and builds a first-name
+index in the existing disjoint token and icon domains. The 5,000
+override probes compare the design presented to layout. They leave
+the checker and range validation in the reference implementation.
+
+For var_tokens.rs, cl_var_tokens_package checks the namespace,
+row framing and tags, and uses the app as the fixed precedence
+table. Token names and icon names belong to different domains.
+Source lines for declarations and each conditional branch use
+cl_source_map_line. The checked declaration zip reads the kind
+of the first tuple. For motion.rs the same package and answer
+paths support forma_folds_timing. The cursor advances through all
+replies, skipping other tuples. The adapter decodes name and
+CSS ranges from the same sealed answer. These projections still
+require the parsed inputs and the checker for each selection.
+
+For scale.rs the kernel provider uses a different column order
+from the schema metric IDs. cl_scale_column gives the spelling,
+and cl_scale_evaluate returns presence plus raw binary32 bits.
+cl_scale_shadow_reason links up to eight box shadows or one text
+shadow and asks the provider for its diagnostic. The original
+source and shadow substitution rows survive until the final edit.
+The adapter still makes the typed batches and carries responses.
+
+The first mixed run found a difference for an unclosed CaLc(radius.full
+in a shadow. Rust's CSS parser implicitly closes the nested function
+and returns 9999px. The linked evaluator reported a syntax error.
+On that status the consumer counts opening parentheses, rejects an
+unmatched closer, and retries the provider with at most 32 closers.
+Regression cases cover that spelling, exact and short scratch and
+excess closing punctuation. All 100,000 mixed scale inputs then
+matched. This covers the tested CSS subset. The retry is a delimiter
+scan and does not implement arbitrary CSS tokenization.
+
+The unmodified provider came from the kernel style vendor script
+with scale and shadows selected. The sibling consumer test imports
+its public records and functions. In the lead's flat join, 181
+symbols collided. A deterministic projection qualifies internal
+names, leaves quoted table data alone and makes the functions
+private. The first projection retained public helpers and failed
+the generated ABI inventory. Hiding those helpers restored the
+exact set of exports. The full gate checks projection equality before
+building. The ABI inventory tests each forwarding site, and separate
+negative controls discard or corrupt individual K answers.
+
+The five new implementation files were sampled with kmutate seed
+1245 and 40 edits each. Three revised suites included extra invalid
+wire and short-output cases. Of 200 mutations, 184 were refused and
+16 survived. None timed out. The archive keeps the results actually
+observed. Added tests do not retroactively change them. Appending
+oracle/provider_tests.lsrk and oracle/edge_tests.lsrk to the production
+join passed all five tests on native, sanitizer and Pilot. The edge
+file covers a short header with no requested values, an undersized
+expression loan and an absent first pair, nested platform calls and short paint loans.
+Future sampling includes these tests. The full archive retains 16 earlier timeouts. No unchanged
+implementation file was resampled.
+
+The first full check at eb426f3105 exposed two independent failures.
+A public Forma arena helper became a host entry in the flat Wasm
+build. It failed before writing new evidence. The sibling module
+still exports both helpers, while the production flat join now
+keeps both private. All 171 Wasm tests passed in a separate build.
+
+The extra CLI ran before that build. Comparing against the pinned
+control found a single added failure, the platform shadow test
+a_platform_colour_named_for_a_base_is_kept_whole. Its native
+color asset is called space.md. The reference must remain intact
+even though the name also denotes a length. The linked shadow
+reader expects a resolved color. The corrected bundle includes
+the kernel resolve entry. K validates the full platform spelling
+with ks_theme_color and lends the fallback to the shadow grammar
+for validation. The output and diagnostic still use the original
+column text. Nested commas are skipped. A registered color profile
+still needs the caller's registry. Direct tests cover both shadow
+kinds, a light-dark fallback, an invalid native name, a truncated
+reference and a reference inside another function.

@@ -1,4 +1,3 @@
-from "types.lsrk" import SesRequest, SesCompletion
 
 // One attempt per epoch. The driver keeps physical handles in slots until
 // K requests disposal or transfers them together to the replay verifier.
@@ -38,7 +37,7 @@ fn ses_host_issue(edit state: SesReplayLaunch, op: u32) -> u32:
 // An absent copy is a successful reply with no handle. A diagnostic is
 // retained across cleanup and wins over any error from Close.
 @export_abi
-pub fn ses_host_complete(edit state: SesReplayLaunch, done: SesCompletion, cancel: bool) -> u32:
+pub fn ses_hosting_complete(edit state: SesReplayLaunch, done: SesCompletion, cancel: bool) -> u32:
 	let r=state.request
 	if r.op==0 or r.session!=done.session or r.epoch!=done.epoch or r.serial!=done.serial: return 2
 	if done.count!=0: return 2

@@ -6,6 +6,12 @@ warning: unused import: `exact_plan::bytecode::instructions`
   |
   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
+warning: unused imports: `active` and `plan as web_plan`
+ --> web/src/app_data_rust_plan.rs:4:13
+  |
+4 | use crate::{active, plan as web_plan};
+  |             ^^^^^^  ^^^^^^^^^^^^^^^^
+
 warning: unused imports: `Opcode` and `Stdlib`
  --> web/src/app_data_rust_plan.rs:6:40
   |
@@ -56,8 +62,8 @@ warning: function `mark` is never used
 43 | pub(crate) fn mark(b: &mut PlanBuilder, selected: &[bool]) -> Vec<(usize, Code)> {
    |               ^^^^
 
-warning: `exact-static-web` (lib) generated 9 warnings (run `cargo fix --lib -p exact-static-web` to apply 4 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 42.89s
+warning: `exact-static-web` (lib) generated 10 warnings (run `cargo fix --lib -p exact-static-web` to apply 5 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 1m 13s
      Running tests/events.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/4be5c389a40531f4/out/events-4be5c389a40531f4)
 
 running 29 tests
@@ -69,7 +75,7 @@ failures:
 
 ---- events_unchanged_pages_keep_all_main_artifacts stdout ----
 
-thread 'events_unchanged_pages_keep_all_main_artifacts' (3795812) panicked at web/tests/events.rs:317:5:
+thread 'events_unchanged_pages_keep_all_main_artifacts' (2269502) panicked at web/tests/events.rs:317:5:
 apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/regions/8MdiLojMMlY77Rp1tz19ri3df77LVlg_CTb0L0O0Jho.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
@@ -165,7 +171,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     events_unchanged_pages_keep_all_main_artifacts
 
-test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 106.84s
+test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 39.59s
 
 error: test failed, to rerun pass `-p exact-static-web --test events`
      Running tests/feed.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/103ac182313face3/out/feed-103ac182313face3)
@@ -182,7 +188,7 @@ feed.brotli = 5052
 feed.script = 16812
 feed.script_brotli = 4777
 
-thread 'feed_closure_and_handwritten_bytes' (3799963) panicked at web/tests/feed.rs:69:5:
+thread 'feed_closure_and_handwritten_bytes' (2270914) panicked at web/tests/feed.rs:69:5:
 feed.raw = 17901: growth needs a recorded exception
 feed.brotli = 5052: growth needs a recorded exception
 feed.script = 16812: growth needs a recorded exception
@@ -194,7 +200,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 
-thread 'seeded_feed_hostless_forced_refresh' (3800464) panicked at web/tests/feed.rs:313:5:
+thread 'seeded_feed_hostless_forced_refresh' (2271269) panicked at web/tests/feed.rs:313:5:
 feed hostless batches: [1]
 
 
@@ -202,7 +208,7 @@ failures:
     feed_closure_and_handwritten_bytes
     seeded_feed_hostless_forced_refresh
 
-test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 12.20s
+test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.72s
 
 error: test failed, to rerun pass `-p exact-static-web --test feed`
      Running tests/finite_values.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7f762fee2a4c7379/out/finite_values-7f762fee2a4c7379)
@@ -220,7 +226,7 @@ failures:
 
 ---- standalone_form_and_static_items_keep_their_script_bounds stdout ----
 
-thread 'standalone_form_and_static_items_keep_their_script_bounds' (3801161) panicked at web/tests/form.rs:364:5:
+thread 'standalone_form_and_static_items_keep_their_script_bounds' (2271801) panicked at web/tests/form.rs:364:5:
 standalone form ships 9664 bytes, above 8,909
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -228,7 +234,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     standalone_form_and_static_items_keep_their_script_bounds
 
-test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 6.77s
+test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 3.43s
 
 error: test failed, to rerun pass `-p exact-static-web --test form`
 error: 3 targets failed:

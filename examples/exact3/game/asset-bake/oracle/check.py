@@ -490,6 +490,68 @@ src = '\n'.join(module(p) for p in Path("modules").read_text().split())
 unit = d / "bake.lsrk"
 unit.write_text(src)
 helpers = "\n"+Path("oracle/replay.lsrk").read_text()+"\n"+Path("oracle/replay_names.lsrk").read_text()
+internal=Path("oracle/internal.lsrk").read_text()
+
+def internal_program():
+    # Pair private dispatch and invalid-argument checks with the two
+    # original vectors that reach the adjacent public cases.
+    fixture=gzip.decompress(Path("oracle/vectors.gz").read_bytes()).decode().splitlines()
+    controls=[r for r in fixture if r.startswith(("budget 0 0 134217728 0 0 0 7b7d ","bundlefault 0 1 "))]
+    assert len(controls)==2
+    return subset(src+helpers+"\n"+internal+"\n"+"\n".join(emit(controls).values()))
+
+
+def capacity_checks():
+    # Keep the cold tests of private work tables out of the 1919 public
+    # and fixture cases. Seed the repeated operator positions separately.
+    plain=Path("oracle/capacity.lsrk").read_text()
+    good=d/"capacity.lsrk"
+    good.write_text(subset(src+"\n"+plain))
+    laser_test(good)
+    probes=[]
+    for function,case,prefix,op,change,positions in [
+        ("ab_inventory","inventory","if state.len<5 or names.len<5"," or "," and ",(1,2,3)),
+        ("ab_schedule","schedule","if rows.len/2<n or order.len<n","<","<=",(1,2)),
+        ("ab_texture_message","reserved","if code>100:",">",">=",(0,)),
+    ]:
+        body=re.search(r'(?m)^(?:pub )?fn '+function+r'\(.*(?:\n(?:\t.*|(?=\n)))*',src)[0]
+        guard,=[l for l in body.splitlines() if l.strip().startswith(prefix)]
+        offsets=[m.start() for m in re.finditer(re.escape(op),guard)]
+        name="test_ab_capacity_"+case
+        test=re.search(r'(?m)^pub fn '+name+r'\(.*(?:\n(?:\t.*|(?=\n)))*',plain)[0]
+        for ordinal in positions:
+            offset=offsets[ordinal]
+            line=guard[:offset]+change+guard[offset+len(op):]
+            variant=function+"_changed_"+str(ordinal)
+            mutated=body.replace(guard,line,1).replace("pub fn ","fn ",1).replace(function+"(",variant+"(",1)
+            probe=test.replace(name+"(",name+"_"+str(ordinal)+"(").replace(function+"(",variant+"(")
+            probes.extend([mutated,"@export_abi",probe])
+    bad=d/"bad_capacity.lsrk"
+    bad.write_text(subset(src+"\n"+"\n".join(probes)))
+    failed=laser_test(bad,negative=True)
+    expected=set(re.findall(r"(?m)^pub fn (test_\w+)\(",bad.read_text()))
+    assert len(expected)==6 and failed==expected,expected-failed
+    return dict(passed=3,refused=len(failed),suite_sha256=hashlib.sha256(good.read_bytes()).hexdigest(),
+                mutation_sha256=hashlib.sha256(bad.read_bytes()).hexdigest())
+
+
+def followup_checks():
+    from followup import followup
+    return followup(src,helpers,d,emit,subset,mutation_suite,laser_test)
+
+
+if mode=="followup":
+    print(capacity_checks())
+    print(followup_checks())
+    sys.exit()
+if mode=="capacity":
+    capacity_checks()
+    sys.exit()
+
+if mode=="internal":
+    unit.write_text(internal_program())
+    laser_test(unit)
+    sys.exit()
 if mode == "replay":
     rows = gzip.decompress(Path("oracle/vectors.gz").read_bytes()).decode().splitlines()
     groups = env.get("AB_GROUPS","").split()
@@ -497,6 +559,8 @@ if mode == "replay":
         rows = [r for r in rows if r.split()[0] in groups]
         assert rows
     program = src + helpers + '\n' + '\n'.join(emit(rows).values())
+    if not groups or set(groups).intersection({"animation","bundlefault"}):
+        program+="\n"+internal
     unit.write_text(subset(program) if groups else program)
     laser_test(unit)
     sys.exit()
@@ -522,6 +586,14 @@ for arch in ["native64", "wasm32"]:
 report["1"] = dict(commands=commands[:], **lean)
 save()
 commands.clear()
+report["capacity"]=capacity_checks()
+report["followup"]=followup_checks()
+private=d/"internal.lsrk"
+private.write_text(internal_program())
+laser_test(private)
+report["internal"]=dict(passed=len(re.findall(r"(?m)^pub fn test_",private.read_text())),
+                        suite_sha256=hashlib.sha256(private.read_bytes()).hexdigest())
+save()
 run("rustc","--edition=2021","-O","oracle/escape.rs","-o",d/"escape")
 assert run(d/"escape")==Path("escape.lsrk").read_text(), "stale Rust Debug escape table"
 vectors = rust("vectors")

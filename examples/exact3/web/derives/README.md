@@ -72,6 +72,18 @@ test arms and the Rust generators. Only [explained equivalents](mutation-survivo
 are accepted. Negative controls that edit the implementation a second
 time run on the original checkout only.
 
+To check every offered edit of a core file against the current, stronger
+command, run this from the group with a writable scratch TMPDIR. An exit
+of one can mean surviving changes. Compare exact edits with the
+[equivalence table](mutation-survivors.tsv). The [audit response](AUDIT-RESPONSE.md)
+distinguishes this command from the historical development wasm sweep.
+
+```sh
+export DERIVES_ROOT="$PWD"
+kmutate graph.lsrk --root . --seed 11 --max 100000 --timeout 900 \
+  --run 'python3 -B oracle/mutate.py' --out "$TMPDIR/graph.tsv"
+```
+
 ## Reproduction
 
 Set the environment in [PORTING.md](../../PORTING.md), including RUST_TREE,
@@ -82,7 +94,8 @@ this directory. The script uses disposable copies under CARGO_TARGET_DIR.
   expressions, active and facts and runs Cargo. It writes [evidence](evidence.json) before
   exiting nonzero for the outstanding web and routes failures. See
   `oracle/*-failure.txt` and the per-test call traces.
-* `./check.sh k` needs no Rust checkout. It uses committed vectors.
+* `./check.sh k` needs no Rust checkout. It uses committed vectors and
+  records [the isolated replay](oracle/k-replay.json).
   `./check.sh replay` also rebuilds the extracted Rust oracles and runs
   kmutate and the expression join. This rewrites evidence for these stages
   only. The full check adds the crate and publisher results.

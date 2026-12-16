@@ -1,0 +1,3 @@
+// PreparedCollection owns this data after validate returns.
+pub record SesOriginPrepared:
+	path: Slice[u8]

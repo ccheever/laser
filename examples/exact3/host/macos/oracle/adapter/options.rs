@@ -23,7 +23,7 @@ pub(crate) fn parse(text:&str,slug:&str)->Result<MacosAppConfig,String>{
     use exact_macos::WorkspaceConfig;
     let (tape,p)=indexed(text).map_err(|e|format!("parse app.json: {e}"))?;
     let s=text.as_bytes();
-    let mut c=MacosAppConfig::defaults_for(slug);
+    let mut c=defaults(slug);
     let mut buf=vec![0;(2*s.len()+4).max(32)];
     let field=|at:u32,slot:u32,dst:&mut [u8]|{
         let n=k::mac_field(s,at,slot,dst).unwrap();

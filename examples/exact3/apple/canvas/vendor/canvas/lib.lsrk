@@ -1,0 +1,74 @@
+from "fields.lsrk" import canvas_Frame
+const canvas_COMPOSITE: Slice[u8]=b"source-over source-in source-out source-atop destination-over destination-in destination-out destination-atop lighter copy xor multiply screen overlay darken lighten color-dodge color-burn hard-light soft-light difference exclusion hue saturation color luminosity"
+const canvas_causes_MOUNT: u8=1
+const canvas_causes_ARGS: u8=2
+const canvas_causes_SIZE: u8=4
+const canvas_causes_FRAME: u8=8
+const canvas_causes_IMAGE: u8=16
+const canvas_causes_FONT: u8=32
+const canvas_causes_STYLE: u8=64
+
+@export_abi
+fn canvas_default_frame() -> canvas_Frame:
+	return canvas_Frame(time: 0.0,mounted: 0.0,cause: 0,width: 0.0,height: 0.0,pixel_width: 0,pixel_height: 0,scale: 0.0)
+
+@export_abi
+fn canvas_composite_clips_extent(k: u32) -> bool:
+	return k==1 or k==2 or k==5 or k==7 or k==9
+
+@export_abi
+fn canvas_causes_has(c,other: u8) -> bool:
+	return other!=0 and (c&other)==other
+
+@export_abi
+fn canvas_causes_with(c,other: u8) -> u8:
+	return c|other
+
+@export_abi
+fn canvas_causes_is_empty(c: u8) -> bool:
+	return c==0
+
+fn canvas_word(table: Slice[u8],index: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var start=0
+	var k=0
+	let end=table.len+1
+	for j in 0..<end:
+		if j==table.len or table[j]==32:
+			if k==index: return canvas_copy(edit dst:,at: 0,s: table.tail(start).take(j-start))
+			k+=1
+			start=j+1
+	return 0
+
+@export_abi
+fn canvas_causes_names(c: u8,primary: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=0
+	for i in 0..<7:
+		if (as_u32(c)&(1<<i))!=0:
+			if p!=0:
+				if p>=dst.len: return 0
+				dst[p]=44
+				p+=1
+			let n=canvas_word(table: b"mount args size frame image font style",index: i,edit dst: dst.tail_mut(p))
+			if n==0: return 0
+			p+=n
+			if primary: return p
+	if primary: return canvas_copy(edit dst:,at: 0,s: b"frame")
+	return p
+
+// Tagged ranges borrow the caller's name and message for this call only.
+@export_abi
+fn canvas_error(dom: bool,name,message: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not canvas_utf8(name) or not canvas_utf8(message): return -2
+	let e=canvas_DrawError(dom:,name_len: name.len,message_len: message.len)
+	var pos=0
+	if e.dom:
+		if dst.len<2 or e.name_len>dst.len-2: return -1
+		pos=canvas_copy(edit dst:,at: 0,s: name)
+		dst[pos]=58
+		dst[pos+1]=32
+		pos+=2
+	if e.message_len>dst.len-pos: return -1
+	return as_i64(canvas_copy(edit dst:,at: pos,s: message))

@@ -44,3 +44,31 @@ fn cs_mg_retired_case(src, data, text, rows, sorted: Slice[u8]) -> bool:
     if result_rows[j+3]-result_rows[j+2]!=size or not text.eq_at(result_rows[j+2],sorted.tail(pos).take(size)): return false
     pos+=size
   return pos==sorted.len
+
+fn cs_mg_press_case(src, owners, attrs, positions, tokens, text, requests: Slice[u8], status: u32, span, want: Slice[u8]) -> bool:
+  var o: FixedArray[u32,512]=fixed_new()
+  var a: FixedArray[u32,512]=fixed_new()
+  var p: FixedArray[u32,128]=fixed_new()
+  var t: FixedArray[u32,2048]=fixed_new()
+  var info: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,2048]=fixed_new()
+  let no=cs_mg_unpack(data: owners, edit dst: o.as_mut_slice())
+  let na=cs_mg_unpack(data: attrs, edit dst: a.as_mut_slice())
+  let np=cs_mg_unpack(data: positions, edit dst: p.as_mut_slice())
+  let nt=cs_mg_unpack(data: tokens, edit dst: t.as_mut_slice())
+  let count=requests.len/4
+  for i in 0..<count:
+    let at=requests.read_u32_le(4*i)*7
+    t[at+5]=0
+    t[at+6]=0
+  for i in 0..<count:
+    let rc=cs_mg_press(src:, o: o.as_slice().take(no), a: a.as_slice().take(na), pos: p.as_slice().take(np), t: t.as_slice().take(nt), text:, edit info: info.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if rc!=1 or info[0]!=requests.read_u32_le(4*i): return false
+    let at=info[0]*7
+    t[at+5]=tokens.read_u32_le(4*(at+5))
+    t[at+6]=tokens.read_u32_le(4*(at+6))
+  let got=cs_mg_press(src:, o: o.as_slice().take(no), a: a.as_slice().take(na), pos: p.as_slice().take(np), t: t.as_slice().take(nt), text:, edit info: info.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if got!=status or info[0]!=want.len or not dst.as_slice().eq_at(0,want): return false
+  if got==0: return true
+  let at=info[1]
+  return a[at+2]==span.read_u32_le(0) and a[at+3]==span.read_u32_le(4) and a[at+4]==span.read_u32_le(8) and a[at+15]==span.read_u32_le(12)

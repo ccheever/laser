@@ -133,19 +133,19 @@ with_math, MathResolver and driver_terminal retain their module owner.
 
 ## Implemented boundaries
 
-The library has 46 ordinary K exports and two native owner methods.
+The library has 51 ordinary K exports and two native owner methods.
 Each slice loan ends when the call returns. Rust holds the solver job,
 host objects and the right to publish results. No K entry point calls back into a Rust implementation.
 
 | Rust module | K entry points | What K decides or writes |
 |---|---|---|
 | templates | cl_columns_install, cl_columns_query, cl_resolve_tracks | Driver check, sorted directory, dynamic lookup, track sizes and repeats |
-| table | cl_order, cl_form_group, cl_place | Caption and section order, row runs, sparse downward spans, coverage and capped lines |
+| table | cl_table_part, cl_table_context, cl_order, cl_form_group, cl_place | Classification, context, caption and section order, row runs, sparse downward spans, coverage and capped lines |
 | terminal | cl_snap_cell, cl_quantize_terminal_style, cl_terminal_kind | Cell rounding, border and kind conversion |
 | inline | cl_face_font_id, cl_paragraph, ClLines.step | Font selection, paragraph routing, settled lines and rollback |
 | leaf | cl_measured, cl_natural_final, ClSizes.step | Measurement policy, size validation, storage and refresh requests |
-| leaf/reservation | cl_res_find, cl_res_index, cl_res_change, cl_reserve_action, cl_reservation_at, cl_reservation_write | Radix index, snapshot request, stale key, refresh and packed interchange |
-| leaf/select | cl_option_labels, cl_select_refresh, cl_select_measure, cl_select_width | Caption order, title fallback, parent refresh and measurement cache |
+| leaf/reservation | cl_res_page, cl_res_find, cl_res_index, cl_res_change, cl_res_chunk, cl_reserve_action, cl_reservation_at, cl_reservation_write | Radix index, snapshot request, stale key, refresh and packed interchange |
+| leaf/select | cl_option_labels, cl_label_chunk, cl_select_refresh, cl_select_measure, cl_select_width | Caption order, title fallback, parent refresh and measurement cache |
 | modal | cl_interior, cl_scroll_bounds | Field insets, scroll padding and saturated overflow bottom |
 | observations | cl_keyboard_depth, cl_shift | Occlusion gap and expansion shift |
 | math | cl_eval_font_ops | Scalar font math, read flags and explicit stack |
@@ -182,11 +182,24 @@ Release both the cursor and its storage on cancellation. Only the Rust
 session can retire holds, restore typed payloads or commit a driver turn.
 The directory loan for grid templates stays immutable after installation.
 It distinguishes missing IDs from empty recipes.
-The reservation index holds a three-word header and three words per
-node. K follows decreasing branch bits in the 64-bit slot and generation
+K assigns a reservation to one sparse page using the high 18 bits
+of each key component. The host allocates four levels of 512 possible
+loan addresses lazily. Each page holds at most 2^28 distinct keys.
+Including the header and all binary branches this needs at most 2^29
+three-word records. The last doubling therefore fits in a u32 word count.
+Each page holds a three-word header and three words per node. K follows decreasing branch bits in the 64-bit slot and generation
 key. The caller retains one Rc at the returned leaf index and clones
 the loans once on the first save request of a turn. Packed export and
 lookup operate on a separate contiguous interchange format.
+
+For live strings longer than 4,096 bytes, K compares reservation
+windows and emits select labels a chunk at a time. A long aggregate
+also switches to windows before either the byte or row loan overflows.
+Byte slices can end inside a scalar. They borrow from valid Rust
+strings, and the adapter materializes a string only after K finishes.
+K carries a match bit across captions and a mismatch bit across windows.
+A final lookahead byte catches a longer current value without scanning
+the rest of that value for every short caption.
 Undo chunks use 64 rows of eight words. Positions for removal tags 2
 and 4 use words 3 and 6 for the high and low halves of usize.
 The adapter keeps a metadata hold at the row index
@@ -205,7 +218,9 @@ provide K_SHELL_ENV for child shells that need the same environment.
 All temporary working trees and compiler products go under the parent of
 CARGO_TARGET_DIR. Use a separate target for each checkout and pin.
 
-Run `./check.sh` from this directory. It verifies the standalone K join
+Run `./check.sh k-only` with RUST_TREE unset to verify, build and
+test the committed K without access to the Rust sources. Run
+`./check.sh` for the full comparison. It verifies the standalone K join
 on both targets, emits native bindings, records Rust vectors, compares
 all non-NaN answers bit for bit, tests native and Wasm, and requires
 each hand edit to fail at least one test. Only typed floating outputs
@@ -213,27 +228,42 @@ may match by NaN class. Signed zeros and integer payloads are exact.
 Math header word zero stores the u16 root and a bit at position 16
 for the x86-64 second-operand tie rule. Without that bit the IEEE
 min/max zero rule applies. Both tie modes run on every K target.
-The Rust comparison selects the native mode.
+An optimized Rust probe measures min and max on all four signed-zero
+pairs. Its signs must predict the 24 viewport and container inversion
+vectors selected for this host.
 
 The generator in oracle/generated.rs compares a million inputs per
 byte entry. It also checks the reservation index under ordered growth,
 deletion and reuse. A separate recorder exercises the real substitutions.
-The check requires completion marks after successful K calls, matches the
-records to Rust, then skips each binding and separately changes a successful
-answer. A changed label must reach the recorded output. Every other
-fault must change a recorded result or cause a checked failure. Production and integration binaries
-use uninstrumented bindings. The targeted edits run alongside a kmutate
-sweep and unchanged Cargo tests on stock and adapted Rust on this
-host. The sweep compares every survivor with the ledger. F11 runs
-separately as a checked version of the bounded multiplication.
-A nonzero exit is expected at the integrated step
-on this pin. The receipt records failures. Full Cargo output stays in
+The ordinary recorder and the traced adapter must agree on every
+native record and the supplementary table and wide-string observations.
+The check extracts the adapter entries from the actual substitutions
+and compares them with oracle/adapter/entries.txt. It adds the standalone
+track resolver. For each entry the bridge first skips the call. Next,
+after a successful K return, it changes a valid answer. The recorder
+must exit normally and report a different value. Selected outputs get
+independent challenges for each of several fields.
+
+For each entry a separately linked caller selects the stock answer at
+the observation following that call. Emitted rows come from the current
+Rust recording and require equal inputs. Private field probes supply
+typed reference values, including explicit bounds for K-only storage.
+The detector must reject each fallback. A separate select control
+recomputes the width inside the adapter using the Rust formula. Only
+these test callers use the traced library. The integrated packages
+use the normal bindings.
+
+The targeted edits run alongside kmutate and the stock and mixed
+package runs. F11 and N11 run separately as reviewed equivalences.
+The comparison fails on a difference in target counts, pass, failure
+or ignore totals, failing names, or exit status. A matching nonempty
+failure set still blocks rung 3. Full Cargo output stays in
 `study/{stock-,}exact-core-*.log` beside the target directory. Run `./check.sh bench`
 for the paired grid-template measurements. After a full run use
 `./check.sh paired` for release timings of table sections, sizes, lines, undo, grid text, scroll interiors, reservation,
 select, mount plus rollback and three bulk insertion sizes in stock and
 mixed drivers. Both print
-CSV. To repeat only the dependency probes run `python3 repro/check.py`.
+CSV. Use `python3 oracle/timing.py` to summarize both saved samples. To repeat only the dependency probes run `python3 repro/check.py`.
 
 Inline capture runs only in the reference tree. It instruments the
 private operations temporarily, verifies the 12 test bodies against
@@ -249,18 +279,28 @@ is conditional in the original build. The oracle includes the original
 select module directly in that case. An additional build compiles the
 adapter with exact_select_control.
 
-The implementation has 1,568 lines of local K including declarations.
+The implementation has 1,652 lines of local K including declarations.
 The remaining K under vendor is copied from eight dependencies at
 49a000de2. The base files also match snapshot 007. The layout join order is committed
-in vendor/layout/join.txt. The oracle has 4,626 lines of executable scaffolding outside
-oracle/adapter, which has 1,421 more. Those counts exclude vectors,
-mutation lists, sample data, the top-level script and generated files.
+in vendor/layout/join.txt. The oracle has 5,248 lines of executable scaffolding outside
+oracle/adapter, which has 1,633 more. Those counts exclude vectors,
+mutation lists, sample data, the top-level script and generated files. The adapter count includes its entry list.
 
 ## Mutation receipts
 
-The per-file result in oracle/sweeps.json includes the compiler pin
-used to seed the faults. Its SHA-256 covers the implementation, the
-exact K test slice with the selected committed vectors, and the Wasm
-runner. The check verifies retained counts against the survivor ledger
-and runs kmutate on new or changed inputs. The evidence separates
-reused files from commands executed during the current check.
+A clean check runs kmutate on every implementation file. The committed
+oracle/sweeps.json is output only. The previous receipts remain in
+oracle/sweeps-update6.json as history. To run the two long stages
+separately use `./check.sh sweep` and `./check.sh targeted`.
+
+An ordinary repeat check uses verified local results in the same
+checkout and scratch directory. Set `CL_RESUME=0` to force a new run.
+The keys cover the pin, compiler and Lean checker bytes, tools, all
+vendored files, committed vectors and the joined tests and code. The
+sweep also checks the fault log, source lines and survivor ledger.
+Evidence distinguishes resumed work and records the targeted hashes.
+
+The per-file command runs only its K slice, guard tests and committed
+vectors in Wasm. It stops on a build error or the first bad answer.
+No Rust rebuild or generated corpus runs inside it. The scheduler
+allows at most two jobs and samples at most 40 faults per file.

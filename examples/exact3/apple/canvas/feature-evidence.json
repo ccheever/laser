@@ -1,37 +1,316 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "flags": "--cfg exact_native --cfg exact_canvas_draw --cfg exact_apple_canvas --cfg exact_canvas_field_events",
-  "args": [
-    "cargo",
-    "test",
-    "--offline",
-    "--locked",
-    "-p",
-    "exact-apple-session",
-    "--features",
-    "canvas-draw",
-    "--lib",
-    "--",
-    "canvas::session_inputs_tests",
-    "min_content_shapes_each_word_once"
-  ],
-  "stock": {
-    "exit": 0,
-    "passed": [
-      "canvas::session_inputs_tests::canvas_return_survives_a_taken_text_publication",
-      "canvas::session_inputs_tests::canvas_runs_queued_text_before_return_and_keeps_press_input",
-      "text::min_content::tests::min_content_shapes_each_word_once"
-    ],
-    "failed": []
+  "lib": {
+    "stock": {
+      "command": "cargo test --offline --locked -p exact-apple-session --features canvas-draw --lib",
+      "flags": "--cfg exact_native --cfg exact_canvas_draw --cfg exact_apple_canvas --cfg exact_canvas_field_events --cfg exact_canvas_seek",
+      "exit": 101,
+      "passed": [
+        "canvas::session_inputs_tests::canvas_return_survives_a_taken_text_publication",
+        "canvas::session_inputs_tests::canvas_runs_queued_text_before_return_and_keeps_press_input",
+        "core_product::mac_text::tests::dynamic_links_alone_do_not_enable_reuse_without_a_list",
+        "core_product::mac_text::tests::seeded_replacement_labels_reuse_only_the_same_full_request_in_one_window",
+        "core_product::mac_text::tests::seeded_style_collisions_evict_and_oversized_labels_bypass",
+        "settings::tests::settings_read_only_the_current_app_and_keep_the_last_bounded_value",
+        "snapshot_tests::a_nodes_place_follows_the_applied_scenes_order",
+        "snapshot_tests::no_parent_is_outside_the_entire_wire_node_space",
+        "snapshot_tests::node_zero_parent_is_distinct_from_no_parent",
+        "snapshot_tests::parent_only_removal_needs_the_scene_consumer_to_cascade",
+        "snapshot_tests::scroll_extent_accounts_for_negative_and_rtl_origins",
+        "tests::a_page_table_does_not_require_list_seek",
+        "tests::invalid_boot_is_refused_before_a_scene_is_published",
+        "tests::list_reveal_wire_keeps_the_row_and_distinguishes_alignment_from_signed_offsets",
+        "text::min_content::tests::min_content_shapes_each_word_once",
+        "window::an_opened_url_keeps_each_scalar_between_its_start_and_open_words",
+        "window::relative_scroll_wire_keeps_the_node_and_both_fractional_deltas_together"
+      ],
+      "failed": [
+        "snapshot_tests::a_kind_or_role_uikit_does_not_present_is_refused_by_name",
+        "tests::a_pushed_url_the_location_table_refuses_is_a_refused_turn_on_a_device_host",
+        "tests::a_reported_location_refusal_does_not_become_a_later_apply_error",
+        "tests::a_resized_session_publishes_the_kernels_layout_at_the_new_viewport",
+        "tests::a_url_in_a_registered_scheme_opens_its_location_cold_and_warm",
+        "tests::an_invalid_resize_is_refused_and_publishes_nothing",
+        "tests::an_untaken_revision_is_replaced_and_still_follows_the_last_taken",
+        "tests::c_revision_outlives_its_session_until_release",
+        "tests::exact_session_text_accepts_null_empty_utf8_buffer_and_rejects_null_nonempty",
+        "tests::fixed_session_forgets_finished_turns",
+        "tests::fixed_session_forgets_through_inspection_and_fixtures",
+        "tests::fixed_session_keeps_turns_when_requested",
+        "tests::forgetting_with_a_reader_loses_fixed_session_history",
+        "tests::keeping_without_a_reader_exceeds_the_fixed_session_bound",
+        "tests::notes_fixture_carrier_delivers_without_a_swift_url",
+        "tests::refused_change_recovers_whole_and_a_dropped_refusal_stalls",
+        "tests::refused_drive_open_reports_once_then_quiet_take_has_no_apply_error",
+        "tests::seeded_haptic_commands_drain_once_in_order_without_consuming_other_commands",
+        "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
+        "tests::styled_selected_with_lists_registry_emits_row_pairs_while_without_lists_emits_none",
+        "tests::the_registrys_core_selection_publishes_deterministically",
+        "tests::two_sessions_have_independent_owned_snapshots",
+        "tests::unknown_location_names_its_fix_and_changes_no_revision",
+        "tests::withheld_acknowledgement_keeps_the_shown_revision_during_two_updates"
+      ],
+      "ignored": [],
+      "errors": [],
+      "diagnostics": [
+        "a canvas is refused and nothing is applied",
+        "called `Result::unwrap()` on an `Err` value: \"create this product with its selected canvas constructor\""
+      ]
+    },
+    "adapted": {
+      "command": "cargo test --offline --locked -p exact-apple-session --features canvas-draw --lib",
+      "flags": "--cfg exact_native --cfg exact_canvas_draw --cfg exact_apple_canvas --cfg exact_canvas_field_events --cfg exact_canvas_seek",
+      "exit": 101,
+      "passed": [
+        "canvas::session_inputs_tests::canvas_return_survives_a_taken_text_publication",
+        "canvas::session_inputs_tests::canvas_runs_queued_text_before_return_and_keeps_press_input",
+        "core_product::mac_text::tests::dynamic_links_alone_do_not_enable_reuse_without_a_list",
+        "core_product::mac_text::tests::seeded_replacement_labels_reuse_only_the_same_full_request_in_one_window",
+        "core_product::mac_text::tests::seeded_style_collisions_evict_and_oversized_labels_bypass",
+        "settings::tests::settings_read_only_the_current_app_and_keep_the_last_bounded_value",
+        "snapshot_tests::a_nodes_place_follows_the_applied_scenes_order",
+        "snapshot_tests::no_parent_is_outside_the_entire_wire_node_space",
+        "snapshot_tests::node_zero_parent_is_distinct_from_no_parent",
+        "snapshot_tests::parent_only_removal_needs_the_scene_consumer_to_cascade",
+        "snapshot_tests::scroll_extent_accounts_for_negative_and_rtl_origins",
+        "tests::a_page_table_does_not_require_list_seek",
+        "tests::invalid_boot_is_refused_before_a_scene_is_published",
+        "tests::list_reveal_wire_keeps_the_row_and_distinguishes_alignment_from_signed_offsets",
+        "text::min_content::tests::min_content_shapes_each_word_once",
+        "window::an_opened_url_keeps_each_scalar_between_its_start_and_open_words",
+        "window::relative_scroll_wire_keeps_the_node_and_both_fractional_deltas_together"
+      ],
+      "failed": [
+        "snapshot_tests::a_kind_or_role_uikit_does_not_present_is_refused_by_name",
+        "tests::a_pushed_url_the_location_table_refuses_is_a_refused_turn_on_a_device_host",
+        "tests::a_reported_location_refusal_does_not_become_a_later_apply_error",
+        "tests::a_resized_session_publishes_the_kernels_layout_at_the_new_viewport",
+        "tests::a_url_in_a_registered_scheme_opens_its_location_cold_and_warm",
+        "tests::an_invalid_resize_is_refused_and_publishes_nothing",
+        "tests::an_untaken_revision_is_replaced_and_still_follows_the_last_taken",
+        "tests::c_revision_outlives_its_session_until_release",
+        "tests::exact_session_text_accepts_null_empty_utf8_buffer_and_rejects_null_nonempty",
+        "tests::fixed_session_forgets_finished_turns",
+        "tests::fixed_session_forgets_through_inspection_and_fixtures",
+        "tests::fixed_session_keeps_turns_when_requested",
+        "tests::forgetting_with_a_reader_loses_fixed_session_history",
+        "tests::keeping_without_a_reader_exceeds_the_fixed_session_bound",
+        "tests::notes_fixture_carrier_delivers_without_a_swift_url",
+        "tests::refused_change_recovers_whole_and_a_dropped_refusal_stalls",
+        "tests::refused_drive_open_reports_once_then_quiet_take_has_no_apply_error",
+        "tests::seeded_haptic_commands_drain_once_in_order_without_consuming_other_commands",
+        "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
+        "tests::styled_selected_with_lists_registry_emits_row_pairs_while_without_lists_emits_none",
+        "tests::the_registrys_core_selection_publishes_deterministically",
+        "tests::two_sessions_have_independent_owned_snapshots",
+        "tests::unknown_location_names_its_fix_and_changes_no_revision",
+        "tests::withheld_acknowledgement_keeps_the_shown_revision_during_two_updates"
+      ],
+      "ignored": [],
+      "errors": [],
+      "diagnostics": [
+        "a canvas is refused and nothing is applied",
+        "called `Result::unwrap()` on an `Err` value: \"create this product with its selected canvas constructor\""
+      ]
+    }
   },
-  "adapted": {
-    "exit": 0,
-    "passed": [
-      "canvas::session_inputs_tests::canvas_return_survives_a_taken_text_publication",
-      "canvas::session_inputs_tests::canvas_runs_queued_text_before_return_and_keeps_press_input",
-      "text::min_content::tests::min_content_shapes_each_word_once"
-    ],
-    "failed": []
+  "focused": {
+    "stock": {
+      "command": "cargo test --offline --locked -p exact-apple-session --features canvas-draw --lib -- canvas::session_inputs_tests min_content_shapes_each_word_once",
+      "flags": "--cfg exact_native --cfg exact_canvas_draw --cfg exact_apple_canvas --cfg exact_canvas_field_events --cfg exact_canvas_seek",
+      "exit": 0,
+      "passed": [
+        "canvas::session_inputs_tests::canvas_return_survives_a_taken_text_publication",
+        "canvas::session_inputs_tests::canvas_runs_queued_text_before_return_and_keeps_press_input",
+        "text::min_content::tests::min_content_shapes_each_word_once"
+      ],
+      "failed": [],
+      "ignored": [],
+      "errors": []
+    },
+    "adapted": {
+      "command": "cargo test --offline --locked -p exact-apple-session --features canvas-draw --lib -- canvas::session_inputs_tests min_content_shapes_each_word_once",
+      "flags": "--cfg exact_native --cfg exact_canvas_draw --cfg exact_apple_canvas --cfg exact_canvas_field_events --cfg exact_canvas_seek",
+      "exit": 0,
+      "passed": [
+        "canvas::session_inputs_tests::canvas_return_survives_a_taken_text_publication",
+        "canvas::session_inputs_tests::canvas_runs_queued_text_before_return_and_keeps_press_input",
+        "text::min_content::tests::min_content_shapes_each_word_once"
+      ],
+      "failed": [],
+      "ignored": [],
+      "errors": []
+    }
+  },
+  "default": {
+    "stock": {
+      "command": "cargo test --offline --locked -p exact-apple-session --lib",
+      "flags": "",
+      "exit": 0,
+      "passed": [
+        "core_product::mac_text::tests::dynamic_links_alone_do_not_enable_reuse_without_a_list",
+        "core_product::mac_text::tests::seeded_replacement_labels_reuse_only_the_same_full_request_in_one_window",
+        "core_product::mac_text::tests::seeded_style_collisions_evict_and_oversized_labels_bypass",
+        "identifiers::tests::publish_emits_only_changed_identifiers_unless_seeded",
+        "links::tests::border_grid_belongs_only_to_its_selected_session",
+        "links::tests::list_and_request_rows_record_selection_flags",
+        "links::tests::the_c_constructor_opens_root_by_default",
+        "settings::tests::settings_read_only_the_current_app_and_keep_the_last_bounded_value",
+        "snapshot_tests::a_kind_or_role_uikit_does_not_present_is_refused_by_name",
+        "snapshot_tests::a_nodes_place_follows_the_applied_scenes_order",
+        "snapshot_tests::no_parent_is_outside_the_entire_wire_node_space",
+        "snapshot_tests::node_zero_parent_is_distinct_from_no_parent",
+        "snapshot_tests::parent_only_removal_needs_the_scene_consumer_to_cascade",
+        "snapshot_tests::scroll_extent_accounts_for_negative_and_rtl_origins",
+        "tests::a_page_table_does_not_require_list_seek",
+        "tests::a_pushed_url_the_location_table_refuses_is_a_refused_turn_on_a_device_host",
+        "tests::a_reported_location_refusal_does_not_become_a_later_apply_error",
+        "tests::a_resized_session_publishes_the_kernels_layout_at_the_new_viewport",
+        "tests::a_url_in_a_registered_scheme_opens_its_location_cold_and_warm",
+        "tests::an_invalid_resize_is_refused_and_publishes_nothing",
+        "tests::an_untaken_revision_is_replaced_and_still_follows_the_last_taken",
+        "tests::c_revision_outlives_its_session_until_release",
+        "tests::exact_session_text_accepts_null_empty_utf8_buffer_and_rejects_null_nonempty",
+        "tests::fixed_session_forgets_finished_turns",
+        "tests::fixed_session_forgets_through_inspection_and_fixtures",
+        "tests::fixed_session_keeps_turns_when_requested",
+        "tests::forgetting_with_a_reader_loses_fixed_session_history",
+        "tests::invalid_boot_is_refused_before_a_scene_is_published",
+        "tests::keeping_without_a_reader_exceeds_the_fixed_session_bound",
+        "tests::list_reveal_wire_keeps_the_row_and_distinguishes_alignment_from_signed_offsets",
+        "tests::notes_fixture_carrier_delivers_without_a_swift_url",
+        "tests::refused_change_recovers_whole_and_a_dropped_refusal_stalls",
+        "tests::refused_drive_open_reports_once_then_quiet_take_has_no_apply_error",
+        "tests::seeded_haptic_commands_drain_once_in_order_without_consuming_other_commands",
+        "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
+        "tests::styled_selected_with_lists_registry_emits_row_pairs_while_without_lists_emits_none",
+        "tests::the_registrys_core_selection_publishes_deterministically",
+        "tests::two_sessions_have_independent_owned_snapshots",
+        "tests::unknown_location_names_its_fix_and_changes_no_revision",
+        "tests::withheld_acknowledgement_keeps_the_shown_revision_during_two_updates",
+        "window::an_opened_url_keeps_each_scalar_between_its_start_and_open_words",
+        "window::relative_scroll_wire_keeps_the_node_and_both_fractional_deltas_together"
+      ],
+      "failed": [],
+      "ignored": [],
+      "errors": []
+    },
+    "adapted": {
+      "command": "cargo test --offline --locked -p exact-apple-session --lib",
+      "flags": "",
+      "exit": 0,
+      "passed": [
+        "core_product::mac_text::tests::dynamic_links_alone_do_not_enable_reuse_without_a_list",
+        "core_product::mac_text::tests::seeded_replacement_labels_reuse_only_the_same_full_request_in_one_window",
+        "core_product::mac_text::tests::seeded_style_collisions_evict_and_oversized_labels_bypass",
+        "identifiers::tests::publish_emits_only_changed_identifiers_unless_seeded",
+        "links::tests::border_grid_belongs_only_to_its_selected_session",
+        "links::tests::list_and_request_rows_record_selection_flags",
+        "links::tests::the_c_constructor_opens_root_by_default",
+        "settings::tests::settings_read_only_the_current_app_and_keep_the_last_bounded_value",
+        "snapshot_tests::a_kind_or_role_uikit_does_not_present_is_refused_by_name",
+        "snapshot_tests::a_nodes_place_follows_the_applied_scenes_order",
+        "snapshot_tests::no_parent_is_outside_the_entire_wire_node_space",
+        "snapshot_tests::node_zero_parent_is_distinct_from_no_parent",
+        "snapshot_tests::parent_only_removal_needs_the_scene_consumer_to_cascade",
+        "snapshot_tests::scroll_extent_accounts_for_negative_and_rtl_origins",
+        "tests::a_page_table_does_not_require_list_seek",
+        "tests::a_pushed_url_the_location_table_refuses_is_a_refused_turn_on_a_device_host",
+        "tests::a_reported_location_refusal_does_not_become_a_later_apply_error",
+        "tests::a_resized_session_publishes_the_kernels_layout_at_the_new_viewport",
+        "tests::a_url_in_a_registered_scheme_opens_its_location_cold_and_warm",
+        "tests::an_invalid_resize_is_refused_and_publishes_nothing",
+        "tests::an_untaken_revision_is_replaced_and_still_follows_the_last_taken",
+        "tests::c_revision_outlives_its_session_until_release",
+        "tests::exact_session_text_accepts_null_empty_utf8_buffer_and_rejects_null_nonempty",
+        "tests::fixed_session_forgets_finished_turns",
+        "tests::fixed_session_forgets_through_inspection_and_fixtures",
+        "tests::fixed_session_keeps_turns_when_requested",
+        "tests::forgetting_with_a_reader_loses_fixed_session_history",
+        "tests::invalid_boot_is_refused_before_a_scene_is_published",
+        "tests::keeping_without_a_reader_exceeds_the_fixed_session_bound",
+        "tests::list_reveal_wire_keeps_the_row_and_distinguishes_alignment_from_signed_offsets",
+        "tests::notes_fixture_carrier_delivers_without_a_swift_url",
+        "tests::refused_change_recovers_whole_and_a_dropped_refusal_stalls",
+        "tests::refused_drive_open_reports_once_then_quiet_take_has_no_apply_error",
+        "tests::seeded_haptic_commands_drain_once_in_order_without_consuming_other_commands",
+        "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
+        "tests::styled_selected_with_lists_registry_emits_row_pairs_while_without_lists_emits_none",
+        "tests::the_registrys_core_selection_publishes_deterministically",
+        "tests::two_sessions_have_independent_owned_snapshots",
+        "tests::unknown_location_names_its_fix_and_changes_no_revision",
+        "tests::withheld_acknowledgement_keeps_the_shown_revision_during_two_updates",
+        "window::an_opened_url_keeps_each_scalar_between_its_start_and_open_words",
+        "window::relative_scroll_wire_keeps_the_node_and_both_fractional_deltas_together"
+      ],
+      "failed": [],
+      "ignored": [],
+      "errors": []
+    }
+  },
+  "dependent": {
+    "stock": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test canvas_2d",
+      "flags": "",
+      "exit": 0,
+      "passed": [
+        "recorded_commands_admit_the_map_subset_and_name_unsupported_operations",
+        "the_recorded_replay_names_each_other_opcode",
+        "unsupported_canvases_are_named_before_bundle_assembly"
+      ],
+      "failed": [],
+      "ignored": [
+        "recorded_canvas_matches_core_graphics",
+        "resident_catalogue_requires_registered_drawers"
+      ],
+      "errors": []
+    },
+    "adapted": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test canvas_2d",
+      "flags": "",
+      "exit": 0,
+      "passed": [
+        "recorded_commands_admit_the_map_subset_and_name_unsupported_operations",
+        "the_recorded_replay_names_each_other_opcode",
+        "unsupported_canvases_are_named_before_bundle_assembly"
+      ],
+      "failed": [],
+      "ignored": [
+        "recorded_canvas_matches_core_graphics",
+        "resident_catalogue_requires_registered_drawers"
+      ],
+      "errors": []
+    }
+  },
+  "inputs": {
+    "stock": {
+      "command": "cargo test --offline --locked -p exact-apple-inputs --features exact-apple-session/canvas-draw --lib canvas_wake_drains_queued_input",
+      "flags": "--cfg exact_native --cfg exact_canvas_draw --cfg exact_apple_canvas --cfg exact_canvas_field_events --cfg exact_canvas_seek",
+      "exit": 101,
+      "passed": [],
+      "failed": [],
+      "ignored": [],
+      "errors": [
+        "error[E0308]: mismatched types",
+        "error[E0425]: cannot find function `exact_clock_shown_create_inputs_dialogs` in module `captured::dialogs`"
+      ],
+      "diagnostics": [
+        "    |             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`"
+      ]
+    },
+    "adapted": {
+      "command": "cargo test --offline --locked -p exact-apple-inputs --features exact-apple-session/canvas-draw --lib canvas_wake_drains_queued_input",
+      "flags": "--cfg exact_native --cfg exact_canvas_draw --cfg exact_apple_canvas --cfg exact_canvas_field_events --cfg exact_canvas_seek",
+      "exit": 101,
+      "passed": [],
+      "failed": [],
+      "ignored": [],
+      "errors": [
+        "error[E0308]: mismatched types",
+        "error[E0425]: cannot find function `exact_clock_shown_create_inputs_dialogs` in module `captured::dialogs`"
+      ],
+      "diagnostics": [
+        "    |             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`"
+      ]
+    }
   }
 }

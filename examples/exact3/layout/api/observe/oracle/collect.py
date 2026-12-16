@@ -8,7 +8,7 @@ def install(src):
     s=replace_fn(f.read_text().replace('self.save_observed_for_txn(node);','self.save_observed_for_txn(node); crate::fragment::begin_actions();'),'record_observation_inner',lambda b:Path('oracle/record.rs').read_text().replace('BODY',b))
     s=replace_fn(s,'parent_summary_eq',lambda b:Path('oracle/summary.rs').read_text().replace('BODY',b))
     f.write_text(s)
-    with (src/'children.rs').open('a') as dst:dst.write('\n'+Path('oracle/children_cases.rs').read_text())
+    with (src/'children.rs').open('a') as dst:dst.write('\n'+'fn observed_step(j:&LayoutJob,node:NodeKey,obs:&ObservedNode)->u64 {if j.asked_above(node,obs,false).is_ok() {2} else {0}}\nfn observed_next(s:&Saved)->u64 {s.next as u64}\n'+Path('oracle/children_cases.rs').read_text())
     with (src/'state.rs').open('a') as dst:
         dst.write('\nuse super::obs_wire;\n'+Path('oracle/adapter/state.rs').read_text().split('mod compare;')[1]+Path('oracle/state_cases.rs').read_text())
     log=OUT/'observed.txt'

@@ -2,7 +2,8 @@
 
 Run `"$LASER" check repro/phase.lsrk` and the same command with
 `poll`, `reply`, `hit` and `admit` in place of `phase`. The first
-two show the missing callback type syntax. The other three show
+two isolate a host callback at an exported boundary. Private functions
+can accept a statically named K target in this compiler. The other three show
 the direct dependency interfaces a full K implementation would use.
 Their missing types are dependency gaps. These are negative examples
 outside the library and the test join.

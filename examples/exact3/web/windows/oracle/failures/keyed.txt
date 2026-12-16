@@ -1,18 +1,43 @@
+    Blocking waiting for file lock on package cache
+warning: unused import: `NodeType`
+ --> web/src/list_window.rs:4:37
+  |
+4 | use exact_kernel_style::{Dimension, NodeType, PropId, RowValue, StyleId, StyleProps, StyleValue};
+  |                                     ^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `BindingKind`, `EventKind`, and `RegionKind`
+ --> web/src/list_window.rs:5:18
+  |
+5 | use exact_plan::{BindingKind, EventKind, NodesId, NodesRow, Opcode, RegionKind, RegionsId, Value};
+  |                  ^^^^^^^^^^^  ^^^^^^^^^                             ^^^^^^^^^^
+
+warning: unused import: `std::collections::BTreeMap`
+ --> web/src/list_window.rs:6:5
+  |
+6 | use std::collections::BTreeMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
 warning: unused import: `Selection`
  --> web/src/list_window_lazy.rs:2:26
   |
 2 | use crate::list_window::{Selection, Window};
   |                          ^^^^^^^^^
-  |
-  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
-warning: unused import: `NodeType`
+warning: unused imports: `NodeType` and `PropId`
  --> web/src/list_window_lazy.rs:4:26
   |
 4 | use exact_kernel_style::{NodeType, PropId};
-  |                          ^^^^^^^^
+  |                          ^^^^^^^^  ^^^^^^
 
-warning: unused imports: `ColorValue`, `Column`, `generated::MetricValue`, `roles`, and `self`
+warning: unused imports: `BindingKind`, `EventKind`, and `NodesRow`
+ --> web/src/list_window_lazy.rs:5:18
+  |
+5 | use exact_plan::{BindingKind, EventKind, NodesId, NodesRow, Opcode};
+  |                  ^^^^^^^^^^^  ^^^^^^^^^           ^^^^^^^^
+
+warning: unused imports: `ColorValue`, `Column`, `Unit`, `generated::MetricValue`, `roles`, `self`, and `self`
   --> web/src/grouped.rs:6:5
    |
  6 |     generated::MetricValue,
@@ -21,31 +46,38 @@ warning: unused imports: `ColorValue`, `Column`, `generated::MetricValue`, `role
  8 |         metrics::{self, Column},
    |                   ^^^^  ^^^^^^
  9 |         relative::{self, Unit},
+   |                    ^^^^  ^^^^
 10 |         roles,
    |         ^^^^^
 11 |     },
 12 |     ColorValue, NodeType, PropId, StyleId,
    |     ^^^^^^^^^^
 
-warning: unused imports: `HashMap`, `HashSet`, and `fmt::Write`
-  --> web/src/grouped.rs:18:39
+warning: unused import: `ArmsId`
+  --> web/src/grouped.rs:15:5
+   |
+15 |     ArmsId, BindingKind, BindingsId, Code, NodesId, Opcode, RegionKind, StrId, Value,
+   |     ^^^^^^
+
+warning: unused imports: `BTreeSet`, `HashMap`, `HashSet`, and `fmt::Write`
+  --> web/src/grouped.rs:18:29
    |
 18 |     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
-   |                                       ^^^^^^^  ^^^^^^^
+   |                             ^^^^^^^^  ^^^^^^^  ^^^^^^^
 19 |     fmt::Write,
    |     ^^^^^^^^^^
 
-warning: unused imports: `BindingKind` and `Opcode`
+warning: unused imports: `BindingKind`, `EventKind`, and `Opcode`
  --> web/src/height_drag.rs:5:18
   |
 5 | use exact_plan::{BindingKind, EventKind, NodesId, Opcode};
-  |                  ^^^^^^^^^^^                      ^^^^^^
+  |                  ^^^^^^^^^^^  ^^^^^^^^^           ^^^^^^
 
-warning: unused import: `fmt::Write`
- --> web/src/height_drag.rs:7:34
+warning: unused imports: `collections::BTreeMap` and `fmt::Write`
+ --> web/src/height_drag.rs:7:11
   |
 7 | use std::{collections::BTreeMap, fmt::Write};
-  |                                  ^^^^^^^^^^
+  |           ^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^
 
 warning: associated items `start_only`, `uniform`, and `nonzero` are never used
   --> web/src/reach.rs:47:19
@@ -65,16 +97,22 @@ warning: associated items `start_only`, `uniform`, and `nonzero` are never used
    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: method `estimated` is never used
-   --> web/src/list_window.rs:446:19
+   --> web/src/list_window.rs:415:19
     |
-352 | impl Selection {
+321 | impl Selection {
     | -------------- method in this implementation
 ...
-446 |     pub(crate) fn estimated(self) -> bool {
+415 |     pub(crate) fn estimated(self) -> bool {
     |                   ^^^^^^^^^
 
-warning: `exact-static-web` (lib) generated 8 warnings (run `cargo fix --lib -p exact-static-web` to apply 6 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 0.34s
+warning: function `is_prop` is never used
+   --> web/src/grouped.rs:132:4
+    |
+132 | fn is_prop(binding: &exact_plan::BindingsRow, id: PropId) -> bool {
+    |    ^^^^^^^
+
+warning: `exact-static-web` (lib) generated 14 warnings (run `cargo fix --lib -p exact-static-web` to apply 11 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 3.73s
      Running tests/keyed-stack.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/522c9192b442e6ce/out/keyed_stack-522c9192b442e6ce)
 
 running 1 test
@@ -84,7 +122,7 @@ failures:
 
 ---- publish_keyed_stack_cases stdout ----
 
-thread 'publish_keyed_stack_cases' (3859206) panicked at web/tests/keyed-stack.rs:17:5:
+thread 'publish_keyed_stack_cases' (1315589) panicked at web/tests/keyed-stack.rs:17:5:
 assertion `left == right` failed:             if visit.name == "start"
               button press=increment testId="increment"
                 text "Increment"
@@ -97,7 +135,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     publish_keyed_stack_cases
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
 error: test failed, to rerun pass `-p exact-static-web --test keyed-stack`
 error: 1 target failed:

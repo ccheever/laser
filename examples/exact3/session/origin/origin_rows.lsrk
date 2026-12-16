@@ -1,0 +1,19 @@
+// Group-local state. Host operation results borrow these generated records.
+pub record SesOriginWalk:
+	op: u32
+	length: u32
+	leaf: u32
+
+pub record SesOriginHost:
+	variant: u32
+	name: u32
+	value: u32
+	test_id: u32
+	property: u32
+	range: u32
+	bounds: u32
+	step: u32
+
+pub record SesOriginRead:
+	tag: u32
+	count: u32

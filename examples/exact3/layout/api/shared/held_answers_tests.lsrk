@@ -14,8 +14,12 @@ pub fn test_la_held_abandon() -> bool:
 	var owner=la_held_answers(key)
 	var source=LaOptionalId(present: true, id: la_graph_allocate(edit slots: slots.as_mut_slice()))
 	var hold=la_held_fragment_empty(key)
+	var none=LaOptionalId(present: false, id: 0)
+	if la_held_root_take(edit hold:, key:, edit source: none) or hold.live: return false
 	if la_held_root_take(edit hold:, key: wrong, edit source:): return false
 	if not la_held_root_take(edit hold:, key:, edit source:) or source.present or hold.id!=0: return false
+	if la_held_root_drop(edit hold:, key:, arena:, queue:, edit slots: slots.as_mut_slice().take_mut(33), edit fifo: fifo.as_mut_slice()): return false
+	if not hold.live or fifo[0]!=0: return false
 	if la_held_root_drop(edit hold:, key: wrong, arena:, queue:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return false
 	if not la_held_root_drop(edit hold:, key:, arena:, queue:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return false
 	if hold.live or fifo[1]!=0x100000000: return false
@@ -23,6 +27,17 @@ pub fn test_la_held_abandon() -> bool:
 	let id=la_space_interner_intern_hashed(edit a: spaces.as_mut_slice(), value: space, hash: la_constraint_space_hash(space))
 	if id==LA_LISTS_NONE: return false
 	var q=la_layout_job_txn_revalidate_roots(key: LaNodeKey(index: 32, generation: 1), root: false, questions: 6, inside: false)
+	var bad=q
+	bad.root=true
+	if la_held_abandon(owner:, key:, arena:, queue:, edit q: bad, edit answers: answers.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return false
+	if la_held_abandon(owner:, key: wrong, arena:, queue:, edit q:, edit answers: answers.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return false
+	for i in 0..<3:
+		bad=q
+		if i==0: bad.action=0
+		if i==1: bad.questions=7
+		if i==2: bad.answered=7
+		if la_held_park(edit owner:, key:, edit rows:, edit q: bad, edit answers: answers.as_mut_slice()): return false
+	if la_held_park(edit owner:, key:, edit rows:, edit q:, edit answers: answers.as_mut_slice().take_mut(11)) or owner.parked: return false
 	var counts=la_txn_result(LaSpan(start: 0, count: 0))
 	for i in 0..<6:
 		var kind: u32=1
@@ -39,6 +54,13 @@ pub fn test_la_held_abandon() -> bool:
 		if la_held_park(edit owner:, key: wrong, edit rows:, edit q:, edit answers: answers.as_mut_slice()): return false
 		if not la_held_park(edit owner:, key:, edit rows:, edit q:, edit answers: answers.as_mut_slice()): return false
 		if not owner.parked or owner.boundary.answered!=i+1 or q.answered!=0 or answers[6+i]!=0: return false
+		bad=q
+		bad.action=LA_TXN_INSTALL
+		if la_held_resume(edit owner:, key:, edit rows:, edit q: bad, edit answers: answers.as_mut_slice()): return false
+		bad=q
+		bad.answered=1
+		if la_held_resume(edit owner:, key:, edit rows:, edit q: bad, edit answers: answers.as_mut_slice()): return false
+		if la_held_abandon(owner:, key:, arena:, queue:, edit q:, edit answers: answers.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return false
 		if la_held_resume(edit owner:, key:, edit rows:, edit q:, edit answers: answers.as_mut_slice().take_mut(11)): return false
 		if la_held_resume(edit owner:, key: wrong, edit rows:, edit q:, edit answers: answers.as_mut_slice()): return false
 		if not la_held_resume(edit owner:, key:, edit rows:, edit q:, edit answers: answers.as_mut_slice()): return false

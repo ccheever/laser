@@ -172,7 +172,7 @@ used the committed sources and vectors. The scratch mirror compiled
 with the state-schema feature. Cargo warned that the engine's original
 optional exact-plan-observe dependency was unused after replacement.
 
-## Ownership comparison at 3214567e
+## Earlier ownership comparison at 3214567e
 
 K now owns the file pool, the sorted ledger and its text, cursor and
 grant reuse, the complete mount traversal and the exclusion worklist.
@@ -230,7 +230,96 @@ required provider. The complete join
 stopped at the duplicate CeProjection declaration in types.lsrk and
 snapshot/mount.lsrk. Neither declaration belongs to inspection.
 
+## Shared engine, journal and snapshot reads
+
+At aa4e82d684 the lead's combined.py assembled all 255 inputs. Laser
+checked that program with zero diagnostics. The earlier CeProjection
+collision is resolved. The isolated join uses the same shell,
+journal_store, projection_store and views definitions as the lead.
+The scratch installer updates engine construction, successful launch,
+terminal reload, retirement and release. It exposes two read-only
+iterators over the already built style snapshot. All edits to the
+Rust engine are in scratch. The reset restores those sources from
+the pin before the next stock capture.
+
+A turn index is absolute. TurnLog::next_index adds the forgotten count
+to the dense retained length. Forgetting drains only a prefix. K checks
+the lower bound before asking ce_turn_suffix for a position because
+the suffix operation clamps an earlier index to the first retained row.
+The payload handle is one based. This removes the per-read vector of
+all absolute indices. A Rust Turn still supplies its write slot names.
+
+The shell stores the reader's presence through open and detach. K uses
+that state for the directory loan, projection request, visit update and
+stamp decision. The projection still runs in Rust. K builds a read-local
+snapshot descriptor only for an applied tree. The pair table uses a
+nonzero handle for the external view value so ViewId zero stays valid.
+The token loan supplies unsorted names and text as UTF-8 byte spans.
+K selects matching rows and orders them by name then text. The adapter
+converts the permutation to Strings. Each read copies the pool. Insertion
+sorting can cost quadratic work for a single view. The isolated owner
+also rebuilds the active-region set using ce_region_insert, including
+the duplicate case, then probes ce_region_lower. The production reader
+could reuse an already published owner and its tables across calls.
+
+The previous 114 observations and 18 ownership results are preserved.
+Nine additional results record site declarations and token lists. Every
+case checks both closed read paths after retirement. The real sites all
+have empty token lists. The generated differential extracts node_tokens
+from the pinned style snapshot and supplies maps with empty strings,
+zero and maximum IDs, repeated names and generated Unicode values. Each
+native and portable run compares one million snapshot results and
+one million retained-turn lookups. The lookup reference uses the last
+matching index in a dense retained prefix. Duplicate synthetic indices
+remain covered separately through the previous ledger driver.
+
+The token input pool, turn count and projection counter still use the
+widths of the exported ABI. The million-case runs do not allocate a
+4 GiB token pool or a full u32-length journal. A K test exercises the
+maximum count without allocating payloads. A checked u64 visit overflow
+returns a failure without publishing a change. The default Rust debug
+configuration checks addition. Other overflow configurations and
+multi-slice loans over the ABI length limit remain unverified.
+
+The production and replay sources matched byte for byte between the
+full check and the independent K-only check without a Rust tree. At
+3214567e both runs passed 412 tests each on optimized native, sanitizer,
+Pilot and wasm32. Lean approved 1,393 sites and left 883 residual on
+each target. Each run rejected 26 targeted K mutations. The live
+application control rejected 35 individual skipped calls and four
+substituted answers. These replaced the retained turn, projection,
+directory or exclusion result with its default after a successful
+call. The generated snapshot driver independently caught a forced
+zero token count on a nonempty result. The application driver compared
+the original 96 canonical inputs again after adapter installation.
+
+The changed production files were loans.lsrk, styles.lsrk and subjects.lsrk. Their Wasm
+sweeps rejected 40, 38 and 35 faults respectively, 113 out of 120 in
+total. None timed out. The first subjects sweep missed the case where
+the slots alone fill the name table. The supplemental mutation test
+oracle/subjects-capacity.lsrk now rejects that change and also passed a
+separate focused run on optimized native, sanitizer, Pilot and wasm32.
+It is outside the main 412-test replay. The remaining seven changes
+affect two impossible missing-handle checks on a successful publication,
+three ignored private helper return values and two entry preconditions
+on invalid calls. The ABI guard tests include invalid loan lengths.
+
+Across the thirteen source pins, 498 of 517 mutations were refused.
+oracle/sweeps.py compares source digests, raw reports and the survivor
+inventory. The supplemental combined digest covers the new sweeps'
+inputs, compiler, tests, vectors, vendored code and reports. The other
+ten raw reports are unchanged. See [survivors](mutation-survivors.tsv).
+
 ## Integration limits
+
+The full run used CARGO_PROFILE_TEST_DEBUG=0 and CARGO_PROFILE_DEV_DEBUG=0
+to save space on the shared volume. Rust debug assertions remained on.
+The stock contract attempt first failed while writing libcontract with
+OS error 28. The check retains that result in evidence.json. After space
+became available, the [standalone retry](oracle/stock-contract-retry.txt)
+used the same Cargo command and scratch tree before adapter installation.
+The engine manifest and five overlay source files matched the Rust pin
+before and after the retry. Its diagnostic matches the adapted build.
 
 The complete engine development command exits 101 before running the
 contract target. Stock and adapted builds both emit
@@ -260,5 +349,5 @@ unlisted non-test statics in 5-crate runtime:
 engine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`
 ```
 
-The check preserves both failure outputs in evidence.json and exits
-nonzero. No fixture, inventory or original assertion was relaxed.
+The check preserves the adapted failures and the initial stock failure
+in evidence.json and exits nonzero. No fixture, inventory or original assertion was relaxed.

@@ -2,3 +2,15 @@ guardops	guard_detach	if operation==1: return 2	if operation==1: return 1
 guardops	guard_reuse	if written: return 0	if written: return 1
 guardops	guard_query	if hold==4294967295: return 4	if hold==4294967295: return 3
 guardops	guard_release	if operation==2:	if operation==3:
+guardops	guard_skip	if not differs: return 1	if differs: return 1
+guardops	guard_cache	if action==2: return 0	if action==2: return 2
+guardops	guard_seed	if mark: return 3	if mark: return 2
+guardops	guard_extra	if extra!=GS_NONE: return 33	if extra!=GS_NONE: return 2
+presence	term_window	gs_loan_open(start: index, len: 1+index, rows:)	gs_loan_open(start: index, len: index, rows:)
+presence	term_fallback	if fallback and bound: next.fell=fell|bit	if fallback or bound: next.fell=fell|bit
+presence	term_filter	if omit: next.excluded=excluded|bit	if not omit: next.excluded=excluded|bit
+presence	term_whole	if count==0: whole=1	if count!=0: whole=1
+guardops	guard_watch	if watch.bits==0: return 0	if watch.bits!=0: return 0
+guardops	guard_close	if closing: return 2	if closing: return 1
+presence	location_line	at.line==0 or at.column==0	at.line==0 and at.column==0
+presence	location_flags	prior.whole<<1	prior.whole<<2

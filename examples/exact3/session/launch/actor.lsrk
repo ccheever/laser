@@ -1,0 +1,137 @@
+from "../types.lsrk" import SesMsg, SesAsked
+
+// The same connection may retry after a malformed or reordered close.
+// Only an admitted ordinary operation advances its next sequence.
+pub record SesLaunchLine:
+	next: u64
+	seq: u64
+	action: u32
+
+@export_abi
+pub fn ses_launch_line(next, seq: u64, parsed, closing: bool) -> SesLaunchLine:
+	if not parsed: return SesLaunchLine(next:,seq:0,action:1)
+	if seq!=next: return SesLaunchLine(next:,seq:,action:2)
+	if closing: return SesLaunchLine(next:,seq:,action:3)
+	if next==18446744073709551615: return SesLaunchLine(next:0,seq:,action:4)
+	return SesLaunchLine(next:next+1,seq:,action:0)
+
+@export_abi
+pub fn ses_launch_flush(sent: bool) -> u64:
+	if sent: return 250
+	return 0
+
+@export_abi
+pub fn ses_launch_shutdown(timeout: bool) -> bool:
+	return timeout
+
+@export_abi
+pub fn ses_launch_end(unsaved, replies: u64, store: bool) -> bool:
+	return unsaved>0 or replies>0 or store
+
+// Client effects: connect -> call Close -> transfer Ended or return empty.
+// The original refusal moves unchanged. A connect error becomes Closed.
+@export_abi
+pub fn ses_close(stage: u32, failed, unsaved: bool) -> u32:
+	if stage==0:
+		if failed: return 2
+		return 1
+	if failed: return 3
+	if unsaved: return 4
+	return 5
+
+@export_abi
+pub fn ses_launch_copy(directory: bool, name: Slice[u8]) -> u32:
+	if not directory: return 2
+	if name.len==6 and name.eq_at(0,b".exact"): return 0
+	return 1
+
+// The link step is atomic. Only unlink a name observed twice with
+// identical inode and two failed probes. Always release the private name.
+@export_abi
+pub fn ses_launch_claim(step: u32, ok, exists: bool, previous, inode: u64) -> u32:
+	if step==1:
+		if ok: return 7
+		if exists: return 2
+		return 9
+	if step==2:
+		if ok: return 8
+		return 3
+	if step==3: return 4
+	if step==4:
+		if not ok and exists: return 5
+		return 1
+	if step==5 and ok and previous==inode: return 6
+	return 1
+
+// Canonical destination, metadata, probe, optional canonical app,
+// prepare, claim, actor, ready, accept, New. 11 attached, 12 refused,
+// 13 non-directory. The winning probe skips preparation entirely.
+@export_abi
+pub fn ses_start_for(step: u32, ok, special, app: bool) -> u32:
+	if step==2:
+		if ok and special: return 13
+		if not ok and special: return 3
+	if step==3:
+		if ok: return 11
+		if app: return 4
+		return 5
+	if not ok: return 12
+	if step==6 and special: return 11
+	return step+1
+
+// Preserve the ordering of handle operations before general admission.
+// Return values are dispatch slots. An edit consults origin before jobs.
+@export_abi
+pub fn ses_serve(msg: SesMsg, op: u32, blocked: bool) -> u32:
+	if msg.tag!=2: return msg.tag
+	if op==25: return 12
+	if blocked: return 13
+	if op==22: return 14
+	if op==24: return 15
+	if op==23: return 16
+	if op==31: return 17
+	return 2
+
+@export_abi
+pub fn ses_launch_wait(admitted: bool, within: u64, fits: bool) -> u32:
+	if not admitted: return 1
+	if within>86400000 or not fits: return 2
+	return 0
+
+// A blocked host cannot satisfy a wait until unblocked. Check on the
+// first scan, after movement or at the deadline, including equality.
+@export_abi
+pub fn ses_launch_probe(blocked, asked, moved, expired: bool) -> u32:
+	if blocked:
+		if expired: return 2
+		return 0
+	if asked and not moved and not expired: return 0
+	return 1
+
+@export_abi
+pub fn ses_launch_hold(host, calling: bool) -> u64:
+	if not host and calling: return 30000
+	return 0
+
+@export_abi
+pub fn ses_launch_release(quiet, due: bool) -> bool:
+	return quiet or due
+
+// Saved replies take precedence over fault injection, which in turn
+// runs before carrier submission. Only real submissions consume a key.
+@export_abi
+pub fn ses_launch_ask(work: SesAsked, faults, live, delivered, configured: bool) -> u32:
+	if work.saved!=0: return 1
+	if faults and (not live or delivered): return 2
+	if not configured: return 3
+	return 4
+
+// A closing actor joins jobs, drains terminal messages only, releases
+// board and hosts, refuses waits, flushes held results, retires carrier,
+// closes read halves, drops inbox and handles and ends its engine.
+// Without an explicit close the last two cleanup operations are omitted.
+@export_abi
+pub fn ses_launch_drain(step: u32, closing: bool) -> u32:
+	if step==12 and not closing: return 0
+	if step==14: return 0
+	return step+1

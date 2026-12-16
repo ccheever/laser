@@ -155,8 +155,8 @@ for the exact commands and pins.
 
 Source the lane environment or provide LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE at the recorded pins.
-The driver records rustc --version and K_PIN (LASER_PIN fallback) at run time. It uses Cargo
-offline with the lockfile. It needs Node, Clang and a wasm linker. When
+The driver reads the compiler commit from `$LASER --version` and records
+`rustc --version` at run time. It uses Cargo offline with the lockfile. It needs Node, Clang and a wasm linker. When
 Clang cannot find its versioned wasm-ld the driver uses the toolchain's
 rust-lld in scratch. The optional CE_SNAPSHOT_ABI environment variable
 selects a separate output directory when comparing compiler pins. No generated bindings belong in source control.

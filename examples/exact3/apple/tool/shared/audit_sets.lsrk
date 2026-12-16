@@ -1,0 +1,13 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName
+from "source_roots.lsrk" import at_source_root_add
+
+// Keep separate record and explicit path sets. Unlike a String map,
+// equal paths keep their original value. Only a new dependency record
+// triggers a read. On a storage error drop the whole private job.
+pub fn at_audit_insert(edit rows: Arena[AtInputName], edit keys: Arena[u8], path: Slice[u8], slot: u32) -> u32:
+	facets fuel
+	let count=rows.len
+	if slot==4294967295 or not at_source_root_add(edit roots: rows, edit bytes: keys, path:, value: slot): return 2
+	if rows.len==count: return 0
+	return 1

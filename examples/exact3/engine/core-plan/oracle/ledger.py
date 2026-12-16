@@ -19,7 +19,9 @@ def render(rust):
         assert int(row["rust_lines"]) == len((rust / path).read_bytes().splitlines()), path
     assigned = set()
     claims = set()
-    for group in read(Path("GROUPS.tsv"), "\t"):
+    groups = read(Path("GROUPS.tsv"), "\t")
+    roots = {"shared", *(g["group"] for g in groups)}
+    for group in groups:
         name = group["group"]
         owned = set(group["paths"].split(","))
         assert not assigned.intersection(owned), name
@@ -45,8 +47,12 @@ def render(rust):
             locations = []
             for source in record["k_paths"].replace(";", " ").split():
                 entry = Path(source)
-                if not entry.is_relative_to(name) and not entry.is_relative_to("shared"):
+                assert not entry.is_absolute(), (ledger, entry)
+                # Cross-group calls can credit published providers by
+                # their crate-relative path. Bare paths belong to the writer.
+                if entry.parts[0] not in roots:
                     entry = Path(name, entry)
+                entry = entry.resolve().relative_to(Path.cwd())
                 assert entry.is_file(), (ledger, entry)
                 locations.append(entry.as_posix())
             record["k_paths"] = ";".join(locations)

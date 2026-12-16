@@ -55,5 +55,6 @@ fn main() {
         cases += 1;
         hits += answer.is_some() as usize;
     }
-    println!("{cases} {hits}");
+    let more=original::random(0x2f901d3c);
+    println!("{cases} {hits} {more}");
 }

@@ -1,11 +1,187 @@
 # Response to the tree audits
 
-Two reviewers audited this group: [AUDIT.md](../../../../../../AUDIT.md)
-in the lane root (the later one, opus, at `513a16a27`) and AUDIT-2.md
-(neon, at `f871cbfb9`). Both returned REFUTED on the same two wrong
-results. This file lists each finding, what changed, and the check
-that now covers it. Counts are from the run recorded in
-[evidence.json](evidence.json) unless marked otherwise.
+Three audits judged this group. The lane root's
+[AUDIT.md](../../../../../../AUDIT.md) now holds the third (opus, at
+`549c1a09`, VERIFIED WITH GAPS), answered first below. The sections from
+F1 on answer the two before it: an earlier AUDIT.md (opus, at
+`513a16a27`) and AUDIT-2.md (neon, at `f871cbfb9`), which both returned
+REFUTED on the same two wrong results. Each section lists the finding,
+what changed, and the check that now covers it. Counts are from the run
+recorded in [evidence.json](evidence.json) unless marked otherwise.
+
+## Third audit: AUDIT.md at `549c1a09` (VERIFIED WITH GAPS)
+
+The lane root's AUDIT.md now holds this audit (opus, on compiler
+335a4d45). It found no wrong result, two gaps (G1, G2), one observation
+(O1) and three accepted mutants of its own (b3, b5, b6). Everything below
+was rerun on compiler `3214567e` (COMPILER.md update 7).
+
+### G1. The replay could not see presence bits that K's World discards
+
+**Change.**
+- **A presence shadow in the trace replay** (`oracle/trace.lsrk`). After
+  each applied edit, the replay repeats the adapter's `splice`
+  (`adapter/links.rs`): the six `gc_tree_patch` calls and a
+  `gc_tree_links` write each, reading and keeping the presence mask
+  beside the five handles. After every edit of the two Rust-recorded
+  traces, the shadow must equal K's World row for row, handles and
+  presence. `gc_read_parent` must also report presence exactly when a
+  parent is there.
+- **A K-level vector for each audit mutant** (`oracle/branches.lsrk`):
+  - b5, `test_gc_tree_attach_prev`: an attach under a parent with a
+    last child returns that child as the new prev with its presence bit.
+    A forged all-ones last is present too, and with no last the prev is
+    absent.
+  - b6, `test_gc_tree_root_forged_previous`: a present previous whose
+    bits are all ones is pushed and remembered, with one memo row and one
+    charge. An absent previous is not.
+  - b3, `test_gc_tree_next_absent_back`: a present front equal to the
+    bits of an absent back advances to the given next, as
+    `Children::next` compares `Some(front)` with `self.back`. Integrated,
+    the two programs agree (the audit's reading), because a forged front
+    has no row. The kernel's contract differs, and this vector holds it.
+- **The check now repeats the three edits** (`run.py`, `audit_b3`,
+  `audit_b5`, `audit_b6`) in its mutant run. Each must fail its test.
+
+**Covering check.** With the audit's exact edits applied to a copy of
+the tree, the replay fails:
+- b5 fails `test_gc_tree_attach_prev` and both Rust-recorded traces
+  (`test_gc_tree_edits_0` and `_1`, through the shadow);
+- b6 fails `test_gc_tree_root_forged_previous`;
+- b3 fails `test_gc_tree_next_absent_back`.
+
+The unchanged tree passes. The mutant stage of the check refuses all
+three.
+
+### G2. The pin comparison was skipped when the pin file was absent
+
+**Change.** `run.py` reads the hash from `laser --version` and requires
+it to equal `K_PIN`. It must also equal `LASER_PIN` and
+`$KPORT/compiler-pin` wherever those exist. No source is optional for
+the binary and `K_PIN`. The comparison runs at the start and again at
+the end, so a pin that moves during the run fails it. The receipt lists
+the sources it compared (`compiler_sources`).
+
+**Covering check.** With `K_PIN` set to forty zeros, `pins()` raises.
+The committed receipt lists all four sources.
+
+### O1. The epoch slot was chosen in the adapter
+
+**Change.** K now makes both choices:
+- **Reads.** `gc_read_epoch_slot(alive, index, len)` says whether a live
+  entity's slot lies inside the table. The adapter lends that slot or
+  nothing, and `gc_read_pose_epoch` reads it.
+- **Writes.** `gc_tree_epoch_slot(index, len)` returns the length the
+  table must reach (`index+1` when the index is past the end, as
+  `Epochs::set` resizes). The adapter resizes and lends the slot to
+  `gc_tree_epoch`.
+
+The `api.rs` row and the README say this. Both entries have bypass
+witnesses (`breaks::a_teleport_breaks`).
+
+**Covering check.** `test_gc_tree_pending` and `test_gc_tree_epoch_inside`
+cover live, dead, past-the-end and `u32::MAX` reads, and growth versus
+keeping the length on writes. The trace replay reads every entity's
+epoch through the slot. Rung 3, the probe and R9 pass over the new
+entries.
+
+### Update 7 (`laser test` reports)
+
+Every `laser test` call in the check (`replay.py`, `run.py`, `mutate.py`)
+now reads the JSON report (`--json`, version 2). It requires:
+- one entry, the file asked for, `complete`;
+- every test `passed` or `failed`, never `not_run` or `invalidated`;
+- the failures consistent with the counts;
+- exit status 0 and `ok` for a replay, or exactly the seeded mutants
+  failing for the mutant file.
+
+Each call names one file, and each file has tests. Native runs get an
+hour (`--native-timeout-ms 3600000`). `TREE_NATIVE_TIMEOUT_MS` lowers
+that to show that a hanging mutant is refused once its entry is
+`invalidated`.
+
+### Merge fallout
+
+- The World group's `dense/ordinary.lsrk` now borrows the shared look
+  buffer. Tree's joins add `shared/look_buffer.lsrk` through the core
+  `oracle/shared.py` projection, as the world group joins it.
+- The published `game/math/shaders/definitions.lsrk` replaced `or` with
+  the eager `|` on two lines. The vendored copy is refreshed byte for
+  byte, and the run.py assertion that caught it still holds.
+
+### hier.rs: K writes the Links bytes (R10, partial row)
+
+`Links::encode` now calls `gc_tree_encode`. That function writes the
+five `Option<Entity>` fields as the derive does: a bool byte, then the
+index and the generation, little endian. Presence comes from the mask,
+so a forged all-ones handle is written as present.
+
+The derive moved to a private mirror, `LinksWire`, with the same name
+and fields. `Links` delegates decode, skip, shape and about to it, so
+those still run in Rust (the Cursor plan of the shared data crate). The
+row stays partial and names that remainder.
+
+**Covering check.**
+- The recorder derives the same mirror on stock Rust and records the
+  bytes of every distinct row of the 74 forged scenes: 75 rows (`e`
+  lines). K must write the same bytes and nothing past them.
+- Every save in Rung 3 and the probe now goes through K.
+- The bypass witness is `history::a_save_keeps`.
+
+### Mutation sweep on 3214567e
+
+`oracle/faults.sh` (kmutate, 30 faults per file) swept the K files this
+round edited. Each mutated copy ran `python3 oracle/replay.py`. The raw
+rows are [oracle/sample5.tsv](oracle/sample5.tsv) (seed 1) and
+[oracle/sample6.tsv](oracle/sample6.tsv) (seed 2).
+
+| File | Seed | Seeded | Refused | Timed out | Accepted | Now refused | Same program |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| api.lsrk | 1 | 30 | 26 | 1 | 3 | 3 | 0 |
+| api.lsrk | 2 | 30 | 27 | 0 | 3 | 2 | 1 |
+| roots.lsrk | 1 | 30 | 29 | 0 | 1 | 0 | 1 |
+| hier.lsrk, mid-layout | 1 | 30 | 25 | 0 | 5 | 5 | 0 |
+| hier.lsrk, final | 1 | 30 | 30 | 0 | 0 | 0 | 0 |
+| Total | | 150 | 137 | 1 | 12 | 10 | 2 |
+
+- **The faults now refused**, each rebuilt at its exact offset by
+  `oracle/exact.py` and run against the replay:
+  - `test_gc_tree_link_fields` refuses both line-215 faults.
+  - `test_gc_tree_forge_moves` refuses line 232.
+  - `test_gc_tree_api_edges` refuses keep-world code 8 and the `or` of
+    the two length checks.
+  - `test_gc_tree_hier_edges` refuses four:
+    - the walk's depth guard;
+    - fault bit 20 (`PoseOutlivesTransform`);
+    - `done>=2`, both faults.
+  - `test_gc_tree_epoch_inside` refuses the epoch slot that grew
+    unconditionally. My own slot test had used index 2 of 3, where
+    `index+1` equals the length.
+- **The timed-out fault** is `field==0 or field==5` → `field!=0 or ...`.
+  It sends a sibling edit down the attach branch, and the replay spins.
+  With `TREE_NATIVE_TIMEOUT_MS=120000`, all 249 tests of that run were
+  `invalidated`, and the report check refused it. The direct
+  `test_gc_tree_link_fields` would fail it too, but the hang stops the
+  file first.
+- **Same program** (`mutation-survivors.tsv`):
+  - `roots.lsrk:91` `reverse_equal`: only the payloads of equal keys
+    change order, and `gc_tree_sorted` keeps the keys alone.
+  - `api.lsrk:186` `i<3` → `i<=3`: with `i==3` the block matches none of
+    its cases and falls through.
+- **Two hier.lsrk sweeps.** The first ran while `gc_tree_encode` and
+  `gc_tree_epoch_slot` sat in the middle of hier.lsrk. They moved the
+  sampled line 262, whose text occurs twice, so `mutate.py` could not
+  place it. I moved both functions to the end of the file, which
+  restores every earlier line number, and swept again on the committed
+  layout. Both sweeps' rows are kept. The mid-layout survivors are
+  placed by their unique text.
+
+Other K files changed neither text nor existing vectors. Their earlier
+results stand, because this round only added vectors and tests, and
+that can refuse more faults but never accept one. The check repeats all
+88 accepted faults of the five samples that are not the same program,
+next to its own 78 targeted edits (166 in all, the audit's b3, b5 and b6
+among them). Each must fail a named test.
 
 ## F1 (both audits). Wrong `HierWork.checked` under `CollectedByQuery`
 
@@ -103,7 +279,7 @@ water) zeroing both audits noted.
 - The existing cursor vectors (261 on Wasm, `test_gc_tree_cursors`) now
   also check the presence bits K returns.
 
-## F3 (AUDIT.md). The F1 mutation was accepted by the whole check
+## F3 (earlier AUDIT.md). The F1 mutation was accepted by the whole check
 
 Answered by F1's vectors: the q vectors refuse any change to the charge
 line at rung 2, and the probe refuses it at rung 3. The `kmutate` sweep
@@ -136,6 +312,8 @@ receipt's compiler to equal `LASER_PIN` when that is set, not only when
   hashes, decodes them in the store's column load, and describes their
   shape. K decodes the same bytes only to validate a load. I have
   lowered `hier.rs` to `partial` and named this remainder in its row.
+  Since the third round K writes the bytes (`gc_tree_encode`, above),
+  and the row names what remains.
 - **Relation runs whose end overflows u32** (both audits, not findings).
   Rust built with `-O` wraps `s..s+l` to an empty range, a debug build
   panics, and K refuses `Invalid "a relation run"`. A load cannot reach
@@ -154,7 +332,7 @@ receipt's compiler to equal `LASER_PIN` when that is set, not only when
   runs kmutate with it on each file. It replaces `fault.py`, which
   needed a check's work directory.
 
-## Mutation sweep (kmutate, this round)
+## Mutation sweep (kmutate, second round, on 335a4d45)
 
 `oracle/faults.sh` ran kmutate (seed 1, 30 faults per file, on 335a4d45)
 on each implementation file. Each mutated copy was checked with
@@ -235,43 +413,46 @@ k-th occurrence.
 
 ## The check
 
-`RUST_TREE=<rust> ./check.sh` ran from this checkout on compiler `335a4d45`
-with rustc 1.100.1, on Linux x86-64. It passed, and
-[evidence.json](evidence.json) is its receipt. I had no macOS arm64
+`RUST_TREE=<rust> ./check.sh` ran from this checkout on compiler
+`3214567e` with rustc 1.100.1 on Linux x86-64, in about 15 minutes. It
+passed, and [evidence.json](evidence.json) is its receipt. The receipt
+names all four compiler sources it compared. I had no macOS arm64
 machine to run it on.
 
 - **Rung 1.** `laser verify --lean` and release builds passed for native64
-  and wasm32, each with 1,958 approved and 1,532 residual sites.
+  and wasm32, each with 2,031 approved and 1,585 residual sites. On
+  335a4d45 the count was 1,958 approved. It rose with the compiler and
+  the shared K, and no count fell.
 - **Rung 2.**
-  - The replay passed 168/168 tests in all three arms (Native -O3,
-    ASan/UBSan, Pilot).
+  - The replay passed 252/252 tests in all three arms (Native -O3,
+    ASan/UBSan, Pilot), read from the JSON report.
   - The replay covers:
     - 261 cursor steps (also on Wasm through Node);
     - 19 saved-load refusals;
     - 10 messages and 31 interpolations;
     - 2 registrations and 3 source checks;
-    - 60 edit transitions from two traces;
-    - 74 forged scenes and 14 query-collected load charges;
-    - 84 Vec capacities;
+    - 60 edit transitions from two traces, with the presence shadow;
+    - 74 forged scenes and 75 Links encodings;
+    - 14 query-collected load charges and 84 Vec capacities;
     - the private probe and driver tests.
   - The generated decoder comparisons agreed on 1,000,000 inputs each:
     - rows: 590,363 accepted and 409,637 refused;
     - relations: 413,166 accepted and 586,834 refused.
-  - Mutants: 153 seeded edits were refused, each by a named test. That
-    covers every accepted fault of the three kmutate samples that is not
-    the same program, plus the check's own targeted edits.
+  - Mutants: 166 seeded edits were refused, each by a named test. That
+    covers 88 accepted kmutate faults and 78 targeted edits.
 - **Rung 3.** The unmodified Rust tests ran over K, and all passed:
   - 88 hierarchy suite cases with ignored ones included;
   - 887 core tests, with 19 ignored;
   - 147 camera tests.
 
   The 90 hierarchy case names match the reference. The probe printed
-  1,322 identical lines from stock Rust and from Rust over K:
+  the same 1,322 lines from stock Rust and from Rust over K, with the same
+  hash as on 335a4d45:
   - 45 lines of public reads and loads;
   - 171 of query-collected charges;
   - 1,106 forged-row cases.
-- **R9.** Each of the 47 K entries was skipped in turn, and the check
-  failed every time. 45 skips changed a result. `gc_tree_reset` and
+- **R9.** Each of the 50 K entries was skipped in turn, and the check
+  failed every time. 48 skips changed a result. `gc_tree_reset` and
   `gc_tree_resume` were caught by their missing call markers.
 
 The checks also run from any checkout:

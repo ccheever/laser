@@ -1,0 +1,55 @@
+fn cli_v_fixture_route(src, name: Slice[u8], depth: u32, rows: Arena[CliVDocBlock], edit dst: Slice[u8], edit w: CliVWriter) -> bool:
+	facets fuel
+	for j in 0..<rows.len:
+		let route=rows.at(j)
+		if route.marker==CLI_V_NONE: continue
+		let marker=src.tail(route.marker).take(route.last-route.marker)
+		if marker.len<=6 or not marker.eq_at(0,b"route "): continue
+		if not cli_v_eq(a: marker.tail(6), b: name): continue
+		var p=route.body
+		while p<route.stop:
+			let limit=cli_v_end(s: src, at: p, c: 10)
+			if limit>p:
+				for k in 0..<(depth+2):
+					cli_v_byte(edit dst:, edit w:, c: 32)
+			cli_v_raw(edit dst:, edit w:, s: src.tail(p).take(limit-p+1))
+			p=limit+1
+		return true
+	return false
+
+// Test the pinned split guide. The scanner and the join both use the
+// Markdown bytes in K. The expected app comes from docs::assemble.
+pub fn test_cli_v_navigation() -> bool:
+	facets fuel
+	let id=cli_v_recipe_id(b"navigation-stack")+1
+	let src=CLI_RECIPES.tail(cli_v_start(t: CLI_RECIPES, id:)).take(cli_v_size(t: CLI_RECIPES, id:))
+	var rows: Arena[CliVDocBlock]=arena_new(0)
+	if not cli_v_doc_scan(src:, edit rows:): return false
+	var dst: Arena[u8]=arena_new(0)
+	if not dst.fill(CLI_V_NAV_EXPECTED.len,0): return false
+	var w=cli_v_writer()
+	let header=b"if e.name == \""
+	var filled: u32=0
+	for i in 0..<rows.len:
+		let app=rows.at(i)
+		if app.marker==CLI_V_NONE: continue
+		if not cli_v_eq(a: src.tail(app.marker).take(app.last-app.marker), b: b"app"): continue
+		var pos=app.body
+		var skip=CLI_V_NONE
+		while pos<app.stop:
+			let end=cli_v_end(s: src, at: pos, c: 10)
+			let line=src.tail(pos).take(end-pos)
+			pos=end+1
+			var depth: u32=0
+			while depth<line.len and line[depth]==32: depth+=1
+			if skip!=CLI_V_NONE and (depth>skip or depth==line.len): continue
+			skip=CLI_V_NONE
+			cli_v_raw(edit dst: dst.as_mut_slice(), edit w:, s: line)
+			cli_v_byte(edit dst: dst.as_mut_slice(), edit w:, c: 10)
+			let head=line.tail(depth)
+			if head.len<=header.len or not head.eq_at(0,header) or head[head.len-1]!=34: continue
+			let name=head.tail(header.len).take(head.len-header.len-1)
+			if not cli_v_fixture_route(src:, name:, depth:, rows:, edit dst: dst.as_mut_slice(), edit w:): return false
+			skip=depth
+			filled+=1
+	return filled==CLI_V_NAV_ROUTES and w.n==as_u64(CLI_V_NAV_EXPECTED.len) and dst.as_slice().eq_at(0,CLI_V_NAV_EXPECTED)

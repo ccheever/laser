@@ -23,7 +23,7 @@
 
     pub fn open_modals(&self) -> Vec<String> {
         let rows = self.session.as_ref().and_then(|s| s.open_modals());
-        if k::ce_open_modals(self.session.is_some(), rows.is_some()).unwrap() {
+        if k::ce_open_modals(&self.shell, rows.is_some()).unwrap() {
             rows.unwrap().to_vec()
         } else {
             Vec::new()
@@ -40,7 +40,7 @@
         loop {
             step = k::ce_update_terminal_surface(
                 step,
-                self.session.is_some(),
+                &self.shell,
                 result.is_ok(),
                 matches!(result, Ok(true)),
             )
@@ -85,6 +85,7 @@
         let mut result = Ok(None);
         loop {
             step = k::ce_take_revision_with_terminal(
+                &self.shell,
                 step,
                 cfg!(exact_native),
                 ready,
@@ -133,9 +134,10 @@
     }
 
     fn has_terminal_metadata_change(&self, previous: &TerminalCompanion) -> bool {
-        let Some(session) = self.session.as_ref() else {
+        if !k::ce_origin_reader(&self.shell, true).unwrap() {
             return false;
-        };
+        }
+        let session = self.session.as_ref().unwrap();
         let reader = session.style_reader();
         let Some(updates) = reader
             .pending_updates()
@@ -203,8 +205,9 @@
         let mut fields = Vec::new();
         let mut bytes = Vec::new();
         let open_modals = self.open_modals();
-        if let (Some(session), Some(projection)) = (self.session.as_ref(), self.view.last.as_ref())
-        {
+        if k::ce_origin_reader(&self.shell, self.view.last.is_some()).unwrap() {
+            let session = self.session.as_ref().unwrap();
+            let projection = self.view.last.as_ref().unwrap();
             let reader = session.style_reader();
             let raw = session.reader();
             for item in &projection.tables.items {
@@ -380,7 +383,7 @@
             .collect::<BTreeMap<_, _>>();
         let stamp = k::ce_origin_snapshot(
             revision,
-            self.session.is_some(),
+            &self.shell,
             open_modals.len() as u32,
             count,
         )

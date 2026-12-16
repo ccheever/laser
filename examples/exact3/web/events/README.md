@@ -11,7 +11,7 @@ Use `./check.sh bench` for the paired baseline.
 
 The table gives the intended split. See the measured limits below.
 Names in the right column have the prefix `web_` except for types.
-The staging order is lexical. The caller lends immutable plan rows for
+The standalone staging order is lexical. The lead assembler uses order. The caller lends immutable plan rows for
 one generation and scratch for the result. Writers return byte counts,
 -1 for insufficient space, -2 for invalid UTF-8 and -3 for invalid tags.
 Refused drafts never enter the page. Census owns committed flags and errors.
@@ -24,11 +24,11 @@ The caller releases scratch on success, refusal or trap. No retained borrow.
 | arguments, event_field | events_argument, events_arity_error, events_field. Events owns order, arity errors and output bytes. |
 | replace_once, retirement_turn, wire, row_wire | events_replace, events_patch, events_retirement, events_wire, events_click. Events owns hook counts and ordered edits. Hooks owns the enclosing row template. |
 | reach | Sibling reach.rs, owned separately. Events requests its runtime for edge rows. |
-| form, multiple, extended_events, kinds | events_form, events_multiple, events_extended_events, events_kinds. Borrowed node ranges and handler facts. |
-| node_has_gesture, binding_declares_gesture, layout_pan | events_gesture_request, events_gesture, events_declares, events_pan_site, events_pan over dataset, instruction and handler facts. |
-| keyboard, menu_record, key_record, hover, focused_blur | events_keyboard, events_menu, events_key, events_hover, events_blur over the current handler set. |
+| form, multiple, extended_events, kinds | events_view_form, events_view_flags, events_extended_events, events_view_kinds over the shared view. |
+| node_has_gesture, binding_declares_gesture, layout_pan | events_view_gesture, events_view_declares, events_view_flags over binding rows and the plan bytecode cursor. |
+| keyboard, menu_record, key_record, hover, focused_blur | events_keyboard, events_view_record, events_view_flags and events_blur. |
 | runtime, direct_form_runtime | events_runtime with selection flags. Events owns JS selection, order and text. |
-| commands Selection, enabled, browser, requires_sync_activation, reaches_command, selected | commands_wants, commands_select, commands_enabled, commands_browser, commands_activation, commands_reaches. Events owns feature bits, facts caches per plan. |
+| commands Selection, enabled, browser, requires_sync_activation, reaches_command, selected | commands_resources, commands_walk, commands_select, commands_enabled, commands_browser, commands_activation, commands_reaches. Events owns feature bits, facts caches per plan. |
 | HandlerSite, handler_body, handles_key, dialog_command | WebHandlerSite, commands_handler, commands_handles_key, commands_dialog. Census supplies the expression and owns the body. Events returns row capture. |
 | prove_row_ids, share_dialog_copies | commands_prove, commands_share. Events returns ordered handler and alias deltas, nodes supplies idref facts. |
 | lower, transactional, popovers | commands_lower, commands_error, commands_transactional, commands_popovers. Events decides validity, effects and ordering. |
@@ -61,20 +61,30 @@ refusal, such as a missing hook or a missing template. In the haptic
 protocol -5 requests a view binding scan. The cached flag in bits
 8 through 15 is unknown at 2. Bit 16 means the page needs the script.
 
-The command adapter still drives active traversal, the proof plan,
-module queries and shared capture and alias updates. K folds the
-operation stream and applies ordered template edits. The event path
-asks sibling owners for the row template and reach geometry. The
-adapter collects Rust payloads and maintains the static spelling cache.
-The focus reader asks for a literal only after an alias miss. It folds
-one target path at a time into a private WebEventsFocus record. A
-scalar transports nearest depth and two bounded counts between
-provider calls. K selects activation, key and modal commands using
-one traversal with three named predicates.
-The ink reader requests the ancestor, snapshot and scoped expression
-results it needs. K merges ordered snapshot pairs with local When
-answers and preserves the sparse guard marker. The adapter copies
-the resulting pairs to the plan owner's map.
+The active owner publishes walk.lsrk and the plan bytecode cursor.
+The shared plan owner supplies plan_view.lsrk and the Rust converter
+shared/adapter/plan_view.rs. The group driver stages the same sources
+for both targets. The lead joined build resolves walk as a peer.
+The isolated build selects web_active_index from active/auth.lsrk
+and the bytecode part of the reader. No plan record is redeclared.
+
+K expands resource inputs and walks command roots and slot sets.
+The adapter still supplies the view and cold root lists, proof plan,
+module facts and shared capture and alias updates. The event path
+asks sibling owners for the row template and reach geometry. K reads
+handlers, actions, strings and gesture programs from the plan tables.
+The immutable returned bytes become Rust static references in bounded
+OnceLock slots. The slots contain only ABI results.
+
+focus_next scans aliases, binding IDs and Str/Return values. It asks
+for a lowered string only when an ID binding is present and its code
+is more general. focus_path walks all enclosing arms. focus_region
+decodes literal ranges and reads scoped expression facts. focus_step
+folds each path into a private WebEventsFocus record. The ink reader
+uses events_ink_targets and events_ink_view for the corresponding
+property and ancestor lookups. K merges ordered snapshot pairs with
+local When answers and preserves the sparse guard marker. The adapter
+copies those pairs to the plan owner's map.
 
 The two policy readers start with the already parsed application
 manifest. A schema-independent transport represents the relevant
@@ -123,15 +133,17 @@ An earlier assertion or driver failure exits 1.
 * `./check.sh proof` runs the K and binding checks with the Cargo
   dependencies from harvest. `./check.sh bench` rebuilds the production
   archive and records the raw pairs.
-* `./check.sh page` compares the four complete adapters individually
-  and together with the original Rust in one test process. It builds
+* `./check.sh page` compares the five publication paths individually
+  and together with the original Rust in one test process. It also
+  measures command reachability, focus validation and destructive ink
+  separately on the same compiled button plan. It builds
   exact-static-web at opt-level 3, retaining the test profile for its
   dependencies. The separate benchmark build omits the test call
   recorder and the deliberate bypasses. See page-baseline.json.
 * `./check.sh mutations` copies sources to scratch. The per-file driver
   `oracle/audit.sh` also accepts one or more source filenames. The
   ledger lists every accepted equivalent change from the last sweep.
-  Per the compiler team's Update 6 guidance, oracle/sweep.py retains a
+  Per the compiler team's Update 7 guidance, oracle/sweep.py retains a
   result only when the K source, projected replay including reachable
   helpers, wasm runner and output table match its recorded hashes.
   Each table retains its own compiler pin in oracle/kmutate/inputs.json.
@@ -148,28 +160,32 @@ An earlier assertion or driver failure exits 1.
 * `python3 -B oracle/join_check.py` stages the lead's assembly for
   this group, the lead subset, all landed groups, and a control
   excluding events. Run with TMPDIR under scratch.
-* `python3 -B repro/import_control.py` checks both staged import maps
-  against join.json and runs a minimal native verification. It returns
-  the verification status. See import-control.json for the provider error.
+* `python3 -B repro/import_control.py` checks whether the lead join
+  resolves web_assets_url_for locally. It checks the recorded hashes
+  before inspecting the staged imports. See import-control.json.
+* `python3 -B repro/active_control.py` runs the lead assembler and Lean
+  verification with only active. It records the failing cutpoints on
+  each target in active-control.json and returns nonzero on failure.
 
 
 ## Scope of the recorded run
 
-The 18 production K files contain 2,348 lines. The oracle contains
-1,467 Rust lines, 1,059 K test lines, 1,100 Python lines, 28 shell lines
+The 22 production K files contain 2,661 lines. The oracle contains
+1,700 Rust lines, 1,438 K test lines, 1,194 Python lines, 32 shell lines
 and 14 JavaScript lines, plus the check launcher and the vectors.
-The adapter has 1,498 additional Rust lines. The provider examples
+The adapter has 1,531 additional Rust lines. The provider examples
 under repro contain 54 K lines. Generated bindings, dependencies and
 scaffolding are excluded from coverage.
 
 Use `./check.sh census` for the two census consumers. After staging
-the library and linked suite, `./check.sh direct` places four adapters
-beside their unchanged Rust counterparts, checks their outputs, runs
-eight deliberate early returns and one substitution of the original
-Rust implementation. Each adapter must call specific K bindings
-within its comparison. The test also compares one million generated
-route plans. The separate test build uses a distinct build-script
-target. `./check.sh repro` runs the provider examples with the regions and windows
+the library and linked suite, `./check.sh direct` runs original and
+K-backed functions side by side. It requires binding calls within
+each comparison, then injects one fault at a time. All 25 public
+event functions are replaced individually with the original Rust
+implementation. The direct test requires a missing-call failure
+even on a byte match. The direct binary also compares generated
+route plans, control names and gesture bytecode. The separate test
+build uses a distinct build-script target. `./check.sh repro` runs the provider examples with the regions and windows
 sources and the actual assigned thread trace. It reports the cases
 that never entered a binding. The trace examples describe coverage.
 They do not count as differential observations.

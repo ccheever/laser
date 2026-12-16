@@ -1,8 +1,6 @@
 // Only a projection of one event crosses the call. No Rust queue survives.
-#[cfg(any(test, feature = "timer"))]
 struct Queue(std::cell::RefCell<crate::queue::host::Session>);
 
-#[cfg(any(test, feature = "timer"))]
 impl Default for Queue {
     fn default() -> Self {
         let mut owner = crate::queue::host::Session::new(1).unwrap();
@@ -11,7 +9,6 @@ impl Default for Queue {
     }
 }
 
-#[cfg(any(test, feature = "timer"))]
 impl Drop for Queue {
     fn drop(&mut self) {
         self.0.get_mut().destroy(0).unwrap()
@@ -150,7 +147,6 @@ impl Queue {
 impl Presentation {
     fn settle(&mut self) -> bool {
         let mut state = [0; 2];
-        let mut saved = String::new();
         let mut success = true;
         loop {
             match ao_drain(&mut state, !self.clock.waiting.is_empty(), success).unwrap() {
@@ -162,11 +158,11 @@ impl Presentation {
                         assert!(self.clock.waiting.0.get_mut().cancel(0).unwrap());
                     }
                 }
-                2 => saved = std::mem::take(&mut self.error),
+                2 => self.checkpoint(3),
                 3 => return self.run(),
                 4 => return true,
                 5 => {
-                    self.error = saved;
+                    self.checkpoint(4);
                     return false;
                 }
                 _ => unreachable!(),
@@ -253,5 +249,44 @@ fn dialog_delivery() {
         let tag = dialog_action(action);
         assert_eq!(tag != 0, matches!(action, ShowModal | Close));
         assert_eq!(tag == 1, action == ShowModal);
+    }
+}
+
+// A timed view shares its owner with the FIFO. Untimed views also need
+// pending error storage. Only the last published C loan lives in Rust.
+impl Presentation {
+    fn messages(&mut self) -> &mut crate::queue::host::Session {
+        #[cfg(any(test, feature = "timer"))]
+        let state = &mut self.clock.waiting;
+        #[cfg(not(any(test, feature = "timer")))]
+        let state = &mut self.pending;
+        state.0.get_mut()
+    }
+
+    fn error_bytes(&mut self, consume: bool) -> Vec<u8> {
+        let q = self.messages();
+        let mut bytes = vec![0; q.error_size(0).unwrap() as usize];
+        assert!(q.read_error(0, consume, &mut bytes).unwrap());
+        bytes
+    }
+
+    fn note(&mut self, text: String) {
+        assert!(self.messages().note(0, text.as_bytes()).unwrap());
+        #[cfg(test)]
+        self.observe_error();
+    }
+
+    #[cfg(any(test, feature = "timer"))]
+    fn checkpoint(&mut self, action: u32) {
+        assert!(self.messages().checkpoint(0, action).unwrap());
+        #[cfg(test)]
+        self.observe_error();
+    }
+
+    // timer.rs directly reads and takes the private String. Production
+    // has no such field and the adapter never makes a decision from it.
+    #[cfg(test)]
+    fn observe_error(&mut self) {
+        self.error = String::from_utf8(self.error_bytes(false)).unwrap();
     }
 }

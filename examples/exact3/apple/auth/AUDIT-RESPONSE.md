@@ -1,7 +1,7 @@
 # Apple auth audit response
 
 The audit examined 8c68ae2451 at integration revision 549c1a092f.
-The source fixes are in eedc31112f. The [ledger](coverage.csv) and
+The source fixes are in eedc31112f. The final checker ran at cf931b50c5. The [ledger](coverage.csv) and
 [run evidence](evidence.json) record the current scope.
 
 ## F1. The secrets copy stopped the check
@@ -79,3 +79,26 @@ auditor lacked the simulator SDK. It is present on this machine.
 Linux excludes the native Apple framework and Swift tests by name.
 The recording framework still runs there. No Linux or physical iOS
 execution is claimed here.
+
+## Final verification on 3214567e
+
+The full check passed from an archive of the crate and all provider
+inputs. All 78 entries matched their original inventory. The K-only
+run from eedc31112f and the full run had the same assembled source
+hash. Lean approved 915 sites and kept 443 runtime checks.
+
+* All 671 Rust calls regenerated identically. With 19 private cases,
+  690 passed on each of optimized native, ASan/UBSan, Pilot and wasm32.
+* The 28 framework traces, five million generated comparisons and 80
+  groups of adapter boundary cases agreed. The separate streaming run
+  checked 4,294,967,305 bytes in 65,537 loans, including the final nine
+  bytes beyond 2^32.
+* All 54 named mutations and 44 sampled mutations were rejected. Each
+  of the 19 skipped bindings failed its selected integration test.
+* Auth passed 34/34 and account-origin passed 46/46, including all five
+  Swift tests. The first account-origin run failed the gone mutation
+  because the mutated host reported a late send instead of the expected
+  invalidated-session exception. The unchanged test passed on the full
+  rerun. The first failure is preserved in the lane report.
+* The combined repository gate timed out. Its four components passed
+  separately. Reference checking found zero errors or unchecked entries.

@@ -1,0 +1,30 @@
+{
+  "file.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": {
+      "file.lsrk": "389e7862b3e82a96dd2eed6e0f3a4ea75297a04a7a069025c13c0eb93cd2d6d3",
+      "oracle/file.tsv": "5ef7021ca328e38b48efc02ed6c65b02780d0cc701321af3173dcd1aae3d4ff2",
+      "oracle/tests.lsrk": "8ed2c900bd15e77a5b31495db2a0669d50065fe140ed640279e6d4822630ef2e",
+      "oracle/vectors": "56b7cbd945286b977d2ad1032a5e5989d97120b209e6af2b3c469d0e0e696a97"
+    }
+  },
+  "host.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": {
+      "host.lsrk": "da40ad3a4d68b52242905bb45f479cd4fdfeaed795cd0c44af26d722ada98162",
+      "oracle/host.tsv": "10a1c08de46b02c9134fb549d2f3b8f655be5d7a2db731c3b88455470a22bf92",
+      "oracle/tests.lsrk": "8ed2c900bd15e77a5b31495db2a0669d50065fe140ed640279e6d4822630ef2e",
+      "oracle/vectors": "56b7cbd945286b977d2ad1032a5e5989d97120b209e6af2b3c469d0e0e696a97"
+    }
+  },
+  "publication.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "oracle/publication.tsv": "c6ae97a231a3233fbf88b1ba29ffe8a9500304dc42cf5c85691318633354cf57",
+      "oracle/publication_tests.lsrk": "801f40e3974d6cdced0e9702f05bdb3b7d2d9fbb711b58355a1acdaa4614f7e9",
+      "oracle/tests.lsrk": "8ed2c900bd15e77a5b31495db2a0669d50065fe140ed640279e6d4822630ef2e",
+      "oracle/vectors": "56b7cbd945286b977d2ad1032a5e5989d97120b209e6af2b3c469d0e0e696a97",
+      "publication.lsrk": "9d9b743c83c79bc2296295375eea49cabe0a5aee4666fde6e685a82e703c9fe8"
+    }
+  }
+}

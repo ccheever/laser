@@ -23,7 +23,28 @@ from "redirect.lsrk" import ce_resolve
 runs `oracle/share.py --check`, so a committed copy that differs from
 the sources fails the check. It then runs both consumer tests on three
 arms (native -O3, ASan/UBSan, Pilot). Those tests import only from the
-vendored files. The tests cover lowering, a slot request answered from K,
+vendored files.
+
+The check also replays the Rust `shared` vector group through copies of
+`shared/eval_types.lsrk` and `shared/eval.lsrk`, using
+`oracle/shared_replay.lsrk` and `oracle/shared_cases.py`. Each row is
+either a program or a pair of values:
+
+- A program row holds Rust's `lower` refusal text, or its step PCs and
+  outcome. The outcome is a result value (NaN compared by class), or a
+  trap with its code, pc, opcode, detail, refused flag and both message
+  texts.
+- A value pair holds Rust's `equal` answer.
+
+The programs are 4,000 generated host-free programs at depths 0, 1, 63
+and 64, plus targeted rows:
+
+- stores at depths 1 to 65;
+- step PCs above 9,000;
+- refused `RangeCount` and `ValueTooDeep` traps.
+
+Among the generated programs are `WriteNotDeclared`, `BadScope` and
+`Arity` traps that carry a detail. The tests cover lowering, a slot request answered from K,
 a result, two traps with their Rust display text, short step, job and
 state buffers, equality, both modules in one import graph, and typed redirects.
 
@@ -47,6 +68,11 @@ pub record CeTrapInfo:     // a trap with location and display detail
 	detail: u64            // the variant's second field
 	refused: bool          // Trap::refused()
 ```
+
+A `CeTrapInfo` field that the Rust variant does not have is 0. `op` is
+set only for `TypeMismatch`. `pc` is 0 for `NoResult`, `Constraint` and
+a source argument without pc. `detail` is 0 for every variant without a
+second field.
 
 Operations (`shared/eval.lsrk`, source `shared_api.lsrk`):
 

@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+cli.lsrk	13	1	s.len==3 and s.eq_at(0,b"dev")	true	refused	3	if s.len==3 and s.eq_at(0,b"dev"): return 16
+cli.lsrk	35	1	open!=1 and open!=3	true	refused	3	if open!=1 and open!=3: return -2
+cli.lsrk	39	1	open==3	true	refused	4	if open==3:
+cli.lsrk	55	1	key>=16	true	refused	4	if key>=16:
+cli.lsrk	62	1	key==8 and tag==7	true	refused	2	if key==8 and tag==7: continue
+cli.lsrk	85	1	<	<=	refused	3	if mode<0: return -3
+cli.lsrk	97	1	>	>=	SURVIVED	4	if p>dst.len: return 0xffffffff
+cli.lsrk	104	1	p>dst.len	true	refused	3	if p>dst.len: return 0xffffffff
+cli.lsrk	105	1	false	true	SURVIVED	4	let n=base_digits(bits:as_u64(value),is_signed:false,edit dst:dst.tail_mut(p))
+cli.lsrk	123	1	n<0	true	refused	4	if n<0: return -1

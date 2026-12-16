@@ -1,0 +1,70 @@
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable
+from "load.lsrk" import CliGraphEdge, cli_graph_enter, cli_graph_load_resolved, cli_graph_unwind
+
+// A document is pinned by the parser for this walk. Its uses occupy a
+// contiguous range in source order. A missing text ID is a failed read.
+pub record CliGraphDocument:
+	unit: CliSourceUnit
+	key: u32
+	local: u32
+	first: u32
+	count: u32
+	syntax: u32
+
+pub record CliGraphUse:
+	document: u32
+	step: u32
+	folded: u32
+	target: u32
+
+record CliGraphFrame:
+	document: u32
+	cursor: u32
+
+// Process resolved uses in depth-first order. The owner passes a fresh
+// table and disjoint output loans. A nonnegative answer publishes a
+// possibly partial graph. -1 and -2 discard all unpublished suffixes.
+// The caller chooses the actual diagnostic IDs for the four failures.
+pub fn cli_graph_walk(docs: Slice[CliGraphDocument], uses: Slice[CliGraphUse], edit units: Arena[CliSourceUnit], edit table: CliSourceTable, edit consulted: Slice[u32], edit visited: u32) -> i32:
+	facets no_gc, fuel
+	if docs.len==0 or table.count!=0: return -2
+	var edges: Arena[CliGraphEdge]=arena_new(0)
+	var active: Arena[u32]=arena_new(0)
+	var frames: Arena[CliGraphFrame]=arena_new(0)
+	let root=docs[0]
+	if not cli_graph_enter(edit units:,edit table:,edit edges:,edit active:,source: root.unit,key: root.key,parent: 4294967295,step: 0,local: root.local): return -1
+	if not frames.push(CliGraphFrame(document: 0,cursor: 0)): return -1
+	visited=0
+	while frames.len>0:
+		let top=frames.len-1
+		var frame=frames.at(top)
+		let doc=docs[frame.document]
+		if doc.syntax!=0: return 3
+		if frame.cursor==doc.count:
+			if not cli_graph_unwind(edit edges:,edit active:,depth: top,linked: true): return -2
+			frames.pop()
+			continue
+		if doc.first>uses.len or frame.cursor>=uses.len-doc.first: return -2
+		let edge=uses[doc.first+frame.cursor]
+		frame.cursor+=1
+		frames[top]=frame
+		if edge.document>=docs.len: return -2
+		if edge.folded!=4294967295:
+			if visited>=consulted.len: return -1
+			consulted[visited]=edge.folded
+			visited+=1
+		if edge.target!=4294967295:
+			if visited>=consulted.len: return -1
+			consulted[visited]=edge.target
+			visited+=1
+		let child=docs[edge.document]
+		var found: u32=4294967295
+		let kind=cli_graph_load_resolved(units:,table:,edges:,key: child.key,origin: child.unit.origin,local: child.local!=0,builtin: false,declaration: false,held: false,edit found:)
+		if kind==1: return 1
+		if kind==2: return 4
+		if kind==3: continue
+		if child.unit.text==4294967295: return 2
+		let parent=active.at(top)
+		if not cli_graph_enter(edit units:,edit table:,edit edges:,edit active:,source: child.unit,key: child.key,parent:,step: edge.step,local: child.local): return -1
+		if not frames.push(CliGraphFrame(document: edge.document,cursor: 0)): return -1
+	return 0

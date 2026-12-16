@@ -510,31 +510,32 @@ fn vim_script(text,ops: Slice[u8],expected: u32) -> bool:
 			if op==10: ok=vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op:,row:,col: c,er: e,ec: f,flags:,text: reg.as_slice().take(rn))
 			else if op==1 or op==5: ok=vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op:,row:,col: c,er: e,ec: f,flags:,text: s)
 			else: ok=vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op:,row:,col: c,er: e,ec: f,flags:,text: b"")
-			// Where Rust panics K refuses without changing the document.
+			// Where Rust panics K refuses; the state the refusal leaves is
+			// hashed as Rust's state after the panic.
 			if refuse:
 				if ok: return false
-				continue
-			if not ok: return false
-			if m[10]!=0:
-				rn=m[11]
-				rl=m[10]==2
-				if not vim_copy(s: tmp.as_slice().take(rn),edit dst: reg.as_mut_slice()): return false
-			if m[12]==1: dirty=vim_saved(edit m: m.as_mut_slice(),success: false)
-			if op==8:
-				// yank_range returns its message.
-				var msg: FixedArray[u8,96]=fixed_new()
-				let len=vim_message(code: 15,s: b"",i: flags,n: m[8],edit b: msg.as_mut_slice())
-				if len==0xffffffff: return false
-				hash=vim_hash_bytes(h: hash,s: msg.as_slice().take(len))
-			if op==3 or op==9 or op==10:
-				hash=vim_mix32(h: hash,x: m[8])
-				hash=vim_mix32(h: hash,x: m[9])
-			if op==11 or op==12:
-				if m[12]==1:
-					hash=vim_mix(h: hash,x: 1)
+			else:
+				if not ok: return false
+				if m[10]!=0:
+					rn=m[11]
+					rl=m[10]==2
+					if not vim_copy(s: tmp.as_slice().take(rn),edit dst: reg.as_mut_slice()): return false
+				if m[12]==1: dirty=vim_saved(edit m: m.as_mut_slice(),success: false)
+				if op==8:
+					// yank_range returns its message.
+					var msg: FixedArray[u8,96]=fixed_new()
+					let len=vim_message(code: 15,s: b"",i: flags,n: m[8],edit b: msg.as_mut_slice())
+					if len==0xffffffff: return false
+					hash=vim_hash_bytes(h: hash,s: msg.as_slice().take(len))
+				if op==3 or op==9 or op==10:
 					hash=vim_mix32(h: hash,x: m[8])
 					hash=vim_mix32(h: hash,x: m[9])
-				else: hash=vim_mix(h: hash,x: 0)
+				if op==11 or op==12:
+					if m[12]==1:
+						hash=vim_mix(h: hash,x: 1)
+						hash=vim_mix32(h: hash,x: m[8])
+						hash=vim_mix32(h: hash,x: m[9])
+					else: hash=vim_mix(h: hash,x: 0)
 		var x: u32=0
 		if dirty: x=1
 		hash=vim_mix(h: hash,x:)

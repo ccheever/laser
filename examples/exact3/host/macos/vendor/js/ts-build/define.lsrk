@@ -1,0 +1,101 @@
+from "text.lsrk" import base_validate, base_compare
+from "json.lsrk" import base_quote
+
+@export_abi
+pub fn ts_validate(key, value: Slice[u8]) -> i32:
+  facets no_gc, fuel
+  if key.len==0 or key.len>128: return -1
+  for i in 0..<key.len:
+    let c=key[i]
+    if (c>=65 and c<=90) or (c>=97 and c<=122) or c==95: continue
+    if i==0 or c<48 or c>57: return -1
+  if key.len==8 and key.eq_at(0,b"NODE_ENV"): return -1
+  if key.len==7 and key.eq_at(0,b"process"): return -1
+  if value.len>4096: return -2
+  if base_validate(value)!=as_u64(value.len): return -3
+  return 0
+
+// Each row is key length, quoted value length (little endian u16), key, quoted value.
+// The caller keeps only the returned prefix. Both inputs and the old map stay immutable.
+fn ts_end(data:Slice[u8], p:u32)->u32:
+  return p+3+as_u32(data[p])+as_u32(data[p+1])+256*as_u32(data[p+2])
+
+fn ts_copy(s:Slice[u8], edit dst:Slice[u8], p:u32)->u32:
+  facets no_gc, fuel
+  for i in 0..<s.len:
+    dst[p+i]=s[i]
+  return p+s.len
+
+@export_abi
+pub fn ts_insert(data,key,value:Slice[u8], edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  let err=ts_validate(key:, value:)
+  if err!=0: return as_i64(err)
+  var p:u32=0
+  var after:u32=0
+  while p<data.len:
+    let stop=ts_end(data:, p:)
+    let old=data.tail(p+3).take(as_u32(data[p]))
+    let order=base_compare(a:old,b:key)
+    if order>=0:
+      if order==0: after=stop
+      break
+    p=stop
+    after=p
+  if dst.len<p or dst.len-p<3+key.len: return -4
+  let body=p+3+key.len
+  let n=base_quote(s:value,edit dst:dst.tail_mut(body))
+  if n<0: return -4
+  let end=body+as_u32(n)
+  if dst.len-end<data.len-after: return -4
+  let _=ts_copy(s:data.take(p),edit dst:,p:0)
+  dst[p]=as_u8(key.len)
+  dst[p+1]=as_u8(as_u32(n)&255)
+  dst[p+2]=as_u8(as_u32(n)>>8)
+  let _=ts_copy(s:key,edit dst:,p:p+3)
+  return as_i64(ts_copy(s:data.tail(after),edit dst:,p:end))
+
+@export_abi
+pub fn ts_key(data:Slice[u8], p:u32)->u64:
+  if p>=data.len: return 0
+  return (as_u64(ts_end(data:,p:))<<32)|as_u64(data[p])
+
+const TS_PREFIX:Slice[u8]=b"--define:process.env."
+const TS_PROD:Slice[u8]=b"--define:process.env.NODE_ENV=\"production\""
+const TS_DEV:Slice[u8]=b"--define:process.env.NODE_ENV=\"development\""
+
+@export_abi
+pub fn ts_define(data:Slice[u8], dev:bool, edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var n:u32=0
+  if dev:
+    if dst.len<TS_DEV.len: return -4
+    n=ts_copy(s:TS_DEV,edit dst:,p:0)
+  else:
+    if dst.len<TS_PROD.len: return -4
+    n=ts_copy(s:TS_PROD,edit dst:,p:0)
+  var p:u32=0
+  while p<data.len:
+    let end=ts_end(data:,p:)
+    let k=as_u32(data[p])
+    if dst.len-n<TS_PREFIX.len+(end-p)-1: return -4
+    dst[n]=0
+    n=ts_copy(s:TS_PREFIX,edit dst:,p:n+1)
+    n=ts_copy(s:data.tail(p+3).take(k),edit dst:,p:n)
+    dst[n]=61
+    let v=p+3+k
+    n=ts_copy(s:data.tail(v).take(end-v),edit dst:,p:n+1)
+    p=end
+  return as_i64(n)
+
+const TS_KEY_ERROR:Slice[u8]=b"use a public environment key matching [A-Za-z_][A-Za-z0-9_]*, at most 128 bytes; NODE_ENV and process are reserved"
+const TS_VALUE_ERROR:Slice[u8]=b"reduce the public environment value to at most 4096 bytes"
+
+@export_abi
+pub fn ts_env_error(status:i64,edit dst:Slice[u8])->u32:
+  facets no_gc, fuel
+  if status== -1 and dst.len>=TS_KEY_ERROR.len:
+    return ts_copy(s:TS_KEY_ERROR,edit dst:,p:0)
+  if status== -2 and dst.len>=TS_VALUE_ERROR.len:
+    return ts_copy(s:TS_VALUE_ERROR,edit dst:,p:0)
+  return 0

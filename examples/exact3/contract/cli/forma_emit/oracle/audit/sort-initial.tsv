@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+sort.lsrk	9	1	!=	==	refused	30	if cmp!=0: return cmp>0
+sort.lsrk	18	1	child+1<n and cli_fe_greater(s:, a: ids.at(child+1), b: ids.at(child))	true	refused	29	if child+1<n and cli_fe_greater(s:, a: ids.at(child+1), b: ids.at(child)):
+sort.lsrk	30	1	not cli_fe_valid(s)	false	refused	29	if not cli_fe_valid(s): return -2
+sort.lsrk	41	1	<	<=	refused	1	for i in 0..<n:
+sort.lsrk	52	1	==	!=	refused	27	if missing==1:
+sort.lsrk	52	1	missing==1	false	SURVIVED	35	if missing==1:

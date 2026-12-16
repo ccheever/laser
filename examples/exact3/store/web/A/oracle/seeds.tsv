@@ -1,0 +1,38 @@
+edges_work	word_width	bytes.len-pos>=8	bytes.len-pos>8
+edges_work	cpu_operand	request[1]=sw_u64_at(b: bytes, pos:)	request[1]=as_u64(bytes[pos])
+edges_work	ieee_opcode	if ieee: op=3	if ieee: op=1
+edges_work	byte_progress	request[0]+=1	request[0]+=2
+edges_work	extend_at	size<128	size<=128
+edges_work	no_wide	op==3 and testing	op==3 or testing
+edges_work	read_tables	op==1 and not available	op==1 and available
+edges_work	wide_size	SW_A_WIDE_BYTES: u32=16384	SW_A_WIDE_BYTES: u32=16380
+edges_work	processor_reply	as_u64(~reply)	as_u64(reply)
+edges_work	count_native	state[3]+=as_u64(bytes.len)	state[3]+=1
+edges_work	ieee_reset	state[2]=0	state[2]=1
+edges_work	ieee_index	state[1]+=1	state[1]+=2
+edges_work	ieee_complete	state[1]==count	state[1]!=count
+edges_work	ieee_software	if instructions: state[0]=2	if instructions: state[0]=1
+edges_work	copy_limit	dst.len<bytes.len	dst.len<=bytes.len
+edges_format	integer32	pos<4	pos<=4
+edges_format	integer64	pos<8	pos<=8
+edges_format	entry_capacity	if deleted: return n	if not deleted: return n
+edges_manifest	full_count	count>SW_MAX_RUNS	count>=SW_MAX_RUNS
+edges_header	sealed_selector	b.read_u32_le(48)!=2	b.read_u32_le(48)==2
+edges_layout	overflow_fit	listed!=(overflow>0)	listed==(overflow>0)
+edges_layout	table_gap	if i!=count: return SW_NONE	if i==count: return SW_NONE
+edges_slot	short_slot	s.len<25 or dst.len<SW_UNIT	s.len<24 or dst.len<SW_UNIT
+edges_heads	rule_limit	rule>3	rule>4
+edges_work	selected_root	rows[7+selected*25+i]	rows[7+i]
+edges_work	selected_meter	sw_crc_work(event: 7	sw_crc_work(event: 6
+edges_work	selected_layout	let unit=b.tail(selected*SW_UNIT)	let unit=b.tail(2*SW_UNIT)
+edges_format	full_extent	as_u64(n)>size-end	as_u64(n)>=size-end
+edges_format	aligned_piece	size>4294967295	size>=4294967295
+edges_format	large_entry	return size+value	return size
+edges_format	reg_initial	let result=sw_extend(prior: ~raw	let result=sw_extend(prior: raw
+edges_format	register_tail	return ~sw_wide_update	return sw_wide_update
+edges_format	append_raw	as_u64(~as_u32(result))	as_u64(as_u32(result))
+edges_work	stream_progress	state[4]=at+n	state[4]=at
+edges_work	stream_register	request[2]=as_u64(reply)	request[2]=0
+edges_work	stream_count	if ieee: state[3]=sw_a_add	if not ieee: state[3]=sw_a_add
+edges_work	wrap_low	b-(SW_MAX-a)-1	b-(SW_MAX-a)
+edges_work	wrap_carry	return after<before	return after<=before

@@ -1,0 +1,64 @@
+from "reader.lsrk" import base_toml_sorted, base_toml_get
+from "lock_projection.lsrk" import AtLockRecord, at_lock_project_common, at_lock_project_package, at_lock_document
+
+fn at_test_lock_common(raw, expected: Slice[u8], valid: bool) -> bool:
+	facets fuel
+	var tape: FixedArray[u32, 256]=fixed_new()
+	var data: FixedArray[u8, 160]=fixed_new()
+	var rendered: FixedArray[u8, 128]=fixed_new()
+	if base_toml_sorted(s: raw, edit events: tape.as_mut_slice(), edit text: data.as_mut_slice())<=0: return false
+	let package=at_lock_project_common(edit events: tape.as_mut_slice(), text: data.as_slice())
+	if not valid: return package==0
+	if package==0 or base_toml_get(events: tape.as_slice(), text: data.as_slice(), parent: 0, key: b"package")!=0: return false
+	let n=at_lock_document(events: tape.as_slice(), text: data.as_slice(), node: 0, edit dst: rendered.as_mut_slice())
+	return n==as_i64(expected.len) and rendered.as_slice().eq_at(0,expected)
+
+@export_abi
+pub fn test_at_lock_projection() -> bool:
+	facets fuel
+	if not at_test_lock_common(raw: b"version=4", expected: b"", valid: false): return false
+	if not at_test_lock_common(raw: b"package=1", expected: b"", valid: false): return false
+	if not at_test_lock_common(raw: b"package={}", expected: b"", valid: false): return false
+	if not at_test_lock_common(raw: b"package=[]\nversion=4\n[patch]\nunused=[]", expected: b"version = 4\n", valid: true): return false
+	if not at_test_lock_common(raw: b"package=[]\nunused=42", expected: b"unused = 42\n", valid: true): return false
+	if not at_test_lock_common(raw: b"package=[]\npatch=[]", expected: b"patch = []\n", valid: true): return false
+	if not at_test_lock_common(raw: b"package=[]\npatch={keep=5,unused=1}", expected: b"[patch]\nkeep = 5\n", valid: true): return false
+	return at_test_lock_common(raw: b"version=3\n[[package]]\nname='x'", expected: b"version = 3\n", valid: true)
+
+fn at_test_lock_record(raw: Slice[u8], code: u32, source: bool) -> bool:
+	facets fuel
+	var tape: FixedArray[u32, 256]=fixed_new()
+	var data: FixedArray[u8, 160]=fixed_new()
+	var rendered: FixedArray[u8, 100]=fixed_new()
+	if base_toml_sorted(s: raw, edit events: tape.as_mut_slice(), edit text: data.as_mut_slice())<=0: return false
+	let packages=at_lock_project_common(edit events: tape.as_mut_slice(), text: data.as_slice())
+	if packages==0: return false
+	let node=tape[packages+10]
+	let r=at_lock_project_package(edit events: tape.as_mut_slice(), text: data.as_slice(), node:)
+	if r.status!=code: return false
+	if code==1: return r.name==0 and r.version==0 and r.source==0
+	if code!=0: return true
+	if r.name==0 or r.version==0 or (r.source!=0)!=source: return false
+	let count=at_lock_document(events: tape.as_slice(), text: data.as_slice(), node:, edit dst: rendered.as_mut_slice())
+	if source: return count==38 and rendered.as_slice().eq_at(0,b"name = \"a\"\nsource = \"c\"\nversion = \"b\"\n")
+	return count==25 and rendered.as_slice().eq_at(0,b"name = \"a\"\nversion = \"b\"\n")
+
+@export_abi
+pub fn test_at_lock_record() -> bool:
+	facets fuel
+	if not at_test_lock_record(raw: b"package=[]", code: 1, source: false): return false
+	if not at_test_lock_record(raw: b"package=[1]", code: 1, source: false): return false
+	if not at_test_lock_record(raw: b"package=[[]]", code: 1, source: false): return false
+	if not at_test_lock_record(raw: b"package=[{}]", code: 2, source: false): return false
+	if not at_test_lock_record(raw: b"package=[{name='a',version=false}]", code: 3, source: false): return false
+	if not at_test_lock_record(raw: b"package=[{name='a',version='b',source=1}]", code: 4, source: false): return false
+	if not at_test_lock_record(raw: b"package=[{name='a',version='b',dependencies=['c']}]", code: 0, source: false): return false
+	return at_test_lock_record(raw: b"[[package]]\nversion='b'\nsource='c'\nname='a'", code: 0, source: true)
+
+@export_abi
+pub fn test_at_lock_empty_root() -> bool:
+	facets fuel
+	var tape: FixedArray[u32,16]=fixed_new()
+	var data: FixedArray[u8,1]=fixed_new()
+	if base_toml_sorted(s: b"", edit events: tape.as_mut_slice(), edit text: data.as_mut_slice())!=16: return false
+	return at_lock_project_common(edit events: tape.as_mut_slice(), text: data.as_slice())==0

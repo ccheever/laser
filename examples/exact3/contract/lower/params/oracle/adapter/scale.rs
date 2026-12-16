@@ -57,25 +57,22 @@ pub(crate) fn ranged(value: &str) -> Option<Vec<(&'static str, f32)>> {
 }
 pub(crate) fn unfolded(value: &str) -> Option<&'static str> {
     let expr = request(value, 0)?;
-    let results = scale::COLUMNS
-        .iter()
+    let results = column_names()
         .enumerate()
         .map(|(i, _)| evaluate(&expr, i).is_none() as u8)
         .collect::<Vec<_>>();
-    Some(scale::COLUMNS[first_failed(&results)?].0)
+    column_names().nth(first_failed(&results)?)
 }
 pub(crate) fn shadow_columns(value: &str) -> Option<Vec<(&'static str, Option<String>)>> {
     let expr = request(value, 2)?;
     Some(
-        scale::COLUMNS
-            .iter()
+        column_names()
             .enumerate()
-            .map(|(i, (name, _))| (*name, shadow(&expr, i)))
+            .map(|(i, name)| (name, shadow(&expr, i)))
             .collect(),
     )
 }
 pub(crate) fn refusal(kind: forma::Kind, name: &str, v: &str) -> Option<(&'static str, String)> {
-    use exact_kernel_style::style::{BoxShadows, TextShadow};
     let tag = match kind {
         forma::Kind::Length => 1,
         forma::Kind::BoxShadow => 2,
@@ -89,10 +86,7 @@ pub(crate) fn refusal(kind: forma::Kind, name: &str, v: &str) -> Option<(&'stati
         let mut errors = Vec::new();
         let mut statuses = Vec::new();
         for (_, text) in &columns {
-            let error = text.as_ref().and_then(|s| match tag {
-                2 => BoxShadows::check(s).err().map(|e| e.to_string()),
-                _ => TextShadow::check(s).err().map(|e| e.to_string()),
-            });
+            let error = text.as_deref().and_then(|s| shadow_error(tag, s));
             statuses.push(match (text, &error) {
                 (None, _) => 1,
                 (_, Some(_)) => 2,

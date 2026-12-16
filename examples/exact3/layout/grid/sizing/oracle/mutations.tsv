@@ -4,14 +4,14 @@ axis_11	cycle accumulation	if input.cyclic: a.cyclic_percentages=1	if input.cycl
 axis_0	skip fixed	if p.intrinsic==0: s.phase	if p.intrinsic==1: s.phase
 axis_29	need minimum	return GD_SZ_MIN_ONLY	return GD_SZ_FULL
 axis_11	prefix intrinsic	a.intrinsic!=b.intrinsic or a.flex!=b.flex	false
-axis_11	collect order	tag: 2, payload: i	tag: 2, payload: i+1
+axis_11	collect order	s.collected=s.collected+1	s.collected=s.collected+2
 axis_12	baseline adjustment	shared, b: c.baseline_min	c.baseline_min, b: c.baseline_min
 axis_12	baseline max	shared, b: c.baseline_max	c.baseline_max, b: c.baseline_max
 axis_52	automatic cap	c.minimum, b: c.fixed_max	c.minimum, b: LU_MAX
 axis_12	merge single	d.max_content, b: c.max_content	d.max_content, b: d.max_content
 axis_30	intrinsic flex target	old.target, b: c.max_content	old.target, b: old.target
 axis_13	spanning flexible	if flexible: s.has_span=true	if flexible: s.has_span=false
-recent	group sequence	s.serial=s.serial+1	s.serial=s.serial+2
+recent	group sequence	if group.first!=GD_SZ_NIL:\n\t\t\t\ts.serial=s.serial+1	if group.first!=GD_SZ_NIL:\n\t\t\t\ts.serial=s.serial+2
 axis_11	stage minimum	(f&1)!=0 or (key!=1	false or (key!=1
 axis_11	min limit step	if p.stage>=4: s.limit_steps=s.limit_steps+1	if p.stage>=4: s.limit_steps=s.limit_steps+2
 axis_11	single limit	\t\ts.limit_steps=s.limit_steps+1	\t\ts.limit_steps=s.limit_steps+2
@@ -21,7 +21,7 @@ axis_11	summarize limits	t.base=gd_track_limit(t)	t.base=t.base
 axis_18	maximize share	s.free, weight: gd_track_wide(as_u64(s.prefix))	s.free, weight: gd_track_wide(as_u64(s.growth))
 axis_22	freeze	t.fr_frozen=1	t.fr_frozen=2
 axis_13	fraction floor	d.lo<GD_ONE_FR	d.lo<1
-axis_13	intrinsic fraction	else: return gd_sz_include_checked(edit s:, b: f.fraction)	else: return true
+axis_13	intrinsic fraction	if not gd_sz_include_checked(edit s:, b: f.fraction): return false	if false: return false
 fraction_0	carry	rem.carry=f32_to_bits(pending-gd_track_float(gd_track_from_i64(raw)))	rem.carry=0
 fraction_4	minimum equality	if raw<as_i64(base)	if raw<=as_i64(base)
 axis_18	growth repeat	s.growth=s.next_growth	s.growth=0
@@ -46,7 +46,7 @@ axis_14	wide denominator	mag.hi=significand>>(64-shift)	mag.hi=0
 capacity	candidate refusal	if not candidates.push(at): return 2	if not candidates.push(at): return 1
 capacity	dirty refusal	if not dirty.push(index): return false	if not dirty.push(index): return true
 capacity	prefix refusal	if not slots.push(next): return gd_sz_progress(tag: 0	if not slots.push(next): return gd_sz_progress(tag: 1
-dispatch	flex allocation forwarding	if status==2: return false	if status==2: return true
+dispatch	flex allocation forwarding	if status==2 or status==3: return false	if status==3: return false
 reuse	candidate overwrite	if f.count<candidates.len:	if false:
 reuse	zero freeze pass	if f.count==0: return 1	if false: return 1
 empty_target	zero spread	if target>0 or (not flexible and s.stage>=4):	if target>0 or (not flexible or s.stage>=4):
@@ -69,7 +69,7 @@ signed_simple	negative freeze	gd_sz_signed_less(a: gd_sz_cross(x: q.n, y: weight
 wrap	line before subtraction	as_i64(i)<0 or tracks.len	line<s.first or tracks.len
 initial	initial change flag	changed: false, count: 0)	changed: true, count: 0)
 initial	empty around distribution	align==4 and count>0:	align==4 and count>=0:
-exact_boundary	prefix end guard	span.end>=slots.len or span.start>=span.end	span.end>slots.len or span.start>=span.end
+exact_boundary	prefix end guard	span.end>=slots.len or span.start>span.end: return false	span.end>slots.len or span.start>span.end: return false
 plan_state	blank preference	preferred: false, dirty: false	preferred: true, dirty: false
 plan_state	preferred maxima	p.stage==2 or p.stage==3: entry.preferred	p.stage==2 and p.stage==3: entry.preferred
 plan_state	only adjust flexible weights	p.targets==0 and p.flexible and lu_less	p.targets==0 or p.flexible and lu_less
@@ -87,19 +87,26 @@ limit_plan	high limb spread factor	entry.room==0 or (w.lo==0 and w.hi==0)	entry.
 stage_target	max-content eligibility	max_content: not s.definite and not s.min_content	max_content: not s.definite or not s.min_content
 summary_product	summarize fraction	if not gd_sz_include_checked(edit s:, b: gd_sz_fraction(n: as_i64(t.base), d: w)): return false	if false: return false
 checked_search	third limb loss	high.hi!=0 or hi<low.hi or hi>LU_SIGN	high.hi!=0 and hi<low.hi or hi>LU_SIGN
-checked_search	default release mode	checked: false, freezing: false	checked: true, freezing: false
+checked_search	default release mode	checked: false, overflow: 0, pending: 0	checked: true, overflow: 0, pending: 0
 checked_search	negation overflow	weight.hi==LU_SIGN and weight.lo==0	weight.hi==LU_SIGN and weight.lo!=0
-checked_search	freeze subtraction guard	f.checked and not definite and ((old.hi	f.checked or not definite and ((old.hi
-checked_search	weight addition mode	f.checked and not definite and ((before.hi	f.checked or not definite and ((before.hi
-checked_search	weight addition overflow	f.checked and not definite and ((before.hi	f.checked and not definite or ((before.hi
+resume_freeze	freeze subtraction guard	if not stop and not definite and ((old.hi^next.hi)&(old.hi^weight.hi)&LU_SIGN)!=0:	if not stop and not definite and ((old.hi^next.hi)&(old.hi^weight.hi)&LU_SIGN)==0:
+resume_sum	weight addition mode	if not definite and ((before.hi^after.hi)&(w.hi^after.hi)&LU_SIGN)!=0:	if definite and ((before.hi^after.hi)&(w.hi^after.hi)&LU_SIGN)!=0:
+resume_sum	weight addition overflow	if not definite and ((before.hi^after.hi)&(w.hi^after.hi)&LU_SIGN)!=0:	if not definite and ((before.hi^after.hi)&(w.hi^after.hi)&LU_SIGN)==0:
 fit_bounds	fit range first line	line>=a.fit_start and	line>a.fit_start and
 fit_bounds	fit range end line	line<a.fit_end:	line<=a.fit_end:
 indefinite_free	free space only with a basis	\t\tif s.definite:\n\t\t\tlet free=	\t\tif true:\n\t\t\tlet free=
-release_default	kernel starts unchecked	simple: false, checked: false, overflow: false	simple: false, checked: true, overflow: false
+release_default	kernel starts unchecked	simple: false, checked: false, overflow: 0	simple: false, checked: true, overflow: 0
 beyond_stages	beyond cap at max-auto	if p.stage==2 or p.stage>=4: entry.beyond	if p.stage!=2 or p.stage>=4: entry.beyond
 distribute_room	skip entries without room	if entry.room==0 or (w.lo==0 and w.hi==0): return true	if false: return true
 distribute_room	zero share stays clean	\tif inc==0: return true	\tif false: return true
 distribute_room	zero share result	\tif inc==0: return true	\tif inc==0: return false
 last_target	stop after last target class	if p.targets==3: return true	if false: return true
-empty_span	refuse empty span	span.end>=slots.len or span.start>=span.end: return false	span.end>=slots.len or span.start>span.end: return false
+empty_span	refuse reversed span	span.end>=slots.len or span.start>span.end: return false	span.end>=slots.len or span.start>span.end+1: return false
 scan_refusal	limit scan refusal	if not gd_sz_scan(edit p:, edit entry:, t: tracks[at], edit dirty:): return false	if not gd_sz_scan(edit p:, edit entry:, t: tracks[at], edit dirty:): return true
+resume_coverage	coverage sign test	if ((s.covered^covered)&(input.delta^covered))<0:	if ((s.covered^covered)|(input.delta^covered))<0:
+exact_boundary	empty span merge	if not flexible and len!=1 and a.count>4096:	if not flexible and len!=0 and a.count>4096:
+stage_flags	max auto stage	not s.min_content and (f&5)!=0	not s.min_content and (f|5)!=0
+first_kind	last overflow kind	if s.overflow==0: s.overflow=kind	if true: s.overflow=kind
+first_kind	search kind overwrite	if f.overflow!=0 and s.overflow==0: s.overflow=f.overflow	if f.overflow!=0 or s.overflow==0: s.overflow=f.overflow
+first_kind	search kind cleared	if f.overflow!=0 and s.overflow==0: s.overflow=f.overflow	if true: s.overflow=f.overflow
+group_order	empty group without singles	if k==0: break\n\t\t\tif k==1: empty=true	if k==0: break\n\t\t\tif false: empty=true

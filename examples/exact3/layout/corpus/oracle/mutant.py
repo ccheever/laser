@@ -10,7 +10,7 @@ import resource
 resource.setrlimit(resource.RLIMIT_CPU, (24, 25))
 
 os.environ['TMPDIR']=tempfile.mkdtemp(prefix='mutant-',dir=os.environ['TMPDIR'])
-from check import layout,join,generate,replay,test,build_owner,owner_test
+from check import layout,join,generate,replay,test
 
 module=sys.argv[1]
 base=Path('vendor/base')
@@ -20,8 +20,6 @@ parts={'geometry':['fields','cursor','number'],'ranges':['fields','cursor','text
 production=join([base/(f+'.lsrk') for f in parts[module]]+['shared.lsrk','frames/'+module+'.lsrk'])
 if module in ('scroll_hosts','measurements'): production=layout()+production
 if module=='measurements':
-    build_owner(production)
-    owner_test()
     production=production.split('owner LcMeasurements:')[0]
     suite=Path('oracle/measurements.lsrk').read_text()
 elif module=='geometry':

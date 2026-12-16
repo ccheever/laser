@@ -1,0 +1,15 @@
+{
+  "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact defects_census --test-threads=1",
+  "stock": {
+    "exit": 101,
+    "cases": {
+      "defects_census": "FAILED"
+    }
+  },
+  "adapter": {
+    "exit": 101,
+    "cases": {
+      "defects_census": "FAILED"
+    }
+  }
+}

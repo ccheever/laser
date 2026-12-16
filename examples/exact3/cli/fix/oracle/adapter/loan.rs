@@ -78,21 +78,14 @@ impl Data {
             };
             let (id, detail, count, class, severity, title) = match &item.outcome {
                 Outcome::Applied(w) | Outcome::WouldApply(w) => {
-                    (0, d.text(&w.revision), w.bytes, 0, 0, 0)
+                    super::append_written(&mut d.0,w)
                 }
-                Outcome::Skipped(r) | Outcome::Failed(r) => (
-                    d.text(r.id.name),
-                    d.text(&r.detail),
-                    0,
-                    r.id.class as u32,
-                    r.id.severity as u32,
-                    d.text(r.id.title),
-                ),
+                Outcome::Skipped(r) | Outcome::Failed(r) => super::append_reason(&mut d.0,r),
             };
             let fix = d.text(&item.fix.title);
             let step = d.fix(item.fix);
             let revision = d.text(&item.edit.revision);
-            offsets.push(d.words(&[
+            offsets.push(super::append_item(&mut d.0,[
                 identity,
                 written,
                 tag,
@@ -109,8 +102,7 @@ impl Data {
                 step,
             ]));
         }
-        let list = d.list(&offsets);
-        d.0[..4].copy_from_slice(&list.to_le_bytes());
+        super::commit_items(&mut d.0,&offsets);
         let mut offsets = vec![];
         for record in records {
             let id = d.text(&record.id);

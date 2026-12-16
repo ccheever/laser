@@ -1,4 +1,4 @@
-// A positive parse result is a tape of 13-word events. Walk child
+// A positive parse result is a tape of 16-word events (base snapshot 007). Walk child
 // links, since later assignments can extend an earlier table.
 fn ec_dep_table(e: Slice[u32], text: Slice[u8], table,pos: u32, edit dst: Slice[u8]) -> u32:
 	facets fuel
@@ -22,11 +22,15 @@ fn ec_dep_section(e: Slice[u32], text: Slice[u8], section,pos: u32, edit dst: Sl
 	return ec_dep_table(e:, text:, table: b, pos: p, edit dst:)
 
 // Output 0 package name, 1 dependency paths, 2 crates.io patches.
+// STYLE_BAD is toml's refusal and STYLE_BAD-7 a patch path that is not
+// UTF-8. ec_cargo_error writes Rust's text for either.
 // Keep the writer separate from syntax validation and decoded key lookup.
 @export_abi
 fn ec_cargo(s,root: Slice[u8], mode: u32, edit events: Slice[u32], edit text: Slice[u8], edit dst: Slice[u8], edit scratch: Slice[u8]) -> u32:
 	facets fuel
 	let count=base_toml_sorted(s:, edit events:, edit text:)
+	// Short event storage is not a refusal: the caller grows events.
+	if count==-4294967297: return STYLE_BAD-6
 	if count<0: return STYLE_BAD
 	let e=events.take(as_u32(count))
 	if mode==0:
@@ -57,4 +61,31 @@ fn ec_cargo(s,root: Slice[u8], mode: u32, edit events: Slice[u32], edit text: Sl
 		while j!=0:
 			p=ec_dep_table(e:, text:, table: j, pos: p, edit dst:)
 			j=e[j+11]
+	return p
+
+// Rust's error text for a manifest that ec_cargo refused with STYLE_BAD
+// or STYLE_BAD-7: toml's Display of the parse failure, with its source
+// excerpt, or the joined path as Path::display shows it and serde's
+// message. STYLE_BAD-3 or STYLE_BAD-6 ask for a larger dst or events.
+@export_abi
+fn ec_cargo_error(s,root: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], edit dst: Slice[u8], edit scratch: Slice[u8]) -> u32:
+	facets fuel
+	let count=base_toml_sorted(s:, edit events:, edit text:)
+	if count==-4294967297: return STYLE_BAD-6
+	if count<0:
+		let n=base_toml_diagnostic(s:, events:, full: true, edit dst:)
+		if n>dst.len: return STYLE_BAD-3
+		return n
+	let e=events.take(as_u32(count))
+	let patch=base_toml_get(events: e, text:, parent: 0, key: b"patch")
+	if patch==0: return STYLE_BAD
+	let registry=base_toml_get(events: e, text:, parent: patch, key: b"crates-io")
+	if registry==0 or e[registry]>4: return STYLE_BAD
+	let bad=ec_patch_bad(text:, root:, e:, registry:)
+	if bad==0 or e[bad]!=14: return STYLE_BAD
+	let q=ec_patch_join(value: text.tail(e[bad+5]).take(e[bad+7]), root:, edit scratch:)
+	if q==STYLE_BAD: return STYLE_BAD-3
+	var p=ec_lossy(s: scratch.take(q), edit dst:, pos: 0)
+	p=style_write(edit dst:, p:, s: b": path contains invalid UTF-8 characters")
+	if p==STYLE_BAD: return STYLE_BAD-3
 	return p

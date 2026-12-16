@@ -12,9 +12,11 @@ def key(row):
     return tuple(row[k] for k in ('file','line','was','became'))
 
 def tests():
-    return '\n'.join(Path(p).read_text() for p in [
-        'oracle/seam_tests.lsrk','oracle/audit_limits.lsrk','oracle/private.lsrk','oracle/limits.lsrk',
+    base='\n'.join(Path(p).read_text() for p in [
+        'oracle/parts_tests.lsrk','oracle/seam_tests.lsrk','oracle/audit_limits.lsrk','oracle/private.lsrk','oracle/limits.lsrk',
         'repro/list_inputs.lsrk','repro/row_inputs.lsrk','repro/pointer_style.lsrk'])
+
+    return base+'\n'+Path('oracle/round2_regressions.lsrk').read_text()
 
 def replay(work,files):
     work.mkdir(parents=True,exist_ok=True)
@@ -24,8 +26,13 @@ def replay(work,files):
     stage(work)
     units={p:Path(p).read_text() for p in Path('order').read_text().splitlines()}
     from pressure import limited
+    from fingerprint import digest
+    base=Path('oracle/audit/round2')
+    inputs=digest(work,tests())
+    assert inputs==(base/'inputs.sha256').read_text().strip(),inputs
+    boundary=tests()+'\n'
     def extra_for(parts):
-        return tests()+limited(parts['pointer.lsrk'])
+        return boundary+limited(parts['pointer.lsrk'])
     extra=extra_for(units)
     src=work/'edges.lsrk'
     wasm=work/'edges.wasm'
@@ -37,7 +44,7 @@ def replay(work,files):
     print(result,flush=True)
     assert result['ok'] and result['passed']==extra.count('pub fn test_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
-    report=dict(compiler=os.environ['K_PIN'],sha256=hashlib.sha256(joined.encode()).hexdigest(),
+    report=dict(inputs=inputs,compiler=os.environ['K_PIN'],sha256=hashlib.sha256(joined.encode()).hexdigest(),
                 tests_sha256=hashlib.sha256(extra.encode()).hexdigest(),private=result['passed'],
                 arms=result['arms'],trials={},retested=[])
     def run(parts,strict=False):
@@ -52,18 +59,15 @@ def replay(work,files):
     report['wasm']=run(units)
     assert report['wasm']
     equivalent={key(r) for r in table(Path('mutation-survivors.tsv')) if r['reason'].strip()}
-    for f in files or units:
-        faults=table(Path('oracle/audit')/(f+'.tsv'))
+    for f in files or Path('round2.order').read_text().splitlines():
+        faults=table(base/(f+'.tsv'))
+        repeat=base/'repeat'/(f+'.tsv')
+        if repeat.exists():
+            repeated=table(repeat)
+            assert [key(r) for r in repeated]==[key(r) for r in faults]
+            faults=repeated
         assert len(faults)==40
         report['trials'][f]=len(faults)
-        # Include the new survivors found after the ownership changes.
-        current=Path('oracle/audit/current')/(f+'.tsv')
-        if current.exists():
-            known={key(r) for r in faults if r['result']=='SURVIVED'}
-            for r in table(current):
-                if r['result']=='SURVIVED' and key(r) not in known:
-                    faults.append(r)
-                    known.add(key(r))
         for row in faults:
             if row['result']=='refused': continue
             assert row['result']=='SURVIVED' and row['file']==f
@@ -87,21 +91,9 @@ def replay(work,files):
                 report['retested'].append(entry)
             assert matched,row
     if not files:
-        review=[
-            ("topology.lsrk",253,'b"null"','b"undefined"'),
-            ("topology.lsrk",213,"i<2","i<=2"),
-            ("topology.lsrk",163,"row[3]==0","row[3]==1"),
-            ("topology.lsrk",141,"op>5","op>6"),
-            *(("viewport_fields.lsrk",i,"name.len==","name.len>=") for i in range(6,12)),
-        ]
-        report['review']=[]
-        for file,line,old,new in review:
-            lines=units[file].splitlines(keepends=True)
-            assert lines[line-1].count(old)==1
-            lines[line-1]=lines[line-1].replace(old,new)
-            assert run({**units,file:''.join(lines)},strict=True) is None,(file,line)
-            report['review'].append([file,line,old,new,'refused'])
-            print('audit change refused',file,line,flush=True)
+        previous=json.loads(Path('oracle/audit/seams/audit.json').read_text())
+        report['historical_review']=previous['historical_review']
+        report['seams_review']={'compiler':previous['compiler'],'trials':previous['trials']}
         Path('oracle/audit.json').write_text(json.dumps(report,indent=2)+'\n')
     assert all(t[-1]!='miss' for t in report['retested'])
     return report

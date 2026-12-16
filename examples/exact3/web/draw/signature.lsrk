@@ -86,6 +86,16 @@ fn web_draw_skip(s: Slice[u8],edit state: Slice[u32]) -> bool:
 		if state[1]==depth: return true
 	return false
 
+// An ignored field's value as serde_json's ignore_value reads it: after a
+// comma it reads a value in an array and a key in an object, so a trailing
+// comma is "expected value" or "key must be a string" at the closing byte.
+fn web_draw_ignore(s: Slice[u8],edit state: Slice[u32]) -> bool:
+	if web_draw_skip(s:,edit state:): return true
+	if state[7]==32 and state[1]!=0:
+		state[7]=24
+		if s[state[7+state[1]]]==123: state[7]=30
+	return false
+
 fn web_draw_read_item(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -> bool:
 	if web_draw_key(s:,state:,name: b"Scalar"):
 		return web_draw_read_scalar(s:,edit state:,edit buf:) and web_draw_enum_end(s:,edit state:)
@@ -163,7 +173,7 @@ fn web_draw_skip_field(s: Slice[u8], edit state: Slice[u32]) -> bool:
 	while true:
 		let end=base_skip_field(s:,edit state:,edit stack: stack.as_mut_slice())
 		if end>=0: return true
-		if end!=-1: return web_draw_skip(s:,edit state:)
+		if end!=-1: return web_draw_ignore(s:,edit state:)
 		let amount=stack.len/2+8
 		for i in 0..<amount:
 			if not stack.push(0): return false

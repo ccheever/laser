@@ -1,0 +1,38 @@
+from "types.lsrk" import AtSpan, AtPackageBuild
+from "discovery_bytes.lsrk" import AtDiscoveryBytes, at_discovery_bytes_new, at_discovery_bytes_add, at_discovery_bytes_release
+from "package_build.lsrk" import at_package_build_add, at_package_build_find
+
+@export_abi
+pub fn test_at_package_build_borrow() -> bool:
+	facets fuel
+	var job=at_discovery_bytes_new(generation: 4294967296)
+	var spans: FixedArray[AtSpan,6]=fixed_new()
+	var bytes: FixedArray[u8,6]=fixed_new()
+	var ids: FixedArray[u32,7]=fixed_new()
+	var rows: Arena[AtPackageBuild]=arena_new(0)
+	for i in 0..<6:
+		if at_discovery_bytes_add(edit job:, generation: 4294967296, edit rows: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), value: b"x")!=i: return false
+	ids[0]=5
+	ids[1]=4
+	ids[2]=3
+	ids[3]=2
+	ids[4]=1
+	ids[5]=0
+	if at_package_build_add(edit rows:, job:, generation: 0, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(6), clipboard: true): return false
+	if at_package_build_add(edit rows:, job:, generation: 4294967296, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(5), clipboard: true): return false
+	if at_package_build_add(edit rows:, job:, generation: 4294967296, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(7), clipboard: true): return false
+	for i in 0..<6:
+		let before=ids[i]
+		ids[i]=6
+		if at_package_build_add(edit rows:, job:, generation: 4294967296, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(6), clipboard: true): return false
+		ids[i]=before
+	if rows.len!=0 or not at_package_build_add(edit rows:, job:, generation: 4294967296, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(6), clipboard: true): return false
+	let r=rows.at(0)
+	if r.output!=5 or r.cache!=4 or r.resources!=3 or r.sdk!=2 or r.sdk_name!=1 or r.triple!=0 or r.clipboard!=1: return false
+	ids[0]=0
+	if not at_package_build_add(edit rows:, job:, generation: 4294967296, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(6), clipboard: false): return false
+	if rows.len!=2 or rows.at(1).clipboard!=0: return false
+	if at_package_build_find(rows:, output: 0)!=1 or at_package_build_find(rows:, output: 5)!=0: return false
+	if at_package_build_find(rows:, output: 1)!=4294967295: return false
+	if not at_discovery_bytes_release(edit job:, generation: 4294967296): return false
+	return not at_package_build_add(edit rows:, job:, generation: 4294967296, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(6), clipboard: true)

@@ -1,0 +1,337 @@
+from "codec.lsrk" import base_unhex
+from "shared.lsrk" import CliCompileError
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push
+
+// The file map contains names and unparsed UTF-8 table bytes. A table
+// references the decoded tree and the original directory entry. Sort the
+// accepted tables by stem, separately from the directory path order.
+record CliMfTable:
+	file: u32
+	root: u32
+
+record CliMfDetail:
+	key: u32
+	offset: u32
+	len: u32
+
+fn cli_mf_strings_issue(edit rows: Arena[CliCompileError], batch: CliDiagnosticBatch, edit detail: Arena[CliMfDetail], code, file, key, start, size: u32) -> bool:
+	facets no_gc, fuel
+	let message=detail.len
+	if not detail.push(CliMfDetail(key:, offset: start, len: size)): return false
+	let row=cli_diagnostic(phase: 1, id: code, message:, span: 0, file:, related: 0)
+	return cli_diagnostic_push(edit rows:, batch:, row:)
+
+fn cli_mf_flat(u: Arena[CliMfNode], root: u32) -> bool:
+	facets no_gc, fuel
+	if u.at(root).tag!=3: return false
+	var i=u.at(root).first
+	while i!=0:
+		if u.at(i).tag!=6: return false
+		i=u.at(i).next
+	return true
+
+fn cli_mf_table_read(t: Arena[CliMfNode], b: Slice[u8], file: u32, edit u: Arena[CliMfNode], edit data: Slice[u8], edit tables: Arena[CliMfTable], edit messages: Arena[u8], edit request: u32, edit rows: Arena[CliCompileError], batch: CliDiagnosticBatch, edit detail: Arena[CliMfDetail]) -> bool:
+	facets no_gc, fuel
+	let path=b.tail(t.at(file).k).take(t.at(file).v-t.at(file).k)
+	if path.len<=5 or not path.eq_at(path.len-5,b".json"): return true
+	let locale=path.take(path.len-5)
+	if not cli_ms_locale(s: locale, limit: 8):
+		return cli_mf_strings_issue(edit rows:, batch:, edit detail:, code: 1, file: file, key: 0, start: 0, size: 0)
+	var pos: u32=0
+	for j in 0..<tables.len:
+		let other=tables.at(j).file
+		let name=b.tail(t.at(other).k).take(t.at(other).v-t.at(other).k)
+		let stem=name.take(name.len-5)
+		if cli_mf_fold(a: stem, z: locale): return cli_mf_strings_issue(edit rows:, batch:, edit detail:, code: 2, file: file, key: 0, start: 0, size: 0)
+		if base_compare(a: stem, b: locale)<0: pos+=1
+	if t.at(file).tag==7:
+		request=file
+		return true
+	if t.at(file).tag==3:
+		let failure=cli_mf_get(t:, b:, obj: file, key: b"error")
+		if failure!=0:
+			let before=messages.len
+			if not plan_writer_bytes(edit dst: messages, b: b.tail(t.at(failure).v).take(t.at(failure).size)): return false
+			return cli_mf_strings_issue(edit rows:, batch:, edit detail:, code: 3, file: file, key: 0, start: before, size: messages.len-before)
+	let root=u.len+1
+	var error: FixedArray[u8,128]=fixed_new()
+	var ok: i64=0
+	if t.at(file).tag==3:
+		let raw=cli_mf_get(t:, b:, obj: file, key: b"hex")
+		let hex=b.tail(t.at(raw).v).take(t.at(raw).size)
+		var bytes: Arena[u8]=arena_new(0)
+		while bytes.len<hex.len/2:
+			if not bytes.push(0): return false
+		if base_unhex(s: hex, edit dst: bytes.as_mut_slice())<0: return false
+		ok=cli_mf_parse_at(s: bytes.as_slice(), start: t.at(file).v, edit t: u, edit b: data, edit d: error.as_mut_slice())
+	else:
+		ok=cli_mf_parse_at(s: b.tail(t.at(file).v).take(t.at(file).size), start: t.at(file).v, edit t: u, edit b: data, edit d: error.as_mut_slice())
+	if ok<= -10:
+		let mark=messages.len
+		let len=as_u32(-10-ok)
+		if not plan_writer_bytes(edit dst: messages, b: error.as_slice().take(len)): return false
+		return cli_mf_strings_issue(edit rows:, batch:, edit detail:, code: 3, file: file, key: 0, start: mark, size: len)
+	if ok!=0: return false
+	if not cli_mf_flat(u:, root:): return cli_mf_strings_issue(edit rows:, batch:, edit detail:, code: 4, file: file, key: 0, start: 0, size: 0)
+	var i=u.at(root).first
+	while i!=0:
+		let mark=messages.len
+		let text=PlanText(offset: u.at(i).v, len: u.at(i).size, lent: true)
+		if not plan_validate_message(data:, text:, edit error: messages):
+			if messages.len==mark: return false
+			if not cli_mf_strings_issue(edit rows:, batch:, edit detail:, code: 5, file: file, key: i, start: mark, size: messages.len-mark): return false
+		i=u.at(i).next
+	let item=CliMfTable(file:, root:)
+	if not tables.push(item): return false
+	var j=tables.len-1
+	while j>pos:
+		tables[j]=tables.at(j-1)
+		j-=1
+	tables[pos]=item
+	return true
+
+fn cli_mf_translation(u: Arena[CliMfNode], data: Slice[u8], table: CliMfTable, base: u32, edit rows: Arena[CliCompileError], batch: CliDiagnosticBatch, edit detail: Arena[CliMfDetail]) -> bool:
+	facets no_gc, fuel
+	let file=table.file
+	var known: Arena[PlanText]=arena_new(0)
+	var names: Arena[PlanText]=arena_new(0)
+	var i=u.at(table.root).first
+	while i!=0:
+		let key=data.tail(u.at(i).k).take(u.at(i).v-u.at(i).k)
+		let orig=cli_mf_get(t: u, b: data, obj: base, key:)
+		if orig==0:
+			if not cli_mf_strings_issue(edit rows:, batch:, edit detail:, code: 7, file: file, key: i, start: 0, size: 0): return false
+		else:
+			while known.len!=0: known.pop()
+			while names.len!=0: names.pop()
+			let x=PlanText(offset: u.at(orig).v, len: u.at(orig).size, lent: true)
+			let y=PlanText(offset: u.at(i).v, len: u.at(i).size, lent: true)
+			if not plan_placeholders(data:, text: x, edit names: known): return false
+			if not plan_placeholders(data:, text: y, edit names:): return false
+			for j in 0..<names.len:
+				let name=names.at(j)
+				var found=false
+				for k in 0..<known.len:
+					let have=known.at(k)
+					if cli_mf_eq(a: data.tail(name.offset).take(name.len), z: data.tail(have.offset).take(have.len)):
+						found=true
+						break
+				if not found and not cli_mf_strings_issue(edit rows:, batch:, edit detail:, code: 8, file: file, key: i, start: name.offset, size: name.len): return false
+		i=u.at(i).next
+	return true
+
+fn cli_mf_missing(t: Arena[CliMfNode], b: Slice[u8], tables: Arena[CliMfTable], base: Slice[u8], explicit: bool, p: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=p
+	n=cli_mf_put(s: b"the base locale is `", p: n, edit d:)
+	n=cli_mf_put(s: base, p: n, edit d:)
+	if explicit:
+		n=cli_mf_put(s: b"` (app.json's `strings.base`)", p: n, edit d:)
+	else:
+		n=cli_mf_put(s: b"` (app.json names no `strings.base`)", p: n, edit d:)
+	n=cli_mf_put(s: b", and it has no table: add `strings/", p: n, edit d:)
+	n=cli_mf_put(s: base, p: n, edit d:)
+	n=cli_mf_put(s: b".json`", p: n, edit d:)
+	if tables.len==0: return n
+	n=cli_mf_put(s: b", or make ", p: n, edit d:)
+	if tables.len>1:
+		n=cli_mf_put(s: b"one of ", p: n, edit d:)
+	for i in 0..<tables.len:
+		let file=tables.at(i).file
+		let path=b.tail(t.at(file).k).take(t.at(file).v-t.at(file).k)
+		if i!=0:
+			n=cli_mf_put(s: b", ", p: n, edit d:)
+		n=cli_mf_put(s: b"`", p: n, edit d:)
+		n=cli_mf_put(s: path.take(path.len-5), p: n, edit d:)
+		n=cli_mf_put(s: b"`", p: n, edit d:)
+	let first=tables.at(0).file
+	let path=b.tail(t.at(first).k).take(t.at(first).v-t.at(first).k)
+	if tables.len==1:
+		n=cli_mf_put(s: b" the base with ", p: n, edit d:)
+	else:
+		n=cli_mf_put(s: b" the base, as in ", p: n, edit d:)
+	n=cli_mf_put(s: b"`\"strings\": { \"base\": \"", p: n, edit d:)
+	n=cli_mf_put(s: path.take(path.len-5), p: n, edit d:)
+	n=cli_mf_put(s: b"\" }` in app.json", p: n, edit d:)
+	return n
+
+fn cli_mf_strings_error(t: Arena[CliMfNode], b: Slice[u8], u: Arena[CliMfNode], data, messages, base: Slice[u8], tables: Arena[CliMfTable], row: CliCompileError, info: CliMfDetail, p: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=p
+	let code=row.id
+	let file=row.file
+	let path=b.tail(t.at(file).k).take(t.at(file).v-t.at(file).k)
+	if code==6:
+		return cli_mf_missing(t:, b:, tables:, base:, explicit: cli_mf_get(t:, b:, obj: 1, key: b"base")!=0, p: n, edit d:)
+	if code==1:
+		n=cli_mf_put(s: b"`", p: n, edit d:)
+		n=cli_mf_put(s: path.take(path.len-5), p: n, edit d:)
+		n=cli_mf_put(s: b"` is not a BCP 47 locale; name a table as in `en.json` or `pt-BR.json`", p: n, edit d:)
+	else if code==2:
+		n=cli_mf_put(s: b"a second table for `", p: n, edit d:)
+		n=cli_mf_put(s: path.take(path.len-5), p: n, edit d:)
+		n=cli_mf_put(s: b"`", p: n, edit d:)
+	else if code==3:
+		n=cli_mf_put(s: messages.tail(info.offset).take(info.len), p: n, edit d:)
+	else if code==4:
+		n=cli_mf_put(s: b"a table is one flat object of texts: { \"key\": \"text\" }", p: n, edit d:)
+	else:
+		let item=u.at(info.key)
+		let key=data.tail(item.k).take(item.v-item.k)
+		if code==5:
+			n=cli_mf_put(s: b"\"", p: n, edit d:)
+			n=cli_mf_put(s: key, p: n, edit d:)
+			n=cli_mf_put(s: b"\": ", p: n, edit d:)
+			n=cli_mf_put(s: messages.tail(info.offset).take(info.len), p: n, edit d:)
+		else if code==7:
+			n=cli_mf_put(s: b"\"", p: n, edit d:)
+			n=cli_mf_put(s: key, p: n, edit d:)
+			n=cli_mf_put(s: b"\" is not in ", p: n, edit d:)
+			n=cli_mf_put(s: base, p: n, edit d:)
+			n=cli_mf_put(s: b".json", p: n, edit d:)
+		else:
+			n=cli_mf_put(s: b"\"", p: n, edit d:)
+			n=cli_mf_put(s: key, p: n, edit d:)
+			n=cli_mf_put(s: b"\" has `{", p: n, edit d:)
+			n=cli_mf_put(s: data.tail(info.offset).take(info.len), p: n, edit d:)
+			n=cli_mf_put(s: b"}`, which its ", p: n, edit d:)
+			n=cli_mf_put(s: base, p: n, edit d:)
+			n=cli_mf_put(s: b".json text does not", p: n, edit d:)
+	return n
+
+fn cli_mf_tables(t: Arena[CliMfNode], b: Slice[u8], base: Slice[u8], files: u32, structured: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var u: Arena[CliMfNode]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	while data.len<b.len:
+		if not data.push(0): return CLI_MF_FULL
+	var messages: Arena[u8]=arena_new(0)
+	var tables: Arena[CliMfTable]=arena_new(0)
+	var detail: Arena[CliMfDetail]=arena_new(0)
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows:, limit: CLI_MF_FULL)
+	var request: u32=0
+	var file=t.at(files).first
+	while file!=0:
+		if not cli_mf_table_read(t:, b:, file:, edit u:, edit data: data.as_mut_slice(), edit tables:, edit messages:, edit request:, edit rows:, batch:, edit detail:): return CLI_MF_FULL
+		if request!=0:
+			return cli_mf_quote(s: b.tail(t.at(request).k).take(t.at(request).v-t.at(request).k), p: 0, edit d:)
+		file=t.at(file).next
+	var chosen=CLI_MF_FULL
+	for i in 0..<tables.len:
+		let f=tables.at(i).file
+		let name=b.tail(t.at(f).k).take(t.at(f).v-t.at(f).k)
+		if cli_mf_fold(a: name.take(name.len-5), z: base): chosen=i
+	if chosen==CLI_MF_FULL:
+		if not cli_mf_strings_issue(edit rows:, batch:, edit detail:, code: 6, file: 0, key: 0, start: 0, size: 0): return CLI_MF_FULL
+		return cli_mf_strings_errors(t:, b:, u:, data: data.as_slice(), messages: messages.as_slice(), base:, tables:, rows:, detail:, more: true, structured:, edit d:)
+	let id=tables.at(chosen).file
+	let path=b.tail(t.at(id).k).take(t.at(id).v-t.at(id).k)
+	let actual=path.take(path.len-5)
+	for i in 0..<tables.len:
+		if i==chosen: continue
+		if not cli_mf_translation(u:, data: data.as_slice(), table: tables.at(i), base: tables.at(chosen).root, edit rows:, batch:, edit detail:): return CLI_MF_FULL
+	if rows.len!=0:
+		return cli_mf_strings_errors(t:, b:, u:, data: data.as_slice(), messages: messages.as_slice(), base: actual, tables:, rows:, detail:, more: false, structured:, edit d:)
+	var n: u32=0
+	n=cli_mf_put(s: b"[", p: n, edit d:)
+	n=cli_mf_quote(s: actual, p: n, edit d:)
+	n=cli_mf_put(s: b",{", p: n, edit d:)
+	for i in 0..<tables.len:
+		let f=tables.at(i).file
+		let name=b.tail(t.at(f).k).take(t.at(f).v-t.at(f).k)
+		if i!=0:
+			n=cli_mf_put(s: b",", p: n, edit d:)
+		n=cli_mf_quote(s: name.take(name.len-5), p: n, edit d:)
+		n=cli_mf_put(s: b":", p: n, edit d:)
+		n=cli_mf_value(t: u, b: data.as_slice(), id: tables.at(i).root, p: n, edit d:)
+	n=cli_mf_put(s: b"}]", p: n, edit d:)
+	return n
+
+fn cli_mf_table_code(code: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code<=2: return cli_mf_put(s: b"strings-locale", p: 0, edit d:)
+	if code<=4: return cli_mf_put(s: b"strings-table", p: 0, edit d:)
+	if code==5: return cli_mf_put(s: b"strings-message", p: 0, edit d:)
+	if code==6: return cli_mf_put(s: b"strings-base-missing", p: 0, edit d:)
+	if code==7: return cli_mf_put(s: b"strings-unknown-key", p: 0, edit d:)
+	return cli_mf_put(s: b"strings-placeholder", p: 0, edit d:)
+
+fn cli_mf_strings_errors(t: Arena[CliMfNode], b: Slice[u8], u: Arena[CliMfNode], data, messages, base: Slice[u8], tables: Arena[CliMfTable], rows: Arena[CliCompileError], detail: Arena[CliMfDetail], more, structured: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	var tmp: Arena[u8]=arena_new(0)
+	while tmp.len<d.len:
+		if not tmp.push(0): return CLI_MF_FULL
+	var tag: FixedArray[u8,32]=fixed_new()
+	n=cli_mf_put(s: b"!", p: n, edit d:)
+	if structured:
+		n=cli_mf_put(s: b"[", p: n, edit d:)
+	for j in 0..<rows.len:
+		if j==20 and not more: break
+		let row=rows.at(j)
+		let file=row.file
+		let name=b.tail(t.at(file).k).take(t.at(file).v-t.at(file).k)
+		let label=cli_mf_table_code(code: row.id, edit d: tag.as_mut_slice())
+		let size=cli_mf_strings_error(t:, b:, u:, data:, messages:, base:, tables:, row:, info: detail.at(row.message), p: 0, edit d: tmp.as_mut_slice())
+		if size==CLI_MF_FULL or label==CLI_MF_FULL: return CLI_MF_FULL
+		let msg=tmp.as_slice().take(size)
+		if structured:
+			if j!=0:
+				n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_put(s: b"[", p: n, edit d:)
+			n=cli_mf_quote(s: tag.as_slice().take(label), p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			if row.id==6:
+				n=cli_mf_put(s: b"\"", p: n, edit d:)
+				n=cli_mf_put(s: base, p: n, edit d:)
+				n=cli_mf_put(s: b".json\"", p: n, edit d:)
+			else:
+				n=cli_mf_quote(s: name, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_quote(s: msg, p: n, edit d:)
+			n=cli_mf_put(s: b"]", p: n, edit d:)
+		else:
+			if j!=0:
+				n=cli_mf_put(s: b"\n", p: n, edit d:)
+			n=cli_mf_put(s: b"strings/", p: n, edit d:)
+			if row.id==6:
+				n=cli_mf_put(s: base, p: n, edit d:)
+				n=cli_mf_put(s: b".json", p: n, edit d:)
+			else:
+				n=cli_mf_put(s: name, p: n, edit d:)
+			n=cli_mf_put(s: b":0:0 [", p: n, edit d:)
+			n=cli_mf_put(s: tag.as_slice().take(label), p: n, edit d:)
+			n=cli_mf_put(s: b"] ", p: n, edit d:)
+			n=cli_mf_put(s: msg, p: n, edit d:)
+	if structured:
+		n=cli_mf_put(s: b"]", p: n, edit d:)
+	return n
+
+// A missing files field requests a directory listing. Null members are
+// pending reads. Only valid, non-duplicate locales cause file requests.
+fn cli_strings_load_with_manifest(t: Arena[CliMfNode], b: Slice[u8], structured: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let declared=cli_mf_get(t:, b:, obj: 1, key: b"base")
+	let files=cli_mf_get(t:, b:, obj: 1, key: b"files")
+	var n: u32=0
+	if declared!=0 and (t.at(declared).tag!=6 or not cli_ms_locale(s: b.tail(t.at(declared).v).take(t.at(declared).size), limit: 8)):
+		if structured:
+			n=cli_mf_put(s: b"![[\"strings-base\",null,", p: n, edit d:)
+			n=cli_mf_quote(s: b"`strings.base` is a BCP 47 locale, as in \"en\" or \"pt-BR\"", p: n, edit d:)
+			n=cli_mf_put(s: b"]]", p: n, edit d:)
+			return n
+		return cli_mf_put(s: b"!app.json:0:0 [strings-base] `strings.base` is a BCP 47 locale, as in \"en\" or \"pt-BR\"", p: 0, edit d:)
+	if files==0:
+		if structured: return cli_mf_quote(s: b"strings", p: 0, edit d:)
+		if declared==0: return cli_mf_put(s: b"null", p: 0, edit d:)
+		return cli_mf_put(s: b"!strings:0:0 [strings-unreadable] No such file or directory (os error 2)", p: 0, edit d:)
+	if t.at(files).tag==6:
+		if declared==0 and t.at(cli_mf_get(t:, b:, obj: 1, key: b"missing")).tag==8: return cli_mf_put(s: b"null", p: 0, edit d:)
+		n=cli_mf_put(s: b"![[\"strings-unreadable\",\"\",", p: n, edit d:)
+		n=cli_mf_quote(s: b.tail(t.at(files).v).take(t.at(files).size), p: n, edit d:)
+		n=cli_mf_put(s: b"]]", p: n, edit d:)
+		return n
+	if declared==0: return cli_mf_tables(t:, b:, base: b"en", files:, structured:, edit d:)
+	return cli_mf_tables(t:, b:, base: b.tail(t.at(declared).v).take(t.at(declared).size), files:, structured:, edit d:)
+

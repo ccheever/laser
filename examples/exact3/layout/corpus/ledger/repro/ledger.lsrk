@@ -1,0 +1,7 @@
+from "shared.lsrk" import LcCapture
+from "captures.lsrk" import lc_capture_put
+
+// The first 16 SHA-256 bytes are rendered as 32 ASCII hex digits.
+pub fn test_lc_pinned_digest() -> bool:
+	var captures: Arena[LcCapture]=arena_new(0)
+	return lc_capture_put(edit rows: captures, seed: 6500, mode: 1, first: 0, count: 32, limit: 32)

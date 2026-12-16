@@ -1,0 +1,55 @@
+// IDs are the sorted union from ah_live_index. The length prefix
+// describes authored DSL updates. Remaining events are tombstones.
+// The low bit publishes membership and bit 1 evicts a cached style.
+fn ah_gesture_rank(ids: Slice[u32],id: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=ids.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if ids[mid]<id: lo=mid+1
+		else: hi=mid
+	return lo
+
+@export_abi
+pub fn ah_gesture_members(whole: bool,ids,events,lengths: Slice[u32],edit flags: Slice[u32]) -> u32:
+	facets fuel
+	if lengths.len>events.len or ids.len!=flags.len: return 0
+	// A whole frame recreates the set from all nonempty updates.
+	// An empty duplicate in a patch removes the preceding spec.
+	if whole:
+		for i in 0..<ids.len: flags[i]=0
+	for i in 0..<events.len:
+		let at=ah_gesture_rank(ids:,id:events[i])
+		if at==ids.len or ids[at]!=events[i]: return 0
+		if i<lengths.len and lengths[i]!=0:
+			flags[at]=flags[at]|1
+		else:
+			if not whole: flags[at]=2
+	if whole: return 2
+	return 1
+
+// Four sections. Each starts with a count. Styles skip rows without
+// a changed mask and patch their count once the producer is drained.
+// The state words are the next request, current rank and emitted styles.
+@export_abi
+pub fn ah_gesture_section(edit state: Slice[u32],counts: Slice[u32],wrote: bool) -> u32:
+	if state.len<3 or counts.len<4: return 0
+	let last=state[0]
+	if last>=10: return 0
+	if last==6 and wrote:
+		if state[2]>=counts[2]: return 0
+		state[2]+=1
+	var op=last+1
+	if last==2 or last==4 or last==6 or last==9:
+		if state[1]==0xffffffff: return 0
+		state[1]+=1
+		op=last
+	else:
+		state[1]=0
+	if op==2 and state[1]>=counts[0]: op=3
+	if op==4 and state[1]>=counts[1]: op=5
+	if op==6 and state[1]>=counts[2]: op=7
+	if op==9 and state[1]>=counts[3]: op=10
+	state[0]=op
+	return op

@@ -1,0 +1,24 @@
+{
+  "linked": {
+    "observation": {
+      "calls": [
+        "answered"
+      ],
+      "closed": true,
+      "expected": "failed: heading: the fixture's launcher refused",
+      "wait": "not within the bound; last seen: no node has test id module-failed"
+    },
+    "source_sha256": "ca48976111f83904d34c86fcbeb54302cfaee09d9a308f69e3cc6b64918f8e54"
+  },
+  "stock": {
+    "observation": {
+      "calls": [
+        "answered"
+      ],
+      "closed": true,
+      "expected": "failed: heading: the fixture's launcher refused",
+      "wait": "not within the bound; last seen: no node has test id module-failed"
+    },
+    "source_sha256": "ca48976111f83904d34c86fcbeb54302cfaee09d9a308f69e3cc6b64918f8e54"
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "$LASER build mesh.lsrk --release --lean --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "command": "clang -std=c11 -O3 -ffp-contract=off -c abi/mesh.c -o mesh.o",
+      "exit": 0
+    },
+    {
+      "command": "ar rcs libmesh.a mesh.o",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --crate-type=rlib --crate-name=mesh_bridge abi/mesh.rs -L. -lstatic=mesh -o libmesh_bridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --extern mesh_bridge=libmesh_bridge.rlib forward.rs -o forward",
+      "exit": 0
+    },
+    {
+      "command": "./forward",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-physics-3d -p exact-game-math -p exact-game-physics-core",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/c375980604afc9f6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/98e0f9a3a87f126a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/1ea4ee1e254f0e3d/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/1bcff41bf99c4e38/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/a4ba05908e3786d3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/30a40d27e1a335ea/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/3de0a487a78f5c88/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/0130fe90ee893eec/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/d1bb3de6a701f492/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/release/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern mesh_bridge=libmesh_bridge.rlib bench.rs -o bench",
+      "exit": 0
+    },
+    {
+      "command": "./bench",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/c375980604afc9f6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/98e0f9a3a87f126a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/1ea4ee1e254f0e3d/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/1bcff41bf99c4e38/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/a4ba05908e3786d3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/30a40d27e1a335ea/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/3de0a487a78f5c88/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/0130fe90ee893eec/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/d1bb3de6a701f492/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/release/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern mesh_bridge=libmesh_bridge.rlib --cfg heap bench.rs -o bench",
+      "exit": 0
+    },
+    {
+      "command": "./bench",
+      "exit": 0
+    }
+  ],
+  "workload": "Seal each table and enumerate triangle clusters",
+  "ns": [
+    {
+      "pair": 0,
+      "engine": "Rust",
+      "tables": 103,
+      "rounds": 32,
+      "value": 140424766
+    },
+    {
+      "pair": 0,
+      "engine": "K",
+      "tables": 103,
+      "rounds": 32,
+      "value": 48265222
+    },
+    {
+      "pair": 1,
+      "engine": "K",
+      "tables": 103,
+      "rounds": 32,
+      "value": 44848375
+    },
+    {
+      "pair": 1,
+      "engine": "Rust",
+      "tables": 103,
+      "rounds": 32,
+      "value": 72516111
+    },
+    {
+      "pair": 2,
+      "engine": "Rust",
+      "tables": 103,
+      "rounds": 32,
+      "value": 71722029
+    },
+    {
+      "pair": 2,
+      "engine": "K",
+      "tables": 103,
+      "rounds": 32,
+      "value": 39582249
+    },
+    {
+      "pair": 3,
+      "engine": "K",
+      "tables": 103,
+      "rounds": 32,
+      "value": 34000199
+    },
+    {
+      "pair": 3,
+      "engine": "Rust",
+      "tables": 103,
+      "rounds": 32,
+      "value": 57248792
+    },
+    {
+      "pair": 4,
+      "engine": "Rust",
+      "tables": 103,
+      "rounds": 32,
+      "value": 68771027
+    },
+    {
+      "pair": 4,
+      "engine": "K",
+      "tables": 103,
+      "rounds": 32,
+      "value": 26968091
+    }
+  ],
+  "peak_live_bytes": [
+    {
+      "pair": 0,
+      "engine": "Rust",
+      "tables": 103,
+      "rounds": 1,
+      "value": 154612
+    },
+    {
+      "pair": 0,
+      "engine": "K",
+      "tables": 103,
+      "rounds": 1,
+      "value": 94164
+    }
+  ]
+}

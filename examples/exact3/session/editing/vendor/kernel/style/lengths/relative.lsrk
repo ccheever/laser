@@ -1,0 +1,151 @@
+fn ks_len_trim(s: Slice[u8]) -> ScSpan:
+	var a: u32=0
+	while a<s.len and ks_space(s[a]): a+=1
+	var b=s.len
+	while b>a and ks_space(s[b-1]): b-=1
+	return ScSpan(a:,b:)
+
+fn ks_len_role(stem: Slice[u8],p: u32) -> bool:
+	let name=SC_ROM.tail(p+5).take(sc_len(p))
+	if sc_ci(a: stem,b: name): return true
+	if stem.len!=name.len+1 or stem.len<2: return false
+	let n=stem.len-2
+	if stem[n]!=45 or stem[n+1]!=name[n]: return false
+	return sc_ci(a: stem.take(n),b: name.take(n))
+
+fn ks_len_style(s: Slice[u8]) -> u32:
+	let exact=s.len>=7 and sc_ci(a: s.take(7),b: b"-exact-")
+	if not exact and (s.len<14 or not sc_ci(a: s.take(14),b: b"-apple-system-")): return SC_NONE
+	let rows=sc_group(b"textStyles")
+	let count=sc_len(rows)
+	for i in 0..<count:
+		let p=sc_child(p: rows,i:)
+		if exact and ks_len_role(stem: s.tail(7),p: sc_child(p:,i: 0)): return i
+		let name=sc_child(p:,i: 1)
+		if sc_len(name)!=0 and sc_ci(a: s,b: SC_ROM.tail(name+5).take(sc_len(name))): return i
+	return SC_NONE
+
+fn ks_len_pack(tag,id,bits: u32) -> u64:
+	return (as_u64(bits)<<32)|as_u64((id<<8)|tag)
+
+fn ks_len_named_unit(s: Slice[u8]) -> u64:
+	if s.len<7 or not sc_ci(a: s.take(7),b: b"-exact-"): return ~as_u64(0)
+	let name=s.tail(7)
+	let lengths=sc_group(b"lengths")
+	let m=sc_len(lengths)
+	for i in 0..<m:
+		let p=sc_child(p: lengths,i:)
+		if sc_ci(a: name,b: SC_ROM.tail(p+5).take(sc_len(p))): return ks_len_pack(tag: 3,id: 0,bits: 0x3f800000)
+	let ramps=sc_group(b"lengthRamps")
+	let count=sc_len(ramps)
+	for i in 0..<count:
+		let p=sc_child(p: sc_child(p: ramps,i:),i: 0)
+		if sc_ci(a: name,b: SC_ROM.tail(p+5).take(sc_len(p))): return ks_len_pack(tag: 4,id: i,bits: 0x3f800000)
+	return ~as_u64(0)
+
+fn ks_len_cap(s: Slice[u8]) -> u64:
+	if s.len<6 or s[s.len-1]!=41 or not sc_ci(a: s.take(4),b: b"min("): return ~as_u64(0)
+	let args=s.tail(4).take(s.len-5)
+	let comma=sc_delim(s: args,pos: 0,c: 44)
+	if comma==args.len: return ~as_u64(0)
+	let a=args.take(comma)
+	let b=args.tail(comma+1)
+	let x=sc_trim(a)
+	let y=sc_trim(b)
+	let left=a.take(x.b).tail(x.a)
+	let right=b.take(y.b).tail(y.a)
+	let i=ks_len_style(left)
+	let j=ks_len_style(right)
+	if (i==SC_NONE)==(j==SC_NONE): return ~as_u64(0)
+	var id=i
+	var bits=ks_style_parse_pixel_length(right)
+	if i==SC_NONE:
+		id=j
+		bits=ks_style_parse_pixel_length(left)
+	if not (f32_from_bits(bits)>0.0): return ~as_u64(0)
+	return ks_len_pack(tag: 5,id:,bits:)
+
+// Mode 1 restricts the grammar to text styles, 2 to named
+// lengths. Mode 3 recognizes the special forms before font math.
+@export_abi
+fn ks_len_parse(mode: u32,text: Slice[u8]) -> u64:
+	facets fuel
+	if not num_utf8(text): return ~as_u64(0)
+	let bounds=ks_len_trim(text)
+	let s=text.take(bounds.b).tail(bounds.a)
+	if mode==2: return ks_len_named_unit(s)
+	let style=ks_len_style(s)
+	if style!=SC_NONE: return ks_len_pack(tag: 2,id: style,bits: 0x3f800000)
+	if mode==1: return ~as_u64(0)
+	let capped=ks_len_cap(s)
+	if as_u32(capped)!=SC_NONE: return capped
+	let named=ks_len_named_unit(s)
+	if as_u32(named)!=SC_NONE or mode==3: return named
+	let vp=ks_viewport_parse(s)
+	if vp.unit!=SC_NONE: return ks_len_pack(tag: 6,id: vp.unit,bits: vp.valueBits)
+	if s.len<3 or not sc_ci(a: s.tail(s.len-2),b: b"em"): return ~as_u64(0)
+	var tag: u32=1
+	var end=s.len-2
+	if sc_lower(s[end-1])==114:
+		tag=0
+		end-=1
+	let n=ks_pixel_number(number: s.take(end),pixels: true)
+	if n==SC_NONE: return ~as_u64(0)
+	return ks_len_pack(tag:,id: 0,bits: n)
+
+// Reuse the per-bit cell policy. Bit 0 admits relative lengths,
+// bit 1 is px only and bit 2 enforces nonnegative lengths.
+@export_abi
+fn ks_len_policy(id: u32) -> u32:
+	if id>=KS_CELL_POLICY.len: return 0
+	let c=KS_CELL_POLICY[id]
+	if id==99: return 6
+	if c==49: return 2
+	if c>=51: return 5
+	if c==50: return 1
+	return 0
+
+// 0 no result, 1 retain. Errors 2 through 6 select exact
+// WrongKind strings, in the public order of precedence.
+@export_abi
+fn ks_len_accept(id,tag: u32,n: f32) -> u32:
+	if (tag==2 or tag==5) and id!=64: return 2
+	if (tag==3 or tag==4) and (id==64 or id==69): return 3
+	if tag==6 and ks_len_dimension(id): return 0
+	let flags=ks_len_policy(id)
+	if (flags&2)!=0: return 4
+	if (flags&1)==0: return 5
+	if n<0.0 and (flags&4)!=0: return 6
+	return 1
+
+@export_abi
+fn ks_len_plain(id: u32,text: Slice[u8],zero: bool) -> u64:
+	let flags=ks_len_policy(id)
+	if id==69 or ((flags&1)==0 and id!=99 and id!=104): return 0
+	let bounds=ks_len_trim(text)
+	let s=text.take(bounds.b).tail(bounds.a)
+	if zero:
+		let value=num_css_f64(s)
+		if value.status==0 and f64_from_bits(value.bits)==0.0: return 0x100000000
+		return 0
+	if ks_len_dimension(id) or s.len<=2 or not sc_ci(a: s.tail(s.len-2),b: b"px"): return 0
+	let bits=ks_style_parse_pixel_length(s)
+	if bits==SC_NONE: return 0
+	if f32_from_bits(bits)<0.0 and (flags&4)!=0: return 0x600000000
+	return 0x100000000|as_u64(bits)
+
+// Requests for prepare. 1 relative, 2 relative or cells,
+// 3 relative or px, 4 unitless zero, 5 try font math first.
+@export_abi
+fn ks_len_route(id: u32,text: Slice[u8],attempted: bool) -> u32:
+	let bounds=ks_len_trim(text)
+	if bounds.a==bounds.b: return 0
+	if not attempted:
+		if as_u32(ks_len_parse(mode: 3,text:))!=SC_NONE: return 1
+		if id==64 or id==69: return 5
+	let c=sc_lower(text[bounds.b-1])
+	if c==109 or c==119 or c==110: return 1
+	if c==104: return 2
+	if c==120: return 3
+	if c==46 or sc_digit(c): return 4
+	return 0

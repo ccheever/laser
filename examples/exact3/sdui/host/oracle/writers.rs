@@ -187,11 +187,15 @@ mod writers {
             for v in &mut prev.nodes { v.semantic_tag = k_tag; }
             let prior = (i % 16 != 0).then_some(&prev);
             let (json, prj) = projection::written(&sc, prior, since);
+            let retained = projection::retained(&sc, prior, since);
+            assert_eq!(retained.0, rust, "history JSON {i} seed {start:#x}");
+            assert_eq!(retained.1, want, "history PRJ1 {i} seed {start:#x}");
             if json != rust {
                 let offset = json.iter().zip(&rust).take_while(|(a, b)| a == b).count();
                 panic!("JSON case {i} seed {start:#x} offset {offset}: {sc:?}, Rust {rust:?}, K {json:?}");
             }
             json_cases += 1;
+            if json_cases == CASES { println!("retained scene JSON + PRJ1 matched {json_cases} cases"); }
             if prj != want {
                 panic!("PRJ1 case {i} seed {start:#x} since {since}: {sc:?}, old {prior:?}, Rust {want:?}, K {prj:?}");
             }

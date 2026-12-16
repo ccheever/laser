@@ -39,7 +39,20 @@ fn scene_rows(sim: &Sim, ids: [Entity; 5]) -> [[Option<Entity>; 5]; 5] {
     rows
 }
 
+/// The derive Links has in hier.rs (crate-private there), on the same
+/// fields: Rust's saved bytes of a row, which K's gc_tree_encode writes.
+#[derive(Clone, Copy, Data)]
+#[data(name = "exact.links")]
+struct LinksBytes {
+    parent: Option<Entity>,
+    prev: Option<Entity>,
+    next: Option<Entity>,
+    first: Option<Entity>,
+    last: Option<Entity>,
+}
+
 fn forged_reads() {
+    let mut distinct: Vec<[Option<Entity>; 5]> = Vec::new();
     let all_ones = Entity { index: u32::MAX, generation: u32::MAX };
     let low = Entity { index: 0, generation: u32::MAX };
     let mut cases: Vec<(Entity, usize, u32)> = Vec::new();
@@ -57,6 +70,11 @@ fn forged_reads() {
             }
         }
         sim.edit(|w| w.forge_links(ids[target], rows[target]));
+        for row in rows {
+            if !distinct.contains(&row) {
+                distinct.push(row);
+            }
+        }
         let w = sim.world();
         let mut line = String::from("f");
         for (i, row) in rows.iter().enumerate() {
@@ -86,6 +104,15 @@ fn forged_reads() {
             }
         }
         println!("{line}");
+    }
+    // Each distinct row of those scenes: its handles, presence and bytes.
+    for row in distinct {
+        let [parent, prev, next, first, last] = row;
+        let bytes = data::encode(&LinksBytes { parent, prev, next, first, last });
+        let present = row.iter().enumerate().fold(0, |m, (j, x)| m | (x.is_some() as u32) << j);
+        let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+        let words: Vec<String> = row.iter().map(|x| word(*x).to_string()).collect();
+        println!("e {} {present} {hex}", words.join(" "));
     }
 }
 

@@ -14,6 +14,9 @@ struct Line {
     from: Option<BufReader<UnixStream>>,
     to: Option<UnixStream>,
     state: k::host::Session,
+    log: k::SesClientLog,
+    directory: Vec<k::SesClientPage>,
+    stores: Vec<k::host::Session>,
 }
 
 fn message(kind: u32, actual: u64, expected: u64, detail: &str) -> String {
@@ -28,6 +31,32 @@ fn closed(e: io::Error) -> Refused {
 }
 
 impl Line {
+    fn record(&mut self, r: &Refused) {
+        let size = r.message.len().try_into().unwrap();
+        let mut plan = k::ses_transport_reserve(self.log, &mut self.directory, size).unwrap();
+        if plan.grow != 0 {
+            self.directory
+                .resize(plan.grow as usize, Default::default());
+            plan = k::ses_transport_reserve(self.log, &mut self.directory, size).unwrap();
+        }
+        let index = plan.page.checked_sub(1).unwrap() as usize;
+        if plan.create {
+            let mut slot = k::host::Session::new(1).unwrap();
+            slot.create(0).unwrap();
+            assert!(slot.init_page(0).unwrap());
+            self.stores.push(slot);
+        }
+        let page = &mut self.stores[index];
+        assert!(page
+            .record_error(0, r.code as u32, r.message.as_bytes())
+            .unwrap());
+        let written = page.error_count(0).unwrap();
+        assert!(
+            k::ses_transport_commit(&mut self.log, &mut self.directory, &plan, size, written)
+                .unwrap()
+        );
+    }
+
     fn release(&mut self, mut op: u32) {
         while op != 0 {
             match op {
@@ -64,6 +93,9 @@ impl Client {
         let mut op = state.attach(0, stream.is_some()).unwrap();
         let mut line = Line {
             state,
+            log: k::ses_transport_log().unwrap(),
+            directory: Vec::new(),
+            stores: Vec::new(),
             from: stream.map(BufReader::new),
             to: None,
         };
@@ -144,9 +176,14 @@ impl Client {
             Busy,
             EditRefused,
         ];
-        let state = &mut self.0.borrow_mut().state;
-        (0..state.error_count(0).unwrap())
-            .map(|i| {
+        let line = &mut *self.0.borrow_mut();
+        let prefix = line.log;
+        (0..prefix.count)
+            .map(|ordinal| {
+                let position = k::ses_transport_find(prefix, &line.directory, ordinal).unwrap();
+                let index = (position >> 32).checked_sub(1).unwrap() as usize;
+                let state = &mut line.stores[index];
+                let i = position as u32;
                 let mut buf = vec![0; state.error_size(0, i).unwrap() as usize];
                 let n = state.error_copy(0, i, &mut buf).unwrap();
                 assert_eq!(n as u32 as usize, buf.len());
@@ -167,12 +204,7 @@ impl Client {
             Ok(a) => Refused::new(Code::Malformed, message(2, 0, 0, &format!("{a:?}"))),
             Err(r) => r,
         };
-        assert!(self
-            .0
-            .borrow_mut()
-            .state
-            .record_error(0, r.code as u32, r.message.as_bytes())
-            .unwrap());
+        self.0.borrow_mut().record(&r);
         Err(action)
     }
 

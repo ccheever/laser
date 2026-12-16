@@ -16,6 +16,11 @@ def joined(path):
     if path.parent == src/'vendor/contract/types/shared':
         return body.replace('pub fn ct_', 'fn ct_')
     if path.parent == src/'shared':
+        # The flat Plan join hides PlanError. Its enclosing builder
+        # must have the same visibility here. The sibling module keeps
+        # both records public for CLI consumers.
+        if path.name == 'cli_result.lsrk':
+            body=body.replace('pub record ClCliBuild:', 'record ClCliBuild:')
         return body.replace('pub fn cl_', 'fn cl_')
     return body
 

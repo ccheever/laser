@@ -1,0 +1,55 @@
+// Keys use raw size bits. The frame owns one host retain per accepted row.
+// The lower bound also gives the insertion point for a new face or size.
+fn apple_text_lower(rows: Arena[AppleFont], face, size: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let item=rows.at(mid)
+		if item.stack<face or (item.stack==face and item.size<size):
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+owner AppleTextFonts:
+	rows: Arena[AppleFont]=arena_new(0)
+
+	fn font_get(face, size: u32) -> u64:
+		facets fuel
+		let i=apple_text_lower(rows:, face:, size:)
+		if i==rows.len: return 0
+		let row=rows.at(i)
+		if row.stack!=face or row.size!=size: return 0
+		return row.handle
+
+	fn font_add(face, size: u32, handle: u64) -> bool:
+		facets fuel
+		if handle==0: return false
+		let i=apple_text_lower(rows:, face:, size:)
+		if i<rows.len:
+			let prior=rows.at(i)
+			if prior.stack==face and prior.size==size: return false
+		let row=AppleFont(stack: face, size:, handle:)
+		var j=rows.len
+		if not rows.push(row): return false
+		while j>i:
+			let prev=rows.at(j-1)
+			rows[j]=prev
+			j-=1
+		rows[i]=row
+		return true
+
+	fn font_read(index: u32, edit key: Slice[u32]) -> u64:
+		if index>=rows.len or key.len<2: return 0
+		let row=rows.at(index)
+		key[0]=row.stack
+		key[1]=row.size
+		return row.handle
+
+	fn font_pop() -> u64:
+		if rows.len==0: return 0
+		let item=rows.at(rows.len-1)
+		rows.pop()
+		return item.handle

@@ -93,21 +93,52 @@ section('devices/travel.rs','#[derive(Default, Clone)]','#[derive(Default)]',Pat
 path=src/'devices/travel.rs'
 path.write_text(path.read_text().split('#[derive(Default)]')[0]+Path('oracle/adapter/wheel.rs').read_text())
 replace('devices/travel.rs','if ticks == 0 {','if !crate::ffi::gs_device_advancing(ticks).unwrap() {')
-section('views.rs','    fn remove_dirty(', '    fn touch_dirty(','''
-    fn remove_dirty(&mut self,at:usize,last:usize){
-        let slot=|i:usize| self.dirty_at[i].map_or(0,|p|(p+1).try_into().unwrap());
-        let plan=crate::ffi::gs_remove_dirty(at.try_into().unwrap(),last.try_into().unwrap(),slot(at),slot(last),
-            self.dirty.len().try_into().unwrap(),self.dirty.last().copied().unwrap_or(0).try_into().unwrap()).unwrap();
-        if plan.drop_at!=0 {self.dirty.swap_remove(plan.drop_at as usize-1);}
-        if plan.fill!=0 {
-            let i=plan.fill as usize-1;
-            self.dirty_at[self.dirty[i]]=Some(i);
-        }
-        if plan.moved!=0 {self.dirty[plan.moved as usize-1]=at;}
-        self.dirty_at.swap_remove(at);
-        for _ in 0..plan.visits {self.touch_dirty();}
+# K's GsViewSlots owner (slots.lsrk) holds the whole multi-view index.
+section('views.rs','#[derive(Default)]\nstruct ViewIndex {','impl<V: ViewStorage> Session<V> {',
+        Path('oracle/adapter/views.rs').read_text())
+replace('views.rs','    fn dirty_views(&self, epoch: u64) -> Option<&[usize]>;\n','''    /// The dirty list when every view settled at `epoch`. Storage that keeps
+    /// its list outside Rust answers through `settled_at` and `any_dirty`.
+    fn dirty_views(&self, _epoch: u64) -> Option<&[usize]> {
+        None
+    }
+    fn settled_at(&self, epoch: u64) -> bool {
+        self.dirty_views(epoch).is_some()
+    }
+    /// Whether `wants` accepts a dirty view, when every view settled at `epoch`.
+    fn any_dirty(&self, epoch: u64, wants: &mut dyn FnMut(usize) -> bool) -> Option<bool> {
+        self.dirty_views(epoch).map(|dirty| dirty.iter().any(|&at| wants(at)))
     }
 ''')
+replace('views.rs','''                    index.0 = Some(Box::new(ViewIndex {
+                        slots: HashMap::from([
+                            (ViewKey::new(first.id()), 0),
+                            (ViewKey::new(id), 1),
+                        ]),
+                        dirty_at: vec![None; 2],
+                        ..ViewIndex::default()
+                    }));''','''                    index.0 = Some(Box::new(ViewIndex::two(first.id(), id)));''')
+replace('views.rs','''        match self
+            .view_slots
+            .indexed()
+            .and_then(|index| index.0.as_deref())
+            .and_then(|slots| slots.dirty_views(renderer.view_epoch()))
+        {
+            Some(dirty) => renderer.writing() || dirty.iter().any(|&at| wants(&self.views[at])),
+            None => self.views.iter().any(wants),
+        }''','''        let epoch = renderer.view_epoch();
+        match self
+            .view_slots
+            .indexed()
+            .and_then(|index| index.0.as_deref())
+            .filter(|slots| slots.settled_at(epoch))
+        {
+            Some(slots) => {
+                renderer.writing()
+                    || slots.any_dirty(epoch, &mut |at| wants(&self.views[at])) == Some(true)
+            }
+            None => self.views.iter().any(wants),
+        }''')
+replace('views.rs','use std::collections::HashMap;\n','')
 section('views.rs','    if [top, right, bottom, left]', '        Ok(())','''
     if crate::ffi::gs_safe(top,right,bottom,left).unwrap(){
 ''')

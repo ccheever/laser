@@ -38,7 +38,7 @@ impl SavedChildren<'_> {
             Box::new(Saved{children:list,cursor:c})
         };
         loop {
-            match k::la_obs_poll(&mut saved.cursor,&mark.overlays.index).unwrap() {
+            match mark.overlays.poll(&mut saved.cursor) {
                 0=>return Some(ChildResume{tree:self.tree,arena,node:self.node,children:saved.children,first:saved.cursor[0] as usize,end:saved.cursor[1] as usize}),
                 1=>{self.read.set(Some(saved));return None;}
                 3=>return None,
@@ -158,10 +158,19 @@ impl LayoutJob {
         let empty=self.state.bookmarks.is_empty();
         let mark=p.and_then(|n|self.state.bookmarks.get_mut(&n));
         if k::la_layout_job_child_changed(empty,live,p.is_some(),mark.is_some()).unwrap() {
-            let i=self.tree.child_index(child);
-            let mut range=[0;2];
-            assert!(k::la_obs_child_range(i.is_some(),i.unwrap_or_default() as u64,&mut range).unwrap(),"missing child or successor overflow");
-            mark.unwrap().changed(usize::try_from(range[0]).unwrap(),usize::try_from(range[1]).unwrap());
+            let i=self.tree.child_index(child).unwrap();
+            let (first,end)=child_range(i);
+            mark.unwrap().changed(first,end);
         }
     }
+}
+
+// The Rust operation below follows -C overflow-checks independently
+// of debug assertions. A checked overflow precedes any dirty edit.
+fn child_range(i:usize)->(usize,usize) {
+    let mut range=[0;2];
+    if !k::la_obs_child_range(true,i as u64,&mut range).unwrap() || i==usize::MAX {
+        let _=i+1;
+    }
+    (range[0] as usize,range[1] as usize)
 }

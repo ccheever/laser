@@ -96,22 +96,22 @@ def check(work, tree, rust, full, stock=None):
         tests.extend([("library","exact-apple-tool",["--lib","--"]),("dependent","exact-session-ios",["--lib","--"])])
     results=[]
     if stock:
-        from traces import traces
-        expected=json.loads(Path("oracle/traces.json").read_text())
+        from traces import traces, expected_traces
+        import probe
+        expected=expected_traces()
         for name,src,environ in (("stock",stock,os.environ.copy()),("linked",tree,env)):
             actual,refused=traces(work,src,environ)
             diff=[k for k in sorted(expected.keys()|actual.keys()) if expected.get(k)!=actual.get(k)]
             item=dict(command="cargo build --offline --locked -p exact-apple-tool --example device_trace",
-                      run="oracle/traces.py",bypasses=refused,target=name,status=int(bool(diff)),failed=len(diff),
+                      run="oracle/traces.py",bypasses=refused,refused=len(refused),entries=len(probe.entries(src)) if name=="linked" else 0,target=name,status=int(bool(diff)),failed=len(diff),
                       passed=len(actual)-len(diff),failures=diff,calls=sum(len(v["calls"]) for v in actual.values()))
             print(item,flush=True)
             results.append(item)
-        tests.append(("control-resident","exact-session-ios",["--lib","--","resident_tests::replacement_compile_refusal_leaves_no_output","--exact"]))
-        tests.append(("control","exact-apple-tool",["--lib","--","ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result","--exact"]))
-
+        tests.extend([("control-library","exact-apple-tool",["--lib","--"]),
+                      ("control-dependent","exact-session-ios",["--lib","--"])])
     for label,package,flags in tests:
         args = ["cargo","test","--offline","--locked","-p",package,*flags,"--test-threads=1"]
-        if label=="library":
+        if label in ("library","control-library"):
             args.extend(["--skip","terminating_an_exited_process_is_done_and_a_refused_signal_is_not"])
         path=work/(label+".log")
         with path.open("w") as f:
@@ -124,8 +124,8 @@ def check(work, tree, rust, full, stock=None):
             status=subprocess.call(args,cwd=stock if control else tree,env=run_env,stdout=f,stderr=subprocess.STDOUT)
         log=path.read_text()
         hits=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; (\d+) filtered out",log)
-        result=dict(command=" ".join(args),target="stock" if control else "linked",status=status)
-        if label=="library":
+        result=dict(suite=label,command=" ".join(args),target="stock" if control else "linked",status=status)
+        if label in ("library","control-library"):
             result["excluded"]="The signal test targets PID 1, outside this lane."
         if hits:
             result.update(zip(("passed","failed","ignored","filtered"),map(int,hits[-1])))
@@ -140,3 +140,23 @@ def failure_tail(log,work):
     tail=log[-1800:].replace(str(work),"$WORK")
     tail=tail.replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
     return re.sub(r"(ex-ios-compile-replace-|\()\d+",r"\1PID",tail)
+
+def parity(results):
+    suites={r["suite"]:r for r in results if "suite" in r}
+    for item in results:
+        name=item.get("suite","")
+        if not name:
+            if item["status"] or not item["passed"]: return False
+            continue
+        if not item.get("passed"): return False
+        if item["status"] and (item["status"]!=101 or not item.get("failures") or
+                               len(item["failures"])!=item["failed"]): return False
+        if name.startswith("control-"): continue
+        control=suites.get("control-"+name)
+        if control is None:
+            if item["status"]: return False
+            continue
+        for field in ("status","passed","failed","ignored","filtered"):
+            if item[field]!=control[field]: return False
+        if sorted(item.get("failures",[]))!=sorted(control.get("failures",[])): return False
+    return True

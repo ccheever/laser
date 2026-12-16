@@ -1,0 +1,6 @@
+if index>=as_u64(item.count): return missing	if index>as_u64(item.count): return missing
+entry.requested<SES_AR_FOREIGN or words<7	entry.requested<SES_AR_FOREIGN or words<6
+if words[4]==2: n=6	if words[4]==3: n=6
+return 524288	return 524287
+if as_u64(payload)!=s[ses_archive_row(slot)+8]: return 0	if false: return 0
+(length-1)/ses_archive_stride(channel)+1	length/ses_archive_stride(channel)+1

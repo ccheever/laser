@@ -28,9 +28,51 @@ fn cs_su_case(data: Slice[u8], edit p: Slice[u32], edit r: Slice[u32], edit c: S
     at+=1
   if at!=data.len: return false
   if cs_su_run(edit p:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)!=1: return false
-  if p[17]!=0: return false
   if p[5]==6 and p[21]!=cs_walk_len(id: p[7], ranges: g): return false
   var x=CsSu(rows: p[0], cells: p[1], ranges: p[2], edges: p[3], bytes: p[4], top: 0, fresh: 0, fault: 0, span: CS_NONE, detail: CS_NONE)
+  if p[14]!=CS_NONE:
+    if p[17]!=p[14] or not cs_su_eq(a: p[19], z: p[20], g:, b:): return false
+    return cs_su_equal(a: p[18], z: p[23], canonical: false, edit x:, r:, c:, g:, e:, b:, edit w:)
+  if p[17]!=0: return false
+  if p[5]==9: return p[16]==p[20]
+  if p[5]==12: return cs_su_eq(a: p[16], z: p[20], g:, b:)
+  if p[5]==10 or p[5]==11 or p[5]==13:
+    var list=p[16]
+    if p[5]==13:
+      if p[21]!=p[8]: return false
+      let components=cs_su_field(id: list, i: 26, r:, c:)
+      list=cs_su_field(id: e[g[components*2]], i: 10, r:, c:)
+      let n=cs_walk_len(id: p[22], ranges: g)
+      if n!=cs_walk_len(id: p[15], ranges: g): return false
+      for j in 0..<n:
+        let err=e[g[p[22]*2]+j]
+        let expected=e[g[p[15]*2]+j]
+        for i in 0..<2:
+          if not cs_su_eq(a: cs_su_field(id: err, i:, r:, c:), z: cs_su_field(id: expected, i:, r:, c:), g:, b:): return false
+        if not cs_su_equal(a: cs_su_field(id: err, i: 2, r:, c:), z: cs_su_field(id: expected, i: 2, r:, c:), canonical: false, edit x:, r:, c:, g:, e:, b:, edit w:): return false
+    let count=cs_walk_len(id: list, ranges: g)
+    if count!=cs_walk_len(id: p[20], ranges: g): return false
+    for j in 0..<count:
+      let id=e[g[list*2]+j]
+      let other=e[g[p[20]*2]+j]
+      if p[5]==11:
+        for i in 0..<5:
+          let a=cs_su_field(id:, i:, r:, c:)
+          let z=cs_su_field(id: other, i:, r:, c:)
+          if i==0 or i==4:
+            if not cs_su_equal(a:, z:, canonical: false, edit x:, r:, c:, g:, e:, b:, edit w:): return false
+          else:
+            if not cs_su_eq(a:, z:, g:, b:): return false
+      else:
+        if not cs_su_equal(a: id, z: other, canonical: false, edit x:, r:, c:, g:, e:, b:, edit w:): return false
+    return true
+  if p[5]==8:
+    let n=cs_walk_len(id: p[16], ranges: g)
+    if n!=cs_walk_len(id: p[20], ranges: g) or n!=cs_walk_len(id: p[22], ranges: g): return false
+    for j in 0..<n:
+      if e[g[p[22]*2]+j]!=e[g[p[23]*2]+j]: return false
+      if not cs_su_equal(a: e[g[p[16]*2]+j], z: e[g[p[20]*2]+j], canonical: false, edit x:, r:, c:, g:, e:, b:, edit w:): return false
+    return true
   return cs_su_equal(a: p[16], z: p[20], canonical: false, edit x:, r:, c:, g:, e:, b:, edit w:)
 
 @export_abi

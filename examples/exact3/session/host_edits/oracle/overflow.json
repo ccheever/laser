@@ -1,0 +1,42 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "runs": [
+    {
+      "flags": [
+        "-C",
+        "overflow-checks=yes",
+        "-C",
+        "debug-assertions=yes"
+      ],
+      "matched": "[0, -1, 1, 0]"
+    },
+    {
+      "flags": [
+        "-C",
+        "overflow-checks=yes",
+        "-C",
+        "debug-assertions=no"
+      ],
+      "matched": "[0, -1, 1, 0]"
+    },
+    {
+      "flags": [
+        "-C",
+        "overflow-checks=no",
+        "-C",
+        "debug-assertions=yes"
+      ],
+      "matched": "[0, 1, 1, 0]"
+    },
+    {
+      "flags": [
+        "-C",
+        "overflow-checks=no",
+        "-C",
+        "debug-assertions=no"
+      ],
+      "matched": "[0, 1, 1, 0]"
+    }
+  ]
+}

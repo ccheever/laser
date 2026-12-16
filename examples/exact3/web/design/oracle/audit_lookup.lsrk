@@ -1,0 +1,18 @@
+pub fn test_web_design_lookup_last_part() -> bool:
+	var row: FixedArray[u32, 7]=fixed_new()
+	var w: FixedArray[u64, 2]=fixed_new()
+	row[0]=1
+	row[5]=2
+	if web_design_lookup(installed: b"abc", spans: row.as_slice(), text: b"abc", row: row.as_slice(), edit result: w.as_mut_slice())!=0: return false
+	if w[0]!=1 or w[1]!=2: return false
+	return web_design_lookup(installed: b"ab", spans: row.as_slice(), text: b"abc", row: row.as_slice(), edit result: w.as_mut_slice())==2
+
+pub fn test_web_design_lookup_policy_two() -> bool:
+	var row: FixedArray[u32, 7]=fixed_new()
+	var w: FixedArray[u64, 2]=fixed_new()
+	row[0]=1
+	row[6]=2
+	if web_design_lookup(installed: b"a", spans: row.as_slice(), text: b"a", row: row.as_slice(), edit result: w.as_mut_slice())!=0: return false
+	if w[0]!=1 or w[1]!=0: return false
+	row[6]=3
+	return web_design_lookup(installed: b"a", spans: row.as_slice(), text: b"a", row: row.as_slice(), edit result: w.as_mut_slice())==2

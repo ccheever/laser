@@ -1,0 +1,6 @@
+$LASER build ps.lsrk --release --lean --emit-abi abi --static-lib libps.a
+rustc --edition 2021 main.rs -L . -lstatic=ps -o probe
+Clean insertion and both contract violations matched
+$LASER build ps.lsrk --release --lean --emit-abi abi --static-lib libps.a
+rustc --edition 2021 main.rs -L . -lstatic=ps -o probe
+Weakened guard refused on the missing block

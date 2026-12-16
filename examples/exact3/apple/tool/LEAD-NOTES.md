@@ -1,6 +1,6 @@
 # Apple tool integration
 
-The lead claimed selection after checking the coordinator branch. Its
+The lead retains catalogue. Controls and selection are open. Selection’s
 20 downstream groups may use the public names in PLAN.md. Group paths
 and the 97 layouts are frozen. The native and Wasm import probe passed
 for all 646 fields. Import the shared declarations by name. Do not fork
@@ -21,11 +21,23 @@ See PLAN.md for the edit syntax and publication rule.
 
 ## controls
 
+The 6 files are open for a controls writer. Start with the root
+coverage.csv and use paths relative to controls/ in a local replacement.
+Keep the existing hook exports and order. A controls/check.sh can add
+its own cases alongside the root hook oracle. Support build and full
+checks. The 3 remaining rows are gestures.rs, date_picker.rs and
+s2_textarea.rs. Their platform cases still need original app inputs.
+
 Both hook implementations have a differential replay and a native
 adapter. The typed table scanner consumes the unchanged plan reader.
 The public slice scanner also runs in Wasm. No shared layout change.
 
 ## selection
+
+The 11 files are open for a selection writer. Keep selection/order,
+the local coverage table and both check modes. The outstanding rows
+are selection_tests.rs and clock_selection.rs. Their registry and
+clock runs still need the platform fixtures described in coverage.csv.
 
 The source, link and ordinary registry queries accept Format 7 bytes directly.
 See at_selection_wire_sources, at_selection_wire_links,
@@ -60,6 +72,8 @@ Clock, app source IDs and press cues use the unchanged core-plan
 bytecode projection. Byte decoding stays with the plan provider.
 
 ## canvas
+
+The aa4e82d684 join includes canvas. Its vendored decimal reader and records also appear in the plan bundle. The join checks each shared declaration before emitting a single copy. All three provider orders pass and both divergent declarations are rejected. No writer needs to edit a vendor file.
 
 The K scanner exports at_selection_field_handles, at_selection_field_submit
 and at_selection_secure_field_text. Start against the validated node,
@@ -126,6 +140,40 @@ origin registry cases and 13 account-origin tests. Preserve the
 source-range and account failures before any product selection.
 
 ## catalogue
+
+For `apple/tool/src/build/catalogue_audit.rs`, import `shared/audit_sets.lsrk`. Use separate `AtInputName` arenas for dependency records and explicit inputs. Share the append-only component key bytes. Call `at_audit_insert` before reading each record and before traversing explicit paths.
+
+For `apple/tool/src/build/catalogue_audit.rs` (228 lines), import `shared/audit_manifests.lsrk`. Use `at_audit_manifest_put` for each compiler artifact and `at_audit_manifest_find` for each build script. Keep original package parent paths live until traversal completes.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/host_streams.lsrk` together with `shared/cargo_messages.lsrk`, `shared/host_inputs.lsrk`, `AtHostInputs` and `AtSpan`. Pass the original three streams in examples, session, development order to `at_catalogue_host_artifacts`. Read paths only on success. Use `at_host_error` on the returned error code. The original host-input case already passes through this entry point. Exercise the rest of `device_inputs_tests.rs` before crediting its 1,154 lines.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/device_wrapper.lsrk`. Use `at_wrapper_bytes` to produce the checkout-specific wrapper. Pass the full bytes to `at_wrapper_digest` and reuse only a regular snapshot accepted by `at_wrapper_valid`. Store the resulting path and digest with `at_wrapper_new` and `at_wrapper_add`. Use the published archive command and TOML configuration emitter for Cargo.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/config_keys.lsrk`. Call `at_config_normal` for present snapshot entries and loaded paths. Supply the parent canonicalization result or the missing handle. Populate the key set with `at_config_watch` and use `at_config_unkeyed` to select the first offending Cargo path in log order.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/home_configs.lsrk`. Use `at_home_mode` to choose no home, ancestor reuse or private copy. Append each successful frozen read with `at_home_append` using immutable byte spans. Use `at_home_link` when traversing parent and home entries. Write, protect and watch the journal entries in their original order.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/watched_symlink.lsrk`. Record link metadata and the raw target in `at_watched_link_new` and store the first observation with `at_watched_link_add`. Supply fresh link metadata and the readlink outcome to `at_watched_link_changed`.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/watched_directory.lsrk`. Build `AtWatchedDir` from the path, registration token, device and inode. Use `at_watched_dir_add` for first registrations, `at_watched_dir_event` on notifications and `at_watched_dir_changed` at verification.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/dir_watch.lsrk`. Construct `AtDirWatch` with the directory and symlink tables. Attach the queue once using `at_dir_watch_attach`. After each poll follow `at_dir_watch_poll`. On drop, repeat `at_dir_watch_close` through the absent handle.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/read_files.lsrk`. Create `AtReadFiles` with `at_read_files_new`. Call `at_read_files_ancestor` on the canonical home and ancestor candidates. After the watch and successful file read use `at_read_files_action` to request chain tracking and private copies. Combine notifications in `at_read_files_changed`.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/resident_export.lsrk`. Use `at_export_new` with the generation, source, destination and Cargo freshness report. Dispatch the operation from `at_export_take`, return the file result to `at_export_finish`, then read the destination only through `at_export_path`.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/resident_wait.lsrk`. Use `at_resident_wait_new` and pass the nonblocking result to `at_resident_wait_step`. Only action 3 invokes the waiting observer. For 2 or 3 make one blocking call and return the completion on the same file. Transfer the held loan only on action 1.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/resident_inputs.lsrk`. Call `at_resident_hold` after lock acquisition. On reopening, use `at_resident_reopen` with the verified marker removal result. `at_resident_configure` installs the checked list before compilation. On successful verification, write the requested marker before closing the file from `at_resident_release`. On drop release without a marker.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/cargo_messages.lsrk` with `AtSpan` and the base JSON and pull readers. Give `at_cargo_messages` an empty arena, the unmodified output and private tape and byte storage. Retain the arena and bytes until all artifact, build-script and freshness lookups finish. Use `at_cargo_message_find` with a source line offset and `at_cargo_field` with a quoted key on one canonical object.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/audit_paths.lsrk`. Build each normalized `AtAuditPath` with `at_audit_path_new`. Borrow common rows, watched files and the selected package range for `at_audit_known`. On a miss consult `at_audit_exempt` with the canonical path, then `at_audit_path_check` with the host observations. Recurse only on result 1.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/compile_call.lsrk`, `AtRecipeRange` from `shared/recipe_rows.lsrk` and `AtSpan` from `types.lsrk`. For a store miss use `at_compile_copy` with the target argument index and the generation-specific target path. Insert private config if required. Pass that worker’s final range, loader, wrapper and job count to `at_compile_new`. Use `at_compile_take` and `at_compile_finish` to dispatch and retain the output or error before auditing.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/root_manifest.lsrk` and call `at_catalogue_manifest` on the original bytes in `root_manifest_input`. Use the signed result as documented in EXPORTS.md. For `catalogue_metadata_tests.rs` (949 lines) pass those bytes through the joined ABI and compare the original success or diagnostic before the digest. Keep all workspace fields except members, exclude and default-members.
 
 Two requested catalogue entry points are tracked separately at the catalogue.rs weight (1,439 lines). `at_catalogue_manifest` supplies the workspace projection to catalogue_metadata_tests.rs (949 lines). `at_catalogue_host_artifacts` selects all three outputs for device_inputs_tests.rs (1,154 lines), using the existing AtHostInputs layout. Both tests are still at rung 0 and are excluded from partial-line totals. Publication and replay are separate steps.
 
@@ -277,6 +325,38 @@ resolver. Keep compiler-artifact order and the optional link path intact.
 
 ## packages
 
+For receipt bytes, retain the AtDiscoveryBytes owner, AtSpan rows and byte store in shared/discovery_bytes.lsrk through the last package loan. Use at_discovery_bytes_add and at_discovery_bytes_find with the active generation. End the row loan with at_package_release in shared/package_rows.lsrk before at_discovery_bytes_release. The plan loan in shared/package_plan.lsrk provides plan_modules_read and plan_views_read in source order and detects local references. The schema loan in shared/package_schema.lsrk provides at_package_declaration and at_package_subscription. Selection of live extension IDs, bindings and grants across these loans still needs an integrated resolver. The publication section records the pending copy_dir job. shared/simulator_owner.lsrk tracks ownership only. It does not isolate simctl or authorize a shared device run.
+
+For `apple/tool/src/build/native_views/reuse.rs`, import `shared/swift_arguments.lsrk`. Keep the framed output of `at_host_object` live through `at_packages_cached`. When caching is absent, collect `at_packages_driver` mode 0. Give `at_swift_arguments` those two prefixes and the cached predicate.
+
+For `apple/tool/src/build/native_views/frameworks.rs` (296 lines), import `shared/sdk_framework.lsrk`. Retain path, name, optional version, architecture, install ID and framed dependency list through embedding. Supply the fat binary flag separately.
+
+For `apple/tool/src/build/native_views.rs`, `apple/tool/src/build/native_views/sdk.rs`, import `shared/swift_paths.lsrk`. Use `at_swift_paths_index` for the nonnegative output prefix of `at_discover_swift_sources` or `at_packages_entries`. Keep one private arena per walk. Discard it on failure.
+
+For `apple/tool/src/build/native_views/sdk.rs`, `apple/tool/src/build/native_views/frameworks.rs`, import `shared/sdk_maps.lsrk`. Lend the current map prefix to `at_packages_sdk_select` and pass only successful results to `at_sdk_map_publish`. Retain the byte table until the last graph clone is dropped.
+
+For `apple/tool/src/build/native_views/local.rs` (1,017 lines), import `shared/package_purposes.lsrk` and extend the job's ordered name map in provider order. Use the published key spans and value handles to read display strings. Retain both stores until emission finishes.
+
+For `apple/tool/src/build/native_views/local.rs` (1,017 lines), import `AtNativeProvider` from `shared/native_provider.lsrk`. Lend the assembled bindings, Swift module, target directory and ordered range of source IDs. Reject a repeated module with the first provider's package ID before publishing the new row.
+
+For `apple/tool/src/build/native_views/local.rs` (1,017 lines), use `shared/package_callbacks.lsrk` with the same byte arena as protocol routes. Extend once per provider with its schema-validated schemes before filtering routes. Iterate the ordered rows for URL emission.
+
+For `apple/tool/src/build/native_views/local.rs` (1,017 lines), import `shared/package_routes.lsrk`, `AtInputName` and `AtSpan`. Populate the ordered protocol map with at_input_name_put. Run at_package_routes after collecting every scheme. Hand the surviving rows to the route emitter in order.
+
+For `apple/tool/src/build/native_views/local.rs` (1,017 lines), join `shared/package_operation.lsrk` with the existing schema wire reader and `AtOperation`. Give it the operation suffix from the K provider. Keep the exact loan live through the registry call. The key, module, name and grants indices are offsets of their length words.
+
+For `apple/tool/src/build/native_views/local.rs` (1,017 lines), join `shared/package_schema.lsrk` with the packages writer's original schema loan readers. Pass the ModuleSchema product, excluding the surrounding provider tuple. Select columns 0 through 3 for operations, published values, streams and views. The returned offset points at the first complete matching declaration.
+
+For `apple/tool/src/build/native_views/local.rs`, `apple/tool/src/build/native_views/sdk.rs` (1,246 lines), import `shared/package_graph.lsrk` with `AtGraph` and `AtDiscoveryBytes`. Store each ordered framed map from `at_packages_sdk_select` as a separate immutable loan. Publish in packages, frameworks, bundles order. A new version appends its bytes and publishes a fresh row.
+
+For `apple/tool/src/build/native_views/local.rs`, `apple/tool/src/build/native_views/sdk.rs` (1,246 lines), import `shared/package_build.lsrk` with `AtPackageBuild` and `AtDiscoveryBytes`. Supply output, cache, resources, SDK path, SDK name and triple in declaration order, plus the clipboard bit. Lend these bytes to the Swift compiler and SDK command writers through the final host completion.
+
+For `apple/tool/src/build/native_views.rs`, `apple/tool/src/build/native_views/local.rs` (1,343 lines), use `shared/package_target.lsrk`. Pass false for the iOS selection caller and true for the macOS resolver. Lend the schema ordinal and the original path IDs for each AdapterSources item, including nonmatching targets.
+
+For `apple/tool/src/build/native_views.rs`, `apple/tool/src/build/native_views/local.rs` (1,343 lines), join `shared/package_plan.lsrk` with the existing PlanTable and PlanText providers. Give `AtPackagePlan` the validated modules and views tables and the original string, cell and wire loans. Use the first two flags as the initial calls and views before appending resolved providers.
+
+For `apple/tool/src/build/native_views.rs`, `apple/tool/src/build/native_views/local.rs` (1,343 lines), import `AtPackageOwner` from `shared/package_rows.lsrk` and the frozen `AtPackages`, `AtSpan`. Append the eight validated ranges in field order. Retain the span table and its provider, operation, command, binding, legacy, purpose, route and callback data until release. Use the existing `at_packages_selected`, `at_packages_can_reuse` and `at_packages_local_views` on their lengths.
+
 The joined graph at 03cc742837 includes the common 16-word TOML reader without prefixing it. The new aggregate removes calls.rs from the outstanding Operation and schema requests. Keep the operation loan for local.rs. native_input_links.rs has one active case and stays partial for device products.
 
 At e8e8008207 the join takes packages/order, deduplicates the plan helpers and resolves the matching TOML reader by content. I retained the module and job ownership boundaries from NOTES.md. The routes and views rows no longer wait on the package stores. Local, calls, SDK and the top-level native view callers still do.
@@ -316,13 +396,23 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For root_manifest_input use at_catalogue_manifest in shared/root_manifest.lsrk. Supply the original bytes, events, text and destination. The host reader at_catalogue_host_artifacts is in shared/host_streams.lsrk. The catalogue group reserves at_catalogue_hourly_declared for the hourly environment check. Your at_catalogue_declared remains the build environment predicate.
+
+For `apple/tool/src/build/catalogue_recipe_runner.rs` (106 lines), import `shared/recipe_queue.lsrk`. Use `at_recipe_queue_idle` before `at_catalogue_next` and `at_recipe_queue_offer` on its nonzero result with `at_catalogue_share`. Keep those steps under the queue lock. Execute outside the lock, then call `at_recipe_queue_finish` inside it. Abort the private batch on a failed offer.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/host_streams.lsrk` together with `shared/cargo_messages.lsrk`, `shared/host_inputs.lsrk`, `AtHostInputs` and `AtSpan`. Pass the original three streams in examples, session, development order to `at_catalogue_host_artifacts`. Read paths only on success. Use `at_host_error` on the returned error code. The original host-input case already passes through this entry point. Exercise the rest of `device_inputs_tests.rs` before crediting its 1,154 lines.
+
+For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/root_manifest.lsrk` and call `at_catalogue_manifest` on the original bytes in `root_manifest_input`. Use the signed result as documented in EXPORTS.md. For `catalogue_metadata_tests.rs` (949 lines) pass those bytes through the joined ABI and compare the original success or diagnostic before the digest. Keep all workspace fields except members, exclude and default-members.
+
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/lock_projection.lsrk` with the shared TOML reader, renderer and map. In `locked_packages` call `at_lock_project_common` after `base_toml_sorted`. Save the detached package array. Render the root once with `at_lock_document`, then walk children in source order. For each child call `at_lock_project_package`, decode the returned name, version and optional source nodes, and frame the rendered document for the digest. Feed the identities to `shared/lock_identities.lsrk`. Abort on an invalid document or row.
+
 Two requested catalogue entry points are tracked separately at the catalogue.rs weight (1,439 lines). `at_catalogue_manifest` supplies the workspace projection to catalogue_metadata_tests.rs (949 lines). `at_catalogue_host_artifacts` selects all three outputs for device_inputs_tests.rs (1,154 lines), using the existing AtHostInputs layout. Both tests are still at rung 0 and are excluded from partial-line totals. Publication and replay are separate steps.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/discovery_bytes.lsrk` and `AtSpan` from `types.lsrk`. In `at_catalogue_seal`’s producer and settings, lend separate span and byte storage for each ID space. Append wrapper, host and digest bytes with `at_discovery_bytes_add`. For the digest table append settings first, then the resolved digest. Read a checked slot with `at_discovery_bytes_find` and borrow the returned row’s span. Keep initialized prefixes on growth. Release each job with `at_discovery_bytes_release` and use a new generation for reuse.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/snapshot_slice.lsrk` and `AtWatchedInput` from `shared/snapshot_rows.lsrk`. Remove the one-row arena in `watch.lsrk`. For `at_catalogue_lookup`, test `at_snapshot_slice_find(files:, path: r.slot)==r.slot` after the existing bounds check. In `at_catalogue_watch`, call `at_snapshot_slice_watch(edit files:, slot: count, state:)` after checking both neighbors. Use `at_snapshot_slice_present` in `at_catalogue_watch_next`. In `at_catalogue_changed`, set `order[0]=slot` and pass `files` and the existing after-ID slice to `at_snapshot_slice_first_change`. Map -1 to invalid, UINT32_MAX to unchanged, otherwise changed.
 
-The 03cc742837 overlay now uses the recipe rows, both ordered sets, input publication, read continuation and snapshot rows. The six adopted entries still list the separate catalogue.rs consumer. Keep the stable slot index in watch.lsrk. I have added the borrowed snapshot table, byte storage and projected lock record to SEAMS.tsv. Other collections are listed below. The host_artifacts and root_manifest_input entry points still need the three-stream reader and workspace TOML projection respectively. Reserve at_catalogue_declared for the existing environment predicate. The root join already uses the common 16-word reader without a legacy prefix.
+The 03cc742837 overlay now uses the recipe rows, both ordered sets, input publication, read continuation and snapshot rows. The six adopted entries still list the separate catalogue.rs consumer. Keep the stable slot index in watch.lsrk. I have added the borrowed snapshot table, byte storage and projected lock record to SEAMS.tsv. Other collections are listed below. The workspace TOML projection is available. The three-stream reader is published in shared/host_streams.lsrk. Keep all streams live until selection returns. Reserve at_catalogue_declared for the existing environment predicate. The root join already uses the common 16-word reader without a legacy prefix.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/watch_call.lsrk`, using `AtRequest` and `AtCompletion` from `types.lsrk`, `AtWatchedInput` from `shared/snapshot_rows.lsrk` and `AtFileState` from `shared/file_state.lsrk`. Replace `Snapshot::watch` with `at_watch_begin` and `at_watch_complete`. Request metadata only for a new path. Retain the first observation even when absent.
 
@@ -477,6 +567,8 @@ The 513a16a27 interface needs no new shared layout. Keep the resource
 and cue lists inside the job. Admission only borrows a failure message.
 
 ## seeds
+
+The aa4e82d684 join includes the paged staging code. Keep argument 4 as a 64-bit offset and dispatch operation 13 through your paged calls. No shared layout changes.
 
 The new page and patch helpers and the changed stage are included in the 396-source graph. Keep the writer’s ordering and wave controls.
 
@@ -659,6 +751,8 @@ group already does this in oracle/check.py.
 
 ## world
 
+The merged reader uses snapshot 007. The join no longer renames its TOML entry points. That preserves the 16-word calls for world and catalogue_inputs.
+
 The 112-line plant_life_world.rs fixture is replayed on the writer’s stock and linked results at 03cc742837. This lead did not run the shared simulator.
 
 The new world/order and your job, storage, staging, audit and table modules cover all former world source seams locally. I recorded zero waiting lines for those boundaries. This does not claim an import of shared/world_*. Keep the audit before publication. The lead checker accepts either Lean count spelling. The plant_life_world Bun mismatch remains separate.
@@ -675,6 +769,34 @@ their original names. Their event rows do not cross into catalogue_inputs.
 
 ## devices
 
+For `apple/tool/src/interactive.rs` (591 lines), import `shared/candidate_index.lsrk`. Use `at_candidate_index` on the successful framed prefix from `at_available_rows` before ranking. Pass the maximum row count, use an empty arena and discard the private arena on failure.
+
+For `apple/tool/src/interactive.rs` (591 lines), import `shared/installed_udids.lsrk`. Use one arena per bundle. Feed the booted UDID after each get_app_container completion, with platform and success bits.
+
+For `apple/tool/src/interactive.rs` (591 lines), import `shared/pool_udids.lsrk`. Retain each parsed nonempty ID from a readable pool JSON file. Ignore unreadable entries in the directory driver.
+
+For `apple/tool/src/interactive.rs` (591 lines), import `shared/human_choice.lsrk`. Pass the result of `at_rank_rows` in selection mode, the owned buffer slot and its capacity. Keep the index list or diagnostic bytes until the final choice is consumed.
+
+For `apple/tool/src/interactive.rs` (591 lines), import `shared/human_simulator.lsrk` with `AtHumanSimulator` and `AtDiscoveryBytes`. Retain the five candidate strings in the byte table while ranking and printing choices.
+
+For `apple/tool/src/simulator.rs` (784 lines), import `shared/simctl_child.lsrk`. Use `at_simctl_child_start` on a fresh or cleared job before `at_simctl_wait`. Give the host its slot back via `at_simctl_child_take` only after the terminal poll or reap.
+
+For `apple/tool/src/simulator.rs` (784 lines), import `shared/lease_file.lsrk`. Pass the exclusive open handle to `at_lease_file_open` and retain the result through recording and any failed-write cleanup.
+
+For `apple/tool/src/simulator.rs` (784 lines), import `shared/lease_values.lsrk`. Keep a private arena of `AtSpan` per directory read. Call `at_lease_value_push` on each lease file. Pass each original slice to `at_lease_json` in order. Discard the job on a read or parse error.
+
+For `apple/tool/src/simulator.rs` (784 lines), import `shared/observed_event.lsrk`. Feed only tags 0, 1 and 2 from `at_events_next`. Lend the validated JSON or message slot to the result arena.
+
+For `apple/tool/src/simulator.rs` (784 lines), import `shared/event_stream.lsrk`. Pair child and receiver slots at spawn. Lend the receiver while waiting. Call `at_event_stream_stop` before kill and `at_event_stream_reap` on the wait completion, even on failure.
+
+For `apple/tool/src/simulator.rs` (784 lines), import `shared/simulator_pin.lsrk` with `AtSimulatorPin` and `AtDiscoveryBytes`. Keep both strings alive from validation through the final create or restart.
+
+For `apple/tool/src/simulator.rs` (784 lines), import `shared/simulator_owner.lsrk`. Bind the pin, name, PID list and bundle list to the session. Call `at_simulator_lend` before the devices state machine and `at_simulator_commit` after it finishes, including after failed cleanup.
+
+For `apple/tool/src/interactive.rs`, `apple/tool/src/simulator.rs` (1,375 lines), import `AtDeviceInventory` from `shared/device_inventory.lsrk`. Send a single complete JSON observation to `at_device_inventory_publish`. Give the unchanged raw slice to pin validation or candidate parsing and release the loan after the last consumer.
+
+For `apple/tool/src/interactive.rs`, `apple/tool/src/simulator.rs` (1,375 lines), use `shared/device_command.lsrk` with `AtCommand` from types.lsrk. Lend the argument table generated by devices/commands.lsrk. Echo the generation and child after at_simctl_wait. Release both capture handles after the caller takes the result.
+
 I kept the production order and retained both native candidate entry points. Integration excludes the PID 1 case. The Swift ratchet, iOS diagnostic mismatch, simulator ownership and loopback constraints remain explicit.
 
 Keep the existing AtHumanSimulator and the simulator completion format.
@@ -689,3 +811,7 @@ Keep all 18 stage cells through completion and use cell 13 for error paths. The 
 Your order and base projections are included. Keep the 18-word stage
 job alive through release. The stock and overlay Swift failures still
 block the group. Continue excluding the unrelated PID 1 case.
+
+## publication
+
+The packages writer needs build/resident.rs copy_dir with source and destination OS path handles and skip_exact false. Preserve resolve_path, canonical containment and the first copy_entries error. The caller handles a prior destination differently for SDK and framework jobs. Keep that decision in packages.

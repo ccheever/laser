@@ -1,0 +1,33 @@
+fn cli_driver_history(edit log: Slice[u32], steps: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<steps.len:
+		let pos=i*5
+		if cli_driver_next(session: 17, generation: 8, history: log.take(pos), steps:)!=as_u32(steps[i]): return false
+		log[pos]=17
+		log[pos+1]=8
+		log[pos+2]=i
+		log[pos+3]=as_u32(steps[i])
+		log[pos+4]=0
+		for j in 0..<4:
+			log[pos+j]+=1
+			if cli_driver_next(session: 17, generation: 8, history: log.take(pos+5), steps:)!=6: return false
+			log[pos+j]-=1
+		log[pos+4]=5
+		if cli_driver_next(session: 17, generation: 8, history: log.take(pos+5), steps:)!=5: return false
+		log[pos+4]=1
+		if cli_driver_next(session: 17, generation: 8, history: log.take(pos+5), steps:)!=1: return false
+		if cli_driver_next(session: 17, generation: 8, history: log.take(pos+10), steps:)!=6: return false
+		log[pos+4]=0
+	let n=steps.len*5
+	if cli_driver_next(session: 17, generation: 8, history: log.take(n), steps:)!=0: return false
+	if cli_driver_next(session: 17, generation: 8, history: log.take(n+1), steps:)!=6: return false
+	return cli_driver_next(session: 17, generation: 8, history: log.take(n+5), steps:)==6
+
+pub fn test_cli_driver_history() -> bool:
+	facets no_gc, fuel
+	var log: FixedArray[u32,32]=fixed_new()
+	if not cli_driver_history(edit log: log.as_mut_slice(), steps: b"ABCD"): return false
+	log[20]=17
+	log[21]=8
+	log[22]=4
+	return cli_driver_next(session: 17, generation: 8, history: log.as_slice().take(25), steps: b"ABCD")==6

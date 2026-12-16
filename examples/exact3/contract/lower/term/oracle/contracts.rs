@@ -493,4 +493,29 @@ component App:
           text "gone"
 "#,
     ),
+    // Only prop bindings mark navigation: a computed border radius sets
+    // style ids 51 and 52, the numbers of navigationKey and
+    // navigationBack among props, and a border width sets style 44, the
+    // number of id. None of them makes this panel's root carry its slots.
+    (
+        "tabs_style_ids",
+        r#"component App:
+  state on = true
+  view:
+    main border-radius=(on ? 8 : 4):
+      column role="tabpanel" id="panel-a" border-right-width=(on ? 1 : 2):
+        if on:
+          Counter()
+
+component Counter:
+  state items: number[] = [1, 2]
+  action add:
+    items = items.concat([3])
+  view:
+    column:
+      button "add" press=add
+      for i in items key=i:
+        text `${i}`
+"#,
+    ),
 ];

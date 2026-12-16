@@ -1,0 +1,8 @@
+// Registration is synchronous. Return the original JNI error on either
+// failed acquisition. A callback can escape only after both handles exist.
+@export_abi
+pub fn ash_target(step: u32, ok: bool) -> u32:
+	if step==0: return 1
+	if not ok: return 0
+	if step==1: return 2
+	return 3

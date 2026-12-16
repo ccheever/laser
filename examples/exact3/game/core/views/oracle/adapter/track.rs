@@ -8,7 +8,12 @@ pub fn start(mask: u64) {
 }
 // Low bits select a whole entry. Higher bits select one source location.
 pub fn bypass(bits: u64) -> bool {
-    WATCH.load(Relaxed) & bits != 0
+    let mask = WATCH.load(Relaxed);
+    mask & (1 << 62) == 0 && mask & bits != 0
+}
+pub fn replace_result(bits: u64) -> bool {
+    let mask = WATCH.load(Relaxed);
+    mask & (1 << 62) != 0 && mask & bits != 0
 }
 static SITES: AtomicU64 = AtomicU64::new(0);
 pub fn recording() -> bool {

@@ -1,0 +1,64 @@
+// The provider lends list lengths and a slab per frame. Each row consumes
+// its surface, failure text and sealed lists in that order. A surface
+// length of 0xffffffff distinguishes missing from a real empty name.
+pub record AppleCanvasLoan:
+	surface: u32
+	reason: u32
+	failure: u32
+	lists: u32
+
+pub record AppleCanvasView:
+	first: u32
+	count: u32
+	start: u32
+	len: u32
+
+// Only success publishes the output loans. One bad drawing produces
+// one diagnostic and no commands. Another drawing can still succeed.
+@export_abi
+pub fn apple_canvas_publish(meta: Slice[AppleRowInfo], input: Slice[AppleCanvasLoan], lengths: Slice[u32], slab: Slice[u8], edit views: Slice[AppleCanvasView], edit dst: Slice[AppleDrawCommand], edit messages: Slice[u8]) -> i64:
+	facets fuel
+	if input.len!=meta.len: return -1
+	if views.len<input.len: return -2
+	var rows: Arena[AppleFrameRow]=arena_new(0)
+	var commands: Arena[AppleDrawCommand]=arena_new(0)
+	var frame=apple_shared_frame_begin(rows:, scene: 1, whole: true, only: false)
+	var error: FixedArray[u8,256]=fixed_new()
+	var at=0
+	var list=0
+	var end: u64=0
+	for i in 0..<input.len:
+		let loan=input[i]
+		if loan.failure>2 or loan.lists>lengths.len-list: return -1
+		var size=loan.surface
+		if size==0xffffffff: size=0
+		if size>slab.len-at: return -1
+		let surface=slab.tail(at).take(size)
+		at+=size
+		if loan.reason>slab.len-at: return -1
+		let reason=slab.tail(at).take(loan.reason)
+		at+=loan.reason
+		if base_validate(surface)!=as_u64(size) or base_validate(reason)!=as_u64(loan.reason): return -1
+		let begin=at
+		let sizes=lengths.tail(list).take(loan.lists)
+		list+=loan.lists
+		for j in 0..<sizes.len:
+			if sizes[j]>slab.len-at: return -1
+			at+=sizes[j]
+		let n=apple_canvas_row(edit frame:, edit rows:, edit commands:, meta: meta[i], bytes: slab.tail(begin).take(at-begin), lengths: sizes, failure: loan.failure, edit error: error.as_mut_slice())
+		if n < -256: return -2
+		let row=rows.at(i)
+		let start=end
+		if row.error!=0:
+			if loan.surface==0xffffffff: end=num_bytes(edit dst: messages, pos: end, s: b"Canvas")
+			else: end=num_bytes(edit dst: messages, pos: end, s: surface)
+			end=num_bytes(edit dst: messages, pos: end, s: b": ")
+			if loan.failure==1: end=num_bytes(edit dst: messages, pos: end, s: reason)
+			else if loan.failure==2: end=num_bytes(edit dst: messages, pos: end, s: b"the drawer is not registered")
+			else: end=num_bytes(edit dst: messages, pos: end, s: error.as_slice().take(as_u32(0-n)))
+			if end>as_u64(messages.len): return -2
+		views[i]=AppleCanvasView(first: row.first, count: row.count, start: as_u32(start), len: as_u32(end-start))
+	if list!=lengths.len or at!=slab.len: return -1
+	if commands.len>dst.len: return -2
+	for i in 0..<commands.len: dst[i]=commands.at(i)
+	return as_i64(commands.len)

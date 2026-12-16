@@ -94,3 +94,83 @@ pub fn test_ce_routes_lookup_missing() -> bool:
 	found[0]=1
 	if ce_routes_resolve(presented: a.as_slice(), commands: commands.as_slice(), found: found.as_slice(), prior: 0, edit pending: pending.as_mut_slice())!=0: return false
 	return ce_routes_push(children: a.as_slice(), first: 8, count: 0, size: 2, edit stack: stack.as_mut_slice())==2
+
+// Two equal IDs in a chain. A new root starts a new preorder walk.
+fn ce_routes_root_case(second: u32) -> bool:
+	var rows: FixedArray[u32,24]=fixed_new()
+	var children: FixedArray[u32,2]=fixed_new()
+	var roots: FixedArray[u32,2]=fixed_new()
+	var stack: FixedArray[u32,2]=fixed_new()
+	var commands: FixedArray[u64,1]=fixed_new()
+	var found: FixedArray[u32,1]=fixed_new()
+	rows[1]=1
+	rows[8]=1
+	rows[9]=1
+	rows[11]=7
+	rows[14]=64
+	rows[15]=200
+	rows[19]=7
+	rows[22]=64
+	rows[23]=300
+	children[0]=2
+	children[1]=3
+	roots[0]=1
+	roots[1]=second
+	commands[0]=0x300000007
+	if not ce_routes_lookup(rows:rows.as_slice(),children:children.as_slice(),roots:roots.as_slice(),edit stack:stack.as_mut_slice(),edit commands:commands.as_mut_slice(),edit found:found.as_mut_slice()): return false
+	return found[0]==3 and commands[0]==0x30000012c
+
+pub fn test_ce_routes_lookup_missing_root() -> bool:
+	return ce_routes_root_case(0)
+
+pub fn test_ce_routes_lookup_repeated_root() -> bool:
+	return ce_routes_root_case(1)
+
+pub fn test_ce_routes_lookup_nested_root() -> bool:
+	return ce_routes_root_case(2)
+
+pub fn test_ce_routes_lookup_root_order() -> bool:
+	var rows: FixedArray[u32,24]=fixed_new()
+	var children: FixedArray[u32,2]=fixed_new()
+	var roots: FixedArray[u32,5]=fixed_new()
+	var stack: FixedArray[u32,2]=fixed_new()
+	var commands: FixedArray[u64,1]=fixed_new()
+	var found: FixedArray[u32,1]=fixed_new()
+	rows[1]=2
+	rows[11]=9
+	rows[14]=64
+	rows[15]=200
+	rows[19]=9
+	rows[22]=64
+	rows[23]=300
+	children[0]=2
+	children[1]=3
+	roots[0]=1
+	roots[1]=0
+	roots[2]=3
+	roots[3]=2
+	roots[4]=4
+	commands[0]=0x400000009
+	if ce_routes_lookup(rows:rows.as_slice(),children:children.as_slice(),roots:roots.as_slice(),edit stack:stack.as_mut_slice().take_mut(0),edit commands:commands.as_mut_slice(),edit found:found.as_mut_slice()): return false
+	if not ce_routes_lookup(rows:rows.as_slice(),children:children.as_slice(),roots:roots.as_slice(),edit stack:stack.as_mut_slice(),edit commands:commands.as_mut_slice(),edit found:found.as_mut_slice()): return false
+	if commands[0]!=0x4000000c8 or found[0]!=2: return false
+	roots[0]=0
+	commands[0]=9
+	if not ce_routes_lookup(rows:rows.as_slice(),children:children.as_slice(),roots:roots.as_slice().take(1),edit stack:stack.as_mut_slice().take_mut(0),edit commands:commands.as_mut_slice(),edit found:found.as_mut_slice()): return false
+	return commands[0]==9 and found[0]==0
+
+pub fn test_ce_routes_lookup_children() -> bool:
+	var rows: FixedArray[u32,8]=fixed_new()
+	var children: FixedArray[u32,1]=fixed_new()
+	var roots: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u32,1]=fixed_new()
+	var commands: FixedArray[u64,1]=fixed_new()
+	var found: FixedArray[u32,1]=fixed_new()
+	rows[1]=1
+	roots[0]=1
+	// A missing child ends this path. A self edge exhausts its walk budget.
+	for i in 0..<3:
+		children[0]=i
+		if ce_routes_lookup(rows:rows.as_slice(),children:children.as_slice(),roots:roots.as_slice(),edit stack:stack.as_mut_slice(),edit commands:commands.as_mut_slice(),edit found:found.as_mut_slice())==(i==1): return false
+	commands[0]=0x300000002
+	return ce_routes_open(target:2,presented:rows.as_slice(),pending:commands.as_slice(),count:1) and not ce_routes_open(target:3,presented:rows.as_slice(),pending:commands.as_slice(),count:1)

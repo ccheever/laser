@@ -25,6 +25,10 @@ private_faults={
     'cl_assets_family_values': ('token && out_ret>0','out_ret=0'),
 }
 public_faults={
+    'cl_assets_plan_profile': ('out_ret==1','out_ret=0'),
+    'cl_assets_plan_sound': ('result.len()==7 && result[4]>1','result[4]-=1'),
+    'cl_assets_plan_family': ('out_ret>0 && out_ret!=u32::MAX', 'result[10]^=1;result[11]^=1'),
+    'cl_assets_plan_stack': ('out_ret==2','result.swap(0,1)'),
     'cl_assets_sources': ('out_ret>0','out_ret=0'),
     'cl_assets_declarations': ('out_ret>0 && matches!(field,3|4)','out_ret=0'),
     'cl_declare_color_profiles': ('state[0]!=0','state[0]=0'),

@@ -1,0 +1,67 @@
+// Command 1 finds the next node and absorbs its turn, 2 builds one
+// snapshot, 3 reads a window frame, 4 checks navigation, and 5 requests
+// the optional text baseline. Only 6 publishes the staged measurements.
+// 7 exposes the first error. It may be polled again with a longer loan.
+pub record SesHistoryFrame:
+	response: u32
+	node: u32
+	x: f32
+	y: f32
+	width: f32
+	height: f32
+	offset: f32
+
+pub record SesHistoryMeasure:
+	phase: u32
+	rank: u32
+	error: u32
+	frame: SesHistoryFrame
+
+@export_abi
+pub fn ses_history_measure(edit step: SesHistoryMeasure, reply: SesHistoryFrame, edit nodes: Slice[u32], edit values: Slice[u64], target, dimension: Slice[u8], edit error: Slice[u8]) -> i64:
+	requires nodes.len==values.len
+	let phase=step.phase
+	let rank=step.rank
+	if phase==0:
+		step.phase=1
+		if nodes.len==0: step.phase=2
+		return 0
+	if phase==6: return 0
+	if phase==2:
+		if reply.response==0:
+			step.rank=0
+			step.phase=3
+			if nodes.len==0: step.phase=6
+			return 0
+		step.error=3
+	else if phase==1:
+		let found=ses_history_find(edit nodes:,rank:,response: reply.response,node: reply.node)
+		if found.tag==0:
+			if found.payload==nodes.len: step.phase=2
+			else: step.rank=found.payload
+			return 0
+		step.error=found.tag
+	else if phase==3:
+		if reply.response==0:
+			step.frame=reply
+			step.phase=4
+			return 0
+		step.error=4
+	else if phase==4 or phase==5:
+		if phase==4 and reply.response==0 and ses_history_eq(a: dimension,b: b"baseline"):
+			step.phase=5
+			return 0
+		let f=step.frame
+		let code=ses_history_layout(edit values:,rank:,dimension:,frame: true,covered: phase==4 and reply.response!=0,x: f.x,y: f.y,width: f.width,height: f.height,baseline: phase==5 and reply.response==0,offset: reply.offset)
+		if code==0:
+			step.rank=rank+1
+			step.phase=3
+			if step.rank==nodes.len: step.phase=6
+			return 0
+		step.error=code
+	else if phase!=7: return -1
+	step.phase=7
+	if step.error==7:
+		return ses_history_message(kind: 66,value: 0,generation: 0,a: dimension,b: b"",c: b"",edit dst: error)
+	if step.error<1 or step.error>6: return -1
+	return ses_history_message(kind: 59+step.error,value: 0,generation: 0,a: target,b: b"",c: b"",edit dst: error)

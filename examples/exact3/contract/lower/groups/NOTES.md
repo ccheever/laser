@@ -6,21 +6,18 @@ deduplication for num, color, motion, libm and kernel schema.
 All 41 parent copies match. The additional nine libm modules come
 from snapshot 007. The previous five groups aliases are redundant.
 
-At integration e8e8008207 the stock parent join stops on
-controls/vendor/color/common.lsrk. Five controls inputs and one
-diagnostics input have the exact old hashes already mapped for
-groups in oracle/vendor-aliases.tsv. The affected controls paths
-are color/common, color/transfer, color/math, motion/math and
-motion/spring. Diagnostics also needs color/common. Please refresh
-those copies or add those six mappings in the parent. The next
-collision is the private cl_design_publish in design/retained.lsrk
-with the shared function. Qualify both occurrences of the private
-helper in the same way as cl_design_reuse.
+At integration 03cc742837 the stock 553-file parent join built on
+3214567e with 31,760 of 49,987 sites certified. Both earlier parent
+blockers are closed. No local aliases or private renames were needed.
+The combined source SHA-256 was
+5e3852e8c4d14058c7f92ddc9a7744ccdaf3f951520ca98441d2c907c6986f04.
 
-For diagnosis only, extending those aliases by matching both hashes
-and qualifying the private helper in memory let the 515-file join
-build with 30,418 of 47,543 sites certified on 3214567e. No other
-group or shared source changed. This is not a stock parent pass.
+The standalone integration gate generates one probe and one discard
+variant for each installed operation. It stages a test-only reference
+copy and uses the installed method for class_with_sides. The provider
+and ordinary installed functions are unchanged. All negative tests
+are selected explicitly in the second invocation. Read the per-entry
+results from installed_entries in evidence.json.
 
 The entry is cl_groups_query. Keep syntax, source spans, instances,
 expression occurrences and the class provider alive through every edit.

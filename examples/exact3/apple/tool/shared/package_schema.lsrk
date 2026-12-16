@@ -1,0 +1,25 @@
+// Borrow the ModuleSchema product of the packages provider's tuple.
+// Its wire columns 10..13 contain operations, values, streams and
+// views. Never reinterpret a numeric field as a product or list.
+fn at_package_declaration(schema: Slice[u8], column: u32, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if column>3 or not ms_rows(s: schema): return MS_NONE
+	if schema[4]!=27: return MS_NONE
+	let list=ms_at(s: schema, p: 0, i: 10+column)
+	if list==MS_NONE or schema[list+4]!=6: return MS_NONE
+	let stop=ms_next(s: schema, p: list)
+	var p=list+5
+	while p<stop:
+		let tag=schema[p+4]
+		var expected=15+column
+		if column==3: expected=20
+		if as_u32(tag)!=expected: return MS_NONE
+		let first=ms_at(s: schema, p:, i: 0)
+		if ms_is(s: schema, p: first, text: name): return p
+		p=ms_next(s: schema, p:)
+	return MS_NONE
+
+// The caller has validated the schema before checking plan references.
+fn at_package_subscription(schema, name: Slice[u8], live: bool) -> bool:
+	facets no_gc, fuel
+	return live==(at_package_declaration(schema:, column: 2, name:)!=MS_NONE)

@@ -107,3 +107,4 @@ if tag!=11: return -2	if false: return -2
 ((bits>>52)&2047)==2047	((bits>>52)&2047)>=2046
 w.at>=dst.len-depth	w.at>dst.len-depth
 if exponent==2047:	if exponent==2046:
+if r.bad or len>src.len-r.pos: return -2	if r.bad: return -2

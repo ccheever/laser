@@ -20,6 +20,7 @@ extern "C" {
         list: bool,
         out: &mut u64,
     ) -> u32;
+    fn laser_gdur_inspect(data: Input<u8>, pos: u32, fields: Loan<u32>, ok: &mut bool) -> u32;
     fn laser_gdur_duplicate(
         m: Input<u64>,
         data: Input<u8>,
@@ -82,10 +83,66 @@ impl fmt::Display for Refusal {
         f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())
     }
 }
-#[derive(Default, Debug)]
+#[derive(Default)]
 pub struct FaultStore {
     meta: [u64; 6],
     data: Backing,
+}
+// The formatter borrows K rows without re-sorting or copying blob data.
+struct DurableRows<'a>(&'a [u8]);
+impl fmt::Debug for DurableRows<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut list = f.debug_list();
+        let mut pos = 0;
+        loop {
+            let mut fields = [0; 3];
+            let mut ok = false;
+            assert_eq!(
+                unsafe { laser_gdur_inspect(input(self.0), pos, loan(&mut fields), &mut ok) },
+                0
+            );
+            if !ok {
+                return list.finish();
+            }
+            let [key, value, end] = fields.map(|n| n as usize);
+            let name = std::str::from_utf8(&self.0[key..value]).unwrap();
+            list.entry(&(name, &self.0[value..end]));
+            pos = fields[2];
+        }
+    }
+}
+impl fmt::Debug for FaultStore {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        use Step::*;
+        let [used, stop, targeted, index, calls, _seed] = self.meta;
+        let steps = [
+            None,
+            Some(ParentDirectoryFlush),
+            Some(TemporaryWrite),
+            Some(FileFlush),
+            Some(Rename),
+            Some(DirectoryFlush),
+            Some(TransactionComplete),
+            Some(Drop),
+        ];
+        let mut view = f.debug_struct("FaultStore");
+        view.field("durable", &DurableRows(&self.data.bytes()[..used as usize]))
+            .field("stop", &steps[stop as usize])
+            .field("stop_on_call", &(targeted != 0).then_some(index as usize))
+            .field("calls", &(calls as usize));
+        #[cfg(debug_assertions)]
+        {
+            use Seeded::*;
+            let seeds = [
+                None,
+                Some(WriteInPlace),
+                Some(DoneAtWrite),
+                Some(CommitButError),
+            ];
+            view.field("seeded", &seeds[_seed as usize]);
+        }
+        view.finish()
+    }
 }
 impl Clone for FaultStore {
     fn clone(&self) -> Self {
@@ -151,24 +208,33 @@ impl FaultStore {
         if name.len() > u32::MAX as usize {
             return Err(Refusal::Name);
         }
-        let mut dst = vec![0; self.meta[0] as usize];
-        let mut answer = 0;
-        assert_eq!(
-            unsafe {
-                laser_gdur_fetch(
-                    input(&self.meta),
-                    input(self.data.bytes()),
-                    input(name.as_bytes()),
-                    loan(&mut dst),
-                    list,
-                    &mut answer,
-                )
-            },
-            0
-        );
-        result((answer >> 32) as u8 as u32, answer as u32 as usize)?;
-        dst.truncate(answer as u32 as usize);
-        Ok((answer >> 40 != 0).then_some(dst))
+        // The immutable K read reports the exact output size on a short loan.
+        let mut dst = Vec::new();
+        loop {
+            let mut answer = 0;
+            assert_eq!(
+                unsafe {
+                    laser_gdur_fetch(
+                        input(&self.meta),
+                        input(self.data.bytes()),
+                        input(name.as_bytes()),
+                        loan(&mut dst),
+                        list,
+                        &mut answer,
+                    )
+                },
+                0
+            );
+            let code = (answer >> 32) as u8 as u32;
+            let size = answer as u32 as usize;
+            if code == 3 && size > dst.len() {
+                dst.resize(size, 0);
+                continue;
+            }
+            result(code, size)?;
+            dst.truncate(size);
+            return Ok((answer >> 40 != 0).then_some(dst));
+        }
     }
     pub fn stopping(mut self, step: Step) -> Self {
         self.action(4, step as u32 + 1, 0, "", &[]).unwrap();

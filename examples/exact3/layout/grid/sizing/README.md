@@ -4,8 +4,9 @@ The frame owns an independent axis per pass. It supplies resolved tracks,
 a loan of the placement owner for coverage deltas, child contributions and
 configuration. It charges before
 each step and discards the whole draft on cancellation or trap. An ordinary
-length refusal returns its diagnostic without publishing a track. The
-frame can retry with a fresh axis. No loan survives a call.
+length refusal returns its diagnostic without publishing a track; the
+draft stays readable and requests the same line again, as Rust's does.
+No loan survives a call.
 
 | Rust in sizing.rs | K | Owner |
 |---|---|---|
@@ -58,10 +59,22 @@ two Wasm builds. [REPORT.md](REPORT.md) summarizes the recorded run.
 
 The check also compares Rust with the adapter over K on one million
 generated `finalize_simple_tracks` inputs and one million generated axes,
-in a release build and again in a debug build. It links the same sweep to
-a K owner whose outputs are altered and requires that run to fail. The
-replay in `oracle/cases.rs` checks 25 exported sweep cases against the K
-owner alone. See [the audit response](AUDIT-RESPONSE.md#g7-saturated-flex-weights-in-release).
+in all four settings of debug assertions and overflow checks, set
+independently. After every call, including a caught panic or a refusal,
+it compares what the caller can still read: the finalizer's rows, and
+the axis's public fields and every query. It links the same sweep to a K
+owner whose outputs are altered and requires that run to fail. The edge
+vectors run in the same four settings. The replay in `oracle/cases.rs`
+checks 25 exported sweep cases against the K owner alone. See
+[the audit response](AUDIT-RESPONSE.md#fourth-audit-laser-03cc7428-compiler-3214567e-f1-to-f6).
+
+Rust's integer overflow follows overflow checks, which stable Rust cannot
+name in `cfg`. K stops at the first Rust operation that overflows, with
+Rust's state at that point, and reports which operation it is. The adapter
+then performs that operation with Rust's own operator: with overflow
+checks it panics as the original does; otherwise it wraps and K resumes
+the same step with wrapping arithmetic. The adapter keeps no state
+between calls.
 
 For independent fault discovery, run every kmutate fault in each file.
 Each invocation rejoins the copied K files, runs the native K replay and
@@ -69,7 +82,7 @@ then the generated owner tests:
 
 ```sh
 cd examples/exact3/layout/grid
-for f in flex step owner spread groups axis; do
+for f in flex step owner groups axis spread; do
   kmutate sizing/$f.lsrk --root . --max 100000 --jobs 4 --seed 11 --timeout 300 \
     --run 'cd sizing && python3 oracle/mutate.py >/dev/null 2>&1 && python3 oracle/mutate.py owner >/dev/null 2>&1'
 done
@@ -85,8 +98,9 @@ lists the source order, call contract and shared track helpers.
 discards a suspended or refused draft. On a trap the work charge is
 unknown. Rust owns the enclosing job, diagnostic slot and session handle.
 It forwards only the requested line to the original repeat and track
-providers. It reads each requested line's coverage delta from the K
-placement owner with `covered_line`; an absent line contributes zero. The
+providers. It reads each requested line's coverage from the K placement
+owner with `covered_line` and forwards the reply, absent or a stored
+delta; K decides that an absent line adds zero and sums the deltas. The
 harness drivers built on the stock sources lend their own map through
 [oracle/lend.rs](oracle/lend.rs). K decides which line,
 whether to collapse it, and every transition. Rust forwards collection
@@ -96,14 +110,15 @@ group's adapters. Other grid modules remain Rust.
 
 The arena length limit is INT32_MAX. A resumable axis reserves one
 prefix row and accepts up to 2,147,483,646 tracks. The synchronous path
-accepts one more. Item counts and row indices are checked before
-conversion to u32. K refuses an empty or reversed span passed to
-contribution, and the adapter then panics. Rust files such a span in a
-length-0 group. The grid never sends one: it asks for a contribution
-only when contribution_need is not None, which an empty span never is,
-and placement spans satisfy start < end. Rust uses usize for collections and can express
-larger inputs. The bridge exposes the track and gap state through K
-operations. Other grid modules do not access those fields directly.
+accepts one more. Item counts are u64, as Rust's usize is on this host.
+Row indices are checked before conversion to u32. An empty contribution
+span is filed in a length-0 group as in Rust, and an empty span at the
+end line panics where Rust's does, with the state unchanged. K refuses a
+reversed span, which Rust files and panics on some calls later; the
+adapter then panics at the contribution. The grid never sends one.
+Rust uses usize for collections and can express larger inputs. The
+bridge exposes the track and gap state through K operations. Other grid
+modules do not access the `tracks` and `gap` fields directly.
 
 Production totals 1,026 K lines including the standalone owner. The
 adapter has 322 Rust lines. Oracle scaffolding excluding that adapter

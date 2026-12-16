@@ -1,5 +1,6 @@
 file	line	column	change	reason
 carried.lsrk	59	11	< to <=	end is positive. pos starts at zero and advances only to plus+1 when plus is strictly below end-1. The loop can never enter with pos equal to end.
+effects.lsrk	202	12	< to <=	At length five there is no space after "node " for a digit. Even if the diagnostic fits, base_digits refuses the empty tail before writing and the result stays -1.
 effects.lsrk	204	11	< to <=	base_digits returns a positive length even for node zero. Failure returns -1. A zero length is unreachable.
 sides.lsrk	39	17	(w-1)/3 to w/3	w starts at one and advances by three per retained row. Integer division by three therefore yields the same count.
 publication_helpers.lsrk	109	10	>= to >	At start equal to n the key scan is empty. The node search returns an offset below the starting offset or the end sentinel. Both return 0.

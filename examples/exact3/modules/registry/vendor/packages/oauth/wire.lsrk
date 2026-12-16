@@ -1,0 +1,98 @@
+// Each UTF-8 field starts with a little-endian u32 byte length.
+// A negative result discards the entire unpublished buffer.
+const OA_FULL: u32=0xffffffff
+
+fn oa_valid(s: Slice[u8]) -> bool:
+  facets fuel
+  var p: u32=0
+  while p<s.len:
+    if s.len-p<4: return false
+    let n=s.read_u32_le(p)
+    p=p+4
+    if n>s.len-p: return false
+    if base_validate(s.tail(p).take(n))!=as_u64(n): return false
+    p=p+n
+  return true
+
+fn oa_skip(s: Slice[u8], at, count: u32) -> u32:
+  facets fuel
+  var p=at
+  for i in 0..<count:
+    if p>=s.len: return s.len
+    p=p+4+s.read_u32_le(p)
+  return p
+
+fn oa_is(s: Slice[u8], at: u32, word: Slice[u8]) -> bool:
+  facets fuel
+  if at>=s.len: return false
+  return base_compare(a: s.tail(at+4).take(s.read_u32_le(at)), b: word)==0
+
+fn oa_append(edit dst: Slice[u8], p: u32, value: Slice[u8]) -> u32:
+  facets fuel
+  if p>dst.len or value.len>dst.len-p: return OA_FULL
+  for i in 0..<value.len:
+    dst[p+i]=value[i]
+  return p+value.len
+
+fn oa_end(edit dst: Slice[u8], mark, p: u32) -> u32:
+  facets fuel
+  if p==OA_FULL or mark>p or p-mark<4 or p>dst.len: return OA_FULL
+  let n=p-mark-4
+  for i in 0..<4:
+    dst[mark+i]=as_u8((n>>(8*i))&255)
+  return p
+
+fn oa_begin(p: u32) -> u32:
+  if p>OA_FULL-4: return OA_FULL
+  return p+4
+
+fn oa_put(edit dst: Slice[u8], p: u32, value: Slice[u8]) -> u32:
+  facets fuel
+  let end=oa_append(edit dst:, p: oa_begin(p), value:)
+  return oa_end(edit dst:, mark: p, p: end)
+
+fn oa_copy(edit dst: Slice[u8], p: u32, s: Slice[u8], at: u32) -> u32:
+  facets fuel
+  if at>=s.len: return OA_FULL
+  return oa_append(edit dst:, p:, value: s.tail(at+4).take(s.read_u32_le(at)))
+
+fn oa_size(p: u32) -> i64:
+  if p==OA_FULL: return -1
+  return as_i64(p)
+
+fn oa_ws(c: u32) -> bool:
+  return base_whitespace(c)
+
+fn oa_lower(c: u8) -> u8:
+  if c>=65 and c<=90: return c+32
+  return c
+
+fn oa_eq(a, b: Slice[u8]) -> bool:
+  facets fuel
+  if a.len!=b.len: return false
+  for i in 0..<a.len:
+    if oa_lower(a[i])!=oa_lower(b[i]): return false
+  return true
+
+fn oa_text(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  return oa_size(oa_append(edit dst:, p: 0, value: s))
+
+fn oa_port(s: Slice[u8], plus: bool) -> u32:
+  facets fuel
+  var p: u32=0
+  if plus and s.len>0 and s[0]==43: p=1
+  if p>=s.len: return 65536
+  var n: u32=0
+  for i in p..<s.len:
+    if s[i]<48 or s[i]>57: return 65536
+    n=n*10+as_u32(s[i])-48
+    if n>65535: return 65536
+  return n
+
+fn oa_case(edit dst: Slice[u8], p: u32, value: Slice[u8]) -> u32:
+  facets fuel
+  if p>dst.len or value.len>dst.len-p: return OA_FULL
+  for i in 0..<value.len:
+    dst[p+i]=oa_lower(value[i])
+  return p+value.len

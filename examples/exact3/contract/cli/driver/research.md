@@ -1,0 +1,174 @@
+# Driver observations
+
+## Warning text
+
+The template needs one split for its location and two for classification.
+The entry validates UTF-8 before lending either subslice. The shared
+contract-lower rank predicates and base text, cursor and radix code run
+unchanged. The driver selects singular agreement and checks each write.
+A failed prefix stays private. The renderer owns CLI_MAX_DIAGNOSTICS.
+
+The test harvests the ranked icon fixture in tests/it/forma_icons.rs and
+uses a relative file name to keep the path stable. It also covers missing
+markers, repeated markers, Unicode locations and the full u64 count.
+The native generator checks invalid UTF-8 as boundary refusals.
+The optimized paired workload includes allocating the result on both
+sides and validating the K return as a String. The observed K path took
+longer on each pair. RSS covers both arms in one process. These data
+cannot separate the binding cost from the algorithm or predict build time.
+
+```
+web_only_line calls=100000 rust_ns=11491958 k_ns=16099000
+web_only_line calls=100000 rust_ns=9421792 k_ns=18181458
+web_only_line calls=100000 rust_ns=10659708 k_ns=17457584
+web_only_line calls=100000 rust_ns=10518417 k_ns=14681209
+web_only_line calls=100000 rust_ns=10509083 k_ns=15606000
+web_only_line calls=100000 rust_ns=10719208 k_ns=17557333
+web_only_line calls=100000 rust_ns=10117709 k_ns=16181041
+paired process maxrss 1785856 Darwin
+```
+
+## Historical snapshot entry
+
+The two entry points share an immutable pass log. K rejects a stale
+session, generation, sequence or operation, and stops after cancellation
+or first failure. A text import requests production compilation before
+profile checking. Only analysis errors with the exact stale-read ID can
+be skipped. The compiler's own swap and a plain text plan each run with
+and without a fixture path. The vectors retain plan digests for the
+adapter. The K replay alone checks pass order and diagnostic disposition,
+without generating the foreign plan. An initial mutation that removed
+the log extent check survived because the extra row was already invalid.
+A correctly addressed extra row now catches that mutation.
+
+## Properties
+
+The launch owner stages CsStep ordinals with selector and method windows.
+The existing syntax implementation compares methods, fetch prefixes,
+call sources and preference names. The driver stops its override search
+at the first non-launch step. It publishes row IDs into a caller loan.
+The standalone root writer validates each input boundary and preserves
+the order of prop names. A missing file takes the canonicalization
+fallback before the normal read. Graph and expansion are dependency
+calls. The native adapter retains foreign syntax and analysis objects,
+performs file operations and maps the selected rows back to Rust values.
+
+The focused adapter run passed 52 tests including all ten properties
+cases. Some tests invoke contract_analyze directly. They give no evidence
+for a K implementation of that dependency. No complete source parser,
+program expansion or CLI test command has been substituted by this lane.
+The snapshot, sequence and properties sweeps each refused 40 of 40 faults.
+
+## Compile and first frame
+
+The shared compile protocol routes text stages and path variants. A
+lowering refusal can carry no diagnostics. The first integration run
+misread that case as a plan and panicked in the adapter. Stage 20 now
+carries an explicit empty refusal. The focused regression passed. The
+analysis group still owes the graph-to-plan operation. The shared
+warning sort uses diagnostic handles into the ordered input stores.
+
+The driver calls the bake group's plan readers and nested MIDI and
+activities checks. The selected exact-plan definitions come from
+unchanged vendor files. Replacing a compiled fixture's source ID in the
+oracle avoids an earlier check in the compiler masking a bake refusal.
+The first sweep missed malformed nested fields. Adding wrong list types
+caught both mutations. A remaining warning-order push failure is an
+untested capacity guard. The sort ignores the mapped flag.
+
+## Resource initial values
+
+The K driver decides eligibility, reader marking, answer and argument
+publication, and the web exception for unavailable sources. It scans
+journal lines and parses the optional u32 site. Before the remaining
+length check, Pilot reported `slice.eq_at(21, len=6) out of bounds
+(slice len=24)` on a truncated journal line. After repair all 70 cases
+passed on each arm and Wasm. The bake sweep rejected 40 changes.
+The native fixture stores both plan digests. K selects actions only.
+The source queries, runner, lint, actual plan writes and validation are
+still Rust operations.
+
+## Diagnostic display
+
+Each row carries numeric coordinates and monotonically increasing ends.
+Paths stay as OS bytes up to display. base_validate reports both the
+valid prefix and the length of the invalid sequence to replace. An
+incomplete final scalar has skip length zero. Only display is lossy.
+Splitting cli_driver_line from the validator resolved the Lean cutpoint
+failure. Prefix-specific tests now catch a failure mistakenly returned
+as success even if a later append also fails. The Rust adapter packs
+loans and grows a destination up to the u32 binding limit. A larger
+combined loan cannot currently be submitted. JSON with fixes or a hole
+needs the edits and types producers.
+
+## Integration controls
+
+The unmodified reference and adapter ran in a scratch copy indexed by
+the lead's staging helper. Both hit a stack overflow in the it target.
+The harness compares failed test names, failed targets and the dependent
+results. It separately recompiles the unchanged vector producer against
+the adapted library and checks bytes including stored plan digests.
+The differential gate can pass with a failing stock suite. No full
+integration rung is claimed. The earlier exact-session-verify attempt
+had 34 passes and one failure before moving to exact-agent-mcp. The
+message was `path must be shorter than SUN_LEN`. A nested cargo build
+was stopped. The first driver adapter had 270 named failures including
+`called Option::unwrap() on a None value` at driver.rs:148. The empty
+refusal repair restored the stock set of 84. The discarded attempt is
+not counted as passing.
+
+## Additional selectors
+
+The remaining text profiles have separate operation sequences for
+terminal admission, manifest checks, inline, tier-specific and warned
+output. Tier checking still borrows the file across type checking,
+analysis and lowering within a single Rust provider. The driver also
+selects the web manifest check, the action for each partial import fix,
+the three-round retry limit and which missing inputs are optional.
+The filesystem traversal, import discovery, lockfile and metadata
+emission still require providers. The probe includes an actual
+transitive import repair and a missing nested SVG.
+
+## Final differential and control coverage
+
+The 60 fixed rows include the iteration-limit journal from the list test,
+the historical-read fixtures and recorded warning output. The generator
+checks one million seeded warning inputs in an optimized native binary,
+including invalid UTF-8 refusals. It does not generate a million graphs,
+plans or diagnostics. No host libm functions were needed. The local
+helpers implement byte-preserving path display, decimal trap-site parsing,
+launch selection, refusal composition, completion history and command
+policies. Base snapshot 007 supplies text, cursor, fields, number and
+radix. The contract lower and syntax directories supply warning predicates
+and launch matching. The plan and analysis readers use vendored definitions
+and the bake group supplies validation and nested shape checks.
+
+The native and Wasm libraries each recorded 759 approved and 478 residual
+Lean sites. Residual sites retain checks. The replay Wasm build has
+additional test code. The three test arms and Wasm evaluate the same
+replay functions. The sweeps change one source at a time, exercise the
+module's comparisons in release Wasm, and cache only a matching digest
+of staged inputs, vendor code, test bodies, command and compiler pin.
+The two nonzero kmutate exits are expected from the eight documented
+equivalences. An unexpected survivor fails the comparison.
+
+The first return-value control missed cli_driver_trap. The normal fixtures
+had an empty journal. The list fixture in tests/it/lists.rs draws 256
+items and exceeds the iteration bound in the nested map. It supplies
+a real trap at node zero. All 35 distinct imported returns now affect the
+probe result or cause it to fail when perturbed. The fault build is shared
+across probes, with one return changed per process. These are return-use
+controls. They do not compile 35 separate restores of individual Rust
+bodies. They also cannot demonstrate ownership of the foreign providers.
+The stack abort prevents a result for every it test. The evidence retains
+individual names reported before the abort, the raw target failures and
+bounded excerpts. Complete Cargo output stays in the scratch logs.
+
+## Vendor locations
+
+The K copies match base/snapshot/007, contract/lower/types and
+contract/lower/foundation/{bytes,error,warning_rank}, contract/syntax/shared
+and its subgroups lex/{text,lib}, members/tool and steps/launch. Plan
+types and five analysis files come from plan and plan/analysis. The
+page helper is the unchanged plan/analysis/vendor/plan/page.lsrk,
+also present as bake/vendor/analysis/values_page.lsrk.

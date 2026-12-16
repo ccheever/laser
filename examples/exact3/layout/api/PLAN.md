@@ -58,13 +58,13 @@ implement K logic. Product tests and cross-group cases run once their services j
 
 ## Shared contract
 
-Generate the fields module and private preamble from `shared.lsrk` as
+Generate the public module and private preamble from `shared.lsrk` as
 described below. Start the entry with the preamble, then the production
-files in group order, then the requested tests. Append the lead's projection.lsrk, boundary.lsrk, observation.lsrk, work.lsrk,
+files in group order. Append the lead's projection.lsrk, boundary.lsrk, observation.lsrk, work.lsrk,
 journal.lsrk, roots.lsrk, shaping.lsrk and cold.lsrk after txn and before the tests
 in the full production join. It uses the completed service manifests
-without any adapter source. Each imported record has one declaration in
-fields.lsrk. Keep the sum-dependent records with the sums. Prefix types
+without any adapter source. Each imported exchange record has one declaration in
+exchange.lsrk. Keep the sum-dependent records with the sums. Prefix types
 with La, functions with la_, constants with LA_ and discoverable tests with test_la_.
 Use snake case receiver then method, e.g. la_node_key_owner. See README for the full
 name index. Keep helper names group-specific. Private storage records, cursor internals
@@ -172,16 +172,16 @@ implements checkpoint withholding and the scheduling rules.
 The initial shared.lsrk is frozen at 3f127761. Only the lead may amend it.
 Keep private implementation and test types with their group. Use
 shared.lsrk as the single source of exchange types. On compiler
-3214567e the aggregate generates two sibling files from this source.
+3214567e the aggregate splits this source between two files.
 
 1. Call oracle/imports.py's modules on the complete text of shared.lsrk.
-   Write the returned public definitions in fields.lsrk beside the entry
+   Write the returned public definitions in exchange.lsrk beside the entry
    file. Every participating module imports the actual dependencies it
-   names directly from fields.lsrk, including nested record types.
+   names directly from exchange.lsrk, including nested record types.
 2. Start the entry with the returned private preamble. Append the unit
    snapshot, the base table, the lead core, each group in GROUPS.tsv
-   order and the session services. Each appears once. Call consumer
-   on that body and the public definitions to prepend the import line.
+   order and the session services. Each appears once. Call
+   `consumer(body, fields, module="exchange.lsrk")` to prepend the import line.
    Repeat the selection for smaller test programs. Unused imports
    cause LSR0202 and a missing nested declaration causes LSR0203.
 3. For a separate group build, python3 -B oracle/imports.py --emit
@@ -218,11 +218,28 @@ through the adapter. See [the updated rules](../../PORTING.md).
 ## Combined build
 
 Use `./check.sh build` with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR
-and LASER_CACHE_DIR set. This build needs no Rust checkout. The root
+and LASER_CACHE_DIR set. It verifies and builds the native library
+and Wasm module with Lean and stops there. No replay, Rust toolchain
+or Rust checkout is required. Run `./check.sh joined` for the additional
+consumer tests and checked-in stock replays. The root
 joins shared.lsrk, vendor/layout/unit/lib.lsrk, vendor/base/table.lsrk, the core sources listed
 in oracle/run.py, then production files in GROUPS.tsv order. Each group
 may specify a SOURCES file with one group-relative path per line. See
-LEAD-NOTES.md for automatic discovery. The full `./check.sh` additionally
+LEAD-NOTES.md for automatic discovery.
+
+The module build uses tree/session.lsrk instead of tree/portable.lsrk.
+Include tree/provider.lsrk and tree/journal.lsrk. In tree/undo.lsrk
+stop at the parent reference loops marker. The journal supplies their
+production implementations and defines la_tree_bind_removed and
+la_tree_take_removed. Pass the editable heap through txn/restore.lsrk.
+Keep the reference loops in the independent comparison. Include
+observe/saved.lsrk, jobs/CONSUMERS and txn/owners/SOURCES. Coalesce
+direct imports by module before the first declaration and copy their
+transitive dependencies from shared/ unchanged. The field journal
+uses fields.lsrk. The generated exchange module uses exchange.lsrk.
+Flat callers still read the group SOURCES manifests unchanged.
+
+The full `./check.sh` additionally
 uses RUST_TREE, runs each group's check from a scratch copy of its directory, verifies both
 combined targets, probes every shared declaration and runs the lead gate.
 
@@ -266,5 +283,5 @@ For a consumer of shared/postings.lsrk, name the generated public
 module exchange.lsrk and pass that name as the module argument to
 consumer. This also permits shared/fields.lsrk, the field undo
 operations, to be a sibling. Both the entry and posting module must
-refer to the same generated declarations. The production join without
-these siblings keeps the existing fields.lsrk name.
+refer to the same generated declarations. Standalone groups that do
+not use these siblings may keep their existing fields.lsrk name.

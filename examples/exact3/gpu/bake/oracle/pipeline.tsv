@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owned/pipeline.lsrk	6	1	stage==3	true	refused	1	if stage==3: return 4
+owned/pipeline.lsrk	6	1	==	!=	refused	1	if stage==3: return 4
+owned/pipeline.lsrk	6	1	stage==3	false	refused	1	if stage==3: return 4
+owned/pipeline.lsrk	8	1	==	!=	refused	1	if stage==1: selected=3
+owned/pipeline.lsrk	8	1	stage==1	false	refused	1	if stage==1: selected=3
+owned/pipeline.lsrk	8	1	stage==1	true	refused	2	if stage==1: selected=3
+owned/pipeline.lsrk	9	1	stage!=0	true	refused	1	else if stage!=0: return 4294967295
+owned/pipeline.lsrk	9	1	stage!=0	false	refused	1	else if stage!=0: return 4294967295
+owned/pipeline.lsrk	9	1	!=	==	refused	1	else if stage!=0: return 4294967295
+owned/pipeline.lsrk	10	1	mappings!=0	true	refused	1	if mappings!=0: selected+=256
+owned/pipeline.lsrk	10	1	mappings!=0	false	refused	1	if mappings!=0: selected+=256
+owned/pipeline.lsrk	10	1	!=	==	refused	1	if mappings!=0: selected+=256
+owned/pipeline.lsrk	16	1	==	!=	refused	1	if code==4: return gm_add(edit dst:, at: 0, text: b"runtime storage binding arrays are unsupported")
+owned/pipeline.lsrk	16	1	code==4	false	refused	1	if code==4: return gm_add(edit dst:, at: 0, text: b"runtime storage binding arrays are unsupported")
+owned/pipeline.lsrk	16	1	code==4	true	refused	1	if code==4: return gm_add(edit dst:, at: 0, text: b"runtime storage binding arrays are unsupported")
+owned/pipeline.lsrk	17	1	code==5	false	refused	1	if code==5: return gm_add(edit dst:, at: 0, text: b"combined Metal entry stage is unsupported")
+owned/pipeline.lsrk	17	1	==	!=	refused	1	if code==5: return gm_add(edit dst:, at: 0, text: b"combined Metal entry stage is unsupported")
+owned/pipeline.lsrk	17	1	code==5	true	refused	1	if code==5: return gm_add(edit dst:, at: 0, text: b"combined Metal entry stage is unsupported")
+owned/pipeline.lsrk	18	1	code==6	false	refused	1	if code==6: return gm_add(edit dst:, at: 0, text: b"Metal vertex stride exceeds u32")
+owned/pipeline.lsrk	18	1	code==6	true	refused	1	if code==6: return gm_add(edit dst:, at: 0, text: b"Metal vertex stride exceeds u32")
+owned/pipeline.lsrk	18	1	==	!=	refused	2	if code==6: return gm_add(edit dst:, at: 0, text: b"Metal vertex stride exceeds u32")
+owned/pipeline.lsrk	19	1	==	!=	refused	1	if code==7: return gm_add(edit dst:, at: 0, text: b"empty vertex layout has zero stride")
+owned/pipeline.lsrk	19	1	code==7	false	refused	1	if code==7: return gm_add(edit dst:, at: 0, text: b"empty vertex layout has zero stride")
+owned/pipeline.lsrk	19	1	code==7	true	refused	1	if code==7: return gm_add(edit dst:, at: 0, text: b"empty vertex layout has zero stride")
+owned/pipeline.lsrk	20	1	==	!=	refused	1	if code==8: return gm_add(edit dst:, at: 0, text: b"Metal vertex attribute offset exceeds u32")
+owned/pipeline.lsrk	20	1	code==8	true	refused	1	if code==8: return gm_add(edit dst:, at: 0, text: b"Metal vertex attribute offset exceeds u32")
+owned/pipeline.lsrk	20	1	code==8	false	refused	1	if code==8: return gm_add(edit dst:, at: 0, text: b"Metal vertex attribute offset exceeds u32")
+owned/pipeline.lsrk	21	1	code==9	false	refused	1	if code==9: return gm_add(edit dst:, at: 0, text: b"Metal bake requires vertex, fragment, or compute entry points")
+owned/pipeline.lsrk	21	1	code==9	true	refused	1	if code==9: return gm_add(edit dst:, at: 0, text: b"Metal bake requires vertex, fragment, or compute entry points")
+owned/pipeline.lsrk	21	1	==	!=	refused	1	if code==9: return gm_add(edit dst:, at: 0, text: b"Metal bake requires vertex, fragment, or compute entry points")
+owned/pipeline.lsrk	22	1	code==10	true	refused	1	if code==10: return gm_add(edit dst:, at: 0, text: b"vertex buffer slot overflow: reserve buffer 30 for sizes")
+owned/pipeline.lsrk	22	1	code==10	false	refused	1	if code==10: return gm_add(edit dst:, at: 0, text: b"vertex buffer slot overflow: reserve buffer 30 for sizes")
+owned/pipeline.lsrk	24	1	==	!=	refused	1	if code==1: n=gm_add(edit dst:, at: n, text: b"buffer")
+owned/pipeline.lsrk	24	1	code==1	false	refused	1	if code==1: n=gm_add(edit dst:, at: n, text: b"buffer")
+owned/pipeline.lsrk	25	1	code==2	false	refused	1	else if code==2: n=gm_add(edit dst:, at: n, text: b"texture")
+owned/pipeline.lsrk	25	1	code==2	true	refused	1	else if code==2: n=gm_add(edit dst:, at: n, text: b"texture")
+owned/pipeline.lsrk	25	1	==	!=	refused	1	else if code==2: n=gm_add(edit dst:, at: n, text: b"texture")
+owned/pipeline.lsrk	26	1	==	!=	refused	1	else if code==3: n=gm_add(edit dst:, at: n, text: b"sampler")
+owned/pipeline.lsrk	26	1	code==3	true	refused	1	else if code==3: n=gm_add(edit dst:, at: n, text: b"sampler")
+owned/pipeline.lsrk	26	1	code==3	false	refused	1	else if code==3: n=gm_add(edit dst:, at: n, text: b"sampler")

@@ -1,9 +1,11 @@
 //! Identical real-disk scripts run with both libraries. Do not compare
 //! unstable absolute temporary paths, inode numbers or timestamps.
+mod audit_calls;
 use exact_fs::*;
 use exact_grants::GrantSet;
 use std::io::Read;
 fn main() {
+    audit_calls::run();
     window_edges();
     let dir = tempfile::tempdir().unwrap();
     direct(dir.path());

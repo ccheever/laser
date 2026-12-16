@@ -1,0 +1,111 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "commands": [
+      "$LASER verify $BUILD/pick.lsrk --lean --target=native64 --json",
+      "$LASER verify $BUILD/pick.lsrk --lean --target=wasm32 --json",
+      "$LASER build $BUILD/pick.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libpick.a",
+      "$LASER build $BUILD/pick.lsrk --lean --release --target=wasm32 -o $BUILD/pick.wasm",
+      "rustc --edition=2021 -Awarnings -O $BUILD/bench.rs -L $BUILD -lstatic=pick -o $BUILD/bench",
+      "$BUILD/bench"
+    ],
+    "native64": {
+      "approved": 833,
+      "residual": 488
+    },
+    "wasm32": {
+      "approved": 833,
+      "residual": 488
+    }
+  },
+  "workload": "65536 lower bounds over 256 edits",
+  "columns": [
+    "rust_ns",
+    "k_ns",
+    "control_rust_ns",
+    "row_bytes",
+    "checksum"
+  ],
+  "samples": [
+    [
+      1185208,
+      4519375,
+      461625,
+      8192,
+      8849488
+    ],
+    [
+      1228625,
+      1129125,
+      1332000,
+      8192,
+      8849488
+    ],
+    [
+      1188708,
+      2077959,
+      1226042,
+      8192,
+      8849488
+    ],
+    [
+      1203125,
+      2089208,
+      1507042,
+      8192,
+      8849488
+    ],
+    [
+      5883708,
+      6154250,
+      1762417,
+      8192,
+      8849488
+    ],
+    [
+      4597875,
+      10222792,
+      715166,
+      8192,
+      8849488
+    ],
+    [
+      716292,
+      1189416,
+      713667,
+      8192,
+      8849488
+    ],
+    [
+      711208,
+      1188000,
+      732333,
+      8192,
+      8849488
+    ],
+    [
+      743166,
+      1245583,
+      779666,
+      8192,
+      8849488
+    ],
+    [
+      784917,
+      1464666,
+      776500,
+      8192,
+      8849488
+    ],
+    [
+      776041,
+      1305792,
+      776333,
+      8192,
+      8849488
+    ]
+  ]
+}

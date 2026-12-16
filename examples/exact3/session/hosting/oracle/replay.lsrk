@@ -17,8 +17,8 @@ fn ses_host_trace(fault: u32, trace: Slice[u8], cancel_at: u32) -> bool:
 		if op==2: resource=41
 		if op==4 or (op==3 and fault==8): resource=42
 		var done=SesCompletion(session: 12, epoch: 74, serial: r.serial, status: failed, resource:, payload: 0, count: 0)
-		status=ses_host_complete(edit state: s, done:, cancel: op==cancel_at)
-		if ses_host_complete(edit state: s, done:, cancel: false)!=2: return false
+		status=ses_hosting_complete(edit state: s, done:, cancel: op==cancel_at)
+		if ses_hosting_complete(edit state: s, done:, cancel: false)!=2: return false
 	if s.request.op!=0 or s.request.resource!=0: return false
 	if cancel_at!=0: return status==4 and s.cancelled==1 and s.directory==0 and s.candidate==0
 	if fault==0 or fault==8: return status==0 and s.directory==41 and s.candidate==42 and s.failure==0
@@ -39,17 +39,17 @@ pub fn test_ses_host_cancel() -> bool:
 pub fn test_ses_host_stale() -> bool:
 	var s=ses_host_candidate(session: 12, epoch: 74, launch: 9)
 	var c=SesCompletion(session: 13, epoch: 74, serial: 1, status: 0, resource: 0, payload: 0, count: 0)
-	if ses_host_complete(edit state: s, done: c, cancel: true)!=2: return false
+	if ses_hosting_complete(edit state: s, done: c, cancel: true)!=2: return false
 	c.session=12
 	c.epoch=73
-	if ses_host_complete(edit state: s, done: c, cancel: true)!=2: return false
+	if ses_hosting_complete(edit state: s, done: c, cancel: true)!=2: return false
 	c.epoch=74
 	c.count=1
-	if ses_host_complete(edit state: s, done: c, cancel: true)!=2: return false
+	if ses_hosting_complete(edit state: s, done: c, cancel: true)!=2: return false
 	c.count=0
-	if ses_host_complete(edit state: s, done: c, cancel: false)!=3: return false
+	if ses_hosting_complete(edit state: s, done: c, cancel: false)!=3: return false
 	c.serial=2
-	if ses_host_complete(edit state: s, done: c, cancel: false)!=2: return false
+	if ses_hosting_complete(edit state: s, done: c, cancel: false)!=2: return false
 	return s.request.op==2 and s.cancelled==0
 
 fn ses_host_text_check(mode: u32, value, expected: Slice[u8]) -> bool:

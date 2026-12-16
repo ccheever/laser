@@ -537,3 +537,76 @@ pub fn test_gesture_hook_operations() -> bool:
 	if apple_gesture_complete(edit q: q.as_mut_slice(), op: 103, session: 9, generation: 0, ticket: 1, status: 0)!=0: return false
 	q[2]=0xffffffffffffffff
 	return apple_gesture_request(edit q: q.as_mut_slice(), operation: 310, handle: 0, count: 0)==0
+
+// Additional coverage for queues.lsrk
+// Each queue has a one-row grant. Try both one-short reservations,
+// then retry with both grants exactly full.
+@export_abi
+pub fn test_gesture_exact_queue_grants() -> bool:
+	var h: FixedArray[u64,5]=fixed_new()
+	var cues: FixedArray[u64,1]=fixed_new()
+	var commits: FixedArray[u64,1]=fixed_new()
+	var x: FixedArray[u64,1]=fixed_new()
+	var y: FixedArray[u64,1]=fixed_new()
+	var t: FixedArray[u32,2]=fixed_new()
+	var batch: FixedArray[u64,2]=fixed_new()
+	if not apple_gesture_session_create(edit h: h.as_mut_slice(), engine: 1, runtime: 2): return false
+	t[0]=6
+	t[1]=5
+	batch[0]=41
+	batch[1]=42
+	if apple_gesture_record(edit h: h.as_mut_slice(), edit cues: cues.as_mut_slice().take_mut(0), edit commits: commits.as_mut_slice(), edit cue_ops: x.as_mut_slice(), edit commit_ops: y.as_mut_slice(), tags: t.as_slice(), batch: batch.as_slice(), detach: false, node: 0)!= -2: return false
+	if apple_gesture_record(edit h: h.as_mut_slice(), edit cues: cues.as_mut_slice(), edit commits: commits.as_mut_slice().take_mut(0), edit cue_ops: x.as_mut_slice(), edit commit_ops: y.as_mut_slice(), tags: t.as_slice(), batch: batch.as_slice(), detach: false, node: 0)!= -2: return false
+	if h[2]!=0 or h[3]!=0 or h[4]!=0 or cues[0]!=0 or commits[0]!=0 or x[0]!=0 or y[0]!=0: return false
+	if apple_gesture_record(edit h: h.as_mut_slice(), edit cues: cues.as_mut_slice(), edit commits: commits.as_mut_slice(), edit cue_ops: x.as_mut_slice(), edit commit_ops: y.as_mut_slice(), tags: t.as_slice(), batch: batch.as_slice(), detach: false, node: 0)!=0: return false
+	if h[2]!=2 or h[3]!=1 or h[4]!=1 or cues[0]!=42 or commits[0]!=41: return false
+	return x[0]==0x100000001 and y[0]==0x100000000
+
+// Additional coverage for snapshot.lsrk
+@export_abi
+pub fn test_gesture_zero_status_publishes() -> bool:
+	var q: FixedArray[u64,6]=fixed_new()
+	q[0]=42
+	q[1]=9
+	if apple_gesture_request(edit q: q.as_mut_slice(), operation: 310, handle: 1, count: 3)!=1: return false
+	let r=apple_gesture_pending(q.as_slice())
+	let c=AppleCompletion(operation: 310, session: 42, generation: 9, ticket: 1, status: 0, handle: 1, count: 3)
+	let p=apple_gesture_reply(r:, c:)
+	if p.status!=0 or p.published!=3 or p.consumed!=1 or p.remaining!=0: return false
+	let rejected=AppleCompletion(operation: 310, session: 42, generation: 9, ticket: 1, status: -2, handle: 1, count: 3)
+	let denied=apple_gesture_reply(r:, c: rejected)
+	return denied.status== -2 and denied.published==0 and denied.consumed==1 and denied.remaining==0
+
+@export_abi
+pub fn test_gesture_viewport_query() -> bool:
+	var g: FixedArray[f64,10]=fixed_new()
+	g[2]=1.0
+	g[3]=1.0
+	if apple_gesture_viewport(ok: false, g: g.as_slice().take(9)): return false
+	if apple_gesture_viewport(ok: true, g: g.as_slice()): return false
+	if apple_gesture_viewport(ok: true, g: g.as_slice().take(8)): return false
+	return apple_gesture_viewport(ok: true, g: g.as_slice().take(9))
+
+@export_abi
+pub fn test_gesture_partial_row() -> bool:
+	var r: FixedArray[u32,10]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	order[0]=55
+	order[1]=66
+	if apple_gesture_reorder_sync_snapshot(rows: r.as_slice(), mounted: true, edit order: order.as_mut_slice())!= -2: return false
+	if apple_gesture_reorder_sync_snapshot(rows: r.as_slice().take(8), mounted: true, edit order: order.as_mut_slice())!= -2: return false
+	if order[0]!=55 or order[1]!=66: return false
+	if apple_gesture_reorder_sync_snapshot(rows: r.as_slice().take(9), mounted: true, edit order: order.as_mut_slice())!=1: return false
+	return order[0]==0 and order[1]==0
+
+// Additional coverage for store.lsrk
+@export_abi
+pub fn test_gesture_bounded_commit_bytes() -> bool:
+	facets no_gc
+	var data: Arena[u8]=arena_new(1)
+	if apple_gesture_store_bytes(edit data:, used: 0, byte_limit: 2, text: b"ab"): return false
+	if data.len!=1 or data.at(0)!=97: return false
+	if not apple_gesture_store_bytes(edit data:, used: 0, byte_limit: 2, text: b"z"): return false
+	if data.len!=1 or data.at(0)!=122: return false
+	if apple_gesture_store_bytes(edit data:, used: 1, byte_limit: 2, text: b"x"): return false
+	return data.len==1 and data.at(0)==122

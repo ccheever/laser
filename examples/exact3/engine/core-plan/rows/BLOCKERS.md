@@ -72,20 +72,21 @@ compiler, `$LASER check repro/render.lsrk` reports
 A private named operation works when both bodies are in the same
 module. Here the product supplies a borrowed program and hook. A
 shared K dispatch implementation for those loans would also solve it.
-The new owner retains the numeric data, reads, and slots independently.
+CpKept now retains keys, items and their plan values. Graph and session
+loans must expose the same plan store to remove the Rust allocation pins
+for heap strings, lists, records and Some.
 
 ### rows/remade.rs — 471 lines
 
-Nested remake still needs the enclosing mounted frame across a call to
-a child turn. The Rust implementation re-enters template::within with
+K now stores enclosing paths and pins them across a child turn. The Rust implementation re-enters template::within with
 the live graph and a new scope. The reduced call in repro/frames.lsrk
 fails with `$LASER check repro/frames.lsrk` on Update 7.
 
     [LSR0105] Error line 2:1 (68..122): recursive call through `__kfn_6_within_child`
 
-A K work stack needs the provider's shared graph and enclosing frame
-handles to suspend and resume that scope. Site lookup and grouping
-already run separately from the frame.
+The frame ids are available. Scope suspension and restoration still
+need the provider's shared graph, context and lazy call handles. The
+recursive call diagnostic concerns dispatch. Storage uses a K loop.
 
 ### rows/install.rs — 329 lines
 
@@ -98,7 +99,8 @@ cannot publish or retire the provider's values from a K record.
     K line 3: public record fields require a fixed-width integer, float, bool or shared record
 
 A graph owner offering commit/retire by shared handle would avoid
-embedding the loan. The scratch vectors transport those moves for now.
+embedding the loan. The current install pins the old batch during
+replacement and the parent during recursive installation.
 
 ### append.rs — 128 lines
 
@@ -114,3 +116,14 @@ runtime table in `$LASER check repro/landing.lsrk` reports
 Private named functions work for static choices. A shared provider
 handle with a lifetime covering the request and its reply would also
 allow the caller to dispense with the runtime function field.
+
+## Parent checks at aa4e82d684
+
+The full joined build and coverage ledger failed outside the group.
+The diagnostic locations and requested fixes are in NOTES.md.
+
+    joined.lsrk: K line 24091: mixed indentation. Use one tab or two spaces per level throughout the file
+    AssertionError: (PosixPath('clocks/coverage.csv'), PosixPath('clocks/session/live_store.lsrk'))
+
+The first location is admission/direct.lsrk in the joined source.
+The same body occurs at line 23443 of the owner projections.

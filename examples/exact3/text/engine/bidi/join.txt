@@ -1,5 +1,2 @@
 bidi.lsrk
-sequence.lsrk
 css.lsrk
-visual.lsrk
-embedding.lsrk

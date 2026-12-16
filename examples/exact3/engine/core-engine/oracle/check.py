@@ -110,10 +110,14 @@ def build(name, source):
         entry[arch] = dict(approved=ok, residual=stats["lean_total_sites"] - ok)
         out = ["-o", scratch / (name + ".wasm")] if arch == "wasm32" else [
             "--emit-abi", abi, "--static-lib", abi / ("lib" + name + ".a")]
-        run(laser, "build", src, *flags, "--release", *out)
+        # Owner selection supplies the native target. Verify both targets
+        # explicitly and keep the ordinary Wasm export build.
+        session = name == "combined" and arch == "native64" and "\nowner CeSnapshotMount:" in source
+        build_flags = ["--lean", "--owner", "CeSnapshotMount"] if session else flags
+        run(laser, "build", src, *build_flags, "--release", *out)
         entry["commands"] += [
             f"laser verify {src.name} --lean --target={arch} --json",
-            f"laser build {src.name} --lean --target={arch} --release " +
+            f"laser build {src.name} {' '.join(build_flags)} --release " +
             (f"-o {name}.wasm" if arch == "wasm32" else f"--emit-abi abi --static-lib abi/lib{name}.a")]
     report["rungs"].setdefault(1, {})[name] = entry
     print(name, entry, flush=True)

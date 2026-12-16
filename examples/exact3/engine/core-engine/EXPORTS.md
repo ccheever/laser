@@ -421,3 +421,37 @@ Phase 0 is terminal. Error and detail pairs are 1/open diagnostic,
 2/URL lacking a matching bodyless GET reply, 3/repeated URL,
 4/delivery verdict, 5/failed resources, 6/fallback launch diagnostic,
 7/mount allocation failure and 8/projection diagnostic.
+
+## Loans into a retained store
+
+Import **ce_conditional_bind** and **ce_conditional_consume** from
+`shared/loans.lsrk` with CeConditionalMap and CeConditional from
+`shared/conditional.lsrk`. Lend the whole mutable capacity in rows. Only
+the first map.count cells are live, in strictly increasing ticket order.
+Bind replaces a matching ticket even at capacity. It returns 1 for
+success, 0 for an invalid grant and 2 for no space. Consume returns
+1 after moving a matching cell to old, closing the gap and clearing the
+retired tail. A miss returns 0 and an invalid grant returns 2, both
+preserving old and the map. The engine retains the store after each call.
+
+**ce_drawer_retained** in the same file searches the retained names
+arena using CeSpan offsets into the accompanying byte arena. Register
+in strict byte order. Give it a borrowed key to get a one-based rank,
+or zero for a miss or an invalid span encountered during lookup.
+
+## Covered header membership
+
+Use **CeCoveredSlots** from `shared/covered_slots.lsrk` alongside a
+mutable u64 capacity owned by publication. Start with **ce_headers_clear**.
+The live prefix is in SlotId order, low 32 bits (slot) first, high 32 bits
+(generation) second. Both zero and generation changes are significant.
+**ce_headers_contains** tests the full key. **ce_headers_edit** inserts
+or erases one key. An existing insert succeeds even when full. A missing
+erase fails. A change clears the two difference counts.
+
+**ce_headers_replace** accepts a strictly ordered new slice. Supply
+separate left and joined grants sized for the old and new counts
+respectively. On success, use set.leaving entries of left and set.entering
+entries of joined, both ordered, and set.count live slots. Refusal leaves
+the header, slots and output grants intact. The visible interval and
+the host's per-header measurements are separate inputs.

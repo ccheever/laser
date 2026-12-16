@@ -1,0 +1,90 @@
+// One event per turn of the recording device. A positive ticket is an
+// attachment, zero is a frame, MAX is a shown completion. Keep the two
+// histories as running statistics. The law only needs their extrema.
+pub record GnsTrace:
+	losses: u32
+	episode: u32
+	longest: u32
+	gap: u32
+	attempts: u32
+	recovered: u32
+	max_delay: u32
+	pending: u32
+	interleaved: bool
+	shown: bool
+
+@export_abi
+pub fn gns_drive(site,during,limit: u32, events: Slice[u32], edit faults: Slice[u8]) -> GnsTrace:
+	facets fuel
+	requires faults.len>=events.len
+	var t=GnsTrace(losses: 0,episode: 0,longest: 0,gap: 4294967295,attempts: 0,recovered: 0,max_delay: 0,pending: 0,interleaved: false,shown: false)
+	var last: u32=0
+	var previous: u32=0
+	for turn in 0..<events.len:
+		let id=events[turn]
+		faults[turn]=0
+		if id==4294967295:
+			t.episode=0
+			t.shown=true
+			if t.pending!=0:
+				t.recovered+=1
+				let delay=turn-(t.pending-1)
+				if delay>t.max_delay: t.max_delay=delay
+				t.pending=0
+			continue
+		if id==0 and t.attempts==0: continue
+		let fresh=id!=0 and id!=last
+		if fresh:
+			if t.episode!=0 and turn-previous<t.gap: t.gap=turn-previous
+			previous=turn
+			last=id
+			t.attempts+=1
+			t.episode+=1
+			if t.episode>t.longest: t.longest=t.episode
+			t.shown=false
+		let fault=gnp_fault(site:,during:,limit:,losses: t.losses,attach: id!=0,shown: t.shown,interleaved: t.interleaved or not fresh)
+		faults[turn]=as_u8(fault)
+		if fault==6: t.interleaved=true
+		else if fault!=0:
+			t.losses+=1
+			t.pending=turn+1
+	return t
+
+// Sort the returned owner tickets in place by moving each ticket to
+// its own slot. Refuse a duplicate or out-of-range ticket before swapping.
+fn gns_owners(requests: u32, edit retired: Slice[u32]) -> bool:
+	facets fuel
+	if retired.len==0 or requests!=retired.len-1: return false
+	for i in 0..<retired.len:
+		while retired[i]!=i:
+			let ticket=retired[i]
+			if ticket>=retired.len or retired[ticket]==ticket: return false
+			retired.swap(i,ticket)
+	return true
+
+// end is 0 running, 1 closed, 2 stopped with the expected reason,
+// 3 stopped for another reason. Zero limit means unbounded losses.
+@export_abi
+pub fn gns_law(t: GnsTrace, site,during,limit,turn,end,requests,pictures: u32, restored: bool, edit retired: Slice[u32]) -> u32:
+	facets fuel
+	if not gns_owners(requests:,edit retired:): return 1
+	if t.losses==0: return 2
+	if (during==2 or during==4 or during==1) and not t.interleaved: return 3
+	if during==1 and not restored: return 4
+	if during==2:
+		if end==1 and turn<300: return 0
+		return 5
+	if end==3: return 6
+	if end==2:
+		if turn<125: return 7
+		if limit!=0 or t.episode<3 or turn>156: return 8
+	else:
+		if limit==0:
+			if site!=5 and site!=6: return 9
+			if t.recovered<2: return 10
+			if t.pending!=0 and turn-(t.pending-1)>32: return 10
+		else if limit!=t.losses or t.pending!=0: return 10
+		if t.recovered==0 or t.max_delay>32: return 10
+		if during==3 and pictures==0: return 10
+	if t.longest>8: return 11
+	return 0

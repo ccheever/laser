@@ -1,0 +1,28 @@
+failures:
+
+---- seeded_optional_parts_share_the_origin_deadline stdout ----
+
+thread 'seeded_optional_parts_share_the_origin_deadline' (39905547) panicked at toolchain/tests/archive.rs:607:9:
+
+running 1 test
+test seeded_optional_parts_share_the_origin_deadline ... FAILED
+
+failures:
+
+failures:
+    seeded_optional_parts_share_the_origin_deadline
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 1.37s
+
+
+thread 'seeded_optional_parts_share_the_origin_deadline' (39905551) panicked at toolchain/tests/archive.rs:638:5:
+assertion failed: fetch.cache.join(&parts[0].hash).is_dir()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    seeded_optional_parts_share_the_origin_deadline
+
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.79s

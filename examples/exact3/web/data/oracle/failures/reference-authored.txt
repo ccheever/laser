@@ -1,4 +1,4 @@
-    Finished `test` profile [unoptimized] target(s) in 1m 06s
+    Finished `test` profile [unoptimized] target(s) in 2m 06s
      Running tests/authored_data.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/105e25489db4bbf2/out/authored_data-105e25489db4bbf2)
 
 running 2 tests
@@ -9,7 +9,7 @@ failures:
 
 ---- every_browser_fixture_script_parses_without_a_browser stdout ----
 
-thread 'every_browser_fixture_script_parses_without_a_browser' (4004023) panicked at web/tests/authored_data.rs:663:5:
+thread 'every_browser_fixture_script_parses_without_a_browser' (2650252) panicked at web/tests/authored_data.rs:663:5:
 error: Cannot find module 'rolldown/parseAst' from '$TMPDIR/stock/linked/web/[eval]'
 
 Bun v1.3.12 (Linux x64)
@@ -18,7 +18,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- snapshot_constant_data_preserves_delivery stdout ----
 
-thread 'snapshot_constant_data_preserves_delivery' (4005194) panicked at web/tests/authored_data.rs:1145:5:
+thread 'snapshot_constant_data_preserves_delivery' (2651428) panicked at web/tests/authored_data.rs:1145:5:
 assertion `left == right` failed
   left: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json e9c94f4f4ad0730956cbcc2b422453f4ad328785659dfa41a6a7f7bcb1babcea", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
  right: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json 2cdb808ee9d8604e31b9e1bfadb4a0dc54a00671467503fda8584e135dec592c", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
@@ -28,7 +28,7 @@ failures:
     every_browser_fixture_script_parses_without_a_browser
     snapshot_constant_data_preserves_delivery
 
-test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 13 filtered out; finished in 10.97s
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 13 filtered out; finished in 13.88s
 
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
 error: 1 target failed:

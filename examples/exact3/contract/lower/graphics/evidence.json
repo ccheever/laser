@@ -1,29 +1,31 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "base": {
-    "vendor/base/libm/cube.lsrk": "006",
-    "vendor/base/libm/elementary.lsrk": "006",
-    "vendor/base/libm/fused.lsrk": "006",
-    "vendor/base/libm/integral.lsrk": "006",
-    "vendor/base/libm/logarithm.lsrk": "006",
-    "vendor/base/libm/power.lsrk": "006",
-    "vendor/base/libm/roots.lsrk": "006",
-    "vendor/base/libm/single.lsrk": "006",
-    "vendor/base/libm/trig.lsrk": "006"
+    "vendor/base/libm/cube.lsrk": "007",
+    "vendor/base/libm/elementary.lsrk": "007",
+    "vendor/base/libm/fused.lsrk": "007",
+    "vendor/base/libm/integral.lsrk": "007",
+    "vendor/base/libm/logarithm.lsrk": "007",
+    "vendor/base/libm/power.lsrk": "007",
+    "vendor/base/libm/roots.lsrk": "007",
+    "vendor/base/libm/single.lsrk": "007",
+    "vendor/base/libm/trig.lsrk": "007"
   },
-  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
-    "approved": 3685,
-    "residual": 2276,
-    "source": "2a00da077ad35a478efe692580dfbf4beefe2864b94c22530727cd4a3a32b9af",
+    "approved": 3720,
+    "residual": 2319,
+    "source": "a3436278e1c5d85ae5b9727f9b3975883fc9cbec8c303267f7671f45166d3596",
     "commands": [
       "laser build graphics.lsrk --release --lean --static-lib libgraphics.a --emit-abi abi",
       "laser --version"
     ]
   },
+  "coverage_sha256": "ba3e909a96cdbb38185f6c99d24c8a8fb3d732b4379b8617a136a48fde77d7f8",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "trials_sha256": "6cc2f38edf5e523476862d47da63f04fae1d0b94a385b45a8cd6de7a14cc609f",
   "rung2": {
     "commands": [
       "rustc --version",
@@ -31,17 +33,17 @@
       "./driver",
       "cargo test --offline --locked -p contract-lower --lib graphics_ -- --nocapture --test-threads=1",
       "laser test test.lsrk --pilot-fuel 200000000",
-      "laser build test.lsrk --target=wasm32 --wasm-ld-arg=-zstack-size=262144 --release --lean --wasm-export laser_test_cl_graphics_tags_0 --wasm-export laser_test_cl_graphics_tags_24 --wasm-export laser_test_cl_graphics_tags_48 --wasm-export laser_test_cl_graphics_tags_72 --wasm-export laser_test_cl_graphics_tags_96 --wasm-export laser_test_cl_graphics_tags_120 --wasm-export laser_test_cl_graphics_tags_144 --wasm-export laser_test_cl_graphics_tags_168 --wasm-export laser_test_cl_graphics_tags_192 --wasm-export laser_test_cl_graphics_tags_216 --wasm-export laser_test_cl_graphics_tags_240 --wasm-export laser_test_cl_graphics_tags_264 --wasm-export laser_test_cl_graphics_tags_288 --wasm-export laser_test_cl_graphics_tags_312 --wasm-export laser_test_cl_graphics_tags_336 --wasm-export laser_test_cl_graphics_tags_360 --wasm-export laser_test_cl_graphics_tags_384 --wasm-export laser_test_cl_graphics_tags_408 --wasm-export laser_test_cl_graphics_tags_432 --wasm-export laser_test_cl_graphics_tags_456 --wasm-export laser_test_cl_graphics_tags_480 --wasm-export laser_test_cl_graphics_tags_504 --wasm-export laser_test_cl_graphics_tags_528 --wasm-export laser_test_cl_graphics_tags_552 --wasm-export laser_test_cl_graphics_tags_576 --wasm-export laser_test_cl_graphics_tags_600 --wasm-export laser_test_cl_graphics_tags_624 --wasm-export laser_test_cl_graphics_tags_648 --wasm-export laser_test_cl_graphics_tags_672 --wasm-export laser_test_cl_graphics_tags_696 --wasm-export laser_test_cl_graphics_tags_720 --wasm-export laser_test_cl_graphics_tags_744 --wasm-export laser_test_cl_graphics_tags_768 --wasm-export laser_test_cl_graphics_tags_792 --wasm-export laser_test_cl_graphics_tags_816 --wasm-export laser_test_cl_graphics_tags_840 --wasm-export laser_test_cl_graphics_tags_864 --wasm-export laser_test_cl_graphics_tags_888 --wasm-export laser_test_cl_graphics_tags_912 --wasm-export laser_test_cl_graphics_tags_936 --wasm-export laser_test_cl_graphics_tags_960 --wasm-export laser_test_cl_graphics_tags_984 --wasm-export laser_test_cl_graphics_tags_1008 --wasm-export laser_test_cl_graphics_tags_1032 --wasm-export laser_test_cl_graphics_tags_1056 --wasm-export laser_test_cl_graphics_tags_1080 --wasm-export laser_test_cl_graphics_tags_1104 --wasm-export laser_test_cl_graphics_tags_1128 --wasm-export laser_test_cl_graphics_tags_1152 --wasm-export laser_test_cl_graphics_tags_1176 --wasm-export laser_test_cl_graphics_tags_1200 --wasm-export laser_test_cl_graphics_tags_1224 --wasm-export laser_test_cl_graphics_tags_1248 --wasm-export laser_test_cl_graphics_tags_1272 --wasm-export laser_test_cl_graphics_tags_1296 --wasm-export laser_test_cl_graphics_tags_1320 --wasm-export laser_test_cl_graphics_tags_1344 --wasm-export laser_test_cl_graphics_tags_1368 --wasm-export laser_test_cl_graphics_tags_1392 --wasm-export laser_test_cl_graphics_tags_1416 --wasm-export laser_test_cl_graphics_tags_1440 --wasm-export laser_test_cl_graphics_tags_1464 --wasm-export laser_test_cl_graphics_tags_1488 --wasm-export laser_test_cl_graphics_tags_1512 --wasm-export laser_test_cl_graphics_tags_1536 --wasm-export laser_test_cl_graphics_tags_1560 --wasm-export laser_test_cl_graphics_tags_1584 --wasm-export laser_test_cl_graphics_tags_1608 --wasm-export laser_test_cl_graphics_tags_1632 --wasm-export laser_test_cl_graphics_tags_1656 --wasm-export laser_test_cl_graphics_tags_1680 --wasm-export laser_test_cl_graphics_tags_1704 --wasm-export laser_test_cl_graphics_tags_1728 --wasm-export laser_test_cl_graphics_tags_1752 --wasm-export laser_test_cl_graphics_tree_capacity --wasm-export laser_test_cl_graphics_tree_0 --wasm-export laser_test_cl_graphics_tree_3 --wasm-export laser_test_cl_graphics_tree_6 --wasm-export laser_test_cl_graphics_tree_9 --wasm-export laser_test_cl_graphics_tree_12 --wasm-export laser_test_cl_graphics_tree_15 --wasm-export laser_test_cl_graphics_tree_18 --wasm-export laser_test_cl_graphics_tree_21 --wasm-export laser_test_cl_graphics_tree_24 --wasm-export laser_test_cl_graphics_tree_27 --wasm-export laser_test_cl_graphics_tree_30 --wasm-export laser_test_cl_graphics_tree_33 --wasm-export laser_test_cl_graphics_tree_36 --wasm-export laser_test_cl_graphics_tree_39 --wasm-export laser_test_cl_graphics_tree_42 --wasm-export laser_test_cl_graphics_tree_45 --wasm-export laser_test_cl_graphics_tree_48 --wasm-export laser_test_cl_graphics_tree_51 --wasm-export laser_test_cl_graphics_tree_54 --wasm-export laser_test_cl_graphics_tree_57 --wasm-export laser_test_cl_graphics_tree_60 --wasm-export laser_test_cl_graphics_tree_63 --wasm-export laser_test_cl_graphics_tree_66 --wasm-export laser_test_cl_graphics_tree_69 --wasm-export laser_test_cl_graphics_tree_72 --wasm-export laser_test_cl_graphics_tree_75 --wasm-export laser_test_cl_graphics_tree_78 --wasm-export laser_test_cl_graphics_tree_81 --wasm-export laser_test_cl_graphics_tree_84 --wasm-export laser_test_cl_graphics_tree_87 --wasm-export laser_test_cl_graphics_tree_90 --wasm-export laser_test_cl_graphics_tree_93 --wasm-export laser_test_cl_graphics_tree_96 --wasm-export laser_test_cl_graphics_tree_99 --wasm-export laser_test_cl_graphics_tree_102 --wasm-export laser_test_cl_graphics_tree_105 --wasm-export laser_test_cl_graphics_tree_108 --wasm-export laser_test_cl_graphics_tree_111 --wasm-export laser_test_cl_graphics_tree_114 --wasm-export laser_test_cl_graphics_tree_117 --wasm-export laser_test_cl_graphics_tree_120 --wasm-export laser_test_cl_graphics_tree_123 --wasm-export laser_test_cl_graphics_tree_126 --wasm-export laser_test_cl_graphics_tree_129 --wasm-export laser_test_cl_graphics_tree_132 --wasm-export laser_test_cl_graphics_tree_135 --wasm-export laser_test_cl_graphics_tree_138 --wasm-export laser_test_cl_graphics_tree_141 --wasm-export laser_test_cl_graphics_tree_144 --wasm-export laser_test_cl_graphics_ink_0 --wasm-export laser_test_cl_graphics_ink_10 --wasm-export laser_test_cl_graphics_ink_20 --wasm-export laser_test_cl_graphics_ink_30 --wasm-export laser_test_cl_graphics_ink_40 --wasm-export laser_test_cl_graphics_ink_50 --wasm-export laser_test_cl_graphics_ink_60 --wasm-export laser_test_cl_graphics_ink_70 --wasm-export laser_test_cl_graphics_ink_80 --wasm-export laser_test_cl_graphics_ink_90 --wasm-export laser_test_cl_graphics_ink_100 --wasm-export laser_test_cl_graphics_ink_110 --wasm-export laser_test_cl_graphics_ink_120 --wasm-export laser_test_cl_graphics_ink_130 --wasm-export laser_test_cl_graphics_ink_140 --wasm-export laser_test_cl_graphics_ink_150 --wasm-export laser_test_cl_graphics_ink_160 --wasm-export laser_test_cl_graphics_ink_170 --wasm-export laser_test_cl_graphics_ink_180 --wasm-export laser_test_cl_graphics_ink_190 --wasm-export laser_test_cl_graphics_ink_200 --wasm-export laser_test_cl_graphics_ink_210 --wasm-export laser_test_cl_graphics_ink_220 --wasm-export laser_test_cl_graphics_ink_230 --wasm-export laser_test_cl_graphics_ink_240 --wasm-export laser_test_cl_graphics_ink_250 --wasm-export laser_test_cl_graphics_ink_260 --wasm-export laser_test_cl_graphics_ink_270 --wasm-export laser_test_cl_graphics_ink_280 --wasm-export laser_test_cl_graphics_ink_290 --wasm-export laser_test_cl_graphics_ink_300 --wasm-export laser_test_cl_graphics_ink_310 --wasm-export laser_test_cl_graphics_ink_320 --wasm-export laser_test_cl_graphics_ink_330 --wasm-export laser_test_cl_graphics_ink_340 --wasm-export laser_test_cl_graphics_ink_350 --wasm-export laser_test_cl_graphics_ink_360 --wasm-export laser_test_cl_graphics_ink_370 --wasm-export laser_test_cl_graphics_ink_380 --wasm-export laser_test_cl_graphics_ink_390 --wasm-export laser_test_cl_graphics_ink_400 --wasm-export laser_test_cl_graphics_ink_410 --wasm-export laser_test_cl_graphics_ink_420 --wasm-export laser_test_cl_graphics_ink_430 --wasm-export laser_test_cl_graphics_ink_440 --wasm-export laser_test_cl_graphics_tint_0 --wasm-export laser_test_cl_graphics_tint_6 --wasm-export laser_test_cl_graphics_tint_12 --wasm-export laser_test_cl_graphics_tint_18 --wasm-export laser_test_cl_graphics_tint_24 --wasm-export laser_test_cl_graphics_tint_30 --wasm-export laser_test_cl_graphics_tint_36 --wasm-export laser_test_cl_graphics_tint_42 --wasm-export laser_test_cl_graphics_tint_48 --wasm-export laser_test_cl_graphics_tint_54 --wasm-export laser_test_cl_graphics_tint_60 --wasm-export laser_test_cl_graphics_tint_66 --wasm-export laser_test_cl_graphics_tint_72 --wasm-export laser_test_cl_graphics_tint_78 --wasm-export laser_test_cl_graphics_tint_84 --wasm-export laser_test_cl_graphics_tint_90 --wasm-export laser_test_cl_graphics_tint_96 --wasm-export laser_test_cl_graphics_tint_102 --wasm-export laser_test_cl_graphics_tint_108 --wasm-export laser_test_cl_graphics_tint_114 --wasm-export laser_test_cl_graphics_tint_120 --wasm-export laser_test_cl_graphics_tint_126 --wasm-export laser_test_cl_graphics_tint_132 --wasm-export laser_test_cl_graphics_symbols_empty_token --wasm-export laser_test_cl_graphics_symbols_0 --wasm-export laser_test_cl_graphics_symbols_8 --wasm-export laser_test_cl_graphics_symbols_16 --wasm-export laser_test_cl_graphics_symbols_24 --wasm-export laser_test_cl_graphics_symbols_32 --wasm-export laser_test_cl_graphics_symbols_40 --wasm-export laser_test_cl_graphics_symbols_48 --wasm-export laser_test_cl_graphics_symbols_56 --wasm-export laser_test_cl_graphics_symbols_64 --wasm-export laser_test_cl_graphics_symbols_72 --wasm-export laser_test_cl_graphics_symbols_80 --wasm-export laser_test_cl_graphics_symbols_88 --wasm-export laser_test_cl_graphics_symbols_96 --wasm-export laser_test_cl_graphics_symbols_104 --wasm-export laser_test_cl_graphics_symbols_112 --wasm-export laser_test_cl_graphics_symbols_120 --wasm-export laser_test_cl_graphics_symbols_128 --wasm-export laser_test_cl_graphics_symbols_136 --wasm-export laser_test_cl_graphics_symbols_144 --wasm-export laser_test_cl_graphics_symbols_152 --wasm-export laser_test_cl_graphics_symbols_160 --wasm-export laser_test_cl_graphics_symbols_168 --wasm-export laser_test_cl_graphics_symbols_176 --wasm-export laser_test_cl_graphics_symbols_184 --wasm-export laser_test_cl_graphics_symbols_192 --wasm-export laser_test_cl_graphics_symbols_200 --wasm-export laser_test_cl_graphics_symbols_208 --wasm-export laser_test_cl_graphics_symbols_216 --wasm-export laser_test_cl_graphics_symbols_224 --wasm-export laser_test_cl_graphics_symbols_232 --wasm-export laser_test_cl_graphics_symbols_240 --wasm-export laser_test_cl_graphics_symbols_248 --wasm-export laser_test_cl_graphics_symbols_256 --wasm-export laser_test_cl_graphics_symbols_264 --wasm-export laser_test_cl_graphics_symbols_272 --wasm-export laser_test_cl_graphics_symbols_280 --wasm-export laser_test_cl_graphics_symbols_288 --wasm-export laser_test_cl_graphics_symbols_296 --wasm-export laser_test_cl_graphics_symbols_304 --wasm-export laser_test_cl_graphics_symbols_312 --wasm-export laser_test_cl_graphics_symbols_320 --wasm-export laser_test_cl_graphics_symbols_328 --wasm-export laser_test_cl_graphics_symbols_336 --wasm-export laser_test_cl_graphics_symbols_344 --wasm-export laser_test_cl_graphics_symbols_352 --wasm-export laser_test_cl_graphics_symbols_360 --wasm-export laser_test_cl_graphics_symbols_368 --wasm-export laser_test_cl_graphics_symbols_376 --wasm-export laser_test_cl_graphics_symbols_384 --wasm-export laser_test_cl_graphics_symbols_392 --wasm-export laser_test_cl_graphics_symbols_400 --wasm-export laser_test_cl_graphics_symbols_408 --wasm-export laser_test_cl_graphics_symbols_416 --wasm-export laser_test_cl_graphics_symbols_424 --wasm-export laser_test_cl_graphics_symbols_432 --wasm-export laser_test_cl_graphics_symbols_440 --wasm-export laser_test_cl_graphics_svg_0 --wasm-export laser_test_cl_graphics_svg_8 --wasm-export laser_test_cl_graphics_svg_16 --wasm-export laser_test_cl_graphics_svg_24 --wasm-export laser_test_cl_graphics_svg_32 --wasm-export laser_test_cl_graphics_svg_40 --wasm-export laser_test_cl_graphics_svg_48 --wasm-export laser_test_cl_graphics_svg_56 --wasm-export laser_test_cl_graphics_svg_64 --wasm-export laser_test_cl_graphics_svg_72 --wasm-export laser_test_cl_graphics_svg_80 --wasm-export laser_test_cl_graphics_svg_88 --wasm-export laser_test_cl_graphics_svg_96 --wasm-export laser_test_cl_graphics_svg_104 --wasm-export laser_test_cl_graphics_svg_112 --wasm-export laser_test_cl_graphics_svg_120 --wasm-export laser_test_cl_graphics_svg_128 --wasm-export laser_test_cl_graphics_svg_136 --wasm-export laser_test_cl_graphics_svg_144 --wasm-export laser_test_cl_graphics_svg_152 --wasm-export laser_test_cl_graphics_svg_160 --wasm-export laser_test_cl_graphics_svg_168 --wasm-export laser_test_cl_graphics_svg_176 --wasm-export laser_test_cl_graphics_svg_184 --wasm-export laser_test_cl_graphics_svg_192 --wasm-export laser_test_cl_graphics_svg_200 --wasm-export laser_test_cl_graphics_svg_208 --wasm-export laser_test_cl_graphics_svg_216 --wasm-export laser_test_cl_graphics_svg_224 --wasm-export laser_test_cl_graphics_svg_232 --wasm-export laser_test_cl_graphics_svg_240 --wasm-export laser_test_cl_graphics_svg_248 --wasm-export laser_test_cl_graphics_svg_256 --wasm-export laser_test_cl_graphics_svg_264 --wasm-export laser_test_cl_graphics_svg_272 --wasm-export laser_test_cl_graphics_svg_280 --wasm-export laser_test_cl_graphics_svg_288 --wasm-export laser_test_cl_graphics_svg_296 --wasm-export laser_test_cl_graphics_svg_304 --wasm-export laser_test_cl_graphics_svg_312 --wasm-export laser_test_cl_graphics_svg_320 --wasm-export laser_test_cl_graphics_svg_328 --wasm-export laser_test_cl_graphics_svg_336 --wasm-export laser_test_cl_graphics_svg_344 --wasm-export laser_test_cl_graphics_svg_352 --wasm-export laser_test_cl_graphics_svg_360 --wasm-export laser_test_cl_graphics_svg_368 --wasm-export laser_test_cl_graphics_svg_376 --wasm-export laser_test_cl_graphics_svg_384 --wasm-export laser_test_cl_graphics_svg_392 --wasm-export laser_test_cl_graphics_svg_400 --wasm-export laser_test_cl_graphics_svg_408 --wasm-export laser_test_cl_graphics_svg_416 --wasm-export laser_test_cl_graphics_svg_424 --wasm-export laser_test_cl_graphics_svg_432 --wasm-export laser_test_cl_graphics_svg_440 --wasm-export laser_test_cl_graphics_svg_448 --wasm-export laser_test_cl_graphics_svg_456 --wasm-export laser_test_cl_graphics_svg_464 --wasm-export laser_test_cl_graphics_svg_472 --wasm-export laser_test_cl_graphics_svg_480 --wasm-export laser_test_cl_graphics_svg_488 --wasm-export laser_test_cl_graphics_svg_496 --wasm-export laser_test_cl_graphics_svg_504 --wasm-export laser_test_cl_graphics_svg_512 --wasm-export laser_test_cl_graphics_svg_520 --wasm-export laser_test_cl_graphics_svg_528 --wasm-export laser_test_cl_graphics_svg_536 --wasm-export laser_test_cl_graphics_svg_544 --wasm-export laser_test_cl_graphics_svg_552 --wasm-export laser_test_cl_graphics_svg_560 --wasm-export laser_test_cl_graphics_svg_568 --wasm-export laser_test_cl_graphics_svg_576 --wasm-export laser_test_cl_graphics_svg_584 --wasm-export laser_test_cl_graphics_svg_592 --wasm-export laser_test_cl_graphics_svg_600 --wasm-export laser_test_cl_graphics_svg_608 --wasm-export laser_test_cl_graphics_svg_616 --wasm-export laser_test_cl_graphics_svg_624 --wasm-export laser_test_cl_graphics_svg_632 --wasm-export laser_test_cl_graphics_svg_640 --wasm-export laser_test_cl_graphics_svg_648 --wasm-export laser_test_cl_graphics_svg_656 --wasm-export laser_test_cl_graphics_svg_664 --wasm-export laser_test_cl_graphics_svg_672 --wasm-export laser_test_cl_graphics_svg_680 --wasm-export laser_test_cl_graphics_svg_688 --wasm-export laser_test_cl_graphics_svg_696 --wasm-export laser_test_cl_graphics_svg_704 --wasm-export laser_test_cl_graphics_svg_712 --wasm-export laser_test_cl_graphics_svg_720 --wasm-export laser_test_cl_graphics_svg_728 --wasm-export laser_test_cl_graphics_svg_736 --wasm-export laser_test_cl_graphics_svg_744 --wasm-export laser_test_cl_graphics_svg_752 --wasm-export laser_test_cl_graphics_svg_760 --wasm-export laser_test_cl_graphics_svg_768 --wasm-export laser_test_cl_graphics_svg_776 --wasm-export laser_test_cl_graphics_svg_784 --wasm-export laser_test_cl_graphics_svg_792 --wasm-export laser_test_cl_graphics_svg_800 --wasm-export laser_test_cl_graphics_svg_808 --wasm-export laser_test_cl_graphics_svg_816 --wasm-export laser_test_cl_graphics_svg_824 --wasm-export laser_test_cl_graphics_svg_832 --wasm-export laser_test_cl_graphics_svg_840 --wasm-export laser_test_cl_graphics_svg_848 --wasm-export laser_test_cl_graphics_svg_856 --wasm-export laser_test_cl_graphics_svg_864 --wasm-export laser_test_cl_graphics_svg_872 --wasm-export laser_test_cl_graphics_svg_880 --wasm-export laser_test_cl_graphics_svg_888 --wasm-export laser_test_cl_graphics_svg_896 --wasm-export laser_test_cl_graphics_svg_904 --wasm-export laser_test_cl_graphics_svg_912 --wasm-export laser_test_cl_graphics_svg_920 --wasm-export laser_test_cl_graphics_svg_928 --wasm-export laser_test_cl_graphics_svg_936 --wasm-export laser_test_cl_graphics_svg_944 --wasm-export laser_test_cl_graphics_svg_952 --wasm-export laser_test_cl_graphics_svg_960 --wasm-export laser_test_cl_graphics_svg_968 --wasm-export laser_test_cl_graphics_svg_976 --wasm-export laser_test_cl_graphics_svg_984 --wasm-export laser_test_cl_graphics_svg_992 --wasm-export laser_test_cl_graphics_svg_1000 --wasm-export laser_test_cl_graphics_svg_1008 --wasm-export laser_test_cl_graphics_svg_1016 --wasm-export laser_test_cl_graphics_svg_1024 --wasm-export laser_test_cl_graphics_svg_1032 --wasm-export laser_test_cl_graphics_svg_1040 --wasm-export laser_test_cl_graphics_svg_1048 --wasm-export laser_test_cl_graphics_svg_1056 --wasm-export laser_test_cl_graphics_svg_1064 --wasm-export laser_test_cl_graphics_svg_1072 --wasm-export laser_test_cl_graphics_svg_1080 --wasm-export laser_test_cl_graphics_svg_1088 --wasm-export laser_test_cl_graphics_svg_1096 --wasm-export laser_test_cl_graphics_svg_1104 --wasm-export laser_test_cl_graphics_svg_1112 --wasm-export laser_test_cl_graphics_svg_1120 --wasm-export laser_test_cl_graphics_svg_1128 --wasm-export laser_test_cl_graphics_svg_1136 --wasm-export laser_test_cl_graphics_svg_1144 --wasm-export laser_test_cl_graphics_svg_1152 --wasm-export laser_test_cl_graphics_svg_1160 --wasm-export laser_test_cl_graphics_svg_1168 --wasm-export laser_test_cl_graphics_svg_1176 --wasm-export laser_test_cl_graphics_compose_commands --wasm-export laser_test_cl_graphics_motion_order --wasm-export laser_test_cl_graphics_frames_dependencies --wasm-export laser_test_cl_graphics_frames_issue_capacity --wasm-export laser_test_cl_graphics_choices_limits --wasm-export laser_test_cl_graphics_choices_0 --wasm-export laser_test_cl_graphics_choices_3 --wasm-export laser_test_cl_graphics_choices_6 --wasm-export laser_test_cl_graphics_choices_9 --wasm-export laser_test_cl_graphics_choices_12 --wasm-export laser_test_cl_graphics_choices_15 --wasm-export laser_test_cl_graphics_choices_18 --wasm-export laser_test_cl_graphics_choices_21 --wasm-export laser_test_cl_graphics_choices_24 --wasm-export laser_test_cl_graphics_choices_27 --wasm-export laser_test_cl_graphics_choices_30 --wasm-export laser_test_cl_graphics_choices_33 --wasm-export laser_test_cl_graphics_choices_36 --wasm-export laser_test_cl_graphics_choices_39 --wasm-export laser_test_cl_graphics_choices_42 --wasm-export laser_test_cl_graphics_choices_45 --wasm-export laser_test_cl_graphics_choices_48 --wasm-export laser_test_cl_graphics_choices_51 --wasm-export laser_test_cl_graphics_choices_54 --wasm-export laser_test_cl_graphics_choices_57 --wasm-export laser_test_cl_graphics_choices_60 --wasm-export laser_test_cl_graphics_choices_63 --wasm-export laser_test_cl_graphics_choices_66 --wasm-export laser_test_cl_graphics_choices_69 --wasm-export laser_test_cl_graphics_choices_72 --wasm-export laser_test_cl_graphics_choices_75 --wasm-export laser_test_cl_graphics_choices_78 --wasm-export laser_test_cl_graphics_choices_81 --wasm-export laser_test_cl_graphics_choices_84 --wasm-export laser_test_cl_graphics_choices_87 --wasm-export laser_test_cl_graphics_choices_90 --wasm-export laser_test_cl_graphics_choices_93 --wasm-export laser_test_cl_graphics_choices_96 --wasm-export laser_test_cl_graphics_choices_99 --wasm-export laser_test_cl_graphics_choices_102 --wasm-export laser_test_cl_graphics_choices_105 --wasm-export laser_test_cl_graphics_choices_108 --wasm-export laser_test_cl_graphics_motion_0 --wasm-export laser_test_cl_graphics_motion_3 --wasm-export laser_test_cl_graphics_motion_6 --wasm-export laser_test_cl_graphics_motion_9 --wasm-export laser_test_cl_graphics_motion_12 --wasm-export laser_test_cl_graphics_motion_15 --wasm-export laser_test_cl_graphics_motion_18 --wasm-export laser_test_cl_graphics_motion_21 --wasm-export laser_test_cl_graphics_motion_24 --wasm-export laser_test_cl_graphics_motion_27 --wasm-export laser_test_cl_graphics_motion_30 --wasm-export laser_test_cl_graphics_motion_33 --wasm-export laser_test_cl_graphics_motion_36 --wasm-export laser_test_cl_graphics_motion_39 --wasm-export laser_test_cl_graphics_motion_42 --wasm-export laser_test_cl_graphics_motion_45 --wasm-export laser_test_cl_graphics_motion_48 --wasm-export laser_test_cl_graphics_motion_51 --wasm-export laser_test_cl_graphics_motion_54 --wasm-export laser_test_cl_graphics_motion_57 --wasm-export laser_test_cl_graphics_motion_60 --wasm-export laser_test_cl_graphics_motion_63 --wasm-export laser_test_cl_graphics_motion_66 --wasm-export laser_test_cl_graphics_motion_69 --wasm-export laser_test_cl_graphics_motion_72 --wasm-export laser_test_cl_graphics_motion_75 --wasm-export laser_test_cl_graphics_motion_78 --wasm-export laser_test_cl_graphics_motion_81 --wasm-export laser_test_cl_graphics_motion_84 --wasm-export laser_test_cl_graphics_motion_87 --wasm-export laser_test_cl_graphics_motion_90 --wasm-export laser_test_cl_graphics_motion_93 --wasm-export laser_test_cl_graphics_motion_96 --wasm-export laser_test_cl_graphics_motion_99 --wasm-export laser_test_cl_graphics_motion_102 --wasm-export laser_test_cl_graphics_motion_105 --wasm-export laser_test_cl_graphics_frames_0 --wasm-export laser_test_cl_graphics_frames_3 --wasm-export laser_test_cl_graphics_frames_6 --wasm-export laser_test_cl_graphics_frames_9 --wasm-export laser_test_cl_graphics_frames_12 --wasm-export laser_test_cl_graphics_frames_15 --wasm-export laser_test_cl_graphics_frames_18 --wasm-export laser_test_cl_graphics_frames_21 --wasm-export laser_test_cl_graphics_frames_24 --wasm-export laser_test_cl_graphics_compose_0 --wasm-export laser_test_cl_graphics_compose_3 --wasm-export laser_test_cl_graphics_compose_6 --wasm-export laser_test_cl_graphics_compose_9 --wasm-export laser_test_cl_graphics_compose_12 --wasm-export laser_test_cl_graphics_compose_15 --wasm-export laser_test_cl_graphics_compose_18 --wasm-export laser_test_cl_graphics_compose_21 --wasm-export laser_test_cl_graphics_compose_24 --wasm-export laser_test_cl_graphics_compose_27 --wasm-export laser_test_cl_graphics_compose_30",
-      "node graphics/oracle/wasm.js 495",
+      "laser build test.lsrk --target=wasm32 --wasm-ld-arg=-zstack-size=262144 --release --lean --wasm-export laser_test_cl_graphics_tags_0 --wasm-export laser_test_cl_graphics_tags_24 --wasm-export laser_test_cl_graphics_tags_48 --wasm-export laser_test_cl_graphics_tags_72 --wasm-export laser_test_cl_graphics_tags_96 --wasm-export laser_test_cl_graphics_tags_120 --wasm-export laser_test_cl_graphics_tags_144 --wasm-export laser_test_cl_graphics_tags_168 --wasm-export laser_test_cl_graphics_tags_192 --wasm-export laser_test_cl_graphics_tags_216 --wasm-export laser_test_cl_graphics_tags_240 --wasm-export laser_test_cl_graphics_tags_264 --wasm-export laser_test_cl_graphics_tags_288 --wasm-export laser_test_cl_graphics_tags_312 --wasm-export laser_test_cl_graphics_tags_336 --wasm-export laser_test_cl_graphics_tags_360 --wasm-export laser_test_cl_graphics_tags_384 --wasm-export laser_test_cl_graphics_tags_408 --wasm-export laser_test_cl_graphics_tags_432 --wasm-export laser_test_cl_graphics_tags_456 --wasm-export laser_test_cl_graphics_tags_480 --wasm-export laser_test_cl_graphics_tags_504 --wasm-export laser_test_cl_graphics_tags_528 --wasm-export laser_test_cl_graphics_tags_552 --wasm-export laser_test_cl_graphics_tags_576 --wasm-export laser_test_cl_graphics_tags_600 --wasm-export laser_test_cl_graphics_tags_624 --wasm-export laser_test_cl_graphics_tags_648 --wasm-export laser_test_cl_graphics_tags_672 --wasm-export laser_test_cl_graphics_tags_696 --wasm-export laser_test_cl_graphics_tags_720 --wasm-export laser_test_cl_graphics_tags_744 --wasm-export laser_test_cl_graphics_tags_768 --wasm-export laser_test_cl_graphics_tags_792 --wasm-export laser_test_cl_graphics_tags_816 --wasm-export laser_test_cl_graphics_tags_840 --wasm-export laser_test_cl_graphics_tags_864 --wasm-export laser_test_cl_graphics_tags_888 --wasm-export laser_test_cl_graphics_tags_912 --wasm-export laser_test_cl_graphics_tags_936 --wasm-export laser_test_cl_graphics_tags_960 --wasm-export laser_test_cl_graphics_tags_984 --wasm-export laser_test_cl_graphics_tags_1008 --wasm-export laser_test_cl_graphics_tags_1032 --wasm-export laser_test_cl_graphics_tags_1056 --wasm-export laser_test_cl_graphics_tags_1080 --wasm-export laser_test_cl_graphics_tags_1104 --wasm-export laser_test_cl_graphics_tags_1128 --wasm-export laser_test_cl_graphics_tags_1152 --wasm-export laser_test_cl_graphics_tags_1176 --wasm-export laser_test_cl_graphics_tags_1200 --wasm-export laser_test_cl_graphics_tags_1224 --wasm-export laser_test_cl_graphics_tags_1248 --wasm-export laser_test_cl_graphics_tags_1272 --wasm-export laser_test_cl_graphics_tags_1296 --wasm-export laser_test_cl_graphics_tags_1320 --wasm-export laser_test_cl_graphics_tags_1344 --wasm-export laser_test_cl_graphics_tags_1368 --wasm-export laser_test_cl_graphics_tags_1392 --wasm-export laser_test_cl_graphics_tags_1416 --wasm-export laser_test_cl_graphics_tags_1440 --wasm-export laser_test_cl_graphics_tags_1464 --wasm-export laser_test_cl_graphics_tags_1488 --wasm-export laser_test_cl_graphics_tags_1512 --wasm-export laser_test_cl_graphics_tags_1536 --wasm-export laser_test_cl_graphics_tags_1560 --wasm-export laser_test_cl_graphics_tags_1584 --wasm-export laser_test_cl_graphics_tags_1608 --wasm-export laser_test_cl_graphics_tags_1632 --wasm-export laser_test_cl_graphics_tags_1656 --wasm-export laser_test_cl_graphics_tags_1680 --wasm-export laser_test_cl_graphics_tags_1704 --wasm-export laser_test_cl_graphics_tags_1728 --wasm-export laser_test_cl_graphics_tags_1752 --wasm-export laser_test_cl_graphics_tree_capacity --wasm-export laser_test_cl_graphics_tree_0 --wasm-export laser_test_cl_graphics_tree_3 --wasm-export laser_test_cl_graphics_tree_6 --wasm-export laser_test_cl_graphics_tree_9 --wasm-export laser_test_cl_graphics_tree_12 --wasm-export laser_test_cl_graphics_tree_15 --wasm-export laser_test_cl_graphics_tree_18 --wasm-export laser_test_cl_graphics_tree_21 --wasm-export laser_test_cl_graphics_tree_24 --wasm-export laser_test_cl_graphics_tree_27 --wasm-export laser_test_cl_graphics_tree_30 --wasm-export laser_test_cl_graphics_tree_33 --wasm-export laser_test_cl_graphics_tree_36 --wasm-export laser_test_cl_graphics_tree_39 --wasm-export laser_test_cl_graphics_tree_42 --wasm-export laser_test_cl_graphics_tree_45 --wasm-export laser_test_cl_graphics_tree_48 --wasm-export laser_test_cl_graphics_tree_51 --wasm-export laser_test_cl_graphics_tree_54 --wasm-export laser_test_cl_graphics_tree_57 --wasm-export laser_test_cl_graphics_tree_60 --wasm-export laser_test_cl_graphics_tree_63 --wasm-export laser_test_cl_graphics_tree_66 --wasm-export laser_test_cl_graphics_tree_69 --wasm-export laser_test_cl_graphics_tree_72 --wasm-export laser_test_cl_graphics_tree_75 --wasm-export laser_test_cl_graphics_tree_78 --wasm-export laser_test_cl_graphics_tree_81 --wasm-export laser_test_cl_graphics_tree_84 --wasm-export laser_test_cl_graphics_tree_87 --wasm-export laser_test_cl_graphics_tree_90 --wasm-export laser_test_cl_graphics_tree_93 --wasm-export laser_test_cl_graphics_tree_96 --wasm-export laser_test_cl_graphics_tree_99 --wasm-export laser_test_cl_graphics_tree_102 --wasm-export laser_test_cl_graphics_tree_105 --wasm-export laser_test_cl_graphics_tree_108 --wasm-export laser_test_cl_graphics_tree_111 --wasm-export laser_test_cl_graphics_tree_114 --wasm-export laser_test_cl_graphics_tree_117 --wasm-export laser_test_cl_graphics_tree_120 --wasm-export laser_test_cl_graphics_tree_123 --wasm-export laser_test_cl_graphics_tree_126 --wasm-export laser_test_cl_graphics_tree_129 --wasm-export laser_test_cl_graphics_tree_132 --wasm-export laser_test_cl_graphics_tree_135 --wasm-export laser_test_cl_graphics_tree_138 --wasm-export laser_test_cl_graphics_tree_141 --wasm-export laser_test_cl_graphics_tree_144 --wasm-export laser_test_cl_graphics_ink_0 --wasm-export laser_test_cl_graphics_ink_10 --wasm-export laser_test_cl_graphics_ink_20 --wasm-export laser_test_cl_graphics_ink_30 --wasm-export laser_test_cl_graphics_ink_40 --wasm-export laser_test_cl_graphics_ink_50 --wasm-export laser_test_cl_graphics_ink_60 --wasm-export laser_test_cl_graphics_ink_70 --wasm-export laser_test_cl_graphics_ink_80 --wasm-export laser_test_cl_graphics_ink_90 --wasm-export laser_test_cl_graphics_ink_100 --wasm-export laser_test_cl_graphics_ink_110 --wasm-export laser_test_cl_graphics_ink_120 --wasm-export laser_test_cl_graphics_ink_130 --wasm-export laser_test_cl_graphics_ink_140 --wasm-export laser_test_cl_graphics_ink_150 --wasm-export laser_test_cl_graphics_ink_160 --wasm-export laser_test_cl_graphics_ink_170 --wasm-export laser_test_cl_graphics_ink_180 --wasm-export laser_test_cl_graphics_ink_190 --wasm-export laser_test_cl_graphics_ink_200 --wasm-export laser_test_cl_graphics_ink_210 --wasm-export laser_test_cl_graphics_ink_220 --wasm-export laser_test_cl_graphics_ink_230 --wasm-export laser_test_cl_graphics_ink_240 --wasm-export laser_test_cl_graphics_ink_250 --wasm-export laser_test_cl_graphics_ink_260 --wasm-export laser_test_cl_graphics_ink_270 --wasm-export laser_test_cl_graphics_ink_280 --wasm-export laser_test_cl_graphics_ink_290 --wasm-export laser_test_cl_graphics_ink_300 --wasm-export laser_test_cl_graphics_ink_310 --wasm-export laser_test_cl_graphics_ink_320 --wasm-export laser_test_cl_graphics_ink_330 --wasm-export laser_test_cl_graphics_ink_340 --wasm-export laser_test_cl_graphics_ink_350 --wasm-export laser_test_cl_graphics_ink_360 --wasm-export laser_test_cl_graphics_ink_370 --wasm-export laser_test_cl_graphics_ink_380 --wasm-export laser_test_cl_graphics_ink_390 --wasm-export laser_test_cl_graphics_ink_400 --wasm-export laser_test_cl_graphics_ink_410 --wasm-export laser_test_cl_graphics_ink_420 --wasm-export laser_test_cl_graphics_ink_430 --wasm-export laser_test_cl_graphics_ink_440 --wasm-export laser_test_cl_graphics_tint_0 --wasm-export laser_test_cl_graphics_tint_6 --wasm-export laser_test_cl_graphics_tint_12 --wasm-export laser_test_cl_graphics_tint_18 --wasm-export laser_test_cl_graphics_tint_24 --wasm-export laser_test_cl_graphics_tint_30 --wasm-export laser_test_cl_graphics_tint_36 --wasm-export laser_test_cl_graphics_tint_42 --wasm-export laser_test_cl_graphics_tint_48 --wasm-export laser_test_cl_graphics_tint_54 --wasm-export laser_test_cl_graphics_tint_60 --wasm-export laser_test_cl_graphics_tint_66 --wasm-export laser_test_cl_graphics_tint_72 --wasm-export laser_test_cl_graphics_tint_78 --wasm-export laser_test_cl_graphics_tint_84 --wasm-export laser_test_cl_graphics_tint_90 --wasm-export laser_test_cl_graphics_tint_96 --wasm-export laser_test_cl_graphics_tint_102 --wasm-export laser_test_cl_graphics_tint_108 --wasm-export laser_test_cl_graphics_tint_114 --wasm-export laser_test_cl_graphics_tint_120 --wasm-export laser_test_cl_graphics_tint_126 --wasm-export laser_test_cl_graphics_tint_132 --wasm-export laser_test_cl_graphics_symbols_empty_token --wasm-export laser_test_cl_graphics_symbols_0 --wasm-export laser_test_cl_graphics_symbols_8 --wasm-export laser_test_cl_graphics_symbols_16 --wasm-export laser_test_cl_graphics_symbols_24 --wasm-export laser_test_cl_graphics_symbols_32 --wasm-export laser_test_cl_graphics_symbols_40 --wasm-export laser_test_cl_graphics_symbols_48 --wasm-export laser_test_cl_graphics_symbols_56 --wasm-export laser_test_cl_graphics_symbols_64 --wasm-export laser_test_cl_graphics_symbols_72 --wasm-export laser_test_cl_graphics_symbols_80 --wasm-export laser_test_cl_graphics_symbols_88 --wasm-export laser_test_cl_graphics_symbols_96 --wasm-export laser_test_cl_graphics_symbols_104 --wasm-export laser_test_cl_graphics_symbols_112 --wasm-export laser_test_cl_graphics_symbols_120 --wasm-export laser_test_cl_graphics_symbols_128 --wasm-export laser_test_cl_graphics_symbols_136 --wasm-export laser_test_cl_graphics_symbols_144 --wasm-export laser_test_cl_graphics_symbols_152 --wasm-export laser_test_cl_graphics_symbols_160 --wasm-export laser_test_cl_graphics_symbols_168 --wasm-export laser_test_cl_graphics_symbols_176 --wasm-export laser_test_cl_graphics_symbols_184 --wasm-export laser_test_cl_graphics_symbols_192 --wasm-export laser_test_cl_graphics_symbols_200 --wasm-export laser_test_cl_graphics_symbols_208 --wasm-export laser_test_cl_graphics_symbols_216 --wasm-export laser_test_cl_graphics_symbols_224 --wasm-export laser_test_cl_graphics_symbols_232 --wasm-export laser_test_cl_graphics_symbols_240 --wasm-export laser_test_cl_graphics_symbols_248 --wasm-export laser_test_cl_graphics_symbols_256 --wasm-export laser_test_cl_graphics_symbols_264 --wasm-export laser_test_cl_graphics_symbols_272 --wasm-export laser_test_cl_graphics_symbols_280 --wasm-export laser_test_cl_graphics_symbols_288 --wasm-export laser_test_cl_graphics_symbols_296 --wasm-export laser_test_cl_graphics_symbols_304 --wasm-export laser_test_cl_graphics_symbols_312 --wasm-export laser_test_cl_graphics_symbols_320 --wasm-export laser_test_cl_graphics_symbols_328 --wasm-export laser_test_cl_graphics_symbols_336 --wasm-export laser_test_cl_graphics_symbols_344 --wasm-export laser_test_cl_graphics_symbols_352 --wasm-export laser_test_cl_graphics_symbols_360 --wasm-export laser_test_cl_graphics_symbols_368 --wasm-export laser_test_cl_graphics_symbols_376 --wasm-export laser_test_cl_graphics_symbols_384 --wasm-export laser_test_cl_graphics_symbols_392 --wasm-export laser_test_cl_graphics_symbols_400 --wasm-export laser_test_cl_graphics_symbols_408 --wasm-export laser_test_cl_graphics_symbols_416 --wasm-export laser_test_cl_graphics_symbols_424 --wasm-export laser_test_cl_graphics_symbols_432 --wasm-export laser_test_cl_graphics_symbols_440 --wasm-export laser_test_cl_graphics_svg_0 --wasm-export laser_test_cl_graphics_svg_8 --wasm-export laser_test_cl_graphics_svg_16 --wasm-export laser_test_cl_graphics_svg_24 --wasm-export laser_test_cl_graphics_svg_32 --wasm-export laser_test_cl_graphics_svg_40 --wasm-export laser_test_cl_graphics_svg_48 --wasm-export laser_test_cl_graphics_svg_56 --wasm-export laser_test_cl_graphics_svg_64 --wasm-export laser_test_cl_graphics_svg_72 --wasm-export laser_test_cl_graphics_svg_80 --wasm-export laser_test_cl_graphics_svg_88 --wasm-export laser_test_cl_graphics_svg_96 --wasm-export laser_test_cl_graphics_svg_104 --wasm-export laser_test_cl_graphics_svg_112 --wasm-export laser_test_cl_graphics_svg_120 --wasm-export laser_test_cl_graphics_svg_128 --wasm-export laser_test_cl_graphics_svg_136 --wasm-export laser_test_cl_graphics_svg_144 --wasm-export laser_test_cl_graphics_svg_152 --wasm-export laser_test_cl_graphics_svg_160 --wasm-export laser_test_cl_graphics_svg_168 --wasm-export laser_test_cl_graphics_svg_176 --wasm-export laser_test_cl_graphics_svg_184 --wasm-export laser_test_cl_graphics_svg_192 --wasm-export laser_test_cl_graphics_svg_200 --wasm-export laser_test_cl_graphics_svg_208 --wasm-export laser_test_cl_graphics_svg_216 --wasm-export laser_test_cl_graphics_svg_224 --wasm-export laser_test_cl_graphics_svg_232 --wasm-export laser_test_cl_graphics_svg_240 --wasm-export laser_test_cl_graphics_svg_248 --wasm-export laser_test_cl_graphics_svg_256 --wasm-export laser_test_cl_graphics_svg_264 --wasm-export laser_test_cl_graphics_svg_272 --wasm-export laser_test_cl_graphics_svg_280 --wasm-export laser_test_cl_graphics_svg_288 --wasm-export laser_test_cl_graphics_svg_296 --wasm-export laser_test_cl_graphics_svg_304 --wasm-export laser_test_cl_graphics_svg_312 --wasm-export laser_test_cl_graphics_svg_320 --wasm-export laser_test_cl_graphics_svg_328 --wasm-export laser_test_cl_graphics_svg_336 --wasm-export laser_test_cl_graphics_svg_344 --wasm-export laser_test_cl_graphics_svg_352 --wasm-export laser_test_cl_graphics_svg_360 --wasm-export laser_test_cl_graphics_svg_368 --wasm-export laser_test_cl_graphics_svg_376 --wasm-export laser_test_cl_graphics_svg_384 --wasm-export laser_test_cl_graphics_svg_392 --wasm-export laser_test_cl_graphics_svg_400 --wasm-export laser_test_cl_graphics_svg_408 --wasm-export laser_test_cl_graphics_svg_416 --wasm-export laser_test_cl_graphics_svg_424 --wasm-export laser_test_cl_graphics_svg_432 --wasm-export laser_test_cl_graphics_svg_440 --wasm-export laser_test_cl_graphics_svg_448 --wasm-export laser_test_cl_graphics_svg_456 --wasm-export laser_test_cl_graphics_svg_464 --wasm-export laser_test_cl_graphics_svg_472 --wasm-export laser_test_cl_graphics_svg_480 --wasm-export laser_test_cl_graphics_svg_488 --wasm-export laser_test_cl_graphics_svg_496 --wasm-export laser_test_cl_graphics_svg_504 --wasm-export laser_test_cl_graphics_svg_512 --wasm-export laser_test_cl_graphics_svg_520 --wasm-export laser_test_cl_graphics_svg_528 --wasm-export laser_test_cl_graphics_svg_536 --wasm-export laser_test_cl_graphics_svg_544 --wasm-export laser_test_cl_graphics_svg_552 --wasm-export laser_test_cl_graphics_svg_560 --wasm-export laser_test_cl_graphics_svg_568 --wasm-export laser_test_cl_graphics_svg_576 --wasm-export laser_test_cl_graphics_svg_584 --wasm-export laser_test_cl_graphics_svg_592 --wasm-export laser_test_cl_graphics_svg_600 --wasm-export laser_test_cl_graphics_svg_608 --wasm-export laser_test_cl_graphics_svg_616 --wasm-export laser_test_cl_graphics_svg_624 --wasm-export laser_test_cl_graphics_svg_632 --wasm-export laser_test_cl_graphics_svg_640 --wasm-export laser_test_cl_graphics_svg_648 --wasm-export laser_test_cl_graphics_svg_656 --wasm-export laser_test_cl_graphics_svg_664 --wasm-export laser_test_cl_graphics_svg_672 --wasm-export laser_test_cl_graphics_svg_680 --wasm-export laser_test_cl_graphics_svg_688 --wasm-export laser_test_cl_graphics_svg_696 --wasm-export laser_test_cl_graphics_svg_704 --wasm-export laser_test_cl_graphics_svg_712 --wasm-export laser_test_cl_graphics_svg_720 --wasm-export laser_test_cl_graphics_svg_728 --wasm-export laser_test_cl_graphics_svg_736 --wasm-export laser_test_cl_graphics_svg_744 --wasm-export laser_test_cl_graphics_svg_752 --wasm-export laser_test_cl_graphics_svg_760 --wasm-export laser_test_cl_graphics_svg_768 --wasm-export laser_test_cl_graphics_svg_776 --wasm-export laser_test_cl_graphics_svg_784 --wasm-export laser_test_cl_graphics_svg_792 --wasm-export laser_test_cl_graphics_svg_800 --wasm-export laser_test_cl_graphics_svg_808 --wasm-export laser_test_cl_graphics_svg_816 --wasm-export laser_test_cl_graphics_svg_824 --wasm-export laser_test_cl_graphics_svg_832 --wasm-export laser_test_cl_graphics_svg_840 --wasm-export laser_test_cl_graphics_svg_848 --wasm-export laser_test_cl_graphics_svg_856 --wasm-export laser_test_cl_graphics_svg_864 --wasm-export laser_test_cl_graphics_svg_872 --wasm-export laser_test_cl_graphics_svg_880 --wasm-export laser_test_cl_graphics_svg_888 --wasm-export laser_test_cl_graphics_svg_896 --wasm-export laser_test_cl_graphics_svg_904 --wasm-export laser_test_cl_graphics_svg_912 --wasm-export laser_test_cl_graphics_svg_920 --wasm-export laser_test_cl_graphics_svg_928 --wasm-export laser_test_cl_graphics_svg_936 --wasm-export laser_test_cl_graphics_svg_944 --wasm-export laser_test_cl_graphics_svg_952 --wasm-export laser_test_cl_graphics_svg_960 --wasm-export laser_test_cl_graphics_svg_968 --wasm-export laser_test_cl_graphics_svg_976 --wasm-export laser_test_cl_graphics_svg_984 --wasm-export laser_test_cl_graphics_svg_992 --wasm-export laser_test_cl_graphics_svg_1000 --wasm-export laser_test_cl_graphics_svg_1008 --wasm-export laser_test_cl_graphics_svg_1016 --wasm-export laser_test_cl_graphics_svg_1024 --wasm-export laser_test_cl_graphics_svg_1032 --wasm-export laser_test_cl_graphics_svg_1040 --wasm-export laser_test_cl_graphics_svg_1048 --wasm-export laser_test_cl_graphics_svg_1056 --wasm-export laser_test_cl_graphics_svg_1064 --wasm-export laser_test_cl_graphics_svg_1072 --wasm-export laser_test_cl_graphics_svg_1080 --wasm-export laser_test_cl_graphics_svg_1088 --wasm-export laser_test_cl_graphics_svg_1096 --wasm-export laser_test_cl_graphics_svg_1104 --wasm-export laser_test_cl_graphics_svg_1112 --wasm-export laser_test_cl_graphics_svg_1120 --wasm-export laser_test_cl_graphics_svg_1128 --wasm-export laser_test_cl_graphics_svg_1136 --wasm-export laser_test_cl_graphics_svg_1144 --wasm-export laser_test_cl_graphics_svg_1152 --wasm-export laser_test_cl_graphics_svg_1160 --wasm-export laser_test_cl_graphics_svg_1168 --wasm-export laser_test_cl_graphics_svg_1176 --wasm-export laser_test_cl_graphics_compose_commands --wasm-export laser_test_cl_graphics_motion_order --wasm-export laser_test_cl_graphics_frames_dependencies --wasm-export laser_test_cl_graphics_frames_issue_capacity --wasm-export laser_test_cl_graphics_choices_limits --wasm-export laser_test_cl_graphics_choices_0 --wasm-export laser_test_cl_graphics_choices_3 --wasm-export laser_test_cl_graphics_choices_6 --wasm-export laser_test_cl_graphics_choices_9 --wasm-export laser_test_cl_graphics_choices_12 --wasm-export laser_test_cl_graphics_choices_15 --wasm-export laser_test_cl_graphics_choices_18 --wasm-export laser_test_cl_graphics_choices_21 --wasm-export laser_test_cl_graphics_choices_24 --wasm-export laser_test_cl_graphics_choices_27 --wasm-export laser_test_cl_graphics_choices_30 --wasm-export laser_test_cl_graphics_choices_33 --wasm-export laser_test_cl_graphics_choices_36 --wasm-export laser_test_cl_graphics_choices_39 --wasm-export laser_test_cl_graphics_choices_42 --wasm-export laser_test_cl_graphics_choices_45 --wasm-export laser_test_cl_graphics_choices_48 --wasm-export laser_test_cl_graphics_choices_51 --wasm-export laser_test_cl_graphics_choices_54 --wasm-export laser_test_cl_graphics_choices_57 --wasm-export laser_test_cl_graphics_choices_60 --wasm-export laser_test_cl_graphics_choices_63 --wasm-export laser_test_cl_graphics_choices_66 --wasm-export laser_test_cl_graphics_choices_69 --wasm-export laser_test_cl_graphics_choices_72 --wasm-export laser_test_cl_graphics_choices_75 --wasm-export laser_test_cl_graphics_choices_78 --wasm-export laser_test_cl_graphics_choices_81 --wasm-export laser_test_cl_graphics_choices_84 --wasm-export laser_test_cl_graphics_choices_87 --wasm-export laser_test_cl_graphics_choices_90 --wasm-export laser_test_cl_graphics_choices_93 --wasm-export laser_test_cl_graphics_choices_96 --wasm-export laser_test_cl_graphics_choices_99 --wasm-export laser_test_cl_graphics_choices_102 --wasm-export laser_test_cl_graphics_choices_105 --wasm-export laser_test_cl_graphics_choices_108 --wasm-export laser_test_cl_graphics_choices_111 --wasm-export laser_test_cl_graphics_choices_114 --wasm-export laser_test_cl_graphics_choices_117 --wasm-export laser_test_cl_graphics_choices_120 --wasm-export laser_test_cl_graphics_choices_123 --wasm-export laser_test_cl_graphics_motion_0 --wasm-export laser_test_cl_graphics_motion_3 --wasm-export laser_test_cl_graphics_motion_6 --wasm-export laser_test_cl_graphics_motion_9 --wasm-export laser_test_cl_graphics_motion_12 --wasm-export laser_test_cl_graphics_motion_15 --wasm-export laser_test_cl_graphics_motion_18 --wasm-export laser_test_cl_graphics_motion_21 --wasm-export laser_test_cl_graphics_motion_24 --wasm-export laser_test_cl_graphics_motion_27 --wasm-export laser_test_cl_graphics_motion_30 --wasm-export laser_test_cl_graphics_motion_33 --wasm-export laser_test_cl_graphics_motion_36 --wasm-export laser_test_cl_graphics_motion_39 --wasm-export laser_test_cl_graphics_motion_42 --wasm-export laser_test_cl_graphics_motion_45 --wasm-export laser_test_cl_graphics_motion_48 --wasm-export laser_test_cl_graphics_motion_51 --wasm-export laser_test_cl_graphics_motion_54 --wasm-export laser_test_cl_graphics_motion_57 --wasm-export laser_test_cl_graphics_motion_60 --wasm-export laser_test_cl_graphics_motion_63 --wasm-export laser_test_cl_graphics_motion_66 --wasm-export laser_test_cl_graphics_motion_69 --wasm-export laser_test_cl_graphics_motion_72 --wasm-export laser_test_cl_graphics_motion_75 --wasm-export laser_test_cl_graphics_motion_78 --wasm-export laser_test_cl_graphics_motion_81 --wasm-export laser_test_cl_graphics_motion_84 --wasm-export laser_test_cl_graphics_motion_87 --wasm-export laser_test_cl_graphics_motion_90 --wasm-export laser_test_cl_graphics_motion_93 --wasm-export laser_test_cl_graphics_motion_96 --wasm-export laser_test_cl_graphics_motion_99 --wasm-export laser_test_cl_graphics_motion_102 --wasm-export laser_test_cl_graphics_motion_105 --wasm-export laser_test_cl_graphics_frames_0 --wasm-export laser_test_cl_graphics_frames_3 --wasm-export laser_test_cl_graphics_frames_6 --wasm-export laser_test_cl_graphics_frames_9 --wasm-export laser_test_cl_graphics_frames_12 --wasm-export laser_test_cl_graphics_frames_15 --wasm-export laser_test_cl_graphics_frames_18 --wasm-export laser_test_cl_graphics_frames_21 --wasm-export laser_test_cl_graphics_frames_24 --wasm-export laser_test_cl_graphics_compose_0 --wasm-export laser_test_cl_graphics_compose_3 --wasm-export laser_test_cl_graphics_compose_6 --wasm-export laser_test_cl_graphics_compose_9 --wasm-export laser_test_cl_graphics_compose_12 --wasm-export laser_test_cl_graphics_compose_15 --wasm-export laser_test_cl_graphics_compose_18 --wasm-export laser_test_cl_graphics_compose_21 --wasm-export laser_test_cl_graphics_compose_24 --wasm-export laser_test_cl_graphics_compose_27 --wasm-export laser_test_cl_graphics_compose_30 --wasm-export laser_test_cl_graphics_ink_offsets --wasm-export laser_test_cl_graphics_choices_offsets --wasm-export laser_test_cl_graphics_ink_empty_template --wasm-export laser_test_cl_graphics_choices_typed",
+      "node graphics/oracle/wasm.js 504",
       "laser test seed.lsrk --pilot-fuel 200000000",
       "laser test seed.lsrk --pilot-fuel 200000000",
       "python3 -B oracle/mutate.py tags.lsrk hoist.lsrk ink.lsrk tint.lsrk symbols.lsrk advice.lsrk placement.lsrk coerce.lsrk length.lsrk motion.lsrk choices.lsrk frames.lsrk compose.lsrk"
     ],
-    "vectors": 4429,
-    "tests": 495,
-    "wasm": 495,
-    "vector_sha256": "fc8162b7ea912bead3aa8dc35d015a81da4ec6f252612458d65e9b70556c7e9c",
-    "test_sha256": "fbbbc4924214a4fe173e6ac4d98ec2e92b3c8c6023a91b1cdc0e8d30a525ff3e",
+    "vectors": 4444,
+    "tests": 504,
+    "wasm": 504,
+    "vector_sha256": "6d41938a301fe04e41f7545b420c9ccc5609dba6aafbe49dc4d99df84f11aaca",
+    "test_sha256": "8c25575ffc03eee10eb5c443cdbd6d140f1f55d1fb531db6a2c55ec74d317379",
     "seeded": 41,
     "rejected": 39,
     "equivalent": [
@@ -59,6 +61,8 @@
     "kmutate": [
       {
         "file": "tags.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "9630df23a70bedbd2f5b3eb2d7b546cd562b53d58db20078c59ff7af1c87bea2",
         "line": "26",
         "class": "1",
         "was": "cl_graphics_fe(tag) or cl_graphics_has(s: tag,words: CL_GRAPHICS_SHAPES)",
@@ -67,6 +71,8 @@
       },
       {
         "file": "tags.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "9630df23a70bedbd2f5b3eb2d7b546cd562b53d58db20078c59ff7af1c87bea2",
         "line": "41",
         "class": "1",
         "was": "and",
@@ -75,6 +81,8 @@
       },
       {
         "file": "tags.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "9630df23a70bedbd2f5b3eb2d7b546cd562b53d58db20078c59ff7af1c87bea2",
         "line": "51",
         "class": "1",
         "was": "cl_graphics_has(s: parent,words: b\"text tspan\")",
@@ -83,6 +91,8 @@
       },
       {
         "file": "hoist.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "c4928979e57b6bb56425bcea09af8a0410cd02694f169493a1d09034e2fde61a",
         "line": "11",
         "class": "1",
         "was": "and",
@@ -91,6 +101,8 @@
       },
       {
         "file": "hoist.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "c4928979e57b6bb56425bcea09af8a0410cd02694f169493a1d09034e2fde61a",
         "line": "71",
         "class": "1",
         "was": "decision>=4",
@@ -99,6 +111,8 @@
       },
       {
         "file": "hoist.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "c4928979e57b6bb56425bcea09af8a0410cd02694f169493a1d09034e2fde61a",
         "line": "72",
         "class": "1",
         "was": "<",
@@ -107,30 +121,38 @@
       },
       {
         "file": "ink.lsrk",
-        "line": "31",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "b505b7a19e1bc0015167f91de895de4929e89343aca8240737ee359559ba506e",
+        "line": "61",
         "class": "1",
-        "was": "!=",
-        "became": "==",
+        "was": ">=",
+        "became": ">",
         "result": "refused"
       },
       {
         "file": "ink.lsrk",
-        "line": "32",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "b505b7a19e1bc0015167f91de895de4929e89343aca8240737ee359559ba506e",
+        "line": "93",
         "class": "1",
-        "was": "e[p]!=2 and end-p!=6",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "file": "ink.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "b505b7a19e1bc0015167f91de895de4929e89343aca8240737ee359559ba506e",
+        "line": "98",
+        "class": "1",
+        "was": "cl_graphics_named(text:,rows:,p:,name: b\"color\")",
         "became": "true",
         "result": "refused"
       },
       {
-        "file": "ink.lsrk",
-        "line": "115",
-        "class": "1",
-        "was": "and",
-        "became": "or",
-        "result": "refused"
-      },
-      {
         "file": "tint.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "be7771397ad876ccc9bc1897c7ac1d4cb98454a24b09f5d0082a360e797d9645",
         "line": "80",
         "class": "1",
         "was": "or",
@@ -139,6 +161,8 @@
       },
       {
         "file": "tint.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "be7771397ad876ccc9bc1897c7ac1d4cb98454a24b09f5d0082a360e797d9645",
         "line": "138",
         "class": "1",
         "was": "!=",
@@ -147,6 +171,8 @@
       },
       {
         "file": "tint.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "be7771397ad876ccc9bc1897c7ac1d4cb98454a24b09f5d0082a360e797d9645",
         "line": "138",
         "class": "1",
         "was": "v==CL_NONE or cl_graphics_source(text:,e:,root: v)!=1",
@@ -155,6 +181,8 @@
       },
       {
         "file": "symbols.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "30ba11013393b519810b24ecb8447ac2aa64db89259db9355fdad89ee0646570",
         "line": "6",
         "class": "1",
         "was": "not cl_text(sf)",
@@ -163,6 +191,8 @@
       },
       {
         "file": "symbols.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "30ba11013393b519810b24ecb8447ac2aa64db89259db9355fdad89ee0646570",
         "line": "137",
         "class": "1",
         "was": "or",
@@ -171,6 +201,8 @@
       },
       {
         "file": "symbols.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "30ba11013393b519810b24ecb8447ac2aa64db89259db9355fdad89ee0646570",
         "line": "172",
         "class": "1",
         "was": "pos!=start",
@@ -179,6 +211,8 @@
       },
       {
         "file": "advice.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "398408c27ae571fe674ef8aa7b74253e06923dcab03f5777969de337428c8ef9",
         "line": "29",
         "class": "1",
         "was": ">",
@@ -187,6 +221,8 @@
       },
       {
         "file": "advice.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "398408c27ae571fe674ef8aa7b74253e06923dcab03f5777969de337428c8ef9",
         "line": "61",
         "class": "1",
         "was": "j>p+11",
@@ -195,6 +231,8 @@
       },
       {
         "file": "advice.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "398408c27ae571fe674ef8aa7b74253e06923dcab03f5777969de337428c8ef9",
         "line": "93",
         "class": "1",
         "was": "same!=CL_NONE",
@@ -203,6 +241,8 @@
       },
       {
         "file": "placement.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "baa0a3889fcc95a4b99a3404f733dc8a544b648397a3595ad6f4db8fc09a2265",
         "line": "65",
         "class": "1",
         "was": "cl_tags_kind(target)==3",
@@ -211,6 +251,8 @@
       },
       {
         "file": "placement.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "baa0a3889fcc95a4b99a3404f733dc8a544b648397a3595ad6f4db8fc09a2265",
         "line": "95",
         "class": "1",
         "was": "reason==1",
@@ -219,6 +261,8 @@
       },
       {
         "file": "placement.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "baa0a3889fcc95a4b99a3404f733dc8a544b648397a3595ad6f4db8fc09a2265",
         "line": "110",
         "class": "1",
         "was": "or",
@@ -227,6 +271,8 @@
       },
       {
         "file": "coerce.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "b302756cc88a44ec98363472317dccbc53813400d8fa2bed53af7e7023613af5",
         "line": "20",
         "class": "1",
         "was": "and",
@@ -235,6 +281,8 @@
       },
       {
         "file": "coerce.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "b302756cc88a44ec98363472317dccbc53813400d8fa2bed53af7e7023613af5",
         "line": "57",
         "class": "1",
         "was": "!=",
@@ -243,6 +291,8 @@
       },
       {
         "file": "coerce.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "b302756cc88a44ec98363472317dccbc53813400d8fa2bed53af7e7023613af5",
         "line": "102",
         "class": "1",
         "was": "result.status!=0",
@@ -251,6 +301,8 @@
       },
       {
         "file": "length.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "585f9271f500741f1a0ae4dd1ae5780e1d680dd241130e4f85b427ed8307c638",
         "line": "2",
         "class": "1",
         "was": "and",
@@ -259,6 +311,8 @@
       },
       {
         "file": "length.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "585f9271f500741f1a0ae4dd1ae5780e1d680dd241130e4f85b427ed8307c638",
         "line": "22",
         "class": "1",
         "was": "not left and j!=start",
@@ -267,6 +321,8 @@
       },
       {
         "file": "length.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "585f9271f500741f1a0ae4dd1ae5780e1d680dd241130e4f85b427ed8307c638",
         "line": "38",
         "class": "1",
         "was": "left or num_parse_f64(fragment.take(start)).status==0",
@@ -275,6 +331,8 @@
       },
       {
         "file": "motion.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "eaa5e8323bd61f21a3cc804cc3d6d18e5233eee5684427894905fd620eece0bc",
         "line": "46",
         "class": "1",
         "was": "code==1",
@@ -283,6 +341,8 @@
       },
       {
         "file": "motion.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "eaa5e8323bd61f21a3cc804cc3d6d18e5233eee5684427894905fd620eece0bc",
         "line": "86",
         "class": "1",
         "was": "not",
@@ -291,6 +351,8 @@
       },
       {
         "file": "motion.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "eaa5e8323bd61f21a3cc804cc3d6d18e5233eee5684427894905fd620eece0bc",
         "line": "106",
         "class": "1",
         "was": "cl_graphics_eq(s: name,t: b\"-exact-exit-animation\")",
@@ -299,15 +361,9 @@
       },
       {
         "file": "choices.lsrk",
-        "line": "46",
-        "class": "1",
-        "was": "op==1",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "choices.lsrk",
-        "line": "113",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "d653c8df4b1a64a17c2345b72578687f7568ced4c7a7f716f1271977affb581f",
+        "line": "16",
         "class": "1",
         "was": "or",
         "became": "and",
@@ -315,14 +371,28 @@
       },
       {
         "file": "choices.lsrk",
-        "line": "201",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "d653c8df4b1a64a17c2345b72578687f7568ced4c7a7f716f1271977affb581f",
+        "line": "18",
         "class": "1",
-        "was": "==",
-        "became": "!=",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "choices.lsrk",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "d653c8df4b1a64a17c2345b72578687f7568ced4c7a7f716f1271977affb581f",
+        "line": "96",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
         "result": "refused"
       },
       {
         "file": "frames.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "e398faa7ff3185e6fceee68f12066472ee45617f64ac0cf9178c7dd67b803138",
         "line": "59",
         "class": "1",
         "was": "or",
@@ -331,6 +401,8 @@
       },
       {
         "file": "frames.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "e398faa7ff3185e6fceee68f12066472ee45617f64ac0cf9178c7dd67b803138",
         "line": "115",
         "class": "1",
         "was": "resolved!=0",
@@ -339,6 +411,8 @@
       },
       {
         "file": "frames.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "e398faa7ff3185e6fceee68f12066472ee45617f64ac0cf9178c7dd67b803138",
         "line": "188",
         "class": "1",
         "was": ">=",
@@ -347,6 +421,8 @@
       },
       {
         "file": "compose.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "196dc2bb98b7ba08dab6d42e52265256fe0d990e73c3c832b15b20cb3497a772",
         "line": "80",
         "class": "1",
         "was": "j!=CL_NONE",
@@ -355,6 +431,8 @@
       },
       {
         "file": "compose.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "196dc2bb98b7ba08dab6d42e52265256fe0d990e73c3c832b15b20cb3497a772",
         "line": "188",
         "class": "1",
         "was": "ids[k]==CL_NONE",
@@ -363,6 +441,8 @@
       },
       {
         "file": "compose.lsrk",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "196dc2bb98b7ba08dab6d42e52265256fe0d990e73c3c832b15b20cb3497a772",
         "line": "210",
         "class": "1",
         "was": "==",
@@ -376,27 +456,115 @@
       "passed": 205,
       "failed": 0,
       "ignored": 3,
-      "in_svg": true
+      "in_svg": true,
+      "calls": [
+        "cl_svg",
+        "cl_svg_animation_reason",
+        "cl_svg_check_authored_names",
+        "cl_svg_checks",
+        "cl_svg_coerce_lengths",
+        "cl_svg_compose_animation",
+        "cl_svg_constant_children",
+        "cl_svg_content_error",
+        "cl_svg_declare_keyframes",
+        "cl_svg_each_literal",
+        "cl_svg_frame_duplicate",
+        "cl_svg_frames",
+        "cl_svg_hoist",
+        "cl_svg_in_svg",
+        "cl_svg_is_element",
+        "cl_svg_length",
+        "cl_svg_motion",
+        "cl_svg_numeric_part",
+        "cl_svg_only_prop",
+        "cl_svg_timeline_bound",
+        "cl_symbols",
+        "cl_symbols_ink",
+        "cl_symbols_tint"
+      ]
     },
     "exact-core-eval": {
       "passed": 25,
       "failed": 0,
       "ignored": 0,
-      "in_svg": true
+      "in_svg": true,
+      "calls": [
+        "cl_svg_check_authored_names",
+        "cl_svg_coerce_lengths",
+        "cl_svg_compose_animation",
+        "cl_svg_content_error",
+        "cl_svg_hoist",
+        "cl_svg_in_svg",
+        "cl_svg_is_element",
+        "cl_symbols_ink"
+      ]
     },
     "exact-explore-engine-findings": {
       "passed": 18,
       "failed": 0,
       "ignored": 0,
-      "in_svg": true
+      "in_svg": true,
+      "calls": [
+        "cl_svg",
+        "cl_svg_check_authored_names",
+        "cl_svg_checks",
+        "cl_svg_coerce_lengths",
+        "cl_svg_compose_animation",
+        "cl_svg_content_error",
+        "cl_svg_hoist",
+        "cl_svg_in_svg",
+        "cl_svg_is_element",
+        "cl_svg_only_prop",
+        "cl_svg_timeline_bound",
+        "cl_symbols_ink"
+      ]
     },
-    "adapter_vectors": 2669,
+    "adapter_vectors": 2684,
+    "bypass_rejected": [
+      "cl_svg",
+      "cl_svg_animation_reason",
+      "cl_svg_check_authored_names",
+      "cl_svg_checks",
+      "cl_svg_coerce_lengths",
+      "cl_svg_compose_animation",
+      "cl_svg_constant_children",
+      "cl_svg_content_error",
+      "cl_svg_declare_keyframes",
+      "cl_svg_each_literal",
+      "cl_svg_frame_duplicate",
+      "cl_svg_frames",
+      "cl_svg_hoist",
+      "cl_svg_in_svg",
+      "cl_svg_is_element",
+      "cl_svg_is_length_prop",
+      "cl_svg_length",
+      "cl_svg_length_text",
+      "cl_svg_motion",
+      "cl_svg_numeric_part",
+      "cl_svg_only_prop",
+      "cl_svg_plain",
+      "cl_svg_refused_tag",
+      "cl_svg_timeline_bound",
+      "cl_svg_unset_as",
+      "cl_symbols",
+      "cl_symbols_apple",
+      "cl_symbols_constant",
+      "cl_symbols_ink",
+      "cl_symbols_literals",
+      "cl_symbols_tint"
+    ],
+    "generated_per_parser": 1000000,
+    "seed": 1254,
     "commands": [
-      "rustc --edition=2024 --crate-type=rlib --crate-name cl_ffi abi/graphics.rs -O -L . -l static=graphics -o $WORK/libcl_ffi.rlib",
+      "rustc --edition=2024 --crate-type=rlib --crate-name cl_ffi bindings.rs -O -L . -l static=graphics -o $WORK/libcl_ffi.rlib",
       "cargo test --offline --locked --no-fail-fast -p contract-lower",
       "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
       "cargo test --offline --locked --no-fail-fast -p exact-explore-engine --test findings",
-      "cargo test --offline --locked -p contract-lower --lib graphics_ -- --nocapture --test-threads=1"
-    ]
+      "cargo test --offline --locked -p contract-lower --lib graphics_ -- --nocapture --test-threads=1",
+      "$CARGO_TARGET_DIR/debug/build/contract-lower/<hash>/out/contract_lower-<hash> graphics_inputs::fixtures::constant_svg_conditions_keep_state_owners_in_every_arm --nocapture --test-threads=1"
+    ],
+    "generator_sha256": "d5967a9425b7881861556df31e674f09ac080a839866d5e6bf75cf61b167e0b6",
+    "abi_sha256": "2ae4d3b801c346b0b60f6fb441504827b5b138721199df625918a49414b08a25",
+    "bindings_sha256": "45479e8b956a1b863b0cab2579bd631f970557ccccaf363c484d4bf4d240d803"
   }
 }

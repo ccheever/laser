@@ -15,13 +15,16 @@ def apply(dest):
         s=s[:i]+'\n        '+body+s[s.index('\n    }',i):]
     span('struct StyleNode {','    props: PropList,','#[derive(Default)]\nstruct StyleNode {\n')
     span('    by_id: HashMap','    document_style:', '    graph: Graph,\n')
-    span('            by_id: HashMap','            document_style:', '            graph: Graph::default(),\n')
+    s=s.replace("    display_scale: f32,", "    settings: k::KsTreeSettings,")
+    s=s.replace("ios_starts: OnceLock<Vec<StyleProps>>", "ios_starts: TextCache")
     span('static HEADER_START:', 'impl StyleTree {')
-    span('    pub fn apply(', '    pub fn node_by_key(')
-    span('    pub fn find_by_id(', '    pub fn find_first_by_test_id(')
-    span('    pub fn env_with_root_insets(', '    /// Update the environment')
-    span('    /// All `<option>` choices', '\n}\n')
+    span('    /// Create an empty style tree', '    /// Alias for')
+    span('    /// Environment populated with root', '    /// Update the environment')
+    span('    /// Find all node ids', '\n}\n')
     s=s.replace('self.tree.nodes[s].id','self.tree.graph.record(s).id')
+    s=s.replace("    env: Env,", "    env: Page,")
+    method('env', 'self.env.read()')
+    method('set_env', 'self.env=Page::install(env); self.resolve_relative();')
     method('children','self.tree.graph.children(self.idx).to_vec()')
     method('child_nodes', '''let tree=self.tree;
         let ids=tree.graph.children(self.idx);
@@ -39,7 +42,10 @@ def apply(dest):
         for &i in &ids[..n as usize]{
             let id=StyleId::from_bit(i as u32).unwrap();
             let src=self.tree.computed_source(self.idx,id);
-            if src.mask.has(id){out.copy_rows(src,StyleMask::of(id))}
+            let mut selected=StyleMask::EMPTY;
+            if k::ks_tree_transfer(id.bit(),&src.mask.words,&mut selected.words).unwrap(){
+                out.copy_rows(src,selected)
+            }
         }
         out''')
-    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','tree','cascade','starts','initial','queries')))
+    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','tree','cascade','starts','initial','queries','document','page')))

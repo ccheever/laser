@@ -1,0 +1,126 @@
+pub fn test_la_grid_fragment_prefixes() -> bool:
+	facets fuel
+	return la_grid_test_prefix(0) and la_grid_test_prefix(1) and la_grid_test_prefix(2) and la_grid_test_prefix(3) and la_grid_test_prefix(4) and la_grid_test_prefix(5)
+
+fn la_grid_test_prefix(stop: u32) -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 29]=fixed_new()
+	var rows: FixedArray[u64, 130]=fixed_new()
+	var fifo: FixedArray[u64, 7]=fixed_new()
+	var held: Arena[LaGridFragment]=arena_new(0)
+	let arena=la_fragment_arena_default(session: 0x200000003, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice())
+	let queue=la_fragment_arena_release_queue(arena)
+	var stack=la_grid_holds(arena)
+	if stack.session!=arena.session or stack.count!=0: return false
+	for i in 0..<stop:
+		let id=la_graph_allocate(edit slots: slots.as_mut_slice())
+		if id!=i: return false
+		rows[26*i+1]=as_u64(i)+15
+		let value=la_grid_fragment(arena:, id:)
+		if not la_grid_retain(arena:, edit slots: slots.as_mut_slice(), edit stack:, edit held:, value:): return false
+		if held.at(i).id!=i or held.at(i).session!=arena.session or slots[7+i*5]!=2: return false
+		if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id:): return false
+	if stack.count!=stop or la_grid_cancel_fragments(arena:, queue:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit stack:, edit held:, limit: 0)!=0: return false
+	for i in 0..<stop:
+		if la_grid_cancel_fragments(arena:, queue:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit stack:, edit held:, limit: 1)!=1: return false
+		if stack.count!=stop-i-1 or held.at(stack.count).id!=LA_GRAPH_NONE or fifo[i+1]!=0x100000000+as_u64(stack.count): return false
+	if la_grid_cancel_fragments(arena:, queue:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit stack:, edit held:, limit: 1)!=0: return false
+	if la_fragment_arena_fragment_count(slots.as_slice())!=stop: return false
+	return la_grid_test_retire(arena:, queue:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), stop:)
+
+fn la_grid_test_retire(arena: LaFragmentArena, queue: LaReleaseQueue, edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64], stop: u32) -> bool:
+	facets fuel
+	var ids: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<stop:
+		let id=stop-i-1
+		let value=la_grid_fragment(arena:, id:)
+		if la_grid_retire(arena:, queue:, edit slots: slots, rows: rows.take(id*26+25), edit fifo: fifo, value:, inline_ids: ids.as_slice().take(0)): return false
+		if not la_grid_retire(arena:, queue:, edit slots: slots, rows: rows.take(id*26+26), edit fifo: fifo, value:, inline_ids: ids.as_slice().take(0)): return false
+		if la_fragment_arena_contains(slots: slots, id:): return false
+	let none=LaOptionalId(present: false, id: 0)
+	for i in 0..<stop:
+		let work=la_graph_front(fifo)
+		if work!=0x200000000+as_u64(stop-i-1)+15: return false
+		if not la_graph_complete(edit fifo: fifo, request: work, first: none, second: none, directory: false): return false
+	if not la_release_queue_is_empty(fifo) or la_fragment_arena_fragment_count(slots)!=0: return false
+	return true
+
+pub fn test_la_grid_fragment_retry() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 14]=fixed_new()
+	var rows: FixedArray[u64, 52]=fixed_new()
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	var more: FixedArray[u64, 6]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var held: Arena[LaGridFragment]=arena_new(0)
+	let arena=la_fragment_arena_default(session: 12, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice())
+	let queue=la_fragment_arena_release_queue(arena)
+	var stack=la_grid_holds(arena)
+	let child=la_graph_allocate(edit slots: slots.as_mut_slice())
+	let root=la_graph_allocate(edit slots: slots.as_mut_slice())
+	rows[30]=1
+	rows[47]=0x100000009
+	let value=la_grid_fragment(arena:, id: root)
+	let wrong=LaGridFragment(session: 3, id: root)
+	let foreign=LaReleaseQueue(session: 3)
+	if la_grid_retain(arena:, edit slots: slots.as_mut_slice(), edit stack:, edit held:, value: wrong): return false
+	if la_grid_retain(arena:, edit slots: slots.as_mut_slice().take_mut(9), edit stack:, edit held:, value:): return false
+	if la_grid_retain(arena:, edit slots: slots.as_mut_slice(), edit stack:, edit held:, value: la_grid_fragment(arena:, id: 4)): return false
+	if not la_grid_retain(arena:, edit slots: slots.as_mut_slice(), edit stack:, edit held:, value:): return false
+	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: root): return false
+	let _=la_graph_append(edit fifo: fifo.as_mut_slice(), tag: LA_GRAPH_SPACE, id: 7)
+	if la_grid_release(arena:, queue:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit stack:, edit held:): return false
+	let none=LaOptionalId(present: false, id: 0)
+	if not la_graph_complete(edit fifo: fifo.as_mut_slice(), request: 0x200000007, first: none, second: none, directory: false): return false
+	if stack.count!=1 or slots[12]!=1: return false
+	if la_grid_release(arena:, queue: foreign, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit stack:, edit held:): return false
+	if la_grid_release(arena:, queue:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(1), edit stack:, edit held:): return false
+	if not la_grid_release(arena:, queue:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit stack:, edit held:): return false
+	if la_grid_retire(arena:, queue:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), value:, inline_ids: ids.as_slice()): return false
+	if not la_graph_grow_queue(old: fifo.as_slice(), edit fresh: more.as_mut_slice()): return false
+	if la_grid_retire(arena:, queue:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: more.as_mut_slice(), value: wrong, inline_ids: ids.as_slice()): return false
+	if la_grid_retire(arena:, queue:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: more.as_mut_slice(), value: la_grid_fragment(arena:, id: child), inline_ids: ids.as_slice()): return false
+	if not la_grid_retire(arena:, queue:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: more.as_mut_slice(), value:, inline_ids: ids.as_slice()): return false
+	if more[2]!=0x200000000 or more[3]!=0x300000009 or more[4]!=0x100000000 or slots[8]!=1: return false
+	if not la_graph_complete(edit fifo: more.as_mut_slice(), request: 0x200000000, first: none, second: none, directory: false): return false
+	if not la_graph_complete(edit fifo: more.as_mut_slice(), request: 0x300000009, first: none, second: none, directory: false): return false
+	let drained=la_release_queue_drain(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: more.as_mut_slice(), limit: 2)
+	return drained.spent==1 and drained.request==0x200000000 and slots[1]==0 and stack.count==0
+
+pub fn test_la_grid_fragment_limits() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var held: Arena[LaGridFragment]=arena_new(0)
+	var short: Arena[LaGridFragment]=arena_new(1)
+	let arena=la_fragment_arena_default(session: 12, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice())
+	let queue=la_fragment_arena_release_queue(arena)
+	var stack=la_grid_holds(arena)
+	let id=la_graph_allocate(edit slots: slots.as_mut_slice())
+	let value=la_grid_fragment(arena:, id:)
+	slots[3]=2
+	if la_grid_slots(arena:, slots: slots.as_slice()): return false
+	slots[3]=1
+	if la_grid_slots(arena:, slots: slots.as_slice().take(4)): return false
+	fifo[0]=2
+	if la_grid_fifo(arena:, queue:, fifo: fifo.as_slice()): return false
+	fifo[0]=0x100000000
+	if la_grid_fifo(arena:, queue:, fifo: fifo.as_slice()): return false
+	fifo[0]=0
+	stack.session=3
+	if la_grid_retain(arena:, edit slots: slots.as_mut_slice(), edit stack:, edit held:, value:): return false
+	stack.session=12
+	stack.count=1
+	if la_grid_retain(arena:, edit slots: slots.as_mut_slice(), edit stack:, edit held:, value:): return false
+	stack.count=0
+	let first=la_grid_retain(arena:, edit slots: slots.as_mut_slice(), edit stack:, edit held: short, value:)
+	if first:
+		if stack.count!=1 or slots[7]!=2: return false
+		if la_grid_retain(arena:, edit slots: slots.as_mut_slice(), edit stack:, edit held: short, value:): return false
+		if not la_grid_release(arena:, queue:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit stack:, edit held: short): return false
+	if slots[7]!=1 or stack.count!=0: return false
+	let _=la_graph_append(edit fifo: fifo.as_mut_slice(), tag: LA_GRAPH_CHUNK, id: 33)
+	if la_grid_retire(arena:, queue:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), value:, inline_ids: ids.as_slice().take(0)): return false
+	return slots[7]==1 and fifo[1]==0x700000021

@@ -1,0 +1,60 @@
+{
+  "groups": [
+    "checks",
+    "archive",
+    "sources",
+    "waits",
+    "carriers",
+    "transport",
+    "jobs",
+    "editing",
+    "inspect"
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "commands": [
+    "$LASER --version",
+    "$LASER verify session.lsrk --target=native64 --lean --json",
+    "$LASER verify session.lsrk --target=wasm32 --lean --json",
+    "$LASER build session.lsrk --lean --release --emit-abi . --static-lib libsession.a",
+    "$LASER build session.lsrk --lean --release --target=wasm32 -o session.wasm",
+    "$LASER test suite.lsrk --pilot-fuel 300000000 --json",
+    "$LASER build suite.lsrk --lean --release --target=wasm32 -o suite.wasm",
+    "node $GROUP/oracle/wasm.js suite.wasm"
+  ],
+  "inputs": {
+    "abandoned.lsrk": "c36f78a4881a1b5de6293fcd9c56939caf77b039a48a02a0c5bbfe2faf14c06c",
+    "board.lsrk": "bd313ac48a9adbf2ddea799a9321ac126f9c3e88c582129541c369d23602c9d0",
+    "borrows.lsrk": "e84f9d5851d92cbcf8703bf3ced3ebaaaa0636d70607549059114c681e7430d3",
+    "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+    "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "host_revision.lsrk": "664b87e10979a80765ba080fd61ca6179cac1ea8d6321c416035581b0375c226",
+    "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "source_index.lsrk": "761858deb7e23c18044544f718488cee572baa15672406501e06e7b92ee14179",
+    "source_path.lsrk": "2efd233454c781d3ef17a4df1ce39c853d55f346823522c48225c61ed75b1e28",
+    "spill_handle.lsrk": "6a816dd75399d77eaf0c14f2b69625e8e52b2daaede5f1aaab5e2835fda25c77",
+    "staged.lsrk": "6ad226ef94b83018602c919137815ebc020cfd1315ab3431559356cb589aa023",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
+  },
+  "sha256": "cc315845cc34afc958e94a55dd5d912ca85df0775ada62b12b28ef64092a8027",
+  "native64": {
+    "approved": 4166,
+    "residual": 2555
+  },
+  "wasm32": {
+    "approved": 4166,
+    "residual": 2555
+  },
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "inspect_cases": 192,
+  "inspect_wasm": 192
+}

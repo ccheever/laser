@@ -1,0 +1,47 @@
+pub fn test_lc_next_line() -> bool:
+	facets fuel
+	var row: FixedArray[u32, 3]=fixed_new()
+	if lc_representatives_next(file: b"x", offset: 0, edit row: row.as_mut_slice())!=1: return false
+	if row[0]!=0 or row[1]!=1 or row[2]!=1: return false
+	let file=b"#a\r\n#b\n\n #c\r\nD\r"
+	if lc_representatives_next(file:, offset: 0, edit row: row.as_mut_slice())!=1: return false
+	if row[0]!=7 or row[1]!=7 or row[2]!=8: return false
+	if lc_representatives_next(file:, offset: 8, edit row: row.as_mut_slice())!=1: return false
+	if row[0]!=8 or row[1]!=11 or row[2]!=13: return false
+	if lc_representatives_next(file:, offset: 13, edit row: row.as_mut_slice())!=1: return false
+	if row[0]!=13 or row[1]!=15 or row[2]!=15: return false
+	if lc_representatives_next(file:, offset: 15, edit row: row.as_mut_slice())!=0: return false
+	if lc_representatives_next(file:, offset: 16, edit row: row.as_mut_slice())!= -2: return false
+	if lc_representatives_next(file: b"\xff", offset: 0, edit row: row.as_mut_slice())!= -2: return false
+	if lc_representatives_next(file: b"#end", offset: 0, edit row: row.as_mut_slice())!=0: return false
+	var short: FixedArray[u32, 2]=fixed_new()
+	return lc_representatives_next(file:, offset: 0, edit row: short.as_mut_slice())== -1
+
+pub fn test_lc_seed_limits() -> bool:
+	facets fuel
+	var x: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var short: FixedArray[u8, 7]=fixed_new()
+	if lc_representatives_seed(field: b"+18446744073709551615", edit seed: x.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if x[0]!=18446744073709551615: return false
+	if lc_representatives_seed(field: b"0", edit seed: x.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or x[0]!=0: return false
+	if lc_representatives_seed(field: b"-1", edit seed: x.as_mut_slice(), edit dst: short.as_mut_slice())!= -1: return false
+	if lc_representatives_seed(field: b"18446744073709551616", edit seed: x.as_mut_slice(), edit dst: dst.as_mut_slice())!=8: return false
+	if not dst.as_slice().eq_at(0,b"bad seed"): return false
+	return lc_representatives_seed(field: b"", edit seed: x.as_mut_slice().tail_mut(1), edit dst: dst.as_mut_slice())== -1
+
+pub fn test_lc_frame_text() -> bool:
+	facets fuel
+	var rows: FixedArray[i32, 35]=fixed_new()
+	var dst: FixedArray[u8, 3]=fixed_new()
+	var short: FixedArray[u8, 2]=fixed_new()
+	rows[0]=2
+	if lc_representatives_frames(rows: rows.as_slice(), edit dst: short.as_mut_slice())!= -1: return false
+	if lc_representatives_frames(rows: rows.as_slice().take(34), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_representatives_frames(rows: rows.as_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"- -"): return false
+	var full: FixedArray[u8, 16]=fixed_new()
+	rows[1]=9
+	rows[14]=35
+	if lc_representatives_frames(rows: rows.as_slice(), edit dst: full.as_mut_slice())!=16: return false
+	return full.as_slice().eq_at(0,b"0,0,0,0,0,0;i= -")

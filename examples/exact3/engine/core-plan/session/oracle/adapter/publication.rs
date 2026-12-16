@@ -32,17 +32,6 @@ impl TypeCheck {
             extra.resize(size, 0);
         }
     }
-
-    pub(super) fn write(&self, p: &super::Plan, ty: exact_plan::TypesId, v: &super::Value) -> Result<(), exact_core_eval::ValueError> {
-        use exact_core_eval::ValueError;
-        Err(match self.check(p, 1, ty, v) {
-            0 => return Ok(()),
-            1 => ValueError::Type,
-            2 => ValueError::NonFinite,
-            3 => ValueError::StringTooLong,
-            n => panic!("write status {n}"),
-        })
-    }
 }
 
 pub(super) fn fold(
@@ -65,17 +54,9 @@ pub(super) fn fold(
     (slots, (status >> 32).checked_sub(1).map(|pos| pos as usize))
 }
 
-pub(super) fn access(kind: u32, allowed: bool, linked: bool, book: bool, root: bool, local: bool,
-                     slot: u32, fields: &[u64]) -> u32 {
-    let code = native::ffi::cp_session_access(kind, allowed, linked, book, root, local,
-                                              u64::from(slot), fields).unwrap();
-    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-        std::eprintln!("K access {kind} {code}");
-    }
-    code
-}
+include!("declarations.rs");
 
-pub(super) fn demands(rows: Vec<(usize, super::Demand)>) -> super::BTreeMap<usize, super::Demand> {
+fn demand_rows(rows: Vec<(usize, super::Demand)>) -> Vec<u64> {
     use super::Demand::*;
     if rows.is_empty() { return Default::default(); }
     let table = [Observe, More, Retry, MoreOrRetry, Refresh];
@@ -90,7 +71,7 @@ pub(super) fn demands(rows: Vec<(usize, super::Demand)>) -> super::BTreeMap<usiz
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
         std::eprintln!("K demands {keys:?} {tags:?} {out:?}");
     }
-    out.chunks_exact(2).map(|pair| (usize::try_from(pair[0]).unwrap(), table[pair[1] as usize])).collect()
+    out
 }
 
 pub(super) fn alias_sources(id: u32, deriving: u32, kind: u32, linked: bool) -> u32 {
@@ -262,4 +243,77 @@ pub(super) fn region_changes(input:impl ExactSizeIterator<Item=usize>,tick:bool,
         std::eprintln!("K region change {raw:?} {keys:?} {ids:?} {}",hit as u8);
     }
     Ok((keys.into_iter().map(|k|k as usize).collect(),hit))
+}
+
+// Project the core's chosen variant and the exact UTF-8 bytes copied
+// by that provider. A slot trap carries typedness in place of a code.
+pub(super) fn boundary(
+    status: u32, action: Option<&str>, name: &str, typed: Option<bool>,
+) -> super::ActionError {
+    use super::ActionError;
+    let mut dst = vec![0; name.len() + action.unwrap_or_default().len()];
+    let result = if let Some(typed) = typed {
+        native::ffi::cp_session_slot_fault(typed, name.as_bytes(), &mut dst)
+    } else {
+        native::ffi::cp_session_fault(
+            status, action.is_some(), action.unwrap_or_default().as_bytes(), name.as_bytes(), &mut dst,
+        )
+    }.unwrap();
+    let split = (result >> 32) as usize;
+    dst.truncate(split + name.len());
+    let mut action = String::from_utf8(dst).unwrap();
+    let name = action.split_off(split);
+    match result as u32 {
+        3 => ActionError::Core(super::CoreVerdict::ResourceExhausted),
+        5 => ActionError::ArgumentType { action, param: name },
+        6 => ActionError::NonFiniteValue { name },
+        8 => ActionError::SlotType { slot: name },
+        9 => ActionError::StringTooLong { name },
+        tag => panic!("action fault {tag}"),
+    }
+}
+
+// No target or typed payload outlives the borrowed turn. A terminal
+// reply is either the requested destination or the exact refusal.
+pub(super) struct ReplyDoor([u32; 4]);
+
+impl ReplyDoor {
+    pub(super) fn new(selection: u32, data: bool, offer: u32) -> Result<Self, super::ActionError> {
+        let mut cursor = Self([0; 4]);
+        let request = native::ffi::cp_session_door(selection, data, offer, &mut cursor.0).unwrap();
+        cursor.accept(request)?;
+        Ok(cursor)
+    }
+
+    pub(super) fn step(&self) -> u32 { self.0[0] }
+    pub(super) fn account(&self) -> bool { self.0[3] != 0 }
+
+    pub(super) fn answer(&mut self, answer: u32, source: &[u8]) -> Result<(), super::ActionError> {
+        let op = self.step();
+        #[cfg(test)]
+        if op == 4 && std::env::var("CP_DOOR_FAULT").as_deref() == Ok("skip") {
+            return Err(super::ActionError::MissingRouter);
+        }
+        let request = native::ffi::cp_session_door_reply(op, answer, source, &mut self.0).unwrap();
+        #[cfg(test)]
+        if op == 4 && std::env::var("CP_DOOR_FAULT").as_deref() == Ok("reply") {
+            self.0[0] = 13;
+            return self.accept(13);
+        }
+        self.accept(request)
+    }
+
+    fn accept(&self, request: u32) -> Result<(), super::ActionError> {
+        use super::{ActionError, CoreVerdict};
+        use exact_core::door::DoorVerdict;
+        assert_eq!(request, self.step());
+        match request {
+            1..=6 | 14..=17 => Ok(()),
+            10 => Err(ActionError::MissingRouter),
+            11 => Err(ActionError::Core(CoreVerdict::Door(DoorVerdict::InvalidIdentity))),
+            12 => Err(ActionError::Core(CoreVerdict::Door(DoorVerdict::WrongClass))),
+            13 => Err(ActionError::Core(CoreVerdict::ResourceExhausted)),
+            other => panic!("invalid reply cursor {other}"),
+        }
+    }
 }

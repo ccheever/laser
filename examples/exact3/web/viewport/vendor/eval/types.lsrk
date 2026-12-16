@@ -57,6 +57,7 @@ record CeFrame:
 	operand: u64
 	pc: u64
 	wide: bool
+	checked_wire: bool
 	op: u32
 	next: u32
 	end: u32

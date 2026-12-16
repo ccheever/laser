@@ -1,0 +1,49 @@
+// One directory watcher owns its queue and two discovery-order lists.
+// Platform 0 polls metadata, 1 uses kqueue, 2 uses inotify. Host file
+// tokens are opaque. UINT32_MAX denotes an unopened queue.
+pub record AtDirWatch:
+	platform: u32
+	queue: u32
+	entries: u32
+	symlinks: u32
+	closing: u32
+
+pub fn at_dir_watch_new(platform, entries, symlinks: u32) -> AtDirWatch:
+	requires entries!=4294967295
+	requires symlinks!=4294967295
+	return AtDirWatch(platform:, queue: 4294967295, entries:, symlinks:, closing: 0)
+
+pub fn at_dir_watch_find(rows: Arena[AtDirWatch], queue: u32) -> u32:
+	facets no_gc, fuel
+	requires queue!=4294967295
+	for i in 0..<rows.len:
+		if rows.at(i).queue==queue: return i
+	return 4294967295
+
+pub fn at_dir_watch_attach(edit row: AtDirWatch, queue: u32) -> bool:
+	if row.platform==0 or row.platform>2: return false
+	if queue==4294967295 or row.queue!=4294967295: return false
+	row.queue=queue
+	return true
+
+// Poll result: 0 done, 1 retry, 2 consume batch, 3 propagate error.
+pub fn at_dir_watch_poll(row: AtDirWatch, error: i32, count: u32) -> u32:
+	if row.queue==4294967295: return 0
+	if error==4: return 1
+	if row.platform==2 and error==11: return 0
+	if error!=0: return 3
+	if count==0: return 0
+	return 2
+
+// Close each Darwin directory before the shared queue. Linux watch
+// descriptors are not file descriptors. Consume the queue exactly once.
+pub fn at_dir_watch_close(edit row: AtDirWatch, handles: Slice[u32]) -> u32:
+	facets no_gc
+	if row.queue==4294967295: return 4294967295
+	if row.platform==1 and row.closing<handles.len:
+		let file=handles[row.closing]
+		row.closing+=1
+		return file
+	let file=row.queue
+	row.queue=4294967295
+	return file

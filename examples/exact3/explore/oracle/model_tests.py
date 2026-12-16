@@ -3,6 +3,7 @@ from pathlib import Path
 import json,os,subprocess as sp,sys
 from portable import work
 target=work/'workspace'
+(work/'faults.txt').unlink(missing_ok=True)
 def run(*cmd):
     return sp.run(cmd,cwd=target,text=True,capture_output=True)
 source=target/'explore/src/search.rs'
@@ -27,8 +28,15 @@ try:
     assert len(executables)==1
     binary=executables[0]
     (work/'model-test-path').write_text(binary)
-    r=run(binary,'--test-threads=1','--nocapture')
+    # The adapter logs each K/subject dialogue; oracle/faults.py turns them
+    # into the K transcripts that oracle/faults.txt must equal.
+    log=work/'transcripts.txt'
+    log.unlink(missing_ok=True)
+    r=sp.run([binary,'--test-threads=1','--nocapture'],cwd=target,text=True,capture_output=True,
+             env=dict(os.environ,EXPLORE_TRANSCRIPTS=str(log)))
     (work/'model-tests.log').write_text(r.stdout+r.stderr)
+    from faults import select
+    (work/'faults.txt').write_text(select(log.read_text() if log.exists() else ''))
     print(r.stdout[-900:],r.stderr[-900:])
     sys.exit(r.returncode)
 finally:

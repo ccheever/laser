@@ -74,3 +74,16 @@ fn cp_test_timer_mounted() -> bool:
 			if status!=8: return false
 		if i<2 and timers.len!=0: return false
 	return timers.len==12
+
+fn cp_timer_fault_trace(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let split=as_u32(msg[0])
+	if split>=key.len: return 8
+	let text=key.take(split)
+	let expected=key.tail(split)
+	var dst: FixedArray[u8,255]=fixed_new()
+	if cp_timer_boot_error(trap: args, text:, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=CE_SPACE: return 8
+	let n=cp_timer_boot_error(trap: args, text:, edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=expected.len or not dst.as_slice().eq_at(0,expected): return 8
+	msg[0]=as_u64(n)
+	return 0

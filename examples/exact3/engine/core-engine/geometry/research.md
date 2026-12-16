@@ -95,3 +95,10 @@ rejected both numeric cases. Using kind zero with no bytes for numbers
 and kind one with the exact string payload for strings corrected the
 transport. Reversing the own-key check failed all eight vectors.
 The group uses unchanged declaration sources from contract/lower.
+
+Geometry's Cargo builds and the public adapter originally shared the
+parent's stock target directory. Cargo serializes compilations, but
+a later feature build can replace a library at a path a separate
+rustc driver has already recorded. The next geometry run will use a
+dedicated target under its own work directory. Its two flag sets,
+cargo commands, source pin and expected observations stay the same.

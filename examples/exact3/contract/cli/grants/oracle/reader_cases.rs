@@ -8,6 +8,11 @@ mod examples {
 mod cli_k;
 #[cfg(sweep)]
 mod reader;
+#[cfg(sweep)]
+#[path = "abi/collect.rs"]
+mod collect;
+#[cfg(sweep)]
+include!("collect_cases.rs");
 
 fn hex(s: &str) -> String {
     s.bytes().map(|b| format!("{b:02x}")).collect()
@@ -298,6 +303,7 @@ fn sweep() {
     let mut r = Rng(SEED);
     let (mut lex, mut escape, mut keys, mut malformed) = (0, 0, 0, 0);
     let mut cases = 0;
+    let mut batch = Batch::default();
     for i in 0..1_000_000 {
         cases += 1;
         let ts = r.choose(2) == 1;
@@ -395,6 +401,7 @@ fn sweep() {
             );
         }
         let a = reference::literals(&s, ts);
+        batch.append(i, s.as_bytes(), ts, a.as_deref());
         let b = reader::literals(&s, ts);
         assert_eq!(
             a.as_ref().map(|l| l.len()),
@@ -553,6 +560,7 @@ fn sweep() {
                 .unwrap(),
                 -3
             );
+            batch.append(i, &bytes, ts, None);
             malformed += 1;
         }
     }

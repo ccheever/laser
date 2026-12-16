@@ -14,6 +14,8 @@ def summarize(record,label,args,out,status):
     for i,k in enumerate(('passed','failed','ignored')):
         run[k]=sum(int(row[i]) for row in results)
     print(label,run['passed'],'passed',run['failed'],'failed',flush=True)
+    run['failures']=sorted(re.findall(r'^test (\S+) \.\.\. FAILED$',out,re.M))
+    assert len(run['failures'])==run['failed']
     if label.endswith('-clipboard'):
         run['RUSTFLAGS']=''
         assert status==0 and run['passed']>=2 and not run['failed'],out[-1800:]

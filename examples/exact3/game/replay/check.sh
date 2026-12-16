@@ -26,6 +26,7 @@ fi
 python3 oracle/check.py "$@"
 if [[ $# == 0 ]]; then
     python3 oracle/contacts.py
+    python3 oracle/adapter/stock_controls.py
     python3 oracle/cases.py "$S/evidence.json" >"$S/cases.tsv"
     echo "Evidence in $S/evidence.json"
 fi

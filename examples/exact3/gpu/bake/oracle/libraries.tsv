@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owned/libraries.lsrk	9	1	false	true	refused	1	ready: bool=false
+owned/libraries.lsrk	13	1	or	and	refused	1	if ready or not gb_room(index:, cursor: completed, used:, n: src.len): return false
+owned/libraries.lsrk	13	1	false	true	refused	1	if ready or not gb_room(index:, cursor: completed, used:, n: src.len): return false
+owned/libraries.lsrk	13	1	not	(removed)	refused	1	if ready or not gb_room(index:, cursor: completed, used:, n: src.len): return false
+owned/libraries.lsrk	13	1	ready or not gb_room(index:, cursor: completed, used:, n: src.len)	true	refused	1	if ready or not gb_room(index:, cursor: completed, used:, n: src.len): return false
+owned/libraries.lsrk	16	1	offset==0	false	refused	1	if offset==0:
+owned/libraries.lsrk	16	1	==	!=	refused	1	if offset==0:
+owned/libraries.lsrk	16	1	offset==0	true	refused	1	if offset==0:
+owned/libraries.lsrk	17	1	false	true	refused	1	if data.len>=limit or not data.push(0): return false
+owned/libraries.lsrk	17	1	or	and	refused	1	if data.len>=limit or not data.push(0): return false
+owned/libraries.lsrk	17	1	data.len>=limit or not data.push(0)	false	refused	1	if data.len>=limit or not data.push(0): return false
+owned/libraries.lsrk	17	1	data.len>=limit or not data.push(0)	true	refused	1	if data.len>=limit or not data.push(0): return false
+owned/libraries.lsrk	17	1	not	(removed)	refused	1	if data.len>=limit or not data.push(0): return false
+owned/libraries.lsrk	17	1	>=	>	refused	1	if data.len>=limit or not data.push(0): return false
+owned/libraries.lsrk	21	1	last	false	refused	1	if last:
+owned/libraries.lsrk	22	1	true	false	refused	1	ready=true
+owned/libraries.lsrk	24	1	true	false	refused	1	return true
+owned/libraries.lsrk	28	1	!=	==	refused	1	if not ready or completed!=count: return 18446744073709551615
+owned/libraries.lsrk	28	1	not ready or completed!=count	false	refused	1	if not ready or completed!=count: return 18446744073709551615
+owned/libraries.lsrk	28	1	not ready or completed!=count	true	refused	1	if not ready or completed!=count: return 18446744073709551615
+owned/libraries.lsrk	28	1	not	(removed)	refused	1	if not ready or completed!=count: return 18446744073709551615
+owned/libraries.lsrk	28	1	or	and	refused	1	if not ready or completed!=count: return 18446744073709551615
+owned/libraries.lsrk	33	1	not	(removed)	refused	1	if not ready or completed!=count: return false
+owned/libraries.lsrk	33	1	!=	==	refused	1	if not ready or completed!=count: return false
+owned/libraries.lsrk	33	1	not ready or completed!=count	false	refused	2	if not ready or completed!=count: return false
+owned/libraries.lsrk	33	1	or	and	refused	1	if not ready or completed!=count: return false
+owned/libraries.lsrk	33	1	false	true	refused	1	if not ready or completed!=count: return false
+owned/libraries.lsrk	33	1	not ready or completed!=count	true	refused	1	if not ready or completed!=count: return false
+owned/libraries.lsrk	34	1	>	>=	refused	1	if start>used or dst.len>used-start: return false
+owned/libraries.lsrk	34	1	start>used or dst.len>used-start	false	refused	1	if start>used or dst.len>used-start: return false
+owned/libraries.lsrk	34	1	or	and	refused	1	if start>used or dst.len>used-start: return false
+owned/libraries.lsrk	34	1	start>used or dst.len>used-start	true	refused	1	if start>used or dst.len>used-start: return false
+owned/libraries.lsrk	34	1	>	>=	refused	1	if start>used or dst.len>used-start: return false
+owned/libraries.lsrk	34	1	false	true	refused	1	if start>used or dst.len>used-start: return false
+owned/libraries.lsrk	38	1	true	false	refused	1	return true
+owned/libraries.lsrk	42	1	index!=cursor or cursor==4294967295	true	refused	1	if index!=cursor or cursor==4294967295: return false
+owned/libraries.lsrk	42	1	index!=cursor or cursor==4294967295	false	refused	1	if index!=cursor or cursor==4294967295: return false
+owned/libraries.lsrk	42	1	false	true	refused	1	if index!=cursor or cursor==4294967295: return false
+owned/libraries.lsrk	42	1	==	!=	refused	1	if index!=cursor or cursor==4294967295: return false
+owned/libraries.lsrk	43	1	<=	<	refused	1	return n<=4294967295-used

@@ -2,6 +2,7 @@ use super::*;
 use serde_json::{json, Value};
 
 pub(crate) fn vectors(cases: &mut Vec<Value>) {
+    web_records_visitors();
     for stamp in [
         (0, 0, 0, 0),
         (1, 15, 16, 255),
@@ -108,8 +109,13 @@ pub(crate) fn vectors(cases: &mut Vec<Value>) {
             }
             29 => obj["app_data_wasm_sha256"] = json!(null),
             30 => obj["build"]["steps"][0]["inputs"] = json!([{"file":"hello","range":[1,2,3,4]}]),
-            31 => obj["build"]["publication"] = json!({"selection":{"k":"v"},"cache_key":"abc","executable_bytes":123,"bundle_bytes":4,"open_reused":false,"reinstalled":true,"plan_replaced_in_place":{"file":"a","range":[1,2,3,4]},"live_plan_revision":7}),
-            32 => obj["build"]["publication"] = json!({"selection":{},"cache_key":"","executable_bytes":0,"bundle_bytes":0}),
+            31 => {
+                obj["build"]["publication"] = json!({"selection":{"k":"v"},"cache_key":"abc","executable_bytes":123,"bundle_bytes":4,"open_reused":false,"reinstalled":true,"plan_replaced_in_place":{"file":"a","range":[1,2,3,4]},"live_plan_revision":7})
+            }
+            32 => {
+                obj["build"]["publication"] =
+                    json!({"selection":{},"cache_key":"","executable_bytes":0,"bundle_bytes":0})
+            }
             33 => obj["build"]["publication"] = json!({}),
             34 => obj["build"]["steps"][0]["elapsed_ms"] = json!(999),
             35 => obj["build"]["publication"] = json!(false),
@@ -144,6 +150,50 @@ pub(crate) fn vectors(cases: &mut Vec<Value>) {
         null,
         why(out, None, toolchain).unwrap_err()
     ]));
-    fs::remove_file(path).unwrap();
+    fs::remove_file(&path).unwrap();
     cases.push(json!(["missing", why(out, None, toolchain).unwrap_err()]));
+    // The pinned struct visitor accepts positional receipts. Use real
+    // file identities for the query, then normalize the volatile fields.
+    for count in 4..=8 {
+        let mut seq = vec![
+            json!("tool"),
+            json!(request.app.canonicalize().unwrap()),
+            json!(stamp),
+            json!({"target":out.canonicalize().unwrap(),"key":"k","previous_key":null,
+                   "steps":[{"name":"publication","status":"rebuilt","inputs":[]}]}),
+            json!({"a":{"text":"ok"}}),
+            json!("sum"),
+            json!(["/a", "/b"]),
+            json!(false),
+        ];
+        seq.truncate(count);
+        fs::write(&path, serde_json::to_vec(&seq).unwrap()).unwrap();
+        let mut answer = match why(out, Some(&request.app), toolchain) {
+            Ok(build) => serde_json::to_value(build).unwrap(),
+            Err(msg) => json!(msg),
+        };
+        seq[1] = json!("app");
+        seq[2] = json!([0, 1, -1, 2]);
+        seq[3]["target"] = json!("dest");
+        if answer.is_object() {
+            answer["target"] = json!("dest");
+        }
+        cases.push(json!(["receipt", seq, answer]));
+    }
+    // Keep repeated names in the byte stream. Building a Value first
+    // would discard the duplicate before the typed visitor sees it.
+    let doc = r#"{"toolchain":"tool","app":"app","directory":[0,1,-1,2],"inputs":{},"build":{"target":"dest","key":"k","previous_key":null,"publication":null,"steps":[{"name":"publication","status":"rebuilt","reason":null,"elapsed_ms":null,"inputs":[{"file":"a","range":null}]}]}}"#;
+    for field in [
+        r#""previous_key":null"#,
+        r#""publication":null"#,
+        r#""reason":null"#,
+        r#""elapsed_ms":null"#,
+        r#""range":null"#,
+    ] {
+        let data = doc.replace(field, &format!("{field},{field}"));
+        fs::write(&path, &data).unwrap();
+        let err = why(out, None, toolchain).unwrap_err();
+        cases.push(json!(["receipt_raw", data, err]));
+    }
+    fs::remove_file(path).unwrap();
 }

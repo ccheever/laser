@@ -1,9 +1,10 @@
-// Both requests are admitted. Only the kernel expression evaluator
-// distinguishes the valid product from the invalid length product.
+// The same base spelling changes meaning when a design declares it.
+// Both callers need access to the current LowerCx declaration list.
 pub fn test_cl_repro_kernel_scale() -> bool:
   facets no_gc, fuel
   var dst: FixedArray[u8,32]=fixed_new()
-  let a=b"calc(space.md * 2)"
-  let b=b"calc(space.md * 2px)"
-  if cl_scale_request(value: a, mode: 0, edit dst: dst.as_mut_slice())!=a.len: return false
-  return cl_scale_request(value: b, mode: 0, edit dst: dst.as_mut_slice())==b.len
+  let name=b"space.md"
+  let declared=b"\x08\x00\x00\x00\x00\x00\x00\x00space.md"
+  let n=cl_scale_values(text: name, declared: b"", edit dst: dst.as_mut_slice())
+  if n==0 or n>32: return false
+  return cl_scale_values(text: name, declared:, edit dst: dst.as_mut_slice())==0

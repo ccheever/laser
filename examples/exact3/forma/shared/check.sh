@@ -12,4 +12,4 @@ mkdir -p "$TMPDIR"
 if [[ "${1:-}" == audit ]]; then shift; exec python3 oracle/group_audit.py shared "$@"; fi
 if [[ "${1:-}" == lower ]]; then exec python3 oracle/lower.py; fi
 if [[ "${1:-}" == cli ]]; then exec python3 oracle/cli.py; fi
-exec python3 oracle/shared.py
+exec python3 oracle/shared.py "$@"

@@ -29,16 +29,26 @@
         }
       ],
       "native64": {
-        "approved": 3288,
-        "residual": 1255
+        "approved": 3313,
+        "residual": 1238
       },
       "wasm32": {
-        "approved": 3288,
-        "residual": 1255
+        "approved": 3313,
+        "residual": 1238
       }
     },
     "2": {
       "commands": [
+        {
+          "cmd": "rustc --edition=2021 --test $CRATE/oracle/growth.rs -o growth",
+          "cwd": "$TMPDIR",
+          "status": 0
+        },
+        {
+          "cmd": "$TMPDIR/growth",
+          "cwd": "$TMPDIR",
+          "status": 0
+        },
         {
           "cmd": "rustc --edition=2021 $CRATE/oracle/unicode.rs -o unicode",
           "cwd": "$TMPDIR",
@@ -61,6 +71,11 @@
         },
         {
           "cmd": "cargo run --offline --locked -p ca-oracle",
+          "cwd": "$TMPDIR/stock",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --entry-docs",
           "cwd": "$TMPDIR/stock",
           "status": 0
         },
@@ -110,12 +125,12 @@
           "status": 0
         },
         {
-          "cmd": "$LASER test use.lsrk --target=native64",
+          "cmd": "$LASER test use.lsrk --target=native64 --json --native-timeout-ms 3600000",
           "cwd": "$TMPDIR/provider",
           "status": 0
         },
         {
-          "cmd": "$LASER test tests.lsrk --target=native64",
+          "cmd": "$LASER test tests.lsrk --target=native64 --json --native-timeout-ms 3600000",
           "cwd": "$TMPDIR",
           "status": 0
         },
@@ -442,7 +457,37 @@
           "refused": "MISMATCH 1687 7"
         },
         {
-          "cmd": "$LASER test m09.lsrk --target=native64",
+          "cmd": "node $CRATE/oracle/wasm.js 53",
+          "cwd": "$TMPDIR",
+          "status": 1,
+          "refused": "MISMATCH 1715 19"
+        },
+        {
+          "cmd": "node $CRATE/oracle/wasm.js 54",
+          "cwd": "$TMPDIR",
+          "status": 1,
+          "refused": "MISMATCH 1751 7"
+        },
+        {
+          "cmd": "node $CRATE/oracle/wasm.js 55",
+          "cwd": "$TMPDIR",
+          "status": 1,
+          "refused": "MISMATCH 1777 22"
+        },
+        {
+          "cmd": "node $CRATE/oracle/wasm.js 56",
+          "cwd": "$TMPDIR",
+          "status": 1,
+          "refused": "MISMATCH 1782 17"
+        },
+        {
+          "cmd": "node $CRATE/oracle/wasm.js 57",
+          "cwd": "$TMPDIR",
+          "status": 1,
+          "refused": "MISMATCH 1783 17"
+        },
+        {
+          "cmd": "$LASER test m09.lsrk --target=native64 --json --native-timeout-ms 3600000",
           "cwd": "$TMPDIR",
           "status": 1,
           "refused": "FAIL test_list_not_literal_set"
@@ -450,7 +495,7 @@
       ],
       "unicode_scalars": 1112064,
       "stock": 2,
-      "vectors_sha256": "acd673de9bfd81edbacb2e1750f56442a90e81958c3c7e239a4af966ca2f5409",
+      "vectors_sha256": "e99afc883ab285e6bdd32b0fccbed8fcd6ab2ebe721135d22baeefc8f002bdd3",
       "diagnostic_ids": [
         "analyze-action-arity",
         "analyze-app-not-root",
@@ -483,11 +528,11 @@
         "analyze-unknown-capability",
         "analyze-unknown-component"
       ],
-      "loan_probes": 4980,
-      "wasm": 1699,
+      "loan_probes": 5235,
+      "wasm": 1784,
       "shared_analysis": {
-        "success": 184,
-        "errors": 358,
+        "success": 187,
+        "errors": 370,
         "panic": 9,
         "wrappers": 3,
         "native": 3,
@@ -499,10 +544,10 @@
         "2": 87,
         "3": 60,
         "4": 54,
-        "5": 16,
+        "5": 24,
         "6": 24,
-        "7": 551,
-        "8": 146,
+        "7": 566,
+        "8": 161,
         "9": 32,
         "10": 39,
         "11": 20,
@@ -511,18 +556,18 @@
         "14": 24,
         "15": 35,
         "16": 44,
-        "17": 41,
+        "17": 43,
         "18": 17,
-        "19": 45,
+        "19": 74,
         "20": 40,
         "21": 2,
-        "22": 120,
+        "22": 136,
         "23": 2
       },
-      "private_tests": 136,
+      "private_tests": 142,
       "vendor_tests": 0,
-      "three_arm": 1699,
-      "mutations": 53
+      "three_arm": 1784,
+      "mutations": 58
     },
     "3": {
       "commands": [
@@ -533,6 +578,11 @@
         },
         {
           "cmd": "cargo run --offline --locked -p ca-oracle",
+          "cwd": "$TMPDIR/integration",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --entry-docs",
           "cwd": "$TMPDIR/integration",
           "status": 0
         },
@@ -562,7 +612,8 @@
       "command": "cargo test --locked --offline --no-fail-fast -p contract-analyze -p contract-lower",
       "dependent_passed": 205,
       "ignored": 3,
-      "adapter_comparisons": 1699,
+      "adapter_comparisons": 1784,
+      "component_property_cases": 20,
       "generated_chords": 1000000,
       "span_stress": [
         "5000 button nodes, 10002 distinct spans",
@@ -577,8 +628,8 @@
       "urls_with_nul": 350526,
       "urls_permitted": 102015,
       "function_entries": {
-        "total": 221,
-        "entered": 221,
+        "total": 223,
+        "entered": 223,
         "unreached": [],
         "key_comparisons": [
           {
@@ -623,9 +674,37 @@
         21,
         22,
         23
-      ]
+      ],
+      "adapter_controls": {
+        "entries": 22,
+        "refused": 22,
+        "names": [
+          "check",
+          "check_all",
+          "warnings",
+          "send_assigned",
+          "read_after_assign",
+          "check_routes_root",
+          "check_surface_arguments",
+          "check_properties",
+          "resource_clock_warnings",
+          "chord_codes",
+          "declares_shortcuts",
+          "check_windows_shortcuts",
+          "check_shortcut_keys",
+          "fmt",
+          "test_pass",
+          "test_later",
+          "is_isolated",
+          "compute_footprints",
+          "check_locality",
+          "expr_read_slots",
+          "check_only_writes",
+          "check_suggestions"
+        ]
+      }
     }
   },
   "base_snapshot": "007",
-  "source": "c855494996c345c9eddd49ea459bdf6b4d2f5aaa728cd0e4f6d2e26d38e06bf1"
+  "source": "b37bc84dc26455e35bf0dc42bbdbc38a4cd4363e28efe311c59370301705d615"
 }

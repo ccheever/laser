@@ -14,7 +14,7 @@ resource or borrowed slice crosses that boundary.
 | locate, locate_in, locate_in_capture, locate_in_capture_with_design, locate_in_with_design, locate_at, locate_at_with_design, replay_at | ses_edit_locate with the same suffixes, ses_edit_replay_at | Borrow source graph and component indexes per lookup. Reject a second possible match. |
 | Edit::relative, compile_range, place, entry_only | ses_edit_relative, ses_edit_compile_range, ses_edit_place, ses_edit_entry_only | Borrow overlay, map local span and refuse an external declaration on a single-file host. |
 | mapped, mapped_with_design, mapped_source, mapped_source_with_design, mapped_source_in | ses_edit_mapped with the same suffixes | Borrow edit or supplied bytes for compilation. Caller owns the validated plan. |
-| restored_token_value, compile_refusal, input_refusal | ses_edit_restored_token_value, ses_edit_compile_refusal, ses_edit_input_refusal | Return owned value or diagnostic with public path and repair. |
+| restored_token_value, compile_refusal, input_refusal | ses_edit_restore, ses_edit_compile_refusal, ses_edit_input_refusal | Return owned value or diagnostic with public path and repair. |
 | Compiled, component_targets, argument_edit, excludes_id, literal, IdSlots::new, Calls::new | ses_edit_component_targets, ses_edit_argument_edit, ses_edit_excludes_id, ses_edit_literal, ses_edit_id_slots, ses_edit_calls | One source graph owns authored calls, literal indexes and use projections until proof. |
 | stage, stage_text, stage_text_for, Staged, commit, WriteError, From, Drop | ses_edit_stage and ses_edit_commit, continuation and cleanup | One writer holds the claim until rename or release. Check the original bytes at staging and again at commit. Drop an unpublished temporary before releasing its claim. |
 
@@ -198,3 +198,326 @@ The fixture extracts all nine programs from
 tests. It adds late, persistent and missing source variants. Queries
 exercise both string and slot references, missing slots and an absent
 instruction. A captured slot table is discarded on any short output.
+
+## Candidate proof and publication
+
+The proof starts with an exact prefix and suffix check. K requests a
+parse of the candidate, removal of its property, removal of the old
+property and a coordinate-free equality check. Each request consumes
+only the previous result. A set must preserve the literal spelling.
+A deletion must remove an attribute that existed before. Rust still
+holds the syntax trees and supplies the attribute traversal, mutation
+and equality operations. The proof cases include changes outside the
+cut, a nested child change, a bad parse and insertion into an empty cut.
+
+The candidate loan uses the shared SesEdit metadata and stores both
+versions. K checks the cut boundaries, selects the entry or an imported
+file and returns the old spelling with its public path. A relative path
+keeps separators between the retained components. Rust lends Unix path
+bytes and copies the result to EditPlace.
+
+The compile request indexes a private path and text table. K drops
+every previous overlay of the edited file, keeps other overlays in
+order and appends the candidate. Plain and mapped compilation use the
+same ordered pairs. The adapter passes the original entry to the
+compiler and reports elapsed time through the existing Rust hook.
+
+For mutation runs copy ../types.lsrk along with the editing and shared
+directories and ../oracle/replay_result.py. The sample driver also
+accepts resolved, domain, proof, place and publication.
+
+## Collision checks at mapped sites
+
+Contract's CLI resolver reads its eleven tables from the same Plan as
+the mapped nodes and derives. Each site is a node ordinal with the
+presence bit of its component mapping. K resolves non-component sites,
+asks for the static test ID only for a valid view and checks the
+binding against the requested ID and slot domain. Contract's K evaluator handles
+the static ID from the same resolver view. Only a nonempty collection
+with every node excluded returns true. The cursor identifies which
+node needs a reply, so a failed match stops the walk.
+
+The twelve Plan captures include 144 exclusion queries from the
+original nine collision programs and three variants. The sample
+driver accepts exclusion. Shared declarations from Contract are
+copied unchanged under vendor/contract/cli. The staging script
+uses cli_shared.lsrk for that import to keep the separate Contract
+syntax definitions unambiguous.
+
+## Literal bindings and theme reads
+
+The same CLI resolver enumerates every instantiated view of a selected
+node. K requires a written style binding for each one. The column and
+line must match the selected attribute and the map must report its
+exact name. The Plan value reader accepts a single number or a string
+without a theme, role or scale read. The authored expression must also
+be a string, a number or a number under one unary minus. The adapter
+projects the binding flags and written origins for each site and
+requested style, then lends the original Plan and source bytes.
+
+The style reader uses the schema ROM, the style owner's theme and
+scale scanners, its role matcher, and the original KsSpan. The
+staging script selects the named definitions from unchanged provider
+files. The private UTF-8 helper has a local name in the joined module
+because waits still has a previous version. The standalone style cases
+include the original length keyword, colors, comma delimiters,
+embedded scale names and Unicode whitespace. The sixteen source
+fixtures come directly from the compiler-reader regression in
+edit_tests.rs. The oracle compares every fixture at its recorded
+position, one column later and with the selected node absent.
+
+The additional mutation subjects are style and literal. The seeded
+generator compares Unix path prefixes, lossily displayed file names,
+entry restrictions, overlay order and style names on generated inputs.
+
+## Calls from unmodified Rust tests
+
+The full group runner also builds the original edit unit tests twice
+in a private Cargo tree. It first runs the stock crate, then installs
+the K adapter and a generated binding crate keyed by the native archive
+and Rust binding contents. Each successful binding return records its
+entry and test thread once, without changing the returned value or the
+output buffers. The runner compares the exact successful test names
+and records any test with no observed call. These filtered runs measure
+the adapter's reach. The unfiltered crate and dependent checks remain
+part of the session runner.
+
+## Component targets
+
+The compiler lends the eleven Contract plan tables, their code and
+string bytes, and source-map coordinates. Each authored ID carries
+its file rank, line, column and encoded expression. ses_edit_candidates
+walks the mounted nodes in resolver order, skips string declarations,
+rejects disjoint authored IDs and records the alias name and code span
+when available. Every six-word row requests details for one component
+use. The resolver can need a larger view loan even when no candidates
+survive. The adapter retries view and result shortages separately.
+
+ses_edit_component_target reads the argument rows and the optional
+static ID. The low word selects the literal or computed bucket, or
+zero for an exclusion. The upper word selects a one-based argument
+ordinal, or zero to keep the use head. Both alias spans and ordered
+buckets are checked by the target replay. The eleven Rust fixtures
+include four versions of the addressed Badge, an unrelated literal,
+a mutable argument, a declaration literal and computed expressions.
+The capture checks the plan and authored source in the same compile.
+
+## Targeted mutation checks
+
+The replay still runs all tests against the complete group before any
+targeted sweep. For each changed function, oracle/seeded.py first
+checks a smaller graph of the unchanged tests reaching that function.
+The command must pass before any refusal on that graph counts. A
+missing fast graph, rejected entry or surviving change falls through
+to the complete group replay. Each refusal records the failing tests.
+The cache key includes the compiler pin, all input K, vendor, recorded
+vectors, test scripts and the exact generated program and test source.
+Run python3 oracle/test_seeded.py for a small refusal and invalidation
+check. The same definition selection is available to kmutate with
+`--fast 'python3 oracle/sample.py SUBJECT --fast'`, alongside the
+ordinary full replay for the file.
+
+## Static component IDs and argument edits
+
+The evaluator uses the projection from Contract and the engine's K
+value stack. ses_edit_static_id resolves the requested node and call.
+Its result packs the heap offset below the UTF-8 byte count plus one.
+An empty string differs from a missing ID. The host can retry on
+scratch shortage before borrowing the answer. No Rust ID evaluator
+runs in the component or exclusion adapter.
+
+The 22 argument captures include addressed uses, signed literals,
+alias chains, computed arguments, removals and changed preimages.
+K checks the declaration, reconciles authored style origins with
+binding names, selects one call argument, quotes its replacement and
+produces the refusal text. K decides whether to ask
+for proof and withholds the signed diff when that proof fails. The
+adapter lends the source map, syntax extents and parsed trees. A caller compares the
+cut, resulting bytes, ordered diff or refusal and diagnostic range.
+
+## Literal spelling and ordinary edits
+
+K reads the lowerer's style index and codec tables. A finite numeric
+value keeps its submitted spelling only when the Contract lexer consumes
+one complete unsigned number after an optional minus. Otherwise the
+base decimal writer spells the number. K requests CSS validation for
+eligible strings. The adapter still calls the Rust style parser for that
+request. The 129 typed cases check both acceptance and exact output.
+
+On a parsed file K selects the element and written property, or the
+last header line on insertion. It asks for compiler proof if needed,
+checks the expected spelling, chooses the byte cut and writes the
+replacement or refusal. On a stale spelling the diagnostic carries the
+file, byte extent and character location from Diag. The 31 ordinary
+edit cases compare the resulting edit, location and signed diff or the
+complete refusal. The Rust adapter still lends syntax data and performs
+the requested parsing, structural equality and expression removal.
+
+## Selection and refusal diagnostics
+
+A mounted answer belongs to the caller. K selects the borrowed mount
+or a static reason for the four absence variants and stale identity.
+The adapter interns each static error once for the Rust return type.
+A refusal has one of the five tags in declaration order. The shared
+writer retains the message, validates the optional range and chooses
+the diagnostic rule. The sixth diagnostic input represents a missing
+selection. K emits the message, ID, loss, repair title and each command
+argument. The caller projects those slices to a Diag object and lends
+the exact range when requested. Twenty-four diagnostic captures include
+empty, multiline, non-ASCII and embedded NUL inputs. Six selection
+captures cover the mounted, absent and stale variants.
+
+## Component proof and publication
+
+The declaration lookup returns a one-based attribute ordinal, with
+bit 32 set when the property takes an unformatted test ID. The
+argument job borrows the alias from the plan. It stores the chosen
+argument ordinal, spelling extent, token length and candidate length.
+The adapter may grow scratch on -1, -2 or -3. K distinguishes missing
+data from a computed property, refuses removal after reconciling its
+origins, compares the present spelling and checks the untouched prefix
+and suffix. Only code 9 requests syntax proof. A failed proof returns
+-7 with no published diff. The two proof outcomes and retry on short
+diff storage are replayed with each accepted edit.
+
+## Revalidating the selected site
+
+The host interns file names, ordered row keys and optional use IDs
+once per site request. Use ID zero has a nonzero handle and remains
+distinct from absence. K checks the supplied declaration before
+asking for the source graph. It verifies the presented revision before
+resolving a held identity. Only the matching place, keys and use may
+advance. The shared SesSite capture selects the held caller or the
+revision of the mapped caller. The adapter returns the original
+source identity for a held caller, including its saved slice.
+
+The 21 captured cases include a missing caller, unresolved declaration,
+stale revision, identity mismatch, changed component use, empty and
+missing labels and maximum node number. They compare the diagnostic
+ID and message or the label and selected row. The Rust comparison also
+checks the complete place, revision and selected caller. Resolving a
+source revision still calls the authored graph.
+
+## Original Rust tests
+
+The release run filters exact-session to edit:: on the original
+source and the linked scratch tree. The 743-vector run passed all 30
+edit_tests.rs cases and the component test on both. The test names and
+generated entries are in [the trace](oracle/history/743-tests.json).
+The recorder logs successful returns once per test thread and binding.
+The runner also checks the names against the original file and fails
+if a test never returned from K. The trace measures reachability.
+Source rows remain partial where Rust still owns decisions.
+
+The 692-vector component sample left six survivors. The focused run
+covers short view and result buffers, alias failures, disjoint IDs,
+truncated requests, malformed names and exact end offsets. Its 38
+unchanged tests passed. Five survivors were detected and the remaining
+strict start check is documented in mutation-survivors.tsv.
+
+Five argument mutations survived the same 692-vector sample. Three
+focused tests reject each mutation, including both possible changes
+of the coordinate disjunction. They cover aliases at different byte
+offsets, an empty unquoted string, malformed name loans, partial
+attribute rows and trailing dots in the application path.
+
+## Recorded edits
+
+The direct Rust adapter runs apply and replay_at against both trees.
+K filters the ordered candidate list to its admitted literals, keeps
+duplicates ambiguous, and maps byte starts to authored element spans.
+Mapped points use the same search with source line and byte column.
+A caller can select the second of two identically labelled nodes by
+place. The source prefix must end at a UTF-8 boundary. The syntax
+provider supplies the preorder walk and parser error, if any.
+
+The 33 added answers include five literal decisions, one parse error
+and 27 positions. The adapter compares the complete edit or refusal.
+The standalone cases check the selected node, each span word, literal
+admission and refusal text. Earlier apply cases exercise the edit
+writer independently. The 776 answers matched and all 839 standalone
+tests passed on the three native arms and wasm32.
+
+## Choosing a proof removal
+
+For a parser-owned tree K walks a preorder projection. Each row has
+a full span, a node kind, an exclusive sibling list end and the
+attribute range. A match on a non-element without arguments ends
+that child list. A matching element or component use ends the search
+even when it lacks the requested written name. K returns the two
+one-based ordinals. Rust executes the removal, fetches expression
+extents and performs the requested span erasure and structural
+comparison on the syntax provider's objects.
+
+Thirty captures record exactly which attribute disappeared in the
+original component fixture. The 806 answers matched through generated
+bindings and 871 tests passed on native O3, ASan/UBSan, Pilot and wasm32.
+The spelling tests cover every short output length and a logical
+quote end above u32::MAX. Three of the five earlier spelling survivors
+now fail. The other two give equivalent results on every capacity.
+
+## Selecting a source
+
+The graph adapter lends a captured set of contracts, syntax and
+compiler objects. K checks a held revision before file selection,
+chooses declaration lookup or ID discovery, asks for a pre-edit
+compile to filter possible collisions and checks mounted sites.
+The caller check precedes the declaration check. A successful
+argument proof publishes its own edit. Otherwise K requests the
+mapped element and checks that its path is inside the app. A written
+property needs compiler admission even when it looks constant.
+
+Forty additional location captures include four different component
+bodies, stale names, revisions and ranges, an overlay and an authored
+computed argument. The full adapter compared all 846 answers. It
+compares the path, preimage, candidate, diff, source and replacement
+coordinates and replacement, or the diagnostic and range. The K
+replay checks the decisions on captured places and names. Provider
+failures before contract enumeration are compared by the adapter.
+Rust still supplies the authored graph, compile session, parser and
+the operations on their owned objects.
+
+## CSS offers
+
+K chooses whether an offer needs a typed value. It uses the original
+kernel style row policy for text acceptance and the style provider's
+shorthand scanner. The caller lends a single StyleProps through all
+attempts. K rejects color roles, asks for the platform metric text,
+checks whether that unsets this row and requests a dynamic style write
+only when necessary. Failed shorthand attempts preserve earlier writes
+while K advances to individual parts. The external style implementation
+still supplies platform metrics and the dynamic write operation.
+
+The additional 96 CSS cases include failed writes, inherited rows,
+empty text, color roles, comma and whitespace boundaries and nested
+functions. The adapter matched 964 answers including 22 more typed
+inputs. All 1,035 tests passed on each native arm and wasm32. The
+older 692-vector sample left six ordinary-edit survivors. All six
+fail the new boundary tests. Of eight value survivors, three were
+in the replaced local F32 table, four now fail and the remaining
+non-style guard is equivalent for this pinned vocabulary.
+
+## Undo and diagnostic locations
+
+The spelling returned by ses_edit_restore is a byte loan into the
+Forma packet. The caller copies it before releasing the parser
+storage. K parses the restored design once, builds the vocabulary
+from schema colors and the CSS role table and resolves a declaration
+using Forma's name index. K returns zero on invalid, ambiguous or
+absent input. Codes 1 through 5 request more parser scratch, packet
+bytes, vocabulary bytes, name storage or diagnostic bytes respectively.
+
+The captured source owner lends a public name and a text when present.
+K compares path components and chooses the edited image or captured
+text. It converts the byte columns using the same inclusive newline
+rule as Shift, then asks diag to clamp to a scalar boundary and
+compute the public line and column. Unknown files and zero coordinates
+have no range. The 1,042-answer comparison adds 30 restored spelling
+cases and 48 diagnostic locations. All 1,116 K tests passed under the
+three native arms and wasm32.
+
+The archived 692-vector publication sample rejected 20 out of 20
+changes. Eleven of 20 static ID changes survived that sample. The
+39 candidate tests on the 1,042-vector build rejected ten of the
+eleven after adding malformed view, short buffer and empty spelling
+cases. The remaining equivalent bound is in mutation-survivors.tsv.

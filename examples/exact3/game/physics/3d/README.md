@@ -59,12 +59,12 @@ test inputs and copies of the original test files.
 
 | Harness | Rust oracle | Rust adapter | K tests | JavaScript | Python |
 |---|---:|---:|---:|---:|---:|
-| Root and rotation | 506 | 160 | 169 | 127 | 1538 |
+| Root and rotation | 506 | 160 | 169 | 127 | 1557 |
 | Mesh | 559 | 148 | 252 | 80 | 300 |
 | Convex | 708 | 465 | 358 | 0 | 92 |
 | Geometry | 627 | 388 | 569 | 0 | 134 |
 | Bodies | 343 | 219 | 222 | 0 | 52 |
-| Broad | 340 | 179 | 278 | 0 | 105 |
+| Broad | 508 | 267 | 489 | 0 | 131 |
 | Terrain | 405 | 188 | 374 | 0 | 77 |
 | Search | 245 | 123 | 139 | 0 | 70 |
 | Scalar rows | 247 | 354 | 108 | 0 | 30 |
@@ -73,7 +73,7 @@ test inputs and copies of the original test files.
 | Commit | 106 | 65 | 57 | 0 | 60 |
 | Solver | 76 | 144 | 139 | 0 | 43 |
 | Drift | 93 | 36 | 61 | 0 | 98 |
-| Shared modules | 0 | 0 | 1918 | 0 | 0 |
+| Shared modules | 0 | 0 | 3108 | 0 | 0 |
 
 Run `./GROUP/check.sh integrated` for each of convex, mesh, geometry,
 bodies, broad, terrain, rows, packs, search, drift, solver, commit and step to run
@@ -166,3 +166,15 @@ outside one reachable function runs as a standalone mutation.
 The check can reuse recorded rejections only for matching K, fixture,
 replay and mutation digests. The separate kmutate records retain the
 compiler that ran them.
+
+### Shared surface
+
+All 72 entries of [SEAMS.tsv](SEAMS.tsv) have a named interface.
+[EXPORTS.md](EXPORTS.md) specifies the K loans and failure behavior.
+[LEAD-NOTES.md](LEAD-NOTES.md) identifies the consumers and ownership
+boundaries. Run `./shared/check.sh` for direct checks. The pack store
+uses the original Rows and Packs declarations. Search calls reuse the
+existing cache. Both tests join only the necessary source graph.
+A published interface has direct tests. Adoption requires production
+use and joined evidence. The shared checks alone do not change the
+status of an assigned Rust file.

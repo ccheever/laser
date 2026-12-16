@@ -6,14 +6,23 @@ import subprocess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from owner import build
+from registered import build as build_records
 
 root = Path(sys.argv[1]) / 'integrated'
 src = root / 'game/core/src'
 subprocess.run([sys.executable, Path(__file__).with_name('reader.py'), sys.argv[1]], check=True)
 (src / 'save/lz.rs').write_bytes(Path(__file__).with_name('lz.rs').read_bytes())
+subprocess.run([sys.executable, Path(__file__).with_name('records.py'), sys.argv[1]], check=True)
 binding = build(root.parent)
+records = build_records(root.parent)
 with (src / 'lib.rs').open('a') as lib:
     lib.write(f'''
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod registered {{
+    #[link(name = "delivery_data", kind = "static")]
+    extern "C" {{}}
+    include!(r#"{records}"#);
+}}
 #[allow(unsafe_code, unused_imports, dead_code)]
 mod pending {{
     #[link(name = "pending", kind = "static")]
@@ -28,6 +37,9 @@ delivery = original[original.index('/// Which ticks'):].replace('through: 0,', '
 head = head.replace('self, fnv1a, DecodeError, Hasher', 'self, DecodeError')
 head = head.replace('fnv1a(name.as_bytes())', 'gc_names::named(name)')
 head += '\nextern crate gc_names;\n'
+assert head.count(', Data)]') == 3
+head = head.replace(', Data)]', ', exact_game_derive::DeliveryData)]')
+head += Path(__file__).with_name('registered.rs').read_text()
 for flag in ('false', 'true'):
     head = head.replace('data::decode(&self.payload)', f'materialize(&self.payload, {flag})', 1)
 file.write_text(head + delivery + Path(__file__).with_name('typed.rs').read_text() + Path(__file__).with_name('outbox.rs').read_text())

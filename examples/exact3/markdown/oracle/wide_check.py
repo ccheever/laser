@@ -18,6 +18,16 @@ def replay(name,lib):
     banks=variants[name]
     u=c.c_uint64
     fn.argtypes=[u,u,u,Slice,Slice,Slice,Slice,u]+[Slice]*banks+[c.POINTER(u)]
+    if name=='mx':
+        offset=c.CDLL(str(lib)).laser_mp_offset
+        offset.argtypes=[u,u,c.POINTER(u)]
+        for units,size,answer in [(0,0,0),(2**32-1,2**32,2**32-1),(2**32,2**32,0),
+                                  (2**32,2**32+1,2**32),(2**32+1,2**32+2,2**32+1)]:
+            out=u(99)
+            if offset(units,size,c.byref(out)) or out.value!=answer:
+                raise ValueError(('offset',units,size,out.value))
+        staged=c.CDLL(str(lib)).laser_mp_request
+        staged.argtypes=[u]*9+[Slice]*banks+[c.POINTER(u)]
     def call(op,a,b,mode,src,arg,kinds,faces,expected,width):
         w=(u*(width*banks))()
         ptr=c.addressof(w)
@@ -31,6 +41,21 @@ def replay(name,lib):
         if out!=expected:
             raise ValueError((op,src[:100],arg[:60],out[:130],expected[:130]))
 
+        if name=='mx' and op!=0:
+            # Same fields and caller's lengths through the staged ABI. A
+            # separate adapter probe covers the K stage writer and retries.
+            c.memset(ptr,0,c.sizeof(w))
+            buf=memoryview(w).cast('B')
+            offset=128
+            for i,x in enumerate((src,arg,kinds,faces)):
+                buf[offset*8:(offset+len(x))*8:8]=x
+                offset+=len(x)+(9 if i==0 else 0)
+            ret.value=99
+            code=staged(op,a,b,len(src),src.count(bytes([10])),len(arg),len(kinds),len(faces),mode,*rows,c.byref(ret))
+            if op in (5,6):
+                expected=expected.replace(b'4294967295:',b'18446744073709551615:')
+            if code or ret.value or not w[2]<=w[0]<=len(w) or bytes(buf[8*w[2]:8*w[0]:8])!=expected:
+                raise ValueError(('staged',op,src[:60],arg[:60],code,ret.value,w[:4],width,bytes(buf[8*w[2]:8*w[0]:8])[:140],expected[:140]))
         return w
 
     # An unmatched underscore records a lower bound in the first frame.

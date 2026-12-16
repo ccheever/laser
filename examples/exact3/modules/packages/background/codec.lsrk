@@ -1,0 +1,56 @@
+// Serde host requests. Field order also supplies the static names required
+// by deserialize_struct. State travels with the current visitor, so nested
+// records and concurrent serializers have independent cursors.
+const BG_FIELDS_1: Slice[u8]=b"unmetered,charging,discretionary"
+const BG_FIELDS_2: Slice[u8]=b"task_id,min_interval_ms,constraints"
+
+const BG_FIELDS_3: Slice[u8]=b"max_duration_ms,max_items"
+const BG_FIELDS_4: Slice[u8]=b"account_id,registration"
+const BG_FIELDS_5: Slice[u8]=b"Drained,Unknown,BudgetExhausted"
+const BG_FIELDS_6: Slice[u8]=b"drained_count"
+const BG_FIELDS_7: Slice[u8]=b"reason,drained_before_stop,interrupted_items"
+const BG_FIELDS_8: Slice[u8]=b"drained_count,remaining_items"
+
+// Events 0 open, 1 serialize/sequence next, 2 key bytes, 3 key index,
+// 4 map end. Low byte is the request, high bits the next seen mask.
+// 1..3 field, 8 finish, 9 ignore, 16+i duplicate, 32+i missing,
+// 64+n open with n fields. Zero indicates a broken host protocol.
+fn bg_fields(names: Slice[u8], event,seen: u32, ordinal: u64, key: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	var slot: u32=0
+	var bit: u32=1
+	while p<names.len:
+		let n=gr_find(s: names.tail(p), c: 44)
+		let used=(seen&bit)!=0
+		let by_name=event==2 and gr_eq(a: key, b: names.tail(p).take(n))
+		let by_index=event==3 and ordinal==as_u64(slot)
+		slot+=1
+		if event==4 and not used: return 32+slot
+		if by_name or by_index or (event==1 and not used):
+			if used: return 16+slot
+			return ((seen|bit)<<8)|slot
+		p+=n+1
+		bit=bit<<1
+	if event==0: return 64+slot
+	if event==1 or event==4: return 8
+	if event==2 or event==3: return 9
+	return 0
+
+@export_abi
+pub fn bg_codec(shape,event,seen: u32, ordinal: u64, key: Slice[u8]) -> u32:
+	facets fuel
+	if shape==1: return bg_fields(names: BG_FIELDS_1, event:, seen:, ordinal:, key:)
+	if shape==2: return bg_fields(names: BG_FIELDS_2, event:, seen:, ordinal:, key:)
+	if shape==3: return bg_fields(names: BG_FIELDS_3, event:, seen:, ordinal:, key:)
+	if shape==4: return bg_fields(names: BG_FIELDS_4, event:, seen:, ordinal:, key:)
+	// Discriminants use the same identifier grammar. Unknown variants
+	// are errors, whereas unknown fields request IgnoredAny.
+	if shape==5:
+		let action=bg_fields(names: BG_FIELDS_5, event:, seen: 0, ordinal:, key:)
+		if action==9: return 10
+		return action&255
+	if shape==6: return bg_fields(names: BG_FIELDS_6, event:, seen:, ordinal:, key:)
+	if shape==7: return bg_fields(names: BG_FIELDS_7, event:, seen:, ordinal:, key:)
+	if shape==8: return bg_fields(names: BG_FIELDS_8, event:, seen:, ordinal:, key:)
+	return 0

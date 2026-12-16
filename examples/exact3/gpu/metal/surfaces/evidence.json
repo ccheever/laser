@@ -3,7 +3,7 @@
     "Darwin",
     "arm64"
   ],
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
@@ -24,62 +24,788 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
       "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "python3 oracle/view.py view-compare",
+      "exit": 0
+    },
+    {
+      "command": "cd $TMPDIR/view && $LASER build gm_view.lsrk --release --lean --emit-abi abi --static-lib libview.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test public.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "cd $TMPDIR/slots && $LASER test slots.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "cd $TMPDIR/slots && $LASER build gm_surface_slots.lsrk --release --lean --emit-abi abi --static-lib libslots.a",
+      "exit": 0
+    },
+    {
+      "command": "cd $TMPDIR/actions && $LASER test actions.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "cd $TMPDIR/actions && $LASER build gm_surface_actions.lsrk --release --lean --emit-abi abi --static-lib libactions.a",
+      "exit": 0
+    },
+    {
+      "command": "cd $TMPDIR/actions && rustc --edition=2024 -O actions.rs -L . -lstatic=actions -o actions",
+      "exit": 0
+    },
+    {
+      "command": "cd $TMPDIR/actions && ./actions 1000000",
       "exit": 0
     }
   ],
   "rung1": {
-    "approved": 5,
-    "residual": 11
+    "approved": 21,
+    "residual": 29,
+    "view_graph": {
+      "approved": 32,
+      "residual": 29
+    },
+    "slots_graph": {
+      "approved": 234,
+      "residual": 66
+    },
+    "actions_graph": {
+      "approved": 273,
+      "residual": 88
+    }
   },
   "rung2": {
     "vectors": {
-      "surfaces": 268
+      "surfaces": 470,
+      "selectors": 4,
+      "public": 68
     },
-    "generated": {},
+    "generated": {
+      "actions": {
+        "cases": 1000000,
+        "size_equal": 249779,
+        "special_bits_per_parameter": 12,
+        "seed": "98c3ae29bb5e78b9"
+      }
+    },
     "refused": {
-      "width<=maximum -> width<maximum": 3,
+      "width<=maximum -> width<maximum": 6,
       "enabled and w!=0 -> enabled or w!=0": 3,
       "source==0 -> source==1": 6,
-      "misses[0]>4 -> misses[0]>=4": 2,
-      "if not console -> if console": 3,
+      "misses[0]>4 -> misses[0]>=4": 1,
+      "if not console -> if console": 4,
       "host and main -> host or main": 2,
-      "if host: state[1]=1 -> if host: state[1]=2": 1
+      "if host: state[1]=1 -> if host: state[1]=2": 1,
+      "session and not exclusive -> session or not exclusive": 4,
+      "return main -> return not main": 1,
+      "device!=other_device -> device==other_device": 3,
+      "if exists: return 1 -> if exists: return 2": 4,
+      "tag!=6 -> tag!=7": 8,
+      "return layer==other -> return layer!=other": 1,
+      "if width==0 or height==0: return 0 -> if width==0 and height==0: return 0": 1,
+      "source==1 and supplied -> source==1 or supplied": 1,
+      "return pacing==0 -> return pacing!=0": 1,
+      "observed!=expected -> observed==expected": 1,
+      "if pacing==1: return 1 -> if pacing==1: return 0": 1,
+      "if not orphaned: return 2 -> if not orphaned: return 0": 1,
+      "if result==1: return 2 -> if result==1: return 1": 1,
+      "ticket or log -> ticket and log": 1,
+      "count==600 -> count==599": 1,
+      "enabled and probe -> enabled or probe": 3,
+      "generation=generation+1 -> generation=generation+0": 2,
+      "request.ticket!=reply.ticket -> request.ticket==reply.ticket": 29,
+      "op==11 and not ok -> op==11 and ok": 2,
+      "op==23 and not ok -> op==23 and ok": 2,
+      "if value==1: return 0 -> if value==0: return 0": 1,
+      "op==41 and not ok -> op==41 and ok": 2,
+      "if first!=1: return 0 -> if first==1: return 0": 3,
+      "if (second&1)!=0 -> if (second&1)==0": 7,
+      "if second!=0: return 63 -> if second!=0: return 64": 2,
+      "restore_ok: ok -> restore_ok: true": 1,
+      "hosted and source==2 -> hosted or source==2": 1,
+      "return 3\n\n@export -> return 4\n\n@export": 1,
+      "view or format -> view and format": 1,
+      "batch.len<6 -> batch.len<=6": 4,
+      "1639+i -> 1638+i": 4,
+      "if window: -> if not window:": 1,
+      "w==width -> w!=width": 1,
+      "raw and not enabled -> raw or not enabled": 1,
+      "if held: -> if not held:": 1,
+      "if not upgraded -> if upgraded": 1,
+      "not preexisting -> preexisting": 1
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 27,
-    "failed": 0
+    "passed": 105,
+    "failed": 0,
+    "seeded_cache": "f6364b0177e1dfdaa47826b97e3a58bd0fa269f61864a3fd001985917d252af3",
+    "slot_tests": 9,
+    "action_tests": 8,
+    "slot_controls": {
+      "probes": [
+        "loan 0 0 Ok(0)",
+        "loan 600 599 Ok(1)",
+        "loan 1 600 Err(ContractViolation)",
+        "loan 601 0 Err(ContractViolation)",
+        "loan 4294967295 1 Err(ContractViolation)"
+      ],
+      "refused": [
+        "<",
+        "and"
+      ],
+      "equivalent": [
+        "if gm_surfaces_window(upgraded:,completed: false,failed: true)!=1: return false"
+      ],
+      "commands": [
+        {
+          "command": "cd $TMPDIR/slots && rustc --edition=2024 -O slot_bounds.rs -L . -lstatic=slots -o bounds",
+          "exit": 0
+        },
+        {
+          "command": "cd $TMPDIR/slots && ./bounds",
+          "exit": 0
+        }
+      ],
+      "cached": "f6364b0177e1dfdaa47826b97e3a58bd0fa269f61864a3fd001985917d252af3"
+    },
+    "kmutate": {
+      "surface_actions": {
+        "sha256": "faf033ba570102ef837e48a22ca5680c1b8b571f21c3fc19671e0404e95e59c7",
+        "refused": 40,
+        "seed": 1,
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      "surfaces": {
+        "sha256": "6c8932a872607015224a05559d482c679bcbc88d26a2c948bfabe09d3b4dee46",
+        "refused": 40,
+        "seed": 1,
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "historical_driver": {
+          "revision": "03cc742837",
+          "sha256": "27ed7e4cb9e01bd42718c38818f0a9237b51b4143119592af1411cf00227e41d"
+        }
+      },
+      "view": {
+        "sha256": "037b53fd4c6eb54edfd669d8f072cfb73a585e72231052d4845598be93efcac9",
+        "refused": 40,
+        "seed": 1,
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      "surface_slots": {
+        "sha256": "083029c342c3be4feb832121c2c98294204fcf4c0a86afa0dc8462f8ac03b9da",
+        "refused": 37,
+        "seed": 1,
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "initial_survivors": 3,
+        "refused_on_replay": 2,
+        "equivalent": 1
+      }
+    }
+  },
+  "rung3": {
+    "commands": [
+      {
+        "command": "$LASER check $GM_WORK/graph/shared.lsrk",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $GM_WORK/graph/schema_test.lsrk --release --lean --static-lib $GM_WORK/graph/libschema.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --release --lean --emit-abi $GM_WORK/graph/abi --static-lib $GM_WORK/libgm_joined.a",
+        "exit": 0
+      },
+      {
+        "command": "nm -g $GM_WORK/libgm_joined.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $GM_WORK/metal_joined.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node oracle/portable.mjs $GM_WORK/metal_joined.wasm",
+        "exit": 0
+      },
+      {
+        "command": "cargo run --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --example inputs",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
+        "exit": 101
+      },
+      {
+        "command": "cargo run --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --example inputs",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib the_present_conversion_is_timed -- --ignored",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --no-fail-fast",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-painter --no-fail-fast",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test snapshot_check",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib another_host_device_is_refused_before_claiming_its_layer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface unrelated_writes_and_known_missing_drawables_take_no_snapshot",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib another_host_device_is_refused_before_claiming_its_layer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test pacing -- --ignored",
+        "exit": 0
+      }
+    ],
+    "graph": {
+      "order": [
+        "reports",
+        "archive",
+        "validation",
+        "native",
+        "pacing",
+        "surfaces",
+        "resources",
+        "passes",
+        "transfers",
+        "queue",
+        "executor"
+      ],
+      "modules": [
+        "gm_accounting",
+        "gm_callbacks",
+        "gm_counts",
+        "gm_directory",
+        "gm_keys",
+        "gm_layers",
+        "gm_objects",
+        "gm_order",
+        "gm_owners",
+        "gm_surface",
+        "gm_visitors",
+        "ticks",
+        "duration",
+        "feedback",
+        "memory",
+        "sampling",
+        "counter",
+        "probe",
+        "requests",
+        "gm_archive",
+        "gm_validation",
+        "native_limits",
+        "native_encoding",
+        "native_errors",
+        "native_present",
+        "native_host",
+        "native_draw",
+        "gm_pacing",
+        "gm_surfaces",
+        "gm_view",
+        "gm_surface_slots",
+        "gm_surface_actions",
+        "gm_resources",
+        "gm_passes",
+        "gm_transfers",
+        "gm_queue",
+        "gm_executor"
+      ],
+      "exports": 228,
+      "approved": 679,
+      "residual": 511,
+      "schema": {
+        "records": 50,
+        "fields": 261,
+        "sha256": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
+      },
+      "wasm32": {
+        "approved": 679,
+        "residual": 511,
+        "size": 66627
+      }
+    },
+    "wasm": {
+      "joined": true,
+      "thread_products": 17
+    },
+    "source_controls": {
+      "entries": 48,
+      "helpers": [
+        "surface.view_config",
+        "surface.drive",
+        "host.reservation"
+      ],
+      "stock_substitutions_rejected": [
+        "host.attach_host_layer",
+        "host.attach_view",
+        "host.claim",
+        "host.drop",
+        "host.new",
+        "host.release",
+        "surface.acquire",
+        "surface.apply",
+        "surface.attach_layer",
+        "surface.check_extent",
+        "surface.check_present_texture",
+        "surface.check_size",
+        "surface.configure_raw_layer",
+        "surface.configure_view_layer",
+        "surface.drawable_known_missing",
+        "surface.drop",
+        "surface.enable",
+        "surface.enable_timeout",
+        "surface.fits_pending",
+        "surface.is_offscreen_probe",
+        "surface.layer_change",
+        "surface.new",
+        "surface.next_drawable",
+        "surface.present",
+        "surface.publish",
+        "surface.read",
+        "surface.resize_metal_layer",
+        "surface.set_pixel_size",
+        "surface.set_surface_visible",
+        "surface.settle",
+        "surface.size_view_layer",
+        "surface.stop_link",
+        "surface.submitted",
+        "surface.supply_next_drawable",
+        "surface.visible",
+        "window.acquire_drawable",
+        "window.attach_window",
+        "window.check",
+        "window.convert_presents",
+        "window.drop",
+        "window.from_window",
+        "window.holds_drawable",
+        "window.request",
+        "window.same",
+        "window.unseen"
+      ]
+    },
+    "answer_controls": {
+      "checked": 48,
+      "helpers": {
+        "surface.drive": "surface.layer_change",
+        "surface.view_config": "host.attach_view",
+        "host.reservation": "host.claim"
+      },
+      "build_refused": [
+        "host.attach_host_layer",
+        "host.attach_view",
+        "host.claim",
+        "host.drop",
+        "host.new",
+        "host.release",
+        "host.reservation",
+        "surface.acquire",
+        "surface.apply",
+        "surface.attach_layer",
+        "surface.check_extent",
+        "surface.check_present_texture",
+        "surface.check_size",
+        "surface.configure_raw_layer",
+        "surface.configure_view_layer",
+        "surface.drawable_known_missing",
+        "surface.drive",
+        "surface.drop",
+        "surface.enable",
+        "surface.enable_timeout",
+        "surface.fits_pending",
+        "surface.is_offscreen_probe",
+        "surface.layer_change",
+        "surface.new",
+        "surface.next_drawable",
+        "surface.present",
+        "surface.publish",
+        "surface.read",
+        "surface.resize_metal_layer",
+        "surface.set_pixel_size",
+        "surface.set_surface_visible",
+        "surface.settle",
+        "surface.size_view_layer",
+        "surface.stop_link",
+        "surface.submitted",
+        "surface.supply_next_drawable",
+        "surface.view_config",
+        "surface.visible",
+        "window.acquire_drawable",
+        "window.attach_window",
+        "window.check",
+        "window.convert_presents",
+        "window.drop",
+        "window.from_window",
+        "window.holds_drawable",
+        "window.request",
+        "window.same",
+        "window.unseen"
+      ]
+    },
+    "public_observations": 68,
+    "measurement": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "metal": {
+      "passed": 247,
+      "failed": 0,
+      "ignored": 5
+    },
+    "scoped_counts": {
+      "src/host.rs": 1,
+      "src/window_change_tests.rs": 9,
+      "src/window_tests.rs": 9,
+      "tests/surface.rs": 6
+    },
+    "surface_cases": [
+      "host::another_host_device_is_refused_before_claiming_its_layer",
+      "window_change_tests::a_failed_command_buffer_replies_its_fault_then_the_lost_device",
+      "window_change_tests::seeded_a_resize_that_presents_the_drawable_held_before_it_is_refused",
+      "window_change_tests::seeded_a_second_answer_or_one_of_another_frame_is_refused",
+      "window_change_tests::a_drawable_held_across_a_resize_is_not_presented",
+      "window_tests::a_picture_no_conversion_reaches_is_refused",
+      "window_tests::a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
+      "window_change_tests::seeded_a_snapshot_serving_another_format_is_refused",
+      "window_change_tests::a_snapshot_serves_only_a_source_of_its_own_format",
+      "window_tests::scaled_present_upsamples_into_existing_drawable_pixels",
+      "window_tests::seeded_a_sleeping_display_left_unread_is_refused",
+      "window_tests::seeded_every_screen_named_unseen_is_refused",
+      "window_tests::an_rgba_picture_reaches_a_bgra_layer_as_its_colours",
+      "window_tests::seeded_a_present_that_skips_the_conversion_is_refused",
+      "window_tests::seeded_a_window_read_before_the_picture_is_in_it_is_refused",
+      "window_tests::this_session_is_read",
+      "window_change_tests::an_acquire_after_a_stopped_link_let_go_takes_next_drawable",
+      "window_change_tests::seeded_an_acquire_that_leaves_the_state_stopping_is_refused",
+      "double_present_and_detached_surface_are_refused",
+      "drawable_acquisition_follows_both_offscreen_passes",
+      "scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
+      "missing_drawable_commits_the_offscreen_pass",
+      "unrelated_writes_and_known_missing_drawables_take_no_snapshot",
+      "layer_presents_on_the_frame_command_buffer"
+    ],
+    "painter": {
+      "passed": 60,
+      "failed": 0,
+      "ignored": 7
+    },
+    "snapshot": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "wrong_answers": [
+      {
+        "file": "surface.rs",
+        "call": "gm_surfaces_texture",
+        "refused": "layer_presents_on_the_frame_command_buffer"
+      },
+      {
+        "file": "window.rs",
+        "call": "gm_surfaces_session",
+        "refused": "a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not"
+      },
+      {
+        "file": "host.rs",
+        "call": "gm_surfaces_reservation",
+        "refused": "another_host_device_is_refused_before_claiming_its_layer"
+      }
+    ],
+    "runtime_controls": [
+      "layers: layer_presents_on_the_frame_command_buffer",
+      "layers: layer_presents_on_the_frame_command_buffer",
+      "layers: layer_presents_on_the_frame_command_buffer",
+      "surface-state: layer_presents_on_the_frame_command_buffer",
+      "surface-state: layer_presents_on_the_frame_command_buffer",
+      "surface-state: unrelated_writes_and_known_missing_drawables_take_no_snapshot",
+      "surfaces: another_host_device_is_refused_before_claiming_its_layer",
+      "surfaces: a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
+      "surfaces: layer_presents_on_the_frame_command_buffer",
+      "surfaces: scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
+      "surfaces: layer_presents_on_the_frame_command_buffer",
+      "surfaces: layer_presents_on_the_frame_command_buffer"
+    ],
+    "windowed": [
+      "host layer lifecycle: passed",
+      "live resize: 1/61 pictures skipped",
+      "cycles resize away and back: 200; threads 10 after the first, 9 at the end; device bytes 2768896, 2768896",
+      "cycles rate change: 200; threads 10 after the first, 9 at the end; device bytes 2768896, 2506752",
+      "cycles occlusion: 200; threads 10 after the first, 9 at the end; device bytes 2768896, 3031040",
+      "cycles suspension and return: 200; threads 10 after the first, 9 at the end; device bytes 3031040, 2768896",
+      "cycles lost device: 200; threads 8 after the first, 10 at the end; device bytes 2768896, 2768896",
+      "cycles seeded rate setter that sets nothing: 4; threads 11 after the first, 10 at the end; device bytes 3031040, 2768896",
+      "cycles seeded resize that skips every present: 4; threads 11 after the first, 8 at the end; device bytes 2211840, 1982464",
+      "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
+      "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
+      "teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 19.439541ms",
+      "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 7 after 5.64083075s",
+      "teardown a device lost at once: 200 cycles; threads back to the first cycle's 5 after 5.582047958s",
+      "pacing: 0 failures"
+    ]
   }
 }

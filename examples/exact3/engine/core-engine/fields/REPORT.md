@@ -1,9 +1,11 @@
-# Core engine fields on compiler update 6
+# Core engine fields on compiler update 7
 
 All four assigned paths reached rung 2. The three source files
 account for 1,756 Rust lines. The replayed video test adds 21 lines.
-The review at 7ed7c602af confirmed all four rows. The full check
-exits 1. The stock contract fixture fails to compile and four oracle
+The third review at 549c1a092f reopened carried.rs. I restored
+its complete status after reproducing the failures, refreshing
+the scene encoder and checking signed zero against local Rust. The full
+check exits 1. The stock contract fixture fails to compile and four oracle
 tests cannot launch Lake. No row claims rung 3.
 
 | Highest rung | Files | Rust lines |
@@ -23,86 +25,110 @@ finding and names the relevant checks.
 
 ## Verification and comparison
 
-The run used Laser 335a4d45, Rust 1.100.1 and Exact3 fa6a2bcc on
-Linux x86-64. All shared base files matched snapshot 006. The K-only
-build with RUST_TREE absent produced the same joined source, archive
-and Wasm hashes as the full run. The standalone join has 687 unique
-symbols.
+The Linux x86-64 run used Rust 1.100.1, Exact3 fa6a2bcc0b and Laser
+`3214567e49a7c269f30b969994aa3e2fde1541a2`. All eight base files matched
+snapshot 007 and all 35 other vendors matched their providers. With
+RUST_TREE absent, the joined source, native archive and Wasm module
+had the same SHA-256 hashes as the full build. The join has 689 unique
+symbols. I did not run on macOS. Both operand orders of signed zero
+and both host choices are covered in the replay. On this host both operations
+selected the second operand for both mixed orders.
 
 | Graph | Lean approved per target | Residual per target | Tests per arm | Rust vectors |
 |---|---:|---:|---:|---:|
-| Fields | 3,285 | 3,250 | 322 | 441 |
-| Paint, state, fields and engine | 7,870 | 4,873 | 326 | 441 |
+| Fields | 3,297 | 3,238 | 356 | 464 |
+| Paint, state, fields and engine | 8,352 | 4,883 | 360 | 464 |
 
-Both graphs passed Lean verification on native64 and wasm32. All tests
-passed on each of three K arms and on Wasm. The lead join used 72 parts
-from the assembly at b6a8643bd7 with this group's changes. The wider
-130-part assembly passed laser check with zero diagnostics.
+Both joins passed Lean verification on native64 and wasm32. All tests
+passed under optimized native, sanitized native, the pilot and Wasm.
+The lead join used 95 parts. Assembly of all groups still fails before
+compilation at 03cc742837 because types.lsrk and snapshot/mount.lsrk
+both declare CeProjection. See NOTES.md and oracle/combined.log.
 
-The complete ./check.sh run included 320 fields tests and ten Markdown
-size and paging comparisons. I then added two K boundary tests and
-39,304 Rust comparisons. I reran the sites and Markdown replays
-including Wasm and seeded faults, the Rust limits command and the
-lead join. The table and JSON files include those reruns. The
-implementation and committed 441 vectors were unchanged. I also
-required all four newly observed worker names and repeated the
-omission checks against the worker log.
+The full run covered 353 fields tests. I added three K tests for
+press options, truncated wires and invalid stop spans after the effects
+sweep. I reran the effects group including Wasm and all seeded faults
+and repeated the lead join. The table and JSON include these reruns.
+The K implementation, committed vectors and Rust adapter were unchanged.
 
-All 441 fixed vectors, 1,000,000 generated rounds, 1,112,064 Unicode
-scalars and 256 bytecode tags matched. Each generated XST goes through
+All 464 fixed vectors, 1,000,000 generated rounds, 1,112,064 Unicode
+scalars and 256 bytecode tags matched. These include 53 stock native
+rows with 11 keyframe cases. The generator checks range sanitization,
+fine steps, projected form words and grid ties. Each generated XST goes through
 both readers. Markdown also runs through a 64-byte window for generated
 inputs above that length. The separate limits check compared 39,314
 documents, including the previous 6,710,861-byte overflow input, a
 structured input of that length, and 11,184,811 plain bytes. NaNs
-compare by class. Other numeric comparisons use bits. Platform and
-libm results differed by zero ULP across 14 range, 11 floor and
-11 round calls.
+compare by class. Other floating-point comparisons use bits. Platform and
+libm results differed by zero ULP across 15 range, 12 floor and
+12 round calls.
 
-K replay rejected 39 explicit faults. See oracle/mutations for the
-nine fresh 40-trial samples on update 6. Of 360 changes, 346 failed
-immediately and none timed out. The 14 survivors mapped to 15 operator
-positions because one Markdown line repeats a comparison. The added
-tests reject ten positions. The other five are equivalent as documented
-in mutation-survivors.tsv. Rechecks include denied temporary storage
-for the partition fallback. The independent reviewer
-had rejected 13 of 13 additional mutations.
+K replay rejected 44 seeded faults. The audit's N4, N7 and N11 edits
+now fail the SHA, range and window tests in quick replay. See
+AUDIT-RESPONSE.md for the first failures and the new inputs.
+
+## Mutation results
+
+I repeated the four affected samples on update 7. The other five
+retain their original results because their code, tests and selected
+vectors did not change. Update 6 used Laser
+`335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`.
+Each sample contains 40 changes. No trial timed out.
+
+| K source | Update | Initially refused | Survived | Positions refused on replay | Equivalent positions |
+|---|---:|---:|---:|---:|---:|
+| carried.lsrk | 6 | 39 | 1 | 0 | 1 |
+| controls.lsrk | 7 | 36 | 4 | 3 | 1 |
+| effects.lsrk | 7 | 28 | 12 | 10 | 2 |
+| markdown.lsrk | 6 | 38 | 2 | 2 | 1 |
+| projection.lsrk | 7 | 40 | 0 | 0 | 0 |
+| publication_helpers.lsrk | 6 | 33 | 7 | 5 | 2 |
+| sides.lsrk | 6 | 40 | 0 | 0 | 0 |
+| sites.lsrk | 7 | 40 | 0 | 0 | 0 |
+| video.lsrk | 6 | 40 | 0 | 0 | 0 |
+| Total | | 334 | 26 | 20 | 7 |
+
+One Markdown line repeats a comparison, so 26 survivors gave 27
+positions. The seven equivalent changes are explained by line and
+column in mutation-survivors.tsv, which also retains an earlier
+sides equivalence. Raw samples and retests are in oracle/mutations.
+Publication rechecks include denied temporary storage.
 
 ## Cargo integration
 
 The dependent exact-engine-worker passed 41 tests. The default
-engine library passed 89 original tests with four ignored. Across
-the 19 integration targets outside contract, 155 passed, four failed
-and two were ignored. The engine total was 244 passed, four failed
-and six ignored. Nine targets ran separately after the oracle failure.
-The lead's structural regression test passed, preserving row addresses
-on whole-table transfers.
+engine library passed 89 original tests with 4 ignored. Across
+19 integration targets outside contract, 155 passed, 4 failed
+and 2 were ignored. The default engine total was 244 passed, 4
+failed and 6 ignored. Nine targets ran separately after the
+oracle failure. The lead's structural regression test passed, preserving
+row addresses on whole-table transfers.
 
 A separate Linux build with exact_native and exact_host_appkit enabled
-passed all 81 original library tests, including both material tests.
+passed 81 original library tests, including both material tests.
 These counts overlap the default configuration. No Apple window system
 was exercised. The default and native libraries each passed two added
 probes covering navigation and four returned results. Native passed
-a third probe comparing 42 rows with unmodified Rust.
+a third probe comparing 53 rows with unmodified Rust.
 
 The gate rejected every individual omission of the 24 worker, 33
-default and 51 native return traces. Bypassing K caused three default
-and six native test failures. Substituting stock answers omitted four
+default and 51 native return traces. Bypassing K caused 3 default
+and 6 native test failures. Substituting stock answers omitted four
 traces in each library. Even when K returned successfully, the result
 checks detected discarded outputs for editor flags, fault text, removal
-order and Markdown. See evidence.json, native.json, lead.json and
-oracle/combined.log.
+order and Markdown. See evidence.json, native.json and lead.json.
 
 ## Timing and working storage
 
 Eight paired batches of 128,000 video calls had identical checksums of
-2,614,000. Median time was 30.36 ms for Rust and 35.34 ms for K.
+2,614,000. Median time was 39.96 ms for Rust and 38.83 ms for K.
 Neither inner loop allocates per-call heap storage by inspection.
 The K call requires no caller scratch. See bench.tsv and research.md.
 
-K took 2.18 and 4.75 ms for 8,000 and 16,000 reverse-ordered XST
-entries. Rust took 5.04 ms for 16,000. For 16,000 reversed removals
-K took 0.041 ms and Rust 0.049 ms. On 100,000 mixed removals K took
-6.91 ms and Rust 27.13 ms. The fast path uses two K arenas totaling
+K took 2.12 and 4.03 ms for 8,000 and 16,000 reverse-ordered XST
+entries. Rust took 4.24 ms for 16,000. For 16,000 reversed removals
+K took 0.036 ms and Rust 0.042 ms. On 100,000 mixed removals K took
+6.31 ms and Rust 24.63 ms. The fast path uses two K arenas totaling
 12 bytes per row for mixed data. The fallback rotates runs in place.
 Timings vary with shared host load.
 
@@ -116,13 +142,14 @@ issues: spawnSync $NODE ETIMEDOUT
 LLP references and metadata: spawnSync python3 ETIMEDOUT
 Gate exceeded its 60-second budget.
 
-4 check(s) failed in 60.20s.
+4 check(s) failed in 60.57s.
 ```
 
-All four commands passed separately at b6a8643bd7. Caps cleared seven
+A second run reported the same timeouts and ended after 62.01 seconds.
+All four commands passed separately at 03cc742837. Caps cleared seven
 categories, the caps tests passed 22 of 22, issue format passed and
-ref-check validated 328 LLP documents and 2,169 references across
-49,093 files with zero errors or unchecked references.
+ref-check validated 337 LLP documents and 2,305 references across
+60,865 files with zero errors or unchecked references.
 
 ## Remaining limits
 

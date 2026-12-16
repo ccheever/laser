@@ -1,0 +1,34 @@
+@export_abi
+pub fn test_ce_inspect_styles() -> bool:
+	var engine=ce_shell_new(id:5,plan:1,links:1,admitted:1,queue:1,fences:0,receiver:0,epoch:0,window:1,host:1,log:1,timing:1,view:1,calls:0,modules:0,inspection:1)
+	var pairs: FixedArray[CeSnapshotPair,2]=fixed_new()
+	var tokens: FixedArray[CeInspectToken,5]=fixed_new()
+	var order: FixedArray[u32,5]=fixed_new()
+	pairs[0]=CeSnapshotPair(node:0,view:4294967295)
+	pairs[1]=CeSnapshotPair(node:4294967295,view:0)
+	let pool=b"ba\xc3\xa9"
+	let a=CeSpan(first:1,count:1)
+	let b=CeSpan(first:0,count:1)
+	let e=CeSpan(first:2,count:2)
+	let empty=CeSpan(first:4,count:0)
+	tokens[0]=CeInspectToken(view:0,name:b,value:a)
+	tokens[1]=CeInspectToken(view:0,name:a,value:e)
+	tokens[2]=CeInspectToken(view:4294967295,name:empty,value:empty)
+	tokens[3]=CeInspectToken(view:0,name:a,value:a)
+	tokens[4]=CeInspectToken(view:0,name:a,value:a)
+	if ce_inspect_tokens(engine:,applied:true,node:0,pairs:pairs.as_slice(),tokens:tokens.as_slice(),pool:,edit order:order.as_mut_slice())!=0: return false
+	if ce_shell_open(edit shell:engine,session:1,url:1)!=0: return false
+	if ce_inspect_tokens(engine:,applied:false,node:0,pairs:pairs.as_slice(),tokens:tokens.as_slice(),pool:,edit order:order.as_mut_slice())!=0: return false
+	if ce_inspect_tokens(engine:,applied:true,node:1,pairs:pairs.as_slice(),tokens:tokens.as_slice(),pool:,edit order:order.as_mut_slice())!=0: return false
+	if ce_inspect_tokens(engine:,applied:true,node:0,pairs:pairs.as_slice(),tokens:tokens.as_slice(),pool:,edit order:order.as_mut_slice().take_mut(1))!=1 or order[0]!=2: return false
+	if ce_inspect_tokens(engine:,applied:true,node:4294967295,pairs:pairs.as_slice(),tokens:tokens.as_slice(),pool:,edit order:order.as_mut_slice().take_mut(3))!= -1: return false
+	if ce_inspect_tokens(engine:,applied:true,node:4294967295,pairs:pairs.as_slice(),tokens:tokens.as_slice(),pool:,edit order:order.as_mut_slice().take_mut(4))!=4: return false
+	if order[0]!=3 or order[1]!=4 or order[2]!=1 or order[3]!=0: return false
+	tokens[2]=CeInspectToken(view:4294967295,name:CeSpan(first:2,count:1),value:a)
+	if ce_inspect_tokens(engine:,applied:true,node:0,pairs:pairs.as_slice(),tokens:tokens.as_slice(),pool:,edit order:order.as_mut_slice())!= -2: return false
+	tokens[2]=CeInspectToken(view:4294967295,name:e,value:CeSpan(first:3,count:2))
+	if ce_inspect_tokens(engine:,applied:true,node:0,pairs:pairs.as_slice(),tokens:tokens.as_slice(),pool:,edit order:order.as_mut_slice())!= -2: return false
+	tokens[2]=CeInspectToken(view:4294967295,name:CeSpan(first:4294967295,count:0),value:e)
+	if ce_inspect_tokens(engine:,applied:true,node:0,pairs:pairs.as_slice(),tokens:tokens.as_slice(),pool:,edit order:order.as_mut_slice())!= -2: return false
+	engine.plan=0
+	return ce_inspect_tokens(engine:,applied:true,node:0,pairs:pairs.as_slice(),tokens:tokens.as_slice(),pool:,edit order:order.as_mut_slice())==0

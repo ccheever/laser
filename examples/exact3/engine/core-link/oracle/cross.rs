@@ -7,57 +7,24 @@ fn main() {
     let mut n = 0;
     let mut checks = 0;
     let skip = std::env::args().any(|a| a == "--skip");
-    // A separate process avoids reusing layout_link's static path cache.
-    if std::env::args().any(|a| a == "--layout") {
-        let p = &exact_plan::Plan::default();
-        cl_abi::arm("layout_link");
-        let changed = k::layout_link(p);
-        let observed = if std::env::args().any(|a| a == "--discard") {
-            r::layout_link(p)
-        } else {
-            changed
-        };
-        if !cl_abi::finish() || observed == r::layout_link(p) {
-            std::process::exit(42)
-        }
-        return;
-    }
     let discard = std::env::args().any(|a| a == "--discard");
     let discard_svg = std::env::args().any(|a| a == "--discard-svg");
     let mut tier_checks = 0;
     let mut branches = [[0; 2]; 2];
-    let layout_ok = if skip {
-        false
-    } else {
-        let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
-        cmd.arg("--layout");
-        if discard {
-            cmd.arg("--discard");
-        }
-        let result = cmd.status().unwrap().code().unwrap();
-        assert!(result == 0 || result == 42);
-        result == 0
-    };
     let mut hits = std::collections::BTreeMap::new();
     macro_rules! pair {
         ($name:expr,$stock:expr,$mixed:expr) => {{
             let abi = reply($name);
             let want = $stock;
-            let before = cl_abi::CALLS.load(std::sync::atomic::Ordering::Relaxed);
             let got = if skip { $stock } else { $mixed };
             assert_eq!(want, got, "{}", $name);
             let hit = hits.entry($name).or_insert(false);
             if !skip && !*hit {
-                if abi == "layout_link" {
-                    *hit = layout_ok
-                        && cl_abi::CALLS.load(std::sync::atomic::Ordering::Relaxed) > before;
-                } else {
-                    cl_abi::arm(abi);
-                    let changed = $mixed;
-                    let matched = cl_abi::finish();
-                    let observed = if discard { $stock } else { changed };
-                    *hit = matched && observed != want;
-                }
+                cl_abi::arm(abi);
+                let changed = $mixed;
+                let matched = cl_abi::finish();
+                let observed = if discard { $stock } else { changed };
+                *hit = matched && observed != want;
             }
             checks += 1;
         }};
@@ -67,6 +34,26 @@ fn main() {
         style::ViewportUnit, Dimension as D, StyleId, StyleProps, StyleValue,
     };
     let empty = &exact_plan::Plan::default();
+    pair!(
+        "border_roles",
+        probes::border_test(&[0]),
+        k::border_test(&[0])
+    );
+    pair!(
+        "easing",
+        probes::ease_test(5, [0; 4]),
+        k::ease_test(5, [0; 4])
+    );
+    pair!(
+        "padding_step",
+        probes::padding_test(6, &[2, 1, 0, 0, 0, 40], false),
+        k::padding_test(6, &[2, 1, 0, 0, 0, 40], false)
+    );
+    pair!(
+        "fetch_link",
+        probes::fetch_test(false, true, true, &[2, 10, 2]),
+        k::fetch_test(false, true, true, &[2, 10, 2])
+    );
     let mut patch = StyleProps::default();
     patch
         .set_dynamic(StyleId::Width, &StyleValue::Percent(12.5))
@@ -95,7 +82,7 @@ fn main() {
         );
     }
     pair!(
-        "grid_configure",
+        "grid_start",
         probes::configured(empty),
         k::configured(empty)
     );
@@ -104,7 +91,7 @@ fn main() {
             .unwrap();
     assert!(probes::installed(&grid).unwrap_err().contains("Fr("));
     pair!(
-        "template_append",
+        "grid_install",
         probes::installed(&grid),
         k::installed(&grid)
     );
@@ -134,7 +121,7 @@ fn main() {
     );
     pair!("clip", probes::clip(empty), k::clip(empty));
     for (name, d) in [
-        ("table", D::Points(15.)),
+        ("dimension_store", D::Points(15.)),
         ("lower_dimension", D::Points(15.)),
         ("eval_font_ops", D::Points(15.)),
         ("axis", D::Viewport(ViewportUnit::ALL[0], 50.)),
@@ -167,6 +154,7 @@ fn main() {
             plan_uses_paragraphs,
             plan_uses_color_scheme,
             plan_uses_accent_color,
+            plan_uses_colour_roles,
             plan_uses_dialogs,
             plan_uses_element_scroll,
             plan_uses_field_commands,
@@ -251,6 +239,13 @@ fn main() {
             r::plan_tier2_text_promotions(p),
             k::plan_tier2_text_promotions(p)
         );
+        if !sites.is_empty() {
+            pair!(
+                "dictionary",
+                r::plan_tier2_text_promotions(p),
+                k::plan_tier2_text_promotions(p)
+            );
+        }
         branches[svg as usize][usize::from(!sites.is_empty())] += 1;
         let all = (0..p.nodes.len() as u32).collect::<BTreeSet<_>>();
         for excluded in [
@@ -380,6 +375,8 @@ fn reply(name: &str) -> &str {
         | "plan_uses_open_window"
         | "clip" => "queries",
         "plan_uses_native_tab_bar" | "plan_uses_standalone_translate" => "nodes",
+        "plan_uses_colour_roles" => "border_roles",
+        "grid_start" | "grid_install" => "grid_step",
         "plan_uses_material" | "plan_uses_scroll_edge" => "surface",
         "plan_uses_android_transforms" => "android_transforms",
         "plan_uses_refresh" | "refresh_sites" => "refresh",

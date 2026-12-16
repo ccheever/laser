@@ -24,12 +24,18 @@ fn la_text_step(call: LaFrameCall, edit state: Slice[u64], size: u64, inverted: 
 		var ask=la_solver_reply(2)
 		ask.shape=1
 		return ask
-	if stage!=2 or state[1]!=call.frame.node or status==0 or status>2: return la_solver_reply(5)
+	if stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4): return la_solver_reply(5)
 	if inverted and status!=2: return la_solver_reply(5)
 	var width: f64=0.0
-	if status==1:
+	// Status 4 lends a non-final chunk. Preserve the full accumulator
+	// so a split never changes rounding or forces a single u32 slice.
+	if status==1 or status==4:
+		width=f64_from_bits(state[7])
 		for i in 0..<advances.len:
 			width+=f32_to_f64(advances[i])
+		if status==4:
+			state[7]=f64_to_bits(width)
+			return la_solver_reply(0)
 	let w=lu_quantize(px: width, mode: LU_CEIL)
 	let h=lu_quantize(px:, mode: LU_TRUNC)
 	if w.diagnostic!=0 or h.diagnostic!=0: return la_solver_reply(5)

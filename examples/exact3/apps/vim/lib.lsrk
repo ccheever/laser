@@ -22,20 +22,26 @@ fn vim_gutter(n: u32) -> u32:
 @export_abi
 pub fn vim_top(top,row,rows: u32) -> u32:
 	if row<top: return row
-	if row-top>=vim_text_rows(rows:): return row+1-vim_text_rows(rows:)
+	// Rust scrolls to row+1-rows in usize; row-(rows-1) is the same number
+	// and stays inside u32 at row==u32::MAX.
+	let r=vim_text_rows(rows:)
+	if row-top>=r: return row-(r-1)
 	return top
 
 @export_abi
 pub fn vim_cursor(v: Slice[u32], mode,cmd: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if v[4]!=0: return 0xffffffffffffffff
-	var x=vim_gutter(n: v[8])+v[1]
+	// Rust adds the gutter to the column in usize before the clamp.
+	var x=as_u64(vim_gutter(n: v[8]))+as_u64(v[1])
 	var y: u32=0
 	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
 	if vim_equal(s: mode, t: b"command") or vim_equal(s: mode, t: b"search"):
-		x=1+vim_chars(s: cmd)
+		x=as_u64(vim_chars(s: cmd))+1
 		y=vim_less(n: v[7])
-	return (as_u64(vim_min(x:, y: vim_less(n: v[6])))<<32)|as_u64(y)
+	let right=as_u64(vim_less(n: v[6]))
+	if x>right: x=right
+	return (x<<32)|as_u64(y)
 
 fn vim_style(v,hits: Slice[u32], row,col,visual: u32, empty: bool) -> u32:
 	if v[4]==0 and v[0]==row and v[1]==col: return 1
@@ -102,11 +108,11 @@ pub fn vim_frame(v,hits: Slice[u32], d,mode,file,count,pending,cmd,message: Slic
 	let _=vim_str(edit b:, edit w:, s: file)
 	let _=vim_boolean(edit b:, edit w:, flag: v[9]!=0)
 	let position=vim_begin(edit b:, edit w:)
-	let _=vim_dec(edit b:, edit w:, n: v[0]+1)
+	let _=vim_succ(edit b:, edit w:, n: v[0])
 	let _=vim_tag(edit b:, edit w:, v: 58)
-	let _=vim_dec(edit b:, edit w:, n: v[1]+1)
+	let _=vim_succ(edit b:, edit w:, n: v[1])
 	let _=vim_raw(edit b:, edit w:, s: b" (")
-	let _=vim_dec(edit b:, edit w:, n: v[0]+1)
+	let _=vim_succ(edit b:, edit w:, n: v[0])
 	let _=vim_tag(edit b:, edit w:, v: 47)
 	let _=vim_dec(edit b:, edit w:, n: v[8])
 	let _=vim_tag(edit b:, edit w:, v: 41)
@@ -130,8 +136,10 @@ pub fn vim_frame(v,hits: Slice[u32], d,mode,file,count,pending,cmd,message: Slic
 	var a=vim_start(d:, n: d.len, r: v[5])
 	let rows=vim_text_rows(rows: v[7])
 	for i in 0..<rows:
-		let row=v[5]+i
-		let blank=row>=v[8]
+		// Rust's row is top+i in usize; past the document it is only blank.
+		let blank=v[5]>=v[8] or i>=v[8]-v[5]
+		var row: u32=0
+		if not blank: row=v[5]+i
 		let _=vim_tag(edit b:, edit w:, v: 3)
 		let id=vim_begin(edit b:, edit w:)
 		let _=vim_tag(edit b:, edit w:, v: 114)
@@ -313,3 +321,9 @@ pub fn vim_text_rows(rows: u32) -> u32:
 fn vim_less(n: u32) -> u32:
 	if n==0: return 0
 	return n-1
+
+// Writes n+1 in decimal, as Rust formats the usize sum, also at u32::MAX.
+fn vim_succ(edit b: Slice[u8], edit w: VimWriter, n: u32) -> bool:
+	facets no_gc, fuel
+	if n==0xffffffff: return vim_raw(edit b:, edit w:, s: b"4294967296")
+	return vim_dec(edit b:, edit w:, n: n+1)

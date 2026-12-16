@@ -4,6 +4,7 @@ import json
 def mutations(src,work,run,laser):
     groups=[
         [
+            ('drag_scan','live[i]=5','live[i]=1','windows_drag_view'),
             ('lazy_handler','h: first)!=0: value=value|256','h: first)==0: value=value|256','windows_lazy_view'),
             ('card_view','card.card=1','card.card=0','windows_card_view'),
             ('view','actions:,h:,offset: 2','actions:,h:,offset: 1','windows_view'),

@@ -1562,3 +1562,79 @@ the same packet module as the other router operations. That resolved
 E0425 at routing.rs:291. Snapshot's private session has a separate
 native archive. The joined declaration has an unambiguous owner name
 and the public record stays unchanged.
+
+## Test cases outside the ordinary event path
+
+The generators in traces run 28 tests including four ignored cases.
+Comparing every post and revision works for those campaigns. The
+scroll tests also consume the scene producer, linker and schema
+directly. The [scroll observer](scroll/research.md) checks those
+inputs separately and preserves the allocation assertions in Rust.
+
+Seven portable contract and column cases never post or poll. The
+[contract replay](contracts/research.md) also checks property masks,
+URL decisions and terminal effects. It retains the failing stock build
+and compares a separate generated fixture with one added field.
+Expanded native runs agree on 16 missing revisions. These limited
+comparisons leave projection, session handling and the provider
+operations with their current owners.
+
+The scratch copy preserved original Rust modification times. On a
+second run Cargo reused a successful binary even after restoring the
+failing fixture. The harness rejected the apparent success. Updating
+the copied sources' times before compiling the reference restored
+E0063. The trace and scroll reset helper also invalidates the previously
+instrumented library on each run.
+
+## Joining the session and retained stores at aa4e82d684
+
+The first ordinary native build emitted calls involving CeEvalState,
+CeEvalResource, CeEvalMutation, CeTailCell and CeEvaluation without
+the necessary session definitions. Selecting CeSnapshotMount for the
+archive brought those rows into the binding generation. The Rust adapter
+now uses the generated session in the same archive. The shared record
+import experiment remains independent of that selection.
+
+The next joined trace compiled after the consumer transforms were
+reconciled, then stopped at a second mutable RefCell borrow. Two
+command-count reads shared the lifetime of an array initializer. Each
+count now returns through a method so its borrow ends before the next
+read. The trace matched all 551 rows. The library then passed 91 tests
+and ignored four on that 253-input build.
+
+Two separate native sessions supplied modules called ledger. Only the
+drawing module is feature gated. Compiling its Resources source against
+the joined crate gave E0599 on lookup. The scratch bridge now binds the
+alias to drawing_ledger and uses the original ledger for projection.
+The source compiled against both generated Rust libraries.
+
+Two additional shared modules exercise the actual retained stores.
+The joined archive's direct ticket operations matched the data provider
+on 640 calls across five capacities. The header probe compared ordered
+membership differences against ce_publish_headers and used the input
+path to select the scroll removals. A test deliberately repeats an
+index in two generations. The shared store sorts by slot before
+generation and retains both. These comparisons do not supply a live
+reader, scene or session from another crate.
+
+## Saved schema and scene providers at aa4e82d684
+
+Five lead-owned dependency copies differed from their current upstream
+files. The refreshed copies and new dependencies are byte-identical
+to engine/api, engine/core, engine/core-data and scene in this merge.
+Core's style operand now comes from its own shared declaration.
+The saved-image adapter formerly assigned name offsets with a Rust
+BTreeMap. Core-data's cd_schema_names now chooses the first occurrence
+of each ID across both type and field rows and writes the compact pool.
+Rust lends the Plan columns and counted bytes. The engine's materialized
+KeptImage and value objects still belong to Rust.
+
+The staged lifecycle archive passed the engine's saved.compare check.
+Of 1,000,369 images, 101,961 were accepted and 898,408 refused.
+The same driver checked 101,982 encodings and a million value cases.
+All 36 row-pair observations from the pinned callback matched the new
+scene provider. Its shape cache uses extra scratch when available.
+The shortened loan in the existing adapter remains supported. The
+nine K provider cases passed optimized native, ASan/UBSan, Pilot and
+Wasm with 251 of 474 Wasm sites approved. The combined check runs
+these cases using oracle/ce_providers.py.

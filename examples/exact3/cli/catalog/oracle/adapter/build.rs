@@ -68,7 +68,12 @@ fn main() {
             continue;
         }
         if n < 0 {
-            eprintln!("error: tables/operations.toml does not parse ({n})");
+            let count = k::xcli_catalog_error(&src, &mut events, &mut text, &mut dst).unwrap();
+            if count == -1 {
+                dst.resize(2 * dst.len(), 0);
+                continue;
+            }
+            io::stderr().write_all(&dst[..count.try_into().unwrap()]).unwrap();
             process::exit(1)
         }
         let code = u32::from_le_bytes(dst[..4].try_into().unwrap());

@@ -7,14 +7,14 @@
       {
         "command": "$LASER build cl.lsrk --release --lean --emit-abi abi --static-lib abi/libcl.a",
         "exit": 0,
-        "approved": 2369,
-        "residual": 1733
+        "approved": 2455,
+        "residual": 1767
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o suite.wasm",
         "exit": 0,
-        "approved": 11877,
-        "residual": 3609
+        "approved": 13467,
+        "residual": 3817
       }
     ],
     "2": [
@@ -111,6 +111,14 @@
         "plans": 26
       },
       {
+        "command": "rustc --edition=2021 @deps $PORT/oracle/moved.rs -o moved",
+        "exit": 0
+      },
+      {
+        "command": "./moved",
+        "exit": 0
+      },
+      {
         "command": "rustc --edition=2021 --crate-type=rlib --crate-name=cl_abi -O abi/audited.rs -Lnative=abi -lstatic=cl -o abi/libcl_abi.rlib",
         "exit": 0
       },
@@ -143,10 +151,10 @@
         "tier_challenges": 90,
         "svg_plans": 1,
         "plain_plans": 14,
-        "checks": 911,
+        "checks": 931,
         "apps": 15,
         "collections": 8,
-        "entries": 74,
+        "entries": 80,
         "missing": 0
       },
       {
@@ -156,11 +164,11 @@
         "tier_challenges": 0,
         "svg_plans": 1,
         "plain_plans": 14,
-        "checks": 911,
+        "checks": 931,
         "apps": 15,
         "collections": 8,
-        "entries": 74,
-        "missing": 74
+        "entries": 80,
+        "missing": 80
       },
       {
         "command": "./cross --discard",
@@ -169,11 +177,11 @@
         "tier_challenges": 90,
         "svg_plans": 1,
         "plain_plans": 14,
-        "checks": 911,
+        "checks": 931,
         "apps": 15,
         "collections": 8,
-        "entries": 74,
-        "missing": 74
+        "entries": 80,
+        "missing": 80
       },
       {
         "command": "./cross --discard-svg",
@@ -182,10 +190,10 @@
         "tier_challenges": 90,
         "svg_plans": 1,
         "plain_plans": 14,
-        "checks": 911,
+        "checks": 931,
         "apps": 15,
         "collections": 8,
-        "entries": 74,
+        "entries": 80,
         "missing": 1
       },
       {
@@ -210,6 +218,11 @@
       {
         "command": "./binding-test",
         "exit": 0,
+        "stored_dimensions": 698,
+        "border_sequences": 1000000,
+        "easings": 1000000,
+        "padding_programs": 1000000,
+        "fetch_links": 100000,
         "tier_challenges": 3000000,
         "plans": 1000000,
         "comparisons": 17000000,
@@ -227,6 +240,7 @@
         "bodies": 1000000,
         "errors": 975074,
         "tracks": 1000000,
+        "grid_polls": 1000000,
         "refused": 475321,
         "commands": 1000000,
         "returns": 1000000,
@@ -238,11 +252,11 @@
       {
         "command": "$LASER test suite.lsrk --native-timeout-ms 3600000 --json",
         "exit": 0,
-        "vectors": 1919,
-        "additional_checks": 93,
+        "vectors": 2163,
+        "additional_checks": 99,
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 2012,
-        "total": 2012,
+        "passed": 2262,
+        "total": 2262,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -251,19 +265,19 @@
         "entry": "complete"
       },
       {
-        "command": "node $PORT/oracle/wasm.js suite.wasm 2012",
+        "command": "node $PORT/oracle/wasm.js suite.wasm 2262",
         "exit": 0,
-        "passed": 2012,
-        "total": 2012
+        "passed": 2262,
+        "total": 2262
       },
       {
         "command": "$LASER test fault.lsrk --native-timeout-ms 3600000 --json",
         "exit": 1,
-        "expected": 2012,
+        "expected": 2262,
         "mutation": "image kind 2 to 3",
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 1977,
-        "total": 2012,
+        "passed": 2227,
+        "total": 2262,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -342,10 +356,9 @@
         "exit": 101,
         "scope": "stock reference",
         "fixtures": [
-          "body.expr",
-          "style.expr"
+          "body.expr"
         ],
-        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-link/examples/../tests/fixtures/products/style.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`",
+        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-link/examples/../tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`",
         "blocked": true
       },
       {
@@ -357,10 +370,9 @@
         "exit": 101,
         "scope": "full mixed workspace",
         "fixtures": [
-          "style.expr",
-          "textgrid.expr"
+          "panel.expr"
         ],
-        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-link/examples/../tests/fixtures/products/style.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`",
+        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-link/tests/fixtures/products/panel.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`",
         "blocked": true
       },
       {
@@ -586,7 +598,17 @@
       "seeded": 40,
       "refused": 40,
       "survivors": [],
-      "reused": false
+      "prior_sweep": {
+        "command": "kmutate product.lsrk --root . --jobs 1 --seed 1 --out $WORK/product.lsrk.tsv --run './check.sh fault product.lsrk'",
+        "exit": 0,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "9ae4f574da75e2cd7d8bbe9ef5fd24bc280dc38cfe3999050334564613e1108f",
+        "results_sha256": "525eab283a41b462ab0a0b6fb4fb8d81ab9e3289fe00e4b636a56158db3e261d"
+      },
+      "reused": true
     },
     "scan.lsrk": {
       "command": "kmutate scan.lsrk --root . --jobs 1 --seed 1 --out $WORK/scan.lsrk.tsv --run './check.sh fault scan.lsrk'",
@@ -724,6 +746,81 @@
       "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "inputs_sha256": "06df55d6b8861419951d5f23e028708330769fde0d3a370089c4314c01b22bae",
       "results_sha256": "c0643674ef517b92c83992f93be45a1141252fc989e53e6ad27bfcb5dccddec7",
+      "reused": true
+    },
+    "fetch_link.lsrk": {
+      "command": "kmutate fetch_link.lsrk --root . --jobs 1 --seed 1 --out $WORK/fetch_link.lsrk.tsv --run './check.sh fault fetch_link.lsrk'",
+      "exit": 0,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "4772ab123a2b9cb7eccb6e373961cc43729dc29210fe28383bd726354d0b31a7",
+      "results_sha256": "40bd48f6e165c12a840e1f65ebf33af976ff26d47fe1f4cda20d2387920db89b",
+      "seeded": 40,
+      "refused": 40,
+      "survivors": [],
+      "reused": true
+    },
+    "padding.lsrk": {
+      "command": "kmutate padding.lsrk --root . --jobs 1 --seed 1 --out $WORK/padding.lsrk.tsv --run './check.sh fault padding.lsrk'",
+      "exit": 1,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "a02f636f1bf40eb0219457c1f94fa97e3f89b307751794c5dd469398ca62b4f4",
+      "results_sha256": "4e3a64355674b0309a0c15a682941cc3972355f7a107f0756bafe609918f277a",
+      "seeded": 40,
+      "refused": 39,
+      "survivors": [
+        "if pending: word=as_u32(args[1])"
+      ],
+      "reused": true
+    },
+    "easing.lsrk": {
+      "command": "kmutate easing.lsrk --root . --jobs 1 --seed 1 --out $WORK/easing.lsrk.tsv --run './check.sh fault easing.lsrk'",
+      "exit": 1,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "167e16e772af9be46d5974a635474bb4af5e090f1645de7ea04da664d9e12946",
+      "results_sha256": "5ba0263a505617505673781b9a83b17d548b5cdaccd0ca29f28f2ba4ee9d2816",
+      "seeded": 40,
+      "refused": 39,
+      "survivors": [
+        "if (f32_to_bits(x)&0x7fffffff)>=0x7f800000: return CE_BAD"
+      ],
+      "reused": true
+    },
+    "border.lsrk": {
+      "command": "kmutate border.lsrk --root . --jobs 1 --seed 1 --out $WORK/border.lsrk.tsv --run './check.sh fault border.lsrk'",
+      "exit": 1,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "64f933a47bcae06ca9d3e44bb4688cf1487950d303f6b0ce13110ec560f568b6",
+      "results_sha256": "9530c28482fe9d08897a87d699042fe81c45f93f4c142be6de16246f5587b65d",
+      "seeded": 40,
+      "refused": 38,
+      "survivors": [
+        "requires side<sides.len",
+        "return true"
+      ],
+      "reused": true
+    },
+    "dimension_store.lsrk": {
+      "command": "kmutate dimension_store.lsrk --root . --jobs 1 --seed 1 --out $WORK/dimension_store.lsrk.tsv --run './check.sh fault dimension_store.lsrk'",
+      "exit": 1,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "352093eaa47573f96321b1dcb8d54916bf58d0fdf23c8f39981f6cd9b0555d6e",
+      "results_sha256": "bcf022d5f91f3300b13441bdb3a09247cc86fa3dfba8337a5c6d5ff93bcb2992",
+      "seeded": 40,
+      "refused": 39,
+      "survivors": [
+        "action=cl_table(put:,id:,count:,key:,item: row.as_slice(),same: false,edit state:)"
+      ],
+      "reused": true
+    },
+    "grid_step.lsrk": {
+      "command": "kmutate grid_step.lsrk --root . --jobs 1 --seed 1 --out $WORK/grid_step.lsrk.tsv --run './check.sh fault grid_step.lsrk'",
+      "exit": 0,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "5042e311017c599f2ad25e15cb61d06a4c78862f1c7fd1721f896bb3ac41af61",
+      "results_sha256": "2ddc2c79b6470ce59e16bcc49c6625d48670083d8a1ce901f5a551b8a1a7247a",
+      "seeded": 35,
+      "refused": 35,
+      "survivors": [],
       "reused": true
     }
   },

@@ -1,0 +1,22 @@
+from "watched_directory.lsrk" import AtWatchedDir, at_watched_dir_new, at_watched_dir_find, at_watched_dir_add, at_watched_dir_event, at_watched_dir_changed
+
+@export_abi
+pub fn test_at_watched_directory() -> bool:
+	facets fuel
+	var rows: Arena[AtWatchedDir]=arena_new(0)
+	let last: u32=4294967294
+	let first=at_watched_dir_new(path: last, token: last, dev: 4294967297, ino: 4294967298)
+	let duplicate=at_watched_dir_new(path: last, token: 0, dev: 1, ino: 2)
+	let alias=at_watched_dir_new(path: 0, token: last, dev: 1, ino: 2)
+	if not at_watched_dir_add(edit rows:, row: first) or not at_watched_dir_add(edit rows:, row: duplicate): return false
+	if not at_watched_dir_add(edit rows:, row: alias) or rows.len!=2: return false
+	if at_watched_dir_find(rows:, path: last)!=0 or at_watched_dir_find(rows:, path: 3)!=4294967295: return false
+	if at_watched_dir_find(rows:, path: 0)!=1 or rows.at(0).token!=last: return false
+	if at_watched_dir_changed(row: first, found: true, dev: 4294967297, ino: 4294967298): return false
+	if not at_watched_dir_changed(row: first, found: false, dev: 4294967297, ino: 4294967298): return false
+	if not at_watched_dir_changed(row: first, found: true, dev: 1, ino: 4294967298): return false
+	if not at_watched_dir_changed(row: first, found: true, dev: 4294967297, ino: 2): return false
+	if at_watched_dir_event(edit rows:, token: 0): return false
+	if not at_watched_dir_event(edit rows:, token: last): return false
+	if rows.at(0).changed!=1 or rows.at(1).changed!=0: return false
+	return at_watched_dir_changed(row: rows.at(0), found: true, dev: 4294967297, ino: 4294967298)

@@ -7,6 +7,9 @@ switching just its adapter method to the stock body must lose that hit.
 from pathlib import Path as P
 import re, os
 
+loans={"terminal_without_data":["shell_retire","shell_detach","shell_exchange_closed"],
+       "turn_loans":["origin_store","origin_append","origin_discard"],
+       "harvest":["shell_new","shell_open","data_turn_index","origin_command_queues","origin_reader","origin_launch","origin_record_events"]}
 def guard(sources, tree, pkg, rust, modules):
     names=[]
     for module in modules:
@@ -30,7 +33,7 @@ def guard(sources, tree, pkg, rust, modules):
     assert len(set(names))==len(names)==57
     bindings=tree/pkg/"ce-bindings/lib.rs"
     sources[bindings]=s=bindings.read_text()
-    for name in names:
+    for name in names+sum(loans.values(),[]):
         symbol={"image_nodes":"origin_preorder","scrollable":"origin_preorder",
                 "reload_terminal_plan":"origin_resume","field_edit_queued":"origin_pending"}.get(name,name)
         pattern=r"^pub fn ce_"+symbol+r"\(.*?^}"
@@ -54,11 +57,12 @@ pub fn require_hit(name:&str) {
     bindings.write_text(s)
     test=tree/pkg/"tests/origin_capture.rs"
     sources[test]=s=test.read_text()
-    for case in ("harvest","native_observation"):
+    for case in ("harvest","native_observation","turn_loans","terminal_without_data"):
         method=re.search(r"^fn "+case+r"\(\) \{.*?^}",s,re.M|re.S)
         assert method
         checks="".join(f'    ce_bindings::require_hit("{name}");\n' for name in names
-                       if (case=="native_observation")==(name=="post_observation"))
+                       if case in ("harvest","native_observation") and (case=="native_observation")==(name=="post_observation"))
+        checks+="".join(f'    ce_bindings::require_hit("{name}");\n' for name in loans.get(case,[]))
         s=s[:method.end()-1]+checks+s[method.end()-1:]
     test.write_text(s)
     return names

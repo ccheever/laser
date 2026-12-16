@@ -266,3 +266,45 @@ suites called K 79,165 times, among them web_address_control 47,557,
 web_address_credential_events 8,888, web_address_seeds 186 and
 web_address_attach 180. With one write per trace line the trace no
 longer interleaves.
+
+## Baked arms at rung 3 (compiler 3214567e, merge 7602c1a53b)
+
+[observed] oracle/adapter/baked_arms.rs now replaces web/src/baked_arms.rs
+in the linked tree. K (baked_arms.lsrk, unchanged) makes every
+decision: which When regions a selected resource's Boolean field
+decides, which of the two reserved guard derives each region uses and
+in what order they are allocated, the guard names and code bytes, and
+the branch a guard subject selects. The adapter lays out derive,
+resource and region rows as byte spans. It then replays K's guard bytes
+through exact-plan's `Asm` and `PlanBuilder`, which own the plan, and
+asserts that the bytes reassemble exactly and that the derive id
+matches K's.
+
+Linked suites over the 7602c1a53b joined archive (oracle/linked.json):
+
+| suite | passed | failed | ignored | failures outside the stock lists |
+|---|---|---|---|---|
+| exact-static-web | 1,035 | 50 | 250 | 0 |
+| exact-web-routes-check | 85 | 6 | 21 | 0 |
+| baked_arrangement, ignored cases with exact-web-bake | 1 | 1 | 0 | 0 |
+
+The baked_arrangement failure, reports_live_menu_refusals, fails the
+same way on the unmodified tree. That run used a private target
+directory and the same command, and the assertion output is
+identical: the fixture's expected spans and messages are stale. The
+suites made 60,095 calls to web_baked_branch, 38 to web_baked_mark and
+20 to web_baked_guard.
+
+R9 holds for each entry:
+- Skipping mark, guard or branch fails two web library tests:
+  `app_data::tests::opposite_baked_guards_resolve_in_cold_route_evaluation`
+  and
+  `regions::continuation_tests::sparse_route_selection_keeps_continuation_slots_beside_a_baked_guard`.
+- Skipping branch also fails `baked_arrangement_omits_dead_menus`.
+- The four address entries still fail routes-check (39, 39, 39 and 5 new
+  failures).
+
+[inferred] Each branch call rebuilds the derive table: 60,095 calls,
+each O(derives). The adapter could build the table once per plan;
+that cost is unmeasured. Rust stays in place for shipping until parity
+is measured.

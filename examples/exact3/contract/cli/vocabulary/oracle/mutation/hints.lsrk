@@ -1,0 +1,4 @@
+pub fn test_cli_v_hints_table_widths() -> bool:
+	if cli_v_start(t: CLI_V_HINTS, id: 0)!=(CLI_V_HINTS_COUNT*2+1)*4: return false
+	if cli_v_start(t: CLI_V_SVG, id: 0)!=(CLI_V_SVG_COUNT*2+1)*4: return false
+	return true

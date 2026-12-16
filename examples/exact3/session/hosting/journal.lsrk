@@ -1,0 +1,113 @@
+// Sent tags use the production enum order. The test-only seeded leak is
+// represented separately and can never be chosen by journal admission.
+const SES_HOST_RECORD: u32=0
+const SES_HOST_SECURE: u32=1
+const SES_HOST_STYLED: u32=2
+const SES_HOST_RESET: u32=3
+const SES_HOST_INVERSE: u32=4
+const SES_HOST_REPLY: u32=5
+const SES_HOST_CARRIER: u32=6
+const SES_HOST_SELECTION: u32=7
+const SES_HOST_NONE: u32=4294967295
+
+@export_abi
+pub fn ses_host_is_edit(tag, verb: u32) -> bool:
+	if tag==SES_HOST_RECORD: return verb==20 or verb==21
+	return tag==SES_HOST_STYLED or tag==SES_HOST_RESET or tag==SES_HOST_INVERSE
+
+// Translate Answered ordinals to exact-session-host's compact reply API.
+fn ses_host_answer_class(answer: u32) -> u32:
+	if answer==3: return 0
+	if answer==11: return 1
+	if answer==12: return 2
+	if answer==13: return 3
+	return 4
+
+@export_abi
+pub fn ses_host_admits(tag, verb, answer, verdict: u32, opened: bool) -> bool:
+	if answer==SES_HOST_NONE: return false
+	if tag==SES_HOST_INVERSE and verb==20: return answer==20
+	if tag==SES_HOST_STYLED or tag==SES_HOST_INVERSE or (tag==SES_HOST_RECORD and verb==21):
+		return answer==21
+	return host_admits(tag: ses_host_answer_class(answer), verdict:, opened:)
+
+// Omit, obtain observation, obtain secure observation, publish secure
+// against prior. Secure disposition can accompany a settlement error.
+@export_abi
+pub fn ses_host_event(tag, verb, disposition, answer, verdict: u32, opened: bool) -> u32:
+	if disposition==0:
+		if ses_host_admits(tag:, verb:, answer:, verdict:, opened:): return 1
+	if disposition==1 and tag==SES_HOST_RECORD and verb==5:
+		if answer==SES_HOST_NONE: return 3
+		if answer==4 and verdict==0: return 2
+	return 0
+
+@export_abi
+pub fn ses_hosting_reply(disposition, answer, verdict: u32) -> u32:
+	let v=host_verdict(tag: ses_host_answer_class(answer), verdict:)
+	if disposition==0 and ea_delivered(status: v): return v
+	return SES_HOST_NONE
+
+// Keep disposition errors ahead of verdict errors. An Err answer with
+// matching disposition is passed to the ordinary replay refusal path.
+@export_abi
+pub fn ses_host_replayed(tag, expected, disposition, answer, verdict: u32) -> u32:
+	var wanted: u32=0
+	if tag==SES_HOST_SECURE: wanted=1
+	if disposition!=wanted: return 1
+	if tag==SES_HOST_REPLY and answer!=SES_HOST_NONE:
+		let v=host_verdict(tag: ses_host_answer_class(answer), verdict:)
+		if v==SES_HOST_NONE: return 2
+		if v!=expected: return 3
+	return 0
+
+// 0 clone, 1 remap reply, 2 missing release, 3 secure, 4 scoped only,
+// 5 no corresponding carrier record.
+@export_abi
+pub fn ses_host_replay_record(tag: u32, position, released: u64) -> u32:
+	if tag==SES_HOST_RECORD or tag==SES_HOST_STYLED or tag==SES_HOST_INVERSE: return 0
+	if tag==SES_HOST_REPLY:
+		if position<released: return 1
+		return 2
+	if tag==SES_HOST_SECURE: return 3
+	if tag==SES_HOST_CARRIER: return 4
+	return 5
+
+@export_abi
+pub fn ses_host_barrier(first, wanted: u64, present: bool) -> bool:
+	return present and first<wanted
+
+@export_abi
+pub fn ses_hosting_digest(seed: u64, data: Slice[u8]) -> u64:
+	var h=seed
+	if seed==0: h=0xcbf29ce484222325
+	for i in 0..<data.len:
+		h=(h^as_u64(data[i]))*%0x100000001b3
+	return h
+
+@export_abi
+pub fn ses_host_digest_input(tag: u32, debug: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if tag==SES_HOST_SECURE: return ses_host_pair(a: b"SecureType", b: b"", edit dst:)
+	if tag==SES_HOST_SELECTION: return ses_host_pair(a: b"selection ", b: debug, edit dst:)
+	if tag==SES_HOST_RESET: return ses_host_pair(a: b"reopen ", b: debug, edit dst:)
+	return ses_host_pair(a: b"", b: debug, edit dst:)
+
+@export_abi
+pub fn ses_host_audit(entry, sample: Slice[u8]) -> bool:
+	if sample.len>entry.len: return true
+	if sample.len==0: return false
+	for i in 0..<entry.len-sample.len+1:
+		if entry.eq_at(i,sample): return false
+	return true
+
+@export_abi
+pub fn ses_host_index_error(kind: u32, index: u64, edit dst: Slice[u8]) -> i64:
+	var w=HostWriter(at: 0, failed: false)
+	if kind==0:
+		let a=host_write(edit w:, edit dst:, s: b"replay event ")
+		let b=host_dec(edit w:, edit dst:, x: index)
+		let c=host_write(edit w:, edit dst:, s: b" is secure field input and cannot be replayed; reopen a checkpoint before it")
+	else:
+		let a=host_write(edit w:, edit dst:, s: b"the host released no request ")
+		let b=host_dec(edit w:, edit dst:, x: index)
+	return host_result(w)

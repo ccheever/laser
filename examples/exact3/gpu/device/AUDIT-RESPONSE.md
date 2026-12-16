@@ -141,8 +141,9 @@ mutation-survivors.tsv now has 55 rows.
 ### Compiler
 
 Merged origin/port/exact3 (compiler 3214567e, COMPILER.md Update 7; Update 6
-was 335a4d45). The whole check ran again on it, run 17 in the lane's
-scratch, and exited 0. evidence.json is that run's output:
+was 335a4d45). The whole check ran again on it and exited 0: run 17,
+then run 18 after the published forms were added (shared/check.sh is
+now its last stage). evidence.json is run 18's output:
 - 63,947 vectors on all arms.
 - 3,000,000 generated codec inputs with 0 mismatches.
 - 40 of 40 adapter entries detected.

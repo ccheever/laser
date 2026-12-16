@@ -25,7 +25,7 @@ def code():
     def source(files):
         return '\n'.join(re.sub('^from .* import .*$', '', (root/(p+'.lsrk')).read_text(), flags=re.M) for p in files)+'\n'
     base="vendor/base/snapshot/007/"
-    body=source([base+"text",base+"libm/integral","types","shared/records","words","ratio"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
+    body=source([base+"text",base+"libm/integral","types","shared/records","shared/environment","words","ratio"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     if (here/"provider.py").is_file():body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
     main=source(["tree/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
     return focus(body+main,main,tests())

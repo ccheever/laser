@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/edits.rs,1494,src,untouched,0,,edits
-contract/cli/src/edits/slate_legacy.rs,191,src,untouched,0,,edits
-contract/cli/src/formatting.rs,47,src,untouched,0,,edits
-contract/cli/src/migrate.rs,46,src,untouched,0,,edits
-contract/cli/src/migrate_styles.rs,396,src,untouched,0,,edits
-contract/cli/src/migrate_styles/css.rs,145,src,untouched,0,,edits
-contract/cli/tests/it/button_migration.rs,195,test,untouched,0,,edits
-contract/cli/tests/it/diagnostic_edits.rs,342,test,untouched,0,,edits
-contract/cli/tests/it/migrate.rs,504,test,untouched,0,,edits
-contract/cli/tests/it/recovery.rs,415,test,untouched,0,,edits
-contract/cli/tests/it/repair_keeps.rs,66,test,untouched,0,,edits
+contract/cli/src/edits.rs,1493,src,partial,2,edits/span.lsrk edits/replacements.lsrk,Spans revisions tags error counts and replacement batches
+contract/cli/src/edits/slate_legacy.rs,190,src,complete,2,edits/slate.lsrk,Legacy spellings and token-preserving record updates
+contract/cli/src/formatting.rs,46,src,complete,2,edits/formatting.lsrk,Formatter routing and callback decisions over provider completions
+contract/cli/src/migrate.rs,45,src,complete,2,edits/migrate.lsrk,Command effects and publication with session provider
+contract/cli/src/migrate_styles.rs,395,src,partial,2,edits/styles.lsrk,Property scan classification and removal plus session retries. AST walk pending
+contract/cli/src/migrate_styles/css.rs,144,src,complete,2,edits/css.lsrk edits/css_tokens.lsrk,CSS value stack scopes read sets and refusal budget
+contract/cli/tests/it/button_migration.rs,194,test,untouched,0,,edits
+contract/cli/tests/it/diagnostic_edits.rs,341,test,untouched,0,,edits
+contract/cli/tests/it/migrate.rs,503,test,untouched,0,,edits
+contract/cli/tests/it/recovery.rs,414,test,untouched,0,,edits
+contract/cli/tests/it/repair_keeps.rs,65,test,untouched,0,,edits

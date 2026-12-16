@@ -11,7 +11,7 @@ fn encode_for(path: Option<&str>, state: &State) -> String {
         _ => ("", ""),
     };
     let p = path.unwrap_or("");
-    let mut dst = vec![0; p.len() + a.len() + b.len() + 32];
+    let mut dst = vec![0; (p.len() + a.len() + b.len() + 32).min(u32::MAX as usize)];
     let n = crate::ffi::t262_reply(
         p.as_bytes(),
         path.is_some(),
@@ -27,7 +27,7 @@ fn encode_for(path: Option<&str>, state: &State) -> String {
 }
 pub fn read_reply(path: &str, line: &str) -> Result<State, State> {
     let mut spans = [0; 3];
-    let mut dst = vec![0; path.len() + line.len() * 10 + 64];
+    let mut dst = vec![0; (path.len() + line.len() * 10 + 64).min(u32::MAX as usize)];
     let tag = crate::ffi::t262_read_reply(path.as_bytes(), line.as_bytes(), &mut spans, &mut dst)
         .unwrap();
     let [lo, hi, start] = spans.map(|i| i as usize);

@@ -1,0 +1,9 @@
+// Only a live object can own an unconsumed key.
+pub record CliValueFrame:
+	id: u32
+	kind: u32
+	key: u32
+
+pub record CliBare:
+	named: u32
+	many: u32

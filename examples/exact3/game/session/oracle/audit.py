@@ -27,7 +27,10 @@ assert set(integration['suite_calls']) <= {n for row in integration['abi'].value
 assert len(integration['private_probe']['values'])==5
 assert evidence['compiler']==(os.environ.get('K_PIN') or os.environ['LASER_PIN'])
 assert evidence['rustc'].startswith('rustc ')
-assert set(Path('.').glob('*.lsrk')) <= set(map(Path, sources))
+# slots.lsrk is the view index owner, built alone with --owner (oracle/slots.py).
+owners = {Path('slots.lsrk')}
+assert set(Path('.').glob('*.lsrk')) - owners <= set(map(Path, sources))
+assert evidence['slots']['replay'].startswith('slots: ') and ' steps agree' in evidence['slots']['replay']
 
 with Path('coverage.csv').open() as file:
     rows = list(csv.DictReader(file))
@@ -120,6 +123,7 @@ with Path('mutation-survivors.tsv').open() as f:
 implementations={file for file in sources if '/' not in file and file!='types.lsrk'}
 assert implementations==set(integration['abi'])
 limits=json.loads(Path('oracle/kmutate/possible.json').read_text())
+implementations|={str(p) for p in owners}
 assert set(limits)==implementations
 seen=set()
 samples={}

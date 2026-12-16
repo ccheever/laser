@@ -1,0 +1,31 @@
+// Select the deepest linked package. The Rust iterator resolves equal
+// byte lengths to the last root. The caller records the written path
+// even if the target is rejected or already on this search's seen list.
+@export_abi
+pub fn cli_library_owner(target,roots: Slice[u8],ends: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var lo: u32=0
+	var length: u32=0
+	var owner: i64= -1
+	for i in 0..<ends.len:
+		let hi=ends[i]
+		if hi<lo or hi>roots.len: return -2
+		let root=roots.tail(lo).take(hi-lo)
+		if root.len>=length and cli_under(root:,path: target)>=0:
+			owner=as_i64(i)
+			length=root.len
+		lo=hi
+	if lo!=roots.len: return -2
+	return owner
+
+// Return the start of the subpath, -1 for a relative use, -2 to
+// ignore an external package. Check the self name first, even for '.'.
+@export_abi
+pub fn cli_library_target(name,used: Slice[u8]) -> i64:
+	if used.len>name.len and used[name.len]==47 and used.eq_at(0,name): return as_i64(name.len+1)
+	if used.len>0 and used[0]==46: return -1
+	return -2
+
+@export_abi
+pub fn cli_library_read(private_package,design_file: bool) -> bool:
+	return private_package and design_file

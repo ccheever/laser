@@ -91,7 +91,9 @@ fn ta_jni_trace(data: Slice[u8]) -> u32:
 					i+=7
 			else:
 				for i in 0..<n:
-					if dst[i]!=data.read_u32_le(p): return p
+					var bits=dst[i]
+					if job==2 and ok==0 and (bits&0x7fffffff)>0x7f800000: bits=0x7fc00000
+					if bits!=data.read_u32_le(p): return p
 					p+=4
 		if p!=end: return p
 	return 0

@@ -1,0 +1,26 @@
+process Some(27)
+ready Ok(())
+ready Err("Register an app.ts module carrier.")
+ready Err("An origin collection requires the collection host. Open it with the collection host entry point.")
+collection 9 Some(27)
+ready Ok(())
+map 0
+prepare
+engine
+ready Ok(())
+run Some(27) false false
+map 1
+prepare
+engine
+open [1]
+arm
+ready Ok(())
+run Some(27) true true
+map 2
+ready Err("mapping")
+map 3
+prepare
+engine
+open [3]
+ready Err("worker")
+conflict Both app.ts and data/Cargo.toml exist. Keep one app source implementation.

@@ -3,6 +3,9 @@ from saved import link_saved
 from saved_faults import verify as saved_faults
 from stock import stock
 from bypass import bypass
+from live import live
+from reviewer import reviewer
+from overflow import overflow
 from exercised import exercised
 from faults import faults
 from vectors import save_vectors,replay_rows
@@ -126,8 +129,16 @@ if __name__=='__main__':
                       mutation_command='laser test fault.lsrk --json',mutants_refused=faults(replay_src))
     e['producers']=dict(command='python3 oracle/join.py',tests=json.loads(run('python3',ROOT/'oracle/join.py')))
     e['rung2']['mutations_refused']=len(e['rung2']['mutants_refused'])
-    e['rung3']=dict(bypasses_rejected=bypass(),suites=integrated(),
+    e['rung2']['compatibility_only']=['set insertion','overlapping retained ranges']
+    assert set(e['rung2']['compatibility_only'])<=set(e['rung2']['mutants_refused'])
+    print('Base table snapshot',e['producers']['tests']['base_table_snapshot'],flush=True)
+    rejected=bypass()
+    e['rung3']=dict(bypasses_rejected=rejected,expected_answer_bypasses_rejected=len(rejected),suites=integrated(),
                     cold_faults=dict(command='python3 oracle/saved_faults.py',results=saved_faults()))
+    cold=Path('layout/api/src/job/cold.rs')
+    assert (RUST/cold).read_bytes()==(OUT/'integrated'/cold).read_bytes()
+    e['rung3'].update(cold_sha256=hashlib.sha256((RUST/cold).read_bytes()).hexdigest(),
+                      adapter_calls=live(),overflow_modes=overflow(),reviewer_faults=reviewer())
     assert provenance()==pins
     for stock_suite,adapter in zip(e['rung2']['stock']['suites'],e['rung3']['suites']):
         assert stock_suite==adapter

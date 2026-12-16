@@ -1,0 +1,87 @@
+// The reader borrows one immutable step table. A cursor is enough to
+// suspend after each effect, including a request drain before input.
+pub record SesDriverCursor:
+	launch: u32
+	requests: u32
+	at: u32
+	location: u32
+	phase: u32
+	observed: u64
+
+pub fn ses_driver_begin(tags: Slice[u32]) -> SesDriverCursor:
+	let launch=ses_driver_launch(tags:)
+	var requests: u32=0
+	if ses_driver_requests(tags: tags.tail(launch)): requests=1
+	return SesDriverCursor(launch:,requests:,at: 0,location: 0,phase: 0,observed: 0)
+
+// Phase 0 scans launch directives, 1 reads ordinary steps, 2 owes
+// the action following a drain, 3 is terminal. Zero ends iteration.
+pub fn ses_driver_next(tags: Slice[u32], edit cursor: SesDriverCursor) -> u64:
+	requires cursor.at<=tags.len and cursor.launch<=tags.len
+	if cursor.phase>=3: return 0
+	if cursor.phase==2:
+		if cursor.at==0: return 0
+		cursor.phase=1
+		return (as_u64(10)<<32)|as_u64(cursor.at-1)
+	while cursor.at<tags.len or cursor.phase==0:
+		let i=cursor.at
+		if cursor.phase==0 and i==cursor.launch:
+			cursor.phase=1
+			return (as_u64(12)<<32)|as_u64(cursor.location)
+		if i>=tags.len: break
+		cursor.at=i+1
+		let action=ses_driver_line(tag: tags[i],launch: i<cursor.launch,requests: cursor.requests!=0)
+		if action==0: continue
+		if action==1:
+			cursor.location=i+1
+			continue
+		if action==4: cursor.phase=3
+		if action==11: cursor.phase=2
+		return (as_u64(action)<<32)|as_u64(i)
+	cursor.phase=3
+	return 0
+
+pub fn ses_driver_schedule(tags: Slice[u32], edit commands: Slice[u64]) -> i64:
+	var cursor=ses_driver_begin(tags:)
+	var n: u32=0
+	while cursor.phase!=3:
+		let cmd=ses_driver_next(tags:,edit cursor:)
+		if cmd==0: break
+		if n>=commands.len: return -1
+		commands[n]=cmd
+		n+=1
+	return as_i64(n)
+
+// Zero accepts a reply. A successful open returns 9 to request settlement.
+pub fn ses_driver_answer(op, answer: u32) -> u32:
+	if op==1:
+		if answer==1: return 9
+		if answer==2: return 19
+		return 18
+	if op==2:
+		if answer==1: return 0
+		return 20
+	if op==3:
+		if answer==1: return 0
+		return 17
+	if op==4:
+		if answer==1: return 0
+		return 16
+	if op==5:
+		if answer==1: return 0
+		return 6
+	if op==6:
+		if answer==1: return 0
+		return 21
+	if op==7:
+		if answer==1: return 0
+		return 27
+	return 0xffffffff
+
+pub fn ses_driver_measured(pair: bool, first, other: f64) -> f64:
+	if pair: return first-other
+	return first
+
+pub fn ses_driver_no_requests(count: u32) -> u32:
+	if count==0: return 0
+	return 33

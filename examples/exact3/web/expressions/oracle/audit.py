@@ -38,21 +38,33 @@ def sweep(work,files,force=()):
     (work/'mutation-pins.json').write_text(json.dumps(pins,sort_keys=True,indent=2)+'\n')
     return reports
 
-def summarize(work,files,stage):
+def summarize(work,files,stage,additional=()):
+    # A long run can have separate kmutate invocations while integration
+    # runs. Each input directory must have a successful sweep's manifest.
+    folders=[work,*additional]
+    runs={d:json.loads((d/'mutation-pins.json').read_text()) for d in folders}
+    selected={}
     reviewed=set()
     for row in csv.reader(Path('mutation-survivors.tsv').read_text().splitlines(),delimiter='\t'):
         reviewed.add(tuple(row[:5]))
     all_rows=[]
     unreviewed=[]
     for name in files:
-        with (work/(name+'-faults.tsv')).open() as saved:
+        src=name+'.lsrk'
+        stamp=digest(src)
+        directory=next(d for d in reversed(folders) if (d/(name+'-faults.tsv')).is_file()
+                       and runs[d].get(src,{}).get('sha256')==stamp)
+        selected[src]=runs[directory][src]
+        with (directory/(name+'-faults.tsv')).open() as saved:
             rows=list(csv.reader(saved,delimiter='\t'))
         if not all_rows: all_rows.append(rows[0])
+        assert len(rows)-1==selected[src]['faults'] and rows[0]==all_rows[0]
         counts=Counter()
         for row in rows[1:]:
             assert row[0]==name+'.lsrk'
             line=Path(row[0]).read_text().splitlines()[int(row[1])-1]
             assert line.strip()==row[-1].strip(),row
+            assert row[5] in ('SURVIVED','refused')
             counts[row[5]]+=1
             if row[5]!='refused' and tuple(row[:5]) not in reviewed:
                 unreviewed.append(row)
@@ -61,7 +73,7 @@ def summarize(work,files,stage):
         stage[name]=dict(counts)
     with Path('mutation-results.tsv').open('w') as out:
         csv.writer(out,delimiter='\t',lineterminator='\n').writerows(all_rows)
-    Path('mutation-pins.json').write_bytes((work/'mutation-pins.json').read_bytes())
+    Path('mutation-pins.json').write_text(json.dumps(selected,sort_keys=True,indent=2)+'\n')
     stage['pins']=json.loads(Path('mutation-pins.json').read_text())
     stage['unreviewed']=unreviewed
     return len(unreviewed)

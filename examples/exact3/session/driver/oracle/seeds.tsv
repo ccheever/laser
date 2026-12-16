@@ -1,0 +1,138 @@
+lifetime	ses_driver_resume	req.serial!=done.serial	false
+lifetime	ses_driver_resume	if req.op==6: next=7	if req.op==6: next=0
+lifetime	ses_driver_resume	if err==0: err=7	if err!=0: err=7
+lifetime	ses_test_run	if hosts:	if not hosts:
+directory	ses_driver_dir	attempt>=100	attempt>100
+directory	ses_driver_dir	value>>4	value>>3
+directory	ses_driver_entry	if file:	if not file:
+compile	ses_driver_mode	mode==2	mode==5
+compile	ses_driver_start	mode+12	mode+8
+compile	ses_test_parse	tags[i]==11	tags[i]==10
+compile	ses_driver_standalone	if count==0:	if count==1:
+names	ses_driver_declared	end-start==name.len	end-start!=name.len
+names	ses_driver_join	if i!=0:	if i==0:
+publication	ses_driver_publish	if refused:	if not refused:
+publication	ses_driver_failure	index<unmet	index<=unmet
+layout_1	ses_driver_layout	expected<=actual+within	expected<actual+within
+layout_5	ses_driver_layout	actual=actual-other	actual=actual+other
+layout_4	ses_driver_layout	actual-within<=expected	actual-within<expected
+layout_0	ses_driver_layout	actual+within>=expected	actual+within>expected
+layout_11	ses_driver_layout	return 3	return 0
+layout_12	ses_driver_layout	pair and count!=2	pair and count==2
+layout_13	ses_driver_layout	not pair and count!=1	not pair and count==1
+tag_11	ses_driver_launch	t>11	t>=11
+tag_45	ses_driver_requests	tags[i]==SES_DRIVER_EMPTY	false
+tag_16	ses_driver_line	tag==SES_DRIVER_TYPE	false
+tag_9	ses_driver_line	tag>=9	tag>9
+tag_31	ses_driver_line	tag==SES_DRIVER_LAYOUT	false
+action_2	ses_run_step	and not modifiers	and modifiers
+action_11	ses_run_step	if append:	if not append:
+action_14	ses_run_step	return 13	return 6
+action_16	ses_run_step	return 14	return 9
+clock_36	ses_run_step	bits[0]=value	bits[0]=0
+clock_40	ses_run_step	f64_from_bits(value)<0.0	false
+wait	ses_settle	as_u64(30000)	as_u64(30001)
+hints	ses_driver_hintable	tag!=SES_DRIVER_TYPE	true
+hint_4	ses_driver_hint	d==0 and	d==1 and
+hint_7	ses_driver_hint	limit=2	limit=1
+hint_13	ses_driver_hint	chars/3	chars/4
+window	ses_driver_hits	http[i]==0	http[i]!=0
+http_21	ses_driver_http	if end>as_u64(dst.len)	if at>as_u64(dst.len)
+request_0	ses_driver_request	return 36	return 34
+tree_1	ses_driver_tree	if present:	if not present:
+msg_29	ses_driver_message	but no node	but one node
+diagnostics	ses_driver_number	single: false	single: true
+program	ses_driver_next	cursor.location=i+1	cursor.location=i
+answers	ses_driver_answer	answer==2	answer==1
+answers	ses_driver_no_requests	count==0	count!=0
+answers	ses_driver_measured	first-other	first+other
+msg_1	ses_driver_message	if code==1:	if code==101:
+msg_2	ses_driver_message	if code==2:	if code==102:
+msg_3	ses_driver_message	if code==3:	if code==103:
+msg_4	ses_driver_message	if code==4:	if code==104:
+msg_5	ses_driver_message	if code==5:	if code==105:
+msg_6	ses_driver_message	if code==6:	if code==106:
+msg_7	ses_driver_message	if code==7:	if code==107:
+msg_8	ses_driver_message	if code==8:	if code==108:
+msg_9	ses_driver_message	if code==9:	if code==109:
+msg_10	ses_driver_message	if code==10:	if code==110:
+msg_11	ses_driver_message	if code==11:	if code==111:
+msg_12	ses_driver_message	if code==12:	if code==112:
+msg_13	ses_driver_message	if code==13:	if code==113:
+msg_14	ses_driver_message	if code==14:	if code==114:
+msg_15	ses_driver_message	if code==15:	if code==115:
+msg_16	ses_driver_message	if code==16:	if code==116:
+msg_17	ses_driver_message	if code==17:	if code==117:
+msg_18	ses_driver_message	if code==18:	if code==118:
+msg_19	ses_driver_message	if code==19:	if code==119:
+msg_20	ses_driver_message	if code==20:	if code==120:
+msg_21	ses_driver_message	if code==21:	if code==121:
+msg_22	ses_driver_message	if code==22:	if code==122:
+msg_23	ses_driver_message	if code==23:	if code==123:
+msg_24	ses_driver_message	if code==24:	if code==124:
+msg_25	ses_driver_message	if code==25:	if code==125:
+msg_26	ses_driver_message	if code==26:	if code==126:
+msg_27	ses_driver_message	if code==27:	if code==127:
+msg_28	ses_driver_message	if code==28:	if code==128:
+msg_30	ses_driver_message	if code==30:	if code==130:
+msg_31	ses_driver_message	if code==31:	if code==131:
+msg_32	ses_driver_message	if code==32:	if code==132:
+msg_33	ses_driver_message	if code==33:	if code==133:
+msg_34	ses_driver_message	if code==34:	if code==134:
+msg_35	ses_driver_message	if code==35:	if code==135:
+msg_36	ses_driver_message	if code==36:	if code==136:
+msg_37	ses_driver_message	if code==37:	if code==137:
+msg_38	ses_driver_message	if code==38:	if code==138:
+msg_39	ses_driver_message	if code==39:	if code==139:
+msg_40	ses_driver_message	if code==40:	if code==140:
+lifetime	ses_driver_resume	req.session!=done.session	false
+lifetime	ses_driver_resume	req.epoch!=done.epoch	false
+lifetime	ses_driver_resume	done.count>req.capacity	false
+lifetime	ses_driver_resume	done.resource==0	false
+lifetime	ses_driver_resume	done.resource!=dir	false
+lifetime	ses_driver_resume	done.status==2	done.status==1
+lifetime	ses_driver_resume	err=5	err=6
+lifetime	ses_driver_resume	err=6	err=5
+directory	ses_driver_dir	dst.len<27	dst.len<26
+directory	ses_driver_entry	leaf.len<name.len	leaf.len<=name.len
+names	ses_driver_declared	end>names.len	end>=names.len
+names	ses_driver_join	!=as_u64(word.len)	==as_u64(word.len)
+hints	ses_driver_equal	a.len==b.len	a.len!=b.len
+hints	ses_driver_hintable	b"found no control"	b"missing control"
+window	ses_driver_hits	observed>http.len	observed>=http.len
+window	ses_driver_hits	n>=selected.len	n>=selected.len-1
+window	ses_driver_hits	observed..<http.len	0..<http.len
+program	ses_driver_next	action==11	action==10
+program	ses_driver_next	action==4	action==1
+program	ses_driver_next	as_u64(12)	as_u64(11)
+answers	ses_driver_answer	return 17	return 18
+answers	ses_driver_answer	return 20	return 21
+answers	ses_driver_answer	return 16	return 15
+answers	ses_driver_answer	return 6	return 7
+answers	ses_driver_answer	return 21	return 22
+answers	ses_driver_answer	return 27	return 28
+compile	ses_driver_start	if replay:	if not replay:
+compile	ses_driver_start	mode+4	mode+5
+compile	ses_test_parse	mode>2	mode>=2
+wait	ses_settle	end<start	false
+bad_handle	ses_driver_resume	req.op>7	req.op>8
+invalid_text	ses_driver_hint	if d==0xffffffff: return d	if d==0xffffffff: return 0
+short_program	ses_driver_next	as_u64(10)	as_u64(11)
+cursor	ses_driver_begin	requests=1	requests=0
+event_state	ses_driver_event	flags+=4	flags+=1
+event_state	ses_driver_replied	event.node=node	event.node=0
+event_state	ses_driver_replied	event.op>8	event.op>=8
+name_cache	ses_driver_load	names.loaded=1	names.loaded=0
+name_cache	ses_driver_add	word.len>bytes.len	word.len>=bytes.len
+name_cache	ses_driver_add	names.count>=ends.len	names.count+1>=ends.len
+name_cache	ses_driver_suggest	if i>1	if i>2
+history	ses_driver_take	offset!=cursor.observed	false
+history	ses_driver_take	if n>=0:	if n>0:
+capacity	ses_driver_grow	size>0x7fffffff	size>=0x7fffffff
+chunking	ses_driver_chunk	count-3	count-2
+chunking	ses_driver_chunk	if end!=0:	if end==0:
+chunking	ses_driver_chunk	at>as_u64(dst.len)	at>as_u64(dst.len)+1
+sources	ses_driver_source	tags[i]==11	tags[i]==10
+fields	ses_driver_parts	ch>5	ch>2
+fields	ses_driver_parts	count: i-start	count: i-start+1
+stopped	ses_driver_next	cursor.phase>=3	cursor.phase>3

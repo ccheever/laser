@@ -48,7 +48,6 @@ vendor/kernel/style/debug_data.lsrk
 vendor/kernel/style/debug.lsrk
 vendor/kernel/style/vendor/kernel/schema/types.lsrk
 vendor/kernel/style/vendor/kernel/schema/rom.lsrk
-vendor/kernel/style/vendor/kernel/schema/common.lsrk
 vendor/kernel/style/vendor/kernel/schema/build/rows.lsrk
 vendor/kernel/style/vendor/kernel/schema/numbers.lsrk
 vendor/kernel/style/vendor/kernel/schema/symbols.lsrk

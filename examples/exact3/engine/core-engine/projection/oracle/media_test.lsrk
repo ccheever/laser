@@ -30,6 +30,7 @@ pub fn test_ce_projection_media_epoch() -> bool:
 	if ce_projection_media_batch(held: true,before: 3,after: 4,ranges: r.as_slice(),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())!=16: return false
 	if ce_projection_media_batch(held: true,before: 3,after: 3,ranges: r.as_slice().take(3),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())!=16: return false
 	if ce_projection_media_batch(held: true,before: 3,after: 3,ranges: r.as_slice(),words: w.as_slice().take(6),pool: b"x",edit updates: u.as_mut_slice())!=16: return false
+	if ce_projection_media_batch(held: true,before: 3,after: 3,ranges: r.as_slice(),words: w.as_slice().take(7),pool: b"x",edit updates: u.as_mut_slice())!=2: return false
 	r[3]=1
 	if ce_projection_media_batch(held: true,before: 3,after: 3,ranges: r.as_slice(),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())!=16: return false
 	r[3]=0

@@ -57,3 +57,21 @@ pub fn te_css_decide(row: Slice[u32]) -> u32:
 	if te_css_soft(before:, after:, a:, b:, line: row[9], word: row[10], row:): return 0
 	if row[10]==3 or row[11]!=0: return 2
 	return 4
+
+@export_abi
+pub fn te_css_config(white: u32, nowrap: bool) -> u32:
+	if nowrap: return 1
+	return white
+
+@export_abi
+pub fn te_css_breaks(text: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	var pos: u32=0
+	var found: i32=0
+	while pos<text.len:
+		let scalar=base_scalar(s: text, at: pos)
+		let cp=as_u32(scalar)
+		if cp==0xffffffff: return -1
+		if tt_line_break_class(cp)==TT_LB_SA: found=1
+		pos=as_u32(scalar>>32)
+	return found

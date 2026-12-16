@@ -17,18 +17,28 @@ probes = [
     ('vocab::an_empty_symbol_name_is_no_symbol', 'stock'),
 ]
 
+# On these examples the very first call succeeds. Cover all four
+# public compiler entry points and all three assigned test files.
+for case in ('vocab::an_iframe_takes_a_frame_name',
+             'vocab::entries::compiler_attributes_answer_in_text_json_and_listings',
+             'docs::every_pattern_compiles_with_expected_diagnostics',
+             'docs::every_split_app_in_the_guides_compiles_assembled',
+             'docs::content_design_readout_has_no_width_ceiling_warning'):
+    probes.extend([(case,'mark'),(case,'discard')])
+
 def audit(base, name, env):
     return dict(env,VOCAB_TURN_LOG=str(base/'turns'/name))
 
 def faults(base,binary,cli,env):
     results=[]
     for name,fault in probes:
-        test_env=audit(base,'fault-'+name,env)
+        test_env=audit(base,'fault-'+fault+'-'+name,env)
         test_env['VOCAB_TURN_FAULT']=fault
         run=subprocess.run([binary,'--exact',name],cwd=cli,env=test_env,
                            stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         log=run.stdout.decode(errors='replace')
-        message='mixed diagnostic leases' if fault=='id' else 'missing K compile turn'
+        message={'id':'mixed diagnostic leases','mark':'observed marked K publication',
+                 'discard':'discarded K publication'}.get(fault,'missing K compile turn')
         assert run.returncode!=0 and message in log and name+' ... FAILED' in log, (name,log[-800:])
         results.append(dict(test=name,fault=fault,exit=run.returncode,refused=message))
     (base/'turn-faults.json').write_text(json.dumps(results))

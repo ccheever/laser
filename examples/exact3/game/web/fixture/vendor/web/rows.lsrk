@@ -1,0 +1,84 @@
+// Shared numeric ABI. Strings and message bodies are ranges in a companion loan.
+// The point keeps integer and ray fields in their original wire bits.
+pub record WebPoint:
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	view: u32
+	phase: u32
+	ray: u32
+	ox: u32
+	oy: u32
+	oz: u32
+	dx: u32
+	dy: u32
+	dz: u32
+
+pub record WebEvent:
+	tick: u64
+	player: u32
+	tag: u32
+	a: u64
+	b: u64
+	name: u32
+	length: u32
+	data: u32
+	size: u32
+	point: WebPoint
+	error: u32
+	at: u32
+
+pub record WebDevice:
+	op: u32
+	index: u32
+	code: u32
+	flag: u32
+	x: u64
+	y: u64
+	z: u64
+	w: u64
+
+pub record WebItem:
+	stamp: u64
+	event: WebEvent
+	device: WebDevice
+	deferred: u32
+
+pub record WebDrive:
+	ran: u64
+	consumed: u64
+	clamps: u64
+	current: u32
+
+pub record WebFrame:
+	arena: u32
+	staged: u32
+	length: u32
+
+pub record WebControl:
+	op: u32
+	first: u32
+	second: u32
+
+pub record WebHost:
+	kind: u8
+	name: u32
+	length: u32
+	payload: u32
+	size: u32
+
+pub record WebPacket:
+	held: u32
+	credit: u32
+	retry: u32
+	wake: u32
+	count: u32
+	used: u32
+
+pub record WebOutput:
+	address: u64
+	length: u32
+	diagnostic: u32
+	arena: u32
+	staged: u32

@@ -1,0 +1,3 @@
+file	line	change	reason
+catalog.lsrk	37	m.at > to >=	No bytes remain at equality. Even an empty text needs another 32 bytes for its key, so the next check refuses it.
+catalog.lsrk	37	m.size > to >=	Text ending exactly at the end of the loan has no key trailer. The next check refuses it too.

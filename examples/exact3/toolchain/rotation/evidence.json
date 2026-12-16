@@ -51,8 +51,8 @@
           "log": "build-cut.log"
         }
       ],
-      "approved": 6487,
-      "residual": 3114
+      "approved": 6512,
+      "residual": 3116
     },
     "2": {
       "commands": [
@@ -192,7 +192,7 @@
           "revoked_predecessor_timestamp_key_cannot_poison_open_rotation_even_when_digest_bound"
         ],
         "passed": 7,
-        "artifact_sha256": "258b5e759ac160729254d59ae52dae2e0d384d81d7427bbf58cada5c0478c1a5",
+        "artifact_sha256": "4fd5cd6adbed6652e8f238e6d2755f348cc46ef533c7103b2cd25b55d19e6eae",
         "symbols": {
           "xtc_archive_digest": 273,
           "xtc_origin_bound": 31,
@@ -489,11 +489,11 @@
       "direct": 431,
       "signer_calls": 53,
       "signer_merges": 2,
-      "trace_sha256": "143d6fdfbc1400ab27b823cdda0f20e9c2a375427db685d6c5a271a8c68d1f56",
+      "trace_sha256": "794b534e01afd5d9c4dba8a5f5c25c671f0b3d4e3d8c6a9b58b5ab54e15c0120",
       "vectors": 433,
       "live": 433,
       "sha256": "c542a9f9de41a66e0a65114cf0ccaff60fc02ecd34c174b12437ec4335f352e1",
-      "live_sha256": "569cb9efbe9c55d7cf292e187525eedbfe2954638832bc0518a7cbca5c7fae7f",
+      "live_sha256": "f166df823ead190fc9814d3c21edb535243bc6569d71b763237f7e7ce79a825b",
       "control_vectors": [
         [
           "control",
@@ -1207,14 +1207,14 @@
         ]
       ],
       "three_arm": 77,
-      "replay_sha256": "04bffcc9cbdb51a50ebfd6955ed337e3d8aff534e5291b1e8747ead672c365a5",
+      "replay_sha256": "657af046c6f3dc050edac81491c0500ca49c7ec46ec39c0db294efb719413ecb",
       "refused": 7,
       "wasm32": 77
     }
   },
   "passed": true,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "228517295dc7d76dc9e64b418903e5b18e4ef1c310ed6b18d0b04fcaf388af2f",
+  "source_sha256": "93fa9278c438f1937cfe7f270555c4d84e5f2d2849d1ec0ad96da18efc9cabeb",
   "modules": {
     "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
     "catalog_history.lsrk": "d729802c9c2b02d3942ebf1254e46a8e1ee12cd04615f12f624272268f2053d1",
@@ -1244,6 +1244,7 @@
     "xtc_commit.lsrk": "53a9e7eb070cfd6d94e52ff13d577f4018ff45647e5d63741e9b4187e765bc0b",
     "xtc_deadline.lsrk": "0bf4c2fc3a53106d036e86b1265b5c7077003b9a22a9b40f0d5bc863f8aeb5e6",
     "xtc_durable.lsrk": "069be7bf2bb8a3ddf3988308e1e3359b83b038428fb731bf49471adb20c3a4d7",
+    "xtc_entries.lsrk": "145335026309ded41ca75d6c2f19b35d0acd75f3bde36ed4edf985021ed0af28",
     "xtc_floor.lsrk": "d7c23a9a70cf08dd5ce849b920ea4e9d8fafa60c0571cdc67e32336e81a940c5",
     "xtc_headlog.lsrk": "5b9ddf9965f767601e5acb49c3e6b5b68e581c97dc9a1fe1420601ebcc27445f",
     "xtc_held.lsrk": "4a6870513d30cf0ff7d372e2d492c2eacab2c6139b5c2588b01fdeff8e321475",

@@ -1,0 +1,53 @@
+// Publish (file name, text) only after both the package name check and
+// the schema validator succeed. Propagate the schema error verbatim.
+@export_abi
+pub fn mr_prepare(s: Slice[u8], edit work: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s) or s[4]!=27 or s.len<10 or s[9]!=1: return -2
+	let id=s.tail(10).take(s.read_u32_le(5)-1)
+	var n: u32=0
+	let short=ms_package_short_name(s: id, edit dst: work)
+	if short==-1: return -1
+	if short<0:
+		if not ms_put(edit dst:, edit n:, v: b"invalid package id "): return -1
+		if not ms_debug(edit dst:, edit n:, v: id): return -1
+		return -3-as_i64(n)
+	if not ms_open(tag: 7, edit dst:, edit n:): return -1
+	if not ms_open(tag: 1, edit dst:, edit n:): return -1
+	if not ms_put(edit dst:, edit n:, v: work.take(as_u32(short))): return -1
+	if not ms_put(edit dst:, edit n:, v: b".json"): return -1
+	let close=ms_close(edit dst:, start: 5, n:)
+	let text=n
+	if not ms_open(tag: 1, edit dst:, edit n:): return -1
+	let result=ms_export_declaration_json(s:, edit work:, edit tape:, edit dst: dst.tail_mut(n))
+	if result<0:
+		if result<=-3:
+			for i in 0..<as_u32(-3-result):
+				dst[i]=dst[n+i]
+		return result
+	n+=as_u32(result)
+	let seal=ms_close(edit dst:, start: text, n:)
+	let done=ms_close(edit dst:, start: 0, n:)
+	return as_i64(n)
+
+// Build the entire plan before any filesystem request. Input is the typed
+// schema list returned by mr_schemas, or a loan of the same shape.
+@export_abi
+pub fn mr_plan(s: Slice[u8], edit work: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s) or s[4]!=6: return -2
+	var n: u32=0
+	if not ms_open(tag: 6, edit dst:, edit n:): return -1
+	var p: u32=5
+	while p<s.len:
+		let end=ms_next(s:, p:)
+		let result=mr_prepare(s: s.tail(p).take(end-p), edit work:, edit tape:, edit dst: dst.tail_mut(n))
+		if result<0:
+			if result<=-3:
+				for i in 0..<as_u32(-3-result):
+					dst[i]=dst[n+i]
+			return result
+		n+=as_u32(result)
+		p=end
+	let done=ms_close(edit dst:, start: 0, n:)
+	return as_i64(n)

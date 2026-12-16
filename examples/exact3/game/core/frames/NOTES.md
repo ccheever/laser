@@ -10,32 +10,121 @@ ledger with --groups --newlines accepts them. No frozen type change
 is needed for the closed games.
 
 The earlier GcProgress import probe failure was resolved in
-1c8318c03b. The current probe supplies dependencies and accepts
+1c8318c03b. The earlier probe supplied dependencies and accepted
 37 of 49 layouts. No change to those layouts is requested.
 
 The remaining integrated paths need these shared interfaces.
 
 * World and Reads should lend a read-only generation across the game
   call with revision-specific column pages, row mark probes, generation
-  checks and the charged visit counts. The current flattened mark
+  checks and the charged visit counts. The general flattened mark
   input already visits unrelated rows before the first member probe.
 * Looks should expose the registered producer per Look id, including
   comparison, clone, deadline, projection and resumable release by
   copy id. The immutable token contract below remains usable.
-* Looks and Store should expose prepare, commit and settle on a spare
-  owner and reader index that accepts the complete owner and type key.
-  The private games use their fixed owner projections until then.
+* Looks and Store should share one reservation across the live owner
+  and reader indexes. The closed graphs use the new bank primitives
+  with their fixed projections.
+
+### Joined provider check
+
+At aa4e82d684 the Rust-free Core check stops at shared/records.lsrk.
+The Game Data provider adds GdsSort and further declarations. Please
+refresh records.lsrk, shapes_test.lsrk, values_test.lsrk and
+diagnostics_test.lsrk together from game/data/shared. All four differ
+on this revision. The Store and meter copies match.
+
+### Store and proof follow-up
+
+For src/tests/present_prepare.rs the Fragile graph holds a PreparedMap through clone
+and deadline interruption. The retry sees the same boxes, serial and
+directory. The proof uses the actual Looks clone and pins previous
+claims even when hidden. The missing storage measure is the reserved
+byte count for each nested row, read list and key writer after a
+contraction. The map peak and used lengths cannot provide these
+capacities. Please expose the retained allocations for the two staging
+banks and the current World dependency image including deadline lists.
+
+For src/present.rs the adapter passes the fifteen PresentWork words to the
+shared meter for observation and reset. The closed graph pins instance
+claims through cancellation and bank settlement. The missing interface
+is a retained group handle joining GsPreparedBanks, the Looks claim
+pool and a World observer across each, each_always and global, including
+the supplied closure, tracked deadlines and cleanup on unwind. The
+linked Rust Cell and callback counters are still the live backing.
+
+For tests/gather.rs the Disjoint replay now probes member pages and real stamp
+words. Both 8,000 and 64,000 unrelated movers are covered. A dense
+loan also reads ten consecutive members. Please expose the World
+column-to-page index with the revision watermark, primary and fallback
+windows and actual presence mask for each selected observer. The closed
+replay supplies these from the fixture. The full game still needs the
+sparse resource and cross-reader directory tied to that observer.
+
+For tests/present_fixes.rs the shared scanner matches discovery at 1,000
+and 8,000 including the excess scan. A failed second proof retain
+releases all acquired claims, including an invisible prior box. Please
+supply the Outside and Carried game callbacks on the same captured
+World and dependency banks. A proof mismatch must return its actual
+Look name, owner and call site, and preserve the original caught or
+escaping panic behavior. Snapshot words alone omit those diagnostics.
+
+For src/present/scopes.rs the prepared directory accepts a fixed scope
+and Look, projects each key to its physical row and epoch, removes
+stale keys and keeps the previous directory until commit. Please
+expose a stable projection for every Dep variant, including resource,
+row, revision and epoch, with a retained range cursor and comparison
+counts. gs_banks_find locates an exact key. It cannot start a scan
+from the first greater key when the lower bound is absent.
+
+For src/present/publish.rs the prepared directory and its deadline now
+survive callback rejection. The linked counter takes the saturating
+credit in K. The shared rule handles Still, Tracks and Fragile only.
+Please expose the registered producer, copy and deadline list for
+each type plus a no-fail commit over all group, Looks and deadline
+banks. Independent per-bank commits cannot reserve nested release lists
+or carry the actual producer's unwind through all groups.
+
+For src/tests/scope_turns.rs the prepared directory is exercised through all
+five rounds, then at 1,000 and 8,000 declarations. The 20,000
+independent small runs require allocation and build counts per run,
+including an index that was created and later cleared. Directory peak,
+replay and arena length cannot recover those events. Please expose the
+retained allocations for each run and the checkpoint across all groups.
+
+For src/present/driver.rs the K read span bounds one 64 or 512 row
+table, observes the terms and rolls back a partially collected suffix.
+The snapshot retains hidden claims and separate break and dependency
+banks. Please expose the live World and Reads source for successive
+terms on the same captured revision, including resources, epochs and
+the dependency observer for scope execution. A detached value batch
+cannot by itself record queries made by a supplied callback.
+
+For src/present/targets.rs the word scan includes duplicate members and
+the last u32 index. A removal is observable without a present row,
+and an unchanged fallback can keep the row present. The remaining
+input is the revision-specific marked page iterator with a seek to
+the saved member page, plus positioned row probes without prewalking
+all World pages. The supplied functions accept windows after selection.
+Please provide the directory and lower-bound reader cursors, including
+the charges for positioning and the separate entity life marks.
+
+For src/tests/present_table.rs the private Shrinking tests supply page counts,
+membership, reverse peaks and full slots. The meter now counts every
+retained live page after reset, including the seeded cases. Please
+expose the actual sparse allocation directory with retained bytes for
+the typed row, own and other lists, and spare reverse storage through
+the dark turn. A page count or a projected peak cannot show those
+bytes or the lifetime of the last reverse allocation.
 
 ### Shared Look follow-up
 
 
 For present_prepare.rs, gc_box_life(1) rejects the Brittle clone.
 Life 2 and rule 4 supply Fragile clone numbers, the shared countdown,
-equality and consumed-before-failure disposal. The remaining preparation
-cases need the deadline provider and a dependency snapshot tied to the
-same prepared image, plus PreparedMap handoff and retained bytes for
-the live staging banks. The closed Look pool has no access to those
-objects. The release list keeps its own cursor across interruptions.
+equality and consumed-before-failure disposal. The closed graph now
+uses the deadline, directory and snapshot providers. The live game
+still needs the coordinated handoff and allocation data listed above. The release list keeps its own cursor across interruptions.
 
 For present.rs the shared pool can now own retained lossless words,
 including the declaration and spare claim. A general stage_at still needs
@@ -52,7 +141,7 @@ For publish.rs gc_decl_prepare, gc_decl_publish and gc_decl_clear now
 cover unique closed-game batches, including rollback of the last failed
 candidate. The sorted word path transfers only new claims. Still needed
 are a shared owner-key directory for variable-length instance keys,
-PreparedMap settlement and the linked projection and deadline hooks.
+settlement across multiple groups and the linked projection and deadline hooks.
 
 For scope_turns.rs the five indexed declaration rounds now use the
 shared records after coalescing local repeats. The shared store handles

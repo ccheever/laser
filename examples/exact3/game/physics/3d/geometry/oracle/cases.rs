@@ -52,6 +52,7 @@ fn inputs(table:&Shapes3D){
         emit("shape",w);
     };
     let bad=V::new(f32::NAN,1.,1.);
+    check(Shape::Sphere{radius:1.},V::splat(-0.),255,0,false,0);
     for x in [0f32,-0.,f32::from_bits(1),-1.,0.5,f32::NAN,f32::INFINITY]{
         for half in [V::new(x,1.,2.),V::new(2.,x,1.),V::new(1.,2.,x)]{
             check(Shape::Box{half},V::X,255,0,false,0);

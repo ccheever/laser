@@ -1,7 +1,7 @@
 """Select whole, unchanged declarations from provider modules."""
 import re
 
-def select(folder,containment=None):
+def select(folder,containment=None,debug_only=False):
     files=['codegen','wire','codec','rows','unicode','debug','local','pretty','inspect']
     todo={'ms_slug','ms_pascal_slug','ms_kotlin_package','ms_release_json','ms_text'}
     if folder.name=='storage':
@@ -28,6 +28,8 @@ def select(folder,containment=None):
     if folder.name=='keys':
         files=['common','rom','rows']
         todo={'sc_spelling','sc_row_id','sc_group','sc_ci','sc_by_id'}
+    if debug_only:
+        todo={'ms_debug'}
     paths=[folder/(s+'.lsrk') for s in files]
     if containment:
         paths+=sorted(containment.glob('*.lsrk'))

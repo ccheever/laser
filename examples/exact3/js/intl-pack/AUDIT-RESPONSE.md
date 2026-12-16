@@ -1,5 +1,27 @@
 # Packer audit response
 
+## Darwin follow-up at 03cc742837
+
+**N1.** Both m4 and m6 survived the unmodified replay with 126 passes each. We added 18 component cases to oracle/vectors.rs. They compare the ICU projection of a parsed locale, including the selected subdivision. A successful parse alone could conceal a dropped subdivision. The positive side includes en-u-sd-ustx and en-1abc. The other cases include conflicting subdivisions in both orders, a short digit variant, a leading letter, true alone and in a list, a transformed key with and without a value and well-formed and malformed private use. The full check requires each of these changed copies to fail at its specified test.
+
+| Edit | Required failing K test |
+|---|---|
+| m1, skip malformed private use | test_jp_error_48 |
+| m4, take another sd after the first | test_jp_components_7 with en-u-sd-ustx-sd-ustx |
+| m5, retain true | test_jp_components_10 with en-u-sd-true |
+| m6, exclude zero | test_jp_components_0 with en-0abc |
+| m7, accept a pending transformed key | test_jp_error_7 |
+
+The proposed m3 edit adds only word 65536 to the early refusal. Its low byte is zero, impossible for an alphanumeric subtag. Even for a direct call the unmodified function returns false before writing because the low byte is nonalphabetic and word shifted right by 24 is zero. This equivalent edit contributes no rejection to the count.
+
+**G0, H1 and R11.** Both public packers exercise the malformed other-extension rule and disjoint singleton bits. We added a fourth million tags drawn from a separate seed. It targets interactions of variants, sd, rg, dl, true, t, x, digit singletons, mixed case, damaged separators, non-ASCII and embedded NUL. The reviewer's private generator was unavailable. The new one runs inside the normal Rust comparison. It checks the original parse result and diagnostic, and sends accepted tags through successful batches as well as testing first failures.
+
+**G2 and G3.** Each entry is tested separately on thirteen traces. A bypass must eliminate a K call. Changing the real K result must change the trace. Returning the stock Rust result for that method must mask the change while keeping the call visible. The tests also alter a refusal. Invalid tags of 65,536, 65,537 and 131,075 bytes check the diagnostic boundary and a split within a four-byte character. Fields for long diagnostics are validated in chunks. A contiguous input still has to fit a K slice.
+
+**R10 and coverage.** K now reads the typed export, constructs the sorted key pools, lays out the banks and indices and produces the fallback view using the runtime encoder. The scratch export must match seven buffer digests and both committed files byte for byte. Python quotes the bytes. The offline Rust exporter still traverses ICU provider types with serde. The source row stays partial. The first layout sweep accepted five edits. Tests now pass empty output slices while collecting, reject invalid UTF-8 in each pool and require a fallback payload even when the header fits. All 40 edits were refused on repeat.
+
+**Time and G5.** The audit stopped all three checks after 43 minutes. The runner now reads Lean totals from each target build, stages the writable Rust packages, shares Cargo dependencies between stages and caches only stock Rust outputs. A single mutation build per group keeps an independent changed call path and named witness for each edit. The driver checks every unmodified test and the exact set of failed witnesses. Full-asset changes run with distinct exports in fresh Wasm instances. All vendored base files matched 007 before testing. The full check verifies the bytes against the newest snapshot. See research.md for the rerun and timing limits.
+
 ## Round 3
 
 **H1. Extension identities.** The bit mask for a folded ASCII singleton aliased each digit with a letter. Before editing K, 26 of 39 new vectors failed, including en-3-jM-s-h4 and the diagnostic for zh-9-2Qg-Y. The parser now maps digits to bits 0 through 9 and letters to 10 through 35. The K replay puts the old mask back as a negative control. The native harness checks both public pack functions on the reported tags byte for byte.
@@ -32,7 +54,7 @@ The previous exporter collapsed equal provider records and stored marker ranks a
 
 At runtime K filters the directory, hashes each selected typed record and compares all bytes on a hash hit. It assigns an ID on the first selected occurrence. K emits marker hashes in byte order and heap-sorts selected rows by locale and attribute IDs from the lexicographic string pools. It encodes the fields, lengths, checksums and catalogue framing. The test directory includes distinct equal records. The collision test forces a probe to wrap from the last slot to the first.
 
-The row remains **partial**. The offline Rust exporter still traverses baked ICU types using a custom serde serializer. Python lays out the immutable provider records, string pools and fallback lookup view. `./check.sh` now repeats that export under the build directory and requires byte equality with both committed K files. `./check.sh build` uses only the committed files. No provider iteration or serde implementation runs in the adapter.
+The row remains **partial**. The offline Rust exporter still traverses baked ICU types using a custom serde serializer. At this earlier audit Python laid out the immutable provider records, string pools and fallback lookup view. The Darwin follow-up above moved this step into K. `./check.sh` now repeats that export under the build directory and requires byte equality with both committed K files. `./check.sh build` uses only the committed files. No provider iteration or serde implementation runs in the adapter.
 
 ### F6. Storage
 

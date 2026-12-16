@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-candidate.lsrk	9	1	a.major!=b.major	true	refused	1	if a.major!=b.major: return a.major<b.major
-candidate.lsrk	10	1	!=	==	refused	6	if a.minor!=b.minor: return a.minor<b.minor
-candidate.lsrk	10	1	a.minor!=b.minor	true	refused	1	if a.minor!=b.minor: return a.minor<b.minor
-candidate.lsrk	10	1	<	<=	SURVIVED	3	if a.minor!=b.minor: return a.minor<b.minor
-candidate.lsrk	11	1	<	<=	SURVIVED	4	return a.ordinal<b.ordinal
-candidate.lsrk	17	1	<	<=	refused	5	while i<n/2:
-candidate.lsrk	19	1	child+1<n and ce_projection_less(a: rows.at(child), b: rows.at(child+1))	true	refused	5	if child+1<n and ce_projection_less(a: rows.at(child), b: rows.at(child+1)): child+=1
-candidate.lsrk	19	1	and	or	refused	4	if child+1<n and ce_projection_less(a: rows.at(child), b: rows.at(child+1)): child+=1
-candidate.lsrk	21	1	not	(removed)	refused	1	if not ce_projection_less(a: row, b: top): break
-candidate.lsrk	61	1	>	>=	refused	2	if (a&2147483647)>2139095040: return false
-candidate.lsrk	65	1	and	or	SURVIVED	2	requires a.len==10 and b.len==10
-candidate.lsrk	66	1	<	<=	refused	0	for i in 0..<4:
-candidate.lsrk	67	1	!=	==	refused	1	if a[i]!=b[i]: return false
-candidate.lsrk	67	1	a[i]!=b[i]	true	refused	3	if a[i]!=b[i]: return false
-candidate.lsrk	68	1	<	<=	refused	1	for i in 4..<8:
-candidate.lsrk	69	1	not	(removed)	refused	3	if not ce_projection_scalar_equal(a: a[i], b: b[i]): return false
-candidate.lsrk	69	1	false	true	refused	7	if not ce_projection_scalar_equal(a: a[i], b: b[i]): return false
-candidate.lsrk	69	1	not ce_projection_scalar_equal(a: a[i], b: b[i])	false	refused	3	if not ce_projection_scalar_equal(a: a[i], b: b[i]): return false
-candidate.lsrk	70	1	==	!=	refused	4	return a[8]==b[8] and a[9]==b[9]
+candidate.lsrk	9	1	a.major!=b.major	true	refused	4	if a.major!=b.major: return a.major<b.major
+candidate.lsrk	10	1	!=	==	refused	4	if a.minor!=b.minor: return a.minor<b.minor
+candidate.lsrk	10	1	a.minor!=b.minor	true	refused	3	if a.minor!=b.minor: return a.minor<b.minor
+candidate.lsrk	10	1	<	<=	SURVIVED	7	if a.minor!=b.minor: return a.minor<b.minor
+candidate.lsrk	11	1	<	<=	SURVIVED	5	return a.ordinal<b.ordinal
+candidate.lsrk	17	1	<	<=	refused	9	while i<n/2:
+candidate.lsrk	19	1	child+1<n and ce_projection_less(a: rows.at(child), b: rows.at(child+1))	true	refused	9	if child+1<n and ce_projection_less(a: rows.at(child), b: rows.at(child+1)): child+=1
+candidate.lsrk	19	1	and	or	refused	7	if child+1<n and ce_projection_less(a: rows.at(child), b: rows.at(child+1)): child+=1
+candidate.lsrk	21	1	not	(removed)	refused	2	if not ce_projection_less(a: row, b: top): break
+candidate.lsrk	61	1	>	>=	refused	4	if (a&2147483647)>2139095040: return false
+candidate.lsrk	65	1	and	or	SURVIVED	4	requires a.len==10 and b.len==10
+candidate.lsrk	66	1	<	<=	refused	1	for i in 0..<4:
+candidate.lsrk	67	1	!=	==	refused	8	if a[i]!=b[i]: return false
+candidate.lsrk	67	1	a[i]!=b[i]	true	refused	6	if a[i]!=b[i]: return false
+candidate.lsrk	68	1	<	<=	refused	3	for i in 4..<8:
+candidate.lsrk	69	1	not	(removed)	refused	6	if not ce_projection_scalar_equal(a: a[i], b: b[i]): return false
+candidate.lsrk	69	1	false	true	refused	15	if not ce_projection_scalar_equal(a: a[i], b: b[i]): return false
+candidate.lsrk	69	1	not ce_projection_scalar_equal(a: a[i], b: b[i])	false	refused	8	if not ce_projection_scalar_equal(a: a[i], b: b[i]): return false
 candidate.lsrk	70	1	==	!=	refused	5	return a[8]==b[8] and a[9]==b[9]
-candidate.lsrk	70	1	and	or	refused	2	return a[8]==b[8] and a[9]==b[9]
-candidate.lsrk	77	1	pairs.len%21!=0	true	refused	3	if pairs.len%21!=0: return 4294967295
-candidate.lsrk	81	1	<	<=	refused	0	for i in 0..<n:
-candidate.lsrk	85	1	ce_projection_same_record(a: old,b: fresh)	false	refused	5	if ce_projection_same_record(a: old,b: fresh): continue
+candidate.lsrk	70	1	==	!=	refused	14	return a[8]==b[8] and a[9]==b[9]
+candidate.lsrk	70	1	and	or	refused	5	return a[8]==b[8] and a[9]==b[9]
+candidate.lsrk	77	1	pairs.len%21!=0	true	refused	16	if pairs.len%21!=0: return 4294967295
+candidate.lsrk	81	1	<	<=	refused	1	for i in 0..<n:
+candidate.lsrk	85	1	ce_projection_same_record(a: old,b: fresh)	false	refused	9	if ce_projection_same_record(a: old,b: fresh): continue
 candidate.lsrk	87	1	not ranks.push(CeProjectionRank(major: as_u64(pos), minor: 0, ordinal: changes.len))	false	refused	6	if not ranks.push(CeProjectionRank(major: as_u64(pos), minor: 0, ordinal: changes.len)): return 4294967295
-candidate.lsrk	89	1	not changes.push(item)	false	refused	1	if not changes.push(item): return 4294967295
-candidate.lsrk	89	1	not changes.push(item)	true	refused	3	if not changes.push(item): return 4294967295
+candidate.lsrk	89	1	not changes.push(item)	false	refused	3	if not changes.push(item): return 4294967295
+candidate.lsrk	89	1	not changes.push(item)	true	refused	4	if not changes.push(item): return 4294967295
 candidate.lsrk	89	1	not	(removed)	refused	4	if not changes.push(item): return 4294967295
-candidate.lsrk	90	1	changes.len>result.len/11	false	refused	2	if changes.len>result.len/11: return 4294967295
+candidate.lsrk	90	1	changes.len>result.len/11	false	refused	7	if changes.len>result.len/11: return 4294967295
 candidate.lsrk	112	1	>=	>	refused	3	while n>=10:
-candidate.lsrk	124	1	n>=10	false	refused	4	while n>=10:
-candidate.lsrk	137	1	and	or	refused	6	if place.len==0 and shortcut.len==0: return 0
+candidate.lsrk	124	1	n>=10	false	refused	3	while n>=10:
+candidate.lsrk	137	1	and	or	refused	8	if place.len==0 and shortcut.len==0: return 0
 candidate.lsrk	137	1	place.len==0 and shortcut.len==0	true	refused	5	if place.len==0 and shortcut.len==0: return 0
-candidate.lsrk	137	1	==	!=	refused	3	if place.len==0 and shortcut.len==0: return 0
-candidate.lsrk	140	1	label.len>0	true	refused	5	if label.len>0:
-candidate.lsrk	141	1	or	and	refused	2	if base_validate(label)!=as_u64(label.len) or need+ce_projection_field_size(label)>as_u64(dst.len): return 4294967295
-candidate.lsrk	141	1	base_validate(label)!=as_u64(label.len) or need+ce_projection_field_size(label)>as_u64(dst.len)	false	refused	8	if base_validate(label)!=as_u64(label.len) or need+ce_projection_field_size(label)>as_u64(dst.len): return 4294967295
-candidate.lsrk	143	1	base_validate(text)!=as_u64(text.len) or need+ce_projection_field_size(text)>as_u64(dst.len)	false	refused	2	if base_validate(text)!=as_u64(text.len) or need+ce_projection_field_size(text)>as_u64(dst.len): return 4294967295
-candidate.lsrk	143	1	base_validate(text)!=as_u64(text.len) or need+ce_projection_field_size(text)>as_u64(dst.len)	true	refused	5	if base_validate(text)!=as_u64(text.len) or need+ce_projection_field_size(text)>as_u64(dst.len): return 4294967295
+candidate.lsrk	137	1	==	!=	refused	7	if place.len==0 and shortcut.len==0: return 0
+candidate.lsrk	140	1	label.len>0	true	refused	9	if label.len>0:
+candidate.lsrk	141	1	or	and	refused	7	if base_validate(label)!=as_u64(label.len) or need+ce_projection_field_size(label)>as_u64(dst.len): return 4294967295
+candidate.lsrk	141	1	base_validate(label)!=as_u64(label.len) or need+ce_projection_field_size(label)>as_u64(dst.len)	false	refused	5	if base_validate(label)!=as_u64(label.len) or need+ce_projection_field_size(label)>as_u64(dst.len): return 4294967295
+candidate.lsrk	143	1	base_validate(text)!=as_u64(text.len) or need+ce_projection_field_size(text)>as_u64(dst.len)	false	refused	4	if base_validate(text)!=as_u64(text.len) or need+ce_projection_field_size(text)>as_u64(dst.len): return 4294967295
+candidate.lsrk	143	1	base_validate(text)!=as_u64(text.len) or need+ce_projection_field_size(text)>as_u64(dst.len)	true	refused	4	if base_validate(text)!=as_u64(text.len) or need+ce_projection_field_size(text)>as_u64(dst.len): return 4294967295
 candidate.lsrk	146	1	label.len>0	false	refused	5	if label.len>0: return ce_projection_write_field(value: label, start: b, edit dst:)

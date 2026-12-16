@@ -80,8 +80,9 @@ to the lane scratch directory when configured. The checks also need Python 3, No
 
 | Command | What it checks |
 | --- | --- |
-| ./check.sh targets | Verifies the shared record and recipe cases and builds and exercises the native and Wasm graph without launching the separate group suites. Writes joined-targets.json under AT_WORK. |\n| ./check.sh build | Verifies record imports, joins all landed groups in manifest order, invokes each group's build and runs all three lead groups' native and Wasm replays with Lean. |
-| ./check.sh joined | Rebuilds the native archive and shared records, reruns the three lead replays, runs the other landed checkers and tests the joined adapters. Writes joined-merge.json under AT_WORK. |
+| ./check.sh targets | Verifies the shared record and recipe cases and builds and exercises the native and Wasm graph without launching the separate group suites. Writes joined-targets.json under AT_WORK. |
+| ./check.sh build | Verifies record imports, joins all landed groups in manifest order, invokes each group's build and runs the controls, selection and catalogue native and Wasm replays with Lean. |
+| ./check.sh joined | Rebuilds the native archive and shared records, reruns the controls, selection and catalogue replays, runs the other landed checkers and tests the joined adapters. Writes joined-merge.json under AT_WORK. |
 | ./check.sh | Runs every landed checker, records [controls](evidence.json) and [selection](selection/evidence.json) evidence, verifies run-time adapter calls and runs Apple tool and macOS library tests on the [joined archive](joined.json). |
 | ./check.sh integrate | Adds the broader controls-overlay Apple tool library run, with the PID 1 test excluded. On macOS it also runs date_picker, exact-session-ios library tests and the full default exact-macos suite. Writes integration.json and exits nonzero on a failing suite. |
 | ./check.sh bench | Prints raw alternating pairs and summary statistics for the gesture predicate. |

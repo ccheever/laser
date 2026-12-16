@@ -7,6 +7,9 @@ def integrate(here, out, root, run, env, timings=False):
     tree=out/'tree'
     shutil.copytree(root,tree,symlinks=True,copy_function=shutil.copyfile,ignore=shutil.ignore_patterns('.git','target'))
     src=tree/'game/scene-text/src'
+    from adapter.runtime import private_cases
+    if not timings:
+        reference_tests=private_cases(tree,run)
     content=here/'vendor/game/core/content/oracle/adapter'
     command=(content/'command_value.rs').read_text()
     command=command.replace('use crate::content_k as k;', 'use st_k as k;').replace('impl Description {',"impl super::Commands<'_> {")
@@ -154,8 +157,9 @@ def integrate(here, out, root, run, env, timings=False):
     def measure():
         trace=out/'measurements.trace'
         env['ST_TRACE']=str(trace)
+        trials=[]
         raw=run('cargo','test','--offline','--locked','--release','-p','exact-game-scene-text',
-                '--test','measure','--test','resident','--','--ignored','--nocapture','--test-threads=1',cwd=tree/'game')
+                '--test','measure','--test','resident','--','--ignored','--nocapture','--test-threads=1',cwd=tree/'game',trials=trials)
         lines=[line for line in raw.splitlines() if 'bar ' in line or 'warm median' in line or ' exported in ' in line]
         tests=sum(map(int,re.findall(r'test result: ok. (\d+) passed;',raw)))
         # The sole ignored resident test drives a child process. Only
@@ -171,7 +175,7 @@ def integrate(here, out, root, run, env, timings=False):
         assert any(case=='checker_bars' for _,case,_ in measured)
         assert any(case=='main' and Path(exe).name=='scene-check' for exe,case,_ in measured)
         receipt=dict(source_sha256=digest,rustc=run('rustc','--version',cwd=tree/'game').strip(),
-            compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],passed=tests,output=lines,reached=reached,
+            compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],passed=tests,output=lines,reached=reached,trials=trials,
             runtime_entries=sorted({row[2] for row in calls(trace)}))
         timing.write_text(json.dumps(receipt,indent=2)+'\n')
         print(receipt)
@@ -191,7 +195,13 @@ def integrate(here, out, root, run, env, timings=False):
         assert 'st_lex' in entries and 'st_parse' in entries
         totals[name]['runtime_entries']=entries
     env.pop('ST_TRACE')
-    totals.update(bypass(out/'exact-game-scene-text.trace',tree,out,env))
+    private_trace=out/'private.trace'
+    env['ST_TRACE']=str(private_trace)
+    mixed_tests=private_cases(tree,run)
+    env.pop('ST_TRACE')
+    assert mixed_tests==reference_tests
+    totals['private_cases']=dict(reference=reference_tests,integrated=mixed_tests)
+    totals.update(bypass(out/'exact-game-scene-text.trace',tree,out,env,private_trace))
     totals['isolated']=isolate(out/'exact-game-scene-text.trace',tree,out,run)
     totals['separate_release_measurements']=measure()
     env.pop('ST_TRACE')

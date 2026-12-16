@@ -1113,7 +1113,15 @@ from words.
 
 Weak evidence: the catalogs are sampled, not the 786 pinned
 declarations. The mutation sweep sampled a third of the possible
-faults. RUNG-NOTE
+faults. Outside the check, the whole adapter test binary (509 tests,
+two threads) ran once with the report, load and owner adapters in
+place: 489 passed, 8 failed and 12 were ignored. The same 8 fail in the
+harvest build of the same tree, which keeps the stock bodies and only
+adds logging, so none is attributed to K. Two name their cause: the
+copied tree has no main branch, and the receipt digest covers source
+the adapters change. None of the 8 is among the tests the check
+selects. A whole-binary run under LOOP_UNIT_BYPASS=report was stopped
+after 201 tests to free a process slot and is not counted.
 
 ## Tight loans in the decode replay
 
@@ -1168,3 +1176,31 @@ tight, but any edit to decode.lsrk needs a fresh sweep, so it waits for
 the optimization pass. The over-ask changes no answer: the caller
 retries with the larger dst.
 
+
+## Requirements through the output table
+
+`Unit::missing_requirements` now answers through units/output.lsrk and
+the published ../shared/process_output.lsrk (see ../research.md, "The
+process output table"). Rust still runs each requirement through the
+caller's closure and returns its first error unchanged; the adapter
+projects each command and Output, and K decides which runs failed,
+trims and cuts each log and writes the message.
+
+Evidence, from a dry run of the adapter tree outside the check
+(2026-12-16, compiler 3214567e): the contract, which compares the K
+message with the stock body over 604 fixed and seeded runs, and the
+unmodified test
+tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree
+both pass, and both fail with LOOP_UNIT_BYPASS=requirements. The
+unmodified hourly_records_keep_generated_reasons_with_large_logs (five
+failed requirements, each 2,001 scalars of log) passes through K and
+fails under the bypass when its temporary files are on the root
+volume. It stays out of the units check, whose temporary files are on
+the shared build volume where the hourly dispatch refuses to start with
+less than 32 GiB free.
+
+What Rust still owns here: running each command, the first-error
+return, and the Output values themselves. Cost: one projection and one
+K call per Unit::missing_requirements, plus a second call when the
+first message loan is short. No timing was taken; requirement commands
+are shell processes, which dominate the call.

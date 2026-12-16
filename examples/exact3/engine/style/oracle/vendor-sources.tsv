@@ -1,0 +1,13 @@
+# Live source of each vendored copy outside vendor/base and vendor/toml.
+# copy prefix (under vendor/), source prefix (under examples/exact3/), and
+# for a deliberate difference: sha256 of the copy, sha256 of the source,
+# reason. The longest matching prefix applies. run.py requires every copy
+# to be byte-equal to its source, or to match both recorded hashes.
+kernel_style/	kernel/style/
+num/	num/
+plan/decode.lsrk	plan/code/decode.lsrk
+plan/layout.lsrk	plan/code/layout.lsrk
+plan/	plan/
+schema/rows.lsrk	kernel/schema/build/rows.lsrk
+schema/	kernel/schema/
+style_api/json.lsrk	engine/style/api/json.lsrk

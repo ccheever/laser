@@ -62,8 +62,8 @@ Join the shared text implementation once. Both the production and
 test joins read the committed generated/constants and generated/typed
 K files after schema/wire and schema/rows. See NOTES.md for the
 production order and error mapping. The native adapter links libdirect.a. Its module
-imports the lead's records, row operations and typed table accessors
-from shared/. The original standalone join and record experiment also
+imports the lead's records, rows, typed table accessors and Plan
+operations from shared/. The original standalone join and record experiment also
 run. Node replays predicates, component calls, edits, redecode and
 publication checks on Wasm.
 
@@ -84,6 +84,34 @@ derived Debug, the Error marker, public type declarations and constants.
 Their K counterparts use the lead layouts. Uncalled original
 private validators in the overlay carry no coverage. The semantic
 adapter assumes structurally admitted input, just like its caller.
+
+### Shared Plan operations
+
+The public adapter packs table rows and length-prefixed strings into
+one loan with a split offset. The K consumer in oracle/adapter/plan_ops.lsrk
+uses plan_pool and plan_str and calls the shared operations below.
+It validates both parts of the loan and reads the affected typed row
+from the resulting table. Only the edited table needs owned cells.
+
+| Rust API | Imported K operation |
+|---|---|
+| add_hatch | plan_edit_add_hatch |
+| add_view | plan_edit_add_view |
+| set_module_substitute | plan_edit_module_substitute |
+| set_tool_face | plan_edit_tool_face |
+| view_named | plan_view_by_tag |
+| package_extensions | plan_packages_by_extension |
+
+The resulting operation, row index, fields and added string boundaries
+come back together. Rust converts them to its public Vec, Strings,
+borrowed row or BTreeMap. Keeping the pooled prefix preserves the
+identity callers use for caches. The standalone tests retain the
+local K entry for direct mutation checks of the original algorithms.
+The Rust overlay calls plan_semantics_apply and plan_semantics_catalog.
+Seven additional tests exercise the imports on all three native arms
+and Wasm. One further case checks short projections. The controls
+change K answers after return and verify that substituting each
+original Rust body is detected even when K still ran.
 
 ## Refusal and publication
 
@@ -118,10 +146,19 @@ receipts in scratch. Archived results live under oracle/mutations. A survivor ma
 exit 1. See mutation-survivors.tsv for the equivalence arguments.
 The default sample is 40 faults with seed 1 per implementation file.
 
+The new Plan projection has a separate sweep in plan_checks.py.
+Its receipt covers the compiler pin, imported providers, projected
+source, guards and driver. Run `python3 oracle/plan_checks.py "$TMPDIR/plan-sweep"`
+for a fresh campaign. Its two surviving redundant guards are explained
+in research.md.
+
 ## Scope and reproduction
 
 The twelve implementation files in order total 1,311 lines. The
-oracle directory contains test drivers, ABI projections and test inputs.
+adapter has 2,007 source lines including its probes. The other oracle
+sources have 3,056 lines across Python, Rust, K and JavaScript, plus
+the 13-line shell launcher. These are scaffolding counts and exclude
+receipts and compressed vectors.
 See AUDIT-RESPONSE.md for the fault list. Compiler pins and counts
 are in evidence.json.
 

@@ -1,0 +1,45 @@
+// A kernel invocation owns the step workspace until the final result.
+// Windows holds the fields capability across all retries. The explicit
+// source entry always checks the current world, even after registration.
+pub record P3KernelCall:
+	kind: u32
+	active: bool
+	fields: bool
+	ground: bool
+	rolling: bool
+
+fn p3_kernel_resources(cached, current: bool) -> bool:
+	return cached or current
+
+fn p3_kernel_current(cached, current: bool) -> bool:
+	return current
+
+fn p3_kernel_ready(cached, current: bool, check: fn(cached: bool, current: bool) -> bool) -> bool:
+	return check(cached:, current:)
+
+pub fn p3_kernel_create(kind: u32, rolling: bool) -> P3KernelCall:
+	requires kind<=2
+	return P3KernelCall(kind:, active: false, fields: false, ground: false, rolling:)
+
+// Refuse recursive entry or a missing capability without taking the loan.
+// Return 1 for the subnormal check, 2 for missing resources, 3 for busy.
+pub fn p3_kernel_enter(edit call: P3KernelCall, subnormals, cached, current: bool) -> u32:
+	requires call.kind<=2
+	if not subnormals: return 1
+	if call.active: return 3
+	var ready=false
+	if call.kind==2: ready=p3_kernel_ready(cached:, current:, check: p3_kernel_current)
+	else: ready=p3_kernel_ready(cached:, current:, check: p3_kernel_resources)
+	if not ready: return 2
+	call.fields=call.kind==1
+	call.ground=call.kind==2
+	call.active=true
+	return 0
+
+// Release on success and error alike. Retain the selected registration.
+pub fn p3_kernel_leave(edit call: P3KernelCall, status: u32) -> u32:
+	requires call.active
+	call.active=false
+	call.fields=false
+	call.ground=false
+	return status

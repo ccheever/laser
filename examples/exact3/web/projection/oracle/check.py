@@ -120,20 +120,30 @@ def prepare():
     assert base.read_bytes()==(work/"text.lsrk").read_bytes()
     (work/"webnodes.lsrk").write_text(graph)
     stage["nodes_sha256"]=hashlib.sha256(graph.encode()).hexdigest()
+    import shutil
+    shutil.copy("../shared/plan_view.lsrk",work)
+    stage["plan_view_sha256"]=hashlib.sha256((work/"plan_view.lsrk").read_bytes()).hexdigest()
+    from painted import active_module
+    active=active_module()
+    (work/"webactive.lsrk").write_text(active)
+    stage["active_sha256"]=hashlib.sha256(active.encode()).hexdigest()
     src = work/"projection.lsrk"
     lines=[line for p in sorted(Path(".").glob("*.lsrk")) for line in p.read_text().splitlines()]
     src.write_text("\n".join(sorted(lines,key=lambda line:not line.startswith("from ")))+"\n")
     return src
 
 def test(src, reject=False):
-    result = json.loads(run(laser,"test",src,"--json",reject=reject))
+    result = json.loads(run(laser,"test",src,"--native-timeout-ms","3600000","--json",reject=reject))
+    from entries import complete
+    complete(result,src)
     if reject:
         assert not result["ok"] and result["failed"]>0
     else:
         assert result["ok"] and result["passed"]==src.read_text().count("pub fn test_")>0
         assert result["arms"]==["native-o3","native-asan-ubsan","pilot"]
         stage.update(passed=result["passed"],arms=result["arms"])
-        print(result,flush=True)
+        stage["test_report_version"]=result["test_report_version"]
+        print(result["passed"],"tests",result["arms"],flush=True)
 
 def check():
     global stage
@@ -158,6 +168,8 @@ def check():
     if mode=="capture": return
     combined = work/"replay.lsrk"
     fixtures = replay()+"\n"+"\n".join(p.read_text() for p in sorted(Path("oracle").glob("*.lsrk")))
+    from painted import replay as painted_vectors
+    fixtures+="\n"+painted_vectors()
     combined.write_text(src.read_text()+"\n"+fixtures)
     if mode=="stage": return
     if mode=="faults":
@@ -185,6 +197,8 @@ def check():
             return
         stage["generated_per_writer"]=int(run(work/"compare"))
         assert stage["generated_per_writer"]>=1_000_000
+        from bypass import detect
+        stage["bypass_refusals"]=detect(work,run)
     stage["wasm_calls"]=int(run("node","oracle/wasm.mjs",work/"projection.wasm"))
     test(combined)
     from faults import seeded

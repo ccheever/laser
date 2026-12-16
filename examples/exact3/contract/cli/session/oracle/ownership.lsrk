@@ -416,3 +416,69 @@ pub fn test_cli_lease_limits() -> bool:
 	transfer.remaining=0
 	r=cli_lease_apply(edit owner:, movement: transfer, files: true, fresh: false, tick: 5)
 	return r.status==0 and r.value==0 and r.progress==0 and r.remaining==CLI_SESSION_NONE and owner.tick==5
+
+fn cli_test_kept_cell(s: CliCompileSession, file, types, expanded: u32) -> u32:
+	var rows: FixedArray[CliKept,2]=fixed_new()
+	rows[1]=CliKept(file:, strings: CLI_SESSION_NONE, mapped: 1, types:, expanded:, scan: CLI_SESSION_NONE)
+	return cli_session_kept_slot(s:, rows: rows.as_slice(), writable: false)
+
+pub fn test_cli_session_kept_cell() -> bool:
+	let none=CLI_SESSION_NONE
+	var s=cli_compile_session_new(cache: 0, overlays: 0)
+	var short: FixedArray[CliKept,1]=fixed_new()
+	if cli_session_kept_slot(s:, rows: short.as_slice(), writable: false)!=none: return false
+	if cli_compile_session_retained_mut(edit s:, kept: 1)!=none: return false
+	if cli_session_kept_slot(s:, rows: short.as_slice(), writable: true)!=1: return false
+	if cli_session_kept_slot(s:, rows: short.as_slice(), writable: false)!=none: return false
+	if cli_test_kept_cell(s:, file: 7, types: 5, expanded: 8)!=1: return false
+	if cli_test_kept_cell(s:, file: none, types: 5, expanded: 8)!=none: return false
+	if cli_test_kept_cell(s:, file: 7, types: none, expanded: 8)!=none: return false
+	return cli_test_kept_cell(s:, file: 7, types: 5, expanded: none)==none
+
+pub fn test_cli_checked_borrow() -> bool:
+	let none=CLI_SESSION_NONE
+	var c=cli_kept_capture(types: 4, expanded: 5, scan: 6)
+	if cli_borrow_checked(edit capture: c, generation: 0, checked: 0, authored: 0, types: 7, expanded: 8): return false
+	if cli_borrow_checked(edit capture: c, generation: none, checked: none, authored: 0, types: 7, expanded: 8): return false
+	if cli_borrow_checked(edit capture: c, generation: 3, checked: 2, authored: 0, types: 7, expanded: 8): return false
+	if cli_borrow_checked(edit capture: c, generation: 3, checked: 3, authored: 1, types: 7, expanded: 8): return false
+	if cli_borrow_checked(edit capture: c, generation: 3, checked: 3, authored: none, types: 7, expanded: 8): return false
+	if cli_borrow_checked(edit capture: c, generation: 3, checked: 3, authored: 0, types: none, expanded: 8): return false
+	if cli_borrow_checked(edit capture: c, generation: 3, checked: 3, authored: 0, types: 7, expanded: none): return false
+	if c.types!=4 or c.expanded!=5 or c.scan!=6: return false
+	if not cli_borrow_checked(edit capture: c, generation: 3, checked: 3, authored: 0, types: 7, expanded: 8): return false
+	return c.types==7 and c.expanded==8 and c.scan==6
+
+pub fn test_cli_checked_save() -> bool:
+	let none=CLI_SESSION_NONE
+	if cli_next_check(previous: 0, offered: 0)!=1 or cli_next_check(previous: 5, offered: 1)!=6: return false
+	if cli_next_check(previous: 7, offered: 7)!=8 or cli_next_check(previous: 0, offered: 9)!=10: return false
+	if cli_next_check(previous: 4294967293, offered: 0)!=4294967294: return false
+	if cli_next_check(previous: 4294967294, offered: 0)!=none or cli_next_check(previous: 0, offered: none)!=none: return false
+	var s=cli_retention_build(offered: 6, capture: 7, paths: 8)
+	var c=cli_kept_capture(types: 11, expanded: 15, scan: 19)
+	s.kept=12
+	s.keep=0
+	if cli_save_loan(edit state: s, edit capture: c, file: 22, strings: none, slot: 1, mapped: false).file!=none: return false
+	if s.kept!=12 or c.scan!=19: return false
+	s.keep=1
+	if cli_save_loan(edit state: s, edit capture: c, file: none, strings: none, slot: 1, mapped: false).file!=none: return false
+	if cli_save_checked(edit state: s, generation: 3, authored: 1, strings_present: true, mapped: true, scan_present: true).file!=none: return false
+	if s.kept!=12 or s.offered!=6 or c.scan!=19: return false
+	let a=cli_save_loan(edit state: s, edit capture: c, file: 22, strings: none, slot: 1, mapped: false)
+	if s.kept!=1 or a.scan!=19 or c.scan!=none or c.types!=11 or c.expanded!=15: return false
+	let b=cli_save_checked(edit state: s, generation: 8, authored: 0, strings_present: true, mapped: true, scan_present: true)
+	if b.mapped!=1 or b.file!=8 or b.strings!=8 or b.scan!=8 or b.types!=8 or b.expanded!=8: return false
+	let absent=cli_save_checked(edit state: s, generation: 9, authored: 0, strings_present: false, mapped: false, scan_present: false)
+	if absent.strings!=none or absent.scan!=none or absent.mapped!=0 or absent.file!=9: return false
+	var broken=a
+	broken.expanded=none
+	if cli_take_loan(edit state: s, offer: broken, file: 22, strings: none, mapped: 0, parses: true).types!=none: return false
+	broken=a
+	broken.file=none
+	if cli_take_loan(edit state: s, offer: broken, file: none, strings: none, mapped: 0, parses: true).scan!=none: return false
+	if cli_take_loan(edit state: s, offer: a, file: 22, strings: none, mapped: 2, parses: true).scan!=none: return false
+	if s.offered!=6 or s.reused!=0 or s.offered_scan!=none: return false
+	let held=cli_take_loan(edit state: s, offer: a, file: 22, strings: none, mapped: 0, parses: true)
+	if held.types!=11 or held.expanded!=15 or held.scan!=19 or s.offered_scan!=19: return false
+	return s.offered==none and s.reused==1 and s.kept==1

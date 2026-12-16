@@ -1,0 +1,3 @@
+file	line	change	equivalence
+tokens.lsrk	81	at==end to false	With the raw template already scanned the stack has at least one slot. At end the extra cs_template_end starts past end and returns end immediately, so the close.value==end branch copies the identical suffix with the same cursors. The stack is scratch.
+headers.lsrk	112	< to <=	The added equality case assigns the current value to block. No other state changes.

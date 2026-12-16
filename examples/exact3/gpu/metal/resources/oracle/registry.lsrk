@@ -1,0 +1,127 @@
+from "shared.lsrk" import GmPipeline, GmArchiveEntry
+from "rows.lsrk" import GmPrepared, GmPipelineWork, GmTargetKey
+from "gm_resource_registry.lsrk" import gm_resources_key_part, GmResourceBatch, GmResourceProbe, GmResourceChoice, gm_resources_enqueue, gm_resources_begin, gm_resources_reply, gm_resources_choose, gm_resources_probe, gm_resources_reason, gm_resources_digest
+
+fn gm_reason_case(tag, byte: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var shader: FixedArray[u8,32]=fixed_new()
+	var layout: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,416]=fixed_new()
+	for i in 0..<32:
+		shader[i]=as_u8(byte)
+		layout[i]=as_u8(255-byte)
+	let n=gm_resources_reason(tag:,shader: shader.as_slice(),layout: layout.as_slice(),edit dst: dst.as_mut_slice())
+	if n!=expected.len: return false
+	for j in 0..<n:
+		if expected[j]!=dst[j]: return false
+	return true
+
+fn gm_digest_case(empty: bool, stride: u64, step, format: u32, offset: u64, location: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u8,104]=fixed_new()
+	var count: u64=1
+	if empty: count=0
+	if gm_resources_digest(edit state: state.as_mut_slice(),tag: 0,value: count,code: 0,extra: 0)!=104: return false
+	if not empty:
+		if gm_resources_digest(edit state: state.as_mut_slice(),tag: 1,value: stride,code: step,extra: 1)!=104: return false
+		if gm_resources_digest(edit state: state.as_mut_slice(),tag: 2,value: offset,code: format,extra: as_u64(location))!=104: return false
+	if gm_resources_digest(edit state: state.as_mut_slice(),tag: 3,value: 0,code: 0,extra: 0)!=32: return false
+	for i in 0..<32:
+		if state[i]!=expected[i]: return false
+	return true
+
+pub fn test_gm_resources_enqueued() -> bool:
+	facets fuel
+	var batch=GmResourceBatch(count: 0,slot: 0)
+	var jobs: FixedArray[GmPipelineWork,8]=fixed_new()
+	var ready: FixedArray[GmPrepared,8]=fixed_new()
+	var state: FixedArray[u64,6]=fixed_new()
+	for i in 0..<8:
+		let flush=gm_resources_enqueue(edit batch:,edit jobs: jobs.as_mut_slice(),edit ready: ready.as_mut_slice(),index: 2*i,id: i+10,failed: i==7,depth: i==3)
+		if flush!=(i==7) or batch.slot!=i or batch.count!=i+1: return false
+	if gm_resources_begin(edit batch:,edit jobs: jobs.as_mut_slice(),edit ready: ready.as_mut_slice(),kind: 1,edit state: state.as_mut_slice())!=1: return false
+	if batch.count!=0 or state[0]!=8 or state[1]!=1: return false
+	for j in 0..<8:
+		let job=jobs[j]
+		if job.id!=j+10 or job.command_index!=2*j or job.prepared!=j or (job.error!=0)!=(j==7): return false
+		if (ready[j].depth!=0)!=(j==3): return false
+	var row=GmPipeline(state: 0,depth: 0,desc: 0,stages: 0,minimums: 0,workgroup: 0)
+	var entry=GmArchiveEntry(seal: 0,pipeline_key: 0,descriptor: 0)
+	state[2]=2
+	if gm_resources_reply(edit state: state.as_mut_slice(),index: 0,ok: true,item: ready[0],edit result: row,edit entry:)!=1: return false
+	if row.state!=11 or entry.descriptor!=1: return false
+	if gm_resources_reply(edit state: state.as_mut_slice(),index: 2,ok: false,item: ready[1],edit result: row,edit entry:)!=5: return false
+	if state[4]!=3 or row.state!=11 or entry.descriptor!=1: return false
+	return gm_resources_enqueue(edit batch:,edit jobs: jobs.as_mut_slice(),edit ready: ready.as_mut_slice(),index: 0,id: 1,failed: true,depth: false)
+
+pub fn test_gm_resources_registration_windows() -> bool:
+	facets fuel
+	var choice=GmResourceChoice(base: 4294967295,token: 0)
+	var keys: FixedArray[u8,128]=fixed_new()
+	var shader: FixedArray[u8,32]=fixed_new()
+	var layout: FixedArray[u8,32]=fixed_new()
+	layout[31]=3
+	var odd: FixedArray[u8,65]=fixed_new()
+	if gm_resources_choose(edit choice:,edit keys: odd.as_mut_slice(),shader: shader.as_slice(),layout: layout.as_slice(),compute: false): return false
+	for i in 0..<4:
+		keys[63]=as_u8(i)
+		let chosen: bool=gm_resources_choose(edit choice:,edit keys: keys.as_mut_slice(),shader: shader.as_slice(),layout: layout.as_slice(),compute: i!=0)
+		if chosen!=(i==3): return false
+		if i==0 and choice.token!=0: return false
+		if (i==1 or i==2) and choice.token!=4294967297: return false
+	return choice.base==4294967298 and choice.token==4294967299
+
+pub fn test_gm_resources_stage_windows() -> bool:
+	facets fuel
+	var c=GmResourceProbe(phase: 0,index: 0,offset: 0,token: 0)
+	if gm_resources_probe(edit cursor: c,archive: false,exhausted: false,want: 0,actual: 1,n: 0,m: 0,left: b"",right: b""): return false
+	if gm_resources_probe(edit cursor: c,archive: false,exhausted: false,want: 0,actual: 0,n: 2,m: 2,left: b"a",right: b"a"): return false
+	if c.offset!=1 or c.index!=1 or c.phase!=0: return false
+	if gm_resources_probe(edit cursor: c,archive: false,exhausted: false,want: 0,actual: 0,n: 2,m: 2,left: b"b",right: b"b"): return false
+	if c.offset!=0 or c.index!=0 or c.token!=2 or c.phase!=1: return false
+	if gm_resources_probe(edit cursor: c,archive: false,exhausted: false,want: 0,actual: 0,n: 2,m: 2,left: b"aa",right: b"ab"): return false
+	if not gm_resources_probe(edit cursor: c,archive: false,exhausted: false,want: 0,actual: 0,n: 2,m: 2,left: b"ab",right: b"ab"): return false
+	if c.token!=2 or c.index!=1: return false
+	return gm_resources_probe(edit cursor: c,archive: false,exhausted: true,want: 0,actual: 0,n: 0,m: 2,left: b"",right: b"") and c.token==0
+
+fn gm_probe_case(n,m: u64, a,b: Slice[u8], exhausted, done: bool, token: u64) -> bool:
+	facets fuel
+	var c=GmResourceProbe(phase: 0,index: 4294967295,offset: 0,token: 0)
+	if gm_resources_probe(edit cursor: c,archive: true,exhausted:,want: 0,actual: 0,n:,m:,left: a,right: b)!=done: return false
+	return c.token==token and (c.index==4294967295)==done
+
+pub fn test_gm_resources_archive_windows() -> bool:
+	facets fuel
+	if not gm_probe_case(n: 1,m: 1,a: b"a",b: b"a",exhausted: false,done: true,token: 0): return false
+	if not gm_probe_case(n: 1,m: 2,a: b"a",b: b"a",exhausted: false,done: false,token: 0): return false
+	if not gm_probe_case(n: 2,m: 1,a: b"a",b: b"a",exhausted: false,done: true,token: 4294967296): return false
+	if not gm_probe_case(n: 2,m: 2,a: b"aZ",b: b"aa",exhausted: false,done: false,token: 0): return false
+	if not gm_probe_case(n: 2,m: 2,a: b"aa",b: b"aZ",exhausted: false,done: true,token: 4294967296): return false
+	return gm_probe_case(n: 0,m: 2,a: b"",b: b"",exhausted: true,done: true,token: 4294967296)
+
+pub fn test_gm_resources_key_parts() -> bool:
+	facets fuel
+	var seal: FixedArray[u8,32]=fixed_new()
+	seal[31]=37
+	var name: FixedArray[u8,1024]=fixed_new()
+	name[1023]=42
+	var dst: FixedArray[u8,2082]=fixed_new()
+	var targets: FixedArray[GmTargetKey,16]=fixed_new()
+	let n=gm_resources_key_part(phase: 0,first: true,last: true,fragment: true,seal: seal.as_slice(),name: name.as_slice(),samples: 4,has_depth: false,depth: 0,input: targets.as_slice(),edit dst: dst.as_mut_slice())
+	if n!=2082 or dst[31]!=37 or dst[32]!=1 or dst[2079]!=42 or dst[2080]!=0 or dst[2081]!=1: return false
+	if gm_resources_key_part(phase: 0,first: false,last: true,fragment: false,seal: seal.as_slice(),name: b"",samples: 4,has_depth: false,depth: 0,input: targets.as_slice(),edit dst: dst.as_mut_slice())!=2 or dst[1]!=0: return false
+	if gm_resources_key_part(phase: 1,first: true,last: false,fragment: true,seal: seal.as_slice(),name: b"ab",samples: 4,has_depth: false,depth: 0,input: targets.as_slice(),edit dst: dst.as_mut_slice())!=4 or dst[3]!=98: return false
+	if gm_resources_key_part(phase: 1,first: false,last: true,fragment: true,seal: seal.as_slice(),name: b"\x00",samples: 4,has_depth: false,depth: 0,input: targets.as_slice(),edit dst: dst.as_mut_slice())!=3 or dst[2]!=0: return false
+	for i in 0..<16:
+		targets[i]=GmTargetKey(format: 2,mask: 31,blend: 1,src_rgb: 1,dst_rgb: 2,op_rgb: 3,src_alpha: 4,dst_alpha: 5,op_alpha: 6)
+	for j in 0..<4:
+		let first=j<2
+		let depth=j%2==0
+		let size=gm_resources_key_part(phase: 2,first:,last: true,fragment: true,seal: seal.as_slice(),name: b"",samples: 4,has_depth: depth,depth: 9,input: targets.as_slice(),edit dst: dst.as_mut_slice())
+		var extra: u32=0
+		if first:
+			extra=9
+			if depth: extra=17
+			if dst[7]!=4: return false
+		if size!=1040+extra or dst[extra+7]!=2 or dst[extra+15]!=15 or dst[size-1]!=6: return false
+	return true

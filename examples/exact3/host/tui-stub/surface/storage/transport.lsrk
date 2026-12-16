@@ -1,0 +1,147 @@
+from "types.lsrk" import TuiRequest, TuiSignature
+from "text.lsrk" import TuiText, tui_text_create, tui_text_copy
+from "source_signature.lsrk" import TuiSourceSignatureRow, tui_source_signature_create
+from "property_request.lsrk" import TuiPropertyRequestRow, tui_property_request_request
+from "root_frame.lsrk" import TuiRootFrameRow, tui_root_frame_create
+from "value_traversal.lsrk" import TuiValueTraversalRow, tui_value_traversal_create, tui_value_traversal_edit
+
+pub record TuiArgumentNode:
+	tag: u32
+	count: u32
+	payload: u64
+
+// One call owns a typed stack. The scalar walk scratch never outlives
+// the turn. No VM pointers, JS values or borrowed views survive in K.
+owner TuiWire:
+	nodes: Arena[TuiArgumentNode]=arena_new(0)
+	strings: Arena[u8]=arena_new(0)
+	stack: Arena[TuiValueTraversalRow]=arena_new(0)
+	roots: Arena[TuiRootFrameRow]=arena_new(0)
+	names: Arena[TuiText]=arena_new(0)
+	text: Arena[u8]=arena_new(0)
+	signatures: Arena[TuiSourceSignatureRow]=arena_new(0)
+	output: Arena[u8]=arena_new(0)
+
+	// Only the checked tui_args projection reaches this method.
+	fn load(header,data: Slice[u64],raw: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if nodes.len!=0 or strings.len!=0 or header.len!=data.len: return false
+		for i in 0..<header.len:
+			let tag=as_u32(header[i]>>32)
+			let count=as_u32(header[i])
+			let payload=data[i]
+			if tag==2 and (payload>as_u64(raw.len) or as_u64(count)>as_u64(raw.len)-payload): return false
+			if not nodes.push(TuiArgumentNode(tag:,count:,payload:)): return false
+		for i in 0..<raw.len:
+			if not strings.push(raw[i]): return false
+		return true
+
+	fn node(index: u32,edit meta: Slice[u64],edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if index>=nodes.len or meta.len<3: return false
+		let item=nodes.at(index)
+		meta[0]=as_u64(item.tag)
+		meta[1]=as_u64(item.count)
+		meta[2]=item.payload
+		if item.tag==2 and dst.len>=item.count:
+			for i in 0..<item.count: dst[i]=strings.at(as_u32(item.payload)+i)
+		return true
+
+	fn source(name: Slice[u8],first,count,result: u32) -> bool:
+		facets no_gc, fuel
+		let key=tui_text_create(edit bytes: text,edit rows: names,role: 1,raw: name)
+		if key==0xffffffff: return false
+		let data=TuiSignature(first_param: first,param_count: count,ret_ty: result)
+		let sig=TuiSourceSignatureRow(owner: 1,token: as_u64(key),data:)
+		return tui_source_signature_create(edit rows: signatures,item: sig)==key
+
+	fn schema(edit keys: Slice[u8],edit rows: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if keys.len!=text.len or as_u64(rows.len)!=as_u64(signatures.len)*4: return false
+		for i in 0..<signatures.len:
+			let row=signatures.at(i)
+			let name=names.at(as_u32(row.token))
+			let at=i*4
+			rows[at]=name.start+name.count
+			rows[at+1]=row.data.first_param
+			rows[at+2]=row.data.param_count
+			rows[at+3]=row.data.ret_ty
+		for j in 0..<text.len: keys[j]=text.at(j)
+		return true
+
+	// One VM property operation or reply string. Copy the text into
+	// the output loan before giving control back to Ibex.
+	fn view(reply: bool,string: bool,target: u32,raw: Slice[u8],edit dst: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		if raw.len>dst.len: return 0
+		names.clear()
+		text.clear()
+		var hook: u32=2
+		if reply: hook=1
+		if string: hook=3
+		let key=tui_text_create(edit bytes: text,edit rows: names,role: hook,raw:)
+		if key==0xffffffff: return 0
+		let item=TuiPropertyRequestRow(owner: 1,token: 1,hook:,target:,receiver: target,name: key,value: 0,destination: 0,handles: as_u64(roots.len))
+		let req=tui_property_request_request(item:,owner: 1,start: 0,count: raw.len)
+		if req.op==0: return 0
+		if not tui_text_copy(row: names.at(key),bytes: text,edit dst:): return 0
+		return req.op
+
+	fn extend(raw: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		let mark=output.len
+		for i in 0..<raw.len:
+			if not output.push(raw[i]):
+				while output.len>mark: output.pop()
+				return false
+		return true
+
+	fn finish(edit dst: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		let n=output.len
+		if dst.len>=n:
+			for i in 0..<n: dst[i]=output.at(i)
+			output.clear()
+		return n
+
+	fn advance(edit state: Slice[u64],reply: bool,arity: u32,failed: bool,action: u32,root: u64,first,count,fields: u32) -> u32:
+		facets no_gc, fuel
+		if state.len<8: return 0xffffffff
+		var words: FixedArray[u64,398]=fixed_new()
+		for i in 0..<8: words[i]=state[i]
+		words[1]=as_u64(stack.len)
+		for i in 0..<stack.len:
+			let frame=stack.at(i)
+			let at=8+i*6
+			words[at]=as_u64(frame.tag)
+			words[at+1]=roots.at(as_u32(frame.root)).base
+			words[at+2]=as_u64(frame.node)
+			words[at+3]=as_u64(frame.count)
+			words[at+4]=as_u64(frame.child)
+			words[at+5]=as_u64(frame.schema)
+		let request=tui_wire_walk(edit w: words.as_mut_slice(),reply:,arity:,failed:,action:,root:,first:,count:,fields:)
+		if request==0xffffffff: return request
+		let depth=as_u32(words[1])
+		while stack.len>depth:
+			stack.pop()
+			roots.pop()
+		// At most one parent advances. A new child captures its rooted
+		// receiver before the first field read can allocate or collect.
+		if depth>0:
+			let i=depth-1
+			let at=8+i*6
+			if i==stack.len:
+				var parent: u32=0xffffffff
+				if i!=0: parent=i-1
+				let base=words[at+1]
+				let held=TuiRootFrameRow(owner: 1,token: as_u64(i),base:,count: 1,cursor: 0,parent:,receiver: as_u32(base),function: 0xffffffff,flags: 0)
+				let slot=tui_root_frame_create(edit rows: roots,item: held)
+				if slot!=i: return 0xffffffff
+				let item=TuiValueTraversalRow(owner: 1,token: as_u64(i),node: as_u32(words[at+2]),schema: as_u32(words[at+5]),depth: i,tag: as_u32(words[at]),child: as_u32(words[at+4]),count: as_u32(words[at+3]),parent:,root: as_u64(slot),prefix: 0)
+				if tui_value_traversal_create(edit rows: stack,item:)!=i: return 0xffffffff
+			else:
+				var frame=stack.at(i)
+				frame.child=as_u32(words[at+4])
+				if not tui_value_traversal_edit(edit rows: stack,slot: i,item: frame): return 0xffffffff
+		for i in 0..<8: state[i]=words[i]
+		return request

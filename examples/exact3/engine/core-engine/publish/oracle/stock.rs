@@ -81,3 +81,43 @@ fn geometry_bits(){
     let path=std::path::PathBuf::from(std::env::var_os("CE_TRACE").unwrap());
     std::fs::write(path.with_extension("geometry"),records).unwrap();
 }
+
+#[test]
+fn repeated_receipt_does_not_consume_the_next_flight(){
+    let mut p=publisher::Publisher::new(7,1).unwrap();
+    p.set_generation(9);
+    p.set_generation(0);
+    let first=p.make(None,&Tables::default()).unwrap().unwrap().header;
+    assert_eq!(first.generation,9);
+    let ack=Acknowledgement::new(7,first.revision,9);
+    p.acknowledge(&ack).unwrap();
+    p.acknowledge(&ack).unwrap();
+    let second=p.empty_delta(&[]).unwrap().header;
+    p.acknowledge(&ack).unwrap();
+    assert!(!p.based());
+    p.acknowledge(&Acknowledgement::new(7,second.revision,9)).unwrap();
+    p.refused();
+    assert!(!p.based());
+    assert!(p.empty_delta(&[]).is_err());
+}
+
+#[test]
+fn zero_sign_alone_is_not_a_scene_change(){
+    let mut a=Tables{roots:vec![1],items:vec![item(1,1,&[])],..Default::default()};
+    let mut b=a.clone();
+    b.items[0].node.x=-0.0;
+    assert!(publisher::Publisher::compared(Default::default(),&a,&b).unwrap().is_none());
+    a.items[0].node.x=f32::from_bits(1);
+    assert!(publisher::Publisher::compared(Default::default(),&a,&b).unwrap().is_some());
+}
+
+#[cfg(feature="development")]
+#[test]
+fn input_stamp_lifetime(){
+    let mut p=publisher::Publisher::new(7,1).unwrap();
+    assert_eq!(p.canonical_stamp(),(false,false,false));
+    p.mark_input_stamp();
+    assert_eq!(p.canonical_stamp(),(false,false,true));
+    p.forget_input_stamp();
+    assert_eq!(p.canonical_stamp(),(false,false,false));
+}

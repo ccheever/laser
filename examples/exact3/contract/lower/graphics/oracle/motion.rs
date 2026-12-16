@@ -177,4 +177,55 @@ fn choices() {
             }
         }
     }
+    let typed = |e: Expr| {
+        Expr::Typed(
+            Box::new(e),
+            contract_syntax::TypeExpr::Named("T".into(), span),
+            span,
+        )
+    };
+    for (levels, wraps) in [(9, 0), (10, 0), (10, 1), (10, 2), (10, 3), (10, 4)] {
+        let mut value = dynamic();
+        for _ in 0..levels {
+            value = bind(choice(dynamic(), dynamic()), value);
+        }
+        value = bind(choice(word("a"), word("b")), value);
+        for _ in 0..wraps {
+            value = typed(value);
+        }
+        let mut g = Choices::default();
+        g.visit(&value, false);
+        let mut count = 0u32;
+        each_literal(&value, &mut |_, _| {
+            count += 1;
+            Ok(())
+        })
+        .unwrap();
+        println!("VECTOR {}", json!(["budget", g.text, g.rows, count]));
+    }
+    for (parts, wraps) in [
+        (2, 1),
+        (1362, 0),
+        (1363, 0),
+        (1363, 1),
+        (1363, 2),
+        (1364, 0),
+        (1364, 1),
+        (1364, 2),
+        (1365, 0),
+    ] {
+        let mut value = Expr::Template(
+            (0..parts)
+                .map(|i| TemplatePart::Expr(word(if i == 0 { "x" } else { "" })))
+                .collect(),
+            span,
+        );
+        for _ in 0..wraps {
+            value = typed(value);
+        }
+        let mut g = Choices::default();
+        g.visit(&value, true);
+        let err = check_length("refX", &value).err().map(|e| e.message);
+        println!("VECTOR {}", json!(["budget-length", g.text, g.rows, err]));
+    }
 }

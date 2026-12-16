@@ -1,0 +1,48 @@
+surface.enable gm_surfaces_enable
+surface.is_offscreen_probe gm_surfaces_probe
+surface.publish gm_surfaces_capture
+surface.next_drawable gm_surfaces_pick
+surface.visible gm_surface_visible
+surface.drawable_known_missing gm_surface_missing
+surface.fits_pending gm_surface_fits gm_surface_fits
+surface.check_size gm_surfaces_check_size gm_surfaces_equal
+surface.submitted gm_surface_submitted
+surface.enable_timeout gm_surfaces_enable_timeout gm_surface_timeout
+surface.settle gm_surfaces_settle gm_surfaces_settle
+surface.stop_link gm_surfaces_stop_at drive
+surface.acquire gm_surface_observe gm_surfaces_return gm_surfaces_return gm_surfaces_mismatch gm_surface_acquire
+surface.present gm_surfaces_register gm_surfaces_record gm_surfaces_log
+surface.drop gm_surface_detach gm_surface_detach
+surface.new gm_surfaces_settings
+surface.read gm_surfaces_settings
+surface.apply gm_surfaces_batch
+surface.view_config gm_surfaces_view
+surface.configure_view_layer view_config gm_surfaces_srgb
+surface.layer_change drive
+surface.size_view_layer gm_surfaces_size
+surface.set_pixel_size gm_surfaces_equal
+surface.configure_raw_layer gm_surfaces_srgb
+surface.attach_layer gm_surface_attach drive gm_surface_open
+surface.check_extent gm_surfaces_extent
+surface.set_surface_visible gm_surface_show
+surface.resize_metal_layer drive gm_surface_resize gm_surfaces_keep
+surface.supply_next_drawable gm_surfaces_supply
+surface.check_present_texture gm_surfaces_texture gm_surfaces_present
+surface.drive gm_surfaces_begin gm_surfaces_step gm_surfaces_rollback
+window.from_window gm_surfaces_window_error gm_surfaces_install surface::drive gm_surfaces_window_error
+window.drop gm_surfaces_remove_view
+window.convert_presents gm_surfaces_conversion
+window.same gm_surfaces_same
+window.request gm_on_main gm_surfaces_issue gm_surfaces_complete
+window.check gm_surfaces_failure
+window.unseen gm_surfaces_session
+window.attach_window surface::drive
+window.acquire_drawable surface::drive
+window.holds_drawable gm_surfaces_holds
+host.new surface::drive
+host.release gm_surfaces_release_view
+host.reservation gm_surfaces_reservation
+host.claim Self::reservation
+host.drop Self::reservation
+host.attach_host_layer gm_surfaces_host
+host.attach_view gm_surfaces_host gm_surfaces_wrong_device surface::view_config

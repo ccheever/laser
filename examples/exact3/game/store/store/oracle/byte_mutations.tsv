@@ -1,0 +1,6 @@
+save_hole	table[at+1]=live	table[at+1]=gs_bytes_empty()
+restore_lost	table[at]=saved	table[at]=live
+share_write	live.base!=saved.base): return true	live.base==saved.base): return true
+lost_byte	bytes[slot.base+i]=bytes.at(live.base+i)	bytes[slot.base+i]=0
+release_busy	if action==3: held=0	if action==3: held=1
+stale_presence	bytes[slot.base+i]=0	bytes[slot.base+i]=1

@@ -1,6 +1,7 @@
 
 #[test]
 fn web_expressions_controls() {
+    dataset::compare_folded_width();
     compare_inputs();
     use expr_k as k;
     let fixture=include_str!("number_rows_tests.rs").split_once("contract::compile(").unwrap().1

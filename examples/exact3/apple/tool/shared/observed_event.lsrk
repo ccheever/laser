@@ -1,0 +1,16 @@
+from "types.lsrk" import AtSeen
+
+// The message table contains JSON bytes for App and UTF-8 for the two
+// text variants. AtSeen.payload is an index in this event arena.
+pub record AtObservedEvent:
+	kind: AtSeen
+	message: u32
+	pid: i32
+
+pub fn at_observed_push(edit rows: Arena[AtObservedEvent], tag, message, messages: u32, pid: i32) -> bool:
+	facets fuel
+	if tag>2 or message>=messages: return false
+	var process: i32=0
+	if tag==0: process=pid
+	let kind=AtSeen(tag:, payload: rows.len)
+	return rows.push(AtObservedEvent(kind:, message:, pid: process))

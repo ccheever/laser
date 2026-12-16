@@ -1,2 +1,3 @@
 file	line	change	reason
 emission.lsrk	165	audit false to true	The literal for placement has no .value .checked or .selectedIndex property. Both audit modes produce identical bytes.
+hooks.lsrk	163	op>9 to op>=9	Op 9 returns from web_hooks_bootstrap on line 162 before the guard. All reachable op values compare identically.

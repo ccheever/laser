@@ -1,0 +1,34 @@
+fn ses_edit_test_restore(design, name, wanted: Slice[u8], found: bool) -> bool:
+	var lines: FixedArray[u32,96]=fixed_new()
+	var words: FixedArray[u32,512]=fixed_new()
+	var heads: FixedArray[u32,33]=fixed_new()
+	var rows: FixedArray[u32,128]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var tape: FixedArray[u8,2048]=fixed_new()
+	var roles: FixedArray[u8,8192]=fixed_new()
+	var error: FixedArray[u8,1024]=fixed_new()
+	let code=ses_edit_restore(design:,name:,edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())
+	if not found: return code==0
+	if as_u32(code>>32)==0 or as_u32(code)!=wanted.len: return false
+	return tape.as_slice().eq_at(as_u32(code>>32),wanted)
+
+pub fn test_ses_edit_restore_loans() -> bool:
+	var few: FixedArray[u32,1]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	let design=b"forma t\ntheme\n  ink = #fff\n"
+	var lines: FixedArray[u32,96]=fixed_new()
+	var words: FixedArray[u32,512]=fixed_new()
+	var heads: FixedArray[u32,33]=fixed_new()
+	var rows: FixedArray[u32,128]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var tape: FixedArray[u8,2048]=fixed_new()
+	var roles: FixedArray[u8,8192]=fixed_new()
+	var error: FixedArray[u8,1024]=fixed_new()
+	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: few.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=1: return false
+	if ses_edit_restore(design:,name: b"missing",edit lines: few.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=1: return false
+	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tiny.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=1: return false
+	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tiny.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=2: return false
+	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: tiny.as_mut_slice(),edit error: error.as_mut_slice())!=3: return false
+	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: few.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=4: return false
+	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: tiny.as_mut_slice())!=5: return false
+	return ses_edit_restore(design:,name: b"\xff",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())==0

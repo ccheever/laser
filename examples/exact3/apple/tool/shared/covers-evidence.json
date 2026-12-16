@@ -1,0 +1,29 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "native_key": "14fe2cda33a9d4016b2ba2ad64ad3d823c99b2bfb3f85bb609b1c6f915994330",
+  "native_reused": false,
+  "native_sha256": "d9d2706d096b47cb05ba72fa3621245d2077fb9e2e7cffa048d2316bb93cb5aa",
+  "files": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "shared/audit_paths.lsrk": "781575053e271792e29079c8af706fa888a0d67a346dfc664f621e5fa250a59b",
+    "shared/input_paths.lsrk": "566210ef768b024790a2bc14cb8d68c6c556445983076dbc7df8ce18a837d6ae",
+    "shared/snapshot_rows.lsrk": "517f84051b6f925496cf9adb1465a305a0bd731e0d8aa5acdf755b763649e35f",
+    "shared/covered_inputs.lsrk": "122947b46b8038450be0a7198c216b7f428b493a69773d099cdee9f7f7ac98b8",
+    "shared/cargo_metadata.lsrk": "6c34ba5894cb10f007798290b1deb0812e2ed470fa93ed82fa301c078ba3eda4",
+    "shared/exempt_roots.lsrk": "850bfc1125436f05f0eb1ec39b4904ebda5deed5a98128a8e009b2ba4c0b7920",
+    "shared/covers_tests.lsrk": "fb48a7e6c7bed99de766c822a5d884dbaead695770dc3187d574613ec0d9ebcd"
+  },
+  "native": 2,
+  "wasm": 2,
+  "wasm_lean": {
+    "approved": 19,
+    "residual": 21
+  },
+  "kmutate": {
+    "seeded": 36,
+    "refused": 36,
+    "equivalent": 0
+  }
+}

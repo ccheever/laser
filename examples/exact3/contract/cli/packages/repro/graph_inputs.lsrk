@@ -1,0 +1,24 @@
+from "shared.lsrk" import CliSource, CliPackage
+from "source_graph.lsrk" import CliGraphStart, cli_graph_icon, cli_graph_manifests
+
+// package_icons.rs:230. The walk must supply both paths before this
+// shared operation can classify star.svg (1) and later.svg (2).
+pub fn test_cli_package_icon_tail() -> bool:
+	facets fuel
+	var sources: Arena[CliSource]=arena_new(0)
+	var consulted: Arena[u32]=arena_new(0)
+	if not cli_graph_icon(edit sources:, edit consulted:, path: 1, origin: 3, exists: true): return false
+	if not cli_graph_icon(edit sources:, edit consulted:, path: 2, origin: 3, exists: false): return false
+	return sources.len==1 and sources.at(0).path==1 and sources.at(0).origin==3 and consulted.len==1 and consulted.at(0)==2
+
+// package_designs.rs:75. The manifest tail adds package.json (4).
+// The graph walk must already have supplied missing reading.forma (5).
+pub fn test_cli_package_design_tail() -> bool:
+	facets fuel
+	var owners: Arena[CliPackage]=arena_new(0)
+	var consulted: Arena[u32]=arena_new(0)
+	let start=CliGraphStart(sources: 0, packages: 0, consulted: 0, errors: 0, owners: 0)
+	if not owners.push(CliPackage(name: 1, version: 2, root: 3, manifest: 4)): return false
+	if not consulted.push(5): return false
+	if not cli_graph_manifests(owners:, start:, edit consulted:): return false
+	return consulted.len==2 and consulted.at(0)==5 and consulted.at(1)==4

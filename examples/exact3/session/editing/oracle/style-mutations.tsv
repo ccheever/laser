@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/style.lsrk	13	1	not	(removed)	refused	10	if not before and (end==text.len or not ks_len_word(text[end])): return true
+editing/style.lsrk	14	1	name.len>0	false	refused	7	if name.len>0:
+editing/style.lsrk	17	1	==	!=	refused	9	if i==text.len: break
+editing/style.lsrk	17	1	i==text.len	true	refused	5	if i==text.len: break
+editing/style.lsrk	29	1	==	!=	refused	9	if c==40 or c==41 or c==44 or base_whitespace(c):
+editing/style.lsrk	29	1	==	!=	refused	8	if c==40 or c==41 or c==44 or base_whitespace(c):
+editing/style.lsrk	29	1	c==40 or c==41 or c==44 or base_whitespace(c)	true	refused	9	if c==40 or c==41 or c==44 or base_whitespace(c):
+editing/style.lsrk	40	1	not num_utf8(text) or bit>=sc_len(sc_group(b"styles"))	true	refused	5	if not num_utf8(text) or bit>=sc_len(sc_group(b"styles")): return false
+editing/style.lsrk	40	1	not	(removed)	refused	9	if not num_utf8(text) or bit>=sc_len(sc_group(b"styles")): return false
+editing/style.lsrk	48	1	>	>=	refused	5	if n>theme.len-i or r>theme.len-i-n: return false
+editing/style.lsrk	48	1	>	>=	refused	6	if n>theme.len-i or r>theme.len-i-n: return false
+editing/style.lsrk	48	1	n>theme.len-i or r>theme.len-i-n	false	refused	11	if n>theme.len-i or r>theme.len-i-n: return false
+editing/style.lsrk	50	1	ses_edit_mention(text:,name: theme.tail(i).take(n))	true	refused	6	if ses_edit_mention(text:,name: theme.tail(i).take(n)): return true
+editing/style.lsrk	51	1	r>0 and ses_edit_mention(text:,name: theme.tail(i+n).take(r))	true	refused	6	if r>0 and ses_edit_mention(text:,name: theme.tail(i+n).take(r)): return true
+editing/style.lsrk	51	1	and	or	refused	6	if r>0 and ses_edit_mention(text:,name: theme.tail(i+n).take(r)): return true
+editing/style.lsrk	51	1	r>0 and ses_edit_mention(text:,name: theme.tail(i+n).take(r))	false	refused	8	if r>0 and ses_edit_mention(text:,name: theme.tail(i+n).take(r)): return true
+editing/style.lsrk	53	1	ks_len_admits(kind: 1,id: bit) or ks_len_admits(kind: 3,id: bit) or ks_len_admits(kind: 4,id: bit)	true	refused	7	if ks_len_admits(kind: 1,id: bit) or ks_len_admits(kind: 3,id: bit) or ks_len_admits(kind: 4,id: bit):
+editing/style.lsrk	53	1	ks_len_admits(kind: 1,id: bit) or ks_len_admits(kind: 3,id: bit) or ks_len_admits(kind: 4,id: bit)	false	refused	4	if ks_len_admits(kind: 1,id: bit) or ks_len_admits(kind: 3,id: bit) or ks_len_admits(kind: 4,id: bit):
+editing/style.lsrk	55	1	!=	==	refused	7	if ks_len_find(s: text,math: false,seen: 0,edit dst: span.as_mut_slice())!=SC_NONE: return true
+editing/style.lsrk	55	1	ks_len_find(s: text,math: false,seen: 0,edit dst: span.as_mut_slice())!=SC_NONE	false	refused	8	if ks_len_find(s: text,math: false,seen: 0,edit dst: span.as_mut_slice())!=SC_NONE: return true

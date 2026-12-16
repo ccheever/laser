@@ -178,6 +178,9 @@ if __name__=='__main__':
     modules.mkdir(exist_ok=True)
     stage_services(modules)
     passed,total_direct=test_file('imports','consumer.lsrk',cwd=modules)
+    kp,kt=test_file('linked','kernel.lsrk',cwd=modules)
+    passed+=kp
+    total_direct+=kt
     print(f'3-arm imports {passed}/{total_direct} passed',flush=True)
     evidence['rung1']=dict(commands=cmds,approved=approved,residual=total-approved,
         sibling_tests=passed,imports_sha256={path.name:hashlib.sha256(path.read_bytes()).hexdigest()
@@ -258,6 +261,15 @@ if __name__=='__main__':
         ('if kind==2: return 1\n  if base_find(s: value', 'if kind==1: return 1\n  if base_find(s: value'),
     ])
     for before,after in [
+        ('return 0x100000000|as_u64(answer.bits)','return as_u64(answer.bits)'),
+        ('var list=ks_shadow_link(kind: tag-1', 'var list=ks_shadow_link(kind: 1'),
+        ('as_u32(ks_scale_column(column:,', 'as_u32(ks_scale_column(column: 0,'),
+        ('if n!=0: list=ks_shadow_link','if n==0: list=ks_shadow_link'),
+        ('ranges[4*i+2]=css','ranges[4*i+2]=name'),
+        ('kinds[i]=kind\n        n=n+1','kinds[i]=0\n        n=n+1'),
+        ('coords[start]=rows.read_u32_le(p+28)','coords[start]=0'),
+        ('if at==CL_NONE or slots[at]==0: return CL_NONE\n  return slots[at+3]', 'if at==CL_NONE or slots[at]==0: return CL_NONE\n  return CL_NONE'),
+        ('values[i]=p\n    p=rows.read_u32_le(p)','values[i]=0\n    p=rows.read_u32_le(p)'),
         ('if cl_motion_is_row(name:):', 'if not cl_motion_is_row(name:):'),
         ('if action==3: i=i+1','if action==2: i=i+1'),
         ('if status==1:\n      if replacement==', 'if status==3:\n      if replacement=='),

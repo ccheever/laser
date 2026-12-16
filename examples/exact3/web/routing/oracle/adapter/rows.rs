@@ -7,9 +7,9 @@ fn route_json_fields<'a>(values:impl IntoIterator<Item=&'a str>)->(String,Vec<u3
 }
 
 fn url_json(name:&str,pattern:&str,parent:Option<u32>,missing:bool)->String {
-    let mut spans=vec![0;3*(pattern.len()+1)];
+    let mut spans=vec![0;k::loan_size(pattern.len()+1,3)];
     k::write("url_row",name.len()+pattern.len()*2+128,|dst|{
-        let mut heap=vec![0;dst.len()*12];
+        let mut heap=vec![0;k::loan_size(dst.len(),12)];
         let mut request=vec![0;dst.len()];
         let mut answer=vec![0;dst.len()];
         let mut spell=vec![0;dst.len()];

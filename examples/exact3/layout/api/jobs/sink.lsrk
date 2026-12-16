@@ -1,0 +1,110 @@
+// A native call has a single borrower. Slot zero names its borrowed
+// object in each service domain. No id escapes the owning Work item.
+fn la_job_cold_loan(recording: bool) -> LaColdBorrow:
+	var sink: u64=0
+	if recording: sink=0x100000000
+	let stores=LaColdStores(session: 0, generation: 0, job: 0, tree: 0, arena: 0, memos: 0, declined: 0, pool: 0, builtin: 0, registry: 0, caches: 0, patched: 0, bookmarks: 0, any_patched: false, sink:)
+	return la_cold_borrow(stores)
+
+fn la_job_previous(word: u64) -> LaOptionalId:
+	return LaOptionalId(present: word!=0, id: as_u32(word))
+
+fn la_job_prev_word(prev: LaOptionalId) -> u64:
+	if not prev.present: return 0
+	return 0x100000000|as_u64(prev.id)
+
+// Commands 0 and 1 clear the staged vectors. Command 2 takes counts
+// without resetting either serial or touching staged rows.
+fn la_job_sink(edit row: Slice[u64], command: u32, serial: u64, debug: bool) -> u32:
+	let b=la_job_cold_loan(true)
+	var c=la_cold_open_context(b:, prev: la_job_previous(0), serial: row[0])
+	c.last_serial=row[1]
+	c.drained=as_u32(row[2])
+	c.leaves=as_u32(row[3])
+	if command==2:
+		let taken=la_cold_take_counts(edit c:, debug:)
+		row[4]=as_u64(taken.first)
+		row[5]=as_u64(taken.second)
+	else:
+		if not la_cold_clear(b:, edit c:, reset: command==1, serial:): return 0
+	row[0]=c.pass_serial
+	row[1]=c.last_serial
+	row[2]=as_u64(c.drained)
+	row[3]=as_u64(c.leaves)
+	if command==2: return 2
+	return 1
+
+// The host stack lends one six-word checkpoint per recursive invocation.
+// The open and issued ids follow the context across nested callback loans.
+fn la_job_scope(edit state: Slice[u64], edit saved: Slice[u64], enter,accepted,recording: bool, child: u64) -> bool:
+	var b=la_job_cold_loan(recording)
+	b.issued=state[0]
+	b.open=state[1]
+	var c=la_cold_open_context(b:, prev: la_job_previous(state[2]), serial: 0)
+	var stack: Arena[LaColdCheckpoint]=arena_new(0)
+	let wide=state[3]>0xffffffff or state[4]>0xffffffff
+	if not wide:
+		c.records=as_u32(state[3])
+		c.bookmarks=as_u32(state[4])
+	if enter:
+		if la_cold_enter(edit b:, edit stack:, edit c:, prev: la_job_previous(child))==0: return false
+		let f=stack.at(0)
+		saved[0]=f.id
+		saved[1]=f.parent
+		saved[2]=state[3]
+		saved[3]=state[4]
+		saved[4]=state[2]
+		saved[5]=state[5]
+		state[5]=0
+	else:
+		if not la_cold_bound(b:, session: 0, generation: 0, job: 0, tree: 0, arena: 0): return false
+		// A provider may explicitly truncate below its entry mark.
+		// Restore each remaining prefix without resurrecting erased rows.
+		var limits: FixedArray[u64, 2]=fixed_new()
+		limits[0]=saved[2]
+		limits[1]=saved[3]
+		let _=la_job_truncate(edit counts: limits.as_mut_slice(), first: state[3], second: state[4])
+		let prev=la_job_previous(saved[4])
+		var frame=LaColdCheckpoint(id: saved[0], parent: saved[1], records: 0, marks: 0, previous: prev.id, has_previous: prev.present)
+		if not wide:
+			frame.records=as_u32(limits[0])
+			frame.marks=as_u32(limits[1])
+		let _=stack.push(frame) // la_cold_leave checks depth against the restored length.
+		b.depth=1
+		if not la_cold_leave(edit b:, stack:, edit c:, id: saved[0], accepted:): return false
+		let transient=state[5]
+		state[5]=saved[5]
+		saved[5]=transient
+		if not wide:
+			state[3]=as_u64(c.records)
+			state[4]=as_u64(c.bookmarks)
+		else if not accepted:
+			state[3]=limits[0]
+			state[4]=limits[1]
+	state[0]=b.issued
+	state[1]=b.open
+	state[2]=la_job_prev_word(c.prev)
+	return true
+
+// Native record_obs and record_bookmark are independent public methods.
+// A separate bookmark can arrive after arbitrarily many observations.
+fn la_job_stage(v: Slice[u64], edit row: Slice[u64]) -> bool:
+	var b=la_job_cold_loan(true)
+	let prev=la_job_previous(0)
+	var c=la_cold_open_context(b:, prev:, serial: 0)
+	var stack: Arena[LaColdCheckpoint]=arena_new(0)
+	let id=la_cold_enter(edit b:, edit stack:, edit c:, prev:)
+	let parent=LaNodeKey(index: as_u32(v[0]), generation: as_u32(v[1]))
+	let child=LaNodeKey(index: as_u32(v[4]), generation: as_u32(v[5]))
+	let run=LaOptionalRevision(present: v[7]!=0, value: v[8])
+	let sizes=LaMinMaxSizes(min_content: as_i32(as_u32(v[14])), max_content: as_i32(as_u32(v[15])))
+	let obs=LaColdObs(parent:, parent_solver: as_u32(v[2]), parent_run: v[3], child:, child_solver: as_u32(v[6]), child_run: run, fragment: as_u32(v[9]), space: as_u32(v[10]), ineligible: v[11]!=0, measure_unconstrained_block: v[12]!=0, has_intrinsic_sizes: v[13]!=0, intrinsic_sizes: sizes)
+	var marks: FixedArray[u64, 3]=fixed_new()
+	return la_cold_stage(b:, edit c:, id:, edit staged: row, edit marks: marks.as_mut_slice(), obs:, node: child, fragment: obs.fragment, serial: 0)
+
+fn la_job_stage_mark(index,generation,fragment: u32, serial: u64, edit row: Slice[u64]) -> u32:
+	let b=la_job_cold_loan(true)
+	var c=la_cold_open_context(b:, prev: la_job_previous(0), serial:)
+	let key=LaNodeKey(index:, generation:)
+	if not la_cold_context_record_bookmark(edit c:, edit data: row, key:, fragment:, serial:): return 2
+	return c.bookmarks

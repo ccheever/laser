@@ -1,6 +1,7 @@
 use super::*;
 use super::data::Delivered;
 use crate::cpdata::ffi;
+use crate::cpjournal::host::Session as Journal;
 use exact_core_data::{Capability, Due};
 
 fn request(due: Due) -> (u32, usize) {
@@ -50,24 +51,29 @@ pub(super) fn deliver<const SELECT: u32>(
     session: &mut Session<true, SELECT>, cap: Capability,
     value: exact_core_data::Answer, now: Option<f64>,
 ) -> Result<Delivered, ActionError> {
-    let mut ids = Vec::new();
+    let mut journal=Journal::new(1).unwrap();
+    journal.create(0).unwrap();
     let mut values = Vec::new();
-    let mut lend = |s: &Session<true, SELECT>, slot: SlotsId| {
-        if ffi::cp_data_preimage(&ids, slot.0).unwrap() as usize == ids.len() {
-            ids.push(slot.0);
+    let mut lend = |journal: &mut Journal, s: &Session<true, SELECT>, slot: SlotsId| {
+        let claim=journal.remember(0,slot.0).unwrap();
+        assert_ne!(claim,u64::MAX);
+        if claim >> 32 == 1 {
+            assert_eq!(claim as u32 as usize,values.len());
             values.push(s.slot(slot).cloned());
         }
     };
     if let Some(crate::WorkTarget::Mutation { index, .. }) = session.work_target(cap) {
         let row = &session.plan.mutations[index];
         if ffi::cp_data_capture(true, row.then.is_some(), session.due().is_some()).unwrap() {
-            lend(session, row.slot);
+            lend(&mut journal,session, row.slot);
         }
     }
     let mut receipt = session.sampled(now, ActionError::MissingRouter, |s| {
         s.settle_reply(cap, value, |_, _| Ok(()))
     })?;
-    let mut writes: Vec<_> = receipt.writes.iter().map(|s| s.0).collect();
+    let initial:Vec<_>=receipt.writes.iter().map(|s|s.0).collect();
+    let mut used=journal.append(0,&initial,true).unwrap();
+    assert_ne!(used,u32::MAX);
     session.visit_due(session.now(), |session, _, due| {
         let (tag, index) = request(due);
         match ffi::cp_data_deliver(tag).unwrap() {
@@ -75,7 +81,7 @@ pub(super) fn deliver<const SELECT: u32>(
             1 => {
                 let id = session.plan.mutations[index].then.unwrap();
                 for i in session.plan.action(id).writes.iter() {
-                    lend(session, session.plan.write(i).slot);
+                    lend(&mut journal,session, session.plan.write(i).slot);
                 }
             }
             2 => (),
@@ -83,10 +89,9 @@ pub(super) fn deliver<const SELECT: u32>(
         }
         match session.run_due() {
             Ok(more) => {
-                let n = u32::try_from(more.len()).unwrap();
-                writes.extend(more.iter().map(|s| s.0));
-                let used = ffi::cp_data_writes(&mut writes, n).unwrap();
-                writes.truncate(used as usize);
+                let ids:Vec<_>=more.iter().map(|s|s.0).collect();
+                used=journal.append(0,&ids,false).unwrap();
+                assert_ne!(used,u32::MAX);
                 true
             }
             Err(error) => {
@@ -100,10 +105,15 @@ pub(super) fn deliver<const SELECT: u32>(
             }
         }
     });
-    let same: Vec<_> = writes.iter().map(|&id| {
-        let row = ffi::cp_data_preimage(&ids, id).unwrap() as usize;
-        u8::from(values.get(row).is_some_and(|v| v.as_ref() == session.slot(SlotsId(id))))
-    }).collect();
+    let mut writes=Vec::with_capacity(used as usize);
+    let mut same=Vec::with_capacity(used as usize);
+    for i in 0..used {
+        let pair=journal.read(0,i).unwrap();
+        let id=pair as u32;
+        let row=(pair>>32) as usize;
+        writes.push(id);
+        same.push(u8::from(values.get(row).is_some_and(|v| v.as_ref()==session.slot(SlotsId(id)))));
+    }
     let n = ffi::cp_data_retain(&mut writes, &same).unwrap();
     receipt.writes = writes.into_iter().take(n as usize).map(SlotsId).collect();
     Ok(receipt)

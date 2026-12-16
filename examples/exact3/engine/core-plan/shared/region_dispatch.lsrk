@@ -1,0 +1,50 @@
+from "types.lsrk" import CpProduct, CpKeptLinks
+from "links.lsrk" import cp_links_forest
+
+// Render, rows, occurrences, occurrence. A link table index is
+// local to its operation. Zero is a valid provider. The high word
+// returns that index and the low word the links provider's status.
+pub fn cp_kept_target(links: CpKeptLinks, render, op: u32, forest: bool) -> u64:
+	facets no_gc
+	let status=cp_links_forest(op:, is_forest: forest)
+	if status!=0: return as_u64(status)
+	var target=render
+	if op==1: target=links.rows
+	else if op==2: target=links.occurrences
+	else if op==3: target=links.occurrence
+	return as_u64(target)<<32
+
+// The product retains a static slice of u16 binding ids. Lend its
+// little-endian bytes unchanged, including duplicates. Only bound
+// border widths and styles need this check. Return 1 for a missing
+// edge and 2 for a malformed or mismatched table loan.
+pub fn cp_edge_missing(product: CpProduct, table, selection, id: u32, linked, width, style: bool, edges: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if (selection&16)==0 or not linked or not (width or style): return 0
+	if table!=product.bound_edges or id>65535 or edges.len%2!=0: return 2
+	for i in 0..<edges.len/2:
+		let edge=as_u32(edges[2*i])|(as_u32(edges[2*i+1])<<8)
+		if edge==id: return 0
+	return 1
+
+// A semantic tag can mount description margins before publication.
+// Host styles resolve the declaration first, then use a borrowed
+// value or the plan's explicit Option(None) when the loan is absent.
+// A provider fault short-circuits the remaining calls.
+// 1 mount margins, 2 read declaration, 3 paint, 4 paint with None,
+// 5 ordinary publish, 6 done, 7 invalid plan, 8 propagate fault.
+pub fn cp_repeated_step(selection, phase: u32, semantic, host_style, descriptions, declared, paint, value, failed: bool) -> u32:
+	facets no_gc
+	if phase>5 or (semantic and host_style): return 0
+	if phase==0:
+		if failed: return 0
+		if semantic and descriptions and (selection&128)!=0: return 1
+		if host_style: return 2
+		return 5
+	if failed: return 8
+	if phase==1: return 5
+	if phase==2:
+		if not declared or not paint: return 7
+		if value: return 3
+		return 4
+	return 6

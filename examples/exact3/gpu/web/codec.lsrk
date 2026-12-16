@@ -1,0 +1,7 @@
+pub fn wb_replies(edit w: Slice[u32], src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return gd_decode(edit w:, src:, mode: 2, web: false)
+
+pub fn wb_poll(edit w: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return gd_encode(edit w:, edit dst:, mode: 2, web: true)

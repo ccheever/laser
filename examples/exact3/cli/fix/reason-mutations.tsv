@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+fix/reason.lsrk	5	1	<=	<	refused	2	requires at<=dst.len
+fix/reason.lsrk	8	1	not xcli_fix_reason_save(edit r:,id:,detail:,title:,category:,severity:,edit dst:)	false	refused	1	if not xcli_fix_reason_save(edit r:,id:,detail:,title:,category:,severity:,edit dst:): return xcli_fix_reason_start(at:)
+fix/reason.lsrk	8	1	not xcli_fix_reason_save(edit r:,id:,detail:,title:,category:,severity:,edit dst:)	true	refused	1	if not xcli_fix_reason_save(edit r:,id:,detail:,title:,category:,severity:,edit dst:): return xcli_fix_reason_start(at:)
+fix/reason.lsrk	8	1	not	(removed)	refused	2	if not xcli_fix_reason_save(edit r:,id:,detail:,title:,category:,severity:,edit dst:): return xcli_fix_reason_start(at:)

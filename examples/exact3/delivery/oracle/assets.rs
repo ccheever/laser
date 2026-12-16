@@ -3,12 +3,12 @@ use exact_delivery::{ActiveRelease,Error};
 use std::io::{Read,Seek,SeekFrom};
 
 pub fn replay() {
-    for name in ["", "/", "a//b", "p", "./q","ok/..","ok/.","../abc","a:b","a\\b","a\0b","a\u{85}", "a\u{7f}", "ok/猫","\u{9e}","\u{9f}","\u{a0}"]{
+    for name in ["", "/", "a//b", "p", "./q","ok/..","ok/.","../abc","a:b","a\\b","a\0b","a\u{85}", "a\u{7f}", "ok/猫","\u{9e}","\u{9f}","\u{a0}","...","..a","a/../b","./.","猫/é/..x","a/\u{80}","a/\u{a0}"]{
         let f=Fixture::new();
         let m=f.manifest(&[(name,b"abc")]);
         let result=f.open().stage_update(f.signed(1,&m).input(),SCHEMA);
         assert!(matches!(result,Ok(_)|Err(Error::AssetPath(_))),"{result:?}");
-        println!("del_path({})=={}",literal(name.as_bytes()),result.is_ok());
+        println!("del_expect_path(name: {},expected: {})",literal(name.as_bytes()),result.is_ok());
     }
     for (pid,attempt,seconds,nanos) in [(0,0,0,0),(123,63,0,7),(8,1,1,0),(9,20,123,999999999),(u32::MAX,63,u64::MAX,3)]{
         let nonce=std::time::Duration::new(seconds,nanos).as_nanos();
@@ -31,7 +31,9 @@ pub fn replay() {
         println!("del_expect_zero(mode: {mode},expected: {value})");
     }
     for (start,seek) in [(0,Start(0)),(1,Current(-2)),(2,Current(-1)),(2,End(-2)),(0,End(8)),
-                         (0,Start(u64::MAX)),(u64::MAX,Current(1)),(3,End(i64::MIN)),(6,Current(0))] {
+                         (0,Start(u64::MAX)),(u64::MAX,Current(1)),(3,End(i64::MIN)),(6,Current(0)),
+                         (2,End(-6)),(2,End(-7)),(5,End(0)),(u64::MAX,End(i64::MAX)),
+                         (1,End(-1)),(2,Current(i64::MIN)),(1,Start(4))] {
         let mut asset=g.open_asset("plan").unwrap();
         asset.seek(Start(start)).unwrap();
         let ok=asset.seek(seek).is_ok();

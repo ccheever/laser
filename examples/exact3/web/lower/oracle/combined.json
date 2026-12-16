@@ -7,7 +7,10 @@
     "lower",
     "expressions"
   ],
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "peer_groups": [
+    "shared"
+  ],
   "identical_vendor_declarations": 0,
   "sources": [
     "sanitize/vendor/base/ascii.lsrk",
@@ -46,6 +49,9 @@
     "facts/vendor/base/006/json.lsrk",
     "facts/list_maximum.lsrk",
     "facts/list_hint.lsrk",
+    "facts/snapshot.lsrk",
+    "facts/address.lsrk",
+    "facts/payloads.lsrk",
     "edits/vendor/base/table.lsrk",
     "edits/vendor/num/records.lsrk",
     "edits/vendor/num/utf8.lsrk",
@@ -84,10 +90,24 @@
     "lower/web_decode.lsrk",
     "lower/alternative_values.lsrk",
     "lower/witness_plan.lsrk",
+    "lower/lower_reasons.lsrk",
+    "lower/vendor/engine/core-eval/types.lsrk",
+    "lower/vendor/engine/core-eval/strings.lsrk",
+    "lower/vendor/engine/stdlib/records.lsrk",
+    "lower/vendor/engine/stdlib/text.lsrk",
+    "lower/lower_fold.lsrk",
+    "lower/vendor/web/active/index.lsrk",
+    "lower/vendor/web/active/walk.lsrk",
+    "lower/lower_walk.lsrk",
+    "lower/finite_keys.lsrk",
+    "lower/vendor/web/derives/visit.lsrk",
+    "lower/alternative_fields.lsrk",
+    "lower/witness_publish.lsrk",
+    "lower/witness_check.lsrk",
+    "lower/witness_map.lsrk",
+    "lower/witness_review.lsrk",
     "expressions/vendor/engine/stdlib/decimal.lsrk",
     "expressions/vendor/engine/stdlib/parse.lsrk",
-    "expressions/vendor/engine/stdlib/records.lsrk",
-    "expressions/vendor/engine/stdlib/text.lsrk",
     "expressions/vendor/plan/code/number.lsrk",
     "expressions/number_rows.lsrk",
     "expressions/dataset_format.lsrk",
@@ -106,31 +126,34 @@
     "expressions/finish.lsrk",
     "expressions/walk.lsrk",
     "expressions/frames.lsrk",
-    "expressions/paint.lsrk"
+    "expressions/paint.lsrk",
+    "expressions/plan_inputs.lsrk",
+    "shared/plan_view.lsrk"
   ],
   "sha256": {
+    "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-    "webjoined.lsrk": "7811b07f62ebc40d156c7a8a9f711586ed8a9d5789b546a704c8e1291a41f5e7"
+    "webjoined.lsrk": "574ae1ba38216e12aad4de57038e88b44b39928b72b803ae454e9c20cb12b56a"
   },
   "native64": {
-    "approved": 5710,
-    "residual": 3048
+    "approved": 7185,
+    "residual": 3756
   },
   "wasm32": {
-    "approved": 5710,
-    "residual": 3048
+    "approved": 7185,
+    "residual": 3756
   },
   "public_functions": {
     "embed": 10,
-    "sanitize": 16,
-    "facts": 24,
+    "sanitize": 26,
+    "facts": 39,
     "edits": 46,
-    "lower": 54,
-    "expressions": 41
+    "lower": 71,
+    "expressions": 43
   },
   "embed": {
     "calls": 189,
-    "bytes": 644793
+    "bytes": 750491
   },
   "lower_roster": 63
 }

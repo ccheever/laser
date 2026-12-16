@@ -1,3 +1,2 @@
 file	line	mutation	reason
-vocab.lsrk	69	n==CL_NONE to false	cl_vocab_style_longhand fills its private 24576-byte buffer with the same pinned attribute list for every valid bit. The complete attrs vector has 669 names and 8821 bytes. Invalid bits return before collecting. No input can trigger the capacity guard at this pin.
-style_hosts.lsrk	78	>= to >	Only start==limit differs. This gives an empty expression. cl_tags_expression in tags/valued.lsrk returns CL_NONE because need starts at one and there are no triples. Both paths refuse before any write.
+vocab.lsrk	183	sc_is(p: field, s: b"windows") to false	The pinned SC_ROM has five substrings windows and no little-endian length 7 followed by windows. sc_is requires that length. The schema uses painted for the three host columns. cl_vocab_host_row assigns Windows code 4 by index for painted, independently of this branch.

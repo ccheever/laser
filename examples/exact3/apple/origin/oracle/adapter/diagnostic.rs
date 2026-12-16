@@ -8,3 +8,8 @@ fn diagnostic(code: u32, bits: u64, first: &str, second: &str) -> String {
     assert_eq!(render(&mut dst), n);
     String::from_utf8(dst).unwrap()
 }
+
+fn location_error(url: &str, e: exact_engine_api::Refusal) -> String {
+    let refusal = diagnostic(15, e.reason as u64, &e.detail, e.fix);
+    diagnostic(5, 0, url, &refusal)
+}

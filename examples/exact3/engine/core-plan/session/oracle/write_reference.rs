@@ -72,3 +72,64 @@ pub fn cases() {
         }
     }
 }
+
+fn output(scope: ActionIntents) -> Result<ActionIntents, ()> {
+    include!("stock_action_output.rs")
+}
+
+pub fn action_outputs() {
+    // All multisets of up to four intent rows. Positions are one-based
+    // payload loans. Repeated slots retain insertion order.
+    use exact_core_data::Send;
+    for n in 0..=4 {
+        for mut word in 0..5usize.pow(n) {
+            let mut keys = Vec::new();
+            let mut queries = Vec::new();
+            let mut mutations = Vec::new();
+            let mut scope = ActionIntents::default();
+            for i in 0..n as usize {
+                match word % 5 {
+                    0 => {
+                        let slot = if i%2==0 {u32::MAX} else {1};
+                        keys.push(slot as u64);
+                        scope.writes.push((SlotsId(slot), Value::Number(keys.len() as f64)));
+                    }
+                    1 => scope.journal.push((scope.journal.len()+1).to_string()),
+                    2 => {
+                        let id = usize::MAX-4+i;
+                        scope.demands.insert(id, Demand::Refresh);
+                        queries.extend([id as u64, 4]);
+                    }
+                    3 => {
+                        let index = usize::MAX-i;
+                        mutations.push(index as u64);
+                        scope.sends.push(Send{pc:mutations.len(),index,source:exact_plan::StrId(1),args:vec![]});
+                    }
+                    _ => scope.commands.push(((scope.commands.len()+1).to_string(),vec![])),
+                }
+                word/=5;
+            }
+            scope.did_reset = n%2==0;
+            let fields=[keys.len() as u64, scope.journal.len() as u64, queries.len() as u64,
+                        scope.commands.len() as u64, scope.did_reset.into()];
+            keys.extend(queries);
+            keys.extend(mutations);
+            let accepted=output(scope).unwrap();
+            let mut rows=vec![accepted.did_reset.into(),0];
+            for (slot,value) in accepted.writes {
+                let Value::Number(loan)=value else {unreachable!()};
+                rows.extend([loan as u64,slot.0.into()]);
+            }
+            for line in accepted.journal { rows.extend([(1<<32)|line.parse::<u64>().unwrap(),0]); }
+            for (index,demand) in accepted.demands {
+                assert!(demand==Demand::Refresh);
+                rows.extend([(2<<32)|4,index as u64]);
+            }
+            for send in accepted.sends {rows.extend([(3<<32)|send.pc as u64,send.index as u64]);}
+            for (name,_) in accepted.commands { rows.extend([(4<<32)|name.parse::<u64>().unwrap(),0]); }
+            assert!(accepted.head.is_none());
+            rows[1]=(rows.len()/2-1) as u64;
+            super::record("action_output",151,"",&keys,&fields,0,&rows);
+        }
+    }
+}

@@ -1,3 +1,4 @@
 file	line	change	reason
 jobs.lsrk	22	> to >=	At equality n and cores have the same value.
-archive.lsrk	89	< to <=	Index 31 is set to level 3 unconditionally on the following line.
+archive.lsrk	133	< to <=	Index 31 is set to level 3 unconditionally on the following line.
+storage.lsrk	167	path.start>bytes.len or path.length>bytes.len-path.start to false	The penultimate key is made locally from start=bytes.len and length=bytes.len-start after successful append. The only remaining operation can append the canonical key or return early. Neither field comes from a caller and the arena never shrinks.

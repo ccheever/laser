@@ -30,9 +30,9 @@ install_source(Path(sys.argv[1]))
 ```
 
 Apply this after the shell rewrite so the new terminal carry path updates
-the same CeEngine and the accessors use self.shell. The standalone
-adapter reconstructs only the three shell fields it consumes. The lead
-driver needs to opt into this transform for combined Rust runs.
+the same CeEngine and the accessors use self.shell. The lead driver
+selects this transform as of aa4e82d684. The standalone installer also
+initializes a real shell at construction.
 
 ### Reader and queue loans
 
@@ -66,11 +66,48 @@ to route projection. The local CeOriginReload owns the two candidate
 positions, phase, URL choice and publication decision. The provider
 retains the actual sessions and Value rows.
 
-### Aggregate assembly at 03cc742837
+### Origin hooks after the shared store publication
 
-The lead assembler reports duplicate CeProjection definitions in types.lsrk
-and snapshot/mount.lsrk. The 13 groups required by origin, including
-origin itself, pass together. The shell installer followed by install_source
-on scratch sources produces one ce_shell_open and one ce_shell_exchange_closed
-in terminal_reload and uses self.shell in the origin accessors. The aggregate
-Rust installation still needs the lead to select this transform.
+The adapter now consumes the actual CeEngine field installed by the
+lead. The standalone transform installs the same shell in scratch. The
+origin transform attaches CeTurnStore to the API log at the journal
+sink so data, snapshots and ordinary records share one live prefix.
+It imports data/turns.lsrk for the single-row append loan and absolute
+lookup. OriginTurns keeps the contiguous Vec<Turn> for the published
+references. On forget the state transform still compacts diagnostics.
+The release count must agree with ce_turn_discard. The payload is
+drained once. If the engine or state adapter starts storing CeTurnStore
+itself, please expose that store and its dense handle column here and
+remove this installation step.
+
+Still needed for origin_hooks.rs are the exact_engine_api::Turn payload
+loan including writes, arrivals and work events, a retained Session
+provider with Value and reader epochs, and lifetime-bearing ActionHook
+and clock registration. CeTurnStore deliberately contains none of those.
+
+### Companion after shell integration
+
+The terminal companion reads CeEngine.session, view and window on the
+same loan used by the engine shell. SELECT is passed unchanged for
+command queue selection. Still needed for terminal_companion.rs are
+a typed core-plan paint reader, a Tables epoch with numbered TextNode
+rows and the retained Snapshot columns. The API map returned to the
+host owns strings beyond the lifetime of those rows. The shell's view
+handle alone cannot grant that lifetime.
+
+### Reload after service selection
+
+The standalone and combined transforms both route the work_events
+request from record_with_arrival through ce_origin_record_events.
+The shared operation is number 11, counting both optional operations.
+This is the indirect DataPath call made by the final Open record.
+ce_origin_launch now updates the live CeEngine itself for both successful
+publication and retirement after a failed projection. Do not insert a
+second ce_shell_open in open_with_terminal_carry.
+
+CeEngineServices dispatches the work collection. It has no operation for
+Session::extract_terminal_carry or Admitted::boot_terminal_with_carry.
+Please provide the caller's typed carry and initial Value rows, the
+sibling's admitted plan, host and window, and the projected Entries
+loan, including disposal on a failed boot. Those still prevent closing
+terminal_reload.rs.

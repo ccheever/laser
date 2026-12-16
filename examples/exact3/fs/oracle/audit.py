@@ -41,6 +41,9 @@ if __name__=="__main__":
     print(audit(joined()))
 
 
-def helper_source():
-    return "\n".join(Path("oracle", name).read_text().expandtabs(2)
-                     for name in ("trace.lsrk", "edges.lsrk"))
+def helper_source(path=None):
+    files = [Path("oracle", name) for name in ("trace.lsrk", "edges.lsrk")]
+    # Local regression suites run in the full replay and in their owner's sweep.
+    files.extend(f for f in sorted(Path("oracle/regressions").glob("*.lsrk"))
+                 if path is None or f.name==path.name)
+    return "\n".join(f.read_text().expandtabs(2) for f in files)

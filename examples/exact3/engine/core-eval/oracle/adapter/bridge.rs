@@ -972,3 +972,59 @@ fn audit_access_guard() {
         );
     }
 }
+// Audit round 3, R4: Debug of the public trap and site types is printed by
+// K (ce_debug, ce_debug_site), and {:#?} by ce_debug_pretty. Formatter
+// flags other than `#` (width, precision, {:x?}) are not applied.
+fn debug_text(f: &mut core::fmt::Formatter<'_>, s: String) -> core::fmt::Result {
+    if f.alternate() {
+        f.write_str(&output(|dst| k::ce_debug_pretty(s.as_bytes(), dst).unwrap()).unwrap())
+    } else {
+        f.write_str(&s)
+    }
+}
+impl core::fmt::Debug for Trap {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let (e, text) = self.project();
+        debug_text(f, output(|dst| k::ce_debug(&e, text.as_bytes(), dst).unwrap()).unwrap())
+    }
+}
+impl core::fmt::Debug for ReadSite {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let [tag, id] = read_words(self);
+        debug_text(f, output(|dst| k::ce_debug_site(tag, id, dst).unwrap()).unwrap())
+    }
+}
+impl core::fmt::Debug for QuestionSite {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let (tag, id) = question_tag(*self);
+        debug_text(f, output(|dst| k::ce_debug_site(tag + 4, id, dst).unwrap()).unwrap())
+    }
+}
+// PartialEq of the same types compares their K projections in K.
+fn read_words(s: &ReadSite) -> [u64; 2] {
+    match s {
+        ReadSite::Derive(d) => [1, d.0 as u64],
+        ReadSite::Binding(b) => [2, b.0 as u64],
+        ReadSite::Resource(i) => [3, *i as u64],
+        ReadSite::Region(i) => [4, *i as u64],
+    }
+}
+impl PartialEq for Trap {
+    fn eq(&self, other: &Self) -> bool {
+        let (a, at) = self.project();
+        let (b, bt) = other.project();
+        k::ce_same_trap(&a, &b, at.as_bytes(), bt.as_bytes()).unwrap()
+    }
+}
+impl PartialEq for ReadSite {
+    fn eq(&self, other: &Self) -> bool {
+        k::ce_same_trap(&read_words(self), &read_words(other), b"", b"").unwrap()
+    }
+}
+impl PartialEq for QuestionSite {
+    fn eq(&self, other: &Self) -> bool {
+        let (a, x) = question_tag(*self);
+        let (b, y) = question_tag(*other);
+        k::ce_same_trap(&[a, x], &[b, y], b"", b"").unwrap()
+    }
+}

@@ -54,6 +54,7 @@ fn tree(seed: &mut u64, windows: bool, reparse: bool) -> (usize, usize) {
             &mut job,
             &mut bytes,
             &reply,
+            &[],
         )
         .unwrap();
         calls += 1;
@@ -111,7 +112,7 @@ fn tree(seed: &mut u64, windows: bool, reparse: bool) -> (usize, usize) {
             8 => {
                 assert_eq!(spelling(&bytes, id), expected[stats - 1].to_str().unwrap());
                 reads += 1;
-                // Slot zero holds the empty file.
+                // The next completion lends an empty file.
             }
             _ => panic!("seed {initial}: unexpected op {op}"),
         }

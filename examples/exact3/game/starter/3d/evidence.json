@@ -34,9 +34,17 @@
       "failures": []
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-starter-3d --lib generated::generated_",
+      "exit": 0,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0,
-      "passed": 57,
+      "passed": 61,
       "failed": 0
     },
     {
@@ -50,19 +58,31 @@
     {
       "command": "$LASER test fault0.lsrk --json",
       "exit": 1,
-      "passed": 51,
-      "failed": 6
+      "passed": 53,
+      "failed": 8
     },
     {
       "command": "$LASER test fault1.lsrk --json",
       "exit": 1,
-      "passed": 56,
-      "failed": 1
+      "passed": 59,
+      "failed": 2
     },
     {
       "command": "$LASER test fault2.lsrk --json",
       "exit": 1,
-      "passed": 56,
+      "passed": 60,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault3.lsrk --json",
+      "exit": 1,
+      "passed": 59,
+      "failed": 2
+    },
+    {
+      "command": "$LASER test fault4.lsrk --json",
+      "exit": 1,
+      "passed": 60,
       "failed": 1
     },
     {
@@ -87,6 +107,14 @@
     },
     {
       "command": "cargo run --offline --locked -p exact-game-starter-3d --bin exact-game-starter-3d -- --held --ticks 60 --hash",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 constants.rs -L . -lstatic=port -o constants",
+      "exit": 0
+    },
+    {
+      "command": "./constants",
       "exit": 0
     },
     {
@@ -116,32 +144,62 @@
     {
       "command": "cargo test --offline --locked -p exact-game-starter-3d --test game",
       "exit": 101,
-      "passed": 6,
-      "failed": 3,
+      "passed": 5,
+      "failed": 4,
       "ignored": 0,
       "failures": [
-        "the_first_tick_moves_the_explorer_and_tells_its_host",
+        "mood_action_cycles_all_four_lighting_presets",
         "the_drive_plays_to_its_pins",
+        "the_first_tick_moves_the_explorer_and_tells_its_host",
         "a_press_sends_the_explorer_one_stride"
       ]
     }
   ],
+  "fields": "1ef19a7eefbede8a0d5d4e88fe96890e26ab979a7e6ee282d534d0b42f299bf8",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "ce74bcd4954418e89f0f928f14e970373fe668e4c80c0a244f2afb82b6a9c176",
+  "source": "82e59099e654ec3f776a50c6b7e6572279bfc717247d170fcf4e548429a58988",
   "lean": {
-    "approved": 868,
-    "residual": 116
+    "approved": 904,
+    "residual": 139
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "alsa_runtime": "1.2.11",
+  "generated_cases": {
+    "turn": 512,
+    "float": 8192
+  },
   "vectors": "068e6944f58847a9a3b03550dd737e91ea2aa1d0bd846c4e22f5e26e012400cf",
-  "three_arm": 57,
-  "wasm": 57,
-  "mutations": 3,
+  "three_arm": 61,
+  "wasm": 61,
+  "mutations": 5,
   "launchers": [
     "ffd3a56e6955e313008b418cc10eca9732f3f4c4b1aeb440650498c665e8e0ab",
     "3800910edef650fc5b8ab785a9c264eff52aeca8bb66e85102c74eacbebf0959",
     "dc6a11e2c272b4800e661ad2675de777e9e79893f28d39a8807e7c9042bd79f0"
+  ],
+  "adapter_calls": [
+    "ct_camera",
+    "ct_coordinate",
+    "ct_default",
+    "ct_draw",
+    "ct_emission",
+    "ct_glow",
+    "ct_height",
+    "ct_launch",
+    "ct_material",
+    "ct_next",
+    "ct_preset",
+    "ct_quality",
+    "ct_registration",
+    "ct_rover_draw",
+    "ct_scene",
+    "ct_setup",
+    "ct_shape",
+    "ct_strength",
+    "ct_tick",
+    "ct_turn",
+    "ct_view"
   ],
   "adapter": {
     "reference": 9,

@@ -18,15 +18,14 @@ path = "lib.rs"
     (bindings/"lib.rs").write_text((dest/"transport.rs").read_text()+Path("oracle/adapter/send.rs").read_text())
     # Several disposable workspaces share a Cargo target. A cached build
     # script must never point into a previous workspace or link its K.
-    archive=dest/"libtransport.a"
-    name="session_"+hashlib.sha256(archive.read_bytes()).hexdigest()
-    shutil.copyfile(archive,bindings/("lib"+name+".a"))
-    (bindings/"build.rs").write_text('''fn main() {
-    println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());
-    println!("cargo:rustc-link-lib=static=ARCHIVE");
-    println!("cargo:rerun-if-changed=libARCHIVE.a");
-}
-'''.replace("ARCHIVE",name))
+    script=['fn main() {', '    println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());']
+    for lib in ("transport","line"):
+        archive=dest/f"lib{lib}.a"
+        name="session_"+hashlib.sha256(archive.read_bytes()).hexdigest()
+        shutil.copyfile(archive,bindings/("lib"+name+".a"))
+        script.append(f'    println!("cargo:rustc-link-lib=static={name}");')
+        script.append(f'    println!("cargo:rerun-if-changed=lib{name}.a");')
+    (bindings/"build.rs").write_text("\n".join(script+["}",""]))
     manifest=session/"Cargo.toml"
     manifest.write_text(manifest.read_text().replace("[dependencies]\n",
         '[dependencies]\nses_bindings = {path = "ses_bindings"}\n',1))

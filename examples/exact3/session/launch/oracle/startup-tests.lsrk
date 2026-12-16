@@ -1,0 +1,189 @@
+// Private transitions cannot be observed at the public start_app boundary.
+fn ses_launch_step(edit f: SesLaunchFrame, status, resource, payload, expected: u32) -> bool:
+	let q=f.request
+	let c=SesCompletion(session:q.session,epoch:q.epoch,serial:q.serial,status:,resource:,payload:,count:0)
+	if not ses_launch_resume(edit frame:f,c:): return false
+	if f.request.op!=expected or f.request.serial!=q.serial+1: return false
+	if ses_launch_resume(edit frame:f,c:): return false
+	return f.request.serial==q.serial+1
+
+fn ses_launch_to(edit f: SesLaunchFrame, expected: u32) -> bool:
+	return ses_launch_step(edit f:,status:0,resource:0,payload:0,expected:)
+
+pub fn test_ses_launch_cached() -> bool:
+	var f=ses_start_chosen(session:3,epoch:7,app:9,mode:1,suite:4,data:8,link:1)
+	if f.request.op!=2: return false
+	if not ses_launch_step(edit f:,status:0,resource:12,payload:17,expected:7): return false
+	if f.plan.tag!=0 or f.plan.plan!=12 or f.plan.source_map!=17: return false
+	if ses_launch_to(edit f:,expected:7): return false
+	f=ses_start_chosen(session:3,epoch:7,app:9,mode:2,suite:6,data:0,link:0)
+	if not ses_launch_to(edit f:,expected:4): return false
+	if not ses_launch_step(edit f:,status:0,resource:12,payload:17,expected:6): return false
+	return ses_launch_to(edit f:,expected:7) and f.plan.plan==12 and f.plan.source_map==17
+
+pub fn test_ses_launch_prepare_refusals() -> bool:
+	var f=ses_start_app(session:4,epoch:7,app:11,link:0)
+	if f.request.op!=1: return false
+	if not ses_launch_step(edit f:,status:1,resource:0,payload:82,expected:9) or f.error!=82: return false
+	f=ses_start_app_verifying(session:4,epoch:7,app:11,link:0)
+	if not ses_launch_to(edit f:,expected:3): return false
+	if not ses_launch_step(edit f:,status:2,resource:0,payload:82,expected:8): return false
+	f=ses_start_app_with_data(session:4,epoch:7,app:11,data:8,link:1)
+	if f.request.op!=3 or f.suite!=0: return false
+	if not ses_launch_step(edit f:,status:2,resource:0,payload:82,expected:5): return false
+	if f.request.payload!=8: return false
+	if not ses_launch_step(edit f:,status:1,resource:0,payload:37,expected:9) or f.error!=37: return false
+	f=ses_start_chosen(session:4,epoch:7,app:11,mode:2,suite:3,data:12,link:1)
+	if not ses_launch_to(edit f:,expected:4): return false
+	if not ses_launch_step(edit f:,status:2,resource:0,payload:0,expected:5): return false
+	if not ses_launch_step(edit f:,status:0,resource:5,payload:0,expected:7): return false
+	if f.plan.tag!=1 or f.plan.plan!=5 or f.plan.source_map!=0: return false
+	if ses_launch_compile_status(b"lower-collection-port")!=2: return false
+	if ses_launch_compile_status(b"lower-collection-port!")!=1: return false
+	return ses_launch_compile_status(b"lower-collection-pork")==1
+
+pub fn test_ses_launch_stale() -> bool:
+	var f=ses_start_chosen(session:2,epoch:3,app:5,mode:1,suite:0,data:0,link:0)
+	if f.request.op!=3: return false
+	var c=SesCompletion(session:1,epoch:3,serial:1,status:0,resource:1,payload:1,count:0)
+	if ses_launch_resume(edit frame:f,c:): return false
+	c.session=2
+	c.epoch=4
+	if ses_launch_resume(edit frame:f,c:): return false
+	c.epoch=3
+	c.serial=2
+	if ses_launch_resume(edit frame:f,c:): return false
+	c.serial=1
+	c.count=1
+	if ses_launch_resume(edit frame:f,c:): return false
+	c.count=0
+	c.resource=0
+	if ses_launch_resume(edit frame:f,c:): return false
+	c.resource=1
+	c.payload=0
+	if ses_launch_resume(edit frame:f,c:): return false
+	c.payload=1
+	if not ses_launch_resume(edit frame:f,c:): return false
+	if f.request.op!=7 or f.plan.plan!=1: return false
+	f=ses_start_chosen(session:1,epoch:1,app:0,mode:1,suite:0,data:0,link:0)
+	if f.request.op!=0: return false
+	f=ses_start_chosen(session:1,epoch:1,app:1,mode:3,suite:0,data:0,link:0)
+	if f.request.op!=0: return false
+	f.request.op=3
+	f.request.serial=18446744073709551615
+	c.session=1
+	c.epoch=1
+	c.serial=18446744073709551615
+	return not ses_launch_resume(edit frame:f,c:)
+
+fn ses_launch_proc(tag, link: u32) -> SesLaunchFrame:
+	let b=SesBegun(app:1,verifier:2,faults:3,mode:2,directory:1,hosts:1,inbox:1,ending:1)
+	let p=SesAppPlan(tag:,plan:1,source_map:1)
+	return ses_start_process(session:17,epoch:4,begun:b,plan:p,origin:link)
+
+pub fn test_ses_launch_process() -> bool:
+	var f=ses_launch_proc(tag:1,link:1)
+	if f.request.op!=10 or f.mode!=2: return false
+	f=ses_launch_proc(tag:1,link:0)
+	if f.request.op!=22: return false
+	f=ses_launch_proc(tag:2,link:0)
+	if f.request.op!=0: return false
+	if ses_app_calls(0) or not ses_app_calls(1) or not ses_app_calls(2): return false
+	for path in 0..<4:
+		f=ses_launch_proc(tag:0,link:0)
+		if f.request.op!=11: return false
+		if not ses_launch_to(edit f:,expected:12): return false
+		if not ses_launch_to(edit f:,expected:13): return false
+		if not ses_launch_to(edit f:,expected:14): return false
+		if path==0:
+			if not ses_launch_to(edit f:,expected:19): return false
+		else:
+			if not ses_launch_step(edit f:,status:0,resource:0,payload:1,expected:15): return false
+			if path==1:
+				if not ses_launch_to(edit f:,expected:18): return false
+			else:
+				if not ses_launch_step(edit f:,status:0,resource:0,payload:1,expected:16): return false
+				if path==2:
+					if not ses_launch_to(edit f:,expected:17): return false
+				else:
+					if not ses_launch_step(edit f:,status:0,resource:0,payload:1,expected:18): return false
+			if not ses_launch_to(edit f:,expected:19): return false
+		if not ses_launch_to(edit f:,expected:20): return false
+		if ses_launch_resume(edit frame:f,c:SesCompletion(session:17,epoch:4,serial:f.request.serial,status:0,resource:0,payload:0,count:0)): return false
+	return true
+
+pub fn test_ses_launch_failed_stage() -> bool:
+	for stage in 11..<20:
+		var f=ses_launch_proc(tag:0,link:0)
+		f.request.op=stage
+		var target:u32=21
+		if stage==18: target=19
+		if stage==19: target=20
+		if not ses_launch_step(edit f:,status:1,resource:0,payload:13,expected:target): return false
+		if stage<18 and f.error!=13: return false
+	return true
+
+pub fn test_ses_launch_invalid_plan() -> bool:
+	var b=SesBegun(app:1,verifier:0,faults:0,mode:1,directory:1,hosts:1,inbox:1,ending:1)
+	var p=SesAppPlan(tag:0,plan:0,source_map:1)
+	var f=ses_start_process(session:2,epoch:3,begun:b,plan:p,origin:1)
+	if f.request.op!=0: return false
+	p.plan=1
+	p.source_map=0
+	f=ses_start_process(session:2,epoch:3,begun:b,plan:p,origin:1)
+	if f.request.op!=0: return false
+	p.source_map=1
+	b.app=0
+	f=ses_start_process(session:2,epoch:3,begun:b,plan:p,origin:1)
+	if f.request.op!=0: return false
+	b.app=1
+	b.mode=3
+	f=ses_start_process(session:2,epoch:3,begun:b,plan:p,origin:1)
+	if f.request.op!=0: return false
+	f=ses_start_app_with_data(session:2,epoch:3,app:1,data:0,link:1)
+	if not ses_launch_step(edit f:,status:0,resource:4,payload:5,expected:7): return false
+	let c=SesCompletion(session:2,epoch:3,serial:2,status:0,resource:9,payload:12,count:0)
+	if ses_launch_resume(edit frame:f,c:): return false
+	return f.plan.plan==4 and f.plan.source_map==5
+
+pub fn test_ses_launch_suite() -> bool:
+	var s=SesAppPlan(tag:0,plan:0,source_map:0)
+	var f=ses_start_chosen(session:3,epoch:7,app:9,mode:2,suite:4,data:8,link:1)
+	if ses_launch_suite(edit frame:f,edit saved:s)!=1 or f.request.op!=4: return false
+	if not ses_launch_step(edit f:,status:0,resource:31,payload:45,expected:6): return false
+	let keep=f
+	if ses_launch_suite(edit frame:f,edit saved:s)!=3 or f.request.op!=7: return false
+	if s.plan!=31 or s.source_map!=45: return false
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	f=keep
+	f.plan.plan=56
+	if ses_launch_suite(edit frame:f,edit saved:s)!=4 or s.plan!=31 or f.plan.plan!=56: return false
+	f=ses_start_chosen(session:4,epoch:1,app:9,mode:0,suite:4,data:0,link:0)
+	if ses_launch_suite(edit frame:f,edit saved:s)!=2: return false
+	if f.request.op!=7 or f.plan.plan!=31 or f.plan.source_map!=45: return false
+	f=keep
+	s.tag=1
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	s.tag=0
+	s.plan=0
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	s.source_map=0
+	s.plan=1
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	s.plan=0
+	f.plan.tag=1
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	f=keep
+	f.plan.plan=0
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	f=keep
+	f.plan.source_map=0
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	f=keep
+	f.request.serial=18446744073709551615
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0 or s.plan!=0 or f.request.op!=6: return false
+	f=ses_start_chosen(session:4,epoch:1,app:9,mode:0,suite:4,data:0,link:1)
+	if ses_launch_suite(edit frame:f,edit saved:s)!=1 or f.request.op!=3: return false
+	if not ses_launch_step(edit f:,status:2,resource:0,payload:0,expected:5): return false
+	if not ses_launch_step(edit f:,status:0,resource:3,payload:0,expected:7): return false
+	return s.plan==0 and s.source_map==0 and f.plan.tag==1

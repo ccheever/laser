@@ -131,6 +131,8 @@ def integrate(run,work,target,tree):
     sites=check_sites(run,work,tree,src)
     from .encode_flow import check as check_encoding
     sites.update(check_encoding(run,work,tree/"game/2d/src",src))
+    from .shader_flow import check as check_shader
+    sites.update(check_shader(run,work,src,rlib))
     # The ordinary tests do not force the forgotten-view path. Call its
     # real helper from the extra driver with every slot in the Rust oracle.
     with (src/'hud.rs').open('a') as f:

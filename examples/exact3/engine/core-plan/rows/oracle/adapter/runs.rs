@@ -123,11 +123,11 @@ impl Recurring<'_>{
 impl exact_core_regions::template::Kept for Recurring<'_>{
     fn identity(&self,index:usize,key:&Value)->Option<String>{
         let k=self.0.kept.get(index);
-        self.query(0,k.is_some(),k.is_some_and(|v|abi::cp_rows_key_equal(&key_wire(&v.key),&key_wire(key)).unwrap()),false,false).then(||k.unwrap().identity.clone())
+        self.query(0,k.is_some(),k.is_some_and(|v|abi::cp_rows_key_equal(&key_wire(&v.key()),&key_wire(key)).unwrap()),false,false).then(||k.unwrap().identity.clone())
     }
     fn stands(&self,index:usize,item:&Value)->Option<usize>{
         let k=self.0.kept.get(index);
-        self.query(1,k.is_some(),k.is_some_and(|v|identical(&v.item,item)),k.is_some_and(|v|v.payload.own()),false).then(||k.unwrap().payload.key_bytes())
+        self.query(1,k.is_some(),k.is_some_and(|v|identical(&v.item(),item)),k.is_some_and(|v|v.batch.row()[3]!=0),false).then(||k.unwrap().batch.row()[2] as usize)
     }
     fn at(&self,index:usize)->&str{
         assert!(self.query(2,index<self.0.kept.len(),false,false,false));

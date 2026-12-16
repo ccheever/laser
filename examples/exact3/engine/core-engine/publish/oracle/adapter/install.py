@@ -18,13 +18,16 @@ def tree_copy(rust,work):
 
 def bindings(abi):
     source=(abi/'publish.rs').read_text()
+    def controlled(body,op,error):
+        at=body.index('{')+1
+        return body[:at]+f'\n        if crate::skip("{op}") {{return Err({error});}}'+body[at:]
     def observe(match):
-        return match[0]+'\n    crate::observe("'+match[1]+'");'
+        return controlled(match[0],match[1],'LaserError::ContractViolation')+'\n    crate::observe("'+match[1]+'");'
     observed,n=re.subn(r'(?ms)^pub fn (ce_\w+)\([^}]*?\) -> [^\n]+? \{\n.*?LaserError::from_status\(st\)\?;',observe,source)
     assert n>0 and n==source.count('pub fn ce_')
     def owner(text,prefix):
         pattern=r'(?ms)^    pub fn r#(\w+)\(.*?^        status\([^\n]+\)\?;'
-        text,n=re.subn(pattern,lambda m:m[0]+'\n        crate::observe("'+prefix+m[1]+'");',text)
+        text,n=re.subn(pattern,lambda m:controlled(m[0],prefix+m[1],'Error::Refused')+'\n        crate::observe("'+prefix+m[1]+'");',text)
         assert n==text.count('pub fn r#') and n>0
         return text
     view=owner((abi/'view.rs').read_text(),'view_')
@@ -75,8 +78,23 @@ def patch(name,text):
         from .loans import patch_loan
         return patch_loan(name,text)
     if name=='lib':
-        return section(text,'    let Some(rows) = held_rows else {','\n}\n',
+        text=section(text,'    let Some(rows) = held_rows else {','\n}\n',
                        part('matcher').replace('ce_bindings::','publish_k::'))
+        from guard_cases import probes
+        from run import rust
+        original=(rust/package/'src/publish.rs').read_text()
+        edges=P('oracle/guards.rs').read_text()+probes(publish(original))
+        capture=P('oracle/stock.rs').read_text()
+        edges+=capture[capture.index('#[test]\nfn repeated_receipt'):capture.index('#[cfg(feature="development")]')]
+        return text+'''\n#[cfg(all(test,not(exact_native)))]
+mod publication_guards {
+    use super::*;
+    use publish_k as k;
+    use exact_scene::{Item, Node, Tables};
+    fn item(node:u32,generation:u32,children:&[u32])->Item{
+        Item{node:Node::new(node,generation,0,0,0.,0.,10.,10.),children:children.to_vec()}
+    }
+'''+edges+'\n}\n'
     if name=='publish':
         from .loans import publish_loans
         return publish_loans(publish(text))
@@ -144,9 +162,9 @@ def publish(text):
     text=section(text,'            c.bytes_copied += 2 * bytes;', '        });',part('work'))
     text=section(text,'            c.entries_compared += entries + held.map_or', '        });',"""
             let mut counts=[0;3];
-            assert!(k::ce_publish_work(false,self.view.scene.based(),false,held.is_some(),entries,0,0,
-                held.map_or(0,|t|publication::extent(t).0),&mut counts).unwrap());
-            c.entries_compared+=counts[0];
+            let fits=k::ce_publish_work(false,self.view.scene.based(),false,held.is_some(),entries,0,0,
+                held.map_or(0,|t|publication::extent(t).0),&mut counts).unwrap();
+            c.entries_compared+=if fits {counts[0]} else {entries+counts[0]};
             c.whole_projections+=counts[2];""")
     text=section(text,'                    if rev.header.whole == 0 && !rev.removals.is_empty() {\n                        // Only the projection',
                  '\n                }\n            }\n        }',part('pair_source'))

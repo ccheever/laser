@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-select.lsrk	4	1	or	and	refused	2	return tabs or radio
-select.lsrk	22	1	or	and	refused	2	return enabled and release and scroll and not no_std and (lists or workspace)
-select.lsrk	28	1	intel	true	refused	2	if intel: return mac_append(edit dst:,n:0,value:b"x86_64-apple-darwin")
-select.lsrk	30	1	base_validate(minimum)!=as_u64(minimum.len)	false	refused	2	if base_validate(minimum)!=as_u64(minimum.len): return 0xffffffffffffffff
-select.lsrk	51	1	<	<=	refused	2	if dst.len<9: return 10
-select.lsrk	59	1	!=	==	refused	2	if j==n or dst[j]!=weight:
-select.lsrk	60	1	==	!=	refused	2	if n==9: return 0
-select.lsrk	62	1	end>j	false	refused	1	while end>j:
+select.lsrk	12	1	false	true	refused	3	return false
+select.lsrk	17	1	and	or	refused	3	return native and (context or (status and dialogs))
+select.lsrk	30	1	!=	==	refused	3	if base_validate(minimum)!=as_u64(minimum.len): return 0xffffffffffffffff
+select.lsrk	32	1	intel	false	refused	5	if intel:
+select.lsrk	76	1	clock or scroll or hover or pointer or keys or dialogs	false	refused	4	if clock or scroll or hover or pointer or keys or dialogs:
+select.lsrk	76	1	or	and	refused	5	if clock or scroll or hover or pointer or keys or dialogs:
+select.lsrk	76	1	or	and	refused	2	if clock or scroll or hover or pointer or keys or dialogs:
+select.lsrk	103	1	!=	==	refused	2	if flags[i]!=0: return false

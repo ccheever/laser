@@ -1,0 +1,59 @@
+from "draft_rows.lsrk" import GcxKey, GcxChannel
+
+// One immutable named clip view. K owns seeking, reading and interpolation.
+// No callback or heap allocation is needed for resident rows.
+@export_abi
+pub fn gcx_named_sample(length: u32, start, now: u64, phase: f32, rate: i32, mode: u32, channels: Slice[GcxChannel], names, name: Slice[u8], keys: Slice[GcxKey]) -> GcxValue:
+	facets fuel
+	let cursor=gcx_cursor(length:, start:, now:, phase:, rate:, mode:)
+	for i in 0..<channels.len:
+		let c=channels[i]
+		if c.start>names.len: return gcx_empty()
+		if c.size>names.len-c.start: return gcx_empty()
+		if c.size!=name.len: continue
+		var same=true
+		for j in 0..<name.len:
+			if name[j]!=names[c.start+j]:
+				same=false
+				break
+		if not same: continue
+		if c.first>keys.len: return gcx_empty()
+		if c.count>keys.len-c.first: return gcx_empty()
+		return gcx_resident(c:, keys:, pos: cursor.pos)
+	return gcx_empty()
+
+fn gcx_resident(c: GcxChannel, keys: Slice[GcxKey], pos: u64) -> GcxValue:
+	facets fuel
+	requires c.first<=keys.len and c.count<=keys.len-c.first
+	let n=as_u64(c.count)
+	var window=gcx_first(n)
+	var v: FixedArray[f32, 16]=fixed_new()
+	var start: u32=0
+	var interp: u32=0
+	for request in 0..<34:
+		if window.action>=3: break
+		let key=keys[c.first+as_u32(window.index)]
+		if window.action==1:
+			start=key.tick
+			interp=key.tag
+			v[0]=key.x
+			v[1]=key.y
+			v[2]=key.z
+			v[3]=key.w
+			v[8]=key.ox
+			v[9]=key.oy
+			v[10]=key.oz
+			v[11]=key.ow
+			v[12]=key.ix
+			v[13]=key.iy
+			v[14]=key.iz
+			v[15]=key.iw
+		if window.action==2:
+			v[4]=key.x
+			v[5]=key.y
+			v[6]=key.z
+			v[7]=key.w
+			return gcx_interpolate(kind: c.kind, interp:, start:, end: key.tick, pos:, v: v.as_slice(), ignore_tangents: false)
+		window=gcx_next(window:, n:, pos:, tick: key.tick, interp: key.tag)
+	if window.action!=3: return gcx_empty()
+	return gcx_hold(v: v.as_slice(), interp:)

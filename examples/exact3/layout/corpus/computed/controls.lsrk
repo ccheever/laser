@@ -1,0 +1,134 @@
+from "shared.lsrk" import LcProperty, LcNode
+from "properties.lsrk" import lc_prop_value, lc_prop_span, lc_prop_set, lc_prop_find, lc_prop_emit
+from "nodes.lsrk" import lc_node_new, lc_node_append, lc_node_link
+
+// A control always has one root and one child. Link the child before
+// publishing either ordered property list into the generator wire format.
+fn lcm_pair(edit parent: Arena[LcProperty], edit child: Arena[LcProperty], payload: Slice[i32], edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var nodes: Arena[LcNode]=arena_new(88)
+	var edges: Arena[u32]=arena_new(4)
+	for i in 0..<2:
+		var node=lc_node_new(id: i, element: 0)
+		var count: u32=0
+		node.property_count=child.len
+		if i==0:
+			count=1
+			node.property_count=parent.len
+		if lc_node_append(edit rows: nodes, edit edges:, value: node, children: count)!=i: return -1
+	if not lc_node_link(edit rows: nodes, edit edges:, parent: 0, slot: 0, child: 1): return -2
+	var id: u32=0
+	var at: u32=0
+	for depth in 0..<2:
+		if at>dst.len or dst.len-at<5: return -1
+		let row=nodes.at(id)
+		dst[at]=as_i32(depth)
+		dst[at+1]=as_i32(row.element)
+		dst[at+2]=as_i32(row.width)
+		dst[at+3]=as_i32(row.height)
+		dst[at+4]=as_i32(row.text_count)
+		var end: i64=0
+		if row.child_count==1:
+			end=lc_prop_emit(edit rows: parent, payload:, start: at+5, edit dst:)
+			id=edges.at(row.child_first)
+		else:
+			end=lc_prop_emit(edit rows: child, payload:, start: at+5, edit dst:)
+		if end<0: return end
+		at=as_u32(end)
+	return as_i64(at)
+
+@export_abi
+pub fn lc_observe_declared(property: Slice[i32], edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if property.len<5 or as_u32(property[4])!=property.len-5: return -2
+	var parent: Arena[LcProperty]=arena_new(24)
+	var child: Arena[LcProperty]=arena_new(24)
+	var p=lc_prop_value(kind: as_u32(property[0]), tag: as_u32(property[1]), a: property[2], b: property[3])
+	if not lc_prop_span(edit row: p, first: 0, count: as_u32(property[4]), limit: property.len-5): return -2
+	if not lc_prop_set(edit rows: parent, value: p): return -1
+	return lcm_pair(edit parent:, edit child:, payload: property.tail(5), edit dst:)
+
+fn lcm_put(edit rows: Arena[LcProperty], kind, tag: u32, a: i32) -> bool:
+	facets fuel
+	return lc_prop_set(edit rows:, value: lc_prop_value(kind:, tag:, a:, b: 0))
+
+@export_abi
+pub fn lc_observe_control(threshold: bool, index: u32, excess: i32, cross: bool, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if index>=32 or (threshold and index>=2): return -2
+	var parent: Arena[LcProperty]=arena_new(216)
+	var child: Arena[LcProperty]=arena_new(72)
+	var empty: FixedArray[i32, 1]=fixed_new()
+	if not lcm_put(edit rows: parent, kind: 5, tag: 1, a: 100): return -1
+	if threshold:
+		if not lcm_put(edit rows: parent, kind: 6, tag: 1, a: 60): return -1
+		if not lcm_put(edit rows: parent, kind: 27, tag: 4, a: 0): return -1
+		if not lcm_put(edit rows: parent, kind: 3, tag: index, a: 0): return -1
+		let size=lc_observe_threshold(excess:, cross:)
+		if not lcm_put(edit rows: child, kind: 5, tag: 2, a: as_i32(size&65535)): return -1
+		if not lcm_put(edit rows: child, kind: 6, tag: 2, a: as_i32(size>>16)): return -1
+	else:
+		if not lcm_put(edit rows: parent, kind: 6, tag: 1, a: 50): return -1
+		if not lcm_put(edit rows: parent, kind: 0, tag: 5, a: 0): return -1
+		if not lcm_put(edit rows: parent, kind: 3, tag: index>>4, a: 0): return -1
+		if not lcm_put(edit rows: parent, kind: 32, tag: (index>>2)&3, a: 0): return -1
+		if not lcm_put(edit rows: parent, kind: 33, tag: index&2, a: 0): return -1
+		if not lcm_put(edit rows: parent, kind: 27, tag: index&1, a: 0): return -1
+		if not lcm_put(edit rows: parent, kind: 14, tag: 1, a: 200): return -1
+		if not lcm_put(edit rows: parent, kind: 11, tag: 1, a: 200): return -1
+		if not lcm_put(edit rows: child, kind: 5, tag: 1, a: 150): return -1
+		if not lcm_put(edit rows: child, kind: 6, tag: 1, a: 80): return -1
+		if not lcm_put(edit rows: child, kind: 35, tag: 0, a: 0): return -1
+	return lcm_pair(edit parent:, edit child:, payload: empty.as_slice().take(0), edit dst:)
+
+// Publish all documents in the order used to interpret frame replies.
+@export_abi
+pub fn lc_observe_controls(edit dst: Slice[i32], edit ends: Slice[u32]) -> i64:
+	facets fuel
+	if ends.len<32: return -1
+	var at: u32=0
+	for i in 0..<32:
+		let n=lc_observe_control(threshold: false, index: i, excess: 0, cross: false, edit dst: dst.tail_mut(at))
+		if n<0: return n
+		at+=as_u32(n)
+		ends[i]=at
+	return 32
+
+fn lcm_extent(root, size, child, extent: i32, reverse: bool) -> i32:
+	if reverse:
+		var low=root
+		if child<root: low=child
+		return root+%size-%low
+	var high=root+%size
+	if child+%extent>high: high=child+%extent
+	return high-%root
+
+// Each capture lends root rect, child rect and root scroll. Mode 3
+// accepts a callback result for an arbitrary Rust test rule.
+@export_abi
+pub fn lc_observe_direction_control(frames: Slice[i32], mode: u32, rules: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if frames.len%10!=0 or mode>3: return -2
+	var count=frames.len/10
+	if count>32: count=32
+	if mode==3 and rules.len<count: return -2
+	if dst.len<2: return -1
+	var wrong: u32=0
+	var reversed: u32=0
+	for i in 0..<count:
+		let rtl=i>>4
+		var overflow=i&1
+		if mode==2: overflow=1
+		var bits=lc_engine_overflow_directions(rtl: rtl!=0, x: overflow, y: overflow, display: 5, direction: (i>>2)&3, wrap: i&2)
+		if mode==1: bits=rtl
+		if mode==3:
+			bits=rules[i]
+			if bits>3: return -2
+		let at=i*10
+		let x=lcm_extent(root: frames[at], size: frames[at+2], child: frames[at+4], extent: frames[at+6], reverse: (bits&1)!=0)
+		let y=lcm_extent(root: frames[at+1], size: frames[at+3], child: frames[at+5], extent: frames[at+7], reverse: (bits&2)!=0)
+		if bits!=rtl: reversed+=1
+		if frames[at+8]!=lc_engine_browser_pixels(x) or frames[at+9]!=lc_engine_browser_pixels(y): wrong+=1
+	dst[0]=wrong
+	dst[1]=reversed
+	return 2

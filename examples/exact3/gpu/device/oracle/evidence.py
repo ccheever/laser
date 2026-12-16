@@ -55,8 +55,8 @@ assert read('native-stock.txt')==read('native-adapted.txt')
 detected,entries=map(int,re.search(r'(\d+) of (\d+) adapter K entries detected',read('bypass.log')).groups())
 assert detected==entries>0 and 'NOT DETECTED' not in read('bypass.log')
 # The published K forms (EXPORTS.md), checked by shared/check.sh.
-published=[l for l in read('shared.log').splitlines() if re.match(r'(\d+ of \d+ shared tests passed|Lean |commands: |handles: |keys: )',l)]
-assert sum('shared tests passed' in l for l in published)==2 and all(any(l.startswith(p) for l in published) for p in ('commands: ','handles: ','keys: '))
+published=[l for l in read('shared.log').splitlines() if re.match(r'(\d+ of \d+ shared tests passed|Lean |commands: |handles: |type boundaries: |handle values: |keys: )',l)]
+assert sum('shared tests passed' in l for l in published)==2 and all(any(l.startswith(p) for l in published) for p in ('commands: ','handles: ','type boundaries: ','handle values: ','keys: '))
 result=dict(compiler=read('run-pin').strip(),compiler_sha256=read('tools.sha256').split()[0],rustc=read('rustc').strip(),exact3=read('exact-pin').strip(),
     host=platform.platform(),command='./check.sh',
     rung1=dict(commands=['bash oracle/check-native.sh','laser verify device.lsrk --lean --target=native64',

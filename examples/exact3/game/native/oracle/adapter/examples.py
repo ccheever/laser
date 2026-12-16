@@ -1,4 +1,5 @@
 """Replace portable example routines. Keep cfgs and embedded test bodies."""
+from pathlib import Path
 from .overlay import replace
 
 def install_examples(root):
@@ -20,8 +21,8 @@ def install_examples(root):
 fn background()->Vec<u8>{page(false,false)}
 fn sheet(red:bool)->Vec<u8>{page(true,red)}
 ''')
-    edit(scene,'w.resource_mut::<Animation>().0 += 1;',"""let tick=&mut w.resource_mut::<Animation>().0;
-        *tick=u32::try_from(gn::gn_advance_tick(*tick,cfg!(debug_assertions)).unwrap()).expect("attempt to add with overflow");""")
+    edit(scene,'w.resource_mut::<Animation>().0 += 1;', 'advance(&mut w.resource_mut::<Animation>().0);')
+    edit(scene,'pub struct Scene;', 'pub struct Scene;\n'+Path('oracle/adapter/advance.rs').read_text())
     edit(scene,'let cell = (tick / 2) % 2;', 'let pose=gn::gn_animation(tick).unwrap();')
     edit(scene,'cell * 4','pose & 255')
     edit(scene,'(tick % 3) as f32','(pose >> 8) as f32')
@@ -51,7 +52,6 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
     edit(window,'if self.stage == 2 {','if gn::gn_editor_resize(self.stage).unwrap() {')
     from fixtures import key_adapter
     (root/'support/wharf_keys.rs').write_text(key_adapter())
-    from pathlib import Path
     (root/'support/bundle.rs').write_text(Path('oracle/adapter/bundle.rs').read_text())
     body('wharf-metal.rs','    let (_, manifest) = exact_game_render_core::ShaderKeys::decode', '\n}', '''    let mut dst=[0;160];
     let n=gn::gn_admit_bundle(bundle,pin.unwrap_or_default().as_bytes(),pin.is_some(),&mut dst).unwrap();
@@ -73,7 +73,6 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
     gate(root/'live-atlas.rs',4)
 
 def launcher(path, game, baked):
-    from pathlib import Path
     raw=path.read_text()
     prefix=raw[:min(i for i in (raw.find('fn producers('),raw.find('pub fn main('),raw.find('fn main(')) if i>=0)]
     if game==1: prefix=prefix.replace('::{producers, Args', '::{Args')
@@ -109,7 +108,6 @@ def launcher(path, game, baked):
     path.write_text(prefix+code)
 
 def gate(path,app):
-    from pathlib import Path
     raw=path.read_text()
     helper='''
 fn gate() -> Option<String> {

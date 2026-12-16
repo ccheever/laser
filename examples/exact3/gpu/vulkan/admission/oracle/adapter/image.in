@@ -1,0 +1,17 @@
+    pub(super) fn texture(&self,d:&TextureDesc,levels:u32)->Result<(),String> {
+        let l=&self.cx.properties.limits;
+        let samples=cv::samples(d.samples).as_raw() as u64;
+        let mut key=[d.format as u64,samples,d.usage.0 as u64,self.cx.platform().is_some() as u64,
+            l.framebuffer_color_sample_counts.as_raw() as u64,l.framebuffer_depth_sample_counts.as_raw() as u64];
+        assert_eq!(crate::bridge::gv_admission_image_key(&mut key).unwrap(),0);
+        let f=vk::Format::from_raw(key[0] as i32);
+        let u=vk::ImageUsageFlags::from_raw(key[1] as u32);
+        let row=self.formats.query(f,u).unwrap_or_default();
+        let mut q=[d.format as u64,d.size.width as u64,d.size.height as u64,d.usage.0 as u64,
+            levels as u64,d.layers as u64,samples,
+            self.cx.profile.transient_attachments as u64,row[11],row[6],row[7],row[9],row[8],row[5],row[10],
+            key[2]];
+        match crate::bridge::gv_admission_image(&mut q).unwrap() {
+            0=>Ok(()),code=>Err(super::limits::explain(10+code,&[row[10]])),
+        }
+    }

@@ -53,7 +53,7 @@ is recorded as a skip. New evidence stays under CARGO_TARGET_DIR.
 The measured run was on macOS arm64. Linux was not rerun here.
 
 [Evidence](evidence.json) records 9 tests on all three K arms,
-24 refused mutations, 34 integration passes and 3 ignored.
+26 refused mutations, 34 integration passes and 3 ignored.
 Both targets passed Lean verification and both Wasm traces ran.
 
 ## Round 2
@@ -93,3 +93,42 @@ I reran the edits that passed after adding the new tests. Of 240 seeds,
 9 equivalent edits. The
 30-second sweep timeout is separate from the check's seeded tests. Two
 loop edits prevented path comparison from making progress.
+
+## Round 3
+
+**C2 and N3.** The check regenerates the hashes and counts from the
+joined source under K_PIN, checks every requested test entry for
+completion and compares the new report to the committed evidence.
+Stale pins, joins, proof totals or required counts cause a nonzero exit
+after all stages. The fresh report stays in the build directory.
+The host and optional suites are recorded separately.
+
+**C4.** The [adapter probes](oracle/adapter/generated.rs) link the
+staged adapter beside the original crate. A separate instrumented build
+counts calls inside the emitted K entries. Each probe first supplies
+the correct Rust answer without calling K and requires rejection.
+It then requires equal results and a call to the named entry during
+the operation. The test also checks that every declared K entry was
+probed. The normal Cargo tests and native and Wasm replays use the
+unmodified build. The seeded generator prints the first differing
+case and input. See rungs.3.adapter in [evidence](evidence.json).
+
+**C3.** At 03cc742837, joining protocol.lsrk before protocol_test.lsrk
+reproduces ce3d8038. Reversing the pair reproduces the audit's 4979392d.
+The same committed files gave both hashes. Setting LC_ALL=C before
+globbing fixes the order. The new trace includes 490 frames.
+
+**C6.** Added 11 open_next and close pairs to the unmodified Rust
+oracle, then regenerated both frozen byte streams and their K encoding.
+The empty path precedes a lone root, then // and /. check its aliases.
+The script opens ., ./., ./.. and .//../. and repeats the distinction
+under a. The lone-root and parent-component edits now each fail
+test_sm_rust_vectors. The adapter also compares a million Unix paths
+with control bytes, invalid UTF-8, dotted components, extra separators
+and intermittent destroys. It compares the returned epochs.
+
+All seven implementation files including the ABI were resampled with
+3214567e. Of 240 edits, 229 failed and 9 equivalent survivors are in
+[the list](mutation-survivors.tsv). The two 30-second timeouts at
+registry.lsrk lines 38 and 48 prevent cursor progress. They are excluded
+from the failure count.

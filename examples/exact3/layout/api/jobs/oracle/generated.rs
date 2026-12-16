@@ -28,6 +28,18 @@ fn main() {
     let mut counts = [0u64; 9];
     let mut text = String::new();
     let mut words = Vec::new();
+    for n in [65535, 65536, 65537] {
+        let first = vec![b'x'; n];
+        let mut second = first.clone();
+        for equal in [true, false] {
+            if !equal { second[n-1] = b'y'; }
+            assert_ne!(first.as_ptr(), second.as_ptr());
+            let got = k::la_jobs_cache(true, false, &first, &second).unwrap();
+            assert_eq!(got, if n <= 65536 && first == second { 2 } else { 0 },
+                       "standing n={n} equal={equal}");
+            counts[3] += 1;
+        }
+    }
     for case in 0..1_000_000usize {
         text.clear();
         for _ in 0..rng.next() % 13 {
@@ -96,7 +108,8 @@ fn main() {
         );
         counts[2] += 1;
         let standing = case % 7 != 0;
-        let identity = case % 4 == 0;
+        // Long samples are multiples of 16384. Vary identity independently.
+        let identity = if n >= 65535 { (case / 16384) % 3 == 0 } else { case % 4 == 0 };
         let expected = if !standing || identity {
             1
         } else if n <= 65536 && text.as_bytes() == bytes {
@@ -270,7 +283,12 @@ fn compare_text_frames() -> usize {
         assert_eq!(k::la_jobs_text_frame(&mut state,node,size,false,0,&[],px).unwrap(),3);
         assert_eq!(&state[1..7], &[node,0,size,size,4,1]);
         let status = if failed { 2 } else { 1 };
-        let action = k::la_jobs_text_frame(&mut state,node,size,false,status,&advances,px).unwrap();
+        let split = if !failed && case % 2 == 0 { advances.len()/2 } else { 0 };
+        if split != 0 {
+            assert_eq!(k::la_jobs_text_frame(&mut state,node,size,false,4,&advances[..split],px).unwrap(),1);
+            assert_eq!(state[0],2);
+        }
+        let action = k::la_jobs_text_frame(&mut state,node,size,false,status,&advances[split..],px).unwrap();
         let total = if failed { 0. } else { advances.iter().copied().map(f64::from).sum() };
         let height = LayoutUnit::from_f64(px,Rounding::Trunc).unwrap();
         match LayoutUnit::from_f64(total,Rounding::Ceil) {

@@ -142,10 +142,18 @@ pub fn ce_one_nan(edit s: Slice[u8]) -> bool:
 		p=ce_end(s:, at: p)
 	return true
 
-fn ce_wire(steps: Slice[u64], next, end: u32) -> u32:
-	if next<end: return as_u32(steps[next*2]>>32)
-	if end==0: return 0
-	return as_u32(steps[end*2-2]>>32)+1
+// Frame::wire first takes the low word. Only its past-the-end case
+// adds one. Status 26 preserves Rust's checked-add panic in debug builds.
+fn ce_wire(steps: Slice[u64], next: u32, edit f: CeFrame) -> bool:
+	f.detail=0
+	if next<f.end:
+		f.detail=as_u32(steps[next*2]>>32)
+	else:
+		if f.end!=0:
+			let last=as_u32(steps[f.end*2-2]>>32)
+			if f.checked_wire and last==4294967295: return false
+			f.detail=last+%1
+	return true
 
 // Compare host destinations before converting them to a local cursor.
 // All out-of-body destinations fetch NoResult. A suspended callback
@@ -160,7 +168,7 @@ fn ce_callback_end(mem: Slice[u32], cp: u32) -> u64:
 
 fn ce_branch(edit f: CeFrame, mem: Slice[u32], steps: Slice[u64], target: u64) -> u32:
 	if target<as_u64(f.next) or (f.cp>f.limit*2 and target>ce_callback_end(mem:, cp: f.cp)):
-		f.detail=ce_wire(steps:, next: ce_cursor(target), end: f.end)
+		if not ce_wire(steps:, next: ce_cursor(target), edit f:): return 26
 		return 9
 	f.next=ce_cursor(target)
 	return 0

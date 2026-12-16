@@ -1,0 +1,9 @@
+// 0 propagate the JNI error, 1..16 read a field, 17 submit the completed
+// inset report, 18 submit an extent. The Java field order is row-major.
+@export_abi
+pub fn ash_view_step(insets: bool, step: u32, ok: bool) -> u32:
+	if not ok: return 0
+	if not insets: return 18
+	let field=ash_inset_field(step:)
+	if field==0: return 17
+	return field

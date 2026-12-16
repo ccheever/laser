@@ -1,0 +1,17 @@
+// The image companion borrows two exclusive handles. Preserve floating
+// payloads across the request boundary, including signed zero and NaNs.
+@export_abi
+pub fn ir_scrolled(raw, session, target, offset, maximum: u64, completed: bool, edit request: Slice[u64]) -> bool:
+	if request.len<6: return false
+	request[0]=raw
+	request[1]=session
+	request[2]=target
+	request[3]=offset
+	request[4]=maximum
+	request[5]=0
+	if completed: request[5]=1
+	return true
+
+@export_abi
+pub fn ir_return(accepted: bool) -> bool:
+	return accepted

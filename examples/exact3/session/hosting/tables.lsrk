@@ -1,0 +1,120 @@
+// Sorted, unique by ticket. A later verified replacement for the same
+// ticket wins, just as collecting the original pairs into BTreeMap did.
+pub record SesHostAlias:
+	before: SesCapability
+	after: SesCapability
+
+@export_abi
+pub fn ses_host_link(edit rows: Slice[SesHostAlias], count: u32, before, after: SesCapability, matched: bool) -> u64:
+	if count>rows.len: return 4294967296
+	if not ses_host_alias(old: before,live: after,same_request: matched): return as_u64(count)
+	var lo: u32=0
+	var hi=count
+	// At most 32 halvings of a u32 row count.
+	for probe in 0..<32:
+		if lo==hi: break
+		let mid=lo+(hi-lo)/2
+		if rows[mid].before.ticket<before.ticket: lo=mid+1
+		else: hi=mid
+	let row=SesHostAlias(before:,after:)
+	if lo<count and rows[lo].before.ticket==before.ticket:
+		rows[lo]=row
+		return as_u64(count)
+	if count==rows.len: return 4294967296
+	var i=count
+	while i>lo:
+		rows[i]=rows[i-1]
+		i-=1
+	rows[lo]=row
+	return as_u64(count)+1
+
+@export_abi
+pub fn ses_host_translate(rows: Slice[SesHostAlias], c: SesCapability, publish: bool) -> SesCapability:
+	var lo: u32=0
+	var hi=rows.len
+	// At most 32 halvings of a u32 row count.
+	for probe in 0..<32:
+		if lo==hi: break
+		let mid=lo+(hi-lo)/2
+		let row=rows[mid]
+		if row.before.ticket<c.ticket:
+			lo=mid+1
+		else:
+			if row.before.ticket==c.ticket:
+				if publish:
+					if ses_host_equal(a: row.after,b: c,scoped: false): return row.before
+				else:
+					if ses_host_equal(a: row.before,b: c,scoped: false): return row.after
+				return c
+			hi=mid
+	return c
+
+// Unscoped hosts identify the complete capability, including kind.
+// A successful search returns a one-based position. Empty is zero.
+@export_abi
+pub fn ses_host_position(rows: Slice[SesCapability], c: SesCapability) -> u32:
+	for i in 0..<rows.len:
+		if ses_host_equal(a: rows[i],b: c,scoped: false): return i+1
+	return 0
+
+@export_abi
+pub fn ses_host_observe(edit rows: Slice[SesCapability], count: u32, c: SesCapability) -> u64:
+	if count>rows.len: return 4294967296
+	for i in 0..<count:
+		if ses_host_equal(a: rows[i],b: c,scoped: false): return as_u64(count)
+	if count==rows.len: return 4294967296
+	rows[count]=c
+	return as_u64(count)+1
+
+@export_abi
+pub fn ses_host_capacity(capacity: u32) -> u32:
+	if capacity==0: return 1
+	if capacity>=2147483648: return 4294967295
+	return capacity*2
+
+// Scope cursors share the journal's prefix numbering. The numeric cursor
+// crosses the carrier boundary by value and carries no host references.
+pub record SesHostCursor:
+	events: u64
+	edits: u64
+	pending: u32
+
+@export_abi
+pub fn ses_host_commit(edit events: Slice[SesSent], edit points: Slice[SesHostPoint], edit cursors: Slice[SesHostCursor], n: u32, sent: SesSent, input: Slice[u8], observed: bool, answer: u64, released: u32, cursor: SesHostCursor) -> u32:
+	if n>=cursors.len or cursors.len-n<2: return 1
+	if cursor.pending>1: return 2
+	let status=ses_host_append(edit events:,edit points:,n:,event: sent,input:,observed:,answer:,released:)
+	if status==0: cursors[n+1]=cursor
+	return status
+
+@export_abi
+pub fn ses_host_progress(point: SesHostPoint, answer: u64) -> bool:
+	return point.answer!=answer
+
+
+// A reset discards the barrier permanently. Truncating back across the
+// reset must not revive the cut stored with the older checkpoint.
+@export_abi
+pub fn ses_host_rewind(edit points: Slice[SesHostPoint], n: u32, edits: Slice[SesAcceptedEdit]) -> u64:
+	if n>=points.len: return 4294967296
+	let current=points[points.len-1].first_secure
+	var target=points[n]
+	target.first_secure=0
+	if current<=n: target.first_secure=current
+	points[n]=target
+	var keep=edits.len
+	while keep>0 and edits[keep-1].checkpoint>n:
+		keep-=1
+	return as_u64(keep)
+
+// Save a one-based reference to the host_edits payload. It remains
+// private to that group. Only a real saved splice can occupy the slot.
+@export_abi
+pub fn ses_hosting_edit_row(serial: u64, checkpoint, slot: u32, saved: bool) -> SesAcceptedEdit:
+	var splice: u32=0
+	if saved: splice=slot
+	return SesAcceptedEdit(serial:,checkpoint:,inverse: 0,splice:)
+
+@export_abi
+pub fn ses_hosting_splice(rows: Slice[SesAcceptedEdit], index: u32) -> u32:
+	return ses_host_argument(rows:,count: rows.len,index:)

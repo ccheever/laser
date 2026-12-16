@@ -25,7 +25,7 @@ fn at_canvas_bit(bits, i: u32) -> u8:
 	return as_u8((bits>>i)&1)
 
 // Only the job holding the manifest completion may adopt these handles.
-pub fn at_canvas_product(archive, flags, features, drawers: u32, id: Slice[u8], bits: u32) -> AtCanvasProduct:
+fn at_canvas_product(archive, flags, features, drawers: u32, id: Slice[u8], bits: u32) -> AtCanvasProduct:
 	var fixture: u8=0
 	if base_compare(a: id, b: b"org.exact.resident-canvas")==0: fixture=1
 	return AtCanvasProduct(archive:, rust_flags: flags, rust_features: features, drawers:, fixture:, images: at_canvas_bit(bits:, i: 0), clock: at_canvas_bit(bits:, i: 11), field_events: at_canvas_bit(bits:, i: 1), secure_field: at_canvas_bit(bits:, i: 2), field_change: at_canvas_bit(bits:, i: 3), field_submit: at_canvas_bit(bits:, i: 4), field_keys: at_canvas_bit(bits:, i: 5), hover: at_canvas_bit(bits:, i: 6), accessibility_hidden: at_canvas_bit(bits:, i: 7), status_announcements: at_canvas_bit(bits:, i: 8), authored_inert: at_canvas_bit(bits:, i: 9), prompt_fields: at_canvas_bit(bits:, i: 10))

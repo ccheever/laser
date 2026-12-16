@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-bdf.lsrk	15	1	base_integer(s: part.take(i-start),is_signed: true,edit dst: n.as_mut_slice())!=0	false	refused	48	if base_integer(s: part.take(i-start),is_signed: true,edit dst: n.as_mut_slice())!=0: return 0
-bdf.lsrk	25	1	s[0]==43	false	refused	163	if s[0]==43: i=1
-bdf.lsrk	29	1	bits>0x0fffffff	true	refused	39	if bits>0x0fffffff: return 65537
-bdf.lsrk	29	1	bits>0x0fffffff	false	SURVIVED	26	if bits>0x0fffffff: return 65537
-bdf.lsrk	32	1	>	>=	SURVIVED	74	if s.len>0x3fffffff: return 65542
-bdf.lsrk	32	1	s.len>0x3fffffff	true	refused	169	if s.len>0x3fffffff: return 65542
-bdf.lsrk	33	1	s.len>8	true	refused	165	if s.len>8: return 65539
-bdf.lsrk	34	1	x>2147483631	false	SURVIVED	61	if x>2147483631: return 65541
-bdf.lsrk	50	1	not panel and table.len<5	true	refused	46	if not panel and table.len<5: return lx_bdf_error(tag: 1,line: 5)
-bdf.lsrk	77	1	i<line.len and lx_space(line[i])	false	SURVIVED	53	while i<line.len and lx_space(line[i]):
-bdf.lsrk	85	1	panel and (not bitmap or rows!=18 or advance>255)	false	refused	33	if panel and (not bitmap or rows!=18 or advance>255): return lx_bdf_error(tag: 9,line: number)
-bdf.lsrk	85	1	or	and	refused	30	if panel and (not bitmap or rows!=18 or advance>255): return lx_bdf_error(tag: 9,line: number)
-bdf.lsrk	96	1	not lx_fits_edge(as_i64(ascent)+as_i64(descent))	true	refused	28	if not lx_fits_edge(as_i64(ascent)+as_i64(descent)): return lx_bdf_error(tag: 13,line: number)
-bdf.lsrk	100	1	not lx_fits_edge(offset) or not lx_fits_edge(offset-as_i64(h))	true	refused	205	if not lx_fits_edge(offset) or not lx_fits_edge(offset-as_i64(h)): return lx_bdf_error(tag: 11,line: number)
-bdf.lsrk	115	1	a==0 or b==0 or c==0 or d==0	true	refused	31	if a==0 or b==0 or c==0 or d==0:
-bdf.lsrk	146	1	top>=0 and as_u32(top)<rows	false	refused	118	if top>=0 and as_u32(top)<rows: table[pos+3+as_u32(top)]=bits
-bdf.lsrk	147	1	top==2147483647	true	refused	95	if top==2147483647: return lx_bdf_error(tag: 13,line: number)
-bdf.lsrk	150	1	or	and	SURVIVED	76	if panel and (count!=95 or ascent!=13 or descent!=5 or first!=32 or bitmap): return lx_bdf_error(tag: 9,line: number+1)
-bdf.lsrk	171	1	table[pos+slot]!=0 and slot<duplicate	true	refused	144	if table[pos+slot]!=0 and slot<duplicate: duplicate=slot
-bdf.lsrk	175	1	<	<=	refused	61	while index<count:
-bdf.lsrk	176	1	index>0xffffffff-first	true	refused	40	if index>0xffffffff-first: return lx_bdf_error(tag: 13,line: number+1)
-bdf.lsrk	176	1	>	>=	SURVIVED	71	if index>0xffffffff-first: return lx_bdf_error(tag: 13,line: number+1)
-bdf.lsrk	180	1	>	>=	SURVIVED	149	if index>duplicate: actual=first+duplicate
-bdf.lsrk	184	1	table[entry]>expected and table[entry]<actual	true	SURVIVED	25	if table[entry]>expected and table[entry]<actual: actual=table[entry]
-bdf.lsrk	190	1	not lx_fits_edge(as_i64(ascent)+as_i64(descent))	true	refused	37	if not lx_fits_edge(as_i64(ascent)+as_i64(descent)): return lx_bdf_error(tag: 13,line: number+1)
-bdf.lsrk	199	1	!=	==	refused	106	if status!=0: return as_u32(status)
-bdf.lsrk	201	1	<	<=	refused	35	while i<95:
-bdf.lsrk	240	1	==	!=	SURVIVED	66	if tag==4:
-bdf.lsrk	255	1	tag==7	true	SURVIVED	45	if tag==7:
-bdf.lsrk	259	1	true	false	SURVIVED	131	let n=base_padded(x: as_u64(info[0]),hex: true,upper: true,width: 4,at: 0,edit dst: buf.as_mut_slice())
-bdf.lsrk	263	1	tag==9	false	SURVIVED	124	if tag==9:
-bdf.lsrk	270	1	tag==11	true	SURVIVED	53	if tag==11: return lx_emit(edit dst:,at: 0,s: b"attempt to subtract with overflow")
-bdf.lsrk	272	1	tag==13	true	SURVIVED	65	if tag==13: return lx_emit(edit dst:,at: 0,s: b"attempt to add with overflow")
-bdf.lsrk	273	1	==	!=	SURVIVED	48	if tag==14: return lx_emit(edit dst:,at: 0,s: b"attempt to multiply with overflow")
-bdf.lsrk	282	1	==	!=	refused	30	if tag==1: return status
-bdf.lsrk	309	1	p>0xffffffff	true	refused	42	if p>0xffffffff: return lx_bdf_error(tag: 10,line: 0)
-bdf.lsrk	310	1	p>as_u64(dst.len)	true	refused	26	if p>as_u64(dst.len): return lx_bdf_error(tag: 2,line: as_u32(p))
-bdf.lsrk	320	1	==	!=	refused	27	if done==2 or done==4 or done==5: return 3
-bdf.lsrk	324	1	tag==2	false	refused	49	if tag==2: return 5
-bdf.lsrk	327	1	done==6	true	refused	47	if done==6: return 7
+bdf.lsrk	11	1	not	(removed)	refused	151	while i<line.len and not lx_space(line[i]):
+bdf.lsrk	17	1	value< -2147483648 or value>2147483647	false	refused	67	if value< -2147483648 or value>2147483647: return 0
+bdf.lsrk	28	1	digit==16	true	refused	120	if digit==16: return 65536
+bdf.lsrk	29	1	bits>0x0fffffff	true	refused	27	if bits>0x0fffffff: return 65537
+bdf.lsrk	32	1	s.len>0x3fffffff	true	refused	153	if s.len>0x3fffffff: return 65542
+bdf.lsrk	55	1	not	(removed)	refused	56	if not panel and table.len<5: return lx_bdf_error(tag: 1,line: 5)
+bdf.lsrk	76	1	false	true	refused	37	var huge=false
+bdf.lsrk	85	1	<	<=	SURVIVED	59	if cursor<src.len: cursor+=1
+bdf.lsrk	88	1	i<line.len and lx_space(line[i])	false	refused	39	while i<line.len and lx_space(line[i]):
+bdf.lsrk	91	1	not	(removed)	refused	31	while i<line.len and not lx_space(line[i]):
+bdf.lsrk	99	1	>	>=	refused	173	if as_u64(pos)+3+as_u64(kept)>as_u64(table.len): return lx_bdf_error(tag: 1,line: pos+3+kept)
+bdf.lsrk	99	1	as_u64(pos)+3+as_u64(kept)>as_u64(table.len)	true	refused	55	if as_u64(pos)+3+as_u64(kept)>as_u64(table.len): return lx_bdf_error(tag: 1,line: pos+3+kept)
+bdf.lsrk	100	1	code<first	false	refused	104	if code<first: first=code
+bdf.lsrk	123	1	>	>=	SURVIVED	57	huge=big or low+11+3*as_u64(rows)>limit
+bdf.lsrk	124	1	not huge	false	refused	106	if not huge:
+bdf.lsrk	137	1	a==0 or b==0 or c==0 or d==0	true	refused	103	if a==0 or b==0 or c==0 or d==0:
+bdf.lsrk	137	1	a==0 or b==0 or c==0 or d==0	false	refused	53	if a==0 or b==0 or c==0 or d==0:
+bdf.lsrk	155	1	bitmap	true	refused	52	else if bitmap:
+bdf.lsrk	160	1	bits==65541	true	refused	53	if bits==65541: return lx_bdf_error(tag: 13,line: number)
+bdf.lsrk	171	1	==	!=	refused	32	if count==0: return lx_bdf_error(tag: 8,line: number+1)
+bdf.lsrk	190	1	>=	>	refused	111	if slot>=count:
+bdf.lsrk	190	1	slot>=count	true	refused	90	if slot>=count:
+bdf.lsrk	197	1	<	<=	refused	39	while index<count:
+bdf.lsrk	198	1	index>0xffffffff-first	true	refused	62	if index>0xffffffff-first: return lx_bdf_error(tag: 13,line: number+1)
+bdf.lsrk	200	1	index>duplicate or table[pos+index]==0	false	refused	118	if index>duplicate or table[pos+index]==0:
+bdf.lsrk	206	1	table[entry]>expected and table[entry]<actual	true	refused	114	if table[entry]>expected and table[entry]<actual: actual=table[entry]
+bdf.lsrk	212	1	not	(removed)	refused	38	if not lx_fits_edge(as_i64(ascent)+as_i64(descent)): return lx_bdf_error(tag: 13,line: number+1)
+bdf.lsrk	219	1	dst.len<3515	false	refused	80	if dst.len<3515: return 1
+bdf.lsrk	273	1	tag==6	false	refused	91	if tag==6:
+bdf.lsrk	276	1	info[0]==65538	true	refused	64	if info[0]==65538: return lx_emit(edit dst:,at: p,s: b"Empty }")
+bdf.lsrk	282	1	true	false	refused	193	let n=base_padded(x: as_u64(info[0]),hex: true,upper: true,width: 4,at: 0,edit dst: buf.as_mut_slice())
+bdf.lsrk	285	1	tag==8	false	refused	75	if tag==8: return lx_emit(edit dst:,at: 0,s: b"the font has a glyph")
+bdf.lsrk	311	1	==	!=	refused	46	if tag==1: return status
+bdf.lsrk	338	1	p>limit	false	refused	66	if p>limit:
+bdf.lsrk	349	1	not success	true	refused	47	if not success: return 100+done
+bdf.lsrk	350	1	done==0	false	refused	98	if done==0: return 1
+bdf.lsrk	351	1	done==1	false	SURVIVED	50	if done==1: return 2
+bdf.lsrk	355	1	tag==1	false	refused	71	if tag==1: return 4
+bdf.lsrk	355	1	==	!=	refused	79	if tag==1: return 4
+bdf.lsrk	359	1	done==6	true	refused	82	if done==6: return 7

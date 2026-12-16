@@ -25,6 +25,7 @@ python3 "$VIEWS/oracle/owners.py"
 python3 "$VIEWS/oracle/toolchain.py" verify
 if [[ ${1:-check} == build ]]; then exit; fi
 export CARGO_PROFILE_RELEASE_LTO=false
+python3 "$VIEWS/oracle/lens_wasm.py" | tee lens-wasm.log
 python3 "$VIEWS/oracle/workspace.py"
 if [[ ${1:-check} == adapter ]]; then source "$VIEWS/oracle/adapter/test.sh"; exit; fi
 cd "$VIEWS"

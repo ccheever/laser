@@ -1,8 +1,8 @@
 # List windows in exact-core-plan
 
-This is the windows group's interface plan. [Coverage](coverage.csv) and
-[research](research.md) distinguish shipped experiments from proposed
-entry points. The group borrows the parent schema, index, list options,
+[Coverage](coverage.csv) records two complete files and five partial
+files. The table maps the Rust surface to the intended K interfaces.
+The implemented subset and the remaining loans are described below. The group borrows the parent schema, index, list options,
 kept rows and mounted-region resolver in [PLAN](../PLAN.md).
 
 ## Interfaces and lifetimes
@@ -40,6 +40,41 @@ index and zero set on rejection. Reader loans end at that call.
 | Session::window_remeasures, window_quiet_interval, rearm_window_start, rearm_window_end | session_window_quiet, session_window_rearm | Borrow frame heights, current measurements, handlers and armed edges. |
 | Session::report_window, measure_window, compare_unchanged_window_items | window_feedback, session_measure_window and test control | Arm before measurement. Stage subscriptions, layout and journal before committing edge flags. |
 
+## What runs today
+
+* **Mounts** live in CpWindowsMounts. K owns the generation stack,
+  subtree traversal and exchange. The adapter copies opaque child ids
+  from a borrowed Turn and uses the K read and restore protocol to clone
+  a staged owner. Child arrays stay in document order.
+* **Wrapper nodes** use cp_windows_view and cp_windows_key. K writes
+  the declaration, kind, child count, ordered fields, text and identity
+  references, exact numeric bits and synthetic key. A Rust converter
+  builds the provider's Node and Value representations, attaches the
+  loaned children unchanged and leaves both optional labels absent.
+* **List state** uses CpWindowsZeroes, cp_windows_row, cp_windows_run,
+  cp_windows_charge, cp_list_prepare, cp_session_windows and
+  cp_session_shown_target. CpWindowsZeroes keeps at most two roots over
+  the rows group's ordered trie. Arm holds one reference. Rollback
+  drops the candidate and restores the held root. Disarm releases the
+  old root. A take enumerates ordered keys by rank before clearing.
+* **Geometry** uses cp_windows_scroll for AppKit burst and reverse
+  motion. Its caller supplies only requested endpoint prefixes.
+  cp_windows_row_window and cp_windows_evaluate use the joined index
+  and lists margin implementation. The current Cargo adapter uses the
+  Rust index and calls K for lead, trim, cut, physical bounds, width,
+  seek and feedback. The direct K index path runs in the bands suite.
+* **Forest, render and invalidation** use the budget, subscriber, dirty
+  row, enclosing change and style merge operations in their namesake
+  files. Rust still holds live windows, sorted paths, measured read
+  maps, typed payloads, occurrence callbacks and tab facts. It applies
+  the edit plan to the session. See [NOTES](NOTES.md) for missing loans.
+
+The production manifest lists 778 lines across 13 K files. Separate
+scaffolding counts exclude generated bindings, data and logs. The
+oracle has 594 lines of Rust, 476 of Python, 483 of K and 14 of
+JavaScript. The adapter directory has 358 lines of Rust and 355 of
+Python including its controls. The shell entry point has 13 lines.
+
 ## Checks
 
 Set RUST_TREE to the Exact3 checkout and use the pinned tool environment.
@@ -47,3 +82,21 @@ Run `./check.sh` for evidence and `./check.sh bench` for paired samples.
 The baseline workload is generation reuse including the wrap at u32::MAX.
 Compare optimized calls on identical words, retaining raw times and memory
 observations. This is a diagnostic with no parity claim.
+
+Run from this directory in the pinned environment. Build products
+and the disposable adapted tree live under CARGO_TARGET_DIR/cp_windows.
+Leave LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR set by the toolchain.
+
+| Command | Result |
+|---|---|
+| `./check.sh` | Reharvest in scratch, compare all committed vectors, build and run native and wasm32 tests, inject faults, check skipped calls, run Cargo twice and write evidence.json. |
+| `./check.sh replay` | Same through the replay and mutation tests. Writes replay/replay.json under the build directory. |
+| `./check.sh sweep` | Run independent kmutate samples for every file in join.txt. Optional arguments are file stems. Check each survivor against mutation-survivors.tsv. |
+| `./check.sh bench` | Regenerate the seven pairs in baseline.json. |
+
+The comparison checks every test outcome by package, suite and test
+name and compares census files byte for byte. It accepts the pinned
+census failure only when both runs have that same sole failure. The
+two Cargo exit statuses and error messages remain in evidence.json.
+A passing comparison alone gives no rung 3 credit. No test path is
+assigned to this group.

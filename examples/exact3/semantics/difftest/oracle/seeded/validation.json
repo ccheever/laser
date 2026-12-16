@@ -1,0 +1,134 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scripts_and_vectors": {
+      "oracle/group.py": "538a9070f407c5d70a238d9e12f228c99e31c6aef2362eb65280c07a54c60cc0",
+      "oracle/interface.py": "a1bd37f178a4b88174839d8314fae5ffb15bbb78ce23a57a57a44ba0e8ae4694",
+      "oracle/replies.py": "0b33eea26eb283aa449a9292374f7425584254aea63f4582b6d1079592c67243",
+      "oracle/rustlib.py": "444020431a905fa9fddd6da7a87d17278190aa6bf12d1d37ff893436f470740b",
+      "oracle/seams.py": "4e96fccecf6c896af777fe1dd5d95e8a73d6c303ae8a6b1f33de0ccd71815160",
+      "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+      "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+      "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a",
+      "validation/check.sh": "87f1680acafd9d6593eb7a660355dc7fb7061e51e147f72074cc0d0d03b453ce",
+      "validation/oracle/guards.js": "300839ebc95bdf2cb2b08b9df2248f3f36c99d98052420c359b3221f19dc1512",
+      "validation/oracle/replay.lsrk": "225ee1eaaf1f66aeaea1b742253777bd4378d326abddbb3204a34a57266028c0",
+      "validation/oracle/spec.py": "9f16c313a5a4fe33e20e39ed32735b77020ddfb900b00e1b3644773195aa7c1f",
+      "validation/oracle/vectors.txt": "0ff993f4986af457177ca6b33e5233dc65f252e2c61a99570f52c63377777b4f",
+      "validation/order": "e99129229d7d99021e2337c3228392c267a64ebcdb4ffd870f8960f25e748355",
+      "validation/verdict.lsrk": "f893bd6231c525919a063eda88d7e891d0139158c262d447d5e65f128b1348c3"
+    },
+    "staged": {
+      "test.lsrk": "c7cd538458f2f3e816618f3500666c9ec81ee12cd91fb913dbdb08d2436286dc",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "shared.lsrk": "39321ca65f332809e260b9490e25610f7914e8adb316e49e75c6449ccec360c5"
+    },
+    "faults": [
+      [
+        "not flat or dt_compare_project",
+        "flat or dt_compare_project"
+      ],
+      [
+        "word: b\"ran \"):\n\t\t\tif not flat",
+        "word: b\"run \"):\n\t\t\tif not flat"
+      ],
+      [
+        "if err!=0",
+        "if err==0"
+      ],
+      [
+        "if structure!=0",
+        "if structure==0"
+      ],
+      [
+        "if runner and",
+        "if not runner and"
+      ],
+      [
+        "if i>=boundary",
+        "if i>boundary"
+      ],
+      [
+        "word: b\"#types \"",
+        "word: b\"#typos \""
+      ],
+      [
+        "word: b\"#struct \"",
+        "word: b\"#struck \""
+      ],
+      [
+        "if body[i]==96",
+        "if body[i]==95"
+      ],
+      [
+        "if c==44: comma",
+        "if c==59: comma"
+      ],
+      [
+        "tag==0x424f5448",
+        "tag==0x424f5449"
+      ],
+      [
+        "tag==0x535452554354",
+        "tag==0x535452554355"
+      ],
+      [
+        "if colon: job[7]=1",
+        "if colon: job[7]=0"
+      ],
+      [
+        "if comma: job[3]=1",
+        "if comma: job[3]=0"
+      ],
+      [
+        "if quoted: job[2]=1",
+        "if quoted: job[2]=0"
+      ],
+      [
+        "job[1]-=as_u64(s.len)",
+        "job[1]-=0"
+      ],
+      [
+        "if suffix: job[2]=1",
+        "if suffix: job[2]=0"
+      ],
+      [
+        "if c!=32 or word==0",
+        "if c!=32 and word==0"
+      ],
+      [
+        "as_u32(bytes[i])&15",
+        "as_u32(bytes[i])&14"
+      ],
+      [
+        "requires bytes.len<=dst.len/2",
+        "requires bytes.len<dst.len/2"
+      ]
+    ]
+  },
+  "failures": [
+    "laser_test_dt_validation_16 status=0 result=18",
+    "laser_test_dt_validation_16 status=0 result=18",
+    "laser_test_dt_validation_16 status=0 result=18",
+    "laser_test_dt_validation_16 status=0 result=18",
+    "laser_test_dt_validation_16 status=0 result=18",
+    "laser_test_dt_validation_20 status=1 result=4294967295",
+    "laser_test_dt_validation_44 status=0 result=48",
+    "laser_test_dt_validation_40 status=0 result=44",
+    "laser_test_dt_validation_0 status=0 result=3",
+    "laser_test_dt_validation_4 status=0 result=5",
+    "laser_test_dt_validation_0 status=1 result=4294967295",
+    "laser_test_dt_validation_4 status=0 result=5",
+    "laser_test_dt_lower_wide_offset status=0 result=3",
+    "laser_test_dt_validation_4 status=0 result=5",
+    "laser_test_dt_validation_0 status=0 result=3",
+    "laser_test_dt_lower_wide_offset status=0 result=5",
+    "laser_test_dt_validation_0 status=0 result=3",
+    "laser_test_dt_validation_4 status=0 result=5",
+    "laser_test_dt_validation_0 status=0 result=3",
+    "laser_test_dt_validation_0 status=4 result=4294967295"
+  ],
+  "sha256": "43495677bf4291bda47f2a59a9636ed5c2af98adb0df3fcf49af12c5b86b978a"
+}

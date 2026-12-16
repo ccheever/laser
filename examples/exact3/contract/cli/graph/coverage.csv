@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/sources.rs,1479,src,untouched,0,,graph
-contract/cli/src/sources/data.rs,674,src,untouched,0,,graph
-contract/cli/src/sources/load.rs,240,src,untouched,0,,graph
-contract/cli/src/sources/static_data.rs,281,src,untouched,0,,graph
-contract/cli/src/sources/tail.rs,290,src,untouched,0,,graph
-contract/cli/tests/it/dataset.rs,461,test,untouched,0,,graph
-contract/cli/tests/it/locals.rs,208,test,untouched,0,,graph
+contract/cli/src/sources.rs,1479,src,partial,2,sources.lsrk walk.lsrk,design and binding choices plus load stages. Missing member and scope providers
+contract/cli/src/sources/data.rs,674,src,partial,2,data.lsrk,TS candidate order and module binding decisions. OXC and package resolution remain Rust
+contract/cli/src/sources/load.rs,240,src,partial,2,load.lsrk walk.lsrk,digests plus resolved DFS over supplied documents. Declaration and parse callbacks remain Rust
+contract/cli/src/sources/static_data.rs,281,src,partial,2,static_data.lsrk,path and canonical checks plus cache publication. Rust still walks units and reads files
+contract/cli/src/sources/tail.rs,290,src,partial,2,tail.lsrk,typed graph publication from frozen inputs. Missing live design folding and library providers
+contract/cli/tests/it/dataset.rs,461,test,partial,0,load.lsrk,all ten cases captured. Dataset and hatches still need lowering and runner
+contract/cli/tests/it/locals.rs,208,test,partial,0,load.lsrk,all six cases captured. Lexical scope and press effects still need types and runner

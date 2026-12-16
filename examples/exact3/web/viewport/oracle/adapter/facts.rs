@@ -18,7 +18,7 @@ pub fn comparison(m:&mut Vec<u32>,s:&mut String,field:u32,op:exact_plan::Opcode,
     m.extend([field,op,kind,a,b,holds]);
 }
 
-pub fn facts(reads:&Reads,guard:bool,m:&mut Vec<u32>,s:&mut String)->u32 {
+pub fn facts(reads:&Reads,guard:bool,m:&mut Vec<u32>,s:&mut String,ranges:&mut Vec<(usize,usize)>)->u32 {
     let mut whole=0;
     let baked=Viewport::default();
     let selected=mask(reads);
@@ -34,7 +34,9 @@ pub fn facts(reads:&Reads,guard:bool,m:&mut Vec<u32>,s:&mut String)->u32 {
                         sample.preferences.pointer=p;
                         v.holds(&sample)
                     }));
+                    let start=s.len();
                     comparison(m,s,field,v.op,&v.constant,holds);
+                    ranges.push((start,s.len()-start));
                 }
             } else {whole|=1<<i}
         } else if let Some(values)=reads.media_for(name) {

@@ -39,7 +39,10 @@ fn slots_case(name: &str, source: &str, variant: u32) {
     let (mut plan, map) = contract::compile_path_mapped(&path).unwrap();
     let mut files = SourceFiles::new();
     if variant != 3 {
-        files.insert(path, (source, contract_syntax::parse(source).unwrap()));
+        files.insert(
+            path.clone(),
+            (source, contract_syntax::parse(source).unwrap()),
+        );
     }
     if variant == 1 {
         plan.slots[0].late = true;
@@ -81,6 +84,7 @@ fn slots_case(name: &str, source: &str, variant: u32) {
             ]
         })
         .collect();
+    exclusion_cases(&compiled, &domain, &path, &derives);
     let mut answers = Vec::new();
     for code in checks {
         let decoded = compiled.value_instruction(code);
@@ -125,4 +129,44 @@ fn domain_cases() {
             }
         }
     }
+}
+
+fn exclusion_cases(compiled: &Compiled<'_>, domain: &IdSlots, path: &Path, derives: &[u32]) {
+    let (words, bytes) = edit_views(compiled.plan);
+    let mut slot_rows = Vec::new();
+    let mut text = Vec::<u8>::new();
+    for (slot, values) in projected(domain) {
+        slot_rows.extend([slot, 1, 0, 0]);
+        for s in values {
+            slot_rows.extend([slot, 0, text.len() as u32, s.len() as u32]);
+            text.extend(s.as_bytes());
+        }
+    }
+    let views = UseViews::new(compiled.plan);
+    let mut cases = Vec::new();
+    let mut heads = vec![Span::point(999, 3)];
+    for n in 0..compiled.plan.nodes.len() {
+        if let Some((_, (head, _))) = compiled.map.node(n) {
+            heads.push(head);
+        }
+    }
+    for head in heads {
+        let sites = edit_sites(compiled, path, head);
+        let answers: Vec<_> = sites
+            .chunks_exact(2)
+            .map(|p| views.resolve(NodesId(p[0]), None).map(|v| v.test_id()))
+            .collect();
+        for id in ["one", "other", "save"] {
+            cases.push(serde_json::json!([
+                sites,
+                answers,
+                id,
+                compiled.excludes_id(path, head, id, domain)
+            ]));
+        }
+    }
+    println!(
+        "{}",
+        serde_json::json!(["exclude", words, bytes, derives, slot_rows, text, cases])
+    );
 }

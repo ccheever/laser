@@ -1,0 +1,5 @@
+caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.20.0/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node@24/24.20.0/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.04s.

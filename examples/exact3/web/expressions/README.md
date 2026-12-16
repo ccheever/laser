@@ -133,7 +133,9 @@ After building this library, ./check.sh controls-linked repeats the
 comparison with the cached Cargo test dependencies on Linux.
 The reference test binary is located through Cargo's JSON artifacts.
 The resource patch differential also runs via `./check.sh compare-turns`
-after the native library is built.
+after the native library is built. After the full build, `./check.sh wasm`
+replays the current Wasm probes on both artifacts and records their
+hashes and counts in oracle/wasm-replay.json.
 The generated comparison uses the original plan APIs, template printer,
 serde_json, quote, text, status and hook implementations as references.
 The adapter has no serde derives. Number results here are text, including
@@ -142,6 +144,6 @@ including both signed zeros. The controls first require the unchanged
 bindings to pass, then return success without writing output at each
 tested binding and require a failing result from that same comparison.
 
-The scaffold contains 355 Rust adapter lines and 3,031 harness lines
+The scaffold contains 354 Rust adapter lines and 3,208 harness lines
 including check.sh, Python, Rust, Node and K replay source. Counts exclude
 test data, generated bindings, evidence and diagnostics.

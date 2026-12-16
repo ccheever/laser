@@ -1,0 +1,128 @@
+// A template with one numeric interpolation stored in a shaped object,
+// or a captured counter followed by a string method invocation.
+const JIC_OBJECT_BODY:Slice[u8]=b"\x72\x03\x0c\x02\x04\x00\x58\x04\x25\x02\x04\x01\x10\x03\x03\x04\x86\x01\x00\x4c\x01\x00\x03\x00\x01"
+const JIC_CAPTURE:Slice[u8]=b"\x03\x03\x53\x01\x03\x53\x02\x03\x97\x04\x00\x00\x72\x05\x00\x8c\x06\x06\x02\xa2\x04\x05\x06\x25\x81\x05\x04\x00\x7f\x06\x05\x09\x01\x72\x07\x0c\xa2\x04\x06\x07\x28\x58\x05\x10\x00\x04\x01\x8c\x03\x05\x01\x55\x02\x03"
+const JIC_COUNTER_BODY:Slice[u8]=b"\x52\x01\x00\x54\x03\x01\x23\x02\x03\x00\x55\x01\x02\x72\x02\x0d\x54\x03\x01\x58\x03\x25\x02\x03\x01\x10\x02\x02\x03\x72\x03\x0e\x10\x02\x02\x03\x83\x03\x00\x0a\x00\x58\x03\x25\x02\x03\x01\x10\x02\x02\x03\x00\x02"
+
+// Reject escapes and nested substitutions. Keep the literal bytes verbatim.
+const JIC_LENGTH_SUM:Slice[u8]=b"\x52\x01\x00\x54\x03\x01\x23\x02\x03\x00\x55\x01\x02\x4b\x02\x00\x08\x03\x00\x14\x02\x02\x03\x54\x03\x01\x11\x02\x02\x03\x00\x02"
+
+fn jic_literal(s:Slice[u8], start:u32) -> u32:
+  facets no_gc, fuel
+  var p=start
+  while p<s.len and s[p]!=36:
+    if s[p]<32 or s[p]==92 or s[p]==96: return start
+    p+=1
+  if p-start>100: return start
+  return p
+
+fn jic_ascii(s:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<s.len:
+    if s[i]>=128 or s[i]==13: return false
+  return true
+
+fn jic_template(name,s:Slice[u8], edit dst:Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not jic_ascii(s): return JIC_EXTERNAL
+  var p:u32=0
+  var init=JA_BAD
+  var lo:u32=0
+  var hi:u32=0
+  if jic_eat(s:,edit pos:p,word:b"let "):
+    lo=p
+    p=jic_ident(s:,start:p)
+    hi=p
+    if hi==lo or jic_reserved(key:s.tail(lo).take(hi-lo)): return JIC_EXTERNAL
+    if not jic_eat(s:,edit pos:p,word:b"= "): return JIC_EXTERNAL
+    if p==s.len or s[p]<48 or s[p]>57: return JIC_EXTERNAL
+    init=as_u32(s[p])-48
+    p+=1
+    if not jic_eat(s:,edit pos:p,word:b";"): return JIC_EXTERNAL
+  let cell=s.tail(lo).take(hi-lo)
+  let fnpos=jic_skip(s:,start:p)+7
+  if not jic_eat(s:,edit pos:p,word:b"export function "): return JIC_EXTERNAL
+  let begin=p
+  p=jic_ident(s:,start:p)
+  let key=s.tail(begin).take(p-begin)
+  if key.len==0 or jic_reserved(key:) or base_compare(a:key,b:cell)==0: return JIC_EXTERNAL
+  if not jic_eat(s:,edit pos:p,word:b"("): return JIC_EXTERNAL
+  let param=p
+  p=jic_ident(s:,start:p)
+  let arg=s.tail(param).take(p-param)
+  if arg.len==0 or jic_reserved(key:arg) or base_compare(a:arg,b:cell)==0: return JIC_EXTERNAL
+  var lines:FixedArray[u8,16]=fixed_new()
+  var loc=JicLocation(at:0,line:1,col:1,used:0)
+  if not jic_loc(s:,stop:fnpos,pc:0,edit loc:,edit lines:lines.as_mut_slice()): return JIC_EXTERNAL
+  if init==JA_BAD:
+    if not jic_eat(s:,edit pos:p,word:b": number): { "): return JIC_EXTERNAL
+    let fieldpos=p
+    p=jic_ident(s:,start:p)
+    let field=s.tail(fieldpos).take(p-fieldpos)
+    if field.len==0 or field.len>100 or base_compare(a:field,b:b"__proto__")==0: return JIC_EXTERNAL
+    if not jic_eat(s:,edit pos:p,word:b": string } {"): return JIC_EXTERNAL
+    if not jic_eat(s:,edit pos:p,word:b"return { "): return JIC_EXTERNAL
+    if not jic_eat(s:,edit pos:p,word:field): return JIC_EXTERNAL
+    if not jic_eat(s:,edit pos:p,word:b": \x60"): return JIC_EXTERNAL
+    if not jic_loc(s:,stop:p-1,pc:6,edit loc:,edit lines:lines.as_mut_slice()): return JIC_EXTERNAL
+    let from=p
+    p=jic_literal(s:,start:p)
+    if p==from: return JIC_EXTERNAL
+    let literal=s.tail(from).take(p-from)
+    if not jic_eat(s:,edit pos:p,word:b"${"): return JIC_EXTERNAL
+    if not jic_eat(s:,edit pos:p,word:arg): return JIC_EXTERNAL
+    if not jic_eat(s:,edit pos:p,word:b"}\x60 };"): return JIC_EXTERNAL
+    if not jic_eat(s:,edit pos:p,word:b"}") or jic_skip(s:,start:p)!=s.len: return JIC_EXTERNAL
+    return jic_encode(name:,key:,value:5,literal:,body:JIC_OBJECT_BODY,lines:lines.as_slice().take(loc.used),field:,init:,edit dst:)
+  let numeric=jic_eat(s:,edit pos:p,word:b": string): number {")
+  if not numeric and not jic_eat(s:,edit pos:p,word:b": string): string {"): return JIC_EXTERNAL
+  if not jic_eat(s:,edit pos:p,word:cell): return JIC_EXTERNAL
+  if not jic_loc(s:,stop:p-cell.len,pc:6,edit loc:,edit lines:lines.as_mut_slice()): return JIC_EXTERNAL
+  if not jic_eat(s:,edit pos:p,word:b"+= "): return JIC_EXTERNAL
+  if p==s.len or s[p]<49 or s[p]>57: return JIC_EXTERNAL
+  let inc=as_u32(s[p])-48
+  p+=1
+  if not jic_eat(s:,edit pos:p,word:b";"): return JIC_EXTERNAL
+  if numeric:
+    if not jic_eat(s:,edit pos:p,word:b"return "): return JIC_EXTERNAL
+    if p==s.len or not jic_name(s[p]): return JIC_EXTERNAL
+    if not jic_loc(s:,stop:p,pc:7,edit loc:,edit lines:lines.as_mut_slice()): return JIC_EXTERNAL
+    if not jic_eat(s:,edit pos:p,word:arg): return JIC_EXTERNAL
+    if not jic_eat(s:,edit pos:p,word:b".length * "): return JIC_EXTERNAL
+    if p==s.len or s[p]<50 or s[p]>57: return JIC_EXTERNAL
+    let factor=as_u32(s[p])-48
+    p+=1
+    if not jic_eat(s:,edit pos:p,word:b"+ "): return JIC_EXTERNAL
+    if not jic_eat(s:,edit pos:p,word:cell): return JIC_EXTERNAL
+    if not jic_eat(s:,edit pos:p,word:b";"): return JIC_EXTERNAL
+    if not jic_eat(s:,edit pos:p,word:b"}") or jic_skip(s:,start:p)!=s.len: return JIC_EXTERNAL
+    var ops:FixedArray[u8,32]=fixed_new()
+    let len=ja_put(edit dst:ops.as_mut_slice(),pos:0,text:JIC_LENGTH_SUM)
+    ops[9]=as_u8(inc)
+    ops[18]=as_u8(factor)
+    return jic_encode(name:,key:,value:4,literal:b"",body:ops.as_slice().take(len),lines:lines.as_slice().take(loc.used),field:b"",init:,edit dst:)
+  // The compact string template uses method atom 10.
+  if jic_atom(key:)!=6: return JIC_EXTERNAL
+  if not jic_eat(s:,edit pos:p,word:b"return \x60${"): return JIC_EXTERNAL
+  if not jic_loc(s:,stop:p-3,pc:13,edit loc:,edit lines:lines.as_mut_slice()): return JIC_EXTERNAL
+  if not jic_eat(s:,edit pos:p,word:cell): return JIC_EXTERNAL
+  if not jic_eat(s:,edit pos:p,word:b"}"): return JIC_EXTERNAL
+  let sep=p
+  p=jic_literal(s:,start:p)
+  if p==sep: return JIC_EXTERNAL
+  let literal=s.tail(sep).take(p-sep)
+  if not jic_eat(s:,edit pos:p,word:b"${"): return JIC_EXTERNAL
+  if not jic_eat(s:,edit pos:p,word:arg): return JIC_EXTERNAL
+  let start=p-arg.len
+  let diff=start-loc.at
+  if diff>63: return JIC_EXTERNAL
+  if base_find(s:s.tail(loc.at).take(diff),needle:b"\n",start:0)>=0: return JIC_EXTERNAL
+  if not jic_loc(s:,stop:start,pc:17,edit loc:,edit lines:lines.as_mut_slice()): return JIC_EXTERNAL
+  if not jic_eat(s:,edit pos:p,word:b".toUpperCase()}\x60;"): return JIC_EXTERNAL
+  if not jic_eat(s:,edit pos:p,word:b"}") or jic_skip(s:,start:p)!=s.len: return JIC_EXTERNAL
+  lines[loc.used]=5
+  lines[loc.used+1]=as_u8(diff*2-1)
+  var body:FixedArray[u8,64]=fixed_new()
+  let n=ja_put(edit dst:body.as_mut_slice(),pos:0,text:JIC_COUNTER_BODY)
+  body[9]=as_u8(inc)
+  return jic_encode(name:,key:,value:4,literal:,body:body.as_slice().take(n),lines:lines.as_slice().take(loc.used+2),field:b"",init:,edit dst:)

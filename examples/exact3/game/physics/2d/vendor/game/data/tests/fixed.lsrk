@@ -58,3 +58,28 @@ pub fn test_gd_last() -> bool:
 	if over.written!=5 or over.tag!=3 or not slot.eq_at(0,b"E0002"): return false
 	let trap=gd_last(state: over, event: 5, data: b"", edit slot: slot.as_mut_slice())
 	return trap.tag==4 and trap.written==5
+
+@export_abi
+pub fn test_gd_limits() -> bool:
+	var pool: FixedArray[u64, 3]=fixed_new()
+	if gd_live(pool: pool.as_slice(), token: 4294967297): return false
+	pool[0]=18446744073709551615
+	if gd_retain(edit pool: pool.as_mut_slice(), token: 0): return false
+	if not gd_limit(4294967295) or gd_limit(4294967296): return false
+	let max=gd_seq_op(len: GD_NONE, cap: GD_NONE, op: 1)
+	if max.code!=6 or max.ty!=4294967296 or max.pos!=GD_NONE: return false
+	if gd_capacity(len: 2, cap: 2).code!=0: return false
+	let over=gd_capacity(len: 3, cap: 2)
+	return over.code==6 and over.at==2 and over.why==3
+
+@export_abi
+pub fn test_gd_refusal_ranges() -> bool:
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	let bad=gd_refusal(edit dst: bytes.as_mut_slice(), pos: 0, code: b"\xff", nested: true)
+	if bad!=GD_NONE: return false
+	let ok=gd_refusal(edit dst: bytes.as_mut_slice(), pos: 0, code: b"E0002", nested: true)
+	if ok!=6 or bytes.at(0)!=5: return false
+	let inf=gd_clamp32(x: 1, lo: 0xff800000, hi: 0x7f800000)
+	let low=gd_clamp32(x: 1, lo: 0xff800001, hi: 0x7f800000)
+	let high=gd_clamp32(x: 1, lo: 0xff800000, hi: 0x7f800001)
+	return inf.code==0 and inf.bits==1 and low.code==10 and high.code==10

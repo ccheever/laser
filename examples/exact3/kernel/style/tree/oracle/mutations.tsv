@@ -147,3 +147,76 @@ font_parent	if parent: return inherited	if not parent: return inherited
 font_computed	if own: return resolved	if not own: return resolved
 scheme_light	if scheme==1: return 1	if scheme==1: return 3
 scheme_dark	if scheme==2: return 3	if scheme==2: return 1
+boot_font	rootFontBits: 0x41800000	rootFontBits: 0x41000000
+boot_density	displayScaleBits: 0x3f800000	displayScaleBits: 0x40000000
+configure_invalid	change==0 or mask.len!=4	change==0 and mask.len!=4
+configure_scale	settings.displayScaleBits=f32_to_bits(px)	settings.displayScaleBits=0
+configure_font	settings.rootFontBits=f32_to_bits(px)	settings.rootFontBits=0
+configure_medium	if change==2: mask[1]	if change==1: mask[1]
+configure_keep	mask[1]=mask[1]|1	mask[1]=1
+transfer_source	(source[at]&bit)==0	(source[at]&bit)!=0
+transfer_limit	id>=256 or source.len!=4	id>256 or source.len!=4
+transfer_word	let at=id>>6	let at=id>>5
+transfer_bit	selected[at]=bit	selected[at]=1
+match_first	if first: return 2	if not first: return 2
+match_absent	if not ks_tree_matches(present:,s: text,query:):	if ks_tree_matches(present:,s: text,query:):
+select_depth	for pos in 0..<12:	for pos in 0..<11:
+select_end	if row.tag==0: return false	if row.tag==0: return true
+select_match	if row.payload==id: return true	if row.payload!=id: return true
+select_bare	if bare: active=0	if not bare: active=0
+select_limit	let slot=ks_tree_first_start(state: active,named:,after:)	let slot=ks_tree_first_start(state: active,named: false,after:)
+select_chain	if ks_tree_has_initial(slot:,id:): return slot	if not ks_tree_has_initial(slot:,id:): return slot
+select_progress	after=slot	after=0
+cache_zero	pos==0 or styles>256	pos!=0 or styles>256
+cache_limit	styles>256	styles>=256
+cache_owner	if (slot>>31)!=0:	if (slot>>31)==0:
+cache_bound	if pos>styles:	if pos>=styles:
+cache_root	key: (as_u64(root)<<32)|1	key: (as_u64(root)<<31)|1
+cache_style	first: pos-1,count: styles	first: pos,count: styles
+cache_static	if pos>styles*4:	if pos>=styles*4:
+cache_column	if column==1: return invalid	if column!=1: return invalid
+cache_index	first: index>>2,count: styles*4	first: index>>1,count: styles*4
+cache_count	count: styles*4	count: styles*3
+snap_src	source.len!=4 or head.len!=4	source.len==4 or head.len!=4
+snap_head	source.len!=4 or head.len!=4	source.len!=4 or head.len==4
+snap_records	n>records.len/2	n>records.len
+snap_edges	used>links.len	used<links.len
+snap_docs	count>documents.len	count<documents.len
+snap_spare	let words=n*2	let words=n*3
+snap_index	if index.len<words:	if index.len<=words:
+snap_capacity	if edges.len<used:	if edges.len<=used:
+snap_roots	if roots.len<count:	if roots.len<=count:
+snap_dirty	for j in 0..<index.len: index[j]=0	for j in 0..<index.len: index[j]=1
+snap_slot	edit index:,id:,slot: 1+i): return invalid	edit index:,id:,slot: i): return invalid
+snap_node	nodes[i]=records[i]	nodes[i]=0
+snap_edge	edges[i]=links[i]	edges[i]=0
+snap_root	roots[i]=documents[i]	roots[i]=0
+snap_publish	head[2]=count	head[2]=used
+page_flag	(flags&bit)!=0	(flags&bit)==0
+page_absent	if meta.len!=9:	if meta.len==9:
+page_columns	page.cols=shape&255	page.cols=shape&254
+page_rows	page.rows=(shape>>8)&255	page.rows=(shape>>7)&255
+page_grid	if count!=0: page.segments=0	if count==0: page.segments=0
+page_safe	top: meta[0],right: meta[1]	top: meta[1],right: meta[0]
+page_bottom	bottom: meta[2],left: meta[3]	bottom: meta[3],left: meta[2]
+page_width	page.viewportWidthBits=meta[5]	page.viewportWidthBits=meta[6]
+page_height	page.viewportHeightBits=meta[6]	page.viewportHeightBits=meta[5]
+page_rem	page.rootFontSizeBits=meta[7]	page.rootFontSizeBits=meta[5]
+page_border	page.cellBorders=flags&1	page.cellBorders=flags&2
+page_space	page.cellSpaces=(flags>>1)&1	page.cellSpaces=(flags>>2)&1
+page_fonts	page.buttonFonts=ks_tree_optional(flags:,bit: 16)	page.buttonFonts=ks_tree_optional(flags:,bit: 8)
+page_screen	page.screen=ks_tree_optional(flags:,bit: 32)	page.screen=ks_tree_optional(flags:,bit: 64)
+page_region	page.regions=ks_tree_optional(flags:,bit: 64)	page.regions=ks_tree_optional(flags:,bit: 128)
+page_local	page.local=ks_tree_optional(flags:,bit: 512)	page.local=ks_tree_optional(flags:,bit: 256)
+page_previous	let previous=page.cols|(page.rows<<8)	let previous=page.cols|(page.rows<<7)
+page_update	shape:,count: nextCount	shape:,count: oldCount
+refused_key	let invalid=KsRequest(op: 0,key: 0,first: 0,count: 0)	let invalid=KsRequest(op: 0,key: 1,first: 0,count: 0)
+refused_first	let invalid=KsRequest(op: 0,key: 0,first: 0,count: 0)	let invalid=KsRequest(op: 0,key: 0,first: 1,count: 0)
+refused_count	let invalid=KsRequest(op: 0,key: 0,first: 0,count: 0)	let invalid=KsRequest(op: 0,key: 0,first: 0,count: 1)
+snapshot_exact_records	n>records.len/2	n>=records.len/2
+snapshot_exact_links	used>links.len	used>=links.len
+snapshot_exact_roots	count>documents.len	count>=documents.len
+page_zero_top	if meta.len!=9: return ks_environment_new(top: 0,right: 0,bottom: 0,left: 0)	if meta.len!=9: return ks_environment_new(top: 1,right: 0,bottom: 0,left: 0)
+page_zero_right	if meta.len!=9: return ks_environment_new(top: 0,right: 0,bottom: 0,left: 0)	if meta.len!=9: return ks_environment_new(top: 0,right: 1,bottom: 0,left: 0)
+page_zero_bottom	if meta.len!=9: return ks_environment_new(top: 0,right: 0,bottom: 0,left: 0)	if meta.len!=9: return ks_environment_new(top: 0,right: 0,bottom: 1,left: 0)
+page_zero_left	if meta.len!=9: return ks_environment_new(top: 0,right: 0,bottom: 0,left: 0)	if meta.len!=9: return ks_environment_new(top: 0,right: 0,bottom: 0,left: 1)

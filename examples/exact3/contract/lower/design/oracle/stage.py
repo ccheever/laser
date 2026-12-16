@@ -4,12 +4,13 @@ import os, shutil
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'lower_design'
 work.mkdir(exist_ok=True,parents=True)
 os.environ['TMPDIR'] = str(work)
-tree = Path(os.environ['RUST_TREE']).resolve()
+tree = Path(os.environ['RUST_TREE']).resolve() if os.environ.get('RUST_TREE') else None
 overlay = work / 'overlay'
 lower = overlay / 'contract/lower'
 oracle = Path(__file__).resolve().parent
 
 def stage():
+    if tree is None: raise SystemExit('set RUST_TREE to the Exact3 checkout')
     # Mirror the workspace structure for relative paths, fixtures and build scripts.
     # Only the lower package receives new files.
     if (overlay/'.source').exists() and (overlay/'.source').read_text()==str(tree):

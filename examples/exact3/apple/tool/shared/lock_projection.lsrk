@@ -1,0 +1,51 @@
+from "reader.lsrk" import base_toml_get
+from "map.lsrk" import base_toml_remove
+from "render.lsrk" import base_toml_render
+
+// All offsets are into the same successfully parsed, sorted TOML v2
+// tape. Removing a table child preserves the array's source order.
+pub record AtLockRecord:
+	status: u32
+	name: u32
+	version: u32
+	source: u32
+
+// Detach package, omit unused patches and keep all other common
+// data. Zero means the required package array was absent or invalid.
+pub fn at_lock_project_common(edit events: Slice[u32], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires events.len>=16
+	let package=base_toml_get(events:, text:, parent: 0, key: b"package")
+	if events[package]!=5 and events[package]!=6: return 0
+	let detached=base_toml_remove(edit events:, text:, parent: 0, key: b"package")
+	let patch=base_toml_get(events:, text:, parent: 0, key: b"patch")
+	if patch!=0 and events[patch]<=4:
+		let unused=base_toml_remove(edit events:, text:, parent: patch, key: b"unused")
+		if events[patch+8]==0:
+			let removed=base_toml_remove(edit events:, text:, parent: 0, key: b"patch")
+	return as_u32(detached)
+
+pub fn at_lock_project_package(edit events: Slice[u32], text: Slice[u8], node: u32) -> AtLockRecord:
+	facets no_gc, fuel
+	requires node<events.len
+	var row=AtLockRecord(status: 1, name: 0, version: 0, source: 0)
+	if node==0 or events[node]>4: return row
+	row.status=2
+	row.name=base_toml_get(events:, text:, parent: node, key: b"name")
+	if events[row.name]!=14: return row
+	row.status=3
+	row.version=base_toml_get(events:, text:, parent: node, key: b"version")
+	if events[row.version]!=14: return row
+	row.status=4
+	row.source=base_toml_get(events:, text:, parent: node, key: b"source")
+	if row.source!=0 and events[row.source]!=14: return row
+	let removed=base_toml_remove(edit events:, text:, parent: node, key: b"dependencies")
+	row.status=0
+	return row
+
+// A short loan returns the required byte count. Hash only a full
+// render. Zero is the common document, a child is one package.
+pub fn at_lock_document(events: Slice[u32], text: Slice[u8], node: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	requires node<events.len
+	return base_toml_render(events:, text:, node:, document: true, edit dst:)

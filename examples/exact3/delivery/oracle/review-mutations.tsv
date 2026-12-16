@@ -1,0 +1,13 @@
+review_id	original	replacement	failed_wasm_test
+A1	distance>18446744073709551615-base	distance>=18446744073709551615-base	laser_test_del_assets_38
+A2	ch<160	ch<=160	laser_test_del_assets_16
+A3	at-pos<width	at-pos<=width	laser_test_del_assets_24
+A4	j[1]>=64	j[1]>64	laser_test_del_staging_guards
+A6	(state[1]-state[0])/2	(state[1]-state[0]+1)/2	laser_test_del_wide_lookup
+C1	i<n/2	i<(n-1)/2	laser_test_del_union
+C2	if n>sorted:	if n>sorted+1:	laser_test_del_collection_7
+C3	done==5 and status==0	done==5	laser_test_del_pruning_errors
+C6	b>57	b>58	laser_test_del_collection_21
+C7	if more: return 2	if more: return 1	laser_test_del_sweep_pages
+D1	if status>1: op=5	if status>2: op=5	laser_test_del_entries
+D2	status==1 and kind==2: return 11	status==1 and kind>=2: return 11	laser_test_del_directory_protocol

@@ -1,3 +1,351 @@
+gm_test_cell(held: false,owned: false,incoming: false,op: 0,serial: 9,bits: 9223372036854775808,release: 0,stored: false,next: 0)
+gm_test_cell(held: false,owned: false,incoming: false,op: 1,serial: 9,bits: 9223372036854775808,release: 0,stored: true,next: 8)
+gm_test_cell(held: false,owned: false,incoming: false,op: 2,serial: 9,bits: 9223372036854775808,release: 0,stored: true,next: 9)
+gm_test_cell(held: true,owned: false,incoming: false,op: 0,serial: 9,bits: 9223372036854775808,release: 1,stored: false,next: 0)
+gm_test_cell(held: true,owned: false,incoming: false,op: 1,serial: 9,bits: 9223372036854775808,release: 1,stored: true,next: 8)
+gm_test_cell(held: true,owned: false,incoming: false,op: 2,serial: 9,bits: 9223372036854775808,release: 1,stored: true,next: 9)
+gm_test_cell(held: false,owned: true,incoming: false,op: 0,serial: 9,bits: 9221120237041108225,release: 0,stored: false,next: 0)
+gm_test_cell(held: false,owned: true,incoming: false,op: 1,serial: 9,bits: 9221120237041108225,release: 0,stored: true,next: 8)
+gm_test_cell(held: false,owned: true,incoming: false,op: 2,serial: 9,bits: 9221120237041108225,release: 0,stored: true,next: 9)
+gm_test_cell(held: true,owned: true,incoming: false,op: 0,serial: 9,bits: 9221120237041108225,release: 2,stored: false,next: 0)
+gm_test_cell(held: true,owned: true,incoming: false,op: 1,serial: 9,bits: 9221120237041108225,release: 2,stored: true,next: 8)
+gm_test_cell(held: true,owned: true,incoming: false,op: 2,serial: 9,bits: 9221120237041108225,release: 2,stored: true,next: 9)
+gm_test_cell(held: false,owned: false,incoming: true,op: 0,serial: 18446744073709551615,bits: 9223372036854775808,release: 0,stored: false,next: 0)
+gm_test_cell(held: false,owned: false,incoming: true,op: 1,serial: 18446744073709551615,bits: 9223372036854775808,release: 0,stored: true,next: 8)
+gm_test_cell(held: false,owned: false,incoming: true,op: 2,serial: 18446744073709551615,bits: 9223372036854775808,release: 0,stored: true,next: 18446744073709551615)
+gm_test_cell(held: true,owned: false,incoming: true,op: 0,serial: 18446744073709551615,bits: 9223372036854775808,release: 1,stored: false,next: 0)
+gm_test_cell(held: true,owned: false,incoming: true,op: 1,serial: 18446744073709551615,bits: 9223372036854775808,release: 1,stored: true,next: 8)
+gm_test_cell(held: true,owned: false,incoming: true,op: 2,serial: 18446744073709551615,bits: 9223372036854775808,release: 1,stored: true,next: 18446744073709551615)
+gm_test_cell(held: false,owned: true,incoming: true,op: 0,serial: 18446744073709551615,bits: 9221120237041108225,release: 0,stored: false,next: 0)
+gm_test_cell(held: false,owned: true,incoming: true,op: 1,serial: 18446744073709551615,bits: 9221120237041108225,release: 0,stored: true,next: 8)
+gm_test_cell(held: false,owned: true,incoming: true,op: 2,serial: 18446744073709551615,bits: 9221120237041108225,release: 0,stored: true,next: 18446744073709551615)
+gm_test_cell(held: true,owned: true,incoming: true,op: 0,serial: 18446744073709551615,bits: 9221120237041108225,release: 2,stored: false,next: 0)
+gm_test_cell(held: true,owned: true,incoming: true,op: 1,serial: 18446744073709551615,bits: 9221120237041108225,release: 2,stored: true,next: 8)
+gm_test_cell(held: true,owned: true,incoming: true,op: 2,serial: 18446744073709551615,bits: 9221120237041108225,release: 2,stored: true,next: 18446744073709551615)
+gm_pacing_wait(left_ns: 0)==0
+gm_pacing_wait(left_ns: 4999999)==4999999
+gm_pacing_wait(left_ns: 5000000)==5000000
+gm_pacing_wait(left_ns: 5000001)==5000000
+gm_pacing_wait(left_ns: 18446744073709551615)==5000000
+gm_link_retire(report: 0, finished: false)==0
+gm_link_retire(report: 0, finished: true)==2
+gm_test_detach(report: 0, ok: false, transfer: 0, released: false, orphan: true)
+gm_test_detach(report: 0, ok: true, transfer: 0, released: true, orphan: false)
+gm_pacing_state(kind: 0, report: 0)==1
+gm_pacing_state(kind: 1, report: 0)==0
+gm_pacing_state(kind: 2, report: 0)==2
+gm_pacing_state(kind: 3, report: 0)==3
+gm_link_retire(report: 1, finished: false)==1
+gm_link_retire(report: 1, finished: true)==1
+gm_test_detach(report: 1, ok: false, transfer: 1, released: false, orphan: false)
+gm_test_detach(report: 1, ok: true, transfer: 1, released: false, orphan: false)
+gm_pacing_state(kind: 0, report: 1)==1
+gm_pacing_state(kind: 1, report: 1)==0
+gm_pacing_state(kind: 2, report: 1)==1
+gm_pacing_state(kind: 3, report: 1)==3
+gm_link_retire(report: 2, finished: false)==1
+gm_link_retire(report: 2, finished: true)==1
+gm_test_detach(report: 2, ok: false, transfer: 2, released: false, orphan: false)
+gm_test_detach(report: 2, ok: true, transfer: 2, released: false, orphan: false)
+gm_pacing_state(kind: 0, report: 2)==1
+gm_pacing_state(kind: 1, report: 2)==0
+gm_pacing_state(kind: 2, report: 2)==3
+gm_pacing_state(kind: 3, report: 2)==3
+gm_test_take(held: false, paused: false, fault: false, resize: false, resumed: false, result: 0, pending: false, last: 17)
+gm_test_take(held: true, paused: false, fault: false, resize: false, resumed: false, result: 2, pending: false, last: 17)
+gm_test_take(held: false, paused: true, fault: false, resize: false, resumed: true, result: 0, pending: false, last: 97)
+gm_test_take(held: true, paused: true, fault: false, resize: false, resumed: true, result: 2, pending: false, last: 97)
+gm_test_take(held: false, paused: false, fault: true, resize: false, resumed: false, result: 3, pending: false, last: 17)
+gm_test_take(held: true, paused: false, fault: true, resize: false, resumed: false, result: 3, pending: true, last: 17)
+gm_test_take(held: false, paused: true, fault: true, resize: false, resumed: true, result: 3, pending: false, last: 97)
+gm_test_take(held: true, paused: true, fault: true, resize: false, resumed: true, result: 3, pending: true, last: 97)
+gm_test_take(held: false, paused: false, fault: false, resize: true, resumed: false, result: 0, pending: false, last: 17)
+gm_test_take(held: true, paused: false, fault: false, resize: true, resumed: false, result: 0, pending: true, last: 17)
+gm_test_take(held: false, paused: true, fault: false, resize: true, resumed: true, result: 0, pending: false, last: 97)
+gm_test_take(held: true, paused: true, fault: false, resize: true, resumed: true, result: 0, pending: true, last: 97)
+gm_test_take(held: false, paused: false, fault: true, resize: true, resumed: false, result: 3, pending: false, last: 17)
+gm_test_take(held: true, paused: false, fault: true, resize: true, resumed: false, result: 3, pending: true, last: 17)
+gm_test_take(held: false, paused: true, fault: true, resize: true, resumed: true, result: 3, pending: false, last: 97)
+gm_test_take(held: true, paused: true, fault: true, resize: true, resumed: true, result: 3, pending: true, last: 97)
+gm_pacing_alive(shared: false, pending: false, link: false)==0
+gm_pacing_alive(shared: true, pending: false, link: false)==1
+gm_pacing_alive(shared: false, pending: false, link: false)==0
+gm_pacing_alive(shared: true, pending: true, link: false)==2
+gm_pacing_alive(shared: false, pending: false, link: true)==1
+gm_pacing_alive(shared: true, pending: false, link: true)==2
+gm_pacing_alive(shared: false, pending: false, link: true)==1
+gm_pacing_alive(shared: true, pending: true, link: true)==3
+gm_pacing_capacity()==600
+gm_pacing_start(kind: 0, metal: false, ca: false)==2
+gm_pacing_start(kind: 0, metal: false, ca: true)==1
+gm_pacing_start(kind: 0, metal: true, ca: false)==0
+gm_pacing_start(kind: 0, metal: true, ca: true)==0
+gm_pacing_start(kind: 1, metal: false, ca: false)==2
+gm_pacing_start(kind: 1, metal: false, ca: true)==1
+gm_pacing_start(kind: 1, metal: true, ca: false)==0
+gm_pacing_start(kind: 1, metal: true, ca: true)==0
+gm_pacing_start(kind: 2, metal: false, ca: false)==3
+gm_pacing_start(kind: 2, metal: false, ca: true)==3
+gm_pacing_start(kind: 2, metal: true, ca: false)==3
+gm_pacing_start(kind: 2, metal: true, ca: true)==3
+gm_pacing_start(kind: 3, metal: false, ca: false)==4
+gm_pacing_start(kind: 3, metal: false, ca: true)==4
+gm_pacing_start(kind: 3, metal: true, ca: false)==4
+gm_pacing_start(kind: 3, metal: true, ca: true)==4
+gm_test_plan(rate: false,latency: false,ca: false,paused: false,a: 0,b: 0,target: false,suspended: false)
+gm_test_plan(rate: false,latency: false,ca: true,paused: false,a: 0,b: 0,target: true,suspended: false)
+gm_test_plan(rate: false,latency: false,ca: false,paused: true,a: 0,b: 0,target: false,suspended: true)
+gm_test_plan(rate: false,latency: false,ca: true,paused: true,a: 0,b: 0,target: true,suspended: true)
+gm_test_plan(rate: true,latency: false,ca: false,paused: false,a: 2147483648,b: 0,target: false,suspended: false)
+gm_test_plan(rate: true,latency: false,ca: true,paused: false,a: 2147483648,b: 0,target: true,suspended: false)
+gm_test_plan(rate: true,latency: false,ca: false,paused: true,a: 2147483648,b: 0,target: false,suspended: true)
+gm_test_plan(rate: true,latency: false,ca: true,paused: true,a: 2147483648,b: 0,target: true,suspended: true)
+gm_test_plan(rate: false,latency: true,ca: false,paused: false,a: 0,b: 1069547520,target: false,suspended: false)
+gm_test_plan(rate: false,latency: true,ca: true,paused: false,a: 0,b: 0,target: true,suspended: false)
+gm_test_plan(rate: false,latency: true,ca: false,paused: true,a: 0,b: 1069547520,target: false,suspended: true)
+gm_test_plan(rate: false,latency: true,ca: true,paused: true,a: 0,b: 0,target: true,suspended: true)
+gm_test_plan(rate: true,latency: true,ca: false,paused: false,a: 2147483648,b: 1069547520,target: false,suspended: false)
+gm_test_plan(rate: true,latency: true,ca: true,paused: false,a: 2147483648,b: 0,target: true,suspended: false)
+gm_test_plan(rate: true,latency: true,ca: false,paused: true,a: 2147483648,b: 1069547520,target: false,suspended: true)
+gm_test_plan(rate: true,latency: true,ca: true,paused: true,a: 2147483648,b: 0,target: true,suspended: true)
+gm_pacing_control(kind: 0, sent: false)==0
+gm_pacing_control(kind: 1, sent: false)==1
+gm_pacing_control(kind: 2, sent: false)==1
+gm_pacing_control(kind: 3, sent: false)==1
+gm_pacing_control(kind: 4, sent: false)==0
+gm_pacing_control(kind: 0, sent: true)==0
+gm_pacing_control(kind: 1, sent: true)==0
+gm_pacing_control(kind: 2, sent: true)==1000000000
+gm_pacing_control(kind: 3, sent: true)==1000000000
+gm_pacing_control(kind: 4, sent: true)==0
+gm_test_job(kind: 0, updated: false, reject: false, present: false, op: 0, value: 0, action: 0, grace: 250000000, outcome: 5)
+gm_test_job(kind: 0, updated: true, reject: false, present: false, op: 0, value: 0, action: 0, grace: 0, outcome: 5)
+gm_test_job(kind: 0, updated: false, reject: true, present: false, op: 0, value: 0, action: 1, grace: 250000000, outcome: 6)
+gm_test_job(kind: 0, updated: true, reject: true, present: false, op: 0, value: 0, action: 1, grace: 0, outcome: 6)
+gm_test_job(kind: 0, updated: false, reject: false, present: true, op: 0, value: 0, action: 0, grace: 250000000, outcome: 5)
+gm_test_job(kind: 0, updated: true, reject: false, present: true, op: 0, value: 0, action: 0, grace: 0, outcome: 5)
+gm_test_job(kind: 0, updated: false, reject: true, present: true, op: 0, value: 0, action: 1, grace: 250000000, outcome: 6)
+gm_test_job(kind: 0, updated: true, reject: true, present: true, op: 0, value: 0, action: 1, grace: 0, outcome: 6)
+gm_test_job(kind: 1, updated: false, reject: false, present: false, op: 1, value: 0, action: 0, grace: 250000000, outcome: 5)
+gm_test_job(kind: 1, updated: true, reject: false, present: false, op: 1, value: 0, action: 0, grace: 0, outcome: 5)
+gm_test_job(kind: 1, updated: false, reject: true, present: false, op: 1, value: 0, action: 1, grace: 250000000, outcome: 6)
+gm_test_job(kind: 1, updated: true, reject: true, present: false, op: 1, value: 0, action: 1, grace: 0, outcome: 6)
+gm_test_job(kind: 1, updated: false, reject: false, present: true, op: 1, value: 0, action: 0, grace: 250000000, outcome: 5)
+gm_test_job(kind: 1, updated: true, reject: false, present: true, op: 1, value: 0, action: 0, grace: 0, outcome: 5)
+gm_test_job(kind: 1, updated: false, reject: true, present: true, op: 1, value: 0, action: 1, grace: 250000000, outcome: 6)
+gm_test_job(kind: 1, updated: true, reject: true, present: true, op: 1, value: 0, action: 1, grace: 0, outcome: 6)
+gm_test_job(kind: 2, updated: false, reject: false, present: false, op: 2, value: 18446744073709551615, action: 2, grace: 250000000, outcome: 5)
+gm_test_job(kind: 2, updated: true, reject: false, present: false, op: 2, value: 18446744073709551615, action: 2, grace: 0, outcome: 5)
+gm_test_job(kind: 2, updated: false, reject: true, present: false, op: 2, value: 18446744073709551615, action: 2, grace: 250000000, outcome: 6)
+gm_test_job(kind: 2, updated: true, reject: true, present: false, op: 2, value: 18446744073709551615, action: 2, grace: 0, outcome: 6)
+gm_test_job(kind: 2, updated: false, reject: false, present: true, op: 2, value: 1106247680, action: 2, grace: 250000000, outcome: 5)
+gm_test_job(kind: 2, updated: true, reject: false, present: true, op: 2, value: 1106247680, action: 2, grace: 0, outcome: 5)
+gm_test_job(kind: 2, updated: false, reject: true, present: true, op: 2, value: 1106247680, action: 2, grace: 250000000, outcome: 6)
+gm_test_job(kind: 2, updated: true, reject: true, present: true, op: 2, value: 1106247680, action: 2, grace: 0, outcome: 6)
+gm_test_job(kind: 3, updated: false, reject: false, present: false, op: 3, value: 1069547520, action: 2, grace: 250000000, outcome: 5)
+gm_test_job(kind: 3, updated: true, reject: false, present: false, op: 3, value: 1069547520, action: 2, grace: 0, outcome: 5)
+gm_test_job(kind: 3, updated: false, reject: true, present: false, op: 3, value: 1069547520, action: 2, grace: 250000000, outcome: 6)
+gm_test_job(kind: 3, updated: true, reject: true, present: false, op: 3, value: 1069547520, action: 2, grace: 0, outcome: 6)
+gm_test_job(kind: 3, updated: false, reject: false, present: true, op: 3, value: 1069547520, action: 2, grace: 250000000, outcome: 5)
+gm_test_job(kind: 3, updated: true, reject: false, present: true, op: 3, value: 1069547520, action: 2, grace: 0, outcome: 5)
+gm_test_job(kind: 3, updated: false, reject: true, present: true, op: 3, value: 1069547520, action: 2, grace: 250000000, outcome: 6)
+gm_test_job(kind: 3, updated: true, reject: true, present: true, op: 3, value: 1069547520, action: 2, grace: 0, outcome: 6)
+gm_test_job(kind: 4, updated: false, reject: false, present: false, op: 4, value: 0, action: 0, grace: 250000000, outcome: 5)
+gm_test_job(kind: 4, updated: true, reject: false, present: false, op: 4, value: 0, action: 0, grace: 0, outcome: 5)
+gm_test_job(kind: 4, updated: false, reject: true, present: false, op: 4, value: 0, action: 0, grace: 250000000, outcome: 6)
+gm_test_job(kind: 4, updated: true, reject: true, present: false, op: 4, value: 0, action: 0, grace: 0, outcome: 6)
+gm_test_job(kind: 4, updated: false, reject: false, present: true, op: 4, value: 0, action: 0, grace: 250000000, outcome: 5)
+gm_test_job(kind: 4, updated: true, reject: false, present: true, op: 4, value: 0, action: 0, grace: 0, outcome: 5)
+gm_test_job(kind: 4, updated: false, reject: true, present: true, op: 4, value: 0, action: 0, grace: 250000000, outcome: 6)
+gm_test_job(kind: 4, updated: true, reject: true, present: true, op: 4, value: 0, action: 0, grace: 0, outcome: 6)
+gm_pacing_access(attached: true, kind: 0, probe: false)==2
+gm_pacing_access(attached: false, kind: 0, probe: false)==1
+gm_pacing_access(attached: true, kind: 0, probe: true)==2
+gm_pacing_access(attached: false, kind: 0, probe: true)==1
+gm_pacing_access(attached: true, kind: 1, probe: false)==0
+gm_pacing_access(attached: false, kind: 1, probe: false)==1
+gm_pacing_access(attached: true, kind: 1, probe: true)==0
+gm_pacing_access(attached: false, kind: 1, probe: true)==1
+gm_pacing_access(attached: true, kind: 2, probe: false)==2
+gm_pacing_access(attached: false, kind: 2, probe: false)==1
+gm_pacing_access(attached: true, kind: 2, probe: true)==0
+gm_pacing_access(attached: false, kind: 2, probe: true)==1
+gm_pacing_access(attached: true, kind: 3, probe: false)==2
+gm_pacing_access(attached: false, kind: 3, probe: false)==1
+gm_pacing_access(attached: true, kind: 3, probe: true)==2
+gm_pacing_access(attached: false, kind: 3, probe: true)==1
+gm_pacing_quarantine(reason: b"")==false
+gm_pacing_quarantine(reason: b"replace the laye")==false
+gm_pacing_quarantine(reason: b"replace the layer")==true
+gm_pacing_quarantine(reason: b"replace the layers")==true
+gm_pacing_quarantine(reason: b"fix: replace the layer")==true
+gm_pacing_quarantine(reason: b"replace the  layer")==false
+gm_pacing_quarantine(reason: b"Replace the layer")==false
+gm_pacing_quarantine(reason: b"xreplace the layery")==true
+gm_pacing_quarantine(reason: b"rreplace the layer")==true
+gm_pacing_quarantine(reason: b"failed; replace the layer; retry")==true
+gm_test_handoff(visible: false, pending: false, fault: false, action: 0)
+gm_test_handoff(visible: true, pending: false, fault: false, action: 3)
+gm_test_handoff(visible: false, pending: true, fault: false, action: 0)
+gm_test_handoff(visible: true, pending: true, fault: false, action: 2)
+gm_test_handoff(visible: false, pending: false, fault: true, action: 0)
+gm_test_handoff(visible: true, pending: false, fault: true, action: 4)
+gm_test_handoff(visible: false, pending: true, fault: true, action: 0)
+gm_test_handoff(visible: true, pending: true, fault: true, action: 4)
+gm_pacing_latency(bits: 1120982980)==false
+gm_pacing_latency(bits: 3911581779)==false
+gm_pacing_latency(bits: 1066994070)==true
+gm_pacing_latency(bits: 1621898237)==false
+gm_pacing_latency(bits: 3583599928)==false
+gm_pacing_latency(bits: 369452855)==false
+gm_pacing_latency(bits: 2519997226)==false
+gm_pacing_latency(bits: 1191252097)==false
+gm_pacing_latency(bits: 3769184236)==false
+gm_pacing_latency(bits: 3156896347)==false
+gm_pacing_latency(bits: 333028350)==false
+gm_pacing_latency(bits: 779162437)==false
+gm_pacing_latency(bits: 2274847712)==false
+gm_pacing_latency(bits: 4244286911)==false
+gm_pacing_latency(bits: 3993690130)==false
+gm_pacing_latency(bits: 2315616329)==false
+gm_pacing_latency(bits: 4143222036)==false
+gm_pacing_latency(bits: 4261680483)==false
+gm_pacing_latency(bits: 3654581094)==false
+gm_pacing_latency(bits: 39443341)==false
+gm_pacing_latency(bits: 2570995592)==false
+gm_pacing_latency(bits: 3512780103)==false
+gm_pacing_latency(bits: 2967618042)==false
+gm_pacing_latency(bits: 3483363601)==false
+gm_pacing_latency(bits: 1091800892)==false
+gm_pacing_latency(bits: 1381704043)==false
+gm_pacing_latency(bits: 4258482126)==false
+gm_pacing_latency(bits: 1373875413)==false
+gm_pacing_latency(bits: 4238907440)==false
+gm_pacing_latency(bits: 441568719)==false
+gm_pacing_latency(bits: 1137565922)==false
+gm_pacing_latency(bits: 2878302937)==false
+gm_pacing_latency(bits: 2256197220)==false
+gm_pacing_latency(bits: 4057706099)==false
+gm_pacing_latency(bits: 357802294)==false
+gm_pacing_latency(bits: 1647290141)==false
+gm_pacing_latency(bits: 2269445592)==false
+gm_pacing_latency(bits: 1647044439)==false
+gm_pacing_latency(bits: 1314217162)==false
+gm_pacing_latency(bits: 1232545185)==false
+gm_pacing_latency(bits: 489882252)==false
+gm_pacing_latency(bits: 1253432443)==false
+gm_pacing_latency(bits: 92743582)==false
+gm_pacing_latency(bits: 1015212645)==false
+gm_pacing_latency(bits: 1549146240)==false
+gm_pacing_latency(bits: 2668704223)==false
+gm_pacing_latency(bits: 150230450)==false
+gm_pacing_latency(bits: 1767782761)==false
+gm_pacing_latency(bits: 3159929780)==false
+gm_pacing_latency(bits: 2971519875)==false
+gm_pacing_latency(bits: 4191386374)==false
+gm_pacing_latency(bits: 851875501)==false
+gm_pacing_latency(bits: 2809301032)==false
+gm_pacing_latency(bits: 2875706727)==false
+gm_pacing_latency(bits: 1536846746)==false
+gm_pacing_latency(bits: 3962553905)==false
+gm_pacing_latency(bits: 2661059036)==false
+gm_pacing_latency(bits: 533437323)==false
+gm_pacing_latency(bits: 710032238)==false
+gm_pacing_latency(bits: 4094151669)==false
+gm_pacing_latency(bits: 2802117840)==false
+gm_pacing_latency(bits: 3461994991)==false
+gm_pacing_latency(bits: 3425386114)==false
+gm_pacing_latency(bits: 4030393337)==false
+gm_pacing_matches(drawable: false, texture: false, width: 0, height: 0, w: 0, h: 0)==true
+gm_pacing_matches(drawable: true, texture: false, width: 0, height: 0, w: 0, h: 0)==false
+gm_pacing_matches(drawable: true, texture: true, width: 0, height: 0, w: 0, h: 0)==true
+gm_pacing_matches(drawable: false, texture: false, width: 32, height: 16, w: 0, h: 0)==true
+gm_pacing_matches(drawable: true, texture: false, width: 32, height: 16, w: 0, h: 0)==false
+gm_pacing_matches(drawable: true, texture: true, width: 32, height: 16, w: 0, h: 0)==false
+gm_pacing_matches(drawable: false, texture: false, width: 16, height: 32, w: 0, h: 0)==true
+gm_pacing_matches(drawable: true, texture: false, width: 16, height: 32, w: 0, h: 0)==false
+gm_pacing_matches(drawable: true, texture: true, width: 16, height: 32, w: 0, h: 0)==false
+gm_pacing_matches(drawable: false, texture: false, width: 0, height: 0, w: 0, h: 0)==true
+gm_pacing_matches(drawable: true, texture: false, width: 0, height: 0, w: 0, h: 0)==false
+gm_pacing_matches(drawable: true, texture: true, width: 0, height: 0, w: 0, h: 0)==true
+gm_pacing_matches(drawable: false, texture: false, width: 4294967296, height: 0, w: 0, h: 0)==true
+gm_pacing_matches(drawable: true, texture: false, width: 4294967296, height: 0, w: 0, h: 0)==false
+gm_pacing_matches(drawable: true, texture: true, width: 4294967296, height: 0, w: 0, h: 0)==false
+gm_pacing_matches(drawable: false, texture: false, width: 32, height: 4294967328, w: 0, h: 0)==true
+gm_pacing_matches(drawable: true, texture: false, width: 32, height: 4294967328, w: 0, h: 0)==false
+gm_pacing_matches(drawable: true, texture: true, width: 32, height: 4294967328, w: 0, h: 0)==false
+gm_pacing_matches(drawable: false, texture: false, width: 32, height: 32, w: 32, h: 32)==true
+gm_pacing_matches(drawable: true, texture: false, width: 32, height: 32, w: 32, h: 32)==false
+gm_pacing_matches(drawable: true, texture: true, width: 32, height: 32, w: 32, h: 32)==true
+gm_pacing_matches(drawable: false, texture: false, width: 32, height: 16, w: 32, h: 32)==true
+gm_pacing_matches(drawable: true, texture: false, width: 32, height: 16, w: 32, h: 32)==false
+gm_pacing_matches(drawable: true, texture: true, width: 32, height: 16, w: 32, h: 32)==false
+gm_pacing_matches(drawable: false, texture: false, width: 16, height: 32, w: 32, h: 32)==true
+gm_pacing_matches(drawable: true, texture: false, width: 16, height: 32, w: 32, h: 32)==false
+gm_pacing_matches(drawable: true, texture: true, width: 16, height: 32, w: 32, h: 32)==false
+gm_pacing_matches(drawable: false, texture: false, width: 0, height: 0, w: 32, h: 32)==true
+gm_pacing_matches(drawable: true, texture: false, width: 0, height: 0, w: 32, h: 32)==false
+gm_pacing_matches(drawable: true, texture: true, width: 0, height: 0, w: 32, h: 32)==false
+gm_pacing_matches(drawable: false, texture: false, width: 4294967296, height: 0, w: 32, h: 32)==true
+gm_pacing_matches(drawable: true, texture: false, width: 4294967296, height: 0, w: 32, h: 32)==false
+gm_pacing_matches(drawable: true, texture: true, width: 4294967296, height: 0, w: 32, h: 32)==false
+gm_pacing_matches(drawable: false, texture: false, width: 32, height: 4294967328, w: 32, h: 32)==true
+gm_pacing_matches(drawable: true, texture: false, width: 32, height: 4294967328, w: 32, h: 32)==false
+gm_pacing_matches(drawable: true, texture: true, width: 32, height: 4294967328, w: 32, h: 32)==false
+gm_pacing_matches(drawable: false, texture: false, width: 16, height: 32, w: 16, h: 32)==true
+gm_pacing_matches(drawable: true, texture: false, width: 16, height: 32, w: 16, h: 32)==false
+gm_pacing_matches(drawable: true, texture: true, width: 16, height: 32, w: 16, h: 32)==true
+gm_pacing_matches(drawable: false, texture: false, width: 32, height: 16, w: 16, h: 32)==true
+gm_pacing_matches(drawable: true, texture: false, width: 32, height: 16, w: 16, h: 32)==false
+gm_pacing_matches(drawable: true, texture: true, width: 32, height: 16, w: 16, h: 32)==false
+gm_pacing_matches(drawable: false, texture: false, width: 16, height: 32, w: 16, h: 32)==true
+gm_pacing_matches(drawable: true, texture: false, width: 16, height: 32, w: 16, h: 32)==false
+gm_pacing_matches(drawable: true, texture: true, width: 16, height: 32, w: 16, h: 32)==true
+gm_pacing_matches(drawable: false, texture: false, width: 0, height: 0, w: 16, h: 32)==true
+gm_pacing_matches(drawable: true, texture: false, width: 0, height: 0, w: 16, h: 32)==false
+gm_pacing_matches(drawable: true, texture: true, width: 0, height: 0, w: 16, h: 32)==false
+gm_pacing_matches(drawable: false, texture: false, width: 4294967296, height: 0, w: 16, h: 32)==true
+gm_pacing_matches(drawable: true, texture: false, width: 4294967296, height: 0, w: 16, h: 32)==false
+gm_pacing_matches(drawable: true, texture: true, width: 4294967296, height: 0, w: 16, h: 32)==false
+gm_pacing_matches(drawable: false, texture: false, width: 32, height: 4294967328, w: 16, h: 32)==true
+gm_pacing_matches(drawable: true, texture: false, width: 32, height: 4294967328, w: 16, h: 32)==false
+gm_pacing_matches(drawable: true, texture: true, width: 32, height: 4294967328, w: 16, h: 32)==false
+gm_pacing_matches(drawable: false, texture: false, width: 256, height: 256, w: 256, h: 256)==true
+gm_pacing_matches(drawable: true, texture: false, width: 256, height: 256, w: 256, h: 256)==false
+gm_pacing_matches(drawable: true, texture: true, width: 256, height: 256, w: 256, h: 256)==true
+gm_pacing_matches(drawable: false, texture: false, width: 32, height: 16, w: 256, h: 256)==true
+gm_pacing_matches(drawable: true, texture: false, width: 32, height: 16, w: 256, h: 256)==false
+gm_pacing_matches(drawable: true, texture: true, width: 32, height: 16, w: 256, h: 256)==false
+gm_pacing_matches(drawable: false, texture: false, width: 16, height: 32, w: 256, h: 256)==true
+gm_pacing_matches(drawable: true, texture: false, width: 16, height: 32, w: 256, h: 256)==false
+gm_pacing_matches(drawable: true, texture: true, width: 16, height: 32, w: 256, h: 256)==false
+gm_pacing_matches(drawable: false, texture: false, width: 0, height: 0, w: 256, h: 256)==true
+gm_pacing_matches(drawable: true, texture: false, width: 0, height: 0, w: 256, h: 256)==false
+gm_pacing_matches(drawable: true, texture: true, width: 0, height: 0, w: 256, h: 256)==false
+gm_pacing_matches(drawable: false, texture: false, width: 4294967296, height: 0, w: 256, h: 256)==true
+gm_pacing_matches(drawable: true, texture: false, width: 4294967296, height: 0, w: 256, h: 256)==false
+gm_pacing_matches(drawable: true, texture: true, width: 4294967296, height: 0, w: 256, h: 256)==false
+gm_pacing_matches(drawable: false, texture: false, width: 32, height: 4294967328, w: 256, h: 256)==true
+gm_pacing_matches(drawable: true, texture: false, width: 32, height: 4294967328, w: 256, h: 256)==false
+gm_pacing_matches(drawable: true, texture: true, width: 32, height: 4294967328, w: 256, h: 256)==false
+gm_pacing_matches(drawable: false, texture: false, width: 4294967295, height: 1, w: 4294967295, h: 1)==true
+gm_pacing_matches(drawable: true, texture: false, width: 4294967295, height: 1, w: 4294967295, h: 1)==false
+gm_pacing_matches(drawable: true, texture: true, width: 4294967295, height: 1, w: 4294967295, h: 1)==true
+gm_pacing_matches(drawable: false, texture: false, width: 32, height: 16, w: 4294967295, h: 1)==true
+gm_pacing_matches(drawable: true, texture: false, width: 32, height: 16, w: 4294967295, h: 1)==false
+gm_pacing_matches(drawable: true, texture: true, width: 32, height: 16, w: 4294967295, h: 1)==false
+gm_pacing_matches(drawable: false, texture: false, width: 16, height: 32, w: 4294967295, h: 1)==true
+gm_pacing_matches(drawable: true, texture: false, width: 16, height: 32, w: 4294967295, h: 1)==false
+gm_pacing_matches(drawable: true, texture: true, width: 16, height: 32, w: 4294967295, h: 1)==false
+gm_pacing_matches(drawable: false, texture: false, width: 0, height: 0, w: 4294967295, h: 1)==true
+gm_pacing_matches(drawable: true, texture: false, width: 0, height: 0, w: 4294967295, h: 1)==false
+gm_pacing_matches(drawable: true, texture: true, width: 0, height: 0, w: 4294967295, h: 1)==false
+gm_pacing_matches(drawable: false, texture: false, width: 4294967296, height: 0, w: 4294967295, h: 1)==true
+gm_pacing_matches(drawable: true, texture: false, width: 4294967296, height: 0, w: 4294967295, h: 1)==false
+gm_pacing_matches(drawable: true, texture: true, width: 4294967296, height: 0, w: 4294967295, h: 1)==false
+gm_pacing_matches(drawable: false, texture: false, width: 32, height: 4294967328, w: 4294967295, h: 1)==true
+gm_pacing_matches(drawable: true, texture: false, width: 32, height: 4294967328, w: 4294967295, h: 1)==false
+gm_pacing_matches(drawable: true, texture: true, width: 32, height: 4294967328, w: 4294967295, h: 1)==false
 gm_pacing_latency(bits: 0)==false
 gm_test_rate(present: true, bits: 0, a: 0, b: 0, c: 0)
 gm_test_rate(present: false, bits: 0, a: 0, b: 0, c: 0)
@@ -31,6 +379,15 @@ gm_test_rate(present: false, bits: 1073741825, a: 0, b: 0, c: 0)
 gm_pacing_latency(bits: 1077936128)==false
 gm_test_rate(present: true, bits: 1077936128, a: 1077936128, b: 1077936128, c: 1077936128)
 gm_test_rate(present: false, bits: 1077936128, a: 0, b: 0, c: 0)
+gm_pacing_latency(bits: 1082130432)==false
+gm_test_rate(present: true, bits: 1082130432, a: 1082130432, b: 1082130432, c: 1082130432)
+gm_test_rate(present: false, bits: 1082130432, a: 0, b: 0, c: 0)
+gm_pacing_latency(bits: 1106247680)==false
+gm_test_rate(present: true, bits: 1106247680, a: 1106247680, b: 1106247680, c: 1106247680)
+gm_test_rate(present: false, bits: 1106247680, a: 0, b: 0, c: 0)
+gm_pacing_latency(bits: 1114636288)==false
+gm_test_rate(present: true, bits: 1114636288, a: 1114636288, b: 1114636288, c: 1114636288)
+gm_test_rate(present: false, bits: 1114636288, a: 0, b: 0, c: 0)
 gm_pacing_latency(bits: 2139095040)==false
 gm_test_rate(present: true, bits: 2139095040, a: 2139095040, b: 2139095040, c: 2139095040)
 gm_test_rate(present: false, bits: 2139095040, a: 0, b: 0, c: 0)

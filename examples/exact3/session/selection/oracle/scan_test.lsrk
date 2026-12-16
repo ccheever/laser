@@ -1,0 +1,137 @@
+// Matching ancestors suppress generated descendants through intermediate
+// mismatches. A real second root must still stop the scan at that row.
+pub fn test_ses_selection_preorder() -> bool:
+	var rows: FixedArray[SesSelectNode,5]=fixed_new()
+	var sites: FixedArray[SesSelectLocation,3]=fixed_new()
+	var work: FixedArray[u32,2]=fixed_new()
+	sites[0]=SesSelectLocation(site: 0,place: 1)
+	sites[1]=SesSelectLocation(site: 7,place: 2)
+	sites[2]=SesSelectLocation(site: 0xffffffffffffffff,place: 1)
+	rows[0]=SesSelectNode(site: 0,number: 1,parent: 0,component: 1,keys: 1,label: 1)
+	rows[1]=SesSelectNode(site: 7,number: 2,parent: 1,component: 1,keys: 1,label: 0)
+	rows[2]=SesSelectNode(site: 0xffffffffffffffff,number: 4294967296,parent: 2,component: 1,keys: 1,label: 1)
+	rows[3]=SesSelectNode(site: 0,number: 3,parent: 0,component: 0,keys: 1,label: 2)
+	rows[4]=SesSelectNode(site: 0,number: 4,parent: 0,component: 1,keys: 2,label: 0)
+	if ses_select_target(scene: rows.as_slice(),tag: 0,label: 1,number: 0)!=-1: return false
+	if ses_select_target(scene: rows.as_slice(),tag: 1,label: 0,number: 4294967296)!=3: return false
+	if ses_select_target(scene: rows.as_slice(),tag: 1,label: 1,number: 0)!=0: return false
+	if ses_select_target(scene: rows.as_slice(),tag: 0,label: 0,number: 1)!=0: return false
+	if ses_select_target(scene: rows.as_slice(),tag: 2,label: 1,number: 1)!=0: return false
+	if ses_select_node(scene: rows.as_slice(),locations: sites.as_slice(),place: 1,keys: 1,component: 1,edit work: work.as_mut_slice())!=1: return false
+	if work[0]!=3 or work[1]!=5: return false
+	if ses_select_node(scene: rows.as_slice(),locations: sites.as_slice(),place: 1,keys: 1,component: 0,edit work: work.as_mut_slice())!=4: return false
+	if ses_select_node(scene: rows.as_slice(),locations: sites.as_slice(),place: 2,keys: 2,component: 1,edit work: work.as_mut_slice())!=0: return false
+	rows[2]=SesSelectNode(site: 0xffffffffffffffff,number: 3,parent: 0,component: 1,keys: 1,label: 1)
+	if ses_select_node(scene: rows.as_slice(),locations: sites.as_slice(),place: 1,keys: 1,component: 1,edit work: work.as_mut_slice())!=-1: return false
+	if work[1]!=3: return false
+	rows[3]=SesSelectNode(site: 0,number: 0,parent: 0,component: 0,keys: 1,label: 2)
+	if ses_select_node(scene: rows.as_slice(),locations: sites.as_slice(),place: 1,keys: 1,component: 0,edit work: work.as_mut_slice())!=-3: return false
+	if ses_select_node(scene: rows.as_slice(),locations: sites.as_slice(),place: 1,keys: 0,component: 0,edit work: work.as_mut_slice())!=-2: return false
+	return work[0]==0 and work[1]==0
+
+pub fn test_ses_selection_rebind() -> bool:
+	for mask in 0..<16:
+		let call=(mask&1)!=0
+		let changed=(mask&2)!=0
+		let plan=(mask&4)!=0
+		let same=(mask&8)!=0
+		let fast=ses_select_use(call:,changed:,plan:,same_place: same,held: 1)
+		if not call or mask==13:
+			if fast!=1: return false
+		else:
+			if fast!=-1: return false
+	if ses_select_use(call: true,changed: false,plan: true,same_place: true,held: 0)!=-1: return false
+	var places: FixedArray[u32,4]=fixed_new()
+	places[0]=3
+	places[1]=2
+	places[2]=3
+	var scanned: u32=0
+	if ses_select_rebind(places: places.as_slice(),wanted: 3,edit scanned:)!=0 or scanned!=3: return false
+	if ses_select_rebind(places: places.as_slice(),wanted: 2,edit scanned:)!=2 or scanned!=4: return false
+	if ses_select_rebind(places: places.as_slice(),wanted: 4,edit scanned:)!=0: return false
+	var shifts: FixedArray[u64,4]=fixed_new()
+	shifts[0]=1
+	shifts[1]=2
+	shifts[2]=2
+	shifts[3]=11
+	if ses_select_shift(after: shifts.as_slice(),serial: 0)!=0: return false
+	if ses_select_shift(after: shifts.as_slice(),serial: 2)!=3: return false
+	if ses_select_shift(after: shifts.as_slice(),serial: 11)!=4: return false
+	if ses_select_site(files: 2,source: 2,caller: 1,instance: false)!=1: return false
+	if ses_select_site(files: 2,source: 1,caller: 2,instance: true)!=2: return false
+	if ses_select_site(files: 2,source: 1,caller: 2,instance: false)!=0: return false
+	if ses_select_locate(revision: b"",current: b"x")!=0: return false
+	if ses_select_locate(revision: b"contract",current: b"x")!=1: return false
+	if ses_select_locate(revision: b"contract:",current: b"contract:")!=0: return false
+	if ses_select_locate(revision: b"contract:x",current: b"contract:y")!=2: return false
+	if ses_select_locate(revision: b"contract:",current: b"contract:x")!=2: return false
+	return ses_select_locate(revision: b"contracts",current: b"contracts")==1
+
+pub fn test_ses_selection_guards() -> bool:
+	if ses_select_query(query: 0,held: false)!=1: return false
+	if ses_select_query(query: 1,held: false)!=0: return false
+	if ses_select_query(query: 1,held: true)!=3: return false
+	if ses_select_query(query: 2,held: false)!=0: return false
+	if ses_select_query(query: 2,held: true)!=2: return false
+	for i in 0..<32:
+		let adopt=ses_select_adopt(target: (i&1)!=0,mounted: (i&2)!=0,same_identity: (i&4)!=0,same_graph: (i&8)!=0,same_plan: (i&16)!=0)
+		if adopt!=(i==3 or i==7 or i==11 or i==15 or i==19 or i==23 or i==27): return false
+	if ses_select_read(expected: 0,presented: 1,source: b"s",revision: b"s"): return false
+	if ses_select_read(expected: 0,presented: 0,source: b"s",revision: b"ss"): return false
+	if ses_select_read(expected: 0,presented: 0,source: b"s",revision: b"z"): return false
+	if not ses_select_read(expected: 0,presented: 0,source: b"s",revision: b"s"): return false
+	if not ses_select_ancestor(old_revision: b"a",revision: b"a",old_file: b"f",file: b"f",saved: b"",current: b"",old_first: 1,old_end: 2,first: 1,end: 2,both: false): return false
+	if ses_select_ancestor(old_revision: b"a",revision: b"a",old_file: b"f",file: b"f",saved: b"",current: b"",old_first: 1,old_end: 2,first: 0,end: 2,both: true): return false
+	if ses_select_ancestor(old_revision: b"a",revision: b"a",old_file: b"f",file: b"f",saved: b"",current: b"",old_first: 1,old_end: 2,first: 1,end: 3,both: true): return false
+	if ses_select_ancestor(old_revision: b"a",revision: b"b",old_file: b"f",file: b"f",saved: b"",current: b"",old_first: 1,old_end: 2,first: 1,end: 2,both: false): return false
+	if ses_select_ancestor(old_revision: b"a",revision: b"b",old_file: b"f",file: b"g",saved: b"X",current: b"X",old_first: 1,old_end: 2,first: 1,end: 2,both: true): return false
+	if ses_select_ancestor(old_revision: b"a",revision: b"b",old_file: b"f",file: b"f",saved: b"X",current: b"Y",old_first: 1,old_end: 2,first: 1,end: 2,both: true): return false
+	return ses_select_ancestor(old_revision: b"a",revision: b"b",old_file: b"f",file: b"f",saved: b"X",current: b"X",old_first: 1,old_end: 2,first: 2,end: 3,both: true)
+
+pub fn test_ses_selection_read_route() -> bool:
+	var rows: FixedArray[SesSelectNode,2]=fixed_new()
+	rows[1]=SesSelectNode(site: 9,number: 5,parent: 0,component: 0,keys: 1,label: 3)
+	if not ses_select_member(scene: rows.as_slice(),site: 9,number: 5,keys: 1): return false
+	if ses_select_member(scene: rows.as_slice(),site: 9,number: 6,keys: 1): return false
+	if ses_select_member(scene: rows.as_slice(),site: 9,number: 5,keys: 2): return false
+	if ses_select_member(scene: rows.as_slice(),site: 8,number: 5,keys: 1): return false
+	if ses_select_identity(source: false,component: true,caller: true)!=0: return false
+	if ses_select_identity(source: true,component: false,caller: false)!=1: return false
+	if ses_select_identity(source: true,component: true,caller: false)!=2: return false
+	if ses_select_identity(source: true,component: true,caller: true)!=3: return false
+	if ses_select_style(app: true,held: false,inspected: false)!=1: return false
+	if ses_select_style(app: true,held: true,inspected: false)!=2: return false
+	if ses_select_style(app: false,held: true,inspected: true)!=3: return false
+	if ses_select_style(app: true,held: true,inspected: true)!=0: return false
+	if ses_select_show(action: 0,targeted: false,found: false,ok: true)!=1: return false
+	if ses_select_show(action: 0,targeted: true,found: false,ok: true)!=2: return false
+	if ses_select_show(action: 2,targeted: true,found: false,ok: true)!=4: return false
+	if ses_select_show(action: 2,targeted: true,found: true,ok: true)!=3: return false
+	if ses_select_show(action: 3,targeted: true,found: true,ok: false)!=4: return false
+	if ses_select_show(action: 4,targeted: true,found: true,ok: false)!=7: return false
+	if ses_select_show(action: 4,targeted: true,found: false,ok: true)!=6: return false
+	if ses_select_show(action: 4,targeted: true,found: true,ok: true)!=5: return false
+	return ses_select_show(action: 1,targeted: false,found: false,ok: true)==5
+
+pub fn test_ses_selection_collisions() -> bool:
+	var table: Arena[SesSelectBucket]=arena_new(0)
+	if ses_select_reserve(edit table:,n: 0x80000000): return false
+	if table.len!=0 or not ses_select_reserve(edit table:,n: 2): return false
+	if not ses_select_add(edit table:,key: 0): return false
+	if not ses_select_add(edit table:,key: 1): return false
+	if table[ses_select_slot(table:,key: 0)].key!=0: return false
+	if table[ses_select_slot(table:,key: 1)].key!=1: return false
+	return table[ses_select_slot(table:,key: 9)].present==0
+
+pub fn test_ses_selection_cousins() -> bool:
+	var rows: FixedArray[SesSelectNode,3]=fixed_new()
+	var sites: FixedArray[SesSelectLocation,1]=fixed_new()
+	var work: FixedArray[u32,2]=fixed_new()
+	sites[0]=SesSelectLocation(site: 3,place: 1)
+	rows[0]=SesSelectNode(site: 4,number: 1,parent: 0,component: 0,keys: 1,label: 0)
+	rows[1]=SesSelectNode(site: 3,number: 2,parent: 1,component: 0,keys: 1,label: 0)
+	rows[2]=SesSelectNode(site: 3,number: 3,parent: 1,component: 0,keys: 1,label: 0)
+	let cousins=ses_select_node(scene: rows.as_slice(),locations: sites.as_slice(),place: 1,keys: 1,component: 0,edit work: work.as_mut_slice())
+	if cousins!=-1: return false
+	rows[2]=SesSelectNode(site: 3,number: 3,parent: 2,component: 0,keys: 1,label: 0)
+	return ses_select_node(scene: rows.as_slice(),locations: sites.as_slice(),place: 1,keys: 1,component: 0,edit work: work.as_mut_slice())==2

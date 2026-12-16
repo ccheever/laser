@@ -7,7 +7,9 @@ def packed(numbers):
     if numbers=="-": return literal(b"")
     return literal(b''.join(struct.pack('<I',int(n)) for n in numbers.split(',')))
 with (s/'replay.lsrk').open('w') as f:
-    for part in Path('order').read_text().split()+['oracle/replay']:
+    from join import join
+    print(join(),file=f)
+    for part in ['oracle/replay']:
         print(Path(part+'.lsrk').read_text(),file=f)
     for i,line in enumerate(Path('oracle/vectors').read_text().splitlines()):
         tag,*args=line.split()
@@ -67,3 +69,8 @@ with (s/'replay.lsrk').open('w') as f:
         else:
             raise ValueError(line)
         print(f'pub fn test_{tag}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}',file=f)
+    if not os.getenv('GB_TAGS'):
+        from owned_cases import suite
+        for vectors in sorted(Path('oracle/owned').glob('*.vectors')):
+            for text in suite(vectors.stem):
+                print(text,file=f)

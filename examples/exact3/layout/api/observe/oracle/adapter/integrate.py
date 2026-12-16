@@ -9,12 +9,8 @@ def bindings():
 def integrated():
     work=workspace('integrated')
     cold=work/'layout/api/src/job/cold.rs'
-    signature='Option<&alloc::collections::BTreeSet<usize>>'
-    projection='(mark.fragment == prev).then_some(&mark.overlays)'
-    text=cold.read_text()
-    assert text.count(signature)==text.count(projection)==1
-    cold.write_text(text.replace(signature,'Option<&[usize]>').replace(projection,
-        '(mark.fragment == prev).then(|| &**mark.overlays)'))
+    original_cold=(RUST/'layout/api/src/job/cold.rs').read_bytes()
+    assert cold.read_bytes()==original_cold
     src=work/'layout/api/src/incremental'
     u=src/'unfinished.rs'
     u.write_text(u.read_text().split('impl<T:')[0]+Path('oracle/adapter/guards.rs').read_text().replace('FLAGS',Path('oracle/flags.rs').read_text()))
@@ -51,7 +47,7 @@ def integrated():
     with wire.open('a') as f:
         for name in ['log','scenarios','compare_cases']:
             f.write('\n'+Path('oracle/'+name+'.rs').read_text())
-    with (src/'children.rs').open('a') as f:f.write('\n'+Path('oracle/children_cases.rs').read_text())
+    with (src/'children.rs').open('a') as f:f.write('\n'+'fn observed_step(j:&LayoutJob,node:NodeKey,obs:&ObservedNode)->u64 {j.ask_step(node,obs,false) as u64}\nfn observed_next(s:&Saved)->u64 {s.cursor[5]}\n'+Path('oracle/children_cases.rs').read_text()+Path('oracle/banks.rs').read_text())
     f=src/'observe.rs'
     s=f.read_text()
     for fn,wrapper in [('record_observation_inner','record'),('parent_summary_eq','summary')]:
@@ -67,4 +63,5 @@ def integrated():
     suites[-1]['matched_vectors']=len(actual)
     for phase in range(3):
         assert Path(f'{file}-{phase}').read_bytes()==Path(f'oracle/state{phase}.bin').read_bytes(),phase
+    assert cold.read_bytes()==original_cold
     return suites

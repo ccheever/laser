@@ -93,6 +93,25 @@ fn cases<T:Data+Named>(values:&[T],marks:&[u32],seed:&mut u64,n:usize)->usize {
         for i in 0..v.len(){for mask in [1,255]{let mut b=v.clone();b[i]^=mask;inputs.push(b);}}
         let mut trailing=v.clone();trailing.push(0);inputs.push(trailing);
     }
+    #[cfg(stress)]
+    if T::NAME=="Scalars" || T::NAME=="packet.π" {
+        // Pass raw values to the reader, including noncanonical NaN payloads.
+        let small=[0u32,0x80000000,0x7f800000,0xff800000,0x7fc00001,0x7f800001,1,0x80000001];
+        let wide=[0u64,1<<63,0x7ff0000000000000,0xfff0000000000000,0x7ff8020000000000,0x7ff0000000000001,1,0x8000000000000001];
+        for (i,x) in small.iter().enumerate() {
+            for y in 0..small.len() {
+                let mut b=if T::NAME=="Scalars" {samples[0].clone()}else{samples[3].clone()};
+                if T::NAME=="Scalars" {
+                    b[30..34].copy_from_slice(&x.to_le_bytes());
+                    b[34..42].copy_from_slice(&wide[y].to_le_bytes());
+                }else{
+                    b[4..8].copy_from_slice(&small[i].to_le_bytes());
+                    b[8..12].copy_from_slice(&small[y].to_le_bytes());
+                }
+                inputs.push(b);
+            }
+        }
+    }
     let count=inputs.len()+n;
     for i in 0..count {
         let mut b=samples[(advance(seed)>>32) as usize%samples.len()].clone();
@@ -128,7 +147,12 @@ fn cases<T:Data+Named>(values:&[T],marks:&[u32],seed:&mut u64,n:usize)->usize {
             for got in [d,s] {
                 assert_eq!(((got.code,got.at,got.why,got.ty,got.tag),got.pos as usize),(err,pos),"{} #{i} {b:?}",T::NAME);
             }
+            let mut current=[0;256];
+            let mut offsets=[0;128];
+            let e=ffi::gdr_evolve(graph,&words,&[],handle,handle,&b,&mut current,&mut offsets).unwrap();
+            assert_eq!(((e.code,e.at,e.why,e.ty,e.tag),e.read as usize),(err,pos),"migrate {} #{i} {b:?}",T::NAME);
             if d.code==0 {
+                assert_eq!(&current[..e.written as usize],canonical,"migrate {} #{i} {b:?}",T::NAME);
                 let mut dst=[0;256];
                 let w=ffi::gdr_encode(graph,&words,handle,&events,d.count,&b,&mut dst).unwrap();
                 assert_eq!(w.code,0,"{} #{i} {b:?}",T::NAME);
@@ -141,7 +165,7 @@ fn cases<T:Data+Named>(values:&[T],marks:&[u32],seed:&mut u64,n:usize)->usize {
 include!(concat!(env!("TMPDIR"),"/generated.rs"));
 fn main(){
     let mut seed=0x33475dd0ca11u64;
-    let n=if cfg!(stress){250000}else{5};
+    let n=if cfg!(short){512}else if cfg!(stress){250000}else{5};
     let mut total=cases(&[Identity{logic:257,content:42},Identity{logic:u64::MAX,content:0}],&[],&mut seed,n);
     let mut marks=[u32::MAX;16];
     for (i,x) in [(1,0),(2,1),(6,0),(12,0),(13,3),(14,2)]{marks[i]=x;}

@@ -1,0 +1,14 @@
+fn gb_validator_test(op: u32, detail, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=gb_validator_error(op:, detail:, edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+	return gb_validator_error(op:, detail:, edit dst: dst.as_mut_slice().take_mut(n-1))==4294967295
+
+pub fn test_validator_unknown() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	for op in 0..<11:
+		if op==0 or op==4 or op>8:
+			if gb_validator_error(op:, detail: b"", edit dst: dst.as_mut_slice())!=4294967295: return false
+	return true

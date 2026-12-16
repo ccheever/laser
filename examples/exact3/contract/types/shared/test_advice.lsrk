@@ -108,3 +108,45 @@ pub fn test_ct_advice() -> bool:
 			if status!=0: return false
 		else if status!=3: return false
 	return a[0]==1 and a[1]==6 and a[2]==6
+
+pub fn test_ct_advice_limits() -> bool:
+	var t: FixedArray[u32,7]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	var s: FixedArray[u32,7]=fixed_new()
+	var r: FixedArray[u32,5]=fixed_new()
+	var f: FixedArray[u32,7]=fixed_new()
+	var e: FixedArray[u32,9]=fixed_new()
+	var a: FixedArray[u32,5]=fixed_new()
+	var p: FixedArray[u8,1]=fixed_new()
+	let generation:u32=4
+	t[0]=generation
+	if not ct_scope_create(edit scopes: s.as_mut_slice(),generation:): return false
+	if not ct_scope_edit(edit scopes: s.as_mut_slice(),edit bindings: b.as_mut_slice(),generation:,scope: 0,position: 0,name: 9,kind: 4,index: 8,ty: 0): return false
+	if ct_handler_target(scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice().take(3),generation:,scope: 0,name: 9,edit answer: a.as_mut_slice())!=3: return false
+	if ct_handler_parameter(types: t.as_slice().take(3),edges: b.as_slice(),generation:,declared: 0,position: 0)!=4294967293: return false
+	t[1]=1
+	t[3]=12
+	r[0]=generation
+	r[1]=2
+	r[2]=1
+	r[4]=1
+	p[0]=63
+	if ct_advice_record(edit ranges: r.as_mut_slice(),edit pool: p.as_mut_slice(),types: t.as_slice(),generation:,ty: 0,spelling: b"?")!=3: return false
+	r[1]=1
+	r[2]=2
+	if ct_advice_record(edit ranges: r.as_mut_slice(),edit pool: p.as_mut_slice(),types: t.as_slice(),generation:,ty: 0,spelling: b"?")!=3: return false
+	f[0]=generation
+	f[1]=2
+	f[5]=1
+	for j in 0..<5:
+		r[1]=1
+		r[2]=1
+		r[0]=generation
+		if j==0: r[2]=2
+		if j==1: r[1]=0
+		if j==2: r[1]=2
+		if j==3: r[0]=1
+		var expected:u32=3
+		if j==4: expected=2
+		if ct_advice_display(file: f.as_slice(),entries: e.as_slice(),scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice(),ranges: r.as_slice(),pool: p.as_slice(),generation:,occurrence: 0,scope: 0,name: 4294967295,edit answer: a.as_mut_slice().take_mut(3))!=expected: return false
+	return a[0]==0 and a[1]==0 and a[2]==1

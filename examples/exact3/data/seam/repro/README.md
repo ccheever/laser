@@ -17,7 +17,7 @@ mkdir -p "$CARGO_TARGET_DIR/seam-probe"
 grep seam_take "$CARGO_TARGET_DIR/seam-probe"/owned.{h,rs}
 ```
 
-At 91ed8193 and 335a4d45 the weak owner, atomic, retained callable and reentry examples
+At 91ed8193, 335a4d45 and 3214567e the weak owner, atomic, retained callable and reentry examples
 give LSR0101. The stored loan gives LSR1001 and the unrooted return gives
 LSR1002. The attempted projected loan gives a parameter syntax error.
 Nested slice elements give LSR0102. The arena now builds for wasm32. The hosted replay also runs in Node. The last probe builds successfully. Its C header

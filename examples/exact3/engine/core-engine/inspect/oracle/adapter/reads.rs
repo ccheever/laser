@@ -1,4 +1,5 @@
-        let live:Vec<_>=self.style_snapshot().ok().map(|snap|snap.active_regions().iter()
+        let snapshot=self.style_snapshot().ok();
+        let live:Vec<_>=snapshot.as_ref().map(|snap|snap.active_regions().iter()
             .map(|&(region,arm,caller)|k::CeActiveRegion{
                 region:region.0,arm:arm as u64,present:caller.is_some() as u32,caller:caller.map_or(0,|v|v.0)
             }).collect()).unwrap_or_default();
@@ -36,11 +37,13 @@
             let mut chain=vec![0;scopes.len()];
             let mut frames=vec![k::CeSpan::default();scopes.len()];
             let reply=loop {
-                let r=k::ce_inspect_exclusion(&plan.code,&scopes,&live,&derives,plan.slots.len().try_into().unwrap(),
+                let r=k::ce_inspect_exclusion(&self.shell,snapshot.is_some(),&plan.code,&scopes,&live,&derives,plan.slots.len().try_into().unwrap(),
                     plan.resources.len().try_into().unwrap(),&text,&ends,&mut order,&mut chosen,&mut seen,
                     &mut jobs,&mut chain,&mut frames,&mut paths).unwrap();
                 if r.status!=1 {break r}
-                paths.resize((paths.len()*2).max(4),0);
+                let next=paths.len().saturating_mul(2).clamp(4,u32::MAX as usize);
+                assert!(next>paths.len());
+                paths.resize(next,0);
             };
             let (kind,now)=match reply.status {
                 0=>continue,

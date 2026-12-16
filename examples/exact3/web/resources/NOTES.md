@@ -38,3 +38,16 @@ with the failed anchor. For the isolated build diagnostic.lsrk stages
 the event owner's formatter, its byte writer and the diagnostic table.
 The isolated adapter also exposes web_expr_script, already present in
 the joined module, through oracle/adapter/siblings.lsrk.
+
+For resource_heading.rs the flat View now supplies every node, region,
+arm and binding. K indexes all child regions because web_view_first_region
+alone cannot enumerate siblings. K calls web_view_baked_arm for the outer
+arm and each candidate. Keep the lead's baked, route ordinal and component
+inputs. A missing settled route must include the sparse unmatched-name
+fallback from Plan::route_arm. The remaining expression interface needs
+lower(Code) returning Number, Text or dynamic, and finite(Code, Scope with
+finite_items=true) delivering ordered role values until the first error.
+The view has no lowered values, bridge error payload or finite callback.
+Please include these uses of resource_heading.rs under expr-eval.
+Both active and expressions have a walk.lsrk. Include active explicitly
+when joining only resources and its dependencies.

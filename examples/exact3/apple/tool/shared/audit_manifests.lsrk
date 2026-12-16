@@ -1,0 +1,28 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName, at_input_name_new, at_input_name_put
+
+// Each artifact supplies a decoded package ID and the parent handle of
+// its manifest. Replace the value for later artifacts with the same ID.
+// A build-script lookup never inserts a missing ID.
+pub fn at_audit_manifest_put(edit rows: Arena[AtInputName], edit keys: Arena[u8], id: Slice[u8], directory, directories, capacity: u32) -> bool:
+	facets fuel
+	if directory>=directories: return false
+	let start=keys.len
+	for i in 0..<id.len:
+		if keys.len>=capacity or not keys.push(id[i]): return false
+	let key=AtSpan(start:, length: id.len)
+	return at_input_name_put(edit rows:, bytes: keys, entry: at_input_name_new(key:, value: directory), values: directories)
+
+pub fn at_audit_manifest_find(rows: Arena[AtInputName], keys: Arena[u8], id: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let entry=rows.at(i)
+		let key=entry.key
+		if key.length!=id.len: continue
+		var same=true
+		for j in 0..<id.len:
+			if keys.at(key.start+j)!=id[j]:
+				same=false
+				break
+		if same: return entry.value
+	return 4294967295

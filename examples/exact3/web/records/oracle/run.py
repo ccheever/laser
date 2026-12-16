@@ -23,11 +23,15 @@ def harvest():
         shutil.rmtree(tree)
     shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
     src = tree/'web/src'
-    shutil.copy('oracle/harvest.rs', src/'web_records_harvest.rs')
+    with (src/'plan.rs').open('a') as f:
+        f.write(Path('oracle/plan.rs').read_text())
+    with (src/'lib.rs').open('a') as f:
+        f.write(f'\n#[cfg(test)] #[path={json.dumps(str(Path("../shared/adapter/plan_view.rs").resolve()))}] mod records_view;\n')
+    (src/'web_records_harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+Path('oracle/fixtures.rs').read_text())
     shutil.copy("oracle/fields.rs", src/"web_records_fields.rs")
     with (src/'provenance.rs').open('a') as f:
         f.write('\n#[cfg(test)] #[path="web_records_harvest.rs"] mod web_records_harvest;\n')
-    shutil.copy('oracle/receipt.rs', src/'web_records_receipt.rs')
+    (src/'web_records_receipt.rs').write_text(Path('oracle/receipt.rs').read_text()+Path('repro/visitors.rs').read_text())
     with (src/'build_record.rs').open('a') as f:
         f.write('\n#[cfg(test)] #[path="web_records_receipt.rs"] pub(crate) mod web_records_receipt;\n')
     from adapter.live import stage
@@ -39,6 +43,7 @@ def harvest():
 
 from replay import tests
 import laser_test
+from join import stage as write_unit, dependencies, ir_hashes
 
 def join():
     from join import join as assemble
@@ -53,10 +58,56 @@ def negative_controls(evidence,output=Path("evidence.json")):
         evidence['commands'].extend(commands[previous:])
     output.write_text(json.dumps(evidence,indent=2)+'\n')
 
+def finish(evidence,output):
+    result=evidence['integration']
+    import re
+    # Match the complete source's public API and the joined ABI separately.
+    entries=set(re.findall(r'^@export_abi\n(?:pub )?fn (web_\w+)\(',join(),re.M))
+    abi=evidence['negative_controls']
+    assert entries==set(abi['rejected']) and len(entries)==abi['passed']
+    carriers=result['carriers']
+    answers={'plan','table','inputs'}
+    assert carriers['seams-marked']==dict.fromkeys(answers,'ok')
+    assert carriers['seams-original']==dict.fromkeys(answers,'FAILED')
+    if rust:
+        source=(rust/'web/src/diagnostic.rs').read_text()
+        api=set(re.findall(r'^pub(?:\(crate\))? fn (\w+)\(',source,re.M))
+        assert api and api==set(carriers['rejected_rust_bypasses'])
+        assert carriers['marked']==dict.fromkeys(api,'ok')
+        assert carriers['discard']==dict.fromkeys(api,'FAILED')
+        evidence['diagnostic_controls']=dict(entries=sorted(api),skipped=len(api),discarded=len(api))
+    suites={'exact-static-web','exact-sdui-server','stock-exact-sdui-server'}
+    calls=result['provenance']['calls']
+    assert calls['web_records_plan']>0 and calls['web_records_table']>0
+    assert result['differential']['matched']['inputs']==1000000
+    if not result['provenance']['all_cases_reached_k'] or any(
+            item['exit'] for name,item in result.items() if name not in suites):
+        raise SystemExit('Integration incomplete. See evidence and failure logs.')
+    if suites.intersection(result):
+        from adapter.stock import assess
+        gate=evidence['stock_gate']=assess(result)
+        output.write_text(json.dumps(evidence,indent=2)+'\n')
+        print('Stock comparison',gate,flush=True)
+        if not gate['passed']:
+            raise SystemExit('New failures relative to stock. See evidence.json.')
+        if not gate['suites_passed']:
+            print('Package tests failed in both trees. No rung 3.')
+
 def main():
     run(['python3','../../base/refresh.py','vendor/base'])
     from join import integrated
     integrated()
+    if 'compare' in sys.argv:
+        output=Path('evidence.json')
+        data=json.loads(output.read_text())
+        assert data['compiler']==os.environ['LASER_PIN'] and data['exact3']==os.environ['EXACT3_PIN']
+        assert data['native']['joined_sha256']==hashlib.sha256(join().encode()).hexdigest()
+        assert data['native']['shared_sha256']==dependencies()
+        assert 'exact-static-web' in data['integration']
+        command='./check.sh compare'
+        if command not in data['commands']: data['commands'].append(command)
+        finish(data,output)
+        return
     if 'seeds' in sys.argv:
         run(['python3','-B','oracle/seeds.py'])
         return
@@ -69,7 +120,7 @@ def main():
     if 'bench' in sys.argv:
         from bench import bench
         src = work/'records.lsrk'
-        src.write_text(join())
+        write_unit(src,join())
         run([laser,'build',src,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'librecords.a'])
         bench(run,rust,work)
         return
@@ -83,7 +134,7 @@ def main():
         harvest()
     rows = json.loads(Path('oracle/vectors.json').read_text())
     src = work/'records.lsrk'
-    src.write_text(join()+'\n'+tests(rows))
+    write_unit(src,join()+'\n'+tests(rows))
     arm=laser_test.report(run(laser_test.command(laser,src),capture=True,timeout=600),src)
     assert arm['ok']
     print('Laser replay',arm['passed'],arm['arms'],flush=True)
@@ -104,20 +155,25 @@ def main():
     print(str(failures)[:350])
     for _,_,tag in faults: assert 'test_web_records_'+tag in str(failures),tag
     audit=json.loads(run(['python3','-B','oracle/seeds.py','audit'],capture=True).stdout.splitlines()[-1])
-    src.write_text(join())
+    write_unit(src,join())
     native = json.loads(run([laser,'build',src,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'librecords.a','--json'], capture=True).stdout)
-    native = {k:native[k] for k in ['ir_hash','verification_mode','lean_approved','lean_total','ok']}
+    assert native['modules']==len(dependencies())+1
+    native = {k:native[k] for k in ['modules','verification_mode','lean_approved','lean_total','ok']}
     native['residual']=native['lean_total']-native['lean_approved']
     other=work/'rebuild'
     other.mkdir(exist_ok=True)
     again=other/src.name
-    again.write_text(join())
+    write_unit(again,join())
     assert again.read_bytes()==src.read_bytes()
     repeat=json.loads(run([laser,'build',again,'--release','--lean','--emit-abi',other/'abi','--static-lib',other/'librecords.a','--json'],capture=True).stdout)
     native['joined_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     native['types_sha256']=hashlib.sha256(Path('../types.lsrk').read_bytes()).hexdigest()
-    native['rebuilt_ir_hash']=repeat['ir_hash']
-    assert native['ir_hash']==repeat['ir_hash'] and repeat['ok'],repeat
+    native['shared_sha256']=dependencies()
+    native['module_ir']=ir_hashes(work/'abi')
+    native['ir_hash']=native['module_ir'][src.name]
+    rebuilt=ir_hashes(other/'abi')
+    native['rebuilt_ir_hash']=rebuilt[src.name]
+    assert repeat['ok'] and native['module_ir']==rebuilt,repeat
     print(native,flush=True)
     evidence = dict(compiler=os.environ["LASER_PIN"], exact3=os.environ["EXACT3_PIN"],
                     rustc=run(['rustc','--version'],capture=True).stdout.strip(),
@@ -142,8 +198,7 @@ def main():
     evidence['integration']['provenance']['all_cases_reached_k']=traced
     record()
     negative_controls(evidence,output)
-    if not (traced and all(item['exit']==0 for item in result.values())):
-        raise SystemExit('Integration incomplete. See evidence.json and oracle/failures.')
+    finish(evidence,output)
 
 if __name__ == '__main__':
     main()

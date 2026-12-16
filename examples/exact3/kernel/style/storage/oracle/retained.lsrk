@@ -1,0 +1,226 @@
+fn ks_st_bank(edit pool: Slice[KsRowValue]) -> bool:
+	facets fuel
+	var blocks: FixedArray[KsRows,4]=fixed_new()
+	var raw: FixedArray[u64,257]=fixed_new()
+	for i in 0..<256:
+		raw[i]=0x100000000|as_u64(i)
+	raw[64]=0x13f800000
+	let words=raw.as_slice().take(256)
+	let none=ks_storage_capture(raw: raw.as_slice(),edit blocks: blocks.as_mut_slice(),edit pool:)
+	if none.mask!=0xffffffff: return false
+	var short: FixedArray[KsRows,3]=fixed_new()
+	if ks_storage_capture(raw: words,edit blocks: short.as_mut_slice(),edit pool:).mask!=0xffffffff: return false
+	if ks_storage_capture(raw: raw.as_slice().take(255),edit blocks: blocks.as_mut_slice(),edit pool:).mask!=0xffffffff: return false
+	let style=ks_storage_capture(raw: words,edit blocks: blocks.as_mut_slice(),edit pool:)
+	if style.ordinary!=0 or style.cold!=1 or style.rare!=2 or style.animation!=3: return false
+	if style.mask!=0 or style.written!=4 or style.relative!=0xffffffff or style.kept!=0xffffffff: return false
+	if blocks[0].count!=128 or blocks[1].first!=128 or blocks[1].count!=69: return false
+	if blocks[2].first!=197 or blocks[2].count!=58 or blocks[3].first!=255 or blocks[3].count!=1: return false
+	if pool[255].payload!=111: return false
+	return true
+
+fn ks_st_bank_read(pool: Slice[KsRowValue]) -> bool:
+	facets fuel
+	var blocks: FixedArray[KsRows,4]=fixed_new()
+	blocks[0]=KsRows(first: 0,count: 128,refs: 1)
+	blocks[1]=KsRows(first: 128,count: 69,refs: 1)
+	blocks[2]=KsRows(first: 197,count: 58,refs: 1)
+	blocks[3]=KsRows(first: 255,count: 1,refs: 1)
+	let style=KsStyleProps(mask: 0,written: 4,ordinary: 0,rare: 2,cold: 1,animation: 3,relative: 0xffffffff,kept: 0xffffffff)
+	var flags: FixedArray[u64,8]=fixed_new()
+	var data: FixedArray[u64,520]=fixed_new()
+	var a: FixedArray[KsRowValue,63]=fixed_new()
+	var small: FixedArray[KsRowValue,62]=fixed_new()
+	var b: FixedArray[KsRowValue,63]=fixed_new()
+	for i in 0..<3:
+		var invalid=style
+		if i==0: invalid.mask=5
+		if i==1: invalid.written=5
+		if i==2: invalid.cold=4
+		if ks_storage_project(style: invalid,blocks: blocks.as_slice(),pool:,flags: flags.as_slice(),edit data: data.as_mut_slice()).width!=0: return false
+	flags[0]=1
+	flags[5]=2
+	if ks_storage_project(style:,blocks: blocks.as_slice(),pool:,flags: flags.as_slice().take(7),edit data: data.as_mut_slice()).width!=0: return false
+	if ks_storage_project(style:,blocks: blocks.as_slice(),pool:,flags: flags.as_slice(),edit data: data.as_mut_slice().take_mut(519)).width!=0: return false
+	for i in 0..<4:
+		let original=blocks[i]
+		blocks[i]=KsRows(first: original.first,count: original.count,refs: 0)
+		if ks_storage_project(style:,blocks: blocks.as_slice(),pool:,flags: flags.as_slice(),edit data: data.as_mut_slice()).width!=0: return false
+		blocks[i]=KsRows(first: 0xffffffff,count: original.count,refs: 1)
+		if ks_storage_project(style:,blocks: blocks.as_slice(),pool:,flags: flags.as_slice(),edit data: data.as_mut_slice()).width!=0: return false
+		blocks[i]=KsRows(first: original.first+1,count: original.count,refs: 1)
+		if ks_storage_project(style:,blocks: blocks.as_slice(),pool:,flags: flags.as_slice(),edit data: data.as_mut_slice()).width!=0: return false
+		blocks[i]=KsRows(first: original.first,count: original.count-1,refs: 1)
+		if ks_storage_project(style:,blocks: blocks.as_slice(),pool:,flags: flags.as_slice(),edit data: data.as_mut_slice()).width!=0: return false
+		blocks[i]=original
+	var swapped=style
+	swapped.mask=4
+	swapped.written=0
+	if ks_storage_project(style: swapped,blocks: blocks.as_slice(),pool:,flags: flags.as_slice(),edit data: data.as_mut_slice()).count!=256: return false
+	if data[1]!=2 or data[4]!=1: return false
+	let table=ks_storage_project(style:,blocks: blocks.as_slice(),pool:,flags: flags.as_slice(),edit data: data.as_mut_slice())
+	if table.count!=256 or table.width!=256: return false
+	for i in 0..<256:
+		let row=ks_props_find(table:,data: data.as_slice(),id: i)
+		if row.handle!=i: return false
+		if i==60 and (row.tag!=31 or row.bits!=0x10000003c): return false
+		var expected: u32=0
+		if i==0: expected=1
+		if i==65: expected=2
+		if row.flags!=expected: return false
+	flags[0]=0xffffffffffffffff
+	flags[1]=0xffffffffffffffff
+	flags[2]=0xffffffffffffffff
+	flags[3]=0xffffffffffffffff
+	let mask=flags.as_slice().take(4)
+	if ks_storage_inherit(table:,data: data.as_slice().take(519),selection: mask,edit saved: a.as_mut_slice()).count!=0: return false
+	if ks_storage_inherit(table:,data: data.as_slice(),selection: mask.take(3),edit saved: a.as_mut_slice()).count!=0: return false
+	if ks_storage_inherit(table:,data: data.as_slice(),selection: mask,edit saved: small.as_mut_slice()).count!=0: return false
+	var empty=KsPropertySnapshot(width: 256,count: 255)
+	if ks_storage_inherit(table: empty,data: data.as_slice(),selection: mask,edit saved: a.as_mut_slice()).count!=0: return false
+	empty.width=255
+	empty.count=256
+	if ks_storage_inherit(table: empty,data: data.as_slice(),selection: mask,edit saved: a.as_mut_slice()).count!=0: return false
+	let last=data[502]
+	data[502]=(as_u64(247)<<32)|36
+	if ks_storage_inherit(table:,data: data.as_slice(),selection: mask,edit saved: a.as_mut_slice()).count!=63: return false
+	if a[62].tag!=36: return false
+	data[502]=(as_u64(247)<<32)|37
+	data[137]=0
+	if ks_storage_inherit(table:,data: data.as_slice(),selection: mask,edit saved: a.as_mut_slice()).count!=0: return false
+	if a[2].bits!=0x3ff0000000000000: return false
+	data[137]=0x3ff0000000000000
+	data[502]=last
+	let view=ks_storage_inherit(table:,data: data.as_slice(),selection: mask,edit saved: a.as_mut_slice())
+	if view.first!=0 or view.count!=63: return false
+	if a[2].bits!=0x3ff0000000000000 or a[2].payload!=64 or a[0].bits!=42: return false
+	let other=ks_storage_inherit(table:,data: data.as_slice(),selection: mask,edit saved: b.as_mut_slice())
+	if ks_storage_delta(view: other,a: a.as_slice(),b: b.as_slice(),children: 0)!=0: return false
+	let bad=KsInheritedStyle(first: 64,count: 63)
+	if ks_storage_delta(view: bad,a: a.as_slice(),b: b.as_slice(),children: 0)!=0xffffffffffffffff: return false
+	let zero: u64=0
+	b[2].bits=zero
+	let one: u64=1
+	b[0].bits=one
+	if ks_storage_delta(view:,a: a.as_slice(),b: b.as_slice(),children: 128)!=133: return false
+	let negativeZero: u64=0x8000000000000000
+	a[2].bits=negativeZero
+	if ks_storage_delta(view:,a: a.as_slice(),b: b.as_slice(),children: 0)!=1: return false
+	let nan: u64=0xfff8000000000001
+	a[2].bits=nan
+	let otherNan: u64=0xfff8000000000001
+	b[2].bits=otherNan
+	if ks_storage_delta(view:,a: a.as_slice(),b: b.as_slice(),children: 0)!=5: return false
+	if ks_storage_delta(view:,a: a.as_slice(),b: b.as_slice(),children: 0x8000000000000000)!=0xffffffffffffffff: return false
+	if ks_storage_delta(view:,a: small.as_slice(),b: b.as_slice(),children: 0)!=0xffffffffffffffff: return false
+	if ks_storage_delta(view:,a: a.as_slice(),b: small.as_slice(),children: 0)!=0xffffffffffffffff: return false
+	return true
+
+@export_abi
+fn test_ks_storage_bank() -> bool:
+	facets fuel
+	var pool: FixedArray[KsRowValue,256]=fixed_new()
+	if not ks_st_bank(edit pool: pool.as_mut_slice()): return false
+	return ks_st_bank_read(pool: pool.as_slice())
+
+@export_abi
+fn test_ks_storage_relative() -> bool:
+	var a: FixedArray[KsRelativeEntry,3]=fixed_new()
+	var b: FixedArray[KsRelativeEntry,3]=fixed_new()
+	var dst: FixedArray[KsRelativeEntry,4]=fixed_new()
+	var small: FixedArray[KsRelativeEntry,3]=fixed_new()
+	var flags: FixedArray[u64,5]=fixed_new()
+	a[0]=KsRelativeEntry(row: 0,unit: 0,argument: 0,valueBits: 0x80000000)
+	a[1]=KsRelativeEntry(row: 2,unit: 2,argument: 255,valueBits: 0)
+	a[2]=KsRelativeEntry(row: 4,unit: 1,argument: 0,valueBits: 5)
+	b[0]=KsRelativeEntry(row: 1,unit: 6,argument: 9,valueBits: 0x7f800000)
+	b[1]=KsRelativeEntry(row: 2,unit: 5,argument: 255,valueBits: 0xffc12345)
+	b[2]=KsRelativeEntry(row: 255,unit: 7,argument: 77,valueBits: 1)
+	var clear: FixedArray[u64,4]=fixed_new()
+	let keep=ks_storage_relative(old: a.as_slice(),source: b.as_slice(),mask: clear.as_slice(),edit dst: small.as_mut_slice())
+	if keep.first!=0 or keep.count!=3 or small[2].row!=4 or small[2].valueBits!=5: return false
+	flags[0]=22
+	flags[3]=0x8000000000000000
+	let mask=flags.as_slice().take(4)
+	let sentinel: u32=55
+	small[0].row=sentinel
+	let short=ks_storage_relative(old: a.as_slice(),source: b.as_slice(),mask:,edit dst: small.as_mut_slice())
+	if short.first!=0xffffffff or small[0].row!=55: return false
+	let ok=ks_storage_relative(old: a.as_slice(),source: b.as_slice(),mask:,edit dst: dst.as_mut_slice())
+	if ok.count!=4 or ok.first!=0: return false
+	if dst[0].row!=0 or dst[0].valueBits!=0x80000000 or dst[1].row!=1 or dst[2].valueBits!=0xffc12345: return false
+	if dst[3].argument!=77 or dst[3].row!=255: return false
+	if ks_storage_relative(old: a.as_slice(),source: b.as_slice(),mask: flags.as_slice(),edit dst: dst.as_mut_slice()).first!=0xffffffff: return false
+	let badUnit: u32=10
+	b[0].argument=badUnit
+	if ks_storage_relative(old: a.as_slice(),source: b.as_slice(),mask:,edit dst: dst.as_mut_slice()).first!=0xffffffff: return false
+	let duplicate: u32=0
+	a[1].row=duplicate
+	if ks_storage_ordered(entries: a.as_slice()): return false
+	if ks_storage_relative(old: a.as_slice(),source: a.as_slice(),mask:,edit dst: dst.as_mut_slice()).first!=0xffffffff: return false
+	for kind in 0..<9:
+		a[1]=KsRelativeEntry(row: 1,unit: kind,argument: 256,valueBits: 0)
+		let valid=kind==0 or kind==1 or kind==3 or kind==7
+		if ks_storage_ordered(entries: a.as_slice())!=valid: return false
+	a[1]=KsRelativeEntry(row: 2,unit: 0,argument: 0,valueBits: 0)
+	a[2]=KsRelativeEntry(row: 256,unit: 0,argument: 0,valueBits: 0)
+	if ks_storage_ordered(entries: a.as_slice()): return false
+	a[2]=KsRelativeEntry(row: 1,unit: 0,argument: 0,valueBits: 0)
+	return not ks_storage_ordered(entries: a.as_slice())
+
+@export_abi
+fn test_ks_storage_full_relative() -> bool:
+	facets fuel
+	var entries: FixedArray[KsRelativeEntry,256]=fixed_new()
+	for i in 0..<256:
+		entries[i]=KsRelativeEntry(row: i,unit: 6,argument: 9,valueBits: i)
+	return ks_storage_ordered(entries: entries.as_slice())
+
+@export_abi
+fn test_ks_storage_short_pool() -> bool:
+	var raw: FixedArray[u64,256]=fixed_new()
+	var pool: FixedArray[KsRowValue,250]=fixed_new()
+	var blocks: FixedArray[KsRows,4]=fixed_new()
+	return ks_storage_capture(raw: raw.as_slice(),edit blocks: blocks.as_mut_slice(),edit pool: pool.as_mut_slice()).mask==0xffffffff
+
+@export_abi
+fn test_ks_storage_offset() -> bool:
+	facets fuel
+	var a: FixedArray[KsRowValue,64]=fixed_new()
+	var b: FixedArray[KsRowValue,64]=fixed_new()
+	let view=KsInheritedStyle(first: 1,count: 63)
+	for i in 0..<63:
+		let row=KsRowValue(tag: 30,payload: ks_storage_inherited_id(i:),bits: 0)
+		a[i+1]=row
+		b[i+1]=row
+	b[63]=KsRowValue(tag: 32,payload: 247,bits: 0)
+	if ks_storage_delta(view:,a: a.as_slice(),b: b.as_slice(),children: 0)!=0x4000000000000000: return false
+	b[63]=KsRowValue(tag: 32,payload: 246,bits: 0)
+	if ks_storage_delta(view:,a: a.as_slice(),b: b.as_slice(),children: 0)!=0xffffffffffffffff: return false
+	if ks_storage_delta(view:,a: b.as_slice(),b: a.as_slice(),children: 0)!=0xffffffffffffffff: return false
+	let short=KsInheritedStyle(first: 1,count: 62)
+	return ks_storage_delta(view: short,a: a.as_slice(),b: a.as_slice(),children: 0)==0xffffffffffffffff
+
+fn ks_st_reject(pool: Slice[KsRowValue]) -> bool:
+	facets fuel
+	var blocks: FixedArray[KsRows,4]=fixed_new()
+	blocks[0]=KsRows(first: 0,count: 128,refs: 1)
+	blocks[1]=KsRows(first: 128,count: 69,refs: 1)
+	blocks[2]=KsRows(first: 197,count: 58,refs: 1)
+	blocks[3]=KsRows(first: 255,count: 1,refs: 1)
+	let style=KsStyleProps(mask: 0,written: 4,ordinary: 0,rare: 2,cold: 1,animation: 3,relative: 0xffffffff,kept: 0xffffffff)
+	var flags: FixedArray[u64,8]=fixed_new()
+	var data: FixedArray[u64,520]=fixed_new()
+	data[0]=23
+	let table=ks_storage_project(style:,blocks: blocks.as_slice(),pool:,flags: flags.as_slice(),edit data: data.as_mut_slice())
+	return table.width==0 and data[0]==23
+
+@export_abi
+fn test_ks_storage_reject() -> bool:
+	facets fuel
+	var pool: FixedArray[KsRowValue,256]=fixed_new()
+	if not ks_st_bank(edit pool: pool.as_mut_slice()): return false
+	pool[255]=KsRowValue(tag: 37,payload: 111,bits: 0)
+	if not ks_st_reject(pool: pool.as_slice()): return false
+	pool[255]=KsRowValue(tag: 36,payload: 110,bits: 0)
+	return ks_st_reject(pool: pool.as_slice())

@@ -7,3 +7,14 @@ pub fn t262_ibex3_main(first,second: Slice[u8],present: bool) -> u32:
 @export_abi
 pub fn t262_es2024_main(first,second: Slice[u8],present: bool) -> u32:
 	return 256+t262_command(first:,second:,present:)
+
+// High half carries the process exit status. The low half is stderr size.
+@export_abi
+pub fn t262_exit(command: u32,error: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var n=t262_put(edit dst:,pos:0,s:b"test262: ")
+	if command==0:
+		n=t262_put(edit dst:,pos:n,s:b"usage: verify | run [--jobs N] [--records FILE] [--write-ledger] | sample [--jobs N] [--write-ledger] | sample OUT")
+	else:
+		n=t262_put(edit dst:,pos:n,s:error)
+	n=t262_put(edit dst:,pos:n,s:b"\x0a")
+	return (as_u64(1)<<32)|as_u64(n)

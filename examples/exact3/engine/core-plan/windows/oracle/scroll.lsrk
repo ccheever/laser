@@ -1,0 +1,30 @@
+fn cp_windows_scroll_cases(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<data.len:
+		var pair: FixedArray[u64,2]=fixed_new()
+		let first=data.read_u32_le(at)
+		let stop=data.read_u32_le(at+8)
+		let offset=f64_from_bits(data.read_u64_le(at+16))
+		let estimate=f64_from_bits(data.read_u64_le(at+24))
+		let step=f64_from_bits(data.read_u64_le(at+32))
+		pair[0]=data.read_u64_le(at+40)
+		pair[1]=data.read_u64_le(at+48)
+		let above=f64_from_bits(data.read_u64_le(at+56))
+		let below=f64_from_bits(data.read_u64_le(at+64))
+		var supplied: u32=0
+		var reads: u32=0
+		var top: f64=0.0
+		var end: f64=0.0
+		while true:
+			let request=cp_windows_scroll(offset:, height: 100.0, total: 1000.0, step:, estimate:, old_above: above, old_below: below, first:, stop:, count: 200, supplied:, top_prefix: top, end_prefix: end, edit leads: pair.as_mut_slice())
+			if request==0: break
+			if request>2 or (request&supplied)!=0: return 1
+			if pair[0]!=data.read_u64_le(at+40) or pair[1]!=data.read_u64_le(at+48): return 2
+			reads=reads*4+request
+			supplied=supplied|request
+			if request==1: top=f64_from_bits(cp_windows_number(first*5))
+			if request==2: end=f64_from_bits(cp_windows_number(stop*5))
+		if pair[0]!=data.read_u64_le(at+72) or pair[1]!=data.read_u64_le(at+80) or reads!=data.read_u32_le(at+88): return 10+at/96
+		at+=96
+	return 0

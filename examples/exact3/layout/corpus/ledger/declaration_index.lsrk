@@ -1,0 +1,106 @@
+from "shared.lsrk" import LcProperty, LcSpan
+from "declarations.lsrk" import lc_declaration_set, lc_declaration_find
+
+// Sorted declaration bytes double as the parser's binary search index.
+// Preserve last-write-wins even when typed values have identical CSS.
+fn lc_representatives_insert(key: Slice[u8], item: Slice[i32], n: u32, edit keys: Slice[u8], edit ends: Slice[u32], edit values: Slice[i32]) -> i64:
+	facets fuel
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		var first: u32=0
+		if mid!=0: first=ends[mid-1]
+		let cmp=base_compare(a: keys.tail(first).take(ends[mid]-first), b: key)
+		if cmp==0:
+			for j in 0..<6: values[6*mid+j]=item[j]
+			return as_i64(n)
+		if cmp<0:
+			lo=mid+1
+		else:
+			hi=mid
+	var end: u32=0
+	if n>0: end=ends[n-1]
+	if n>=ends.len or n>=values.len/6 or key.len>keys.len-end: return -1
+	var at: u32=0
+	if lo>0: at=ends[lo-1]
+	while end>at:
+		end-=1
+		keys[end+key.len]=keys[end]
+	for j in 0..<key.len: keys[at+j]=key[j]
+	var i=n
+	while i>lo:
+		ends[i]=ends[i-1]+key.len
+		for j in 0..<6: values[6*i+j]=values[6*(i-1)+j]
+		i-=1
+	ends[lo]=at+key.len
+	for j in 0..<6: values[6*lo+j]=item[j]
+	return as_i64(n+1)
+
+// The extra tape has five spare words for the canonical single track.
+// Pop a property's simpler alternatives in reverse emission order.
+fn lc_representatives_expand(p, x: Slice[i32], used: u32, edit stack: Slice[i32], edit tmp: Slice[u8], edit slots: Slice[u64], edit rows: Arena[LcProperty], edit names: Arena[LcSpan]) -> i64:
+	facets fuel
+	if stack.len<6: return -1
+	for j in 0..<6: stack[j]=p[j]
+	var top: u32=6
+	var n=used
+	var item: FixedArray[i32, 6]=fixed_new()
+	var track: FixedArray[i32, 5]=fixed_new()
+	while top!=0:
+		top-=6
+		for j in 0..<6: item[j]=stack[top+j]
+		let size=lc_property_declaration(p: item.as_slice(), x:, calc: false, edit dst: tmp.tail_mut(n))
+		if size<0: return size
+		let key=LcSpan(first: n, count: as_u32(size))
+		let value=LcProperty(kind: as_u32(item[0]), tag: as_u32(item[1]), a: item[2], b: item[3], first: as_u32(item[4]), count: as_u32(item[5]))
+		let before=rows.len
+		if not lc_declaration_set(edit rows:, edit slots:, data: tmp, name_value: key, value:): return -1
+		if rows.len!=before:
+			if not names.push(key): return -1
+			n+=as_u32(size)
+		let count=lc_property_simpler(p: item.as_slice(), x:, edit dst: stack.tail_mut(top), edit track: track.as_mut_slice())
+		if count<0: return count
+		for j in 0..<as_u32(count):
+			if stack[top+5]!=0: stack[top+4]=as_i32(x.len-5)
+			top+=6
+	return as_i64(n)
+
+@export_abi
+pub fn lc_representatives_declarations(props: Slice[i32], boundaries: Slice[u32], edit x: Slice[i32], edit stack: Slice[i32], edit tmp: Slice[u8], edit slots: Slice[u64], edit keys: Slice[u8], edit ends: Slice[u32], edit values: Slice[i32]) -> i64:
+	facets fuel
+	if props.len%6!=0 or x.len<5: return -2
+	for j in 0..<5: x[x.len-5+j]=0
+	x[x.len-4]=3
+	x[x.len-3]=1
+	var start: u32=0
+	var n: u32=0
+	var rows: Arena[LcProperty]=arena_new(0)
+	var names: Arena[LcSpan]=arena_new(0)
+	for i in 0..<slots.len: slots[i]=0
+	for i in 0..<boundaries.len:
+		var j=boundaries[i]
+		if j>props.len/6 or j<start: return -2
+		while j>start:
+			j-=1
+			let next=lc_representatives_expand(p: props.tail(j*6).take(6), x: x, used: n, edit stack:, edit tmp:, edit slots:, edit rows:, edit names:)
+			if next<0: return next
+			n=as_u32(next)
+		start=boundaries[i]
+	if start!=props.len/6: return -2
+	// Only distinct keys need sorting for the parser's immutable index.
+	var v: FixedArray[i32,6]=fixed_new()
+	for i in 0..<names.len:
+		let key=names.at(i)
+		let id=lc_declaration_find(edit slots:, data: tmp, name_value: key)
+		if id>=rows.len: return -2
+		let prop=rows.at(id)
+		v[0]=as_i32(prop.kind)
+		v[1]=as_i32(prop.tag)
+		v[2]=prop.a
+		v[3]=prop.b
+		v[4]=as_i32(prop.first)
+		v[5]=as_i32(prop.count)
+		let next=lc_representatives_insert(key: tmp.tail(key.first).take(key.count), item: v.as_slice(), n: i, edit keys:, edit ends:, edit values:)
+		if next<0: return next
+	return as_i64(rows.len)

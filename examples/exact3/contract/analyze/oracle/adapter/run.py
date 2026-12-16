@@ -24,7 +24,7 @@ src=src.replace('@export_abi\npub fn ca_run',copies+'@export_abi\npub fn ca_run'
 run(os.environ['LASER'],'build','adapter.lsrk','--release','--lean','--target=native64','--emit-abi','adapter','--static-lib','libca_adapter.a')
 dest=build/'contract/analyze/src'
 shutil.copy(d/'adapter/adapter.rs',dest/'generated.rs')
-for name in ['wire','tags','tables']:shutil.copy(here/(name+'.rs'),dest)
+for name in ['wire','tags','tables','growth']:shutil.copy(here/(name+'.rs'),dest)
 for name,marker in [('gates','#[cfg(test)]\nmod tests'),('rereads','#[cfg(test)]\n#[derive(Clone, Copy, PartialEq)]')]:
     p=dest/(name+'.rs')
     original=p.read_text()

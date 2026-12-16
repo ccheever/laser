@@ -1,0 +1,2 @@
+file	line	was	became	reason
+grant_text.lsrk	25	<	<=	cli_mf_grant_size returns -1 or -3 or a length of at least 12. Zero is unreachable.

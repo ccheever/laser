@@ -55,6 +55,96 @@ large configuration with 1,100 aliases. The main and nested archives
 share the same record layouts. No change to types.lsrk is needed.
 The separate digest archive and reader remain in the lead build.
 
+### Seam: process output (published)
+
+The shared LoOutput table your README lists as pending is published in
+shared/process_output.lsrk (contract in EXPORTS.md). It uses the frozen
+LoOutput of types.lsrk unchanged. The exact change for this group,
+which has its own lane:
+
+1. Import `from "process_output.lsrk" import lo_output_finish,
+   lo_output_budget, lo_output_stopped, lo_output_put` in run.lsrk and
+   policy.lsrk, and copy ../shared/process_output.lsrk into the staged
+   build as check.sh already copies ../types.lsrk.
+2. run.lsrk, the last step of the run (now `s[29]=value`, then
+   `if s[27]==0: s[33]=1`): build `let o=lo_output_finish(timed_out:
+   s[26]!=0, status: as_u32(s[27]), log: 0, elapsed_ms: s[29], cpu_ms:
+   s[28])` and write it with `lo_output_put(o:, edit w:, row: 0)` into
+   six result words the adapter lends. K then owns success and the
+   dropped code of a timed-out run; s[33] goes away.
+3. policy.lsrk lo_process_reason: keep 1 for interrupted and machine
+   stops, and answer the budget case with `lo_output_budget`. The
+   adapter's command_output (adapter.py replaces
+   `log.starts_with("budget-exceeded")`) calls an export that writes
+   `lo_output_stopped(log: 0)` into six words instead of building
+   `Output { success: false, timed_out: true, code: None, .. }` in Rust.
+4. adapter/run.rs: replace the `Output { success: state[33]!=0, .. }`
+   literal with one converter over the six words:
+   `Output { success: w[0] != 0, timed_out: w[1] != 0, code: (w[2] !=
+   u32::MAX as u64).then_some(w[2] as i32), log, elapsed_ms: w[4],
+   cpu_ms: w[5] }`. Rust keeps the log bytes it read.
+5. Add a bypass that writes a fixed success row instead of K's: the
+   unmodified process cases that assert a failed or timed-out command
+   must fail under it (R9/R10).
+
+This moves the Output row of your README from "projected to Output in
+the adapter" to K-built rows. process.rs (850 lines) and
+process_tests.rs (315) stay partial until the child group guards and
+the interrupt registrations (the next two process seams) are in K too.
+
+### Seams: child group guards, blocking environment, interrupts (open)
+
+These are the next two rows of SEAMS.tsv, and both are yours. The lead
+has published nothing new for them because the frozen records already
+exist and your K already uses them.
+
+* `LoBlockingEnvironment` (path and toolchain words) is built in
+  launch.lsrk. `lo_process_environment` writes the edits and
+  `lo_process_scrubbed` is in policy.lsrk.
+* `LoInterrupts` is driven by `lo_process_subscription`.
+* The watch and reaper machines are in watch.lsrk and reap.lsrk.
+
+What keeps process.rs partial is the Rust that still holds each object
+and orders its release:
+
+* `BlockingEnvironment { path, toolchain }`: two OsStrings passed by
+  reference to units.rs, gate.rs and game_scope.rs. Only `apply` and
+  `shell` read them.
+* `Group(Child, armed, Option<Watch>)` and `Watch { watcher, writer,
+  record }`: their `Drop` impls kill the group, wait, poll for five
+  seconds, then remove or keep the record.
+* `Interrupts(flag, [SigId])`: its `Drop` unregisters the tokens.
+
+The change that would free them:
+
+1. Hold the resolved PATH and toolchain bytes in your request text and
+   pass the `LoBlockingEnvironment` words, not the OsStrings. `apply`
+   then becomes one `lo_process_environment` call plus `env`/`env_remove`
+   for each edit K writes. Units, gate and game scope keep
+   `Option<&BlockingEnvironment>` as an opaque handle, so nothing changes
+   for them.
+2. Make each `Drop` ask K for the next effect, in the order K already
+   uses in the run machine (slot 4 watch, slot 5 candidate). The OS
+   calls (kill, wait, unregister) stay host effects, as PORTING.md
+   allows.
+3. Add bypasses that skip the K order in each `Drop`.
+   `reap_child_groups_verifies_identity_and_propagates_timeout` and the
+   interrupt cases must fail under them (R9/R10).
+
+If a shared record would help, for example a guard row that units or
+hourly reads, ask in NEEDS.md and the lead will publish it with tests.
+
+## Artifacts
+
+hourly/artifacts.rs `execute` folds each test executable's Output into
+`total`. With shared/process_output.lsrk, keep one six-word row per run
+and the total in row 0, and replace the five field updates with
+`lo_output_fold(edit w, total: 0, part: i, timed: true)`; stop when it
+returns 1, as `if total.timed_out { return Ok(total) }` does. The
+documentation run is `timed: false`. Append the header and the run's
+log to the total's log in Rust, as now. A 2 is a refused row or a time
+past u64, where the Rust test build panics on `+=`.
+
 ## Inventory
 
 Please expose the read_json error path and message as LoSpan values
@@ -62,6 +152,24 @@ and the line and column as u32 positions to process. Preserve the
 difference between an absent holder and corrupt data. Use the existing
 record layouts. Please document the projection or typed decoder in
 NOTES.md when it lands. Process still uses its own Holder decoder.
+
+### Seam: artifact keys (published)
+
+`tree::digest` and `tree::content_key` (tree.rs) are published in
+shared/tree_digest.lsrk (contract in EXPORTS.md), over the vendored
+`base_sha256` that process already carries. Import `from
+"tree_digest.lsrk" import lo_digest, lo_content_key` and copy
+../process/vendor/base/digest.lsrk beside it. Replace:
+
+| Rust | K |
+|---|---|
+| `tree::digest(parts)` in tree.rs (input fingerprints), receipt.rs, checks.rs (`inputs::digest`), process.rs, hourly.rs, hourly/subset.rs, hourly/apple_trace.rs, queue.rs and hourly/artifacts/workspaces.rs `directory` | `lo_digest(parts, text, scratch, hex)`: project the parts as span words over one text, lend scratch of `lo_digest_size(parts)` bytes |
+| `tree::content_key(inputs, names, identity)` in checks.rs | `lo_content_key(identity, names, prints, text, scratch, hex)`: one fingerprint span per name in BTreeSet order, all ones for a name `inputs` lacks |
+
+Plain `Sha256::digest(bytes)` with `{:x}` (defects.rs, checks/file_cache.rs)
+is `base_sha256` and the same hex. This frees the sha2 dependency of
+inventory's tree.rs; the units.rs row stays partial because
+`artifacts::identify` also runs `git ls-files` and resolves workspaces.
 
 ## Dispatch
 
@@ -200,6 +308,21 @@ no change: they keep calling Units::owner. No row is freed by this
 alone: units.rs still waits on artifact keys and the process output
 rows, and game_scope.rs on the shell steps parser, Scope acquisition
 and cargo metadata.
+
+### Seam: process output (adopted by units for missing_requirements)
+
+`Unit::missing_requirements` (units.rs) now answers through
+units/output.lsrk, which calls `lo_output_missing` of
+shared/process_output.lsrk. Rust still runs each requirement through
+the caller's closure and stops at the first error; the adapter
+(units/oracle/output_adapter.rs) projects each command and Output, and
+K decides which failed, trims and cuts each log (2000 scalars) and
+writes the message. Callers in hourly.rs (dispatch), gate.rs (gate) and
+defects.rs (defects) need no change. The bypass `requirements` returns
+None instead of K's message; the units contract and the unmodified
+tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree
+fail under it. No row is freed by this alone: units.rs stays partial
+on artifact keys and the other seams.
 
 ## Receipts
 

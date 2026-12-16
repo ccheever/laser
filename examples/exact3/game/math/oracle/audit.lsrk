@@ -43,10 +43,13 @@ fn gm_replay_audit(data: Slice[u8]) -> bool:
 		if f32_to_bits(admitted.q.w)!=data.read_u32_le(148+%8*%i): return false
 		var z: f32=0.0
 		if i==1: z=-z
-		if (data.read_u32_le(160+%8*%i)&0x7fffffff)!=0: return false
-		if f32_to_bits(gm_min(a: z, b: -z))!=f32_to_bits(z): return false
-		if (data.read_u32_le(164+%8*%i)&0x7fffffff)!=0: return false
-		if f32_to_bits(gm_max(a: z, b: -z))!=f32_to_bits(z): return false
+		var low: u32=0x80000000
+		var high: u32=0
+		if GM_RIGHT_TIE:
+			low=f32_to_bits(-z)
+			high=low
+		if (f32_to_bits(gm_min(a: z, b: -z))^low)!=data.read_u32_le(160+%8*%i): return false
+		if (f32_to_bits(gm_max(a: z, b: -z))^high)!=data.read_u32_le(164+%8*%i): return false
 	let shape=gm_shape(10)
 	if shape.fields!=data.read_u32_le(176): return false
 	let field=gm_field(kind: 10, tag: 1)

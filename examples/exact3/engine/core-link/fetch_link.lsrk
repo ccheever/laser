@@ -1,0 +1,62 @@
+// Rust collects the decimal display of each delivered resource in a
+// BTreeSet<String>. Left-aligned base-16 digits 1..10 leave zero as the
+// end marker, so 1 precedes 10 and 10 precedes 2. Ten digits fit in u64.
+fn cl_resource_key(id: u32) -> u64:
+	facets fuel
+	var n=id
+	var key: u64=0
+	while true:
+		key=(key>>4)|(as_u64(n%10+1)<<60)
+		if n<10: break
+		n=n/10
+	return key
+
+fn cl_resources(ids: Slice[u32], edit order: Slice[u32]) -> u32:
+	facets fuel
+	requires order.len>=ids.len
+	var n: u32=0
+	for i in 0..<ids.len:
+		let key=cl_resource_key(ids[i])
+		var lo: u32=0
+		var hi=n
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if cl_resource_key(order[mid])<key: lo=mid+1
+			else: hi=mid
+		if lo<n and order[lo]==ids[i]: continue
+		var j=n
+		while j>lo:
+			order[j]=order[j-1]
+			j-=1
+		order[lo]=ids[i]
+		n+=1
+	return n
+
+// Inputs are facts from core-plan and plan. The order loan has space
+// for one u32 per delivered pair. The output length commits the text.
+@export_abi
+pub fn cl_fetch_link(empty, failures, pages: bool, ids: Slice[u32], edit order: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if order.len<ids.len: return 0xfffffffe
+	var w=ce_writer(4294967295)
+	if empty: return cp_display_append(edit dst:,pos: 0,s: b"None")
+	if not ce_put(edit dst:,edit w:,s: b"Some("): return CE_BAD
+	if ids.len!=0:
+		if not ce_put(edit dst:,edit w:,s: b"exact_core_fetch::listing("): return CE_BAD
+	if pages:
+		if not ce_put(edit dst:,edit w:,s: b"exact_core_fetch::with_pages("): return CE_BAD
+	if failures:
+		if not ce_put(edit dst:,edit w:,s: b"exact_core_fetch::FAILURE_RECORDS"): return CE_BAD
+	else:
+		if not ce_put(edit dst:,edit w:,s: b"exact_core_fetch::FETCHES"): return CE_BAD
+	if pages:
+		if not ce_put(edit dst:,edit w:,s: b")"): return CE_BAD
+	if ids.len!=0:
+		if not ce_put(edit dst:,edit w:,s: b", |p, row, ty, body, held| exact_core_fetch::listed(p, row, ty, body, held, |_, resource| matches!(resource, "): return CE_BAD
+		let n=cl_resources(ids:,edit order:)
+		for i in 0..<n:
+			if i!=0:
+				if not ce_put(edit dst:,edit w:,s: b" | "): return CE_BAD
+			if not ce_uint(edit dst:,edit w:,value: as_u64(order[i]),width: 1): return CE_BAD
+		if not ce_put(edit dst:,edit w:,s: b")))"): return CE_BAD
+	return cp_display_append(edit dst:,pos: w.pos,s: b")")

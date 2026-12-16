@@ -82,15 +82,15 @@ for op,n,code,at,size,*data in rows('rigs'):
     p=(Word*max(n-50,0))(*data[50:n])
     assert not k.laser_cam_call(Slice(state),Slice(dst),Word(op),Slice(args),Slice(p),c.byref(status))
     assert status.value==code,(op,code,status.value)
-    if code<100: state=dst
+    if code<100 or op<5: state=dst
     for i,expected in enumerate(data[n:]):
         if dst[at+i]!=expected:
             numeric=at in (29,91) or (at==183 and i<15 and i!=10)
             arg=i>=2 and code in (111,114,115,117,119,150,151,152,153,154)
             assert (numeric or arg) and all(x&0x7fffffff>0x7f800000 for x in [expected,dst[at+i]])
     if code>=100:
-        assert text(list(dst))==next(errors),(op,code)
-        delivered(list(dst),next(deliveries))
+        assert text(list(dst)[183:])==next(errors),(op,code)
+        delivered(list(dst)[183:],next(deliveries))
 # The crate's own unit tests, including the private blend helper (op 9).
 subprocess.run([w/'unit','--test-threads=1','--quiet'],check=True,timeout=120,stdout=subprocess.DEVNULL)
 # Random rig trees: the candidate must reproduce the stock transcript.

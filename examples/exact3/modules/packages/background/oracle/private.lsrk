@@ -190,3 +190,67 @@ pub fn test_bg_door_constraints() -> bool:
 pub fn test_bg_strict_digits() -> bool:
 	if as_u32(bg_unit(s: b"\\u+041", i: 0))!=65536: return false
 	return as_u32(bg_unit(s: b"\\u0041", i: 0))==65
+
+pub fn test_bg_panic_message() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var tmp: FixedArray[u8, 7]=fixed_new()
+	let want=b"{\"panic\":\"cannot access key \\\"a\\\\n\\\\\\\"\\\" in JSON boolean\"}"
+	let n=bg_panic(edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice(), key: b"a\\n\\\"", c: 116)
+	if n!=want.len or not gr_eq(a: dst.as_slice().take(n), b: want): return false
+	return bg_panic(edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice(), key: b"123456", c: 116)==BG_FULL
+
+pub fn test_bg_codec_sequence() -> bool:
+	facets fuel
+	if bg_codec(shape: 1, event: 0, seen: 0, ordinal: 0, key: b"")!=67: return false
+	if bg_codec(shape: 1, event: 1, seen: 0, ordinal: 0, key: b"")!=257: return false
+	if bg_codec(shape: 1, event: 1, seen: 1, ordinal: 0, key: b"")!=770: return false
+	if bg_codec(shape: 1, event: 1, seen: 3, ordinal: 0, key: b"")!=1795: return false
+	if bg_codec(shape: 1, event: 1, seen: 7, ordinal: 0, key: b"")!=8: return false
+	if bg_codec(shape: 1, event: 5, seen: 0, ordinal: 0, key: b"")!=0: return false
+	return bg_codec(shape: 0, event: 1, seen: 0, ordinal: 0, key: b"")==0
+
+pub fn test_bg_codec_map() -> bool:
+	facets fuel
+	if bg_codec(shape: 2, event: 2, seen: 0, ordinal: 0, key: b"constraints")!=1027: return false
+	if bg_codec(shape: 2, event: 2, seen: 4, ordinal: 0, key: b"task_id")!=1281: return false
+	if bg_codec(shape: 2, event: 2, seen: 5, ordinal: 0, key: b"min_interval_ms")!=1794: return false
+	if bg_codec(shape: 2, event: 2, seen: 5, ordinal: 0, key: b"task_id")!=17: return false
+	if bg_codec(shape: 2, event: 2, seen: 7, ordinal: 0, key: b"task_i")!=9: return false
+	if bg_codec(shape: 2, event: 3, seen: 2, ordinal: 1, key: b"")!=18: return false
+	if bg_codec(shape: 2, event: 3, seen: 0, ordinal: 2, key: b"")!=1027: return false
+	if bg_codec(shape: 2, event: 3, seen: 0, ordinal: 4294967296, key: b"")!=9: return false
+	if bg_codec(shape: 2, event: 4, seen: 5, ordinal: 0, key: b"")!=34: return false
+	return bg_codec(shape: 2, event: 4, seen: 7, ordinal: 0, key: b"")==8
+
+pub fn test_bg_history_loan() -> bool:
+	facets fuel
+	let s=b"[7,1,[1,2],false,{},[[\"a\",{}],[\"b\",{}]],{},[]]"
+	let span=bg_history(s:, lend: false)
+	if (span>>32)!=20 or as_u32(span)!=39: return false
+	if bg_history(s:, lend: true)!=2: return false
+	if bg_history(s: b"[7,1,[1,2],false,{},[],{},[]]", lend: true)!=0: return false
+	if bg_history(s: b"[7,1,[1,2],false,{},0,{},[]]", lend: false)!=0xffffffffffffffff: return false
+	return bg_history(s: b"[]", lend: true)==0xffffffffffffffff
+
+pub fn test_bg_codec_variants() -> bool:
+	facets fuel
+	if bg_codec(shape: 3, event: 0, seen: 0, ordinal: 0, key: b"")!=66: return false
+	if bg_codec(shape: 4, event: 2, seen: 0, ordinal: 0, key: b"registration")!=514: return false
+	if bg_codec(shape: 5, event: 2, seen: 0, ordinal: 0, key: b"Drained")!=1: return false
+	if bg_codec(shape: 5, event: 3, seen: 0, ordinal: 1, key: b"")!=2: return false
+	if bg_codec(shape: 5, event: 2, seen: 0, ordinal: 0, key: b"BudgetExhausted")!=3: return false
+	if bg_codec(shape: 5, event: 3, seen: 0, ordinal: 3, key: b"")!=10: return false
+	if bg_codec(shape: 5, event: 2, seen: 0, ordinal: 0, key: b"unknown")!=10: return false
+	if bg_codec(shape: 6, event: 1, seen: 1, ordinal: 0, key: b"")!=8: return false
+	if bg_codec(shape: 7, event: 2, seen: 0, ordinal: 0, key: b"interrupted_items")!=1027: return false
+	return bg_codec(shape: 8, event: 4, seen: 1, ordinal: 0, key: b"")==34
+
+pub fn test_bg_update_exact_fit() -> bool:
+	facets fuel
+	var short: FixedArray[u8, 6]=fixed_new()
+	var fits: FixedArray[u8, 7]=fixed_new()
+	var dst: FixedArray[u8, 13]=fixed_new()
+	if bg_update(edit dst: dst.as_mut_slice(), p: 0, s: b"{}", obj: 0, field: b"f", key: b"x", value: b"1", edit tmp: short.as_mut_slice())!=BG_FULL: return false
+	let n=bg_update(edit dst: dst.as_mut_slice(), p: 0, s: b"{}", obj: 0, field: b"f", key: b"x", value: b"1", edit tmp: fits.as_mut_slice())
+	return n==13 and gr_eq(a: dst.as_slice(), b: b"{\"f\":{\"x\":1}}")

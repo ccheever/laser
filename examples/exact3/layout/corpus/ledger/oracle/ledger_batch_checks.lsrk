@@ -1,0 +1,150 @@
+pub fn test_lc_observe_exact() -> bool:
+	facets fuel
+	var nodes: FixedArray[i32, 8]=fixed_new()
+	let empty=nodes.as_slice().take(0)
+	var row: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let n=lc_ledger_observe(nodes: nodes.as_slice(), p: empty, x: empty, tag: 3, unpublished: 2, first: 7, digest: b"d", reason: b"bad", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=16 or not dst.as_slice().eq_at(0, b"ddivblock()()bad"): return false
+	return row[0]==3 and row[1]==2 and row[2]==5 and row[3]==7 and row[4]==8 and row[5]==18 and row[6]==20 and row[7]==23
+
+pub fn test_lc_observe_edges() -> bool:
+	facets fuel
+	var nodes: FixedArray[i32, 8]=fixed_new()
+	let empty=nodes.as_slice().take(0)
+	var row: FixedArray[u32, 8]=fixed_new()
+	var small: FixedArray[u32, 7]=fixed_new()
+	var dst: FixedArray[u8, 12]=fixed_new()
+	row[0]=42
+	if lc_ledger_observe(nodes: nodes.as_slice(), p: empty, x: empty, tag: 0, unpublished: 0, first: 0, digest: b"", reason: b"", edit row: small.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if lc_ledger_observe(nodes: empty, p: empty, x: empty, tag: 0, unpublished: 0, first: 0, digest: b"", reason: b"", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_observe(nodes: nodes.as_slice(), p: empty, x: empty, tag: 6, unpublished: 0, first: 0, digest: b"", reason: b"", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_observe(nodes: nodes.as_slice(), p: empty, x: empty, tag: 3, unpublished: 0, first: 0, digest: b"\xff", reason: b"", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_observe(nodes: nodes.as_slice(), p: empty, x: empty, tag: 3, unpublished: 0, first: 0, digest: b"", reason: b"\xff", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_observe(nodes: nodes.as_slice(), p: empty, x: empty, tag: 5, unpublished: 0, first: 0, digest: b"0123456789012", reason: b"", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if lc_ledger_observe(nodes: nodes.as_slice(), p: empty, x: empty, tag: 5, unpublished: 0, first: 0, digest: b"x", reason: b"", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if lc_ledger_observe(nodes: nodes.as_slice(), p: empty, x: empty, tag: 3, unpublished: 0, first: 0, digest: b"", reason: b"x", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if lc_ledger_observe(nodes: nodes.as_slice(), p: empty, x: empty, tag: 5, unpublished: 0, first: 0xfffffff4, digest: b"", reason: b"", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if row[0]!=42: return false
+	let n=lc_ledger_observe(nodes: nodes.as_slice(), p: empty, x: empty, tag: 5, unpublished: 0, first: 0xfffffff3, digest: b"", reason: b"", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==12 and row[7]==0xffffffff and row[0]==5
+
+pub fn test_lc_notice_trace() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if lc_ledger_notice(op: 1, set_id: 0, failed: true, message: b"a", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if lc_ledger_notice(op: 1, set_id: 0, failed: false, message: b"", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if lc_ledger_notice(op: 3, set_id: 0, failed: true, message: b"b", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if lc_ledger_notice(op: 4, set_id: 1, failed: true, message: b"c", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!=29: return false
+	if not dst.as_slice().eq_at(0,b"a\nb\nheld-out ledger changed\nc"): return false
+	if lc_ledger_notice(op: 2, set_id: 1, failed: true, message: b"d", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!=16: return false
+	if not dst.as_slice().eq_at(0,b"a\nread ledger: d"): return false
+	if lc_ledger_notice(op: 5, set_id: 0, failed: true, message: b"e", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!=18: return false
+	if not dst.as_slice().eq_at(0,b"a\nread clusters: e"): return false
+	if lc_ledger_notice(op: 7, set_id: 0, failed: true, message: b"", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!=19: return false
+	return s[0]==19 and s[1]==1 and s[2]==3 and s[3]==1
+
+pub fn test_lc_notice_bounds() -> bool:
+	facets fuel
+	var a: FixedArray[u32, 3]=fixed_new()
+	var s: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if lc_ledger_notice(op: 1, set_id: 0, failed: false, message: b"", edit state: a.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if lc_ledger_notice(op: 0, set_id: 0, failed: false, message: b"", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_notice(op: 8, set_id: 0, failed: false, message: b"", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_notice(op: 1, set_id: 2, failed: false, message: b"", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_notice(op: 1, set_id: 0, failed: true, message: b"\xff", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	s[1]=1
+	if lc_ledger_notice(op: 1, set_id: 0, failed: true, message: b"", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	s[1]=0
+	s[3]=1
+	if lc_ledger_notice(op: 1, set_id: 0, failed: true, message: b"", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	s[3]=0
+	s[2]=0xffffffff
+	if lc_ledger_notice(op: 3, set_id: 0, failed: true, message: b"", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	s[2]=0
+	s[0]=2
+	if lc_ledger_notice(op: 1, set_id: 0, failed: false, message: b"", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	s[0]=0
+	if lc_ledger_notice(op: 1, set_id: 0, failed: true, message: b"x", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if lc_ledger_notice(op: 3, set_id: 0, failed: false, message: b"", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if lc_ledger_notice(op: 2, set_id: 1, failed: true, message: b"y", edit state: s.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	return s[0]==1 and s[2]==1 and dst[0]==120
+
+pub fn test_lc_quoted() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 160]=fixed_new()
+	if lc_ledger_rejected(tag: 3, message: b"'\x09\x0d\x0a\x5c\x00\x22\x7f\xc2\x80\xc2\xa1\xcc\x80\xcc\x81\xcd\xb0\xf0\x9f\xaa\xb4\xf4\x8f\xbf\xbf", edit dst: dst.as_mut_slice())!=89: return false
+	if not dst.as_slice().eq_at(0,b"the engine now reads Refused(\x22'\x5ct\x5cr\x5cn\x5c\x5c\x5c0\x5c\x22\x5cu{7f}\x5cu{80}\xc2\xa1\x5cu{300}\x5cu{301}\xcd\xb0\xf0\x9f\xaa\xb4\x5cu{10ffff}\x22)"): return false
+	if lc_ledger_rejected(tag: 3, message: b"'\x09\x0d\x0a\x5c\x00\x22\x7f\xc2\x80\xc2\xa1\xcc\x80\xcc\x81\xcd\xb0\xf0\x9f\xaa\xb4\xf4\x8f\xbf\xbf", edit dst: dst.as_mut_slice().tail_mut(72))!= -1: return false
+	if lc_ledger_rejected(tag: 4, message: b"", edit dst: dst.as_mut_slice())!=32: return false
+	if not dst.as_slice().eq_at(0,b"the engine now reads Trapped(\x22\x22)"): return false
+	if lc_ledger_rejected(tag: 4, message: b"", edit dst: dst.as_mut_slice().tail_mut(129))!= -1: return false
+	if lc_ledger_rejected(tag: 2, message: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_rejected(tag: 5, message: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_rejected(tag: 3, message: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	return true
+
+pub fn test_lc_io() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 160]=fixed_new()
+	if lc_ledger_io(op: 0, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice())!=14: return false
+	if not dst.as_slice().eq_at(0,b"tmp-4294967295"): return false
+	if lc_ledger_io(op: 0, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice().tail_mut(147))!= -1: return false
+	if lc_ledger_io(op: 2, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice())!=48: return false
+	if not dst.as_slice().eq_at(0,b"read p: e; a refresh needs the floor it replaces"): return false
+	if lc_ledger_io(op: 2, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice().tail_mut(113))!= -1: return false
+	if lc_ledger_io(op: 8, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice())!=9: return false
+	if not dst.as_slice().eq_at(0,b"open p: e"): return false
+	if lc_ledger_io(op: 8, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice().tail_mut(152))!= -1: return false
+	if lc_ledger_io(op: 14, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice())!=9: return false
+	if not dst.as_slice().eq_at(0,b"lock p: e"): return false
+	if lc_ledger_io(op: 14, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice().tail_mut(152))!= -1: return false
+	if lc_ledger_io(op: 9, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_io(op: 10, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"write p: e"): return false
+	if lc_ledger_io(op: 10, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice().tail_mut(151))!= -1: return false
+	if lc_ledger_io(op: 11, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"write p: e"): return false
+	if lc_ledger_io(op: 11, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice().tail_mut(151))!= -1: return false
+	if lc_ledger_io(op: 12, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"write p: e"): return false
+	if lc_ledger_io(op: 12, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice().tail_mut(151))!= -1: return false
+	if lc_ledger_io(op: 13, pid: 4294967295, path: b"p", error: b"e", edit dst: dst.as_mut_slice())!= -2: return false
+	return true
+
+pub fn test_lc_floor_error() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 160]=fixed_new()
+	if lc_ledger_floor_error(corpus: 0, set_id: 0, status: 1, field: b"a", edit dst: dst.as_mut_slice())!=32: return false
+	if not dst.as_slice().eq_at(0,b"legacy: missing development rows"): return false
+	if lc_ledger_floor_error(corpus: 0, set_id: 0, status: 1, field: b"a", edit dst: dst.as_mut_slice().tail_mut(129))!= -1: return false
+	if lc_ledger_floor_error(corpus: 0, set_id: 1, status: 1, field: b"a", edit dst: dst.as_mut_slice())!=35: return false
+	if not dst.as_slice().eq_at(0,b"legacy: missing held-out seed floor"): return false
+	if lc_ledger_floor_error(corpus: 0, set_id: 1, status: 1, field: b"a", edit dst: dst.as_mut_slice().tail_mut(126))!= -1: return false
+	if lc_ledger_floor_error(corpus: 0, set_id: 1, status: 2, field: b"a", edit dst: dst.as_mut_slice())!=37: return false
+	if not dst.as_slice().eq_at(0,b"legacy: invalid held-out seed run \x22a\x22"): return false
+	if lc_ledger_floor_error(corpus: 0, set_id: 1, status: 2, field: b"a", edit dst: dst.as_mut_slice().tail_mut(124))!= -1: return false
+	if lc_ledger_floor_error(corpus: 0, set_id: 0, status: 3, field: b"a", edit dst: dst.as_mut_slice())!=42: return false
+	if not dst.as_slice().eq_at(0,b"legacy development: invalid floor seed \x22a\x22"): return false
+	if lc_ledger_floor_error(corpus: 0, set_id: 0, status: 3, field: b"a", edit dst: dst.as_mut_slice().tail_mut(119))!= -1: return false
+	if lc_ledger_floor_error(corpus: 0, set_id: 1, status: 4, field: b"a", edit dst: dst.as_mut_slice())!=40: return false
+	if not dst.as_slice().eq_at(0,b"legacy: disordered held-out seed run \x22a\x22"): return false
+	if lc_ledger_floor_error(corpus: 0, set_id: 1, status: 4, field: b"a", edit dst: dst.as_mut_slice().tail_mut(121))!= -1: return false
+	if lc_ledger_floor_error(corpus: 0, set_id: 0, status: 0, field: b"a", edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_floor_error(corpus: 0, set_id: 0, status: 5, field: b"a", edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_floor_error(corpus: 0, set_id: 2, status: 3, field: b"a", edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_floor_error(corpus: 14, set_id: 0, status: 1, field: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_ledger_floor_error(corpus: 1, set_id: 0, status: 1, field: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	return true
+
+pub fn test_lc_short_escape() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 6]=fixed_new()
+	for i in 0..<7:
+		var pos: FixedArray[u32, 2]=fixed_new()
+		let ok=lc_ledger_escape(x: 127, raw: b"\x7f", edit dst: dst.as_mut_slice().tail_mut(i), edit pos: pos.as_mut_slice())
+		if ok!=(i==0): return false
+		if ok and not dst.as_slice().eq_at(0,b"\x5cu{7f}"): return false
+	return true

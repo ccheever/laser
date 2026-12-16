@@ -137,11 +137,17 @@
     "navigation/vendor/route/project.lsrk",
     "navigation/wire.lsrk",
     "navigation/entries.lsrk",
+    "shared/nodes_api.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/invokers_api.lsrk",
+    "shared/frame_api.lsrk",
+    "shared/modal_api.lsrk",
     "dialogs/codec.lsrk",
     "dialogs/commands.lsrk",
     "dialogs/roots.lsrk",
     "dialogs/stack.lsrk",
     "dialogs/writer.lsrk",
+    "dialogs/turn.lsrk",
     "shared/frame_api.lsrk",
     "delta/frame.lsrk",
     "delta/motion.lsrk",
@@ -164,12 +170,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 3666,
-      "residual": 2851
+      "approved": 3694,
+      "residual": 2869
     },
     "wasm32": {
-      "approved": 3666,
-      "residual": 2851
+      "approved": 3694,
+      "residual": 2869
     }
   },
   "differential": {
@@ -434,8 +440,19 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "effects/evidence.json",
-        "input_sha256": "49cf758a7a826fae2a6ec23a73dbe64773d517a3c73a51c0f051cc448aeee528",
+        "input_sha256": "988748e85d2466f8fbc6fbd8b2bd7b5bc6cb2aa4d5676dd612bf26ebc4380c33",
         "reused": false,
+        "rung1": {
+          "native": {
+            "approved": 524,
+            "residual": 370
+          },
+          "wasm32": {
+            "approved": 524,
+            "residual": 370
+          }
+        },
+        "bypasses": 32,
         "vectors": 385,
         "wasm": 385,
         "native": {
@@ -461,8 +478,19 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "text/evidence.json",
-        "input_sha256": "4ac93a860b1f1f3d8c0151e8f37ce99e765d94e927d2398b11c135fb4a6edfcc",
+        "input_sha256": "af38b5dc66e103ed73c918f1bbdd2edfa27fc98cd2b781e28d63bd94d18d1578",
         "reused": false,
+        "rung1": {
+          "native": {
+            "approved": 204,
+            "residual": 211
+          },
+          "wasm32": {
+            "approved": 204,
+            "residual": 211
+          }
+        },
+        "bypasses": 9,
         "vectors": 277,
         "wasm": 277,
         "native": {
@@ -481,8 +509,19 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "motion/evidence.json",
-        "input_sha256": "fec53828f0e2d6add5e2ea6dfb598b965f5ce6e773a81dd7201fd7d2100917ac",
+        "input_sha256": "594797c460de1b034a50efcd05f90453c29fe224de20283d07228fc42b120e11",
         "reused": false,
+        "rung1": {
+          "native": {
+            "approved": 190,
+            "residual": 229
+          },
+          "wasm32": {
+            "approved": 190,
+            "residual": 229
+          }
+        },
+        "bypasses": 14,
         "vectors": 125,
         "wasm": 125,
         "native": {
@@ -498,8 +537,19 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "colours/evidence.json",
-        "input_sha256": "d68ad6b4753e170142087cbcc5d9b1a9f2fd964c3d3631c356c738132f2afd19",
+        "input_sha256": "fc4cf318c49fd8a981d5b3178863d1495e269af8ad2d9b60bf48f90491381f31",
         "reused": false,
+        "rung1": {
+          "native": {
+            "approved": 433,
+            "residual": 178
+          },
+          "wasm32": {
+            "approved": 433,
+            "residual": 178
+          }
+        },
+        "bypasses": 16,
         "vectors": 507,
         "wasm": 507,
         "native": {
@@ -523,8 +573,19 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "media/evidence.json",
-        "input_sha256": "bd07864f42cc841b7b5303c3a62daf2c9598eafe0dd0a0f8248570673b058da9",
+        "input_sha256": "f6ba73c6188f3dafef4bb1a6866598a6e9b26f62b4c9d52648d03f7324899345",
         "reused": false,
+        "rung1": {
+          "native": {
+            "approved": 1440,
+            "residual": 815
+          },
+          "wasm32": {
+            "approved": 1440,
+            "residual": 815
+          }
+        },
+        "bypasses": 12,
         "vectors": 386,
         "wasm": 386,
         "native": {
@@ -555,8 +616,19 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "views/evidence.json",
-        "input_sha256": "7948e110c898989d7f475c6bcc0f388ec947e7c88bf55bb4bd8ef0192ef87004",
+        "input_sha256": "074ac5d3bd72f7e4b764bdd3a180cc90c7bedacb6b2abc064c50a83dd1486895",
         "reused": false,
+        "rung1": {
+          "native": {
+            "approved": 240,
+            "residual": 344
+          },
+          "wasm32": {
+            "approved": 240,
+            "residual": 344
+          }
+        },
+        "bypasses": 7,
         "vectors": 236,
         "wasm": 236,
         "native": {
@@ -577,8 +649,19 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "navigation/evidence.json",
-        "input_sha256": "119705bd4ddaba897068934c2eaa7bc874d19332c954406fa6026f1066a23885",
+        "input_sha256": "a39650bd23df6ce34a6c4d977e9ffa881bf54c6ac4a7f19d24961ee2be72e551",
         "reused": false,
+        "rung1": {
+          "native": {
+            "approved": 338,
+            "residual": 272
+          },
+          "wasm32": {
+            "approved": 338,
+            "residual": 272
+          }
+        },
+        "bypasses": 0,
         "joined_wasm": 586,
         "joined_command": "node navigation/oracle/wasm.js $WORK/fields.wasm navigation/oracle/vectors.txt",
         "vectors": 586,
@@ -594,10 +677,21 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "dialogs/evidence.json",
-        "input_sha256": "7c2bd8ae8516b1a686463427fdabc0d4df73b1d1eaa47d49b0de4eda238c46de",
+        "input_sha256": "6ac1d56bf2c468a26fee093cc0f3ed11d86eb60658aef26a05db0c8da3428651",
         "reused": false,
-        "vectors": 338,
-        "wasm": 338,
+        "rung1": {
+          "native": {
+            "approved": 450,
+            "residual": 550
+          },
+          "wasm32": {
+            "approved": 450,
+            "residual": 550
+          }
+        },
+        "bypasses": 42,
+        "vectors": 340,
+        "wasm": 340,
         "native": {
           "exact": [
             1000000,
@@ -608,16 +702,33 @@
             1000000,
             517097,
             482903
+          ],
+          "turn": [
+            1000000,
+            499352,
+            250189,
+            500648
           ]
         },
-        "faults": 18
+        "faults": 23
       },
       "delta": {
         "command": "./check.sh",
         "exit": 0,
         "evidence": "delta/evidence.json",
-        "input_sha256": "42f3d3bbde9fc73a13a5fd1f5b7a86ddb5507ed89497b06b87a5ec85432a38cb",
+        "input_sha256": "c6686c82ed67bfeea9587814c200e171391ed38eb1d6b7d33c5024bf47a8a4df",
         "reused": false,
+        "rung1": {
+          "native": {
+            "approved": 253,
+            "residual": 285
+          },
+          "wasm32": {
+            "approved": 253,
+            "residual": 285
+          }
+        },
+        "bypasses": 24,
         "vectors": 2579,
         "wasm": 2579,
         "native": {
@@ -636,8 +747,19 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "flight/evidence.json",
-        "input_sha256": "59167d65173bccfc9e6728d0a9be613a2231d90e5219daa7516ce049263dfa38",
+        "input_sha256": "67afbac88bb81be37dbd43f2877b315b9c4032f5579fdfe0885904a844d14741",
         "reused": false,
+        "rung1": {
+          "native": {
+            "approved": 92,
+            "residual": 108
+          },
+          "wasm32": {
+            "approved": 92,
+            "residual": 108
+          }
+        },
+        "bypasses": 21,
         "vectors": 293,
         "wasm": 293,
         "native": {
@@ -655,8 +777,19 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "session/evidence.json",
-        "input_sha256": "0abb58570c8c45a21e9f3f0500d8513ac1ffb9ddec88ee38461a70d82bd19e8f",
+        "input_sha256": "e4464fd285715ca588a3333838f81f98116d597ca8592976f72d8bcdaba81234",
         "reused": false,
+        "rung1": {
+          "native": {
+            "approved": 100,
+            "residual": 52
+          },
+          "wasm32": {
+            "approved": 100,
+            "residual": 52
+          }
+        },
+        "bypasses": 10,
         "vectors": 255,
         "wasm": 255,
         "native": {
@@ -672,8 +805,19 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "window/evidence.json",
-        "input_sha256": "0cfcf438010ba7613dbd78f1578df6b85244c796b08b32bcfc42d6e2bd8bdb40",
+        "input_sha256": "0413487dbc71f52d3f94f8d26f4874ba5920461101525a9a3c701e7ffaf6c6e5",
         "reused": false,
+        "rung1": {
+          "native": {
+            "approved": 129,
+            "residual": 59
+          },
+          "wasm32": {
+            "approved": 129,
+            "residual": 59
+          }
+        },
+        "bypasses": 11,
         "vectors": 64,
         "wasm": 64,
         "native": {
@@ -690,8 +834,19 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "jni/evidence.json",
-        "input_sha256": "7f17d5ca3dac8cd1af710afb1310126f386eccc589c159c3826c1218459abff4",
+        "input_sha256": "4c8c53c02e890d38b5eaf78f794f702ad6602672f6d6e2c7f7d6dd8f596e0cca",
         "reused": false,
+        "rung1": {
+          "native": {
+            "approved": 106,
+            "residual": 59
+          },
+          "wasm32": {
+            "approved": 106,
+            "residual": 59
+          }
+        },
+        "bypasses": 13,
         "vectors": 82,
         "wasm": 82,
         "native": {
@@ -866,7 +1021,765 @@
           "empty": 61401
         }
       },
+      "modal": {
+        "tests": 3,
+        "wasm": 3,
+        "lean": {
+          "native": {
+            "approved": 59,
+            "residual": 7
+          },
+          "wasm32": {
+            "approved": 59,
+            "residual": 7
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "repeated": 84334,
+          "retirements": 689824,
+          "growths": 5
+        }
+      },
+      "accent": {
+        "tests": 8,
+        "wasm": 8,
+        "lean": {
+          "native": {
+            "approved": 161,
+            "residual": 109
+          },
+          "wasm32": {
+            "approved": 161,
+            "residual": 109
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "clears": 8907,
+          "removed": 104390,
+          "growths": 73,
+          "replaced": 627915
+        }
+      },
+      "handle": {
+        "tests": 3,
+        "wasm": 3,
+        "lean": {
+          "native": {
+            "approved": 26,
+            "residual": 1
+          },
+          "wasm32": {
+            "approved": 26,
+            "residual": 1
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "accepted": 624629,
+          "missing": 58663,
+          "negative": 312424
+        }
+      },
+      "paragraph": {
+        "tests": 3,
+        "wasm": 3,
+        "lean": {
+          "native": {
+            "approved": 65,
+            "residual": 2
+          },
+          "wasm32": {
+            "approved": 65,
+            "residual": 2
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "hits": 332937,
+          "misses": 667063,
+          "stale": 133661,
+          "failures": 146832
+        }
+      },
+      "names": {
+        "tests": 5,
+        "wasm": 5,
+        "lean": {
+          "native": {
+            "approved": 104,
+            "residual": 86
+          },
+          "wasm32": {
+            "approved": 104,
+            "residual": 86
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "replaced": 704146,
+          "clears": 7875,
+          "growths": 42,
+          "empty": 125019
+        }
+      },
+      "faces": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 33,
+            "residual": 0
+          },
+          "wasm32": {
+            "approved": 33,
+            "residual": 0
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "resets": 9986,
+          "full": 49896,
+          "drops": 22184,
+          "duplicates": 245719
+        }
+      },
+      "flags": {
+        "tests": 3,
+        "wasm": 3,
+        "lean": {
+          "native": {
+            "approved": 75,
+            "residual": 82
+          },
+          "wasm32": {
+            "approved": 75,
+            "residual": 82
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "short": 46633,
+          "retired": 3779412,
+          "empty": 113107
+        }
+      },
+      "retained": {
+        "tests": 3,
+        "wasm": 3,
+        "lean": {
+          "native": {
+            "approved": 58,
+            "residual": 73
+          },
+          "wasm32": {
+            "approved": 58,
+            "residual": 73
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "same": 214296,
+          "growth": 73,
+          "empty": 143430
+        }
+      },
+      "visits": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 40,
+            "residual": 0
+          },
+          "wasm32": {
+            "approved": 40,
+            "residual": 0
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "short": 3,
+          "clears": 52319,
+          "rejected": 522814
+        }
+      },
+      "loans": {
+        "tests": 7,
+        "wasm": 7,
+        "lean": {
+          "native": {
+            "approved": 121,
+            "residual": 2
+          },
+          "wasm32": {
+            "approved": 121,
+            "residual": 2
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "missing": 114464,
+          "refused": 163215,
+          "failed": 118363,
+          "published": 718422
+        }
+      },
+      "pending": {
+        "tests": 4,
+        "wasm": 4,
+        "lean": {
+          "native": {
+            "approved": 55,
+            "residual": 20
+          },
+          "wasm32": {
+            "approved": 55,
+            "residual": 20
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "cancelled": 1005066,
+          "frames": 2764872,
+          "empty": 230218
+        }
+      },
+      "arm": {
+        "tests": 3,
+        "wasm": 3,
+        "lean": {
+          "native": {
+            "approved": 64,
+            "residual": 0
+          },
+          "wasm32": {
+            "approved": 64,
+            "residual": 0
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "missing": 77015,
+          "stale": 307453,
+          "released": 132305,
+          "nan": 961
+        }
+      },
+      "clock": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 27,
+            "residual": 0
+          },
+          "wasm32": {
+            "approved": 27,
+            "residual": 0
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "wide": 166682,
+          "recent": 333334,
+          "other": 681980
+        }
+      },
+      "packets": {
+        "tests": 5,
+        "wasm": 5,
+        "lean": {
+          "native": {
+            "approved": 149,
+            "residual": 41
+          },
+          "wasm32": {
+            "approved": 149,
+            "residual": 41
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "missing": 75925,
+          "retired": 462029,
+          "growth": 44
+        }
+      },
+      "aborted": {
+        "tests": 4,
+        "wasm": 4,
+        "lean": {
+          "native": {
+            "approved": 36,
+            "residual": 4
+          },
+          "wasm32": {
+            "approved": 36,
+            "residual": 4
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "drains": 76816,
+          "ignored": 184304,
+          "growth": 126
+        }
+      },
+      "invokers": {
+        "tests": 3,
+        "wasm": 3,
+        "lean": {
+          "native": {
+            "approved": 45,
+            "residual": 6
+          },
+          "wasm32": {
+            "approved": 45,
+            "residual": 6
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "detached": 111729,
+          "repeats": 197436,
+          "growth": 91
+        }
+      },
+      "measurer": {
+        "tests": 3,
+        "wasm": 3,
+        "lean": {
+          "native": {
+            "approved": 33,
+            "residual": 0
+          },
+          "wasm32": {
+            "approved": 33,
+            "residual": 0
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "created": 24913,
+          "failed": 25179,
+          "cleanup": 200600
+        }
+      },
+      "envguard": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 23,
+            "residual": 0
+          },
+          "wasm32": {
+            "approved": 23,
+            "residual": 0
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "borrowed": 242228,
+          "attached": 181097,
+          "failed": 576675
+        }
+      },
+      "traversal": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 34,
+            "residual": 5
+          },
+          "wasm32": {
+            "approved": 34,
+            "residual": 5
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "popped": 429219,
+          "withheld": 285207,
+          "growth": 60
+        }
+      },
+      "drive": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 23,
+            "residual": 1
+          },
+          "wasm32": {
+            "approved": 23,
+            "residual": 1
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "advances": 666837,
+          "observed": 290820,
+          "framed": 395483,
+          "refused": 604517
+        }
+      },
+      "binding": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 59,
+            "residual": 3
+          },
+          "wasm32": {
+            "approved": 59,
+            "residual": 3
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "accepted": 187632,
+          "seeded": 1499796,
+          "named": 62457
+        }
+      },
+      "commits": {
+        "tests": 5,
+        "wasm": 5,
+        "lean": {
+          "native": {
+            "approved": 141,
+            "residual": 44
+          },
+          "wasm32": {
+            "approved": 141,
+            "residual": 44
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "starts": 500009,
+          "drops": 499991,
+          "reordered": 55334,
+          "growth": 416
+        }
+      },
+      "haptics": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 51,
+            "residual": 30
+          },
+          "wasm32": {
+            "approved": 51,
+            "residual": 30
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "posted": 737774,
+          "drains": 77221,
+          "removed": 96671
+        }
+      },
+      "appslot": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 11,
+            "residual": 0
+          },
+          "wasm32": {
+            "approved": 11,
+            "residual": 0
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "ready": 249987,
+          "failed": 937709,
+          "opened": 62291
+        }
+      },
+      "wakebox": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 32,
+            "residual": 6
+          },
+          "wasm32": {
+            "approved": 32,
+            "residual": 6
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "created": 13866,
+          "cleared": 438797,
+          "methods": 222325
+        }
+      },
+      "hook": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 21,
+            "residual": 0
+          },
+          "wasm32": {
+            "approved": 21,
+            "residual": 0
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "bridge": 667907,
+          "kept": 125019,
+          "rejected": 333646
+        }
+      },
+      "active": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 36,
+            "residual": 16
+          },
+          "wasm32": {
+            "approved": 36,
+            "residual": 16
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "inserted": 250222,
+          "replaced": 249784,
+          "removed": 250162
+        }
+      },
+      "continuations": {
+        "tests": 1,
+        "wasm": 1,
+        "lean": {
+          "native": {
+            "approved": 16,
+            "residual": 0
+          },
+          "wasm32": {
+            "approved": 16,
+            "residual": 0
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "resumed": 665850,
+          "direct": 334150,
+          "absent": 500960
+        }
+      },
+      "scripts": {
+        "tests": 1,
+        "wasm": 1,
+        "lean": {
+          "native": {
+            "approved": 15,
+            "residual": 6
+          },
+          "wasm32": {
+            "approved": 15,
+            "residual": 6
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "retained": 4006903,
+          "rejected": 4003331,
+          "empty": 58841
+        }
+      },
+      "sequences": {
+        "tests": 1,
+        "wasm": 1,
+        "lean": {
+          "native": {
+            "approved": 9,
+            "residual": 0
+          },
+          "wasm32": {
+            "approved": 9,
+            "residual": 0
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "skipped": 500280,
+          "decoded": 249713,
+          "accepted": 11139
+        }
+      },
+      "exchanges": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 21,
+            "residual": 7
+          },
+          "wasm32": {
+            "approved": 21,
+            "residual": 7
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "queued": 2848599,
+          "released": 1448083,
+          "refused": 46971
+        }
+      },
+      "shaper": {
+        "tests": 1,
+        "wasm": 1,
+        "lean": {
+          "native": {
+            "approved": 14,
+            "residual": 1
+          },
+          "wasm32": {
+            "approved": 14,
+            "residual": 1
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "resets": 166961,
+          "faces": 166693,
+          "absent": 666346
+        }
+      },
       "mechanical": {
+        "aborted.lsrk": {
+          "tried": 31,
+          "refused": 31,
+          "equivalent": 0
+        },
+        "aborted_api.lsrk": {
+          "tried": 34,
+          "refused": 33,
+          "equivalent": 1
+        },
+        "accent.lsrk": {
+          "tried": 126,
+          "refused": 121,
+          "equivalent": 5
+        },
+        "accent_api.lsrk": {
+          "tried": 150,
+          "refused": 145,
+          "equivalent": 5
+        },
+        "active.lsrk": {
+          "tried": 65,
+          "refused": 64,
+          "equivalent": 1
+        },
+        "active_api.lsrk": {
+          "tried": 26,
+          "refused": 26,
+          "equivalent": 0
+        },
+        "appslot.lsrk": {
+          "tried": 48,
+          "refused": 48,
+          "equivalent": 0
+        },
+        "appslot_api.lsrk": {
+          "tried": 14,
+          "refused": 14,
+          "equivalent": 0
+        },
+        "arm.lsrk": {
+          "tried": 12,
+          "refused": 12,
+          "equivalent": 0
+        },
+        "arm_api.lsrk": {
+          "tried": 102,
+          "refused": 100,
+          "equivalent": 2
+        },
+        "binding.lsrk": {
+          "tried": 120,
+          "refused": 117,
+          "equivalent": 3
+        },
+        "binding_api.lsrk": {
+          "tried": 45,
+          "refused": 44,
+          "equivalent": 1
+        },
+        "clock.lsrk": {
+          "tried": 21,
+          "refused": 18,
+          "equivalent": 3
+        },
+        "clock_api.lsrk": {
+          "tried": 57,
+          "refused": 57,
+          "equivalent": 0
+        },
+        "commits.lsrk": {
+          "tried": 181,
+          "refused": 177,
+          "equivalent": 4
+        },
+        "commits_api.lsrk": {
+          "tried": 82,
+          "refused": 79,
+          "equivalent": 3
+        },
+        "continuations.lsrk": {
+          "tried": 23,
+          "refused": 23,
+          "equivalent": 0
+        },
+        "continuations_api.lsrk": {
+          "tried": 17,
+          "refused": 17,
+          "equivalent": 0
+        },
+        "drive.lsrk": {
+          "tried": 97,
+          "refused": 95,
+          "equivalent": 2
+        },
+        "drive_api.lsrk": {
+          "tried": 6,
+          "refused": 6,
+          "equivalent": 0
+        },
+        "envguard.lsrk": {
+          "tried": 46,
+          "refused": 44,
+          "equivalent": 2
+        },
+        "envguard_api.lsrk": {
+          "tried": 2,
+          "refused": 2,
+          "equivalent": 0
+        },
         "error.lsrk": {
           "tried": 9,
           "refused": 9,
@@ -876,6 +1789,36 @@
           "tried": 124,
           "refused": 116,
           "equivalent": 8
+        },
+        "exchanges.lsrk": {
+          "tried": 38,
+          "refused": 37,
+          "equivalent": 1
+        },
+        "exchanges_api.lsrk": {
+          "tried": 30,
+          "refused": 30,
+          "equivalent": 0
+        },
+        "faces.lsrk": {
+          "tried": 21,
+          "refused": 21,
+          "equivalent": 0
+        },
+        "faces_api.lsrk": {
+          "tried": 43,
+          "refused": 42,
+          "equivalent": 1
+        },
+        "flags.lsrk": {
+          "tried": 73,
+          "refused": 69,
+          "equivalent": 4
+        },
+        "flags_api.lsrk": {
+          "tried": 40,
+          "refused": 35,
+          "equivalent": 5
         },
         "frame_api.lsrk": {
           "tried": 91,
@@ -887,6 +1830,86 @@
           "refused": 65,
           "equivalent": 1
         },
+        "handle.lsrk": {
+          "tried": 66,
+          "refused": 64,
+          "equivalent": 2
+        },
+        "handle_api.lsrk": {
+          "tried": 8,
+          "refused": 8,
+          "equivalent": 0
+        },
+        "haptics.lsrk": {
+          "tried": 21,
+          "refused": 20,
+          "equivalent": 1
+        },
+        "haptics_api.lsrk": {
+          "tried": 12,
+          "refused": 9,
+          "equivalent": 3
+        },
+        "hook.lsrk": {
+          "tried": 52,
+          "refused": 52,
+          "equivalent": 0
+        },
+        "hook_api.lsrk": {
+          "tried": 16,
+          "refused": 15,
+          "equivalent": 1
+        },
+        "invokers.lsrk": {
+          "tried": 66,
+          "refused": 66,
+          "equivalent": 0
+        },
+        "invokers_api.lsrk": {
+          "tried": 21,
+          "refused": 20,
+          "equivalent": 1
+        },
+        "loans.lsrk": {
+          "tried": 314,
+          "refused": 311,
+          "equivalent": 3
+        },
+        "loans_api.lsrk": {
+          "tried": 54,
+          "refused": 53,
+          "equivalent": 1
+        },
+        "measurer.lsrk": {
+          "tried": 153,
+          "refused": 153,
+          "equivalent": 0
+        },
+        "measurer_api.lsrk": {
+          "tried": 4,
+          "refused": 4,
+          "equivalent": 0
+        },
+        "modal.lsrk": {
+          "tried": 61,
+          "refused": 61,
+          "equivalent": 0
+        },
+        "modal_api.lsrk": {
+          "tried": 21,
+          "refused": 21,
+          "equivalent": 0
+        },
+        "names.lsrk": {
+          "tried": 119,
+          "refused": 111,
+          "equivalent": 8
+        },
+        "names_api.lsrk": {
+          "tried": 53,
+          "refused": 53,
+          "equivalent": 0
+        },
         "nodes.lsrk": {
           "tried": 145,
           "refused": 137,
@@ -895,6 +1918,41 @@
         "nodes_api.lsrk": {
           "tried": 53,
           "refused": 53,
+          "equivalent": 0
+        },
+        "packets.lsrk": {
+          "tried": 133,
+          "refused": 131,
+          "equivalent": 2
+        },
+        "packets_api.lsrk": {
+          "tried": 81,
+          "refused": 80,
+          "equivalent": 1
+        },
+        "paragraph.lsrk": {
+          "tried": 91,
+          "refused": 86,
+          "equivalent": 5
+        },
+        "paragraph_api.lsrk": {
+          "tried": 51,
+          "refused": 50,
+          "equivalent": 1
+        },
+        "pending.lsrk": {
+          "tried": 34,
+          "refused": 31,
+          "equivalent": 3
+        },
+        "pending_api.lsrk": {
+          "tried": 83,
+          "refused": 81,
+          "equivalent": 2
+        },
+        "retained_api.lsrk": {
+          "tried": 52,
+          "refused": 52,
           "equivalent": 0
         },
         "rows_api.lsrk": {
@@ -906,6 +1964,66 @@
           "tried": 231,
           "refused": 222,
           "equivalent": 9
+        },
+        "scripts.lsrk": {
+          "tried": 14,
+          "refused": 10,
+          "equivalent": 4
+        },
+        "scripts_api.lsrk": {
+          "tried": 9,
+          "refused": 9,
+          "equivalent": 0
+        },
+        "sequences.lsrk": {
+          "tried": 33,
+          "refused": 33,
+          "equivalent": 0
+        },
+        "sequences_api.lsrk": {
+          "tried": 7,
+          "refused": 7,
+          "equivalent": 0
+        },
+        "shaper.lsrk": {
+          "tried": 24,
+          "refused": 24,
+          "equivalent": 0
+        },
+        "shaper_api.lsrk": {
+          "tried": 9,
+          "refused": 9,
+          "equivalent": 0
+        },
+        "traversal.lsrk": {
+          "tried": 38,
+          "refused": 38,
+          "equivalent": 0
+        },
+        "traversal_api.lsrk": {
+          "tried": 22,
+          "refused": 22,
+          "equivalent": 0
+        },
+        "visits.lsrk": {
+          "tried": 13,
+          "refused": 13,
+          "equivalent": 0
+        },
+        "visits_api.lsrk": {
+          "tried": 25,
+          "refused": 24,
+          "equivalent": 1
+        },
+        "wakebox.lsrk": {
+          "tried": 117,
+          "refused": 116,
+          "equivalent": 1
+        },
+        "wakebox_api.lsrk": {
+          "tried": 21,
+          "refused": 18,
+          "equivalent": 3
         }
       },
       "fresh": false,
@@ -933,6 +2051,198 @@
         "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
         "node $ROOT/shared/oracle/tests.js",
         "rustc --edition=2021 -O $ROOT/shared/oracle/rows_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/modal_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/accent_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/handle_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/paragraph_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/names_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/faces_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/flags_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/retained_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/visits_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/loans_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/pending_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/arm_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/clock_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/packets_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/aborted_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/invokers_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/measurer_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/envguard_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/traversal_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/drive_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/binding_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/commits_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/haptics_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/appslot_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/wakebox_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/hook_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/active_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/continuations_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/scripts_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/sequences_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/exchanges_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/shaper_compare.rs -L . -l static=sets -o compare",
         "./compare"
       ]
     }

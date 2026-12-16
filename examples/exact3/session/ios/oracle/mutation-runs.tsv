@@ -1,0 +1,11 @@
+file	sha256	compiler	sample	refused	equivalent
+carrier.lsrk	ec0e2a9f2cc3be856c05d90ab8a315a8336bdf644932f090d4c92e8e317c3c88	335a4d45	oracle/carrier-current.tsv	6	0
+design.lsrk	0c2eca14a11cc5d684252a23ab717f83aaccdd7816b0e60b942bdecb91069a7b	335a4d45	oracle/design-current.tsv	6	0
+edit.lsrk	a498da2afe52cb4e5552b99b28de791d3d078fe3c2cd53db2dd5ebddfb4f40bb	335a4d45	oracle/edit-current.tsv	6	0
+lib.lsrk	3368d7a08522e4ce9da081b0b1852482d22d4714b66dc99ddefc7e983d4906f2	335a4d45	oracle/lib-current.tsv	6	0
+main.lsrk	9f0cc21cdc3382f8be94bc1ae0c65d9c3352039039f92b6cacdc9c5b45c0706d	3214567e	oracle/main-writer.tsv	6	0
+pool.lsrk	613dd7cbb3e169aa5463309072c0ff2d31185645aaa9483f86c49f0a087662cb	335a4d45	oracle/pool-current.tsv	6	0
+replay.lsrk	17da4c5434c560fe07b7bf932643937bf6c708869c125ba30b65c1fccbff1b03	335a4d45	oracle/replay-current.tsv	6	0
+design/plan.lsrk	e4f2f9d7ff6c299964c2012db0e5b213ee02cd02e32e3c4325ab22cf04a28599	9d7587d8	oracle/plan.tsv	5	1
+registry/launch.lsrk	b67aac4071d183cf1e1785c541c713860f750257fa947ba1938c3a9bae3f2a49	9d7587d8	oracle/launch.tsv	6	0
+registry/registry.lsrk	59268c2061cddab948bb5bf3ce179372a8ecbfbd80078f031ac490e1314047c8	9d7587d8	oracle/registry.tsv	6	0

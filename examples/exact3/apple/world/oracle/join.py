@@ -1,6 +1,7 @@
 """Join private records and only the referenced declarations of frozen dependencies."""
 from pathlib import Path
 import re
+from graph import flatten
 
 def join():
     vendor={}
@@ -8,7 +9,7 @@ def join():
     for name in Path('modules').read_text().split():
         s=Path(name+'.lsrk').read_text()
         if not name.startswith('vendor/'):
-            parts.append(s)
+            parts.append(flatten(s))
             continue
         for m in re.finditer(r'^(?:pub )?(?:fn|const|record|sum) (\w+)[^\n]*(?:\n\t[^\n]*)*',s,re.M):
             assert m[1] not in vendor

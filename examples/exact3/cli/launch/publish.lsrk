@@ -1,0 +1,71 @@
+// The state holds the outstanding request, exit status and message
+// length. A refusal still uses the raw JSON/closure switches.
+@export_abi
+pub fn xcli_web_step(options: Slice[u32],op,reply,code: u32,error: Slice[u8],edit s: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if s.len<3 or options.len<15 or s[0]!=op or op>=11: return 0
+	var p: u32=0
+	if op==0:
+		if reply!=0: return 0
+		s[0]=2
+		s[1]=0
+		s[2]=0
+		if options[0]!=0: s[0]=1
+		return s[0]
+	if reply==0 or reply>2: return 0
+	if reply==2 and op!=1 and op!=9: return 0
+	if op==1:
+		if reply==2: s[0]=2
+		else if options[11]!=0: s[0]=3
+		else if options[10]!=0: s[0]=4
+		else if options[7]!=0 and options[13]==0: s[0]=5
+		else: s[0]=6
+	else if op<7:
+		s[1]=code
+		s[0]=8
+		if options[14]==0:
+			s[0]=7
+			xcli_p_b(edit d: dst,edit p:,s: b"closure")
+	else if op==7: s[0]=8
+	else if op==8: s[0]=9
+	else if op==9 and reply==2:
+		s[0]=10
+		s[1]=3
+		xcli_p_b(edit d: dst,edit p:,s: b"Cannot write the build result: ")
+		xcli_p_b(edit d: dst,edit p:,s: error)
+		xcli_p_b(edit d: dst,edit p:,s: b"\n")
+	else: s[0]=11
+	s[2]=p
+	return s[0]
+
+// Unlike ordinary commands static web emits a compact JSON line, or
+// the verdict and text followed by one newline per rendered diagnostic.
+@export_abi
+pub fn xcli_web_print(json: bool,g,extra: Slice[u8],edit t: Slice[u64],edit b: Slice[u8],edit stack: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if json:
+		let n=xp_body(g:,extra:,edit stack:,edit dst:)
+		if n<0: return n
+		if as_u32(n)>=dst.len: return -1
+		dst[as_u32(n)]=10
+		return n+1
+	if g.len<48 or g.read_u32_le(16)!=48: return -2
+	var r=dg_reader()
+	r.i=48
+	let text=dg_part(s: g,edit r:)
+	if r.bad or r.i!=g.read_u32_le(20): return -2
+	let end=g.read_u32_le(24)
+	if end<r.i or end>g.len: return -2
+	var word: FixedArray[u8,16]=fixed_new()
+	let size=op_word(rank: g.read_u32_le(0),edit dst: word.as_mut_slice())
+	if size==0: return -2
+	var w=dg_writer()
+	if not dg_put(edit w:,edit dst:,v: word.as_slice().take(size)): return -1
+	if not dg_put(edit w:,edit dst:,v: b": "): return -1
+	if not dg_write(edit w:,edit dst:,b: g,a: text): return -1
+	if not dg_byte(edit w:,edit dst:,x: 10): return -1
+	let n=xcli_render_field(g: g.take(end).tail(r.i),schema: 20,edit stack:,edit dst: tmp)
+	if n<0: return n
+	let status=xr_findings(s: tmp.take(as_u32(n)),edit t:,edit b:,edit w:,edit dst:)
+	if status<0: return status
+	return as_i64(w.pos)

@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
@@ -132,6 +132,66 @@
       "exit": 0
     },
     {
+      "command": "$LASER test model_work_tests.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build model_work_tests.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_model_work_pass laser_test_g3_model_work_width",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build model_work.lsrk --release --lean --target=wasm32 -o model_work.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/shared/model_work.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test animation_work_tests.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build animation_work_tests.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_motion_counts laser_test_g3_motion_retention",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build animation_work.lsrk --release --lean --target=wasm32 -o animation_work.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/shared/animation_work.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test playing_slots_tests.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build playing_slots_tests.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_playing_prefix laser_test_g3_playing_refusal laser_test_g3_playing_stride",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build playing_slots.lsrk --release --lean --target=wasm32 -o playing_slots.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/shared/playing_slots.mjs",
+      "exit": 0
+    },
+    {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0
     },
@@ -140,11 +200,11 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_full_width_cursor laser_test_g3_text laser_test_g3_shader_modes laser_test_g3_light_0 laser_test_g3_light_48 laser_test_g3_light_96 laser_test_g3_light_144 laser_test_g3_light_192 laser_test_g3_surface_0 laser_test_g3_surface_48 laser_test_g3_surface_96 laser_test_g3_surface_144 laser_test_g3_surface_192 laser_test_g3_surface_240 laser_test_g3_surface_288 laser_test_g3_surface_336 laser_test_g3_surface_384 laser_test_g3_surface_432 laser_test_g3_surface_480 laser_test_g3_wire_0 laser_test_g3_wire_48 laser_test_g3_wire_96 laser_test_g3_wire_144 laser_test_g3_wire_192 laser_test_g3_wire_240 laser_test_g3_wire_288 laser_test_g3_finishes laser_test_g3_defaults laser_test_g3_buffers laser_test_g3_names",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_full_width_cursor laser_test_g3_text laser_test_g3_shader_modes laser_test_g3_light_0 laser_test_g3_light_48 laser_test_g3_light_96 laser_test_g3_light_144 laser_test_g3_light_192 laser_test_g3_surface_0 laser_test_g3_surface_48 laser_test_g3_surface_96 laser_test_g3_surface_144 laser_test_g3_surface_192 laser_test_g3_surface_240 laser_test_g3_surface_288 laser_test_g3_surface_336 laser_test_g3_surface_384 laser_test_g3_surface_432 laser_test_g3_surface_480 laser_test_g3_wire_0 laser_test_g3_wire_48 laser_test_g3_wire_96 laser_test_g3_wire_144 laser_test_g3_wire_192 laser_test_g3_wire_240 laser_test_g3_wire_288 laser_test_g3_finishes laser_test_g3_defaults laser_test_g3_buffers laser_test_g3_names laser_test_g3_model_work_pass laser_test_g3_model_work_width laser_test_g3_motion_counts laser_test_g3_motion_retention laser_test_g3_playing_prefix laser_test_g3_playing_refusal laser_test_g3_playing_stride",
       "exit": 0
     },
     {
-      "command": "$LASER test faults_0.lsrk --json",
+      "command": "verify cached fault report faults_0.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -298,15 +358,31 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 47,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "dae8b8ec6b089e2a0cf46df6275b7888e6463ed4190d689c0ced0524139c562f",
+        "batch": "c7d28b600a18ff981f403290f86ef14b95681f3b05307cbcb1ba0d0929f08533",
+        "args": [
+          "test",
+          "faults_0.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "ebb040c9e3e469c0e471a7f29becaed175e31d30c5345af1e40dc6603b55608b"
     },
     {
-      "command": "$LASER test faults_10.lsrk --json",
+      "command": "verify cached fault report faults_10.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -481,15 +557,31 @@
           ]
         }
       ],
-      "passed": 40,
+      "passed": 47,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "dae8b8ec6b089e2a0cf46df6275b7888e6463ed4190d689c0ced0524139c562f",
+        "batch": "fb3d2bda2d9cc26b672b161e45e2b02c77f0f5c06804b3d1968f2a7e8c1fd766",
+        "args": [
+          "test",
+          "faults_10.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "b13f3a03e9f4d2a8f62636880a24af3de4e1b3e09437d14df4238b2595cb6e23"
     },
     {
-      "command": "$LASER test faults_20.lsrk --json",
+      "command": "verify cached fault report faults_20.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -508,14 +600,474 @@
             "test_g3_wire_48",
             "test_g3_wire_96"
           ]
+        },
+        {
+          "check": "test_g3_refuse_21",
+          "target": "g3_playing_new",
+          "mutation": [
+            "G3PlayingSlots(active: 0, scopes: 0, words: 0)",
+            "G3PlayingSlots(active: 1, scopes: 0, words: 0)"
+          ],
+          "cases": [
+            "test_g3_playing_prefix",
+            "test_g3_playing_refusal"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_22",
+          "target": "g3_animation_lower",
+          "mutation": [
+            "if n>rows.len/stride: return 0xffffffff",
+            "if n>=rows.len/stride: return 0xffffffff"
+          ],
+          "cases": [
+            "test_g3_playing_prefix",
+            "test_g3_playing_stride"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_23",
+          "target": "g3_animation_lower",
+          "mutation": [
+            "if rows[i*stride]<key",
+            "if rows[i*stride]<=key"
+          ],
+          "cases": [
+            "test_g3_playing_prefix",
+            "test_g3_playing_stride"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_24",
+          "target": "g3_playing_find",
+          "mutation": [
+            "at<state.active and rows[at]==key",
+            "at<state.active and rows[at]!=key"
+          ],
+          "cases": [
+            "test_g3_playing_prefix"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_25",
+          "target": "g3_playing_publish",
+          "mutation": [
+            "next.status!=0 or next.completed",
+            "next.status==0 or next.completed"
+          ],
+          "cases": [
+            "test_g3_playing_prefix",
+            "test_g3_playing_refusal"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_26",
+          "target": "g3_playing_publish",
+          "mutation": [
+            "next.completed>as_u64(capacity)",
+            "next.completed>=as_u64(capacity)"
+          ],
+          "cases": [
+            "test_g3_playing_prefix",
+            "test_g3_playing_refusal"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_27",
+          "target": "g3_playing_publish",
+          "mutation": [
+            "next.remaining>as_u64(words/2)",
+            "next.remaining>=as_u64(words/2)"
+          ],
+          "cases": [
+            "test_g3_playing_prefix",
+            "test_g3_playing_refusal"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_28",
+          "target": "g3_playing_publish",
+          "mutation": [
+            "updated.active=as_u32(next.completed)",
+            "updated.active=as_u32(next.remaining)"
+          ],
+          "cases": [
+            "test_g3_playing_prefix",
+            "test_g3_playing_refusal"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_29",
+          "target": "g3_playing_publish",
+          "mutation": [
+            "updated.scopes=as_u32(next.remaining)",
+            "updated.scopes=as_u32(next.completed)"
+          ],
+          "cases": [
+            "test_g3_playing_prefix",
+            "test_g3_playing_refusal"
+          ]
         }
       ],
-      "passed": 31,
+      "passed": 47,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "dae8b8ec6b089e2a0cf46df6275b7888e6463ed4190d689c0ced0524139c562f",
+        "batch": "cc34c0105a2e4bfb8098d34e6c4bcdc4fd4980f806616a42ec251fefac7c273e",
+        "args": [
+          "test",
+          "faults_20.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "b7ea6c6222e801499ecc949e202a5717df2d1bd433c4c8f95047a77b85499331"
+    },
+    {
+      "command": "verify cached fault report faults_30.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_30",
+          "target": "g3_playing_publish",
+          "mutation": [
+            "updated.words=updated.scopes*2",
+            "updated.words=updated.scopes*1"
+          ],
+          "cases": [
+            "test_g3_playing_prefix",
+            "test_g3_playing_refusal"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_31",
+          "target": "g3_motion_new",
+          "mutation": [
+            "socket_candidates: 0, socket_pending: 0, socket_visited: 0",
+            "socket_candidates: 1, socket_pending: 0, socket_visited: 0"
+          ],
+          "cases": [
+            "test_g3_motion_counts",
+            "test_g3_motion_retention"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_32",
+          "target": "g3_motion_clear",
+          "mutation": [
+            "if fresh:\n\t\tbook.hosts",
+            "if not fresh:\n\t\tbook.hosts"
+          ],
+          "cases": [
+            "test_g3_motion_counts",
+            "test_g3_motion_retention"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_33",
+          "target": "g3_motion_clear",
+          "mutation": [
+            "book.counts=empty.counts",
+            "book.counts=book.counts"
+          ],
+          "cases": [
+            "test_g3_motion_counts",
+            "test_g3_motion_retention"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_34",
+          "target": "g3_motion_note",
+          "mutation": [
+            "c.composed=c.composed+first",
+            "c.composed=c.composed+second"
+          ],
+          "cases": [
+            "test_g3_motion_counts"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_35",
+          "target": "g3_motion_note",
+          "mutation": [
+            "c.nodes=c.nodes+second",
+            "c.nodes=c.nodes+first"
+          ],
+          "cases": [
+            "test_g3_motion_counts"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_36",
+          "target": "g3_motion_note",
+          "mutation": [
+            "c.written=c.written+first",
+            "c.written=c.written+second"
+          ],
+          "cases": [
+            "test_g3_motion_counts"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_37",
+          "target": "g3_motion_note",
+          "mutation": [
+            "c.bytes=c.bytes+second",
+            "c.bytes=c.bytes+first"
+          ],
+          "cases": [
+            "test_g3_motion_counts"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_38",
+          "target": "g3_motion_note",
+          "mutation": [
+            "c.socket_candidates+first",
+            "c.socket_candidates+second"
+          ],
+          "cases": [
+            "test_g3_motion_counts"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_39",
+          "target": "g3_motion_note",
+          "mutation": [
+            "c.socket_visited+first",
+            "c.socket_visited+second"
+          ],
+          "cases": [
+            "test_g3_motion_counts"
+          ]
+        }
+      ],
+      "passed": 47,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "dae8b8ec6b089e2a0cf46df6275b7888e6463ed4190d689c0ced0524139c562f",
+        "batch": "6295f68315e2b317b9e7a98812eb467d51789a39f48e928ba7819bfae63da2a1",
+        "args": [
+          "test",
+          "faults_30.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "7780e3d9d32d82f1bce06c8cd385fd246f4f88740c5aa438693f0622abb37356"
+    },
+    {
+      "command": "verify cached fault report faults_40.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_40",
+          "target": "g3_motion_note",
+          "mutation": [
+            "c.socket_resolved+first",
+            "c.socket_resolved+second"
+          ],
+          "cases": [
+            "test_g3_motion_counts"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_41",
+          "target": "g3_motion_note",
+          "mutation": [
+            "c.socket_composed+second",
+            "c.socket_composed+first"
+          ],
+          "cases": [
+            "test_g3_motion_counts"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_42",
+          "target": "g3_motion_note",
+          "mutation": [
+            "c.socket_written+first",
+            "c.socket_written+second"
+          ],
+          "cases": [
+            "test_g3_motion_counts"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_43",
+          "target": "g3_motion_retained",
+          "mutation": [
+            "c.socket_pending=as_u64(pending)",
+            "c.socket_pending=as_u64(hosts)"
+          ],
+          "cases": [
+            "test_g3_motion_retention"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_44",
+          "target": "g3_motion_retained",
+          "mutation": [
+            "book.moving=moving",
+            "book.moving=hosts"
+          ],
+          "cases": [
+            "test_g3_motion_retention"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_45",
+          "target": "g3_model_work_new",
+          "mutation": [
+            "G3ModelWork(batches: 0, visits: 0)",
+            "G3ModelWork(batches: 0, visits: 1)"
+          ],
+          "cases": [
+            "test_g3_model_work_pass",
+            "test_g3_model_work_width"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_46",
+          "target": "g3_model_work_note",
+          "mutation": [
+            "if event==0:\n\t\tdelta.batches",
+            "if event!=0:\n\t\tdelta.batches"
+          ],
+          "cases": [
+            "test_g3_model_work_pass",
+            "test_g3_model_work_width"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_47",
+          "target": "g3_model_work_note",
+          "mutation": [
+            "delta.batches=delta.batches+count",
+            "delta.batches=count"
+          ],
+          "cases": [
+            "test_g3_model_work_pass",
+            "test_g3_model_work_width"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_48",
+          "target": "g3_model_work_note",
+          "mutation": [
+            "delta.visits=delta.visits+count",
+            "delta.visits=count"
+          ],
+          "cases": [
+            "test_g3_model_work_pass",
+            "test_g3_model_work_width"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_49",
+          "target": "g3_model_work_publish",
+          "mutation": [
+            "if development:\n\t\tlet batches=work.batches",
+            "if not development:\n\t\tlet batches=work.batches"
+          ],
+          "cases": [
+            "test_g3_model_work_pass",
+            "test_g3_model_work_width"
+          ]
+        }
+      ],
+      "passed": 47,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "dae8b8ec6b089e2a0cf46df6275b7888e6463ed4190d689c0ced0524139c562f",
+        "batch": "14610864088c42d30dce56de3172db55c70dce59d7a14b71adc4021a39149c12",
+        "args": [
+          "test",
+          "faults_40.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "af19ccfc46cdb7abb8d70a433b3dd35f05339758ef3683096d4ed4c7cafccf52"
+    },
+    {
+      "command": "verify cached fault report faults_50.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_50",
+          "target": "g3_model_work_publish",
+          "mutation": [
+            "work.batches+delta.batches",
+            "work.visits+delta.batches"
+          ],
+          "cases": [
+            "test_g3_model_work_pass",
+            "test_g3_model_work_width"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_51",
+          "target": "g3_model_work_publish",
+          "mutation": [
+            "work.visits+delta.visits",
+            "work.visits+delta.batches"
+          ],
+          "cases": [
+            "test_g3_model_work_pass",
+            "test_g3_model_work_width"
+          ]
+        }
+      ],
+      "passed": 39,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "dae8b8ec6b089e2a0cf46df6275b7888e6463ed4190d689c0ced0524139c562f",
+        "batch": "4fa2cafd4a5d7b94eb40bfb0fb7ed67b1e70426e7863a64c3758c885e2c3a387",
+        "args": [
+          "test",
+          "faults_50.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "0fccb476967641d971654a723456b18708e742d2542a8c80da4700298bc1aba7"
     },
     {
       "command": "rustc --edition=2021 -O -C overflow-checks=yes -C debug-assertions=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib project.rs -o project",
@@ -742,6 +1294,62 @@
       "exit": 0
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::one_host_discovers_each_child_once_while_playing_and_moving --exact --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_playing_find cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::one_host_discovers_each_child_once_while_playing_and_moving --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_playing_publish cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::one_host_discovers_each_child_once_while_playing_and_moving --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::one_host_discovers_each_child_once_while_playing_and_moving --exact --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_playing_new cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::one_host_discovers_each_child_once_while_playing_and_moving --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::a_small_unrelated_population_adds_no_socket_work --exact --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_motion_clear cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::a_small_unrelated_population_adds_no_socket_work --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_motion_note cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::a_small_unrelated_population_adds_no_socket_work --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::only_named_hosts_are_retained --exact --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_motion_retained cargo test --offline --locked -p exact-game-3d --test suite -- socket_work::only_named_hosts_are_retained --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws --exact --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_model_work_new cargo test --offline --locked -p exact-game-3d --test suite -- stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_model_work_note cargo test --offline --locked -p exact-game-3d --test suite -- stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws --exact --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env G3_SEAM_SKIP=g3_model_work_publish cargo test --offline --locked -p exact-game-3d --test suite -- stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws --exact --test-threads=1",
+      "exit": 101
+    },
+    {
       "command": "./trace sun-trace.bin",
       "exit": 0
     },
@@ -815,6 +1423,10 @@
     },
     {
       "command": "env G3_BYPASS=g3_animation_locate ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_animation_lower ./bypass",
       "exit": 101
     },
     {
@@ -1786,7 +2398,35 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_model_work_new ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_work_note ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_model_work_publish ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_models_sync ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_motion_clear ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_motion_new ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_motion_note ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_motion_retained ./bypass",
       "exit": 101
     },
     {
@@ -1915,6 +2555,18 @@
     },
     {
       "command": "env G3_BYPASS=g3_particles_name ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_playing_find ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_playing_new ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_playing_publish ./bypass",
       "exit": 101
     },
     {
@@ -2521,18 +3173,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 4834,
-        "residual": 3760
+        "approved": 4852,
+        "residual": 3766
       },
       "wasm32": {
-        "approved": 4834,
-        "residual": 3760
+        "approved": 4852,
+        "residual": 3766
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 30,
+        "passed": 37,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -2542,9 +3194,170 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 30
+        "test_report_version": 2,
+        "entry_errors": 0,
+        "entries": [
+          {
+            "path": "suite.lsrk",
+            "status": "complete",
+            "tests": [
+              {
+                "name": "test_g3_text",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_shader_modes",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_full_width_cursor",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_light_0",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_light_48",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_light_96",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_light_144",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_light_192",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_surface_0",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_surface_48",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_surface_96",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_surface_144",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_surface_192",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_surface_240",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_surface_288",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_surface_336",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_surface_384",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_surface_432",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_surface_480",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_wire_0",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_wire_48",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_wire_96",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_wire_144",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_wire_192",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_wire_240",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_wire_288",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_finishes",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_defaults",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_buffers",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_names",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_model_work_pass",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_model_work_width",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_motion_counts",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_motion_retention",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_playing_prefix",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_playing_refusal",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_playing_stride",
+                "status": "passed"
+              }
+            ],
+            "imported_tests": [],
+            "fuel_exhausted": 0,
+            "error": null
+          }
+        ],
+        "wasm": 37
       },
-      "mutations_refused": 21,
+      "mutations_refused": 52,
       "generated": {
         "seed": "d6195e33c1f2450b",
         "inputs_per_call": 1000000,
@@ -2564,6 +3377,52 @@
     },
     "3": {
       "profile": "release",
+      "consumers": {
+        "manifest_sha256": "e5979d2e468706f1dabbebcfa99d326f33fbe422b8174f5d9cf0e99776ac005a",
+        "bindings": 449,
+        "observed": 371,
+        "required": 371,
+        "trace_omissions_refused": 371,
+        "cases": 82
+      },
+      "shared_refusals": {
+        "g3_playing_find": {
+          "test": "socket_work::one_host_discovers_each_child_once_while_playing_and_moving",
+          "comparison": "children="
+        },
+        "g3_playing_publish": {
+          "test": "socket_work::one_host_discovers_each_child_once_while_playing_and_moving",
+          "comparison": "children="
+        },
+        "g3_playing_new": {
+          "test": "socket_work::one_host_discovers_each_child_once_while_playing_and_moving",
+          "comparison": "active slot prefix"
+        },
+        "g3_motion_clear": {
+          "test": "socket_work::a_small_unrelated_population_adds_no_socket_work",
+          "comparison": "assertion `left == right` failed"
+        },
+        "g3_motion_note": {
+          "test": "socket_work::a_small_unrelated_population_adds_no_socket_work",
+          "comparison": "assertion `left == right` failed"
+        },
+        "g3_motion_retained": {
+          "test": "socket_work::only_named_hosts_are_retained",
+          "comparison": "assertion `left == right` failed"
+        },
+        "g3_model_work_new": {
+          "test": "stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws",
+          "comparison": "batches of"
+        },
+        "g3_model_work_note": {
+          "test": "stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws",
+          "comparison": "batches of"
+        },
+        "g3_model_work_publish": {
+          "test": "stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws",
+          "comparison": "batches of"
+        }
+      },
       "packages": {
         "exact-game-3d": {
           "passed": 232,
@@ -2636,6 +3495,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -2698,6 +3559,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -2759,6 +3622,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -2821,6 +3686,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -2885,6 +3752,8 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_model_draw_box",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -2950,6 +3819,8 @@
             "g3_material_metallic",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_override_apply",
             "g3_shape_bounds",
             "g3_shape_capsule",
@@ -3021,6 +3892,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -3082,6 +3955,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -3145,6 +4020,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -3207,6 +4084,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -3271,6 +4150,8 @@
             "g3_material_new",
             "g3_material_roughness",
             "g3_model_draw_box",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -3336,6 +4217,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -3399,6 +4282,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -3458,6 +4343,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -3518,6 +4405,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -3578,6 +4467,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -3638,6 +4529,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -3697,6 +4590,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -3756,6 +4651,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -3816,6 +4713,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -3876,6 +4775,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -3970,6 +4871,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -4029,6 +4932,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -4089,6 +4994,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -4149,6 +5056,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -4210,6 +5119,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -4269,6 +5180,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -4328,6 +5241,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_order_put",
             "g3_solid_new",
@@ -4387,6 +5302,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -4452,6 +5369,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shadows_new",
             "g3_shape_bounds",
             "g3_shape_cuboid",
@@ -4528,6 +5447,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -4590,6 +5511,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -4652,6 +5575,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -4714,6 +5639,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -4777,6 +5704,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -4840,6 +5769,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -4903,6 +5834,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -4965,6 +5898,8 @@
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
+            "g3_model_work_new",
+            "g3_model_work_note",
             "g3_shape_bounds",
             "g3_shape_cuboid",
             "g3_shape_order_put",
@@ -5025,6 +5960,7 @@
               "g3_animation_setup",
               "g3_lamp_hooks",
               "g3_model_assets_new",
+              "g3_model_work_new",
               "g3_solids_new",
               "g3_solids_open"
             ],
@@ -5034,6 +5970,9 @@
               "g3_model_assets_entries",
               "g3_model_assets_new",
               "g3_model_motion",
+              "g3_model_work_new",
+              "g3_motion_clear",
+              "g3_playing_new",
               "g3_solids_config",
               "g3_solids_models",
               "g3_solids_new",
@@ -5046,6 +5985,9 @@
               "g3_model_assets_entries",
               "g3_model_assets_new",
               "g3_model_motion",
+              "g3_model_work_new",
+              "g3_motion_clear",
+              "g3_playing_new",
               "g3_solids_config",
               "g3_solids_models",
               "g3_solids_new",
@@ -5062,6 +6004,9 @@
               "g3_model_assets_entries",
               "g3_model_assets_new",
               "g3_model_motion",
+              "g3_model_work_new",
+              "g3_motion_clear",
+              "g3_playing_new",
               "g3_solids_config",
               "g3_solids_models",
               "g3_solids_new",
@@ -5073,6 +6018,9 @@
               "g3_model_assets_entries",
               "g3_model_assets_new",
               "g3_model_motion",
+              "g3_model_work_new",
+              "g3_motion_clear",
+              "g3_playing_new",
               "g3_solids_config",
               "g3_solids_models",
               "g3_solids_new",
@@ -5274,6 +6222,8 @@
           "g3_material_roughness",
           "g3_material_surface_fx",
           "g3_material_sway",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_particles_3d_new",
           "g3_particles_3d_register",
           "g3_particles_list",
@@ -5383,6 +6333,8 @@
           "g3_material_roughness",
           "g3_material_surface_fx",
           "g3_material_sway",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_particle_spawn",
           "g3_particles_3d_draw",
           "g3_particles_3d_new",
@@ -5469,6 +6421,8 @@
           "g3_material_new",
           "g3_material_pattern",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_shape_arch_plan",
           "g3_shape_beveled_cuboid",
           "g3_shape_bounds",
@@ -5537,6 +6491,8 @@
           "g3_material_new",
           "g3_material_pattern",
           "g3_material_surface_fx",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_shape_bounds",
           "g3_shape_order_put",
           "g3_shape_plan",
@@ -5621,6 +6577,8 @@
           "g3_list",
           "g3_material_new",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_shape_boulder",
           "g3_shape_bounds",
           "g3_shape_canopy",
@@ -5904,6 +6862,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -6015,7 +6975,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
@@ -6037,12 +6996,21 @@
           "g3_model_pool_shape",
           "g3_model_seeded",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
+          "g3_motion_clear",
+          "g3_motion_note",
+          "g3_motion_retained",
           "g3_palette_run",
           "g3_palette_stage",
           "g3_palette_write",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
+          "g3_playing_find",
+          "g3_playing_new",
+          "g3_playing_publish",
           "g3_shadows_cascades",
           "g3_shadows_distance",
           "g3_shadows_new",
@@ -6140,7 +7108,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_bounds",
           "g3_model_draw",
           "g3_model_draw_begin",
@@ -6160,6 +7127,9 @@
           "g3_model_pool_shape",
           "g3_model_seeded",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync",
           "g3_panes_declare",
           "g3_panes_name",
@@ -6225,7 +7195,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_bounds",
           "g3_model_draw",
           "g3_model_draw_begin",
@@ -6246,6 +7215,9 @@
           "g3_model_seeded",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync",
           "g3_panes_declare",
           "g3_panes_name",
@@ -6308,6 +7280,8 @@
           "g3_list",
           "g3_material_new",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_shadows_new",
           "g3_shadows_size",
           "g3_shape_bounds",
@@ -6371,6 +7345,8 @@
           "g3_list",
           "g3_material_emissive",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_shape_bounds",
           "g3_solid_new",
           "g3_solids_batch",
@@ -6415,6 +7391,8 @@
           "g3_list",
           "g3_material_emissive",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_shape_bounds",
           "g3_solid_new",
           "g3_solids_batch",
@@ -6459,6 +7437,8 @@
           "g3_list",
           "g3_material_emissive",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_shape_bounds",
           "g3_solid_new",
           "g3_solids_batch",
@@ -6507,6 +7487,8 @@
           "g3_list",
           "g3_material_emissive",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_shape_bounds",
           "g3_shape_cuboid",
           "g3_shape_plan",
@@ -6649,6 +7631,8 @@
           "g3_material_receives",
           "g3_material_roughness",
           "g3_model_draw_box",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -6705,6 +7689,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -6761,6 +7747,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -6833,6 +7821,8 @@
           "g3_material_receives",
           "g3_material_roughness",
           "g3_model_draw_box",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -6904,6 +7894,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -6978,6 +7970,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7049,6 +8043,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7105,6 +8101,8 @@
           "g3_material_receives",
           "g3_material_roughness",
           "g3_model_draw_box",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7172,6 +8170,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7236,6 +8236,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7300,6 +8302,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7363,6 +8367,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7426,6 +8432,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7489,6 +8497,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7553,6 +8563,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7616,6 +8628,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7680,6 +8694,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7745,6 +8761,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7808,6 +8826,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7871,6 +8891,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7935,6 +8957,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -7998,6 +9022,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -8061,6 +9087,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -8125,6 +9153,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -8188,6 +9218,8 @@
           "g3_material_alpha",
           "g3_material_double_sided",
           "g3_material_new",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -8261,7 +9293,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
@@ -8281,6 +9312,9 @@
           "g3_model_seeded",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync",
           "g3_panes_declare",
           "g3_panes_name",
@@ -8344,7 +9378,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
@@ -8363,6 +9396,9 @@
           "g3_model_pool_shape",
           "g3_model_seeded",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync",
           "g3_panes_declare",
           "g3_panes_name",
@@ -8433,6 +9469,8 @@
           "g3_list",
           "g3_material_new",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_shape_bounds",
           "g3_shape_cuboid",
           "g3_shape_order_put",
@@ -8474,7 +9512,6 @@
         "a_missing_group_draws_one_placeholder_and_arrival_changes_no_instance": [
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
@@ -8491,6 +9528,9 @@
           "g3_model_pool_shape",
           "g3_model_seeded",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "a_model_reserves_geometry_then_arrives_under_the_step_bound": [
@@ -8520,7 +9560,8 @@
           "g3_model_look_material",
           "g3_model_look_of",
           "g3_model_pool_shape",
-          "g3_model_white"
+          "g3_model_white",
+          "g3_model_work_new"
         ],
         "a_seeded_whole_scene_override_refuses_the_one_percent_bound": [
           "g3_model_arrival_finish",
@@ -8535,7 +9576,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
@@ -8555,6 +9595,9 @@
           "g3_model_pool_shape",
           "g3_model_seeded",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "compressed_models::compressed_model_pools_arrive_split_and_rebuild_through_gpu_validator": [
@@ -8578,14 +9621,17 @@
           "g3_model_group_id",
           "g3_model_layer",
           "g3_model_pool_shape",
-          "g3_model_white"
+          "g3_model_white",
+          "g3_model_work_new"
         ],
         "compressed_models::live_gpu_sampling::live_gpu_sampling_verifies_astc4x4_astc8x8_and_bc7_on_wgpu_and_metal": [],
         "compressed_models::primary_collision_fallback_admitted_by_model_assets_without_m_layer_panic": [
-          "g3_model_assets_new"
+          "g3_model_assets_new",
+          "g3_model_work_new"
         ],
         "compressed_models::seeded_missing_capability_refusal_in_model_assets": [
-          "g3_model_assets_new"
+          "g3_model_assets_new",
+          "g3_model_work_new"
         ],
         "compressed_models::seeded_mixed_pool_encodings_and_mismatched_arrival_are_refused": [
           "g3_model_arrival_record",
@@ -8600,7 +9646,8 @@
           "g3_model_draw_text",
           "g3_model_group_id",
           "g3_model_pool_shape",
-          "g3_model_white"
+          "g3_model_white",
+          "g3_model_work_new"
         ],
         "model_cast_shadows::model_look_cast_shadows_false_skips_shadow_pass_for_static_standin_and_animated": [
           "g3_model_arrival_finish",
@@ -8616,7 +9663,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -8643,6 +9689,9 @@
           "g3_model_seeded",
           "g3_model_stand_count",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "model_cast_shadows::seeded_declined_casts_is_refused_for_model_look_cast_shadows": [
@@ -8659,7 +9708,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -8686,6 +9734,9 @@
           "g3_model_seeded",
           "g3_model_stand_count",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "model_cast_shadows::stand_in_arrival_depth_prepass_and_animated_toggle_preserve_no_cast_behaviour": [
@@ -8702,7 +9753,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -8730,6 +9780,9 @@
           "g3_model_stand_count",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "model_lifecycle::a_group_arrives_in_steps_of_its_bound_at_two_sizes": [
@@ -8754,7 +9807,8 @@
           "g3_model_group_id",
           "g3_model_layer",
           "g3_model_pool_shape",
-          "g3_model_white"
+          "g3_model_white",
+          "g3_model_work_new"
         ],
         "model_lifecycle::a_normal_in_a_colour_pool_is_refused_before_upload": [],
         "model_lifecycle::a_picture_another_group_wrote_is_not_written_again_at_two_sizes": [
@@ -8779,7 +9833,8 @@
           "g3_model_group_id",
           "g3_model_layer",
           "g3_model_pool_shape",
-          "g3_model_white"
+          "g3_model_white",
+          "g3_model_work_new"
         ],
         "model_lifecycle::replacing_models_and_removing_restoring_overrides_keeps_each_part": [
           "g3_model_arrival_finish",
@@ -8794,7 +9849,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
           "g3_model_draw_cube",
@@ -8815,6 +9869,9 @@
           "g3_model_pool_shape",
           "g3_model_seeded",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "model_lifecycle::seeded_last_record_written_whole_is_refused": [
@@ -8839,7 +9896,8 @@
           "g3_model_group_id",
           "g3_model_layer",
           "g3_model_pool_shape",
-          "g3_model_white"
+          "g3_model_white",
+          "g3_model_work_new"
         ],
         "model_lifecycle::seeded_picture_written_a_row_a_step_is_refused": [
           "g3_model_arrival_finish",
@@ -8863,7 +9921,8 @@
           "g3_model_group_id",
           "g3_model_layer",
           "g3_model_pool_shape",
-          "g3_model_white"
+          "g3_model_white",
+          "g3_model_work_new"
         ],
         "model_lifecycle::seeded_picture_written_again_is_refused": [
           "g3_model_arrival_finish",
@@ -8887,10 +9946,12 @@
           "g3_model_group_id",
           "g3_model_layer",
           "g3_model_pool_shape",
-          "g3_model_white"
+          "g3_model_white",
+          "g3_model_work_new"
         ],
         "model_setup::hostile_picture_layers_refuse_before_model_setup": [
-          "g3_model_assets_new"
+          "g3_model_assets_new",
+          "g3_model_work_new"
         ],
         "model_updates_write_only_changed_overrides_at_two_sizes": [
           "g3_model_arrival_finish",
@@ -8905,7 +9966,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
@@ -8926,10 +9986,14 @@
           "g3_model_pool_shape",
           "g3_model_seeded",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "picture_layers::a_model_of_more_parts_than_its_owner_leaves_is_refused": [
-          "g3_model_assets_new"
+          "g3_model_assets_new",
+          "g3_model_work_new"
         ],
         "picture_layers::different_picture_pools_register_one_model_shader_and_layout": [
           "g3_model_assets_new",
@@ -8941,13 +10005,16 @@
           "g3_model_draw_text",
           "g3_model_layer",
           "g3_model_pool_shape",
-          "g3_model_white"
+          "g3_model_white",
+          "g3_model_work_new"
         ],
         "picture_layers::seeded_places_unchecked_are_refused": [
-          "g3_model_assets_new"
+          "g3_model_assets_new",
+          "g3_model_work_new"
         ],
         "picture_layers::two_pictures_on_one_layer_are_refused_naming_both": [
-          "g3_model_assets_new"
+          "g3_model_assets_new",
+          "g3_model_work_new"
         ],
         "recolouring_the_absent_pools_preserves_both_base_only_pictures": [
           "g3_model_arrival_finish",
@@ -8962,7 +10029,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
@@ -8983,6 +10049,9 @@
           "g3_model_pool_shape",
           "g3_model_seeded",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::a_look_with_no_stand_in_and_no_metal_writes_what_it_wrote": [
@@ -8998,7 +10067,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
@@ -9020,6 +10088,9 @@
           "g3_model_seeded",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::a_restore_a_load_and_a_rollback_across_arrival_draw_what_a_continuous_run_draws": [
@@ -9035,7 +10106,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -9060,6 +10130,9 @@
           "g3_model_stand_count",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::a_spot_is_drawn_beside_a_model_with_no_stand_in": [
@@ -9076,7 +10149,6 @@
           "g3_model_assets_index",
           "g3_model_assets_new",
           "g3_model_assets_ready",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -9100,6 +10172,9 @@
           "g3_model_seeded",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::a_spot_is_drawn_beside_a_stand_in_through_its_changes_and_the_arrival": [
@@ -9116,7 +10191,6 @@
           "g3_model_assets_index",
           "g3_model_assets_new",
           "g3_model_assets_ready",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -9142,6 +10216,9 @@
           "g3_model_stand_count",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::a_stand_in_is_drawn_until_its_model_arrives_and_the_model_from_that_frame": [
@@ -9158,7 +10235,6 @@
           "g3_model_assets_index",
           "g3_model_assets_new",
           "g3_model_assets_ready",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -9183,6 +10259,9 @@
           "g3_model_stand_count",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws": [
@@ -9219,6 +10298,9 @@
           "g3_model_seeded",
           "g3_model_stand_count",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::seeded_empty_batches_are_refused": [
@@ -9255,6 +10337,9 @@
           "g3_model_seeded",
           "g3_model_stand_count",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::seeded_parts_of_a_stood_owner_undrawn_is_refused": [
@@ -9271,7 +10356,6 @@
           "g3_model_assets_index",
           "g3_model_assets_new",
           "g3_model_assets_ready",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -9296,6 +10380,9 @@
           "g3_model_stand_count",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::seeded_placeholder_not_drawn_without_a_stand_in_is_refused": [
@@ -9311,7 +10398,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
@@ -9333,6 +10419,9 @@
           "g3_model_seeded",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::seeded_placeholder_under_a_stand_in_is_refused": [
@@ -9349,7 +10438,6 @@
           "g3_model_assets_index",
           "g3_model_assets_new",
           "g3_model_assets_ready",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -9374,6 +10462,9 @@
           "g3_model_stand_count",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::seeded_stand_in_kept_across_a_restart_is_refused": [
@@ -9389,7 +10480,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -9414,6 +10504,9 @@
           "g3_model_stand_count",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::seeded_stand_in_kept_after_arrival_is_refused": [
@@ -9430,7 +10523,6 @@
           "g3_model_assets_index",
           "g3_model_assets_new",
           "g3_model_assets_ready",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -9455,13 +10547,15 @@
           "g3_model_stand_count",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::seeded_stand_in_on_the_spot_is_refused": [
           "g3_model_assets_index",
           "g3_model_assets_new",
           "g3_model_assets_ready",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -9483,13 +10577,15 @@
           "g3_model_seeded",
           "g3_model_stand_count",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::seeded_stand_in_unreported_is_refused": [
           "g3_model_assets_index",
           "g3_model_assets_new",
           "g3_model_assets_ready",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -9511,6 +10607,9 @@
           "g3_model_seeded",
           "g3_model_stand_count",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::seeded_stand_ins_drawn_after_arrival_are_refused": [
@@ -9547,6 +10646,9 @@
           "g3_model_seeded",
           "g3_model_stand_count",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "stand_ins::the_parts_an_owner_has_are_distinct_and_past_a_models": [],
@@ -9564,7 +10666,6 @@
           "g3_model_assets_index",
           "g3_model_assets_new",
           "g3_model_assets_ready",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_box",
@@ -9587,6 +10688,9 @@
           "g3_model_seeded",
           "g3_model_turn",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "three_lit_models_draw_and_an_override_changes_only_its_instance": [
@@ -9602,7 +10706,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
@@ -9623,6 +10726,9 @@
           "g3_model_pool_shape",
           "g3_model_seeded",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ]
       },
@@ -9650,7 +10756,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
@@ -9672,6 +10777,9 @@
           "g3_model_pool_shape",
           "g3_model_seeded",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "g3_reserved_parts": [
@@ -9690,7 +10798,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
@@ -9709,6 +10816,9 @@
           "g3_model_pool_shape",
           "g3_model_seeded",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "model_corpus::every_external_model_draws_in_a_contact_sheet": [
@@ -9724,7 +10834,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
@@ -9743,6 +10852,9 @@
           "g3_model_pool_shape",
           "g3_model_seeded",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ],
         "model_measure::rigid_models_sync_and_frame": [
@@ -9758,7 +10870,6 @@
           "g3_model_assets_group",
           "g3_model_assets_index",
           "g3_model_assets_new",
-          "g3_model_assets_work",
           "g3_model_draw",
           "g3_model_draw_begin",
           "g3_model_draw_capacity",
@@ -9779,6 +10890,9 @@
           "g3_model_pool_shape",
           "g3_model_seeded",
           "g3_model_white",
+          "g3_model_work_new",
+          "g3_model_work_note",
+          "g3_model_work_publish",
           "g3_models_sync"
         ]
       },
@@ -14590,6 +15704,8 @@
           "g3_material_metallic",
           "g3_material_new",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_override_apply",
           "g3_shadows_new",
           "g3_shape_bounds",
@@ -14661,6 +15777,8 @@
           "g3_material_metallic",
           "g3_material_new",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_override_apply",
           "g3_shadows_new",
           "g3_shape_bounds",
@@ -14732,6 +15850,8 @@
           "g3_material_metallic",
           "g3_material_new",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_override_apply",
           "g3_shadows_new",
           "g3_shape_bounds",
@@ -14803,6 +15923,8 @@
           "g3_material_metallic",
           "g3_material_new",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_override_apply",
           "g3_shadows_new",
           "g3_shape_bounds",
@@ -14875,6 +15997,8 @@
           "g3_material_metallic",
           "g3_material_new",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_override_apply",
           "g3_shadows_new",
           "g3_shape_bounds",
@@ -14947,6 +16071,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15020,6 +16146,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15094,6 +16222,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15174,6 +16304,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15246,6 +16378,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15317,6 +16451,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15376,6 +16512,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15449,6 +16587,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15522,6 +16662,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15595,6 +16737,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15668,6 +16812,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15741,6 +16887,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15820,6 +16968,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15895,6 +17045,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -15956,6 +17108,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -16029,6 +17183,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -16103,6 +17259,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -16177,6 +17335,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -16251,6 +17411,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -16323,6 +17485,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -16383,6 +17547,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -16454,6 +17620,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -16510,6 +17678,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -16584,6 +17754,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -16670,6 +17842,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -16722,6 +17896,8 @@
           "g3_material_new",
           "g3_material_receives",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_panes_declare",
           "g3_panes_name",
           "g3_panes_text",
@@ -16774,6 +17950,8 @@
           "g3_list",
           "g3_material_new",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_shadows_cascades",
           "g3_shadows_distance",
           "g3_shadows_filter_radius",
@@ -16856,6 +18034,8 @@
           "g3_list",
           "g3_material_new",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_shadows_cascades",
           "g3_shadows_distance",
           "g3_shadows_filter_radius",
@@ -16990,6 +18170,8 @@
           "g3_list",
           "g3_material_new",
           "g3_material_roughness",
+          "g3_model_work_new",
+          "g3_model_work_note",
           "g3_shadows_cascades",
           "g3_shadows_distance",
           "g3_shadows_filter_radius",
@@ -17055,39 +18237,42 @@
       "passed": 237,
       "ignored": 31,
       "programs": 8,
-      "archive_sha256": "cf187ce1be4b62d44ad45d3a4bee81f74d61d780ee3f586cf3b4bae49ff4a423",
+      "archive_sha256": "38b461cf991dcdcd3d742329ad7934cf13b57970ea122d8b1983f4b18c3942a0",
       "live_fits": 161,
-      "early_returns_refused": 438
+      "early_returns_refused": 449
     }
   },
   "base_snapshots": {
-    "vendor/base/006/checksum.lsrk": [
+    "vendor/base/007/checksum.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
-    "vendor/base/006/number.lsrk": [
-      "006"
+    "vendor/base/007/number.lsrk": [
+      "006",
+      "007"
     ],
-    "vendor/base/006/text.lsrk": [
+    "vendor/base/007/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
   "group_checks": {
     "geometry": {
       "command": 0,
-      "sha256": "84583ee1850b5a61478023115c423c861500ec95bdf2e058a084bee9abe9ed6b",
+      "sha256": "3774a768816917c6d8c3fa771c8e405680e4f8f1cc24368afde4d248b45d14d3",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 1201,
-            "residual": 416
+            "approved": 1202,
+            "residual": 415
           },
           "wasm32": {
-            "approved": 1201,
-            "residual": 416
+            "approved": 1202,
+            "residual": 415
           }
         },
         "2": {
@@ -17103,6 +18288,199 @@
               "pilot"
             ],
             "failures": [],
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "entries": [
+              {
+                "path": "suite.lsrk",
+                "status": "complete",
+                "tests": [
+                  {
+                    "name": "test_g3_vertices",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_shape_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_primitive_0",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_primitive_1",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_primitive_2",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_primitive_3",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_primitive_4",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_primitive_5",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_primitive_6",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_primitive_7",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_heights",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_height_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_height_protocol_edges",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_arch_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_arch_boundaries",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_arch_0",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_arch_1",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_arch_2",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_arch_3",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_arch_4",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_arch_5",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_noise_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_normal_floor",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_0",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_1",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_2",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_3",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_4",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_5",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_6",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_7",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_8",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_9",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_10",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_11",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_12",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_13",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_14",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_15",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_organic_16",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_ribbons",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_ribbon_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_ribbon_ties",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_ribbon_degenerate_frames",
+                    "status": "passed"
+                  }
+                ],
+                "imported_tests": [],
+                "fuel_exhausted": 0,
+                "error": null
+              }
+            ],
             "wasm": 45
           },
           "mutations_refused": 158
@@ -17111,7 +18489,7 @@
     },
     "clusters": {
       "command": 1,
-      "sha256": "65a0f447efe1cc9ad4b78cae4dab26c05bd95e2dab15a4e64c25b319db7f1aaf",
+      "sha256": "81418078c17f15e6223569527ecb8c81de03616f978d64563f4ac2ab49c8441b",
       "rungs": {
         "1": {
           "native64": {
@@ -17136,6 +18514,235 @@
               "pilot"
             ],
             "failures": [],
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "entries": [
+              {
+                "path": "suite.lsrk",
+                "status": "complete",
+                "tests": [
+                  {
+                    "name": "test_g3_lux_0",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_lux_20",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_lux_40",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_lux_60",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_lux_80",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_lux_100",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_lux_120",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_lux_140",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_0",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_8",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_16",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_24",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_32",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_40",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_48",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_56",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_64",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_72",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_80",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_88",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_96",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_104",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_112",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_120",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_128",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_136",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_144",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projection_152",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_grid",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_nearest",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_grid_refusals",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_lamp_batch",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_lamp_index",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_index_refusal",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_lamp_visit",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_lamp_atlas",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_atlas_loans",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_pose_0",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_pose_16",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_pose_32",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_pose_48",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_pose_64",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_pose_80",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_manager",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_projected_lights",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_local_shader",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_cluster_loss",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_cluster_loss_capacity",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_cluster_loss_equality",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_room_cpu",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_room_frames",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_room_retry",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_room_guard",
+                    "status": "passed"
+                  }
+                ],
+                "imported_tests": [],
+                "fuel_exhausted": 0,
+                "error": null
+              }
+            ],
             "wasm": 54
           },
           "mutations_refused": 81
@@ -17144,7 +18751,7 @@
     },
     "sky": {
       "command": 2,
-      "sha256": "47ed84a3b697bd78b35cec4541602a3dafcab59eef2f121f601658a6c4cdc75b",
+      "sha256": "05acc1fc245fb5fea4497cadb29b575491c746579b1c979b7540b37a9b09a504",
       "rungs": {
         "1": {
           "native64": {
@@ -17169,6 +18776,59 @@
               "pilot"
             ],
             "failures": [],
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "entries": [
+              {
+                "path": "suite.lsrk",
+                "status": "complete",
+                "tests": [
+                  {
+                    "name": "test_g3_sky_patches",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sky_bounce_text",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sky_bounce_state",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sky_cloud_pack",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sky_cloud_sources",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sky_cloud_list",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sky_images",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sky_ibl_shader",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sky_presets",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sky_publication",
+                    "status": "passed"
+                  }
+                ],
+                "imported_tests": [],
+                "fuel_exhausted": 0,
+                "error": null
+              }
+            ],
             "wasm": 10
           },
           "mutations_refused": 99
@@ -17177,16 +18837,16 @@
     },
     "effects": {
       "command": 3,
-      "sha256": "e38bc7c35d9861ec4b54e77856a15ed06c56225276453ac405416ecc48abb269",
+      "sha256": "9d9f0f40062f86df64d8cb36169fbb88e53fbe05158b96b78230c6cbd3f1e7e5",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 726,
-            "residual": 366
+            "approved": 729,
+            "residual": 363
           },
           "wasm32": {
-            "approved": 726,
-            "residual": 366
+            "approved": 729,
+            "residual": 363
           }
         },
         "2": {
@@ -17202,6 +18862,179 @@
               "pilot"
             ],
             "failures": [],
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "entries": [
+              {
+                "path": "suite.lsrk",
+                "status": "complete",
+                "tests": [
+                  {
+                    "name": "test_g3_particle_builders",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_particle_payloads",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_particle_placement",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_particle_rows",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_particle_register",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_emitter_edit_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_particle_row_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_air",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_grow",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_deadlines",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_0",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_1",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_2",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_3",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_4",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_5",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_6",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_7",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_8",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_9",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_10",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_11",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_12",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_13",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_14",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_fx_splice_15",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_effects_contract",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_effects_registration",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_surface_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_stale_deadline",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_shader_reservations",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_glow_tracks",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_glow_boundaries",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_glow_nonfinite",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_glow_samples",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_glow_owners",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_glow_short",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_glow_registry",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_glow_text",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_glow_stale_span",
+                    "status": "passed"
+                  }
+                ],
+                "imported_tests": [],
+                "fuel_exhausted": 0,
+                "error": null
+              }
+            ],
             "wasm": 40
           },
           "mutations_refused": 101
@@ -17210,7 +19043,7 @@
     },
     "sun": {
       "command": 4,
-      "sha256": "fe069347369d595d17c8e72c6992b3e30a946803f6a20d84c5d7d5128199f0e1",
+      "sha256": "e27f49bb8a58aeb12a458875856b103334e8220b6462f1875c2c3385cccb11ef",
       "rungs": {
         "1": {
           "native64": {
@@ -17235,6 +19068,191 @@
               "pilot"
             ],
             "failures": [],
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "entries": [
+              {
+                "path": "suite.lsrk",
+                "status": "complete",
+                "tests": [
+                  {
+                    "name": "test_g3_sun_text_0",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_1",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_2",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_3",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_4",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_5",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_6",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_7",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_8",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_9",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_10",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_11",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_12",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_13",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_14",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_15",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_17",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_18",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_19",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_text_20",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_room",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_plans",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_shader_bounds",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_0",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_12",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_24",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_36",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_48",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_60",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_72",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_84",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_96",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_108",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_120",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_132",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_144",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_156",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_168",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_180",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_192",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_204",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sun_fit_216",
+                    "status": "passed"
+                  }
+                ],
+                "imported_tests": [],
+                "fuel_exhausted": 0,
+                "error": null
+              }
+            ],
             "wasm": 43
           },
           "mutations_refused": 21,
@@ -17248,7 +19266,7 @@
     },
     "visibility": {
       "command": 5,
-      "sha256": "641c445054bd00becb8eafdec1e1619bc85e7b6b9df3b118b36834304b40139a",
+      "sha256": "6e1c29bc82a0983d01580cd82c7fa2ada6c1ceba4cf8494476c02d837239f6e6",
       "rungs": {
         "1": {
           "native64": {
@@ -17273,6 +19291,39 @@
               "pilot"
             ],
             "failures": [],
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "entries": [
+              {
+                "path": "suite.lsrk",
+                "status": "complete",
+                "tests": [
+                  {
+                    "name": "test_g3_cells",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_placements",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_culling_loans",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_panes",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_pane_text",
+                    "status": "passed"
+                  }
+                ],
+                "imported_tests": [],
+                "fuel_exhausted": 0,
+                "error": null
+              }
+            ],
             "wasm": 5
           },
           "mutations_refused": 37
@@ -17281,7 +19332,7 @@
     },
     "atlas": {
       "command": 6,
-      "sha256": "24b7bbab239c0f68c0adc7606b68355d4491d5b181b3c324ec40a397c00d4345",
+      "sha256": "640b0e08e7cdda499770c76b699bf645d4322fb212d05fffd89861b2eb645401",
       "rungs": {
         "1": {
           "native64": {
@@ -17296,7 +19347,7 @@
         "2": {
           "test": {
             "ok": true,
-            "passed": 11,
+            "passed": 12,
             "failed": 0,
             "pilot_fuel": 5000000,
             "fuel_exhausted": 0,
@@ -17306,30 +19357,91 @@
               "pilot"
             ],
             "failures": [],
-            "wasm": 11
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "entries": [
+              {
+                "path": "suite.lsrk",
+                "status": "complete",
+                "tests": [
+                  {
+                    "name": "test_g3_atlas_config",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_atlas_register",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_atlas_text",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_atlas_scenes",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_atlas_signals",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_atlas_timeline",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_atlas_keys",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_atlas_refusals",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_atlas_distance",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_atlas_edits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_atlas_boundaries",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_atlas_incomplete_rows",
+                    "status": "passed"
+                  }
+                ],
+                "imported_tests": [],
+                "fuel_exhausted": 0,
+                "error": null
+              }
+            ],
+            "wasm": 12
           },
-          "mutations_refused": 105
+          "mutations_refused": 106
         }
       }
     },
     "models": {
       "command": 7,
-      "sha256": "b120642e9808e686d4b9a00ba02b699d1382984e10e9d4f5128445a374e2c4f4",
+      "sha256": "93a27a2e4c5ce88898973e0f7e04bedd326af17da50034f5f78d4b726e71ea16",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 1071,
+            "approved": 1075,
             "residual": 1124
           },
           "wasm32": {
-            "approved": 1071,
+            "approved": 1075,
             "residual": 1124
           }
         },
         "2": {
           "test": {
             "ok": true,
-            "passed": 29,
+            "passed": 30,
             "failed": 0,
             "pilot_fuel": 5000000,
             "fuel_exhausted": 0,
@@ -17339,15 +19451,148 @@
               "pilot"
             ],
             "failures": [],
-            "wasm": 29
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "entries": [
+              {
+                "path": "suite.lsrk",
+                "status": "complete",
+                "tests": [
+                  {
+                    "name": "test_g3_model_looks",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_inactive_model_rows",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_setup",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_pool_rows",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_catalogues",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_pool_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_admission",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_material_rows",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_arrival_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_bad_buffers",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_version",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_trace_0",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_trace_1",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_trace_2",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_trace_3",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_trace_4",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_trace_5",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_rigid",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_sync_edges",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_stands",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_lookup",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_socket",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_metadata",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_hooks",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_records",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_frames",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_factor_masks",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_table_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_model_bundle_edges",
+                    "status": "passed"
+                  }
+                ],
+                "imported_tests": [],
+                "fuel_exhausted": 0,
+                "error": null
+              }
+            ],
+            "wasm": 30
           },
-          "mutations_refused": 224
+          "mutations_refused": 227
         }
       }
     },
     "maps": {
       "command": 8,
-      "sha256": "7758da19fe1dbe4a59c21c60ad8576738bc03bc6f395c3f137eb6cf4d1250d78",
+      "sha256": "a2fb1795262892d1039b87b8cef4f2ff537f5e3e3412df416122b19931dde416",
       "rungs": {
         "1": {
           "native64": {
@@ -17372,6 +19617,79 @@
               "pilot"
             ],
             "failures": [],
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "entries": [
+              {
+                "path": "suite.lsrk",
+                "status": "complete",
+                "tests": [
+                  {
+                    "name": "test_g3_draw_shader",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_map_bounds",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_draw_registration",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_draw_placeholders",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_draw_pools",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_draw_begin",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_map_draws",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_map_draw_refusals",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_map_views",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_map_reports",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_map_baked",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_map_page",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_map_draw_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_map_vertex_space",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_map_surface_space",
+                    "status": "passed"
+                  }
+                ],
+                "imported_tests": [],
+                "fuel_exhausted": 0,
+                "error": null
+              }
+            ],
             "wasm": 15
           },
           "mutations_refused": 131
@@ -17380,22 +19698,22 @@
     },
     "animation": {
       "command": 9,
-      "sha256": "2ea6da3f6af3b1ff93e7df4d3c3d0bcaf855f91c1bb6e2f215b97a933567f087",
+      "sha256": "64ffffc34b8d0ed5907e692d7d71fefa6e9dc6e66012a71e5ba054c1b9ab592f",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 867,
-            "residual": 919
+            "approved": 871,
+            "residual": 916
           },
           "wasm32": {
-            "approved": 867,
-            "residual": 919
+            "approved": 871,
+            "residual": 916
           }
         },
         "2": {
           "test": {
             "ok": true,
-            "passed": 31,
+            "passed": 36,
             "failed": 0,
             "pilot_fuel": 5000000,
             "fuel_exhausted": 0,
@@ -17405,24 +19723,181 @@
               "pilot"
             ],
             "failures": [],
-            "wasm": 31
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "entries": [
+              {
+                "path": "suite.lsrk",
+                "status": "complete",
+                "tests": [
+                  {
+                    "name": "test_g3_clock_pairs",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_clock_edges",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_palette_bytes",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_palette_extra_capacity",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_palette_stage",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_palette_mark",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_view",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_arm",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_blend",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_crowd",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_pose_refusals",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_invalid_pose_headers",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animated_bindings",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_missing_clips",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_clip_pairing",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_sample_cache",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animated_shaders",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animated_entry",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_placement",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_rig_capacity_edges",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_active_replay",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_view_policy",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_slots",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_owner_seek",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_sync",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_page_timing",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_placement_edges",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_session",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_accounting",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_short_shaders",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_list",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_bake_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_slot_limits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_orphan_scope",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_failed_crowd_sample",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_animation_saturated_scope",
+                    "status": "passed"
+                  }
+                ],
+                "imported_tests": [],
+                "fuel_exhausted": 0,
+                "error": null
+              }
+            ],
+            "wasm": 36
           },
-          "mutations_refused": 199
+          "mutations_refused": 213
         }
       }
     },
     "sockets": {
       "command": 10,
-      "sha256": "da38cce83336f9ad7f1f5ec12c7c36cb380c36b0b075fedaaa99ac035301567b",
+      "sha256": "496b2b46e94f74c6a090c59b190f70ec90f66e52bfed74c75d8f99196e4c4610",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 593,
-            "residual": 446
+            "approved": 594,
+            "residual": 445
           },
           "wasm32": {
-            "approved": 593,
-            "residual": 446
+            "approved": 594,
+            "residual": 445
           }
         },
         "2": {
@@ -17438,6 +19913,99 @@
               "pilot"
             ],
             "failures": [],
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "entries": [
+              {
+                "path": "suite.lsrk",
+                "status": "complete",
+                "tests": [
+                  {
+                    "name": "test_g3_joint_looks",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_rows",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_registry",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_joint_motion",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_joint_names",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_refusals",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_phases",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_joint_ends",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_winding",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_geometry",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_actions",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_bindings",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_dispatch",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_wgsl",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_bad_wgsl",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_page",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_lengths",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_assembly_space",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_max_stream",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_socket_replacement_space",
+                    "status": "passed"
+                  }
+                ],
+                "imported_tests": [],
+                "fuel_exhausted": 0,
+                "error": null
+              }
+            ],
             "wasm": 20
           },
           "mutations_refused": 110
@@ -17446,16 +20014,16 @@
     },
     "producer": {
       "command": 11,
-      "sha256": "e756431ce09fdf98bd686bc30083b8fdd2b026dbe8da2058ced4960ab0808640",
+      "sha256": "fc57f9861e81eac10a60e1950919b5d4595f9ff5703821ba89a58e3f24395adb",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 593,
-            "residual": 287
+            "approved": 595,
+            "residual": 285
           },
           "wasm32": {
-            "approved": 593,
-            "residual": 287
+            "approved": 595,
+            "residual": 285
           }
         },
         "2": {
@@ -17471,6 +20039,127 @@
               "pilot"
             ],
             "failures": [],
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "entries": [
+              {
+                "path": "suite.lsrk",
+                "status": "complete",
+                "tests": [
+                  {
+                    "name": "test_g3_producer_edits",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_producer_bad_edit",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_producer_config",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_producer_shadows",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_producer_shape",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_producer_material",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_producer_cache",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_producer_publish",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_lights",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_records",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_geometry",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_programs",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_batch",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_payload",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_light_changes",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_register",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_triangles",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_schedule",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_draw",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_page",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_radiance",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_parts",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_bank",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_capacity_edges",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_fit_key_types",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_batch_bounds",
+                    "status": "passed"
+                  },
+                  {
+                    "name": "test_g3_solids_sparse_schedule",
+                    "status": "passed"
+                  }
+                ],
+                "imported_tests": [],
+                "fuel_exhausted": 0,
+                "error": null
+              }
+            ],
             "wasm": 27
           },
           "mutations_refused": 208
@@ -17538,7 +20227,7 @@
         "lines": 5120
       }
     },
-    "vendor_files": 336,
+    "vendor_files": 501,
     "sha256": "a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520",
     "fields": 502,
     "records_tested": 91,
@@ -17640,6 +20329,11 @@
       "producer/core.lsrk",
       "producer/schedule.lsrk",
       "producer/lighting.lsrk"
+    ],
+    "shared": [
+      "shared/model_work.lsrk",
+      "shared/animation_work.lsrk",
+      "shared/playing_slots.lsrk"
     ]
   },
   "vectors": {
@@ -17663,10 +20357,153 @@
       "pilot"
     ],
     "failures": [],
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "graph.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_g3_graph",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ],
     "wasm": 1,
     "imported_encoders": [
       "g3_encode",
       "g3_override_encode"
     ]
+  },
+  "seams": {
+    "lines_by_seam": {
+      "model_work": 2568,
+      "animation_work": 1698,
+      "playing_slots": 1583
+    },
+    "distinct_files": 8,
+    "distinct_lines": 4266
+  },
+  "shared": {
+    "model_work": {
+      "ok": true,
+      "passed": 2,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "model_work_tests.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_g3_model_work_pass",
+              "status": "passed"
+            },
+            {
+              "name": "test_g3_model_work_width",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ],
+      "wasm": 2,
+      "sha256": "34c65df47fe19d5502174a4d3adbf0b74bbb3a77fd0c73a9d187cf5e829da831",
+      "abi_checks": "model_work.mjs"
+    },
+    "animation_work": {
+      "ok": true,
+      "passed": 2,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "animation_work_tests.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_g3_motion_counts",
+              "status": "passed"
+            },
+            {
+              "name": "test_g3_motion_retention",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ],
+      "wasm": 2,
+      "sha256": "28bb6a353af9ec1133f212420e35d84dad160c8caa89863d01aeb8c448f1866b",
+      "abi_checks": "animation_work.mjs"
+    },
+    "playing_slots": {
+      "ok": true,
+      "passed": 3,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "playing_slots_tests.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_g3_playing_prefix",
+              "status": "passed"
+            },
+            {
+              "name": "test_g3_playing_refusal",
+              "status": "passed"
+            },
+            {
+              "name": "test_g3_playing_stride",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ],
+      "wasm": 3,
+      "sha256": "20b1def66f37c2bbafba2a95909f065c02f6c262f0e832e49c551fe738bcd525",
+      "abi_checks": "playing_slots.mjs"
+    }
   }
 }

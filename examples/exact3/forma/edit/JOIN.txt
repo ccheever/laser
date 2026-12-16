@@ -8,3 +8,4 @@ rename.lsrk
 batch.lsrk
 edit.lsrk
 loans.lsrk
+wide.lsrk

@@ -76,3 +76,13 @@ pub fn test_web_census_compiler_issue() -> bool:
 	if n<=0: return false
 	let answer=dst.as_slice().take(as_u32(n))
 	return base_find(s: answer,needle: b"\"actual\":\"/name\"",start: 0)>=0 and base_find(s: answer,needle: b"\"end\":4",start: 0)>=0 and base_find(s: answer,needle: b"\"title\":\"fix\"",start: 0)>=0
+
+// Path::strip_prefix with an empty app still trims a trailing dot.
+// Unix paths retain backslashes both inside and outside the app.
+pub fn test_web_census_account_unix_paths() -> bool:
+	var name: FixedArray[u8,8]=fixed_new()
+	var row: FixedArray[u64,4]=fixed_new()
+	if web_census_account_location(app: b"",file: b"a/.",text: b"x",read_ok: true,line: 1,col: 1,stop: 2,edit row: row.as_mut_slice(),edit name: name.as_mut_slice())!=1 or name[0]!=97: return false
+	if web_census_account_location(app: b"a",file: b"b\\c",text: b"x",read_ok: true,line: 1,col: 1,stop: 2,edit row: row.as_mut_slice(),edit name: name.as_mut_slice())!=3 or not name.as_slice().eq_at(0,b"b\\c"): return false
+	if web_census_account_location(app: b"a",file: b"a/b\\c",text: b"x",read_ok: true,line: 1,col: 1,stop: 2,edit row: row.as_mut_slice(),edit name: name.as_mut_slice())!=3: return false
+	return name.as_slice().eq_at(0,b"b\\c")

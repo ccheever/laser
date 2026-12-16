@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+tickets.lsrk	6	3	0	1	refused	2	var pos=dev_put(edit dst:,at: 0,data: b"[")
+tickets.lsrk	7	1	<	<=	refused	0	for i in 0..<ids.len:
+tickets.lsrk	8	1	i!=0	false	refused	2	if i!=0: pos=dev_put(edit dst:,at: pos,data: b",")
+tickets.lsrk	8	1	!=	==	refused	2	if i!=0: pos=dev_put(edit dst:,at: pos,data: b",")
+tickets.lsrk	8	1	i!=0	true	refused	2	if i!=0: pos=dev_put(edit dst:,at: pos,data: b",")
+tickets.lsrk	8	3	0	1	refused	2	if i!=0: pos=dev_put(edit dst:,at: pos,data: b",")

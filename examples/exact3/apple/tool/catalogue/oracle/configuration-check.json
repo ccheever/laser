@@ -1,0 +1,22 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "graph": "45dbf8ad57260aadab70844e7e9b9f0d48d8da0474236875b7eb6ef40a9c61b9",
+  "results": {
+    "cargo_configuration": {
+      "test": "device_inputs_tests.rs",
+      "case": "cargo_configuration_records_name_discovered_files",
+      "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_configuration": 101,
+        "AT_REPLACE_configuration": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_configuration": 0,
+        "AT_REPLACE_configuration": 0
+      }
+    }
+  }
+}

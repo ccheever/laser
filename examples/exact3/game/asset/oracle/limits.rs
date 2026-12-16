@@ -772,6 +772,24 @@ fn fourth_round() {
             }
         }
     }
+    // A palette whose count word ends the record, unseeded and under each
+    // seed: [tag, code, wire], tag 0 a normal read.
+    for count in [0u32, 1, 2, 300] {
+        for cut in [0usize, 1] {
+            let mut b = header(1, 1, 1);
+            b.extend(count.to_le_bytes());
+            b.truncate(b.len() - cut);
+            let answer = code(record::picture(&b));
+            send("seededwire", &[&[0, answer][..], &b].concat());
+            for seed in [
+                ReadSeed::WrappingSize, ReadSeed::DecodedSizeUnchecked, ReadSeed::RectsUnchecked, ReadSeed::LengthUnchecked,
+                ReadSeed::ChannelsUnchecked, ReadSeed::VersionUnchecked, ReadSeed::PaletteUnchecked, ReadSeed::IndexUnchecked,
+            ] {
+                let answer = catch_unwind(AssertUnwindSafe(|| code(record::picture_seeded(&b, seed)))).unwrap_or(21);
+                send("seededwire", &[&[seed as u8 + 1, answer][..], &b].concat());
+            }
+        }
+    }
     // Pictures resized through their public fields: [w, h, y, op, status,
     // n, out, wire]. Status 0 is success, 1 to 30 a refusal, 101 a bounds
     // panic, 102 copy_from_slice, 103 a zero chunk, 104 a multiply panic.
@@ -784,22 +802,27 @@ fn fourth_round() {
     let cuts = [exact_game_asset::Rect { name: 5, x: 0, y: 0, w: 2, h: 1, pivot: [1, 0] }];
     let named_coded = record::write_picture([2, 2], Sampling::Nearest, 0, Cut::Rects(&cuts), &many);
     let named_rows = record::write_picture([17, 16], Sampling::Nearest, 0, Cut::Rects(&cuts), &rich);
-    for wire in [flat, coded, rows, named_coded, named_rows] {
-        for (w, h) in [(2, 2), (1, 2), (2, 1), (0, 2), (2, 0), (3, 1), (1, 4), (17, 16), (16, 17), (18, 16), (17, 15), (34, 8), (8, 34)] {
+    // A palette larger than the picture's area, its one pixel the last colour.
+    let mut wide_palette = header(1, 1, 1);
+    wide_palette.extend(2u32.to_le_bytes());
+    wide_palette.extend([1, 2, 3, 4, 5, 6, 7, 8, 1]);
+    for wire in [flat, coded, rows, named_coded, named_rows, wide_palette] {
+        // A width whose row is past u32 with no rows at all.
+        for (w, h) in [(2, 2), (1, 2), (2, 1), (0, 2), (2, 0), (3, 1), (1, 4), (17, 16), (16, 17), (18, 16), (17, 15), (34, 8), (8, 34), (1 << 30, 0), (u32::MAX, 0)] {
             let mut p = record::picture(&wire).unwrap();
             p.width = w;
             p.height = h;
             let n_all = (w * h * 4) as usize;
             let mut ops = vec![(0u8, 0u32, n_all)];
             for y in [0, 1, h.saturating_sub(1)] {
-                ops.push((1, y, (w * 4) as usize));
+                ops.push((1, y, (w as u64 * 4) as usize));
             }
             for (op, y, n) in ops {
                 if n > 4096 {
                     continue;
                 }
                 let mut out = vec![0u8; n];
-                let above = vec![7u8; (w * 4) as usize];
+                let above = vec![7u8; if op == 1 { n } else { 0 }];
                 let r = catch_unwind(AssertUnwindSafe(|| match op {
                     0 => p.pixels_into(&mut out),
                     _ => p.row_into(y, (y > 0).then_some(&above[..]), &mut out),
@@ -978,13 +1001,18 @@ fn rect_writer() {
     let r = |name: u64, x: u32, y: u32, w: u32, h: u32, px: i32, py: i32| Rect { name, x, y, w, h, pivot: [px, py] };
     let few: Vec<u8> = [1u8, 2, 3, 4, 5, 6, 7, 8].repeat(32);
     let rich: Vec<u8> = (0u32..17 * 16).flat_map(|i| i.wrapping_mul(2654435761).to_le_bytes()).collect();
-    let sets: [&[Rect]; 6] = [
+    // Seven and nine rectangles: a rectangle count off by one word divides differently.
+    let seven: Vec<Rect> = (0..7).map(|i| r(10 + i as u64, i, i, 1, 1, 0, 0)).collect();
+    let nine: Vec<Rect> = (0..9).map(|i| r(20 + i as u64, i % 8, 0, 1, 2, 0, 1)).collect();
+    let sets: [&[Rect]; 8] = [
         &[r(1, 0, 0, 8, 8, 4, 4)],
         &[r(1, 0, 0, 4, 8, 2, 4), r(2, 4, 0, 4, 8, 2, 4)],
         &[r(0x0102030405060708, 1, 2, 3, 4, -1, -2), r(9, 0, 0, 1, 1, 0, 0), r(u64::MAX, 7, 7, 1, 1, i32::MAX, i32::MIN)],
         &[r(1, 4, 0, 5, 8, 0, 0)],
         &[],
         &[r(1, 0, 0, 8, 8, 4, 4), r(1, 0, 0, 8, 8, 4, 4)],
+        &seven,
+        &nine,
     ];
     for (size, px) in [([8u32, 8u32], &few[..]), ([17, 16], &rich[..])] {
         for rects in sets {

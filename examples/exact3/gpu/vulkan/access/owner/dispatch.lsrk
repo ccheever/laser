@@ -1,0 +1,43 @@
+// Commands: 0 drain, 1 drain through the next clear, 2 grow a short
+// table. Growth returns new size, source, destination and words to move.
+// Only a completed drain resets the event cursors.
+@export_abi
+pub fn gv_access_dispatch(edit q:Slice[u64]) -> u32:
+	facets fuel
+	if q.len<21: return 3
+	let op=q[0]
+	if op>2: return 4
+	if op==2:
+		let old=q[15]
+		if old>as_u64((q.len-21)/21): return 3
+		let events=q[17]
+		let from_at=21+21*old
+		if events>(as_u64(q.len)-from_at)/12: return 3
+		// Reserve rows and events independently so the last representable
+		// loan can spend all its words on the larger of the two.
+		let extra=q[4]*%q[6]
+		let rows=q[16]+extra
+		let max_rows=(as_u64(4294967295)-21-12*events)/21
+		var grow=old*2
+		if grow<8: grow=8
+		if grow<rows: grow=rows
+		if grow>max_rows: grow=max_rows
+		let next=21+21*grow
+		var length=next+24*grow+12*events
+		if length>4294967295: length=4294967295
+		if length<=as_u64(q.len): return 4
+		q[0]=length
+		q[1]=from_at
+		q[2]=next
+		q[3]=12*events
+		q[15]=grow
+		return 3
+	let prior=q[18]
+	let result=gv_access_flush(edit q:)
+	if op==1 and result==1:
+		q[18]=prior
+		return 5
+	if result==0:
+		for i in 17..<21:
+			q[i]=0
+	return result

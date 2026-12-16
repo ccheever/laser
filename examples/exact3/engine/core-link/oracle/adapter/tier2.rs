@@ -1,15 +1,41 @@
 use crate::bridge::{ffi, kinds, parents, Query};
 pub use exact_core_plan::{format_tier2_promotion_diagnostic, tier2_carried_style, Tier2Promotion};
 use exact_plan::Plan;
-use std::{collections::BTreeSet, sync::OnceLock};
+use std::collections::BTreeSet;
 
 fn name(id: u32) -> &'static str {
-    static WORDS: [OnceLock<String>; 512] = [const { OnceLock::new() }; 512];
-    WORDS[id as usize].get_or_init(|| {
-        let mut buf = [0; 128];
-        let end = ffi::cl_dictionary(id, &mut buf).unwrap();
-        String::from_utf8(buf[..end as usize].to_vec()).unwrap()
-    })
+    let mut buf = [0; 128];
+    let n = ffi::cl_dictionary(id, &mut buf).unwrap();
+    match std::str::from_utf8(&buf[..n as usize]).unwrap() {
+        "CSS exclusions wrap-flow" => "CSS exclusions wrap-flow",
+        "CSS overflow-wrap: anywhere (min-content and line breaks)" => {
+            "CSS overflow-wrap: anywhere (min-content and line breaks)"
+        }
+        "CSS shapes shape-margin" => "CSS shapes shape-margin",
+        "CSS shapes shape-outside" => "CSS shapes shape-outside",
+        "CSS text-align: justify" => "CSS text-align: justify",
+        "CSS text-wrap: balance" => "CSS text-wrap: balance",
+        "border_width_bottom" => "border_width_bottom",
+        "border_width_left" => "border_width_left",
+        "border_width_right" => "border_width_right",
+        "border_width_top" => "border_width_top",
+        "margin_bottom" => "margin_bottom",
+        "margin_left" => "margin_left",
+        "margin_right" => "margin_right",
+        "margin_top" => "margin_top",
+        "non-atomic inline box edges" => "non-atomic inline box edges",
+        "overflow_wrap" => "overflow_wrap",
+        "padding_bottom" => "padding_bottom",
+        "padding_left" => "padding_left",
+        "padding_right" => "padding_right",
+        "padding_top" => "padding_top",
+        "shape_margin" => "shape_margin",
+        "shape_outside" => "shape_outside",
+        "text_align" => "text_align",
+        "text_wrap_style" => "text_wrap_style",
+        "wrap_flow" => "wrap_flow",
+        _ => panic!("unrecognized tier2 literal"),
+    }
 }
 
 pub fn promotions_skipping(p: &Plan, skip_nodes: Option<&BTreeSet<u32>>) -> Vec<Tier2Promotion> {

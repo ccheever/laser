@@ -1,0 +1,72 @@
+cd_kept_declared	true,false,true,0	true
+ce_accepts_reply	0	true
+ce_cancelled_work	&mut Default::default(),&mut [],1,&mut Default::default()	2
+ce_capability_info	1,2,3,&mut [0;4]	0
+ce_capability_ticket	&[9,1,1,9],&mut [0]	0
+ce_check_reply_admitted	true,1,1,true,true,0,2,3,3	14
+ce_clock_due	4.,3.,1.,false,false,false	4.0_f64.max(3.)
+ce_clock_due_armed	4.,3.,true,false	4.0_f64.min(3.)
+ce_data_accept_live	false,false,2,2.,3.	true
+ce_data_advance	4.,3.	(4.0_f64-3.).max(0.)
+ce_data_call_answer	true,true,true	0
+ce_data_call_visits	&mut [2,3],true,true	0
+ce_data_call_write	false,true,true,false,true	2
+ce_data_conditional_new		CeConditionalMap{store:CeKeptStore{image:1,conditional:1,dirty:0},count:0}
+ce_data_delivery_step	&mut [],0,0,0,0	255
+ce_data_dispatch	true,0,0,true	1
+ce_data_due_around_reply	2.,2.,2	true
+ce_data_due_finish	&[0;4],false	256+15
+ce_data_due_result	&mut [0;4],2,15,false,false	0
+ce_data_fact_source	false,true	1
+ce_data_firing	2.,3.,true	3.
+ce_data_headers	b"Vary*",&[4,5],&mut [0;2]	1
+ce_data_host_commit	&mut CeFactsUpdate{callback:0,candidate:2,session:3,phase:2},2,2	45
+ce_data_host_request	&mut CeFactsUpdate{callback:1,candidate:2,session:3,phase:0}	1
+ce_data_host_updated	&mut CeFactsUpdate{callback:1,candidate:2,session:3,phase:1},2	3
+ce_data_keep_bind	&mut Default::default(),&mut [],&Default::default()	0
+ce_data_keep_commit	true,true,true,true,true,false,false	1
+ce_data_land	true,0	21
+ce_data_limit_total	true,true	true
+ce_data_lookup	false,true,true,false,true	true
+ce_data_path_cancelled_work	true,true	true
+ce_data_path_check_reply_admitted	true,1,1,true,true,false,0	70
+ce_data_path_deliver_reply	&mut [0;7],1,false	5
+ce_data_path_deliver_reply_unlanded	&mut [0;7],1	5
+ce_data_path_released_http	true,true	true
+ce_data_path_replay_delivered	&mut [0;7],1,2,3	4
+ce_data_receipt	true,true,true,false	7
+ce_data_replay_clock	true,false,0.,0.,0.	6
+ce_data_replay_times	&mut [0;3],true,1,1,2,3,4	6
+ce_data_revalidate	1,1,&[1;32],&[1;32]	true
+ce_data_routed	true,true,true	true
+ce_data_sample_reply	1,1,0	true
+ce_data_seek	0.,1.,2.,false	1.0_f64.max(2.)
+ce_data_surface_count	&[1<<32,0]	1
+ce_data_surface_drain	&mut [1<<32,0],true,&mut [0;2]	1
+ce_data_surface_push	&mut [0;2],&mut [0;2],b"a",b"b"	0
+ce_data_turn_append	&mut Default::default(),&mut [0],0,5	5
+ce_data_turn_begin	5,3	CeTurnStore{log:CeTurnLog{turns:1,forgotten:8,..Default::default()},count:0}
+ce_data_turn_get	&CeTurnStore{count:1,..Default::default()},&[5],0	5
+ce_data_turn_index	&CeTurnStore{count:1,..Default::default()}	1
+ce_data_visit_begin	&mut [0;13],1,true,true,false	1
+ce_data_visit_step	&mut [],&mut [],0,0,0,0	255
+ce_deliver_reply	true,true,0,304,0,false	51
+ce_drive_ibex_calls	&mut [0;8],1	1
+ce_drive_ibex_calls_with_fence	&mut [1,1,1,0,0,0,0,1],&mut [],1,1,0,1,0	2
+ce_facts_start	1,2,3	CeFactsUpdate{callback:1,candidate:2,session:3,phase:0}
+ce_live_due	2.,1.,0.,false	2.0_f64.min(1.)
+ce_publish_module_value	&mut [0;3],true,0,true,true,3000000,1,1,0	33
+ce_record	&mut [],0,1,1,0,0,0,0,b"",&mut [],0,0	1
+ce_released_calls	true	true
+ce_released_http	false,false,true,false,true,true	3
+ce_replay_delivered	1,2,true,true	!2u64
+ce_set_activities	true,true	3
+ce_set_place	0	0
+ce_set_surface_record	true,true,16777217,0,0	16
+ce_set_time	0,0	0
+ce_set_window_focus	true,true,false,0	9
+ce_set_window_page	true,false,true,0	14
+ce_take_clipboard_writes	true,1,true,1	2
+ce_take_haptics	b""	255
+ce_update_host_facts	false,true,2	45
+ce_work_events	true,true	true

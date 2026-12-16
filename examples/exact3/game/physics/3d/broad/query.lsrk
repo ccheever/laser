@@ -36,7 +36,7 @@ fn p3_tree_query(walk: P3TreeWalk, s: Slice[u32], bound: P3Box, edit ids: Slice[
 fn p3_tree_sift(edit s: Slice[u32], index, end: u32) -> u32:
 	facets fuel
 	var root=index
-	while 2*root+1<end:
+	while root<end/2:
 		var child=2*root+1
 		if child+1<end and s[child]<s[(child+1)]: child=child+1
 		let value=s[root]

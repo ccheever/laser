@@ -9,40 +9,26 @@ fn prepare_templates(
         .collect::<Vec<_>>();
     let ids = inputs.iter().map(|v| v.0).collect::<Vec<_>>();
     let mut order = vec![0; inputs.len()];
-    let mut state = [0; 3];
+    let mut state = [0; 4];
     let mut ends = vec![0; inputs.len() + 1];
     let mut words = Vec::new();
-    let mut ok = false;
+    let mut parsed: Option<exact_kernel_style::style::GridTracks> = None;
     loop {
-        let action =
-            crate::bridge::ffi::cl_grid_configure(&ids, terminal, ok, &mut state, &mut order)
-                .unwrap();
+        let action = crate::bridge::ffi::cl_grid_step(
+            &ids,
+            terminal,
+            parsed.is_some(),
+            parsed.as_ref().map(|t| t.css()).unwrap_or("").as_bytes(),
+            &mut state,
+            &mut order,
+            &mut ends,
+            &mut words,
+        )
+        .unwrap();
         match action {
             0 => return Ok((0, Default::default())),
-            1 => {
-                ok = false;
-                if let Some(parsed) =
-                    exact_kernel_style::style::GridTracks::parse(inputs[state[0] as usize].1)
-                {
-                    loop {
-                        match crate::bridge::ffi::cl_template_append(
-                            parsed.css().as_bytes(),
-                            state[0],
-                            &mut ends,
-                            &mut words,
-                        )
-                        .unwrap()
-                        {
-                            0 => {
-                                ok = true;
-                                break;
-                            }
-                            u32::MAX => break,
-                            capacity => words.resize(capacity as usize, 0),
-                        }
-                    }
-                }
-            }
+            1 => parsed = exact_kernel_style::style::GridTracks::parse(inputs[state[0] as usize].1),
+            6 => words.resize(state[3] as usize, 0),
             2 | 3 => {
                 let rows = order[..state[1] as usize]
                     .iter()

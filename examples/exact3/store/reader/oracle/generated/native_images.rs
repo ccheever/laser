@@ -3,9 +3,13 @@
 
 /// Writes a case in the form oracle/images.py reads.
 fn g_emit(out: &mut std::fs::File, mode: u32, image: &Image, outcome: &Outcome) {
+    g_emit_with(out, mode, &selector(), image, outcome);
+}
+
+/// The same, read under the selector `s`.
+fn g_emit_with(out: &mut std::fs::File, mode: u32, s: &[u8], image: &Image, outcome: &Outcome) {
     use std::io::Write;
     let (status, bytes) = crate::kcheck::expected(outcome);
-    let s = selector();
     writeln!(out, "{mode} {status} 0 {} 0 {}", bytes.len(), image.len()).unwrap();
     out.write_all(&s).unwrap();
     out.write_all(&bytes).unwrap();
@@ -145,7 +149,7 @@ fn generated_native_images() {
     let mut differences: Vec<String> = Vec::new();
     let mut calls = 0u64;
     let mut stores = 0u64;
-    for (j, image) in g_audit_images().iter().chain(&g_counter_images()).chain(&g_mutation_images()).enumerate() {
+    for (j, image) in g_audit_images().iter().chain(&g_counter_images()).chain(&g_mutation_images()).chain(&g_frame_images()).chain(&g_part_edit_images()).chain(&g_slot_edit_images()).enumerate() {
         for mode in [0u32, 1] {
             let rust = if mode == 0 { read_native(7, &s, image) } else { read_native_synced(7, &s, image) };
             let k = g_k(|| crate::adapter::native(7, &s, image, mode));
@@ -157,6 +161,22 @@ fn generated_native_images() {
         }
         std::println!("fixed image {j}: plain {}, synced {}", g_outcome(&read_native(7, &s, image)), g_outcome(&read_native_synced(7, &s, image)));
     }
+    // The first frame image read under selectors with one field wrong.
+    let base = &g_frame_images()[0];
+    for (j, sv) in g_bad_selectors().iter().enumerate() {
+        for mode in [0u32, 1] {
+            let rust = if mode == 0 { read_native(7, sv, base) } else { read_native_synced(7, sv, base) };
+            let k = g_k(|| crate::adapter::native(7, sv, base, mode));
+            assert_eq!(k.as_ref().ok(), Some(&rust), "selector {j} mode {mode}: Rust {}", g_outcome(&rust));
+            if let Some(out) = out.as_mut() {
+                g_emit_with(out, mode, sv, base, &rust);
+                kept += 1;
+            }
+        }
+        std::println!("selector {j}: {}", g_outcome(&read_native(7, sv, base)));
+    }
+    // The random images keep up to 1,570 cases of their own, past the fixed ones.
+    let fixed_kept = kept;
     for i in 0..count {
         let mut r = GRng(seed ^ (i.wrapping_mul(0x9E37_79B9_7F4A_7C15)) | 1);
         for _ in 0..4 { r.next(); }
@@ -208,7 +228,7 @@ fn generated_native_images() {
                         // Each class twice, then the synced answers the heads decided, with
                         // a budget of their own for a head above every root (finding 1).
                         let wanted = *seen <= 2 || (interesting == 1 && interesting_kept < 100) || (interesting == 2 && above_kept < 150);
-                        if wanted && small && mode <= 1 && kept < 1600 {
+                        if wanted && small && mode <= 1 && kept - fixed_kept < 1570 {
                             g_emit(out, mode, image, &rust);
                             kept += 1;
                             if *seen > 2 && interesting == 1 { interesting_kept += 1; }
@@ -286,6 +306,23 @@ fn generated_native_images() {
     let reached: std::collections::BTreeSet<_> = classes.keys().map(|c| c.1.clone()).collect();
     std::println!("outcome classes reached: {reached:?}");
     std::println!("read_native outcomes by (shape, edited, code): {shapes:?}");
+    // A log file of exactly EXTENT bytes (12 MiB), which Rust reads, and one
+    // byte more, which it refuses. Kept last, past the cases images.py
+    // writes as K literals.
+    for extra in [0usize, 1] {
+        let mut image = g_frame_images()[0].clone();
+        image.get_mut("l2").unwrap().resize(EXTENT + extra, 0);
+        for mode in [0u32, 1] {
+            let rust = if mode == 0 { read_native(7, &s, &image) } else { read_native_synced(7, &s, &image) };
+            let k = g_k(|| crate::adapter::native(7, &s, &image, mode));
+            assert_eq!(k.as_ref().ok(), Some(&rust), "extent image {extra} mode {mode}: Rust {}", g_outcome(&rust));
+            if let Some(out) = out.as_mut() {
+                g_emit(out, mode, &image, &rust);
+                kept += 1;
+            }
+        }
+        std::println!("log of EXTENT+{extra} bytes: {}", g_outcome(&read_native(7, &s, &image)));
+    }
     std::println!("{kept} generated cases written ({above_kept} with a head above every root)");
     assert!(differences.is_empty(), "{} differences; first: {}", differences.len(), differences[0]);
     std::println!("{count} generated native images matched ({calls} calls, {stores} stores)");

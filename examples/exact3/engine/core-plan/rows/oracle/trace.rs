@@ -11,6 +11,7 @@ mod native {include!("abi/rows.rs");}
 mod index;
 include!("private.rs");
 include!("wrappers.rs");
+include!("cohort_trace.rs");
 
 // Only typed payloads not inspected by the original body are projected.
 // Each kept identity occupies one leaf slot equal to its old position.
@@ -182,6 +183,7 @@ fn main(){
             let a=Value::Number(f64::from_bits(left));
             let b=Value::Number(f64::from_bits(right));
             assert_eq!(native::cp_rows_key_equal(&key_wire(&a),&key_wire(&b)).unwrap(),equivalent(&a,&b));
+            batches::compare(&a,&b,i);
             let nested=|mut v:Value|{
                 for j in 0..data[7]%6 {
                     v=match j%3{
@@ -193,6 +195,11 @@ fn main(){
                 v
             };
             let (a,b)=(nested(a),nested(b));
+            if i%16==0{
+                batches::compare(&a,&b,i);
+                let text=String::from_utf8_lossy(&data[..i%33]);
+                batches::compare(&Value::str(&text),&Value::Bool(i%32==0),i);
+            }
             assert_eq!(native::cp_rows_key_equal(&key_wire(&a),&key_wire(&b)).unwrap(),equivalent(&a,&b),"{left:x} {right:x}");
             let code=&data[..(seed%33) as usize];
             body.clear();

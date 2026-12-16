@@ -106,10 +106,10 @@ pub fn test_ga_bank_storage() -> bool:
 	if err[0]!=gd_fnv1a(b"master") or err[1]!=GA_MAX or err[2]!=6: return false
 	params[3]=48000
 	params[5]=2
-	if ga_register(edit a: row.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 1, used: 0, size: 0, edit err: err.as_mut_slice())!=8: return false
+	if ga_register_whole(edit a: row.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 1, used: 0, size: 0, edit err: err.as_mut_slice())!=8: return false
 	if row[0]!=gd_fnv1a(b"master") or data[0]!=0: return false
 	params[5]=1
-	if ga_register(edit a: row.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 1, used: 0, size: 0, edit err: err.as_mut_slice())!=0: return false
+	if ga_register_whole(edit a: row.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 1, used: 0, size: 0, edit err: err.as_mut_slice())!=0: return false
 	return err[2]==24 and err[3]==3 and data[0]==120
 
 @export_abi

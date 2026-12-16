@@ -350,3 +350,54 @@ tested only in the integrated tree.
 K, now covering both sizing and placement, measured +43.03% (+22.74%,
 +106.01%) against stock Rust. The noise prevents attributing the change
 from the previous +25.92% to placement.
+
+## Fourth audit: compiler settings and the state after a panic
+
+[observed] The fourth audit (REFUTED) found that the adapter chose
+checked arithmetic from `debug_assertions`, that a panicking finalizer
+left different rows from Rust's, that coverage sums trapped where Rust
+release wraps, that an empty contribution span and item counts from 2^32
+were refused where Rust answers, and that the integration applied the
+placement migration twice. Each case is now an edge vector, run in all
+four settings of debug assertions and overflow checks. Against the
+audited adapter they fail; against this one they pass
+([AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)).
+
+**Method.** The sweep and the edge driver now set the two flags
+independently and compare, after every call including a caught panic,
+the caller's rows, the axis's public fields and every query, and the
+operation an overflow panic names. Rust's results split by overflow
+checks alone [observed]: the edge vectors of the build with only debug
+assertions equal the release vectors byte for byte, those with only
+overflow checks equal the debug vectors, and the sweep's counts of
+panics, completions and refusals pair the same way. [inferred] Debug
+assertions matter to this module only through the debug work charge.
+
+**What the comparison found beyond the audit.** A refused line poisoned
+the K session, so every later query panicked where Rust's state stays
+readable. Rust's `area` answers reversed pairs it can index and fails
+its subtraction from an end of zero before indexing. Both now follow
+Rust. [inferred] The audit's sample and ours compared returns; the
+state after an error is a second interface, and it is larger than the
+first.
+
+**Language friction.** Stable Rust cannot name overflow checks in `cfg`,
+so the adapter cannot tell K which arithmetic to use. K therefore stops
+where Rust would first overflow, with Rust's partial state, and the
+adapter performs that one operation with Rust's operator: a checked
+build panics there with Rust's message; a wrapping build returns and K
+resumes. Resuming needs each stop to be re-entrant, which shaped three
+K functions (a held sum in the fraction search, the summary's order,
+the coverage sum before the track). The layout crates forbid process
+state, so the adapter cannot remember a wrapping build between calls;
+each axis or finalizer learns it again on its first overflow. [inferred]
+A K-side build setting, or a compiler intrinsic that reports the Rust
+caller's overflow-check setting, would remove both the probe and the
+resume path.
+
+**Weak points.** Panics other than integer overflow carry the adapter's
+message, not Rust's; the sweep compares only that a panic happened. A
+reversed contribution span still panics at a different call. The
+generator covers what it draws: deltas near the i64 ends and item counts
+beyond u32 come from a second stream at the rates in
+[sweep.rs](oracle/sweep.rs).

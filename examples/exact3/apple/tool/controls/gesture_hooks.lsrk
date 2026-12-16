@@ -3,9 +3,13 @@
 @export_abi
 pub fn at_is_gesture_commit(event: u8) -> bool:
 	certify no_alloc
+	// dblclick, swiperight, swipeleft
 	if event==10 or event==11 or event==82: return true
+	// heightrelease, transformgeometry, transformrelease, reorderdrop
 	if event==14 or event==15 or event==16 or event==17: return true
+	// pan, panrelease, pancancel
 	if event==34 or event==39 or event==91: return true
+	// detentrelease, longpress
 	return event==85 or event==86
 
 @export_abi

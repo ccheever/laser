@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/covered_slots.lsrk	14	1	<	<=	refused	3	return x<y or (x==y and a<b)
+shared/covered_slots.lsrk	14	1	or	and	refused	3	return x<y or (x==y and a<b)
+shared/covered_slots.lsrk	20	1	<	<=	refused	2	while lo<hi:
+shared/covered_slots.lsrk	22	1	ce_header_less(a:slots[mid],b:key)	true	refused	3	if ce_header_less(a:slots[mid],b:key): lo=mid+1
+shared/covered_slots.lsrk	27	1	>	>=	refused	3	if set.count>slots.len: return false
+shared/covered_slots.lsrk	27	1	false	true	refused	4	if set.count>slots.len: return false
+shared/covered_slots.lsrk	27	1	set.count>slots.len	false	refused	5	if set.count>slots.len: return false
+shared/covered_slots.lsrk	27	1	set.count>slots.len	true	refused	2	if set.count>slots.len: return false
+shared/covered_slots.lsrk	29	1	<	<=	refused	3	return pos<set.count and slots[pos]==key
+shared/covered_slots.lsrk	35	1	set.count>slots.len	false	refused	4	if set.count>slots.len: return false
+shared/covered_slots.lsrk	35	1	false	true	refused	3	if set.count>slots.len: return false
+shared/covered_slots.lsrk	35	1	>	>=	refused	3	if set.count>slots.len: return false
+shared/covered_slots.lsrk	35	1	set.count>slots.len	true	refused	2	if set.count>slots.len: return false
+shared/covered_slots.lsrk	37	1	==	!=	refused	2	let found=pos<set.count and slots[pos]==key
+shared/covered_slots.lsrk	38	1	insert	true	refused	3	if insert:
+shared/covered_slots.lsrk	39	1	true	false	refused	4	if found: return true
+shared/covered_slots.lsrk	39	1	found	false	refused	3	if found: return true
+shared/covered_slots.lsrk	40	1	set.count==slots.len	false	refused	3	if set.count==slots.len: return false
+shared/covered_slots.lsrk	42	1	>	>=	refused	2	while right>pos:
+shared/covered_slots.lsrk	48	1	not found	false	refused	2	if not found: return false
+shared/covered_slots.lsrk	48	1	false	true	refused	3	if not found: return false
+shared/covered_slots.lsrk	56	1	true	false	refused	4	return true
+shared/covered_slots.lsrk	62	1	set.count>slots.len or next.len>slots.len	true	refused	2	if set.count>slots.len or next.len>slots.len: return false
+shared/covered_slots.lsrk	62	1	>	>=	refused	3	if set.count>slots.len or next.len>slots.len: return false
+shared/covered_slots.lsrk	62	1	set.count>slots.len or next.len>slots.len	false	refused	4	if set.count>slots.len or next.len>slots.len: return false
+shared/covered_slots.lsrk	63	1	or	and	refused	3	if left.len<set.count or joined.len<next.len: return false
+shared/covered_slots.lsrk	64	1	<	<=	refused	1	for i in 0..<next.len:
+shared/covered_slots.lsrk	65	1	and	or	refused	3	if i!=0 and not ce_header_less(a:next[i-1],b:next[i]): return false
+shared/covered_slots.lsrk	65	1	i!=0 and not ce_header_less(a:next[i-1],b:next[i])	true	refused	3	if i!=0 and not ce_header_less(a:next[i-1],b:next[i]): return false
+shared/covered_slots.lsrk	70	1	<	<=	refused	2	while i<set.count or j<next.len:
+shared/covered_slots.lsrk	71	1	<	<=	refused	4	if j==next.len or (i<set.count and ce_header_less(a:slots[i],b:next[j])):
+shared/covered_slots.lsrk	71	1	j==next.len or (i<set.count and ce_header_less(a:slots[i],b:next[j]))	false	refused	3	if j==next.len or (i<set.count and ce_header_less(a:slots[i],b:next[j])):
+shared/covered_slots.lsrk	71	1	==	!=	refused	2	if j==next.len or (i<set.count and ce_header_less(a:slots[i],b:next[j])):
+shared/covered_slots.lsrk	71	1	and	or	refused	3	if j==next.len or (i<set.count and ce_header_less(a:slots[i],b:next[j])):
+shared/covered_slots.lsrk	71	1	or	and	refused	7	if j==next.len or (i<set.count and ce_header_less(a:slots[i],b:next[j])):
+shared/covered_slots.lsrk	71	1	j==next.len or (i<set.count and ce_header_less(a:slots[i],b:next[j]))	true	refused	4	if j==next.len or (i<set.count and ce_header_less(a:slots[i],b:next[j])):
+shared/covered_slots.lsrk	75	1	i==set.count or slots[i]!=next[j]	true	refused	4	else if i==set.count or slots[i]!=next[j]:
+shared/covered_slots.lsrk	75	1	!=	==	refused	2	else if i==set.count or slots[i]!=next[j]:
+shared/covered_slots.lsrk	75	1	or	and	refused	3	else if i==set.count or slots[i]!=next[j]:
+shared/covered_slots.lsrk	75	1	==	!=	refused	2	else if i==set.count or slots[i]!=next[j]:

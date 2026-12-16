@@ -29,7 +29,7 @@ fn cs_call_word(a: u32, ranges: Slice[u32], text, word: Slice[u8]) -> bool:
     if text[i+k]!=word[k]: return false
   return true
 
-fn cs_call_host(name: u32, ranges: Slice[u32], text: Slice[u8]) -> bool:
+pub fn cs_call_host(name: u32, ranges: Slice[u32], text: Slice[u8]) -> bool:
   let table=CS_CALL_HOSTS
   var start: u32=0
   for i in 0..<table.len:

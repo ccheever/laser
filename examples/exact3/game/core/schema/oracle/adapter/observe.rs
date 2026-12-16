@@ -20,7 +20,7 @@ pub fn schema_observe<R: Resource + AsRef<[u8]>>(r: Registration, id: u64, value
     println!("name {:?}", s.name(id));
     println!("kinds {}", s.kinds()[0].0 .0);
 }
-pub fn schema_marks<C: Stored>(w: &mut World, e: Entity) {
+pub fn schema_marks<C: Stored + AsRef<[u8]>>(w: &mut World, e: Entity) {
     let key = engine::EngineKey::of(None);
     let marks = engine::marks(w, &key);
     println!("change {}", marks.changed::<C>(Revision(0)).count());
@@ -28,6 +28,16 @@ pub fn schema_marks<C: Stored>(w: &mut World, e: Entity) {
         "pages {:?}",
         marks.changed_pages::<C>(Revision(0)).collect::<Vec<_>>()
     );
+    {
+        let pages = marks.pages::<C>();
+        let rows = pages.rows();
+        let page = pages.page(e.index as usize / rows).unwrap();
+        let mask: Vec<_> = (0..rows / 64).map(|w| page.word(w)).collect();
+        let bytes = pages.get(e.index).unwrap().as_ref();
+        let mut dst = vec![0; bytes.len()];
+        let n = schema_fetch(C::ID, e.index, rows as u32, &mask, bytes, &mut dst);
+        println!("fetch {n} {dst:?}");
+    }
     println!("activity {:?}", marks.activity(Revision(0)));
     let denied = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let _ = engine::get_mut::<C>(w, &key, e);
@@ -45,4 +55,11 @@ pub fn schema_args<G: Game<Args = u32>>() {
     println!("encoded {:?}", w.as_bytes());
     let found = (calls.args)(&17u32.to_le_bytes(), &data::Wire::default()).unwrap();
     println!("decoded {}", found.downcast_ref::<u32>().unwrap());
+}
+
+pub fn schema_digest<R: Resource>(w: &World) {
+    let key = engine::EngineKey::of(None);
+    let first = engine::resource_digest::<R>(w, &key);
+    let second = engine::resource_digest::<R>(w, &key);
+    println!("digest {first} {second}");
 }

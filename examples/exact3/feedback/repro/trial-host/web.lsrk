@@ -1,0 +1,7 @@
+// web/src/expr_analysis.rs uses plan, code and scope. Even a code range fails.
+extern fn constant(code: Code) -> bool
+record Code:
+	offset: u32
+	len: u32
+pub fn known(offset,len: u32) -> bool:
+	return constant(Code(offset:,len:))

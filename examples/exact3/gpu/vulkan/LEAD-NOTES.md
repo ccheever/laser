@@ -17,6 +17,45 @@ Requests for other owners are in [NEEDS.md](NEEDS.md).
 
 ## All groups
 
+### Fixed-vector mutation checks
+
+The latest fetch at aa4e82d684 found no group requests. The root check
+now verifies the saved hashes before it schedules any mutations.
+Keep calling the existing checker from your group. Workers can keep
+the previous() hook. It resolves both saved and changed cases before
+the older fallback. A group with its own runner should supply the
+file's fixed Rust answers to `kmutate --fast`, reserve `--run` for
+survivors, use at most 40 changes and two jobs and check the original
+program first. Do not regenerate Rust answers inside a mutation.
+See [the replay recipe](oracle/fault_run.py). The original compiler
+pin stays with each result until the shared freeze.
+
+### Device imports after aa4e82d684
+
+The [device modules](vendor/device/shared/) are now available unchanged
+from cfe368932f. Stage handle.lsrk, shader_key.lsrk and command.lsrk as
+siblings. Import the types named in each function signature explicitly.
+See the [tested consumer](oracle/device_rows.lsrk) and [remaining requests](NEEDS.md).
+
+* **Objects, queue and admission** can use GdHandles, GdHandleSlot and
+  gd_handles_commit/cancel for a generation's handle table. Store a
+  stable resource row plus one as the value. Cancel a refused frame.
+* **Commands, access, windows and present** can use GdTextureDesc,
+  GdColorTarget, GdPresent and GdStream for typed command construction.
+  The writer has no immutable command cursor for executor reads.
+* **Workers and adapter** can use GdShaderKey, GdShaderModules and
+  gd_shader_modules_module to check module liveness before finding a
+  GvShaderEntry. Retain a stable token in the handle table. Positions
+  in the sorted key table can move on insertion. Reflection and
+  verified shader words still need their own backing storage.
+
+The integrations at 03cc742837 and aa4e82d684 found no pending `## For the lead` requests.
+All 94 original and added records passed [the array trial](row-evidence.json).
+For ordinary modules, import the same type on both sides of a mutable
+slice call and pass `edit rows: rows.as_mut_slice()`. For a standalone
+owner, import the schema and join its executable helpers. The compiler
+accepts record-only dependencies for the owner. See [PLAN.md](PLAN.md).
+
 All 64 public exchange records (407 fields) pass a cross-module round trip
 under the schema introduced before Update 7. Copy the single schema into scratch beside consumers,
 import exactly the names used, and keep type layouts unchanged. Ordinary sibling
@@ -78,9 +117,10 @@ The names, contracts and field order are stable. Existing numeric probes
 remain useful during integration. A publication by itself earns no
 coverage. See EXPORTS.md for lifetimes and NEEDS.md for other owners.
 The [checkpoints](shared/checkpoints.tsv) give each successful build
-in publication order. The first adoption is src/native_result.rs in
-adapter. All other waiting paths keep their existing coverage. Full-file
-line counts in SEAMS.tsv overlap across modules.
+in publication order. The first adoption was src/native_result.rs. The provider row also uses
+its published module end to end. The partial ffi.rs and ffi/adapter.rs
+paths now consume context and adapter. Full-file line counts in SEAMS.tsv
+describe the starting inventory and overlap across modules.
 
 ### workers
 
@@ -132,7 +172,10 @@ Import [shared/transient_image.lsrk](shared/transient_image.lsrk) for `src/ffi/a
 
 Import [shared/provider.lsrk](shared/provider.lsrk) for `src/ffi.rs`, `src/ffi/adapter.rs`, `src/ffi/provider.rs`. Replace VulkanProvider callback state. Dispatch stored API, instance, physical device and device calls and reject foreign adapter identities. Use `GvProviderCall`, `gv_provider_find`, `gv_provider_store`, `gv_provider_accept`.
 
-The native_result.rs replacement uses gv_native_render for failure, reason, loss, submission diagnostics and point names. The real and both damaged bindings are checked in adapter/oracle/native.py. This frees the 118-line row. Other consumers still need their device and queue adapters.
+The native_result.rs replacement uses gv_native_render for failure, reason, loss, submission diagnostics and point names. The real and both damaged bindings are checked in adapter/oracle/native.py. The controller and field contracts are in the [adapter README](adapter/README.md).
+The provider, reopening, submission and model files now have full
+rung-2 counterparts. The instance and physical adapter paths still need
+live integration. Other consumers still need their device and queue adapters.
 
 ### objects
 

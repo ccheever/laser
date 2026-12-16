@@ -1,0 +1,30 @@
+kmutate: head.lsrk: 805 possible faults, trying 40; unchanged copy passed in 5 s
+kmutate: head.lsrk: 40 seeded, 35 refused, 0 timed out, 5 SURVIVED
+  SURVIVED head.lsrk:109  `not web_pages_utf8(href)` -> `false`   if not web_pages_utf8(href): return -2
+  SURVIVED head.lsrk:117  `<` -> `<=`   return not resources and not mutations and not query and web_pages_utf8(url) and base_find(s: url, needle: b"?
+  SURVIVED head.lsrk:138  `>=` -> `>`   if id>=ends.len: return 0
+  SURVIVED head.lsrk:282  `count<0` -> `false`   if count<0: return count
+  SURVIVED head.lsrk:298  `>` -> `>=`   if n>rows: return -3
+kmutate: publication.lsrk: 591 possible faults, trying 40; unchanged copy passed in 10 s
+kmutate: publication.lsrk: 40 seeded, 29 refused, 0 timed out, 11 SURVIVED
+  SURVIVED publication.lsrk:50  `cmp<0` -> `false`   if cmp<0: lo=mid+1
+  SURVIVED publication.lsrk:55  `false` -> `true`   let size=base_digits(bits: value, is_signed: false, edit dst: dst.tail_mut(n))
+  SURVIVED publication.lsrk:72  `false` -> `true`   var redirect=false
+  SURVIVED publication.lsrk:81  `not array` -> `false`   if not array: continue
+  SURVIVED publication.lsrk:99  `depth!=2 or not row` -> `false`   if depth!=2 or not row: continue
+  SURVIVED publication.lsrk:109  `size<0` -> `false`   if size<0: return size
+  SURVIVED publication.lsrk:156  `code==19 and not web_pages_write(edit dst:, edit n:, s: b"EOF while parsing a value")` -> `false`   if code==19 and not web_pages_write(edit dst:, edit n:, s: b"EOF while parsing a value"): return -1
+  SURVIVED publication.lsrk:163  `code==26 and not web_pages_write(edit dst:, edit n:, s: b"invalid number")` -> `false`   if code==26 and not web_pages_write(edit dst:, edit n:, s: b"invalid number"): return -1
+  SURVIVED publication.lsrk:165  `code==28 and not web_pages_write(edit dst:, edit n:, s: b"invalid unicode code point")` -> `false`   if code==28 and not web_pages_write(edit dst:, edit n:, s: b"invalid unicode code point"): return -1
+  SURVIVED publication.lsrk:167  `not` -> `(removed)`   if code==30 and not web_pages_write(edit dst:, edit n:, s: b"key must be a string"): return -1
+  SURVIVED publication.lsrk:167  `code==30 and not web_pages_write(edit dst:, edit n:, s: b"key must be a string")` -> `false`   if code==30 and not web_pages_write(edit dst:, edit n:, s: b"key must be a string"): return -1
+kmutate: static_pages.lsrk: 489 possible faults, trying 40; unchanged copy passed in 13 s
+kmutate: static_pages.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED
+kmutate: route_table.lsrk: 460 possible faults, trying 40; unchanged copy passed in 10 s
+kmutate: route_table.lsrk: 40 seeded, 36 refused, 0 timed out, 4 SURVIVED
+  SURVIVED route_table.lsrk:21  `r!=0 and not web_pages_write(edit dst:, edit n:, s: b",")` -> `false`   if r!=0 and not web_pages_write(edit dst:, edit n:, s: b","): return -1
+  SURVIVED route_table.lsrk:58  `false` -> `true`   if not web_pages_write(edit dst:, edit n:, s: b"\""): return false
+  SURVIVED route_table.lsrk:99  `fix` -> `false`   if fix:
+  SURVIVED route_table.lsrk:99  `fix` -> `true`   if fix:
+kmutate: head.lsrk: 805 possible faults, trying 40; unchanged copy passed in 17 s
+kmutate: head.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED

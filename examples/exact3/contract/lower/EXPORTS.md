@@ -232,16 +232,26 @@ From this crate run `python3 -B oracle/cli.py "$LANE_ROOT/scratch/lower-cli"`
 with a new destination directory. Vendor the resulting sibling files
 unchanged. All four services share the same frozen [types.lsrk](types.lsrk)
 and [fields.lsrk](vendor/base/fields.lsrk). Add `--check` to compile
-one consumer of all five CLI modules and run 23 direct tests plus
-690 comparisons to Rust in 48 groups on native and Wasm. With
-this flag omit `suite.*` and build outputs when vendoring.
+one consumer of all six CLI modules and run 83 cases on native and
+Wasm. The 32 direct cases include four complete Plan byte comparisons.
+Another 48 groups cover 690 comparisons with Rust. Three more cases
+compare the code ranges and complete wire bytes for checked expressions
+against the Rust lowerer. Omit `suite.*` and build outputs when vendoring.
+
+The four [builder responses](oracle/cli_bytes.tsv) come from
+[exact-plan at the Rust pin](oracle/cli_bytes.rs). The fixture uses
+the same constructor, delayed theme entry and query parameter. Boolean
+bodies exercise interning on the two temporary paths. For the three
+[checked responses](oracle/cli_checked.tsv), [contract-lower](oracle/cli_checked.rs)
+lowers two assertions and the CLI empty pages list. The [consumer](oracle/cli_checked.lsrk)
+builds the literal input leases and runs them through publication.
 The generator selects entire K declarations from the producing
 groups and their dependencies. Never concatenate the generated helpers
 into the aggregate lower build, which includes those bodies already.
 
 | Requested operation | Files beside types.lsrk and fields.lsrk | K entry points |
 |---|---|---|
-| Plan lowering | [shared/cli_plan.lsrk](shared/cli_plan.lsrk), [shared/cli_app.lsrk](shared/cli_app.lsrk), generated `lower_ops.lsrk` | `ClPlanLowering`, `ClCliApp`, `cl_cli_app_*`, `cl_cli_plan_begin`, `cl_cli_plan_reply`, `cl_cli_plan_finish`, `cl_cli_plan_find`, `cl_cli_plan_warnings`, `cl_cli_eval_*`, `cl_cli_routes`, `cl_cli_delete`, `cl_cli_row_identity` |
+| Plan lowering | [shared/cli_plan.lsrk](shared/cli_plan.lsrk), [shared/cli_app.lsrk](shared/cli_app.lsrk), [shared/cli_result.lsrk](shared/cli_result.lsrk), [checked.lsrk](vendor/contract/types/shared/checked.lsrk), [records.lsrk](vendor/plan/shared/records.lsrk), [builder.lsrk](vendor/plan/shared/builder.lsrk), generated `lower_ops.lsrk` and `effects_ops.lsrk`, [tables.lsrk](vendor/plan/shared/tables.lsrk), [rows.lsrk](vendor/plan/shared/rows.lsrk), Sites siblings | `ClCliBuild`, `cl_cli_build_*`, `cl_cli_result_find`, `cl_mark_compiled_effects`, `cl_selection_program`, `ClPlanLowering`, `ClCliApp`, `cl_cli_app_*`, `cl_cli_plan_begin`, `cl_cli_plan_reply`, `cl_cli_plan_finish`, `cl_cli_plan_find`, `cl_cli_plan_warnings`, `cl_cli_eval_*`, `cl_cli_routes`, `cl_cli_delete`, `cl_cli_row_identity` |
 | rows::Row | [shared/cli_rows.lsrk](shared/cli_rows.lsrk), generated `rows_ops.lsrk`, [table.lsrk](vendor/base/table.lsrk) | `ClRow`, `ClPlace`, `ClCliRowKey`, `ClCliRow`, `ClCliPlace`, `cl_cli_row_add`, `cl_cli_row_find`, `cl_cli_row_error`, `cl_cli_row_styles`, `cl_cli_row_controls` |
 | Sites | [shared/cli_sites.lsrk](shared/cli_sites.lsrk), generated `sites_ops.lsrk`, [document.lsrk](vendor/contract/syntax/shared/document.lsrk) | `ClCliSites`, `ClCliNode`, `ClCliStyle`, `ClCliLink`, `cl_cli_sites_begin`, `cl_cli_sites_node`, `cl_cli_sites_style`, `cl_cli_sites_link`, `cl_cli_sites_publish`, `cl_cli_sites_find`, `cl_cli_sites_lookup` |
 | params::Resolver | [shared/cli_params.lsrk](shared/cli_params.lsrk), generated `params_ops.lsrk` | `ClParamToken`, `ClCliResolver`, `ClCliFold`, `cl_cli_params_new`, `cl_cli_params_resolve`, `cl_cli_params_names`, `cl_cli_params_lines`, `cl_cli_params_fold` |
@@ -250,6 +260,12 @@ Import each named record directly from its defining file, including
 nested records. All these layouts and entry points are fixed. Reserve
 4294967295 for absence. A generation identifies a single check with
 its immutable inputs. Release the private results on any failure.
+
+[The mapped consumer](oracle/cli_handoff.lsrk) uses all four interfaces
+in a single generation. It resolves a packaged parameter, records the
+four physical padding rows, and uses the admitted Plan result to seal
+the source links. A pending result and another generation with the
+same low 32 bits must both fail to expose the linked locations.
 
 ### Checked apps and temporary plans
 
@@ -362,7 +378,9 @@ even for a source without a home path.
   Keep one link per kind, key and source. Both endpoints must belong
   to that source. The checked producer supplies the token traversal
   and folds. This map retains their locations and original order.
-* On an admitted mapped job pass the result of `cl_cli_plan_find`
+* The checked builder seals the private lease at phase 41. When using
+  the standalone Sites interface instead, pass the admitted result of
+  `cl_cli_plan_find`
   to `cl_cli_sites_publish` together with the generation, plan node,
   use and region counts and the recorded region owner count. Zero
   seals the lease. A positive diagnostic length comes from
@@ -392,9 +410,94 @@ entry with the first line for each token distinguished from duplicates
 and returns binary64 bound bits or the range diagnostic length. Status
 3 here means an absent attribute. See [the tests](shared/cli_params_test.lsrk).
 
+### Phase 13 with a checked file and a private Plan builder
+
+[The checked builder](shared/cli_result.lsrk) uses the same job for
+an app (0), scenario wrapper (1), assertions (2) or route pages (3).
+[The consumer](shared/cli_result_test.lsrk) shows the direct imports,
+storage, call order and failure checks. The provider owns the checked
+file and all its stores. Keep the builder, output tail, code ranges and
+optional sites lease private until the final lookup succeeds.
+
+1. Once the outer job reaches 13, call `cl_cli_build_begin` with its
+   current checked handle, the checked provider's u32 revision, its
+   sealed seven-word file, the private builder ID, kind, stop mode,
+   terminal flag and output arena. The revision is independent of the
+   job's u64 generation. A fallback can change the handle before this
+   call. Phase zero rejects the input. Only apps accept terminal output.
+2. With the same generation and builder, use `cl_cli_build_reply` for
+   each requested body operation in the table below. Supply the actual
+   operation's completion and error status. While lowering, use
+   `cl_cli_build_code` for a checked zero-local expression. It looks up
+   (occurrence, scope) in the checked entries and selects the typed
+   expansion, falling back to the authored occurrence if absent. Lend
+   the five-word postorder rows and edges from the expressions group
+   indexed in that domain. Keep the code pool, body index and links
+   with the builder. The returned ID indexes the private PlanCode
+   ranges, including when two expressions share one compiled body.
+3. For temporary plans first use `cl_cli_routes` where applicable and
+   `cl_cli_eval_begin` for the selection and shared function bodies.
+   Return absence for an empty selection. Use an unmapped web job with
+   ordinary stop mode. The first request is declaration of shapes (10).
+   At 11 call `cl_cli_build_eval` once with the selected items in order,
+   one right-side bit per item and four words per pair of sides. Each
+   side supplies the checked occurrence and either an earlier lowering
+   error ID or u32 max. Use zero right-side bits for pages. Supply three
+   output words and one error word per item. A positive return gives
+   the ordered error count. Zero leaves triples of selection ordinal,
+   left Code ID and optional right Code ID. Keep the route name, pattern
+   and span at the selected ordinal. Complete text baking (35) only if
+   requested. Temporary plans skip the app body, effects, surface and
+   selection program.
+4. At 37 call `cl_cli_build_admit` with the populated Plan builder and
+   its stores. It flushes delayed strings, validates the builder and
+   retains the first PlanError on refusal. Zero admits, 1 refuses and
+   5 signals a wrong job or store. The builder is consumed by finish.
+   For an app or wrapper, complete compiled effects (38) before encoding.
+5. At 39 call `cl_cli_build_encode`. It refreshes the Plan loan, sets
+   the app surface to gui or terminal, and writes the binary Plan.
+   A short output or loan returns 2 with both tails restored. Retry
+   with sufficient space. Status 5 rejects a mismatched job or store.
+   After zero, complete the selection program (40) when requested.
+6. At 41 call `cl_cli_build_publish` with the same checked file, output,
+   sites lease, owner count and diagnostic buffer. K checks the input
+   again and seals mapped sites against the actual Plan table counts.
+   A positive diagnostic length refuses the job. A reserved result
+   leaves the request pending. Return codes for a wrong lease or short
+   output are reserved. On success it answers the outer phase 13 and
+   leaves the result private. Never submit an additional phase-13 reply.
+7. Merge diagnostics with `cl_cli_plan_finish`. Only then call
+   `cl_cli_result_find`. Its high word is the Plan byte offset and its
+   low word the byte length. All ones means unavailable. Use the same
+   offset and generation for the Sites lookup. Discard the private
+   output and sites together on any failure, including late refusals.
+
+[The callback consumer](oracle/cli_steps.lsrk) uses the generated
+effects_ops.lsrk and sites_ops.lsrk siblings.
+
+* At 38 use cl_mark_compiled_effects for each module substitute. Pass
+  the checked root source membership as used. Zero leaves the string
+  alone. A reserved length requests more JSON scratch. Intern the
+  returned bytes with plan_builder_str and apply plan_modules_replace
+  on the original module row, preserving all other fields. Use the
+  same pool and text arenas for the subsequent Plan loan.
+* At 40 use cl_selection_program with the mapped bit and pending and
+  completed counts. A zero result is done. Results 1 through 4 request
+  a private builder clone, one declaration, finish and publication.
+  Results 5 and 6 discard the failed builder or propagate a compile
+  error. cl_selection_step orders the winner, guards and inputs.
+  cl_selection_guard rewrites the result leaves for one candidate.
+  The row, unwritten and choose operations share those expression rows.
+
+The checked producer must supply real expansion, type and expression
+rows. The callback owner still supplies the populated declaration and
+view builder, compiled effects and selection program. A reserved Code
+or evaluation result requires discarding the private attempt.
+
 ### Checked-app builder requests
 
-When the plan job asks for phase 13, create a private
+The checked builder drives this protocol internally. A caller that
+already owns the finish and encode operations can create a private
 [ClCliApp](shared/cli_app.lsrk) with `cl_cli_app_begin`. The stop
 mode is 0 for ordinary compilation, 1 for retention, 2 before the
 view, 3 on the first refusal. A phase of 0 rejects a mismatched job
@@ -864,3 +967,314 @@ for scratch dimensions and row layouts.
 [The consumer](shared/design_test.lsrk) checks package line bands,
 app precedence, an override's source, short storage and reuse. Its
 duration value is a supplied checker response.
+
+## Quiet row checks
+
+Use [shared/row_check.lsrk](shared/row_check.lsrk) with the frozen
+`ClRow`, `ClTyping` and `ClBroken` from [types.lsrk](types.lsrk).
+[stage_row_check](oracle/shared.py) selects `cl_rows_service` and its
+dependencies from design_rows into `row_ops.lsrk`. Keep one
+`ClRowCheck` per selected row per design, including the lazy before
+batch. The context owns the checked design, font declarations,
+attribute, source spans and diagnostic storage.
+
+Call `cl_row_check_begin` with the context and row ordinal, the row,
+its computed typing or default scope and shapes, the tag target, the
+inherited verdict and the ancestor and physical counts. Keep the
+same name, ordered ancestor font IDs and physical StyleIds until
+publication. Pass these to `cl_row_check_next` in phase 0. A return
+of zero is an immediate pass. All ones refuses the request. Otherwise
+reply exactly once with the generation, serial and operation using
+`cl_row_check_reply`. Supply 4294967295 as error on success.
+
+| Operation | Input and completion |
+|---|---|
+| 8 and 9 | Resolve the ancestor or element ClFonts at input with font_use. Return the element's use list ID for 9. Use a valid ID for an empty list. A failed read defers this row. |
+| 10 | Visit leaves of the attribute at input. Reply with one for all numbers or zero otherwise. |
+| 2 and 3 | Resolve tokens_named for type or family. Family uses no font list. One means named, zero defers the row. |
+| 4 | Expand the component at part, then check its literal with the single StyleId at input. Stop on the first failure. |
+| 5 to 7 | Check the attribute at input with all physical rows, using its computed type and typing, literal number or literal string respectively. |
+
+For a component, token or style error return the diagnostic ID and
+its physical span ID below 4294967293. Phase 2 means pass, 3 deferred,
+4 failed. In those phases use `cl_row_check_publish` with a verdict
+array initialized to all ones and a private broken arena. It emits
+the span or reserved verdict expected by `cl_rows_review` and appends
+a `ClBroken` for a diagnostic. Short capacity leaves both outputs
+unchanged. Phase 5 is sealed. See [the cases](shared/row_check_test.lsrk).
+
+## Component signatures and thunk comparisons
+
+Stage [shared/equality.lsrk](shared/equality.lsrk),
+[occurrences](shared/occurrences.lsrk), [expansion](shared/expansion.lsrk)
+and [base table](vendor/base/table.lsrk). Use `stage_equality` in
+[oracle/shared.py](oracle/shared.py) to select the component group's
+signature and thunk functions into `equality_ops.lsrk`.
+
+* `cl_shape_classes` compares full ordered type signatures. Follow
+  [the type projection](components/oracle/adapter/type_rows.rs)
+  for preorder kind words, arities and canonical names. Pass an
+  exclusive token end and one output word per signature. Repeated
+  ends represent empty signatures. K returns the first matching ID.
+* `cl_equality_begin` binds a `ClEquality` to a generation, document
+  and revision. Supply triples of instance, canonical span and owner
+  in thunk order, four u64 scratch words per thunk, and one u32 each
+  for predecessor and class. Keep these arrays private to the job.
+  While status is 1, compare the expressions of the two original
+  thunks at left and right with the syntax provider. Echo the pair
+  and lease to `cl_equality_reply`. The provider must implement full
+  Expr equality including nested spans. K chooses the next candidate
+  and assigns the class. Replayed and stale responses are refused.
+* At status 0 use `cl_equality_finish` with the original triples and
+  computed classes. Result zero seals the job at status 3. Read the
+  predecessor column as one-based links, zero for the first entry
+  and 4294967295 to skip a duplicate in its owner. Result 2 requests
+  capacity and 5 means invalid input. Discard failed output.
+  [The tests](shared/equality_test.lsrk) cover collisions, duplicate
+  chains, distinct owners, empty signatures and stale answers.
+
+## Component identity and contextual naming
+
+Import [component_names](shared/component_names.lsrk) with
+`stage_component_names` from oracle/shared.py, shared types and
+vendor/base/text.lsrk. Keep the arena, canonical UTF-8 bytes, exclusive
+ends by ID, package order and export IDs together for one file generation.
+
+* Call `cl_component_names_add` in checked component order. Pass
+  4294967295 for a missing identity. Empty text has a real interned ID.
+  The result is the ordinal or 4294967295 on invalid input or allocation
+  failure. A successful row stores the exact anatomy flags from
+  `cl_check_anatomy` (1 library, 2 slot, 4 parts).
+* `cl_component_package` returns the first package ID whose bytes plus
+  slash prefix the identity. No match or a stale reference returns
+  4294967295. Package membership is independent of export status.
+* `cl_component_def_name` writes the base spelling with context bit 1
+  for a11y and bit 2 for popover. It returns the length or 4294967295
+  on failure. Discard a failed destination. The [tests](shared/component_names_test.lsrk)
+  include the component group's sixteen context vectors.
+
+## Asset byte and row windows
+
+Import [asset_windows](shared/asset_windows.lsrk), types.lsrk (ClRequest
+and ClCompletion) and vendor/base/text.lsrk. The storage owner retains
+the original data for the lease. A window is a read on this stable
+storage, including private output ready for its consumer. Perform short
+file reads and retries before offering the window.
+
+1. `cl_window_begin` takes the generation, last issued serial for the
+   handle, logical length, range start and size. For bytes use stride
+   zero and select binary or UTF-8. For packed u32 rows the three
+   lengths count words. Use the row width in words as stride. Start
+   and size must be aligned. An empty range finishes immediately.
+2. `cl_window_issue` takes available page capacity in the same units.
+   On 1 dispatch state.request once, op 3 with flags 0 binary, 1 text
+   or 2 packed words. Return 7 needs a larger page. Never reuse a
+   serial in the same handle generation.
+3. `cl_window_offer` takes the echoed completion, exact page and an
+   empty slice for the other payload. At 2 lend just the first
+   state.used units at request.offset. A split scalar is requested
+   again at its first byte. Keep all pending output private.
+4. `cl_window_release` echoes generation, serial and page ID. At 0
+   request another window. At 3 publish a completed result. Cancel
+   in offer or release (4). A provider failure returns 6 with error.
+   Invalid operations return 5. Mismatched replies leave the request
+   outstanding. A terminal phase 5 rejects malformed input. Drop the
+   provider loan on every terminal path.
+
+The [tests](shared/asset_windows_test.lsrk) cross the u32 boundary,
+finish at u64 maximum and split a four-byte scalar at each interior
+position. Consumers requiring an entire SVG, WAV or other contiguous
+unit still need their own streaming algorithms.
+
+## Asset declaration indexes
+
+Stage [asset_catalog](shared/asset_catalog.lsrk) with font_store.lsrk,
+types.lsrk and vendor/base/table.lsrk. Keep the names, generation,
+ClResolved, ClTarget and ClFontStack arenas, the two ordered lists
+and an even-length u64 index together. Allow two words per unique
+(kind, ID) pair plus spare capacity.
+
+* Call `cl_catalog_build` on a private candidate with the empty text ID,
+  all written names, resolved icons, one export bit per resolved icon,
+  target and font rows, empty used list and a copy of prior refusals.
+  For a clear start a new generation with empty icon and refusal lists
+  and the new targets. For replacement rebuild from the final maps.
+  Publish only a live result. Discard failed candidates in full.
+* `cl_catalog_find` returns the first matching ordinal or 4294967295.
+  Kinds 0 and 1 address resolved names and nonempty SF names. Use 1
+  with the suffix ID for an sf/ reference. Kinds 2 and 3 address
+  used and refused spellings, 4 a target. Kind 5 uses the folded
+  member ID and 6 the exact list ID. Kinds 7 and 8 select just
+  declared fonts by folded and original ID respectively. Preserve
+  the original map iteration order when importing existing stacks.
+* After appending stacks with `cl_font_store_add`, call
+  `cl_catalog_fonts` before lookup. Discard an invalidated candidate
+  on failure. The original ClDeclaredFont and face range stay in the
+  stack arena. Keep file observations alongside the font snapshot.
+* Use `cl_catalog_mark` with the matching list. Refusals append even
+  on a repeat. Literal uses append once. Use 4294967295 with the used
+  list for a computed source. Call `cl_catalog_kept` for each resolved
+  row in order. The [tests](shared/asset_catalog_test.lsrk) include
+  duplicate exports, a cleared generation and separate cache lookups.
+
+## Asset reads and publication
+
+Import [asset_read](shared/asset_read.lsrk) with types.lsrk. Use
+`stage_asset_read` in oracle/shared.py for the existing assets group
+operations. Allocate ten u64 job words and an empty ClAssetPage arena
+per read. Keep these private with the ClAssetRead value until release.
+
+1. `cl_asset_read_begin` takes a unique nonzero read generation, path
+   ID and package root ID. Use 4294967295 as the root only for an
+   admitted ordinary path. Package reads run the assets confinement
+   checks. At status 3 dispatch exactly the current ClRequest.
+2. Echo the generation, serial, handle, count and data ID in ClCompletion
+   to `cl_asset_read_reply`. Open supplies a nonzero handle on success.
+   Metadata supplies the first and second identity words. Supply the
+   canonical path ID on resolving a package file, then the actual path
+   and root spellings on resolving the root. A nonempty read supplies
+   the retained page ID. Error codes are 0 success, 1 missing,
+   2 interrupted and 3 other. The provider retains the actual error.
+3. On 3 execute the next request, including cleanup. Continue through
+   the matching reply even on cancellation. A stale completion returns
+   5 and leaves the pending operation intact. The first failure wins.
+   Status 1 reports a failure (reason 1 missing, 2 leaves, 3 failed),
+   4 reports cancellation. Release every private page on either path.
+4. Only status 0 permits `cl_asset_publish`, once. On success transfer
+   the page ledger with its backing loans to the output owner. The
+   length is in bytes. Use page offsets in order, then release all
+   loans. A storage failure also requires release of the incoming
+   page that could not be retained. [Tests](shared/asset_read_test.lsrk)
+   exercise interrupted reads, cancellation, stale replies and errors.
+
+## Checked paths and route guards
+
+Import [route_lower](shared/route_lower.lsrk) with stage_route_lower
+from oracle/shared.py. The sibling uses contract-types' real
+ct_routes_expand_path, exact-route, the attribute guard functions and
+the tags stream. Keep one immutable checked file, scope and builder.
+
+* Call cl_route_path with the typed argument, kind and route loans in
+  [the type provider's order](../types/routes/oracle/path_input.rs).
+  Retain the output bytes with the new ClRoutePiece arena. A zero high
+  word succeeds and the low word is the byte count. All ones needs
+  capacity. A high word of 0xfffffffe refuses malformed input. Otherwise
+  preserve the diagnostic bytes and site packed by the provider. For
+  high word 8*i+6, infer argument i (the value for a named argument),
+  update its carrier and display range and retry. Discard failed
+  candidates before touching the builder.
+* Process successful pieces in order. Kind 0 interns the indicated text
+  range. For 1 compile the original positional argument, for 2 compile
+  the named value. Input zero belongs to the route literal. Use
+  cl_route_encoding with the expression compiler's actual string/enum
+  and string ID flags. Apply bit 1 for ToString, 2 for EncodeRouteSegment,
+  4 for EncodeURIComponent and 8 for Concat after the first piece.
+  The stored ops use the type checker's carrier.
+* For each route call cl_guard_begin with capacity for two schedule
+  words per row and one plus three ledger words per scheduled pair.
+  At phase 1 compile the ancestor condition named at schedule[cursor]
+  and give its actual code range to cl_guard_code. This advances over
+  duplicates only after interning. At 2 pass guard_root_resources
+  replies and the borrowed field streams to cl_guard_resources.
+  The returned length includes four words for hold slot index,
+  pending offset, local-field flag and label byte length, then Plan
+  resource ordinals. All ones refuses or needs capacity. At phase 3
+  apply route_guard_full to state.row and acknowledge exactly once
+  with cl_guard_committed. Phase 0 finishes. Status 5 rejects a
+  mismatched operation or invalid chain. Abort on compiler or builder
+  failure. See the [consumer tests](shared/route_lower_test.lsrk).
+
+## Termination warning callback
+
+Import [term_emit](shared/term_emit.lsrk), types.lsrk, messages.lsrk
+and vendor/base/text.lsrk. stage_term_emit in oracle/shared.py supplies
+the warning ID writer from term. Use cl_emit_warnings once on a
+successful cl_termination_check_warnings result with the original
+scratch words and text. Pass a root row followed by the spans in
+the order of the 18 mapped and checked tables. Each row has six words
+for the original handle, source, line, column, end column and expression.
+Offset 0 or 1 refers to root. Offset 41 starts the other spans.
+
+Keep the findings, u64 site cells, messages and byte arenas in the same
+generation. Each ClTermFinding contains a ClTermSite and message index.
+Use the payload offset for the site ID and, only for tag 3, read the
+handler ID from the next cell. The message owns both texts and the
+original span identity. The callback preserves the term group's order
+and deduplication. On false all four outputs keep their previous lengths.
+[Tests](shared/term_emit_test.lsrk) include both warning IDs, mapped and
+fallback sites, handler pairs, invalid links and interrupted batches.
+
+## Written parameter ranges
+
+Vendor [shared/param_ranges.lsrk](shared/param_ranges.lsrk) with the
+CLI parameter siblings. ClParamLine retains the resolved ClCliFold,
+including its ClParamToken, range status and source ordinal. Seed one
+byte per canonical name with the resolver hits and authored parameter
+names. Pass (design name, word read) pairs to cl_range_reads. For each
+resolved line in order, cl_range_line takes those word IDs and triples
+of nonzero Forma design probe handle, line and column, base before whens.
+
+Start cl_range_begin with the input generation. cl_range_next returns the
+number of chosen handles and their owning line indices, zero at completion
+or u32 max on refusal. Supply that prefix to Forma and call cl_range_reply
+once with the generation, serial and fold status. Dependent lines run
+alone. Independent lines run together by value ordinal, retrying failed
+batches one at a time. Pass each finding and its original ClParamValue to
+cl_range_error. It retains kinds 1 (forma-param-range) and 2
+(forma-range-unit) in stable source order. The caller retains declaration
+errors and owns the referenced messages and probe designs.
+
+## Checked thunk index
+
+Use [shared/thunk_index.lsrk](shared/thunk_index.lsrk) with the component
+signature and equality siblings above. Copy the syntax [document](vendor/contract/syntax/shared/document.lsrk)
+and [expanded](vendor/contract/syntax/shared/expanded.lsrk) files, and
+copy [syntax equality](vendor/contract/syntax/shared/equality.lsrk)
+unchanged as syntax_equality.lsrk beside lower's equality.lsrk. Run
+stage_thunk_index in oracle/shared.py for the sites coordinate index.
+
+Call cl_thunk_index with a sealed CsExpandedView, its original lease,
+entries, thunk arena and the document cells, ranges, edges and text.
+Keep the u64 job generation and document ID with the result. For n
+thunks, reserve 4n coordinate words, n or more index words, 3n triple
+words, n class words and n predecessor words, all u32. Use the same
+4n u64 slot reservation as cl_equality_begin. Return 2 requests space,
+5 means invalid input. Discard scratch on failure.
+
+On zero, predecessors are one-based links per instance and span.
+Zero starts a chain. A reserved predecessor skips an equivalent
+expression for the same owner. Class IDs stay private to that pass.
+The four span coordinates exclude the private expression occurrence.
+Owners retain distinct arm IDs. [The cases](shared/thunk_index_test.lsrk)
+open a syntax file, add and publish real thunk rows and exercise these
+comparisons, short buffers and invalid views.
+
+## Folded state sources
+
+Use [shared/fold_sources.lsrk](shared/fold_sources.lsrk) with types.lsrk
+and fold_ops.lsrk from stage_fold_sources in oracle/shared.py. Allocate
+one Arena[ClFoldSource] per element and generation. Call cl_fold_write
+for each expanded longhand in checked (1), then disabled (2) order.
+Keep the interned longhand ID separate from the written row bytes.
+The base ID refers to the written name and span. Class choices come
+from the state-prefixed written name. Use u32 max for absence.
+
+Each write records the frozen ClFold and one predecessor. Its parts ID
+indexes the current history entry. For mapped rows the selection ID
+indexes the same entry. For an unmapped row a supplied base selection
+is carried through. A metric removes written attribution while retaining
+the earlier selection. The low action bits preserve the base (1) and
+written row (2). The yes ID denotes the longhand value (32) or selected
+class choice (64). The no ID denotes an existing selection (4), written
+base (8) or unwritten span (16). With bit 4 set, a predecessor gives
+the earlier selection in this history. Without a predecessor this
+ID refers to the external base choice.
+
+cl_fold_latest returns the most recent contribution to a name.
+cl_fold_heads returns the surviving longhands in final order.
+cl_fold_parts returns the full contributing chain in source order.
+Both list functions return a count, or u32 max for invalid or short
+scratch. For cl_fold_select lend the chosen branches, their candidate
+and input lists and the false branch expression to the sites selection
+walk. The new condition precedes both input lists. [The tests](shared/fold_sources_test.lsrk)
+cover source suppression, class overrides, repeated rows and rebasing.

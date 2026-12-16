@@ -1,5 +1,6 @@
 mod k { include!("abi/data.rs"); }
 use std::str::from_utf8;
+// HAPTICS
 // VALIDATOR
 struct Request {headers:Vec<(String,String)>}
 struct Work {request:Request}
@@ -85,6 +86,7 @@ fn rand(seed:&mut u64)->usize {
 }
 fn main(){
     let clock_inputs=clocks();
+    let (max_ordered,min_ordered)=(ce_ordered_max(),ce_ordered_min());
     let mut seed=0x5ca1ab1e;
     let floats=[0.,-0.,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(1),-1.,1.,2.,3.];
     let mut batches=0;
@@ -122,7 +124,29 @@ fn main(){
     let mut messages=0;
     let mut headers=0;
     let mut invalid=0;
+    let mut haptics=0;
+    let mut keys=0;
+    let mut bytes_seed=54321;
     for i in 0..1_000_000 {
+        let mut kind=HAPTIC_KINDS[i%10].as_bytes().to_vec();
+        let pos=rand(&mut bytes_seed)%kind.len();
+        match (i/10)%6 {
+            0=>kind.truncate(pos),
+            1=>kind.push((i%256) as u8),
+            2=>kind[pos]^=32,
+            3=>kind.insert(pos,0),
+            4=>kind[pos]=rand(&mut bytes_seed) as u8,
+            _=>{}
+        }
+        let code=from_utf8(&kind).ok().and_then(|s|HAPTIC_KINDS.iter().position(|&n|n==s));
+        assert_eq!(k::ce_take_haptics(&kind).unwrap(),code.map_or(255,|v|v as u32),"{i} {kind:?}");
+        haptics+=1;
+        let key:[u8;32]=std::array::from_fn(|_|rand(&mut bytes_seed) as u8);
+        let mut saved=key;
+        if i%2!=0 {saved[(i/2)%32]^=1;}
+        let slot=if i%3==0 {1}else{0};
+        assert_eq!(k::ce_data_revalidate(0,slot,&key,&saved).unwrap(),slot==0 && key==saved,"{i} {key:?} {saved:?}");
+        keys+=1;
         let mut h=vec![];
         let mut raw=vec![];
         let mut ends=vec![];
@@ -175,5 +199,5 @@ fn main(){
         }
         assert_eq!(k::ce_data_surface_count(&q).unwrap() as usize,stock.window.surface_messages.len(),"queue {i}");
     }
-    println!("{{\"clock_inputs\":{clock_inputs},\"visits\":{batches},\"headers\":{headers},\"messages\":{messages},\"invalid_utf8\":{invalid}}}");
+    println!("{{\"keys\":{keys},\"haptics\":{haptics},\"max_ordered\":{max_ordered},\"min_ordered\":{min_ordered},\"clock_inputs\":{clock_inputs},\"visits\":{batches},\"headers\":{headers},\"messages\":{messages},\"invalid_utf8\":{invalid}}}");
 }

@@ -102,8 +102,8 @@ each missing capability, including any partial subroutines inside them.
   their TypeScript check. Lines 18–32 and 44–71 cover 43 of 72 lines
   (60%). See repro/declarations.lsrk. The checker requires generated
   declarations even when the captured input map contains valid app.ts.
-  Tools::resolve, SourceMap::publication_declarations, check_collected
-  and serde conversion of Range and Diagnostic still use Rust. K constructs
+  Tools::resolve, SourceMap::publication_declarations, input lookup and
+  check_collected still use Rust. K constructs
   the warning, input refusal and checker error with exact-diag.
 * app_data_rust.rs needs a complete K evaluator exchange codec. Lines
   69–87 cover 19 of 153 lines (12%). See repro/evaluator.lsrk. A
@@ -113,8 +113,8 @@ each missing capability, including any partial subroutines inside them.
   rows to a live, settled web plan. K reads the digest and ordinary
   refusal fields, including extras and sequence input. Rust retains
   Plan::encode and Plan::decode, serde_json error rendering, compatibility
-  outside base limits, packed toolchain discovery, provenance lookup and
-  Range and Diagnostic conversion. K constructs the refusal record.
+  outside base limits, packed toolchain discovery and provenance
+  lookup. K constructs the refusal record.
 * app_data_rust_plan.rs needs a K Contract bake runner that schedules
   requests against a settling plan. Lines 110–143 and 369–414 cover
   80 of 414 lines (19%). See repro/bake.lsrk. Type checking of canonical
@@ -161,13 +161,18 @@ probe-requests.txt for both failed attempts.
 Linking a second full static library produced duplicate native symbols
 for laser_base_validate and laser_base_encode_scalar. Importing the
 owner's module directly then reported a shared type conflict at
-base_Decimal. The staging helper keeps only dg_run and dg_in_text public
-and isolates the module's two private base record names. A published
-module with those exports and imports of a single base provider would
-remove the staging step. Diagnostic bridge staging in the lead's web
-join is still required. See NOTES.md for the exact request.
+base_Decimal. The first bridge isolated those names in scratch. The
+shared Diagnostic record published in aa4e82d684 resolves both problems.
+The vendor link now imports only the shared K module. The provider
+stores ranges. The checker still needs a local K calculation to turn
+one-based byte positions into Unicode columns.
+
+A local slice binding cannot switch between a borrowed id and static
+text (LSR1013). Selecting which bytes to append before constructing
+DiagnosticText expresses the choice without rebinding any slice. I
+wanted a single let with a conditional expression over borrowed slices.
 
 A diagnostic test kept an immutable prefix of dst while lending dst for
 the next call. The compiler correctly rejected the alias with LSR1003.
-Reading each prefix inline fixed the test. The affected runtime mutation
-attempts are excluded until individually replayed with the corrected test.
+Reading each prefix inline fixed the test. All five interrupted runtime copies were replayed individually after
+that change. Four failed a named test and the other edit was equivalent.

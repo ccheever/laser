@@ -59,7 +59,7 @@ pub fn template(bounds: &str, paths: &str, even_odd: bool) -> Result<Record, Str
         )
         .unwrap();
         match result as u32 {
-            23 => size *= 2,
+            23 => size = { assert!(size < u32::MAX as usize, "output reaches the 2^32-1 element K slice limit"); (size * 2).min(u32::MAX as usize) },
             0 => return Ok(crate::record::from_tape(&dest[..(result >> 32) as usize])),
             code => {
                 let mut error = [0; 96];
@@ -82,7 +82,7 @@ fn path_data(d: &str) -> (Option<Vec<Seg>>, usize) {
         )
         .unwrap();
         match result as u32 {
-            23 => size *= 2,
+            23 => size = { assert!(size < u32::MAX as usize, "output reaches the 2^32-1 element K slice limit"); (size * 2).min(u32::MAX as usize) },
             0 => {
                 return (
                     Some(crate::record::path_tape(&dest[..(result >> 32) as usize])),
@@ -102,7 +102,7 @@ fn transform_words(s: &str) -> Option<Option<[f32; 6]>> {
             0 => return None,
             1 => return Some(None),
             2 => return Some(Some(m.map(f32::from_bits))),
-            0xfffffffe => rows.resize(rows.len() * 2, 0),
+            0xfffffffe => rows.resize({ assert!(rows.len() < u32::MAX as usize, "output reaches the 2^32-1 element K slice limit"); (rows.len() * 2).min(u32::MAX as usize) }, 0),
             _ => unreachable!(),
         }
     }
@@ -166,7 +166,7 @@ fn shape(
             return None;
         }
         if n == 0xfffffffe {
-            size *= 2;
+            size = { assert!(size < u32::MAX as usize, "output reaches the 2^32-1 element K slice limit"); (size * 2).min(u32::MAX as usize) };
             continue;
         }
         let f = |i: usize| f32::from_bits(v[i]);

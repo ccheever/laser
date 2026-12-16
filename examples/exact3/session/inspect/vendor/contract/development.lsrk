@@ -1,0 +1,36 @@
+from "shared.lsrk" import CliDevelopmentTable, CliDevelopmentLocation
+
+// Consume the ordered index from locations/map/table.lsrk. Offsets
+// into the immutable XST lease replace copies of path and coordinates.
+pub record CliDevelopmentEntry:
+	kind: u8
+	id: u64
+	location: CliDevelopmentLocation
+
+pub fn cli_development_begin(rows: Arena[CliDevelopmentEntry], digest, revision: u32) -> CliDevelopmentTable:
+	requires digest!=4294967295
+	return CliDevelopmentTable(plan_digest: digest,entries: rows.len,contract_revision: revision)
+
+pub fn cli_development_add(edit rows: Arena[CliDevelopmentEntry], table: CliDevelopmentTable, kind: u8, id: u64, location: CliDevelopmentLocation) -> bool:
+	facets no_gc
+	requires table.entries<=rows.len
+	if kind>8: return false
+	if rows.len>table.entries:
+		let last=rows.at(rows.len-1)
+		if last.kind>kind or (last.kind==kind and last.id>=id): return false
+	return rows.push(CliDevelopmentEntry(kind: kind,id: id,location: location))
+
+pub fn cli_development_find(rows: Arena[CliDevelopmentEntry], table: CliDevelopmentTable, end: u32, kind: u8, id: u64) -> u32:
+	facets no_gc, fuel
+	requires table.entries<=end
+	requires end<=rows.len
+	var lo=table.entries
+	var hi=end
+	for step in table.entries..<end:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		let entry=rows.at(mid)
+		if entry.kind==kind and entry.id==id: return mid
+		if entry.kind<kind or (entry.kind==kind and entry.id<id): lo=mid+1
+		else: hi=mid
+	return 4294967295

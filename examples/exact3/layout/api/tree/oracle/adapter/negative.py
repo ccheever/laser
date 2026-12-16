@@ -39,12 +39,22 @@ def check_calls(src):
     # Keep successful calls intact and corrupt one returned journal field.
     # This catches a host that ignores the answer and replays its own copy.
     replacements={
-        "la_tree_capture_hold":"dst[10]^=8",
+        "la_tree_calculation":"result[0]^=16",
+        "la_tree_calc_read":"dst[0]=0x4045000000000000",
+        "la_tree_calc_resolve":"dst[0]^=1",
+        "la_tree_calc_pop":"header[0]^=1",
+        "la_tree_page_insert":"result[0]^=16",
+        "la_tree_page_write":"dst[0]=65",
+        "la_tree_style_field":"if cursor[1]!=0 {dst[0]=88}",
+        "la_tree_ancestor_page":"data[31]=0",
+        "la_tree_node_push":"wire[10]^=8",
+        "la_tree_node_push.ordinal":"meta[2]^=1",
+        "la_tree_node_take":"if !retire {wire[11]^=1}",
         "la_tree_restore_ticket":"m[24+56*index as usize+11]^=1",
         "la_tree_remove_save":"h[5]^=8",
         "la_tree_remove_save.ordinal":"if parent!=0 {h[4]^=1}",
         "la_tree_remove_child":"if restore {child[2]^=8}",
-        "la_tree_remove_finish":"if restore {m[24+56*(h[2] as u32 as usize)+12]^=1}",
+        "la_tree_remove_finish":"if restore {m[36]^=1}",
     }
     for symbol,change in replacements.items():
         end=patched.index("    Ok(out_ret)",patched.index("pub fn "+symbol.split(".")[0]+"("))

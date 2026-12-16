@@ -23,3 +23,4 @@ completion
 completion_tests
 shared/fs_pins
 pin_tests
+visit_tests

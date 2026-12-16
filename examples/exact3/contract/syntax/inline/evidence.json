@@ -7,7 +7,7 @@
     "27.3.0",
     "arm64"
   ],
-  "source_sha256": "837de2900546eeac5bb5b9d17425c90d1be37eb582b85dc0ccdbad1a43219609",
+  "source_sha256": "34108e4ededc5a4d94cf8ec28b7c5b2dbe1ccb521d3efdbd11cb9da4c7d6ac3c",
   "rung1": {
     "commands": [
       "laser verify graph.lsrk --lean",
@@ -15,31 +15,216 @@
       "laser build lib.lsrk --release --lean --target=native64",
       "laser build lib.lsrk --release --lean --target=wasm32"
     ],
-    "approved": 15,
-    "total": 24,
-    "residual": 9
+    "approved": 2946,
+    "total": 3219,
+    "residual": 273,
+    "production_join": {
+      "approved": 5685,
+      "total": 7043,
+      "sha256": "298b5beae716a2b78d0235b01606e76426da126dc45a06d64f4f5a338407afcb"
+    }
   },
   "rung2": {
     "commands": [
       "python3 oracle/stock.py",
-      "laser test cases.lsrk --json",
+      "laser test cases.lsrk --pilot-fuel 200000000 --json",
       "node oracle/wasm.js",
-      "laser test seedN.lsrk --json"
+      "laser build seedN.lsrk --release --lean --target=wasm32 + node oracle/wasm.js"
     ],
     "names": 44,
-    "passed": 44,
-    "wasm": 44,
+    "passed": 364,
+    "queries": 320,
+    "wasm": 364,
     "seeds": [
       [
         "dst[name.len]=35",
-        "dst[name.len]=36",
-        40
+        "dst[name.len]=36"
       ],
       [
         "dst[name.len]=64",
-        "dst[name.len]=63",
-        4
+        "dst[name.len]=63"
+      ],
+      [
+        "if calls!=0 or not cs_norm_has",
+        "if calls!=0 or cs_norm_has"
+      ],
+      [
+        "if each!=0:",
+        "if each==0:"
+      ],
+      [
+        "b\"exactViewport",
+        "b\"exactViewporx"
+      ],
+      [
+        "if t==2 and cs_norm_eq",
+        "if t==3 and cs_norm_eq"
+      ],
+      [
+        "if t==14: return 2",
+        "if t==14: return 1"
+      ],
+      [
+        "if old==cs_norm_len",
+        "if old!=cs_norm_len"
+      ],
+      [
+        "if d>256:",
+        "if d>=256:"
+      ],
+      [
+        "if i==shown: flag=1",
+        "if i!=shown: flag=1"
+      ],
+      [
+        "if t==1 or t==2 or t==12: return true",
+        "if t==1 or t==2: return true"
+      ],
+      [
+        "b\"searchParam\"",
+        "b\"searchParams\""
+      ],
+      [
+        "b\"panel-\"",
+        "b\"pane-\""
+      ],
+      [
+        "b\"@hit\"",
+        "b\"@hat\""
+      ],
+      [
+        "if carrier==1:",
+        "if carrier==0:"
+      ],
+      [
+        "b\"performanceNow\"",
+        "b\"performanceNoX\""
+      ],
+      [
+        "if then!=0:",
+        "if then==0:"
+      ],
+      [
+        "b\"#view\"",
+        "b\"#vieX\""
+      ],
+      [
+        "b\"tabpanel\"",
+        "b\"tabpanex\""
+      ],
+      [
+        "if t==7: return 0",
+        "if t==8: return 0"
+      ],
+      [
+        "b\"analyze-no-component\"",
+        "b\"analyze-no-componenx\""
+      ],
+      [
+        "if t>=3 and t<=5:",
+        "if t>3 and t<=5:"
+      ],
+      [
+        "b\"syntax-missing-provide\"",
+        "b\"syntax-missing-providx\""
+      ],
+      [
+        "b\"syntax-resource-pages-for\"",
+        "b\"syntax-resource-pages-fox\""
+      ],
+      [
+        "if cs_norm_len(a:, x: jobs)!=0: cs_norm_push(edit a:, x: groups",
+        "if cs_norm_len(a:, x: jobs)==0: cs_norm_push(edit a:, x: groups"
+      ],
+      [
+        "b\"syntax-no-slot\"",
+        "b\"syntax-no-slox\""
       ]
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "seed_count": 26
+  },
+  "rung3": {
+    "command": "cargo test --offline --locked -p contract-syntax -p contract-validate",
+    "syntax": 167,
+    "inline": 17,
+    "observed_inline": [
+      "inline::tests::a_forwarded_argument_shares_its_repeated_prop_reads",
+      "inline::tests::a_repeated_computed_prop_is_evaluated_once_per_binding",
+      "inline::tests::a_shared_derive_is_evaluated_exactly_where_its_readers_evaluated_it",
+      "inline::tests::a_tab_panel_is_one_arm_in_both_expansions",
+      "inline::tests::an_inject_read_twice_in_one_binding_is_evaluated_once",
+      "inline::tests::calls_without_locals_keep_later_parameters_and_bindings_numbered",
+      "inline::tests::expansion_refuses_a_file_without_a_component",
+      "inline::tests::gated_device_fact_is_lifted_per_instance_and_hoisted_refreshes_rewrite",
+      "inline::tests::paginated_child_binders_cannot_capture_parent_arguments",
+      "inline::tests::prop_sharing_keeps_handlers_and_clock_readers_inline",
+      "inline::tests::route_screens_and_their_subsections_refuse_visit_owned_pages",
+      "inline::tests::seeded_a_match_builds_gates_only_for_arms_that_can_mount_an_instance",
+      "inline::tests::sharing_past_the_placement_budget_is_refused_not_dropped"
+    ],
+    "bypass_outlet": "rejected",
+    "dependent": 1,
+    "binaries": [
+      49,
+      4,
+      93,
+      8,
+      4,
+      3,
+      6,
+      0,
+      1,
+      0,
+      0
+    ],
+    "inline_without_observed_call": [
+      "inline::tests::a_renamed_expression_let_preserves_call_heads_and_renames_value_references",
+      "inline::tests::a_statement_let_is_renamed_apart_from_a_replacement_for_the_rest_of_its_block",
+      "inline::tests::shared_prop_reads_preserve_substitution_under_branches_and_binders",
+      "inline::tests::substitution_never_captures_a_replacements_free_name"
+    ],
+    "observed_ops": [
+      3,
+      16,
+      17,
+      23,
+      24,
+      25,
+      29,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      39,
+      40,
+      43,
+      44,
+      47,
+      48,
+      49,
+      56,
+      57,
+      58,
+      59,
+      60,
+      63,
+      64,
+      65,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      76
     ]
   }
 }

@@ -12,3 +12,4 @@ metadata.lsrk	59	<	<=	A specifier starting at byte zero has an empty preceding s
 publish_warnings.lsrk	19	>	>=	When source equals modules.len, the remaining length is zero, already refused by the following less-than-eight guard.
 publish_warnings.lsrk	53	<	<=	Kind 3 always enters the child branch above. The comparison in the other branch sees only kinds outside 3 through 5.
 walk_statements.lsrk	19	depth==0	false	Each row i is already reachable when validated because i is below the prior end. Children form disjoint ranges ending at the row count, so depth cannot be zero before the final pop.
+collect.lsrk	13	<	<=	A zero result emits no rows. The loop is empty, both cursor assignments store their prior values and both paths return zero.

@@ -303,7 +303,7 @@ def main(mode):
     site_rows=[r for r in rows if r[0] in ('site','sha')]
     if mode!='quick' or sys.argv[-1]=='sites':
         replay('sites',join.sites,site_tests.generate(site_rows),len(site_rows),
-               [('s[0]>8','s[0]>7'),('+72)>>6','+71)>>6'),('end-pos!=33','end-pos!=32'),
+               [('s[0]>8','s[0]>7'),('as_u64(data.len)+72)>>6','as_u64(data.len)+71)>>6'),('end-pos!=33','end-pos!=32'),
                 ('if s[i]==92','if s[i]==93'),('file=j','file=used'),('id<as_u64(decl)','id<=as_u64(decl)'),
                 ('return 3\n\tlet end=data.len','return 2\n\tlet end=data.len')],mode=='quick')
     if mode=='quick' and sys.argv[-1]=='sites': return

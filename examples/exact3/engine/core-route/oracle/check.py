@@ -57,19 +57,10 @@ def join():
     for stem in Path('order').read_text().split():
         code=Path(stem+'.lsrk').read_text()
         if stem.startswith('vendor/'):
-            # Keep the imported snapshot byte-for-byte. On this compiler
-            # the original guards would precede the invariant in lowering.
-            loops={
-                'vendor/route/codec': ('h[5]==0','depth<=128','h[5]!=0'),
-                'vendor/route/index': ('rtLen(a: todo, h: h)>=2 and h[5]==0','best>=0','rtLen(a: todo, h: h)<2 or h[5]!=0'),
-                'vendor/route/table': ('h[5]==0','row>=0','h[5]!=0'),
-            }
-            if stem in loops:
-                guard,bound,stop=loops[stem]
-                old=f'while {guard}:\n    invariant {bound}'
-                assert code.count(old)==1
-                code=code.replace(old,f'while true:\n    invariant {bound}\n    if {stop}: break')
+            # Keep the imported files byte-for-byte; drop only imports and ABI marks.
             code=re.sub('^(from .*|@export_abi)$','',code,flags=re.M)
+            # Base indents with tabs and location with spaces. One file needs one style.
+            code=re.sub(r'^\t+',lambda m:'  '*len(m[0]),code,flags=re.M)
         parts.append(code)
     return '\n'.join(parts)
 code=join()
@@ -162,6 +153,12 @@ def compile_rs(name,extra=[]):
     run('rustc','--edition=2021','-O',here/f'oracle/{name}.rs',*deps,*extra,'-o',d/name,cwd=rust)
 import integrate
 import grammar
+import entries
+if 'entries' in sys.argv:
+    run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d)
+    integrate.link(d,run)
+    print(json.dumps({k:v for k,v in entries.controls(d,rust,deps,run).items() if k!='rows'},indent=2))
+    sys.exit()
 if 'generated' in sys.argv:
     run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d)
     integrate.link(d,run)
@@ -214,6 +211,7 @@ for seed in seeds:
 evidence=dict(reference=reference,compiler=pin,rustc=rustc,compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=test_count,seeds=len(seeds),killed=killed),commands=commands)
 integrate.link(d,run)
 evidence['generated']=grammar.compare(d,rust,deps,run)
+evidence['entry_controls']=entries.controls(d,rust,deps,run)
 if wasm:
     run(laser,'build',test,'--release','--lean','--target=wasm32','-o',d/'suite.wasm')
     evidence['wasm']=int(run('node','oracle/wasm.js',d/'suite.wasm'))

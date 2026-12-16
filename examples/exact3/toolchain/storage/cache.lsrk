@@ -1,14 +1,26 @@
-// Compare byte length, only the execute bits, mtime, ctime and identity.
-// Preserve nanoseconds and signed time bits in adjacent words.
+from "types.lsrk" import XtcStamp
+
+// Each comparison has two identity slots. A device/inode pair repeated
+// in the same comparison resolves to the first slot. Only the execute
+// predicate survives mode normalization, just as in cache::fast.
+fn xtc_cache_row(v: Slice[u64], id: u32) -> XtcStamp:
+	requires id>0
+	var mode: u32=0
+	if (v[1]&73)!=0: mode=1
+	return xtc_stamp_make(name: 1,identity: id,size: v[0],modified: as_i64(v[2]),changed: as_i64(v[4]),mode:)
+
+fn xtc_cache_nanos(v: Slice[u64]) -> XtcStampNanos:
+	return xtc_stamp_nanos_make(modified_ns: as_i64(v[3]),changed_ns: as_i64(v[5]))
+
 @export_abi
 pub fn xtc_cache_stamp(held, pinned: Slice[u64]) -> bool:
 	facets no_gc, fuel
 	if held.len!=8 or pinned.len!=8: return false
-	for i in 0..<8:
-		if i==1:
-			if ((held[i]&0x49)!=0)!=((pinned[i]&0x49)!=0): return false
-		else if held[i]!=pinned[i]: return false
-	return true
+	var id: u32=1
+	if held[6]!=pinned[6] or held[7]!=pinned[7]: id=2
+	let a=xtc_cache_row(v: held,id: 1)
+	let b=xtc_cache_row(v: pinned,id:)
+	return xtc_stamp_equal(a:,b:,x: xtc_cache_nanos(held),y: xtc_cache_nanos(pinned))
 
 @export_abi
 pub fn xtc_cache_stale(name: Slice[u8], elapsed: u64, valid: bool) -> bool:

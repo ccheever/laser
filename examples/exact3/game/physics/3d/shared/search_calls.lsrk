@@ -1,0 +1,49 @@
+// Join with search/cache.lsrk. Each substep owns one 192-word
+// buffer. Carried pairs and uncached indices always require a probe.
+pub fn p3_cache_begin(edit words: Slice[u32]) -> bool:
+	facets fuel
+	return p3_clear_init(edit state: words)
+
+pub fn p3_cache_probe(words: Slice[u32], sweep, a, b: u64, carried_a, carried_b: bool) -> u32:
+	requires words.len>=192
+	let tag=p3_clear_tag(state: words, sweep:, a:, b:, carried_a:, carried_b:)
+	if p3_is_clear(state: words, sweep:, tag:): return 0
+	return 1
+
+pub fn p3_cache_certify(edit words: Slice[u32], sweep, a, b: u64, carried_a, carried_b: bool, limit: f32) -> bool:
+	requires words.len>=192
+	if limit!=f32_from_bits(0x7f800000): return false
+	let tag=p3_clear_tag(state: words, sweep:, a:, b:, carried_a:, carried_b:)
+	return p3_mark_clear(edit state: words, sweep:, tag:)
+
+pub fn p3_cache_changed(edit words: Slice[u32], body: u64) -> u32:
+	requires words.len>=192
+	return p3_clear_touch(edit state: words, index: body)
+
+pub fn p3_cache_reset(edit words: Slice[u32]) -> bool:
+	facets fuel
+	return p3_clear_invalidate(edit state: words)
+
+// Search asks pair_at for clock + (time + dt). A next-plane probe
+// already has the final pair and reuses it for every trial.
+pub record P3EndAt:
+	reuse: bool
+	at: f32
+
+fn p3_pair_time(clock, time, dt: f32) -> f32:
+	return clock+(time+dt)
+
+fn p3_last_time(clock, time, dt: f32) -> f32:
+	return clock
+
+fn p3_end_apply(clock, time, dt: f32, endpoint: fn(clock: f32, time: f32, dt: f32) -> f32) -> f32:
+	return endpoint(clock:, time:, dt:)
+
+pub fn p3_end_at(last: bool, clock, time, dt: f32) -> P3EndAt:
+	if last: return P3EndAt(reuse: true, at: p3_end_apply(clock:, time:, dt:, endpoint: p3_last_time))
+	return P3EndAt(reuse: false, at: p3_end_apply(clock:, time:, dt:, endpoint: p3_pair_time))
+
+// The two body errors are sampled at the same requested h.
+// Preserve the scalar summation order in the source closure.
+pub fn p3_plane_sample(snap, first, second: f32) -> f32:
+	return (snap+first)+second

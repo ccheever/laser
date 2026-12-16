@@ -26,6 +26,9 @@
   ],
   "ignored": 44,
   "filtered": 0,
+  "diagnostic": "error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again",
   "producer_cases": 293,
-  "diagnostic": "error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again"
+  "stock_exit": 101,
+  "matching_outcomes": 399,
+  "outcomes_sha256": "52ce4714edea3c38b6734de7e3f357376c533b0d11d47c7c95c932384f75fc14"
 }

@@ -1,0 +1,76 @@
+from "shared.lsrk" import CliElement, CliSpan
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_digits
+from "text.lsrk" import base_validate
+
+const CLI_SYM_NONE: u32=4294967295
+
+record CliSymbolWriter:
+	pos: u32
+	status: i64
+
+fn cli_sym_put(edit w: CliSymbolWriter, edit dst: Slice[u8], s: Slice[u8]) -> unit:
+	facets fuel
+	if w.status!=0: return
+	if s.len>dst.len-w.pos:
+		w.status=-1
+		return
+	for i in 0..<s.len:
+		dst[w.pos+i]=s[i]
+	w.pos+=s.len
+
+fn cli_sym_advance(edit w: CliSymbolWriter, n: i64) -> unit:
+	if n<0:
+		w.status=n
+	else:
+		w.pos+=as_u32(n)
+
+fn cli_sym_num(edit w: CliSymbolWriter, edit dst: Slice[u8], x: u32) -> unit:
+	facets fuel
+	if w.status!=0: return
+	let n=base_digits(bits: as_u64(x), is_signed: false, edit dst: dst.tail_mut(w.pos))
+	cli_sym_advance(edit w:, n:)
+
+// Text IDs address a u32 byte length and that many UTF-8 bytes.
+fn cli_sym_fits(p: Slice[u8], id: u32) -> bool:
+	if id>p.len or p.len-id<4: return false
+	return p.read_u32_le(id)<=p.len-id-4
+
+fn cli_sym_text(edit w: CliSymbolWriter, edit dst: Slice[u8], p: Slice[u8], id: u32, raw: bool) -> unit:
+	facets fuel
+	if w.status!=0: return
+	if not cli_sym_fits(p:, id:):
+		w.status=-2
+		return
+	let s=p.tail(id+4).take(p.read_u32_le(id))
+	if raw:
+		if base_validate(s)!=as_u64(s.len):
+			w.status=-2
+			return
+		cli_sym_put(edit w:, edit dst:, s:)
+	else:
+		let n=base_quote(s:, edit dst: dst.tail_mut(w.pos))
+		cli_sym_advance(edit w:, n:)
+
+fn cli_sym_quote(edit w: CliSymbolWriter, edit dst: Slice[u8], p: Slice[u8], id: u32) -> unit:
+	facets fuel
+	cli_sym_text(edit w:, edit dst:, p:, id:, raw: false)
+
+fn cli_sym_length(w: CliSymbolWriter) -> i64:
+	if w.status!=0: return w.status
+	return as_i64(w.pos)
+
+fn cli_sym_span(p: Slice[u8], at: u32) -> CliSpan:
+	return CliSpan(line: p.read_u32_le(at), col: p.read_u32_le(at+4), end_col: p.read_u32_le(at+8), source_id: p.read_u32_le(at+12), expression: CLI_SYM_NONE)
+
+fn cli_sym_same(a, b: CliSpan) -> bool:
+	return a.line==b.line and a.col==b.col and a.end_col==b.end_col and a.source_id==b.source_id
+
+fn cli_sym_place(edit w: CliSymbolWriter, edit dst: Slice[u8], span: CliSpan) -> unit:
+	facets fuel
+	cli_sym_put(edit w:, edit dst:, s: b"{\"col\":")
+	cli_sym_num(edit w:, edit dst:, x: span.col)
+	cli_sym_put(edit w:, edit dst:, s: b",\"end_col\":")
+	cli_sym_num(edit w:, edit dst:, x: span.end_col)
+	cli_sym_put(edit w:, edit dst:, s: b",\"line\":")
+	cli_sym_num(edit w:, edit dst:, x: span.line)

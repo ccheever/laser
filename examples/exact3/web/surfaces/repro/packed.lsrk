@@ -1,0 +1,7 @@
+// A single descriptor cannot represent two parts whose sum is 2^32.
+// Production needs a paged table to address such fields across calls.
+pub fn web_surfaces_repro_packed(a, b: u32) -> u64:
+	return as_u64(a+b)
+
+pub fn test_web_surfaces_packed_limit() -> bool:
+	return web_surfaces_repro_packed(a: 0xffffffff, b: 1)==0x100000000

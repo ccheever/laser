@@ -1,5 +1,4 @@
 """Replace sizing.rs and lend it the K placement owner in a disposable tree."""
-import json
 import shutil
 import subprocess
 import sys
@@ -13,40 +12,31 @@ def lead(code, *args, cwd=GRID):
                           cwd=cwd,check=True,capture_output=True,text=True).stdout
 
 def placement_libraries(run, laser, work, pin):
-    # The place group stages its exported functions and cells owner. The lead's
-    # assembly adds the coverage loan (shared/coverage.lsrk, shared/lookup.lsrk)
-    # to that owner. Both are rebuilt from the committed K on every run.
+    # The place group builds its exported functions and its cells owner, which
+    # already joins the coverage loan (shared/coverage.lsrk, shared/lookup.lsrk).
+    # Both are rebuilt from the committed K on every run and used as published.
+    import hashlib
     stage=work/"place_abi"
     stage.mkdir()
     run("./check.sh","build",cwd=GRID/"place",env_extra=dict(GRID_STAGE=str(stage),K_PIN=pin))
-    # The generated binding is named after the source file.
-    (work/"covered").mkdir()
-    src=work/"covered"/"cells.lsrk"
-    src.write_text(lead("import seams; sys.stdout.write(seams.covered_cells())"))
-    report=json.loads(run(laser,"build",src,"--owner","GdPlacementCells","--release","--lean",
-                          "--emit-abi",stage,"--static-lib",stage/"libcells.a","--json"))
-    assert report["owner"]=="GdPlacementCells" and report["verification_mode"]=="lean4"
     assert "fn r#coverage(" in (stage/"cells.rs").read_text()
-    sites=report["lean_ir"]
-    return stage,dict(approved=sites["approved"],residual=sites["total"]-sites["approved"])
-
-SEAM_FLAGS='''        placement.coverage = core::array::from_fn(|axis| {
-            style.grid_container.auto_repeat[axis]
-                .as_ref()
-                .filter(|r| r.fit)
-                .map(|_| BTreeMap::new())
-        });
-'''
-SEAM_READ="let coverage = self.placement.as_ref().unwrap().coverage[axis].as_ref();"
+    return stage,{name:hashlib.sha256((stage/name).read_bytes()).hexdigest()
+                  for name in ("cells.rs","libcells.a","place.rs","libplace.a")}
 
 def overlay(rust, abi, work, place):
     dst=work/"overlay"
+    # The place group's overlay installs its placement and repeat adapters and
+    # applies the coverage migration to the frame and the stock sizing module
+    # once. Sizing then replaces that module and touches nothing else.
     lead("from integration import overlay; from pathlib import Path; "
          "overlay(*map(Path,sys.argv[1:4]),['repeat.rs','placement.rs'])",rust,place,work,cwd=GRID/"place")
     assert dst.is_dir()
     grid=dst/"layout/grid"
-    lead("import seams; from pathlib import Path; p=Path(sys.argv[1]); p.write_text(seams.placement(p.read_text()))",
-         grid/"src/placement.rs")
+    frame=(grid/"src/lib.rs").read_text()
+    assert frame.count("placement.repeat_flags |= 4 << axis;")==1
+    assert frame.count("let coverage = self.placement.as_ref().unwrap();")==1
+    migrated=(grid/"src/sizing.rs").read_text()
+    assert "coverage: &crate::placement::Placement," in migrated and "BTreeMap" not in migrated
     shutil.copyfile("oracle/adapter/sizing.rs",grid/"src/sizing.rs")
     native=grid/"sizing_bindings"
     native.mkdir()
@@ -63,13 +53,8 @@ def overlay(rust, abi, work, place):
         text=file.read_text()
         assert text.count(old)==1, old
         file.write_text(text.replace(old,new))
-    # The frame records which axes collapse auto-fit tracks and lends the
-    # placement owner to sizing. No coverage map remains in Rust.
-    replace(grid/"src/lib.rs",SEAM_FLAGS,'''        placement.repeat_flags = (0..2)
-            .filter(|&axis| style.grid_container.auto_repeat[axis].as_ref().is_some_and(|r| r.fit))
-            .fold(0, |flags, axis| flags | 4 << axis);
-''')
-    replace(grid/"src/lib.rs",SEAM_READ,"let coverage = self.placement.as_ref().unwrap();")
+    # No coverage map remains in Rust: not in the frame, the placement adapter
+    # or sizing.
     for name in ("lib","placement","sizing"):
         code=(grid/"src"/(name+".rs")).read_text()
         assert "coverage: [Option<BTreeMap" not in code and ".coverage[" not in code, name

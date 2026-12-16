@@ -17,45 +17,9 @@ fn play(
     for op in program {
         let mut label = |i: usize| *labels[i].get_or_insert_with(|| asm.label());
         match op {
-            b'T' => {
-                asm.bool(true);
-            }
-            b'F' => {
-                asm.bool(false);
-            }
-            b'!' => {
-                asm.simple(Opcode::Not);
-            }
-            b'=' => {
-                asm.simple(Opcode::Eq);
-            }
             b's' => load(l, asm, scope, locals)?,
-            b'v' | b'l' => {
-                asm.str(l.b.str(string.next().unwrap()));
-            }
-            b'z' => {
-                asm.field(0);
-            }
             b'g' => {
                 expr::compile(l, asm, gate.unwrap(), scope, locals)?;
-            }
-            b'P' => {
-                asm.pending_resource(l.resources[index]);
-            }
-            b'D' => {
-                asm.failed_resource(l.resources[index]);
-            }
-            b'M' => {
-                asm.pending_mutation(l.mutations[index]);
-            }
-            b'R' => {
-                asm.failed_mutation(l.mutations[index]);
-            }
-            b'S' => {
-                asm.load_slot(l.mutation_slots[index]);
-            }
-            b'-' => {
-                asm.simple(Opcode::Pop);
             }
             b'?' => {
                 let id = label(0);
@@ -77,20 +41,21 @@ fn play(
                 let id = label((op - b'a') as usize);
                 asm.place(id);
             }
-            b'U' => {
-                asm.simple(Opcode::Unwrap);
-            }
             b'Z' => crate::tagged_enums::emit_zero(l, asm, ty)?,
-            b'i' => {
-                asm.field(field);
+            _ => {
+                let operand=match op {
+                    b'v'|b'l'=>l.b.str(string.next().unwrap()).0,
+                    b'P'|b'D'|b'r'=>l.resources[index].0,
+                    b'M'|b'R'|b'm'=>l.mutations[index].0,
+                    b'S'=>l.mutation_slots[index].0,
+                    b'i'=>u32::from(field),
+                    _=>0,
+                };
+                let mut bytes=[0;5];
+                let n=cl_ffi::cl_match_leaf(*op,operand,&mut bytes).unwrap();
+                assert!(n>0 && n as usize<=bytes.len());
+                asm.attribute_append(&bytes[..n as usize]);
             }
-            b'r' => {
-                asm.failure_resource(l.resources[index]);
-            }
-            b'm' => {
-                asm.failure_mutation(l.mutations[index]);
-            }
-            _ => panic!("invalid K assembly request"),
         }
     }
     Ok(())

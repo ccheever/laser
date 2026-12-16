@@ -66,8 +66,13 @@ c=read('command')
 c=c[:c.index('/// The first sample of a tick')]+bridge('stream')+'\n'+c[c.index('pub struct Commands;'):]
 c=method(c,'of','''let mut pair=[0;2];
 match owner {
-    Owner::Entity(e)=>k::ga_voice_key(false,rows::pack(*e),0,0,&[],&mut pair),
-    Owner::Instance{scope,key}=>k::ga_voice_key(true,0,scope.0 as _,scope.1 as _,key,&mut pair)
+    Owner::Entity(e)=>k::ga_voice_key(false,rows::pack(*e),&mut pair),
+    Owner::Instance{scope,key}=>{
+        // K hashes the key in parts, so no key length is held in 32 bits.
+        let mut v=k::ga_key_begin(scope.0 as _,scope.1 as _,key.len() as u64).unwrap();
+        for part in key.chunks(1<<30) { v=k::ga_key_part(&v,part).unwrap(); }
+        k::ga_voice_key(true,k::ga_key_end(&v).unwrap(),&mut pair)
+    }
 }.unwrap();
 match pair[0] {0=>Self::Entity(rows::entity(pair[1])),1=>Self::Instance(pair[1]),_=>unreachable!()}''')
 c=method(c,'from_looks','pull(looks,Some(since),read,None,&[],None).0')

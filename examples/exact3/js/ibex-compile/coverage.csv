@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/ibex-compile/src/lib.rs,167,src,partial,1,prelude.lsrk,App admission faults only. External compiler unresolved.
+js/ibex-compile/src/lib.rs,167,src,partial,3,prelude.lsrk lib.lsrk ibc.lsrk function.lsrk template.lsrk,Admission and lookup plus compact single-module bytecode including selected functions. General compilation pending.

@@ -1,3 +1,6 @@
+from "publication.lsrk" import ClRegionReceipt, cl_publication_region, cl_publication_reply
+from "records.lsrk" import PlanAsm, PlanCode
+from "asm.lsrk" import plan_asm_new, plan_asm_bool, plan_asm_failed_mutation, plan_asm_failed_resource, plan_asm_failure_mutation, plan_asm_failure_resource, plan_asm_field, plan_asm_load_slot, plan_asm_pending_mutation, plan_asm_pending_resource, plan_asm_simple, plan_asm_str
 from "inferred.lsrk" import ct_ty_create, ct_ty_intern
 from "lexical.lsrk" import ct_scope_create
 from "scope_walk.lsrk" import ClScopeWalk, ClWalkFrame, cl_walk_open, cl_walk_step, cl_walk_resolve
@@ -303,3 +306,55 @@ pub fn cl_attributes_reads(events,name: Slice[u8],edit scopes: Slice[u32],edit b
     p=cl_tags_after(a:events,p:)
   if stack.len!=0 or walk.scope!=0: return CL_NONE
   return n
+
+// The active assembler retains branch patches across calls to child
+// expressions. Borrow the resolved Plan operand for each leaf.
+fn cl_attributes_leaf(state: PlanAsm,edit dst: Arena[u8],op: u8,operand: u32) -> bool:
+  facets fuel
+  if op==84: return plan_asm_bool(state:,edit dst:,value:true)
+  if op==70: return plan_asm_bool(state:,edit dst:,value:false)
+  if op==118: return plan_asm_str(state:,edit dst:,value:operand)
+  if op==108: return plan_asm_str(state:,edit dst:,value:operand)
+  if op==122: return plan_asm_field(state:,edit dst:,value:0)
+  if op==105: return plan_asm_field(state:,edit dst:,value:operand)
+  if op==80: return plan_asm_pending_resource(state:,edit dst:,value:operand)
+  if op==68: return plan_asm_failed_resource(state:,edit dst:,value:operand)
+  if op==77: return plan_asm_pending_mutation(state:,edit dst:,value:operand)
+  if op==82: return plan_asm_failed_mutation(state:,edit dst:,value:operand)
+  if op==83: return plan_asm_load_slot(state:,edit dst:,value:operand)
+  if op==109: return plan_asm_failure_mutation(state:,edit dst:,value:operand)
+  if op==114: return plan_asm_failure_resource(state:,edit dst:,value:operand)
+  if op==33: return plan_asm_simple(state:,edit dst:,op:27)
+  if op==61: return plan_asm_simple(state:,edit dst:,op:21)
+  if op==45: return plan_asm_simple(state:,edit dst:,op:36)
+  if op==85: return plan_asm_simple(state:,edit dst:,op:32)
+  return false
+
+@export_abi
+pub fn cl_match_leaf(op: u8,operand: u32,edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var bytes: Arena[u8]=arena_new(0)
+  if not cl_attributes_leaf(state:plan_asm_new(),edit dst:bytes,op:,operand:): return CL_NONE
+  if bytes.len>dst.len: return CL_NONE
+  for i in 0..<bytes.len: dst[i]=bytes.at(i)
+  return bytes.len
+
+// One synchronous transaction. Rebuild the private receipt from at
+// most six completed (action, handle) replies without repeating effects.
+// A failed child aborts. Only completion publishes the region and arms.
+@export_abi
+pub fn cl_match_region(builder: u32,sites: bool,replies: Slice[u32],edit result: Slice[u32]) -> u32:
+  facets fuel
+  if builder==CL_NONE or replies.len>12 or replies.len%2!=0 or result.len<6: return CL_NONE
+  var job=cl_publication_region(generation:1,builder:,kind:2,origin:false,sites:,route:false)
+  for i in 0..<replies.len/2:
+    if not cl_publication_reply(edit job:,generation:1,builder:,action:replies[2*i],handle:replies[2*i+1]): return CL_NONE
+  if job.action!=0: return job.action
+  if job.first==CL_NONE or job.second!=job.first+1: return CL_NONE
+  result[0]=job.subject
+  result[1]=job.key
+  result[2]=job.region
+  result[3]=job.site
+  result[4]=job.first
+  result[5]=job.second
+  return 0

@@ -51,16 +51,7 @@ mod k {
     println!("cargo:rustc-link-lib=static=ga");
 }''')
     os.environ['GA_ARCHIVE']=str(work)
-    # Materialize the Rust constant from the committed K bytes.
-    rows=[ast.literal_eval(line.split('=',1)[1]) for line in (root/'keys.lsrk').read_text().splitlines() if line.startswith('const ga_')]
-    codes,names=rows
-    table=''.join(f'    ({code}, "{names[i*12:i*12+12].decode().strip()}"),\n' for i,code in enumerate(codes))
-    (src/'keys.rs').write_text('pub const KEY_TABLE:&[(i32,&str)]=&[\n'+table+'''];
-pub fn android_keycode_to_physical(keycode:i32)->Option<&'static str>{
-    let id=crate::k::ga_key(keycode).unwrap();
-    id.checked_sub(1).map(|i|KEY_TABLE[i as usize].1)
-}
-''')
+    keys(src)
     save=src/'save.rs'
     original=(tree/'game/android/src/save.rs').read_text()
     save.write_text(save.read_text()+original[original.rindex('#[cfg(test)]'):])
@@ -75,6 +66,7 @@ pub fn android_keycode_to_physical(keycode:i32)->Option<&'static str>{
     return stage/'game'
 
 def adapt():
+    product()
     surface()
     carrier()
     hosted()
@@ -98,7 +90,32 @@ def surface():
             _=>unreachable!()
         };
     }''')
-    code=swap(code,'self.attached = true;', 'self.attached=crate::k::ga_surface(self.attached,0,true).unwrap();')
+    a=code.index('    #[cfg(target_os = "android")]\n    fn attach_owner')
+    b=code.index('\n}',a)
+    code=code[:a]+'''
+    fn target(&self,d:&mut PacedVulkanDevice,owner:Option<&Owner>,pixels:[u32;2])->Result<SurfaceId,Refusal>{
+        let q=crate::k::ga_target(cfg!(target_os="android"),owner.is_none(),pixels[0],pixels[1]).unwrap();
+        let id=SurfaceId(q.id);
+        let extent=size([q.width,q.height]);
+        match q.op {
+            #[cfg(not(target_os="android"))]
+            1=>d.offscreen_target(id,extent),
+            #[cfg(target_os="android")]
+            2=>d.attach_android_surface(id,extent,ANDROID_FORMAT,&(self.window)(owner.unwrap())),
+            #[cfg(target_os="android")]
+            3=>d.resize_window(id,extent),
+            _=>unreachable!()
+        }.map_err(Refusal)?;
+        Ok(id)
+    }'''+code[b:]
+    code=body(code,'attach(','''
+        let result=self.target(d,Some(window.owner()),pixels);
+        self.attached=crate::k::ga_surface(self.attached,0,result.is_ok()).unwrap();
+        result''')
+    code=body(code,'resize(','''
+        let result=self.target(d,None,pixels);
+        self.attached=crate::k::ga_surface(self.attached,1,result.is_ok()).unwrap();
+        result.map(drop)''')
     code=body(code,'fits(', 'crate::k::ga_surface(self.attached,2,true).unwrap()')
     code=body(code,'close_lost(', 'self.attached=crate::k::ga_surface(self.attached,3,true).unwrap();')
     path.write_text(code)
@@ -106,10 +123,28 @@ def surface():
 def carrier():
     path=src/'host.rs'
     code=swap(path.read_text(),'saves.last_written().seq.saturating_add(1)','crate::k::ga_sequence(saves.last_written().seq,true).unwrap()')
-    code=swap(code,'self.next_seq += 1;', 'self.next_seq=crate::k::ga_sequence(self.next_seq,false).unwrap();')
-    code=swap(code,'if self.outputs.len() == OUTPUTS {','''let drops=crate::k::ga_output(self.outputs.len() as u32,self.dropped).unwrap();
-        if drops!=self.dropped {''')
-    code=swap(code,'self.dropped += 1;', 'self.dropped=drops;')
+    code=swap(code,'self.next_seq += 1;', '''
+        if self.next_seq==u64::MAX { self.next_seq+=1; }
+        else {self.next_seq=crate::k::ga_sequence(self.next_seq,false).unwrap();}''')
+    code=swap(code,'use std::collections::VecDeque;','')
+    code=swap(code,'outputs: VecDeque<Output>,','outputs: [Option<Output>; OUTPUTS],')
+    code=swap(code,'dropped: u64,','order: crate::k::GaOutputs,')
+    code=swap(code,'outputs: VecDeque::with_capacity(OUTPUTS),','outputs: std::array::from_fn(|_|None),')
+    code=swap(code,'dropped: 0,','order: Default::default(),')
+    code=body(code,'outputs(','''
+        (0..self.order.count).map(|i|{
+            self.outputs[crate::k::ga_slot(self.order,i).unwrap() as usize].as_ref().unwrap()
+        })''')
+    code=body(code,'take_outputs(','''
+        let old=crate::k::ga_drain(&mut self.order).unwrap();
+        (0..old.count).map(|i|{
+            self.outputs[crate::k::ga_slot(old,i).unwrap() as usize].take().unwrap()
+        }).collect()''')
+    code=body(code,'dropped_outputs(', 'self.order.dropped')
+    a=code.index('        if self.outputs.len() == OUTPUTS {')
+    b=code.index('self.outputs.push_back(value);',a)+len('self.outputs.push_back(value);')
+    code=code[:a]+'''        let slot=crate::k::ga_keep(&mut self.order).unwrap();
+        self.outputs[slot as usize]=Some(value);'''+code[b:]
     path.write_text(code)
     path=src/'pump.rs'
     code=swap(path.read_text(),'if self.overflow == 0 {','if !crate::k::ga_overflow(self.overflow as u64).unwrap() {')
@@ -132,10 +167,6 @@ impl Pictured {''')
     code=swap(code,'''edge.edge != Lifecycle::Destroy
                     && (edge.input_ns < at || (!loss && edge.input_ns == at))''',
               '''crate::k::ga_edge(edge.edge == Lifecycle::Destroy,edge.input_ns,at,loss).unwrap()''')
-    code=code.replace('while self.posted < NOTICES {','while crate::k::ga_room(self.posted as u32).unwrap() {')
-    code=swap(code,'if !self.idle() && self.saves == loss {','''let decision=crate::k::ga_flush(self.idle(),self.saves as u64,loss as u64,matches!(value,Posted::Focus{focused:true,..})).unwrap();
-                        if decision==0 {''')
-    code=swap(code,'if matches!(value, Posted::Focus { focused: true, .. }) {','if decision==2 {')
     code=swap(code,'held.shell.end_requested() && !held.ending','crate::k::ga_lease(held.shell.end_requested(),held.ending).unwrap()')
     code=swap(code,'!self.stopped && !self.destroyed && !self.held.is_empty()','crate::k::ga_drive(self.stopped,self.destroyed,!self.held.is_empty()).unwrap()')
     a=code.index('            let deadline = match next')
@@ -196,18 +227,18 @@ def hosted():
     code=swap(code,'device as u32, Pad::Left','crate::k::ga_device(device,true).unwrap(), Pad::Left')
     code=code.replace('device.max(0) as u32','crate::k::ga_device(device,false).unwrap()')
     code=swap(code,'Pad::standard_axis(axis, value)','Pad::Axis(axis,f32::from_bits(crate::k::ga_axis(axis as u32,value.to_bits()).unwrap()))')
-    code=swap(code,'capacity.max(1)','crate::k::ga_ring(capacity as u64,0).unwrap().capacity as usize')
-    code=swap(code,'let at = (ring.written % ring.capacity as u64) as usize;','''let request=crate::k::ga_ring(ring.capacity as u64,ring.written).unwrap();
-        let at=request.slot as usize;''')
-    code=swap(code,'if at < ring.slots.len() {','if request.overwrite {')
-    code=swap(code,'(ring.written % ring.capacity as u64) as usize','crate::k::ga_ring(ring.capacity as u64,ring.written).unwrap().slot as usize')
-    code=swap(code,'ring.written - ring.slots.len() as u64','crate::k::ga_ring(ring.capacity as u64,ring.written).unwrap().lost')
+    a=code.index('struct Ring<T>')
+    b=code.index('impl Readings {',a)
+    code=code[:a]+(here/'ring.in').read_text()+code[b:]
+    code=swap(code,'self.readings.0.borrow().written','self.readings.0.borrow().history.written')
     code=swap(code,'!out.commands.is_empty() || answer.picture.is_some()','crate::k::ga_observe(!out.commands.is_empty(),answer.picture.is_some()).unwrap()')
     path.write_text(code)
 
 def readings():
     path=src/'readings.rs'
     code=path.read_text()
+    code=swap(code,'format!("{game}.ticks")','crate::save::leaf(game,25,Default::default())')
+    code=swap(code,'format!("{game}.readings")','crate::save::leaf(game,26,Default::default())')
     flag='any(feature = "readings", all(test, target_os = "linux"))'
     code=swap(code,'if named.len() > NAMED {', f'''let decision=crate::k::ga_readings(named.len() as u64,cfg!({flag})).unwrap();
         if decision==1 {{''')
@@ -226,6 +257,9 @@ def readings():
             5=>Err(Refusal(format!("{n} ticks named; fix: name at most {NAMED}"))),
             _=>unreachable!()
         }'''+code[b+len('        Self::new(named)'):]
+    code=swap(code,"""                if sample.hash.is_some() {
+                    hashes.push(sample);
+                }""", "                hashes.append(sample,true);")
     code=body(code,'text(','''
     let mut text=String::new();
     let mut emit=|kind,a,b,c,present|{
@@ -282,21 +316,42 @@ def counters(code):
         self.state=crate::k::ga_carrier(&self.state,op).unwrap();
     }
     /// `api_level` chooses''')
-    for old,new in [
-        ('self.destroyed = true;\n                self.saves += 1;', 'self.charge(3);'),
-        ('self.next += 1;', 'self.charge(1);'),
-        ('self.saves += 1;', 'self.charge(2);'),
-        ('self.posted += 1;', 'self.charge(4);'),
-        ('self.dropped += 1;', 'self.charge(5);'),
-        ('self.saves -= loss;', 'if loss!=0 {self.charge(6);}'),
-        ('self.saves -= 1;', 'self.charge(6);'),
-        ('self.saves = 0;', 'self.charge(7);'),
-        ('self.posted = 0;', 'self.charge(8);'),
-        ('self.stopped = false;', 'self.charge(9);'),
-        ('self.stopped = true;', 'self.charge(10);')
-    ]:
-        assert old in code,old
-        code=code.replace(old,new)
+    code=swap(code,'self.next += 1;', 'self.charge(1);')
+    code=swap(code,'self.posted = 0;', 'self.charge(8);')
+    a=code.index('/// One thing for the mount')
+    b=code.index('/// Carries each',a)
+    code=code[:a]+"""use crate::k::{GaNotice,GaDispatch,ga_post,ga_front,ga_finish};
+""" +code[b:]
+    a=code.index('    outbox: VecDeque')
+    b=code.index('    /// Set by every wake',a)
+    code=code[:a]+"""    index: GaDispatch,
+    rows:Vec<GaNotice>,
+    retry:Vec<GaNotice>,
+    pads:Vec<u32>,
+"""+code[b:]
+    a=code.index('            outbox: VecDeque')
+    b=code.index('            woken:',a)
+    code=code[:a]+"""            index: Default::default(),rows:Vec::new(),retry:Vec::new(),pads:Vec::new(),
+"""+code[b:]
+    a=code.index('    /// Moves the adapter')
+    b=code.index('    /// The batch',a)
+    code=code[:a]+(here/'dispatch.in').read_text()+code[b:]
+    code=swap(code,'self.outbox.len()','(self.index.output.end-self.index.output.first) as usize')
+    code=swap(code,'self.removals.len()','(self.index.retry.end-self.index.retry.first) as usize')
+    code=swap(code,'!self.outbox.is_empty()','self.index.output.first!=self.index.output.end')
+    code=swap(code,'!self.removals.is_empty()','self.index.retry.first!=self.index.retry.end')
+    a=code.index('                self.outbox')
+    b=code.index('            }',a)
+    code=code[:a]+"""                let f=host_facts(derived);
+                let mut row=GaNotice::default();
+                row.op=2;
+                row.item.time=held.id.0;
+                [row.item.x,row.item.y]=f.points;
+                row.scale=f.scale;
+                [row.top,row.right,row.bottom,row.left]=f.safe;
+                self.queue(row);
+"""+code[b:]
+    code=code.replace('use std::collections::{BTreeSet, VecDeque};','').replace('use exact_game_session::Pad;','')
     code=re.sub(r'self\.(next|saves|posted|destroyed|stopped|dropped)\b',r'self.state.\1',code)
     a=code.index('            let Turn::Wait(next) = turn else {')
     b=code.index('            let audio_retry',a)
@@ -312,3 +367,64 @@ def counters(code):
             }
             let Turn::Wait(next)=turn else{unreachable!()};
 '''+code[b:]
+
+def product():
+    path=src/'product.rs'
+    code=path.read_text()
+    for suffix,op in [('shaders',27),('assets',28)]:
+        code=swap(code,'format!("{game}.'+suffix+'")',f'crate::save::leaf(game,{op},Default::default())')
+    a=code.index('    let bundle = bundle(')
+    b=code.index('    let supported =',a)
+    code=code[:a]+'''    let launch_step=|done,kept,opening,ended|
+        crate::k::ga_launch(done,game.hosted_with_assets.is_some(),kept,opening,ended).unwrap();
+    let mut op=launch_step(0,false,false,false);
+    let mut shaders=None;
+    let mut assets=None;
+    let (saves,mounted)=loop {
+        match op {
+            27=>shaders=Some(bundle(&boot,game.name)?),
+            28=>assets=asset_bundle(&boot,game.name)?,
+            1=>break AtomicSaveWriter::open_mount(&boot.files_dir,game.name)?,
+            _=>unreachable!()
+        }
+        op=launch_step(op,false,false,false);
+    };
+    let bundle=shaders.unwrap();
+'''+code[b:]
+    code=swap(code,'''    if mounted.kept.is_some() {
+        pump = pump.restoring();
+    }''','''    op=launch_step(op,mounted.kept.is_some(),false,false);
+    if op==2 {
+        pump=pump.restoring();
+        op=launch_step(op,false,false,false);
+    }''')
+    a=code.index('        pump.clear_wake();')
+    b=code.index('    };',a)
+    code=code[:a]+'''        assert_eq!(op,3);
+        pump.clear_wake();
+        let mut batch=frame.drain();
+        let opening=pump.opening(&mut batch)?;
+        let pumped=pump.take(batch)?;
+        pumped.refuse_overflow()?;
+        op=launch_step(op,false,opening.is_some(),pumped.ended);
+        match op {
+            5=>break opening.unwrap(),
+            6=>return Ok(()),
+            4=>pump.park(),
+            _=>unreachable!()
+        }
+        op=launch_step(op,false,false,false);
+'''+code[b:]
+    path.write_text(code)
+
+def keys(src):
+    # Materialize the Rust constant from the committed K bytes.
+    rows=[ast.literal_eval(line.split('=',1)[1]) for line in (root/'keys.lsrk').read_text().splitlines() if line.startswith('const ga_')]
+    codes,names=rows
+    table=''.join(f'    ({code}, "{names[i*12:i*12+12].decode().strip()}"),\n' for i,code in enumerate(codes))
+    (src/'keys.rs').write_text('pub const KEY_TABLE:&[(i32,&str)]=&[\n'+table+'''];
+pub fn android_keycode_to_physical(keycode:i32)->Option<&'static str>{
+    let id=crate::k::ga_key(keycode).unwrap();
+    id.checked_sub(1).map(|i|KEY_TABLE[i as usize].1)
+}
+''')

@@ -2,7 +2,7 @@ import filecmp, instrument, hashlib, os, re, shutil, tempfile, active
 from pathlib import Path
 
 D=Path(os.environ["TMPDIR"])
-root=Path(os.environ["RUST_TREE"])
+root=Path(os.environ["RUST_TREE"]) if os.environ.get("RUST_TREE") else None
 tree=D/"tree"
 web=tree/"web"
 src=web/"src"
@@ -24,6 +24,7 @@ def canonical(answers):
 
 def harvest(run,record):
     reset()
+    os.environ["AUTH_CASES"]=str(D/'auth-cases.jsonl')
     os.environ['WALK_VECTORS']=str(D/'walks.tsv')
     os.environ['ACTIVE_VECTORS']=str(D/'web.tsv')
     os.environ.update(REPLY_OUTPUT=str(D/'rust-reply.bin'), REPLY_COUNTS=str(D/'reference-counts'))
@@ -32,8 +33,12 @@ def harvest(run,record):
         f.write('\n'+Path('oracle/paired.rs').read_text())
         f.write('\n'+Path('oracle/replies.rs').read_text())
         f.write(Path('oracle/harvest.rs').read_text())
+        f.write('\n'+Path('oracle/auth_cases.rs').read_text())
     result=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_active_',cwd=tree)
-    assert '3 passed' in result
+    assert '4 passed' in result
+    data=(D/'auth-cases.jsonl').read_bytes()
+    if record: Path('oracle/auth-cases.jsonl').write_bytes(data)
+    assert data==Path('oracle/auth-cases.jsonl').read_bytes()
     file=Path('oracle/web.tsv')
     answers=canonical((D/'web.tsv').read_bytes())
     assert file.read_bytes()==answers
@@ -41,7 +46,7 @@ def harvest(run,record):
     path=Path('oracle/walks.tsv')
     if record: path.write_bytes(walks)
     assert path.read_bytes()==walks
-    return dict(web=len(answers.splitlines()),walk=len(walks.splitlines()))
+    return dict(auth=len(data.splitlines()),web=len(answers.splitlines()),walk=len(walks.splitlines()))
 
 def install(run):
     reset()
@@ -56,12 +61,23 @@ def install(run):
     out=D/'reference_out'
     out.mkdir(exist_ok=True)
     os.environ.update(OUT_DIR=str(out),RUSTC=shutil.which('rustc'))
+    trace=D/'reference.trace'
+    trace.unlink(missing_ok=True)
+    os.environ['ACTIVE_BUILD_TRACE']=str(trace)
     directives=run(D/'reference',cwd=web)
+    assert not trace.exists(), 'stock reference should fail K call gate'
     original=(out/'reader.wasm').read_bytes()
     (out/'reader.wasm').unlink()
     (out/'libexact_markdown.rlib').unlink()
     assert run(D/'active_build','0',cwd=web)==directives
     assert (out/'reader.wasm').read_bytes()==original
+    counts=dict(row.split() for row in trace.read_text().splitlines())
+    assert int(counts['web_active_build'])==8 and int(counts['web_active_build_payload'])>=4
+    del os.environ['ACTIVE_BUILD_TRACE']
+    (D/'cargo.trace').unlink(missing_ok=True)
+    import build_cases
+    assert build_cases.failures(D,D/'active_build','0')==build_cases.vectors(D)
+    assert build_cases.environment(D,D/'active_build','0')==build_cases.environment(D,D/'reference')
     del os.environ['OUT_DIR']
     (src/'active.rs').write_text(active.adapt((root/'web/src/active.rs').read_text()))
     for name in ['auth.rs','live_replies.rs']:
@@ -70,6 +86,9 @@ def install(run):
 
 def compare_owners(run):
     os.environ.update(REPLY_OUTPUT=str(D/'linked-reply.bin'), REPLY_COUNTS=str(D/'linked-counts'), REPLY_TRACE=str(D/'reply-calls.tsv'))
+    import auth_guard
+    cases,names=auth_guard.branches(root,src)
+    os.environ.update(AUTH_CASES=str(D/'linked-auth.jsonl'), AUTH_TRACE=str(D/'auth-calls.tsv'), AUTH_SWAPS=str(D/'auth-swaps'))
     expected=(D/'rust.tsv').read_bytes()
     os.environ.update(OWNER_OUTPUT=str(D/'linked.tsv'), BYTE_OUTPUT=str(D/'byte-totals'), CALL_OUTPUT=str(D/'calls.tsv'))
     with (src/'auth.rs').open('a') as f:
@@ -79,11 +98,18 @@ def compare_owners(run):
             'std::fs::write(std::env::var_os("CALL_OUTPUT").unwrap(),k::finish()).unwrap(); std::fs::write(std::env::var_os("OWNER_OUTPUT")')
         replies=Path('oracle/replies.rs').read_text().replace('let mut file', 'k::trace(""); let mut file',1)
         replies=replies.replace('    file.flush()', '    std::fs::write(std::env::var_os("REPLY_TRACE").unwrap(),k::finish()).unwrap(); file.flush()')
-        for case in [paired,replies,Path('oracle/bytes.rs').read_text(),Path('oracle/negative.rs').read_text()]:
+        for case in [paired,replies,cases,Path('oracle/bytes.rs').read_text(),Path('oracle/negative.rs').read_text()]:
             f.write('\n'+case)
     result=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_active_',cwd=tree)
     shutil.copyfile('oracle/adapter/auth.rs',src/'auth.rs')
-    assert '4 passed' in result
+    counts=dict(row.split() for row in (D/'cargo.trace').read_text().splitlines())
+    assert int(counts['web_active_build'])==6 and int(counts['web_active_build_payload'])>=3
+    assert '5 passed' in result
+    assert (D/'linked-auth.jsonl').read_bytes()==Path('oracle/auth-cases.jsonl').read_bytes()
+    swaps=(D/'auth-swaps').read_text().splitlines()
+    assert swaps==names
+    trace=(D/'auth-calls.tsv').read_text()
+    assert trace==Path('oracle/auth-calls.tsv').read_text(),trace
     assert filecmp.cmp(D/'rust-reply.bin',D/'linked-reply.bin',shallow=False)
     assert (D/'reference-counts').read_bytes()==(D/'linked-counts').read_bytes()
     accepted,rejected=map(int,(D/'linked-counts').read_text().split())
@@ -99,7 +125,10 @@ def compare_owners(run):
     assert Path('oracle/calls.tsv').read_text()==calls, calls
     ok,bad,words=map(int,(D/'byte-totals').read_text().split())
     assert ok+bad==1000000 and ok and bad
-    return dict(generated=len(expected.splitlines()),sha256=hashlib.sha256(expected).hexdigest(),
+    return dict(build=dict(entries=1,refused=1,stock_trace_absent=True,cargo_build=counts),reader_sha256=hashlib.sha256((D/'webactive.wasm').read_bytes()).hexdigest(),
+                auth=dict(entries=len(names),refused=len(swaps),post_call_changes_detected=len(swaps),substitutions=swaps,
+                    calls={k:int(v) for k,v in (r.split() for r in trace.splitlines())}),
+                generated=len(expected.splitlines()),sha256=hashlib.sha256(expected).hexdigest(),
                 calls=dict((k,int(v)) for k,v in (r.split() for r in calls.splitlines())),
                 replies=dict(accepted=accepted,refused=rejected,generated=1000000,sha256=hashlib.sha256((D/'linked-reply.bin').read_bytes()).hexdigest(),
                     calls=dict((k,int(v)) for k,v in (r.split() for r in replies.splitlines()))),

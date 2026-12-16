@@ -1,9 +1,20 @@
 # Game 3D group integration
 
+## Joined build on aa4e82d684f
+
+The lead fixed the freestanding link in f9cf9aea46. No group needs to
+change its K or a shared layout. Keep using the root entry point for
+each group so its staged copy inherits the bulk-memory setting.
+All 13 published rows remain done. No new group request or unassigned
+row was present at the 19:43 merge. The [clean build receipt](oracle/wasm-build.json)
+covers the integration revision with just the three build files changed
+and the full lane checkout. Run `./check.sh` for the import tests and
+Rust comparison. The build-only command does neither.
+
 ## Shared interface
 
 The 91 shared records and 502 fields remain frozen. All 91 import
-unchanged on 335a4d45. The caller can pass an edited record and
+unchanged on 3214567e. The caller can pass an edited record and
 a mutable slice together. The native, sanitizer, Pilot and Wasm
 checks cover all 91 mutable loans and both material and override
 encoders. See oracle/modules.py for the staged sibling layout.
@@ -201,3 +212,39 @@ updates to its content and frame modules and two additional render-core
 files. The render-core callback type covers deadlines and arrivals in
 that crate. The 3D work and playback records do not own those hooks.
 The delivery and filesystem changes require no 3D adapter change.
+
+## Staffing handoff at 17:05
+
+Commit 07eb7e02b5 opens every group except animation and sets every
+ready field to yes. Each already has a directory and a port. No group
+is waiting for a missing shared record. [The import table](EXPORTS.md#imports-by-group)
+covers every group. The original root path links to the frozen
+schema in shared/ without copying it. The three additional modules are ordered
+by the line totals in SEAMS.tsv. No group needs a local type substitute.
+
+Animation retains the pending integrated checks for model_animated.rs,
+animate_upload.rs and animate.rs. There is no directory-free group to
+claim from the bottom of the list. Rows with a completed implementation
+can return to done after their evidence and ownership checks.
+
+
+## Final assignment check
+
+All three [published operations](SEAMS.tsv) are adopted. No new
+request was present at the 16:53, 17:09 or 17:23 merges. The active
+animation group finished with the playback check. The five groups
+that used the new records closed as their rows passed. The other
+eight already had ports before the staffing handoff. Their ledgers,
+K inputs, current group receipts and source coverage were verified
+before restoring done. Each of the 13 groups has an implementation
+directory. There is no unassigned group left to claim. The remaining
+two test issues are tracked in [BLOCKERS.md](BLOCKERS.md).
+
+## Provider refresh at aa4e82d684
+
+All 13 published groups are done. The 18:39 merge brought no group
+lane or new 3D request. It added eight clips, 58 core, 19 render-core
+and three device files, and changed seven core and two device files
+in the vendor selection. The [before and after inputs](oracle/provider-501.json)
+match for every production and replay unit. The new filesystem walk
+for the CLI has no consumer in this crate.

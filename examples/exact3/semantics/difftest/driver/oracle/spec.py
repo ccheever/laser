@@ -26,17 +26,25 @@ mod stock {
     for file,before,after in fragments(src):
         code+=before.replace('fn hash(', 'pub(super) fn hash(')
         adapters+=after
-    entries=['value','quote','number','hash']
+    import substitute
+    replacements={
+        'value':'stock::value(v)',
+        'quote':'stock::quote(s)',
+        'number':'stock::number(n)',
+        'hash':'stock::hash(seed,text)',
+    }
+    entries=list(replacements)
     for name in entries:
         start=adapters.index('{',adapters.index('fn '+name+'('))+1
         adapters=adapters[:start]+'if bypass("'+name+'"){return Default::default();}'+adapters[start:]
     (work/'rng.rs').write_bytes((src/'rng.rs').read_bytes())
-    (work/'main.rs').write_text(code+'}\n'+adapters+(dest/'probe.rs').read_text())
+    (work/'main.rs').write_text(substitute.instrument(code+'}\n'+adapters+(dest/'probe.rs').read_text(),replacements))
     flags=libraries(run,src,'exact-plan')
     (work/'args').write_text('\n'.join(flags)+'\n')
     run('rustc','--edition=2021','-Cpanic=abort','-O',work/'main.rs','-L',work,'-l','static=unit','@'+str(work/'args'),'-o',work/'ref')
     for fault in entries:
         run(work/'ref',fault,reject=b'assertion `left == right` failed')
+    substitute.check(run,work,entries,info)
     data,count=run(work/'ref').rsplit(b'COUNT ',1)
     count=int(count)
     assert count>=1000000

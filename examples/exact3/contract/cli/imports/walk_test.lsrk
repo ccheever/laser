@@ -1,0 +1,166 @@
+pub fn test_cli_entry_sequence() -> bool:
+	var range: FixedArray[u32,2]=fixed_new()
+	let path=b"ui///./page.contract"
+	if cli_read_relative(path:,cursor: 0,edit range: range.as_mut_slice())!=1: return false
+	if range[0]!=0 or range[1]!=2: return false
+	let cursor=range[1]
+	if cli_read_relative(path:,cursor:,edit range: range.as_mut_slice())!=2: return false
+	if range[0]!=7 or range[1]!=path.len: return false
+	if cli_read_relative(path: b"",cursor: 0,edit range: range.as_mut_slice())!=5: return false
+	if cli_read_relative(path: b".",cursor: 0,edit range: range.as_mut_slice())!=3: return false
+	if cli_read_relative(path: b"..",cursor: 0,edit range: range.as_mut_slice())!=3: return false
+	if cli_read_relative(path: b"./x",cursor: 0,edit range: range.as_mut_slice())!=3: return false
+	if cli_read_relative(path: b"/x",cursor: 0,edit range: range.as_mut_slice())!=3: return false
+	if cli_read_relative(path: b"\xff",cursor: 0,edit range: range.as_mut_slice())!=4: return false
+	if cli_read_relative(path:,cursor: path.len,edit range: range.as_mut_slice())!=5: return false
+	if cli_read_relative(path:,cursor: path.len+1,edit range: range.as_mut_slice())!=0: return false
+	if cli_read_relative(path:,cursor: 0,edit range: range.as_mut_slice().take_mut(1))!=0: return false
+	if cli_read_entry_source(canonical: true,written: true,policy: true)!=1: return false
+	if cli_read_entry_source(canonical: false,written: true,policy: true)!=2: return false
+	if cli_read_entry_source(canonical: false,written: false,policy: true)!=3: return false
+	if cli_read_entry_source(canonical: false,written: false,policy: false)!=4: return false
+	return cli_entry_inside(root: b"/a",path: b"/a/t") and not cli_entry_inside(root: b"/a",path: b"/aa/t")
+
+pub fn test_cli_home_selection() -> bool:
+	if cli_named_home(dir: b"/app",app: b"/app",root: b"",package: false)!=0: return false
+	if cli_named_home(dir: b"/lib/sub",app: b"/app",root: b"/lib",package: true)!=1: return false
+	if cli_named_home(dir: b"/lib",app: b"/lib/demo",root: b"/lib",package: true)!=2: return false
+	if not cli_home_manifest(manifest: b"/lib/package.json",app: b"/app",root: b"/lib",package: true): return false
+	if not cli_home_manifest(manifest: b"/app/p",app: b"/app",root: b"",package: false): return false
+	if cli_home_manifest(manifest: b"/other/p",app: b"/app",root: b"/lib",package: true): return false
+	var bytes: FixedArray[u8,5]=fixed_new()
+	if cli_home(name: b"x",rest: b"a\\b",named: true,edit dst: bytes.as_mut_slice())!=5: return false
+	if not bytes.as_slice().eq_at(0,b"x/a/b"): return false
+	if cli_home(name: b"xy",rest: b"a/b",named: true,edit dst: bytes.as_mut_slice())!= -1: return false
+	if cli_home(name: b"\xff",rest: b"",named: true,edit dst: bytes.as_mut_slice())!= -2: return false
+	if cli_home(name: b"",rest: b"\xff",named: false,edit dst: bytes.as_mut_slice())!= -2: return false
+	return cli_home(name: b"x",rest: b"a/b",named: false,edit dst: bytes.as_mut_slice())==3 and bytes.as_slice().eq_at(0,b"a/b")
+
+pub fn test_cli_import_packages() -> bool:
+	var roots: FixedArray[u32,5]=fixed_new()
+	var kept: FixedArray[u32,3]=fixed_new()
+	roots[1]=2
+	roots[2]=2
+	roots[4]=3
+	if cli_packages(roots: roots.as_slice(),edit kept: kept.as_mut_slice())!=3: return false
+	if kept[0]!=0 or kept[1]!=1 or kept[2]!=4: return false
+	if cli_packages(roots: roots.as_slice(),edit kept: kept.as_mut_slice().take_mut(2))!= -1: return false
+	if cli_import_read(root: b"/x",path: b"/x/y",real: b"",named: false,file: false,exists: false,resolved: false)!=0: return false
+	if cli_import_read(root: b"/x",path: b"/x/y",real: b"",named: true,file: false,exists: false,resolved: false)!=1: return false
+	if cli_import_read(root: b"/x",path: b"/x/y",real: b"/x/z",named: false,file: true,exists: true,resolved: true)!=1: return false
+	if cli_import_read(root: b"/x",path: b"/x/y",real: b"/x/z",named: true,file: true,exists: true,resolved: false)!=2: return false
+	if cli_import_read(root: b"/x",path: b"/x/y",real: b"/xy/z",named: true,file: true,exists: true,resolved: true)!=2: return false
+	if cli_import_read(root: b"/x",path: b"/y",real: b"/x/z",named: true,file: true,exists: true,resolved: true)!=2: return false
+	if not cli_import_namespace_conflict(a: b"@x/ui",b: b"ui"): return false
+	return not cli_import_namespace_conflict(a: b"a",b: b"b")
+
+pub fn test_cli_import_library() -> bool:
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=2
+	ends[1]=6
+	ends[2]=10
+	let roots=b"/x/x/y/x/y"
+	if cli_library_owner(target: b"/x/y/a",roots:,ends: ends.as_slice())!=2: return false
+	if cli_library_owner(target: b"/x/yz",roots:,ends: ends.as_slice())!=0: return false
+	if cli_library_owner(target: b"/y",roots:,ends: ends.as_slice())!= -1: return false
+	ends[2]=11
+	if cli_library_owner(target: b"/x",roots:,ends: ends.as_slice())!= -2: return false
+	ends[2]=5
+	if cli_library_owner(target: b"/x",roots:,ends: ends.as_slice())!= -2: return false
+	ends[2]=9
+	if cli_library_owner(target: b"/x",roots:,ends: ends.as_slice())!= -2: return false
+	if cli_library_target(name: b"lib",used: b"lib/")!=4: return false
+	if cli_library_target(name: b"lib",used: b"lib")!= -2: return false
+	if cli_library_target(name: b"lib",used: b"libx/y")!= -2: return false
+	if cli_library_target(name: b"lib",used: b"../x")!= -1: return false
+	if cli_library_target(name: b"lib",used: b"")!= -2: return false
+	if cli_library_read(private_package: true,design_file: false) or cli_library_read(private_package: false,design_file: true): return false
+	return cli_library_read(private_package: true,design_file: true)
+
+pub fn test_cli_import_helpers() -> bool:
+	var row: FixedArray[u32,6]=fixed_new()
+	if not cli_name_error(id: 1,message: 2,span: 3,edit dst: row.as_mut_slice()): return false
+	if row[0]!=0 or row[1]!=1 or row[2]!=2 or row[3]!=3 or row[4]!=4294967295 or row[5]!=0: return false
+	if cli_name_error(id: 4294967295,message: 2,span: 3,edit dst: row.as_mut_slice()): return false
+	if cli_name_error(id: 1,message: 4294967295,span: 3,edit dst: row.as_mut_slice()): return false
+	if cli_name_error(id: 1,message: 2,span: 4294967295,edit dst: row.as_mut_slice()): return false
+	if cli_name_error(id: 1,message: 2,span: 3,edit dst: row.as_mut_slice().take_mut(5)): return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	var dst: FixedArray[u8,19]=fixed_new()
+	if cli_described(path: b"p",names: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!=19: return false
+	if not dst.as_slice().eq_at(0,b"`use a, b from \"p\"`"): return false
+	if cli_described(path: b"p",names: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice().take_mut(18))!= -1: return false
+	if cli_described(path: b"\xff",names: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if cli_described(path: b"p",names: b"a\xff",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	ends[1]=1
+	if cli_described(path: b"p",names: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	ends[1]=3
+	if cli_described(path: b"p",names: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	ends[1]=0
+	if cli_described(path: b"p",names: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	return not cli_compiler_call(name: b"unknown",stdlib: false) and cli_compiler_call(name: b"unknown",stdlib: true)
+
+pub fn test_cli_import_members() -> bool:
+	var blocks: FixedArray[u32,4]=fixed_new()
+	var parts: FixedArray[u32,8]=fixed_new()
+	var errors: FixedArray[u32,12]=fixed_new()
+	blocks[0]=4294967295
+	blocks[2]=3
+	parts[0]=1
+	parts[2]=1
+	parts[4]=2
+	if cli_prepare_members(blocks: blocks.as_slice(),parts: parts.as_slice(),edit errors: errors.as_mut_slice())!=12: return false
+	if errors[0]!=1 or errors[1]!=1 or errors[2]!=0: return false
+	if errors[3]!=3 or errors[4]!=2 or errors[6]!=2 or errors[7]!=3: return false
+	if errors[9]!=4 or errors[10]!=3: return false
+	if cli_prepare_members(blocks: blocks.as_slice(),parts: parts.as_slice(),edit errors: errors.as_mut_slice().take_mut(11))!= -1: return false
+	if cli_prepare_members(blocks: blocks.as_slice(),parts: parts.as_slice(),edit errors: errors.as_mut_slice().take_mut(8))!= -1: return false
+	if cli_prepare_members(blocks: blocks.as_slice(),parts: parts.as_slice().take(7),edit errors: errors.as_mut_slice())!= -2: return false
+	parts[0]=4
+	if cli_prepare_members(blocks: blocks.as_slice(),parts: parts.as_slice(),edit errors: errors.as_mut_slice())!= -2: return false
+	parts[0]=1
+	if not cli_listed_by(units: 4,links: parts.as_slice(),edit owners: errors.as_mut_slice().take_mut(4)): return false
+	if errors[0]!=0 or errors[1]!=0 or errors[2]!=0 or errors[3]!=4294967295: return false
+	var names: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	if cli_member_duplicate(names: names.as_slice(),sources: ids.as_slice(),edit pair: errors.as_mut_slice())!=0: return false
+	ids[2]=1
+	if cli_member_duplicate(names: names.as_slice(),sources: ids.as_slice(),edit pair: errors.as_mut_slice())!=1: return false
+	if errors[0]!=0 or errors[1]!=2: return false
+	names[2]=3
+	if cli_member_duplicate(names: names.as_slice(),sources: ids.as_slice(),edit pair: errors.as_mut_slice())!= -2: return false
+	return cli_member_deferred(own: false,in_block: true,component: true,if_action: true) and cli_member_deferred(own: false,in_block: false,component: true,if_action: false)
+
+pub fn test_cli_import_graph() -> bool:
+	var ends: FixedArray[u32,4]=fixed_new()
+	var edges: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	ends[0]=2
+	ends[1]=3
+	ends[2]=4
+	ends[3]=4
+	edges[0]=1
+	edges[1]=2
+	edges[2]=3
+	edges[3]=3
+	if cli_import_scopes(ends: ends.as_slice(),edges: edges.as_slice(),edit order: dst.as_mut_slice())!=4: return false
+	if dst[0]!=3 or dst[1]!=1 or dst[2]!=2 or dst[3]!=0: return false
+	if cli_import_scopes(ends: ends.as_slice(),edges: edges.as_slice(),edit order: dst.as_mut_slice().take_mut(3))!= -1: return false
+	if cli_import_reaches(from_unit: 0,to: 3,ends: ends.as_slice(),edges: edges.as_slice())!=1: return false
+	if cli_import_reaches(from_unit: 3,to: 0,ends: ends.as_slice(),edges: edges.as_slice())!=0: return false
+	if cli_import_reaches(from_unit: 4,to: 0,ends: ends.as_slice(),edges: edges.as_slice())!= -2: return false
+	edges[3]=0
+	if cli_import_scopes(ends: ends.as_slice(),edges: edges.as_slice(),edit order: dst.as_mut_slice())!= -4: return false
+	edges[3]=4
+	if cli_import_scopes(ends: ends.as_slice(),edges: edges.as_slice(),edit order: dst.as_mut_slice())!= -2: return false
+	if cli_import_reaches(from_unit: 2,to: 1,ends: ends.as_slice(),edges: edges.as_slice())!= -2: return false
+	ends[3]=3
+	if cli_import_scopes(ends: ends.as_slice(),edges: edges.as_slice(),edit order: dst.as_mut_slice())!= -2: return false
+	ends[3]=5
+	if cli_import_scopes(ends: ends.as_slice(),edges: edges.as_slice(),edit order: dst.as_mut_slice())!= -2: return false
+	if cli_scope_of(present: false,same: false,local: false)!=0: return false
+	if cli_scope_of(present: true,same: true,local: true)!=1: return false
+	if cli_scope_of(present: true,same: false,local: true)!=2: return false
+	return cli_scope_of(present: true,same: false,local: false)==3

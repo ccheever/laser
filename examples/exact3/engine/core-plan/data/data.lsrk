@@ -178,3 +178,40 @@ pub fn cp_session_data_run_due(data: bool, select, due: u32, schedule: bool) -> 
 	if due==3 and data: return 3
 	if data and (select&2)!=0 and schedule and due<=4: return 4
 	return 0
+
+// Ticket kinds are resource, family member and mutation. The plan
+// lends the source at the requested resource or family, if any.
+// High word is the optional single resource. Reject stale descriptors.
+@export_abi
+pub fn cp_session_data_source(kind, index, count, resource_source, mutation_source: u32) -> u64:
+	facets no_gc
+	if kind==2: return (as_u64(CP_DATA_NONE)<<32)|as_u64(mutation_source)
+	if index>=count or kind>1: return 0xffffffffffffffff
+	if kind==1: return (as_u64(CP_DATA_NONE)<<32)|as_u64(resource_source)
+	return (as_u64(index)<<32)|as_u64(resource_source)
+
+// Order of value loans for a stalled queue. Skip absent slots and
+// derives when the provider replies. Resource loans use aggregate
+// first, falling back to the graph. No writes on a bad descriptor.
+@export_abi
+pub fn cp_session_data_basis(owned: Slice[u8], derives, resources: u32, data, book: bool, edit order: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var count=as_u64(derives)
+	if data and book: count+=as_u64(resources)
+	for i in 0..<owned.len:
+		if owned[i]>1: return CP_DATA_NONE
+		if owned[i]==0: count+=1
+	if count>as_u64(order.len) or count>=as_u64(CP_DATA_NONE): return CP_DATA_NONE
+	var n: u32=0
+	for i in 0..<owned.len:
+		if owned[i]==0:
+			order[n]=as_u64(i)
+			n+=1
+	for i in 0..<derives:
+		order[n]=(as_u64(1)<<32)|as_u64(i)
+		n+=1
+	if data and book:
+		for i in 0..<resources:
+			order[n]=(as_u64(2)<<32)|as_u64(i)
+			n+=1
+	return n

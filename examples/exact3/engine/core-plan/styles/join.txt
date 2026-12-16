@@ -1,1 +1,17 @@
 theme.lsrk
+vendor/num/selected.lsrk
+vendor/core/range.lsrk
+vendor/core/selected.lsrk
+literal.lsrk
+family.lsrk
+resolve.lsrk
+computed.lsrk
+field.lsrk
+columns.lsrk
+root_font.lsrk
+splits.lsrk
+translate.lsrk
+vendor/core/vm.lsrk
+vendor/core/intern.lsrk
+vendor/core/compile.lsrk
+scene.lsrk

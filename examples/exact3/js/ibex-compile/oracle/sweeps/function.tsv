@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+function.lsrk	17	1	<	<=	refused	2	for i in old.at..<stop:
+function.lsrk	30	1	>	>=	refused	10	if delta>1:
+function.lsrk	36	1	loc.col<old.col	true	refused	10	if loc.col<old.col: lines[p+1]=as_u8((old.col-loc.col)*2-1)
+function.lsrk	39	1	true	false	refused	9	return true
+function.lsrk	51	1	p==s.len or not jic_name(s[p])	true	refused	12	if p==s.len or not jic_name(s[p]): return p
+function.lsrk	51	1	not	(removed)	refused	7	if p==s.len or not jic_name(s[p]): return p
+function.lsrk	52	1	or	and	refused	20	while p<s.len and (jic_name(s[p]) or (s[p]>=48 and s[p]<=57)): p+=1
+function.lsrk	58	1	>=	>	SURVIVED	10	if s[i]>=128 or s[i]==13: return JIC_EXTERNAL
+function.lsrk	58	1	or	and	refused	6	if s[i]>=128 or s[i]==13: return JIC_EXTERNAL
+function.lsrk	58	1	s[i]>=128 or s[i]==13	true	refused	15	if s[i]>=128 or s[i]==13: return JIC_EXTERNAL
+function.lsrk	61	1	not	(removed)	refused	7	if not jic_eat(s:,edit pos:p,word:b"export function "): return JIC_EXTERNAL
+function.lsrk	64	1	p==begin	false	refused	10	if p==begin: return JIC_EXTERNAL
+function.lsrk	78	1	not	(removed)	refused	18	if not jic_eat(s:,edit pos:p,word:b"{"): return JIC_EXTERNAL
+function.lsrk	87	1	not jic_eat(s:,edit pos:p,word:arg)	true	refused	18	if not jic_eat(s:,edit pos:p,word:arg): return JIC_EXTERNAL
+function.lsrk	88	1	not jic_eat(s:,edit pos:p,word:b"===")	false	refused	8	if not jic_eat(s:,edit pos:p,word:b"==="): return JIC_EXTERNAL
+function.lsrk	89	1	not jic_eat(s:,edit pos:p,word:b"\x22")	false	refused	8	if not jic_eat(s:,edit pos:p,word:b"\x22"): return JIC_EXTERNAL
+function.lsrk	95	1	or	and	refused	7	if hi==lo or hi-lo>254: return JIC_EXTERNAL
+function.lsrk	96	1	not	(removed)	refused	11	if not jic_eat(s:,edit pos:p,word:b"\x22"): return JIC_EXTERNAL
+function.lsrk	98	1	not jic_eat(s:,edit pos:p,word:b"{")	true	refused	10	if not jic_eat(s:,edit pos:p,word:b"{"): return JIC_EXTERNAL
+function.lsrk	100	1	not jic_eat(s:,edit pos:p,word:b"while")	false	refused	11	if not jic_eat(s:,edit pos:p,word:b"while"): return JIC_EXTERNAL
+function.lsrk	102	1	not jic_eat(s:,edit pos:p,word:b"true")	true	refused	13	if not jic_eat(s:,edit pos:p,word:b"true"): return JIC_EXTERNAL
+function.lsrk	104	1	not jic_eat(s:,edit pos:p,word:b"{")	false	refused	13	if not jic_eat(s:,edit pos:p,word:b"{"): return JIC_EXTERNAL
+function.lsrk	106	1	not jic_eat(s:,edit pos:p,word:b"}")	true	refused	7	if not jic_eat(s:,edit pos:p,word:b"}"): return JIC_EXTERNAL
+function.lsrk	107	1	not jic_loc(s:,stop:fnpos,pc:0,edit loc:,edit lines:lines.as_mut_slice())	false	refused	18	if not jic_loc(s:,stop:fnpos,pc:0,edit loc:,edit lines:lines.as_mut_slice()): return JIC_EXTERNAL
+function.lsrk	107	1	not	(removed)	refused	12	if not jic_loc(s:,stop:fnpos,pc:0,edit loc:,edit lines:lines.as_mut_slice()): return JIC_EXTERNAL
+function.lsrk	108	1	not jic_loc(s:,stop:looppos,pc:7,edit loc:,edit lines:lines.as_mut_slice())	true	refused	7	if not jic_loc(s:,stop:looppos,pc:7,edit loc:,edit lines:lines.as_mut_slice()): return JIC_EXTERNAL
+function.lsrk	110	1	not	(removed)	refused	12	if not jic_eat(s:,edit pos:p,word:b"return "): return JIC_EXTERNAL
+function.lsrk	112	1	==	!=	refused	12	if p==s.len or not jic_name(s[p]): return JIC_EXTERNAL
+function.lsrk	112	1	p==s.len or not jic_name(s[p])	false	refused	13	if p==s.len or not jic_name(s[p]): return JIC_EXTERNAL
+function.lsrk	113	1	not jic_eat(s:,edit pos:p,word:arg)	false	refused	9	if not jic_eat(s:,edit pos:p,word:arg): return JIC_EXTERNAL
+function.lsrk	113	1	not jic_eat(s:,edit pos:p,word:arg)	true	refused	7	if not jic_eat(s:,edit pos:p,word:arg): return JIC_EXTERNAL
+function.lsrk	114	1	not jic_eat(s:,edit pos:p,word:b".length")	false	refused	6	if not jic_eat(s:,edit pos:p,word:b".length"): return JIC_EXTERNAL
+function.lsrk	117	1	not	(removed)	refused	8	if not jic_loc(s:,stop:expr,pc:,edit loc:,edit lines:lines.as_mut_slice()): return JIC_EXTERNAL
+function.lsrk	122	1	==	!=	refused	7	if p==s.len or s[p]<50 or s[p]>57: return JIC_EXTERNAL
+function.lsrk	122	1	or	and	refused	7	if p==s.len or s[p]<50 or s[p]>57: return JIC_EXTERNAL
+function.lsrk	128	1	hi!=0	false	refused	11	else if hi!=0: return JIC_EXTERNAL
+function.lsrk	130	1	not jic_eat(s:,edit pos:p,word:b"}")	false	refused	21	if not jic_eat(s:,edit pos:p,word:b"}"): return JIC_EXTERNAL
+function.lsrk	131	1	jic_skip(s:,start:p)!=s.len	true	refused	14	if jic_skip(s:,start:p)!=s.len: return JIC_EXTERNAL
+function.lsrk	131	1	jic_skip(s:,start:p)!=s.len	false	refused	8	if jic_skip(s:,start:p)!=s.len: return JIC_EXTERNAL
+function.lsrk	131	1	!=	==	refused	10	if jic_skip(s:,start:p)!=s.len: return JIC_EXTERNAL

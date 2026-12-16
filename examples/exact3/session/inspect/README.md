@@ -14,16 +14,16 @@ owners in [the session plan](../PLAN.md).
 | Subject::source, check_source, snapshot | ses_inspect_snapshot | Sources retains the immutable tree. Inspection checks the revision before release |
 | describe | ses_inspect_describe | Inspection writes one description into a loan |
 | ask_selection | ses_inspect_answer | Selection owns the mounted node. Inspection accepts a typed result or returns the failure |
-| subject | ses_inspect_subject | Inspection resolves the target or holds the current presented identity |
+| subject | ses_inspect_subject, ses_inspect_present | Inspection resolves the target or holds the current presented identity |
 | select, deselect | ses_select, ses_deselect | Inspection validates target and query. Selection publishes on acceptance |
 | lookup site | ses_inspect_site | Inspection borrows the selected source or requests the published revision |
-| lookup lookup, provenance | ses_lookup, ses_provenance | Inspection parses the place and chooses the carrier or development lookup |
+| lookup lookup, provenance | ses_lookup, ses_provenance, ses_inspect_sites | Inspection parses the place and chooses the carrier or development lookup |
 | Inspection, place, component, chain, styles, instance | SesInspection | Inspection retains the map, exposed names and ordered projections until publication |
-| inspection | ses_inspect_declaration, ses_inspect_binding | Inspection revalidates the publication and matches the declaration before projecting bindings |
-| studio_cli studio | ses_inspect_studio | Inspection validates the verb, arguments, limits and refusal. Studio owns board state |
+| inspection | ses_inspect_mount, ses_inspect_binding | Inspection revalidates the publication and matches the declaration before projecting bindings |
+| studio_cli studio | ses_inspect_studio, ses_inspect_start, ses_inspect_board_id, ses_inspect_pretty | Inspection validates the verb, arguments, limits and refusal. Studio owns board state |
 | studio_cli checkpoint | ses_inspect_checkpoint | Transport retains its checkpoint after the URL read |
-| style read_trace | ses_inspect_read | Inspection chooses the trace request from the host and presented subject |
-| style read | ses_style_read | Inspection holds the trace and token link text while rendering. The caller publishes only a complete answer |
+| style read_trace | ses_inspect_trace_route | Inspection chooses the trace request from the host and presented subject |
+| style read | ses_inspect_visit, ses_style_read | Inspection holds the trace and token link text while rendering. The caller publishes only a complete answer |
 
 All offsets and extents are u32 within the current loan. Wide IDs, revision
 numbers and byte totals stay u64. Synchronous calls retain no pointers.
@@ -36,3 +36,96 @@ Exact3 checkout. The named benchmark for `./check.sh bench` is position
 parsing on the same borrowed UTF-8 corpus. Alternate the first implementation
 over paired rounds, compare every returned coordinate and filename and
 record wall time and memory. This measures the parsing boundary only.
+
+## Implemented ownership
+
+The table describes the intended interface. Four source rows remain partial.
+The executable entry points are in sources.order.
+
+* Selection validates target combinations, finite coordinates and node IDs.
+  It selects named, current and iOS paths, checks eligibility for selected
+  reads and snapshots, checks node and key presence, and writes the address,
+  fallback label and absence, stale and mounted descriptions.
+  Rust still constructs PresentedNode and Subject, runs snapshot verification,
+  converts host answers, publishes JSON and issues the actual requests.
+  The named descriptor and deselect tag have private replay checks.
+* Lookup parses addresses, chooses host routes, checks revisions and caller
+  identity, and formats mounted nodes, provenance and refusals. It validates
+  the binary development table, searches sorted rows in a K arena,
+  selects tied narrowest extents and joins component uses to declarations.
+  SesInspection keeps the ordinal and cardinality of a match. Rust owns
+  Sources, Contract compilation, linked names, design selection, token
+  lookup, component chains, the web fallback and the final JSON map.
+* Studio validates verbs, input combinations, wait and bounds, using the
+  Studio board defaults and the transport checkpoint loan. K selects start
+  or attach, maps refusal codes and indents replies in field order. The Rust
+  client supplies the committed checkpoint, starts or attaches the session,
+  reads files, decodes scenarios and converts replies and diagnostics.
+* Style checks property names against the engine schema, orders near names,
+  selects the trace request, schedules deferred links in a K arena,
+  checks link ranges before the next read and writes origin and selection
+  text. Rust projects typed trace records in preorder, reads files, carries
+  host errors and presents the typed origin and chain in JSON.
+
+The caller owns the input loans and grows a scratch output on -1,
+capping each doubling at u32::MAX. Multi-loan fields larger than 4 GiB
+and oversized aggregate replies still require a streaming interface. Other
+negative results discard the write. The typed adapter creates the loan,
+keeps it live only during the call and drops it on return. The reader
+checks lengths and nested tags. The host supplies strings as UTF-8.
+The schema sources are unchanged under vendor. The two production prefixes
+in schema/ are compared to those originals on every replay. Their two test
+bodies are included in the portable suite under the group prefix.
+
+## Reproduction
+
+Run from this directory with the environment specified in PORTING.md.
+All Cargo invocations use the pinned toolchain offline with the lockfile.
+The full run needs the Rust tree, Node, rustc, Cargo and nm. The K-only
+run needs the K toolchain, Python and Node.
+
+| Command | Result |
+|---|---|
+| `./check.sh` | Verify, compile, compare the stock crate, replay, refuse mutations, link the CLI, run the package and dependent, write evidence.json. A mismatch with stock, a compiler failure or an empty suite fails the check. |
+| `./check.sh stock` | Run the entire stock package with the same temporary directories, write stock.json and return the original Cargo exit. |
+| `./check.sh differential` | Repeat through mutation checks and write only standalone evidence. |
+| `./check.sh k-only` | Verify and replay frozen vectors including Wasm without Exact3 Rust sources. |
+| `./check.sh replay` | Run the three Laser test builds only. |
+| `./check.sh capture` | Deliberately refresh the committed vectors using the pinned Rust tree. |
+| `./sweep.sh 6` | Sample six arithmetic, comparison or control changes per implementation file and compare Wasm with the complete replay. Raw results are under the build target. |
+| `./check.sh bench` | Write bench.json with timings, checksum and peak resident memory. |
+
+The package, dependent, same-length edit and default and ignored CLI
+runs compare totals and failed test names in both builds. Equal failures
+are recorded as failures. Matching stock is insufficient for rung 3.
+
+The Rust adapter check enumerates functions that directly call K and
+includes the helpers for Studio requests and trace traversal. It type
+checks individual negative variants using Cargo's exact rustc arguments.
+One variant restores each Rust body, the other calls the adapter first
+and discards its answer. The reviewed body digest in
+oracle/adapter/entries.json rejects those substitutions even if the
+returned values are equal. This is a source integrity check. The
+separate runtime omission tests in oracle/reference.py perturb the
+generated bindings used by the differential program.
+
+The integration stages session sources and support files under the build
+target. A rustc wrapper redirects the session inputs to that copy.
+The four assigned test files are compared byte for byte with the original.
+The helper and two additional fixtures have hardcoded temporary roots
+redirected to scratch. Keep the full package results separate from
+individual targets and ignored reruns. Each command records its own log.
+
+For a cross-group check, `./check.sh joined` calls the lead's assembler
+and runs only the inspection cases against that full production module
+on all targets. The result goes in joined.json. This uses a default Wasm
+stack. The root driver separately owns the all-group suite.
+
+The separate `./check.sh joined providers` runs the ten-group module
+with Selection, Transport and their prerequisites, excluding Origin
+and downstream consumers. Its results are in providers.json. The older
+joined.json identifies its own group set and predates the Transport change.
+
+The scaffolding includes 680 source lines under oracle/adapter and
+2,383 lines in the other Rust, Python, JavaScript and K harness files,
+excluding vectors and build products. None contributes to ported lines.

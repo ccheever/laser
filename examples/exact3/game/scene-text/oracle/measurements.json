@@ -1,15 +1,15 @@
 {
-  "source_sha256": "0a15152b8503af93892a489edd35f542cd4ec235b5ead8f61d9a0a34ca681f5f",
+  "source_sha256": "e810ac7594c2bb3265534d61acb267662f242f0df1dd1ceba53864e59ed6beee",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "passed": 2,
   "output": [
-    "test checker_bars ... description: 7351 bytes, exported in 98.291\u00b5s, read in 30.791\u00b5s",
-    "Lantern Field's file: 65.5\u00b5s (bar 50 ms)",
-    "10,000 entities (527616 bytes): 23.88675ms (bar 150 ms); 1,250: 2.6595ms",
-    "test resident_times ... check of 5290 bytes, 40 rows: cold 177.964833ms, warm median 238\u00b5s, warm 95th 468.666\u00b5s",
-    "bake of 5290 bytes, 40 rows: cold 70.246958ms, warm median 1.167666ms, warm 95th 1.777458ms"
+    "test checker_bars ... description: 7351 bytes, exported in 96.792\u00b5s, read in 38.292\u00b5s",
+    "Lantern Field's file: 68.875\u00b5s (bar 50 ms)",
+    "10,000 entities (527616 bytes): 27.835458ms (bar 150 ms); 1,250: 2.580292ms",
+    "test resident_times ... check of 5290 bytes, 40 rows: cold 202.5745ms, warm median 223\u00b5s, warm 95th 362\u00b5s",
+    "bake of 5290 bytes, 40 rows: cold 64.841167ms, warm median 1.289458ms, warm 95th 2.318041ms"
   ],
   "reached": {
     "measure": [
@@ -19,6 +19,21 @@
       "resident_times"
     ]
   },
+  "trials": [
+    {
+      "exit": 0,
+      "load": [
+        149.75732421875,
+        253.47412109375,
+        270.18310546875
+      ],
+      "log": "71.log",
+      "bars": [
+        "Lantern Field's file: 68.875\u00b5s (bar 50 ms)",
+        "10,000 entities (527616 bytes): 27.835458ms (bar 150 ms); 1,250: 2.580292ms"
+      ]
+    }
+  ],
   "runtime_entries": [
     "gc_content_command_tool",
     "st_account",
@@ -44,6 +59,7 @@
     "st_inline",
     "st_is_key",
     "st_lex",
+    "st_lex_page",
     "st_listed_path",
     "st_member",
     "st_names",

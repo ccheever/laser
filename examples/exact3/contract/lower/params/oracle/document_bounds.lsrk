@@ -1,0 +1,37 @@
+// Exercise invalid roots separately from the well-formed Rust projections.
+// A valid empty parent must still be distinguished from one past the end.
+pub fn test_cl_params_document_bounds() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,80]=fixed_new()
+  var cells: FixedArray[u64,144]=fixed_new()
+  var ranges: FixedArray[u32,22]=fixed_new()
+  var kinds: FixedArray[u8,11]=fixed_new()
+  var edges: FixedArray[u32,9]=fixed_new()
+  if not cl_params_fixture(edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  cells[28]=0
+  var result: FixedArray[u32,2]=fixed_new()
+  if cl_motion_rows(parent: 7, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit selected: result.as_mut_slice())!=0: return false
+  if cl_motion_rows(parent: 20, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit selected: result.as_mut_slice())!=CL_NONE: return false
+  if cl_motion_rows(parent: 7, rows: rows.as_slice().take(0), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit selected: result.as_mut_slice())!=CL_NONE: return false
+  if cl_params_publish(rows: rows.as_slice().take(0), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", changes: rows.as_slice().take(0), edit bodies: result.as_mut_slice().take_mut(0))!=0: return false
+  // Reuse the six-cell parameter row as a second element. Its
+  // positional expression follows two attributes on the first parent.
+  cells[28]=5
+  rows[32]=54
+  cells[33]=7
+  cells[34]=0
+  cells[41]=0
+  cells[45]=0
+  cells[67]=6
+  edges[2]=7
+  edges[4]=2
+  var parents: FixedArray[u32,6]=fixed_new()
+  var context: FixedArray[u32,10]=fixed_new()
+  var found: FixedArray[u32,9]=fixed_new()
+  parents[0]=7
+  parents[2]=1
+  parents[3]=7
+  parents[4]=1
+  parents[5]=1
+  if cl_motion_rows(parent: 7, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit selected: result.as_mut_slice())!=0: return false
+  return cl_var_tokens_scan(own: false, checked: rows.as_slice().take(0), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())==CL_NONE

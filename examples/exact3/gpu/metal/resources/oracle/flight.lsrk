@@ -1,0 +1,82 @@
+from "shared.lsrk" import GmRequest, GmCompletion, GmIndirect
+from "rows.lsrk" import GmTransferBatch, GmClamp
+from "gm_resource_flight.lsrk" import GmResourceScan, gm_flight_scan, gm_flight_open, gm_flight_reply, gm_flight_acquire, gm_flight_cache, gm_flight_recycle, gm_flight_clear
+
+fn gm_flight_zero() -> GmTransferBatch:
+	return GmTransferBatch(chunks: 1,cursor: 3,borrowed: 0,scratch: 4,indirect_cursor: 20,reads: 5,present_snapshots: 7,skipped: 8,acquired: 9,ticket: 10,snapshots: 11,timestamps: 12)
+
+fn gm_flight_case(draws, commands, cap: u64, bypass: bool, status, op: u32, bytes, base, next, token: u64) -> bool:
+	facets fuel
+	var scan=GmResourceScan(draws:,commands:,base: 9,position: 7,next: 0)
+	var request=GmRequest(generation: 0,ticket: 0,operation: 0,target: 0,first: 0,second: 0,start: 5,count: 2)
+	var span=GmIndirect(buffer: 0,base_offset: 0,count: 0)
+	var batch=gm_flight_zero()
+	let code=gm_flight_open(edit scan:,edit request:,edit span:,edit batch:,generation: 9,capacity: cap,slots: 1,bypass:)
+	if code!=status or request.operation!=op: return false
+	if status!=1: return request.ticket==0 and batch.indirect_cursor==20 and scan.next==0
+	if request.generation!=9 or request.ticket!=1 or request.start!=0 or request.target!=token: return false
+	if request.first!=bytes or request.second!=base or scan.next!=next: return false
+	if span.buffer!=token or span.base_offset!=base or scan.base!=0 or scan.position!=0: return false
+	if draws<=0xffffffff and as_u64(span.count)!=draws: return false
+	if draws>0xffffffff and span.count!=0xffffffff: return false
+	if commands<=0xffffffff and as_u64(request.count)!=commands: return false
+	if commands>0xffffffff and request.count!=0xffffffff: return false
+	if op==1794: return batch.indirect_cursor==next
+	if batch.indirect_cursor!=20: return false
+	var reply=GmCompletion(generation: 9,ticket: 1,status: 0,native: 0,value: 0,count: 0)
+	if gm_flight_reply(edit scan:,edit batch:,edit request:,reply:,dispatched: 0)!=1: return false
+	return request.operation==1794 and batch.indirect_cursor==next and batch.cursor==3 and batch.scratch==4 and batch.reads==5
+
+pub fn test_gm_resources_flight_windows() -> bool:
+	facets fuel
+	var scan=GmResourceScan(draws: 0xfffffffe,commands: 0xfffffffe,base: 0,position: 0,next: 42)
+	if gm_flight_scan(edit scan:,tags: b"\x16\x10\x16\x00")!=0x100000000: return false
+	if scan.commands!=0x100000002: return false
+	var batch=gm_flight_zero()
+	var request=GmRequest(generation: 8,ticket: 19,operation: 1797,target: 1,first: 0,second: 0,start: 0xfffffffe,count: 0xffffffff)
+	var reply=GmCompletion(generation: 8,ticket: 19,status: 0,native: 0,value: 0,count: 1)
+	if gm_flight_reply(edit scan:,edit batch:,edit request:,reply:,dispatched: 0xffffffff)!=1: return false
+	if request.operation!=1798 or request.start!=0xffffffff or scan.position!=0xffffffff: return false
+	reply.ticket=20
+	if gm_flight_reply(edit scan:,edit batch:,edit request:,reply:,dispatched: 0x100000000)!=5: return false
+	if request.operation!=1797 or request.count!=3 or request.start!=0 or scan.base!=0xffffffff: return false
+	reply.count=0
+	for i in 0..<3:
+		reply.ticket=request.ticket
+		if gm_flight_reply(edit scan:,edit batch:,edit request:,reply:,dispatched: 0x100000000)!=1: return false
+		if scan.position!=0x100000000+as_u64(i): return false
+	if request.operation!=1799 or batch.indirect_cursor!=20: return false
+	reply.ticket=request.ticket
+	return gm_flight_reply(edit scan:,edit batch:,edit request:,reply:,dispatched: 0x100000000)==0 and request.operation==0
+
+pub fn test_gm_resources_flight_stale() -> bool:
+	facets fuel
+	var scan=GmResourceScan(draws: 1,commands: 1,base: 0,position: 0,next: 40)
+	var batch=gm_flight_zero()
+	var request=GmRequest(generation: 8,ticket: 1,operation: 1793,target: 2,first: 0,second: 0,start: 0,count: 1)
+	var reply=GmCompletion(generation: 8,ticket: 2,status: 0,native: 0,value: 0,count: 0)
+	if gm_flight_reply(edit scan:,edit batch:,edit request:,reply:,dispatched: 0)!=4 or batch.indirect_cursor!=20: return false
+	reply.ticket=1
+	reply.status=1
+	if gm_flight_reply(edit scan:,edit batch:,edit request:,reply:,dispatched: 0)!=2: return false
+	return batch.indirect_cursor==20 and request.operation==0
+
+pub fn test_gm_resources_clamp_owner() -> bool:
+	facets fuel
+	var cache=GmClamp(pipeline: 0,free: 0)
+	var data: FixedArray[u64,4]=fixed_new()
+	var need: FixedArray[u64,1]=fixed_new()
+	if gm_flight_cache(edit cache:,edit lengths: data.as_mut_slice(),completed: false,ok: false)!=1: return false
+	if gm_flight_cache(edit cache:,edit lengths: data.as_mut_slice(),completed: true,ok: false)!=3 or cache.pipeline!=0: return false
+	if gm_flight_cache(edit cache:,edit lengths: data.as_mut_slice(),completed: true,ok: true)!=2 or cache.pipeline!=1: return false
+	if gm_flight_recycle(edit cache:,edit lengths: data.as_mut_slice(),bytes: 4096)!=3: return false
+	if gm_flight_recycle(edit cache:,edit lengths: data.as_mut_slice(),bytes: 12288)!=3: return false
+	if gm_flight_recycle(edit cache:,edit lengths: data.as_mut_slice(),bytes: 8192)!=3 or data[3]!=3: return false
+	if gm_flight_recycle(edit cache:,edit lengths: data.as_mut_slice(),bytes: 1)!=4: return false
+	if gm_flight_acquire(edit cache:,edit lengths: data.as_mut_slice(),bytes: 4097,wrapped: false,edit needed: need.as_mut_slice())!=1 or need[0]!=8192 or data[1]!=8192: return false
+	if gm_flight_acquire(edit cache:,edit lengths: data.as_mut_slice(),bytes: 0xffffffffffffffff,wrapped: false,edit needed: need.as_mut_slice())!=5 or data[3]!=2: return false
+	if gm_flight_acquire(edit cache:,edit lengths: data.as_mut_slice(),bytes: 0xffffffffffffffff,wrapped: true,edit needed: need.as_mut_slice())!=0 or need[0]!=0: return false
+	if data[0]!=8192 or data[1]!=0 or data[3]!=1: return false
+	if gm_flight_clear(edit cache:,edit lengths: data.as_mut_slice())!=1 or data[0]!=0 or data[3]!=0: return false
+	if gm_flight_acquire(edit cache:,edit lengths: data.as_mut_slice(),bytes: 0xffffffffffffffff,wrapped: true,edit needed: need.as_mut_slice())!=3: return false
+	return gm_flight_cache(edit cache:,edit lengths: data.as_mut_slice(),completed: false,ok: false)==0 and cache.pipeline==1

@@ -1,3 +1,4 @@
+from "shared.lsrk" import T262Span, T262Row
 @export_abi
 pub fn t262_selected(path: Slice[u8]) -> bool:
 	if path.len<8: return false
@@ -175,3 +176,73 @@ pub fn t262_specifier(s: Slice[u8],p: u32) -> u64:
 		if t262_contains(s:s.take(b).tail(a),word:b"_FIXTURE"): return t262_span(lo:a,hi:b)
 		a=t262_next(s:,lf:b)
 	return 0xffffffffffffffff
+
+// Manifest fields are read from the pinned, embedded file.
+@export_abi
+pub fn t262_manifest(s: Slice[u8],field: u32) -> u64:
+	facets fuel
+	var p: u32=0
+	while p<s.len:
+		let lf=t262_byte(s:,p:,ch:10)
+		let hi=t262_end(s:,p:,lf:)
+		let line=s.take(hi)
+		let lo=p
+		p=t262_next(s:,lf:)
+		if field==2:
+			if t262_at(s:line,p:lo,word:b"files ="):
+				let a=t262_left(s:line,p:lo+7)
+				let b=t262_right(s:line,lo:a,hi:)
+				let n=t262_number(line.take(b).tail(a))
+				if n!=0: return n
+				var first=a
+				if first<b and line[first]==43: first+=1
+				if first<b:
+					while first<b and line[first]==48: first+=1
+					if first==b: return 0
+			continue
+		if field==0 and not t262_at(s:line,p:lo,word:b"commit"): continue
+		if field==1 and not t262_at(s:line,p:lo,word:b"digest"): continue
+		if field>2: return 0xffffffffffffffff
+		let eq=t262_left(s:line,p:lo+6)
+		if eq==hi or line[eq]!=61: continue
+		let mark=t262_left(s:line,p:eq+1)
+		if mark==hi or line[mark]!=34: continue
+		var last=t262_right(s:line,lo:mark+1,hi:)
+		while last>mark+1 and line[last-1]==34: last=last-1
+		return t262_span(lo:mark+1,hi:last)
+	return 0xffffffffffffffff
+
+@export_abi
+pub fn t262_relative(edit path: Slice[u8]) -> bool:
+	for i in 0..<path.len:
+		if path[i]==92: path[i]=47
+	return true
+
+// Each completed read contributes one retained name and one pending
+// source slot. The stack is LIFO and the published list is in read order.
+@export_abi
+pub fn t262_enqueue(name: Slice[u8],edit state: T262Row,edit data: Slice[u8],edit ends: Slice[u32],edit stack: Slice[u32]) -> u32:
+	let n=state.key.lo
+	let p=state.key.hi
+	if n>=ends.len or state.tag>=stack.len: return 1
+	if p>data.len or name.len>data.len-p: return 2
+	let end=t262_put(edit dst:data,pos:p,s:name)
+	ends[n]=end
+	stack[state.tag]=n
+	state.key.lo=n+1
+	state.key.hi=end
+	state.tag+=1
+	return 0
+
+@export_abi
+pub fn t262_pop(edit state: T262Row,stack: Slice[u32]) -> u32:
+	requires state.tag<=stack.len
+	if state.tag==0: return 0xffffffff
+	state.tag=state.tag-1
+	return stack[state.tag]
+
+@export_abi
+pub fn t262_neighbor_path(dir,name: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var n=t262_put(edit dst:,pos:0,s:dir)
+	n=t262_put(edit dst:,pos:n,s:b"/")
+	return t262_put(edit dst:,pos:n,s:name)

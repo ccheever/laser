@@ -1,0 +1,186 @@
+fn ja_continuation(k: u32) -> bool:
+  facets no_gc
+  return ja_member(k) or k==40 or k==91 or k==JA_TEMPLATE
+
+fn ja_forbidden(buf: Slice[u8], lo, hi, k: u32) -> bool:
+  facets no_gc, fuel
+  if ja_builtin(k): return true
+  if hi-lo<5: return false
+  return ja_equal(buf:,lo:,hi:lo+5,word:b"node:")
+
+fn ja_matching(t: Slice[u32], start: u32) -> u32:
+  facets no_gc, fuel
+  let open=ja_kind(t:,i:start)
+  var depth: u32=1
+  var i=start+1
+  while true:
+    let k=t[i*JA_STRIDE]
+    if k==JA_EOF: return JA_BAD
+    if k==open: depth+=1
+    if (open==91 and k==93) or (open==40 and (k==41 or k==JA_CTRL)):
+      depth-=1
+      if depth==0: return i
+    i+=1
+  return JA_BAD
+
+const JA_DYNAMIC: u32=0
+const JA_VALUE: u32=1
+const JA_DEEP: u32=2
+
+// The reference charges two depth levels per nested expression (expr,
+// atom). A valid constant contains no identifiers, so its cooked chunks
+// already form one contiguous range between the two delimiters.
+fn ja_eval(t: Slice[u32], start, close: u32) -> u32:
+  facets no_gc, fuel
+  var ends: FixedArray[u32, 32]=fixed_new()
+  var depth: u32=0
+  var i=start+1
+  var mode: u32=0
+  while i<=close:
+    let k=t[i*JA_STRIDE]
+    if mode==0:
+      if depth==32: return JA_DEEP
+      if k==JA_STR: mode=1
+      else if k==JA_TEMPLATE: mode=2
+      else if k==40:
+        ends[depth]=41
+        depth+=1
+      else: return JA_DYNAMIC
+    else if mode==1:
+      if k==43: mode=0
+      else if depth==0:
+        if i==close: return JA_VALUE
+        return JA_DYNAMIC
+      else:
+        depth-=1
+        if k!=ends[depth]: return JA_DYNAMIC
+        if k==JA_CLOSE: mode=2
+    else:
+      if k==JA_END: mode=1
+      else if k==JA_OPEN:
+        ends[depth]=JA_CLOSE
+        depth+=1
+        mode=0
+      else if k!=JA_STR: return JA_DYNAMIC
+    i+=1
+  return JA_DYNAMIC
+
+fn ja_missing() -> JaKey:
+  facets no_gc
+  return JaKey(state:JA_DYNAMIC,close:JA_BAD,lo:0,hi:0,word:0)
+
+fn ja_inspect(t: Slice[u32], buf: Slice[u8], start: u32) -> JaKey:
+  facets no_gc, fuel
+  let close=ja_matching(t:,start:)
+  if close==JA_BAD: return ja_missing()
+  let state=ja_eval(t:,start:,close:)
+  let a=ja_at(t:,i:start)
+  let b=ja_at(t:,i:close)
+  var word: u32=0
+  if state==JA_VALUE: word=ja_word(buf:,lo:a.hi,hi:b.lo)
+  return JaKey(state:,close:,lo:a.hi,hi:b.lo,word:)
+
+fn ja_static(t: Slice[u32], buf: Slice[u8], i: u32) -> JaKey:
+  facets no_gc, fuel
+  let op=ja_kind(t:,i:i+1)
+  if ja_member(op):
+    let prop=ja_at(t:,i:i+2)
+    if prop.k>=JA_ID:
+      return JaKey(state:JA_VALUE,close:i+2,lo:prop.lo,hi:prop.hi,word:prop.k)
+    if op==JA_OPT and prop.k==91: return ja_inspect(t:,buf:,start:i+2)
+  if op==91: return ja_inspect(t:,buf:,start:i+1)
+  return ja_missing()
+
+fn ja_binding(k: u32) -> bool:
+  facets no_gc
+  return k==JA_const or k==JA_let or k==JA_var
+
+fn ja_computed(t: Slice[u32], i: u32, lhs, async_ctx, expr: bool) -> bool:
+  facets no_gc
+  let k=ja_prev(t:,i:,back:1)
+  if k==125: return expr
+  if k==41 or k==93 or k==JA_REGEX or k==JA_STR or k==JA_NUM or k==JA_END or k==JA_OPT: return true
+  if k<JA_ID: return false
+  let b=ja_prev(t:,i:,back:2)
+  if ja_member(b): return true
+  if k==JA_of:
+    if not lhs: return true
+    if b==93 or b==125 or b==41: return false
+    if b<JA_ID: return true
+    if ja_member(ja_prev(t:,i:,back:3)): return false
+    if b==JA_yield or b==JA_await or b==JA_of or ja_binding(b): return true
+    return ja_prefix(b) and b!=JA_case and b!=JA_else and b!=JA_do
+  if k==JA_yield: return false
+  if k==JA_await: return not async_ctx
+  if ja_prefix(k) or ja_binding(k): return false
+  return k!=JA_export and k!=JA_default and k!=JA_extends
+
+fn ja_atom(k: u32) -> bool:
+  facets no_gc
+  return k==JA_NUM or k>=JA_ID
+
+fn ja_numeric(t: Slice[u32], i, close: u32) -> bool:
+  facets no_gc
+  let n=close-i-1
+  let a=ja_kind(t:,i:i+1)
+  if n==1: return a==JA_NUM
+  let b=ja_kind(t:,i:i+2)
+  if n==2: return (a==43 or a==45 or a==126) and ja_atom(b)
+  if not ja_atom(a) or ja_kind(t:,i:close-1)!=JA_NUM: return false
+  if n==3: return b==124 or b==38
+  return n==5 and b==62 and ja_kind(t:,i:i+3)==62 and ja_kind(t:,i:i+4)==62
+
+fn ja_object(k: u32) -> bool:
+  facets no_gc
+  if k==40 or k==91 or k==61 or k==44 or k==58 or k==63: return true
+  if k==38 or k==124 or k==33: return true
+  return k==JA_return or k==JA_throw or k==JA_yield or k==JA_await
+
+fn ja_assignment_op(t: Slice[u32], i: u32) -> bool:
+  facets no_gc
+  let a=ja_kind(t:,i:)
+  let b=ja_kind(t:,i:i+1)
+  if a==JA_POST: return true
+  if a==61: return b!=61 and b!=62
+  if b==61:
+    return a==43 or a==45 or a==42 or a==47 or a==37 or a==38 or a==124 or a==94
+  if a!=b: return false
+  let c=ja_kind(t:,i:i+2)
+  if c==61: return a==42 or a==60 or a==62 or a==38 or a==124 or a==63
+  return a==62 and c==62 and ja_kind(t:,i:i+3)==61
+
+fn ja_destructuring(t: Slice[u32], start: u32) -> bool:
+  facets no_gc, fuel
+  var braces: u32=0
+  var brackets: u32=0
+  var parens: u32=0
+  var j=start
+  while true:
+    j+=1
+    let k=ja_kind(t:,i:j)
+    if k==JA_EOF: break
+    if k==40: parens+=1
+    if k==41 or k==JA_CTRL:
+      if parens==0: break
+      parens-=1
+    if k==123: braces+=1
+    if k==91: brackets+=1
+    if k==59 and braces==0 and brackets==0 and parens==0: break
+    if k==125 or k==93:
+      if parens==0 and ((k==125 and braces==0) or (k==93 and brackets==0)):
+        let following=ja_kind(t:,i:j+1)
+        if following==JA_of or following==JA_in or ja_assignment_op(t:,i:j+1): return true
+        if following==44 or following==125 or following==93 or following==41: continue
+        break
+      if k==125 and braces!=0: braces-=1
+      if k==93 and brackets!=0: brackets-=1
+  return false
+
+fn ja_target(t: Slice[u32], start, end: u32) -> bool:
+  facets no_gc, fuel
+  let prev=ja_prev(t:,i:start,back:1)
+  if prev==JA_PRE or ja_assignment_op(t:,i:end): return true
+  if prev!=123 and prev!=91 and prev!=44 and prev!=58: return false
+  let k=ja_kind(t:,i:end)
+  if k!=125 and k!=93 and k!=44 and k!=61: return false
+  return ja_destructuring(t:,start:)

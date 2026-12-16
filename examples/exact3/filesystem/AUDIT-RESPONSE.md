@@ -1,5 +1,139 @@
 # Filesystem audit response
 
+## Round 2 on e81dce2573
+
+The reviewer confirmed the six [coverage rows](coverage.csv) with gaps
+in the evidence. The five surviving mutations changed K's behavior.
+The unmodified implementation gave Rust's answer on the audit inputs.
+The fixes strengthen the harness and replay. No row advanced.
+
+### F1. Darwin stopped at harvest
+
+[The API probe](oracle/probes.rs) restores permissions before checking
+the search-only ancestor result. Linux must still succeed. On Darwin,
+a denial must be PermissionDenied. The probe records its errno and
+message or the successfully read names. The [integration script](oracle/integrate.sh)
+compares the two traces byte for byte on the same host.
+
+[Fixture verification](oracle/fixtures.py) checks the ordered stock
+requests, including lock context, and interned payloads on both hosts.
+Linux also checks the entire committed Linux snapshot. A volume can
+fold the Kelvin sign or long s into a protected name. A put can
+therefore return different answers and leave different files on APFS.
+On both platforms [vectors.py](oracle/vectors.py) recreates the actual
+stock image, compares K's complete answer and resulting image against
+the local Rust run, and emits the kernel replies for three-arm replay.
+The committed Linux receipts still run under Wasm and kmutate.
+
+The [ordered-walk comparison](oracle/pins.rs) uses a UTF-8 suffix on
+macOS because APFS rejects raw 0xff. The portable K tests still cover
+that byte. The benchmark reads BSD time's resident bytes on Darwin and
+GNU time's KiB on Linux. [The driver](oracle/check.py) now compares
+the supplied compiler's full git identity with K_PIN, checks the
+generated header and checks the executable again at the end. Moving
+the coordinator's separate pin file cannot invalidate a matching
+compiler. All eight vendor files match base snapshot 007.
+
+[observed] The local run used Linux x86-64. A synthetic change to
+the folded-spelling outcomes passed the Darwin fixture projection.
+A changed request was rejected. This checks only the fixture guard.
+A live rerun of the revised harness on macOS remains unverified.
+
+### F2. A completed call could hide a discarded result
+
+A [test-only wrapper](oracle/witness.c) perturbs the callback path and
+terminal return after invoking K in a dedicated one-file walk.
+[The public caller](oracle/challenge.rs) prints the path, leaf and OS
+error it actually sees. [The gate](oracle/witness.py) requires both
+perturbations as well as all 26 ordinary entry observations. Only the
+dedicated call uses the perturbations. Ordinary comparisons still
+require Rust's exact results.
+
+[The negative control](oracle/bypass.py) now passes a no-op callback
+to the real K visitor, discards its result and executes the original
+Rust traversal. It must pass the unchanged suite, produce the exact
+stock trace and reach all entries. The challenge must then catch it.
+[observed] The ordinary adapter exposed both altered outputs. The
+substitution returned the unaltered spelling and success. The gate
+rejected it. The earlier substitution that omits K entirely still
+fails for missing entry 14. The challenge covers the visitor outputs.
+The other entry counters by themselves establish execution only.
+
+### F3. Callback errors and Finder metadata
+
+[visit_tests.lsrk](visit_tests.lsrk) completes the same operation 19
+with success and callback error 9000. It checks the borrowed parent,
+path, leaf, completion position and terminal error. A second test
+presents a regular file, FIFO and directory with the same name
+`.DS_Store`. The visitor must skip, refuse with the precise diagnostic
+and descend, respectively. The [named faults](oracle/mutations.tsv)
+`cb-swallow` and `ds-fifo` failed these tests.
+
+### F4. Host constants in replay
+
+`test_fs_stat_flags` inspects the actual pending fstatat request with
+both platform settings. It checks 32 on Darwin and 256 on Linux,
+then returns a link and a regular-file mode independently. The
+`mac-nofollow` edit from 32 to 16 failed on Linux in all three K arms.
+
+### F5. Count words and page equality
+
+`test_fs_inventory_words` resumes capture at EOF just below, at and
+above both 2³¹ and 2³². It reads back both words together. The
+synthetic cursor checks storage of the count. The sparse-file scale
+case separately checks a complete live digest. `test_fs_page_equal`
+checks 54, 55 and 56 against a 55-byte budget, zero and u64::MAX.
+[observed] `inv-high` returned a wrong count and `page-sat` trapped
+on underflow. Both failed. The original code passed both tests.
+
+### F6 and F7. Compiler patterns and earlier cost finding
+
+The reviewer found no new defect in these areas. The seeded decoder
+comparison, decoy keys, large inputs, bounded visitor batches, live
+inventory and Wasm replay remain in the gate. The adapter supplies the
+OS operations, line transport, caller closures and physical storage.
+K selects effects, applies their results, allocates spans and controls
+cleanup. The u32 storage limit and lack of an NT host remain. See
+[research.md](research.md) and [evidence.json](evidence.json).
+
+### Round 2 results
+
+[observed] The check on e81dce2573 used compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
+and rustc 1.100.1 (20ddd0171 2026-11-25). Exact3 remained at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+The eight vendor files match snapshot 007. Native Lean certified
+2,100 of 2,829 sites with 729 checks remaining. Wasm certified 2,114
+of 2,875 with 761 remaining. The two import builds certified 119 of
+169 for the ordered walk and 13 of 43 for the bounded Directory.
+
+The Rust reference passed 18 tests and the harvest passed 22.
+The guard matched 112 decisions. The 173 stable snapshots and five
+fatal requests matched. Five racing inputs had stable fixtures.
+Optimized native, ASan/UBSan and Pilot each passed 241 tests. Node
+ran 63 Wasm tests and 178 receipts. The import clients passed five
+ordered walk tests and four bounded walk cases. The live comparisons
+matched 514 ordered completions and 39 bounded batches. Three decoder
+entries matched one million inputs each. All 846 process checks and
+21 scale comparisons matched.
+
+All 46 named mutations were rejected. The new kmutate sweep refused
+118 of 120 across directory, inventory and visit with two equivalent
+edits and zero timeouts. One earlier equivalent edit was checked
+separately. The 13 files retained at 335a4d4504ee account for 443
+seeded, 433 refused and ten equivalents, with five additional edits
+rechecked separately on that pin. The ordered walk retains its
+3214567e49a7 run at 6c405ff2b5 with 39 of 40 rejected and one
+equivalent overwrite. The adapter passed 19 tests and
+matched 18 direct observations. The witness observed 26 entries,
+verified the two visitor outputs and rejected all 28 bypasses.
+
+The full check exited 1. Only the two contract commands failed,
+each with exit 101. The adapter passed 2,274, failed 117 and ignored 4.
+Stock passed 2,274, failed 117 and ignored 4.
+The same 117 test names failed with each backend.
+Rung 3 remains blocked. Shipping Rust remains in place.
+
+## Round 1
+
 The independent review confirmed the Unix visitor at rung 2 and
 identified gaps in cost and evidence. The port keeps the same six
 [coverage rows](coverage.csv). The audit did not establish a wrong

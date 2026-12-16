@@ -105,11 +105,12 @@ in the repeated five-fault sample. That first scan used up to five faults per fi
 See baseline.json for raw samples.
 
 Eight alternating pairs of 800,000 Host checks accepted 500,000 inputs
-in every arm. Median times per call were 307.76 ns for Rust and 165.27 ns
-for K including its binding. Peak RSS in KiB across runs was
-1,872 for Rust and 1,872 for K. K was faster in 6 of 8 pairs.
-Process startup contributes to RSS. These samples on a loaded machine do not measure server throughput,
-stack usage of workers or listener setup.
+per arm. Median time per call was 49.34 ns for Rust and 42.86 ns for K
+including the binding. Rust ranged from 34.59 to 377.67 ns and K from
+21.59 to 170.84 ns. K took less time in seven of eight pairs. Peak RSS
+ranged from 1,872 to 1,888 KiB for both, including process startup.
+Scheduling varied considerably. These samples measure this predicate
+only. They cannot predict server throughput or worker stack use.
 
 ## First integrated run before STEER
 
@@ -336,7 +337,7 @@ comparisons. The reviewer also found that correct Rust replies could
 replace K on bind refusals, TCP transitions and poll errors. The new
 adapter controls exercise those paths. The [audit response](AUDIT-RESPONSE.md)
 describes the injected completions. Because these checks cover selected
-branches, ffi.rs and wake.rs remain partial at rung 2. The other three
+branches, ffi.rs and wake.rs were left partial at rung 2 in that review. The other three
 source files still have the typed interface limits above.
 
 Update 7 allows nested numeric rows in local fixed arrays. The new
@@ -347,46 +348,75 @@ with LSR0105. The other three probes still fail with LSR0101.
 
 ## Current evidence
 
-The update 7 run used `./check.sh reuse`. The update 6 scan inputs and
-results are archived in oracle/scan.json and oracle/mutations.tsv.
-The collector checked the current program, replay tests and per-file
-selections against that archive. It kept the original compiler pin
-and binary digest under rung2. The update 7 replay requires a complete
-report with exactly the expected test names for each invocation.
-An invalidated test cannot satisfy a negative control.
+The December 15 rerun before edits passed 314 cases on update 7 with
+448 Lean approvals and 388 retained checks. I refreshed door owner and
+storage and schema validation from upstream. All 83 vendored K files
+match the published sources. No new local dependency stand-in was needed.
 
-The earlier archive had a stale entry in mutation-survivors.tsv. The
-new query guard changed the seed's selection. The check rejected the
-unused exception after all 132 sampled faults failed. The current table
-has no exceptions. The earlier runs also kept their checkouts unchanged.
+### Moving the remaining work
 
-Two descriptor children timed out when started together in the next
-archive. Both completed separately with the same integrated executable.
-The final run serialized the test cases while keeping the original
-four-second deadlines, descriptor limits, worker threads and assertions.
+* In lib.rs Rust used to construct decimal keys and reconstruct addresses
+  between reducer decisions and map updates. ls_patch now writes the
+  listener key, origin or refusal bytes. The limit example also checks
+  the published entry and removal. Typed ModuleSchema, LoopbackHttpRequest
+  serde and foreign JSON map operations remain with Rust.
+* In callback.rs two Rust strings and a port became one K-packed rule
+  with two metadata words. ls_callback_params now parses the head,
+  chooses the query span and decodes it in one call. The driver lends
+  byte storage and keeps thread and channel handles. OAuthCallbackHit
+  still has Rust serde and the driver supplies Debug spelling.
+* In server.rs K assembles codes and messages for nonce, bind and pending
+  errors, including the decimal request number. The caller still owns
+  the live door, typed maps and errors and Debug representations.
+* In wake.rs a shared wait loop now asks K for the timeout, retry,
+  ready endpoint and error disposition for both pollers. Each backend
+  performs one poll per request. The tests supply synthetic completions
+  on both branches, including interrupts, simultaneous readiness and
+  no readiness. Unix and TCP sockets ran live on macOS.
+* In ffi.rs there was already a K decision for every operation. I removed
+  an unused signed-ID call on null handles. K decides null refusal, range,
+  status, lock recovery, record contents and JNI results. Rust retains
+  the pointer, lock and foreign ABI. Both source promotions depend on
+  verifying consumption of those decisions. No new FFI or wake K algorithm
+  was needed.
 
-The native build approved 448 Lean sites with 388 residual checks.
-All 291 Rust vectors and 23 private checks passed on each of native
-O3, ASan/UBSan, Pilot and Wasm. The generator completed
-1,000,000 iterations, comparing host and address handling,
-pipe refusals, callback and redirect messages, response header validity,
-WebSocket bytes, query ordering, UTF-8 recovery and the general and OAuth
-HTTP decisions. Every seventh iteration also compares a malformed
-authority with the exact port an implementation accepting a colon as
-ten would compute. That adds 142,858 comparisons. A separate 20,000-pair
-reverse-order query matched Rust.
+Imported K records can share K data. A record with the same fields as
+a Rust ModuleDoor cannot borrow the caller's lease. A private function
+parameter can select a named body but cannot implement an unknown
+downstream serde visitor. Tags and slices already cover the closed
+operations here. The remaining work needs public Rust interoperation.
+The u32 slice limit still applies to all workspaces.
 
-The 13 archived file scans refused 132/132 sampled mutations including 40/40
-each for FFI and wake. A separate port inversion broke 51/314 cases.
-Allowing a colon as a digit broke three cases. The control binary
-refused 47 individual result changes across 15 bindings.
-Bypassing one K call per source module caused five named tests to fail
-as required.
+### Verification
 
-The scratch overlay passed 40 local tests, 37 unit and 3 descriptor
-exhaustion cases. 35 recorded K calls including the two resource-limited
-children. Those calls reached 62 of 65 bindings. Five tests are original
-Rust-only negative controls. Auth-session passed 8 enabled cases with 3
-calling K. Its ignored Swift test passed separately using the same
-integrated binary. This run used macOS arm64. The Linux audit covered
-the earlier revision, before the added controls. Windows remains untested.
+A clean archive of 95b531289e and base 007 passed `./check.sh reuse`.
+The build approved 476 Lean sites and retained 398 checks. All 291 Rust
+vectors and 26 private cases passed on O3, ASan/UBSan, Pilot and Wasm.
+Port inversion broke 52 cases. Treating a colon as a digit broke 3.
+The generator ran one million iterations, including readiness versus
+the original ready function, callback parsing, Host and address decisions,
+pipe and redirect refusals, WebSocket, headers, UTF-8 recovery and query
+ordering. It included 142,858 malformed-authority comparisons and a
+separate 20,000-pair reverse query. A second million triples compared
+bind refusal, listener port and close against the unmodified JNI entry
+points on null or empty live sessions. Successful binds use live tests.
+There are no floating-point parameters.
+
+The initial projection scan missed an exact fit at line 21. With an
+empty nonce and a path that fills the buffer, changing > to >= now
+fails. All five sampled edits were refused. The 132 original samples
+retain their compiler identity and selected program hashes. Reuse
+authenticates both the original program and the extended one. No
+survivor is excepted. The new scan pin and old pin are recorded per
+file in rung2.scan_compilers.
+
+The 40 local tests passed with K calls in 35, including both exhaustion
+children. They exercised 66 of 69 external bindings. The five Rust-only
+cases are original negative controls. Auth-session passed eight cases
+with calls in three. The Swift case passed separately. Six reducer
+boundaries agreed. The JNI trace rejected A1 and five skipped bindings
+broke their named tests. All 47 targeted result changes and 245 changes
+across the recorded dynamic paths were rejected. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the scope of those tests.
+Windows and unsupported OS effects were simulated. No live WSAPoll
+or new Linux audit is claimed.

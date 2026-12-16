@@ -1,0 +1,14 @@
+{
+  "image": {
+    "seed": "ce1a9e31",
+    "cases": 1000369,
+    "accepted": 101961,
+    "refused": 898408,
+    "encoded": 101982,
+    "value_cases": 1000000,
+    "value_seed": "a2ea15b0"
+  },
+  "row_pairs": 36,
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source_sha256": "5666d0687b72ff33a5e467185747460171d03ba28aff34ebb831d0438f1ecc40"
+}

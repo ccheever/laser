@@ -1,0 +1,240 @@
+// Document fields are emitted in serde_json::Value key order. Numeric f32
+// values widen through Value before printing. Sides is a typed provider loan.
+fn apple_snapshot_bytes(edit data: Arena[u8], value: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<value.len:
+		if not data.push(value[i]): return false
+	return true
+
+fn apple_snapshot_number(edit data: Arena[u8], n: u64) -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,20]=fixed_new()
+	let size=base_digits(bits: n, is_signed: false, edit dst: tmp.as_mut_slice())
+	return apple_snapshot_bytes(edit data:, value: tmp.as_slice().take(as_u32(size)))
+
+fn apple_snapshot_real(edit data: Arena[u8], bits: u32) -> bool:
+	facets fuel
+	if not scene_finite(bits): return apple_snapshot_bytes(edit data:, value: b"null")
+	var tmp: FixedArray[u8,32]=fixed_new()
+	let wide=f64_to_bits(f32_to_f64(f32_from_bits(bits)))
+	let size=base_display(bits: wide, single: false, json: true, edit dst: tmp.as_mut_slice())
+	return apple_snapshot_bytes(edit data:, value: tmp.as_slice().take(as_u32(size)))
+
+fn apple_snapshot_quote(edit data: Arena[u8], text: Slice[u8]) -> bool:
+	facets fuel
+	if not scene_utf8(text): return false
+	if not data.push(34): return false
+	var tmp: FixedArray[u8,8]=fixed_new()
+	for i in 0..<text.len:
+		let c=text[i]
+		if c==34 or c==92 or c<32:
+			let n=base_quote(s: text.tail(i).take(1), edit dst: tmp.as_mut_slice())
+			for j in 1..<as_u32(n)-1:
+				if not data.push(tmp[j]): return false
+		else:
+			if not data.push(c): return false
+	return data.push(34)
+
+// Field spans are borrowed together with the text slab for this call.
+fn apple_snapshot_string(edit data: Arena[u8], text: Slice[u8], info: Slice[u32], field: u32) -> bool:
+	facets fuel
+	let start=info[field]
+	let n=info[field+1]
+	if start>text.len or n>text.len-start: return false
+	return apple_snapshot_quote(edit data:, text: text.tail(start).take(n))
+
+fn apple_snapshot_header(edit data: Arena[u8], header: Slice[u64]) -> bool:
+	facets fuel
+	if not apple_snapshot_bytes(edit data:, value: b"{\"base\":"): return false
+	if not apple_snapshot_number(edit data:, n: header[2]): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"generation\":"): return false
+	if not apple_snapshot_number(edit data:, n: header[5]): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"revision\":"): return false
+	if not apple_snapshot_number(edit data:, n: header[1]): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"roots\":"): return false
+	if not apple_snapshot_number(edit data:, n: header[7]): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"schema\":"): return false
+	if not apple_snapshot_number(edit data:, n: header[4]): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"session\":"): return false
+	if not apple_snapshot_number(edit data:, n: header[0]): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"tables\":"): return false
+	if not apple_snapshot_number(edit data:, n: header[3]): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"whole\":"): return false
+	if not apple_snapshot_number(edit data:, n: header[6]): return false
+	return data.push(125)
+
+fn apple_snapshot_record(edit data: Arena[u8], rows, geom, info: Slice[u32], p, g, j: u32) -> bool:
+	facets fuel
+	if not apple_snapshot_bytes(edit data:, value: b"{\"children_count\":"): return false
+	if not apple_snapshot_number(edit data:, n: as_u64(info[j+2])): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"children_offset\":"): return false
+	if not apple_snapshot_number(edit data:, n: as_u64(info[j+1])): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"flags\":"): return false
+	if not apple_snapshot_number(edit data:, n: as_u64(rows[p+2])): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"generation\":"): return false
+	if not apple_snapshot_number(edit data:, n: as_u64(rows[p+1])): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"height\":"): return false
+	if not apple_snapshot_real(edit data:, bits: geom[g+3]): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"kind\":"): return false
+	if not apple_snapshot_number(edit data:, n: as_u64(info[j])): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"node\":"): return false
+	if not apple_snapshot_number(edit data:, n: as_u64(rows[p])): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"width\":"): return false
+	if not apple_snapshot_real(edit data:, bits: geom[g+2]): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"x\":"): return false
+	if not apple_snapshot_real(edit data:, bits: geom[g]): return false
+	if not apple_snapshot_bytes(edit data:, value: b",\"y\":"): return false
+	if not apple_snapshot_real(edit data:, bits: geom[g+1]): return false
+	return data.push(125)
+
+// Role::name is lower kebab case. The derived JSON uses Rust variant
+// names, capitalizing the first character of every component.
+fn apple_snapshot_role_string(edit data: Arena[u8], value: Slice[u8]) -> bool:
+	facets fuel
+	if not data.push(34): return false
+	var upper=true
+	for i in 0..<value.len:
+		let c=value[i]
+		if c==45:
+			upper=true
+			continue
+		if upper and c>=97 and c<=122:
+			if not data.push(c-32): return false
+		else:
+			if not data.push(c): return false
+		upper=false
+	return data.push(34)
+
+// Projection in structural order: kind, children offset/count, name,
+// text, role spelling and tier spelling (each a start/length pair).
+fn apple_snapshot_nodes(edit data: Arena[u8], rows, geom, visible, order, info: Slice[u32], text: Slice[u8], labels: bool) -> bool:
+	facets fuel
+	var comma=false
+	for i in 0..<order.len:
+		let p=scene_item(rows:, id: order[i])
+		if p==0: return false
+		let slot=p/8-1
+		let j=11*i
+		let g=5*slot
+		let role=text.tail(info[j+7]).take(info[j+8])
+		let inert=(visible[slot]&1)!=0
+		if labels and (inert or (role.len==4 and role.eq_at(0,b"none"))): continue
+		if comma and not data.push(44): return false
+		comma=true
+		if labels:
+			if not apple_snapshot_bytes(edit data:, value: b"{\"label\":"): return false
+		else:
+			var x=f32_from_bits(geom[g])
+			var y=f32_from_bits(geom[g+1])
+			var at=apple_snapshot_up(rows:, p:)
+			while at!=0:
+				let offset=apple_snapshot_slot(at)
+				x+=f32_from_bits(geom[offset])
+				y+=f32_from_bits(geom[offset+1])
+				at=apple_snapshot_up(rows:, p: at)
+			if not apple_snapshot_bytes(edit data:, value: b"{\"frame\":["): return false
+			if not apple_snapshot_real(edit data:, bits: f32_to_bits(x)): return false
+			if not data.push(44) or not apple_snapshot_real(edit data:, bits: f32_to_bits(y)): return false
+			if not data.push(44) or not apple_snapshot_real(edit data:, bits: geom[g+2]): return false
+			if not data.push(44) or not apple_snapshot_real(edit data:, bits: geom[g+3]): return false
+			if not apple_snapshot_bytes(edit data:, value: b"],\"inert\":"): return false
+			if inert:
+				if not apple_snapshot_bytes(edit data:, value: b"true"): return false
+			else:
+				if not apple_snapshot_bytes(edit data:, value: b"false"): return false
+			if not apple_snapshot_bytes(edit data:, value: b",\"name\":"): return false
+		if not apple_snapshot_string(edit data:, text:, info:, field: j+3): return false
+		if not apple_snapshot_bytes(edit data:, value: b",\"node\":"): return false
+		if not apple_snapshot_number(edit data:, n: as_u64(order[i])): return false
+		if not labels:
+			if not apple_snapshot_bytes(edit data:, value: b",\"parent\":"): return false
+			if rows[p+5]==0:
+				if not apple_snapshot_bytes(edit data:, value: b"null"): return false
+			else:
+				if not apple_snapshot_number(edit data:, n: as_u64(rows[p+3])): return false
+			if not apple_snapshot_bytes(edit data:, value: b",\"record\":"): return false
+			if not apple_snapshot_record(edit data:, rows:, geom:, info:, p:, g:, j:): return false
+			if not apple_snapshot_bytes(edit data:, value: b",\"role\":"): return false
+			if not apple_snapshot_role_string(edit data:, value: role): return false
+			if not apple_snapshot_bytes(edit data:, value: b",\"text\":"): return false
+			if not apple_snapshot_string(edit data:, text:, info:, field: j+5): return false
+			if not apple_snapshot_bytes(edit data:, value: b",\"tier\":"): return false
+			if not apple_snapshot_string(edit data:, text:, info:, field: j+9): return false
+		if not data.push(125): return false
+	return true
+
+// A read loan must describe the same retained scene as the typed header.
+// The uninstalled empty consumer can be observed before its first apply.
+// A read never sets the lazy cache bits or borrows a mutable cache buffer.
+@export_abi
+pub fn apple_snapshot_view(held: AppleHeld, scene: u64, header: Slice[u64], rows: Slice[u32], edit order: Slice[u32]) -> bool:
+	facets fuel
+	if header.len!=8 or rows.len<8: return false
+	let n=rows[5]
+	if n>(rows.len-8)/8 or n!=order.len: return false
+	if held.roots!=rows[7] or header[7]!=as_u64(held.roots): return false
+	if held.scene==0:
+		return n==0 and header[0]==0 and header[1]==0 and header[5]==0
+	let source=apple_snapshot_identity(rows:, handle: held.scene)
+	let requested=AppleRevision(session: header[0], generation: header[5], revision: header[1], handle: scene)
+	var loans: Arena[AppleRevision]=arena_new(0)
+	if not apple_shared_revision_lend(edit rows: loans, item: source): return false
+	let matches=apple_shared_revision_live(rows: loans, item: requested)
+	if not apple_shared_revision_drop(edit rows: loans, item: source): return false
+	if not matches or loans.len!=0: return false
+	return apple_snapshot_walk(rows:, hidden: rows.take(0), edit dst: order)==n
+
+// Stream each frame's Cartesian product straight into the byte arena.
+// The caller supplies typed side columns in structural slot order.
+fn apple_snapshot_points(edit data: Arena[u8], rows, geom, order, offsets, paint, inputs: Slice[u32], edit path: Slice[u32]) -> bool:
+	facets fuel
+	let n=rows[5]
+	if n!=order.len or n!=paint.len or n>inputs.len/10: return false
+	if n>geom.len/5 or n>offsets.len/3: return false
+	var xy: FixedArray[u32,82]=fixed_new()
+	var comma=false
+	for i in 0..<n:
+		let id=order[i]
+		let p=scene_item(rows:, id:)
+		if p==0: return false
+		let s=10*(p/8-1)
+		var size: u32=0
+		if inputs[s+1]!=0: size=4
+		let clip=inputs.tail(s+2).take(size)
+		let words=apple_snapshot_observe(rows:, geom:, offsets:, id:, clip:, edit dst: xy.as_mut_slice())
+		for pair in 0..<words/2:
+			let x=xy[2*pair]
+			let y=xy[2*pair+1]
+			let id_at=apple_snapshot_hit(rows:, geom:, offsets:, sides: inputs, paint:, x:, y:, edit path:)
+			if id_at < -1: return false
+			if comma and not data.push(44): return false
+			comma=true
+			if not data.push(91): return false
+			if not apple_snapshot_real(edit data:, bits: x): return false
+			if not data.push(44): return false
+			if not apple_snapshot_real(edit data:, bits: y): return false
+			if not data.push(44): return false
+			if id_at<0:
+				if not apple_snapshot_bytes(edit data:, value: b"null"): return false
+			else:
+				if not apple_snapshot_number(edit data:, n: as_u64(id_at)): return false
+			if not data.push(93): return false
+	return true
+
+@export_abi
+pub fn apple_snapshot_document(header: Slice[u64], rows, geom, visible, order, info: Slice[u32], text: Slice[u8], offsets, paint, inputs: Slice[u32], sides: Slice[u8], edit path: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if header.len!=8 or order.len>info.len/11 or order.len!=rows[5] or order.len>visible.len or order.len>geom.len/5: return -1
+	var data: Arena[u8]=arena_new(0)
+	if not apple_snapshot_bytes(edit data:, value: b"{\"accessibility\":["): return -1
+	if not apple_snapshot_nodes(edit data:, rows:, geom:, visible:, order:, info:, text:, labels: true): return -1
+	if not apple_snapshot_bytes(edit data:, value: b"],\"header\":"): return -1
+	if not apple_snapshot_header(edit data:, header:): return -1
+	if not apple_snapshot_bytes(edit data:, value: b",\"nodes\":["): return -1
+	if not apple_snapshot_nodes(edit data:, rows:, geom:, visible:, order:, info:, text:, labels: false): return -1
+	if not apple_snapshot_bytes(edit data:, value: b"],\"points\":["): return -1
+	if not apple_snapshot_points(edit data:, rows:, geom:, order:, offsets:, paint:, inputs:, edit path:): return -1
+	if not apple_snapshot_bytes(edit data:, value: b"],\"sides\":"): return -1
+	if not apple_snapshot_bytes(edit data:, value: sides): return -1
+	if not data.push(125): return -1
+	return as_i64(apple_snapshot_publish(document: data.as_slice(), edit dst:))

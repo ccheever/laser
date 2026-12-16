@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+render.lsrk	6	1	==	!=	refused	21	if style and dirty.len==1 and only==dirty[0]: return 2
+render.lsrk	16	1	release	true	refused	18	if release:
+render.lsrk	37	1	<	<=	refused	12	while b<body.len or s<style.len:
+render.lsrk	38	1	<	<=	refused	30	if s==style.len or (b<body.len and body[b]<style[s]):
+render.lsrk	38	1	or	and	refused	14	if s==style.len or (b<body.len and body[b]<style[s]):
+render.lsrk	38	1	and	or	refused	10	if s==style.len or (b<body.len and body[b]<style[s]):

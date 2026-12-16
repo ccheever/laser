@@ -43,3 +43,6 @@ if left<=angle: return StTurn	if left<angle: return StTurn
 f64_from_bits(distances[j])<=r*r	f64_from_bits(distances[j])<r*r
 returned>0xffffffffffffffff-totals[0]	returned>=0xffffffffffffffff-totals[0]
 if keys.len!=order.len: return 0xffffffff	if false: return 0xffffffff
+if keep: return start	if not keep: return start
+max_speed: f32_from_bits(cfg.speed)	max_speed: f32_from_bits(cfg.rate)
+if name.len==18 and name.eq_at(0,b"arrive_slow_radius"): return 0	if name.len==18 and name.eq_at(0,b"arrive_slow_radius"): return 1

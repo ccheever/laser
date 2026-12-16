@@ -1,0 +1,148 @@
+// The caller lends the host preference for the duration of a single update.
+@export_abi
+pub fn ce_set_platform_dark(edit current: bool, dark: bool) -> bool:
+	let changed=current!=dark
+	current=dark
+	return changed
+
+@export_abi
+pub fn ce_platform_dark(current: bool) -> bool:
+	return current
+
+// Verdict tags follow exact-engine-api. Zero is Accepted.
+@export_abi
+pub fn ce_clock_to(opened: bool, cutoff: f64) -> u32:
+	if not opened: return 17
+	if cutoff>=0.0 and cutoff<=9007199254740991.0: return 0
+	return 16
+
+// Request one due batch. Stop after a refusal that failed to move the
+// deadline, even when the data owner still reports a halted batch.
+@export_abi
+pub fn ce_origin_drive(remaining: u32, cutoff: f64, pending: bool, due: f64) -> bool:
+	return remaining>0 and pending and not (due>cutoff)
+
+@export_abi
+pub fn ce_origin_fired(edit remaining: u32, edit first: u32, verdict: u32, halted: bool, at: f64, pending: bool, due: f64) -> bool:
+	if remaining==0: return false
+	remaining-=1
+	if first==0: first=verdict
+	if not halted: return false
+	if verdict!=0 and pending and at==due: return false
+	return true
+
+@export_abi
+pub fn ce_origin_advance(cutoff, now: f64) -> f64:
+	let delta=cutoff-now
+	if delta>0.0: return delta
+	return 0.0
+
+@export_abi
+pub fn ce_origin_clock_budget() -> u32:
+	return 4096
+
+// A transfer is synchronous. Pending callbacks are single-use Rust loans.
+// 1 write slots, 2 reproject, 3 collect window, 4 mark changed, 5 journal,
+// 6 apply window, 7 accepted, 8 fallback, 9 install direct facts,
+// 10 retain reason, 11 journal refusal, 12 refused, 13 ended.
+@export_abi
+pub fn ce_apply_origin_writes(prior: u32, opened, success, routed, facts: bool) -> u32:
+	if prior==0:
+		if opened: return 1
+		return 13
+	if prior==1:
+		if not success: return 8
+		if routed: return 2
+		return 3
+	if prior>=2 and prior<=6: return prior+1
+	if prior==8:
+		if facts: return 9
+		return 10
+	if prior>=9 and prior<=11: return prior+1
+	return 0
+
+@export_abi
+pub fn ce_origin_routed(routes, router, changed: bool) -> bool:
+	return routes and router and changed
+
+// 1 check admission, 2 notify, 3 land, 4 return admission refusal.
+@export_abi
+pub fn ce_deliver_recorded(prior: u32, admitted: bool) -> u32:
+	if prior==0: return 1
+	if prior==1:
+		if admitted: return 2
+		return 4
+	if prior==2: return 3
+	return 0
+
+@export_abi
+pub fn ce_admits_reply(admission: u32) -> bool:
+	return admission==0
+
+// 1 drain, 2 try direct target, 3 visit test IDs, 4 post text,
+// 5 run, 6 return privacy bit, 7 missing, 8 ended, 9 propagate error.
+@export_abi
+pub fn ce_type_from_host(prior: u32, opened, chosen: bool, verdict: u32) -> u32:
+	if prior==0: return 1
+	if prior==1:
+		if not opened: return 8
+		return 2
+	if prior==2 or prior==3:
+		if chosen: return 4
+		if prior==2: return 3
+		return 7
+	if prior==4 or prior==5:
+		if prior==4 and verdict==1: return 5
+		if verdict==0: return 6
+		return 9
+	return 0
+
+@export_abi
+pub fn ce_origin_field(selected, matches, field, numbered, covered: bool) -> bool:
+	return not selected and matches and field and numbered and not covered
+
+@export_abi
+pub fn ce_set_action_hook(opened, present: bool) -> u32:
+	if not opened: return 0
+	if present: return 1
+	return 2
+
+// Development and account links use the same selector as the engine.
+// Bit 0 admits image nodes. Bit 1 requests account sources.
+@export_abi
+pub fn ce_new_origin(accounts: bool) -> u32:
+	if accounts: return 3
+	return 1
+
+@export_abi
+pub fn ce_new_with_accounts() -> u32:
+	return ce_new_origin(true)
+
+@export_abi
+pub fn ce_account_seal(opened, enabled: bool) -> bool:
+	return opened and enabled
+
+@export_abi
+pub fn ce_enable_accounts(opened: bool) -> bool:
+	return opened
+
+@export_abi
+pub fn ce_now_ms(opened: bool, now: f64) -> f64:
+	if opened: return now
+	return 0.0
+
+@export_abi
+pub fn ce_wall_time(host, session: bool) -> u32:
+	if host: return 1
+	if session: return 2
+	return 0
+
+@export_abi
+pub fn ce_set_boot_clock(edit boot: f64, start: f64) -> unit:
+	boot=start
+	return
+
+@export_abi
+pub fn ce_lend_uncaptured_clock(edit uncaptured: bool) -> unit:
+	uncaptured=true
+	return

@@ -49,7 +49,45 @@ pub fn test_cl_wc_scope_directory() -> bool:
 """
     text+=step(15,'CL_WC_BAD')+'  answers[4]=3\n  answers[5]=2\n'+step(15,'CL_WC_BAD')
     text+='  answers[5]=1\n  events[40]=0\n'+step(15,'CL_WC_BAD')+'  return true\n'
-    return text
+    return text+literal_holes()
+
+def literal_holes():
+    # A complete plan with no type answers must succeed for each
+    # primitive. Other operands must still ask for their own visit.
+    text="""
+pub fn test_cl_wc_direct_holes() -> bool:
+  facets no_gc, fuel
+  var t:FixedArray[u8,67]=fixed_new()
+  var types:FixedArray[u32,11]=fixed_new()
+  var scopes:FixedArray[u32,11]=fixed_new()
+  var ask:FixedArray[u32,2]=fixed_new()
+  var entries:FixedArray[u32,9]=fixed_new()
+  var bindings:FixedArray[u32,4]=fixed_new()
+  var pairs:FixedArray[u32,1]=fixed_new()
+  var empty:FixedArray[u32,1]=fixed_new()
+  var edges:FixedArray[u32,1]=fixed_new()
+  if cl_warnings_count_type(edit types:types.as_mut_slice(),edit edges:edges.as_mut_slice(),tag:12,first:0,aux:0,items:empty.as_slice().take(0))!=0: return false
+  if cl_warnings_count_type(edit types:types.as_mut_slice(),edit edges:edges.as_mut_slice(),tag:3,first:0,aux:0,items:empty.as_slice().take(0))!=1: return false
+  t[12]=17
+  t[20]=54
+  t[54]=1
+"""
+    text+=array('events',[1,0,NONE,0,0,54,0,NONE,0,0,0,0,NONE,0,0])
+    # A named request still requires provider validation even if the
+    # corresponding projection would otherwise look like a literal.
+    for tag,length,reply,name in [(56,8,1,NONE),(20,0,2,NONE),(29,0,2,NONE),
+                                  (41,0,0,NONE),(70,0,0,NONE),(56,0,0,NONE),(56,8,0,11)]:
+        text+=f"""
+  events[7]={name}
+  t[0]={59+length}
+  t[38]={59+length}
+  t[50]={length}
+  t[58]={tag}
+  t[37]=0
+  if cl_warnings_count_walk(edit t:t.as_mut_slice(),events:events.as_slice(),types:types.as_slice(),answers:empty.as_slice().take(0),edit pairs:pairs.as_mut_slice(),edit scopes:scopes.as_mut_slice(),edit bindings:bindings.as_mut_slice(),edit entries:entries.as_mut_slice(),edit ask:ask.as_mut_slice())!={0 if reply else 2}: return false
+  if t[37]!={reply}: return false
+"""
+    return text+'  return true\n'
 
 def document(literal):
     # File -> Component -> Action -> If -> Assign -> Template -> Number.

@@ -1,5 +1,126 @@
 # Planar physics audit response
 
+## Third review
+
+### R3-1. Signed zero in capture
+
+I reproduced vector 1051 before changing the row. With the reviewer's
+arm64 answer, the old native ABI returned 0x00000000 for approach where
+0x80000000 was required. Replaying the three point captures, one row
+update, two aliased windows and ten generated capture inputs with that
+tie rule gave 16 differences on the previous implementation and zero
+on the corrected one. The first point case is also in the matrix of
+twelve sign and gap combinations. I included the eight signed-zero
+solve probes for the other minimum site. They had no visible effect.
+
+[Capture](solver/row.lsrk) now applies the target's zero rule in K.
+AArch64 takes the union of the two zero sign bits. On x86-64 the
+pinned Rust build selects the second operand. Other ordered inputs
+and NaN handling still use the ordinary minimum path. Rust passes an
+architecture flag through the binding. K propagates it through
+record_contact, update and window. No Rust wrapper changes an answer.
+
+Run `./check.sh differential` unedited on either system. The private
+Rust probe checks the actual minimum in both orders and regenerates
+native vectors. The [target fixtures](oracle/minimum.jsonl) key the
+six alternate bit patterns by operation and arguments. The harness
+selects the expected fixture before comparing with Rust. It never
+normalizes a harvested zero. All three K builds and wasm run the
+native vectors and the 15 opposite-convention probes. The generated
+matrix also compares directly with the native Rust on each machine.
+
+On Linux x86-64 with compiler 3214567e, 2,586 native vectors, 15
+alternate cases, 30 ABI boundary calls and 64,718 generated
+inputs agreed. All 2,601 replays passed on three builds and wasm.
+The harness detected 80 skipped exports and rejected 174 named faults.
+Both Lean targets approved 1,028 sites with 458 residual checks.
+I also reran all 20 seeded faults that touch these four operations
+with the arm64 fixtures first. The three builds rejected all 20.
+The version 2 test report must contain the expected complete entry
+and a passing status for each test.
+
+I inspected optimized Rust output for x86-64 Linux and AArch64 Android
+on this machine. The minimum lowers to minss and fminnm respectively.
+The arm64 results above use the reviewer's expected bits on Linux.
+A native macOS arm64 rerun is still needed to confirm the whole build,
+including Cargo linking, so the [row](coverage.csv) stays partial at
+rung 1 for this review.
+
+### R3-2. The fast audit missed rolling resistance with a zero arm
+
+I reproduced D by changing `src.arm>zero` to `src.arm>=zero`.
+The old audit accepted all 2,593 comparisons. I added both signed
+zero arm inputs corresponding to generated rows 51638 and 51639 to
+[the pass corpus](oracle/pass.rs). Both inputs expose the changed
+state in the mutated library. They run in the quick audit and the
+full replay, and D is also in [the fault list](oracle/mutations.tsv).
+
+### R3-3. Stale physics-core dependencies
+
+I refreshed all 59 changed game files from 03cc742837, including
+the joined physics/core/math.lsrk and physics/core/batches.lsrk.
+[The manifest](oracle/game-source.json) checks the contents of all
+324 copied files against that publication. The three libm sources and
+license match snapshot 007.
+
+### Trace and the integrated bypass
+
+`./check.sh trace` builds its own Cargo test workspace. It checks
+the original test bytes and obtains the executables from the selected
+Cargo artifacts. The intermediate adapters also resolve their stock
+executable and dependency search paths from Cargo, including proc
+macro libraries. Neither stage needs a prepared stock target.
+
+In a clean copy with an absent stock target, I removed only the
+`row('capture_point_2d', ...)` replacement from oracle/adapter/solver.py.
+All 107 active unit tests passed. K still executed capture in 42
+cases, including the packed boundary test. No direct binding call
+remained. The trace stopped on `missing direct K calls` for capture
+in `solver::lanes::tests::planar_packs_at_the_boundaries_equal_the_scalar_rows`.
+[The direct checks](oracle/direct.json) also require window and lane
+in that case and 69 distinct direct entries across the traced suites.
+
+Restoring the replacement collected 279 cases, with 249 reaching K
+and all 80 operations observed. The trace still exited 1 for the
+original earlier_rows assertion and the ignored clamp panic control.
+The ordinary uninstrumented integration run matched all default Rust
+outcomes and assertions, including the earlier_rows failure and 20
+Wharf passes. No whole-crate rung 3 claim follows from these checks.
+
+### Mutation and portability checks
+
+I reran the reviewer's seven mutations individually on scratch copies.
+The clean `./check.sh audit` compared 2,631 cases with no differences.
+The same command refused every mutation by value.
+
+| Mutation | Differences |
+|---|---:|
+| n2, missing zero-mass return | 8 |
+| A, missing prescribed endpoint | 1 |
+| B, missing same-body spin | 1 |
+| C, missing shared-cell return | 4 |
+| D, rolling on a zero arm | 2 |
+| E, truncated tick mask | 1 |
+| F, two-ulp bounce step | 6 |
+
+The new sample also found `op==5` replaced by `true` in p2_update.
+No Rust caller requests an operation above 5. I added an ABI test
+that passes operation 6 with nonzero held impulses and requires the
+original endpoint motion. The change now gives one difference. This
+case is counted separately from the valid Rust calls.
+
+I repeated the scalar row sample after adding that test. All 40
+mutations were refused. The window and pass runs refused 21 of 22
+and 12 of 12. The aggregate across 24 implementation files is 179
+of 182, with three [equivalent changes](mutation-survivors.tsv)
+and no timeouts. The other 21 files keep their previous results and
+compiler pins in the evidence.
+
+In a separate tree with RUST_TREE empty, `./check.sh build` produced
+identical K, module graph and generated C and Rust bindings. The five
+dependency probes passed and all three expected diagnostics reproduced.
+Saved-data codecs and persistent solver storage remain Rust work.
+
 ## Second review
 
 The reviewer confirmed the six earlier fixes. Two gaps remained in

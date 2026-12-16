@@ -6,13 +6,118 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
+## December 15, 19:53 Pacific
+
+Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
+have published shared types and can start independently. Catalog,
+admission and release can inherit their existing directories. Publication
+and adoption are tracked separately in SEAMS.tsv.
+
+The complete fix comparison matched all 4,007 lists, 48 decisions,
+20 schedules, 40 path cases, 84 handler inputs, 18 file cases, six
+replacement tests, two million-input generators and 1,334 compatibility
+cases. All 87 directed changes were refused. The earlier check passed 614
+cases per backend and 13,346 Wasm calls. The expanded full run passed
+671 per backend and 18,622 Wasm calls.
+The native build has 4,458 approved and 2,846 residual sites. Wasm
+has 4,469 and 2,848. Both joined builds passed with 7,282 approved
+and 4,232 residual sites. See [the fix study](fix/research.md) for
+the invalid-record regression and unresolved comparisons.
+
+The first integration attempt failed with E0425 after mixing a new
+adapter with old bindings. The runner now freezes both inputs. The
+controller snapshot matched all 167 CLI and 33 verifier outcomes,
+with 190 passes, three failures and seven ignored per implementation.
+The three failures remain blockers for rung 3. The normalization snapshot matched the same 200 named outcomes. No shipping code changed.
+
+Terminal rendering passed 100 Rust comparisons, 12 cases on all
+three K builds, 226 Wasm calls and 12 directed mutations. Its
+nested diagnostic case regresses. The process checks now include all three panic payload types, 100,000 generated paths,
+37 cases per backend, 323 Wasm calls and 19 directed changes. The
+expanded boundary probes ran 471 Wasm calls. See process/research.md
+for the manual timeout on one loop mutant. K now owns stream control. The output comparison passed 800 paired writers
+and 100 JSON envelopes. The 48 tests on all three backends, 1,224
+Wasm calls and 31 directed mutations passed. The expanded Wasm
+probe passed 1,332 calls. JSON output regressed. The renderer
+integration matched all 200 named outcomes. The stream and panic run also matched all 200 outcomes. Four tests in render.rs
+call the separate governs provider directly. Its full CLI replay at
+the same Rust pin reached command 19 and only the fixture failed.
+The CLI and governs adapters run separately. A refresh of the five
+render tests hit a cached adapter build script. Touching the scratch sources alone failed. Isolating the debug build output fixed it. All five cases passed on this compiler. All 18 process tests
+matched with invocation installed. The support module is test-only
+with no independent cases. See process/suites.json. OS decoding matched 100,008 lists and all 19 replay cases. Both initial mutation survivors fell to boundary tests. The invocation controller passed 94 replay cases per backend, 5,279
+Wasm calls, 100 receipt projections, 64 decision comparisons and 15
+invocations. All 51 directed changes were refused. The extended probe passed 5,285 Wasm calls. Dispatch integration matched all 200 outcomes with 7,851 approved and 4,446 residual sites. Invalid bytes regressed
+and the dispatch interval is wide. Both timing studies are in
+process/research.md.
+
+The repo gate hit its 60-second limit on the LLP check after all
+seven budgets, 22 cap tests and issue formatting passed. The standalone
+ref-check passed with 2,305 references in 61,038 files and no errors
+or unchecked references.
+
+Launch is done. Feedback is the lead group. The two sibling tool paths and session
+controller matched 65 paired processes, including startup with a
+stand-in carrier. K passed 31 cases per backend, 1,131 Wasm calls
+and 12 directed changes. Static web now passes 100,041 option lists and 96 output comparisons.
+The combined run passed 87 cases per backend, 1,192 Wasm calls
+and 32 directed changes. The expanded Wasm check passed 1,438 calls.
+Startup matched 103 paired processes. All 129 cases per backend,
+1,480 Wasm calls and 45 directed changes passed. The expanded Wasm
+suite passed 1,797 calls. See launch/research.md for the two
+equivalent mutations and startup cost. The first joined archive failed
+with missing cache objects. The retry built its archive using a separate cache.
+The joined run through static web matched all 200 named outcomes,
+with 8,051 approved and 4,471 residual sites. The two preflight
+cases and both sets of four web cases passed. Rung 3 stays blocked.
+
+The December 15 release measurement with invocation installed
+matched status and normalized output for 376 executions. Help and
+general explanation regressed. The other six comparisons did not
+establish parity. The adapter binary grew by 1,027,648 bytes.
+The raw samples are in oracle/process.json.
+
+Feedback redaction matched 20,146 pairs of calls, including all 19
+fixture inputs. All 146 replays on each K backend, 566 Wasm calls
+and nine directed changes passed. The expanded automatic sweep
+caught 39 of 40. One equivalent comparison remains. See
+feedback/research.md for the original failures and timing.
+
+The entry integration matched 200 named outcomes with 8,152 approved
+and 4,480 residual sites. Eight argument cases passed. The ninth is
+Windows-only, so arguments.rs remains at rung 0.
+All 33 structural summaries matched. The combined feedback suite
+passed 179 cases per backend, 599 Wasm calls and 18 directed changes.
+The extended Wasm probe passed 897 calls. The structural summary
+regressed and depends on the Rust Contract parser. See feedback/research.md.
+
+Identity and consent matched 53 recorded cases. The full suite
+passed 231 cases per backend, 949 Wasm calls, 26 directed mutations
+and all 40 identity mutations. The extended Wasm run passed 2,833
+calls. Config reading and writing remain in Rust. The hash path
+regressed. See feedback/research.md.
+
+The joined redaction and surface build matched the 200 stock
+outcomes. It had 8,366 approved sites and 4,578 residual sites.
+The same three failures remain on both sides.
+
+The ledger matched 66 cases and 100,000 generated UTC timestamps.
+The 297 cases per backend, 2,899 Wasm calls and 37 directed changes
+passed. The extended probe passed 3,586 calls and refused the
+remaining automatic change. Full appends remain inconclusive.
+
+Session audit matched all 21 directories. All 317 three-arm cases,
+3,606 Wasm calls, 51 directed changes and 40 automatic audit
+changes passed. The expanded Wasm test passed 3,773 calls.
+Audit time is unresolved. See feedback/research.md.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 33 | 12,526 | 16 source files and 17 Rust test files |
+| 0 | 14 | 8,072 | 5 source files and 9 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 30 | 6,190 | Twelve complete sources, eleven partial sources and seven replayed test files |
+| 2 | 49 | 10,644 | Twenty-three complete sources, eleven partial sources and fifteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -542,7 +647,7 @@ diagnostic rows, the isolated 138-call explanation time fell from
 The 91ed8193 release build matched 376 invocations with the catalog
 and fix model linked. Single-id explanation regressed by 45.6% with
 a 95% interval of +31.8% to +69.7%. No other request establishes parity.
-See oracle/process.json for raw data and research.md for memory costs.
+See oracle/process-91ed8193.json for raw data and research.md for memory costs.
 
 The six-workload admission comparison found +982.38% for stdin and
 +398.08% for malformed buffer sets. Their peak RSS increased by
@@ -634,3 +739,20 @@ a walk. The walk interval is inconclusive. See release/research.md.
 
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.
+
+## December 15 handoff and fix recovery
+
+Manual and parse are done. Fix is the only lead group. Catalog,
+admission and release are open to inherit the existing code. All seven
+open groups are ready. The imported records test passed 13 original
+types and 16 new transfer types in all three modes. The new declarations
+cover 61 fields. The Contract graph driver still needs its provider.
+
+The fix comparison matched 4,007 model cases, 48 decisions, 20 schedules,
+40 path cases and 84 handler inputs. The item and outcome build passed
+456 three-arm tests, 12,457 Wasm calls and both million-input generators.
+Each of the two shared sweeps rejected 39 of 40 mutations. The remaining
+comparisons are equivalent. The boundaries are in mutation-survivors.tsv.
+A scratch comparison initially failed with FileNotFoundError for
+cli/admit-input/input.log when invoked by a relative path. The retry
+uses the absolute script path. Neither partial file gains coverage yet.

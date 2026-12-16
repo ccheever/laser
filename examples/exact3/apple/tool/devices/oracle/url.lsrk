@@ -3,7 +3,7 @@
 fn at_devices_event_at(b: Slice[u8], t: Arena[AtDevicesToken], start: u32, kind, key, url: Slice[u8]) -> u32:
 	facets fuel
 	var i=start
-	while i<t.at(1).end:
+	while i!=0 and i<t.at(1).end:
 		if at_devices_has(b:, t:, parent: i, key: b"event", value: kind):
 			if key.len==0 or at_devices_has(b:, t:, parent: i, key:, value: url): return i
 		i=t.at(i).end

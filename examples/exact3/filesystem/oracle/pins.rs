@@ -165,9 +165,15 @@ fn main() {
         stock: vec![],
     };
     fs::create_dir(base.join("logic")).unwrap();
+    // APFS accepts Unicode names. Raw non-UTF8 names remain in the K tests.
+    let raw_suffix: &[u8] = if cfg!(target_os = "macos") {
+        b"bin"
+    } else {
+        b"\xff"
+    };
     for i in 0..96 {
         let mut leaf = format!("é-{i:03}.").into_bytes();
-        leaf.extend_from_slice([b"json".as_slice(), b"rs", b"css", b"\xff"][i % 4]);
+        leaf.extend_from_slice([b"json".as_slice(), b"rs", b"css", raw_suffix][i % 4]);
         let dir = if i % 3 == 0 {
             base.join("logic")
         } else {

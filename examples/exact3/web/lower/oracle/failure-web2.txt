@@ -1,17 +1,50 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
    Compiling ring v0.17.14
    Compiling exact-trust v0.1.0 ($TMPDIR/linked/trust)
    Compiling exact-delivery v0.1.0 ($TMPDIR/linked/delivery)
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+warning: unused import: `collections::BTreeMap`
+ --> web/src/expr_alternatives.rs:6:11
+  |
+6 | use std::{collections::BTreeMap, rc::Rc};
+  |           ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Opcode`
+ --> web/src/expr_analysis.rs:3:24
+  |
+3 | use exact_plan::{Code, Opcode, Value};
+  |                        ^^^^^^
+
 warning: unused imports: `stdlib_checks_string_extent` and `stdlib_list_stepped`
  --> web/src/expr_calls.rs:4:28
   |
 4 | use exact_plan::bytecode::{stdlib_checks_string_extent, stdlib_list_stepped};
   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `exact_plan::bytecode::instructions`
+ --> web/src/expr_finite.rs:9:5
   |
-  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+9 | use exact_plan::bytecode::instructions;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `TypeKind` and `Value`
+ --> web/src/lowering.rs:8:40
+  |
+8 | use exact_plan::{Code, Opcode, Stdlib, TypeKind, Value};
+  |                                        ^^^^^^^^  ^^^^^
+
+warning: unused imports: `Expr` and `self`
+ --> web/src/witness.rs:7:23
+  |
+7 | use crate::lowering::{self, Expr};
+  |                       ^^^^  ^^^^
+
+warning: unused import: `crate::plan::Plan`
+ --> web/src/witness.rs:8:5
+  |
+8 | use crate::plan::Plan;
+  |     ^^^^^^^^^^^^^^^^^
 
 warning: unused import: `Sha256`
   --> web/src/witness.rs:10:20
@@ -35,6 +68,12 @@ warning: method `count` is never used
    |
    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
+warning: function `mapped` is never used
+   --> web/src/expr_finite.rs:192:4
+    |
+192 | fn mapped(rows:&mut [u32],root:u32,dimension:bool,text:&str,names:&str,spans:&[u32])->String {
+    |    ^^^^^^
+
 warning: function `definitions` is never used
    --> web/src/dataset.rs:121:15
     |
@@ -47,8 +86,8 @@ warning: function `number` is never used
 17 | pub(crate) fn number(source: &str) -> Result<String, String> {
    |               ^^^^^^
 
-warning: `exact-static-web` (lib) generated 6 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 37.13s
+warning: `exact-static-web` (lib) generated 13 warnings (run `cargo fix --lib -p exact-static-web` to apply 8 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 7m 23s
      Running tests/cold-entries.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b50f94cab6525aea/out/cold_entries-b50f94cab6525aea)
 
 running 3 tests
@@ -66,9 +105,6 @@ error: Failed to start server. Is port 0 in use?
 
       at resourceServer ($TMPDIR/linked/web/tests/cold-entries/compare.mjs:82:22)
       at $TMPDIR/linked/web/tests/cold-entries/compare.mjs:244:19
-
-Bun v1.3.12 (Linux x64)
-test cold_entries_match_full_publications_in_chromium ... FAILED
 77 |   return address.startsWith('/detail/') ? '/test-resource/' + address.slice('/detail/'.length) : null;
 78 | }
 79 |
@@ -85,19 +121,22 @@ error: Failed to start server. Is port 0 in use?
       at $TMPDIR/linked/web/tests/cold-entries/compare.mjs:244:19
 
 Bun v1.3.12 (Linux x64)
+
+Bun v1.3.12 (Linux x64)
+test cold_entries_match_full_publications_in_chromium ... FAILED
 test cold_entry_browser_subset ... FAILED
 
 failures:
 
 ---- cold_entries_match_full_publications_in_chromium stdout ----
 
-thread 'cold_entries_match_full_publications_in_chromium' (4186767) panicked at web/tests/cold-entries.rs:89:10:
+thread 'cold_entries_match_full_publications_in_chromium' (1379584) panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- cold_entry_browser_subset stdout ----
 
-thread 'cold_entry_browser_subset' (4186768) panicked at web/tests/cold-entries.rs:89:10:
+thread 'cold_entry_browser_subset' (1379585) panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
 
 
@@ -105,20 +144,20 @@ failures:
     cold_entries_match_full_publications_in_chromium
     cold_entry_browser_subset
 
-test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.20s
 
 error: test failed, to rerun pass `-p exact-static-web --test cold-entries`
      Running tests/collection.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/48762ba3c4260396/out/collection-48762ba3c4260396)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
      Running tests/commit-window-drawing.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1c31f0708c39e047/out/commit_window_drawing-1c31f0708c39e047)
 
 running 2 tests
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.25s
 
      Running tests/control_differential.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/fd02720910db5bd1/out/control_differential-fd02720910db5bd1)
 

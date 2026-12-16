@@ -1,0 +1,47 @@
+fn cli_targets_operations(s: Slice[u8], p,calls: u32,edit dst: Slice[u8],edit n: u32) -> i32:
+	let index=cli_pf_first(s,p)
+	let name=cli_pf_second(s,p)
+	if cli_pf_tag(s,name)==0: return 0
+	if cli_pf_tag(s,name)!=1 or cli_pf_tag(s,index)!=2: return -2
+	let modules=cli_pf_field(s:,p:,i: 2)
+	let unique=cli_pf_field(s:,p:,i: 3)
+	let views=cli_pf_field(s:,p:,i: 4)
+	if cli_pf_tag(s,modules)!=6 or cli_pf_tag(s,unique)!=7 or cli_pf_tag(s,views)!=7: return -2
+	var keys: Arena[u32]=arena_new(0)
+	var m=cli_pf_first(s,modules)
+	while m!=MS_NONE:
+		let local=cli_pf_first(s,m)
+		let declared=cli_pf_second(s,m)
+		let imported=cli_pf_field(s:,p: m,i: 2)
+		if cli_pf_tag(s,local)!=1 or cli_pf_tag(s,declared)!=1 or cli_pf_tag(s,imported)!=3: return -2
+		let resolved=cli_pf_get(s:,obj: unique,key: local)
+		if cli_pf_true(s,imported) or (resolved!=MS_NONE and cli_pf_contains(s:,list: calls,key: resolved)):
+			if not cli_pf_insert(s:,edit keys:,p: declared): return -1
+		m=cli_pf_next(s:,list: modules,item: m)
+	if cli_pf_local(s,name):
+		var v=cli_pf_first(s,views)
+		while v!=MS_NONE:
+			if cli_pf_contains(s:,list: calls,key: cli_pf_second(s,v)):
+				if not cli_pf_insert(s:,edit keys:,p: cli_pf_first(s,v)): return -1
+			v=cli_pf_next(s:,list: views,item: v)
+	if ms_ord(s,index)==MS_NONE: return -2
+	if not cli_targets_word(edit dst:,edit n:,value: ms_ord(s,index)): return -1
+	if not cli_pf_write(edit dst:,edit n:,s:,p: name): return -1
+	if not cli_targets_word(edit dst:,edit n:,value: keys.len): return -1
+	for i in 0..<keys.len:
+		if not cli_pf_write(edit dst:,edit n:,s:,p: keys.at(i)): return -1
+	return 0
+
+@export_abi
+pub fn cli_targets_packages(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if not cli_pf_valid(s): return -2
+	let calls=cli_pf_first(s,0)
+	let records=cli_pf_second(s,0)
+	if cli_pf_tag(s,calls)!=6 or cli_pf_tag(s,records)!=6: return -2
+	var p=cli_pf_first(s,records)
+	var n: u32=0
+	while p!=MS_NONE:
+		let rc=cli_targets_operations(s:,p:,calls:,edit dst:,edit n:)
+		if rc!=0: return as_i64(rc)
+		p=cli_pf_next(s:,list: records,item: p)
+	return as_i64(n)

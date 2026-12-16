@@ -30,6 +30,14 @@ pub fn test_ms_limit_filesystem() -> bool:
 @export_abi
 pub fn test_ms_limit_rows() -> bool:
   facets no_gc, fuel
+  var flag: FixedArray[u8,1]=fixed_new()
+  if ms_bool(edit dst: flag.as_mut_slice().take_mut(0), value: false)!=-1: return false
+  if ms_bool(edit dst: flag.as_mut_slice(), value: true)!=1 or flag[0]!=49: return false
+  var ordinal: u32=0
+  if not ms_narrow_ordinal(value: 4294967294, edit narrowed: ordinal) or ordinal!=4294967294: return false
+  if not ms_narrow_ordinal(value: 4294967295, edit narrowed: ordinal) or ordinal!=4294967295: return false
+  if ms_narrow_ordinal(value: 4294967296, edit narrowed: ordinal): return false
+  if ordinal!=4294967295: return false
   if not ms_rows(b"\x02\x00\x00\x00\x03\x00"): return false
   if not ms_rows(b"\x02\x00\x00\x00\x03\x01"): return false
   if ms_rows(b"\x01\x00\x00\x00\x03"): return false
@@ -146,6 +154,25 @@ pub fn test_ms_limit_toml_decode() -> bool:
   var dst: FixedArray[u8,512]=fixed_new()
   var work: FixedArray[u8,64]=fixed_new()
   var tape: FixedArray[u32,128]=fixed_new()
+  // Exercise the buffered scalar guard directly. Public tagged tables
+  // normally reject a wide integer earlier in ms_t_pending.
+  var err: FixedArray[u32,8]=fixed_new()
+  var n: u32=0
+  // Stop at every byte of the unknown-variant diagnostic, including
+  // the "one of " prefix that precedes a list of three alternatives.
+  if not ms_t_unknown(name: b"x", tag: 51, edit dst: dst.as_mut_slice(), edit n:): return false
+  let expected=b"unknown variant \x60x\x60, expected one of \x60latest-value\x60, \x60lossless\x60, \x60loss-tolerant\x60"
+  if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+  for limit in 0..<expected.len:
+    var written: u32=0
+    if ms_t_unknown(name: b"x", tag: 51, edit dst: dst.as_mut_slice().take_mut(limit), edit n: written): return false
+  n=0
+  if not ms_t_unknown(name: b"x", tag: 51, edit dst: dst.as_mut_slice().take_mut(expected.len), edit n:) or n!=expected.len: return false
+  n=0
+  err[4]=1
+  tape[0]=16
+  if ms_t_walk(e: tape.as_slice(), w: work.as_slice(), protocol: false, predicates: 0, diagnose: false, edit err: err.as_mut_slice(), edit dst: dst.as_mut_slice(), edit n:)!=13 or err[1]!=7: return false
+  tape[0]=0
   let v=b"x=9223372036854775808"
   if ms_module_schema_from_toml(s: b"\xff", edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
   if ms_module_schema_from_toml(s: v, edit work: work.as_mut_slice().take_mut(v.len-1), edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
@@ -156,18 +183,38 @@ pub fn test_ms_limit_toml_decode() -> bool:
 @export_abi
 pub fn test_ms_limit_toml() -> bool:
   facets no_gc, fuel
-  // A lone sign must not borrow an exponent or dot from before its span.
-  var width: u32=1
-  if ms_t_atom_error(s: b"1e+", start: 2, at: 3, end: 3, edit width:)!=2: return false
-  if ms_t_atom_error(s: b"1e+", start: 0, at: 3, end: 3, edit width:)!=24: return false
-  if ms_t_atom_error(s: b"1.-", start: 2, at: 3, end: 3, edit width:)!=2: return false
-  return ms_t_atom_error(s: b"1.-", start: 0, at: 3, end: 3, edit width:)==23
+  var digits: FixedArray[u8,39]=fixed_new()
+  if ms_t_wide(v: b"_9223372036854775808", edit digits: digits.as_mut_slice())!=0: return false
+  if ms_t_wide(v: b"9_223372036854775808", edit digits: digits.as_mut_slice())!=15: return false
+  // Verify the reader's actual span instead of guessing from adjacent bytes.
+  var tape: FixedArray[u32,32]=fixed_new()
+  var work: FixedArray[u8,16]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  if ms_t_events(s: b"x=+", edit tape: tape.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3 or tape[0]!=110: return false
+  if ms_t_events(s: b"x=1e+", edit tape: tape.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-6 or tape[0]!=40: return false
+  if ms_t_events(s: b"x=-", edit tape: tape.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3 or tape[0]!=110: return false
+  return ms_t_events(s: b"x=1.-", edit tape: tape.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())==-5 and tape[0]==44
+
+@export_abi
+pub fn test_ms_limit_projection() -> bool:
+  facets no_gc, fuel
+  // Two equal names at distinct physical offsets. Ties retain source order.
+  let rows=b"\x17\x00\x00\x00\x06\x07\x00\x00\x00\x07\x02\x00\x00\x00\x01a\x07\x00\x00\x00\x07\x02\x00\x00\x00\x01a"
+  let first=ms_sorted(s: rows, list: 0, slice: MS_NONE, prev: MS_NONE, offset: 0, bits: b"11")
+  if first!=5: return false
+  let second=ms_sorted(s: rows, list: 0, slice: MS_NONE, prev: first, offset: 0, bits: b"11")
+  return second==16 and ms_sorted(s: rows, list: 0, slice: MS_NONE, prev: second, offset: 0, bits: b"11")==MS_NONE
 
 @export_abi
 pub fn test_ms_limit_materialize() -> bool:
   facets no_gc, fuel
   var work: FixedArray[u8, 96]=fixed_new()
   var dst: FixedArray[u8, 13]=fixed_new()
+  var count: u32=0
+  if ms_out_scalar(s: b"\x0b\x00\x00\x00\x094294967295", p: 0, tag: 2, edit dst: dst.as_mut_slice(), edit n: count)!=0: return false
+  if count!=13 or ms_num(s: dst.as_slice(), p: 0)!=4294967295: return false
+  count=0
+  if ms_out_scalar(s: b"\x0b\x00\x00\x00\x094294967296", p: 0, tag: 2, edit dst: dst.as_mut_slice(), edit n: count)!=-2 or count!=0: return false
   let v=b"\x30-0.0"
   if ms_materialize(s: v, edit work: work.as_mut_slice().take_mut(8), edit dst: dst.as_mut_slice())!=-1: return false
   if ms_materialize(s: v, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(12))!=-1: return false
@@ -231,6 +278,8 @@ pub fn test_ms_limit_module_schema() -> bool:
   let source=b"\x6b\x00\x00\x00\x07\x5c\x00\x00\x00\x1b\x08\x00\x00\x00\x01\x6c\x6f\x63\x61\x6c\x2f\x61\x09\x00\x00\x00\x64\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x31\x01\x00\x00\x00\x01\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06"
   let other=b"\x61\x00\x00\x00\x1b\x0d\x00\x00\x00\x01\x6c\x6f\x63\x61\x6c\x2f\x6c\x6f\x6e\x67\x65\x72\x09\x00\x00\x00\x64\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x31\x01\x00\x00\x00\x01\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06"
   var dst: FixedArray[u8,256]=fixed_new()
+  let empty=schema_lease(s: b"", shape: 27)
+  if schema_lease_field(s: b"", lease: empty, index: 0)!=4294967295: return false
   let original=schema_lease(s: schema, shape: 27)
   if original.schema!=0 or original.end!=schema.len or original.schema_end!=schema.len: return false
   if schema_lease_field(s: schema, lease: original, index: 0)!=5: return false
@@ -264,3 +313,56 @@ pub fn test_ms_limit_module_schema() -> bool:
   if schema_lease_replace(s: source, lease: node, replacement: schema, edit dst: dst.as_mut_slice())!=-2: return false
   if schema_lease_replace(s: schema, lease: original, replacement: other, edit dst: dst.as_mut_slice())!=as_i64(other.len): return false
   return dst.as_slice().eq_at(10,b"local/longer")
+
+@export_abi
+pub fn test_ms_limit_contract() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  if ms_use_ident(s: b"in", i: 0, edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+  let refusal=ms_use_ident(s: b"in", i: 0, edit dst: dst.as_mut_slice())
+  if refusal>=-3 or not dst.as_slice().eq_at(0,b"\x60in\x60 is reserved in Contract"): return false
+  let width=as_u32(-3-refusal)
+  if ms_use_ident(s: b"in", i: 0, edit dst: dst.as_mut_slice().take_mut(width-1))!=-1: return false
+  if ms_use_ident(s: b"in", i: 0, edit dst: dst.as_mut_slice().take_mut(width))!=refusal: return false
+  return ms_use_ident(s: b"inner", i: 0, edit dst: dst.as_mut_slice())==5
+
+@export_abi
+pub fn test_ms_limit_interface() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let view=b"\x07\x00\x00\x00\x14\x02\x00\x00\x00\x01v"
+  var n: u32=0
+  if not ms_local_views(s: view, edit dst: dst.as_mut_slice(), edit n:): return false
+  let size=n
+  for limit in 0..<size:
+    n=0
+    if ms_local_views(s: view, edit dst: dst.as_mut_slice().take_mut(limit), edit n:): return false
+  n=0
+  if not ms_core(s: b"", id: b"local/a-b", edit dst: dst.as_mut_slice(), edit n:): return false
+  let length=n
+  for limit in 0..<length:
+    n=0
+    if ms_core(s: b"", id: b"local/a-b", edit dst: dst.as_mut_slice().take_mut(limit), edit n:): return false
+  n=0
+  return ms_core(s: b"", id: b"local/a-b", edit dst: dst.as_mut_slice().take_mut(length), edit n:) and n==length
+
+@export_abi
+pub fn test_ms_limit_parse_type() -> bool:
+  facets no_gc, fuel
+  // Directly exercise the list parser too. The public lexer normally
+  // reports this error before dispatch to the type parser.
+  var dst: FixedArray[u8,512]=fixed_new()
+  var n: u32=0
+  let status=ms_source_type(s: b"int[01]", owner: b"", result: false, term: 10, edit dst: dst.as_mut_slice(), edit n:)
+  return status < -3 and dst.as_slice().eq_at(0,b"a decimal number cannot have leading zeroes")
+
+@export_abi
+pub fn test_ms_limit_toml_fields() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  var n: u32=0
+  if not ms_t_expected(tag: 28, edit dst: dst.as_mut_slice(), edit n:): return false
+  if not ms_is_text(a: dst.as_slice().take(n), b: b"struct ResponsePredicate"): return false
+  n=0
+  if not ms_t_expected(tag: 29, edit dst: dst.as_mut_slice(), edit n:): return false
+  return ms_is_text(a: dst.as_slice().take(n), b: b"a schema field")

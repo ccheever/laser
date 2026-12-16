@@ -50,6 +50,13 @@ fn drive<S: DoorSubject>(
     let mut scratch = vec![0; 8192];
     let mut words = vec![0; 512];
     let mut len = 0;
+    // Optional transcript of the K/subject dialogue for the K replay
+    // vectors (oracle/faults.py). It only records; no decision reads it.
+    let log = std::env::var_os("EXPLORE_TRANSCRIPTS");
+    let mut v: Vec<u64> = vec![mode, scenario as u64, seed, limit as u64, input.len() as u64];
+    if log.is_some() {
+        v.extend(&m[128..128 + 6 * input.len()]);
+    }
     loop {
         let request = k::explore_next(&mut m, &mut words, &mut scratch, len)
             .unwrap_or_else(|e| panic!("K {e:?} at {:?}", &m[..46]));
@@ -75,11 +82,31 @@ fn drive<S: DoorSubject>(
         }
         let reply = serve(factory, &mut slots, &mut images, &m, request);
         let p = m[0] as usize;
+        if log.is_some() {
+            let a = m[13] as usize;
+            v.extend([request as u64, m[12], m[14]]);
+            v.extend(&m[a..a + 6 * m[14] as usize]);
+            v.push(reply.len() as u64);
+            v.extend(&reply);
+        }
         len = u32::try_from(reply.len()).unwrap();
         if p + reply.len() > m.len() {
             m.resize(grow(m.len(), p + reply.len()), 0)
         }
         m[p..p + reply.len()].copy_from_slice(&reply);
+    }
+    if let Some(path) = &log {
+        // The K replay uses fixed regions of 65,536, 16,384 and 1,024 words
+        // and starts with no preset issue.
+        if failure.is_none() && m.len() <= 65536 && scratch.len() <= 16384 && words.len() <= 1024 {
+            v.extend([0, m[5], m[6], m[7], m[8], m[11]]);
+            let a = m[10] as usize;
+            v.extend(&m[a..a + 6 * m[11] as usize]);
+            let line: Vec<String> = v.iter().map(|x| x.to_string()).collect();
+            use std::io::Write;
+            let mut f = std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+            writeln!(f, "{}", line.join(" ")).unwrap();
+        }
     }
     let detail = (m[8] % 100) as usize;
     let failure = if m[8] == 0 {

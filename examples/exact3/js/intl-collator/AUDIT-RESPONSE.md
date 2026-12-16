@@ -1,5 +1,17 @@
 # Collator audit response
 
+## Darwin follow-up at 03cc742837
+
+**G0, H1 and N1.** The collator consumes the packer validator unchanged. Packer component vectors now catch the duplicate subdivision and zero-leading variant edits. The public collator also runs a new million tags covering both features, repeated keys, malformed parts, transformed fields and mixed extensions. Rust supplies ordering or exact error text, live slots and build counts. The earlier G1 vectors for Chinese contractions, French secondary weights and stable mark ordering remain in the K and whole-asset runs.
+
+**G2 and G3.** On thirteen traces the driver independently skips each of five entries, changes its K result and selects a stock Rust answer with the changed K call still visible. It also alters the diagnostic byte. The audit executable alone holds a Rust catalogue for the substitution experiment. The production adapter propagates binding errors from the catalogue load and comparison, uses fallback values for infallible accessors and caps buffer growth at u32::MAX. The new 65,536, 65,537 and 131,075-byte tags exercise exact diagnostic text across UTF-8 chunk boundaries. A 128 MiB common prefix still tests the former scratch cutoff. Inputs above the single-slice limit and host exhaustion remain unverified.
+
+**R12. Counter limit.** A synthetic miss at u64::MAX initially trapped in the high word increment. The direct K entry now wraps both words. The Rust bridge preserves the insertion and original count before invoking the host overflow check. With checks disabled K publishes zero. The test compiles all four combinations of overflow checks and debug assertions and verifies the retry as well as the first result. The revised cache sweep also checks numeric ordering and opposing secondary weights. Its remaining survivor at line 120 is equivalent because equal weights are already excluded.
+
+**G4.** The generator checks both counters as well as order at 15, 16, 17 and up to 32,000 marks and with a decisive first primary before 4,194,304 CJK characters. See research.md for the separate timed scale probe. The source row remains partial pending the coordinator's freeze check.
+
+**Time and G5.** The audit stopped all three checks after 43 minutes. The runner now reads Lean totals from each target build, stages the writable Rust packages, shares Cargo dependencies between stages and caches only stock Rust outputs. A single mutation build per group keeps an independent changed call path and named witness for each edit. The driver checks every unmodified test and the exact set of failed witnesses. Full-asset changes run with distinct exports in fresh Wasm instances. All vendored base files matched 007 before testing. The full check verifies the bytes against the newest snapshot. See research.md for the rerun and timing limits.
+
 ## Round 3
 
 **H1. Locale validation.** Before editing K, 26 of 39 new vectors failed on the old singleton mask. The collator uses the corrected packer source unchanged. The native and Wasm runs include every audit example and a mix of real duplicates, private use and pairs in reverse order. A seeded mutation restores the old collision. The coverage row stays partial for the coordinator's freeze check.

@@ -16,24 +16,39 @@ fn region_jobs(
     limit: Option<crate::keyframes::Limit>,
 ) -> Result<(Vec<ArmsId>, Scope, Option<Scope>, Option<Option<String>>), LowerError> {
     use exact_plan::RegionKind;
-    let mut jobs = [0; 9];
+    let mut receipt = [0; 9];
+    let mut replies = Vec::with_capacity(18);
     let route = if kind == 0 {
         self.route_entry_var.is_some()
     } else {
         self.declared_routes.is_some()
     };
-    let n = cl_ffi::ffi::cl_sharing_region(
-        kind,
-        self.origin.is_some(),
-        self.sites.is_some(),
-        route,
-        &mut jobs,
-    )
-    .unwrap();
+    let origin = self.origin.is_some();
+    let sites = self.sites.is_some();
     let (mut subject, mut key, mut region, mut ty) = (None, None, None, None);
     let (mut inner, mut other, mut previous) = (scope.clone(), None, None);
     let mut arms = Vec::new();
-    for &op in &jobs[..n as usize] {
+    loop {
+        let op = cl_ffi::ffi::cl_sharing_dispatch(
+            1,
+            0,
+            kind,
+            origin,
+            sites,
+            route,
+            &replies,
+            &mut receipt,
+        )
+        .unwrap();
+        if op == 0 {
+            assert_eq!(Some(exact_plan::RegionsId(receipt[3])), region);
+            arms.clear();
+            arms.push(ArmsId(receipt[6]));
+            if receipt[7] != u32::MAX {
+                arms.push(ArmsId(receipt[7]));
+            }
+            break;
+        }
         match op {
             1 => subject = Some(self.region_subject(value, scope, locals)?.0),
             2 | 3 => {
@@ -104,6 +119,15 @@ fn region_jobs(
             }
             _ => panic!("invalid region request"),
         }
+        let handle = match op {
+            1..=3 => subject.as_ref().unwrap().offset,
+            5..=7 => key.as_ref().unwrap().offset,
+            8..=10 => region.unwrap().0,
+            13..=15 => arms[0].0,
+            16 => arms[1].0,
+            _ => 0, // Successful unit provider
+        };
+        replies.extend([op, handle]);
     }
     Ok((arms, inner, other, previous))
 }
@@ -178,23 +202,20 @@ fn region_subject(
     // precede the canonical checked root in the type owner.
     let (facts, _type_loan) = crate::components::checked_values([&ty]);
     let type_id = facts[0][0];
-    let emit = |code_id, published: &[u8], dst: &mut [u8]| {
-        cl_ffi::ffi::cl_sharing_subject(
-            1,
-            0,
-            type_id,
-            locals.into(),
-            code_id,
-            &rows,
-            &[],
-            published,
-            &mut [0; 10],
-            dst,
-        )
-        .unwrap()
-    };
     let mut bytes = [0; 10];
-    let size = emit(u32::MAX, &[], &mut bytes);
+    let size = cl_ffi::ffi::cl_sharing_subject(
+        1,
+        0,
+        type_id,
+        locals.into(),
+        u32::MAX,
+        &rows,
+        &[],
+        &[],
+        &mut [0; 10],
+        &mut bytes,
+    )
+    .unwrap();
     assert_ne!(size, u32::MAX);
     // Builder::code accepts only an Asm. Translate the returned
     // instruction operands using Plan's declared wire layout.
@@ -223,6 +244,6 @@ fn region_subject(
     }
     let code = self.b.code(asm);
     let range = &self.b.plan().code[code.offset as usize..][..code.len as usize];
-    assert_eq!(emit(code.offset, range, &mut []), code.offset);
+    assert_eq!(range, &bytes[..size as usize]);
     Ok((code, ty))
 }

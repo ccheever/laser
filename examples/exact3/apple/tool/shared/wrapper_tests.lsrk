@@ -1,0 +1,45 @@
+from "types.lsrk" import AtDeviceWrapper
+from "device_wrapper.lsrk" import at_wrapper_new, at_wrapper_find, at_wrapper_add, at_wrapper_bytes, at_wrapper_digest, at_wrapper_valid
+
+@export_abi
+pub fn test_at_wrapper_entries() -> bool:
+	facets fuel
+	var rows: Arena[AtDeviceWrapper]=arena_new(0)
+	let item=at_wrapper_new(path: 4294967294, digest: 0)
+	if item.digest!=0 or item.path!=4294967294: return false
+	if at_wrapper_find(rows:, path: 0)!=4294967295: return false
+	if not at_wrapper_add(edit rows:, item:) or not at_wrapper_add(edit rows:, item:): return false
+	if at_wrapper_add(edit rows:, item: at_wrapper_new(path: 4294967294, digest: 1)): return false
+	if not at_wrapper_add(edit rows:, item: at_wrapper_new(path: 0, digest: 4294967294)): return false
+	if rows.at(1).digest!=4294967294: return false
+	return rows.len==2 and at_wrapper_find(rows:, path: 0)==1 and at_wrapper_find(rows:, path: 4294967294)==0
+
+@export_abi
+pub fn test_at_wrapper_prelude() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let script=b"#!/bin/sh\nexec test\n\xff"
+	let root=b"a'b'/d"
+	let expected=b"#!/bin/sh\nEXACT_REMAP_ROOT='a'\\''b'\\''/d'\nexec test\n\xff"
+	if at_wrapper_bytes(root: b"x\xff", script: b"", edit dst: dst.as_mut_slice()) != -1: return false
+	if at_wrapper_bytes(root: b"x", script: b"#!/bin/sh", edit dst: dst.as_mut_slice()) != -2: return false
+	if at_wrapper_bytes(root: b"x", script: b"#!/bin/no!", edit dst: dst.as_mut_slice()) != -2: return false
+	if at_wrapper_bytes(root:, script:, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=as_i64(expected.len) or dst[0]!=0: return false
+	if at_wrapper_bytes(root:, script:, edit dst: dst.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	let head=b"#!/bin/sh\nEXACT_REMAP_ROOT=''\n"
+	if at_wrapper_bytes(root: b"", script: b"#!/bin/sh\n", edit dst: dst.as_mut_slice())!=as_i64(head.len): return false
+	return dst.as_slice().eq_at(0,head)
+
+@export_abi
+pub fn test_at_wrapper_snapshot() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if at_wrapper_digest(script: b"abc", edit dst: dst.as_mut_slice().take_mut(63)): return false
+	if not at_wrapper_digest(script: b"abc", edit dst: dst.as_mut_slice()): return false
+	if not dst.as_slice().eq_at(0,b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"): return false
+	if not at_wrapper_valid(file: true, mode: 877, bytes: b"a", expected: b"a"): return false
+	if at_wrapper_valid(file: false, mode: 365, bytes: b"a", expected: b"a"): return false
+	if at_wrapper_valid(file: true, mode: 364, bytes: b"a", expected: b"a"): return false
+	if at_wrapper_valid(file: true, mode: 365, bytes: b"ax", expected: b"a"): return false
+	return not at_wrapper_valid(file: true, mode: 365, bytes: b"b", expected: b"a")

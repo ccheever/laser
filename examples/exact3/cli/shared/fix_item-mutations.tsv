@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/fix_item.lsrk	17	1	or	and	refused	9	if s.used==0 or s.bound!=s.count or s.count>slots.len: return bad
+shared/fix_item.lsrk	17	1	or	and	refused	11	if s.used==0 or s.bound!=s.count or s.count>slots.len: return bad
+shared/fix_item.lsrk	17	1	!=	==	refused	7	if s.used==0 or s.bound!=s.count or s.count>slots.len: return bad
+shared/fix_item.lsrk	17	1	s.used==0 or s.bound!=s.count or s.count>slots.len	true	refused	8	if s.used==0 or s.bound!=s.count or s.count>slots.len: return bad
+shared/fix_item.lsrk	17	1	>	>=	refused	7	if s.used==0 or s.bound!=s.count or s.count>slots.len: return bad
+shared/fix_item.lsrk	17	1	==	!=	refused	7	if s.used==0 or s.bound!=s.count or s.count>slots.len: return bad
+shared/fix_item.lsrk	18	1	<	<=	refused	8	if tail.len<4 or tail.read_u32_le(0)!=s.count: return bad
+shared/fix_item.lsrk	18	1	tail.len<4 or tail.read_u32_le(0)!=s.count	true	refused	7	if tail.len<4 or tail.read_u32_le(0)!=s.count: return bad
+shared/fix_item.lsrk	20	1	<	<=	refused	0	for i in 0..<s.count:
+shared/fix_item.lsrk	21	1	tail.len-at<4	false	refused	7	if tail.len-at<4: return bad
+shared/fix_item.lsrk	21	1	tail.len-at<4	true	refused	7	if tail.len-at<4: return bad
+shared/fix_item.lsrk	24	1	group>groups	false	refused	9	if group>groups: return bad
+shared/fix_item.lsrk	24	1	>	>=	refused	7	if group>groups: return bad
+shared/fix_item.lsrk	26	1	group==0	false	refused	9	if group==0:
+shared/fix_item.lsrk	26	1	group==0	true	refused	6	if group==0:
+shared/fix_item.lsrk	27	1	tail.len-at<4	false	refused	8	if tail.len-at<4: return bad
+shared/fix_item.lsrk	27	1	tail.len-at<4	true	refused	7	if tail.len-at<4: return bad
+shared/fix_item.lsrk	27	1	<	<=	refused	7	if tail.len-at<4: return bad
+shared/fix_item.lsrk	30	1	>	>=	refused	9	if n>tail.len-at: return bad
+shared/fix_item.lsrk	32	1	!=	==	refused	15	if at!=tail.len: return bad
+shared/fix_item.lsrk	32	1	at!=tail.len	true	refused	8	if at!=tail.len: return bad
+shared/fix_item.lsrk	32	1	at!=tail.len	false	refused	7	if at!=tail.len: return bad
+shared/fix_item.lsrk	39	1	>=	>	refused	7	if index>=s.count: return bad
+shared/fix_item.lsrk	41	1	<	<=	refused	8	if at>s.used or s.used-at<4: return bad
+shared/fix_item.lsrk	41	1	at>s.used or s.used-at<4	true	refused	7	if at>s.used or s.used-at<4: return bad
+shared/fix_item.lsrk	41	1	>	>=	SURVIVED	9	if at>s.used or s.used-at<4: return bad
+shared/fix_item.lsrk	44	1	==	!=	refused	9	if group==0: detail=at+4
+shared/fix_item.lsrk	44	1	group==0	true	refused	8	if group==0: detail=at+4
+shared/fix_item.lsrk	73	1	dst.len-at<56	true	refused	12	if dst.len-at<56: return false
+shared/fix_item.lsrk	73	1	dst.len-at<56	false	refused	9	if dst.len-at<56: return false
+shared/fix_item.lsrk	73	1	false	true	refused	6	if dst.len-at<56: return false
+shared/fix_item.lsrk	91	1	<=	<	refused	8	requires at<=dst.len
+shared/fix_item.lsrk	93	1	at<12 or dst.len-at<4 or offsets.len>(dst.len-at-4)/4	false	refused	10	if at<12 or dst.len-at<4 or offsets.len>(dst.len-at-4)/4: return false
+shared/fix_item.lsrk	93	1	<	<=	refused	14	if at<12 or dst.len-at<4 or offsets.len>(dst.len-at-4)/4: return false
+shared/fix_item.lsrk	93	1	or	and	refused	8	if at<12 or dst.len-at<4 or offsets.len>(dst.len-at-4)/4: return false
+shared/fix_item.lsrk	93	1	at<12 or dst.len-at<4 or offsets.len>(dst.len-at-4)/4	true	refused	7	if at<12 or dst.len-at<4 or offsets.len>(dst.len-at-4)/4: return false
+shared/fix_item.lsrk	93	1	false	true	refused	6	if at<12 or dst.len-at<4 or offsets.len>(dst.len-at-4)/4: return false
+shared/fix_item.lsrk	93	1	<	<=	refused	6	if at<12 or dst.len-at<4 or offsets.len>(dst.len-at-4)/4: return false
+shared/fix_item.lsrk	95	1	<	<=	refused	0	for i in 0..<offsets.len:
+shared/fix_item.lsrk	98	1	true	false	refused	7	return true

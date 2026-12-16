@@ -38,6 +38,17 @@ the mutant access a nonexistent preceding stop. Both tests still
 pass in the unmodified suite. The twelve unchanged files retain
 their third review results under 335a4d45.
 
+The first post-change check stopped at the boundary probe because its
+instrumentation still looked for a read-only publication call. Commit
+0554bc7c5e updates that call site in the probe. The final clean run of
+that commit, including both expanded edge tests, completed all 128
+commands with the expected status. All 184 files in the archive kept
+their original hashes. The [evidence](evidence.json) records 465 passing
+three-arm cases, 47 rejected K mutations, 12 rejected adapter bypasses,
+51 painter and 32 dependent tests on both implementations, and 44 Wasm
+vectors. The 76,747-callback trace and 1,293 boundary attempts retained
+the original reference hashes.
+
 ## Third review on 2026-12-15
 
 The coordinator keeps gradient.rs partial at rung 2 pending the freeze

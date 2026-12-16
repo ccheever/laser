@@ -1,0 +1,37 @@
+// Return 0 for no boolean on the first matching artifact, 1 for
+// compiled and 2 for fresh. Status 3 asks for a larger private buffer.
+// Ignore non-string entries in filenames, including nested arrays.
+fn at_catalogue_has_archive(row, archive: Slice[u8], edit name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let start=at_cargo_field(value: row, quoted: b"\"filenames\"")
+	if start==4294967295 or row[start]!=91: return 0
+	let list=row.tail(start)
+	var state: FixedArray[u32,135]=fixed_new()
+	var end: FixedArray[u32,1]=fixed_new()
+	for i in 0..<list.len:
+		let tag=base_pull(s: list, edit state: state.as_mut_slice())
+		if state[1]==0: break
+		if tag!=6 or state[1]!=1: continue
+		let size=base_unquote(s: list, start: state[3], edit next: end.as_mut_slice(), edit dst: name)
+		if size<0: return 3
+		if at_ci_path(path: name.take(as_u32(size)), root: archive, exact: true): return 1
+	return 0
+
+@export_abi
+pub fn at_catalogue_fresh(archive, output: Slice[u8], edit tape: Slice[u32], edit canonical: Slice[u8], edit name: Slice[u8]) -> u32:
+	facets fuel
+	var rows: Arena[AtCargoMessage]=arena_new(0)
+	if not at_cargo_messages(edit rows:, output:, edit tape:, edit bytes: canonical): return 3
+	for i in 0..<rows.len:
+		let span=rows.at(i).value
+		let row=canonical.tail(span.start).take(span.length)
+		if at_audit_kind(row:)!=1: continue
+		let found=at_catalogue_has_archive(row:, archive:, edit name:)
+		if found==0: continue
+		if found==3: return 3
+		let flag=at_cargo_field(value: row, quoted: b"\"fresh\"")
+		if flag==4294967295: return 0
+		if row[flag]==116: return 2
+		if row[flag]==102: return 1
+		return 0
+	return 0

@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+deterministic.lsrk	5	1	state.len<1 or inputs.len<13 or replies.len<10	false	refused	4	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	5	1	<	<=	refused	4	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	5	1	or	and	refused	4	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	5	1	state.len<1 or inputs.len<13 or replies.len<10	true	refused	4	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	5	1	or	and	refused	4	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	5	1	<	<=	refused	4	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	5	1	<	<=	refused	4	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	5	3	13	14	refused	4	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	5	3	13	12	refused	4	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	5	3	1	0	refused	4	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	5	3	10	9	refused	3	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	5	3	10	11	refused	3	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	5	3	0	1	refused	4	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	5	3	1	2	refused	4	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+deterministic.lsrk	6	1	>	>=	refused	4	if inputs[7]>255: return 0
+deterministic.lsrk	6	1	inputs[7]>255	false	refused	4	if inputs[7]>255: return 0
+deterministic.lsrk	6	1	inputs[7]>255	true	refused	4	if inputs[7]>255: return 0
+deterministic.lsrk	6	3	0	1	refused	4	if inputs[7]>255: return 0
+deterministic.lsrk	6	3	255	254	refused	3	if inputs[7]>255: return 0
+deterministic.lsrk	6	3	7	6	refused	4	if inputs[7]>255: return 0
+deterministic.lsrk	6	3	7	8	refused	4	if inputs[7]>255: return 0
+deterministic.lsrk	6	3	255	256	refused	4	if inputs[7]>255: return 0
+deterministic.lsrk	7	3	0	1	refused	3	let shaper=LaDeterministicShaper(em: f32_from_bits(as_u32(state[0])))
+deterministic.lsrk	9	1	not result.ok	false	refused	4	if not result.ok: return 3
+deterministic.lsrk	9	1	not result.ok	true	refused	4	if not result.ok: return 3
+deterministic.lsrk	9	1	not	(removed)	refused	4	if not result.ok: return 3
+deterministic.lsrk	9	3	3	4	refused	4	if not result.ok: return 3
+deterministic.lsrk	9	3	3	2	refused	4	if not result.ok: return 3
+deterministic.lsrk	11	3	2	1	refused	4	return 2
+deterministic.lsrk	11	3	2	3	refused	4	return 2

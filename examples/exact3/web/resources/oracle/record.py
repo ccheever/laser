@@ -18,6 +18,11 @@ def record():
     report["audit"]=dict(command="./check.sh audit",seed=1,max_per_source=1,files=rows)
     report["integration"]=dict(command="./check.sh integrate",
                                outcomes=json.loads(P("integration.json").read_text()))
+    receipt=P("oracle/seam-results.json")
+    if receipt.exists():
+        result=json.loads(receipt.read_text())
+        if all(result[k]==report[k] for k in ('compiler_pin','rust_pin','rustc')):
+            report['seam_comparison']=result
     path.write_text(json.dumps(report,indent=2)+"\n")
 
 if __name__=="__main__": record()

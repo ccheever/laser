@@ -78,6 +78,7 @@ impl Tree{
         assert_ne!(walk.mode,3);
         while walk.mode!=0{
             walk=kt::p3_tree_next(&walk,&self.words,&mut self.pairs,&mut stack,&mut batch).unwrap();
+            assert_ne!(walk.mode,3);
             for pair in batch[..2*walk.count as usize].chunks_exact(2){hit(pair[0],pair[1])}
         }
         self.accept(walk.t);

@@ -1,0 +1,51 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "vendor_manifest_sha256": "578736ace52af7fdef5df89a4a01c97b7591c8dc33fdb8ff869d7f449c14944e",
+  "vendor_files": 527,
+  "report_sha256": "9e2bd1f621887336839d5888acadfbda886689ce0723b7cdd694cdb2d7f2be11",
+  "runs": {
+    "division": {
+      "fragment_sha256": "14e9a1d08cfafdbf6f67854e1c6503f652fafa21e580717d79e96a78b9a1e809",
+      "joined_tests_sha256": "21cccaed9dc8e70f4c33968dff634d9f155efc709c9edac9435cd953c636645c",
+      "vectors_sha256": "af0a75f9c4cafd4df693f65baf5764e4794878d8b6c86d40025adb7035ba6809",
+      "seed": 1,
+      "maximum": 1000,
+      "runner": "wasm32 Node",
+      "attempted": 79,
+      "refused": 78,
+      "survived": 1
+    },
+    "nan": {
+      "fragment_sha256": "76fbcb6d0d35824ca55026bbd6b0366f4bdcb2b4c56b25dc6b9a5db074f61781",
+      "joined_tests_sha256": "61d2389d13da20c8f26adac39ce471aca38efc294ab45e436567ecc22c3e186c",
+      "vectors_sha256": "dc2c0694da2b6aa0f63de9f8345844046bdb6799a8505d81c320828fc0442f80",
+      "seed": 1,
+      "maximum": 4,
+      "runner": "laser test (retained)",
+      "attempted": 4,
+      "refused": 4,
+      "survived": 0
+    },
+    "steps": {
+      "fragment_sha256": "67b6189af5411c27906d131e40316e391214942503ee3904c360541b04a0d0ce",
+      "joined_tests_sha256": "06aa5a25cf71e4829c60293e12427557b7889dd7f634ef6ffdc595396f3f38a1",
+      "vectors_sha256": "de6c552e75c987d1fd3c9913b2ef6a5f89b59e59b5519b235fd855906c76fb58",
+      "seed": 1,
+      "maximum": 1000,
+      "runner": "wasm32 Node",
+      "attempted": 42,
+      "refused": 41,
+      "survived": 1
+    }
+  },
+  "sweep_input": {
+    "revision": "11c1dbb8b72abbeb915250722d6e219b765c8ce8",
+    "vendor_files": 527,
+    "sha256sum_manifest": "fba1b4dae759beb773ecafcc42d2643f792228d8e7d7257411d01b73e56da4cc"
+  },
+  "integration_input": {
+    "revision": "8f58d8e7ba14bc149fe33c1360ad9337cc7afbff",
+    "vendor_files": 538,
+    "sha256sum_manifest": "ed91f196a3a4b49bfe67c1a591321095b123f28f4afc50bfe08b7be4c60c5eee"
+  }
+}

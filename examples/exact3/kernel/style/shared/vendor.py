@@ -54,5 +54,5 @@ def main(output,which):
 
 if __name__=='__main__':
     if len(sys.argv)<2:
-        raise SystemExit('usage: python3 -B shared/vendor.py DEST.lsrk [value tree scale mono theme shadows dimension resolve computed]')
+        raise SystemExit('usage: python3 -B shared/vendor.py DEST.lsrk [value tree scale mono theme shadows dimension resolve computed relative]')
     main(Path(sys.argv[1]).resolve(),sys.argv[2:])

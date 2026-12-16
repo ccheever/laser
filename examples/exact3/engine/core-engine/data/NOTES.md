@@ -2,7 +2,16 @@
 
 Use the state prerequisite selection for the EA verdicts and clock
 constants. No shared layout change requested. CeEngine.module_samples
-names an exclusive word store, empty on open and reset on close.
+names an exclusive paged loan, empty on open and reset on close.
+The Rust storage is Vec<[u64;192]>. K uses 64 sparse triples per page.
+Both Ibex completion and subscription input now accept full u64 values.
+Regenerate the bindings with the installed data sources. The constructor
+for Ibex stays in the external JS crate. Remove any ce_open_ibex_carrier
+requirement. The four min/max clock calls accept a target tie flag.
+The data installer probes both operations on signed-zero constants.
+Replay uses ce_data_replay_times before geometry sync and passes the
+unfiltered due head into ce_data_replay_clock. The two call counters
+share a two-word grant. ce_data_call_visits reports overflow per store.
 
 The group installer is oracle/adapter/install.py, function install(package)
 where package is the scratch engine/core-engine. It expects ce_bindings.
@@ -64,3 +73,6 @@ The full lead assembler currently reports CeProjection in both
 types.lsrk (record) and snapshot/mount.lsrk (owner). Please give the
 snapshot owner its own name or stage its separate owner artifact. The
 unmodified data and state dependency graph assembles and checks.
+The data check now stages the full graph with the private owner renamed
+CeSnapshotProjection in scratch. The lead can use the same local rename
+or ask the snapshot group to change its private owner at the source.

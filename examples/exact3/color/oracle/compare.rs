@@ -29,7 +29,12 @@ fn check_hue() {
     }
     println!("Matched {count} hue arcs");
 }
+mod generated;
+mod named;
+mod private;
 fn main() {
+    generated::float_edges();
+    generated::check(1_000_000);
     check_raw();
     check_guards();
     check_hue();
@@ -105,7 +110,11 @@ const METHODS: [HueMethod; 4] = [
 ];
 
 fn bits(v: f64) -> u64 {
-    if v.is_nan() { f64::NAN.to_bits() } else { v.to_bits() }
+    if v.is_nan() {
+        f64::NAN.to_bits()
+    } else {
+        v.to_bits()
+    }
 }
 fn triple(v: [f64; 3]) -> [u64; 3] {
     v.map(bits)
@@ -140,17 +149,20 @@ fn compare_css(w: Wide) {
 }
 
 fn compare_text(s: &str) {
-    let p = k::color_parse(s.as_bytes()).unwrap();
+    let p = k::color_parse(s.as_bytes()).unwrap_or_else(|e| panic!("{s:?} {e:?}"));
     let mut buf = vec![0; s.len() + 8];
-    let why = k::color_refusal(s.as_bytes(), &mut buf).unwrap();
+    let why = k::color_refusal(s.as_bytes(), &mut buf).unwrap_or_else(|e| panic!("{s:?} {e:?}"));
+    assert!(why <= 7, "unexpected refusal status {why} for {s:?}");
     let mut msg = [0; 180];
-    let size = k::color_reason(why, &mut msg).unwrap() as usize;
+    let size = k::color_reason(why, &mut msg).unwrap_or_else(|e| panic!("{s:?} {e:?}")) as usize;
+    assert_eq!(size == 0, why == 0, "{s:?}");
     assert_eq!(
-        std::str::from_utf8(&msg[..size]).unwrap(),
+        std::str::from_utf8(&msg[..size]).unwrap_or_else(|e| panic!("{s:?} {e:?}")),
         refusal(s).unwrap_or(""),
         "{s:?}"
     );
-    let profile = k::color_parse_profiled(s.as_bytes(), &mut buf).unwrap();
+    let profile =
+        k::color_parse_profiled(s.as_bytes(), &mut buf).unwrap_or_else(|e| panic!("{s:?} {e:?}"));
     match parse_profiled(s) {
         None => assert_eq!(profile.count, 0, "{s:?}"),
         Some((name, c, a)) => {
@@ -158,9 +170,10 @@ fn compare_text(s: &str) {
             assert_eq!(profile.count as usize, c.len(), "{s:?}");
             assert_eq!(
                 &[profile.x, profile.y, profile.z, profile.w].map(bits)[..c.len()],
-                c.into_iter().map(bits).collect::<Vec<_>>()
+                c.into_iter().map(bits).collect::<Vec<_>>(),
+                "{s:?}"
             );
-            assert_eq!(bits(profile.alpha), bits(a));
+            assert_eq!(bits(profile.alpha), bits(a), "{s:?}");
         }
     }
     let w = match parse(s) {
@@ -169,7 +182,7 @@ fn compare_text(s: &str) {
         Some(Parsed::Legacy(c, w)) => {
             assert_eq!(p.tag, 1, "{s:?}");
             assert_eq!(p.rgb, u32::from_be_bytes([0, c.r, c.g, c.b]), "{s:?}");
-            assert_eq!(bits(p.alpha), bits(c.a));
+            assert_eq!(bits(p.alpha), bits(c.a), "{s:?}");
             w
         }
         Some(Parsed::Wide(w)) => {
@@ -214,7 +227,9 @@ fn check_text() {
     let mut seed = 0x00c0_10ff;
     let choices = b" +-e.\t\x0c\r\n%,(0/1)9xE";
     let mut valid = 0;
+    let mut trials = 0;
     for _ in 0..10000 {
+        trials += 1;
         let mut s = fixtures[draw(&mut seed) as usize % fixtures.len()]
             .as_bytes()
             .to_vec();
@@ -225,7 +240,9 @@ fn check_text() {
             compare_text(s);
         }
     }
+    let mut triples = 0;
     for i in 0..2048 {
+        triples += 1;
         let v = std::array::from_fn(|_| f64::from_bits(draw(&mut seed)));
         compare_css(Wide::new(
             SPACES[i % 18],
@@ -234,7 +251,7 @@ fn check_text() {
         ));
         compare_text(&format!("color(xyz {} {} {})", v[0], v[1], v[2]));
     }
-    println!("Matched {} fixtures, 12 profiles, 18 space names, {valid} UTF-8 mutations of 10000 and 2048 decimal triples",fixtures.len());
+    println!("Matched {} fixtures, {} profiles, {} space names, {valid} UTF-8 mutations of {trials} and {triples} decimal triples",fixtures.len(), PROFILES.len(), SPACES.len());
 }
 
 fn kt([x, y, z]: [f64; 3]) -> k::ColorTriple {
@@ -276,7 +293,9 @@ fn check_math() {
         2523. / 32.,
         32. / 2523.,
     ];
+    let mut probes = 0;
     for i in 0..30000 {
+        probes += 1;
         let mut v = f64::from_bits(draw(&mut seed));
         if i % 3 == 0 {
             v = (draw(&mut seed) as i64) as f64 / 1e16;
@@ -296,7 +315,7 @@ fn check_math() {
             "angle {v:?}"
         );
     }
-    println!("Matched 30000 libm probes");
+    println!("Matched {probes} libm probes");
 }
 
 fn check_conversions() {
@@ -325,7 +344,9 @@ fn check_conversions() {
         f64::NEG_INFINITY,
         f64::NAN,
     ];
+    let mut triples = 0;
     for i in 0..2048 {
+        triples += 1;
         let v = std::array::from_fn(|j| {
             if i < edges.len() * 3 {
                 let e = edges[(i / 3 + j) % edges.len()];
@@ -393,7 +414,11 @@ fn check_conversions() {
             );
         }
     }
-    println!("Matched 2048 triples across 18 spaces and 15 interpolation spaces");
+    println!(
+        "Matched {triples} triples across {} spaces and {} interpolation spaces",
+        SPACES.len(),
+        MIX.len()
+    );
 }
 
 fn check_mix() {
@@ -419,7 +444,9 @@ fn check_mix() {
             }
         }
     }
+    let mut random = 0;
     for i in 0..32768 {
+        random += 1;
         let mut make = || {
             let space = SPACES[draw(&mut seed) as usize % 18];
             let c = std::array::from_fn(|_| {
@@ -448,7 +475,7 @@ fn check_mix() {
             },
         );
     }
-    println!("Matched {count} missing-mask pairs and 32768 random mixes");
+    println!("Matched {count} missing-mask pairs and {random} random mixes");
     let mut methods = 0;
     for name in SPACES.map(Space::name).into_iter().chain([
         "xyz", "rgba", "hsla", "rgb", "color", "unknown", "OKLCH", "",
@@ -576,5 +603,8 @@ fn check_guards() {
         assert_eq!(k::color_mix_tag(space as u32), Ok(space.own() as u32));
         assert_eq!(k::color_mix_index(space.own() as u32), Ok(space as u32));
     }
-    println!("Matched {count} ABI refusals and 15 mix-space mappings both ways");
+    println!(
+        "Matched {count} ABI refusals and {} mix-space mappings both ways",
+        MIX.len()
+    );
 }

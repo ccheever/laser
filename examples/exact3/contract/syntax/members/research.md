@@ -225,7 +225,7 @@ capacities remained 2,100,000 and 1,550,000 bytes respectively.
 
 A successful call and an identical answer can coexist with a Rust
 fallback. The reviewer demonstrated this for argument, attr and text.
-[The second response](AUDIT-RESPONSE.md) describes the result probes,
+[The second response](AUDIT-RESPONSE-2.md) describes the result probes,
 three actual fallback reproductions and the separate 160 controls.
 The new probes execute only in the test driver. They alter the result
 after the generated status check, leaving K and the ordinary reference
@@ -248,3 +248,32 @@ produced a checksum of 162,250,000 on every batch. Cumulative output
 capacity was 2,100,000 bytes for Rust and 1,550,000 bytes for K.
 These measurements cover the caller's result buffers. They give no
 estimate of peak resident memory.
+
+## Third independent review at 03cc742837
+
+The reviewer reproduced the previous evidence counts and answer hashes
+on Linux x86-64. That resolves the earlier uncertainty about that run
+on Linux. The new round of changes was exercised here on macOS arm64.
+[The response](AUDIT-RESPONSE.md) describes the additional tests.
+
+All four previously thin mutations failed their old test and an
+independent new test when applied separately to the joined K.
+The final replay has 596 cases and the negative suite has 92 cases.
+The group join approved 976 of 1,548 sites with 572 checks remaining.
+The lead's Rust-free build joined 152 sources. Lean approved 11,921
+of 17,122 sites in the standalone join and 11,727 of 16,674 in the
+graph before its five imports. Both native64 and wasm32 built.
+
+The checked profile raises the Rust overflow panic for a free function
+at the largest argument index. The release profile wraps. A later
+bad splice cut leaves the earlier host lists edited, so the adapter
+now publishes the K prefix up to the bad cut before raising the panic.
+The stream test compares every page of 2^32+37 bytes with the release
+Rust string writer. It bounds the input and result storage independently
+of that logical length.
+
+[The paired benchmark](oracle/round3-bench.csv) linked against the
+clean run's release artifacts. The median for 100,000 Tool::derive
+results was 7,951,916 ns in Rust and 4,504,125 ns through K. All nine
+pairs had equal checksums. Cumulative result capacities were 2,100,000
+and 1,550,000 bytes respectively, excluding internal scratch.

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-directory.lsrk	7	1	or	and	refused	4	if j.len!=3 or j[0]!=done or done>6: return 12
+directory.lsrk	7	1	or	and	refused	3	if j.len!=3 or j[0]!=done or done>6: return 12
 directory.lsrk	13	1	done==2	false	refused	3	if done==2:
-directory.lsrk	14	1	status==1	false	refused	2	if status==1: next=6
-directory.lsrk	16	1	done==4 or done==5	true	refused	3	if done==4 or done==5: next=6
+directory.lsrk	14	1	status==1	false	refused	3	if status==1: next=6
+directory.lsrk	16	1	done==4 or done==5	true	refused	2	if done==4 or done==5: next=6
 directory.lsrk	16	1	done==4 or done==5	false	refused	3	if done==4 or done==5: next=6
-directory.lsrk	20	1	==	!=	refused	2	if j[1]==j[2]: next=10
+directory.lsrk	20	1	==	!=	refused	4	if j[1]==j[2]: next=10
 directory.lsrk	21	1	!=	==	refused	3	if status!=0 and (done!=2 or status>2): next=11
-directory.lsrk	30	1	done==0	true	refused	2	if done==0: return 1
+directory.lsrk	30	1	done==0	true	refused	3	if done==0: return 1
 directory.lsrk	30	1	==	!=	refused	3	if done==0: return 1
-directory.lsrk	31	1	==	!=	refused	2	if done==1 and (status==0 or status==1): return 2
-directory.lsrk	31	1	done==1 and (status==0 or status==1)	true	refused	2	if done==1 and (status==0 or status==1): return 2
+directory.lsrk	31	1	==	!=	refused	3	if done==1 and (status==0 or status==1): return 2
+directory.lsrk	31	1	done==1 and (status==0 or status==1)	true	refused	4	if done==1 and (status==0 or status==1): return 2
 directory.lsrk	32	1	==	!=	refused	3	if done==2 and status==0: return 3
-directory.lsrk	33	1	==	!=	refused	4	if done==2 and status==2: return 4
+directory.lsrk	33	1	==	!=	refused	2	if done==2 and status==2: return 4
 directory.lsrk	33	1	and	or	refused	2	if done==2 and status==2: return 4
-directory.lsrk	46	1	==	!=	refused	3	if name.len==1 and name[0]==46: return false
-directory.lsrk	46	1	==	!=	refused	3	if name.len==1 and name[0]==46: return false
-directory.lsrk	46	1	name.len==1 and name[0]==46	true	refused	2	if name.len==1 and name[0]==46: return false
-directory.lsrk	47	1	==	!=	refused	2	if name.len==2 and name[0]==46 and name[1]==46: return false
-directory.lsrk	47	1	false	true	refused	3	if name.len==2 and name[0]==46 and name[1]==46: return false
-directory.lsrk	54	1	status==1	true	refused	2	if status==1:
-directory.lsrk	57	1	status!=0	false	refused	2	if status!=0: return 6
-directory.lsrk	68	1	kind==3	true	refused	2	if kind==3: return 448<<8
-directory.lsrk	68	1	==	!=	refused	4	if kind==3: return 448<<8
+directory.lsrk	46	1	==	!=	refused	4	if name.len==1 and name[0]==46: return false
+directory.lsrk	46	1	==	!=	refused	2	if name.len==1 and name[0]==46: return false
+directory.lsrk	46	1	name.len==1 and name[0]==46	true	refused	3	if name.len==1 and name[0]==46: return false
+directory.lsrk	47	1	==	!=	refused	4	if name.len==2 and name[0]==46 and name[1]==46: return false
+directory.lsrk	47	1	false	true	refused	2	if name.len==2 and name[0]==46 and name[1]==46: return false
+directory.lsrk	54	1	status==1	true	refused	3	if status==1:
+directory.lsrk	57	1	status!=0	false	refused	3	if status!=0: return 6
+directory.lsrk	68	1	kind==3	true	refused	4	if kind==3: return 448<<8
+directory.lsrk	68	1	==	!=	refused	3	if kind==3: return 448<<8
 directory.lsrk	69	1	==	!=	refused	2	if kind==4:
-directory.lsrk	72	1	kind==5	true	refused	3	if kind==5: return (384<<8)|217
+directory.lsrk	72	1	kind==5	true	refused	2	if kind==5: return (384<<8)|217
 directory.lsrk	83	1	done==0	false	refused	3	if done==0:
-directory.lsrk	86	1	==	!=	refused	3	if done==16 or done==17:
-directory.lsrk	88	1	done==16 and kind==6	false	refused	3	if done==16 and kind==6: return 17
+directory.lsrk	86	1	==	!=	refused	4	if done==16 or done==17:
+directory.lsrk	88	1	done==16 and kind==6	false	refused	4	if done==16 and kind==6: return 17
 directory.lsrk	90	1	!=	==	refused	3	if kind!=done: return 15
 directory.lsrk	91	1	status==0	false	refused	2	if status==0: return 10
-directory.lsrk	92	1	status==1 and kind==2	false	refused	4	if status==1 and kind==2: return 11
+directory.lsrk	92	1	status==1 and kind==2	false	refused	3	if status==1 and kind==2: return 11
 directory.lsrk	92	1	==	!=	refused	2	if status==1 and kind==2: return 11
 directory.lsrk	94	1	==	!=	refused	3	if status==2 and (kind==1 or kind==2): return 14
-directory.lsrk	94	1	==	!=	refused	3	if status==2 and (kind==1 or kind==2): return 14
+directory.lsrk	94	1	==	!=	refused	4	if status==2 and (kind==1 or kind==2): return 14
 directory.lsrk	94	1	==	!=	refused	3	if status==2 and (kind==1 or kind==2): return 14
 directory.lsrk	101	1	==	!=	refused	3	if status==0: return 1
 directory.lsrk	103	1	status==2	false	refused	3	if status==2: return 3
-directory.lsrk	115	1	done==0	true	refused	3	if done==0: op=1
-directory.lsrk	121	1	>	>=	refused	2	if status>1: op=5
-directory.lsrk	121	1	status>1	true	refused	3	if status>1: op=5
+directory.lsrk	115	1	done==0	true	refused	4	if done==0: op=1
+directory.lsrk	121	1	>	>=	refused	4	if status>1: op=5
+directory.lsrk	121	1	status>1	true	refused	4	if status>1: op=5

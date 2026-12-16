@@ -85,3 +85,42 @@ pub fn cases(plan: &exact_plan::Plan) {
         observe(trace,&slots);
     }
 }
+
+use exact_core_plan::ActionError as TimerActionError;
+include!("timer_wire.rs");
+include!("timer_debug.rs");
+
+pub fn faults() {
+    use exact_core_eval::{QuestionSite as Q, ReadSite as R, Trap::*};
+    let pc = usize::MAX;
+    let mut errors = vec![
+        Malformed{pc}, StackUnderflow{pc}, UnwrapNone{pc},
+        WriteNotDeclared{pc,slot:u32::MAX}, BadParam{pc,index:u16::MAX},
+        BadScope{pc,depth:3}, BadField{pc,index:38}, BadJump{pc,target:88},
+        StringTooLong{pc}, CallDepth{pc}, ValueTooLarge{pc}, ValueTooDeep{pc},
+        IterationLimit{pc}, RangeCount{pc,non_finite:true}, RangeCount{pc,non_finite:false},
+        PathParameter{pc}, Arity{pc,expected:pc}, CallLimit{pc}, NonFiniteKey{pc:0}, NoResult,
+        NonFiniteSourceArgument{pc:Some(pc),argument:pc}, NonFiniteSourceArgument{pc:None,argument:pc},
+        Constraint("Ω\t\n\0\"😀"), SlotValue{slot:pc,typed:true}, SlotValue{slot:0,typed:false},
+        MissingCapability{pc,capability:"draw.\\\u{301}\u{7f}"},
+    ];
+    for opcode in 0..=u8::MAX {
+        if let Some(op) = exact_plan::Opcode::from_wire(opcode) {
+            errors.push(TypeMismatch{pc,op});
+        }
+    }
+    for site in [Q::Gate, Q::Argument(pc), Q::List, Q::Key, Q::PageKey, Q::Continuation] {
+        for reader in [R::Derive(exact_plan::DerivesId(77)), R::Binding(exact_plan::BindingsId(19)),
+                       R::Resource(pc), R::Region(u32::MAX)] {
+            errors.push(Question{site,cause:Box::new(Reader{site:reader,cause:Box::new(NonFiniteKey{pc})})});
+        }
+    }
+    for error in std::iter::once(TimerActionError::MissingRouter)
+        .chain(errors.into_iter().map(TimerActionError::Trap)) {
+        let (words,text) = timer_wire(&error);
+        let expected = timer_debug(error);
+        let key = [text, &expected].concat();
+        assert!(key.len()<=255);
+        record("timer_boot_fault", 150, &key, &words, &[text.len() as u64], 0, &[expected.len() as u64]);
+    }
+}

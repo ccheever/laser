@@ -15,6 +15,26 @@ prefixes={
     "binding": ("instruction","numeric"),
     "capture": ("index","calls","capture"),
     "header": ("header",),
+    "compile_range": ("range",),
+    "publication": ("overlay",),
+    "place": ("place","relative"),
+    "proof": ("proof",),
+    "exclusion": ("exclusion",),
+    "style": ("style",),
+    "literal": ("bound",),
+    "component": ("candidates",),
+    "selected_site": ("site",),
+    "recorded": ("record_",),
+    "removal": ("remove",),
+    "locate": ("graph",),
+    "restore": ("restore",),
+    "css": ("css",),
+    "notice": ("notice","held"),
+    "argument": ("arg",),
+    "spelling": ("arg","spelling"),
+    "value": ("format",),
+    "apply": ("apply",),
+    "static_id": ("exclusion","candidates"),
     "domain": ("domain",),
     "resolved": ("mapped","value"),
     "choice": ("choice",),
@@ -32,10 +52,18 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as d:
     tests="".join(cases)
     assert tests.count("pub fn test_")>1
     entry="sample.lsrk"
-    (dest/entry).write_text(src+"\n"+tests)
+    check=src+"\n"+tests
+    if "--fast" in sys.argv:
+        from subset import subset
+        check=subset(src,tests)
+    (dest/entry).write_text(check)
     result=subprocess.run([os.environ["LASER"],"test",entry,"--json"],cwd=d,
                           text=True,capture_output=True,env={**os.environ,"TMPDIR":d})
-    stats=complete(json.loads(result.stdout),entry)
+    try:
+        stats=complete(json.loads(result.stdout),entry)
+    except (ValueError, KeyError):
+        print(result.stdout[:1450],result.stderr[:480])
+        raise
     if not stats["ok"]:
         print(str(stats["failures"])[:800])
     assert stats["passed"]==tests.count("pub fn test_") and not stats["fuel_exhausted"]

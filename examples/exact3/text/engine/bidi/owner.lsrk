@@ -1,0 +1,119 @@
+owner TeDirectionOwner:
+	job: TeBidiJob=TeBidiJob(phase: 0, size: 0, base: 0, restart: 0, emit: 0, ascii: 0, pure: 0, pos: 0, outer: 0, first: 0, chunks: 0, root: 0, run: 0, count: 0)
+	work: TeSchedule=TeSchedule(steps: 0, scheduled: 0, pending: 0)
+	cells: Arena[TeBidiCell]=arena_new(0)
+	rows: Arena[TeLevelRow]=arena_new(0)
+	links: Arena[TeIsolateLink]=arena_new(0)
+	stack: Arena[TeBidiStatus]=arena_new(0)
+	emb: FixedArray[u32,68]=fixed_new()
+	active: Arena[u32]=arena_new(0)
+	runs: Arena[TeBidiRun]=arena_new(0)
+	seq: Arena[TeSeqRow]=arena_new(0)
+	q: FixedArray[u32,16]=fixed_new()
+	marks: Arena[u32]=arena_new(0)
+	points: Arena[TeCheckpoint]=arena_new(0)
+
+	visual: FixedArray[u32,21]=fixed_new()
+	line: Arena[u32]=arena_new(0)
+	order: Arena[u32]=arena_new(0)
+
+	fn start(text: Slice[u8], requested, restart: u32, want, compact, scheduled: bool, steps: u8) -> bool:
+		facets no_gc, fuel
+		if job.phase!=0: return false
+		if requested>256 or (requested==255 and restart!=255): return false
+		var base=requested
+		if requested>1 and requested!=255: base=0
+		if restart==255: job=te_resolve(text:, requested: base, restart:, want:, compact:)
+		else:
+			let seed=TeCheckpoint(byte: 0, base: as_u8(base), strong: restart, level: 0, resolved: 0)
+			job=te_resume(text:, seed:, want:, compact:)
+		job.base=requested
+		work=te_schedule(scheduled)
+		work.steps=steps
+		return job.phase!=0
+
+	fn poll(text: Slice[u8]) -> i32:
+		facets no_gc, fuel
+		let status=te_bidi_poll(text:, edit j: job, edit w: work, edit cells:, edit rows:, edit links:, edit stack:, edit emb: emb.as_mut_slice(), edit active:, edit runs:, edit seq:, edit q: q.as_mut_slice(), edit marks:, edit points:)
+		if status<0: job.phase=19
+		return status
+
+	fn steps() -> u8:
+		return work.steps
+
+	fn summary(edit dst: Slice[u32]) -> bool:
+		if job.phase!=18 or dst.len!=3: return false
+		dst[0]=job.base
+		dst[1]=rows.len
+		dst[2]=points.len
+		return true
+
+	fn read(first: u32, edit dst: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if job.phase!=18 or first>rows.len or dst.len>rows.len-first: return false
+		for k in 0..<dst.len:
+			let row=rows.at(first+k)
+			let level=te_level_get(rows:, base: job.base, index: as_u64(first+k))
+			dst[k]=row.original|(row.resolved<<8)|(level<<16)
+		return true
+
+	fn checkpoint(index: u32, edit dst: Slice[u32]) -> bool:
+		if job.phase!=18 or index>=points.len or dst.len!=5: return false
+		let c=points.at(index)
+		dst[0]=c.byte
+		dst[1]=as_u32(c.base)
+		dst[2]=c.strong
+		dst[3]=as_u32(c.level)
+		dst[4]=c.resolved
+		return true
+
+	fn line_begin(first, count, base, hyphen, level: u32) -> bool:
+		facets no_gc, fuel
+		if job.phase!=0: return false
+		if not te_visual_begin(edit q: visual.as_mut_slice(), start: first, count:, base:, hyphen:, level:): return false
+		job.phase=19
+		if not te_visual_reserve(edit cells: line, count:): return false
+		job.phase=20
+		return true
+
+	fn policy(field, value: u32) -> bool:
+		if job.phase!=20: return false
+		if field==0 and value<=1:
+			visual[7]=1
+			visual[8]=value
+		else if field==1: visual[9]=value
+		else if field==2 and value<=1: visual[10]=value
+		else: return false
+		return true
+
+	fn index(compact: bool) -> u32:
+		if job.phase!=20: return 0xffffffff
+		visual[20]=as_u32(compact)
+		return te_visual_index(visual.as_slice())
+
+	fn step(cls, level: u32) -> u32:
+		facets no_gc, fuel
+		if job.phase!=20: return 4
+		// A missing level is distinct from an X9 removal in a valid row.
+		if te_visual_index(visual.as_slice())!=0xffffffff:
+			if level>256 or (visual[0]==0 and cls>=23 and (level!=255 or visual[3]+visual[1]-1==visual[5])):
+				job.phase=19
+				return 4
+		let status=te_visual_step(edit q: visual.as_mut_slice(), edit cells: line, edit order:, cls:, source: level)
+		if status==0: job.phase=21
+		if status==4: job.phase=19
+		return status
+
+	fn reads() -> u32:
+		return visual[17]
+
+	fn ordered() -> u32:
+		if job.phase!=21: return 0xffffffff
+		return order.len
+
+	fn copy_line(edit levels: Slice[u32], edit indices: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if job.phase!=21 or levels.len!=line.len or indices.len!=order.len: return false
+		for i in 0..<levels.len: levels[i]=line.at(i)
+		for i in 0..<indices.len: indices[i]=order.at(i)
+		return true

@@ -1,0 +1,81 @@
+// Retained beside the typed camera and the producer's rig. Publication,
+// configuration and the most recent simulation step have distinct clocks.
+pub record GcViewsTimeline:
+	configured: bool
+	configuration: u64
+	published: bool
+	publication: u64
+	stepped: bool
+	step: u64
+	moving: bool
+	cut: bool
+	collapsed: bool
+
+@export_abi
+pub fn gc_views_live_transfer(t: GcViewsTimeline, same_history, generation, unchecked: bool, now: u64) -> u32:
+	return gc_views_transfer(same_history:, current_generation: unchecked or generation, configured: unchecked or (t.configured and t.configuration==now))
+
+@export_abi
+pub fn gc_views_live_restore(edit t: GcViewsTimeline, id, target: u32, same_history, unchecked: bool, now: u64) -> u32:
+	if not unchecked:
+		var step: u64=0
+		var publication: u64=0
+		var configuration: u64=0
+		if t.stepped: step=t.step
+		if t.published: publication=t.publication
+		if t.configured: configuration=t.configuration
+		let status=gc_views_restore(id:, target:, same_history:, stepped: step, published: publication, configured: configuration, now:)
+		if status!=0: return status
+	t.configuration=now
+	t.configured=true
+	return 0
+
+@export_abi
+pub fn gc_views_live_forget(edit t: GcViewsTimeline, cut: bool) -> bool:
+	t.stepped=false
+	t.collapsed=false
+	if cut:
+		t.published=false
+		t.moving=false
+		t.cut=true
+	return cut
+
+// Stage on a local copy. The caller publishes the edited key and timeline
+// together only after a successful callback and lens validation.
+@export_abi
+pub fn gc_views_live_project(edit t: GcViewsTimeline, edit key: GcViewsKey, at: GcRigTick, scale: f32, revision: u64, same_anchor, cached: bool) -> u32:
+	let next=GcViewsKey(at:, scale:, revision:, anchor: 0)
+	let collapsed=gc_views_collapsed(next)
+	let same_tick=t.stepped and t.step==at.tick.value
+	let same_key=same_anchor and gc_views_same_key(a: key, b: next)
+	let action=gc_views_projection(same_tick:, collapsed:, same_key:, cached:)
+	if action!=0:
+		key=next
+		t.stepped=true
+		t.step=at.tick.value
+		t.collapsed=collapsed
+	return action
+
+@export_abi
+pub fn gc_views_live_show(edit t: GcViewsTimeline, now: u64, moving, cut, repeat_hand: bool) -> u32:
+	let same=t.published and t.publication==now and not repeat_hand
+	let prior=gc_views_predecessor(cut:, pending_cut: t.cut, same_tick: same)
+	t.publication=now
+	t.published=true
+	t.moving=moving
+	t.cut=false
+	return prior
+
+@export_abi
+pub fn gc_views_live_finish(edit t: GcViewsTimeline, now: u64, hand, shot, installed: bool) -> u32:
+	let mode=gc_views_display(hand:, shot:, installed:)
+	if mode==0: t.moving=false
+	t.configuration=now
+	t.configured=true
+	return mode
+
+@export_abi
+pub fn gc_views_live_install(edit t: GcViewsTimeline, installed, same_type: bool) -> u32:
+	let mode=gc_views_install(installed:, same_type:)
+	if mode==2: t.cut=true
+	return mode

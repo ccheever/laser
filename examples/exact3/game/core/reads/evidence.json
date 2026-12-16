@@ -1,8 +1,8 @@
 {
   "group": "reads",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "lean_checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "host": [
     "Linux",
@@ -10,17 +10,32 @@
     "x86_64",
     "rustc 1.100.1 (20ddd0171 2026-11-25)"
   ],
-  "library_sha256": "a330bb3bebb402ac2a86489abd37531b928eb8554ae6f2bd6227bf528be4bf2f",
+  "library_sha256": "f079709bc4f1146c326c8842f0387a125eada91e1c124102a3b34e6ed141ae87",
+  "sources_sha256": {
+    "types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+    "world/vendor/game/store/types.lsrk": "8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131",
+    "world/vendor/game/store/store/allocator.lsrk": "b4d3dc28acf6d01906e47ff29c4f12a762c0a273e8562108faf12b3fff80faf5",
+    "world/vendor/game/store/save/staged.lsrk": "8a37c49b502641d8fb390371470ff78ced09b97033f6ea66cfe4ed2640414123",
+    "world/world.lsrk": "c40e488b28a516bb44e78d17bb8e21737ab2d4c5628275f347421fe8f96eb080",
+    "world/liveness.lsrk": "7bafdf94c9ac92b341df8133ecd0642711464e0a6e53a2290c4f33e770055eb4",
+    "world/staged.lsrk": "15af1e9577ea46ffe90f8e1d8df6a93fdf01be05c5e67c2e455fbb5810f76a1f",
+    "tree/api.lsrk": "f80254cce1de84dce7c639bc0c4649782ff18ef95bff8f22495b874fadacf05d",
+    "reads/clock.lsrk": "72bf8e71fbff1ba5d7912432746c7d21b0d7b84cfb39f9eb3085ab47ff2f7bbf",
+    "reads/recorder.lsrk": "3cb70949d75bbcdb03b06b88fa27ea0c8c8006040940b8df23b58671f9b43968",
+    "reads/access.lsrk": "31c78665ae57e99fd2e94ea38328498e9e37de3cf3125e883ccd80bc43b176c8",
+    "reads/read.lsrk": "23556d59c118a6fa077e1f7910f57b39e64a20defa2ff1d12ba464c83a9cd3c6",
+    "reads/session.lsrk": "c8e73ec693c80384d8e8fb79fed5f30f05c6eaebf6e19e59a10aa5aee37a3704"
+  },
   "rungs": {
     "1": {
       "native64": {
-        "approved": 198,
-        "total": 334,
+        "approved": 210,
+        "total": 346,
         "residual": 136
       },
       "wasm32": {
-        "approved": 198,
-        "total": 334,
+        "approved": 210,
+        "total": 346,
         "residual": 136
       },
       "commands": [
@@ -33,13 +48,14 @@
     "2": {
       "clock_vectors": 252,
       "clock_sha256": "886dcc68c4e92f2297e7a247459f2520d639ad94bb6afb13d3852457106c9fa3",
-      "tests": 45,
+      "tests": 50,
       "snapshots": 537,
       "batches": 11,
-      "boundary_sha256": "b1cfe19594f9e00b89fbe3f6623adc168bc84c82e9022388755dc04d152358eb",
-      "boundary_cases": 42,
+      "boundary_sha256": "b5390b19792beef8f7f747d545a4770ddd1cbcb258995fa2f797650b270e8aa3",
+      "boundary_cases": 48,
       "stock_release_wasm_check": true,
       "dt_comparisons": 1000022,
+      "identity_comparisons": 36,
       "snapshots_sha256": "780465c06dbd3a1148b285bc97105d4ed72afef48cf5093a2449d915b2502e8f",
       "cases_sha256": "9f9d90fb143bd2cae9388d33bd089f7bab06d7559b343ca0cff6f0cf37163cb0",
       "arms": [
@@ -48,8 +64,14 @@
         "Pilot",
         "wasm32 replay"
       ],
-      "mutations_rejected": 110,
+      "mutations_rejected": 116,
       "refused": [
+        "finish_active",
+        "lookup_first",
+        "query_owner",
+        "identity_high",
+        "unknown_absence",
+        "wake_target",
         "subtree_end",
         "before_tuple",
         "missing_text",
@@ -171,7 +193,7 @@
         "cargo check --offline --locked --release --target wasm32-unknown-unknown -p exact-game-core",
         "cargo test --offline --locked -p exact-game-core --lib -- --nocapture --test-threads=1 read::",
         "cargo test --offline --locked -p exact-game-core --test suite -- --nocapture --test-threads=1 before:: marks:: present_reads::",
-        "laser test tests.lsrk --target=native64",
+        "laser test tests.lsrk --target=native64 --json",
         "laser build driver.lsrk --target=wasm32 --release --lean -o driver.wasm",
         "node $reads/oracle/wasm.mjs",
         "python3 -B $reads/oracle/mutate.py"

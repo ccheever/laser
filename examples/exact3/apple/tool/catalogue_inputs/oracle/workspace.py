@@ -54,6 +54,10 @@ def test(package, name, filters=()):
     result=dict(command=" ".join(args),exit=status)
     if totals:
         result.update(zip(('passed','failed','ignored','measured','filtered'),map(int,totals[-1])))
+    result['failed_tests']=[]
+    if totals and result['failed']:
+        summary=output.rsplit('\nfailures:\n',1)[-1].split('\ntest result:',1)[0]
+        result['failed_tests']=sorted(line.strip() for line in summary.splitlines() if line.startswith('    '))
     if status or not totals:
         result['failure']=output[-2800:].replace(str(work),'$W')
     print(result,flush=True)
@@ -88,3 +92,11 @@ def restore_tool():
     for p in [tool/'src/at_ci.rs',tool/'build.rs']:
         assert not (tree/p.relative_to(copy)).exists()
         if p.exists(): p.unlink()
+
+def complete(row):
+    return (row.get('passed',0)>0 and row['failed']==len(row['failed_tests'])
+            and row['exit']==(101 if row['failed'] else 0))
+
+def same_results(stock,linked):
+    return complete(stock) and complete(linked) and all(stock[k]==linked[k] for k in
+        ('failed_tests','passed','ignored','failed','filtered','measured','command'))

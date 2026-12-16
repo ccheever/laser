@@ -17,6 +17,7 @@ if sys.argv[-1]=='mutant':
 import run
 import integrate
 import links
+import mutations
 
 group=Path(sys.argv[1])
 oracle=group/"oracle"
@@ -117,6 +118,7 @@ def driver():
     text+="""
 thread_local! {
     pub static HIT: std::cell::Cell<&'static str> = const { std::cell::Cell::new("") };
+    pub static SPOIL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     pub static OMIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 """
@@ -124,12 +126,13 @@ thread_local! {
     bridge=[helper]
     rust=[helper]+support
     main=[]
+    controls=[]
     for name,(params,ret,ref,samples,generated) in cases.items():
         start=text.index('pub fn '+name+'(')
         pos=text.index('{',start)+1
         text=text[:pos]+f'\n    if crate::OMIT.get() {{ return Ok(Default::default()); }}\n'+text[pos:]
         pos=text.index('    Ok(out_ret)',pos)
-        text=text[:pos]+f'    crate::HIT.set("{name}");\n'+text[pos:]
+        text=text[:pos]+f'    crate::HIT.set("{name}");\n    if crate::SPOIL.get() {{ out_ret = !out_ret; }}\n'+text[pos:]
         fields=', '.join(f'{k}: {t}' for k,t in params)
         args=', '.join(k for k,t in params)
         line=line_for(name,params)
@@ -155,7 +158,7 @@ pub fn {name}({fields})->{ret} {{
 fn compare_{name}({fields}, save:bool) {{
     let expected=rust_{name}({args});
     let got=fh_calls::{name}({args});
-    assert_eq!(got,expected,"{{}}",{line});
+    assert_eq!(got,expected,"answer mismatch {{}}",{line});
     assert_eq!(fh_k::HIT.get(),"{name}");
     if save {{println!("{{}} {{}}",{line},expected);}}
 }}
@@ -164,7 +167,8 @@ fn compare_{name}({fields}, save:bool) {{
         for sample in samples:
             assert len(sample)==len(params),(name,sample)
             main.append(f'compare_{name}({values(sample)},true);')
-        main.append(f'if omit=="{name}" {{fh_k::OMIT.set(true); fh_calls::{name}({values(samples[0])});}}')
+        controls.append(f'if omit=="{name}" {{fh_k::OMIT.set(true); fh_calls::{name}({values(samples[0])});return;}}')
+        controls.append(f'if omit=="spoil_{name}" {{fh_k::SPOIL.set(true); compare_{name}({values(samples[0])},false);return;}}')
         if generated:
             main.append(f"""{{let mut count=0usize;
             for i in 0usize..1_000_000 {{
@@ -175,7 +179,7 @@ fn compare_{name}({fields}, save:bool) {{
     binding.write_text(text)
     (work/'fh_calls.rs').write_text('\n'.join(bridge))
     (work/'compare.rs').write_text('\n'.join(['mod fh_calls;']+rust+
-        ['fn main(){let omit=std::env::args().nth(1).unwrap_or_default();let mut seed=0xf167ac38ee39643au64;']+main+['}']))
+        ['fn main(){let omit=std::env::args().nth(1).unwrap_or_default();let mut seed=0xf167ac38ee39643au64;']+controls+main+['}']))
     extern=integrate.bindings(work,run.run,'rung2')
     run.run('rung2','rustc','--edition=2021','-O',*extern,'compare.rs','-o',work/'compare')
     output=run.run('rung2',work/'compare')
@@ -197,6 +201,12 @@ fn compare_{name}({fields}, save:bool) {{
         assert result.returncode and 'omitted K entry '+name in result.stderr,(name,result.stderr)
         evidence['rung2']['commands'].append('$CARGO_TARGET_DIR/fh/compare '+name+' (expect missing call)')
         evidence['rung2'].setdefault('omission_rejected',[]).append(name)
+        # A hit alone is insufficient. Change the generated binding's
+        # return after dispatch. The normal comparison must observe it.
+        result=subprocess.run([work/'compare','spoil_'+name],capture_output=True,text=True,cwd=work)
+        assert result.returncode and 'answer mismatch '+name+' ' in result.stderr,(name,result.stderr)
+        evidence['rung2']['commands'].append('$CARGO_TARGET_DIR/fh/compare spoil_'+name+' (expect wrong answer)')
+        evidence['rung2'].setdefault('answer_rejected',[]).append(name)
     return rows,extern
 
 
@@ -260,10 +270,7 @@ def check(mode):
     code=check_code(rows)
     run.replay(raw,code,'vectors')
     if mode=='record':return
-    for name,a,b in csv.reader((oracle/'mutations.tsv').read_text().splitlines(),delimiter='\t'):
-        assert raw.count(a)==1,(name,a)
-        n=run.replay(raw.replace(a,b),code,'reject_'+name,True)
-        evidence['rung2'].setdefault('rejected',{})[name]=n
+    mutations.sweep(group,raw,[(oracle/'mutations.tsv',code,'reject_')],evidence,run.replay)
     if mode=='full':
         observed=compare_observed(integrate_group(extern),extern)
         evidence['rung3']['distinct_inputs']=len(observed)

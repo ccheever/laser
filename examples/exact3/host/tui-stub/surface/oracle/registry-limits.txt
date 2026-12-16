@@ -1,0 +1,9 @@
+
+pub fn test_tui_registry_limit() -> bool:
+	facets fuel
+	var r: TuiRegistry=TuiRegistry()
+	var order: FixedArray[u32,1]=fixed_new()
+	if r.retain(order: order.as_slice().take(0)): return false
+	if not r.install(listeners: 2,methods: 3,unsubscribe: 4): return false
+	if r.append(generation: 0,descriptor: 0x800000000,span: 3,id: b"abc"): return false
+	return r.append(generation: 0,descriptor: 0x800000000,span: 2,id: b"ab")

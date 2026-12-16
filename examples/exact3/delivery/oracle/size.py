@@ -12,6 +12,7 @@ def lines(files):
 
 
 print("local K",lines(Path(".").glob("*.lsrk")))
+print("generated K data",lines(Path("tables").glob("*.lsrk")))
 print("vendor K",lines(Path("vendor").rglob("*.lsrk")))
 adapter=Path("oracle/adapter")
 for ext in ("rs","py"):

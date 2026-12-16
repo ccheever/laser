@@ -1,16 +1,16 @@
 {
-  "k_sha256": "e9d7ad0e82fc7f0c34f588d691f47f93962405a0f304ff3baf8bc2c4acda3c52",
+  "k_sha256": "241e9841a9cd4765c0fc39fb9d31b7be0bca8d2729b5c25f69915e95ae3a6abb",
   "vector_sha256": "a7136ff4946ba0f827bc858e6cf03d56080cfb991c0d1fe336663afca3715606",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "source_sha256": "6a236afa4e5ce195974e8ec74b9302526dfe2d8bf303b4bedb4386e6e1ce9dd7",
   "vectors": 140,
   "rungs": {
     "1": {
       "base": {
-        "snapshot": "006",
+        "snapshot": "007",
         "files": [
           "json.lsrk",
           "text.lsrk"
@@ -18,7 +18,8 @@
       },
       "commands": [
         "laser verify snapshot_PART.lsrk --lean --target=ARCH --json",
-        "laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)"
+        "laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)",
+        "laser build snapshot_mount.lsrk --lean --owner CeSnapshotMount --release --emit-abi abi --static-lib abi/libsnapshot_mount.a"
       ],
       "index": {
         "native64": {
@@ -32,12 +33,12 @@
       },
       "code": {
         "native64": {
-          "approved": 210,
-          "residual": 145
+          "approved": 211,
+          "residual": 144
         },
         "wasm32": {
-          "approved": 210,
-          "residual": 145
+          "approved": 211,
+          "residual": 144
         }
       },
       "helpers": {
@@ -52,12 +53,12 @@
       },
       "viewport": {
         "native64": {
-          "approved": 174,
-          "residual": 89
+          "approved": 175,
+          "residual": 88
         },
         "wasm32": {
-          "approved": 174,
-          "residual": 89
+          "approved": 175,
+          "residual": 88
         }
       },
       "builder": {
@@ -90,14 +91,24 @@
           "residual": 69
         }
       },
-      "joined": {
+      "mount": {
         "native64": {
-          "approved": 1099,
-          "residual": 696
+          "approved": 370,
+          "residual": 139
         },
         "wasm32": {
-          "approved": 1099,
-          "residual": 696
+          "approved": 370,
+          "residual": 139
+        }
+      },
+      "joined": {
+        "native64": {
+          "approved": 1312,
+          "residual": 764
+        },
+        "wasm32": {
+          "approved": 1312,
+          "residual": 764
         }
       }
     },
@@ -205,6 +216,25 @@
           "root name"
         ]
       },
+      "mount": {
+        "passed": 13,
+        "wasm": 13,
+        "refused": [
+          "skip K entries",
+          "skip tail",
+          "skip eval begin",
+          "replace eval result",
+          "nested reads",
+          "discard local steps",
+          "wrong cache",
+          "wrong slot tail",
+          "skip operation",
+          "replace operation",
+          "discard typed key",
+          "skip token insert",
+          "wrong reverse mapping"
+        ]
+      },
       "generated": {
         "cases_per_entry": 1000000,
         "decoded_values": 541214,
@@ -212,18 +242,18 @@
         "pk_find": 171652,
         "seed": 3405650229,
         "stress": {
-          "cache_us": 1528,
-          "chain_us": 165,
+          "cache_us": 6131,
+          "chain_us": 288,
           "derives": 20000,
           "programs": 50000,
           "roots": 200000,
-          "sort_us": 18050
+          "sort_us": 97151
         },
         "valid_keys": 636097
       },
-      "total": 193,
-      "wasm_total": 193,
-      "mutations_refused": 51
+      "total": 206,
+      "wasm_total": 206,
+      "mutations_refused": 64
     },
     "3": {
       "commands": [
@@ -275,6 +305,36 @@
           "ignored": 0,
           "error": "test oracle::a_direct_action_matches_lean_after_commit_and_after_refusal ... FAILED\ntest oracle::seeded_observation ... FAILED\ntest oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns ... FAILED\ntest oracle::programs_match_ledger ... FAILED\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\""
         }
+      },
+      "evaluation_abi": {
+        "comparisons": 581,
+        "refused": [
+          "skip-eval",
+          "replace-lookup",
+          "skip-run",
+          "skip-binding",
+          "replace-binding"
+        ],
+        "command": "rustc --edition=2021 compare_eval.rs with stock artifacts and generated bindings"
+      },
+      "projection_abi": {
+        "vectors": 13,
+        "refused": [
+          "omit-binding",
+          "replace-binding",
+          "omit-operation",
+          "replace-operation",
+          "omit-tail",
+          "replace-tail",
+          "omit-resource",
+          "replace-resource",
+          "omit-mutation",
+          "replace-mutation"
+        ]
+      },
+      "pair_refusal": {
+        "command": "laser test refused_pair.lsrk (normal and substituted publication result)",
+        "refused": "publish on pair allocation failure"
       },
       "passed": false
     }

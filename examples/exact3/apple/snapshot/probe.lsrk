@@ -1,0 +1,26 @@
+from "types.lsrk" import AppleSpan
+
+// Source spans describe independent provider loans. Presence is separate
+// from length because an authored empty label overrides all content.
+pub record AppleProbe:
+	kind: u32
+	first: u32
+	count: u32
+	label: AppleSpan
+	text: AppleSpan
+	role: AppleSpan
+	tier: AppleSpan
+	has_label: u32
+	has_text: u32
+	content: u32
+	rank: i64
+	interactive: u32
+	clipped: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	left: u32
+	top: u32
+	right: u32
+	bottom: u32

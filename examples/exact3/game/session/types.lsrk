@@ -41,12 +41,6 @@ record GsPair:
 	high: f64
 	low: f64
 
-record GsRemoval:
-	drop_at: u32
-	fill: u32
-	moved: u32
-	visits: u32
-
 record GsLevel:
 	elapsed: u64
 	position: u32

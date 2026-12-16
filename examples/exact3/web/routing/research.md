@@ -371,3 +371,23 @@ route table construction separately before changing the owner interface.
 A borrowed name-index query would remove the two JSON round trips.
 This is an API question for the route owner. The shared plan lacks the
 settled launch, control and page state required to complete either row.
+
+## Publication with the shared view and route owner
+
+[observed] The [four alternating pairs](publication-cost.json) run
+publish_route_requests under the same Cargo test profile, with debug
+info disabled. The provider executable uses release K. Both versions
+published exactly the 505 expected files with the same ten over-budget
+measurements each time. Median elapsed K/stock was 1.176, range
+0.644–1.408. Median CPU ratio was 1.216, range 1.147–1.234. Median
+peak resident memory was 204.6 MiB joined and 212.1 MiB stock. The
+paired peak ratio was 0.964, range 0.960–1.0003. No allocation or
+elapsed advantage follows from these four noisy samples.
+
+[observed] In the separate eight-case [provider run](providers.json),
+the routing projection recorded 7,927 URL rows, 1,114 record keys,
+313 manifest arrays, 1,329 plain requests and 1,312 activation frames.
+The isolated encoder checked 1,480 documents across 501 accepted
+publications. The history writer, routespec reader and expression
+wrapper all ran. The joined trial still relies on Rust for planning,
+conversion, carried sources and the parent publication transaction.

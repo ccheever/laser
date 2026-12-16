@@ -147,6 +147,26 @@ pub(crate) fn bundled_family(
             0 => return false,
             1 => return true,
             2 => {
+                let mut explicit_names = crate::components::Occurrences::default();
+                for a in attrs {
+                    explicit_names.add(a.name.as_bytes());
+                }
+                explicit_names.add(b"class");
+                let Some(at) = explicit_names.link(attrs.len(), true)[0].checked_sub(1) else {
+                    resolved = 1;
+                    continue;
+                };
+                if let Expr::Ident(name, _) = &attrs[at as usize].value {
+                    match family_class(file, attrs, name) {
+                        Some(rows) => {
+                            resolved = 1 + family(&rows);
+                            class = Some((name.clone(), rows));
+                        }
+                        None => resolved = 4,
+                    }
+                    continue;
+                }
+                // Conditional choices still require the styles arm merge.
                 let style = |name: &str| {
                     let mut book = crate::components::Occurrences::default();
                     let mut spans = crate::components::Occurrences::default();
@@ -200,18 +220,8 @@ pub(crate) fn bundled_family(
                 let rows = class.as_ref().map_or(attrs, |(_, r)| r.as_slice());
                 usage = match crate::fonts::font_uses(
                     rows,
-                    |n| {
-                        family_tokens
-                            .get(n.trim())
-                            .cloned()
-                            .map(|s| (exact_forma::Kind::Family, s))
-                    },
-                    |n| {
-                        file.fonts
-                            .iter()
-                            .any(|f| f.name.eq_ignore_ascii_case(n))
-                            .then_some(())
-                    },
+                    |n| family_measure(family_tokens, n),
+                    |n| family_declared(file, n),
                 ) {
                     Ok(items) if items.is_empty() => 1,
                     Ok(_) => 2,
@@ -221,4 +231,121 @@ pub(crate) fn bundled_family(
             _ => panic!("unexpected family response"),
         }
     }
+}
+
+fn family_class(file: &contract_syntax::File, attrs: &[Attr], name: &str) -> Option<Vec<Attr>> {
+    use crate::components::Occurrences;
+    let (mut book, mut spans, mut names) = (
+        Occurrences::default(),
+        Occurrences::default(),
+        Occurrences::default(),
+    );
+    let mut loans = Vec::new();
+    let mut ends = Vec::new();
+    for s in &file.styles {
+        book.add(s.name.as_bytes());
+        spans.span(s.span);
+        for a in &s.attrs {
+            names.add(a.name.as_bytes());
+            loans.push(a);
+        }
+        ends.push(loans.len() as u32);
+    }
+    for a in attrs {
+        names.add(a.name.as_bytes());
+    }
+    let query = book.add(name.as_bytes());
+    let keys = book.resolve(false).0;
+    let attr_keys = names.resolve(false).0;
+    let (names, own) = attr_keys.split_at(loans.len());
+    let declarations: Vec<_> = ends
+        .into_iter()
+        .zip(spans.resolve(false).0)
+        .enumerate()
+        .flat_map(|(i, (end, span))| [keys[i] + 1, span, end])
+        .collect();
+    let mut dst = vec![0; loans.len()];
+    let n = cl_ffi::ffi::cl_components_named(
+        1,
+        keys[query as usize] + 1,
+        &declarations,
+        names,
+        own,
+        &mut dst,
+    )
+    .unwrap();
+    if n == u32::MAX {
+        return None;
+    }
+    Some(
+        dst[..n as usize]
+            .iter()
+            .map(|&at| loans[at as usize].clone())
+            .collect(),
+    )
+}
+
+fn family_measure(
+    tokens: &BTreeMap<String, Vec<String>>,
+    query: &str,
+) -> Option<(exact_forma::Kind, Vec<String>)> {
+    use crate::components::Occurrences;
+    let (mut book, mut values) = (Occurrences::default(), Occurrences::default());
+    let mut ends = vec![];
+    let mut loans = vec![];
+    for (name, items) in tokens {
+        book.add(name.as_bytes());
+        for v in items {
+            values.add(v.as_bytes());
+            loans.push(v);
+        }
+        ends.push(loans.len() as u32);
+    }
+    let q = book.add(query.trim().as_bytes());
+    let names = book.resolve(false).0;
+    let rows: Vec<_> = ends
+        .into_iter()
+        .enumerate()
+        .flat_map(|(i, end)| [names[i], end])
+        .collect();
+    let (css, reps) = values.resolve(false);
+    let mut dst = vec![0; css.len()];
+    let n =
+        cl_ffi::ffi::cl_components_measures(1, names[q as usize], &rows, &css, &mut dst).unwrap();
+    assert_ne!(n, u32::MAX);
+    let end = n.checked_sub(1)? as usize;
+    Some((
+        exact_forma::Kind::Family,
+        dst[..end]
+            .iter()
+            .map(|&id| loans[reps[id as usize] as usize].clone())
+            .collect(),
+    ))
+}
+
+fn family_declared(file: &contract_syntax::File, query: &str) -> Option<()> {
+    let mut book = crate::components::Occurrences::default();
+    let mut pairs = vec![];
+    let mut ends = vec![];
+    for f in &file.fonts {
+        book.add(f.name.as_bytes());
+        book.add(f.name.to_ascii_lowercase().as_bytes());
+        for face in &f.faces {
+            pairs.extend([
+                face.weight.map_or(0, |w| u32::from(w[1])),
+                u32::from(face.italic),
+            ]);
+        }
+        ends.push(pairs.len() as u32);
+    }
+    let q = book.add(query.to_ascii_lowercase().as_bytes());
+    let keys = book.resolve(false).0;
+    let rows: Vec<_> = ends
+        .into_iter()
+        .enumerate()
+        .flat_map(|(i, end)| [keys[2 * i], keys[2 * i + 1], end])
+        .collect();
+    let found = cl_ffi::ffi::cl_components_fonts(1, keys[q as usize], &rows, &pairs).unwrap();
+    assert_ne!(found, u32::MAX);
+    found.checked_sub(1).map(|_| ())
 }

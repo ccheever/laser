@@ -1,0 +1,101 @@
+// The capability holds the three owner slots for its whole lifetime.
+// The revision is an index into the world's revision directory.
+pub record P3Workspace:
+	derived: u32
+	buffers: u32
+	solver: u32
+	busy: bool
+	rolling: bool
+	prior: u32
+
+pub record P3Buffers:
+	epoch: u32
+	retry: u32
+	reopened: u32
+	cold_cursor: u32
+
+pub record P3StepSlot:
+	awake: u32
+	visiting: u32
+	body: u32
+
+pub fn p3_workspace(derived, buffers, solver: u32) -> P3Workspace:
+	return P3Workspace(derived:, buffers:, solver:, busy: false, rolling: false, prior: 0xffffffff)
+
+pub fn p3_buffers() -> P3Buffers:
+	return P3Buffers(epoch: 0, retry: 0xffffffff, reopened: 0xffffffff, cold_cursor: 0)
+
+pub fn p3_workspace_take(edit state: P3Workspace, edit buffers: P3Buffers, since: u32, rolling: bool) -> bool:
+	if state.busy: return false
+	state.rolling=rolling
+	state.prior=since
+	if since==0xffffffff: state.prior=buffers.retry
+	state.busy=true
+	buffers.reopened=0xffffffff
+	return true
+
+pub fn p3_step_reserve(edit slots: Arena[P3StepSlot], count: u32) -> u64:
+	facets fuel
+	let n=slots.len
+	if n>=count:
+		for i in count..<n: slots.pop()
+		return 0
+	for i in n..<count:
+		if not slots.push(P3StepSlot(awake: 0, visiting: 0, body: 0)):
+			for j in n..<i: slots.pop()
+			return 0xffffffffffffffff
+	return 3*as_u64(count-n)
+
+pub fn p3_step_set(edit slots: Arena[P3StepSlot], index: u32, row: P3StepSlot) -> bool:
+	requires index<slots.len
+	slots[index]=row
+	return true
+
+pub fn p3_step_invalidate(edit buffers: P3Buffers, edit slots: Arena[P3StepSlot]) -> u32:
+	facets fuel
+	for i in 0..<slots.len: slots[i]=P3StepSlot(awake: 0, visiting: 0, body: 0)
+	buffers=p3_buffers()
+	return slots.len
+
+pub fn p3_step_epoch(edit buffers: P3Buffers, edit slots: Arena[P3StepSlot]) -> u32:
+	facets fuel
+	if buffers.epoch==0xffffffff:
+		let reset=p3_step_invalidate(edit buffers:, edit slots:)
+	buffers.epoch=buffers.epoch+1
+	return buffers.epoch
+
+pub fn p3_workspace_return(edit state: P3Workspace, edit buffers: P3Buffers, edit slots: Arena[P3StepSlot], accepted: bool) -> bool:
+	facets fuel
+	requires state.busy
+	if not accepted:
+		let reset=p3_step_invalidate(edit buffers:, edit slots:)
+		buffers.retry=state.prior
+	state.busy=false
+	state.prior=0xffffffff
+	return accepted
+
+// The frontier collects duplicates until the next sort and dedup.
+// Check all ids before stamping any of them.
+pub fn p3_frontier_mark(edit slots: Arena[P3StepSlot], ids: Arena[u32], epoch: u32) -> bool:
+	facets fuel
+	requires epoch>0
+	for k in 0..<ids.len:
+		if ids.at(k)>=slots.len: return false
+	for k in 0..<ids.len:
+		let index=ids.at(k)
+		var row=slots.at(index)
+		row.visiting=epoch
+		slots[index]=row
+	return true
+
+pub fn p3_frontier_drain(edit slots: Arena[P3StepSlot], edit ids: Arena[u32]) -> bool:
+	facets fuel
+	for k in 0..<ids.len:
+		if ids.at(k)>=slots.len: return false
+	for k in 0..<ids.len:
+		let index=ids.at(k)
+		var row=slots.at(index)
+		row.visiting=0
+		slots[index]=row
+	ids.clear()
+	return true

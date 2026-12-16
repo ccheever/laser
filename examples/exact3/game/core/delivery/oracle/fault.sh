@@ -6,6 +6,12 @@ work=$(mktemp -d "${TMPDIR:-$CARGO_TARGET_DIR}/gc-fault.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 export TMPDIR="$work"
 case ${1:-delivery} in
+  registered)
+    for file in records shapes values; do
+        ln "${GC_DELIVERY_SHARED:-$PWD/shared}/$file.lsrk" "$work/"
+    done
+    cat delivery/registered.lsrk delivery/oracle/registered_cases.lsrk > "$work/trial.lsrk"
+    ;;
   pending)
     xargs cat < base/join > "$work/trial.lsrk"
     (

@@ -13,7 +13,7 @@ a fresh retry. A trap discards the attempt. The caller releases backing.
 | validate_plan, validate_plan_with_mode | vl_run with sharing enabled or explicit | K plan lookup, AST evaluation, decode, VM and comparison |
 | dag::NodeId, DagNode (Number, Str, Bool, None, Unit, Slot, Param, Derive, Resource, Some, Unary, Binary, Concat, Ternary, StdlibCall, List, Record, Field) | K tagged nodes in declaration order | K node storage and identity |
 | dag::EffectObs (Send, Command, Refresh), BodyObs (return_val, writes, effects, write_allowlist_ok, instructions, dag_nodes) | K ordered effects and observation rows | K branches, writes, effects and work |
-| dag::DagArena, new, hash_cons, created, mk, node | vl_new, vl_mk, vl_node | K session, intern lookup, unshared weights and counts |
+| dag::DagArena, new, hash_cons, created, mk, node | vl_run (new), vl_resume, vl_new, vl_mk, vl_node | K session kept in the adapter's loan between calls, intern lookup, ID index, unshared weights and counts |
 | mk_ternary, mk_and, mk_not, merge_writes | vl_ternary, vl_and, vl_not, vl_merge | K folding and ordered join |
 | structurally_equal | vl_compare | K comparison priority and mismatch text |
 
@@ -42,10 +42,28 @@ larger loans. Where the Rust panics (an index past the arena, a string id
 past its pool, a malformed opcode operand, `created` past usize, a body
 range outside the code), K answers the status u32::MAX followed by the
 panic's text, which the adapter raises with panic!. Node ids are 64-bit
-(two words) end to end. A failed
-attempt may modify the work buffer. Keep the prior image for a retry.
-The adapter copies the successful K image through the allocation cursor.
-It mirrors K's append log for the lifetime of references from node().
+(two words) end to end. A failed vl_run attempt may modify the work
+buffer.
+
+DagArena::new builds the empty arena with vl_run (operation 3, no
+command). Every later call goes through vl_resume, which takes the
+workspace that holds the arena (ending at word 1) and a request of 80
+header words, of which 63 to 68 are read, followed by rows addressed
+from word 1 (Tape's origin) and their strings. The top 80 words keep
+the header while it runs. After a refusal, a malformed request
+(4294967294) or a request that pushes no node (node,
+structurally_equal, a shared hit), the nodes the call pushed leave the
+hash chains and the header returns, so the arena is as it was; only a
+hash table the call grew stays, with the words it took. The adapter
+therefore builds its request again from word 1 on every attempt and
+grows its loans without copying the arena. Word 6 holds the address of
+an index from node ID to handle and word 20 its capacity, doubled when
+full; plan validation keeps no index. Shared nodes hang from word 21
+hash buckets at word 8 (257 at first, 2n+1 once there are two nodes a
+bucket); node word 6 keeps the hash. Each call costs the size of its
+request, not of the arena (audit G2; oracle/dag_growth.rs).
+The adapter mirrors K's new nodes for the lifetime of references from
+node().
 Rust presents the user's BTreeMap and Vec results in the public API.
 K selects the IDs, contents, order, counts and diagnostics. Unshared
 children must exist when weighted. Shared references use the public ID

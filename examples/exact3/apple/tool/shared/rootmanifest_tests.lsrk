@@ -1,0 +1,45 @@
+from "root_manifest.lsrk" import at_catalogue_manifest
+
+fn at_test_manifest(s, expected: Slice[u8], failed: bool) -> bool:
+	facets fuel
+	var tape: FixedArray[u32, 256]=fixed_new()
+	var text: FixedArray[u8, 196]=fixed_new()
+	var dst: FixedArray[u8, 196]=fixed_new()
+	let n=at_catalogue_manifest(s:, edit events: tape.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if failed:
+		if n != -as_i64(expected.len): return false
+	else if n!=as_i64(expected.len): return false
+	return dst.as_slice().eq_at(0,expected)
+
+@export_abi
+pub fn test_at_manifest_projection() -> bool:
+	facets fuel
+	let s=b"[workspace]\nmembers=['a']\nexclude=[]\ndefault-members=[]\nresolver='3'\n[profile.dev]\ndebug=0"
+	let expected=b"[profile.dev]\ndebug = 0\n\n[workspace]\nresolver = \"3\"\n"
+	if not at_test_manifest(s:, expected:, failed: false): return false
+	if not at_test_manifest(s: b"workspace={members=[]}", expected: b"[workspace]\n", failed: false): return false
+	if not at_test_manifest(s: b"workspace=[]", expected: b"workspace = []\n", failed: false): return false
+	if not at_test_manifest(s: b"members=[]", expected: b"members = []\n", failed: false): return false
+	return at_test_manifest(s: b"", expected: b"", failed: false)
+
+@export_abi
+pub fn test_at_manifest_errors() -> bool:
+	facets fuel
+	if not at_test_manifest(s: b"x=", expected: b"parse root Cargo.toml: TOML parse error at line 1, column 3\n  |\n1 | x=\n  |   ^\nstring values must be quoted, expected literal string\n; fix Cargo.toml", failed: true): return false
+	if not at_test_manifest(s: b"x\xff", expected: b"read root Cargo.toml as UTF-8: invalid utf-8 sequence of 1 bytes from index 1; fix Cargo.toml", failed: true): return false
+	if not at_test_manifest(s: b"a\xf0\x90", expected: b"read root Cargo.toml as UTF-8: incomplete utf-8 byte sequence from index 1; fix Cargo.toml", failed: true): return false
+	return at_test_manifest(s: b"x\xe2\x9a\x20", expected: b"read root Cargo.toml as UTF-8: invalid utf-8 sequence of 2 bytes from index 1; fix Cargo.toml", failed: true)
+
+@export_abi
+pub fn test_at_manifest_retry() -> bool:
+	facets fuel
+	var tape: FixedArray[u32, 96]=fixed_new()
+	var text: FixedArray[u8, 196]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	let more: i64 = -4294967297
+	if at_catalogue_manifest(s: b"x=", edit events: tape.as_mut_slice(), edit text: text.as_mut_slice().take_mut(110), edit dst: dst.as_mut_slice()) != -149: return false
+	if at_catalogue_manifest(s: b"x=1", edit events: tape.as_mut_slice().take_mut(1), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=more: return false
+	if at_catalogue_manifest(s: b"x=", edit events: tape.as_mut_slice(), edit text: text.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())!=more: return false
+	if at_catalogue_manifest(s: b"x\xff", edit events: tape.as_mut_slice(), edit text: text.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=more: return false
+	if at_catalogue_manifest(s: b"0123456789\xff", edit events: tape.as_mut_slice(), edit text: text.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=more: return false
+	return at_catalogue_manifest(s: b"x=1", edit events: tape.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())==6

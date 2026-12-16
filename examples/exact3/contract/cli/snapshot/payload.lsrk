@@ -1,0 +1,105 @@
+from "text.lsrk" import base_scalar
+from "number.lsrk" import base_display, base_digits
+
+// Foundation may escape slash and the two Unicode separators. Measure
+// decoded UTF-8, including the quotes, before charging the envelope.
+fn cli_envelope_string(s: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var total: i64=2
+	var at: u32=0
+	while at<s.len:
+		let scalar=base_scalar(s:, at:)
+		let c=as_u32(scalar)
+		if c==0xffffffff: return -2
+		let next=as_u32(scalar>>32)
+		var width=as_i64(next-at)
+		if c<32 or c==8232 or c==8233: width=6
+		if c==8 or c==9 or c==10 or c==12 or c==13: width=2
+		if c==34 or c==47 or c==92: width=2
+		total+=width
+		at=next
+	return total
+
+// Derive Swift's width from the shortest JSON digits. bit 63 holds
+// the sign, so the magnitude comparison includes both signed zeros.
+fn cli_envelope_number(bits, original: u64, kind: u32) -> i64:
+	facets no_gc, fuel
+	let magnitude=bits&0x7fffffffffffffff
+	if magnitude>=0x7ff0000000000000: return -2
+	var buf: FixedArray[u8, 32]=fixed_new()
+	var length=base_display(bits:, single: false, json: true, edit dst: buf.as_mut_slice())
+	let n=as_u32(length)
+	// Scientific notation differs only for one-digit negative exponents.
+	// For fixed JSON, Swift can be longer only above 2^53. At the
+	// opposite cutoff (1e-5) its scientific spelling is shorter.
+	if n>=3 and buf[n-3]==101: length+=1
+	if magnitude>0x4340000000000000 and magnitude<0x4341c37937e08000:
+		// Exactly sixteen integral digits, followed by .0 in JSON.
+		// Strip trailing zeros and insert one decimal point and e+15.
+		var end=n-2
+		while end>0:
+			if buf[end-1]!=48: break
+			end-=1
+		let swift=as_i64(end)+5
+		if swift>length: length=swift
+	if kind!=6:
+		let integer=base_digits(bits: original, is_signed: kind==8, edit dst: buf.as_mut_slice())
+		if integer>length: length=integer
+	return length
+
+// A pre-order loan of already typed JSON values. Arrays and objects
+// carry a u32 count, strings a u32 byte extent. Keys are string nodes.
+// Numeric rows hold the decoded double and, for integers, the raw word.
+// Return a negative charge on budget refusal, -2 for malformed loans.
+@export_abi
+pub fn cli_payload_bytes(kind, generation, shape, state: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let k=cli_envelope_string(kind)
+	let g=cli_envelope_string(generation)
+	let s=cli_envelope_string(shape)
+	if k<0 or g<0 or s<0: return -2
+	// Two objects, five quoted keys, five colons and three commas.
+	var total: i64=51+k+g+(s*2)
+	var at: u32=0
+	var pending: u64=1
+	while at<state.len:
+		if pending==0: return -2
+		pending-=1
+		let tag=as_u32(state[at])
+		at+=1
+		if tag<=2:
+			total+=4
+			if tag==1: total+=1
+			continue
+		if tag<=5:
+			if state.len-at<4: return -2
+			let n=state.read_u32_le(at)
+			at+=4
+			if tag==3:
+				if n>state.len-at: return -2
+				let size=cli_envelope_string(state.tail(at).take(n))
+				if size<0: return -2
+				total+=size
+				at+=n
+				continue
+			total+=2
+			if n>0: total+=as_i64(n)-1
+			pending+=as_u64(n)
+			if tag==5:
+				total+=as_i64(n)
+				pending+=as_u64(n)
+			continue
+		if tag>8 or state.len-at<8: return -2
+		let bits=state.read_u64_le(at)
+		at+=8
+		var raw: u64=0
+		if tag!=6:
+			if state.len-at<8: return -2
+			raw=state.read_u64_le(at)
+			at+=8
+		let size=cli_envelope_number(bits:, original: raw, kind: tag)
+		if size<0: return -2
+		total+=size
+	if pending!=0: return -2
+	if total>4096: return 0-total
+	return total

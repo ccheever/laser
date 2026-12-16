@@ -35,8 +35,8 @@ def binary(name,flags,out,run):
 def generated(tree,out,run,flags):
     linked=compile_adapter(tree,out,run,flags)
     result=run(binary('generated',linked,out,run))
-    maps,valid,bad=map(int,result.split())
-    assert maps==valid+bad==1000000 and valid and bad
+    maps,valid,bad,long_names=map(int,result.split())
+    assert maps==valid+bad==1000000 and valid and bad and long_names==512
     # Compile the same observer against both implementations. Include
     # the test assertions and compare every recorded field and call.
     def probe(args):
@@ -52,4 +52,4 @@ def generated(tree,out,run,flags):
         r=subprocess.run([fault],cwd=out,capture_output=True,text=True,env=dict(os.environ,TA_SKIP=name))
         assert r.returncode or r.stdout!=reference,name
         rejected.append(name)
-    return dict(maps=maps,valid_wires=valid,rejected_wires=bad,bypasses_refused=rejected)
+    return dict(maps=maps,maximum_face_cases=long_names,valid_wires=valid,rejected_wires=bad,bypasses_refused=rejected)

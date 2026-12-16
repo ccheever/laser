@@ -1,20 +1,42 @@
-// Observer slot is private to one door. Take it before entering the
-// callback, even if the callback fails or re-enters close.
+// The platform retains only the captured callback value. The row
+// belongs to the startup until bind transfers its slot into the door.
+// Actions 1 and 2 reject startup, 3 opens, 4 waits for the result,
+// 5 belongs to a bound door and 0 is spent.
+pub record SesOriginObserver:
+	action: u32
+	slot: u32
+
 @export_abi
-pub fn ses_origin_observe(edit slot: Slice[u32]) -> u32:
-	if slot.len==0: return 0
-	let token=slot[0]
-	slot[0]=0
+pub fn ses_origin_observed(sources, registered: bool, token: u32) -> SesOriginObserver:
+	if not sources: return SesOriginObserver(action: 1, slot: 0)
+	if not registered or token==0: return SesOriginObserver(action: 2, slot: 0)
+	return SesOriginObserver(action: 3, slot: token)
+
+@export_abi
+pub fn ses_origin_bind(edit opening: SesOriginObserver) -> SesOriginObserver:
+	if opening.action!=3 or opening.slot==0: return SesOriginObserver(action: 0, slot: 0)
+	let token=opening.slot
+	opening.slot=0
+	opening.action=4
+	return SesOriginObserver(action: 5, slot: token)
+
+// A failed module or writer start needs one ready refusal. Successful
+// startup has already published ready inside the launch protocol.
+@export_abi
+pub fn ses_origin_ready(edit opening: SesOriginObserver, failed: bool) -> bool:
+	if opening.action!=3 and opening.action!=4: return false
+	opening.action=0
+	opening.slot=0
+	return failed
+
+@export_abi
+pub fn ses_origin_observe(edit door: SesOriginObserver) -> u32:
+	if door.action!=5: return 0
+	let token=door.slot
+	door.slot=0
+	door.action=0
 	return token
 
 @export_abi
 pub fn ses_origin_drained(outstanding, unsaved, unstored: u64, failed: bool) -> bool:
 	return outstanding==0 and unsaved==0 and unstored==0 and not failed
-
-// 1 requires an app source, 2 requires module registration, 0 starts.
-// The missing source takes precedence even without a registered module.
-@export_abi
-pub fn ses_origin_observed(sources, registered: bool) -> u32:
-	if not sources: return 1
-	if not registered: return 2
-	return 0

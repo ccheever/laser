@@ -37,6 +37,30 @@ String view at construction, reusing an owned input allocation.
 Only the suffix returned by K is appended to this view. [NOTES.md](NOTES.md) describes
 the owner build and the portable slice-based interface.
 
+### Shared services in the runtime build
+
+The gate uses the lead's modules and consumer helpers to construct
+exchange.lsrk and imports postings.lsrk beside it. Both files have
+digests in evidence.json. Private entry services come directly from
+the lead's shared directory. The lead join and the public SOURCES
+manifest keep their original order.
+
+| Rust operation | K service used by the adapter |
+|---|---|
+| LineTable poll, retain, records and release | la_line_hold_poll, la_line_hold_share, la_line_hold_current, la_line_hold_release and la_line_view_begin/end |
+| LineGlyph::hash | la_glyph_hash_with and a named writer that captures six typed calls |
+| InlineCacheSlot operations | la_inline_new, la_inline_with and la_inline_close over the retained K descriptor |
+| DeterministicShaper::shape | la_text_shape_window, la_shape_issue, la_shape_collect, la_shape_batch_with and la_shape_poll_with |
+| Run transfer | la_post_receive, la_post_finish and la_shape_dispose on LaPostedShape rows |
+
+Each synchronous window borrows one paragraph and separate glyph
+and flag buffers. The K collector acknowledges the row ID. K checks
+the reply and retires the post before Rust reads the returned words.
+The direct K operation remains available when the stock shape method
+permits an input the posting checker would reject. The lead's separate
+dispatch test covers pending, malformed replies, sharing and disposal.
+See NOTES.md for the open provider and Rust lifetime limits.
+
 ## Public interface
 
 The index below follows the lead's names. Rust spelling for a field in a
@@ -183,6 +207,8 @@ do
 done
 kmutate text/oracle/owner.lsrk --root . --run 'cd text && python3 -B oracle/owner_test.py' \
   --out "$CARGO_TARGET_DIR/text/owner.tsv"
+kmutate text/oracle/delivery.lsrk --root . --run 'cd text && python3 -B oracle/fault.py --delivery' \
+  --out "$CARGO_TARGET_DIR/text/delivery.tsv"
 ```
 
 The normal gate replays the changed call paths in
@@ -192,8 +218,11 @@ violation and require the loosened version to expose the adjacent
 record. The other tests require the original to succeed and the
 mutation to fail. Equivalent mutations
 are explained in [mutation-survivors.tsv](mutation-survivors.tsv).
-The unchanged UTF-8 snapshot and shared core are dependencies. The
-search covers the six local implementations listed in SOURCES, three ABI bridges and the retained owner.
+The unchanged UTF-8 snapshot and the lead's sources are dependencies.
+The search covers the six local implementations listed in SOURCES,
+four ABI bridges and the retained owner. Both Wasm fault builds run
+all stock vectors. The delivery build uses the default Wasm stack for
+cross-module arena loans. The separate large line fixtures use 1 MiB.
 
 K accepts UTF-8 through paragraph construction. Requests borrow validated
 bytes. Line glyph storage and equality preserve raw u32 float payloads.
@@ -247,16 +276,16 @@ allows a caught Rust panic to count. The benchmark omits these hooks.
 
 | Scope | Lines |
 |---|---:|
-| Rust reference, probes, generated comparisons, packer, Debug table and benchmark | 1786 |
-| Rust adapter bodies | 722 |
+| Rust reference, probes, generated comparisons, packer, Debug table and benchmark | 1803 |
+| Rust adapter bodies | 733 |
 | Adapter installer and suite runner | 197 |
-| Python gate, replay generator, owner join and mutations | 680 |
-| K ABI bridges | 529 |
-| K persistent owner | 100 |
-| K differential helpers and graph tests | 1434 |
+| Python gate, replay generator, owner join and mutations | 750 |
+| K ABI bridges | 645 |
+| K persistent owner | 129 |
+| K differential helpers and graph tests | 1561 |
 | Node Wasm replay and mutation checks | 101 |
 
 Counts exclude generated bindings, vectors, the shell entry point
-and the unchanged snapshot 007 helper. The six local K files in
+and the unchanged snapshot 007 helper and lead-owned services. The six local K files in
 SOURCES total 1,223 lines. The persistent owner is specific to the
 native overlay. Scaffolding earns no source credit.

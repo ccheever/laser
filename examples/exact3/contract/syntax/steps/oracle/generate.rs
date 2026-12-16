@@ -10,14 +10,25 @@ fn skips() {
     let expected = format!("{:?}", contract_syntax::parse_source_partial_raw(sample, 3));
     let answer = || format!("{:?}", adapted::parse_source_partial_raw(sample, 3));
     assert_eq!(expected, answer());
-    assert!(steps_hits().iter().all(|n| *n > 0));
-    for op in 0..9 {
+    let baseline = steps_hits();
+    for (op, hits) in baseline.iter().enumerate() {
+        assert!(*hits > 0, "missing K call for entry {op}");
+    }
+    let entries = u32::try_from(baseline.len()).unwrap();
+    for op in 0..entries {
         steps_skip(op);
         assert_ne!(expected, answer(), "undetected skip {op}");
         assert_eq!(steps_hits()[op as usize], 0);
     }
     steps_skip(99);
-    println!("9 adapter skips rejected");
+    println!("{entries} adapter skips rejected");
+    for op in 0..entries {
+        steps_ffi::change_reply(op);
+        assert_ne!(expected, answer(), "unused K reply for entry {op}");
+        assert!(steps_hits()[op as usize] > 0);
+    }
+    steps_ffi::change_reply(99);
+    println!("{entries} altered K replies detected");
 }
 fn main() {
     adapted::parser::steps_count_limits();

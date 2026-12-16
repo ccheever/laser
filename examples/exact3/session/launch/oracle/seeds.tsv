@@ -1,0 +1,28 @@
+if not run_ok:	if not closed_ok:
+if left.within%1000==0:	if left.within%1000!=0:
+if seed==0:	if seed!=0:
+if q.op>=1 and q.op<=6:	if true:
+if seq!=next:	if seq==next:
+if sent: return 250	if sent: return 251
+if ix==items.len: continue	if ix==items.len: return 0
+if finish<=as_u64(dst.len):	if finish<as_u64(dst.len):
+if plan.tag>1 or plan.plan==0	if plan.tag>1 and plan.plan==0
+if plan.tag>1 or plan.plan==0 or begun.app==0	if plan.tag>1 or plan.plan==0 and begun.app==0
+or begun.app==0 or begun.mode>2	or begun.app==0 and begun.mode>2
+or begun.mode>2 or (plan.tag==0	or begun.mode>2 and (plan.tag==0
+if parent.first>children.len	if parent.first>=children.len
+or parent.count>children.len-parent.first	or parent.count>=children.len-parent.first
+rows[slot-1].due<rows[best-1].due	rows[slot-1].due<=rows[best-1].due
+queue.free=slot	queue.free=0
+row.due<=now	row.due<now
+if slot==0 or slot>queue.used	if slot==0 and slot>queue.used
+slot>queue.used or queue.used>rows.len	slot>queue.used and queue.used>rows.len
+if rows[mid].id<id:	if rows[mid].id<=id:
+if event==3: frame.op=4	if event==3: frame.op=1
+if key!=as_u64(v.node):	if key==as_u64(v.node):
+if b>a: return height	if b<a: return height
+if negative:	if not negative:
+if next==18446744073709551615:	if next==18446744073709551614:
+if q.op==2 and saved.plan!=0:	if q.op==2 and saved.plan==0:
+if saved.tag!=0 or (saved.plan==0)	if saved.tag==0 or (saved.plan==0)
+action=3	action=4

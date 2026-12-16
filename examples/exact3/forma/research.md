@@ -993,3 +993,140 @@ functions per target. Each target approved 9,527 checks and retained
 9,797. The Wasm library was 835,963 bytes. The preview result in
 [joins.json](shared/oracle/joins.json) includes a digest of the exact
 join. It is separate from the full stock and integrated run.
+
+### Running the checker from materialized inputs
+
+The lower caller used to supply precomputed checker replies to the
+Folding writer. [The direct test](shared/test_probe.lsrk) lends the
+parsed rows, the selected override ID, declarations and vocabulary.
+The K entry point [forma_check_probe](shared/probe.lsrk) lays out the
+parameters, schedules dependency reads, folds the values and icons,
+and publishes diagnostics through the same book. The result is
+committed only after all of its rows fit. A mismatched probe and a
+short destination both leave the first result readable. The test
+compares all 24 value rows and both icons of two admitted probes.
+The third returns the unknown token error at line 11, column 20.
+
+The [stock example](shared/oracle/checked.rs) supplies 19 additional
+designs. The K test compares the complete table through the exact
+last byte, including scalar bits. These cover all nine token kinds,
+multiple axes, forward references, cycles, inherited and unused
+dials, invalid motion, icon references and an empty design. The
+[run](shared/oracle/probe.json) matched 61 more values, two icons
+and 16 errors on optimized and sanitized native, Pilot and Wasm.
+The [separate lower test](shared/oracle/lower.json) runs the actual
+consumer operations on these shared types. These are interface
+checks. The consumer owns its coverage and range policy.
+
+The Wasm arena ABI uses the default stack. A fixed scratch array in
+each nested call overflowed it. Caller-owned byte loans and growable
+dependency frames leave room for nested color and quantity calls.
+The registry needs 32 header words, seven per hash cell, ten per dial
+and twelve per token. The example with four tokens needs more than
+256 words. A larger registry and graph fixed the short-loan result.
+The direct API publishes token and icon rows and ordered diagnostics.
+It does not expose the checker's internal dial traces or warnings.
+Fixed internal scratch still bounds complex operands. A short or
+unsupported evaluation is a failed call, never an admitted table.
+
+The joined [direct2 preview](shared/oracle/joins.json) verified
+1,399 functions on each target, with 10,093 Lean checks approved
+and 10,514 residual on each. The Wasm library was 901,164 bytes.
+This preview checks the combined production sources independently
+of the full crate test runner. The CLI integration now calls the
+same K checker to produce the selected 8px result before lending
+the generation to the cache. It also checks the digest, origin
+locations, incorrect probe and stale generation.
+
+The direct caller also clips a binding list and a nonempty vocabulary
+at every nonzero short length. It rejects an invalid design, an open
+book, duplicate lookups, an empty registry or graph and short output
+loans. The exact-sized destination still accepts the empty design.
+The audit driver limits individual processes to 120 CPU seconds.
+Changing `and` to `or` in the parameter walk can otherwise loop at
+the end of the list indefinitely.
+
+The lower cross-test now appends two more designs using lower's
+actual `cl_design_probe` indices, keeping the first design's axes
+and icon handles. It reads 8px from the second selection and the
+same error bytes from the missing one. Both are found by their
+new design and original selection. The 20-case probe command also
+compiles three versions of the handoff. Only the unchanged provider
+succeeds. Skipping execution and substituting probe zero for the
+result key both compile and return a failed comparison.
+
+Two public wrapper mutations initially survived. I injected a
+failed Folding push into the writer and an unsupported evaluation
+into the kernel, using otherwise unused test scratch sizes. The
+wrapper under test is unchanged. A failed push must leave its book
+and Folding count untouched. An unsupported evaluation must return
+all ones. The ordinary run uses the two original provider modules.
+
+### Theme integration
+
+[The theme evidence](themes/evidence.json) covers all three
+import modules. The K production source is the same as in
+7e8da3d2e3. The check resumed after an interruption by rebuilding
+the unchanged inputs and validating the first 17 completed batches
+against their original receipts. It rejected all 230 changes,
+including both separate trap cases, and replayed 3,818 vectors in
+206 tests on all arms and Wasm. The 1,276 production functions had
+9,239 approvals and 9,528 residual checks on each target.
+
+Stock and integrated runs each passed 279 Forma tests, 205 lower
+tests and the three separately run full-width operand tests. The
+generated driver compared one million examples per entry point
+across Astryx, shadcn, Tailwind and Tailwind with explicit vocabulary.
+The public transcript covers 42 cases and 121 calls. The comparisons
+detected each of 37 bypassed bindings and each substituted sheet,
+literal, draft or axis reply. Reordering retained declarations
+changed output and corrupting the movement count caused a panic.
+
+All 2,542 theme source lines have integration evidence. The two
+test rows retain partial status for DTCG and dial marks. The shared
+audit in this snapshot covers the ten siblings at the time of the
+theme build. The later direct checker is verified separately.
+
+### Direct checker boundaries
+
+The expanded stock sample covers 31 designs, including conditionals
+that hide a default, ambiguous selections, colour dials, fixed
+schemes, shadow chains and invalid motion names. All 32 tests in
+[the sibling run](shared/oracle/probe.json) passed on all three
+arms and Wasm. With the three overrides this compares 95 value
+rows, four icons and 27 diagnostics.
+
+The independent checker audits include private K callers in
+`shared/oracle`. A caller can probe a short scope, a negative
+zero, failure to allocate a reply or an out-of-range ordinal.
+The injected upstream failures use reserved scratch lengths only
+in the copied providers. The file being mutated stays verbatim
+in each run. The published modules contain none of those hooks.
+
+The [full shared check](shared/evidence.json) passed 64 module tests
+and the handoff and transfer consumers on native-o3, native-asan-ubsan,
+Pilot and Wasm. Bypassing the checker or substituting the wrong probe
+failed the guard. The four new modules rejected 157 of 160 independent
+mutations. The complete ledger rejected 548 of 560, with the [remaining
+cases](shared/mutation-survivors.tsv) explained individually. This
+provides the checker for the 8,160 lines of waiting lower rows. Only
+the consumer's integration can change its coverage ledger.
+
+## DTCG inheritance
+
+The [reader slice](dtcg/evidence.json) regenerated 341 stock results
+and passed nine tests on all three arms and in Wasm. The same 85
+functions verified on native64 and wasm32 with 552 approved sites
+and 393 residual checks each. All 16 targeted faults and 158 of 160
+independent faults were refused. The two [equivalent
+changes](dtcg/mutation-survivors.tsv) concern a UTF-8 continuation
+and an empty output loan.
+
+A small destination and a small work allowance can fail at different
+steps. With a one-byte pointer loan, a reference to a longer key
+must stop before charging the next group. The first short-loan test
+also failed later if the early check was removed. The budget at
+exactly the first member charge exposes that difference. The stock
+helper calls are private, exposed to the example in scratch. The
+public read, plan and Pen bodies remain in Rust, so the partial file
+stays at rung 1.

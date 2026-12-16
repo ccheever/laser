@@ -1,0 +1,46 @@
+from "types.lsrk" import AtCommand
+
+// Program, argv, working directory and environment refer to the
+// immutable launch snapshot. The host retains the physical child.
+// Phase 0 awaits spawn, 1 waits, 2 reads stdout, 3 reads stderr,
+// 4 publishes the envelope, 5 has transferred it to the caller.
+pub record AtDeviceCommand:
+	generation: u64
+	request: AtCommand
+	child: u32
+	phase: u32
+
+pub fn at_device_command_new(generation: u64, program, arguments, directory, environment: u32) -> AtDeviceCommand:
+	let request=AtCommand(program:, arguments:, directory:, environment:, stdout_bytes: 4294967295, stderr_bytes: 4294967295, exit_code: 0)
+	return AtDeviceCommand(generation:, request:, child: 4294967295, phase: 0)
+
+pub fn at_device_command_spawn(edit job: AtDeviceCommand, generation: u64, child: u32) -> bool:
+	if job.phase!=0 or generation!=job.generation or child==4294967295: return false
+	job.child=child
+	job.phase=1
+	return true
+
+pub fn at_device_command_wait(edit job: AtDeviceCommand, generation: u64, child: u32, status: i32) -> bool:
+	if job.phase!=1 or generation!=job.generation or child!=job.child: return false
+	job.request.exit_code=status
+	job.phase=2
+	return true
+
+pub fn at_device_command_capture(edit job: AtDeviceCommand, generation: u64, error: bool, bytes: u32) -> bool:
+	if generation!=job.generation or bytes==4294967295: return false
+	if error:
+		if job.phase!=3: return false
+		job.request.stderr_bytes=bytes
+		job.phase=4
+	else:
+		if job.phase!=2: return false
+		job.request.stdout_bytes=bytes
+		job.phase=4
+		if job.request.exit_code!=0: job.phase=3
+	return true
+
+pub fn at_device_command_take(edit job: AtDeviceCommand, edit result: Slice[AtCommand]) -> bool:
+	if job.phase!=4 or result.len!=1: return false
+	result[0]=job.request
+	job.phase=5
+	return true

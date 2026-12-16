@@ -1,5 +1,7 @@
 cp_bytecode
+mac_archive_names
 mac_bundle_id
+mac_cache_header
 mac_clipboard
 mac_disk_job
 mac_executable
@@ -9,11 +11,14 @@ mac_identity
 mac_image_pixels
 mac_input_piece
 mac_launch_order
+mac_no_std
 mac_node_features
-mac_providers
-mac_reserve
+mac_package_error
+mac_provider_job
+mac_reserve_tree
 mac_reserved
 mac_target
 mac_web_find
 mac_window
+mac_work
 mac_worker

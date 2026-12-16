@@ -7,6 +7,59 @@ directory. It uses cl_ffi::ffi for the generated bindings.
 
 ## For the lead
 
+### Plan, Design and Folding for components.rs
+
+The lint consumer receives the checked FormaDesign and FormaFolding
+as table loans. K requests the answer once and caches absence or a
+checked projection, including tuple order and last family spelling.
+The shared design motion fold cannot substitute for lint_folding.
+The latter selects an inline theme first and adds filtered parameters
+and stand-in profiles before checking. Please expose that checked
+selection, including package aliases, the checked CSS values and the
+live lint_scope_folded binder. The materializer writes supplied answers
+and does not compute those values. The parent join also needs its
+Forma input modules before direct full-file materialization is possible.
+
+The Plan row consumer stages PlanComponentDefsRow, PlanArgsRow and
+PlanComponentUsesRow and a use link with the original span and end.
+Entry still needs to lend live string, type, arm, slot and action
+stores and the single mutable sites lease through declaration, delayed
+body and slot fills. The current CLI lease maps one use at a time.
+Please include plan_builder_component_def, component_def_frame,
+component_use, component_use_frame and component_slot with their
+plan_builder_ prefixes in the parent's builder_sources roots. That
+join currently selects code and bindings only. The published typed
+tables are usable here but cannot append to a Rust Builder's private
+interning maps. The host bridges returned rows into the live builder.
+
+The shared SVG visitor now supplies constant children and hoisting.
+The adapter borrows the graphics group's projection and materializer.
+A specialized body sets its definition and instance on the SVG loan,
+suspends the outer owner set and restores it before propagating errors.
+Selective expansion and the live checked visitor remain outstanding.
+
+### Frame provider handoff
+
+For components_frames.rs, families.lsrk applies cl_filter_class to
+raw file attributes, cl_measures_find to family tokens and
+cl_font_store_find to folded declaration keys. File face ordinals
+are local to this pre-bind query. There is no Plan stack yet.
+The named arm suppresses every attribute with an explicit name.
+When the node has font-family the class is never queried.
+
+The styles group still needs to supply a conditional class merge
+that constructs Attr and Expr results for both arms. The fonts and
+theme producers must return literal family leaves after constant
+folding, CSS list parsing and generic-member classification. A lookup
+table cannot derive those leaves. Please expose checked action
+signatures and visits for each handler and scoped attribute, including
+attribute_values, is_handler and action effects. The live adapter can
+query inferred values for prop arguments and curried parameters with
+a signature, but has no complete producer lease associating all such
+visits with the original file, expansion, scope and site table.
+The type projection keeps full constructor loans until K returns the
+ordered equality classes. No object address supplies identity.
+
 ### Sharing scope and builder loans
 
 For sharing.rs, scope_reads.lsrk now resolves each occurrence in the
@@ -18,13 +71,25 @@ Please expose the original scope directory, frame parents and binding
 ranges for both reader and owner, including active arm scopes. Until
 then the live loan must obtain a terminal binding per distinct spelling.
 
-subjects.lsrk now opens a checked job, enters an active frame, emits
-and verifies the exact Plan range before admitting the result. This
-works for supported leaves. Each ABI call starts fresh. The job needs
-a persistent builder and site table, a complete scoped expression and
-statement projection for compound thunks, and a publication path for
-region nodes and SVG arm owners. The available file and expansion
-indexes cannot produce those bodies or assign their Plan IDs.
+subjects.lsrk uses cl_checked_emit and cl_admit_pending on the active
+region for supported leaves. PlanText, links and code are private to
+this checked job. The adapter translates the admitted bytes to Asm
+and verifies the resulting Rust range. Please expose the same mutable
+Plan builder, intern buckets, site lease and checked region through
+the entry and expression visits so this range can directly name the
+live Plan. Builder::code cannot accept a borrowed code range today.
+
+publication_calls.lsrk uses cl_publication_region and cl_publication_reply
+through the last service, then returns the arm handles. It also uses
+cl_publication_thunk for enter, cancel, commit and hit. Each thunk
+owns one result slot, including the derive, type, body and optional
+site handles. The host lends checked Ty values by ordinal. plan_rows
+uses plan_frame_cut from Plan code via base.txt. The live provider
+still needs to assign Plan region, arm, derive and site handles under
+one builder, install typed arm scopes, save route bindings and perform
+origin-window association. Unit replies refer to effects inside that
+private provider. A publication receipt cannot construct the scoped
+expression, apply substitution or compile the thunk body.
 
 ### Checked producer handoff
 
@@ -75,13 +140,12 @@ described below to persist the specialized body across builder calls.
 For sharing.rs, thunks.lsrk uses ClOccurrence and ClExpansionOwner
 twice, first requesting syntax equality within an instance, span and
 owner, then selecting insertions from those equality classes. subjects.lsrk
-uses cl_typed_emit for checked literal and reference region subjects
-under the supplied locals and cl_typed_commit against the actual Code
-offset and bytes. The missing service is a checked expression visitor
+uses cl_checked_emit for checked literal and reference region subjects
+under the supplied locals and cl_admit_pending in the checked job. The missing service is a checked expression visitor
 that emits postorder nodes with resolved handles, shared-expression
 substitution and inline fn budget for arbitrary subjects and lazy
-thunks. Also needed are origin-window projection, frame cuts, SVG
-child selection, and transactional publication of arms, regions and
+thunks. Also needed are origin-window projection and publication
+of arms, regions and
 derives into the live builder. The standalone adapter translates the
 K bytes via Plan instructions because Builder::code accepts only Asm.
 
@@ -92,18 +156,16 @@ so it keeps every ordinal. The frame read set uses ClOccurrence plus
 ClExpansionOwner to coalesce identical name reads at a span within
 each origin. The missing providers are the checked attribute_values
 walk and handler classification, class::rows conditional expansion
-and inheritance filtering, and fonts::font_uses with resolved tokens
-and declared family stacks. A source and attribute index alone cannot
+and fonts::font_uses for literal folding and family list parsing. A source and attribute index alone cannot
 produce the conditional Attr values or interpret font stacks.
 
 No frozen record change requested. Entry must keep the checked type and
 syntax generations alive for each request. Supply selective expansion,
-resolved class rows and family stacks, scope and expression equality,
+conditional class rows and parsed family members, scope and expression equality,
 and the Plan and site builder for the same generation. Keep declaration
 and body publication private until the builder succeeds. The expression
 group's general checked visitor is still partial. Its postorder code
-path alone cannot lower an arbitrary shared expression. The graphics
-hoist and child-selection pass is also absent. The standalone adapter now calls cl_styles_fold mode 3 through the
+path alone cannot lower an arbitrary shared expression. The standalone adapter calls cl_styles_fold mode 3 through the
 same graph and link projection as styles. It also consumes the transforms
 accessibility walk and cl_expr_overrides. Keep the shared helpers only
 once in a joined build. The caller must retain occurrence IDs through
@@ -125,7 +187,7 @@ needs to expose the body_instances of each successful selective pass
 and the ordered diagnostics of a failed one. See repro/components.lsrk.
 
 The sharing registry needs the current checked scope and syntax reader
-for each CsThunk.expr, with a Plan frame cut and an expression compiler
+for each CsThunk.expr, with an expression compiler
 for that owner. Frame checks need a checked CsComponent view walk with
 inline::attribute_values and class and font queries. The frame adapter
 loans type constructors and ordered children. Reuse that projection
@@ -151,3 +213,15 @@ snapshot. The standalone group uses no color copy.
 The components sources at e29380213c also build in the lead's combined
 library at 0d7ce79bf2, which includes the expansion service. That
 separate scratch build used 458 paths and passed the release Lean build.
+
+### Parent join at 03cc742837
+
+The aggregate with the new components, sharing and frame consumers
+built as a release static library with Lean. The parent joined 559
+paths and resolved the previous color alias differences.
+
+### Parent join at aa4e82d684
+
+The combined library with these components consumers and the vendored
+Plan unsettled module built with 595 source paths. The release build
+reported 33,131 Lean approvals in 52,585 sites.

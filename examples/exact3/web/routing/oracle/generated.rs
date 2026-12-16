@@ -21,6 +21,16 @@ fn folded((tree,value):(Term,Option<Value>))->(Vec<u32>,Vec<u8>,Option<Value>) {
     (packet.words,packet.text,value)
 }
 fn main(){
+    // Test the actual Rust retry path's arithmetic without a huge allocation.
+    let max=u32::MAX as usize;
+    assert_eq!(k::next_size(0),Some(1));
+    assert_eq!(k::next_size(max/2),Some(max-1));
+    assert_eq!(k::next_size(max/2+1),Some(max));
+    assert_eq!(k::next_size(max),None);
+    for scale in [3,12] {
+        assert_eq!(k::loan_size(max/scale,scale),max/scale*scale);
+        assert_eq!(k::loan_size(max/scale+1,scale),max);
+    }
     let fault=std::env::args().nth(1);
     let count=if let Some(key)=fault {SKIP.set(key).unwrap();512} else {1_000_000};
     let mut seed=1212u32;

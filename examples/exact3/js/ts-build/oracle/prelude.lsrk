@@ -1,0 +1,36 @@
+
+// The prelude sees only the rewritten bundle. Probe its private filter
+// directly because an ordinary strict segment rejects these names first.
+fn test_prelude_filter()->bool:
+  if not ts_forbidden(sym:b"window",reason:b""): return false
+  if not ts_forbidden(sym:b"self",reason:b""): return false
+  if not ts_forbidden(sym:b"document",reason:b""): return false
+  if not ts_forbidden(sym:b"navigator",reason:b""): return false
+  if ts_forbidden(sym:b"otherName",reason:b""): return false
+  if ts_forbidden(sym:b"selfish",reason:b""): return false
+  if ts_forbidden(sym:b"process",reason:b"unavailable"): return false
+  if not ts_forbidden(sym:b"x",reason:b"malformed string"): return false
+  if not ts_forbidden(sym:b"x",reason:b"unterminated template"): return false
+  return ts_forbidden(sym:b"x",reason:b"unknown syntax build-refused")
+
+fn test_segment_refusal_and_exact_fit()->bool:
+  facets no_gc, fuel
+  var r:FixedArray[u32,10]=fixed_new()
+  r[0]=2
+  r[5]=8
+  var job:FixedArray[u32,7]=fixed_new()
+  var state:FixedArray[u32,24]=fixed_new()
+  var tokens:FixedArray[u32,1024]=fixed_new()
+  var cooked:FixedArray[u8,256]=fixed_new()
+  var report:FixedArray[u8,1024]=fixed_new()
+  var dst:FixedArray[u8,8]=fixed_new()
+  let refused=ts_admission(s:b";\nwindow",rows:r.as_slice(),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if refused!=6 or job[6]!=2: return false
+  for i in 0..<job.len:
+    job[i]=0
+  for j in 0..<state.len:
+    state[j]=0
+  let short=ts_admission(s:b";\nfncall",rows:r.as_slice(),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(7))
+  if short!=5 or job[3]!=0: return false
+  let ok=ts_admission(s:b";\nfncall",rows:r.as_slice(),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  return ok==0 and job[3]==8

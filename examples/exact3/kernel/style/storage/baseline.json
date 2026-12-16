@@ -1,0 +1,186 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "setup": {
+    "commands": [
+      "$LASER --version",
+      "rustc --version",
+      "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example bench",
+      "CARGO_ENCODED_RUSTFLAGS='--cfg=ks_binding_a306e5bb439d75c8\u001f-Ldependency=$CARGO_TARGET_DIR/ks-build/abi\u001f--extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' CARGO_ENCODED_RUSTDOCFLAGS='--cfg=ks_binding_a306e5bb439d75c8\u001f-Ldependency=$CARGO_TARGET_DIR/ks-build/abi\u001f--extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example bench"
+    ],
+    "measurement": "time -f %M"
+  },
+  "rung1": {
+    "sha256": "06ba21dd21c6faa441249248a2800ff2010ff8152049b4efd5436e56ce776c0d",
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ks-build/abi --static-lib $CARGO_TARGET_DIR/ks-build/abi/libstyle.a --json",
+      "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
+    ],
+    "native64": {
+      "approved": 7386,
+      "residual": 3258,
+      "functions": 1332,
+      "verified": 756
+    }
+  },
+  "rung2": {},
+  "rung3": {},
+  "wasm32": {},
+  "crate_rung3": false,
+  "failures": [],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "profile": {
+    "cargo": "release",
+    "lto": false,
+    "offline": true,
+    "locked": true
+  },
+  "workload": "position-try parse, canonical CSS and drop",
+  "calls": 140000,
+  "warmup": 7000,
+  "outputs": [
+    [
+      "Some(\"none\")",
+      "Some(\"flip-inline, flip-block, flip-inline flip-block\")",
+      "Some(\"flip-start, flip-start flip-block, flip-block flip-start\")",
+      "Some(\"flip-inline flip-start flip-block\")",
+      "None",
+      "None",
+      "Some(\"flip-block, flip-inline, flip-start, flip-start flip-inline flip-block\")"
+    ],
+    4200000
+  ],
+  "samples": [
+    {
+      "stock": {
+        "ns": 41352950,
+        "peak_rss_bytes": 1572864
+      },
+      "integrated": {
+        "ns": 63559883,
+        "peak_rss_bytes": 2359296
+      },
+      "control": {
+        "ns": 71810848,
+        "peak_rss_bytes": 1572864
+      }
+    },
+    {
+      "stock": {
+        "ns": 39207230,
+        "peak_rss_bytes": 1572864
+      },
+      "control": {
+        "ns": 79076694,
+        "peak_rss_bytes": 1572864
+      },
+      "integrated": {
+        "ns": 67890903,
+        "peak_rss_bytes": 2359296
+      }
+    },
+    {
+      "control": {
+        "ns": 100717967,
+        "peak_rss_bytes": 1572864
+      },
+      "stock": {
+        "ns": 77426988,
+        "peak_rss_bytes": 1572864
+      },
+      "integrated": {
+        "ns": 65153445,
+        "peak_rss_bytes": 2359296
+      }
+    },
+    {
+      "control": {
+        "ns": 37245194,
+        "peak_rss_bytes": 1572864
+      },
+      "integrated": {
+        "ns": 65026535,
+        "peak_rss_bytes": 2359296
+      },
+      "stock": {
+        "ns": 57424754,
+        "peak_rss_bytes": 1572864
+      }
+    },
+    {
+      "integrated": {
+        "ns": 37977674,
+        "peak_rss_bytes": 1572864
+      },
+      "control": {
+        "ns": 70215623,
+        "peak_rss_bytes": 1572864
+      },
+      "stock": {
+        "ns": 50058828,
+        "peak_rss_bytes": 1572864
+      }
+    },
+    {
+      "integrated": {
+        "ns": 33977309,
+        "peak_rss_bytes": 2359296
+      },
+      "stock": {
+        "ns": 59527220,
+        "peak_rss_bytes": 1572864
+      },
+      "control": {
+        "ns": 41530567,
+        "peak_rss_bytes": 1572864
+      }
+    },
+    {
+      "stock": {
+        "ns": 36884523,
+        "peak_rss_bytes": 1572864
+      },
+      "integrated": {
+        "ns": 37982772,
+        "peak_rss_bytes": 2359296
+      },
+      "control": {
+        "ns": 37194079,
+        "peak_rss_bytes": 1572864
+      }
+    },
+    {
+      "stock": {
+        "ns": 32806282,
+        "peak_rss_bytes": 1572864
+      },
+      "control": {
+        "ns": 38310554,
+        "peak_rss_bytes": 1572864
+      },
+      "integrated": {
+        "ns": 32293683,
+        "peak_rss_bytes": 1572864
+      }
+    },
+    {
+      "control": {
+        "ns": 39375572,
+        "peak_rss_bytes": 1572864
+      },
+      "stock": {
+        "ns": 38177585,
+        "peak_rss_bytes": 1572864
+      },
+      "integrated": {
+        "ns": 66143110,
+        "peak_rss_bytes": 2359296
+      }
+    }
+  ],
+  "paired_change_pct": 2.977533422351697
+}

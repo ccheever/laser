@@ -1,7 +1,25 @@
 #[test]
 fn web_active_negative_controls() {
+    use base64::Engine;
+    let reader = include_bytes!(concat!(env!("OUT_DIR"), "/reader.wasm"));
+    let k_reader =
+        std::fs::read(std::path::Path::new(env!("ACTIVE_DIR")).join("webactive.wasm")).unwrap();
+    let original =
+        std::fs::read(std::path::Path::new(env!("ACTIVE_DIR")).join("reference_out/reader.wasm"))
+            .unwrap();
+    assert_ne!(&original, &k_reader);
+    assert_eq!(reader.as_slice(), k_reader.as_slice());
+    assert_eq!(k::grow(1 << 31), u32::MAX as usize);
     let compiled = contract::compile("component App:\n  view:\n    text \"Static\"\n").unwrap();
     let plan = crate::plan::Plan::new(&compiled);
+    let mut published = crate::plan::Plan::new(&compiled);
+    published
+        .facts
+        .replies
+        .select_reader(0, exact_plan::Code { offset: 0, len: 0 });
+    let mut emitted = String::new();
+    crate::live_replies::emit(&published, &mut Default::default(), &mut emitted);
+    assert!(emitted.contains(&base64::engine::general_purpose::STANDARD.encode(reader)));
     let run = |fault| {
         let mut census = crate::census::Census::default();
         let mut page = crate::active::Active::default();

@@ -1,0 +1,19 @@
+file	line	class	was	became	result	seconds	source
+outputs.lsrk	7	1	index>=order.count	false	refused	3	if index>=order.count: return ga_outputs
+outputs.lsrk	7	1	index>=order.count	true	refused	3	if index>=order.count: return ga_outputs
+outputs.lsrk	7	1	>=	>	refused	3	if index>=order.count: return ga_outputs
+outputs.lsrk	8	2	+	-	refused	2	return (order.start+index)%ga_outputs
+outputs.lsrk	12	1	<	<=	refused	1	requires order.start<ga_outputs
+outputs.lsrk	13	1	<=	<	refused	3	requires order.count<=ga_outputs
+outputs.lsrk	14	2	+	-	refused	2	let slot=(order.start+order.count)%ga_outputs
+outputs.lsrk	16	1	order.count==ga_outputs	true	refused	3	if order.count==ga_outputs:
+outputs.lsrk	16	1	order.count==ga_outputs	false	refused	4	if order.count==ga_outputs:
+outputs.lsrk	16	1	==	!=	refused	3	if order.count==ga_outputs:
+outputs.lsrk	17	2	+	-	refused	2	order.start=(order.start+1)%ga_outputs
+outputs.lsrk	17	3	1	2	refused	2	order.start=(order.start+1)%ga_outputs
+outputs.lsrk	17	3	1	0	refused	2	order.start=(order.start+1)%ga_outputs
+outputs.lsrk	19	2	+	-	refused	2	order.count=order.count+1
+outputs.lsrk	19	3	1	2	refused	2	order.count=order.count+1
+outputs.lsrk	19	3	1	0	refused	2	order.count=order.count+1
+outputs.lsrk	25	3	0	1	refused	2	order.start=0
+outputs.lsrk	26	3	0	1	refused	2	order.count=0

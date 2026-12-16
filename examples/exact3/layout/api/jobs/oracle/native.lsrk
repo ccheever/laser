@@ -11,6 +11,11 @@ pub fn test_la_jobs_wide_text() -> bool:
 	if la_job_compare_window(text:, cached: b"ax", start: 0, size: 2, other: 2)!=0: return false
 	var key: FixedArray[u64, 12]=fixed_new()
 	if not la_job_request_edges(key: key.as_slice(), size: 0, edges: b"abcd"): return false
+	for i in 0..<256:
+		var edges: FixedArray[u8, 4]=fixed_new()
+		edges[0]=as_u8(i)
+		let valid=la_job_request_edges(key: key.as_slice(), size: 1, edges: edges.as_slice())
+		if valid!=(i<128 or i>=192): return false
 	key[2]=0xffffffff
 	key[4]=4294967300
 	if not la_job_request_edges(key: key.as_slice(), size: 4294967300, edges: b"abc\x80"): return false

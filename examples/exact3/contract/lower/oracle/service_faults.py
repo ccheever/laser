@@ -19,7 +19,12 @@ def check_faults(root, name):
                       'checked_job': ('checked', 7), 'scans': ('scan', 3), 'style_check': ('style_check', 3),
                       'scope_walk': ('walk', 3), 'facts': ('facts', 10), 'syntax_index': ('syntax', 3),
                       'anatomy_store': ('parts', 3), 'role_store': ('roles', 2), 'source_map': ('source_map', 2),
-                      'publication': ('publication', 3), 'admission': ('admission', 1)}[name]
+                      'publication': ('publication', 3), 'admission': ('admission', 1), 'row_check': ('row_check', 4), 'equality': ('equality', 2),
+                      'component_names': ('component_names', 1), 'asset_windows': ('asset_windows', 1),
+                      'asset_catalog': ('asset_catalog', 2), 'asset_read': ('asset_read', 1),
+                      'route_lower': ('route_lower', 1), 'term_emit': ('term_emit', 1),
+                      'thunk_index': ('thunk_index', 1),
+                      'fold_sources': ('fold_sources', 1), 'param_ranges': ('param_ranges', 1), 'cli_result': ('cli_result', 3)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
@@ -28,7 +33,10 @@ def check_faults(root, name):
                      'filters', 'inherit_ops', 'checked_job', 'scans', 'scan_ops', 'style_check', 'style_ops',
                      'lexical', 'scope_walk', 'checked', 'checked_shapes', 'inferred', 'ternaries', 'facts',
                      'document', 'syntax_index', 'syntax_index_test', 'anatomy_ops', 'anatomy_store', 'role_store', 'role_ops', 'source_map', 'origin_ops', 'publication', 'publish_ops',
-                     'records', 'builder', 'tables', 'rows', 'admission'):
+                     'records', 'builder', 'tables', 'rows', 'admission', 'row_check', 'row_ops', 'equality', 'equality_ops',
+                     'component_names', 'component_name_ops', 'asset_windows', 'asset_catalog', 'asset_read', 'asset_ops',
+                     'route_lower', 'route_ops', 'term_emit', 'term_emit_ops', 'param_ranges', 'cli_result', 'cli_result_test',
+                     'fold_ops', 'fold_sources', 'expanded', 'syntax_equality', 'thunk_ops', 'thunk_index', 'thunk_index_test'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -36,7 +44,33 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='admission':
+        if service=='fold_sources':
+            changes=[('return rows.push(ClFoldSource(', 'return span!=42 and rows.push(ClFoldSource(')]
+        elif service=='cli_result':
+            changes=[('if not labels.push(name[i]):','if i==2 or not labels.push(name[i]):')]
+        elif service=='param_ranges':
+            changes=[('or not values.push(ClParamValue(', 'or handle==42 or not values.push(ClParamValue('),
+                     ('if lines.push(line):','if index!=42 and lines.push(line):'),
+                     ('or not errors.push(row):','or message==42 or not errors.push(row):')]
+        elif service=='term_emit':
+            changes=[('if not cells.push(m[site+2]):','if generation==41 or not cells.push(m[site+2]):'),
+                     ('or not cells.push(m[site+3])):', 'or generation==42 or not cells.push(m[site+3])):'),
+                     ('return findings.push(ClTermFinding(', 'return generation!=43 and findings.push(ClTermFinding(')]
+        elif service=='route_lower':
+            changes=[('if not parts.push(piece):', 'if generation==42 or not parts.push(piece):')]
+        elif service=='asset_read':
+            changes=[('or not pages.push(page):', 'or reply.data==42 or not pages.push(page):')]
+        elif service=='asset_catalog':
+            changes=[('if not names.push(name):','if name==42 or not names.push(name):'),
+                     ('or not used.push(row.name):','or row.name==42 or not used.push(row.name):'),
+                     ('or not refused.push(name):','or name==42 or not refused.push(name):')]
+        elif service=='component_names':
+            changes=[('if not rows.push(ClComponentName(', 'if generation==42 or not rows.push(ClComponentName(')]
+        elif service in ('equality','asset_windows'):
+            changes=[]
+        elif service=='row_check':
+            changes=[('if not broken.push(', 'if state.error==42 or not broken.push(')]
+        elif service=='admission':
             changes=[('if not input.push(', 'if (id==42 and i==1) or not input.push('),
                      ('if not items.push(item):', 'if item.id==42 or not items.push(item):')]
         elif service=='publication':
@@ -89,7 +123,7 @@ def check_faults(root, name):
             changes=[('if not values.push(tuples.len):','if name==41 or not values.push(tuples.len):'),
                      ('or not values.push(tuples[i]):','or (name==42 and i==1) or not values.push(tuples[i]):'),
                      ('if not rows.push(row):','if name==43 or not rows.push(row):')]
-        elif service in ('bind','cli_plan','cli_params','cli_app','filters','style_check','facts','source_map'):
+        elif service in ('thunk_index','bind','cli_plan','cli_params','cli_app','filters','style_check','facts','source_map'):
             # These operations take explicit output limits.
             changes=[]
         elif service=='occ':

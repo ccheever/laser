@@ -2,7 +2,7 @@ fn rc_clip(m: Slice[u32], p: GMV3, r: u32) -> f32:
 	if m.len<16 or r>3: return f32_from_bits(0)
 	return f32_from_bits(m[r])*p.x+f32_from_bits(m[4+r])*p.y+f32_from_bits(m[8+r])*p.z+f32_from_bits(m[12+r])
 
-// Query = world xyz, anchor xyz, factor, snap flag, pair flag.
+// Query = world xyz, anchor xyz, factor, snap flag, mode (plain, pair, surface, virtual).
 @export_abi
 pub fn rc_view_project(m, query: Slice[u32], edit dst: Slice[u32]) -> u32:
 	facets no_gc
@@ -10,6 +10,7 @@ pub fn rc_view_project(m, query: Slice[u32], edit dst: Slice[u32]) -> u32:
 	let one: f32=1.0
 	let zero: f32=0.0
 	let half: f32=0.5
+	if query[8]>3 or query[7]>1 or m[25]>1: return 2
 	let pair=query[8]!=0
 	var p=GMV3(x: f32_from_bits(query[0]),y: f32_from_bits(query[1]),z: f32_from_bits(query[2]))
 	let f=one-f32_from_bits(query[6])
@@ -42,8 +43,13 @@ pub fn rc_view_project(m, query: Slice[u32], edit dst: Slice[u32]) -> u32:
 		let ay=(half-rc_clip(m:,p: a,r: 1)/w*half)*height
 		px=px+(rc_away(ax)-ax)
 		py=py+(rc_away(ay)-ay)
+	if query[8]==3:
+		dst[0]=f32_to_bits(px)
+		dst[1]=f32_to_bits(py)
+		return 0
 	dst[0]=f32_to_bits(vx+px*vw/width)
 	dst[1]=f32_to_bits(vy+py*vh/height)
+	if query[8]==2: return 0
 	dst[3]=f32_to_bits(px)
 	dst[4]=f32_to_bits(py)
 	dst[5]=f32_to_bits(z)

@@ -35,19 +35,45 @@ pub fn ah_http_dispatch(edit st: Slice[u64], edit ids: Slice[u64]) -> i64:
 	st[1]=as_u64(keep)
 	return as_i64(n)
 
+// The retry size includes one count word in addition to the shared bank.
+// Refuse a size that could not be represented on the next call.
+fn ah_http_abort_fit(edit release: Slice[u64], need: u64) -> i32:
+	if need==0: return 1
+	if need>=0xffffffff: return -2
+	release[0]=need+1
+	return -1
+
 // A retired id names the handle the lender can now release. Emit a
 // cancel only when the request was already published to the host.
 @export_abi
-pub fn ah_http_retire(edit st: Slice[u64], value: u64, aborting: bool, edit release: Slice[u64]) -> i32:
+pub fn ah_http_retire(edit st: Slice[u64], value: u64, aborting: bool, edit release, edit aborts: Slice[u64]) -> i32:
 	facets fuel
 	if st.len<2 or st[1]>as_u64((st.len-2)/3): return -2
 	let n=as_u32(st[1])
+	var loan: u64=0
+	var pending: u64=0
 	for i in 0..<n:
 		let pos=2+3*i
 		var key=st[pos]
 		if aborting: key=st[pos+1]
-		if key!=value or st[pos+2]==2: continue
-		if release.len<2: return -1
+		if key!=value or st[pos+2]==2:
+			if st[pos+2]!=2: loan+=1
+			if st[pos+2]!=0: pending+=1
+			continue
+		if release.len<4: return -1
+		// Reserve before changing either directory. A short bank retries
+		// this same retirement, with its exchange and packet still live.
+		if aborts.len==0 or aborts[0]>=as_u64(aborts.len): return -2
+		var queue: FixedArray[u32,1]=fixed_new()
+		queue[0]=as_u32(aborts[0])
+		let publish=aborting and st[pos+2]==0
+		let need=ah_cancel_enqueue(edit st: queue.as_mut_slice(),edit bank: aborts.tail_mut(1),id: st[pos],publish:)
+		let fit=ah_http_abort_fit(edit release:,need:)
+		if fit!=1: return fit
+		aborts[0]=as_u64(queue[0])
+		release[2]=loan
+		release[3]=0xffffffffffffffff
+		if aborting and st[pos+2]==1: release[3]=pending
 		release[0]=st[pos]
 		release[1]=0
 		// An early completion removes the exchange but leaves the
@@ -55,7 +81,7 @@ pub fn ah_http_retire(edit st: Slice[u64], value: u64, aborting: bool, edit rele
 		if not aborting and st[pos+2]==1:
 			st[pos+2]=2
 			return 1
-		if aborting and st[pos+2]==0: release[1]=1
+		if publish: release[1]=1
 		for j in i+1..<n:
 			let src=2+3*j
 			st[src-3]=st[src]
@@ -85,3 +111,13 @@ pub fn ah_http_launch_urls(method: Slice[u8], sizes: Slice[u64], headers: Slice[
 		if end-start==url.len and previous.eq_at(start,url): return false
 		start=end
 	return start==previous.len
+
+@export_abi
+pub fn ah_http_take_aborts(edit aborts, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if aborts.len==0 or aborts[0]>=as_u64(aborts.len): return -2
+	var queue: FixedArray[u32,1]=fixed_new()
+	queue[0]=as_u32(aborts[0])
+	let n=ah_cancel_take(edit st: queue.as_mut_slice(),bank: aborts.tail(1),edit dst:)
+	aborts[0]=as_u64(queue[0])
+	return as_i64(n)

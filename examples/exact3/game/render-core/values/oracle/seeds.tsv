@@ -5,14 +5,26 @@ snap_tie	gm_floor(x+half)	gm_floor(x+zero)
 viewport	src[31]<width	src[31]<=width
 column	i=j*4	i=j*3
 perspective	one/gm_tan	half/gm_tan
-ortho_depth	scale: half/RC_SCREEN_DEPTH	scale: one/RC_SCREEN_DEPTH
+ortho_depth	scale: half/RC_ORTHOGRAPHIC_DEPTH	scale: one/RC_ORTHOGRAPHIC_DEPTH
 virtual_width	width=rc_float(m[20])	width=rc_float(m[21])
 clip	w<=zero	w<zero
 parallax	dx=f32_from_bits(m[22])*f	dx=f32_from_bits(m[22])*one
 anchor	ay=(half-	ay=(half+
 last_fault	tag>=125	tag>=124
 place_ne	f32_from_bits(a[i])!=f32_from_bits(b[i])	f32_from_bits(a[i])==f32_from_bits(b[i])
-receipt	nested: tag==5	nested: tag!=5
+receipt	tag==0 or tag==5	tag==0 or tag!=5
 depth_name	b"DepthOnly"	b"DepthAlso"
 layout	b"Float32x4"	b"Float32x3"
 mirrored	if flip: factor=-factor	if not flip: factor=-factor
+list_name	exact_game_render_core::looks\x00Place	exact_game_render_core::looks\x00Space
+virtual_selection	if query[8]==3:	if query[8]==2:
+fault_origin	tag: fault.tag-1	tag: fault.tag
+catalog_code	E0272\x01	E0271\x01
+pose_hex	if digit>9:	if digit>10:
+frame_phase	single: true,json: false	single: false,json: false
+signed_argument	is_signed: tag==4	is_signed: tag!=4
+axis_short	if m.len<16 or r>3: return false	if m.len<16 or r>3: return true
+surface_only	if query[8]==2: return 0	if false: return 0
+schema_offset	code=code*10+	code=code*11+
+list_separator	src: b", ")	src: b". ")
+zero_divisor	return 274	return 272

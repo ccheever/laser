@@ -10,20 +10,24 @@ for the scope of each claim.
 | Path | K implementation | Remaining integration |
 |---|---|---|
 | physics | Complete clock and canonical hash for unit arguments and empty registration. | None for this example. |
-| checkpoints | Generation and reference table, capture, open, detached argument queues, staged resource slots, trace window, fork, restore, provenance, admission and ordered teardown. | Bind each payload provider to the retained roots and run its actual capability, install and drop operations. |
-| sim | Construction over an admitted state, loan and poison transitions, registration and callbacks for four closed games, decoded argument admission, pause folding, advance phases, edit and rebuild boundaries, confirmation, delivery, digest, pending cues and discard. | General game registration, typed callbacks, codec, initialization, propagation, frame publication, counters and debug faults. |
-| types | Portable fields, finding and audit layouts, Identity bytes, unique stamps and typed diagnostics. | Rust owns the live reference graphs, generated traits, game-specific shapes and provider error details. |
-| tests | Signed, Uneven, Keeper, Brittle and Dialed observations plus frontier and delivery cases. | Full replay of every game, saved value, rendering effect and seeded provider fault. |
+| checkpoints | Generation and reference table, capture, open, typed Anchor page and capability snapshots, detached argument queues, staged resource slots, trace window, fork, restore, provenance, admission and ordered teardown. | Bind each payload provider to the retained roots and run its actual capability, install and drop operations. |
+| sim | Construction over an admitted state, loan and poison transitions, registration and callbacks for four closed games, decoded argument admission, pause folding, advance phases, edit and rebuild boundaries, Probe log, confirmation, delivery, digest, pending cues and discard. | General game registration, typed callbacks, codec, initialization, propagation, frame publication, counters and debug faults. |
+| types | Portable fields, finding and audit layouts, Identity bytes, unique stamps, Content selection and DecodeError fragments. | Rust owns the live reference graphs, generated traits, game-specific shapes and provider error details. |
+| tests | Twins, Double, Signed, Uneven, Keeper, Brittle, Tally and Dialed observations plus frontier and delivery cases. | Full replay of every game, saved value, rendering effect and seeded provider fault. |
 
-The native adapter substitutes the complete example and 21 entries
+The native adapter substitutes the complete example and 23 entries
 in the three source modules. K selects the next request during open,
 restore, setup, tick, edit and rebuild. It decides confirmation, pause
 backlog, tick publication, frame selection, delivery policy, poison
 precedence, restore admission, view equivalence, input filtering and
 budget charges. It also issues and compares lifetime stamps and formats
 refusals including all seven argument errors. The host lends the serial
-cell. The content provider supplies the fragment text on native builds
-and only its code on release wasm32.
+cell. The content provider supplies the code and, when available, the
+private development text through Fragment's verbatim Display method.
+K constructs the canonical fragment and chooses the output. The
+scratch buffer includes five bytes for its receipt. DecodeError uses
+GdsFragment for u32 offsets and lengths and preserves wider inputs
+via the original Game Data wire formatter.
 
 The general game still runs Rust callbacks with real world, input and
 display providers. The K root table, private simulation owner, outbox
@@ -151,7 +155,12 @@ CARGO_TARGET_DIR and RUST_TREE as in PORTING.md. Provide the compiler
 commit via K_PIN and the Exact3 commit via EXACT3_PIN or the coordinator
 pin files under KPORT. Use the pinned Rust toolchain, Node, Python 3.9 or newer,
 Bash and the Bun version from the reference packageManager. The
-adapter uses the installed versioned Bun directory if present.
+adapter uses the installed versioned Bun directory if present. When a
+Cargo suite fails a test it runs the same package on the untouched tree
+with its own target directory. Only matching failure names and totals
+are recorded as stock failures. Compile errors and process crashes fail
+the check. On macOS an explicit SDKROOT wins. Otherwise a native link
+probe tries the selected SDK followed by installed sibling SDKs.
 For a fresh checkout the driver can use EXACT3_BASE as the reference,
 a temporary Cargo output directory and a cache beneath it. Explicit
 RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR take precedence.
@@ -167,15 +176,20 @@ Other results, including refusal text, must match exactly.
   the production Wasm ABI and the Wasm replay, compares a million
   generated inputs per codec or formatting entry, refuses the fixed
   mutations and runs both Cargo suites. A separate scenario compares
-  the native adapter with the original Rust fixture. The scratch ABI
+  the native adapter with the original Rust fixture. The call names
+  and counts in each source must match oracle/adapter/entries.py before
+  a probe can run. Deleting the Sim::confirm substitution is a failure.
+  The scratch ABI
   records each completed call. Skipping any binding must change the
   observed output or fail the scenario. The two Cargo suites use the
   production ABI without instrumentation. A separate executable check
   rejects a compiled bypass of the example. Only success writes the group
   evidence. The default check also runs all cases through the real
   sibling imports specified in oracle/imports.lsrk. The build stages the
-  shared modules unchanged in scratch. The two generated Game Data
-  siblings share one reader and writer. The graph exposes only the
+  shared modules in scratch. Diagnostics needs the same private name
+  prefixes as the aggregate join to keep its private GDReader distinct
+  from the codec record. The two generated Game Data siblings share
+  one reader and writer. The graph exposes only the
   functions imported by the consumers. Each selected file must exit
   successfully with a complete version 2 JSON report. The first output line locates logs under CARGO_TARGET_DIR.
   With the Rust wasm32-unknown-unknown target installed, the check also
@@ -185,16 +199,19 @@ Other results, including refusal text, must match exactly.
   frozen cases. `./check.sh record` refreshes the vectors deliberately.
   `./check.sh differential` stops before the adapter and writes a
   separate receipt in its build directory. Use `./check.sh edges` for
-  the supplemental Cache, Signed, Uneven and Keeper fixtures, or `./check.sh record-edges`
+  the supplemental Cache, Signed, Uneven, Keeper, Twins and Double fixtures, or `./check.sh record-edges`
   to refresh only those vectors. The default check verifies both sets.
 - `bash oracle/sweep.sh` runs kmutate on every local implementation.
   It builds the checked Pilot interpreter from this Laser checkout and
   runs both frozen vector sets and the private tests in each copy.
   It rejects timeouts and compares passing edits with the explanations
   in mutation-survivors.tsv. Use the compiler checkout matching the pin.
-  To repeat the current two-file sweep run
-  `bash oracle/sweep.sh arguments.lsrk dispatch.lsrk`.
-- `MUTATION_COUNT=5 bash oracle/mutate.sh checkpoints.lsrk sim.lsrk delivery.lsrk types.lsrk control.lsrk loaded.lsrk physics.lsrk arguments.lsrk retries.lsrk resources.lsrk dispatch.lsrk`
+  Repeat the seven-provider sweep with
+  `bash oracle/sweep.sh sections.lsrk hooks.lsrk interruptions.lsrk versions.lsrk fragments.lsrk types.lsrk`.
+  To repeat the earlier audit sweep run
+  `bash oracle/sweep.sh types.lsrk control.lsrk sim.lsrk`. The output
+  directory includes a receipt for the exact Pilot join and inputs.
+- `MUTATION_COUNT=5 bash oracle/mutate.sh checkpoints.lsrk sim.lsrk delivery.lsrk types.lsrk control.lsrk loaded.lsrk physics.lsrk arguments.lsrk retries.lsrk resources.lsrk dispatch.lsrk sections.lsrk hooks.lsrk interruptions.lsrk versions.lsrk fragments.lsrk`
   samples each implementation with kmutate seed 1. Inspect the TSV
   files in CARGO_TARGET_DIR. The regular check also runs targeted
   regressions including faults found through this sampling.
@@ -202,21 +219,41 @@ Other results, including refusal text, must match exactly.
   `HISTORY_CORE="$(cd .. && pwd -P)" kmutate physics.lsrk --root . --max 1000 --seed 1 --out "$CARGO_TARGET_DIR/physics.tsv" --run 'python3 oracle/physics_mutation.py'`.
 - `./check.sh bench` prints raw paired samples for 128 fresh Scenes.
 
-The local manifest order is the unchanged game/data/wire.lsrk,
-physics, control, types, checkpoints, sim, delivery, loaded, arguments, retries, resources and dispatch. The root join supplies the shared prelude and providers
+The unchanged upstream wire file is vendor/game/data/current/wire.lsrk.
+The shared Core generator and Saves import vendor/game/data/wire.lsrk
+by path. That file is a generated compatibility layer. Run
+`python3 oracle/wire.py` to refresh both. The check compares the copy
+with Game Data when present and verifies the entire generated projection
+even in an isolated Core archive. The local manifest order is the bridge,
+physics, control, types, checkpoints, sim, delivery, loaded, arguments, retries, resources,
+dispatch, sections, hooks, interruptions, versions and fragments.
+The root join supplies the shared prelude and providers
 once. Standalone replay selects whole declarations from the base,
 World, Delivery, Events, Queue, Schema and shared sources. The edge replay adds Saves. See [NOTES.md](NOTES.md) for the
 session and release protocol.
 
+## Native limits
+
+The host lends at most the fixed payload width plus one trailing byte
+for Identity, Signed and Double. Scalar decoders need at most nine bytes. K
+decides the result and exact offset. The formatter lends UTF-8 parts
+of at most 16 KiB, and K emits the prefix and suffix once. This
+stream can exceed the u32 count of a single ABI call. The single-buffer
+entry retains GD_NONE for an insufficient destination. The 64-bit check
+compares a 4 GiB action with Rust without allocating another 4 GiB buffer.
+
+The pinned workspace checks overflow in both development and release.
+The test compiles the original unpaused_steps with overflow checks and
+debug assertions independently enabled and disabled. A checked overflow
+leaves a paused backlog unchanged. A resumed simulation has already
+taken the backlog before the failing addition. The adapter writes the
+K result back before panicking.
+
 ## Scaffolding
 
-The recorder has 164 lines of Rust plus 116 for interruption fixtures,
-100 for edges, 19 for loaded Worlds, 31 for registered games and 152
-for seeded inputs. The timing and Pilot drivers use 54 and 25 lines
-of Rust. The adapter uses 355 lines of Rust, 329 of Python, 35 of
-JavaScript and 51 of shell. The other tests and drivers use 1,871
-lines of K, 589 of Python, 30 of JavaScript and 74 of shell including
-check.sh. Counts use the source file extension, including the fixture
-accessors in check.py. They exclude generated code, original Rust
-fixtures and negative probes under repro. None of the scaffolding
-contributes to the port total.
+The adapter directory contains 407 lines of Rust, 422 of Python, 40 of
+JavaScript and 44 of shell. The other test and driver files in oracle
+contain 886 lines of Rust, 2,285 of K, 804 of Python, 30 of JavaScript
+and 75 of shell including check.sh. These counts use file extensions.
+They exclude generated builds, original Rust fixtures and negative
+probes in repro. No scaffolding contributes to the port total.

@@ -1,0 +1,94 @@
+// Invocation-local loans. See EXPORTS.md for owners and discriminants.
+// The Contract session itself is CliCompileSession in Contract's shared file.
+pub record XcliFaultAndArchive:
+	fault_path: u32
+	archive_path: u32
+	fault: u32
+	archive: u32
+	error: u32
+	phase: u32
+
+pub record XcliAdmissionPlan:
+	platform: u32
+	plan: u32
+	source_map: u32
+	is_origin: u32
+
+pub record XcliRefusal:
+	message: u32
+	key: u32
+	hint: u32
+	sites: u32
+
+pub record XcliDiagnosticEdit:
+	title: u32
+	applicability: u32
+	files: u32
+
+pub record XcliDiagnosticFile:
+	path: u32
+	revision: u32
+	replacements: u32
+
+pub record XcliDiagnosticReplacement:
+	first: u64
+	end: u64
+	text: u32
+
+pub record XcliReportAccumulator:
+	findings: u32
+	lines: u32
+	holes: u32
+	previous: u32
+	errors: u64
+	ok: u32
+
+pub record XcliParseFailure:
+	subject: u32
+	message: u32
+	first: u32
+	end: u32
+
+pub record XcliInspectionReceipt:
+	target: u32
+	release: u32
+	linked: u32
+	output: u32
+
+pub record XcliManifestError:
+	message: u32
+	location: u32
+	operation: u32
+
+pub record XcliFormatCompletion:
+	formatted: u32
+	diagnostic: u32
+	source: u32
+	span: u32
+
+pub record XcliProviderSuccess:
+	step: u32
+	result: u32
+	text: u32
+	head_age_warning: u32
+
+pub record XcliSessionReplays:
+	committed: u32
+	pending: u32
+	fact: u32
+	valid: u32
+
+pub record XcliReceiptLookup:
+	directory: u32
+	app: u32
+	revision: u32
+	build: u32
+	error: u32
+
+pub record XcliBufferSet:
+	first: u32
+	count: u32
+
+pub record XcliBuffer:
+	path: u32
+	source: u32

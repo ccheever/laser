@@ -103,7 +103,9 @@ mod selector {
     pub fn compare() {
         let mut s = 1209;
         let mut total = 0usize;
+        let mut runs = 0;
         for i in 0..1_000_000 {
+            runs += 1;
             let n = (draw(&mut s) % 25) as u32;
             let entries = input(&mut s, n);
             let start = (draw(&mut s) % 26) as u32;
@@ -125,6 +127,6 @@ mod selector {
             total += got;
         }
         assert!(total > 0);
-        print!("{total} ");
+        print!("{runs} {total} ");
     }
 }

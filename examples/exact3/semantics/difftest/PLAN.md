@@ -37,12 +37,17 @@ each producer and each consumer. Keep scalar and slice exports at the
 host ABI. A public K helper taking or returning these records can stay
 in a separate module. No shared record needs a textual join.
 
-Join only implementation units with private helpers, private types,
-owners or arena arguments that need to cross their file boundaries.
-This applies to the lead's unchanged vendor/plan/types.lsrk constants
-and vendor/engine/core/types.lsrk CoreSlotId. Nested records and sums
-also fail the public import check. Keep those internal. Refer to the
-lead lane BLOCKERS.md Friction examples. Never edit a vendor layout.
+With compiler 3214567e, a public record containing another public
+numeric record can cross modules. A public helper can borrow a typed
+arena. Keep private helpers, private types, sums and owners in the
+same unit as their callers. This still requires the unchanged
+vendor/plan/types.lsrk constants and vendor/engine/core/types.lsrk
+CoreSlotId ahead of their consumers. The lead lane BLOCKERS.md
+contains the minimal examples. Never edit a vendor layout.
+
+Use `./check.sh build` for the production build alone. Both targets
+compile the same staged source with Lean. `./check.sh joined` also
+runs the record and shared module probes.
 
 For the additional whole-crate link check, list production K units in
 provider order in `<group>/order`, one group-relative path per line.

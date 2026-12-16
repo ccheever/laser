@@ -1,0 +1,7 @@
+// The caller carries an opaque Result between requests. The status is
+// visible only after Session::done has installed or cleared the receipt.
+@export_abi
+pub fn gws_resume(completed: u32, failed, poisoned: bool) -> u32:
+	if completed==0: return 3
+	if completed==1: return 4
+	return gw_status(failed:, poisoned:)

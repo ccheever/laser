@@ -1,8 +1,61 @@
 # Reads audit response
 
-Both reviews confirmed the five test rows. I changed the read.rs row
-to partial before editing the implementation. The [report](REPORT.md)
-and [receipt](evidence.json) give the results of the new run.
+The third review confirmed all six rows. The [report](REPORT.md) and
+[receipt](evidence.json) record the current results. The earlier reviews
+and their fixes follow the new findings below.
+
+## G1 and G2. Accepted mutations
+
+I ran each change against the complete previous suite. All six changes
+passed 45/45, including Q and T on inputs outside the adapter's usual
+range. With the new vectors each change fails a direct K test and all
+11 replay batches. The same cases run under Node. The normal check
+seeds all six in [the mutation runner](oracle/mutate.py).
+
+| Reviewer | Seed | Distinguishing cases |
+|---|---|---|
+| J | finish_active | Check both output bits for all four pairs of aborted and panicking. A clean drop gives 0. Every aborted drop gives 2. |
+| M | query_owner | For owner 0v0 and slot 5, op 2 updates the mask. Op 3 records Column(5) in the active list. |
+| N | identity_high | Equal high stamps compare equal. Stamps 1 and 4,294,967,297 differ despite the same low word. Check changes to the low word too. |
+| K | lookup_first | Check an empty loan, a singleton, a match at index 1 and a duplicate whose first occurrence is index 0. |
+| Q | unknown_absence | Status 2 returns the stale phrase. Status 3 returns no text. |
+| T | wake_target | Op 6 excludes target 0 and includes 1 and 2. Op 5 excludes 1. |
+
+The Rust probe records an actual query under owner 0v0, a lookup of the
+first column and four normal and unwinding drops including a latched
+abort. The paired native binary compares every pair of six synthetic
+stamps through the exported identity function. This avoids assumptions
+about how far apart the allocator places two live Arcs.
+
+## G3. Shared inputs and compiler
+
+The earlier receipt preceded a Tree change. After merging, the joined
+library digest matches the reviewed revision 549c1a092f. The new
+receipt records each source digest as well as the joined digest. The
+driver verifies the inputs again before publication. Update 7 also
+requires completed JSON test entries. An invalid or empty run cannot
+supply a passing count or reject a named mutation.
+
+## G4. Panic location
+
+I added a panic hook to [the boundary fixture](oracle/boundary.rs)
+before changing the adapter. Both refusals originally reported
+core/src/tests/read_routes.rs:372:50 in my adapted run. Stock reported
+store/src/lib.rs:764:37. The probe now compares the complete location
+and text separately from the normalized general test log.
+
+K still identifies the refusal and supplies the phrase. On a missing
+get the adapter hands the failure to Store::require, the provider that
+raises the stock diagnostic. Its failed lookup takes no hold. The
+probe also compares K's phrase independently with the stock text.
+The provider owns release Wasm E1202. I restored the crate-private
+WorldInstance::new allocation helper and call it on K's lazy creation
+decision.
+
+## Earlier reviews
+
+The first two reviews confirmed the five test rows. I changed the
+read.rs row to partial during those repairs.
 
 ## F1 and findings 1a through 1c
 
@@ -29,8 +82,8 @@ The old release Wasm check failed twice with E0531 and once with E0425
 on Look. Encoding and decoding now use the enum's target condition.
 The formatter takes a layout from K and no longer matches Look.
 For a missing required row, release Wasm calls the provider's E1202
-column_missing with the component index. The native path uses the
-phrase selected by K with the provider's entity and type displays.
+column_missing with the component index. The native path checks the K phrase and
+the provider refusal as described under G4.
 
 The full check runs the following in both scratch trees.
 

@@ -1,0 +1,155 @@
+// The lease wire is wider than Rust's Holder.pid. No OS call is made.
+pub fn test_lo_process_lease_pid_limit() -> u32:
+	facets no_gc, fuel
+	var empty: FixedArray[u64,1]=fixed_new()
+	for i in 0..<3:
+		var s: FixedArray[u64,48]=fixed_new()
+		var b: FixedArray[u8,256]=fixed_new()
+		var data: FixedArray[u8,33]=fixed_new()
+		let pid=as_u64(i)+4294967294
+		for j in 0..<8: data[16+j]=as_u8(pid>>as_u64(j*8))
+		let n=lo_process_put(edit dst: data.as_mut_slice(), at: 24, src: b"/d/a.lock")
+		let op=lo_process_step(action: 0, operation: 4, input: data.as_slice(), edit state: s.as_mut_slice(), edit bytes: b.as_mut_slice(), reply: empty.as_slice().take(0))
+		if i==2:
+			if op!=0 or s[15]!=40: return 3
+		else:
+			if op!=18 or s[15]!=0 or s[21]!=pid: return 1+i
+	return 0
+
+pub fn test_lo_process_lossy_flag_limit() -> u32:
+	facets no_gc, fuel
+	var empty: FixedArray[u64,1]=fixed_new()
+	for i in 0..<8:
+		var s: FixedArray[u64,48]=fixed_new()
+		var b: FixedArray[u8,32]=fixed_new()
+		var data: FixedArray[u8,16]=fixed_new()
+		data[8]=as_u8(i%4)
+		let op=lo_process_step(action: 0, operation: 1+(i/4), input: data.as_slice(), edit state: s.as_mut_slice(), edit bytes: b.as_mut_slice(), reply: empty.as_slice().take(0))
+		if i%4>1:
+			if op!=0 or s[15]!=100: return i+1
+		else:
+			if op!=35 or s[15]!=0 or s[32]!=as_u64(i%4): return i+1
+	return 0
+
+pub fn test_lo_process_usage_wrap() -> u32:
+	facets no_gc, fuel
+	if lo_process_usage(user_s: 18446744073709, user_us: 551615, system_s: 0, system_us: 0)!=0xffffffffffffffff: return 1
+	if lo_process_usage(user_s: 18446744073709, user_us: 551616, system_s: 0, system_us: 0)!=0: return 2
+	if lo_process_usage(user_s: 0xffffffffffffffff, user_us: 0, system_s: 1, system_us: 0)!=0: return 3
+	return 0
+
+pub fn test_lo_process_usage_overflow() -> u32:
+	facets no_gc, fuel
+	if lo_process_usage_overflow(user_s: 18446744073709, user_us: 551615, system_s: 0, system_us: 0)!=0: return 1
+	if lo_process_usage_overflow(user_s: 18446744073709, user_us: 551616, system_s: 0, system_us: 0)!=1: return 2
+	if lo_process_usage_overflow(user_s: 18446744073710, user_us: 0, system_s: 0, system_us: 0)!=2: return 3
+	if lo_process_usage_overflow(user_s: 0, user_us: 0, system_s: 18446744073709, system_us: 551615)!=0: return 4
+	if lo_process_usage_overflow(user_s: 0, user_us: 0, system_s: 18446744073709, system_us: 551616)!=1: return 5
+	if lo_process_usage_overflow(user_s: 0, user_us: 0, system_s: 18446744073710, system_us: 0)!=2: return 6
+	if lo_process_usage_overflow(user_s: 1, user_us: 0, system_s: 18446744073708, system_us: 551615)!=0: return 7
+	if lo_process_usage_overflow(user_s: 1, user_us: 0, system_s: 18446744073708, system_us: 551616)!=1: return 8
+	return 0
+
+pub fn test_lo_process_log_windows() -> u32:
+	facets no_gc, fuel
+	if lo_process_log_prefix(src: b"a\xf0\x90\x80", last: false)!=1: return 1
+	if lo_process_log_prefix(src: b"a\xf0\x90\x80", last: true)!=4: return 2
+	if lo_process_log_prefix(src: b"\xc2", last: false)!=0: return 3
+	if lo_process_log_prefix(src: b"a\xc2\x80", last: false)!=3: return 4
+	if lo_process_log_prefix(src: b"a\xed\xa0", last: false)!=3: return 5
+	if lo_process_log_prefix(src: b"\xc1", last: false)!=1: return 6
+	var state: FixedArray[u64,48]=fixed_new()
+	let s=state.as_mut_slice()
+	s[30]=4
+	s[34]=4294967295
+	if lo_process_advance_log(edit s:, b: b"ab\xe2\x82")!=2 or s[34]!=4294967297 or s[30]!=2 or s[35]!=0: return 7
+	s[30]=3
+	if lo_process_advance_log(edit s:, b: b"\xe2\x82\xac")!=0 or s[35]!=0 or s[30]!=0: return 8
+	s[30]=1
+	if lo_process_advance_log(edit s:, b: b"\xff")!=0 or s[35]!=1: return 9
+	if lo_process_finish_log(edit s:, b: b"")!=0 or s[15]!=131: return 10
+	s.fill(0,48,as_u64(0))
+	s[30]=4294967294
+	if lo_process_stream(edit s:, cap: 4294967294, stream: 2)!=1 or s[6]!=4294967295: return 11
+	s[30]=4294967295
+	if lo_process_stream(edit s:, cap: 4294967295, stream: 2)!=0 or s[15]!=125: return 12
+	return 0
+
+// One byte of a 20000-byte command log. A euro sign straddles each of
+// the two window cuts. `bad` puts 0xff at one position and `cut` leaves
+// an unfinished euro sign before an ASCII byte at the first cut.
+fn lo_process_window_byte(pos, bad, cut: u32) -> u8:
+	facets no_gc, fuel
+	if pos==bad: return 255
+	if cut!=0 and pos==8190: return 226
+	if cut!=0 and pos==8191: return 130
+	if cut!=0 and pos==8192: return 97
+	if pos==8190 or pos==16383: return 226
+	if pos==8191 or pos==16384: return 130
+	if pos==8192 or pos==16385: return 172
+	return as_u8(97+pos%26)
+
+// Drives a whole run through lo_process_step as the adapter does, with
+// the loan starting at word 34 and reads of at most 4096 bytes.
+fn lo_process_window_run(lossy: u64, bad, cut: u32) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	var whole: FixedArray[u8,32768]=fixed_new()
+	var data: FixedArray[u8,16]=fixed_new()
+	data[0]=1
+	data[8]=as_u8(lossy)
+	let s=state.as_mut_slice()
+	let r=reply.as_mut_slice()
+	let w=whole.as_mut_slice()
+	let input=data.as_slice()
+	var len: u32=8192
+	var pos: u32=0
+	var seen: u64=0
+	var op=lo_process_step(action: 0, operation: 2, input:, edit state: s, edit bytes: w.take_mut(len), reply: r)
+	for j in 0..<200:
+		if op==0: break
+		let p=s[4]
+		r[0]=s[1]
+		r[1]=0
+		r[2]=0
+		r[3]=s[2]
+		r[4]=s[3]
+		r[5]=0
+		if p==119: r[1]=1
+		if p==122: r[5]=1001
+		if p==132: r[1]=14
+		if p==130: seen=s[8]
+		if p==125:
+			if s[34]+s[6]>32768: return 1
+			len=as_u32(s[34]+s[6])
+		if p==124:
+			var n: u32=0
+			let at=as_u32(s[34]+s[9])
+			while n<as_u32(s[10]) and n<4096 and pos<20000:
+				w[at+n]=lo_process_window_byte(pos:, bad:, cut:)
+				n+=1
+				pos+=1
+			r[5]=as_u64(n)
+		let start=as_u32(s[34])
+		op=lo_process_step(action: 1, operation: 2, input:, edit state: s, edit bytes: w.tail_mut(start).take_mut(len-start), reply: r)
+	if op!=0 or pos!=20000 or seen!=20000: return 2
+	if s[22]!=0 or s[23]!=0 or s[24]!=0 or s[25]!=0 or s[31]!=0: return 3
+	if lossy==0 and (bad<20000 or cut!=0):
+		if s[11]!=1 or s[15]!=131: return 4
+		return 0
+	if s[11]!=0 or s[15]!=0 or s[12]!=20000 or s[33]!=1: return 5
+	if cut==0 and bad>=20000 and s[34]!=16383: return 6
+	for i in 0..<20000:
+		if w[i]!=lo_process_window_byte(pos: i, bad:, cut:): return 7
+	return 0
+
+pub fn test_lo_process_log_window_run() -> u32:
+	facets no_gc, fuel
+	if lo_process_window_run(lossy: 0, bad: 20000, cut: 0)!=0: return 1
+	if lo_process_window_run(lossy: 0, bad: 5000, cut: 0)!=0: return 2
+	if lo_process_window_run(lossy: 0, bad: 19990, cut: 0)!=0: return 3
+	if lo_process_window_run(lossy: 0, bad: 20000, cut: 1)!=0: return 4
+	if lo_process_window_run(lossy: 1, bad: 5000, cut: 1)!=0: return 5
+	if lo_process_window_run(lossy: 1, bad: 20000, cut: 0)!=0: return 6
+	return 0

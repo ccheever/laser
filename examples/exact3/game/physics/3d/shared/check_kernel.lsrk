@@ -1,0 +1,52 @@
+from "kernel.lsrk" import P3KernelCall, p3_kernel_create, p3_kernel_enter, p3_kernel_leave
+
+pub fn test_kernel_ordinary() -> bool:
+	var k=p3_kernel_create(kind: 0, rolling: true)
+	if k.active or k.fields or k.ground or not k.rolling or k.kind!=0: return false
+	if p3_kernel_enter(edit call: k, subnormals: false, cached: false, current: false)!=1: return false
+	if p3_kernel_enter(edit call: k, subnormals: true, cached: false, current: false)!=2 or k.active: return false
+	if p3_kernel_enter(edit call: k, subnormals: true, cached: true, current: false)!=0: return false
+	if k.fields or k.ground or not k.active: return false
+	return p3_kernel_leave(edit call: k, status: 0)==0 and not k.active and k.rolling
+
+pub fn test_kernel_windows() -> bool:
+	var k=p3_kernel_create(kind: 1, rolling: false)
+	if p3_kernel_enter(edit call: k, subnormals: true, cached: false, current: true)!=0: return false
+	if not k.active or not k.fields or k.ground or k.rolling: return false
+	if p3_kernel_enter(edit call: k, subnormals: true, cached: false, current: false)!=3: return false
+	if not k.fields or p3_kernel_leave(edit call: k, status: 47)!=47: return false
+	if k.active or k.fields or k.ground or k.kind!=1: return false
+	if p3_kernel_enter(edit call: k, subnormals: true, cached: true, current: false)!=0: return false
+	return k.fields and p3_kernel_leave(edit call: k, status: 1)==1
+
+pub fn test_kernel_sources() -> bool:
+	var k=p3_kernel_create(kind: 2, rolling: false)
+	if p3_kernel_enter(edit call: k, subnormals: true, cached: true, current: false)!=2: return false
+	if k.ground or k.active: return false
+	if p3_kernel_enter(edit call: k, subnormals: true, cached: false, current: true)!=0: return false
+	if k.fields or not k.ground or not k.active: return false
+	if p3_kernel_leave(edit call: k, status: 0xffffffff)!=0xffffffff: return false
+	return not k.active and not k.ground and k.kind==2
+
+@export_abi
+pub fn p3_replay() -> u32:
+	if not test_kernel_ordinary(): return 1
+	if not test_kernel_windows(): return 2
+	if not test_kernel_sources(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_kernel_create(n: u32) -> u32:
+	return p3_kernel_create(kind: n, rolling: false).kind
+
+@export_abi
+pub fn p3_guard_kernel_enter(n: u32) -> u32:
+	var k=p3_kernel_create(kind: 0, rolling: false)
+	k.kind=n
+	return p3_kernel_enter(edit call: k, subnormals: true, cached: true, current: true)
+
+@export_abi
+pub fn p3_guard_kernel_leave(n: u32) -> u32:
+	var k=p3_kernel_create(kind: 0, rolling: false)
+	k.active=n==0
+	return p3_kernel_leave(edit call: k, status: 0)

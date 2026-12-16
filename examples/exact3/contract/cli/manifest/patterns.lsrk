@@ -1,0 +1,126 @@
+// Specializations for the finite pattern vocabulary of app.schema.json.
+// Test the decoded text, including Unicode whitespace and control classes.
+fn cli_ms_locale(s: Slice[u8], limit: u32) -> bool:
+	facets no_gc, fuel
+	var size: u32=0
+	var head=true
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==45:
+			if size==0 or (head and size<2): return false
+			size=0
+			head=false
+		else:
+			if (c|32)<97 or (c|32)>122:
+				if head or c<48 or c>57: return false
+			size+=1
+			if size>8 or (head and size>limit): return false
+	return size>0 and (not head or size>=2)
+
+fn cli_ms_unicode(kind: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var visible=false
+	while i<s.len:
+		let step=base_scalar(s:, at: i)
+		i=as_u32(step>>32)
+		let c=as_u32(step)
+		if base_whitespace(c):
+			if kind==7: return false
+		else:
+			visible=true
+		if base_control(c) or c==8232 or c==8233:
+			if kind==19: return true
+			if kind==36: return false
+		if kind==36 and (c==65534 or c==65535): return false
+		if kind==24 and (c==35 or c==13 or c==10 or c==8232 or c==8233): return true
+	return visible and kind!=19 and kind!=24
+
+fn cli_ms_segments(kind: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var head=true
+	var parts: u32=0
+	for i in 0..<s.len:
+		let c=s[i]
+		let digit=c>=48 and c<=57
+		let lower=c>=97 and c<=122
+		let alpha=lower or (c>=65 and c<=90)
+		if ((kind==2 or kind==4) and c==46) or ((kind==10 or kind==20) and c==45) or (kind==27 and c==47):
+			if head: return false
+			parts+=1
+			head=true
+			continue
+		if kind==2:
+			if not digit or parts>2: return false
+		else if kind==4:
+			if not alpha and (head or (not digit and c!=45)): return false
+		else if kind==27:
+			if not lower and c!=42 and (parts==0 or (not digit and c!=46 and c!=43 and c!=45)): return false
+		else:
+			if not lower and (head or (not digit and (kind!=20 or c!=95))): return false
+		head=false
+	if kind==27: return parts==1 and not head
+	return not head and (parts>0 or (kind!=4 and kind!=20))
+
+fn cli_ms_ascii(kind: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0: return false
+	if kind==1 and s.len<2: return false
+	if kind==37 and s.len!=64: return false
+	for i in 0..<s.len:
+		let c=s[i]
+		let digit=c>=48 and c<=57
+		let lower=c>=97 and c<=122
+		let upper=c>=65 and c<=90
+		let alpha=lower or upper
+		if kind==1 and not alpha and c!=95 and (i==0 or (not digit and c!=46)): return false
+		if (kind==3 or kind==16) and not lower and (i==0 or (not digit and (kind!=3 or c!=45))): return false
+		if kind==11 and not upper and (i==0 or (not digit and c!=95)): return false
+		if (kind==13 or kind==21) and not lower and (kind==21 or not upper) and (i==0 or (not digit and c!=43 and c!=46 and c!=45)): return false
+		if kind==34 and not alpha and not digit and c!=95 and c!=46 and c!=45: return false
+		if kind==37 and not digit and (c<97 or c>102): return false
+		if kind==9 and not digit and ((c|32)<97 or (c|32)>102): return false
+	return true
+
+fn cli_ms_pattern(kind: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if kind==0: return true
+	if kind==2 or kind==4 or kind==10 or kind==20 or kind==27: return cli_ms_segments(kind:, s:)
+	if kind==7 or kind==12 or kind==19 or kind==36: return cli_ms_unicode(kind:, s:)
+	if kind==5 or kind==22:
+		return (s.len>=8 and s.eq_at(0,b"https://")) or (kind==5 and s.len>=7 and s.eq_at(0,b"http://"))
+	if kind==6: return cli_mf_callback(s:, schema: true)
+	if kind==8: return cli_valid_secret(s)
+	if kind==9:
+		return (s.len==4 or s.len==7 or s.len==9) and s[0]==35 and cli_ms_ascii(kind:, s: s.tail(1))
+	if kind==14: return base_find(s:, needle: b"${applicationName}", start: 0)>=0
+	if kind==15: return cli_ms_locale(s:, limit: 3)
+	if kind==17: return s.len>=6 and s.eq_at(0,b"local/") and cli_ms_segments(kind: 10, s: s.tail(6))
+	if kind==18: return plan_entry_identifier(s)
+	if kind==23:
+		return s.len>0 and s[0]==47 and base_find(s:, needle: b"%s", start: 0)>=0 and base_find(s:, needle: b"\n", start: 0)<0
+	if kind==24:
+		let first=base_find(s:, needle: b"%s", start: 0)
+		if first>=0 and base_find(s:, needle: b"%s", start: as_u32(first)+2)>=0: return true
+		return (s.len>=2 and s.eq_at(0,b"//")) or cli_ms_unicode(kind:, s:)
+	if kind==25: return cli_mf_stem(s)
+	if kind==26: return s.len!=0 and s[0]==47
+	if kind==28:
+		let end=base_find(s:, needle: b"://", start: 0)
+		return end>0 and cli_ms_ascii(kind: 13, s: s.take(as_u32(end)))
+	if kind==29: return s.len>=2 and s.eq_at(0,b"//")
+	if kind==30: return cli_ms_locale(s:, limit: 8)
+	if kind==31: return s.len==71 and s.eq_at(0,b"sha256:") and cli_ms_ascii(kind: 37, s: s.tail(7))
+	if kind==32: return s.len>0 and s[0]!=42 and base_find(s: s.take(s.len-1), needle: b"*", start: 0)<0
+	if kind==33: return s.len>9 and s[0]!=45 and s.eq_at(s.len-9,b".contract") and cli_mf_stem(s.take(s.len-9))
+	if kind==35: return cli_mf_camel(s)
+	if kind==38: return cli_mf_endpoint(s:, schema: true)
+	if kind==39: return cli_mf_path_ok(s:, schema: true)
+	if kind==40:
+		var start: u32=0
+		for i in 0..<s.len:
+			if s[i]==32:
+				if not cli_mf_one(s: s.tail(start).take(i-start), names: b"any maskable monochrome"): return false
+				start=i+1
+		return cli_mf_one(s: s.tail(start), names: b"any maskable monochrome")
+	return cli_ms_ascii(kind:, s:)

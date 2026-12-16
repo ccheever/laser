@@ -5,6 +5,28 @@ file unchanged beside its consumers. Import each record directly from
 its defining file. Keep the layout of a published record fixed. The
 older declarations in types.lsrk remain frozen.
 
+## Callbacks requested by other crates
+
+| Importer | Operation | Vendor entry and source | Public calls | Lines waiting in importer |
+|---|---|---|---|---:|
+| contract/lower | [Theme role or color conversion](#theme-role-or-color-conversion-for-contractlower) | `resolve` from [resolve.lsrk](shared/linked/resolve.lsrk) | `ks_theme_color` returns the admitted value or first failure. Use `ks_theme_color_reason` for the diagnostic. | 2,989 |
+| contract/cli | [StyleNodeRef::computed_row](#stylenoderefcomputed_row-for-contractcli) | `computed` from [computed.lsrk](shared/linked/computed.lsrk) | `ks_style_node_ref_computed_row` reads direction and inherited font size for `cli_layout_text`. | 632 |
+
+Run `python3 -B shared/vendor.py /path/to/api.lsrk resolve` or
+`python3 -B shared/vendor.py /path/to/api.lsrk computed` to include
+the required providers. [SEAMS.tsv](SEAMS.tsv) tracks the first
+callback as `theme::resolved` and the second as
+`StyleNodeRef::computed_row`. Its totals also include local rows.
+
+In an integrated checkout, run `python3 -B shared/oracle/consumers.py`.
+The [consumer check](shared/oracle/consumers.py) reads the lower
+role fixtures and CLI layout cases from this checkout. It checks role
+IDs and canonical spellings. For CLI it supplies direction and font
+size from separate ancestors, replaces the font-size bytes in each
+input and compares the complete `cli_layout_text` result. It writes
+only temporary build and test data. Importers can adopt these calls
+without changing their copies of the shared layouts.
+
 ## Frozen records and environment
 
 [shared/types.lsrk](shared/types.lsrk) is the sibling import of the
@@ -196,6 +218,13 @@ It writes the canonical row name. The high u32 is the ID, the low
 u32 the byte count required. All ones means absent. Ordinary role
 spellings and aliases take precedence over bare keys.
 
+The lower crate's `cl_theme_role_named` distinguishes an absent role
+from invalid storage. To keep that convention, validate UTF-8 first.
+For valid input translate an all-ones result to `0xffffffff00000000`.
+If the required byte count exceeds the destination length, return
+all ones and discard the partial output. In the style API the same
+short call returns the required length and role ID.
+
 ks_theme_color takes the emitter context, its thread ID, the table
 and storage, the query, declared profile names, property ID and
 scratch bytes. The raw color query uses property 0xffffffff.
@@ -231,6 +260,14 @@ Import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_op_set,
 ks_style_tree_apply, ks_style_tree_find, ks_style_tree_root and
 ks_style_tree_error. The [consumer](shared/oracle/tree_tests.lsrk)
 shows the buffer and argument order. The earlier request covered 1,842 lines.
+
+For `StyleTree::control_start` import ks_style_control_start and
+KsRowValue from the same tree module. Supply the metric column,
+node kind, appearance, control kind (all ones for none), borrowed
+UTF-8 role and a zero-based row position. Increment position until
+the returned tag is zero. Read the StyleId from payload and decode
+bits by the initial row tags in [tree/NOTES.md](tree/NOTES.md).
+The control template excludes header, group and named text starts.
 
 Start with ks_style_tree_new. Each operation occupies eight u32s
 corresponding to the fields of KsStyleOp. Use ks_style_op_set to
@@ -399,6 +436,40 @@ length. Retry with that much storage. All ones rejects an invalid
 list. For platform and registered profile references, substitute
 the resolved color before linking.
 
+## Relative rows and StyleProps::set_resolved
+
+Use `python3 -B shared/vendor.py /path/to/api.lsrk relative` for
+[relative.lsrk](shared/linked/relative.lsrk), the number writer
+and KsRelativeEntry. The [client](shared/oracle/relative_tests.lsrk)
+exercises the imported functions. These operations preserve the
+frozen fields and use the schema's 256 row bits.
+
+* Give `ks_relative_copy` two strictly increasing lists of row
+  bits, four selection words and space for 256 u32 actions. On
+  refusal it returns all ones and leaves the plan untouched.
+  Otherwise use the returned prefix. Move a slot below 256 from
+  the old table. For other slots clone the source at slot minus
+  256. Release unselected old entries after the move. Neither
+  the input table nor a comparison reference may expire early.
+* Give `ks_relative_equal` two KsRelativeEntry values for one
+  row. The unit uses declaration order from Rem through FontMath.
+  Tag 8 represents absence. For two FontMath values pass the
+  comparison owner's equality result. Other arguments compare
+  by ordinal. Factors use floating equality, including opposite
+  zeros and unordered NaNs.
+* `ks_style_props_pixels` accepts the row and raw f32 bits.
+  Zero requests a widened number. Otherwise provide the indicated
+  byte count for explicit pixel text. A short slice receives the
+  exact prefix. Call the typed row setter on a fresh patch.
+* Start `ks_style_props_set_resolved` with the row bit, the four
+  current mask words, result 0 on refusal or 1 on admission, and
+  four destination words. Action 1 asks the typed provider for
+  equality. Resume with 2 for equal or 3 for different. Action 0
+  leaves the value unchanged. Only action 2 writes a single-bit
+  mask. Transfer that value and preserve the authored relative
+  entries and written mask. Equality and refusal never edit the
+  destination words.
+
 ## StyleProps snapshots
 
 Vendor [shared/props.lsrk](shared/props.lsrk) unchanged. Import
@@ -531,7 +602,7 @@ for types that belong to other providers.
 | `StyleNodeRef` | [KsStyleNodeRef](shared/types.lsrk) | Pin the tree, property and style snapshots while reading. | 1,052 |
 | `StyleNodeRef::child_nodes` | [KsChildCursor](shared/records.lsrk) | Borrow the child ID range of a stable tree until the iterator expires. | 1,052 |
 | `StyleOp` | [KsStyleOp](shared/types.lsrk) | Ordered declaration tags. Only SetChildren uses the child range. | 1,052 |
-| `StyleTree` | [KsStyleTree](shared/types.lsrk), [KsStyleNode](shared/types.lsrk) | Keep node, lookup and root tables at the same revision. | 1,052 |
+| `StyleTree` | [KsStyleTree](shared/types.lsrk), [KsStyleNode](shared/types.lsrk), [KsTreeSettings](shared/records.lsrk) | Keep node, lookup and root tables at the same revision. | 1,052 |
 | `StyleTree::initial_styles` | [KsInitialStyles](shared/records.lsrk) | All handles address style snapshots or runs of snapshots in column order. | 1,052 |
 | `wide::WideMark` | [KsWideMark](shared/types.lsrk) | Retain the mark range through the next published sweep. | 977 |
 | `Env::local_inset_diagnostic` | [KsInsetDiagnostic](shared/records.lsrk) | Store strict and warned once per process. | 937 |

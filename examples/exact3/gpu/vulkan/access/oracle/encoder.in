@@ -1,0 +1,39 @@
+    #[derive(PartialEq,Copy,Clone)]pub struct Point;
+    #[derive(Copy,Clone)]pub struct Dealt;
+    pub struct Buffer {pub id:u64,pub size:u64,pub bytes:Vec<u8>}
+    impl Buffer {
+        pub fn raw(&self)->vk::Buffer{vk::Buffer::from_raw(self.id)}
+        pub fn read(&self,i:usize,n:usize)->&[u8]{&self.bytes[i..i+n]}
+        pub fn write(&mut self,i:usize,n:usize)->&mut[u8]{&mut self.bytes[i..i+n]}
+    }
+    impl Encoder{
+        pub fn barrier(&self,bs:&[vk::BufferMemoryBarrier2],ims:&[vk::ImageMemoryBarrier2])->u64{
+            let (bs,ims)=self.cx.trace.borrow_mut().barriers(bs,ims);
+            let mut rows=self.cx.events.borrow_mut();
+            for b in bs {
+                assert_eq!((b.offset,b.size,b.src_queue_family_index,b.dst_queue_family_index),(0,u64::MAX,u32::MAX,u32::MAX));
+                rows.push([0,b.buffer.as_raw(),0,0,0,0,b.src_stage_mask.as_raw(),b.src_access_mask.as_raw(),
+                    b.dst_stage_mask.as_raw(),b.dst_access_mask.as_raw(),b.buffer.as_raw(),0]);
+            }
+            for b in ims{
+                let r=b.subresource_range;
+                assert_eq!((r.level_count,r.layer_count,b.src_queue_family_index,b.dst_queue_family_index),(1,1,u32::MAX,u32::MAX));
+                rows.push([1,b.image.as_raw(),r.base_mip_level as u64,r.base_array_layer as u64,
+                    b.old_layout.as_raw() as u64,b.new_layout.as_raw() as u64,
+                    b.src_stage_mask.as_raw(),b.src_access_mask.as_raw(),b.dst_stage_mask.as_raw(),
+                    b.dst_access_mask.as_raw(),b.image.as_raw(),r.aspect_mask.as_raw() as u64]);
+            }
+            1
+        }
+        pub fn zero_image(&self,b:&vk::Image,r:vk::ImageSubresourceRange){
+            self.cx.events.borrow_mut().push([2,b.as_raw(),r.base_mip_level as u64,r.base_array_layer as u64,
+                0,0,0,0,0,0,b.as_raw(),r.aspect_mask.as_raw() as u64]);
+        }
+    }
+    impl Context {
+        pub fn buffer(&self,size:u64,usage:vk::BufferUsageFlags,mapped:bool)->std::result::Result<Buffer,Error>{
+            assert!(mapped && usage.as_raw()==3);
+            self.raw.next.set(self.raw.next.get()+1);
+            Ok(Buffer{id:self.raw.next.get(),size,bytes:vec![0;32]})
+        }
+    }

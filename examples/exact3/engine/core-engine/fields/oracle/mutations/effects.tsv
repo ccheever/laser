@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-effects.lsrk	23	1	tag==1	true	refused	12	if tag==1:
-effects.lsrk	26	1	tag==2 and scene_finite(raw)	false	refused	10	if tag==2 and scene_finite(raw): return ce_fields_spacing(f32_from_bits(raw))
-effects.lsrk	33	1	button	false	refused	9	if button: b=ce_fields_ordinal(words:CE_FIELDS_BUTTONS,name:style)
-effects.lsrk	39	1	v==-1.0	false	refused	10	if v==-1.0:
-effects.lsrk	63	1	m==21 or m==22 or (b>=9 and b<=12)	true	refused	16	if m==21 or m==22 or (b>=9 and b<=12):
-effects.lsrk	89	1	!=	==	refused	16	if (present&1)!=0 and scene_finite(absolute):
-effects.lsrk	101	1	or	and	refused	22	if v>0.0 and (v-one>eps or one-v>eps):
-effects.lsrk	105	1	flags==0	true	refused	13	if flags==0: return 5
-effects.lsrk	123	1	paint.len<8 or policy.len<13	true	refused	11	if paint.len<8 or policy.len<13: return 2
-effects.lsrk	125	1	(present&1)!=0 and scene_finite(paint[5])	false	refused	22	if (present&1)!=0 and scene_finite(paint[5]): scale=f32_from_bits(paint[5])
-effects.lsrk	132	1	(present&4)!=0 and f32_from_bits(policy[0])!=0.0	false	refused	22	if (present&4)!=0 and f32_from_bits(policy[0])!=0.0: active=true
-effects.lsrk	134	1	<	<=	refused	4	for i in 0..<5:
-effects.lsrk	136	1	and	or	refused	9	if i<2 and (present&2)!=0:
-effects.lsrk	136	1	!=	==	refused	24	if i<2 and (present&2)!=0:
-effects.lsrk	136	1	i<2 and (present&2)!=0	true	refused	13	if i<2 and (present&2)!=0:
-effects.lsrk	141	1	v!=0.0	true	refused	13	if v!=0.0: active=true
-effects.lsrk	169	1	==	!=	refused	11	if ((layers[p+5]|layers[p+6])&255)==0: continue
-effects.lsrk	175	1	true	false	refused	16	return scene_effect_wire(b:visible.as_slice().take(count*28),motion:false,encode:true,edit scratch:scratch.as_mut_slice(),edit dst:)
-effects.lsrk	182	1	entries.len<8	true	refused	11	if entries.len<8: return -1
-effects.lsrk	186	1	flags==0	false	refused	10	if flags==0: return 0
-effects.lsrk	188	1	true	false	refused	12	let n=scene_effect_wire(b:entries,motion:true,encode:true,edit scratch:,edit dst:)
-effects.lsrk	195	1	dst.len<5	true	refused	15	if dst.len<5: return -1
-effects.lsrk	197	1	<	<=	SURVIVED	6	if digits<0: return -1
-effects.lsrk	213	1	stop[1]!=0	false	refused	14	if stop[1]!=0: bytes+=4
-effects.lsrk	213	1	stop[1]!=0	true	refused	17	if stop[1]!=0: bytes+=4
-effects.lsrk	216	1	stop[6+j]>1	false	refused	13	if stop[6+j]>1: return -2
-effects.lsrk	217	1	stop[6+j]==1	true	refused	15	if stop[6+j]==1:
-effects.lsrk	225	1	stop[1]==0	false	refused	10	if stop[1]==0:
-effects.lsrk	232	1	<	<=	refused	1	for j in 0..<4:
-effects.lsrk	241	1	i==5	false	refused	14	else if i==5: bit=4
-effects.lsrk	241	1	==	!=	refused	15	else if i==5: bit=4
-effects.lsrk	242	1	==	!=	refused	6	else if i==6: bit=8
-effects.lsrk	257	1	>	>=	refused	18	if entry[5]>1 or entry[6]>1 or entry[9]>5: return -2
-effects.lsrk	280	1	used<0	true	refused	10	if used<0: return used
-effects.lsrk	280	1	used<0	false	refused	10	if used<0: return used
-effects.lsrk	288	1	!=	==	refused	19	if lists.len!=8 or owned>3 or entries.len%16!=0 or stops.len%20!=0: return -2
-effects.lsrk	288	1	or	and	refused	13	if lists.len!=8 or owned>3 or entries.len%16!=0 or stops.len%20!=0: return -2
-effects.lsrk	300	1	used<0	false	refused	14	if used<0: return used
-effects.lsrk	308	1	owned	false	refused	16	if owned: return ce_fields_layers(src:local,edit dst:)
-effects.lsrk	312	1	src.len%8!=0	false	refused	12	if src.len%8!=0: return -2
+effects.lsrk	10	1	i-first==name.len and words.eq_at(first,name)	true	refused	33	if i-first==name.len and words.eq_at(first,name): return num
+effects.lsrk	16	1	x<0.0	true	refused	34	if x<0.0: return 0.0
+effects.lsrk	17	1	x>10000.0	true	refused	16	if x>10000.0: return 10000.0
+effects.lsrk	46	1	display==3	true	refused	22	else if display==3:
+effects.lsrk	53	1	!=	==	refused	18	if f32_to_bits(r)==0: first=(gap_tags&32)!=0
+effects.lsrk	55	1	not first	true	refused	21	if not first: spacing=c
+effects.lsrk	59	1	(m|group|b)==0	false	refused	14	if (m|group|b)==0: return 5
+effects.lsrk	70	1	==	!=	refused	81	if m==21 or m==22 or (b>=9 and b<=12):
+effects.lsrk	85	1	<	<=	refused	0	for i in 0..<3: row[i+1]=parts[i]
+effects.lsrk	96	1	(present&1)!=0 and scene_finite(absolute)	false	refused	29	if (present&1)!=0 and scene_finite(absolute):
+effects.lsrk	96	1	and	or	refused	20	if (present&1)!=0 and scene_finite(absolute):
+effects.lsrk	99	1	and	or	SURVIVED	25	else if (present&2)!=0 and scene_finite(multiplier):
+effects.lsrk	104	1	opacity<0.0	false	SURVIVED	12	if opacity<0.0: opacity=0.0
+effects.lsrk	105	1	opacity>one	true	refused	20	if opacity>one: opacity=one
+effects.lsrk	106	1	and	or	SURVIVED	28	if (present&4)!=0 and scene_finite(factor):
+effects.lsrk	108	1	or	and	refused	27	if v>0.0 and (v-one>eps or one-v>eps):
+effects.lsrk	113	1	row.len<6	false	SURVIVED	28	if row.len<6: return 1
+effects.lsrk	135	1	(present&2)!=0	false	refused	20	if (present&2)!=0:
+effects.lsrk	169	1	!=	==	refused	19	if layers.len%7!=0: return -2
+effects.lsrk	169	1	layers.len%7!=0	false	SURVIVED	18	if layers.len%7!=0: return -2
+effects.lsrk	180	1	count==0	true	refused	15	if count==0: return 0
+effects.lsrk	182	1	true	false	refused	22	return scene_effect_wire(b:visible.as_slice().take(count*28),motion:false,encode:true,edit scratch:scratch.as_mut_slice(),edit dst:)
+effects.lsrk	189	1	entries.len<8	false	SURVIVED	70	if entries.len<8: return -1
+effects.lsrk	192	1	entries.read_u32_le(4)!=0	false	refused	29	if entries.read_u32_le(4)!=0: flags=flags|2
+effects.lsrk	200	1	n==-1	true	refused	20	if n==-1: return -1
+effects.lsrk	202	1	<	<=	SURVIVED	48	if dst.len<5: return -1
+effects.lsrk	204	1	<	<=	SURVIVED	19	if digits<0: return -1
+effects.lsrk	207	1	or	and	SURVIVED	69	if suffix.len>dst.len-at or len>dst.len-at-suffix.len: return -1
+effects.lsrk	224	1	stop[6+j]==1	true	refused	14	if stop[6+j]==1:
+effects.lsrk	227	1	j==1	false	SURVIVED	12	if j==1: bytes+=12
+effects.lsrk	232	1	stop[1]==0	true	refused	22	if stop[1]==0:
+effects.lsrk	238	1	==	!=	refused	27	if stop[1]==6:
+effects.lsrk	263	1	or	and	SURVIVED	27	if first>stops.len/20 or count>stops.len/20-first: return -2
+effects.lsrk	267	1	dst.len<size or n>dst.len-size	false	refused	17	if dst.len<size or n>dst.len-size: return -1
+effects.lsrk	295	1	lists.len!=8 or owned>3 or entries.len%16!=0 or stops.len%20!=0	true	refused	19	if lists.len!=8 or owned>3 or entries.len%16!=0 or stops.len%20!=0: return -2
+effects.lsrk	296	1	dst.len<8	false	SURVIVED	17	if dst.len<8: return -1
+effects.lsrk	300	1	!=	==	refused	15	if (owned&(1<<side))!=0: p+=4
+effects.lsrk	300	1	(owned&(1<<side))!=0	false	refused	42	if (owned&(1<<side))!=0: p+=4
+effects.lsrk	315	1	owned	false	refused	18	if owned: return ce_fields_layers(src:local,edit dst:)
+effects.lsrk	326	1	src[p+5]>1	true	refused	26	if src[p+5]>1: return -2

@@ -5,27 +5,72 @@
   "host": "macOS-27.3-arm64-arm-64bit",
   "rung1": {
     "command": "laser verify graph.lsrk --lean and release builds native64, wasm32",
-    "approved": 1071,
-    "residual": 809
+    "approved": 1656,
+    "residual": 1822
   },
   "rung2": {
-    "command": "laser test cases.lsrk --json --pilot-fuel 200000000",
+    "command": "laser test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 74,
+    "tests": 332,
     "harvest": {
       "test": 27,
-      "format": 146,
+      "format": 151,
+      "semantic": 149,
       "lex": 119,
       "parse": 49,
-      "canonical": 3,
+      "canonical": 8,
+      "tokens": 11,
+      "blocks": 11,
       "project": 74
     },
+    "wasm": 332,
+    "negative_command": "laser test fault.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+    "refused": 15,
     "mutations": [
-      "prefix comparison"
-    ]
+      "cs_fmt_byte if x==at: -> if x!=at:",
+      "cs_fmt_mark if n>=marks.len/2: -> if n>marks.len/2:",
+      "cs_fmt_tokens b\"&&\" -> b\"||\"",
+      "cs_fmt_decl b\"type \" -> b\"kind \"",
+      "cs_fmt_header b\"when env.reducedMotion:\" -> b\"when env.motion:\"",
+      "cs_fmt_resume if op==10: return 21 -> if op==10: return 20",
+      "cs_fmt_float a<=0x7ff0000000000000 -> a<0x7ff0000000000000",
+      "cs_semantic_eq if kind==2: continue -> if kind==7: continue",
+      "cs_fmt_render src: b\"\\n\" -> src: b\" \"",
+      "cs_fmt_gap if b==61 and -> if b==62 and",
+      "cs_fmt_wrap if not component and j==0: -> if not component and j==1:",
+      "cs_fmt_paren if last!=0: -> if last==0:",
+      "cs_fmt_step if tag==21 and -> if tag==20 and",
+      "cs_fmt_route indent+1 -> indent+2",
+      "cs_fmt_type if tag==4 or tag==5: -> if tag==5:"
+    ],
+    "native_fuzz": "1000000 token, block and projection comparisons, seed 0x534c415445"
+  },
+  "rung3": {
+    "command": "cargo test --offline --locked --no-fail-fast -p contract-syntax -p contract-validate",
+    "passed": 168,
+    "formatter_probes": 2,
+    "refused_bypasses": 15,
+    "entries": [
+      "format",
+      "format_canonical",
+      "format_checked",
+      "format_checked_in",
+      "format_scoped",
+      "semantic_eq",
+      "drive",
+      "layout",
+      "tokens",
+      "mark",
+      "restore_errors",
+      "rewrite_legacy",
+      "authored_errors",
+      "format_slate",
+      "format_slate_in"
+    ],
+    "scope": "fmt, fmt_slate and origin replaced. Parser and normalization supplied by the Rust crate."
   }
 }

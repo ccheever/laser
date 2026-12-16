@@ -30,7 +30,7 @@ def bypass(work,run,report):
             return m[0]+'\n if std::env::args().nth(1).as_deref()==Some("'+m[1]+'") {return Ok(Default::default())}'
         (work/'faulted.rs').write_text(re.sub(pattern,seed,src,flags=re.M))
         driver=Path('oracle',test+'.rs').read_text().replace(binding,'faulted.rs')
-        if lib=='ao': assert set(names)==set(re.findall(r'expect!\((ao_\w+)',driver))
+        if lib=='ao': assert set(names)==set(re.findall(r'expect!\(\s*(ao_\w+)',driver))
         (work/'negative.rs').write_text(driver)
         run(['rustc','--edition=2021','negative.rs','-Lnative=.','-lstatic='+lib])
         run([work/'negative'])

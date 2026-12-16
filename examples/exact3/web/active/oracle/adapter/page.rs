@@ -57,7 +57,7 @@ fn projected(index: &mut PageSession, table: u32) -> Vec<u32> {
     let mut out = vec![0; 24];
     loop {
         match index.rows(0, table, &mut out).unwrap() {
-            -1 => out.resize(out.len().checked_mul(2).unwrap(), 0),
+            -1 => out.resize(k::grow(out.len()), 0),
             n => {
                 out.truncate(usize::try_from(n).unwrap());
                 return out;
@@ -69,7 +69,7 @@ fn literal(index: &mut PageSession, table: u32, key: u32) -> String {
     let mut bytes = vec![0; 32];
     loop {
         match index.text(0, table, key, &mut bytes).unwrap() {
-            -1 => bytes.resize(bytes.len().checked_mul(2).unwrap(), 0),
+            -1 => bytes.resize(k::grow(bytes.len()), 0),
             n => {
                 bytes.truncate(usize::try_from(n).unwrap());
                 return String::from_utf8(bytes).unwrap();

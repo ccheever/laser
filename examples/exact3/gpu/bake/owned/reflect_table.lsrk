@@ -1,0 +1,115 @@
+from "fields.lsrk" import GBRow
+
+// Retain the original index for equal bindings. A varying's sort key is
+// the manifest triple, after mapping Naga's Sint, Uint and Float.
+fn gb_after(x, y: GBRow) -> bool:
+	facets no_gc
+	if x.a!=y.a: return x.a>y.a
+	if x.b!=y.b: return x.b>y.b
+	return x.c>y.c
+
+fn gb_location(rows: Arena[GBRow], i: u32) -> bool:
+	requires i<rows.len
+	facets no_gc
+	return i==0 or rows[i].a!=rows[i-1].a
+
+// 0 binding pairs -> ordered indices, 1 locations -> sorted set,
+// 2 interface triples -> ordered triples. High word is an error tag.
+// On type/kind refusal the low word is the offending location.
+@export_abi
+pub fn gb_fields(mode: u32, src: Slice[u32], edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var width: u32=1
+	if mode==0: width=2
+	if mode==2: width=3
+	if mode>2 or src.len%width!=0: return 12884901888
+	var rows: Arena[GBRow]=arena_new(0)
+	for i in 0..<src.len/width:
+		let p=i*width
+		let a=src[p]
+		var b: u32=0
+		var c: u32=0
+		if mode==0: b=src[p+1]
+		if mode==2:
+			c=src[p+2]
+			if c==0 or c>4: return 4294967296+as_u64(a)
+			let k=src[p+1]
+			if k>2: return 8589934592+as_u64(a)
+			if k<2: b=k+1
+		let row=GBRow(a:, b:, c:, index: i)
+		if not rows.push(row): return 12884901888
+		var j=i
+		while j>0:
+			let prev=rows[j-1]
+			if not gb_after(x: prev, y: row): break
+			rows[j]=prev
+			j-=1
+		rows[j]=row
+	var n: u32=0
+	for i in 0..<rows.len:
+		let row=rows[i]
+		if mode==1 and not gb_location(rows:, i:): continue
+		if n>=dst.len: return 12884901888
+		if mode==0: dst[n]=row.index
+		else: dst[n]=row.a
+		n+=1
+		if mode==2:
+			if dst.len-n<2: return 12884901888
+			dst[n]=row.b
+			dst[n+1]=row.c
+			n+=2
+	return as_u64(n)
+
+// Naga 31 shader stage tags. The result is the device stage, 4 to
+// skip, 5 to refuse a zero dimension. Zero unused dimensions in K.
+@export_abi
+pub fn gb_stage_kind(stage: u32, edit dims: Slice[u32]) -> u32:
+	facets no_gc
+	if dims.len!=3: return 6
+	if stage==4:
+		if dims[0]==0 or dims[1]==0 or dims[2]==0: return 5
+		return 3
+	dims.fill(0,3,0)
+	if stage==0: return 0
+	if stage==3: return 1
+	return 4
+
+// Flattened Naga arguments carry (location, scalar kind, name offset,
+// name length). Preserve attribute order, then Rust's entry-name order.
+// Equal names at the same location keep the final declaration.
+@export_abi
+pub fn gb_conflict(names: Slice[u8], fields, attrs: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if fields.len%4!=0 or attrs.len%2!=0: return 18446744073709551615
+	var rows: Arena[GBRow]=arena_new(0)
+	for i in 0..<fields.len/4:
+		let p=i*4
+		let start=fields[p+2]
+		let n=fields[p+3]
+		if start>names.len or n>names.len-start: return 18446744073709551615
+		let name=names.tail(start).take(n)
+		let row=GBRow(a: fields[p], b: start, c: n, index: i)
+		var j=rows.len
+		var replace=false
+		while j>0:
+			let prev=rows[j-1]
+			let cmp=base_compare(a: names.tail(prev.b).take(prev.c), b: name)
+			if cmp<0 or (cmp==0 and prev.a<row.a): break
+			j-=1
+			if cmp==0 and prev.a==row.a:
+				replace=true
+				break
+		if not replace:
+			if not rows.push(row): return 18446744073709551615
+			var k=rows.len-1
+			while k>j:
+				rows[k]=rows[k-1]
+				k-=1
+		rows[j]=row
+	for i in 0..<attrs.len/2:
+		for j in 0..<rows.len:
+			let row=rows[j]
+			if row.a!=attrs[2*i]: continue
+			if not gb_vertex_kind(format: attrs[2*i+1], kind: fields[4*row.index+1]):
+				return (as_u64(i+1)<<32)|as_u64(row.index)
+	return 0

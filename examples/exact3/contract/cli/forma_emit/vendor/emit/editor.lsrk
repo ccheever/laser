@@ -1,12 +1,53 @@
-// Table::node returns the same seven variants as Plan, plus two states
-// for an unrequested ID and an unprintable checked type. Unknown nodes
-// suspend the writer. The next attempt borrows one more completed row.
-// prior names are extra string IDs. Publish only newly discovered IDs.
-@export_abi
-pub fn cli_emit_editor(p: Slice[u8], body: bool, edit found: Slice[u32], edit dst: Slice[u8]) -> i64:
+// Each response lends a requested ID, raw owner tag, original name,
+// optional alias and a count followed by field or enum label IDs.
+// K numbers children in encounter order. Only the owner keeps their
+// opaque identities. No pending node or resolved name crosses back
+// until a terminal result publishes its discovery list.
+fn cli_emit_pending(edit nodes: Arena[CliTsNode]) -> bool:
+	let id=nodes.len
+	let row=CliTsType(kind: 0, elem: CLI_EMIT_NONE, first: 0, count: 0, name: CLI_EMIT_NONE, alias: CLI_EMIT_NONE, present: false)
+	return cli_ts_note(edit nodes:, id:, node: cli_ts_checked_node(row:))
+
+fn cli_emit_checked(answers: Slice[u32], strings: u32, edit nodes: Arena[CliTsNode], edit fields: Arena[CliEmitField]) -> i64:
 	facets fuel
-	if not cli_emit_valid_mode(p:, editor: true) or p.read_u32_le(12)==0: return -2
-	let root=cli_emit_type(p:, i: 0)
+	if not cli_emit_pending(edit nodes:): return -3
+	var at: u32=0
+	while at<answers.len:
+		if answers.len-at<5: return -2
+		let id=answers[at]
+		let kind=answers[at+1]
+		let name=answers[at+2]
+		let alias=answers[at+3]
+		let count=answers[at+4]
+		at+=5
+		if id>=nodes.len or count>answers.len-at: return -2
+		if name!=CLI_EMIT_NONE and name>=strings: return -2
+		if alias!=CLI_EMIT_NONE and alias>=strings: return -2
+		let row=CliTsType(kind:, elem: nodes.len, first: fields.len, count:, name:, alias:, present: true)
+		let node=cli_ts_checked_node(row:)
+		if count!=node.count: return -2
+		if not cli_ts_note(edit nodes:, id:, node:): return -2
+		if node.kind==4 or node.kind==5:
+			if not cli_emit_pending(edit nodes:): return -3
+		for j in 0..<count:
+			let label=answers[at+j]
+			if label>=strings: return -2
+			let child=nodes.len
+			if node.kind==6:
+				if not cli_emit_pending(edit nodes:): return -3
+			if not fields.push(CliEmitField(name: label, ty: child)): return -3
+		at+=count
+	return 0
+
+@export_abi
+pub fn cli_emit_editor(p: Slice[u8], answers: Slice[u32], body: bool, edit found: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_emit_valid(p:) or p.read_u32_le(12)!=0: return -2
+	var nodes: Arena[CliTsNode]=arena_new(0)
+	var fields: Arena[CliEmitField]=arena_new(0)
+	let status=cli_emit_checked(answers:, strings: p.read_u32_le(4), edit nodes:, edit fields:)
+	if status!=0: return status
+	let root=cli_ts_lookup(nodes:, id: 0)
 	if root.kind==7: return -5
 	if body and root.kind!=6:
 		if found.len==0: return -1
@@ -16,15 +57,16 @@ pub fn cli_emit_editor(p: Slice[u8], body: bool, edit found: Slice[u32], edit ds
 	var noted: Arena[u32]=arena_new(0)
 	// An unavailable field retains the names noted before it. A pending
 	// lookup or a short destination instead discards the entire attempt.
-	if not cli_emit_inline(p:, edit w:, edit dst:, edit noted:, id: 0, body:) and w.status!=-4: return w.status
-	if found.len<=noted.len: return -1
+	if not cli_emit_inline(p:, nodes:, fields:, edit w:, edit dst:, edit noted:, id: 0, body:) and w.status!=-4: return w.status
+	if found.len==0 or (found.len-1)/2<noted.len: return -1
 	var count: u32=0
 	for i in 0..<noted.len:
 		let id=noted.at(i)
-		let t=cli_emit_type(p:, i: id)
+		let t=cli_ts_lookup(nodes:, id:)
 		if cli_emit_extra_name(p:, id: t.name): continue
+		found[count*2+1]=id
+		found[count*2+2]=t.name
 		count+=1
-		found[count]=id
 	found[0]=count
 	if w.status==-4: return -4
 	return as_i64(w.pos)

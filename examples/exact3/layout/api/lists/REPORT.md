@@ -1,10 +1,44 @@
 # Layout API lists
 
-The three assigned source files total 1,697 Rust lines, all complete
-at rung 3 on branch `lane/layout-api-g-lists`. Rungs 0, 1, 2 and 4
-each have zero files at that highest rung. No test files are assigned
-to this group. All 69 K names in the interface tables resolve. See
-[coverage.csv](coverage.csv) and [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
+The three assigned source files total 1,697 Rust lines, all at rung 3
+on branch `lane/layout-api-g-lists`. lanes.rs (224 lines) and space.rs
+(587) are complete. child_list.rs (886) is partial, as the steer
+records it until the freeze audit; its row names the remainders. Rungs
+0, 1, 2 and 4 hold no file at their highest rung. No test files are
+assigned to this group. All 69 K names in the interface tables resolve.
+See [coverage.csv](coverage.csv) and [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
+
+## Round 4 on compiler 3214567e
+
+`./check.sh` at b473c97ba (merged with origin/port/exact3) exited 0 in
+47 minutes on macOS arm64 with rustc 1.100.1, Exact3 fa6a2bcc and
+compiler 3214567e (update 7) [observed, evidence.json]. The lead had
+replaced `groups.names`, which this gate imported, so the gate now keeps
+the same diagnosis locally.
+
+| Check | Result |
+|---|---|
+| Shared vendor/base/table.lsrk | equals snapshots 003 to 007; newest required |
+| Group production join | 831 symbols, SHA-256 starting e254de16 |
+| Lean release verification, native64 and wasm32 | 1,464 of 2,798 sites approved per target, 1,334 checks retained |
+| `laser test` (native -O3, ASan/UBSan, Pilot), report v2 | 436 passed, 0 failed, one complete entry |
+| Wasm | 436 tests and 307 direct normalization calls |
+| Rust streams reproduced byte for byte | 8 (307 cases, 27,222 placed children) |
+| Focused K mutations rejected | 73 of 73 |
+| Skipped K bindings refused (eight streams) | 27 of 27 |
+| Rung 3 suites | exact-layout 112, exact-layout-grid 65, debug publication 6 |
+| ChildList matrix, release and debug | 332,694 lines each, 0 differences |
+| Index point faults rejected per profile | 13,362 status, 8,515 offset |
+| K op skips refused per profile | 31 of 31 |
+| Recorded ABI calls replayed | release 1,323 and debug 577 sampled lines; streams; grid suite |
+| Flags and unwind edges | equal to oracle/flags.txt (SHA-256 a26eb34c) |
+| Churn at 1M per kind | digests and live references equal; Rust 0.53 s, K 1.74 s |
+
+A full kmutate sweep, every fault, at 980ab1eb6 on 335a4d45, left 678
+survivors in 4,225 faults. After the ABI replay, 303 of them are
+refused and 375 remain. Of those, 75 are argued equivalent and 300 are
+open: 133 in child_list, 85 in lanes, 78 in space and 4 in store. They
+are listed in [mutation-survivors.tsv](mutation-survivors.tsv).
 
 ## F9 and compiler update 5
 

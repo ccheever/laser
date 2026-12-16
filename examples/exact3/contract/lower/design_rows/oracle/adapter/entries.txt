@@ -1,5 +1,6 @@
 cl_control_roles
 cl_control_roles_all
+cl_control_roles_needs_styles
 cl_control_roles_note_accent
 cl_rows_calls
 cl_rows_capture
@@ -23,6 +24,7 @@ cl_rows_measure
 cl_rows_messages
 cl_rows_occurrences
 cl_rows_plain
+cl_rows_preview
 cl_rows_refold
 cl_rows_request
 cl_rows_review
@@ -33,6 +35,7 @@ cl_rows_theme
 cl_rows_typed
 cl_rows_types
 cl_rows_typing_eq
+cl_rows_unify
 cl_theme_inherit
 cl_theme_inherit_dials
 cl_theme_inherit_kind

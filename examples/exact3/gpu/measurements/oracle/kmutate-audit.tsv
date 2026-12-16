@@ -1,0 +1,19 @@
+file	line	class	was	became	result	seconds	source
+sessions.lsrk	105	1	tag==gd_ReplyBody_PipelineReady	true	refused	2	if tag==gd_ReplyBody_PipelineReady:
+sessions.lsrk	114	1	j.committed!=0	true	refused	1	if j.committed!=0: j.action=22
+sessions.lsrk	148	1	!=	==	refused	2	if j.action!=2: return j
+wire_pages.lsrk	65	1	==	!=	refused	2	else if k==11 or ref==gd_u8:
+wire_pages.lsrk	111	1	<	<=	refused	1	for i in 0..<s.len:
+wire_pages.lsrk	119	1	w[4]!=0	true	refused	2	if w[4]!=0: continue
+recordings.lsrk	10	1	<	<=	refused	4	if d.len<88: return 88
+recordings.lsrk	19	1	<	<=	refused	2	if d.len<52: return 52
+recordings.lsrk	39	1	>	>=	refused	3	if need>d.len: return need
+pipelines.lsrk	11	1	>=	>	refused	4	while v>=10:
+pipelines.lsrk	39	1	<	<=	refused	1	for i in 0..<24:
+pipelines.lsrk	50	1	<	<=	refused	0	for i in 0..<24:
+manifests.lsrk	34	1	painter	true	refused	2	if painter:
+manifests.lsrk	49	1	from_pos!=libraries.len	true	refused	1	if from_pos!=libraries.len: return 0
+manifests.lsrk	53	1	r.err!=0 or seen.end!=p	false	SURVIVED	3	if r.err!=0 or seen.end!=p: return 0
+wide.lsrk	11	1	!=	==	refused	2	return carry!=0
+wide.lsrk	47	1	hi<2	true	refused	2	if hi<2: return gm_halved(x: (lo>>1)|(hi<<63), half: as_u32(lo&1), edit d:)
+wide.lsrk	87	1	a==0 and b==0 and c==0 and e==0	false	refused	2	if a==0 and b==0 and c==0 and e==0:

@@ -1,0 +1,192 @@
+from "shared.lsrk" import LcNode
+from "nodes.lsrk" import lc_node_new
+from "visitors.lsrk" import lc_node_clear
+// Inputs are the same preorder rows as lc_shape_key. IDs stay stable
+// when a child disappears. Only rows of a promoted subtree lose a level.
+fn lc_reduce_end(nodes: Slice[i32], first: u32) -> u32:
+	facets fuel
+	var i=first+1
+	while i<nodes.len/8 and nodes[8*i]>nodes[8*first]: i+=1
+	return i
+
+fn lc_reduce_drop(nodes: Slice[i32], at, op, index: u32, edit span: Slice[u32]) -> bool:
+	facets fuel
+	let end=lc_reduce_end(nodes:, first: at)
+	var first=at+1
+	if op==0:
+		span[0]=first
+		span[1]=end
+		span[2]=end
+		return true
+	for i in 0..<index:
+		if first>=end: return false
+		first=lc_reduce_end(nodes:, first:)
+	if first>=end: return false
+	span[0]=first
+	span[2]=lc_reduce_end(nodes:, first:)
+	span[1]=span[2]
+	if op==2: span[1]=first+1
+	return true
+
+fn lc_reduce_properties(p, x: Slice[i32], op, index, choice: u32, edit dst: Slice[i32], edit payload: Slice[i32]) -> i64:
+	facets fuel
+	if (op==4 or op==5) and index>=p.len/6: return -2
+	var used: u32=0
+	for i in 0..<p.len/6:
+		if op==4 and i==index: continue
+		if dst.len-used<6: return -1
+		if op==5 and i==index:
+			var opts: FixedArray[i32, 24]=fixed_new()
+			var track: FixedArray[i32, 5]=fixed_new()
+			let n=lc_property_simpler(p: p.tail(i*6).take(6), x:, edit dst: opts.as_mut_slice(), edit track: track.as_mut_slice())
+			if as_i64(choice)>=n: return -2
+			for k in 0..<6: dst[used+k]=opts[choice*6+k]
+			if dst[used+5]!=0:
+				if x.len>payload.len or payload.len-x.len<5: return -1
+				dst[used+4]=as_i32(x.len)
+				for k in 0..<5: payload[x.len+k]=track[k]
+		else:
+			for k in 0..<6: dst[used+k]=p[6*i+k]
+		if dst[used+5]==0: dst[used+4]=0
+		used+=6
+	return as_i64(used)
+
+fn lc_reduce_text(s: Slice[u8], op, index: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if op==8: return lc_ranges_copy(s: b"X", edit dst:)
+	if op!=7: return lc_ranges_copy(s:, edit dst:)
+	if index>=s.len or (s[index]&192)==128: return -2
+	let end=as_u32(base_scalar(s:, at: index)>>32)
+	if dst.len<s.len-(end-index): return -1
+	for i in 0..<index: dst[i]=s[i]
+	for i in end..<s.len: dst[index+(i-end)]=s[i]
+	return as_i64(s.len-(end-index))
+
+@export_abi
+pub fn lc_reduce_candidate(nodes, p, x: Slice[i32], text: Slice[u8], ids, change: Slice[u32], edit out_nodes: Slice[i32], edit props: Slice[i32], edit payload: Slice[i32], edit bytes: Slice[u8], edit kept: Slice[u32]) -> i64:
+	facets fuel
+	if change.len!=4 or nodes.len%8!=0 or nodes.len/8!=ids.len or base_validate(text)!=as_u64(text.len): return -2
+	let target=change[0]
+	let op=change[1]
+	if target>=ids.len or op>8: return -2
+	if payload.len<x.len: return -1
+	for i in 0..<x.len: payload[i]=x[i]
+	var span: FixedArray[u32, 3]=fixed_new()
+	if op<3 and not lc_reduce_drop(nodes:, at: target, op:, index: change[2], edit span: span.as_mut_slice()): return -2
+	var n: u32=0
+	var words: u32=0
+	var size: u32=0
+	var draft: Arena[LcNode]=arena_new(44)
+	for i in 0..<ids.len:
+		if i>=span[0] and i<span[1]: continue
+		if n>=kept.len or n>=out_nodes.len/8: return -1
+		let row=nodes.tail(8*i)
+		let first=as_u32(row[4])
+		var count=as_u32(row[5])
+		let start=as_u32(row[6])
+		var length=as_u32(row[7])
+		if first>p.len or count>(p.len-first)/6 or start>text.len or length>text.len-start: return -2
+		var edit_op: u32=9
+		if i==target:
+			edit_op=op
+			if op==3 or op==6:
+				var item=lc_node_new(id: ids[i], element: as_u32(row[1]))
+				item.text_count=length
+				item.property_count=count
+				if not draft.push(item): return -1
+				var kind: u32=0
+				if op==3: kind=2
+				if not lc_node_clear(edit rows: draft, index: 0, kind:): return -2
+				let cleared=draft.at(0)
+				count=cleared.property_count
+				length=cleared.text_count
+		let w=lc_reduce_properties(p: p.tail(first).take(6*count), x:, op: edit_op, index: change[2], choice: change[3], edit dst: props.tail_mut(words), edit payload:)
+		if w<0: return w
+		let m=lc_reduce_text(s: text.tail(start).take(length), op: edit_op, index: change[2], edit dst: bytes.tail_mut(size))
+		if m<0: return m
+		let at=n*8
+		for j in 0..<4: out_nodes[at+j]=row[j]
+		if i>=span[1] and i<span[2]: out_nodes[at]-=1
+		out_nodes[at+4]=as_i32(words)
+		out_nodes[at+5]=as_i32(w/6)
+		out_nodes[at+6]=as_i32(size)
+		out_nodes[at+7]=as_i32(m)
+		kept[n]=ids[i]
+		n+=1
+		words+=as_u32(w)
+		size+=as_u32(m)
+	return as_i64(n)
+
+// The initial tree needs a score even if its alignment is out of scope.
+// A zero status for a candidate rejects it without an engine read.
+@export_abi
+pub fn lc_reduce_assess(nodes, p, x: Slice[i32], text: Slice[u8], ids, witness: Slice[u32], edit stack: Slice[i32], edit html: Slice[u8], edit score: Slice[u32]) -> i32:
+	facets fuel
+	if witness.len!=0 and witness.len!=3: return -2
+	if nodes.len%8!=0 or ids.len!=nodes.len/8 or ids.len==0: return -2
+	if stack.len<ids.len or score.len<4: return -1
+	var present=witness.len==0
+	var props: u32=0
+	var bytes: u32=0
+	for i in 0..<ids.len:
+		let row=nodes.tail(i*8)
+		let depth=as_u32(row[0])
+		if depth>i or (i>0 and depth==0): return -2
+		let start=as_u32(row[4])
+		let n=as_u32(row[5])
+		if start>p.len or n>(p.len-start)/6: return -2
+		let values=p.tail(start).take(n*6)
+		let display=lc_ledger_display(element: row[1], props: values)
+		var parent: i32=2
+		if depth>0: parent=stack[depth-1]
+		stack[depth]=display
+		if display==14: stack[depth]=parent
+		if witness.len!=0:
+			if ids[i]==witness[0] and display==as_i32(witness[1]) and parent==as_i32(witness[2]): present=true
+			for j in 0..<n:
+				if not lc_reduce_alignment_in_scope(display:, parent:, props: values.tail(j*6).take(1)): return 0
+		props+=n
+		bytes+=as_u32(row[7])
+	if not present: return 0
+	let size=lc_document_browser_html_as(nodes:, p:, x:, text:, shell: false, calc: false, edit stack:, edit dst: html)
+	if size<0: return as_i32(size)
+	score[0]=ids.len
+	score[1]=props
+	score[2]=bytes
+	score[3]=as_u32(size)
+	return 1
+
+fn lc_reduce_larger(a, b: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<4:
+		if a[i]!=b[i]: return a[i]>b[i]
+	return false
+
+// Stable score order. Identity spans include IDs and the typed properties
+// so e.g. two equal CSS spellings can still describe distinct edits.
+@export_abi
+pub fn lc_reduce_order(current, rows: Slice[u32], identity: Slice[u8], edit order: Slice[u32]) -> i64:
+	facets fuel
+	if current.len<4 or rows.len%6!=0: return -2
+	var n: u32=0
+	for i in 0..<rows.len/6:
+		let r=rows.tail(i*6)
+		if r[4]>r[5] or r[5]>identity.len: return -2
+		if lc_reduce_larger(a: r, b: current): continue
+		if n==order.len: return -1
+		var j=n
+		while j>0 and lc_reduce_larger(a: rows.tail(order[j-1]*6), b: r):
+			order[j]=order[j-1]
+			j-=1
+		order[j]=i
+		n+=1
+	var used: u32=0
+	for i in 0..<n:
+		let next=order[i]
+		let q=rows.tail(next*6)
+		if used>0:
+			let prev=rows.tail(order[used-1]*6)
+			if base_compare(a: identity.tail(q[4]).take(q[5]-q[4]), b: identity.tail(prev[4]).take(prev[5]-prev[4]))==0: continue
+		order[used]=next
+		used+=1
+	return as_i64(used)

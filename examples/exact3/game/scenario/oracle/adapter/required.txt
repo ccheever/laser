@@ -73,7 +73,10 @@ sc_resim
 sc_resim_tick
 sc_rollback_message
 sc_run_text
+sc_sample_put
+sc_sample_values
 sc_satisfied
+sc_screen_put
 sc_session
 sc_settings
 sc_start_drive
@@ -84,6 +87,7 @@ sc_transfer
 sc_triple
 sc_unit
 sc_validate
+sc_verdict_put
 sc_view_data
 sc_view_index
 sc_view_request

@@ -1,3 +1,18 @@
+fn ce_pair_scan(data,replies: Slice[u32], images,indexed: bool, count: i64, pairs,calls: Slice[u32], expected: Slice[u8]) -> bool:
+	facets fuel
+	var measured: FixedArray[u32,3]=fixed_new()
+	var direct: FixedArray[u32,8]=fixed_new()
+	var scratch: FixedArray[u32,512]=fixed_new()
+	let size=scene_collect_pairs(data:,replies:,images:,indexed:,seed:0,edit scratch:scratch.as_mut_slice(),edit pairs:direct.as_mut_slice(),edit lookups:measured.as_mut_slice())
+	if count!=size or measured[0]!=calls[0] or measured[2]!=calls[2]: return false
+	return ce_pair_result(pairs:,direct:direct.as_slice(),expected:)
+
+fn ce_pair_result(pairs,direct: Slice[u32], expected: Slice[u8]) -> bool:
+	facets fuel
+	if expected.len/4>pairs.len or expected.len/4>direct.len: return false
+	for i in 0..<expected.len/4:
+		if direct[i]!=pairs[i] or pairs[i]!=expected.read_u32_le(i*4): return false
+	return true
 
 fn ce_pair_trace(indexed, images: bool, packet, answers, expected: Slice[u8]) -> bool:
 	facets fuel
@@ -36,9 +51,8 @@ fn ce_pair_trace(indexed, images: bool, packet, answers, expected: Slice[u8]) ->
 			j+=1
 			continue
 		if waiting or j!=answers.len/8 or n!=as_i64(expected.len/8): return false
-		for i in 0..<expected.len/4:
-			if pairs[i]!=expected.read_u32_le(i*4): return false
-		return true
+		// Compare the measured scan as well as the resulting pairs.
+		return ce_pair_scan(data:data.as_slice().take(packet.len/4),replies:replies.as_slice().take(calls[3]),images:,indexed:,count:n,pairs:pairs.as_slice(),calls:calls.as_slice(),expected:)
 	return false
 
 fn ce_pair_check_cursor(phase, used, room, width: u32, indexed, found: bool, at: u64, expected: i64, word: u32) -> bool:

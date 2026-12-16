@@ -54,3 +54,8 @@ fn text_call(index: usize) {
 pub fn text_calls() -> [usize; 2] {
     TEXT_CALLS.with(|c| c.get())
 }
+
+fn force_text(entry: &str) -> bool {
+    static FORCED: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    FORCED.get_or_init(|| std::env::var("GR_FORCE_TEXT").ok()).as_deref() == Some(entry)
+}

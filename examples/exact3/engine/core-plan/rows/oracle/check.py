@@ -16,11 +16,11 @@ assert identity['compiler']==os.environ.get('K_PIN',identity['compiler'])
 evidence=dict(**identity,rungs={'1':[],'2':[],'3':[]})
 
 def run(r,*args,refuse=False,**fields):
-    cmd=shlex.join(list(map(str,args))).replace(str(laser),'$LASER').replace(str(root),'$PORT')
+    cmd=shlex.join(list(map(str,args))).replace(str(laser),'$LASER').replace(str(root),'$PORT').replace(str(root.parent),'$PORT/..')
     result=subprocess.run(args,cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     log=result.stdout
     if args[0]=='rustc' and 'maps.rs' in args: cmd='rustc --edition=2021 maps.rs $CARGO_ARTIFACTS'
-    if args[0]=='rustc' and 'trace.rs' in args: cmd='rustc --edition=2021 -O -Cdebug-assertions=yes trace.rs -L abi -lstatic=cprows -lstatic=patch -lstatic=rowstore $CARGO_ARTIFACTS'
+    if args[0]=='rustc' and 'trace.rs' in args: cmd='rustc --edition=2021 -O -Cdebug-assertions=yes trace.rs -L abi -lstatic=cprows -lstatic=patch -lstatic=rowstore -lstatic=cohort $CARGO_ARTIFACTS'
     row=dict(command=cmd,exit=result.returncode,**fields)
     evidence['rungs'][str(r)].append(row)
     if m:=re.search(r'(\d+)/(\d+) (?:CheckIr sites approved|sites Lean-certified)|LEAN (\d+)/(\d+)',log):
@@ -90,6 +90,8 @@ def main():
     oracle()
     if mode=='bench':return
     import maps,trace
+    import cohort
+    cohort.portable(work,run,laser,evidence)
     if mode!='dev':
         count=maps.harvest(rust,work,run,mode)
         evidence['rungs']['2'][-1].update(vectors=count)

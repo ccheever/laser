@@ -1,0 +1,14 @@
+// laser check accepts this export. On 3214567e, laser build --emit-abi
+// writes a C prototype taking `LaserArena *` and, in the Rust binding,
+// only "// C only. No Rust ABI for gc_events_arena_push." The
+// record and function have the shape of shared/pending.lsrk's
+// GcPendingRow and gc_pending_edit: a host cannot lend the Arena those
+// functions edit, so a directory kept between calls has to be lent as
+// Slice[Row] and copied into a per-call arena (NOTES.md, For the lead).
+pub record Row:
+	tick: u64
+	payload: u64
+
+@export_abi
+pub fn gc_events_arena_push(edit rows: Arena[Row], row: Row) -> bool:
+	return rows.push(row)

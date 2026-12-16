@@ -1,0 +1,187 @@
+const CORE_ALLOCATION_REFUSED: u32=11
+
+const CORE_MALFORMED_RECORD: u32=14
+
+record CoreSpan:
+	offset: u32
+	count: u32
+
+record CoreProgress:
+	status: u32
+	completed: u32
+	remaining: u32
+
+sum CoreWireKind:
+	Bool
+	U32
+	I64
+	Bytes
+	Utf8
+	Null
+
+record CoreFieldDesc:
+	id: u32
+	wire_kind: CoreWireKind
+	offset: u32
+	max_len: u32
+
+record CoreTypeDesc:
+	tag: u32
+	version: u32
+	fields: CoreSpan
+
+record CoreFieldValue:
+	kind: CoreWireKind
+	bits: u64
+	bytes: CoreSpan
+
+const CORE_PLAN_MAGIC: u32=0x504d3358
+
+const CORE_NO_PARENT: u32=4294967295
+
+const CORE_LAYOUT_KINDS: u32=35
+
+@export_abi
+pub fn core_kind_wire(kind: u32) -> bool:
+	return kind<CORE_LAYOUT_KINDS
+
+@export_abi
+pub fn core_kind_form(kind: u32) -> bool:
+	return kind>=27 and kind<CORE_LAYOUT_KINDS
+
+@export_abi
+pub fn core_kind_text(kind: u32) -> bool:
+	return kind==1 or kind==2 or kind==4 or kind==5
+
+@export_abi
+pub fn core_kind_leaf(kind: u32) -> bool:
+	if core_kind_text(kind) or core_kind_form(kind): return true
+	return kind==8 or kind==9 or kind==12 or kind==23 or kind==25 or kind==26
+
+@export_abi
+pub fn core_kind_child(parent, child: u32) -> bool:
+	if not core_kind_wire(parent) or not core_kind_wire(child): return false
+	if not core_kind_leaf(parent) or parent==29: return true
+	return (parent==1 or parent==4) and (child==1 or child==4)
+
+fn core_admission_compare(pool: Slice[u8], span: u64, key: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	let at=as_u32(span)
+	let size=as_u32(span>>32)
+	if at>pool.len or size>pool.len-at: return 2
+	for i in 0..<size:
+		if i>=key.len or pool[at+i]>key[i]: return 1
+		if pool[at+i]<key[i]: return -1
+	if size==key.len: return 0
+	return -1
+
+fn core_codec_tag(kind: CoreWireKind) -> u32:
+	facets no_gc
+	match kind:
+		CoreWireKind.Bool: return 1
+		CoreWireKind.U32: return 2
+		CoreWireKind.I64: return 3
+		CoreWireKind.Bytes: return 4
+		CoreWireKind.Utf8: return 5
+		CoreWireKind.Null: return 6
+
+fn core_codec_width(v: CoreFieldValue) -> u32:
+	facets no_gc
+	let kind=v.kind
+	match kind:
+		CoreWireKind.Bool: return 1
+		CoreWireKind.U32: return 4
+		CoreWireKind.I64: return 8
+		CoreWireKind.Bytes: return v.bytes.count
+		CoreWireKind.Utf8: return v.bytes.count
+		CoreWireKind.Null: return 0
+
+fn core_codec_span(f: CoreFieldDesc, tag, size, prev: u32) -> bool:
+	facets no_gc
+	if core_codec_tag(f.wire_kind)!=tag or size>f.max_len or f.offset<prev: return false
+	if size>4294967295-f.offset: return false
+	if tag==1: return size==1
+	if tag==2: return size==4 and f.offset%4==0
+	if tag==3: return size==8 and f.offset%8==0
+	if tag==6: return size==0
+	return true
+
+fn core_codec_prefix(desc: CoreTypeDesc, fields: Arena[CoreFieldDesc]) -> u32:
+	facets no_gc, fuel
+	let n=desc.fields.count
+	let pos=desc.fields.offset
+	if desc.tag>65535 or desc.version>65535 or n>65535: return 0
+	if pos>fields.len or n>fields.len-pos: return 0
+	var last: u32=0
+	for i in 0..<n:
+		let f=fields.at(pos+i)
+		if f.id>65535 or f.offset>65535: return 0
+		if i!=0 and f.id<=last: return 0
+		last=f.id
+	return ((12+12*n+7)/8)*8
+
+fn core_codec_write(edit dst: Slice[u8], pos, width: u32, bits: u64) -> unit:
+	facets no_gc, fuel
+	for i in 0..<width:
+		dst[pos+i]=as_u8(bits>>(i*8))
+
+fn core_binary_codec_encode(desc: CoreTypeDesc, fields: Arena[CoreFieldDesc], values: Arena[CoreFieldValue], payload: Slice[u8], edit dst: Slice[u8]) -> CoreProgress:
+	facets no_gc, fuel
+	let malformed=CoreProgress(status: CORE_MALFORMED_RECORD, completed: 0, remaining: 0)
+	let start=core_codec_prefix(desc:, fields:)
+	let n=desc.fields.count
+	if start==0 or values.len!=n: return malformed
+	var end: u32=0
+	for i in 0..<n:
+		let f=fields.at(desc.fields.offset+i)
+		let v=values.at(i)
+		let tag=core_codec_tag(v.kind)
+		let size=core_codec_width(v)
+		if not core_codec_span(f:, tag:, size:, prev: end): return malformed
+		if tag==1 and v.bits>1: return malformed
+		if tag==2 and v.bits>4294967295: return malformed
+		if tag==4 or tag==5:
+			let pos=v.bytes.offset
+			if pos>payload.len or size>payload.len-pos: return malformed
+			if tag==5 and base_validate(payload.tail(pos).take(size))!=as_u64(size): return malformed
+		end=f.offset+size
+	if end>4294967295-start: return malformed
+	let total=start+end
+	if total>dst.len: return CoreProgress(status: CORE_ALLOCATION_REFUSED, completed: 0, remaining: total-dst.len)
+	for i in 0..<total:
+		dst[i]=0
+	let a=core_codec_write(edit dst:, pos: 0, width: 2, bits: as_u64(desc.tag))
+	let b=core_codec_write(edit dst:, pos: 2, width: 2, bits: as_u64(desc.version))
+	let c=core_codec_write(edit dst:, pos: 4, width: 2, bits: as_u64(n))
+	let d=core_codec_write(edit dst:, pos: 8, width: 4, bits: as_u64(end))
+	for i in 0..<n:
+		let f=fields.at(desc.fields.offset+i)
+		let v=values.at(i)
+		let tag=core_codec_tag(v.kind)
+		let size=core_codec_width(v)
+		let p=12+12*i
+		let id=core_codec_write(edit dst:, pos: p, width: 2, bits: as_u64(f.id))
+		dst[p+2]=as_u8(tag)
+		let offset=core_codec_write(edit dst:, pos: p+4, width: 4, bits: as_u64(f.offset))
+		let length=core_codec_write(edit dst:, pos: p+8, width: 4, bits: as_u64(size))
+		let at=start+f.offset
+		if tag==4 or tag==5:
+			for j in 0..<size:
+				dst[at+j]=payload[v.bytes.offset+j]
+		else:
+			let scalar=core_codec_write(edit dst:, pos: at, width: size, bits: v.bits)
+	return CoreProgress(status: 0, completed: total, remaining: 0)
+
+fn core_plan_schema(edit fields: Arena[CoreFieldDesc], version: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<5:
+		var kind=CoreWireKind.U32
+		var limit: u32=4
+		if i==0 and version==1:
+			kind=CoreWireKind.Bool
+			limit=1
+		if i==4:
+			kind=CoreWireKind.Bytes
+			limit=4294967295
+		if not fields.push(CoreFieldDesc(id: i+1, wire_kind: kind, offset: i*4, max_len: limit)): return false
+	return true

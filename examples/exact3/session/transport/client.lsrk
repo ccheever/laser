@@ -1,3 +1,4 @@
+from "../shared/client_log.lsrk" import SesClientLog, SesClientPage, ses_log_new, ses_log_page, ses_log_publish, ses_log_find
 from "types.lsrk" import SesClient, SesCapability
 from "text.lsrk" import base_validate
 
@@ -134,8 +135,16 @@ owner SesTransportLine:
 	rows: Arena[SesTransportFailure]=arena_new(0)
 	data: Arena[u8]=arena_new(0)
 
+	// Additional slots contain only refusal data, never a stream.
+	page: bool=false
+
+	fn init_page() -> bool:
+		if page or q.epoch!=0: return false
+		page=true
+		return true
+
 	fn attach(supplied: bool) -> u32:
-		if line.stream!=0 or q.op!=0: return 0
+		if page or line.stream!=0 or q.op!=0: return 0
 		line=ses_client_new()
 		q=ses_client_attach(session: 1,epoch: q.epoch+1,supplied:)
 		return q.op
@@ -169,7 +178,7 @@ owner SesTransportLine:
 		return ses_client_checkpoint(line:,saved:,edit dst:)
 
 	fn record_error(code: u32, text: Slice[u8]) -> bool:
-		if line.stream==0: return false
+		if not page and line.stream==0: return false
 		return ses_client_record(edit line:,code:,text:,edit rows:,edit data:,max_rows: 0xffffffff,max_bytes: 0xffffffff)==0
 
 	fn error_count() -> u32:
@@ -235,3 +244,45 @@ pub fn ses_client_message(kind: u32, actual, expected: u64, detail: Slice[u8], e
 	else: return -2
 	if n<0: return -1
 	return ses_transport_copy(edit dst:,at: as_u32(n),text: detail)
+
+// The caller lends directory capacity and opaque native page handles.
+// Every page has 16 triples and a dynamically allocated u32 byte arena.
+// Large messages can exhaust the byte credit before the row credit.
+pub record SesTransportAppend:
+	expected: u64
+	page: u32
+	row: u32
+	grow: u32
+	create: bool
+
+@export_abi
+pub fn ses_transport_log() -> SesClientLog:
+	return ses_log_new()
+
+fn ses_transport_growth(n: u32) -> u32:
+	if n<0x80000000: return n*2+1
+	if n!=0xffffffff: return 0xffffffff
+	return 0
+
+@export_abi
+pub fn ses_transport_reserve(log: SesClientLog, edit pages: Slice[SesClientPage], size: u32) -> SesTransportAppend:
+	requires log.pages<=pages.len
+	let page=ses_log_page(log:,edit pages:,size:,words: 48,space: 0xffffffff)
+	var grow: u32=0
+	var row: u32=0
+	if page==0:
+		grow=ses_transport_growth(n: pages.len)
+	else if page<=log.pages:
+		row=pages[page-1].rows
+	return SesTransportAppend(expected: log.count,page:,row:,grow:,create: page>log.pages)
+
+@export_abi
+pub fn ses_transport_commit(edit log: SesClientLog, edit pages: Slice[SesClientPage], plan: SesTransportAppend, size, written: u32) -> bool:
+	requires log.pages<=pages.len
+	if written==0 or written-1!=plan.row: return false
+	return ses_log_publish(edit log:,edit pages:,expected: plan.expected,page: plan.page,size:,words: 48,space: 0xffffffff)
+
+@export_abi
+pub fn ses_transport_find(log: SesClientLog, pages: Slice[SesClientPage], ordinal: u64) -> u64:
+	requires log.pages<=pages.len
+	return ses_log_find(log:,pages:,ordinal:)

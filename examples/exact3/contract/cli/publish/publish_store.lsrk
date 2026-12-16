@@ -1,0 +1,128 @@
+from "artifacts.lsrk" import CliArtifact, cli_artifact_add, cli_artifact_flags, cli_artifact_metadata, cli_artifact_find
+from "publication_slots.lsrk" import CliPublicationSlot, CliSlotPath, cli_slot_path, cli_slot_open, cli_slot_find, cli_slot_take
+from "transaction.lsrk" import CliTransaction, cli_transaction_begin, cli_transaction_step
+
+// The ABI loans out storage between synchronous filesystem requests.
+// Only K writes the journal, transaction and slot images. An artifact
+// occupies six words: flags, path, optional slot, base, name, beside.
+fn cli_store_load(data: Slice[u32], edit journal: Arena[CliArtifact]) -> bool:
+	facets no_gc, fuel
+	if data.len%6!=0: return false
+	for i in 0..<data.len/6:
+		let at=i*6
+		let bits=data[at]
+		if bits>7 or data[at+1]==0xffffffff or ((bits&4)!=0)!=(data[at+2]!=0xffffffff): return false
+		if not journal.push(CliArtifact(path: data[at+1],had_file: (bits&1)!=0,replace: (bits&2)!=0,slot: data[at+2])): return false
+	return true
+
+// For replay pass the decoder's flags and slot verbatim. On operation
+// 26 the host lends both parent IDs, raw file presence and input presence.
+// 1 accepted, 2 noncanonical, 3 invalid slot, 0 broken loan.
+@export_abi
+pub fn cli_store_artifact(prior: Slice[u32], path,canonical,slot,decoded: u32, name: Slice[u8], metadata,had,replace,external: bool, edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let none: u32=0xffffffff
+	if words.len<6 or path==none: return 0
+	var journal: Arena[CliArtifact]=arena_new(0)
+	if not cli_store_load(data: prior,edit journal:): return 0
+	let index=journal.len
+	var bits=decoded
+	var label=slot
+	var n=name.len
+	if metadata:
+		bits=0
+		if replace: bits=2
+		if external: bits+=4
+		else:
+			label=none
+			n=0
+	if not cli_artifact_add(edit journal:,path:,canonical:,slot: label,flags: bits,name: name.take(n)):
+		if path!=canonical: return 2
+		return 3
+	if metadata:
+		let found=cli_artifact_find(journal:,path:)
+		if found!=index: return 0
+		if not cli_artifact_metadata(edit journal:,index: found,had_file: had): return 0
+	let row=journal.at(index)
+	let target=cli_slot_path(stage: 0,index:,artifact: row)
+	words[0]=cli_artifact_flags(row)
+	words[1]=row.path
+	words[2]=row.slot
+	words[3]=target.base
+	words[4]=target.name
+	words[5]=0
+	if target.beside: words[5]=1
+	return 1
+
+// words is a private transaction checkpoint distinct from the driver's
+// cursor. A stale reply or a mismatched cursor cannot advance the job.
+@export_abi
+pub fn cli_store_step(first,install_only,has_plan: bool, session,generation,extras,locks: u32, data: Slice[u32], completion: Slice[u64], edit cursor: Slice[u32], edit flags: Slice[u32], edit request: Slice[u64], edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if cursor.len!=12 or words.len<10: return 2
+	var journal: Arena[CliArtifact]=arena_new(0)
+	if not cli_store_load(data:,edit journal:): return 2
+	var tx=CliTransaction(stage: words[0],session: words[1],generation: words[2],outputs: words[3],sequence: words[4],op: words[5],index: words[6],committed: words[7]!=0,recovery_failed: words[8]!=0,done: words[9]!=0)
+	if first:
+		var outputs=extras
+		if has_plan:
+			if outputs==0xffffffff: return 7
+			outputs+=1
+		tx=cli_transaction_begin(stage: 0,session:,generation:,outputs:,install_only:,edit cursor:)
+	else if tx.session!=session or tx.generation!=generation or tx.stage!=0: return 6
+	let status=cli_transaction_step(edit tx:,edit cursor:,journal:,edit flags:,locks:,completion:,edit request:)
+	if status==6 or status==2: return status
+	if tx.op==42 and not tx.committed: return 6
+	if tx.op==41 and tx.committed: return 6
+	words[0]=tx.stage
+	words[1]=tx.session
+	words[2]=tx.generation
+	words[3]=tx.outputs
+	words[4]=tx.sequence
+	words[5]=tx.op
+	words[6]=tx.index
+	words[7]=0
+	words[8]=0
+	words[9]=0
+	if tx.committed: words[7]=1
+	if tx.recovery_failed: words[8]=1
+	if tx.done: words[9]=1
+	return status
+
+// action 0 opens into a reserved suffix, 1 borrows, 2 transfers both
+// handles before removal. Missing rows keep only the path ID. Action 3
+// asks whether an external slot has an ownership marker before opening.
+@export_abi
+pub fn cli_store_slot(action,path,parent,directory,flags: u32, marker: bool, edit image: Slice[u32], edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let none: u32=0xffffffff
+	if action==3:
+		if (flags&4)!=0 and not marker: return 2
+		return 1
+	if words.len<4 or image.len%3!=0 or path==none or action>2: return 0
+	var count=image.len/3
+	if action==0:
+		if count==0: return 0
+		count-=1
+	var slots: Arena[CliPublicationSlot]=arena_new(0)
+	for i in 0..<count:
+		let p=3*i
+		if not cli_slot_open(edit slots:,path: image[p],parent: image[p+1],directory: image[p+2]): return 0
+	if action==0:
+		if not cli_slot_open(edit slots:,path:,parent:,directory:): return 0
+		image[3*count]=path
+		image[3*count+1]=parent
+		image[3*count+2]=directory
+	let index=cli_slot_find(slots:,path:)
+	words[3]=flags
+	if index==none: return 2
+	var row=slots.at(index)
+	if action==2:
+		row=cli_slot_take(edit slots:,index:)
+		image[3*index+1]=none
+		image[3*index+2]=none
+	words[0]=row.path
+	words[1]=row.parent
+	words[2]=row.directory
+	words[3]=flags|8
+	return 1

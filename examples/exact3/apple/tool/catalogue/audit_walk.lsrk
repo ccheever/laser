@@ -1,0 +1,36 @@
+// One walk owns the depth of an ordered stack of live ReadDir handles.
+// The host supplies observations and drops all handles on refusal.
+// Enter at 0. Request 20 normalizes the selected input. On request
+// 8 open the current normalized directory. Request 21 asks its next
+// entry (0 error, 1 end, 2 child). Request 22 closes the top handle.
+// Other requests and refusals have the same codes as at_audit_visit.
+@export_abi
+pub fn at_audit_walk(phase, result: u32, path, normalized, build, observed: Slice[u8], edit depth: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if depth.len==0: return 13
+	let n=depth[0]
+	if phase==0:
+		if n!=0: return 13
+		return 20
+	if phase==8:
+		if result==0: return 15
+		if result!=1 or n==4294967295: return 13
+		depth[0]=n+1
+		return 21
+	if phase==21:
+		if n==0: return 13
+		if result==0: return 16
+		if result==1: return 22
+		if result==2: return 20
+		return 13
+	if phase==22:
+		if n==0: return 13
+		depth[0]=n-1
+		if n==1: return 7
+		return 21
+	var request=phase
+	if phase==20: request=0
+	else if phase>5 or result>1: return 13
+	let code=at_audit_visit(phase: request, path:, normalized:, build:, observed:, ok: result==1)
+	if code==7 and n!=0: return 21
+	return code

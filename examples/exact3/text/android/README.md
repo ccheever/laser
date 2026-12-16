@@ -39,7 +39,10 @@ run still has a word for the advance.
 | 16 words | A 3 requests word_boundaries. Send 17 with presence and offsets. A 4 requests provider_version and carries the provider and normalized boundaries. |
 | 18 | Three capability bits |
 
-K retains one outstanding opcode and accepts only its completion. The
+K retains one outstanding opcode and accepts only its completion.
+When a host callback unwinds, the driver calls `TaSession.cancel` and
+refreshes the catalogue before propagating the original panic payload.
+An already resolved face survives. A subsequent request can proceed. The
 Rust driver owns the synchronous call frame and lends its original text
 and argument words again on completion. The protocol is private, with
 one driver and no externally supplied completion handles. No cancellation
@@ -85,12 +88,28 @@ files to this Laser checkout. The K-only build needs no Rust tree.
 
 | Command | Scope |
 |---|---|
-| `./check.sh` | Regenerate and compare the oracle, check Lean and all three test builds, run Wasm and native comparisons, test the scratch overlay and exercise mutations. Writes evidence.json. |
+| `./check.sh` | Regenerate and compare the oracle, check Lean and all three test builds, run Wasm and native comparisons, test the scratch overlay and exercise mutations. Writes the new evidence.json under the build directory. |
 | `./check.sh build` | Build and verify the portable library and both native owners from K alone. |
 | `./check.sh replay` | Replay the portable and shaper cases with the three Laser test builds. |
+| `./check.sh recover` | Check abandoned calls and distinct map, face and language indices with session vectors. |
+| `./check.sh entries` | Compare all public operations with stock and require a successful runtime binding call for each. Includes caught host panics and retries. |
 | `./check.sh jni-replay` | Replay the JNI vectors and refusal probes with all three Laser builds. |
 | `./check.sh jni` | Build and verify the JNI owner, replay vectors, compare 10,000 generated sessions and check JNI bypasses. |
 | `./check.sh bench` | Compare optimized Rust and K on 256 reordered glyphs and on complete simulated JNI sessions. Alternate order and check outputs. |
+
+The check prints the path to the new receipt. By default it is
+`$CARGO_TARGET_DIR/ta/evidence.json`. Set `TA_SUFFIX` to give concurrent
+runs separate working directories. Even `./check.sh harvest` writes
+candidate vectors only in the build directory. The tracked evidence and
+vectors are snapshots for comparison. The default check leaves them intact.
+
+The audit instruments a scratch copy of the generated bindings. It checks
+30 public entry points, including constructors, borrowed views and drop.
+A separate client uses the original Rust implementations with identical
+session prefixes. Each stock substitution must produce the same output
+and fail the binding check for the selected call. Fallback arithmetic
+compares NaNs by class. Other values, including both signs of zero, and
+copied wire, JNI and glyph payloads are checked bit for bit.
 
 The scripts require Python 3, Node, Cargo and rustc from the pinned
 environment. The all-tests command retains the upstream ignored tests.
@@ -99,9 +118,9 @@ the pin, replaces both implementation files and leaves test files byte-identical
 
 ### Scaffolding excluded from coverage
 
-There are 962 implementation lines of K, 2,098 unchanged vendor lines,
-560 Rust adapter lines including its link script, and 1,326 other Rust
+There are 970 implementation lines of K, 2,098 unchanged vendor lines,
+593 Rust adapter lines including its link script, and 1,645 other Rust
 harness and benchmark lines. The scratch overlay copies 47 lines of
 public constants, data types and the bridge trait. The oracle also
-uses 385 K test lines, 652 Python lines and 60 JavaScript lines.
+uses 426 K test lines, 785 Python lines and 60 JavaScript lines.
 Generated bindings, vectors and mutation logs are excluded from those counts.

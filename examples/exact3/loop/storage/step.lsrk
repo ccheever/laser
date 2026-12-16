@@ -1,0 +1,54 @@
+@export_abi
+pub fn lo_storage_step(action, operation: u32, input: Slice[u8], edit state: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+	requires state.len>=64
+	if action==0:
+		if state[16]!=0: return 0
+		state[16]=as_u64(operation)
+		state[14]=as_u64(bytes.len)
+		if operation==4: return lo_storage_capture(edit s: state, edit b: bytes, input:, r: reply)
+		if operation==5: return lo_storage_publish(edit s: state, input:, r: reply)
+		if operation==6: return lo_storage_retention(edit s: state, b: bytes, input:, r: reply)
+		let op=lo_storage_begin(edit s: state, b: bytes, input:)
+		if state[4]==10: state[10]=as_u64(bytes.len)
+		return op
+	if action>2 or state[16]!=as_u64(operation) or state[0]==0: return 0
+	if action==2: state[17]=1
+	if reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
+	if state[0]==2 and reply[2]==0: state[19]+=1
+	if state[0]==5: state[19]-=1
+	// A concurrent cancellation cannot roll back either durable write.
+	if operation==5 and reply[2]==0:
+		if state[4]==109: state[19]-=1
+		if state[4]==112: state[12]=1
+	if state[17]!=0 or state[4]==99: return lo_storage_finish(edit s: state, error: 0)
+	// Variable-size reads finish once. The host retains their answers
+	// until the requested initialized loans can receive them.
+	if reply[2]==8:
+		let flag=state[4]
+		if flag!=10 and flag!=44 and flag!=51 and flag!=60 and flag!=62 and flag!=122 and flag!=127: return lo_storage_finish(edit s: state, error: 100)
+		let start=state[9]
+		if reply[5]>0xffffffff: return lo_storage_finish(edit s: state, error: 100)
+		var need=start+reply[5]+8
+		if flag==62: need+=state[41]-state[40]
+		var words=as_u64(state.len)
+		if flag==44: words=72+5*(reply[5]/18)
+		if flag==127: words=64+4*(reply[5]/46)
+		if flag==51: words=state[30]+state[19]*4
+		if need>0xffffffff or words>0xffffffff: return lo_storage_finish(edit s: state, error: 100)
+		let grow=lo_storage_request(edit s: state, op: 1, flag: 98, handle: 0)
+		state[5]=words
+		state[6]=need
+		state[9]=start
+		state[10]=reply[5]
+		state[48]=flag
+		state[11]=3
+		return grow
+	if state[4]==98:
+		if reply[2]!=0 or state[5]>as_u64(state.len) or state[6]>as_u64(bytes.len) or reply[5]!=state[10]: return lo_storage_finish(edit s: state, error: 101)
+		state[4]=state[48]
+	if operation==4: return lo_storage_capture(edit s: state, edit b: bytes, input:, r: reply)
+	if operation==5: return lo_storage_publish(edit s: state, input:, r: reply)
+	if operation==6: return lo_storage_retention(edit s: state, b: bytes, input:, r: reply)
+	if operation==2: return lo_storage_walk(edit s: state, edit b: bytes, input:, r: reply)
+	if operation==1: return lo_storage_lock(edit s: state, b: bytes, root: input, r: reply)
+	return lo_storage_space(edit s: state, r: reply)

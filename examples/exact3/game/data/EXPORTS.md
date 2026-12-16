@@ -8,7 +8,7 @@ by name, and import each record from
 published name keeps its layout. A changed layout gets a new name.
 
 [shared/vendor.py](shared/vendor.py) generates `shapes.lsrk`,
-`values.lsrk` and `diagnostics.lsrk` from the hand-written API in
+`values.lsrk`, `sort.lsrk`, `diagnostics.lsrk` and `fields.lsrk` from the hand-written API in
 [shared/api](shared/api), followed by private copies of the crate
 declarations that API reaches. Only `gds_*` functions and `Gds*`
 records are public. A consumer can therefore also join the crate's
@@ -17,7 +17,7 @@ declaration. [shared/check.sh](shared/check.sh) regenerates every
 module and byte-compares it with the committed copy. It then runs
 each client test and replays Rust vectors through the modules. The
 replay suite joins the whole crate after its imports. It also replays
-50 mutants of the API, which kmutate found and new client tests refuse
+65 mutants of the API, which kmutate found and new client tests refuse
 (shared/regressions.json). Each must fail a client test. Do not edit a
 vendored copy. Change the API or the crate, then regenerate.
 
@@ -142,6 +142,49 @@ xored by 0x01 and by 0xff. Positions and errors match Rust's
 `T::decode`. Every accepted value, rewritten through the writer, equals
 Rust's re-encoding byte for byte.
 
+## game/render-core · SortScratch
+
+Vendor [shared/records.lsrk](shared/records.lsrk) and
+[shared/sort.lsrk](shared/sort.lsrk). The client is
+[shared/sort_test.lsrk](shared/sort_test.lsrk).
+
+This is the engine's one sort driver: stable by a packed u64 key, or by
+the caller's comparison. Items with equal keys keep their original
+order, as `shared_sort_by_key_with` and `shared_sort_by_with` order
+them. The result is a destination permutation (old index to new
+index). The caller applies it to its own values in Rust's swap order.
+Fault 1 is `SortFault::ReverseEqual`, which reverses ties for
+acceptance checks.
+
+Allocation: K allocates nothing. The caller lends the scratch: two u64
+slices of 2n words and a destination of n slots. It reuses them on
+every call, as a warmed renderer reuses its `SortScratch`. A short slice
+gets code 8 with the sizes to lend, and nothing changes. A caller that
+lends its largest sizes never sees a request. Rust's
+`SortFault::Allocate` drops the warmed buffers. In K the caller owns
+growth, so that fault belongs in the caller's own growth path and is
+refused here (code 9).
+
+| Record | Layout |
+|---|---|
+| GdsSort | code, n, pairs, slots: u32. code 0 sorted, 8 lend pairs words for each u64 slice and slots for the destination, 9 refused. |
+| GdsOrder | width, start, a, b, at, left, right, request: u32. The state of a resumable comparison sort. |
+
+| Operation | Contract |
+|---|---|
+| gds_sort_by_key | `shared_sort_by_key_with` over keys[i]. destination[i] receives item i's place. Fewer than two items need no pairs. |
+| gds_order_begin, gds_order_step | `shared_sort_by_with` with the comparison as a named step. On request 1, compare items left and right and answer 0 less, 1 equal or 2 greater. On request 2, work holds the destination and order lists the items in sorted order. Request 3 is a refusal. |
+| gds_permute_next | The next (at << 32 \| to) swap that applies a destination, as Rust's driver applies it, or u64::MAX. The destination ends as the identity. |
+| gds_permute_u64, gds_permute_u32 | Apply a destination to u64 or u32 values. A destination that is not a permutation of 0..n is refused. |
+
+Evidence: 216 Rust sorts through one warmed `SortScratch`, by key and by
+a descending comparison, with and without ReverseEqual. Sizes run from
+0 to 257, with keys drawn from 2 values, from 5, or from the full
+range. Each compares the destination, and the labels permuted by it,
+with Rust's order. The crate's 28 `sort` rows also replay through this
+API. The client tests cover warm reuse with a smaller sort, room
+requests and refusals.
+
 ## game/core · Fragment / DecodeError
 
 Vendor [shared/records.lsrk](shared/records.lsrk) and
@@ -174,3 +217,38 @@ development text and `Refusal::write` bytes. There are also 20
 DecodeErrors, one for every variant and every Invalid reason, compared
 against Rust's Display. Rust has no scope type of its own: the scope
 path is the K contract, and the client tests check it.
+
+## game/render-core · Data::shape
+
+Vendor [shared/records.lsrk](shared/records.lsrk),
+[shared/shapes.lsrk](shared/shapes.lsrk) and
+[shared/fields.lsrk](shared/fields.lsrk). The client is
+[shared/fields_test.lsrk](shared/fields_test.lsrk).
+
+A record shape in the graph, declared with its names (see
+gds_shape_declare), describes itself field by field in declared order.
+Snippet packing reads the widths and offsets. The snippet check
+compares a declared name list with the record's names.
+
+| Record | Layout |
+|---|---|
+| GdsField | index, tag, node, kind, name, name_len, width, offset: u32. kind uses wire numbering (0 Bool .. 10 F64, 11 Str, 12 Seq, 13 Array, 14 Option, 15 Record, 16 Enum). width is the encoded size when every value has it (no Str, Seq, Option or Enum inside), otherwise u32::MAX. offset is the byte offset from the record's start when every earlier field has a width, otherwise u32::MAX. name is u32::MAX for a decoded shape. |
+| GdsFields | code, index, field: u32. code 0 matches; 1 means not a named record; 2 a malformed list; 3 an unknown name at index; 4 the name at index belongs to field; 5 the list ends at index. |
+
+| Operation | Contract |
+|---|---|
+| gds_field_count | The record's field count, or u32::MAX for any other shape. |
+| gds_field | Field i. Every part is u32::MAX past the fields. |
+| gds_fields_match | The snippet check over names, each a u32 length and UTF-8 text. Rust's `validate_fields` accepts exactly when the code is 0. |
+
+Evidence: 27 Rust rows from real `Data` derives. These are a shader
+parameter record (`[f32; 4]`, f32, u32, `[i16; 2]`, bool, a nested
+record, `[[u8; 3]; 2]`, u64, i8), the eleven-field Unit with every
+variable kind, and a two-field record. Layout rows compare each field's
+tag, wire kind and name with Rust. They compare every K width and
+offset with the encoded size of the field's value in each sample. A
+field without a width must vary in size across the samples. Name rows
+compare Rust's verdict (`declared == names`) with code 0 for the exact
+list, an empty list, a short list, swapped and late-swapped pairs, a
+repeated name, an unknown name and a case change.
+

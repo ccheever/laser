@@ -1,0 +1,28 @@
+from "types.lsrk" import AwWakeRequest, AwResize
+from "wake.lsrk" import aw_wake, aw_resize_request
+
+pub fn test_aw_foreign_wake() -> bool:
+	let signal=aw_wake(context: 18446744073709551615, signal: true, release: true, closing: false)
+	if signal.slot!=1 or signal.context!=18446744073709551615: return false
+	let drop=aw_wake(context: 77, signal: true, release: true, closing: true)
+	if drop.slot!=2 or drop.context!=77: return false
+	if aw_wake(context: 0, signal: true, release: false, closing: false).slot!=1: return false
+	if aw_wake(context: 0, signal: false, release: true, closing: true).slot!=2: return false
+	let quiet=aw_wake(context: 89, signal: false, release: true, closing: false)
+	if quiet.slot!=0 or quiet.context!=0: return false
+	return aw_wake(context: 90, signal: true, release: false, closing: true).slot==0
+
+pub fn test_aw_resize_order() -> bool:
+	var r=AwResize(width: 0, height: 1, scale: 1.0, stage: 0)
+	if aw_resize_request(edit resize: r, has_layer: false, main_thread: true, sized: true)!=0: return false
+	r.width=1
+	r.height=0
+	if aw_resize_request(edit resize: r, has_layer: true, main_thread: true, sized: true)!=0: return false
+	r.height=1
+	if aw_resize_request(edit resize: r, has_layer: true, main_thread: false, sized: true)!=0 or r.stage!=0: return false
+	if aw_resize_request(edit resize: r, has_layer: true, main_thread: true, sized: false)!=1 or r.stage!=1: return false
+	if aw_resize_request(edit resize: r, has_layer: true, main_thread: true, sized: false)!=0: return false
+	if aw_resize_request(edit resize: r, has_layer: true, main_thread: true, sized: true)!=2 or r.stage!=2: return false
+	if aw_resize_request(edit resize: r, has_layer: true, main_thread: true, sized: true)!=0: return false
+	r.stage=0
+	return aw_resize_request(edit resize: r, has_layer: false, main_thread: false, sized: false)==2 and r.stage==2

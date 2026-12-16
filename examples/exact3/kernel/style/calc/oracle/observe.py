@@ -10,6 +10,8 @@ def install(root,integrated):
     source+=item('text.rs','value').replace('number(v)','decimal(v)')
     source+='pub '+item('k_parse.rs' if integrated else 'parse.rs','number')
     if integrated:
+        source=source.replace('Entry::Tree(n.clone())', 'Entry::Tree(super::bridge::Held::new(n.clone()))')
+        source=source.replace('use super::text::number as decimal;', '')
         source+='fn raw(r:&mut Reader)->Option<Node>{super::bridge::scan(r)}\n'
     else:
         source+='const REM:u8=128;\n'+item('wire.rs','node')

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+hosts.lsrk	71	1	>	>=	refused	6	if pair[0]>as_u64(count): return SES_HOST_NONE
+hosts.lsrk	78	1	>=	>	refused	6	if known and cut!=0 and wanted>=cut: return 1
+hosts.lsrk	113	1	name[end]==35 and first==name.len	true	refused	6	if name[end]==35 and first==name.len: first=end
+hosts.lsrk	157	1	or	and	refused	8	if entry.name==0 or entry.held.host==0 or entry.held.epoch==0: return 2
+hosts.lsrk	157	1	==	!=	refused	6	if entry.name==0 or entry.held.host==0 or entry.held.epoch==0: return 2
+hosts.lsrk	158	1	run.count==rows.len	true	refused	6	if run.count==rows.len: return 1
+hosts.lsrk	159	1	==	!=	refused	6	if replace==1:
+hosts.lsrk	160	1	or	and	refused	7	if before>=run.count or rows[before].name!=entry.name: return 2

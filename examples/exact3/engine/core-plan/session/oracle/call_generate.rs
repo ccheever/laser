@@ -93,5 +93,79 @@ fn differential_calls() {
             total+=1;
         }
     }
+    // Fresh results only. Compare outer failure and refusal to publish
+    // for invalid path segments, and every canonical result byte otherwise.
+    let mut random=Seed(0xda7a55c01507);
+    let mut fresh=0;
+    let mut refused=0;
+    let mut encoded=0;
+    for id in [20,21,23,36,37,38,41,45,56,62,22,28,40,54u8] {
+        let n=match id {36|37=>3u8,41|22|28|40=>2,_=>1};
+        let mut code=Vec::new();
+        for arg in 0..n {code.extend([9,arg,0]);}
+        code.extend([33,id,34,1,0,0,0,40]);
+        let body=exact_core_eval::lower(&code).unwrap();
+        for trial in 0..75_000 {
+            let text=random.text();
+            let args=match id {
+                21 if trial%4==0=>vec![Value::str(["",".",".."][trial%3])],
+                23=>vec![Value::str(&format!("\u{FEFF}{}\u{3000}",text.as_str().unwrap()))],
+                36=>vec![text,Value::Number((random.next()%32) as f64-16.5),
+                              Value::Number((random.next()%32) as f64-16.5)],
+                37=>vec![text,random.text(),Value::str(["","$&","$'","$`","$$","&🪴"][trial%6])],
+                38|56=>vec![Value::str(&format!("ΣΟΣİß{}Σ",text.as_str().unwrap()))],
+                41=>vec![text,random.text()],
+                45 if trial%2==0=>vec![Value::str(&format!(" {}.{}e-{} ",random.next(),random.next(),random.next()%370))],
+                22|28|40|54=>{
+                    let mut items=Vec::new();
+                    for i in 0..random.next()%8 {
+                        let value=match trial%4 {
+                            0 if id!=54=>random.text(),
+                            1 if id!=54=>Value::Bool(random.next()&1==1),
+                            _=>Value::Number((random.next() as i32) as f64/((i+1) as f64)),
+                        };
+                        items.push(value);
+                    }
+                    let mut values=vec![Value::list(items.clone())];
+                    if id==28 {values.push(text.clone());}
+                    if id==22 || id==40 {
+                        let key=if trial%3==0 || items.is_empty() {text}
+                                else {items[random.next() as usize%items.len()].clone()};
+                        values.push(key);
+                    }
+                    values
+                }
+                _=>vec![text],
+            };
+            let mut keys=vec![1];
+            let mut input=Vec::new();
+            for (i,v) in args.iter().enumerate() {
+                input.extend(v.to_bytes());
+                keys.extend([0x900000000|i as u64,input.len() as u64]);
+            }
+            let mut scope=Inputs{args,store:None};
+            let result=exact_core_eval::run(&body,&plan,&mut scope);
+            let mut msg=[7,8,n.into(),n.into(),2,1,77];
+            let mut stores=[0;3];
+            let mut output=[0;2310];
+            let status=ffi::cp_session_values(&code,&input,&keys,&mut msg,&mut stores,&mut output).unwrap();
+            if let Err(Trap::PathParameter{..})=result {
+                assert_eq!((id,status,stores),(21,12,[0;3]));
+                assert!(scope.store.is_none());
+                refused+=1;
+                continue;
+            }
+            result.unwrap();
+            let (slot,value,pc)=scope.store.unwrap();
+            let expected=value.to_bytes();
+            assert_eq!(status,0,"fresh call {id} trial {trial} {:?}",scope.args);
+            assert_eq!((msg[0],msg[1],msg[6]),(1,expected.len() as u64,0));
+            assert_eq!(stores,[slot.0 as u64,msg[1],7<<32|pc as u64]);
+            assert_eq!(&output[..expected.len()],&expected,"fresh call {id} trial {trial} {:?}",scope.args);
+            fresh+=1;
+            encoded+=expected.len();
+        }
+    }
+    print!("{fresh} {refused} {encoded} ");
     print!("{total} {lists} {zeros} {hits} {misses} ");
 }

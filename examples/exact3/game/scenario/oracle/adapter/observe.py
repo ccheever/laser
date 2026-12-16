@@ -37,7 +37,7 @@ def observations(code):
 ''')
     splice('        if result==2 {','        let worst=', '''        if result==2 || result==3 {return (Status::Unverified,text!(12+result))}
 ''')
-    code=code.replace('format!("maximum {value} at tick {}", worst.tick.0)','text!(16,value,worst.tick.0)')
+    code=code.replace('format!("maximum {value} at tick {}", worst.tick.0)','text!(16,value,worst.tick)')
     splice('        if pin.world.is_none()', '        let flags=', '')
     splice('        let moved_emitted=', '        let difference =', '''        let code=scenario_k::sc_pin_text(flags,moved).unwrap();
         if code!=19 {return (Status::Passed,text!(code,digest(world),digest(emitted)))}

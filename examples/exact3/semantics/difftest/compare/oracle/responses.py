@@ -23,6 +23,8 @@ def instrument(build, count):
                       'scope.spawn(|| loop { crate::DT_ACTIVE.set(alter_worker);')
         p.write_text(body)
     assert hits==count
+    from stock import inject
+    inject(build, count)
 
 def refused(fault,entry,build):
     assert fault.returncode and b'panicked' in fault.stderr,entry
@@ -31,3 +33,10 @@ def refused(fault,entry,build):
     mismatch=any(marker in trial.stderr for marker in
                  (b'assertion',b'verdict mismatch',b'every batch prepared'))
     assert trial.returncode and b'changed dt_' in trial.stderr and mismatch, (entry,trial.stderr[:400])
+
+    # With the same poisoned entry, substitute the stock result after K.
+    # Losing the mismatch is exactly what the check above rejects.
+    restored=sp.run(fault.args,cwd=build,capture_output=True,timeout=90,
+                    env={**os.environ,'DT_ALTER_REPLY':'1','DT_RESTORE':'1','DIFFTEST_JOBS':'2'})
+    if restored.returncode or b'changed dt_' not in restored.stderr or b'restored stock' not in restored.stderr:
+        raise RuntimeError((entry,restored.returncode,restored.stderr[:250],restored.stderr[-450:]))

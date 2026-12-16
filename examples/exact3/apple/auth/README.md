@@ -182,6 +182,6 @@ The Rust oracle has 691 lines for vectors, 232 for generated comparisons,
 for the benchmark. The Rust adapter has 760 handwritten lines plus 98
 reference lines for native interop. These exclude the unchanged tests,
 generated Rust bindings and the five-line Cargo link script. Staging
-and checks use 491 Python lines, 10 JavaScript lines, 12 shell lines
+and checks use 501 Python lines, 10 JavaScript lines, 12 shell lines
 and 331 K lines of helpers and private probes. The 1,352 lines in
 oracle/vectors.lsrk are generated calls. None count as ported source.

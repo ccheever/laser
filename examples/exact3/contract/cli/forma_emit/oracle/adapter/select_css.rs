@@ -1,5 +1,9 @@
-    let mut header = css_header(app, path.is_file(), 0);
-    let request = crate::fe::call(ffi::cli_fe_css_turn, &header);
+    let mut header = css_header(app, 2, 0);
+    let mut request = crate::fe::call(ffi::cli_fe_css_turn, &header);
+    if request == b"M" {
+        header[40] = u8::from(path.is_file());
+        request = crate::fe::call(ffi::cli_fe_css_turn, &header);
+    }
     let compiled = match request.as_slice() {
         [b'O', _, 34, _, 1, 0] => Ok(contract::fe_overlay(lease, built, path, text)),
         [b'I', _, 34, _, 1, 0] => crate::forma::admission(text, &svgs, None),

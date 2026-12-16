@@ -1,0 +1,280 @@
+from "text.lsrk" import base_validate
+from "schema_debug.lsrk" import ts_debug
+const TS_CODEC:Slice[u8]=b"\nconst $alphabet=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\";\nfunction $encodeBytes(bytes:Uint8Array):string {\n    if (!(bytes instanceof Uint8Array)) throw new TypeError(\"expected Uint8Array\");\n    let value=0,bits=0;\n    const chars:string[]=[];\n    for(const b of bytes) {\n        value=(value<<8)|b;\n        bits+=8;\n        while(bits>=6) {\n            bits-=6;\n            chars.push($alphabet.charAt((value>>>bits)&63));\n        }\n    }\n    if(bits) chars.push($alphabet.charAt((value<<(6-bits))&63));\n    while(chars.length%4) chars.push(\"=\");\n    return chars.join(\"\");\n}\nfunction $decodeBytes(text:string):Uint8Array {\n    if (typeof text!==\"string\" || text.length%4) throw new TypeError(\"invalid base64\");\n    const bytes:number[]=[];\n    let value=0,bits=0;\n    for (const c of text) {\n        if (c===\"=\") break;\n        const n=$alphabet.indexOf(c);\n        if (n<0) throw new TypeError(\"invalid base64\");\n        value=(value<<6)|n;\n        bits+=6;\n        if(bits>=8) {\n            bits-=8;\n            bytes.push((value>>>bits)&255);\n        }\n    }\n    const result=new Uint8Array(bytes);\n    if ($encodeBytes(result)!==text) throw new TypeError(\"invalid base64\");\n    return result;\n}\n"
+
+// The schema loan has five words per declaration (tag, name, length,
+// first field, field count) and five per field (name, length, optional,
+// type offset and length). Operation result follows its last argument.
+// Type bytes are outermost first. 1 wraps Option, 2 wraps List.
+// 3..10 are Unit, Bool, Int, Float, Handle, String, Bytes and Named.
+fn ts_put(edit dst:Slice[u8],n:u32,s:Slice[u8])->u32:
+  facets no_gc, fuel
+  if n>dst.len or s.len>dst.len-n: return 0xffffffff
+  for i in 0..<s.len:
+    dst[n+i]=s[i]
+  return n+s.len
+
+fn ts_leaf(t:Slice[u8])->u32:
+  facets no_gc, fuel
+  var i:u32=0
+  while i<t.len and (t[i]==1 or t[i]==2):
+    i+=1
+  return i
+
+fn ts_type(t:Slice[u8],edit dst:Slice[u8],at:u32)->u32:
+  facets no_gc, fuel
+  var n=at
+  let p=ts_leaf(t)
+  for i in 0..<p:
+    if t[i]==2: n=ts_put(edit dst:,n:,s:b"Array<")
+  let tag=t[p]
+  if tag==3: n=ts_put(edit dst:,n:,s:b"void")
+  if tag==4: n=ts_put(edit dst:,n:,s:b"boolean")
+  if tag>=5 and tag<=7: n=ts_put(edit dst:,n:,s:b"number")
+  if tag==8: n=ts_put(edit dst:,n:,s:b"string")
+  if tag==9: n=ts_put(edit dst:,n:,s:b"Uint8Array")
+  if tag==10: n=ts_put(edit dst:,n:,s:t.tail(p+1))
+  var i=p
+  while i>0:
+    i-=1
+    if t[i]==1:
+      n=ts_put(edit dst:,n:,s:b" | null")
+    else:
+      n=ts_put(edit dst:,n:,s:b">")
+  return n
+
+fn ts_converts(t,text:Slice[u8],decl:Slice[u32],flags:Slice[u8])->bool:
+  facets no_gc, fuel
+  let p=ts_leaf(t)
+  if t[p]==9: return true
+  if t[p]!=10: return false
+  let name=t.tail(p+1)
+  for i in 0..<decl.len/5:
+    if flags[i]!=0 and decl[5*i+2]==name.len and text.eq_at(decl[5*i+1],name): return true
+  return false
+
+fn ts_any(text:Slice[u8],decl,fields:Slice[u32],flags:Slice[u8],start,count:u32)->bool:
+  facets no_gc, fuel
+  for j in 0..<count:
+    let f=(start+j)*5
+    let t=text.tail(fields[f+3]).take(fields[f+4])
+    if ts_converts(t:,text:,decl:,flags:): return true
+  return false
+
+// Iterate until there is no new edge into a bytes-bearing shape. Pure
+// cycles remain unmarked. A reachable bytes leaf marks its entire cycle.
+fn ts_closure(text:Slice[u8],decl,fields:Slice[u32],edit flags:Slice[u8])->bool:
+  facets no_gc, fuel
+  for i in 0..<decl.len/5:
+    flags[i]=0
+  var changed=true
+  while changed:
+    changed=false
+    for i in 0..<decl.len/5:
+      let p=i*5
+      if decl[p]!=1 or flags[i]!=0: continue
+      if ts_any(text:,decl:,fields:,flags:,start:decl[p+3],count:decl[p+4]):
+        flags[i]=1
+        changed=true
+  return true
+
+fn ts_value(field:Slice[u8],source:u32,edit dst:Slice[u8],at:u32)->u32:
+  facets no_gc, fuel
+  if source==0: return ts_put(edit dst:,n:at,s:b"item")
+  if source==1: return ts_put(edit dst:,n:at,s:b"value")
+  var n=at
+  if source==2: n=ts_put(edit dst:,n:,s:b"v.")
+  if source==3: n=ts_put(edit dst:,n:,s:b"options.")
+  return ts_put(edit dst:,n:,s:field)
+
+fn ts_expression(t,field:Slice[u8],source:u32,encode:bool,edit dst:Slice[u8],at:u32)->u32:
+  facets no_gc, fuel
+  var n=at
+  var current=source
+  var lists:u32=0
+  let stop=ts_leaf(t)
+  for i in 0..<stop:
+    n=ts_value(field:,source:current,edit dst:,at:n)
+    if t[i]==1:
+      n=ts_put(edit dst:,n:,s:b"==null?null:")
+    else:
+      n=ts_put(edit dst:,n:,s:b".map((item:any)=>(")
+      current=0
+      lists+=1
+  if encode:
+    n=ts_put(edit dst:,n:,s:b"$encode")
+  else:
+    n=ts_put(edit dst:,n:,s:b"$decode")
+  if t[stop]==9:
+    n=ts_put(edit dst:,n:,s:b"Bytes(")
+  else:
+    n=ts_put(edit dst:,n:,s:b"Shape")
+    n=ts_put(edit dst:,n:,s:t.tail(stop+1))
+    n=ts_put(edit dst:,n:,s:b"(")
+  n=ts_value(field:,source:current,edit dst:,at:n)
+  n=ts_put(edit dst:,n:,s:b")")
+  for i in 0..<lists:
+    n=ts_put(edit dst:,n:,s:b"))")
+  return n
+
+// Modes 0,1,2,3,4 write fields, enum members, options, encode and decode.
+fn ts_fields(text:Slice[u8],decl,fields:Slice[u32],flags:Slice[u8],p,mode:u32,edit dst:Slice[u8],at:u32)->u32:
+  facets no_gc, fuel
+  var n=at
+  if mode==2: n=ts_put(edit dst:,n:,s:b"{...options")
+  if mode>=3: n=ts_put(edit dst:,n:,s:b"{...v")
+  let count=decl[p+4]
+  for j in 0..<count:
+    let f=(decl[p+3]+j)*5
+    let name=text.tail(fields[f]).take(fields[f+1])
+    let t=text.tail(fields[f+3]).take(fields[f+4])
+    if mode==0:
+      if j!=0: n=ts_put(edit dst:,n:,s:b"; ")
+      n=ts_put(edit dst:,n:,s:name)
+      if fields[f+2]!=0: n=ts_put(edit dst:,n:,s:b"?")
+      n=ts_put(edit dst:,n:,s:b": ")
+      n=ts_type(t:,edit dst:,at:n)
+      continue
+    if mode==1:
+      if j!=0: n=ts_put(edit dst:,n:,s:b" | ")
+      n=ts_debug(v:name,at:n,edit dst:)
+      continue
+    if not ts_converts(t:,text:,decl:,flags:): continue
+    n=ts_put(edit dst:,n:,s:b",")
+    n=ts_put(edit dst:,n:,s:name)
+    n=ts_put(edit dst:,n:,s:b":")
+    var source:u32=2
+    if mode==2: source=3
+    n=ts_expression(t:,field:name,source:,encode:mode!=4,edit dst:,at:n)
+  if mode>=2: n=ts_put(edit dst:,n:,s:b"}")
+  return n
+
+@export_abi
+pub fn ts_generate(id,text:Slice[u8],decl,fields:Slice[u32],runtime:bool,edit flags:Slice[u8],edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  if base_validate(id)!=as_u64(id.len) or base_validate(text)!=as_u64(text.len): return -2
+  if decl.len%5!=0 or fields.len%5!=0 or decl.len/5>flags.len: return -2
+  let done=ts_closure(text:,decl:,fields:,edit flags:)
+  var n:u32=0
+  if runtime: n=ts_put(edit dst:,n:,s:b"import {invoke as $invoke} from './_bridge';\n")
+  var needed=false
+  for i in 0..<decl.len/5:
+    let p=i*5
+    let name=text.tail(decl[p+1]).take(decl[p+2])
+    if decl[p]==1:
+      n=ts_put(edit dst:,n:,s:b"export interface ")
+      n=ts_put(edit dst:,n:,s:name)
+      n=ts_put(edit dst:,n:,s:b" { ")
+      n=ts_fields(text:,decl:,fields:,flags:,p:,mode:0,edit dst:,at:n)
+      n=ts_put(edit dst:,n:,s:b" }\n")
+      continue
+    if decl[p]==2:
+      n=ts_put(edit dst:,n:,s:b"export type ")
+      n=ts_put(edit dst:,n:,s:name)
+      n=ts_put(edit dst:,n:,s:b" = ")
+      n=ts_fields(text:,decl:,fields:,flags:,p:,mode:1,edit dst:,at:n)
+      n=ts_put(edit dst:,n:,s:b";\n")
+      continue
+    if not runtime: continue
+    let count=decl[p+4]
+    let result_at=5*(decl[p+3]+count)
+    let reply=text.tail(fields[result_at+3]).take(fields[result_at+4])
+    n=ts_put(edit dst:,n:,s:b"export function ")
+    n=ts_put(edit dst:,n:,s:name)
+    n=ts_put(edit dst:,n:,s:b"(")
+    if count!=0:
+      n=ts_put(edit dst:,n:,s:b"options: { ")
+      n=ts_fields(text:,decl:,fields:,flags:,p:,mode:0,edit dst:,at:n)
+      n=ts_put(edit dst:,n:,s:b" }")
+    n=ts_put(edit dst:,n:,s:b"): Promise<")
+    n=ts_type(t:reply,edit dst:,at:n)
+    n=ts_put(edit dst:,n:,s:b"> { return $invoke('")
+    n=ts_put(edit dst:,n:,s:id)
+    n=ts_put(edit dst:,n:,s:b"#")
+    n=ts_put(edit dst:,n:,s:name)
+    n=ts_put(edit dst:,n:,s:b"',")
+    if count==0:
+      n=ts_put(edit dst:,n:,s:b"{}")
+    else:
+      if ts_any(text:,decl:,fields:,flags:,start:decl[p+3],count:):
+        needed=true
+        n=ts_fields(text:,decl:,fields:,flags:,p:,mode:2,edit dst:,at:n)
+      else:
+        n=ts_put(edit dst:,n:,s:b"options")
+    n=ts_put(edit dst:,n:,s:b")")
+    if ts_converts(t:reply,text:,decl:,flags:):
+      needed=true
+      n=ts_put(edit dst:,n:,s:b".then((value:any)=>(")
+      n=ts_expression(t:reply,field:b"",source:1,encode:false,edit dst:,at:n)
+      n=ts_put(edit dst:,n:,s:b"))")
+    n=ts_put(edit dst:,n:,s:b"; }\n")
+  if needed:
+    n=ts_put(edit dst:,n:,s:TS_CODEC)
+    for i in 0..<decl.len/5:
+      if flags[i]==0: continue
+      for direction in 0..<2:
+        if direction==0:
+          n=ts_put(edit dst:,n:,s:b"function $encodeShape")
+        else:
+          n=ts_put(edit dst:,n:,s:b"function $decodeShape")
+        let p=i*5
+        n=ts_put(edit dst:,n:,s:text.tail(decl[p+1]).take(decl[p+2]))
+        n=ts_put(edit dst:,n:,s:b"(v:any):any { return ")
+        n=ts_fields(text:,decl:,fields:,flags:,p:,mode:direction+3,edit dst:,at:n)
+        n=ts_put(edit dst:,n:,s:b"; }\n")
+  if n==0xffffffff: return -1
+  return as_i64(n)
+
+const TS_BRIDGE:Slice[u8]=b"\ndeclare function __exact_turn_host(op:string, text:string): string;\nconst pending = new Map<string, [(v:any)=>void, (error:Error)=>void]>();\nexport function invoke(op:string, args:unknown):Promise<any> {\n    return new Promise((resolve,reject) => {\n        const id=__exact_turn_host(op,JSON.stringify(args));\n        pending.set(id,[resolve,reject]);\n    });\n}\nexport function __exactLocalPump():boolean {\n    const result=__exact_turn_host(\"poll\",\"\");\n    if (!result) return false;\n    const split=result.indexOf(\":\");\n    const id=result.slice(0,split);\n    const pair=pending.get(id)!;\n    pending.delete(id);\n    const payload=result.slice(split+2);\n    if(result.charAt(split+1)==\"+\") pair[0](JSON.parse(payload));\n    else pair[1](new Error(payload));\n    return true;\n}\n"
+
+const TS_BROWSER:Slice[u8]=b"\nexport function invoke(op:string,args:unknown) {\n    const i=op.indexOf(\"#\");\n    return __exactNativeCall(op.slice(0,i),op.slice(i+1),args);\n}\n"
+
+@export_abi
+pub fn ts_bridge(browser:bool,edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var n:u32=0
+  if browser:
+    n=ts_put(edit dst:,n:,s:TS_BROWSER)
+  else:
+    n=ts_put(edit dst:,n:,s:TS_BRIDGE)
+  if n==0xffffffff: return -1
+  return as_i64(n)
+
+// A stage job resolves the schema, creates the directory, writes the bridge
+// for runtime bindings, renders the module and writes it. 6 and 7 terminate.
+@export_abi
+pub fn ts_stage_local(op:u32,ok,runtime:bool)->u32:
+  if op==0: return 1
+  if op>=6: return op
+  if not ok: return 7
+  if op==2 and not runtime: return 4
+  return op+1
+
+// Browser job words are pending request, next module and terminal status.
+// 1 tools, 2 snapshot, 3 canonicalize, 4 entry, 5 read, 6 declarations,
+// 7 checker, 8 link directory, 9 module, 10 bridge, 11 bundle, 12 bind,
+// 13 drop link, 14 drop stage, 15 publish, 16 refuse.
+@export_abi
+pub fn ts_local(edit job:Slice[u32],ok:bool,count:u32)->u32:
+  facets no_gc, fuel
+  if job.len!=3: return 0
+  let op=job[0]
+  if op>=15: return op
+  if op==14:
+    job[0]=job[2]
+  else if op==13:
+    job[0]=14
+  else if not ok and op!=0:
+    job[2]=16
+    job[0]=13
+    if op<=8: job[0]=14
+    if op<=2: job[0]=16
+  else:
+    job[0]=op+1
+    if op==8 and count==0: job[0]=10
+    if op==9:
+      if job[1]>=count: return 0
+      job[1]+=1
+      if job[1]<count: job[0]=9
+    if op==12: job[2]=15
+  return job[0]

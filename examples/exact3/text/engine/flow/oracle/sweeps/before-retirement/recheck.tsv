@@ -1,0 +1,16 @@
+module	line	was	became	column0	result
+items	18	>	>=	9	refused
+items	18	>	>=	29	refused
+store	33	false	true	25	refused
+store	50	false	true	27	refused
+store	76	>=	>	6	refused
+store	90	or	and	22	refused
+store	90	or	and	35	refused
+store	90	and	or	47	refused
+store	93	scalar==-2 or bytes.len>limit	false	4	refused
+store	93	or	and	15	refused
+store	115	false	true	181	refused
+store	137	or	and	19	refused
+store	137	or	and	35	refused
+store	160	<	<=	6	refused
+store	37	at<end	false	8	timeout

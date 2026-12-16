@@ -16,10 +16,12 @@ whole files. No new compiler defect is alleged.
 The reader accepts named and positional records, skips unknown fields
 and refuses duplicate or missing fields. Its -2 response loses the
 field name and position. On this path only, Rust invokes the reference
-Deserialize implementation for Vec of Artifact to obtain its error.
+row schema with a discarding serde sequence visitor to obtain its error.
+The visitor never returns a journal.
 A successful Rust decode after K refusal is itself an error. The host
-also retains the directory and lock operations, slot traversal and OS
-error construction. Whole-buffer reads can differ from a buffered reader
+also retains the directory and lock operations, marker and header
+checks, required identity observations and OS error construction.
+Shared K tables own slot selection, live handle lookup and transfer. Whole-buffer reads can differ from a buffered reader
 if the file fails late. The journal probe shows two distinct missing
 fields with the same K status.
 
@@ -61,6 +63,29 @@ The producer signatures cannot be verified until the owning groups
 provide them. No stubs are linked into the publisher.
 
 ## Friction
+
+The installed compiler rejects native owner imports of executable
+modules. After staging the same files as oracle/store.py, save the
+following sibling as owner.lsrk.
+
+```text
+from "artifacts.lsrk" import CliArtifact, cli_artifact_find
+
+owner CliPubRows:
+    rows: Arena[CliArtifact]=arena_new(0)
+
+    fn find(path: u32) -> u32:
+        facets no_gc, fuel
+        return cli_artifact_find(journal: rows,path:)
+```
+
+Running `laser build owner.lsrk --owner CliPubRows --lean --release --emit-abi owner_abi --static-lib librows.a`
+on 3214567e gives `owner dependencies must contain only public records and imports`.
+A native owner that can call the imported functions would retain the
+typed arenas directly. The ordinary multi-module build works with
+K-written checkpoints in private buffers. It has to reconstruct arena
+rows across calls, adding work proportional to the stored journal on
+each step. Reopening the slot image also repeats duplicate-name checks.
 
 * Importing cli_declarations_begin and the other turn functions without
   their return type gave LSR0203, missing CliDeclarationTurn. Import
@@ -123,8 +148,8 @@ input with wide offsets would let the K parser cover this case itself.
 ## Full integration
 
 Both stock and adapted Cargo runs exit 101 on rustc 1.100.1. The notes
-instruction ceiling is 33,762,858. This run measured 34,121,320 on stock
-and 34,930,950 on the adapter. The targets reporting failures were
+instruction ceiling is 33,762,858. This run measured 34,064,827 on stock
+and 34,189,424 on the adapter. The targets reporting failures were
 compile_cost, it, llp1248_wave1, pages, ported and vnext. Both runs
 also aborted with `fatal runtime error: stack overflow, aborting` in
 stack_depth::deep_whens_fit_a_small_stack. See the full failed names

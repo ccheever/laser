@@ -1,0 +1,35 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "files": {
+    "deadline": {
+      "refused": 38,
+      "sampled": 40,
+      "command": "kmutate deadline.lsrk --root . --run 'python3 -B oracle/probe.py deadline'",
+      "source_and_tests_sha256": "6f2fe1adef62ebba6a580acd322738d2eca0e8eab64ab6eda8a3b533c5b8fd03"
+    },
+    "carrier": {
+      "refused": 40,
+      "sampled": 40,
+      "command": "kmutate carrier.lsrk --root . --run 'python3 -B oracle/probe.py carrier'",
+      "source_and_tests_sha256": "dc3fd87698e42096ea767f8c2d6b7e9cd706ef81bdacca887fd74909217d6c2c"
+    },
+    "messages": {
+      "refused": 38,
+      "sampled": 40,
+      "command": "kmutate messages.lsrk --root . --run 'python3 -B oracle/probe.py messages'",
+      "source_and_tests_sha256": "a367deca288ac83d469f2e8a983282d537a7c29e1eda7849cf2b2763f124849a"
+    },
+    "frame": {
+      "refused": 36,
+      "sampled": 40,
+      "command": "kmutate frame.lsrk --root . --run 'python3 -B oracle/probe.py frame'",
+      "source_and_tests_sha256": "d0089383df32d8c93096d66863e1f634d73d18e1e3d7963632df53c0bef6957d"
+    },
+    "account": {
+      "refused": 40,
+      "sampled": 40,
+      "command": "kmutate account.lsrk --root . --run 'python3 -B oracle/probe.py account'",
+      "source_and_tests_sha256": "35a25c395c3086d2982c1938212c2bc0df82a9d7e2e472dc6a5be280a560095d"
+    }
+  }
+}

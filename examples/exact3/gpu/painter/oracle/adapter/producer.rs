@@ -15,7 +15,7 @@ fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
             atlas.end,
             steps.count,
             atlas_base,
-            tiles.rows.len() as u32,
+            tiles.count,
         ]);
         if let Some(s) = b.spans.as_slice().first() {
             src[6..11].copy_from_slice(&[
@@ -153,7 +153,7 @@ fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
                     atlas.append(m);
                     dst[2]
                 });
-                steps.append(Step::Blur(tiles.rows.len()));
+                steps.append(Step::Blur(tiles.count as usize));
                 let src = pair_source(&tile, [replay.size.width, replay.size.height], origin);
                 let mut pair = [0; 128];
                 assert!(gp_driver::gp_pair(&src, &mut pair).unwrap());

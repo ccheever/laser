@@ -192,8 +192,8 @@ not attribute the improvement to the compiler.
 
 ## Second audit round and published forms (2026-12-16)
 
-[observed] The whole check ran again under compiler 3214567e (run 17)
-and exited 0.
+[observed] The whole check ran again under compiler 3214567e (runs 17
+and 18; run 18 includes the shared stage) and exited 0.
 - R9: `oracle/adapter/bypass.py` perturbs each of the 40 K functions the
   adapter calls. Each perturbation must change a native trace or fail
   an integrated test, and all 40 did.
@@ -216,7 +216,16 @@ them with the stock crate through the generated host interface:
   plus 200,000 random commands) and for 20,000 multi-command frames.
   Each command fits a buffer of exactly its size, and a buffer one byte
   shorter refuses it with the stream unchanged.
-- **Keys:** 200,000 key pairs order as Rust's derived order does.
+- **Keys:** 200,000 key pairs order as Rust's derived order does, and
+  100,000 handle pairs order and compare as Rust's do.
+
+kmutate on the three published files (40 faults each, seed 7): 22 of
+120 faults survived the first form of the probe. Most loosened a
+precondition or row check at its exact boundary, because no input sat
+at the first invalid value. A type-boundary probe now covers 162
+fields, and with two K tests it refuses 19 of the 22. Each was rerun,
+with every other occurrence of its token on the line. The other 3 are
+equivalent (shared/mutation-survivors.tsv).
 
 The probe found one difference, now fixed. Rust prefixes "use before
 creation:" when a later command in the same frame creates the unknown

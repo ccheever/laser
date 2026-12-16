@@ -7,6 +7,12 @@ const ROUNDS: usize = 50;
 fn cases(bench: bool) -> Vec<u8> {
     let mut v = vec![];
     if !bench {
+        // A root differs from an empty path. Only a non-leading single dot
+        // disappears, while a parent component remains part of the identity.
+        for path in ["", "/", "//", "/.", ".", "./.", "./..", ".//../.", "a", "a/.", "a/.."] {
+            frame(&mut v, 2, 0, 0, path.as_bytes(), b"");
+            frame(&mut v, 3, 0, 0, b"", b"");
+        }
         // Each admission trace corresponds to an inline registry test.
         frame(&mut v, 20, 0, 0, b"a", b"b");
         frame(&mut v, 20, 1, 0, b"a", b"competitor");

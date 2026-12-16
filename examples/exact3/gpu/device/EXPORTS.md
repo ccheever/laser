@@ -52,7 +52,7 @@ that is still being written. Codes:
 | `gd_handles_cancel(edit t, edit rows) -> bool` | The frame was refused or abandoned: the table returns to its state before the frame. |
 | `gd_handles_reset(edit t, edit rows, generation, first) -> bool` | Device lifetime ended (DeviceLost or a new adapter). Every old handle becomes stale (38) and every index is free again. |
 | `gd_handles_grow(edit t, rows, edit into) -> bool` | Moves every row into larger rows. |
-| `gd_handle_same(a, b)`, `gd_handle_order(a, b) -> u32` | Equality, and Rust's derived order (index, then generation). The order returns 0 for less, 1 for equal, 2 for greater, and requires one kind. |
+| `gd_handle_same(a, b)`, `gd_handle_order(a, b) -> u32` | Equality, and Rust's derived order (index, then generation). The order returns 0 for less, 1 for equal, 2 for greater, and requires one kind. The probe compares both with Rust on 100,000 pairs. |
 | `gd_handle_text(edit dst, code, h, generation, later) -> u32` | Writes Rust's reason text for a code. Set `later` when a later command in the same frame creates this kind and index; Rust then reports "use before creation". |
 | `gd_handle_put_wire(edit dst, pos, h) -> u32` | Writes the 8 wire bytes and returns the end, or 0 when they do not fit. |
 
@@ -140,6 +140,11 @@ written, finished)` header records how much of each is in use.
     there;
   - commit or cancel the table when the device accepts or refuses the
     frame.
+
+The probe also tests every typed field at its boundary, 162 edges in
+all: kinds, enum tags, `has_` flags and row fields. The last valid value
+is written; the first invalid value is a precondition failure, or 114 in
+a row, and leaves the stream unchanged.
 
 The probe pushes Rust's whole frame corpus and 200,000 random commands
 of all 41 variants. Each one fits a buffer of exactly its size and is

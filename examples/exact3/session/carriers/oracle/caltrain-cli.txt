@@ -1,0 +1,37 @@
+stock calls_cli --ignored caltrain_
+
+running 1 test
+test caltrain_home_and_its_carrier_through_exact ... FAILED
+
+failures:
+
+---- caltrain_home_and_its_carrier_through_exact stdout ----
+
+thread 'caltrain_home_and_its_carrier_through_exact' (12864744) panicked at session/tests/support/mod.rs:42:39:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    caltrain_home_and_its_carrier_through_exact
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.13s
+
+rung3 calls_cli --ignored caltrain_
+
+running 1 test
+test caltrain_home_and_its_carrier_through_exact ... FAILED
+
+failures:
+
+---- caltrain_home_and_its_carrier_through_exact stdout ----
+
+thread 'caltrain_home_and_its_carrier_through_exact' (13065875) panicked at session/tests/support/mod.rs:42:39:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    caltrain_home_and_its_carrier_through_exact
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s

@@ -82,8 +82,11 @@ def boundaries(work,root):
         return split[i:split.index('\n}',i)+2]
     start=split.index('        let mut style = String::from(',split.index('fn style_for('))
     style=split[start:split.index('        return style;',start)]
+    a=ins.index('    let mut depths = vec![0isize; reached.len()];')
+    depths=ins[a:ins.index('    if !plan.facts.flat_view.get()',a)]
+    walk+='\n depths[0]}\nfn all_depths(plan:&Plan,reached:&[u32],slots:&Kept)->(Vec<isize>,bool){\n'+depths+'    (depths,framed_slots)\n'
     dst=work/'boundary-source.rs'
     dst.write_text('fn ancestor(plan:&Plan,mut arm:Option<usize>)->isize {let i=0;let mut depths=[0isize];\n'+walk+
-        '\n depths[0]}\n'+function('is_ancestor_route')+'\n'+function('has_resizable')+
+        '}\n'+function('is_ancestor_route')+'\n'+function('has_resizable')+
         '\nfn declared(plan:&Plan,embed:bool,container:&str)->String{\n'+style+'style}\n')
     return str(dst)

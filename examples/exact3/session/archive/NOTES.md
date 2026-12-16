@@ -8,6 +8,15 @@ the store mutex is unlocked until the next exclusive write to the slot.
 The current Rust interface uses a OnceLock per slot for that conversion.
 No new archive record is needed.
 
+Include windows.lsrk after decode.lsrk in the archive join and
+ses_archive_window in the adapter binding list. It accepts a byte
+window, an absolute u64 offset, a final flag and the remaining row
+loan. Success gives initialized row words and used[0] input bytes.
+Advance both, preserving the partial line. Retry -3 with more bytes
+and -1 with more decoder scratch. Reject -2. Accumulate all rows
+before acknowledging the read. A single record and the full five-word
+metadata table must each fit one u32 loan.
+
 Please stage shared/{source_path,spill_handle,borrows,abandoned}.lsrk
 beside types.lsrk in the isolated group runner. The group also accepts
 SES_SHARED pointing at that directory. With a symlinked base it can

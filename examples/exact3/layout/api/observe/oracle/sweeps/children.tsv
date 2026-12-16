@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 children.lsrk	34	1	<	<=	refused	0	for i in 0..<keys.len:
-children.lsrk	46	1	>	>=	SURVIVED	8	if count>keys.len: return LA_OBS_NONE
-children.lsrk	49	1	count==keys.len	true	refused	7	if count==keys.len: return LA_OBS_NONE
+children.lsrk	46	1	>	>=	refused	8	if count>keys.len: return LA_OBS_NONE
+children.lsrk	49	1	count==keys.len	true	refused	9	if count==keys.len: return LA_OBS_NONE
 children.lsrk	69	1	cursor.len<2	true	refused	8	if cursor.len<2: return LA_OBS_NONE
-children.lsrk	92	1	count>values.len or child==LA_OBS_NONE	true	refused	6	if count>values.len or child==LA_OBS_NONE: return LA_OBS_NONE
-children.lsrk	92	1	>	>=	refused	6	if count>values.len or child==LA_OBS_NONE: return LA_OBS_NONE
+children.lsrk	92	1	count>values.len or child==LA_OBS_NONE	true	refused	9	if count>values.len or child==LA_OBS_NONE: return LA_OBS_NONE
+children.lsrk	92	1	>	>=	refused	8	if count>values.len or child==LA_OBS_NONE: return LA_OBS_NONE
 children.lsrk	92	1	count>values.len or child==LA_OBS_NONE	false	refused	8	if count>values.len or child==LA_OBS_NONE: return LA_OBS_NONE
-children.lsrk	97	1	i>at	false	refused	6	while i>at:
-children.lsrk	110	1	start<lo	true	refused	8	if start<lo: lo=start
-children.lsrk	111	1	stop>hi	true	refused	9	if stop>hi: hi=stop
-children.lsrk	127	1	row[9]!=0 or row[8]!=0 or row[11]!=0 or fragment_epoch!=epoch	true	refused	7	if row[9]!=0 or row[8]!=0 or row[11]!=0 or fragment_epoch!=epoch: return 0
-children.lsrk	138	1	or	and	refused	7	if c.len<8 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_NONE: return false
-children.lsrk	162	1	phase==0 and (at==values.len or values[at]>=c[0])	false	refused	9	if phase==0 and (at==values.len or values[at]>=c[0]):
-children.lsrk	162	1	and	or	refused	6	if phase==0 and (at==values.len or values[at]>=c[0]):
+children.lsrk	97	1	i>at	false	refused	7	while i>at:
+children.lsrk	110	1	start<lo	true	refused	6	if start<lo: lo=start
+children.lsrk	111	1	stop>hi	true	refused	6	if stop>hi: hi=stop
+children.lsrk	127	1	row[9]!=0 or row[8]!=0 or row[11]!=0 or fragment_epoch!=epoch	true	refused	9	if row[9]!=0 or row[8]!=0 or row[11]!=0 or fragment_epoch!=epoch: return 0
+children.lsrk	138	1	or	and	refused	9	if c.len<8 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_NONE: return false
+children.lsrk	162	1	phase==0 and (at==values.len or values[at]>=c[0])	false	refused	6	if phase==0 and (at==values.len or values[at]>=c[0]):
+children.lsrk	162	1	and	or	refused	8	if phase==0 and (at==values.len or values[at]>=c[0]):
 children.lsrk	165	1	at==values.len or values[at]>=c[4]	true	refused	7	if at==values.len or values[at]>=c[4]: return 0
-children.lsrk	175	1	(c[7]&2147483647)!=chunk	false	refused	8	if (c[7]&2147483647)!=chunk: cost=5
-children.lsrk	175	1	!=	==	refused	8	if (c[7]&2147483647)!=chunk: cost=5
-children.lsrk	175	1	(c[7]&2147483647)!=chunk	true	refused	7	if (c[7]&2147483647)!=chunk: cost=5
-children.lsrk	177	1	cost>c[6]	true	refused	6	if cost>c[6]: c[6]=0
-children.lsrk	177	1	cost>c[6]	false	refused	6	if cost>c[6]: c[6]=0
-children.lsrk	186	1	patched!=0	true	refused	6	if patched!=0: return patched
-children.lsrk	194	1	state.len<2	false	refused	8	if state.len<2: return 4
-children.lsrk	196	1	marked and not polled	false	refused	6	if marked and not polled: return 2
+children.lsrk	175	1	(c[7]&2147483647)!=chunk	false	refused	6	if (c[7]&2147483647)!=chunk: cost=5
+children.lsrk	175	1	!=	==	refused	7	if (c[7]&2147483647)!=chunk: cost=5
+children.lsrk	175	1	(c[7]&2147483647)!=chunk	true	refused	8	if (c[7]&2147483647)!=chunk: cost=5
+children.lsrk	177	1	cost>c[6]	true	refused	8	if cost>c[6]: c[6]=0
+children.lsrk	177	1	cost>c[6]	false	refused	9	if cost>c[6]: c[6]=0
+children.lsrk	186	1	patched!=0	true	refused	8	if patched!=0: return patched
+children.lsrk	194	1	state.len<2	false	refused	7	if state.len<2: return 4
+children.lsrk	196	1	marked and not polled	false	refused	9	if marked and not polled: return 2
 children.lsrk	196	1	not	(removed)	refused	7	if marked and not polled: return 2
-children.lsrk	196	1	and	or	refused	7	if marked and not polled: return 2
-children.lsrk	206	1	not	(removed)	refused	7	if not current: return 0
-children.lsrk	206	1	not current	false	refused	7	if not current: return 0
-children.lsrk	212	1	row[8]!=0	false	refused	8	if row[8]!=0: return false
-children.lsrk	212	1	!=	==	refused	6	if row[8]!=0: return false
-children.lsrk	217	1	==	!=	refused	8	if row[p+1]==0 and (LA_OBS_SOME|row[p+9])!=row[13]: return false
-children.lsrk	217	1	row[p+1]==0 and (LA_OBS_SOME|row[p+9])!=row[13]	false	refused	8	if row[p+1]==0 and (LA_OBS_SOME|row[p+9])!=row[13]: return false
-children.lsrk	225	1	<	<=	refused	8	if row.len<74 or row[10]>6: return 0
+children.lsrk	196	1	and	or	refused	8	if marked and not polled: return 2
+children.lsrk	206	1	not	(removed)	refused	6	if not current: return 0
+children.lsrk	206	1	not current	false	refused	8	if not current: return 0
+children.lsrk	212	1	row[8]!=0	false	refused	6	if row[8]!=0: return false
+children.lsrk	212	1	!=	==	refused	9	if row[8]!=0: return false
+children.lsrk	217	1	==	!=	refused	5	if row[p+1]==0 and (LA_OBS_SOME|row[p+9])!=row[13]: return false
+children.lsrk	217	1	row[p+1]==0 and (LA_OBS_SOME|row[p+9])!=row[13]	false	refused	6	if row[p+1]==0 and (LA_OBS_SOME|row[p+9])!=row[13]: return false
+children.lsrk	225	1	<	<=	refused	6	if row.len<74 or row[10]>6: return 0
+children.lsrk	231	1	==	!=	refused	5	if epoch!=row[2] and (row[3]==0 or above_id==0 or above_epoch!=epoch): return 0
 children.lsrk	231	1	==	!=	refused	8	if epoch!=row[2] and (row[3]==0 or above_id==0 or above_epoch!=epoch): return 0
-children.lsrk	231	1	==	!=	refused	8	if epoch!=row[2] and (row[3]==0 or above_id==0 or above_epoch!=epoch): return 0
-children.lsrk	237	1	==	!=	refused	8	if walked.len==0 or walked[0]>=64: return 0
-children.lsrk	255	1	not parent	false	refused	8	if not parent: return 0
-children.lsrk	255	1	not parent	true	refused	7	if not parent: return 0
-children.lsrk	256	1	available==la_obs_flag(added)	true	refused	8	if available==la_obs_flag(added): return 3
-children.lsrk	292	1	and	or	refused	5	if reading and not typed: return 3
-children.lsrk	300	1	t.len<4	false	refused	6	if t.len<4: return keys.len==0
+children.lsrk	237	1	==	!=	refused	6	if walked.len==0 or walked[0]>=64: return 0
+children.lsrk	255	1	not parent	false	refused	6	if not parent: return 0
+children.lsrk	255	1	not parent	true	refused	6	if not parent: return 0
+children.lsrk	256	1	available==la_obs_flag(added)	true	refused	7	if available==la_obs_flag(added): return 3
+children.lsrk	292	1	and	or	refused	8	if reading and not typed: return 3
+children.lsrk	300	1	t.len<4	false	refused	8	if t.len<4: return keys.len==0

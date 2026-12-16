@@ -220,3 +220,23 @@ pub fn test_ce_origin_messages() -> bool:
 	if ce_origin_reason(tag:2,detail:b"ab",edit dst:short.as_mut_slice())!=4294967296: return false
 	if ce_origin_reason(tag:2,detail:b"abc",edit dst:short.as_mut_slice())!=4294967296: return false
 	return short[0]==0 and short[1]==0
+
+@export_abi
+pub fn test_ce_origin_launch_grants() -> bool:
+	var shell=ce_origin_fixture(false)
+	if ce_origin_record_events(engine:shell,generation:1,data:true,select:0)!=6: return false
+	if ce_origin_launch(edit engine:shell,prior:0,routes:false,router:true,url:2,projected:false,ok:true,closed:false)!=2: return false
+	if ce_origin_launch(edit engine:shell,prior:4,routes:false,router:true,url:2,projected:false,ok:false,closed:false)!=13: return false
+	if ce_origin_launch(edit engine:shell,prior:5,routes:false,router:true,url:2,projected:false,ok:true,closed:false)!=6: return false
+	if shell.session!=0 or shell.url!=0 or shell.closed!=0: return false
+	if ce_origin_launch(edit engine:shell,prior:6,routes:false,router:true,url:2,projected:false,ok:true,closed:true)!=7: return false
+	if shell.closed!=1 or shell.session!=0: return false
+	if ce_origin_launch(edit engine:shell,prior:6,routes:false,router:true,url:2,projected:false,ok:true,closed:false)!=7: return false
+	if shell.closed!=0: return false
+	if ce_origin_launch(edit engine:shell,prior:5,routes:true,router:true,url:3,projected:true,ok:false,closed:false)!=8: return false
+	if shell.session!=0 or shell.url!=0: return false
+	if ce_origin_launch(edit engine:shell,prior:8,routes:true,router:true,url:3,projected:true,ok:true,closed:false)!=9: return false
+	if shell.session!=1 or shell.url!=1 or shell.session_id!=42: return false
+	if ce_origin_record_events(engine:shell,generation:7,data:true,select:0)!=1: return false
+	if ce_origin_record_events(engine:shell,generation:7,data:false,select:0)!=6: return false
+	return ce_origin_record_events(engine:shell,generation:7,data:false,select:262145)==6

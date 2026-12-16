@@ -1,3 +1,4 @@
+from "apple_types.lsrk" import AppleRegistry
 // A reader tag in the low byte, collection mask in the second byte,
 // projected writer in bit 16. Account decoration changes only the reader.
 @export_abi
@@ -11,8 +12,7 @@ pub fn ao_account(projected: bool) -> u32:
 	if projected: return 3
 	return 2
 
-@export_abi
-pub fn ao_registry(flags, action: u32) -> u32:
+fn ao_registry(flags, action: u32) -> u32:
 	return apple_links_select(flags:, action:, preferences: false)
 
 // Preserve refusal order. Selection or archive disagreement hides any
@@ -45,3 +45,41 @@ pub fn ao_style(previous: u32, ok: bool) -> u32:
 		return 2
 	if previous==2: return 3
 	return 99
+
+// These are loans of the live repr(C) fields. Shared Apple setters can
+// change them through the prefix pointer between any two origin calls.
+fn ao_snapshot(fields: Slice[u32]) -> AppleRegistry:
+	requires fields.len>=7
+	var flags: u32=0
+	if fields[0]!=0: flags=1
+	if fields[1]!=0: flags=flags|512
+	if fields[2]!=0: flags=flags|4
+	if fields[3]!=0: flags=flags|8
+	if fields[4]!=0: flags=flags|16
+	if fields[5]!=0: flags=flags|32
+	if fields[6]!=0: flags=flags|64
+	return AppleRegistry(flags:, grid: 0)
+
+// Register the four writable switches together. A separate return
+// requests installation of the provider's row-pair function pointer.
+@export_abi
+pub fn ao_register(edit fields: Slice[u32], action: u32) -> u32:
+	if fields.len<7: return 99
+	let snapshot=ao_snapshot(fields)
+	let flags=ao_registry(flags: snapshot.flags, action:)
+	fields[2]=(flags>>2)&1
+	fields[3]=(flags>>3)&1
+	fields[4]=(flags>>4)&1
+	fields[5]=(flags>>5)&1
+	return apple_links_install(action:, preferences: false)
+
+// Account classification is an engine request. Do not scan the lent
+// plan a second time to handle its reply.
+@export_abi
+pub fn ao_check_links(fields: Slice[u32], kinds: Slice[u8], ends: Slice[u32], text: Slice[u8], fetches, mutations: u32, router: bool, resources, answer: u32) -> u32:
+	facets fuel
+	if fields.len<7: return 99
+	let snapshot=ao_snapshot(fields)
+	var mask: u32=0
+	if answer==0: mask=apple_links_scan(kinds:, ends:, text:)
+	return apple_links_origin(flags: snapshot.flags, lists: (mask&1)!=0, fetches:, mutations:, foreign: (mask&2)!=0, router:, resources:, answer:)

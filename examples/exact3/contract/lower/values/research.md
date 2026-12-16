@@ -35,7 +35,7 @@ It keeps the original functions and includes the three original
 values/tests.rs cases. They issue five arm queries. Three more
 cover a successful match binding, typed arms and lexical shadowing.
 Comparisons include the offending span and actual visit count. The new capture also borrows the original
-overflow case sequence for order checks. The 3,074 rows cover 24
+overflow case sequence for order checks. The 3,105 rows cover 24
 families. A dash denotes an empty byte string in a hex column.
 The 22 extra observations in oracle/bindings.txt check adapter
 paths that can otherwise return the right default by accident.
@@ -165,3 +165,20 @@ on the preceding compiler. The shared base check compares all 19 files
 against snapshot 007. The logical stream probe exercises 4,296,015,881
 literal bytes through range sharing. A single physical slice or a pool
 of distinct bytes over u32::MAX still exceeds the ABI.
+
+## Update 7 rerun
+
+The fresh 40-fault sweep of all 17 modules on compiler 3214567e
+refused 671 of 680 faults. Nine are the equivalents in the ledger.
+It also kept one that the retained 335a4d45 result had refused:
+one more iteration of the side-family loop in style_syntax.lsrk
+line 8. The mutation driver began to express inclusive bounds as
+valid K after that result was recorded. The extra iteration calls
+`eq_at` at offset 40 of a 40-byte table and traps, but no vector
+passed four rows outside the ten families. Thirty-one new Rust rows
+now pass reversed families, three-row prefixes, five-row extensions
+and four unrelated rows. The same mutant and its seven-pair analogue
+fail on them. A sweep of style_syntax alone on the new vectors refused
+39 of 40, with the ledgered rank equivalent. The results are in
+[mutation-audit.json](mutation-audit.json). Every module there names
+3214567e and none is retained.

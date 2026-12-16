@@ -1,0 +1,163 @@
+{
+  "cli/selection::describe": {
+    "calls": [
+      "ses_inspect_absent",
+      "ses_inspect_describe"
+    ],
+    "sha256": "34d841c2e7f2e18f675401689adcdcd034d810a67b1b0d9146227470afb8b777"
+  },
+  "cli/selection::target_query": {
+    "calls": [
+      "ses_inspect_target_error",
+      "ses_select"
+    ],
+    "sha256": "f5ba5984bcb7c70b0799d214f281e169826051f494573a4ca53160e7a90b20df"
+  },
+  "cli/selection::host_read": {
+    "calls": [
+      "ses_inspect_read"
+    ],
+    "sha256": "a27074dcb4541a72b1f51755e31d245548265c8e162d604ab9759b9cb6589568"
+  },
+  "cli/selection::engine_read": {
+    "calls": [
+      "ses_inspect_read"
+    ],
+    "sha256": "b62847723a64073840e7e67ee114c9c1037b1639b52f44aa614a552bee02a7e5"
+  },
+  "cli/selection::source": {
+    "calls": [
+      "ses_inspect_snapshot"
+    ],
+    "sha256": "60d45d3d04086bb44c53ff47625fb1984e9aad8a81f7e9a8b8640e59d307fc14"
+  },
+  "cli/selection::subject": {
+    "calls": [
+      "ses_inspect_absent",
+      "ses_inspect_present",
+      "ses_inspect_present_error",
+      "ses_inspect_subject"
+    ],
+    "sha256": "e5c7307a64e8847c1b1550fa904d6af69ef1b396e4fd6d93db5882062c7287a0"
+  },
+  "cli/selection::select": {
+    "calls": [
+      "ses_inspect_absent",
+      "ses_inspect_answer"
+    ],
+    "sha256": "1bf58c77bd299c09f5600486efd2ea755eafcfa3d4e80863e18efe3f7b89860c"
+  },
+  "cli/selection::deselect": {
+    "calls": [
+      "ses_deselect"
+    ],
+    "sha256": "d5d5b0f02a6342b27697f0c1f6cc6643a0c366a7dd883d2d5112a76135597e66"
+  },
+  "cli/selection::answer": {
+    "calls": [
+      "ses_inspect_line_text"
+    ],
+    "sha256": "5b0124c107b5d7d3c4fdb1d51eccafbc6ec0fb4e235f2abbf10175f754a864b4"
+  },
+  "lookup::ios": {
+    "calls": [
+      "ses_inspect_family"
+    ],
+    "sha256": "5958424c575e29d37d5dc5fd71bba69a0d48fafa34e89998a842d5b274427bb1"
+  },
+  "lookup::site": {
+    "calls": [
+      "ses_inspect_site"
+    ],
+    "sha256": "78314b0d10dae1f4ce35ef89a506fbaa2f9335e36b5e9f93fdf20ce9a93b92dc"
+  },
+  "lookup::provenance": {
+    "calls": [
+      "ses_inspect_failure",
+      "ses_inspect_pretty",
+      "ses_provenance"
+    ],
+    "sha256": "411866a6e356bd1461419a5f9a1f1ed7794881600eb82cd149a52395889c66f7"
+  },
+  "lookup::development": {
+    "calls": [
+      "cli_loc_error",
+      "ses_inspect_sites"
+    ],
+    "sha256": "9f904b119d9e83048433569cafc17d3aa69ae244ceb65c7c23eced5c127020cf"
+  },
+  "lookup::mapped": {
+    "calls": [
+      "ses_inspect_family"
+    ],
+    "sha256": "7683511516d247191092efd5966b2c4a47050e38bcc05dd61c1edcd6258d3172"
+  },
+  "lookup::position": {
+    "calls": [
+      "ses_lookup"
+    ],
+    "sha256": "d44076aa97d2f73a02d1ad4aec9501858835e886ae05776f569395d79513e12b"
+  },
+  "lookup::lookup": {
+    "calls": [
+      "ses_inspect_failure",
+      "ses_inspect_located",
+      "ses_inspect_route"
+    ],
+    "sha256": "0746963ee60b2a9f93bea0b5ed53949fc71e8349b3d4b6fc5254688dbde60feb"
+  },
+  "lookup::mounted_declaration": {
+    "calls": [
+      "cli_loc_error",
+      "ses_inspect_failure",
+      "ses_inspect_mount"
+    ],
+    "sha256": "824d92a1174476509df022247a0825ac5a76a7ba41679a20ed49dc9b0b8e3cad"
+  },
+  "lookup::inspection": {
+    "calls": [
+      "ses_inspect_binding",
+      "ses_inspect_failure"
+    ],
+    "sha256": "78d957dbf4ff3a26bf2a07bea65af3d7985f74fdb7a5f505168c5cb68b8d95f9"
+  },
+  "style::text": {
+    "calls": [
+      "ses_inspect_link_status",
+      "ses_inspect_trace_error",
+      "ses_inspect_visit",
+      "ses_style_read"
+    ],
+    "sha256": "e253d1bf8b191bf3e72c9cc8c5c13a2ef94f28d090cd55e88a5961b8eb14fa3d"
+  },
+  "style::read_trace": {
+    "calls": [
+      "ses_inspect_trace_route"
+    ],
+    "sha256": "ae1cea9307370b593964c143bb8dea143b500d1822e0576f3d20860586bb6c34"
+  },
+  "style::read": {
+    "calls": [
+      "ses_inspect_property",
+      "ses_inspect_trace_error",
+      "ses_inspect_trace_value"
+    ],
+    "sha256": "93702f34245da1ce950f2e43acdaa1ff4169c92173ce970636064333be38a40b"
+  },
+  "studio_cli::studio": {
+    "calls": [
+      "ses_inspect_board_error",
+      "ses_inspect_board_id",
+      "ses_inspect_pretty",
+      "ses_inspect_start",
+      "ses_inspect_studio"
+    ],
+    "sha256": "d9fc79da45d35db085486fd584d64bad152ad427ac056d92830fa86b6d280ffe"
+  },
+  "studio_cli::checkpoint": {
+    "calls": [
+      "ses_inspect_checkpoint"
+    ],
+    "sha256": "5afcf7e0782cbbe2fc3ea40c8f76c63c68326d0185e25de25ceba6737ad19e8d"
+  }
+}

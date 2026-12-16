@@ -1,3 +1,14 @@
+impl PartialEq for TimeContext {
+    fn eq(&self, other: &Self) -> bool {
+        !k::cp_session_time_stage(
+            true, false, self.epoch_at_zero.to_bits(), other.epoch_at_zero.to_bits(),
+            self.utc_offset.to_bits(), other.utc_offset.to_bits(),
+            self.locale.as_bytes(), other.locale.as_bytes(),
+            self.time_zone.as_bytes(), other.time_zone.as_bytes(),
+        ).unwrap()
+    }
+}
+
 #[allow(unused_imports, dead_code)]
 mod live_native {
     include!(concat!(env!("OUT_DIR"), "/live.rs"));

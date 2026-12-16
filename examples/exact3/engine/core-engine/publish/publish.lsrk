@@ -1,3 +1,4 @@
+from "vendor/base/007/order.lsrk" import base_sort64
 from "../types.lsrk" import CePublicationState, CeProjection, CeSpan, CeStaged, CeRowPairConfig, CeReceiver, CeHostCommand, CeRoutesVisit, CeEntries
 from "../shared/epochs.lsrk" import CeProjectionLoan, CeBuilt, ce_built_begin, ce_projection_offer, ce_projection_finish, ce_projection_active
 from "../shared/services.lsrk" import ce_register_pairs, ce_request_pairs, ce_receiver_refused, ce_services_new
@@ -183,23 +184,29 @@ fn ce_publish_finish(present, receipt, scene, native, hosted, submit, captured, 
 fn ce_publish_headers(previous, resolved: Slice[u64], edit ordered: Slice[u64], edit leaving: Slice[u32], edit entering: Slice[u32], edit counts: Slice[u32]) -> bool:
 	if ordered.len<resolved.len or counts.len<3: return false
 	if leaving.len<previous.len or entering.len<resolved.len: return false
+	// The wire key holds generation high. SlotId compares the slot first.
+	// Monotone inputs need no permutation. Otherwise use the entering
+	// loan as temporary index space until the set difference overwrites it.
+	var ascending=true
+	var descending=true
+	for i in 1..<resolved.len:
+		if ce_publish_before(a:resolved[i],b:resolved[i-1]): ascending=false
+		if ce_publish_before(a:resolved[i-1],b:resolved[i]): descending=false
+		if not ascending and not descending: break
+	if not ascending and not descending:
+		for i in 0..<resolved.len:
+			let key=resolved[i]
+			ordered[i]=(key<<32)|(key>>32)
+		if not base_sort64(keys:ordered.take(resolved.len),edit p:entering): return false
 	var n: u32=0
 	for i in 0..<resolved.len:
-		let key=resolved[i]
-		var lo: u32=0
-		var hi=n
-		while lo<hi:
-			let mid=lo+(hi-lo)/2
-			if ce_publish_before(a:ordered[mid],b:key):
-				lo=mid+1
-			else:
-				hi=mid
-		if lo<n and ordered[lo]==key: continue
-		var j=n
-		while j>lo:
-			ordered[j]=ordered[j-1]
-			j-=1
-		ordered[lo]=key
+		var at=i
+		if not ascending:
+			if descending: at=resolved.len-1-i
+			else: at=entering[i]
+		let key=resolved[at]
+		if n>0 and ordered[n-1]==key: continue
+		ordered[n]=key
 		n+=1
 	counts[2]=n
 	return ce_publish_covered(previous:,next:ordered.take(n),edit leaving:,edit entering:,edit counts:)
@@ -222,15 +229,20 @@ fn ce_publish_work(native, based, cached, last: bool, entries, bytes, held, prev
 	if native:
 		base=held
 		if based and not cached: base=previous
-		if bytes>9223372036854775807: return false
+
 	else:
 		if last: base=previous
-	if entries>18446744073709551615-base: return false
+	counts[2]=0
+	if not native and based and last: counts[2]=1
+	// Lend the two operands on overflow. The host charges the original
+	// expression under rustc's overflow setting, in the original order.
+	if entries>18446744073709551615-base or (native and bytes>9223372036854775807):
+		counts[0]=base
+		counts[1]=bytes
+		return false
 	counts[0]=entries+base
 	counts[1]=0
-	counts[2]=0
 	if native: counts[1]=2*bytes
-	else if based and last: counts[2]=1
 	return true
 
 // The route owner produces an occupied prefix and URL origins in tab

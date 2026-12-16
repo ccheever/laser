@@ -1,0 +1,9 @@
+
+fn test_untrusted_lengths()->bool:
+  facets no_gc, fuel
+  var d:FixedArray[u8,8]=fixed_new()
+  if ts_normalize(s:b"input.tsx",edit dst:d.as_mut_slice())!= -2: return false
+  if ts_types(s:b"@aaa/bbbb",edit dst:d.as_mut_slice())!= -1: return false
+  if ts_types(s:b"@aaaaaaa/",edit dst:d.as_mut_slice())!= -1: return false
+  if ts_normal(s:b"\xff.ts",collected:true): return false
+  return ts_normal(s:b"a.ts//",collected:true)

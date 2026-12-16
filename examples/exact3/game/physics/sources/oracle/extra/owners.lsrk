@@ -1,0 +1,199 @@
+
+pub fn test_ps_travel_order() -> bool:
+	facets fuel
+	var one: FixedArray[PsTravel, 1]=fixed_new()
+	var two: FixedArray[PsTravel, 2]=fixed_new()
+	var three: FixedArray[PsTravel, 3]=fixed_new()
+	var grew: FixedArray[u32, 1]=fixed_new()
+	var base: FixedArray[u32, 6]=fixed_new()
+	var path: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u32, 6]=fixed_new()
+	if ps_travel(id: 5, base: base.as_slice(), path: path.as_slice(), meets: true, edit rows: one.as_mut_slice(), edit grew: grew.as_mut_slice())!=0: return false
+	path[4]=1
+	if ps_travel(id: 5, base: base.as_slice(), path: path.as_slice(), meets: false, edit rows: one.as_mut_slice(), edit grew: grew.as_mut_slice())!=0 or grew[0]!=0: return false
+	if ps_travel(id: 5, base: base.as_slice(), path: path.as_slice(), meets: true, edit rows: one.as_mut_slice(), edit grew: grew.as_mut_slice())!=1: return false
+	if not ps_retry(edit grew: grew.as_mut_slice()): return false
+	two[0]=one[0]
+	if ps_travel(id: 5, base: base.as_slice(), path: path.as_slice(), meets: true, edit rows: two.as_mut_slice(), edit grew: grew.as_mut_slice())!=1 or grew[0]!=0: return false
+	path[0]=0xff800000
+	if ps_travel(id: 1, base: base.as_slice(), path: path.as_slice(), meets: true, edit rows: two.as_mut_slice(), edit grew: grew.as_mut_slice())!=2: return false
+	if two[0].id!=1 or two[1].id!=5: return false
+	three[0]=two[0]
+	three[1]=two[1]
+	path[0]=0x80000000
+	path[4]=0
+	path[5]=0x7f800000
+	if ps_travel(id: 5, base: base.as_slice(), path: path.as_slice(), meets: true, edit rows: three.as_mut_slice(), edit grew: grew.as_mut_slice())!=2: return false
+	two[1]=three[1]
+	if ps_travel_bound(rows: two.as_slice(), id: 5, base: base.as_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	if dst[0]!=0x80000000 or dst[4]!=1 or dst[5]!=0x7f800000: return false
+	let _=ps_travel_bound(rows: two.as_slice(), id: 2, base: base.as_slice(), edit dst: dst.as_mut_slice())
+	if dst[0]!=0 or dst[5]!=0: return false
+	let _=ps_travel_bound(rows: two.as_slice(), id: 1, base: base.as_slice(), edit dst: dst.as_mut_slice())
+	return dst[0]==0xff800000 and dst[4]==1
+
+pub fn test_ps_sweep_span() -> bool:
+	facets fuel
+	var w: FixedArray[u64, 8]=fixed_new()
+	w[0]=7
+	w[2]=8
+	w[4]=8
+	w[6]=0xffffffffffffffff
+	if ps_sweep_span(words: w.as_slice(), owner: 8)!=0x100000003: return false
+	if ps_sweep_span(words: w.as_slice(), owner: 7)!=1: return false
+	if ps_sweep_span(words: w.as_slice(), owner: 9)!=0x300000003: return false
+	if ps_sweep_span(words: w.as_slice(), owner: 0)!=0: return false
+	return ps_sweep_span(words: w.as_slice(), owner: 0xffffffffffffffff)==0x300000004
+
+pub fn test_ps_invalidation_batch() -> bool:
+	facets fuel
+	var rows: FixedArray[PsInvalid, 6]=fixed_new()
+	var slots: FixedArray[u64, 6]=fixed_new()
+	for i in 0..<6: slots[i]=PS_NONE
+	if ps_invalidate(owner: 3, other: 7, mode: 0, slots: slots.as_slice(), edit dst: rows.as_mut_slice())!=0: return false
+	if ps_invalidate(owner: 3, other: 7, mode: 1, slots: slots.as_slice(), edit dst: rows.as_mut_slice())!=1: return false
+	let all=rows[0]
+	if all.low!=3 or all.high!=7 or all.code!=0: return false
+	slots[0]=0xffffffff
+	slots[2]=0
+	slots[3]=0
+	slots[5]=5
+	if ps_invalidate(owner: 7, other: 3, mode: 2, slots: slots.as_slice(), edit dst: rows.as_mut_slice())!=4: return false
+	if rows[0].code!=PS_NONE or rows[0].owner!=7 or rows[3].code!=6: return false
+	rows[4]=PsInvalid(low: 1, high: 4, owner: 1, code: 0)
+	rows[5]=PsInvalid(low: 3, high: 7, owner: 3, code: 10)
+	if ps_invalid_order(edit rows: rows.as_mut_slice())!=5: return false
+	if rows[0].low!=1 or rows[1].owner!=3 or rows[2].code!=1 or rows[3].code!=6 or rows[4].code!=PS_NONE: return false
+	var live: FixedArray[PsInvalid, 5]=fixed_new()
+	for i in 0..<5: live[i]=rows[i]
+	if not ps_invalid_hit(rows: live.as_slice(), low: 1, high: 4, a: 1, b: 2): return false
+	if not ps_invalid_hit(rows: live.as_slice(), low: 3, high: 7, a: 9, b: 3): return false
+	if not ps_invalid_hit(rows: live.as_slice(), low: 3, high: 7, a: 6, b: 0xffffffff): return false
+	if ps_invalid_hit(rows: live.as_slice(), low: 3, high: 7, a: 6, b: 9): return false
+	if ps_invalid_hit(rows: live.as_slice(), low: 3, high: 6, a: 9, b: 0): return false
+	return not ps_invalid_hit(rows: live.as_slice(), low: 0, high: 4, a: 0, b: 0)
+
+pub fn test_ps_bidirectional_walk() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 5]=fixed_new()
+	var p: FixedArray[PsCoords, 12]=fixed_new()
+	var g: FixedArray[u32, 3]=fixed_new()
+	if ps_walk_fan(piece: 0, vertex: 2, present: false, same_part: false, next_piece: 0, edge: 0, ghost: g.as_slice(), edit state: s.as_mut_slice(), edit points: p.as_mut_slice())!=1 or s[4]!=2: return false
+	for i in 0..<12:
+		g[1]=i+1
+		let a=ps_walk_fan(piece: 0, vertex: 2, present: true, same_part: true, next_piece: 1, edge: 2, ghost: g.as_slice(), edit state: s.as_mut_slice(), edit points: p.as_mut_slice())
+		if s[2]!=i+1 or f32_to_bits(p[i].y)!=i+1: return false
+		if i==5:
+			if a!=3 or s[3]!=0 or s[4]!=1: return false
+		else if i==11:
+			if a!=6: return false
+		else:
+			if a!=2 or s[3]!=1 or (i<5 and s[4]!=0) or (i>5 and s[4]!=1): return false
+	s[0]=1
+	if ps_walk_fan(piece: 0, vertex: 0, present: true, same_part: false, next_piece: 1, edge: 0, ghost: g.as_slice(), edit state: s.as_mut_slice(), edit points: p.as_mut_slice())!=0 or s[2]!=12: return false
+	s[2]=0
+	if ps_walk_fan(piece: 0, vertex: 0, present: false, same_part: false, next_piece: 1, edge: 0, ghost: g.as_slice(), edit state: s.as_mut_slice(), edit points: p.as_mut_slice())!=1 or s[2]!=0: return false
+	let done=ps_walk_fan(piece: 0, vertex: 0, present: true, same_part: true, next_piece: 0, edge: 0, ghost: g.as_slice(), edit state: s.as_mut_slice(), edit points: p.as_mut_slice())
+	return done==0 and s[2]==1 and s[0]==3
+
+pub fn test_ps_patch_snapshot() -> bool:
+	facets fuel
+	var a: FixedArray[PsPatchObservation, 12]=fixed_new()
+	var dst: FixedArray[u64, 12]=fixed_new()
+	a[0]=PsPatchObservation(x: 7, y: 2, slot: 0xffffffff, present: 1)
+	a[1]=PsPatchObservation(x: 7, y: 1, slot: 0, present: 1)
+	a[6]=PsPatchObservation(x: 0, y: 0, slot: 17, present: 1)
+	a[11]=PsPatchObservation(x: 7, y: 2, slot: PS_NONE, present: 1)
+	if ps_change_slots(wake: false, rows: a.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=PS_NONE or dst[1]!=0 or dst[6]!=17 or dst[11]!=PS_NONE: return false
+	a[11]=a[0]
+	if ps_change_slots(wake: false, rows: a.as_slice(), edit dst: dst.as_mut_slice())!=2 or dst[11]!=PS_NONE: return false
+	if ps_change_slots(wake: true, rows: a.as_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	return dst[0]==0xffffffff and dst[11]==0xffffffff and dst[7]==PS_NONE
+
+pub fn test_ps_reverse_directory() -> bool:
+	facets fuel
+	var rows: FixedArray[PsReverse, 5]=fixed_new()
+	var block: FixedArray[u64, 2]=fixed_new()
+	var pairs: FixedArray[u32, 12]=fixed_new()
+	var picks: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4:
+		rows[i]=PsReverse(id: 2147483650+i, x: 0, y: 1, ordinal: i)
+	// Probe past the right edge before any successful equality lookup.
+	pairs[0]=0xffffffff
+	if ps_reverse_picks(features: pairs.as_slice(), rows: rows.as_slice(), side: 0, edit picks: picks.as_mut_slice())!=5: return false
+	if ps_reverse(id: 0xffffffff, block: block.as_slice(), ordinal: 9, edit rows: rows.as_mut_slice())!=5 or rows[4].id!=0xffffffff: return false
+	block[0]=0xffffffffffffffff
+	block[1]=3
+	if ps_reverse(id: 2147483652, block: block.as_slice(), ordinal: 10, edit rows: rows.as_mut_slice())!=4 or rows[2].ordinal!=2: return false
+	if ps_reverse(id: 2147483649, block: block.as_slice(), ordinal: 10, edit rows: rows.as_mut_slice())!=5: return false
+	if rows[0].x!=block[0] or rows[0].y!=3 or rows[0].ordinal!=10 or rows[4].ordinal!=3: return false
+	for i in 0..<5: pairs[2*i+1]=rows[4-i].id
+	pairs[0]=2147483648
+	pairs[2]=rows[2].id
+	pairs[4]=rows[2].id
+	pairs[6]=rows[0].id
+	if ps_reverse_picks(features: pairs.as_slice(), rows: rows.as_slice(), side: 0, edit picks: picks.as_mut_slice())!=2 or picks[0]!=2 or picks[1]!=0: return false
+	if ps_reverse_picks(features: pairs.as_slice(), rows: rows.as_slice(), side: 1, edit picks: picks.as_mut_slice())!=5: return false
+	pairs[9]=rows[2].id
+	if ps_reverse_picks(features: pairs.as_slice(), rows: rows.as_slice(), side: 1, edit picks: picks.as_mut_slice())!=4: return false
+	pairs[9]=0xffffffff
+	return ps_reverse_picks(features: pairs.as_slice(), rows: rows.as_slice(), side: 1, edit picks: picks.as_mut_slice())==5
+
+pub fn test_ps_polygon_rows() -> bool:
+	var dst: FixedArray[PsPolygon, 1]=fixed_new()
+	if not ps_add_polygon(count: 0xffffffff, low: false, source: true, a: 3, b: 4, edit dst: dst.as_mut_slice()): return false
+	let p=dst[0]
+	if p.key!=0xffffffff or p.second!=0 or p.left!=1 or p.right!=0 or p.low!=4 or p.high!=3 or p.surface!=1: return false
+	if ps_add_polygon(count: PS_NONE, low: true, source: false, a: 1, b: 2, edit dst: dst.as_mut_slice()) or dst[0].key!=0xffffffff: return false
+	if not ps_add_polygon(count: 0, low: true, source: false, a: 1, b: 2, edit dst: dst.as_mut_slice()): return false
+	let q=dst[0]
+	if q.key!=0 or q.left!=0 or q.right!=1 or q.low!=1 or q.high!=2 or q.surface!=2: return false
+	var dirs: FixedArray[PsDirection, 2]=fixed_new()
+	if ps_directions(i: 4, j: 2, same_root: false, allows: true, intersects: true, moving: true, edit dst: dirs.as_mut_slice())!=0: return false
+	if ps_directions(i: 4, j: 2, same_root: false, allows: true, intersects: true, moving: false, edit dst: dirs.as_mut_slice())!=2: return false
+	return dirs[0].primary==4 and dirs[0].second==2 and dirs[1].primary==2 and dirs[1].second==4
+
+pub fn test_ps_saved_cursor() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 3]=fixed_new()
+	if ps_saved_step(length: 0, owner: 0, receipt: 0, ok: true, edit state: s.as_mut_slice())!=4: return false
+	for i in 0..<3:
+		if ps_saved_step(length: 2, owner: 7, receipt: 7, ok: true, edit state: s.as_mut_slice())!=i+1: return false
+	if ps_saved_step(length: 2, owner: 7, receipt: 7, ok: true, edit state: s.as_mut_slice())!=5: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=7: return false
+	if ps_saved_step(length: 2, owner: 7, receipt: 7, ok: true, edit state: s.as_mut_slice())!=0: return false
+	for i in 0..<4:
+		if ps_saved_step(length: 2, owner: 8, receipt: 8, ok: true, edit state: s.as_mut_slice())!=i+1: return false
+	if s[0]!=2 or s[2]!=8: return false
+	s[0]=0
+	s[1]=1
+	if ps_saved_step(length: 1, owner: 1, receipt: 0, ok: true, edit state: s.as_mut_slice())!=0: return false
+	s[1]=2
+	if ps_saved_step(length: 1, owner: 1, receipt: 1, ok: false, edit state: s.as_mut_slice())!=0: return false
+	s[1]=3
+	return ps_saved_step(length: 1, owner: 1, receipt: 1, ok: false, edit state: s.as_mut_slice())==0 and s[0]==0
+
+pub fn test_ps_pair_priority() -> bool:
+	facets fuel
+	var a: FixedArray[PsInvalid, 3]=fixed_new()
+	a[0]=PsInvalid(low: 4, high: 7, owner: 7, code: 7)
+	a[1]=PsInvalid(low: 3, high: 8, owner: 8, code: 6)
+	a[2]=PsInvalid(low: 3, high: 7, owner: 3, code: 8)
+	if ps_invalid_order(edit rows: a.as_mut_slice())!=3: return false
+	if a[0].low!=3 or a[0].high!=7 or a[1].low!=3 or a[1].high!=8 or a[2].low!=4: return false
+	return not ps_invalid_hit(rows: a.as_slice(), low: 3, high: 6, a: 7, b: 5)
+
+pub fn test_ps_containment_planes() -> bool:
+	facets fuel
+	var base: FixedArray[u32, 6]=fixed_new()
+	var path: FixedArray[u32, 6]=fixed_new()
+	var rows: FixedArray[PsTravel, 1]=fixed_new()
+	var grew: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<6:
+		if i<3: path[i]=0xbf800000
+		else: path[i]=0x3f800000
+		if ps_travel(id: 7, base: base.as_slice(), path: path.as_slice(), meets: true, edit rows: rows.as_mut_slice(), edit grew: grew.as_mut_slice())!=1: return false
+		path[i]=0
+		if ps_travel(id: 7, base: base.as_slice(), path: path.as_slice(), meets: true, edit rows: rows.as_mut_slice(), edit grew: grew.as_mut_slice())!=0: return false
+	return true

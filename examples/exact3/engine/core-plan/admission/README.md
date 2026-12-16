@@ -1,6 +1,6 @@
 # Plan admission
 
-The [group plan](../PLAN.md) fixes the layouts, join order and lifetime of the plan. The table below specifies the intended interface. [Coverage](coverage.csv) records which parts have executable evidence. A re-export belongs to the module that implements it.
+The [group plan](../PLAN.md) fixes the layouts, join order and lifetime of the plan. The table distinguishes implemented slices from pending provider calls. [Coverage](coverage.csv) records which parts have executable evidence. A re-export belongs to the module that implements it.
 
 | Rust definition | K surface | State and release |
 |---|---|---|
@@ -12,16 +12,16 @@ The [group plan](../PLAN.md) fixes the layouts, join order and lifetime of the p
 | build_layout_driver (internal) | cp_admission_driver | K chooses the driver and requests each transformation. The provider moves the box on each request and retires it on failure. |
 | needs_data, uses_data, needs_failure_records | cp_needs_data, cp_uses_data, cp_needs_failure_records | Borrow plan and count keys. Presence includes zero uses. |
 | require_supported | cp_require_supported | Borrow missing counts. The caller owns the returned reason. The lists provider supplies ordered advice. |
-| translate | cp_admission_translate | The styles provider writes the wire image from plan, constraints and lookup. A call owns one fresh scan. |
+| translate | Pending cp_admission_translate | Rust creates the scan and invokes the styles provider to write the wire image. |
 | boot_refused (internal) | cp_admission_boot_refused | The caller keeps the formatted refusal or public layout key. |
 | appkit_command, needs_property_words, sets_root_font | cp_appkit_command, cp_needs_property_words, cp_sets_root_font | Synchronous name, binding and usage tests. |
-| Links::with_clipboard_writer, in_column | cp_links_with_clipboard_writer, cp_links_in_column | Return updated link values. Original links stay valid. |
-| Links::admitted_tables_mask, selection | cp_links_admitted_tables_mask, cp_links_selection | Pure link queries. Two u64 halves transport a table mask. |
-| Links::admit, admit_appkit, admit_on | cp_links_admit, cp_links_admit_appkit, cp_links_admit_on | Choose host and begin a fresh inspection. |
-| Links::admit_with_sites, admit_with_binding_sites | cp_links_admit_with_sites, cp_links_admit_with_binding_sites | Forward all sites or just the two binding variants. |
-| Links::admit_selected, admit_linked | cp_links_admit_selected, cp_links_admit_linked | Retain the same nonzero admission loan through successful support check. Refusal returns zero and preserves the provider error. |
-| Links::check_code | cp_links_check_code | A local scan owns opcode and stdlib gaps until the support result. |
-| inspect, inspect_selected (internal) | cp_inspect_selected | Admission owns validation order, counts, temporary binding and node facts, site ordering and refusal. Retire unpublished scratch on failure. Session retains accepted counts through final reader retirement. |
+| Links::with_clipboard_writer, in_column | cp_links_with_clipboard_writer, cp_links_in_column | The first returns the updated property mask, the second a copied link record. Rust keeps const calls. |
+| Links::admitted_tables_mask, selection | cp_links_admitted_tables_mask, cp_links_selection | Pure link queries. The high half of the u128 table mask is zero at this pin. Rust keeps const calls. |
+| Links::admit, admit_appkit, admit_on | cp_admission_host, cp_admission_presenter, cp_admission_lookup | Select the presenter and request lowerings in order. The caller retains the Lower payload. Rust runs the scan. |
+| Links::admit_with_sites, admit_with_binding_sites | cp_admission_binding_site | Filter to the two binding variants. Rust invokes the visitor and retains the diagnostics. |
+| Links::admit_selected, admit_linked | cp_links_admit_linked | Loan convention only. Rust creates the scan, keeps the counts and carries the original error. |
+| Links::check_code | cp_links_check_code, core_admission_count | K selects and aggregates both gaps. Rust supplies the decoded instruction and formats keys. |
+| inspect, inspect_selected (internal) | cp_inspect_selected, cp_admission_instruction, cp_admission_command, cp_admission_send, cp_admission_review | K selects the page validator, counts instructions, classifies sends, commands, routes, timers, surfaces and gaps, and walks sorted support requests. Rust validates, visits plan rows, evaluates bindings and nodes, and publishes the admission. |
 
 ## Re-export index
 
@@ -76,6 +76,22 @@ Each row refers to the defining K group or dependency by the Rust module path. T
 | state | delivered_interval, delivered_regions, delivered_rows, delivered_tabs, delivering, delivers, DeliveredRegion, DELIVERED |
 | tabs | tab_panels, tab_regions_with, tab_regions_without_windows, TAB_REGIONS |
 
+## Ownership in the scratch build
+
+`selection.lsrk` dispatches the layout chain. The adapter advances the borrowed usage iterator, answers opcode queries and moves the driver box through the requested provider. A provider error consumes the box and stays with the caller. `direct.lsrk` decodes only the six-byte shape. A present zero is distinct from absence.
+
+`lookup.lsrk` issues requests to catalogue, terminal, lists, theme and unread providers. The Rust overlay supplies the provider payloads. Keys are already valid UTF-8 from Rust strings. A lookup reply can accept a catalogue payload or create metadata. The mask, host and property predicates are in `links.lsrk` and `entry.lsrk`.
+
+`instructions.lsrk` checks both array indices and both additions before updating either count. A send carries independent range, signature and scheduling findings, at most one link failure and a site flag. The caller maps those bits to diagnostic keys. `inspection.lsrk` also owns the evaluator decision and failure-record gap.
+
+`vendor/core/admission.lsrk` orders and accumulates borrowed key spans. `findings.lsrk` consumes a reply per distinct key, skips the provider for a known duplicate layout, and updates missing counts. Late binding, window, viewport and caption findings use the same book. A malformed reply discards the unpublished book. The overlay supplies a byte pool and word vector, grows them on request and materializes the two BTreeMaps for the remaining Rust providers. The vectors retire at conversion. A successful loan stays live through support checking. See [the lead note](NOTES.md) for the lifetime boundary.
+
+`support.lsrk` supplies data and failure predicates, list advice selection and error composition. Core formats its missing map and debug verdict. The K repair step validates every borrowed key span and calls the lists group’s repair functions once per key and once per suffix. The overlay retries on a short buffer. Rust owns translation and the rest of inspection, including the allocated binding facts, region and style checks, node traversal, visitor ordering and delivery. No ownership credit is assigned for these operations.
+
 ## Reproduction
 
-Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE set. Run `./check.sh bench` for paired direct decoder samples. The first slice uses 88 Rust oracle lines, 163 Python and JavaScript runner lines and no Rust adapter.
+Run `./check.sh` from this group with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE set. The parent pin helper also accepts EXACT3_PIN and LASER_COMMIT. Use `./check.sh bench` for alternating decoder samples. Build products, generated bindings, instrumented test copies, Rust overlays and logs stay under CARGO_TARGET_DIR/admission. The production join uses `join.txt`. The standalone runner projects the shared CpLinks once and normalizes tabs to two spaces in the generated test source.
+
+The harness compares Rust responses with native K before replaying committed vectors on optimized, checked and Pilot builds and in Node on wasm32. The fixture observer runs separate copies that record successful plans. The package comparison runs untouched Rust tests in stock and adapted workspaces, compares every named outcome and hashes the candidate census bytes. A matching pre-existing ledger failure leaves `integrated` false. Treat that field and the two recorded Cargo exits as the integration result. The two direct CoreSession cases additionally use the unchanged core-layout leaf source in a separate Rust driver. The native title test uses the exact_native configuration.
+
+Scaffolding consists of 1,096 lines of Rust oracle code, 514 Python runner lines, 11 JavaScript lines and 277 K test lines. The adapter adds 290 lines of Rust fragments and 130 lines of Python overlay generation. Counts exclude vectors, generated bindings, check.sh and dependency snapshots.

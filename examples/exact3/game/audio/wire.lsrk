@@ -91,6 +91,33 @@ fn ga_wire_command(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8], edit w
 	if tag==6: return ga_wire_point(edit r:, src:, edit dst:, edit w:, p: p+27, n: 4)
 	return r.code==0
 
+// The header in both directions. head holds history, rate, hz and first.
+// left counts the input bytes from the start of src to the end of the input.
+fn ga_wire_head(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8], edit head: Slice[u64], count, left: u64) -> u64:
+	let version=ga_io(edit r:, src:, edit dst:, kind: 3, word: 1)
+	if version!=1:
+		let err=ga_invalid(edit r:, at: 0, why: 6)
+		return 0
+	let history=ga_io(edit r:, src:, edit dst:, kind: 4, word: head[0])
+	let rate=ga_io(edit r:, src:, edit dst:, kind: 3, word: head[1])
+	let hz=ga_io(edit r:, src:, edit dst:, kind: 3, word: head[2])
+	let first=ga_io(edit r:, src:, edit dst:, kind: 4, word: head[3])
+	if r.code!=0: return 0
+	if r.written==0 and (hz==0 or hz>rate):
+		let err=ga_invalid(edit r:, at: 12, why: 7)
+		return 0
+	head[0]=history
+	head[1]=rate
+	head[2]=hz
+	head[3]=first
+	let start=r.pos
+	let n=ga_io(edit r:, src:, edit dst:, kind: 3, word: count)
+	if r.code!=0: return 0
+	if r.written==0 and n>left-as_u64(r.pos):
+		let err=gd_error(edit r:, code: 2, at: start, why: 3)
+		return 0
+	return n
+
 @export_abi
 pub fn ga_wire(src: Slice[u8], edit dst: Slice[u8], edit w: Slice[u64], edit h: Slice[u64], writing, seed, single: u32) -> GDReader:
 	return ga_wire_rows(src:, edit dst:, edit w:, edit h:, writing:, seed:, single:, count_limit: GD_NONE)
@@ -109,44 +136,147 @@ fn ga_wire_rows(src: Slice[u8], edit dst: Slice[u8], edit w: Slice[u64], edit h:
 		r.code=8
 		return r
 	if writing==0: h[4]=0
-	let version=ga_io(edit r:, src:, edit dst:, kind: 3, word: 1)
-	if version!=1:
-		let err=ga_invalid(edit r:, at: 0, why: 6)
-		return r
-	let history=ga_io(edit r:, src:, edit dst:, kind: 4, word: h[0])
-	let rate=ga_io(edit r:, src:, edit dst:, kind: 3, word: h[1])
-	let hz=ga_io(edit r:, src:, edit dst:, kind: 3, word: h[2])
-	let first=ga_io(edit r:, src:, edit dst:, kind: 4, word: h[3])
+	var head: FixedArray[u64,4]=fixed_new()
+	for j in 0..<4:
+		head[j]=h[j]
+	var limit=w.len/GA_CMD
+	if count_limit<limit: limit=count_limit
+	let count=ga_wire_head(edit r:, src:, edit dst:, edit head: head.as_mut_slice(), count: as_u64(limit), left: as_u64(src.len))
 	if r.code!=0: return r
-	if writing==0 and (hz==0 or hz>rate):
-		let err=ga_invalid(edit r:, at: 12, why: 7)
-		return r
-	var n=w.len/GA_CMD
-	if count_limit<n: n=count_limit
-	if writing==0:
-		n=gd_length(edit r:, src:, count: true)
-	else:
-		let count=ga_io(edit r:, src:, edit dst:, kind: 3, word: as_u64(n))
-	if r.code!=0: return r
+	let n=as_u32(count)
 	for i in 0..<n:
 		if i>=w.len/GA_CMD:
 			r.code=8
 			return r
-		if not ga_wire_command(edit r:, src:, edit dst:, edit w:, p: i*GA_CMD, rate:, hz:): return r
+		if not ga_wire_command(edit r:, src:, edit dst:, edit w:, p: i*GA_CMD, rate: head[1], hz: head[2]): return r
 	if writing==0 and seed!=10 and not gd_end(edit r:, limit: src.len): return r
-	h[0]=history
-	h[1]=rate
-	h[2]=hz
-	h[3]=first
-	h[4]=as_u64(n)
+	for j in 0..<4:
+		h[j]=head[j]
+	h[4]=count
 	return r
 
+// A stream takes the input in windows, so no length is held in 32 bits
+// and the batch grows with the commands read. Public words of st:
+// 0 stage (0 header, 1 commands, 2 finished, 3 refused, 4 count over 32 bits)
+// 1 next start (input byte when reading, command index when writing)
+// 2 next length (input bytes when reading, commands when writing)
+// 3 room (row words to lend when reading, output bytes when writing)
+// 4 commands the batch keeps, 5..8 history, rate, hz, first,
+// 9..13 refusal code, at, why, ty, tag. Words 16..23 are private.
+const GA_ST: u32=24
+// The longest command: a voice change with two phased tracks and a place.
+const GA_LARGEST: u32=100
+
 @export_abi
-pub fn ga_wire_room(n: u32, writing: bool) -> u64:
-	var size=(as_u64(n)/13+1)*as_u64(GA_CMD)
-	if writing: size=32+112*as_u64(n)
-	if size>4294967295: return GA_MAX
-	return size
+pub fn ga_wire_begin(edit st: Slice[u64], head: Slice[u64], total: u64, writing, seed, window, step: u32) -> bool:
+	if st.len<GA_ST or head.len<4: return false
+	for i in 0..<GA_ST:
+		st[i]=0
+	for j in 0..<4:
+		st[5+j]=head[j]
+	st[16]=total
+	st[20]=as_u64(seed)
+	st[21]=as_u64(writing)
+	st[22]=as_u64(window)
+	if window<GA_LARGEST: st[22]=as_u64(GA_LARGEST)
+	st[23]=as_u64(step)
+	if step==0: st[23]=1
+	if writing!=0 and total>4294967295:
+		st[0]=4
+		return true
+	ga_wire_next(edit st:)
+	return true
+
+fn ga_wire_next(edit st: Slice[u64]) -> unit:
+	if st[0]>1:
+		st[2]=0
+		st[3]=0
+		return
+	if st[21]==0:
+		st[1]=st[17]
+		st[2]=ga_min(a: st[16]-st[17], b: st[22])
+		st[3]=st[23]*as_u64(GA_CMD)
+		return
+	st[1]=st[19]
+	st[2]=ga_min(a: st[16]-st[19], b: st[23])
+	st[3]=st[2]*as_u64(GA_LARGEST)
+	if st[0]==0: st[3]=st[3]+32
+
+fn ga_wire_fail(edit st: Slice[u64], r: GDReader, base: u64) -> u32:
+	st[0]=3
+	st[4]=0
+	st[9]=as_u64(r.code)
+	st[10]=base+as_u64(r.at)
+	if r.code==5: st[10]=0
+	st[11]=as_u64(r.why)
+	st[12]=r.ty
+	st[13]=as_u64(r.tag)
+	ga_wire_next(edit st:)
+	return 0
+
+// Read the requested window. A command is read only when the window holds
+// the longest one or reaches the end, so each answer, refusal and offset
+// equals the reading of the whole input. Returns the rows written to w.
+@export_abi
+pub fn ga_wire_read(src: Slice[u8], edit st: Slice[u64], edit w: Slice[u64]) -> u32:
+	if st.len<GA_ST: return GD_NONE
+	if st[21]!=0 or st[0]>1 or as_u64(src.len)!=st[2] or as_u64(w.len)<st[3]: return GD_NONE
+	let base=st[17]
+	let left=st[16]-base
+	let whole=as_u64(src.len)==left
+	var r=gd_reader()
+	r.fault=as_u32(st[20])
+	var none: FixedArray[u8,1]=fixed_new()
+	if st[0]==0:
+		var head: FixedArray[u64,4]=fixed_new()
+		let n=ga_wire_head(edit r:, src:, edit dst: none.as_mut_slice(), edit head: head.as_mut_slice(), count: 0, left:)
+		if r.code!=0: return ga_wire_fail(edit st:, r:, base:)
+		for j in 0..<4:
+			st[5+j]=head[j]
+		st[18]=n
+		st[0]=1
+	let room=as_u32(st[3]/as_u64(GA_CMD))
+	var made: u32=0
+	for k in 0..<room:
+		if st[19]>=st[18]: break
+		if not whole and src.len-r.pos<GA_LARGEST: break
+		for j in 0..<GA_CMD:
+			w[k*GA_CMD+j]=0
+		if not ga_wire_command(edit r:, src:, edit dst: none.as_mut_slice(), edit w:, p: k*GA_CMD, rate: st[6], hz: st[7]): return ga_wire_fail(edit st:, r:, base:)
+		made=made+1
+		st[19]=st[19]+1
+	st[17]=base+as_u64(r.pos)
+	if st[19]==st[18]:
+		if st[20]!=10 and st[17]!=st[16]:
+			let at=r.pos
+			let err=gd_error(edit r:, code: 2, at:, why: 5)
+			return ga_wire_fail(edit st:, r:, base:)
+		st[0]=2
+		st[4]=st[18]
+	ga_wire_next(edit st:)
+	return made
+
+// Write the requested commands, the header first. Returns the bytes written.
+@export_abi
+pub fn ga_wire_write(edit dst: Slice[u8], edit st: Slice[u64], edit w: Slice[u64]) -> u32:
+	if st.len<GA_ST: return GD_NONE
+	if st[21]==0 or st[0]>1 or as_u64(dst.len)<st[3] or as_u64(w.len)<st[2]*as_u64(GA_CMD): return GD_NONE
+	var r=gd_reader()
+	r.written=1
+	if st[0]==0:
+		var head: FixedArray[u64,4]=fixed_new()
+		for j in 0..<4:
+			head[j]=st[5+j]
+		let n=ga_wire_head(edit r:, src: b"", edit dst:, edit head: head.as_mut_slice(), count: st[16], left: 0)
+		if r.code!=0: return GD_NONE
+		st[0]=1
+	let count=as_u32(st[2])
+	for k in 0..<count:
+		if not ga_wire_command(edit r:, src: b"", edit dst:, edit w:, p: k*GA_CMD, rate: st[6], hz: st[7]): return GD_NONE
+	st[19]=st[19]+st[2]
+	if st[19]==st[16]: st[0]=2
+	ga_wire_next(edit st:)
+	return r.pos
 
 @export_abi
 pub fn ga_wire_reason(code: u32, edit dst: Slice[u8]) -> u32:

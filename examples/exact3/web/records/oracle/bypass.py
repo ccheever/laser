@@ -33,7 +33,7 @@ fn main(){
     # replay. Only select byte writers with a nonempty expected answer.
     pattern=r'if (web_\w+)\((.*)\)!=(\d+): return false\n\tif not buf.as_slice\(\).eq_at\(0,(b"[^"]*")\)'
     for fn,args,length,expected in re.findall(pattern,tests(vectors)):
-        if fn in seen or int(length)==0:
+        if fn in seen or int(length)==0 or fn=='web_records_plan':
             continue
         def value(m):
             key=m[1]
@@ -46,7 +46,9 @@ fn main(){
     # a nonzero offset or length whenever the scalar result can be zero.
     doc=next(row[1] for row in vectors if row[0]=='receipt' and isinstance(row[2],dict))
     source=literal(json.dumps(doc,separators=(',',':')))
+    empty='{"version":0,"inputs_sha256":"","elements":{}}'
     probes={
+        'web_records_table':f'web_records_table(0,b"",b"",&[],&mut buf).unwrap()=={len(empty)} && &buf[..{len(empty)}]=={literal(empty)}',
         'web_records_build_fields':f'web_records_build_fields({source},&mut [0;128],&mut buf).unwrap()>0 && &buf[..4]==b"dest"',
         'web_records_write_error':'web_records_write_error(b"io",&mut m,&mut buf).unwrap()>0 && &m[..6]==b"Cannot"',
         'web_records_source':r'web_records_source(b"\x01\0\0\0a\x01\0\0\0b",b"b").unwrap()==1',
@@ -62,6 +64,7 @@ fn main(){
         'web_records_indexed':'web_records_indexed(b"a",&[0],1,1,1,2,&mut pos).unwrap() && pos==[0,1,1,1]',
         'web_records_binding':'web_records_binding(b"a",1,1,2,&mut pos).unwrap() && pos==[0,1,1,1]',
         'web_records_write_key':'web_records_write_key(1,2).unwrap()==4294967298',
+        'web_records_plan':'web_records_plan(&[0,u32::MAX,u32::MAX,0,0,0,0,0],&[],&[],&[],&[],0,&mut buf).unwrap()==2 && &buf[..2]==b"{}"',
         'web_records_site_css':'web_records_site_css(57).unwrap()',
     }
     for fn,condition in probes.items():

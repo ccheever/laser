@@ -11,6 +11,16 @@ fn messages() {
             "dog",
             "invalid formula for calc 'dog': ",
         ),
+        (
+            r#"{"op":"node","kind":"text","text":"{bad"}"#,
+            "text",
+            "invalid interpolation in 'text': ",
+        ),
+        (
+            r#"{"op":"node","kind":"text","when":"bad"}"#,
+            "when",
+            "invalid visibility formula in 'when': ",
+        ),
     ]
     .into_iter()
     .enumerate()
@@ -41,6 +51,22 @@ fn messages() {
         hint.extend(fix.as_bytes());
         let b = |s: &str| bytes(s.as_bytes());
         test("seriesmsg",i,format!("ss_check_message(status: {},op: {},key: {},hint: {},code: {},field: {},msg: {},repair: {})",80+i,b(&d.op),b(key),bytes(&hint),b(&d.code),b(&d.field),b(&d.message),b(fix)));
+    }
+    for i in 0..8 {
+        let mut doc = serde_json::json!({"op":"series","id":"s","from":0,"to":1,"x":2,"y":3});
+        let field = ["from", "to", "x", "y"][i % 4];
+        if i < 4 {
+            doc.as_object_mut().unwrap().remove(field);
+        } else {
+            doc[field] = serde_json::Value::Null;
+        }
+        let d = JsonlCompiler::new()
+            .feed_line_checked(&doc.to_string())
+            .unwrap_err();
+        let b = |s: &str| bytes(s.as_bytes());
+        assert!(d.fix.is_none());
+        let status = if i == 0 { 11 } else { 84 + i };
+        test("seriesfield",i,format!("ss_check_message(status: {status},op: {},key: {},hint: {},code: {},field: {},msg: {},repair: {})",b(&d.op),b(""),b(""),b(&d.code),b(&d.field),b(&d.message),b("")));
     }
     for (i, (field, value, key)) in [
         ("surfac", "0", "surfac"),

@@ -1,8 +1,15 @@
 # exact-motion in Laser K
 
-This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. The [group ledgers](#group-ledgers) list each Rust path once. The [evidence](evidence.json) supports all 39 source files and 27 replayed test files at rung 3. See the [combined check](research.md#combined-check-on-3214567e) for current results. The [earlier findings](research.md#final-evidence-on-the-pinned-compiler) include the remaining integration limits and platform differences.
+This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. The [group ledgers](#group-ledgers) list each Rust path once. The [evidence](evidence.json) supports all 39 source files and 27 replayed test files at rung 3. The [original run](research.md#combined-check-on-3214567e) on 3214567e generated all 656 permanent mutation reports. The [latest run](research.md#joined-build-without-a-rust-workspace) verifies them against the same inputs. The [earlier findings](research.md#final-evidence-on-the-pinned-compiler) include the remaining integration limits and platform differences.
 
-From this directory run `./check.sh` for differential, Lean, wasm32 and integrated checks. In a separate checkout, supply the pinned tool environment and set `RUST_TREE` to the Rust workspace. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 13094 lines of harness and 7172 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
+Run `./check.sh build` for the [joined K build](research.md#joined-build-without-a-rust-workspace). It compiles the native64
+static library and wasm32 module with Lean, checks both outputs and
+prints their sizes, verification counts and source hashes as JSON.
+It needs the pinned Laser tools and no Rust workspace. The temporary
+outputs are discarded. This command runs no tests and leaves the
+combined evidence unchanged.
+
+From this directory run `./check.sh` for differential, Lean, wasm32 and integrated checks. In a separate checkout, supply the pinned tool environment and set `RUST_TREE` to the Rust workspace. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 13235 lines of harness and 7172 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
 
 [join](join) is the crate root. It includes unchanged number and color dependencies from the starting Laser tree. [Base snapshot 007](vendor/base/INDEX.md) supplies text and all twelve shared libm files. K uses the raw binary64 functions for motion's profile, gesture powers, distances, angles and pan thresholds. The clock uses base_rem_euclid to preserve signed zero. The checker compares all 14 files with the published snapshots in ../base/snapshot, requires the newest version, verifies their SHA-256 digests and reports platform differences separately from the pinned Rust libm comparison.
 
@@ -44,9 +51,31 @@ and contain tests. [The report check](oracle/test_report.py) checks
 the path list, statuses and totals, including for negative controls.
 The native executables have a one-hour timeout.
 
-The default invocation repeats every mutation in [the permanent suite](oracle/mutations.tsv). Each negative build includes the declarations of the modules in that replay and the functions it reaches, in original order. The checker first requires the same focused source to pass without the change. All clean library and combined replay builds use the complete join. For interrupted development runs, `./check.sh resume` can reuse a previously rejected standalone mutant only when its complete joined K file (including its replay vectors), command, host, pins, compiler, verifier and LLVM tool hashes match. The report names reused cases and their scratch keys. This option always regenerates the oracle, verifies the library, replays the clean joined tests, builds wasm32 and runs both integrated suites.
+The default check reruns the clean controls for [the permanent
+suite](oracle/mutations.tsv) and checks the [saved negative
+reports](oracle/refusals.json.gz). Each focused source contains the
+declarations and reached functions in their original order. The
+[report keys](oracle/refusals.py) cover the clean and changed source
+including the tests and vectors, the original K file, the substitution,
+the compiler and Rust pins, host, tool binaries, command, selection
+scripts and shared and vendored K. Each report must be complete and
+show a real test failure. Missing results run on the focused K source
+in batches of at most 40 with two workers. The report lists every reused
+key. Both `./check.sh` and `./check.sh resume` can reuse matching results
+after interruption. The joined replay, wasm32 and integrated tests
+always run again.
 
-The separate [mutation audit](research.md#additional-mutation-audit) samples each implementation file with kmutate. For example, run `kmutate engine/engine.lsrk --root . --run 'python3 -B oracle/quick.py engine' --max 2 --jobs 1 --seed 1` in the pinned environment. The focused command works from the copied source with no Rust workspace. The [update 7 sample](oracle/kmutate-3214567e.tsv) covers the four standalone parser files. The [update 6 sample](oracle/kmutate-335a4d45.tsv) covers the four changed implementation files. The [original sample](oracle/kmutate.tsv) retains the measurements for unchanged files on 2f0700f0.
+The separate [sampled audit](research.md#additional-mutation-audit)
+uses kmutate only when the implementation or its vectors change.
+Use `--fast 'python3 -B oracle/quick.py engine'` for the engine, or
+`--fast 'python3 -B oracle/public_parser.py --quick'` for the parser
+imports. Use `--root .` and give `--run` the relevant broader checks
+using paths in that copy. For example, a shared engine change can run
+the engine replay and then the playback replay with
+`--run 'python3 -B oracle/quick.py engine && python3 -B oracle/quick.py engine_animate'`.
+Limit each file to `--max 40 --jobs 2` and use separate scratch space
+for each copy.
+The [update 7 sample](oracle/kmutate-3214567e.tsv) covers the four standalone parser files. The [update 6 sample](oracle/kmutate-335a4d45.tsv) covers the four changed implementation files. The [original sample](oracle/kmutate.tsv) retains the measurements for unchanged files on 2f0700f0.
 
 The timeline and clock tests live beside their implementations in [shared](shared/). Run `laser test shared/test_timeline_rows.lsrk` and `laser test shared/test_clock_rows.lsrk` to test their standalone imports. The joined check runs the same test bodies on three native modes and Node wasm32. An additional [contract check](oracle/contracts.py) verifies that invalid comparator bounds and an empty direct advance call fail at their preconditions on all four modes.
 

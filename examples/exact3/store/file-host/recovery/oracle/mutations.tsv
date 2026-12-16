@@ -28,3 +28,26 @@ rested	unrecorded or rested	unrecorded and rested
 certified	if certified:	if not certified:
 previous	if previous:	if not previous:
 copied	if copied:	if not copied:
+no_durable	former==4 or	former!=4 or
+no_slot	present_head and	not present_head and
+resolve_skip	newest==4	newest!=4
+resolve_rests	rests_on_first: rests	rests_on_first: not rests
+resolve_spare	spare:,rests_on_first:	spare: 0,rests_on_first:
+resolve_take	if slot==4294967295:	if slot!=4294967295:
+restore_cut	if mode==2: return 5	if mode==2: return 1
+write_failure	if failed:	if not failed:
+no_target	target==4	target!=4
+pending	if pending: return 3	if pending: return 0
+ends	completed==0	completed!=0
+single	if mode==0: count=1	if mode==0: count=2
+restore_full	if mode==2: return 4	if mode==2: return 2
+exhausted	count:)==18446744073709551615	count:)!=18446744073709551615
+plain	if mode==0: return 7	if mode==0: return 8
+restated	if mode==2: return 12	if mode==2: return 8
+flagged	return 8	return 7
+publish	if mode==0: return 11	if mode==0: return 9
+barrier	phase==1	phase==2
+durable_publish	phase==2	phase==1
+position	*4096	*4095
+protected	if overwrite:	if not overwrite:
+resolved	return not pending	return pending

@@ -1,0 +1,111 @@
+"""Compare CLI feedback transformations against the original Rust functions."""
+from pathlib import Path
+import json,os,re,shutil,sys
+sys.path[:0]=['feedback/oracle','oracle','fix/oracle']
+import inputs,run,batch,surface,identity,ledger,audit
+from replay import lit
+
+group=Path('feedback').resolve()
+oracle=group/'oracle'
+w=run.work
+report=run.report
+mode=run.mode
+
+def source():
+    header=''
+    for mod,*names in (r.split() for r in (group/'imports').read_text().splitlines()):
+        header+='from "'+mod+'" import '+', '.join(names)+'\n'
+    for file in Path('vendor/base').glob('*.lsrk'):shutil.copy(file,w)
+    shutil.copy('catalog/vendor/base/digest.lsrk',w)
+    folder=Path(os.environ.get('KMUTATE_ROOT','.'))/'feedback'
+    return header+'\n'.join((folder/name).read_text() for name in (group/'join.list').read_text().splitlines())
+
+def replay():
+    tests="""
+fn xf_check(s,a,u: Slice[u8],matches,hits: u32) -> bool:
+    var tmp: FixedArray[u8,512]=fixed_new()
+    var d: FixedArray[u8,512]=fixed_new()
+    var stats: FixedArray[u32,2]=fixed_new()
+    let n=xcli_redact(s:,edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice(),edit stats: stats.as_mut_slice())
+    if n!=as_i64(a.len) or stats[0]!=matches or stats[1]!=hits or not d.as_slice().eq_at(0,a): return false
+    let b=xcli_repro_url(s:,edit d: d.as_mut_slice())
+    return b==as_i64(u.len) and d.as_slice().eq_at(0,u)
+""".replace('    ','\t')
+    for i,(s,a,u,m,h) in enumerate(inputs.rows((oracle/'answers.bin').read_bytes())):
+        tests+=f'pub fn test_xcli_redact_{i}() -> bool:\n\treturn xf_check(s: {lit(s)},a: {lit(a)},u: {lit(u)},matches: {m},hits: {h})\n'
+    return tests
+
+def compare():
+    report['rustc']=run.run('rustc','--version').strip()
+    shutil.copy(oracle/'cases.rs',w)
+    shutil.copytree(oracle/'adapter',w/'adapter')
+    shutil.copy(run.tree/'cli/src/ops/feedback/redact.rs',w)
+    run.run('rustc','--edition','2024','-O','--cfg','adapted','cases.rs','-L','.','-lstatic=manual','-o','cases')
+    for extra in (True,False):
+        (w/'words.bin').write_bytes(inputs.inputs(run.tree,extra))
+        run.run(w/'cases')
+        if not extra:assert (w/'answers.bin').read_bytes()==(oracle/'answers.bin').read_bytes()
+    report['comparisons']=20000+sum(1 for _ in inputs.rows((oracle/'answers.bin').read_bytes()))
+
+def mutations(body,tests):
+    cases=list(inputs.rows((oracle/'answers.bin').read_bytes()))
+    def number(text):
+        return 'redact_'+str(next(i for i,r in enumerate(cases) if r[0]==text.encode()))
+    seeds=[
+        ('pem','b"private key"','b"public key"',number('-----BEGIN PRIVATE KEY-----x')),
+        ('header','b"basic "','b"xasic "',number('authorization = Basic one')),
+        ('userinfo','if c==64: at=j','if c==65: at=j',number('ftp://u:p@h/?x')),
+        ('flag','if mode==3:', 'if mode==33:',number('--TOKEN dummy;')),
+        ('value','if s.len<4: return true','if s.len<=4: return true',number('password: abcd')),
+        ('known','s.len==20 and (','s.len==19 and (',number('ASIA'+'0'*16)),
+        ('entropy','s.len<32 or','s.len<=32 or',number('aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV')),
+        ('host','if not dot: return 0','if dot: return 0',number('https://a.b/')),
+        ('fragment','s[j]==63 or s[j]==35','s[j]==63 or s[j]==36',number('https://a.b#x')),
+    ]
+    return batch.refuse(run,body,tests,['redact'],seeds,4,'feedback')
+
+def main():
+    assert mode in ('all','sample','k','bench')
+    body=source()
+    redaction=replay()
+    summary=surface.replay(oracle)
+    identifiers=identity.replay(oracle)
+    log=ledger.replay(oracle)
+    receipts=audit.replay(oracle)
+    tests=redaction+summary+identifiers+log+receipts
+    print(w,flush=True)
+    if mode!='sample':
+        run.build(body)
+        report['tests']=run.replay(body,tests)
+        print(report['lean'],report['tests']['passed'],flush=True)
+    names=re.findall(r'^pub fn (test_xcli_\w+)\(\)',tests,re.M)
+    wasm=tests.replace('pub fn test_xcli_', '@export_abi\npub fn test_xcli_')
+    (w/'manual.lsrk').write_text(body+'\n'+wasm+'\n')
+    args=[a for name in re.findall(r'@export_abi\npub fn (\w+)',body+wasm) for a in ('--wasm-export','laser_'+name)]
+    build=json.loads(run.run(run.laser,'build','manual.lsrk','--target=wasm32','--lean','--release',*args,'--json'))
+    assert build['ok'] and build['verification_mode']=='lean4'
+    calls=int(run.run('node',oracle/'wasm.mjs',len(names)))
+    report['wasm32']=dict(calls=calls,approved=build['lean_approved'],residual=build['lean_total']-build['lean_approved'])
+    print(report['wasm32'],flush=True)
+    if mode in ('all','bench'):
+        compare()
+        report['identities']=identity.compare(run,w,oracle)
+        report['ledger']=ledger.compare(run,w,oracle)
+        report['timestamps']=100000
+        report['audits']=audit.compare(run,w,oracle)
+        report['summaries']=surface.compare(run,w,oracle)
+        print(report['comparisons'],report['summaries'],flush=True)
+    if mode=='bench':
+        import cost
+        cost.measure(w,oracle,report)
+        cost.measure(w,oracle,report,"surface_cases")
+        cost.measure(w,oracle,report,"identity_cases")
+        cost.measure(w,oracle,report,"ledger_cases")
+        cost.measure(w,oracle,report,"append_cases")
+        cost.measure(w,oracle,report,"audit_cases")
+    if mode=='all':
+        report['mutations']=mutations(body,redaction)+surface.mutations(run,batch,body,summary)+identity.mutations(run,batch,body,identifiers)+ledger.mutations(run,batch,body,log)+audit.mutations(run,batch,body,receipts)
+        (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    shutil.rmtree(w)
+
+if __name__=='__main__': main()

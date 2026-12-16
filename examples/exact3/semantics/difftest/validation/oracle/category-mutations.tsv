@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+validation/verdict.lsrk	12	1	!=	==	refused	8	if not flat or dt_compare_project(line)!=0xffffffffffffffff:
+validation/verdict.lsrk	52	1	not dt_census_eq(s: line.tail(8), word: b"ok")	false	refused	8	if not dt_census_eq(s: line.tail(8), word: b"ok"):
+validation/verdict.lsrk	64	1	false	true	refused	9	nc=dt_exp_lines(text:, first: start, stop: end, flat: false, edit spans: comp, count: nc)
+validation/verdict.lsrk	65	1	err!=0	true	refused	9	if err!=0:
+validation/verdict.lsrk	65	1	!=	==	refused	5	if err!=0:
+validation/verdict.lsrk	68	1	dt_exp_diff(text:, a: left.take(nl), b: comp.take(nc), edit info:)	true	refused	8	if dt_exp_diff(text:, a: left.take(nl), b: comp.take(nc), edit info:): return 2
+validation/verdict.lsrk	69	1	runner and dt_exp_diff(text:, a: other.take(nr), b: comp.take(nc), edit info:)	true	refused	9	if runner and dt_exp_diff(text:, a: other.take(nr), b: comp.take(nc), edit info:): return 3
+validation/verdict.lsrk	70	1	!=	==	refused	9	if structure!=0:
+validation/verdict.lsrk	70	1	structure!=0	false	refused	5	if structure!=0:
+validation/verdict.lsrk	96	1	!=	==	refused	6	var suffix=job[2]!=0
+validation/verdict.lsrk	107	1	seen==6 and tag==0x535452554354	true	refused	7	else if seen==6 and tag==0x535452554354: tag=2
+validation/verdict.lsrk	110	1	<	<=	SURVIVED	44	else if seen<6: tag=(tag<<8)|as_u64(c)
+validation/verdict.lsrk	115	1	==	!=	refused	8	else if c==45: suffix=true
+validation/verdict.lsrk	116	1	not suffix	false	refused	8	else if not suffix:
+validation/verdict.lsrk	116	1	not suffix	true	refused	9	else if not suffix:
+validation/verdict.lsrk	116	1	not	(removed)	refused	7	else if not suffix:
+validation/verdict.lsrk	119	1	==	!=	refused	7	else if field==2 and c==32:
+validation/verdict.lsrk	119	1	==	!=	refused	7	else if field==2 and c==32:
+validation/verdict.lsrk	119	1	field==2 and c==32	true	refused	6	else if field==2 and c==32:
+validation/verdict.lsrk	122	1	colon and c==32 and detail==0	true	refused	7	if colon and c==32 and detail==0: detail=seen+1
+validation/verdict.lsrk	123	1	==	!=	refused	6	colon=c==58 and ((field>0 and tag==1) or (field==3 and tag==2))
+validation/verdict.lsrk	123	1	==	!=	refused	9	colon=c==58 and ((field>0 and tag==1) or (field==3 and tag==2))
+validation/verdict.lsrk	133	1	colon	false	refused	7	if colon: job[7]=1
+validation/verdict.lsrk	135	1	field==0	false	refused	8	if field==0:
+validation/verdict.lsrk	135	1	field==0	true	refused	7	if field==0:
+validation/verdict.lsrk	144	1	!=	==	refused	8	if tag!=0:
+validation/verdict.lsrk	158	1	comma	false	refused	7	if comma:
+validation/verdict.lsrk	159	1	false	true	refused	11	comma=false
+validation/verdict.lsrk	160	1	c==32	false	refused	6	if c==32:
+validation/verdict.lsrk	160	1	c==32	true	refused	7	if c==32:
+validation/verdict.lsrk	161	1	word==0	false	refused	9	if word==0:
+validation/verdict.lsrk	171	1	<	<=	refused	6	else if word<2:
+validation/verdict.lsrk	172	1	or	and	refused	8	if c!=32 or word==0:
+validation/verdict.lsrk	172	1	c!=32 or word==0	false	refused	5	if c!=32 or word==0:
+validation/verdict.lsrk	177	1	and	or	refused	6	if comma and word<2:
+validation/verdict.lsrk	190	1	>	>=	refused	10	if job[1]>as_u64(s.len):
+validation/verdict.lsrk	190	1	job[1]>as_u64(s.len)	true	refused	8	if job[1]>as_u64(s.len):
+validation/verdict.lsrk	195	1	==	!=	refused	7	if job[0]==2: return dt_lower_copy(s: body, pos:, edit dst:)
+validation/verdict.lsrk	198	1	!=	==	refused	5	var quoted=job[2]!=0
+validation/verdict.lsrk	215	1	and	or	refused	6	requires job.len>=8 and dst.len>=8

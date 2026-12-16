@@ -1,1 +1,2 @@
 number
+../kernel/style/vendor/kernel/schema/common

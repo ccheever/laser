@@ -130,12 +130,11 @@ coverage is claimed.
 
 ## Earlier F9 · Scaling gaps
 
-Entry index inserts and deletes shift a sorted slice. Sparse pixel
-IDs can require a scan per lookup. Row pairing still compares candidates
-linearly, and a callback completion restarts the pairing traversal.
-These three files remain partial. The index and placement fixtures
-check results and the pair replay checks work counts. None establishes
-Rust's asymptotic cost.
+Entry index inserts and deletes shift a sorted slice. Row pairing still
+compares candidates linearly, and a callback completion restarts the
+pairing traversal. Both files remain partial. The index fixtures check
+results and the pair replay checks work counts. The sparse grid follow-up
+below replaces the repeated scans that originally limited pixel_grid.
 
 ## Earlier F10 and later G1 · Work in Rust
 
@@ -149,7 +148,7 @@ K coverage claim. The original JSON reader remains under build.rs.
 
 ## Coverage
 
-Of 46 files, six are complete, five replayed, 17 partial and 18
+Of 46 files, seven are complete, five replayed, 16 partial and 18
 untouched. Rung 2 applies to the stated portions of 28 files. The
 remaining 18 have no rung. See coverage.csv for individual scopes and
 evidence.json for the run, including failed integration targets.
@@ -226,3 +225,50 @@ files retain the Update 5 sample and pin documented in README.md.
 The replay gate now requires a successful version 2 JSON report with
 the complete joined path, every named vector and only passed tests.
 Lean approval totals come from each actual verification run.
+
+### Verification before further porting
+
+The first Update 7 run stopped when a mutation searched for a former
+linear lookup expression. I retargeted the same equality fault to the
+new helper and checked the targets before restarting the full gate.
+The repeated check passed 73 three-arm tests and 68 Wasm tests.
+All 3,033 Rust records matched across 28 groups. Each target certified
+1,789 of 3,037 sites. The check rejected 127 fixed faults and 50
+skipped bindings. The 35-call integration audit passed, including
+41 forwarding controls. The five Update 6 Cargo failures recurred,
+with 180 passed, five failed and five ignored. check.sh exited 101.
+
+## Follow-up · PixelGrid
+
+The sorted index now belongs to K. It compacts retained origins,
+incorporates new IDs, moves keys and origin triples together, links the
+validated snapshot and resolves frame parents by binary search. The
+adapter lends buffers and enumerates the snapshot. The K update reads
+the full forest. It has no performance claim for small dirty sets.
+
+The direct comparison exercises 12 updates and 86,052 frames at three
+sparse sizes in addition to the prior dense and recorded cases.
+The initial sweep accepted dropping the unindexed-loan path. A new
+K test supplies that loan in unsorted order before removing an interior
+key. It checks sorted slots, reuse, absent parents and the full u32
+range. The repeated sweep rejected all eight edits. The fixed suite
+also changes the import guard, search direction and heap child choice.
+
+Together the samples for the current files comprise 100 retained
+Update 5 changes and 24 Update 7 changes. Tests reject 119. The five
+equivalents comprise the earlier symbol test and the four stack entries
+explained in mutation-survivors.tsv.
+
+### Final verification after PixelGrid
+
+The relocated run passed all 74 tests on three arms and 69 Wasm tests.
+The check rejected 130 fixed mutations and 50 skipped bindings. Native
+and Wasm verification each certified 1,816 of 3,087 sites. All 28 packet
+hashes matched the audit run. All 20 original test sources matched the
+reference. The native archive and production Wasm were byte-identical
+to a separate build with no Rust tree configured.
+
+The call audit observed all 35 required symbols. Cargo passed 180 tests,
+failed five and ignored five. The AppKit and Swift Switch expectations,
+painted hidden pixels and two iOS configuration checks still fail.
+The full check retains exit 101 and grants no integrated rung.

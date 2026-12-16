@@ -72,10 +72,16 @@ pub fn web_active_build_payload(mode, step: u32, edit dst: Slice[u8]) -> i64:
 	return pos
 
 @export_abi
-pub fn web_active_build_error(code: i64, edit dst: Slice[u8]) -> i64:
+pub fn web_active_build_error(code: i64, io: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	if code==-12: return web_events_copy(s: b"compile Markdown", edit dst:)
-	if code==-13: return web_events_copy(s: b"compile reader", edit dst:)
+	if code==-12 or code==-13:
+		var pos: i64=0
+		if code==-12:
+			pos=web_events_copy(s: b"compile Markdown: ", edit dst:)
+		else:
+			pos=web_events_copy(s: b"compile reader: ", edit dst:)
+		let _=web_events_put(edit dst:, edit pos:, s: io)
+		return pos
 	if code==-22: return web_events_copy(s: b"Install the workspace wasm32-unknown-unknown target", edit dst:)
-	if code==-23: return web_events_copy(s: b"compile reader did not succeed", edit dst:)
+	if code==-23: return web_events_copy(s: b"assertion failed: compile().args([\"--crate-type=cdylib\", \"src/live_reader.rs\",\n                                    \"--extern\"]).arg(format!(\"exact_markdown={}\",\n                            library.display())).arg(\"-o\").arg(out.join(\"reader.wasm\")).status().expect(\"compile reader\").success()", edit dst:)
 	return web_events_copy(s: b"reader build failed", edit dst:)

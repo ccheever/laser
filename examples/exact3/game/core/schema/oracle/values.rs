@@ -56,7 +56,8 @@ fn emit(
     let mut w = data::Writer::new();
     shape.encode(&mut w);
     let mut caps = vec![];
-    capacities(&shape, &mut caps);
+    // The pinned row vectors predate the graph and only transport capacities.
+    shape_marks(&shape, &mut caps, false);
     let caps = caps
         .iter()
         .map(u32::to_string)

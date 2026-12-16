@@ -1,0 +1,7 @@
+file	line	column	was	became	first_failing_test
+examples.lsrk	160	19	or	and	laser_test_g2_pageassets_0
+examples.lsrk	160	35	or	and	laser_test_g2_pageassets_0
+layers.lsrk	45	10	and	or	laser_test_g2_absent_shelf
+layers.lsrk	179	5	(flip&1)!=0	true	laser_test_g2_absent_shelf
+particle_report.lsrk	34	33	>=	>	laser_test_g2_frame_style
+text.lsrk	28	10	<	<=	laser_test_g2_layout_48

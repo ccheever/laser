@@ -35,6 +35,8 @@ cascade css
 cascade_rows css
 wire css
 sources plan
+sort plan
+walk plan
 commit export
 app_design seams
 admission seams

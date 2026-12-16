@@ -9,6 +9,7 @@ import tempfile
 
 sys.path.append(str(Path(__file__).resolve().parents[2]/'oracle'))
 from test_report import checked
+from sweeps import sweep
 import harvest
 import replay
 from stage import production
@@ -184,14 +185,7 @@ def check(build, unit, portable):
     count = int(sp.check_output(['node','../oracle/wasm.js',wasm]))
     assert count==result['passed']
     stats.update(tests=count,arms=result['arms'],wasm=count,refused=[])
-    for before,after in faults[unit]:
-        assert before in text
-        src.write_text(text.replace(before,after,1)+'\n'+tests)
-        trial=sp.run([laser,'test',src,'--json'],capture_output=True,timeout=3600)
-        if trial.returncode!=1 or not trial.stdout:
-            raise RuntimeError((before,after,trial.stderr[:500],trial.stderr[-1500:]))
-        checked(json.loads(trial.stdout),src,fault=True)
-        stats['refused'].append([before,after])
+    stats['refused'] = sweep('compare', unit, src, faults[unit], first=True)
     print(unit, count, 'tests per arm and Wasm,',len(stats['refused']),'faults rejected',flush=True)
     return stats
 

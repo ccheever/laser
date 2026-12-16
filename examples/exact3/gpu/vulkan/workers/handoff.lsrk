@@ -1,0 +1,67 @@
+from "shared.lsrk" import GvError
+from "native_result.lsrk" import GvNativeOutcome, gv_native_error, gv_native_outcome
+from "prepared.lsrk" import GvPreparedJob, gv_prepared_finish
+
+// Reserve before entering the driver. Unlike the in-flight log, a
+// successful product lives until the consumer takes it or drops it.
+record GvWorkersProduct:
+	job: GvPreparedJob
+	answer: GvNativeOutcome
+	warm: u32
+	published: u32
+
+fn gv_workers_product(edit products: Arena[GvWorkersProduct], job: GvPreparedJob, warm: u32) -> bool:
+	let answer=gv_native_outcome(point: 14, e: gv_native_error(kind: 2, native: 0, a: 0, b: 0), n: 0)
+	return products.push(GvWorkersProduct(job:, answer:, warm:, published: 0))
+
+fn gv_workers_lookup(products: Arena[GvWorkersProduct], ticket: u64) -> u32:
+	facets fuel
+	for i in 0..<products.len:
+		let row=products.at(i)
+		if row.job.ticket==ticket: return i
+	return products.len
+
+// Preserve the native result across unlocked destruction of partial
+// pipelines. Neither a stale reply nor a second reply can change it.
+fn gv_workers_reply(edit products: Arena[GvWorkersProduct], ticket, made: u64, code: i32) -> i64:
+	facets fuel
+	let i=gv_workers_lookup(products:, ticket:)
+	if i==products.len: return 4294967296
+	var row=products.at(i)
+	var job=row.job
+	if not gv_prepared_finish(edit row: job, ticket:, made:, result: code): return 4294967296
+	row.job=job
+	row.answer=gv_native_outcome(point: 14, e: gv_native_error(kind: 2, native: code, a: 0, b: 0), n: 0)
+	products[i]=row
+	return as_i64(row.answer.error.native)
+
+fn gv_workers_forget(edit products: Arena[GvWorkersProduct], index: u32) -> bool:
+	if index>=products.len: return false
+	products[index]=products.at(products.len-1)
+	products.pop()
+	return true
+
+fn gv_workers_publish(edit products: Arena[GvWorkersProduct], index: u32) -> bool:
+	if index>=products.len: return false
+	var row=products.at(index)
+	if row.job.finished==0 or row.published!=0: return false
+	if row.answer.error.native!=0: return gv_workers_forget(edit products:, index:)
+	row.published=1
+	products[index]=row
+	return true
+
+fn gv_workers_claim(edit products: Arena[GvWorkersProduct], ticket: u64, edit q: Slice[u64]) -> u64:
+	facets fuel
+	if q.len<6: return 0
+	let i=gv_workers_lookup(products:, ticket:)
+	if i==products.len: return 0
+	let row=products.at(i)
+	if row.published==0: return 0
+	q[0]=10
+	q[1]=as_u64(row.warm)
+	q[2]=0
+	q[3]=0
+	q[4]=0
+	q[5]=0
+	let _=gv_workers_forget(edit products:, index: i)
+	return row.job.made

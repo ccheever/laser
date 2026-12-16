@@ -1,0 +1,26 @@
+{
+  "source": "04ec24d992",
+  "entry": "./check.sh build-inputs",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "rust_sources": 0,
+  "unset": [
+    "RUST_TREE",
+    "LANE_ROOT",
+    "EXACT3_BASE",
+    "KPORT"
+  ],
+  "clean_cache": true,
+  "matched": {
+    "ct.lsrk": "a8bfc91b1f397af0822c73486d779b023ab12570b92fc0eb71af8f74c0b90d7d",
+    "libjoined.a": "2756a7f58cc3d2eef8660184f7b40610061e8a1c2b969e6d3129b03779d2143c",
+    "ct.wasm": "a5a8495995822d0c9f5418e954c1a836aa60f78bcdf94fe2c72c8eb023e36a98",
+    "combined/ct.rs": "cba72c82609919635bc587aa38f64b8478a98da25859bf53d09dd92393c0a45f"
+  },
+  "builds": [
+    "Joined native ['algebra', 'lead', 'events', 'routes', 'collections', 'data', 'checks', 'calls', 'patterns', 'components', 'facts', 'holes', 'driver'] {'approved': 8827, 'residual': 7597}",
+    "Joined wasm32 ['algebra', 'lead', 'events', 'routes', 'collections', 'data', 'checks', 'calls', 'patterns', 'components', 'facts', 'holes', 'driver'] {'approved': 8827, 'residual': 7597}",
+    "Expansion API [] {'approved': 1, 'residual': 0}",
+    "Expansion API ['--target=wasm32'] {'approved': 1, 'residual': 0}"
+  ]
+}

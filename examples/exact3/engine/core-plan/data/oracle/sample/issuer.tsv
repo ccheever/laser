@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+data.lsrk	51	1	at%4==0	false	refused	12	if at%4==0: return ((at/4)<<32)|1
+data.lsrk	79	1	boot	true	refused	11	if boot: return effects
+data.lsrk	104	1	query==3	true	refused	6	if query==3: return (select&524288)!=0
+data.lsrk	127	1	not attempted	false	refused	13	if not attempted: return 2
+data.lsrk	134	1	not data or not state or not valid	false	SURVIVED	12	if not data or not state or not valid: return 0
+data.lsrk	162	1	!=	==	refused	9	if not total and at!=last: return 1
+data.lsrk	162	1	not total and at!=last	false	refused	9	if not total and at!=last: return 1
+data.lsrk	214	1	<	<=	refused	1	for i in 0..<resources:

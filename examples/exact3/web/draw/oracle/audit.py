@@ -2,9 +2,9 @@ from pathlib import Path as P
 import os,subprocess,csv
 
 groups={'selection':'diff','wasm':'module','module':'module','assets':'emit,runtime',
-        'carrier':'emit','projection':'children,request','effects':'children,request,path','bytes':'turn',
+        'carrier':'emit,assets','projection':'children,request','effects':'children,request,path','bytes':'turn',
         'turn':'turn','form':'layout','layout':'layout','writers':'pack',
-        'signature':'diff','difference':'diff'}
+        'signature':'diff','difference':'diff','manifest':'manifest','publish':'input,assets'}
 
 def limit(f):
     return 4 if f in ('signature','effects') else 3
@@ -13,7 +13,7 @@ def audit(work,f):
     path=work/(f+'.tsv')
     cmd=['kmutate',f+'.lsrk','--root','.','--run','./check.sh replay','--max',str(limit(f)),'--out',str(path)]
     print(' '.join(cmd),flush=True)
-    env=dict(os.environ,DRAW_BASE=str(P('../../base/snapshot').resolve()),DRAW_SUBSET=groups[f],DRAW_TYPES=str(P('../types.lsrk').resolve()))
+    env=dict(os.environ,DRAW_BASE=str(P('../../base/snapshot').resolve()),DRAW_SUBSET=groups[f],DRAW_TYPES=str(P('../types.lsrk').resolve()),DRAW_SHARED=str(P('../shared').resolve()))
     p=subprocess.run(cmd,env=env)
     if not path.exists(): raise RuntimeError(f+' audit failed')
     if p.returncode and 'SURVIVED' not in path.read_text(): raise RuntimeError(f+' audit failed')

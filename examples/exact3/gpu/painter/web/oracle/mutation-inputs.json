@@ -1,0 +1,32 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "seed": 1,
+  "refused_and_total": {
+    "painter": [
+      8,
+      8
+    ]
+  },
+  "retained": true,
+  "sha256": {
+    "game/web/store/oracle/audit.py": "0f2b220f09bd6805175f842cd876db60bb6de38ba60c63d98479e0126a1d1baf",
+    "game/web/store/oracle/replay.mjs": "a3036dc6ba68d2b30906a0847e75e2340d67c9430f79ab05183f3a5db4dae9f8",
+    "game/web/store/oracle/run.py": "b0a5da23d329ada92220799126bda202e10a06da218cc775c0248c53c28fff00",
+    "game/web/store/oracle/timing.rs": "d47eeb92717894f97551e3e3a43349552744555506f07668807e7ae1a1461d11",
+    "gpu/painter/web/check.sh": "143057346e7dd639f0770bda9107e7b70c0303772233d2025e0c6fed1b93c21d",
+    "gpu/painter/web/oracle/adapter/lib.rs": "a07c7c595016ddd738193d1ca107f41c379993825cf6e0ae3343a4cf26a9d37a",
+    "gpu/painter/web/oracle/bench.rs": "25872ea6032ba2115a7c2b65c40c31323e3fd6d3edcb9a3d28235bfb3ea4a08b",
+    "gpu/painter/web/oracle/browser.mjs": "9636e20ebdf3036ad343e568152c05d14b1a5ca783101c2c9cb66b0737e97964",
+    "gpu/painter/web/oracle/config.py": "8d62dc579d15f75dbd732a9d992eff20c777ecfd5908c9ccf3221334e30bd674",
+    "gpu/painter/web/oracle/harvest.rs": "e6eef7bb839b16e5e10a2a500f9ce963918d23f3ed183ed902ed97a48fcb7026",
+    "gpu/painter/web/oracle/mutations.tsv": "0da6a4dc8509d2077f99c83d6825e8eeb293f84ad0758b29b821505ff9dfc232",
+    "gpu/painter/web/oracle/vectors.lsrk": "2f0bedfd6c024d5c07fc63b9a1d93afd29d689269448e372a89555db0e0fbd76",
+    "gpu/painter/web/painter.lsrk": "5c2322921c628d96af1be20765c211811c81534aa1c47c786b465ac69f2d9557",
+    "gpu/painter/web/vendor/painter/encode.lsrk": "49cdc4789006a589585b1355b684f7571f0ac19cc614afd8439c9dc02081ee55",
+    "gpu/painter/web/vendor/painter/gpu.lsrk": "dec4d54f4354c9eac73777421cd24c5a870412411cb68a51e18e879552d1834a",
+    "gpu/painter/web/vendor/painter/resources.lsrk": "a9d44a12d169e5a0df50626e1196f988af7692ecbb3af4aca5a58aba2af761fc",
+    "gpu/painter/web/vendor/painter/shaders.lsrk": "04760e9c30d6be5afb37b871efddfeb08c4dfc0638898af5867d0103f61ab0c8"
+  },
+  "fingerprint": "8efb86e3c94c40ff31506af7ff9696100b46b3276df7b4e7ee0b4aa2740b1c81"
+}

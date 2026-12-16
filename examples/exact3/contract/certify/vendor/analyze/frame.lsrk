@@ -2,18 +2,26 @@ fn ca_is_isolated(x: Slice[u8], fp: u32) -> bool:
 	facets no_gc, fuel
 	return ca_first(x:, root: fp, tag: CA_SHARED)==0
 
-fn ca_subset(x: Slice[u8], c,from,to: u32) -> bool:
+// The read and owned rows come from ordered sets. Advance each cursor
+// only forward. In particular never restart the owner's list for a read.
+fn ca_subset(x: Slice[u8], c,reads: u32) -> bool:
 	facets no_gc, fuel
-	var i=ca_child(x:, i: 1)
-	while i!=0:
-		if ca_tag(x:, i:)==from and ca_find(x:, root: c, tag: to, key: i)==0: return false
-		i=ca_next(x:, i:)
+	var read=reads
+	var own=ca_child(x:, i: c)
+	while ca_tag(x:, i: read)==CA_READ:
+		if ca_tag(x:, i: own)!=CA_OWN: return false
+		if ca_same(x:, a: read, b: own):
+			read=ca_next(x:, i: read)
+		else if ca_before(x:, a: read, b: own):
+			return false
+		own=ca_next(x:, i: own)
 	return true
 
 fn ca_check_locality(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var p: u32=0
-	if ca_first(x:, root: 1, tag: CA_READ)==0:
+	let reads=ca_first(x:, root: 1, tag: CA_READ)
+	if reads==0:
 		p=ca_byte(edit d:, p:, v: 0)
 		p=ca_text(edit d:, p:, s: b"property reads no component-owned slot")
 		p=ca_byte(edit d:, p:, v: 0)
@@ -22,7 +30,7 @@ fn ca_check_locality(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32
 	var last: u32=0
 	var i=ca_child(x:, i: 1)
 	while i!=0:
-		if ca_tag(x:, i:)==CA_FP and ca_is_isolated(x:, fp: i) and ca_subset(x:, c: i, from: CA_READ, to: CA_OWN):
+		if ca_tag(x:, i:)==CA_FP and ca_is_isolated(x:, fp: i) and ca_subset(x:, c: i, reads:):
 			matches+=1
 			last=i
 		w[i]=last
@@ -45,9 +53,7 @@ fn ca_check_locality(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32
 			if not first:
 				p=ca_text(edit d:, p:, s: b", ")
 			first=false
-			p=ca_byte(edit d:, p:, v: 34)
-			p=ca_name(edit d:, p:, x:, i:)
-			p=ca_byte(edit d:, p:, v: 34)
+			p=ca_quote(x:, i:, edit d:, pos: p)
 		i=ca_next(x:, i:)
 	if matches==0:
 		p=ca_text(edit d:, p:, s: b"} spans multiple components or shared state")
@@ -57,7 +63,46 @@ fn ca_check_locality(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32
 		p=ca_byte(edit d:, p:, v: 0)
 	return p
 
-fn ca_check_only_writes(x: Slice[u8], edit d: Slice[u8]) -> u32:
+// Preserve Some("") and empty chain members separately from None/end.
+fn ca_member_name(edit d: Slice[u8], p: u32, x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	if ca_len(x:, i:)==0: return ca_byte(edit d:, p:, v: 253)
+	return ca_name(edit d:, p:, x:, i:)
+
+// Writes are unique and already ordered by the source map. Keep a
+// dense index of (row, allowed) pairs, two words per 25+ byte row.
+// The allow slice can contain duplicates and can arrive in any order.
+fn ca_first_forbidden(x: Slice[u8], fp: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	var i=ca_child(x:, i: fp)
+	while i!=0:
+		if ca_tag(x:, i:)==CA_WRITE:
+			w[2*count]=i
+			w[2*count+1]=0
+			count+=1
+		i=ca_next(x:, i:)
+	i=ca_child(x:, i: 1)
+	while i!=0:
+		if ca_tag(x:, i:)==CA_ALLOW:
+			var lo: u32=0
+			var hi=count
+			while lo<hi:
+				let mid=lo+(hi-lo)/2
+				let row=w[2*mid]
+				if ca_same(x:, a: row, b: i):
+					w[2*mid+1]=1
+					break
+				if ca_before(x:, a: row, b: i):
+					lo=mid+1
+				else:
+					hi=mid
+		i=ca_next(x:, i:)
+	for k in 0..<count:
+		if w[2*k+1]==0: return w[2*k]
+	return 0
+
+fn ca_check_only_writes(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var p: u32=0
 	let kind=ca_child(x:, i: 1)
@@ -67,7 +112,7 @@ fn ca_check_only_writes(x: Slice[u8], edit d: Slice[u8]) -> u32:
 		if fp==0:
 			p=ca_byte(edit d:, p:, v: 0)
 			p=ca_byte(edit d:, p:, v: 0)
-			p=ca_name(edit d:, p:, x:, i: kind)
+			p=ca_member_name(edit d:, p:, x:, i: kind)
 			p=ca_byte(edit d:, p:, v: 0)
 			p=ca_byte(edit d:, p:, v: 0)
 			p=ca_text(edit d:, p:, s: b"unknown action `")
@@ -90,37 +135,35 @@ fn ca_check_only_writes(x: Slice[u8], edit d: Slice[u8]) -> u32:
 		p=ca_name(edit d:, p:, x:, i: reason)
 		p=ca_byte(edit d:, p:, v: 0)
 		return p
-	var i=ca_child(x:, i: fp)
-	while i!=0:
-		if ca_tag(x:, i:)==CA_WRITE and ca_find(x:, root: 1, tag: CA_ALLOW, key: i)==0:
+	var i=ca_first_forbidden(x:, fp:, edit w:)
+	if i!=0:
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_member_name(edit d:, p:, x:, i:)
+		p=ca_byte(edit d:, p:, v: 0)
+		var j=ca_child(x:, i:)
+		while j!=0:
+			p=ca_member_name(edit d:, p:, x:, i: j)
 			p=ca_byte(edit d:, p:, v: 0)
-			p=ca_name(edit d:, p:, x:, i:)
-			p=ca_byte(edit d:, p:, v: 0)
-			var j=ca_child(x:, i:)
-			while j!=0:
-				p=ca_name(edit d:, p:, x:, i: j)
-				p=ca_byte(edit d:, p:, v: 0)
-				j=ca_next(x:, i: j)
-			p=ca_byte(edit d:, p:, v: 0)
-			p=ca_text(edit d:, p:, s: b"static footprint writes `")
-			p=ca_name(edit d:, p:, x:, i:)
-			p=ca_text(edit d:, p:, s: b"` outside allowlist via ")
-			j=ca_child(x:, i:)
-			while j!=0:
-				p=ca_name(edit d:, p:, x:, i: j)
-				j=ca_next(x:, i: j)
-				if j!=0:
-					p=ca_text(edit d:, p:, s: b" -> ")
-			p=ca_byte(edit d:, p:, v: 0)
-			return p
-		i=ca_next(x:, i:)
+			j=ca_next(x:, i: j)
+		p=ca_byte(edit d:, p:, v: 0)
+		p=ca_text(edit d:, p:, s: b"static footprint writes `")
+		p=ca_name(edit d:, p:, x:, i:)
+		p=ca_text(edit d:, p:, s: b"` outside allowlist via ")
+		j=ca_child(x:, i:)
+		while j!=0:
+			p=ca_name(edit d:, p:, x:, i: j)
+			j=ca_next(x:, i: j)
+			if j!=0:
+				p=ca_text(edit d:, p:, s: b" -> ")
+		p=ca_byte(edit d:, p:, v: 0)
+		return p
 	p=ca_byte(edit d:, p:, v: 1)
 	p=ca_word(edit d:, p:, v: ca_line(x:, i: fp))
 	p=ca_word(edit d:, p:, v: ca_col(x:, i: fp))
 	i=ca_child(x:, i: fp)
 	while i!=0:
 		if ca_tag(x:, i:)==CA_WRITE:
-			p=ca_name(edit d:, p:, x:, i:)
+			p=ca_member_name(edit d:, p:, x:, i:)
 			p=ca_byte(edit d:, p:, v: 0)
 		i=ca_next(x:, i:)
 	p=ca_byte(edit d:, p:, v: 0)

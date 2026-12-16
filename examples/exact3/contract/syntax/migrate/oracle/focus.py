@@ -12,7 +12,7 @@ for piece in pieces[1:]:
     names[name]=piece.replace('@export_abi','')
 keep=set()
 todo=[key for key in names if key.startswith('test_cs_')]
-roots=['cs_is_retired','cs_is_slate_legacy','cs_apply_edits','cs_retired_edits','cs_migrate']
+roots=['cs_is_retired','cs_is_slate_legacy','cs_apply_edits','cs_retired_edits','cs_migrate','cs_mg_press']
 if abi:todo=roots.copy()
 while todo:
     name=todo.pop()

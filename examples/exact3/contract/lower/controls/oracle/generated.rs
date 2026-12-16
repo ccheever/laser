@@ -1,8 +1,13 @@
 use crate::*;
+use cl_ffi::ffi;
 use contract_syntax::{Attr, Expr, Node, Span};
 use exact_kernel_style::NodeType;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
-use cl_ffi::ffi;
+mod windows {
+    use crate::controls_wire::text;
+    include!("controls_windows.rs");
+}
+static WINDOW_CASES: AtomicUsize = AtomicUsize::new(0);
 const SEED: u64 = 0x541dec15;
 const SAMPLES: usize = 1_000_000;
 static COUNTS: [AtomicUsize; 41] = [const { AtomicUsize::new(0) }; 41];
@@ -86,7 +91,8 @@ fn batch(r: &mut Rng, range: std::ops::Range<usize>) {
             "", " ", "\n", "\t", "\u{85}", "\u{a0}", "\u{3000}", "\r\n", "\0",
         ]);
         let x = r.pick(&[
-            "", "*", "/", "\0", "Ａ", "z", "é", "🎶", "a+b.c_-", "A", "9", "\u{200b}", ws,
+            "", "*", "/", "\0", "Ａ", "z", "é", "🎶", "\x7f", "\u{80}", "\u{9f}", "`", "a+b.c_-",
+            "A", "9", "\u{200b}", ws,
         ]);
         let word = format!(
             "{}{}{}",
@@ -100,6 +106,21 @@ fn batch(r: &mut Rng, range: std::ops::Range<usize>) {
             r.pick(&["", "", ws, "video/*", x])
         );
         public(list.as_bytes());
+        // Exercise the production adapter with eight-byte loans, including
+        // UTF-8 boundaries and empty items on either side of delimiters.
+        let long = format!("{list}{ws},  VIDEO/{x}{ws}A, , B{ws}");
+        assert_eq!(
+            windows::tokens(&long),
+            controls::accept_tokens(&long),
+            "seed={SEED} input={i} list={long:?}"
+        );
+        let media = format!("video/{word}{x}az");
+        assert_eq!(
+            windows::media(&media),
+            controls::media_accept(&media),
+            "seed={SEED} input={i} token={media:?}"
+        );
+        WINDOW_CASES.fetch_add(1, Relaxed);
         let mut attrs = vec![attr("type", "file", 2), attr("accept", &list, 3)];
         if i % 7 == 0 {
             attrs.push(attr("capture", x, 4));
@@ -154,7 +175,7 @@ fn batch(r: &mut Rng, range: std::ops::Range<usize>) {
             r.pick(&["", "Shift+", "Meta+", "Control+", "Alt+"]),
             r.pick(&[
                 "W", "B", ";", "/", "F01", "F35", "F36", "Space", "Escape", "Tab", "none", "+",
-                "3", x
+                "3", "`", "]", x
             ]),
             r.pick(&["", "", "", " close-window=none", ws])
         );
@@ -243,6 +264,10 @@ pub fn run() {
     for start in (0..SAMPLES).step_by(2000) {
         batch(&mut r, start..SAMPLES.min(start + 2000));
     }
+    let windows = WINDOW_CASES.load(Relaxed);
+    assert!(windows >= SAMPLES);
+    println!("segmented_lists={windows}");
+    println!("segmented_media={windows}");
     for op in [1, 2, 3, 11, 17, 27, 35, 39, 40] {
         let count = COUNTS[op].load(Relaxed);
         println!("op{op}={count}");

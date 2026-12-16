@@ -1,0 +1,10 @@
+// shared_declaration_lookup_finds_both_web_instances needs an open web
+// publication and two different sites for badge.contract line 5.
+pub fn web_lookup_ready(opened: bool, sites: Slice[u64]) -> bool:
+	return opened and sites.len==2 and sites[0]!=sites[1]
+
+pub fn test_web_lookup_ready() -> bool:
+	var sites: FixedArray[u64, 2]=fixed_new()
+	sites[1]=1
+	if web_lookup_ready(opened: false, sites: sites.as_slice()): return false
+	return web_lookup_ready(opened: true, sites: sites.as_slice())

@@ -10,8 +10,10 @@
     for (p,v) in projected.iter().zip(visits) {
         packet.extend([p.visit_id,p.route.into(),p.presented_stack.into(),p.order.into(),
             p.column.into(),p.modal_group.unwrap_or_default(),p.presentation as u64,p.modal_group.is_some() as u64]);
-        entries.lengths.push(v.url.len() as u32);
-        entries.pool.extend_from_slice(v.url.as_bytes());
+        entries.rows.urls.push(ce_bindings::CeSpan{
+            first:entries.rows.text.len().try_into().unwrap(),
+            count:v.url.len().try_into().unwrap()});
+        entries.rows.text.push_str(&v.url);
     }
     if !plan.route_splits.is_empty() {
         let (x,w,rtl,ph)=outlet_geometry(session,geom.width_px);
@@ -21,7 +23,11 @@
         }
     }
     let inspectors=plan.route_inspectors.iter().map(|r|r.route.0).collect::<Vec<_>>();
-    entries.visits.resize(projected.len()+1,Default::default());
+    entries.rows.visits.resize(projected.len()+1,Default::default());
     assert!(ce_bindings::ce_routes_index(cfg!(exact_native),&packet,&inspectors,
-        &mut vec![0;projected.len()],&mut entries.visits,&mut entries.state).unwrap());
-    entries.visits.truncate(entries.state[0] as usize);
+        &mut vec![0;projected.len()],&mut entries.rows.visits,&mut entries.state).unwrap());
+    entries.rows.visits.truncate(entries.state[0] as usize);
+    let rows=&mut entries.rows;
+    rows.spans.resize(rows.visits.len(),Default::default());
+    assert!(ce_bindings::ce_routes_publication(&rows.visits,&entries.state,&rows.urls,
+        rows.text.len().try_into().unwrap(),&mut rows.spans).unwrap());

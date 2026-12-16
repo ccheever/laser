@@ -189,6 +189,9 @@ def check():
         ('lookup','if error==1:', 'if error==2:'),
         ('overlay','entries[b*2+1]=text','entries[b*2+1]=key'),
         ('reuse','parses:, file:, strings:, mapped: mapped==1','parses: true, file:, strings:, mapped: mapped==1'),
+        ('checked_root','authored:, expanded:, types:): return false','authored: 0, expanded:, types:): return false'),
+        ('checked_borrow','if not ok: return false\n\tcapture=trial','if ok: return false\n\tcapture=trial'),
+        ('kept_slot','if writable: return slot','if writable: return CLI_SESSION_NONE'),
         ('stale','req.generation!=reply.generation','req.generation==reply.generation'),
         ('cache','table[old+5]<=table[2]', 'table[old+5]<table[2]'),
     ]

@@ -1,0 +1,28 @@
+pub fn test_web_css_assets_idle() -> bool:
+	facets fuel
+	let flat=b"\x01\x00\x00\x00x\x01\x00\x00\x00\xff"
+	var files: FixedArray[u8, 10]=fixed_new()
+	var hashes: FixedArray[u8, 10]=fixed_new()
+	var sizes: FixedArray[u32, 2]=fixed_new()
+	if web_css_motion_request(0)!=0 or web_css_motion_request(1)!=0 or web_css_motion_request(3)!=1 or web_css_motion_request(7)!=2: return false
+	if web_css_motion_publish(flags: 2, wasm: b"", assets: flat, inputs: flat, edit files: files.as_mut_slice(), edit hashes: hashes.as_mut_slice(), edit sizes: sizes.as_mut_slice())!= -3: return false
+	if web_css_motion_publish(flags: 1, wasm: b"", assets: flat, inputs: flat, edit files: files.as_mut_slice(), edit hashes: hashes.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=0: return false
+	if sizes[0]!=10 or sizes[1]!=10 or not files.as_slice().eq_at(0,flat) or not hashes.as_slice().eq_at(0,flat): return false
+	if web_css_motion_publish(flags: 1, wasm: b"", assets: b"", inputs: b"\x00", edit files: files.as_mut_slice(), edit hashes: hashes.as_mut_slice(), edit sizes: sizes.as_mut_slice())!= -3: return false
+	return web_css_motion_publish(flags: 3, wasm: b"", assets: flat, inputs: flat, edit files: files.as_mut_slice(), edit hashes: hashes.as_mut_slice(), edit sizes: sizes.as_mut_slice())== -1
+
+fn web_css_test_assets(flags: u32, js, digest: Slice[u8]) -> bool:
+	facets fuel
+	let prior=b"\x0b\x00\x00\x00motion.wasm\x01\x00\x00\x00?\x01\x00\x00\x00x\x00\x00\x00\x00"
+	let key=b"\x0c\x00\x00\x00\x00motion.wasm\x20\x00\x00\x00"
+	let name=b"\x10\x00\x00\x00exact-motion.mjs"
+	let suffix=b"\x0b\x00\x00\x00motion.wasm\x03\x00\x00\x00abc\x01\x00\x00\x00x\x00\x00\x00\x00"
+	let n=name.len+4+js.len+suffix.len
+	var files: FixedArray[u8, 32768]=fixed_new()
+	var hashes: FixedArray[u8, 52]=fixed_new()
+	var sizes: FixedArray[u32, 2]=fixed_new()
+	if web_css_motion_publish(flags:, wasm: b"abc", assets: prior, inputs: b"", edit files: files.as_mut_slice().take_mut(n), edit hashes: hashes.as_mut_slice().take_mut(51), edit sizes: sizes.as_mut_slice())!= -1: return false
+	if web_css_motion_publish(flags:, wasm: b"abc", assets: prior, inputs: b"", edit files: files.as_mut_slice().take_mut(n), edit hashes: hashes.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=0: return false
+	if sizes[0]!=n or sizes[1]!=52 or not hashes.as_slice().eq_at(0,key) or not hashes.as_slice().eq_at(key.len,digest): return false
+	if not files.as_slice().eq_at(0,name) or files.as_slice().read_u32_le(name.len)!=js.len: return false
+	return files.as_slice().eq_at(name.len+4,js) and files.as_slice().eq_at(name.len+4+js.len,suffix)

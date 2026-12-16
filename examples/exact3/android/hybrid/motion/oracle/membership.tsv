@@ -1,0 +1,141 @@
+file	line	class	was	became	result	seconds	source
+motion/membership.lsrk	6	3	0	1	refused	8	var lo: u32=0
+motion/membership.lsrk	8	1	lo<hi	false	refused	9	while lo<hi:
+motion/membership.lsrk	8	1	<	<=	refused	94	while lo<hi:
+motion/membership.lsrk	9	2	+	-	refused	11	let mid=lo+(hi-lo)/2
+motion/membership.lsrk	9	2	-	+	refused	12	let mid=lo+(hi-lo)/2
+motion/membership.lsrk	9	3	2	1	refused	6	let mid=lo+(hi-lo)/2
+motion/membership.lsrk	10	1	ids[mid]<id	true	refused	7	if ids[mid]<id: lo=mid+1
+motion/membership.lsrk	10	1	ids[mid]<id	false	refused	11	if ids[mid]<id: lo=mid+1
+motion/membership.lsrk	10	1	<	<=	refused	10	if ids[mid]<id: lo=mid+1
+motion/membership.lsrk	10	2	+	-	refused	91	if ids[mid]<id: lo=mid+1
+motion/membership.lsrk	10	3	1	0	refused	93	if ids[mid]<id: lo=mid+1
+motion/membership.lsrk	17	1	!=	==	refused	8	if lengths.len>events.len or ids.len!=flags.len: return 0
+motion/membership.lsrk	17	1	or	and	refused	9	if lengths.len>events.len or ids.len!=flags.len: return 0
+motion/membership.lsrk	17	1	lengths.len>events.len or ids.len!=flags.len	false	refused	8	if lengths.len>events.len or ids.len!=flags.len: return 0
+motion/membership.lsrk	17	1	lengths.len>events.len or ids.len!=flags.len	true	refused	10	if lengths.len>events.len or ids.len!=flags.len: return 0
+motion/membership.lsrk	17	1	>	>=	refused	7	if lengths.len>events.len or ids.len!=flags.len: return 0
+motion/membership.lsrk	20	1	whole	false	refused	13	if whole:
+motion/membership.lsrk	20	1	whole	true	refused	10	if whole:
+motion/membership.lsrk	21	1	<	<=	refused	1	for i in 0..<ids.len: flags[i]=0
+motion/membership.lsrk	21	3	0	1	refused	9	for i in 0..<ids.len: flags[i]=0
+motion/membership.lsrk	22	1	<	<=	refused	1	for i in 0..<events.len:
+motion/membership.lsrk	24	1	or	and	refused	13	if at==ids.len or ids[at]!=events[i]: return 0
+motion/membership.lsrk	24	1	==	!=	refused	6	if at==ids.len or ids[at]!=events[i]: return 0
+motion/membership.lsrk	24	1	at==ids.len or ids[at]!=events[i]	false	refused	9	if at==ids.len or ids[at]!=events[i]: return 0
+motion/membership.lsrk	24	1	!=	==	refused	10	if at==ids.len or ids[at]!=events[i]: return 0
+motion/membership.lsrk	24	1	at==ids.len or ids[at]!=events[i]	true	refused	7	if at==ids.len or ids[at]!=events[i]: return 0
+motion/membership.lsrk	24	3	0	1	refused	9	if at==ids.len or ids[at]!=events[i]: return 0
+motion/membership.lsrk	25	1	i<lengths.len and lengths[i]!=0	true	refused	8	if i<lengths.len and lengths[i]!=0:
+motion/membership.lsrk	25	1	!=	==	refused	9	if i<lengths.len and lengths[i]!=0:
+motion/membership.lsrk	25	1	i<lengths.len and lengths[i]!=0	false	refused	10	if i<lengths.len and lengths[i]!=0:
+motion/membership.lsrk	25	1	and	or	refused	6	if i<lengths.len and lengths[i]!=0:
+motion/membership.lsrk	25	1	<	<=	refused	9	if i<lengths.len and lengths[i]!=0:
+motion/membership.lsrk	25	3	0	1	refused	9	if i<lengths.len and lengths[i]!=0:
+motion/membership.lsrk	26	2	|	&	refused	9	flags[at]=flags[at]|1
+motion/membership.lsrk	26	3	1	2	refused	10	flags[at]=flags[at]|1
+motion/membership.lsrk	26	3	1	0	refused	12	flags[at]=flags[at]|1
+motion/membership.lsrk	28	1	not whole	true	refused	6	if not whole: flags[at]=2
+motion/membership.lsrk	28	1	not	(removed)	refused	12	if not whole: flags[at]=2
+motion/membership.lsrk	28	1	not whole	false	refused	11	if not whole: flags[at]=2
+motion/membership.lsrk	28	3	2	1	refused	10	if not whole: flags[at]=2
+motion/membership.lsrk	29	1	whole	true	refused	7	if whole: return 2
+motion/membership.lsrk	29	1	whole	false	refused	9	if whole: return 2
+motion/membership.lsrk	29	3	2	1	refused	8	if whole: return 2
+motion/membership.lsrk	30	3	1	2	refused	10	return 1
+motion/membership.lsrk	30	3	1	0	refused	9	return 1
+motion/membership.lsrk	37	1	state.len<3 or counts.len<4	true	refused	9	if state.len<3 or counts.len<4: return 0
+motion/membership.lsrk	37	1	or	and	refused	12	if state.len<3 or counts.len<4: return 0
+motion/membership.lsrk	37	1	<	<=	refused	10	if state.len<3 or counts.len<4: return 0
+motion/membership.lsrk	37	1	<	<=	refused	10	if state.len<3 or counts.len<4: return 0
+motion/membership.lsrk	37	1	state.len<3 or counts.len<4	false	refused	10	if state.len<3 or counts.len<4: return 0
+motion/membership.lsrk	37	3	3	2	refused	10	if state.len<3 or counts.len<4: return 0
+motion/membership.lsrk	37	3	4	5	refused	10	if state.len<3 or counts.len<4: return 0
+motion/membership.lsrk	38	3	0	1	refused	7	let last=state[0]
+motion/membership.lsrk	39	1	last>=10	true	refused	8	if last>=10: return 0
+motion/membership.lsrk	39	1	last>=10	false	refused	9	if last>=10: return 0
+motion/membership.lsrk	39	1	>=	>	refused	10	if last>=10: return 0
+motion/membership.lsrk	39	3	10	11	refused	10	if last>=10: return 0
+motion/membership.lsrk	39	3	10	9	refused	8	if last>=10: return 0
+motion/membership.lsrk	40	1	and	or	refused	10	if last==6 and wrote:
+motion/membership.lsrk	40	1	last==6 and wrote	false	refused	6	if last==6 and wrote:
+motion/membership.lsrk	40	1	==	!=	refused	10	if last==6 and wrote:
+motion/membership.lsrk	40	1	last==6 and wrote	true	refused	8	if last==6 and wrote:
+motion/membership.lsrk	40	3	6	7	refused	9	if last==6 and wrote:
+motion/membership.lsrk	40	3	6	5	refused	8	if last==6 and wrote:
+motion/membership.lsrk	41	1	state[2]>=counts[2]	true	refused	10	if state[2]>=counts[2]: return 0
+motion/membership.lsrk	41	1	state[2]>=counts[2]	false	refused	15	if state[2]>=counts[2]: return 0
+motion/membership.lsrk	41	1	>=	>	refused	10	if state[2]>=counts[2]: return 0
+motion/membership.lsrk	41	3	2	3	refused	10	if state[2]>=counts[2]: return 0
+motion/membership.lsrk	41	3	2	1	refused	9	if state[2]>=counts[2]: return 0
+motion/membership.lsrk	41	3	2	3	refused	10	if state[2]>=counts[2]: return 0
+motion/membership.lsrk	41	3	0	1	refused	10	if state[2]>=counts[2]: return 0
+motion/membership.lsrk	42	3	2	1	refused	9	state[2]+=1
+motion/membership.lsrk	42	3	1	0	refused	11	state[2]+=1
+motion/membership.lsrk	42	3	2	3	refused	9	state[2]+=1
+motion/membership.lsrk	42	3	1	2	refused	9	state[2]+=1
+motion/membership.lsrk	43	2	+	-	refused	5	var op=last+1
+motion/membership.lsrk	43	3	1	2	refused	14	var op=last+1
+motion/membership.lsrk	43	3	1	0	refused	8	var op=last+1
+motion/membership.lsrk	44	1	==	!=	refused	6	if last==2 or last==4 or last==6 or last==9:
+motion/membership.lsrk	44	1	last==2 or last==4 or last==6 or last==9	true	refused	9	if last==2 or last==4 or last==6 or last==9:
+motion/membership.lsrk	44	1	last==2 or last==4 or last==6 or last==9	false	refused	9	if last==2 or last==4 or last==6 or last==9:
+motion/membership.lsrk	44	1	==	!=	refused	11	if last==2 or last==4 or last==6 or last==9:
+motion/membership.lsrk	44	1	==	!=	refused	9	if last==2 or last==4 or last==6 or last==9:
+motion/membership.lsrk	44	1	or	and	refused	10	if last==2 or last==4 or last==6 or last==9:
+motion/membership.lsrk	44	1	or	and	refused	10	if last==2 or last==4 or last==6 or last==9:
+motion/membership.lsrk	44	1	or	and	refused	6	if last==2 or last==4 or last==6 or last==9:
+motion/membership.lsrk	44	1	==	!=	refused	8	if last==2 or last==4 or last==6 or last==9:
+motion/membership.lsrk	44	3	4	5	refused	10	if last==2 or last==4 or last==6 or last==9:
+motion/membership.lsrk	44	3	6	7	refused	6	if last==2 or last==4 or last==6 or last==9:
+motion/membership.lsrk	44	3	2	1	refused	9	if last==2 or last==4 or last==6 or last==9:
+motion/membership.lsrk	44	3	9	8	refused	7	if last==2 or last==4 or last==6 or last==9:
+motion/membership.lsrk	45	1	state[1]==0xffffffff	true	refused	11	if state[1]==0xffffffff: return 0
+motion/membership.lsrk	45	1	==	!=	refused	11	if state[1]==0xffffffff: return 0
+motion/membership.lsrk	45	1	state[1]==0xffffffff	false	refused	10	if state[1]==0xffffffff: return 0
+motion/membership.lsrk	45	3	1	0	refused	7	if state[1]==0xffffffff: return 0
+motion/membership.lsrk	45	3	0xffffffff	0x100000000	refused	0	if state[1]==0xffffffff: return 0
+motion/membership.lsrk	46	3	1	2	refused	8	state[1]+=1
+motion/membership.lsrk	46	3	1	0	refused	8	state[1]+=1
+motion/membership.lsrk	46	3	1	0	refused	8	state[1]+=1
+motion/membership.lsrk	46	3	1	2	refused	6	state[1]+=1
+motion/membership.lsrk	49	3	1	0	refused	9	state[1]=0
+motion/membership.lsrk	50	1	>=	>	refused	10	if op==2 and state[1]>=counts[0]: op=3
+motion/membership.lsrk	50	1	and	or	refused	11	if op==2 and state[1]>=counts[0]: op=3
+motion/membership.lsrk	50	1	==	!=	refused	12	if op==2 and state[1]>=counts[0]: op=3
+motion/membership.lsrk	50	1	op==2 and state[1]>=counts[0]	true	refused	11	if op==2 and state[1]>=counts[0]: op=3
+motion/membership.lsrk	50	1	op==2 and state[1]>=counts[0]	false	refused	7	if op==2 and state[1]>=counts[0]: op=3
+motion/membership.lsrk	50	3	0	1	refused	5	if op==2 and state[1]>=counts[0]: op=3
+motion/membership.lsrk	50	3	2	3	refused	7	if op==2 and state[1]>=counts[0]: op=3
+motion/membership.lsrk	50	3	1	2	refused	11	if op==2 and state[1]>=counts[0]: op=3
+motion/membership.lsrk	51	1	op==4 and state[1]>=counts[1]	false	refused	9	if op==4 and state[1]>=counts[1]: op=5
+motion/membership.lsrk	51	1	op==4 and state[1]>=counts[1]	true	refused	9	if op==4 and state[1]>=counts[1]: op=5
+motion/membership.lsrk	51	1	and	or	refused	12	if op==4 and state[1]>=counts[1]: op=5
+motion/membership.lsrk	51	1	==	!=	refused	7	if op==4 and state[1]>=counts[1]: op=5
+motion/membership.lsrk	51	1	>=	>	refused	11	if op==4 and state[1]>=counts[1]: op=5
+motion/membership.lsrk	51	3	1	0	refused	10	if op==4 and state[1]>=counts[1]: op=5
+motion/membership.lsrk	51	3	1	0	refused	7	if op==4 and state[1]>=counts[1]: op=5
+motion/membership.lsrk	51	3	1	2	refused	10	if op==4 and state[1]>=counts[1]: op=5
+motion/membership.lsrk	51	3	5	6	refused	8	if op==4 and state[1]>=counts[1]: op=5
+motion/membership.lsrk	52	1	>=	>	refused	10	if op==6 and state[1]>=counts[2]: op=7
+motion/membership.lsrk	52	1	op==6 and state[1]>=counts[2]	false	refused	10	if op==6 and state[1]>=counts[2]: op=7
+motion/membership.lsrk	52	1	==	!=	refused	13	if op==6 and state[1]>=counts[2]: op=7
+motion/membership.lsrk	52	1	and	or	refused	9	if op==6 and state[1]>=counts[2]: op=7
+motion/membership.lsrk	52	1	op==6 and state[1]>=counts[2]	true	refused	11	if op==6 and state[1]>=counts[2]: op=7
+motion/membership.lsrk	52	3	1	0	refused	9	if op==6 and state[1]>=counts[2]: op=7
+motion/membership.lsrk	52	3	7	6	refused	9	if op==6 and state[1]>=counts[2]: op=7
+motion/membership.lsrk	52	3	2	1	refused	7	if op==6 and state[1]>=counts[2]: op=7
+motion/membership.lsrk	52	3	2	3	refused	10	if op==6 and state[1]>=counts[2]: op=7
+motion/membership.lsrk	52	3	7	8	refused	9	if op==6 and state[1]>=counts[2]: op=7
+motion/membership.lsrk	52	3	1	2	refused	8	if op==6 and state[1]>=counts[2]: op=7
+motion/membership.lsrk	53	1	>=	>	refused	8	if op==9 and state[1]>=counts[3]: op=10
+motion/membership.lsrk	53	1	==	!=	refused	9	if op==9 and state[1]>=counts[3]: op=10
+motion/membership.lsrk	53	1	op==9 and state[1]>=counts[3]	true	refused	13	if op==9 and state[1]>=counts[3]: op=10
+motion/membership.lsrk	53	1	and	or	refused	9	if op==9 and state[1]>=counts[3]: op=10
+motion/membership.lsrk	53	1	op==9 and state[1]>=counts[3]	false	refused	11	if op==9 and state[1]>=counts[3]: op=10
+motion/membership.lsrk	53	3	10	9	refused	9	if op==9 and state[1]>=counts[3]: op=10
+motion/membership.lsrk	53	3	1	0	refused	6	if op==9 and state[1]>=counts[3]: op=10
+motion/membership.lsrk	53	3	10	11	refused	11	if op==9 and state[1]>=counts[3]: op=10
+motion/membership.lsrk	53	3	3	4	refused	9	if op==9 and state[1]>=counts[3]: op=10
+motion/membership.lsrk	53	3	9	10	refused	5	if op==9 and state[1]>=counts[3]: op=10
+motion/membership.lsrk	54	3	0	1	refused	10	state[0]=op

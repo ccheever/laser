@@ -1,0 +1,37 @@
+from "route_lower.lsrk" import ClRoutePiece, ClRouteGuards, cl_route_path, cl_guard_begin, cl_guard_code
+
+@export_abi
+pub fn cl_route_lower_guard(op, value: u32) -> bool:
+  facets fuel
+  var parents: FixedArray[u32,1]=fixed_new()
+  var schedule: FixedArray[u32,2]=fixed_new()
+  var ledger: FixedArray[u32,1]=fixed_new()
+  parents[0]=4294967295
+  let s=cl_guard_begin(generation: 0, row: value, names: b"\x00\x01\x00\x00\x00\x00\x00\x00\x00a", parents: parents.as_slice(), excluded: b"\x00", edit schedule: schedule.as_mut_slice(), edit ledger: ledger.as_mut_slice())
+  return s.phase==0
+
+@export_abi
+pub fn cl_route_lower_capacity() -> bool:
+  facets fuel
+  var parents: FixedArray[u32,1]=fixed_new()
+  parents[0]=4294967295
+  var schedule: FixedArray[u32,2]=fixed_new()
+  var ledger: FixedArray[u32,4]=fixed_new()
+  let names=b"\x01\x01\x00\x00\x00\x01\x00\x00\x00aa"
+  let empty=cl_guard_begin(generation: 1, row: 0, names:, parents: parents.as_slice(), excluded: b"\x00", edit schedule: schedule.as_mut_slice(), edit ledger: ledger.as_mut_slice().take_mut(0))
+  if empty.phase!=5: return false
+  var s=cl_guard_begin(generation: 1, row: 0, names:, parents: parents.as_slice(), excluded: b"\x00", edit schedule: schedule.as_mut_slice(), edit ledger: ledger.as_mut_slice())
+  if cl_guard_code(edit state: s, generation: 1, cursor: 0, offset: 1, length: 1, schedule: schedule.as_slice(), ledger: ledger.as_slice().take(1))!=2: return false
+  var p: FixedArray[u32,16]=fixed_new()
+  var h: FixedArray[u32,4096]=fixed_new()
+  var dst: FixedArray[u8,32]=fixed_new()
+  var parts: Arena[ClRoutePiece]=arena_new(0)
+  p[0]=1
+  p[1]=1
+  p[6]=1
+  p[8]=1
+  p[9]=1
+  let a=cl_route_path(edit parts:, generation: 42, p: p.as_slice(), route: b"r", args: b"", kinds: b"", table: b"r/", edit heap: h.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if a!=0xffffffffffffffff or parts.len!=0: return false
+  let b=cl_route_path(edit parts:, generation: 1, p: p.as_slice(), route: b"r", args: b"", kinds: b"", table: b"r/", edit heap: h.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return b==6 and parts.len==1 and parts.at(0).length==1

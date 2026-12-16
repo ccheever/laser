@@ -15,7 +15,10 @@ fn bytes(mut emit: impl FnMut(&mut [u8]) -> i64) -> String {
     loop {
         let n = emit(&mut dst);
         if n == -1 {
-            dst.resize(dst.len() * 2, 0);
+            // Grow to the u32 slice limit, the binding's own, and no further.
+            let next = (dst.len() * 2).min(u32::MAX as usize);
+            assert!(next > dst.len(), "K output exceeds the u32 slice limit");
+            dst.resize(next, 0);
             continue;
         }
         dst.truncate(usize::try_from(n).unwrap());

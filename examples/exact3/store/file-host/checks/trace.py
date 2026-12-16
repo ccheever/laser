@@ -1,5 +1,6 @@
 """List test cases with observed K calls after a single group integration."""
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -22,6 +23,38 @@ if g.name=='disk':
     if audit['rejected']['fh_light']=='changed outcome':
         seen.add(audit['witnesses']['fh_light'])
         print('core witness',audit['witnesses']['fh_light'])
+# The previous layout fails before the native partition calls.
+# The volume owns this check. Join the two traces only for the six
+# direct R4 cases, and require their actual preflight result.
+if g.name=='native':
+    group=work.parents[1]/'volume'/'fh'
+    here=json.loads((g/'evidence.json').read_text())
+    path=Path('volume/evidence.json')
+    volume=json.loads(path.read_text())
+    assert not here.get('failure') and not volume.get('failure')
+    assert all(here[k]==volume[k] for k in ('rust_pin','compiler_pin','compiler_sha256','host','rustc'))
+    assert 'fh_load_layout' in volume['rung2']['omission_rejected']
+    prefix='native::explore_tests::readers_tests::head_sync_tests::r4_tests::'
+    names={n for n in tested if n.startswith(prefix) and '::' not in n[len(prefix):]}
+    assert len(names)==6 and all(tested[n]=='ok' for n in names)
+    passed=set(re.findall(r'^test (\S+) \.\.\. ok$',(group/'exact-store-file-host.log').read_text(),re.M))
+    assert names<=passed
+    calls={}
+    for line in (group/'calls.txt').read_text().splitlines():
+        name,sep,words=line.partition(' fh_load_layout ')
+        if sep and name in names:
+            assert name not in calls
+            calls[name]=words
+    assert set(calls)==names,calls
+    old=prefix+'r4_three_slot_file_is_refused_without_a_write'
+    assert calls[old]=='24576 false 65540',calls
+    assert all(words=='28672 false 0' for name,words in calls.items() if name!=old),calls
+    result=dict(entry='fh_load_layout',inputs=calls,
+                volume_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                native_sha256=hashlib.sha256((g/'evidence.json').read_bytes()).hexdigest())
+    (g/'r4.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+    print('R4 layout witnesses',len(calls),calls[old])
+    seen.update(names)
 for row in csv.DictReader((g/'coverage.csv').open()):
     # Four r4_tests files retain the src kind from the inventory,
     # but are nested under a cfg(test) module in native/mod.rs.

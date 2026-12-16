@@ -1,0 +1,156 @@
+// The same reader epoch supplies a row's parent, viewport, offsets and
+// identifier. A layout frame stays in place. Only children see scrolling.
+record CeOriginFrame:
+	key:u64
+	x:f64
+	y:f64
+	link:u32
+
+@export_abi
+pub fn ce_origin_geometry(opened,needed,shown,development:bool) -> u32:
+	if not opened or not needed: return 0
+	if shown: return 1
+	if development: return 2
+	return 0
+
+pub record CeOriginBox:
+	key:u64
+	parent:u64
+	has_parent:u8
+	scrolls:u8
+	observed:u8
+	horizontal:u8
+	offset:f64
+	x:f64
+	y:f64
+	width:f64
+	height:f64
+
+// Allocate an index per visible row. Chained collisions keep generation
+// high in the key and support a repeated row with last-write precedence.
+// Allocation refusal discards the entire scratch projection.
+@export_abi
+pub fn ce_sync_geometry_frames(edit rows:Slice[CeOriginBox]) -> u32:
+	facets fuel
+	var heads:Arena[u32]=arena_new(0)
+	var frames:Arena[CeOriginFrame]=arena_new(0)
+	for i in 0..<rows.len:
+		if not heads.push(0): return 1
+	for i in 0..<rows.len:
+		var r=rows[i]
+		var x:f64=0.0
+		var y:f64=0.0
+		if r.has_parent!=0:
+			var p=heads.at(as_u32(r.parent)%rows.len)
+			while p!=0:
+				let parent=frames.at(p-1)
+				if parent.key==r.parent:
+					x=parent.x
+					y=parent.y
+					break
+				p=parent.link
+		x+=r.x
+		y+=r.y
+		r.x=x
+		r.y=y
+		if r.scrolls!=0:
+			if r.observed==0 and r.offset!=0.0 and r.horizontal!=0:
+				x-=r.offset
+			else:
+				y-=r.offset
+		let at=as_u32(r.key)%rows.len
+		if not frames.push(CeOriginFrame(key:r.key,x:,y:,link:heads.at(at))): return 1
+		heads[at]=frames.len
+		rows[i]=r
+	return 0
+
+// Each batch is in the reader's child order. Reserve before pushing any
+// children and return the new top. The last occupied entry is next.
+@export_abi
+pub fn ce_origin_children(children:Slice[u64], top:u32, edit stack:Slice[u64]) -> u64:
+	if top>stack.len or children.len>stack.len-top: return 4294967296
+	for i in 0..<children.len:
+		stack[top+i]=children[children.len-i-1]
+	return as_u64(top+children.len)
+
+@export_abi
+pub fn ce_scrollable(declared:bool,kind:u32) -> bool:
+	return declared and (kind==3 or kind==4)
+
+@export_abi
+pub fn ce_image_nodes(declared:bool,kind:u32) -> bool:
+	return declared and kind==2
+
+@export_abi
+pub fn ce_test_identifiers(opened,since:bool, session,epoch,old_session,old_epoch:u64) -> bool:
+	if not opened: return false
+	return not since or session!=old_session or epoch!=old_epoch
+
+// 1 is shown text, 2 raw text, 3 observed. Raw text can lack a live
+// resolution while its session is being detached.
+@export_abi
+pub fn ce_post_observation(observed:bool,kind:u32) -> bool:
+	return observed and (kind==1 or kind==4)
+
+@export_abi
+pub fn ce_field_edit_queued(tag,node,generation,kind,target,wanted:u32,resolved:bool) -> bool:
+	if node!=target: return false
+	if tag==2: return not resolved or generation==wanted
+	if generation!=wanted: return false
+	return tag==1 or ce_post_observation(observed:tag==3,kind:)
+
+// Replay uses the publisher's present generation for dispatch and the
+// original one for observed causes on the newly appended suffix only.
+@export_abi
+pub fn ce_replay_journal_event(native,observed,admitted:bool,original,current:u32) -> u64:
+	if native and observed and admitted: return (as_u64(original)<<32)|as_u64(current)
+	return (as_u64(original)<<32)|as_u64(original)
+
+@export_abi
+pub fn ce_restore_scene_generation(edit generation:u32, requested:u32,native:bool) -> u32:
+	if requested==0: return 0
+	generation=requested
+	if native: return 2
+	return 1
+
+@export_abi
+pub fn ce_finish_journal_replay(native,discarded,fresh:bool) -> u32:
+	if not native or not discarded: return 0
+	if fresh: return 2
+	return 1
+
+@export_abi
+pub fn ce_development_sites(read,development:bool) -> u32:
+	if not read: return 0
+	if development: return 2
+	return 1
+
+// A fenced event loses its authority when the caller takes bare events.
+// Test the wrapped absolute position before exposing the payload.
+@export_abi
+pub fn ce_take_posted_events(base:u64, index:u32, fences:Slice[u64]) -> bool:
+	let at=base+%as_u64(index)
+	for i in 0..<fences.len:
+		if fences[i]==at: return false
+	return true
+
+@export_abi
+pub fn ce_restore_posted_events(index,count:u32) -> bool:
+	return index<count
+
+// Rows are borrowed in queue order. Resolve a raw field against the
+// current reader once. A captured or observed field carries its own ID.
+pub record CeOriginEvent:
+	tag:u32
+	node:u32
+	generation:u32
+	kind:u32
+
+@export_abi
+pub fn ce_origin_pending(rows:Slice[CeOriginEvent], target,wanted:u32, resolved:bool, live:u32) -> bool:
+	for i in 0..<rows.len:
+		let e=rows[i]
+		var generation=e.generation
+		if e.tag==2: generation=live
+		if ce_field_edit_queued(tag:e.tag,node:e.node,generation:,kind:e.kind,target:,wanted:,resolved:): return true
+	return false

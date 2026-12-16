@@ -69,12 +69,12 @@
                     }
                     ch.1=false;
                     r[1]=std::process::ExitStatus::from_raw(status).code().unwrap_or(-1) as u32 as u64;
-                    r[5]=k::ffi::lo_process_usage(usage.ru_utime.tv_sec as u64,usage.ru_utime.tv_usec as u64,
-                        usage.ru_stime.tv_sec as u64,usage.ru_stime.tv_usec as u64).unwrap();
+                    r[5]=lo_usage(usage.ru_utime.tv_sec as u64,usage.ru_utime.tv_usec as u64,
+                        usage.ru_stime.tv_sec as u64,usage.ru_stime.tv_usec as u64);
                 }
                 123 => logs[s[2] as usize-2].as_mut().unwrap().rewind().map_err(|e|e.to_string())?,
                 124 => {
-                    let dst=&mut bytes[s[9] as usize..][..s[10] as usize];
+                    let dst=&mut bytes[(s[34]+s[9]) as usize..][..s[10] as usize];
                     match logs[s[2] as usize-2].as_mut().unwrap().read(dst) {
                         Ok(n)=>r[5]=n as u64,
                         Err(e) if e.kind()==std::io::ErrorKind::Interrupted=>r[2]=4,
@@ -82,8 +82,9 @@
                     }
                 }
                 125 => {
-                    bytes.try_reserve(s[6] as usize-bytes.len()).map_err(|e|e.to_string())?;
-                    bytes.resize(s[6] as usize,0);
+                    let end=(s[34]+s[6]) as usize;
+                    bytes.try_reserve(end-bytes.len()).map_err(|e|e.to_string())?;
+                    bytes.resize(end,0);
                 }
                 130 => observer.take().unwrap()(&bytes[..s[8] as usize]),
                 132 => r[1]=start.elapsed().as_millis() as u64,
@@ -103,7 +104,8 @@
             r[2]=200;
             failure=Some(msg);
         }
-        op=k::ffi::lo_process_step(1,2,&input,&mut state,&mut bytes,&r).unwrap();
+        let start=state[34] as usize;
+        op=k::ffi::lo_process_step(1,2,&input,&mut state,&mut bytes[start..],&r).unwrap();
     }
     if state[11]!=0 {
         return Err(match state[15] {
@@ -114,11 +116,17 @@
     }
     bytes.truncate(state[12] as usize);
     if state[32]!=0 {
-        let mut converted=vec![0;bytes.len()];
-        let size=k::ffi::lo_process_lossy(&bytes,&mut converted).unwrap() as usize;
-        if size>converted.len() {
-            converted.resize(size,0);
-            assert_eq!(k::ffi::lo_process_lossy(&bytes,&mut converted).unwrap() as usize,size);
+        let mut converted=Vec::with_capacity(bytes.len());
+        let mut rest=bytes.as_slice();
+        while !rest.is_empty() {
+            let loan=&rest[..rest.len().min(8192)];
+            let n=k::ffi::lo_process_log_prefix(loan,loan.len()==rest.len()).unwrap() as usize;
+            assert!(n>0);
+            let start=converted.len();
+            converted.resize(start+3*n,0);
+            let size=k::ffi::lo_process_lossy(&loan[..n],&mut converted[start..]).unwrap() as usize;
+            converted.truncate(start+size);
+            rest=&rest[n..];
         }
         bytes=converted;
     }

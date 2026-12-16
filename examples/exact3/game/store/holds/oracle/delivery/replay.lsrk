@@ -1,0 +1,38 @@
+// The data owner requests the lock, publication and trap. Its host may
+// deny the lock, in which case nothing in the existing slot may change.
+fn gs_deliver(door: u32, reading: bool, size, expected: u32, answer: Slice[u8]) -> bool:
+	var name: FixedArray[u8, 967]=fixed_new()
+	for i in 0..<size: name[i]=120
+	var slot: FixedArray[u8, 1024]=fixed_new()
+	var receipt: FixedArray[u8, 1025]=fixed_new()
+	let read=name.as_slice().take(size)
+	let n=gs_through_bytes(edit dst: receipt.as_mut_slice(), door:, reading:, read_id: 18446744073709551615, read:, held_id: 31, held: b"Source", index: GS_NONE, generation: 0)
+	if n!=expected: return false
+	slot[0]=79
+	let request=gd_last(state: gd_reader(), event: 0, data: b"", edit slot: slot.as_mut_slice())
+	if request.tag!=1: return false
+	let denied=gd_last(state: request, event: 2, data: b"", edit slot: slot.as_mut_slice())
+	if denied.tag!=4 or slot[0]!=79: return false
+	let acquired=gd_last(state: request, event: 1, data: b"", edit slot: slot.as_mut_slice())
+	if acquired.tag!=2: return false
+	var r=gd_last(state: acquired, event: 3, data: receipt.as_slice().take(n), edit slot: slot.as_mut_slice())
+	if r.tag==2: r=gd_last(state: r, event: 4, data: b"", edit slot: slot.as_mut_slice())
+	if r.tag!=3 or r.written!=answer.len: return false
+	let trap=gd_last(state: r, event: 5, data: b"", edit slot: slot.as_mut_slice())
+	if trap.tag!=4 or trap.code!=0: return false
+	for i in 0..<answer.len:
+		if slot[i]!=answer[i]: return false
+	let short=receipt.as_mut_slice().take_mut(n-1)
+	return gs_through_bytes(edit dst: short, door:, reading:, read_id: 18446744073709551615, read:, held_id: 31, held: b"Source", index: GS_NONE, generation: 0)==GS_NONE
+
+fn gs_replay_replaced(door: u32, old, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var n: u32=0
+	if door==4:
+		n=gs_through_text(edit dst: dst.as_mut_slice(), door:, reading: false, read: b"DerivedVal", held: b"Source", index: 0, generation: 0, at: b"a.rs:1", prior: b"", flags: 0)
+	else:
+		n=gs_through_text(edit dst: dst.as_mut_slice(), door:, reading: true, read: b"DerivedVal", held: b"Source", index: 0, generation: 0, at: b"a.rs:2", prior: b"a.rs:1", flags: 4)
+	if n!=expected.len: return false
+	let text=dst.as_slice().take(n)
+	if n==old.len and text.eq_at(0, old): return false
+	return text.eq_at(0, expected)

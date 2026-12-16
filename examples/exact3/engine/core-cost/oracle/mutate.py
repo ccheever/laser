@@ -22,6 +22,12 @@ def subset(name):
     assert tests, name
     need=deps(tests)
     return '\n'.join(s for n,s in entries.items() if n in need)
-p=Path(os.environ["TMPDIR"])/f"trial{os.getpid()}.lsrk"
-p.write_text(subset(sys.argv[1]))
-sys.exit(subprocess.run([os.environ['LASER'],'test',p]).returncode)
+def digest(name):
+    import hashlib
+    return hashlib.sha256(Path(name).read_bytes()+b'\0'+'\n'.join(line for line in subset(name).splitlines() if line.strip() and not line.startswith('//')).encode()).hexdigest()
+
+if __name__=="__main__":
+    from parity import test
+    p=Path(os.environ["TMPDIR"])/f"trial{os.getpid()}.lsrk"
+    p.write_text(subset(sys.argv[1]))
+    test(p)

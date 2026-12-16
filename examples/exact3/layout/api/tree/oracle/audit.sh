@@ -7,7 +7,7 @@ export TMPDIR="$TREE_AUDIT"
 mkdir -p "$TREE_AUDIT"
 status=0
 if [ "$#" -eq 0 ]; then
-    set -- $(cat SOURCES) session.lsrk provider.lsrk journal.lsrk oracle/adapter/*.lsrk
+    set -- $(cat SOURCES) session.lsrk provider.lsrk journal.lsrk pages.lsrk calcs.lsrk transactions.lsrk debug.lsrk oracle/adapter/*.lsrk
 fi
 for file in "$@"; do
     mkdir -p "$TREE_AUDIT/$(dirname "$file")"

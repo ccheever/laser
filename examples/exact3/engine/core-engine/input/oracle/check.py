@@ -1,5 +1,6 @@
 from providers import native,scene
-import mutate,link
+import mutate,link,sweep
+from concurrent.futures import ThreadPoolExecutor
 import os,sys,platform,hashlib,subprocess,re,shutil,json,resource,csv,tempfile
 from pathlib import Path as P
 from cases import replay,gesture_inputs,domains,domain_tests,captures
@@ -19,7 +20,7 @@ def run(*cmd,cwd=None,negative=False,env=None):
     stage.setdefault('commands',[]).append(command)
     p=subprocess.run(cmd,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     if negative:
-        if p.returncode and '--json' in cmd: return p.stdout
+        if (p.returncode or 'CE_FAULTS' in os.environ) and '--json' in cmd: return p.stdout
     elif p.returncode==0: return p.stdout
     raise RuntimeError(f'{command} exit {p.returncode}\n{p.stdout[-2800:]}')
 
@@ -36,10 +37,15 @@ def build():
         stage['scene'][file.name]=hashlib.sha256(file.read_bytes()).hexdigest()
     stage['laser']=run(laser,'--version').strip()
     assert report['compiler'] in stage['laser']
-    abi.mkdir(exist_ok=True)
-    link.build_owners(work,abi,run,laser)
     src.write_text(production()+native()+scene())
     report['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
+    if 'record' not in sys.argv:
+        prior=json.loads(P('evidence.json').read_text())
+        receiver=prior['rungs']['2']['receiver']
+        for field in ('source_sha256','compiler','exact3'):
+            assert prior[field]==receiver[field]==report[field],f'stale {field}, regenerate with ./check.sh record'
+    abi.mkdir(exist_ok=True)
+    link.build_owners(work,abi,run,laser)
     for arch in ['native64','wasm32']:
         args=['-o',work/'input.wasm'] if arch=='wasm32' else ['--emit-abi',abi,'--static-lib',abi/'libinput.a']
         log=run(laser,'build',src,'--lean','--target='+arch,'--release',*args)
@@ -53,15 +59,21 @@ def build():
 def production():
     return link.linked(P("join.list").read_text().splitlines())
 
-def checked(path,negative=False):
+def checked(path,negative=False,fault=False):
     data=json.loads(run(laser,'test',path,'--json',negative=negative))
-    assert data['test_report_version']==2 and not data['entry_errors'],str(data)[-1200:]
+    assert data['test_report_version']==2
     entry,=data['entries']
-    assert P(entry['path']).resolve()==path.resolve() and entry['status']=='complete'
+    assert P(entry['path']).resolve()==path.resolve()
+    if fault and entry['status']=='rejected':
+        # kmutate exchanges '<' for '<=' even in the '..<' loop token.
+        assert '..<=' in path.read_text() and 'exclusive upper bound' in entry['error'],entry
+        return 'syntax'
+    assert not data['entry_errors'] and entry['status']=='complete',str(data)[-1200:]
     cases=entry['tests']
     expected=re.findall(r'^pub fn (test_ce_\w+)\(',path.read_text(),re.M)
     assert expected and sorted(t['name'] for t in cases)==sorted(expected)
     assert not entry['fuel_exhausted']
+    if fault and data['ok'] and all(t['status']=='passed' for t in cases): return 'survived'
     if negative:
         assert not data['ok'] and any(t['status']=='failed' for t in cases)
     else:
@@ -79,6 +91,7 @@ def oracle(cargo):
     (work/'parser.rs').write_text(body[body.index('pub(super) fn parse_core_gesture_commit'):body.index('#[cfg(test)]')])
     (work/'cases.tsv').write_text(gesture_inputs(tree))
     shutil.copy('oracle/gesture.rs',work)
+    shutil.copy('oracle/large.rs',work)
     domains(tree,work)
     shutil.copy('oracle/domains.rs',work)
     args=[]
@@ -141,7 +154,7 @@ def test():
         checked(mutant,negative=True)
         stage['refused'].append(line)
 
-def main():
+def main(pool):
     global stage
     if 'mutate' in sys.argv:
         with tempfile.TemporaryDirectory(dir=work) as tmp:
@@ -149,10 +162,26 @@ def main():
             subset=mutate.mutant(replay_source(),P(os.environ['CE_HOME']),os.environ['CE_SOURCE'])
             if not subset: return
             path.write_text(subset)
+            if 'CE_FAULTS' in os.environ and P(os.environ['CE_SOURCE']).read_bytes()!=(P(os.environ['CE_HOME'])/'input'/os.environ['CE_SOURCE']).read_bytes():
+                try:
+                    outcome=checked(path,negative=True,fault=True)
+                except Exception as e:
+                    # Make the harness fault visible to the parent as well.
+                    P(os.environ['CE_FAULTS'],'error.txt').write_text(str(e))
+                    raise
+                if outcome=='survived': return
+                suffix='.syntax' if outcome=='syntax' else '.failed'
+                with tempfile.NamedTemporaryFile(dir=os.environ['CE_FAULTS'],suffix=suffix,delete=False): pass
+                sys.exit(1)
             checked(path)
         return
     stage=report['rungs'][1]={}
     build()
+    if 'k' not in sys.argv and 'bench' not in sys.argv:
+        files=list(sweep.implementations())
+        refresh=set(sys.argv[2:]) if sys.argv[1:2]==['record'] else set()
+        assert refresh<={p.name for p in files}
+        sweeps={p.name:pool.submit(sweep.replay,p,p.name in refresh) for p in files}
     stage=report['rungs'][2]={}
     if 'k' not in sys.argv:
         assert 'RUST_TREE' in os.environ
@@ -167,6 +196,8 @@ def main():
             print('calls rust_ns k_ns checksum')
             print(run(sys.executable,'-c',script,cwd=work))
             return
+        stage['large_gestures']=int(run(exe,'large',cwd=work).splitlines()[-1])
+        assert stage['large_gestures']==6
         scroll_bits()
         vectors=run(exe)
         path=P('oracle/gesture.tsv')
@@ -188,22 +219,6 @@ def main():
         integrate.harvest(tree,work,flags,stage,'record' in sys.argv)
     test()
     report.update(verified_rung=2)
-    if 'k' not in sys.argv:
-        stage['sweeps']={}
-        for path in sorted(P('.').glob('*.lsrk')):
-            if path.name=="input_records.lsrk":
-                assert not re.search(r"\b(fn|owner|const)\b",path.read_text())
-                continue
-            results=P('oracle/sweeps',path.stem+'.tsv')
-            with results.open() as stream: faults=list(csv.DictReader(stream,delimiter='\t'))
-            assert len(faults)==40 and all(row['source'] in path.read_text().splitlines()[int(row['line'])-1] for row in faults)
-            refused=sum(f['result']=='refused' for f in faults)
-            pin=re.search(r"git=([0-9a-f]{40})",results.with_suffix('.pin').read_text())[1]
-            stage["sweeps"][path.name]=dict(compiler=pin,command='./oracle/sweep.sh '+path.name,
-                seeded=len(faults),refused=refused,survived=len(faults)-refused)
-            for fault in faults:
-                if fault['result']!='refused':
-                    raise AssertionError(fault)
     if 'k' in sys.argv: return
     stock=stage['stock_native']
     stage=report['rungs'][3]={}
@@ -212,16 +227,22 @@ def main():
     if stock['exit']:
         assert stock['failed']==1 and 'navigationDetent' in stock['diagnostics']
     integrate.bypass(work,flags,stage)
+    import entry
+    report['rungs'][2]['entry_checks']=entry.exercise(replay_source(),work/'tree',work)
+    assert src.read_text()==production()+native()+scene(), 'joined source changed during check'
+    assert (work/'test.lsrk').read_text()==replay_source(), 'test source changed during check'
+    report['rungs'][2]['replay_sha256']=hashlib.sha256((work/'test.lsrk').read_bytes()).hexdigest()
+    report['rungs'][2]['sweeps']={p:f.result() for p,f in sweeps.items()}
     report.update(passed=stage['passed'])
     if not stage['passed']:
         print('Rung 3 blocked. See stock_contract and stock_native diagnostics.')
 
 
 if __name__=='__main__':
-    try: main()
-    except Exception as e:
-        stage['failure']=str(e).replace(str(work),'$WORK').replace(str(tree),'$RUST_TREE')
-        raise
-    finally:
-        if not set(sys.argv)&{'bench','k','mutate'}:
-            P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        main(pool)
+    if not set(sys.argv)&{'bench','k','mutate'}:
+        data=work/'result.json'
+        data.write_text(json.dumps(report,indent=2)+'\n')
+        subprocess.run([sys.executable,'-B','oracle/receiver.py',data],check=True)
+        P('evidence.json').write_bytes(data.read_bytes())

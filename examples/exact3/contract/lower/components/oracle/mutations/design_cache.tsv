@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+design_cache.lsrk	14	1	>	>=	refused	7	if generation==0 or generation==CL_NONE or flags>7 or state.len<5: return CL_NONE
+design_cache.lsrk	14	1	or	and	refused	7	if generation==0 or generation==CL_NONE or flags>7 or state.len<5: return CL_NONE
+design_cache.lsrk	14	1	generation==0 or generation==CL_NONE or flags>7 or state.len<5	true	refused	4	if generation==0 or generation==CL_NONE or flags>7 or state.len<5: return CL_NONE
+design_cache.lsrk	14	1	or	and	refused	9	if generation==0 or generation==CL_NONE or flags>7 or state.len<5: return CL_NONE
+design_cache.lsrk	20	1	(flags&4)!=0	false	refused	7	if (flags&4)!=0: theme=0
+design_cache.lsrk	22	1	state[2]==0	true	refused	5	if state[2]==0:
+design_cache.lsrk	22	1	state[2]==0	false	refused	6	if state[2]==0:
+design_cache.lsrk	25	1	!=	==	refused	3	state[1]=as_u32(job.source.design!=CL_NONE)+2*as_u32(job.source.packages!=CL_NONE)+4*as_u32(job.source.theme!=CL_NONE)
+design_cache.lsrk	30	1	or	and	refused	14	if state[0]!=generation or state[1]!=flags: return CL_NONE
+design_cache.lsrk	30	1	!=	==	refused	28	if state[0]!=generation or state[1]!=flags: return CL_NONE
+design_cache.lsrk	31	1	==	!=	refused	2	if state[2]==2 or state[2]==3:
+design_cache.lsrk	31	1	state[2]==2 or state[2]==3	false	refused	92	if state[2]==2 or state[2]==3:
+design_cache.lsrk	32	1	!=	==	refused	8	if op!=0: return CL_NONE
+design_cache.lsrk	35	1	==	!=	refused	12	if op==2:
+design_cache.lsrk	35	1	op==2	false	refused	5	if op==2:
+design_cache.lsrk	38	1	op!=1 or header.len!=15 or tokens.len%3!=0	false	refused	7	if op!=1 or header.len!=15 or tokens.len%3!=0: return CL_NONE
+design_cache.lsrk	38	1	op!=1 or header.len!=15 or tokens.len%3!=0	true	refused	7	if op!=1 or header.len!=15 or tokens.len%3!=0: return CL_NONE
+design_cache.lsrk	38	1	!=	==	refused	4	if op!=1 or header.len!=15 or tokens.len%3!=0: return CL_NONE
+design_cache.lsrk	38	1	!=	==	refused	15	if op!=1 or header.len!=15 or tokens.len%3!=0: return CL_NONE
+design_cache.lsrk	38	1	or	and	refused	8	if op!=1 or header.len!=15 or tokens.len%3!=0: return CL_NONE
+design_cache.lsrk	43	1	fold.design!=0 or fold.tokens!=0 or design.tokens==CL_NONE or fold.tuples==CL_NONE	false	refused	6	if fold.design!=0 or fold.tokens!=0 or design.tokens==CL_NONE or fold.tuples==CL_NONE: return CL_NONE
+design_cache.lsrk	43	1	or	and	refused	10	if fold.design!=0 or fold.tokens!=0 or design.tokens==CL_NONE or fold.tuples==CL_NONE: return CL_NONE
+design_cache.lsrk	43	1	!=	==	refused	20	if fold.design!=0 or fold.tokens!=0 or design.tokens==CL_NONE or fold.tuples==CL_NONE: return CL_NONE
+design_cache.lsrk	43	1	or	and	refused	14	if fold.design!=0 or fold.tokens!=0 or design.tokens==CL_NONE or fold.tuples==CL_NONE: return CL_NONE
+design_cache.lsrk	49	1	<	<=	refused	0	for i in 0..<count:
+design_cache.lsrk	50	1	not latest.push(CL_NONE)	true	refused	19	if not latest.push(CL_NONE): return CL_NONE
+design_cache.lsrk	56	1	or	and	refused	3	if name>=count or tag>8 or end<=start or end>css.len: return CL_NONE
+design_cache.lsrk	56	1	>	>=	refused	6	if name>=count or tag>8 or end<=start or end>css.len: return CL_NONE
+design_cache.lsrk	56	1	name>=count or tag>8 or end<=start or end>css.len	true	refused	11	if name>=count or tag>8 or end<=start or end>css.len: return CL_NONE
+design_cache.lsrk	56	1	<=	<	refused	7	if name>=count or tag>8 or end<=start or end>css.len: return CL_NONE
+design_cache.lsrk	56	1	>=	>	refused	14	if name>=count or tag>8 or end<=start or end>css.len: return CL_NONE
+design_cache.lsrk	58	1	false	true	SURVIVED	7	let id=cl_theme_add(edit store:,edit rows:,edit values:,generation: job.generation,inherited: false,name:,role: CL_NONE,value: css[start],kind: FormaKind(tag: tag),span: i,tuples: css.tail(start).take(end-start))
+design_cache.lsrk	59	1	==	!=	refused	12	if id==CL_NONE: return CL_NONE
+design_cache.lsrk	59	1	id==CL_NONE	true	refused	4	if id==CL_NONE: return CL_NONE
+design_cache.lsrk	60	1	==	!=	refused	12	if tag==8: latest[name]=id
+design_cache.lsrk	62	1	start!=css.len	true	refused	9	if start!=css.len: return CL_NONE
+design_cache.lsrk	67	1	latest.at(row.name)!=i	false	refused	4	if latest.at(row.name)!=i: continue
+design_cache.lsrk	69	1	<	<=	SURVIVED	6	if selected.len-used<2 or size>selected.len-used-2: return CL_NONE
+design_cache.lsrk	69	1	selected.len-used<2 or size>selected.len-used-2	false	refused	12	if selected.len-used<2 or size>selected.len-used-2: return CL_NONE
+design_cache.lsrk	73	1	<	<=	refused	0	for j in 0..<size:

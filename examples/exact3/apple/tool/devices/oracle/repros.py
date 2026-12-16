@@ -26,9 +26,7 @@ def main():
             program+=Path("oracle",name+".lsrk").read_text()
         program+="\n".join(p.read_text() for p in cases)
         (check.work/"blocked.lsrk").write_text(program)
-        log=check.run([check.laser,"test","blocked.lsrk","--pilot-fuel","200000000"],env=check.native)
-        print(log[-300:])
-        assert f'{program.count("pub fn test_")}/{program.count("pub fn test_")} passed' in log
+        check.verify_tests("blocked.lsrk",program.count("pub fn test_"))
         print(len(cases),"missing-observation probes and two ABI probes verified")
 
 if __name__=="__main__":

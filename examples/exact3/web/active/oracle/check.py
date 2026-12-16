@@ -1,4 +1,4 @@
-import json, os, platform, shlex, shutil, subprocess, sys
+import hashlib, json, os, platform, shlex, shutil, subprocess, sys
 from pathlib import Path
 
 env = os.environ
@@ -75,7 +75,7 @@ pub fn test_web_active_reader_edges() -> bool:
         tests+=f'''
 pub fn test_web_active_parse_{i}() -> bool:
 	facets fuel
-	var dst: FixedArray[u8,{max(1,n,1024)}]=fixed_new()
+	var dst: FixedArray[u8,{max(n,16384 if len(x)>2048 else 1024)}]=fixed_new()
 	var w: FixedArray[u32,{words}]=fixed_new()
 	let n=web_active_reader_parse(text: {lit(x)}, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if web_active_reader_size(n)!={max(0,n)}: return false
@@ -108,17 +108,26 @@ def build(src, name):
 def test(src, tests, name, faults):
     path=D/(name+'test.lsrk')
     path.write_text(src+tests)
-    args=[L,'test',path,'--pilot-fuel','200000000','--json']
+    args=[L,'test',path,'--pilot-fuel','200000000','--native-timeout-ms','3600000','--json']
     result=json.loads(run(*args))
-    print(str(result)[:300])
+    assert result['ok'] and result['test_report_version']==2 and not result['entry_errors']
+    entry,=result['entries']
+    assert entry['path']==str(path) and entry['status']=='complete'
+    assert all(t['status']=='passed' for t in entry['tests'])
+    assert result['passed']==len(entry['tests'])==tests.count('pub fn test_web_')
+    entry['path']=path.name
+    print(name,result['passed'],result['arms'],flush=True)
     report[name+'_three_arm']=result
-    report[name+'_tests']=tests.count('pub fn test_web_')
+    report[name+'_tests']=result['passed']
     if mode in ('test','mutation'): return
     for old,new,case in faults:
         assert src.count(old)==1,old
         path.write_text(src.replace(old,new)+tests)
         refused=run(*args,fail=True)
-        assert 'test_web_active_'+case in refused,refused[-1000:]
+        bad=json.loads(refused)
+        assert not bad['ok'] and not bad['entry_errors'] and bad['failed']>0
+        assert bad['entries'][0]['status']=='complete'
+        assert any(f['test'].startswith('test_web_active_'+case) for f in bad['failures']),bad['failures']
         report.setdefault('mutations',[]).append([old,new])
 
 def benchmark():
@@ -131,6 +140,9 @@ def benchmark():
     out.mkdir(exist_ok=True)
     run('env','OUT_DIR='+str(out),'RUSTC=rustc',D/'reference',cwd=tree/'web')
     measured=json.loads(run('node','oracle/wasm_bench.mjs',out/'reader.wasm',D/'webactive.wasm'))
+    import reader_guard
+    report['reader_controls']=reader_guard.check(run,D)
+    measured.update(compiler_pin=report['compiler_pin'],rustc=report['rustc'],rust_pin=report['rust_pin'])
     Path('wasm-baseline.json').write_text(json.dumps(measured,indent=4)+'\n')
     Path('baseline.json').write_text(json.dumps(report,indent=2)+'\n')
 
@@ -157,18 +169,30 @@ def main():
         import integration
         report['harvested']=integration.harvest(run,True)
         report['build_commands']=integration.commands(run,True)
+        import build_cases
+        report['build_failures']=build_cases.vectors(D,True)
         return
     if mode in ('publication','integrate','all','check','mutation','verify'):
-        import integration, source, vectors
+        import integration, source, vectors, build_cases, auth_guard
         if mode!='mutation':
             if mode in ('all','check','integrate'):
                 import joint
                 report['joint']=joint.check(run,D)
-            report['js_bytes']=templates()
-            report['build_commands']=integration.commands(run,False)
+            if mode!='verify':
+                report['js_bytes']=templates()
+                report['build_commands']=integration.commands(run,False)
+                report['build_failures']=build_cases.vectors(D)
+                report['cargo_environment']=build_cases.environment(D,D/'reference')
         if mode not in ('mutation','verify'):
             report['rust_pin']=env['EXACT3_PIN']
             report['rustc']=run('rustc','--version').strip()
+            if mode in ('check','all'):
+                import suites,compare_test
+                report['suite_controls']=compare_test.check()
+                integration.reset()
+                suites.run_suites(D,integration.tree,True,D/'stock.json')
+                for name in ('auth','assigned','dependent','web','probe'):
+                    (D/(name+'.log')).replace(D/('stock-'+name+'.log'))
             report['harvested']=integration.harvest(run,False)
         pub=source.source()
         if mode!='mutation':
@@ -180,7 +204,10 @@ def main():
             shutil.copy('reply_store.lsrk',owner)
             run(L,'build',owner,'--owner','WebReplyStore','--release','--lean','--emit-abi',D,'--static-lib',D/'libreply.a')
             report['publication_wasm']=json.loads(run('node','oracle/publication.mjs',D/'publication.wasm'))
-        test(pub,vectors.publication(lit)+vectors.statements()+Path('oracle/store.lsrk').read_text()+Path('oracle/control.lsrk').read_text()+Path('oracle/replies.lsrk').read_text(),'publication',[
+        test(pub,Path('oracle/resolve.lsrk').read_text()+auth_guard.replay(lit)+build_cases.replay(lit)+vectors.publication(lit)+vectors.statements()+Path('oracle/store.lsrk').read_text()+Path('oracle/control.lsrk').read_text()+Path('oracle/replies.lsrk').read_text(),'publication',[
+            ('gates[i]>1','gates[i]>=1','runtime_rust_'),
+            ('value: issuer, unique:', 'value: session, unique:', 'runtime_rust_'),
+            ('start: at+anchor.len)>=0: return -18','start: at+anchor.len+1)>=0: return -18','runtime_rust_'),
             ('if part==17 or part==18:', 'if part==17 or part==17:', 'writer'),
             ('if not early and kind==0: return pos','if not early and kind!=0: return pos','control_script'),
             ('if i>0 and ids[i]==-1: continue','if i>0 and ids[i]!=-1: continue','reply_state'),
@@ -197,13 +224,14 @@ def main():
             ('if button!=0: return result','if button==0: return result','cold'),
             ('jobs[n]=i','jobs[n]=j','stream_jobs'),
             ('done.status==1','done.status==2','build_failure'),
+            ('done.status==1','done.status!=2','build_failure'),
             ('if prop==42 and kind!=11','if prop==42 and kind==11','private_admission'),
             ('dst[used+3]=ins.arg1','dst[used+3]=ins.arg0','walk_0'),
             ('if op==7:\n\t\t\t\tif id>=derives.len','if op==0:\n\t\t\t\tif id>=derives.len','walk_closure')])
         if mode in ('publication','mutation'):
             report['complete']=True
             return
-    if mode!='test':
+    if mode not in ('test','verify'):
         harvest()
         answers=run(D/'reader','parse')
         assert answers==Path('oracle/parse.tsv').read_text()
@@ -224,9 +252,9 @@ def main():
         if mode!='bench': report['store_bench']=timing.owner(run,D)
         benchmark()
         if mode=='bench': return
-    if mode!='test':
+    if mode not in ('test','verify'):
         report['generated_accepted_refused']=list(map(int,native('fuzz').split()))
-    test(src,replay(),'reader',[('size>16384','size>=16384','prepare_3'),
+    test(src,replay(),'reader',[('count>512','count>513','parse_92'),('size>16384','size>=16384','prepare_3'),
          ('let weight=(flags&1)*700','let weight=(flags&1)*701','parse_7')])
     if mode=='integrate':
         import timing
@@ -237,11 +265,16 @@ def main():
             raise RuntimeError('Assigned tests failed')
     if mode in ('check','all'):
         import comparison, receipt, sweep
+        units={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in
+               [D/(name+'.lsrk') for name in ('publication','types','active_fields','reply_fields','active_store','reply_store','webactive')]}
+        report['unit_sha256']=units
+        Path('oracle/merged.json').write_text(json.dumps(dict(compiler_pin=report['compiler_pin'],
+            join=report['joint'],base_snapshot=report['base'],tested_units_sha256=units),indent=2)+'\n')
         result=integration.tests(run,True)
         report["paired"]=result["paired"]
-        comparison.compare(D)
+        controls=comparison.compare(D,result)
         report['sweep']=sweep.sweep(D)
-        if not receipt.publish(report,result):
+        if not receipt.publish(report,result,controls):
             raise RuntimeError('Full Cargo results in integration.json')
     report['complete']=True
 

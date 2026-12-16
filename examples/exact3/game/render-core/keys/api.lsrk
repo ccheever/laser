@@ -1,0 +1,30 @@
+// Typed views for the joined renderer. The shader table is an immutable
+// prefix of the borrowed bundle. Decode publishes the first row and count
+// only after checking every row. A caller advances with rc_bundle_row.
+from "types.lsrk" import RcShaderKeys, RcRow
+
+pub fn rc_shader_keys_decode(s: Slice[u8], edit table: RcShaderKeys) -> u32:
+	facets no_gc, fuel
+	let end=rc_bundle_end(s)
+	if end!=0:
+		table.root=12
+		table.count=s.read_u32_le(8)
+	return end
+
+pub fn rc_shader_keys_encode(image: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let end=rc_table_builder_table(image)
+	if end>dst.len: return end
+	return gd_copy(edit dst:,at: 0,src: image.take(end))
+
+pub fn rc_row_new(key: u32, text: Slice[u8]) -> RcRow:
+	facets no_gc, fuel
+	return RcRow(key:,text: rc_text_digest(text))
+
+// Foreign callers already project Rust enum variants. Direct K callers
+// can pass raw tags, so reject unknown values before writing the mask.
+pub fn rc_shader_snippet_pack(slots: u32, steps: Slice[u8], before,now: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<steps.len:
+		if steps[i]>1: return 5
+	return rc_snippet_pack(slots:,steps:,before:,now:,edit dst:)

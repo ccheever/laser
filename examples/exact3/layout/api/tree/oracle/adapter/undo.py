@@ -18,8 +18,8 @@ def install(src, folder, method):
                     true
                 }
                 2=>tree.advance_refusal(&mut self.refusal,left),
-                3=>tree.advance_deps(&mut self.deps,left),
-                4=>tree.advance_keywords(&mut self.keywords,left),
+                3=>self.level(tree,left,3),
+                4=>self.level(tree,left,4),
                 5=>return false,
                 _=>unreachable!()
             };
@@ -44,4 +44,5 @@ def install(src, folder, method):
     s=method(s,"restore_fields",body=(folder/"restore.rs").read_text())
     s=s.replace("        let has_leaf =", "        self.journal_leaves();\n        let has_leaf =")
     s=s.replace("        let mut held=Some(snap);","        self.journal_leaves();\n        let mut held=Some(snap);")
+    s=s.replace("struct AncestorUndo {","struct AncestorUndo {\n    cursor:[u64;32],")
     p.write_text(s)

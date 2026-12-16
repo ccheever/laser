@@ -265,8 +265,37 @@ events would allow duplicate drains. Lending the provider's actual
 typed slice still needs the native lifetime described in NOTES.md.
 
 On 3214567e the seven pairs in baseline.json all returned 27,000.
-For each block of 1,000 transactions, the stock median was 528.59 ms
-and peak RSS had a median of 2,785,280 bytes. The K facade took
-843.52 ms and 3,047,424 bytes. The samples include adapters and motion.
+For each block of 1,000 transactions, the stock median was 421.61 ms
+and peak RSS had a median of 2,801,664 bytes. The K facade took
+1,069.33 ms and 3,047,424 bytes. The samples include adapters and motion.
 The host was busy with other builds, so these timings do not isolate
 the cost of any one change.
+
+The first 144 mutations on this pin left seven survivors. Two checked
+queue capacity, four touched completion or snapshot validation and one
+hid a failed commit byte push. The initial queue fixture left spare
+storage in both destinations even when its transfer arrays were full.
+For the append failure, reducing the logical grant was insufficient.
+It exited one check earlier than the allocation. The portable test now
+calls the production copy loop with arena_new(1). Turning its failed
+push into success caused test_gesture_bounded_commit_bytes to fail.
+Only the unpublished suffix can be dirty. The next append starts at
+the same offset. See AUDIT-RESPONSE.md for each input.
+
+### Rerun notes on 3214567e
+
+The repository gate on Node 24.18.0 reported ETIMEDOUT for all four
+subcommands, “Gate exceeded its 60-second budget” and “5 check(s) failed
+in 72.71s.” Running the commands separately succeeded. All seven cap
+categories and 22 regression tests passed. Issue formatting passed.
+ref-check counted 337 LLP documents and 2,305 references in 60,863
+files with zero errors or unchecked references.
+
+A stale scratch directory in an intermediate sweep paired the new store
+test with a copy staged before the helper was extracted. kmutate reported
+“the command does not pass on the unchanged copy (exit 1 after 5 s)”
+and seeded no faults for that file. I discarded that attempt. The runner
+now stages the current sources per file under the sweep lock and checks
+the input digest again before it saves a new result. In the first test
+draft the K parser also rejected a local named fail with LSR0002.
+Renaming it rejected fixed the test.

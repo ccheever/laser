@@ -11,3 +11,11 @@ round	side	test	exit	seconds	panics
 3	K	seeded_early_lease_drop_allows_a_second_callback_to_commit	124	240.047890906	
 3	U	seeded_expiry_during_staging_preserves_the_committed_records	101	190.716220160	panicked at auth/oauth/tests/session/regressions.rs:832:48: test result: FAILED 
 3	K	seeded_expiry_during_staging_preserves_the_committed_records	124	240.025713368	
+1	U	busy_callback_reuses_the_exchanged_payload_and_expiry	101	22.902408128	panicked at auth/oauth/tests/session/regressions.rs:228:46: panicked at auth/oauth/tests/session.rs:795:14: test result: FAILED 
+1	K	busy_callback_reuses_the_exchanged_payload_and_expiry	101	34.035253303	panicked at auth/oauth/tests/session.rs:795:14: panicked at auth/oauth/tests/session/regressions.rs:231:38: test result: FAILED 
+1	U	exchange_expiry_runs_while_callback_waits_for_the_file_lease	101	206.714312011	panicked at auth/oauth/tests/session/regressions.rs:770:46: panicked at auth/oauth/tests/session.rs:795:14: test result: FAILED 
+1	K	exchange_expiry_runs_while_callback_waits_for_the_file_lease	124	242.940603271	
+2	U	busy_callback_reuses_the_exchanged_payload_and_expiry	101	68.634228483	panicked at auth/oauth/tests/session/regressions.rs:228:46: panicked at auth/oauth/tests/session.rs:795:14: test result: FAILED 
+2	K	busy_callback_reuses_the_exchanged_payload_and_expiry	0	196.143817028	test result: ok 
+2	U	exchange_expiry_runs_while_callback_waits_for_the_file_lease	124	240.015146254	
+2	K	exchange_expiry_runs_while_callback_waits_for_the_file_lease	0	229.750529208	test result: ok 

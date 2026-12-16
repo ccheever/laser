@@ -29,4 +29,16 @@ Load the pinned port environment and export RUST_TREE pointing at the Exact3 roo
 | `./check.sh harvest` | Refresh committed vectors from Rust and run the checks. |
 | `./check.sh bench` | Print seven paired measurements and refresh baseline.json. |
 
-The harness has 365 lines of Rust, Python and JavaScript, including 113 Rust lines. The adapter has 182 additional lines including its installation scripts. The committed vectors occupy 785 lines. All of these counts exclude generated bindings. None count as ported code.
+The harness has 716 lines of Rust, Python and JavaScript, including 356 Rust lines. The adapter has 370 additional lines including its installation scripts. The committed vectors and contract probes occupy 838 lines. All of these counts exclude generated bindings. None count as ported code.
+
+NsQueue and NsMessage in fields.lsrk describe pending opens and notifications. K owns order, allocation from the free list and publication. Rust grows the backing slices and keeps Make closures and owned diagnostic strings in indexed slots.
+
+NsTurn in the same file owns action order and note selection for Consume.take. K requests two notification drains around open, reads the world through Sound, and selects the batch end and publication. Rust still owns the live Sound, Reader, dynamic Output and the audio library's Refused display implementation. K writes both window messages.
+
+NsLoss retains the generation and one-shot flag for the loss callback. ns_builder requests one of the two typed CPAL builders and ns_platform_error writes the window's diagnostic using the foreign library's description. The stream and foreign callbacks remain host objects.
+
+NsBlock holds the callback's frame and command counts and current request. K selects the next action after each receive, render and refusal completion. The adapter borrows input bytes, invokes Player and OutputVolume, passes opaque Vec handles between endpoints and stores into OnceLock and atomics.
+
+NsPublish retains the cursor and slot through send or receive. K orders the write, user callback, publication and seeded retries. The host lends the slots under their original locks, transfers generic T and executes atomic loads, increments and stores.
+
+Generated mix comparisons use the exact f32 bits including signed zero. NaNs compare by class under WORKAROUNDS R4.

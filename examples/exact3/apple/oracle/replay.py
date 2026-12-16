@@ -98,7 +98,14 @@ def tests(data, group='all'):
                 steps.append(check('apple_revision_header(true)==1'))
             elif family=='revision':
                 index,last,valid,count=args
-                steps.append(check(f'apple_revision_rows(array: {index}, last: {last})=={index+3 if valid else 0}'))
+                steps += [f'let request=apple_revision_rows(array: {index}, last: {last})',
+                          check(f'request=={index+3 if valid else 0}'),
+                          f'var catalogue: FixedArray[u64, {2*(last+1)}]=fixed_new()',
+                          'var loan: FixedArray[u64, 2]=fixed_new()', 'loan[0]=1', 'loan[1]=2']
+                if valid:
+                    steps += [f'catalogue[{index*2}]={2**40+index}', f'catalogue[{index*2+1}]={count}']
+                steps += [check(f'apple_revision_loan(request:, catalogue: catalogue.as_slice(), edit loan: loan.as_mut_slice())=={flag(valid)}'),
+                          check(f'loan[0]=={2**40+index if valid else 0} and loan[1]=={count}')]
             elif family=='origin':
                 flags,kind,fetch,mut,name,router,count,account,asked,error=args
                 call=f'apple_links_origin(flags: {flags}, lists: apple_links_node({kind}), fetches: {fetch}, mutations: {mut}, foreign: apple_links_foreign({octets(name)}), router: {flag(router)}, resources: {count}, answer: '
@@ -118,6 +125,11 @@ def tests(data, group='all'):
                 steps += [f'var scratch: FixedArray[u32, {max(1,len(raw))}]=fixed_new()',
                           'var words: FixedArray[u64, 10]=fixed_new()',
                           check(f'apple_admit(data: {octets(raw)}, low: {low}, high: {high}, edit scratch: scratch.as_mut_slice(), edit result: words.as_mut_slice())=={status}')]
+                if status>>32:
+                    n=len(reason.encode())
+                    steps += [f'var text: FixedArray[u8, {n}]=fixed_new()',
+                              check(f'apple_rejection(tag: {status>>32}, fault: words.as_slice(), edit output: text.as_mut_slice())=={n}'),
+                              check(f'text.as_slice().eq_at(0,{octets(reason)})')]
             elif family=='skip':
                 flags,ok=args
                 steps.append(check(f'apple_links_session({flags})=={flag(not ok)}'))
@@ -134,4 +146,17 @@ def diagnostic(error):
 
 def source(data):
     return '\n'.join([join.shared(),join.portable(),join.read('identifiers'),
-                       tests(data),join.read('oracle/private')])
+                       tests(data),join.read('oracle/private'),join.read('oracle/registry_private')])
+
+def diagnostics():
+    cases=[]
+    for i, line in enumerate(Path('oracle/diagnostics.txt').read_text().splitlines()):
+        tag,w,expected=json.loads(line)
+        n=len(expected.encode())
+        steps=['var words: FixedArray[u64, 9]=fixed_new()',
+               f'var text: FixedArray[u8, {n}]=fixed_new()']
+        steps.extend(f'words[{j}]={v}' for j,v in enumerate(w) if v)
+        steps+=[check(f'apple_rejection(tag: {tag}, fault: words.as_slice(), edit output: text.as_mut_slice())=={n}'),
+                check(f'text.as_slice().eq_at(0,{octets(expected)})')]
+        cases.append(function('rejection_'+str(i), steps))
+    return '\n'.join(cases)+'\n'+join.read('oracle/diagnostic_private')

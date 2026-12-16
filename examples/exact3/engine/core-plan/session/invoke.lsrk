@@ -1,0 +1,53 @@
+// Invoke holds one plan row across settlement. The cursor carries
+// phase, action, next plan parameter, arity, argument and failure.
+// No graph, hook or evaluator loan is requested on a preflight error.
+pub fn cp_session_invoke(action: u32, total: u64, first, arity: u32, actual: u64, edit cursor: Slice[u64]) -> u32:
+	facets no_gc
+	if cursor.len!=6: return 8
+	let error=cp_session_preflight(action: as_u64(action), total:, expected: as_u64(arity), actual:)
+	cursor[0]=as_u64(error)
+	if error!=0: return error
+	if as_u64(first)+as_u64(arity)>0x100000000:
+		cursor[0]=8
+		return 8
+	cursor[1]=as_u64(action)
+	cursor[2]=as_u64(first)
+	cursor[3]=actual
+	cursor[4]=0
+	cursor[5]=0
+	cursor[0]=2
+	if arity!=0: cursor[0]=1
+	return as_u32(cursor[0])
+
+// 1 check a parameter, 2 enter the settlement writer, 3 activate
+// write tracking, 4 evaluate, 5 clear tracking, 6 validate sends,
+// 7 release intents to settlement. An evaluator fault waits for the
+// clear. The first parameter error leaves its index on the cursor.
+pub fn cp_session_invoke_reply(request: u32, action: u32, index, error: u64, edit cursor: Slice[u64]) -> u32:
+	facets no_gc
+	if cursor.len!=6 or cursor[0]!=as_u64(request) or cursor[1]!=as_u64(action) or cursor[4]!=index: return 8
+	if request==1:
+		if index>=cursor[3]: return 8
+		if error!=0:
+			cursor[5]=error
+			cursor[0]=10
+		else:
+			cursor[4]=index+1
+			if cursor[4]==cursor[3]: cursor[0]=2
+			else: cursor[2]=cursor[2]+1
+	else if request==2 or request==3:
+		if error!=0: return 8
+		cursor[0]=as_u64(request)+1
+	else if request==4:
+		cursor[5]=error
+		cursor[0]=5
+	else if request==5:
+		if error!=0: return 8
+		if cursor[5]!=0: cursor[0]=12
+		else: cursor[0]=6
+	else if request==6:
+		cursor[5]=error
+		if error!=0: cursor[0]=13
+		else: cursor[0]=7
+	else: return 8
+	return as_u32(cursor[0])

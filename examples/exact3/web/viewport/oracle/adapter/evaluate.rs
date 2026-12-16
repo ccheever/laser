@@ -16,7 +16,7 @@
                     let tag=k::eval::ce_drive(&steps,&plan,&reply,&mut state,&mut mem,&mut heap,
                         &mut [],&mut [],&mut [],&mut []).unwrap();
                     if tag==u32::MAX-7 || tag==u32::MAX-2 {
-                        size=size.checked_mul(2)?;
+                        size=crate::vp::grow(size)?;
                         continue 'retry;
                     }
                     let id=state[12] as usize;

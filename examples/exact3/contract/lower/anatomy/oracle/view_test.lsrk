@@ -1,0 +1,39 @@
+fn cl_anatomy_test_label(data, payload: Slice[u8], key: u32, want: Slice[u8]) -> bool:
+  facets fuel
+  var nodes: FixedArray[u32,384]=fixed_new()
+  var fields: FixedArray[u32,64]=fixed_new()
+  var dst: FixedArray[u32,32]=fixed_new()
+  let n=cl_anatomy_unpack(src: data,edit dst: nodes.as_mut_slice())
+  let m=cl_anatomy_unpack(src: payload,edit dst: fields.as_mut_slice())
+  let count=want.len/4
+  let input=nodes.as_slice().take(n)
+  let words=fields.as_slice().take(m)
+  if cl_anatomy_label(data: input,payload: words,key:,edit dst: dst.as_mut_slice().take_mut(count))!=count: return false
+  for i in 0..<count:
+    if dst[i]!=want.read_u32_le(4*i): return false
+  if count==0: return true
+  return cl_anatomy_label(data: input,payload: words,key:,edit dst: dst.as_mut_slice().take_mut(count-1))==CL_NONE
+
+fn cl_anatomy_test_elements(data, payload: Slice[u8], key: u32, want: Slice[u8]) -> bool:
+  facets fuel
+  var nodes: FixedArray[u32,384]=fixed_new()
+  var fields: FixedArray[u32,64]=fixed_new()
+  var dst: FixedArray[u32,32]=fixed_new()
+  let n=cl_anatomy_unpack(src: data,edit dst: nodes.as_mut_slice())
+  let m=cl_anatomy_unpack(src: payload,edit dst: fields.as_mut_slice())
+  let count=want.len/4
+  let input=nodes.as_slice().take(n)
+  let words=fields.as_slice().take(m)
+  if cl_anatomy_elements(data: input,payload: words,span: key,edit dst: dst.as_mut_slice().take_mut(count))!=count: return false
+  for i in 0..<count:
+    if dst[i]!=want.read_u32_le(4*i): return false
+  if count==0: return true
+  return cl_anatomy_elements(data: input,payload: words,span: key,edit dst: dst.as_mut_slice().take_mut(count-1))==CL_NONE
+
+fn cl_anatomy_test_uses(data, payload: Slice[u8], key, want: u32) -> bool:
+  facets fuel
+  var nodes: FixedArray[u32,384]=fixed_new()
+  var fields: FixedArray[u32,64]=fixed_new()
+  let n=cl_anatomy_unpack(src: data,edit dst: nodes.as_mut_slice())
+  let m=cl_anatomy_unpack(src: payload,edit dst: fields.as_mut_slice())
+  return cl_anatomy_uses(data: nodes.as_slice().take(n),payload: fields.as_slice().take(m),name: key)==want

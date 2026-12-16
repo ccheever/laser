@@ -454,3 +454,24 @@ pub fn test_jc_edge_context_gaps() -> bool:
 	let data=b"\x01\x00\x00\x00\xcd\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
 	if jc_boundary(b: data, d:, cp: 44032)!=0: return false
 	return jc_boundary(b: data, d:, cp: 64)==205
+
+@export_abi
+pub fn test_jc_edge_cache_rollover() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 836]=fixed_new()
+	var keys: FixedArray[u8, 8]=fixed_new()
+	var key: FixedArray[u8, 16]=fixed_new()
+	var table: FixedArray[u32, 19]=fixed_new()
+	if jc_open(b: JC_WINDOW, edit table: table.as_mut_slice())!=0: return false
+	state[0]=4294967295
+	state[1]=4294967295
+	if jc_prepare(b: JC_WINDOW, table: table.as_slice(), tag: b"en", option: 3, edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit key: key.as_mut_slice())!=20: return false
+	if jc_builds(state.as_slice())!=0 or jc_length(state.as_slice())!=1: return false
+	if jc_rollover(edit state: state.as_mut_slice()): return false
+	state[0]=4294967295
+	state[1]=4294967295
+	if jc_prepare_host(b: JC_WINDOW, table: table.as_slice(), tag: b"en", option: 3, edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit key: key.as_mut_slice())!=20: return false
+	if jc_prepare_host(b: JC_WINDOW, table: table.as_slice(), tag: b"es", option: 3, edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit key: key.as_mut_slice())!=1057: return false
+	if jc_length(state.as_slice())!=2 or jc_builds(state.as_slice())!=0xffffffffffffffff: return false
+	if not jc_rollover(edit state: state.as_mut_slice()): return false
+	return jc_builds(state.as_slice())==0 and jc_length(state.as_slice())==2

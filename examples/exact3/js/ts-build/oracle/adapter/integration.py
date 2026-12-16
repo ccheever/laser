@@ -30,19 +30,24 @@ def overlay():
     abi=tmp/'abi'
     objects=[]
     for c in sorted(abi.glob('*.c')):
-        subprocess.run(['clang','-std=c11','-O3','-ffp-contract=off','-c',c,'-o',c.with_suffix('.o')],check=True)
+        flags=[]
+        if c.stem=='admit':
+            names=set(re.findall(r'\blaser_base_[a-zA-Z_0-9]+',c.with_suffix('.h').read_text()))
+            flags=['-D'+n+'=admit_private_'+n for n in sorted(names)]
+        subprocess.run(['clang',*flags,'-std=c11','-O3','-ffp-contract=off','-c',c,'-o',c.with_suffix('.o')],check=True)
         objects.append(c.with_suffix('.o'))
     subprocess.run(['ar','rcs',tmp/'libtsbuild.a',*objects],check=True)
     (ffi/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(tmp)+'");println!("cargo:rustc-link-lib=static=tsbuild");}\n')
     library=''
     for file in sorted(abi.glob('*.rs')):
         code=file.read_text()
-        if 'pub fn ts_' not in code: continue
-        # Record completed calls at the generated safe boundary for the audit.
+        if 'pub fn ts_' not in code and file.stem!='codec': continue
+        # Record calls on entry at the generated safe boundary for the audit.
         code=re.sub(r'(pub fn (ts_\w+)\([^\n]+\{\n)',r'\1    eprintln!("TS_K_CALL \2");\n',code)
         library+='pub mod '+file.stem+' {\n'+code+'}\n'
     (ffi/'lib.rs').write_text(library)
-    shutil.copy(root/'oracle/adapter/define.rs',src/'define.rs')
+    from patch import patch
+    patch(src)
     for path in ['src/tests.rs','src/admit_tests.rs','tests/seeded.rs','tests/graph.rs','tests/corpus.rs']:
         assert (src.parent/path).read_bytes()==(rust/'js/ts-build'/path).read_bytes()
 
@@ -66,3 +71,51 @@ if __name__=='__main__':
         results[pkg]=run(pkg)
         (tmp/'integration.json').write_text(json.dumps(results,indent=2))
         if results[pkg]['exit']: sys.exit(1)
+
+def skip_test():
+    file=src/'define.rs'
+    old=file.read_text()
+    test='define_args_are_mode_specific_sorted_json_literals'
+    cmd=['cargo','test','--offline','--locked','-p','exact-js-ts-build','--lib',test,'--','--nocapture']
+    try:
+        file.write_text(old[:old.index('    let mut buf = vec!')]+'    Vec::new()\n}\n')
+        p=subprocess.run(cmd,cwd=tree,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        (tmp/'skip.log').write_text(p.stdout)
+        assert p.returncode and '0 passed; 1 failed' in p.stdout and 'TS_K_CALL ts_define' not in p.stdout, p.stdout[-1000:]
+        return dict(command=' '.join(cmd),change='bypass ts_define and return no arguments',failed=1)
+    finally:
+        file.write_text(old)
+
+def cli_cases():
+    # Compare actual stdin, stdout, stderr and exit status for early returns.
+    # An empty directory makes missing tools deterministic even on a provisioned host.
+    env=os.environ.copy()
+    env['EXACT_TS_TOOLS_DIR']=str(tmp/'empty')
+    (tmp/'empty').mkdir()
+    exe=Path(os.environ['CARGO_TARGET_DIR'])/'debug'/'exact-ts-build'
+    original=tmp/'original-cli'
+    args=json.loads((tmp/'args.json').read_text())
+    subprocess.run(['rustc','--edition=2021',rust/'js/ts-build/src/main.rs','-o',original,*args],check=True)
+    request=b'{"app_dir":".","contract_dts":"","sources":[],"dev":false,"skip_typecheck":false}'
+    cases=[b'{}',b'[]',b'{',b'null',request,request.replace(b'false',b'true'),
+           request.replace(b'check":false',b'check":true'),b'["a","",["a"],null,true,false]']
+    entries=0
+    for data in cases:
+        def invoke(binary):
+            r=subprocess.run([binary],input=data,cwd=tmp,env=env,capture_output=True)
+            return r.returncode,r.stdout,re.sub(rb'TS_K_CALL ts_\w+\n',b'',r.stderr),r.stderr.count(b'TS_K_CALL ts_request')
+        a=invoke(original)
+        b=invoke(exe)
+        assert a[:3]==b[:3] and b[3]==1,(a,b)
+        entries+=b[3]
+    return dict(command='rustc --edition=2021 src/main.rs then compare against cargo test binary exact-ts-build',cases=len(cases),ts_request=entries)
+
+def reach():
+    cmd='cargo test --offline --locked -p exact-js-ts-build --lib --test seeded -- --show-output'
+    p=subprocess.run(cmd.split(),cwd=tree,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    (tmp/'reach.log').write_text(p.stdout)
+    assert not p.returncode,p.stdout[-1000:]
+    tests=re.split(r'^---- (\S+) stdout ----$',p.stdout,flags=re.M)
+    calls={name:sorted(set(re.findall(r'TS_K_CALL (ts_\w+)',data))) for name,data in zip(tests[1::2],tests[2::2])}
+    assert len(calls)==27 and all(calls.values()),calls
+    return dict(command=cmd,tests=dict(sorted(calls.items())))

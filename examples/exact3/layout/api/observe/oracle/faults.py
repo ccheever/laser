@@ -1,5 +1,10 @@
 from work import *
 seeds=[
+    ('M3 zero parent run','(row[3]==0 or above_id==0 or above_epoch!=epoch)','(above_id==0 or above_epoch!=epoch)'),
+    ('M7 resumed budget','if i>c[3]: c[3]=i\n\t\tc[6]=256\n\t\tc[7]=LA_OBS_MAX','if i>c[3]: c[3]=i\n\t\tc[6]=255\n\t\tc[7]=LA_OBS_MAX'),
+    ('M12 isolated fragment','(e[21]==id or e[23]==id)','(e[21]==id)'),
+    ('live overlay insertion','t[child+1]=key','t[child+1]=0'),
+    ('live overlapping retained ranges','if c[8]==0 and (at==0 or t[at+1]>=c[0]):','if c[8]==0 and c[0]<=c[3] and (at==0 or t[at+1]>=c[0]):'),
     ('skip bookmark exchange','code=la_saved_exchange(edit slots:, edit words:, slot: local, node: key, take: false, edit mark:)','code=1'),
     ('replace bookmark serial','reply[1]=mark.serial','reply[1]=0'),
     ('skip range edit','if not la_saved_dirty(edit slots:, edit words:, slot: local, node: key, first: a, end: b): return 4','if op!=2 and not la_saved_dirty(edit slots:, edit words:, slot: local, node: key, first: a, end: b): return 4'),
@@ -24,7 +29,7 @@ seeds=[
     ('overlapping retained ranges','phase==0 and (at==values.len','c[0]<=c[3] and phase==0 and (at==values.len'),
     ('wide endpoint','if start<r[0]','if start>r[0]'),
     ('missing frame','if entering: return 1','if entering: return 2'),
-    ('dirty range successor','r[1]=index+1','r[1]=index'),
+    ('dirty range successor','r[1]=index+%1','r[1]=index'),
     ('question span','r[13]>remaining','r[13]>7'),
     ('UTF-8 span','4294967295)<=as_u64(bytes)','4294967295)<as_u64(bytes)'),
     ('resume range','first: c[0], end: c[1]','first: c[1], end: c[0]'),

@@ -115,6 +115,10 @@ def join(ctx):
     step=ctx.step("joined")
     names=groups()
     files,code=sources(names)
+    if getattr(ctx,"providers",False):
+        import providers
+        code=providers.augment(code)
+        files=files+providers.FILES
     step["inputs"]={str(p):ctx.sha(p) for p in files+pieces.inputs()}
     step["landed"]=[n for n in names if production(n)]
     (ctx.work/"ct.lsrk").write_text(code)

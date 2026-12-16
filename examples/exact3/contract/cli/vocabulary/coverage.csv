@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/functions.rs,198,src,complete,2,functions.lsrk roster.lsrk projections.lsrk,All 71 entries and 63 signatures from indexed roster and grammar cells
-contract/cli/src/vocab.rs,1491,src,complete,2,vocab.lsrk catalog.lsrk listing.lsrk styles.lsrk elements.lsrk entries.lsrk hints.lsrk lookup.lsrk,3233 commands plus bounds and merged stream order. OS handles belong to Command
+contract/cli/src/vocab.rs,1491,src,complete,2,vocab.lsrk catalog.lsrk listing.lsrk styles.lsrk elements.lsrk entries.lsrk hints.lsrk lookup.lsrk,3301 commands plus bounds and merged stream order. OS handles belong to Command
 contract/cli/src/vocab/card.rs,617,src,complete,2,card.lsrk carddata.lsrk projections.lsrk views.lsrk,K orders overrides and emits typed fields and static ranges. Rust lends card.md and writes OS streams
 contract/cli/src/vocab/concepts.rs,81,src,complete,2,concepts.lsrk writer.lsrk guides.lsrk views.lsrk,K owns alias lists and answer ranges. Rust lends the original concepts.md in unit tests
 contract/cli/src/vocab/frames.rs,41,src,complete,2,bytes.lsrk frames.lsrk,All note and command keys plus UTF-8 and short loans
 contract/cli/src/vocab/recipes.rs,151,src,complete,2,recipes.lsrk writer.lsrk guides.lsrk,Immutable guide table and checked writers
-contract/cli/tests/it/docs.rs,645,test,partial,0,oracle/block.lsrk oracle/documents.lsrk oracle/previous.lsrk compile.lsrk,131 fenced inputs and seven patterns plus 114 shared K compiler calls in four modes. Rust still produces plans and runs examples
+contract/cli/tests/it/docs.rs,645,test,partial,0,oracle/block.lsrk oracle/documents.lsrk oracle/previous.lsrk oracle/navigation.lsrk compile.lsrk,131 fences and three joined routes plus seven patterns and 114 shared K calls. Rust produces plans and runs examples
 contract/cli/tests/it/vocab.rs,1481,test,partial,0,vocab.lsrk views.lsrk compile.lsrk oracle/cases.py,Per-case argv and 53 shared K compiler calls. Rust producers 10–19 plus bake and runner and non-vocabulary pipe paths remain
 contract/cli/tests/it/vocab/entries.rs,189,test,partial,0,entries.lsrk oracle/retired.lsrk compile.lsrk oracle/cases.py,Four command cases and 71 recipe scans plus 36 shared K text calls. Rust supplies parser and plan producers and diagnostic payloads

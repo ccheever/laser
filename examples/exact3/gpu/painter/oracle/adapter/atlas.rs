@@ -27,17 +27,18 @@ impl ShelfAtlas {
     fn contains(&self, k: GlyphKey) -> bool {
         gp_engine::gp_find(&self.words, packed_key(k), k.size_bits as u64).unwrap() != 0
     }
-    fn unpack(&self, index: u32) -> CachedGlyph {
-        let d = &self.words[index as usize..];
+    fn unpack(alpha: &[u64], color: &[u64], format: GlyphFormat, index: u32) -> CachedGlyph {
+        let mut d = gp_engine::gp_Cached::default();
+        assert!(gp_engine::gp_read_cache(alpha, color, format as u32, index, &mut d).unwrap());
         CachedGlyph {
-            format: self.format,
-            atlas_x: d[4] as u16,
-            atlas_y: (d[4] >> 32) as u16,
-            width: d[2] as u16,
-            height: (d[2] >> 32) as u16,
-            bearing_x: d[3] as i16,
-            bearing_y: (d[3] >> 16) as i16,
-            shelf: d[5] as usize,
+            format,
+            atlas_x: d.x as u16,
+            atlas_y: d.y as u16,
+            width: d.w as u16,
+            height: d.h as u16,
+            bearing_x: d.bx as i16,
+            bearing_y: d.by as i16,
+            shelf: d.shelf as usize,
         }
     }
     fn get(&mut self, k: GlyphKey, submission: u64) -> Option<CachedGlyph> {
@@ -52,7 +53,7 @@ impl ShelfAtlas {
             true,
         )
         .unwrap();
-        (p != 0).then(|| self.unpack(p))
+        (p != 0).then(|| Self::unpack(&self.words, &self.words, self.format, p))
     }
 }
 
@@ -97,7 +98,8 @@ impl GlyphAtlasCache {
             2 => return CacheOutcome::TooLarge,
             _ => panic!("invalid atlas loan"),
         }
-        let cached = [&self.alpha, &self.color][g.format as usize].unpack(r.entry);
+        let cached =
+            ShelfAtlas::unpack(&self.alpha.words, &self.color.words, bitmap.format, r.entry);
         if r.bytes != 0 {
             let mut bytes = vec![0; usize::try_from(r.bytes).unwrap()];
             assert!(

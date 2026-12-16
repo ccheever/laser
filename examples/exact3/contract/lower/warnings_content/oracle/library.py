@@ -11,6 +11,10 @@ modules+=['shared/syntax_index.lsrk','vendor/contract/syntax/shared/document.lsr
 def join(work):
     parts=['vendor/base/'+s+'.lsrk' for s in ['fields','text','radix','number']]
     parts+=(root/'sources.txt').read_text().splitlines()
+    # The parent publishes schema/common via base.txt. Standalone
+    # visitors use the byte-checked snapshot in this group.
+    parts.insert(parts.index("vendor/kernel/style/vendor/kernel/schema/rom.lsrk")+1,
+                 "vendor/kernel/style/vendor/kernel/schema/common.lsrk")
     lines=[]
     imports=[]
     for rel in parts:
@@ -48,6 +52,8 @@ def tests(rows,literal):
             text+=f'\npub fn test_cl_wc_scope_{i}() -> bool:\n  facets no_gc, fuel\n'
             text+=f'  return cl_wc_plan_is(t:{literal(src)},want:{literal(want)})\n'
     ops={int(r.split('\t')[0]) for r in rows}
+    if 2 in ops:
+        text+=(root/'oracle/span_bounds.lsrk').read_text()
     if 22 in ops:
         text+=(root/'oracle/style_bounds.lsrk').read_text()
     if 12 in ops:

@@ -51,6 +51,11 @@ fn lcc_pair(corpus: u32, dev, held, expected: Slice[u8]) -> bool:
 	var identity: FixedArray[u8, 32]=fixed_new()
 	var offsets: FixedArray[u32, 2]=fixed_new()
 	if lc_captures_pair(corpus:, dev:, held:, edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice())!=0: return false
+	var a: FixedArray[u8,512]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	if lc_captures_record(corpus:, a: dev.tail(offsets[0]), b: held.tail(offsets[1]), edit work: work.as_mut_slice(), edit dev: a.as_mut_slice(), edit held: b.as_mut_slice(), edit lengths: sizes.as_mut_slice())!=0: return false
+	if sizes[0]!=dev.len or sizes[1]!=held.len or not a.as_slice().eq_at(0,dev) or not b.as_slice().eq_at(0,held): return false
 	if offsets[0]+7!=dev.len or offsets[1]+3!=held.len or not identity.as_slice().eq_at(0, expected): return false
 	if lc_captures_pair(corpus:, dev:, held: b"\x0a\xc3\xa9\x09", edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice())!= -5: return false
 	if lc_captures_pair(corpus:, dev: b"\x0a", held:, edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice())!= -4: return false
@@ -96,3 +101,395 @@ pub fn test_lc_pair_limits() -> bool:
 	if lc_captures_pair(corpus: 1, dev: b"\x0a", held: b"\x0a", edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice().take_mut(1))!= -1: return false
 	if lc_captures_pair(corpus: 1, dev: b"\x0a", held: b"\x0a", edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice().take_mut(31), edit offsets: offsets.as_mut_slice())!= -1: return false
 	return lc_captures_pair(corpus: 0, dev: b"\x0aA", held: b"\x0a", edit work: work.as_mut_slice(), edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice())== -1
+
+fn lcc_path(corpus, set_id: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=lc_captures_path(root: b"", corpus:, set_id:, edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0, expected)
+
+fn lcc_rotation(value: Slice[u8], ok: bool, expected: u64) -> bool:
+	facets fuel
+	var dst: FixedArray[u64, 1]=fixed_new()
+	let success=lc_captures_rotation(value:, seconds: 7199, edit dst: dst.as_mut_slice())
+	return success==ok and dst[0]==expected
+
+fn lcc_check_rows(dev, held, script, error: Slice[u8]) -> bool:
+	facets fuel
+	var work: FixedArray[u8, 32768]=fixed_new()
+	var index: FixedArray[u64, 24000]=fixed_new()
+	var frames: FixedArray[i32, 8192]=fixed_new()
+	var msg: FixedArray[u8, 256]=fixed_new()
+	let n=lc_captures_parse_both(corpus: 0, dev:, held:, v2: script, v4: b"", v5: b"", observation: b"", edit work: work.as_mut_slice(), edit index: index.as_mut_slice(), edit frames: frames.as_mut_slice(), edit msg: msg.as_mut_slice())
+	return n==as_i64(error.len) and msg.as_slice().eq_at(0, error)
+
+pub fn test_lc_browser_session() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 6]=fixed_new()
+	var script: FixedArray[u8, 24]=fixed_new()
+	let st=state.as_mut_slice()
+	if lc_browser_start_for(job: 77, corpus: 9, edit state: st, edit script: script.as_mut_slice())!=23: return false
+	if not script.as_slice().eq_at(0,b"src/browser-columns.mjs"): return false
+	if lc_browser_submit(edit state: st, count: 8, stop: false)!=255: return false
+	if lc_captures_reply(edit state: st, job: 77, sequence: 0, status: 0)!=2: return false
+	if lc_captures_reply(edit state: st, job: 77, sequence: 0, status: 0)!=255: return false
+	if lc_captures_reply(edit state: st, job: 78, sequence: 1, status: 0)!=255: return false
+	if lc_captures_reply(edit state: st, job: 77, sequence: 1, status: 0)!=2: return false
+	if not lc_browser_ready(corpus: 9, startup: b"[13,11]", observation: b"[13,11]\n"): return false
+	if lc_browser_ready(corpus: 0, startup: b"[13,11]", observation: b"[13,11]\n"): return false
+	if lc_browser_submit(edit state: st, count: 8, stop: false)!=1 or st[4]!=8: return false
+	if lc_captures_reply(edit state: st, job: 77, sequence: 2, status: 1)!=3: return false
+	if lc_captures_reply(edit state: st, job: 77, sequence: 3, status: 0)!=4: return false
+	return lc_captures_reply(edit state: st, job: 77, sequence: 4, status: 0)==8
+
+pub fn test_lc_capture_files() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 6]=fixed_new()
+	let st=state.as_mut_slice()
+	if lc_captures_load(job: 9, edit state: st)!=5: return false
+	if lc_captures_reply(edit state: st, job: 9, sequence: 1, status: 0)!=255: return false
+	if lc_captures_reply(edit state: st, job: 9, sequence: 0, status: 0)!=5 or st[3]!=1: return false
+	if lc_captures_reply(edit state: st, job: 9, sequence: 1, status: 1)!=8: return false
+	if lc_captures_atomic_write(job: 4, n: 9, edit state: st)!=10: return false
+	if lc_captures_reply(edit state: st, job: 4, sequence: 0, status: 0)!=11: return false
+	if lc_captures_reply(edit state: st, job: 4, sequence: 1, status: 2)!=12: return false
+	if lc_captures_reply(edit state: st, job: 4, sequence: 2, status: 3)!=13 or st[5]!=2: return false
+	if lc_captures_atomic_write(job: 5, n: 10, edit state: st)!=10: return false
+	if lc_captures_reply(edit state: st, job: 5, sequence: 0, status: 0)!=11: return false
+	return lc_captures_reply(edit state: st, job: 5, sequence: 1, status: 0)==13 and st[5]==0
+
+pub fn test_lc_browser_batches() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 3]=fixed_new()
+	var seeds: FixedArray[u64, 96]=fixed_new()
+	if lc_captures_batch(0)!=0 or lc_captures_batch(63)!=63 or lc_captures_batch(65)!=64: return false
+	if lc_captures_validate_sample(step: 19, rotation: 0, edit job: state.as_mut_slice(), edit seeds: seeds.as_mut_slice())!=16: return false
+	if state[0]!=9 or state[1]!=1 or state[2]!=2 or seeds[0]!=14500: return false
+	return lc_captures_validate_sample(step: 28, rotation: 0, edit job: state.as_mut_slice(), edit seeds: seeds.as_mut_slice())==0
+
+fn lcc_check_request(s, input, offsets: Slice[u8], count: u32, computed: bool) -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 16]=fixed_new()
+	for i in 0..<offsets.len/4: ends[i]=offsets.read_u32_le(4*i)
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	let n=lc_browser_request(data: input, ends: ends.as_slice().take(offsets.len/4), documents: count, computed:, edit dst: dst.as_mut_slice())
+	return n==as_i64(s.len) and dst.as_slice().eq_at(0,s)
+
+fn lcc_check_reply(s, expected: Slice[u8], count: u32, strict: bool) -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 256]=fixed_new()
+	var tape: FixedArray[u32, 256]=fixed_new()
+	var key: FixedArray[u8, 256]=fixed_new()
+	var index: FixedArray[u32, 6]=fixed_new()
+	var counts: FixedArray[u32, 1]=fixed_new()
+	var words: FixedArray[i32, 256]=fixed_new()
+	var msg: FixedArray[u8, 256]=fixed_new()
+	var diag: FixedArray[u8, 256]=fixed_new()
+	counts[0]=count
+	let n=lc_browser_capture_candidates(s:, counts: counts.as_slice(), strict:, edit ends: ends.as_mut_slice().take_mut(s.len), edit tape: tape.as_mut_slice().take_mut(s.len), edit key: key.as_mut_slice().take_mut(s.len), edit index: index.as_mut_slice(), edit words: words.as_mut_slice(), edit diagnostics: diag.as_mut_slice(), edit msg: msg.as_mut_slice())
+	if n== -2:
+		let size=lc_browser_error(s:, edit dst: msg.as_mut_slice())
+		return size==as_i64(expected.len) and msg.as_slice().eq_at(0,expected)
+	if n>0: return n==as_i64(expected.len) and msg.as_slice().eq_at(0,expected)
+	if n!=0: return false
+	if index[0]==1: return not strict and index[2]==expected.len and diag.as_slice().eq_at(index[1],expected)
+	if index[2]!=1 or words[0]<18: return false
+	return lcc_render_check(rows: words.as_slice().tail(1).take(as_u32(words[0])), compared: false, expected:)
+
+pub fn test_lc_browser_styles() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 128]=fixed_new()
+	var lengths: FixedArray[u32, 10]=fixed_new()
+	var bytes: FixedArray[u8, 16]=fixed_new()
+	let n=lc_browser_computed(s: b"[[[\"x\",null,\"\\u00e9\"],[]],[]]", edit ends: ends.as_mut_slice(), edit lengths: lengths.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+	if n!=8 or lengths[0]!=2 or lengths[1]!=2 or lengths[2]!=3 or lengths[3]!=1 or lengths[4]!=0xffffffff or lengths[5]!=2 or lengths[6]!=0 or lengths[7]!=0: return false
+	if not bytes.as_slice().eq_at(0,b"x\xc3\xa9"): return false
+	return lc_browser_computed(s: b"[[[true]]]", edit ends: ends.as_mut_slice(), edit lengths: lengths.as_mut_slice(), edit bytes: bytes.as_mut_slice())== -3
+
+fn lcc_check_temp(path,expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=lc_captures_temporary(path:, pid: 321, edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_lc_capture_drift() -> bool:
+	facets fuel
+	var want: FixedArray[i32,18]=fixed_new()
+	var got: FixedArray[i32,18]=fixed_new()
+	want[0]=1
+	want[1]=1
+	want[4]=641
+	got[0]=1
+	got[1]=1
+	got[4]=640
+	var rendered: FixedArray[u8,128]=fixed_new()
+	var work: FixedArray[u8,128]=fixed_new()
+	var counts: FixedArray[u32,19]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=lc_captures_sample_drift(corpus: 0, set_id: 0, seed: 0, want: want.as_slice(), got: got.as_slice(), digest: b"", document: b"", edit rendered: rendered.as_mut_slice(), edit work: work.as_mut_slice(), edit counts: counts.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let error=b"development seed 0: 0 width 641 640"
+	if n!=as_i64(error.len) or not dst.as_slice().eq_at(0,error): return false
+	let m=lc_captures_sample_drift(corpus: 0, set_id: 1, seed: 3000, want: want.as_slice(), got: got.as_slice(), digest: b"", document: b"", edit rendered: rendered.as_mut_slice(), edit work: work.as_mut_slice(), edit counts: counts.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if m!=0 or counts[0]!=1: return false
+	let size=lc_captures_drift_report(counts: counts.as_slice(), edit dst: dst.as_mut_slice())
+	let report=b"held-out block: 1 sampled captures drifted"
+	return size==as_i64(report.len) and dst.as_slice().eq_at(0,report)
+
+pub fn test_lc_capture_redact() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let redacted=b"held-out capture failed its browser or host observation checks"
+	let n=lc_captures_batch_error(set_id: 1, first: 3000, last: 3009, error: b"secret", edit dst: dst.as_mut_slice())
+	if n!=as_i64(redacted.len) or not dst.as_slice().eq_at(0,redacted): return false
+	let diagnostic=b"development seeds 15\xe2\x80\x9378: test"
+	let m=lc_captures_batch_error(set_id: 0, first: 15, last: 78, error: b"test", edit dst: dst.as_mut_slice())
+	return m==as_i64(diagnostic.len) and dst.as_slice().eq_at(0,diagnostic)
+
+pub fn test_lc_capture_body() -> bool:
+	facets fuel
+	var rows: FixedArray[i32,18]=fixed_new()
+	rows[0]=1
+	var rendered: FixedArray[u8,128]=fixed_new()
+	var work: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let key=b"00000000000000000000000000000000"
+	let n=lc_captures_body(corpus: 0, set_id: 0, seed: 1, document: key, rows: rows.as_slice(), edit rendered: rendered.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=37 or not dst.as_slice().eq_at(0,b"1\t00000000000000000000000000000000\t-\n"): return false
+	let m=lc_captures_body(corpus: 0, set_id: 1, seed: 3000, document: key, rows: rows.as_slice(), edit rendered: rendered.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if m!=71 or dst[70]!=10 or not lc_captures_is_digest(dst.as_slice().take(70).tail(38)): return false
+	return dst.as_slice().eq_at(0,b"3000\t00000000000000000000000000000000\t")
+
+pub fn test_lc_path_absolute() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if lc_captures_data_path(root: b"/dir", name: b"/x", edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"/x"): return false
+	if lc_captures_data_path(root: b"/dir/", name: b"", edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,b"/dir/data/"): return false
+	return lc_captures_data_path(root: b"/dir", name: b"x", edit dst: dst.as_mut_slice())==11 and dst.as_slice().eq_at(0,b"/dir/data/x")
+
+pub fn test_lc_browser_session_input() -> bool:
+	facets fuel
+	if lc_browser_ready(corpus: 14, startup: b"x", observation: b"x"): return false
+	if lc_browser_line(b"\xff")!= -2 or lc_browser_line(b"")!= -3: return false
+	if lc_browser_line(b"a\xc2\xa0\r\n")!=1: return false
+	if lc_browser_line(b"  \t")!=0: return false
+	return lc_browser_ready(corpus: 0, startup: b"ready", observation: b"")
+
+pub fn test_lc_capture_drift_equal() -> bool:
+	facets fuel
+	var got: FixedArray[i32,18]=fixed_new()
+	got[0]=1
+	got[1]=1
+	var rendered: FixedArray[u8,128]=fixed_new()
+	var work: FixedArray[u8,128]=fixed_new()
+	var counts: FixedArray[u32,19]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if lc_captures_sample_drift(corpus: 0, set_id: 0, seed: 0, want: got.as_slice(), got: got.as_slice(), digest: b"", document: b"", edit rendered: rendered.as_mut_slice(), edit work: work.as_mut_slice(), edit counts: counts.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	var key: FixedArray[u8,32]=fixed_new()
+	if not lc_captures_hex(bytes: b"0,0,0,0,0,0", edit dst: key.as_mut_slice()): return false
+	if lc_captures_sample_drift(corpus: 0, set_id: 1, seed: 3000, want: got.as_slice(), got: got.as_slice(), digest: key.as_slice(), document: b"", edit rendered: rendered.as_mut_slice(), edit work: work.as_mut_slice(), edit counts: counts.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or counts[0]!=0: return false
+	counts[3]=2
+	counts[18]=1
+	let n=lc_captures_drift_report(counts: counts.as_slice(), edit dst: dst.as_mut_slice())
+	let report=b"held-out positioned: 2 sampled captures drifted\nheld-out length-math: 1 sampled captures drifted"
+	return n==as_i64(report.len) and dst.as_slice().eq_at(0,report)
+
+pub fn test_lc_browser_styles_error() -> bool:
+	facets fuel
+	var tape: FixedArray[u32, 32]=fixed_new()
+	var msg: FixedArray[u8, 128]=fixed_new()
+	let n=lc_browser_computed_error(s: b"[[[true]]]", edit tape: tape.as_mut_slice(), edit dst: msg.as_mut_slice())
+	let expected=b"invalid computed style: invalid type: boolean `true`, expected a string"
+	return n==as_i64(expected.len) and msg.as_slice().eq_at(0,expected)
+
+fn lcc_check_rows_commit(dev, held, script: Slice[u8]) -> bool:
+	facets fuel
+	var work: FixedArray[u8, 32768]=fixed_new()
+	var index: FixedArray[u64, 8]=fixed_new()
+	var frames: FixedArray[i32, 8192]=fixed_new()
+	var msg: FixedArray[u8, 256]=fixed_new()
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	let n=lcc_sets(n: 1, offsets: offsets.as_slice(), corpus: 0, dev:, held:, v2: script, v4: b"", v5: b"", observation: b"", edit work: work.as_mut_slice(), edit index: index.as_mut_slice(), edit frames: frames.as_mut_slice(), edit msg: msg.as_mut_slice())
+	return n==0 and index[3]>0 and index[4]==3000 and index[5]==1 and index[7]==32 and index[6]+32==as_u64(held.len)
+
+pub fn test_lc_flow_all() -> bool:
+	facets fuel
+	var state: FixedArray[u64,16]=fixed_new()
+	var seeds: FixedArray[u64,64]=fixed_new()
+	var phase: u32=0
+	var opened: u32=0
+	var read: u32=0
+	var issued: u32=0
+	while phase!=7:
+		phase=lc_captures_step(corpus: 0, validate: true, rotation: 31, phase:, status: 0, edit state: state.as_mut_slice(), edit seeds: seeds.as_mut_slice())
+		if phase==1:
+			opened+=1
+			if state[9]!=as_u64(opened-1): return false
+		if phase==2: read+=1
+		if phase==3:
+			issued+=1
+			if state[12]==0 or state[12]>64: return false
+			if issued==1 and (seeds[0]!=2976 or seeds[24]!=0): return false
+			if issued==2 and (seeds[0]!=40 or state[12]!=32): return false
+		if phase==0 or (phase>3 and phase!=7) or issued>30: return false
+	return opened==3 and read==14 and issued==30 and state[14]==608
+
+pub fn test_lc_flow_record() -> bool:
+	facets fuel
+	var state: FixedArray[u64,16]=fixed_new()
+	var seeds: FixedArray[u64,64]=fixed_new()
+	var phase: u32=0
+	for i in 0..<22:
+		phase=lc_captures_step(corpus: 9, validate: false, rotation: 0, phase:, status: 0, edit state: state.as_mut_slice(), edit seeds: seeds.as_mut_slice())
+		if i==0 and (phase!=1 or state[9]!=2): return false
+		if i>=1 and i<=16:
+			if phase!=3 or seeds[0]!=14000+as_u64((i-1)/8*500+(i-1)%8*64): return false
+			if i%8==0 and state[12]!=52: return false
+		if i==17 and phase!=4: return false
+		if i==18 and phase!=5: return false
+		if i==19 and (phase!=6 or state[8]!=0): return false
+		if i==20 and (phase!=6 or state[8]!=1): return false
+	return phase==7 and state[14]==1000
+
+pub fn test_lc_flow_cancel() -> bool:
+	facets fuel
+	var state: FixedArray[u64,16]=fixed_new()
+	var seeds: FixedArray[u64,64]=fixed_new()
+	for i in 0..<4:
+		if i==0:
+			if lc_captures_step(corpus: 14, validate: false, rotation: 0, phase: 0, status: 0, edit state: state.as_mut_slice(), edit seeds: seeds.as_mut_slice())!=255: return false
+		if i==1:
+			if lc_captures_step(corpus: 0, validate: false, rotation: 0, phase: 0, status: 0, edit state: state.as_mut_slice(), edit seeds: seeds.as_mut_slice())!=1: return false
+		if i==2:
+			if lc_captures_step(corpus: 0, validate: false, rotation: 0, phase: 3, status: 0, edit state: state.as_mut_slice(), edit seeds: seeds.as_mut_slice())!=255: return false
+		if i==3:
+			if lc_captures_step(corpus: 0, validate: false, rotation: 0, phase: 1, status: 9, edit state: state.as_mut_slice(), edit seeds: seeds.as_mut_slice())!=8: return false
+	return state[5]==9 and state[14]==0
+
+pub fn test_lc_transfer_boxes() -> bool:
+	facets fuel
+	var words: FixedArray[i32,42]=fixed_new()
+	var dst: FixedArray[i32,39]=fixed_new()
+	var index: FixedArray[u32,3]=fixed_new()
+	index[2]=2
+	words[0]=18
+	words[1]=1
+	words[19]=22
+	words[20]=1
+	words[21]=31
+	words[22]=77
+	words[28]=88
+	words[32]=18
+	words[33]=1
+	words[34]=22
+	words[36]=22
+	words[41]=99
+	if lc_browser_collect(words: words.as_slice(), edit index: index.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(38))!= -1: return false
+	let n=lc_browser_collect(words: words.as_slice(), edit index: index.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=39 or index[2]!=39 or dst[0]!=2 or dst[1]!=0 or dst[18]!=31 or dst[19]!=77 or dst[25]!=88 or dst[38]!=99: return false
+	if dst[29]!=35 or dst[30]!=1 or dst[31]!=39 or dst[33]!=39: return false
+	return lc_browser_collect(words: words.as_slice(), edit index: index.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())== -2
+
+pub fn test_lc_transfer_wrap() -> bool:
+	facets fuel
+	var rows: Arena[LcCapture]=arena_new(0)
+	var index: FixedArray[u64,8]=fixed_new()
+	index[0]=1
+	index[3]=18
+	index[4]=4294967297
+	index[6]=18
+	index[7]=18
+	if not lcc_stored(edit rows:, index: index.as_slice(), set_id: 0, limit: 36): return false
+	if lc_capture_find(edit rows:, seed: 4294967297)!=1 or lc_capture_find(edit rows:, seed: 1)!=0: return false
+	if lcc_stored(edit rows:, index: index.as_slice(), set_id: 0, limit: 36): return false
+	var bad: Arena[LcCapture]=arena_new(0)
+	return not lcc_stored(edit rows: bad, index: index.as_slice(), set_id: 0, limit: 35)
+
+pub fn test_lc_flow_issue() -> bool:
+	facets fuel
+	var seeds: FixedArray[u64,1]=fixed_new()
+	var counts: FixedArray[u32,1]=fixed_new()
+	var keys: FixedArray[u8,32]=fixed_new()
+	var work: FixedArray[u8,16384]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let n=lc_captures_issue(corpus: 0, seeds: seeds.as_slice(), v2: LCC_SCRIPT, v4: b"", v5: b"", observation: b"", edit keys: keys.as_mut_slice(), edit counts: counts.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n<18 or not dst.as_slice().eq_at(0,b"{\"documents\":[\"") or not dst.as_slice().eq_at(as_u32(n)-3,b"]}\n"): return false
+	if counts[0]!=2 or not keys.as_slice().eq_at(0,b"7c7b736faf393411a08b1fe513adf100"): return false
+	return lc_captures_issue(corpus: 0, seeds: seeds.as_slice(), v2: LCC_SCRIPT, v4: b"", v5: b"", observation: b"", edit keys: keys.as_mut_slice(), edit counts: counts.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(1))== -1
+
+pub fn test_lc_flow_seal_limits() -> bool:
+	facets fuel
+	var work: FixedArray[u8,256]=fixed_new()
+	var dev: FixedArray[u8,512]=fixed_new()
+	var held: FixedArray[u8,512]=fixed_new()
+	var index: FixedArray[u64,1]=fixed_new()
+	var frames: FixedArray[i32,1]=fixed_new()
+	var msg: FixedArray[u8,128]=fixed_new()
+	var lengths: FixedArray[u32,1]=fixed_new()
+	return lc_captures_seal(corpus: 14, a: b"", b: b"", v2: b"", v4: b"", v5: b"", observation: b"", edit work: work.as_mut_slice(), edit dev: dev.as_mut_slice(), edit held: held.as_mut_slice(), edit index: index.as_mut_slice(), edit frames: frames.as_mut_slice(), edit msg: msg.as_mut_slice(), edit lengths: lengths.as_mut_slice())== -1
+
+pub fn test_lc_transfer_reduce() -> bool:
+	facets fuel
+	var seed: FixedArray[u64,1]=fixed_new()
+	var stored: FixedArray[u64,4]=fixed_new()
+	var index: FixedArray[u32,3]=fixed_new()
+	var frames: FixedArray[i32,18]=fixed_new()
+	var fresh: FixedArray[i32,18]=fixed_new()
+	var rendered: FixedArray[u8,128]=fixed_new()
+	var work: FixedArray[u8,128]=fixed_new()
+	var counts: FixedArray[u32,19]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	frames[0]=1
+	frames[1]=1
+	frames[4]=641
+	fresh[0]=1
+	fresh[1]=1
+	fresh[4]=640
+	stored[3]=18
+	index[2]=18
+	let n=lc_captures_apply(corpus: 0, set_id: 0, validate: true, last: true, seeds: seed.as_slice(), keys: b"00000000000000000000000000000000", index: index.as_slice(), fresh: fresh.as_slice(), stored: stored.as_slice(), frames: frames.as_slice(), held: b"", edit rendered: rendered.as_mut_slice(), edit work: work.as_mut_slice(), edit counts: counts.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let expected=b"development seed 0: 0 width 641 640\n"
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_lc_rows_generation() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let want=b"the held-out captures are not of generation x with the other set; recapture both"
+	let n=lcc_error_text(code: -5, seed: 0, got: 0, want: 0, identity: b"x", edit dst: dst.as_mut_slice())
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+pub fn test_lc_admission_wire() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,6]=fixed_new()
+	ends[0]=1
+	ends[1]=3
+	ends[2]=5
+	ends[3]=6
+	ends[4]=7
+	ends[5]=9
+	var keys: FixedArray[u8,21]=fixed_new()
+	var slots: FixedArray[u64,16]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	let input=b"abcabcabc"
+	let n=lc_browser_properties(data: input, ends: ends.as_slice(), edit keys: keys.as_mut_slice(), edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let want=b"{\"properties\":[[\"a\",\"bc\"],[\"ab\",\"c\"],[\"a\",\"bc\"]]}\n"
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	ends[2]=2
+	return lc_browser_properties(data: input, ends: ends.as_slice(), edit keys: keys.as_mut_slice(), edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())== -2
+
+pub fn test_lc_admission_close() -> bool:
+	var state: FixedArray[u64,6]=fixed_new()
+	state[2]=8
+	if lc_browser_close(edit state: state.as_mut_slice())!=8: return false
+	state[5]=1
+	return lc_browser_close(edit state: state.as_mut_slice())==3
+
+pub fn test_lc_admission_value() -> bool:
+	facets fuel
+	var tags: FixedArray[u8,12]=fixed_new()
+	var words: FixedArray[u64,12]=fixed_new()
+	var text: FixedArray[u8,3]=fixed_new()
+	let s=b"[{\"k\":\"\\u03b1\"},-1,1.5,true,false,null]"
+	let n=lc_browser_value(s:, edit tags: tags.as_mut_slice(), edit payload: words.as_mut_slice(), edit text: text.as_mut_slice())
+	if n!=11 or tags[2]!=5 or tags[3]!=6 or tags[5]!=10 or tags[6]!=11: return false
+	if words[3]!=8589934593 or words[5]!=18446744073709551615 or not text.as_slice().eq_at(0,b"k\xce\xb1"): return false
+	return lc_browser_value(s: b"[", edit tags: tags.as_mut_slice(), edit payload: words.as_mut_slice(), edit text: text.as_mut_slice())== -2

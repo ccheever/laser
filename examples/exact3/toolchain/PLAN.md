@@ -24,7 +24,7 @@ sizes, stream positions, limits and times in u64. Never store a loan in a
 job or serialize an address. Only checked constructors can admit a row to
 an owner. Public field access alone conveys no authority.
 
-With compiler 335a4d45, stage the shared file next to each consumer
+With compiler 3214567e, stage the shared file next to each consumer
 and import the declarations it uses directly. The executable probe
 in oracle/records.py initializes all 145 fields in two consumers,
 passes all 26 records by value, edits every field in the sibling and
@@ -36,8 +36,13 @@ an individual public record also works with bool or nested fields.
 
 Keep the public host ABI on scalars and slices. Cross-file edits no
 longer force a join. Private helpers, sums, owner methods and private
-vendor records still require a single module. Local fixed arrays of
-records require locally declared rows. Borrowed arenas can cross
+vendor records still require a single module. For all 26 shared layouts a local
+`var rows:FixedArray[Row,N]=fixed_new()` can now lend its storage
+directly to a sibling as `edit dst:rows.as_mut_slice()`. The probe
+copies one row and checks an untouched neighbor for each layout on
+all three test builds and Wasm. Keep the aggregate local record arrays
+within 4,096 padded bytes and 8,192 values per function. Use caller
+storage for larger tables. Borrowed arenas can cross
 sibling boundaries within a Wasm invocation. Their internal calls
 cannot be exported directly as host functions. Import the shared file once
 per assembled consumer. Do not splice copies of declarations into group
@@ -117,7 +122,9 @@ and seeded mutations. Shipping Rust stays in place.
 Call with a two-byte component and strictness header followed by the
 target UTF-8 bytes. Begin with 32 zero words and an empty name record
 (four zero bytes) at byte offset zero. Preserve the input across calls.
-For the payload driver the operation numbers are local to the group.
+The final argument of `xtc_payload_step` is an independent read-only
+`file: Slice[u8]`. It is empty on entry, on errors and after a new
+request. Operation numbers are local to this group.
 
 | Op | Request | Completion |
 |---|---|---|
@@ -126,15 +133,18 @@ For the payload driver the operation numbers are local to the group.
 | 12 | Read one name through handle in word 2 | result 1 and relative name at data ID, or 0 at end |
 | 3 | Close handle in word 2 | completion releases the slot |
 | 4 | Stat word 4 without following links | raw Unix mode and size |
-| 8 | Read the entire named file | data ID |
+| 8 | Read the entire named file | lend the bytes as file, set reply word 7 to the length |
 | 0 | Finish | inspect status and publication before consuming output |
 | 255 | Invalid call or stale completion | discard malformed completion, preserve outstanding ticket |
 
 Append the host error text to the loan on error. Keep bytes through
-word 7 before executing each new operation. K retains the name pool and
-drops file data after inspection. Words 15..17 carry a diagnostic tag
-and two input IDs (name and detail) until xtc_diagnostic renders the
-reason and remedy. The private header holds component, target, policy,
+word 7 before executing each new operation. An op 8 success with a
+length different from the file loan leaves the read outstanding and
+returns 255. The name pool stays live independently of the file. Words
+15..17 carry a diagnostic tag and two input IDs (name and detail).
+For tag 80 the current file supplies the detail directly. Keep it
+through both calls to xtc_diagnostic. Release it on the next request
+or after rendering the refusal. The private header holds component, target, policy,
 mobile count, stack height, sibling boundary, cleanup tag and binary kind.
 Words 32 onward are the K stack. Requesting close while canceled keeps
 the handle live until its completion. Drop the whole job after finish.

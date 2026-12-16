@@ -1,0 +1,29 @@
+file	line	class	was	became	result	seconds	source
+shared/engine_registry.lsrk	24	1	!=	==	refused	2	requires factory!=0 and live!=0
+shared/engine_registry.lsrk	34	1	ses_engine_available(r:) and r.generation<18446744073709551615 and r.next<18446744073709551614	true	refused	3	if ses_engine_available(r:) and r.generation<18446744073709551615 and r.next<18446744073709551614:
+shared/engine_registry.lsrk	40	1	==	!=	refused	3	if r.next%2==0 or r.candidate!=0: return false
+shared/engine_registry.lsrk	40	1	!=	==	refused	3	if r.next%2==0 or r.candidate!=0: return false
+shared/engine_registry.lsrk	41	1	false	true	refused	3	if done.session!=r.session or done.epoch!=r.generation or done.serial!=r.next: return false
+shared/engine_registry.lsrk	41	1	done.session!=r.session or done.epoch!=r.generation or done.serial!=r.next	false	refused	3	if done.session!=r.session or done.epoch!=r.generation or done.serial!=r.next: return false
+shared/engine_registry.lsrk	43	1	!=	==	refused	3	if done.resource!=0: return false
+shared/engine_registry.lsrk	53	1	r.borrow!=0 or r.candidate==0 or r.next!=serial	false	refused	3	if r.borrow!=0 or r.candidate==0 or r.next!=serial: return false
+shared/engine_registry.lsrk	53	1	or	and	refused	3	if r.borrow!=0 or r.candidate==0 or r.next!=serial: return false
+shared/engine_registry.lsrk	53	1	false	true	refused	3	if r.borrow!=0 or r.candidate==0 or r.next!=serial: return false
+shared/engine_registry.lsrk	53	1	==	!=	refused	3	if r.borrow!=0 or r.candidate==0 or r.next!=serial: return false
+shared/engine_registry.lsrk	62	1	==	!=	refused	3	if serial==0 or serial!=r.borrow: return false
+shared/engine_registry.lsrk	62	1	serial==0 or serial!=r.borrow	false	refused	3	if serial==0 or serial!=r.borrow: return false
+shared/engine_registry.lsrk	62	1	or	and	refused	4	if serial==0 or serial!=r.borrow: return false
+shared/engine_registry.lsrk	63	1	and	or	refused	3	var same=equal and left.len==right.len
+shared/engine_registry.lsrk	73	1	r.candidate!=0 and r.next==serial and r.borrow==0	true	refused	3	if r.candidate!=0 and r.next==serial and r.borrow==0:
+shared/engine_registry.lsrk	73	1	and	or	refused	3	if r.candidate!=0 and r.next==serial and r.borrow==0:
+shared/engine_registry.lsrk	75	1	and	or	refused	2	if replay and url and releases and edit_ok and r.failed==0:
+shared/engine_registry.lsrk	89	1	r.retired==0 or done.resource!=r.retired or done.status!=0	true	refused	3	if r.retired==0 or done.resource!=r.retired or done.status!=0: return false
+shared/engine_registry.lsrk	89	1	or	and	refused	3	if r.retired==0 or done.resource!=r.retired or done.status!=0: return false
+shared/engine_registry.lsrk	90	1	or	and	refused	3	if done.session!=r.session or done.epoch!=r.retired_epoch or done.serial!=r.next: return false
+shared/engine_registry.lsrk	90	1	!=	==	refused	4	if done.session!=r.session or done.epoch!=r.retired_epoch or done.serial!=r.next: return false
+shared/engine_registry.lsrk	98	1	false	true	refused	3	if not ses_engine_available(r:) or req.op!=6 or req.serial<=r.last_post or req.payload==0: return false
+shared/engine_registry.lsrk	98	1	or	and	refused	3	if not ses_engine_available(r:) or req.op!=6 or req.serial<=r.last_post or req.payload==0: return false
+shared/engine_registry.lsrk	98	1	or	and	refused	3	if not ses_engine_available(r:) or req.op!=6 or req.serial<=r.last_post or req.payload==0: return false
+shared/engine_registry.lsrk	110	1	==	!=	refused	3	if serial!=0 and serial==r.post and verdict!=0 and r.verdict==0 and count<=r.capacity:
+shared/engine_registry.lsrk	118	1	or	and	refused	3	if verdict==0 or r.verdict!=verdict or r.post!=serial: return false
+shared/engine_registry.lsrk	118	1	verdict==0 or r.verdict!=verdict or r.post!=serial	true	refused	3	if verdict==0 or r.verdict!=verdict or r.post!=serial: return false

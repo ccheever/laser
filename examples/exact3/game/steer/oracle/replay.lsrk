@@ -578,3 +578,62 @@ pub fn test_st_selection_loans() -> bool:
 	var order: FixedArray[u32,1]=fixed_new()
 	if st_scan(indices: a.as_slice(),distances: two.as_slice(),radius: 0,limit: 0,edit keys: one.as_mut_slice(),edit rank: b.as_mut_slice(),edit order: order.as_mut_slice())!=0xffffffff: return false
 	return true
+
+pub fn test_pose_holes() -> bool:
+	var rows: FixedArray[StPoseRow,3]=fixed_new()
+	var pose: FixedArray[u32,10]=fixed_new()
+	pose[0]=0x80000000
+	pose[6]=0x3f800000
+	pose[9]=0x7fc00042
+	let n=st_project_pose(edit rows: rows.as_mut_slice(),start: 0,slot: 1,generation: 4,plane: 1,keep: false,pose: pose.as_slice())
+	let row=st_lookup(rows: rows.as_slice(),slot: 1,generation: 4)
+	if n!=2 or row.live!=1 or row.tx!=0x80000000 or row.sz!=0x7fc00042 or row.ax!=0x3f800000: return false
+	let stale=st_lookup(rows: rows.as_slice(),slot: 1,generation: 5)
+	let missing=st_lookup(rows: rows.as_slice(),slot: 3,generation: 0)
+	if stale.live!=0 or missing.live!=0: return false
+	let k=st_project_pose(edit rows: rows.as_mut_slice(),start: 0,slot: 2,generation: 0,plane: 0,keep: true,pose: pose.as_slice())
+	let prior=st_lookup(rows: rows.as_slice(),slot: 1,generation: 4)
+	if k!=0 or prior.live!=1: return false
+	let m=st_project_pose(edit rows: rows.as_mut_slice(),start: 0,slot: 2,generation: 0,plane: 2,keep: false,pose: pose.as_slice())
+	let hole=st_lookup(rows: rows.as_slice(),slot: 1,generation: 0)
+	let last=st_lookup(rows: rows.as_slice(),slot: 2,generation: 0)
+	return m==3 and hole.live==0 and last.live==1 and last.az==0xbf800000
+
+pub fn test_rate_storage() -> bool:
+	let good=st_rates(speed: 0x80000000,rate: 1,hz: 0xffffffff)
+	if good.code!=0 or good.hz!=0xffffffff or f32_to_bits(good.max_speed)!=0x80000000 or f32_to_bits(good.turn_rate)!=1: return false
+	let a=st_rates(speed: 0x7f800000,rate: 0,hz: 1)
+	let b=st_rates(speed: 0,rate: 0xff800000,hz: 1)
+	let c=st_rates(speed: 1,rate: 0x80000000,hz: 0)
+	let d=st_rates(speed: 0x7fc00000,rate: 0,hz: 2)
+	return a.code==1 and b.code==2 and c.code==3 and d.code==1
+
+fn st_check_name(name: Slice[u8],arity,code: u32) -> bool:
+	let found=st_resolve(name:,arity:)
+	let wrong=st_resolve(name:,arity: arity+1)
+	return found.code==code and found.debug==st_debug_mask(code) and wrong.code==0
+
+pub fn test_st_delivery_names() -> bool:
+	if not st_check_name(name: b"arrive_slow_radius",arity: 2,code: 345): return false
+	if not st_check_name(name: b"blend_weight",arity: 2,code: 351): return false
+	if not st_check_name(name: b"cand_facing",arity: 6,code: 350): return false
+	if not st_check_name(name: b"cand_vel",arity: 5,code: 349): return false
+	if not st_check_name(name: b"follow_empty",arity: 0,code: 346): return false
+	if not st_check_name(name: b"follow_idx",arity: 2,code: 347): return false
+	if not st_check_name(name: b"follow_waypoint",arity: 4,code: 348): return false
+	if not st_check_name(name: b"hz_zero",arity: 1,code: 340): return false
+	if not st_check_name(name: b"negative_scalar",arity: 2,code: 342): return false
+	if not st_check_name(name: b"non_finite_translation",arity: 4,code: 343): return false
+	if not st_check_name(name: b"non_finite_vec",arity: 4,code: 341): return false
+	if not st_check_name(name: b"non_unit_rotation",arity: 5,code: 344): return false
+	if not st_check_name(name: b"priority_empty",arity: 0,code: 352): return false
+	if not st_check_name(name: b"priority_plane",arity: 3,code: 354): return false
+	if not st_check_name(name: b"priority_speed",arity: 3,code: 353): return false
+	if not st_check_name(name: b"priority_tilt",arity: 6,code: 355): return false
+	if not st_check_name(name: b"school_len",arity: 2,code: 356): return false
+	if not st_check_name(name: b"school_missing_pose",arity: 3,code: 357): return false
+	let bad=st_resolve(name: b"arrive_slow_radius!",arity: 2)
+	let empty=st_resolve(name: b"",arity: 0)
+	let other=st_resolve(name: b"school_missing_posE",arity: 3)
+	if other.code!=0: return false
+	return bad.code==0 and empty.code==0

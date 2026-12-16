@@ -722,3 +722,205 @@ pub fn test_mac_prebuilt_operations() -> bool:
 		if i!=2 and i!=3 and i!=7 and i!=13 and mac_pack_step(importing:true,previous:i,ok:true)!=0: return false
 		if i!=1 and i!=4 and i!=6 and i!=8 and mac_pack_step(importing:false,previous:i,ok:true)!=0: return false
 	return mac_pack_step(importing:false,previous:0,ok:false)==0
+
+pub fn test_mac_build_work() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if mac_work(stage:0,failed:false,path:b"",detail:b"",edit dst:dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0,b"work"): return false
+	if mac_work(stage:1,failed:false,path:b"w",detail:b"",edit dst:dst.as_mut_slice())!=1: return false
+	if mac_work(stage:2,failed:false,path:b"w",detail:b"",edit dst:dst.as_mut_slice())!=2: return false
+	let problem=b"choose a build directory with a UTF-8 path"
+	if mac_work(stage:2,failed:false,path:b"\xff",detail:b"",edit dst:dst.as_mut_slice())!=3+as_u64(problem.len) or not dst.as_slice().eq_at(0,problem): return false
+	if mac_work(stage:1,failed:true,path:b"w",detail:b"E",edit dst:dst.as_mut_slice())!=14 or not dst.as_slice().eq_at(0,b"create w: E"): return false
+	if mac_work(stage:2,failed:true,path:b"w",detail:b"E",edit dst:dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,b"resolve w: E"): return false
+	return mac_work(stage:3,failed:true,path:b"",detail:b"",edit dst:dst.as_mut_slice())==0
+
+pub fn test_mac_build_header() -> bool:
+	facets fuel
+	var st: FixedArray[u32,75]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var expected: FixedArray[u8,64]=fixed_new()
+	if mac_cache_header(version:b"v",revision:b"r",minimum:b"m",triple:b"t",pixels:b"p",edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	if mac_cache_part(tag:4,data:b"",edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
+	if mac_sha256(data:b"v\x00r\x00m\x00t\x00p",edit dst:expected.as_mut_slice())!=64: return false
+	return dst.as_slice().eq_at(0,expected.as_slice())
+
+pub fn test_mac_select_archive() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	for i in 0..<256:
+		let n=mac_archive_names(captured:(i&1)!=0,clock:(i&2)!=0,scroll:(i&4)!=0,hover:(i&8)!=0,pointer:(i&16)!=0,keys:(i&32)!=0,dialogs:(i&64)!=0,transport:(i&128)!=0,vectors:true,admission:true,hints:true,typography:true,images:true,edit dst:dst.as_mut_slice())
+		if i%2==0:
+			if i<128:
+				if not dst.as_slice().eq_at(0,b"session\x00"): return false
+			else:
+				if not dst.as_slice().eq_at(0,b"transport\x00"): return false
+		else:
+			if i%128==1:
+				if not dst.as_slice().eq_at(0,b"shown\x00"): return false
+			else:
+				if not dst.as_slice().eq_at(0,b"inputs\x00"): return false
+		let suffix=b"rust-vectors-admission-images"
+		if not dst.as_slice().eq_at(as_u32(n)-suffix.len,suffix): return false
+	var flags: FixedArray[u8,10]=fixed_new()
+	if not mac_no_std(flags:flags.as_slice(),catalogue:b"rust",piece:b"session"): return false
+	for i in 0..<10:
+		flags[i]=1
+		if mac_no_std(flags:flags.as_slice(),catalogue:b"rust",piece:b"session"): return false
+		flags[i]=0
+	if mac_no_std(flags:b"",catalogue:b"rust",piece:b"session"): return false
+	if mac_no_std(flags:flags.as_slice(),catalogue:b"rustx",piece:b"session"): return false
+	if mac_no_std(flags:flags.as_slice(),catalogue:b"rust",piece:b"sessionx"): return false
+	if mac_no_std(flags:flags.as_slice(),catalogue:b"Rust",piece:b"session"): return false
+	return not mac_no_std(flags:flags.as_slice(),catalogue:b"rust",piece:b"Session")
+
+pub fn test_mac_select_catalogue() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:false,typography:false,images:false,edit dst:dst.as_mut_slice())!=12 or not dst.as_slice().eq_at(0,b"session\x00rust"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:false,typography:false,images:false,edit dst:dst.as_mut_slice())!=20 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:false,typography:false,images:false,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:false,typography:false,images:false,edit dst:dst.as_mut_slice())!=30 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:true,typography:false,images:false,edit dst:dst.as_mut_slice())!=19 or not dst.as_slice().eq_at(0,b"session\x00rust-native"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:true,typography:false,images:false,edit dst:dst.as_mut_slice())!=27 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-native"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:true,typography:false,images:false,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:true,typography:false,images:false,edit dst:dst.as_mut_slice())!=30 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:false,typography:true,images:false,edit dst:dst.as_mut_slice())!=23 or not dst.as_slice().eq_at(0,b"session\x00rust-typography"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:false,typography:true,images:false,edit dst:dst.as_mut_slice())!=31 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-typography"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:false,typography:true,images:false,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:false,typography:true,images:false,edit dst:dst.as_mut_slice())!=30 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:true,typography:true,images:false,edit dst:dst.as_mut_slice())!=19 or not dst.as_slice().eq_at(0,b"session\x00rust-native"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:true,typography:true,images:false,edit dst:dst.as_mut_slice())!=27 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-native"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:true,typography:true,images:false,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:true,typography:true,images:false,edit dst:dst.as_mut_slice())!=30 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:false,typography:false,images:true,edit dst:dst.as_mut_slice())!=12 or not dst.as_slice().eq_at(0,b"session\x00rust"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:false,typography:false,images:true,edit dst:dst.as_mut_slice())!=27 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:false,typography:false,images:true,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:false,typography:false,images:true,edit dst:dst.as_mut_slice())!=37 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:true,typography:false,images:true,edit dst:dst.as_mut_slice())!=19 or not dst.as_slice().eq_at(0,b"session\x00rust-native"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:true,typography:false,images:true,edit dst:dst.as_mut_slice())!=34 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-native-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:true,typography:false,images:true,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:true,typography:false,images:true,edit dst:dst.as_mut_slice())!=37 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:false,typography:true,images:true,edit dst:dst.as_mut_slice())!=23 or not dst.as_slice().eq_at(0,b"session\x00rust-typography"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:false,typography:true,images:true,edit dst:dst.as_mut_slice())!=38 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-typography-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:false,typography:true,images:true,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:false,typography:true,images:true,edit dst:dst.as_mut_slice())!=37 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:true,typography:true,images:true,edit dst:dst.as_mut_slice())!=19 or not dst.as_slice().eq_at(0,b"session\x00rust-native"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:true,typography:true,images:true,edit dst:dst.as_mut_slice())!=34 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-native-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:true,typography:true,images:true,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:true,typography:true,images:true,edit dst:dst.as_mut_slice())!=37 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission-images"): return false
+	return true
+
+pub fn test_mac_resources_ancestors() -> bool:
+	facets fuel
+	var records: FixedArray[u8,128]=fixed_new()
+	let name=b"\xc4\xb0/b/c"
+	let folded=b"i\xcc\x87/b/c"
+	let n=mac_reserve_tree(key:folded,path:name,used:0,edit records:records.as_mut_slice())
+	if n!=54: return false
+	if mac_reserve_tree(key:b"i\xcc\x87/b/d",path:b"\xc4\xb0/b/d",used:54,edit records:records.as_mut_slice())!=76: return false
+	if mac_reserve_tree(key:b"i\xcc\x87/b",path:b"\xc4\xb0/b",used:76,edit records:records.as_mut_slice())!= -1: return false
+	if mac_reserve_tree(key:b"i\xcc\x87/d",path:b"i\xcc\x87/d",used:76,edit records:records.as_mut_slice())!= -1: return false
+	if mac_reserve_tree(key:b"",path:b"",used:0,edit records:records.as_mut_slice())!= -2: return false
+	if mac_reserve_tree(key:b"a",path:b"x/y",used:0,edit records:records.as_mut_slice())!= -2: return false
+	var small: FixedArray[u8,22]=fixed_new()
+	return mac_reserve_tree(key:folded,path:name,used:0,edit records:small.as_mut_slice())==40
+
+pub fn test_mac_options_defaults() -> bool:
+	facets fuel
+	var nums: FixedArray[u64,9]=fixed_new()
+	var short: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if mac_defaults(edit nums:short.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	let text=b"1.0.0\x001\x0014.0\x00/"
+	if mac_defaults(edit nums:nums.as_mut_slice(),edit dst:dst.as_mut_slice())!=as_u64(text.len): return false
+	if not dst.as_slice().eq_at(0,text): return false
+	if nums[0]!=f64_to_bits(900.0) or nums[1]!=f64_to_bits(640.0) or nums[2]!=f64_to_bits(320.0) or nums[3]!=f64_to_bits(240.0): return false
+	return nums[4]==0 and nums[5]==1 and nums[6]==0 and nums[7]==0 and nums[8]==1
+
+pub fn test_mac_package_messages() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,180]=fixed_new()
+	let a=b"notarization status Failed for submission  a . Inspect the submission with xcrun notarytool log"
+	if mac_package_error(tag:1,label:b"",status:b"Failed",detail:b" a ",seconds:0,edit dst:dst.as_mut_slice())!=as_u64(a.len) or not dst.as_slice().eq_at(0,a): return false
+	let b=b"op (exit): x y"
+	if mac_package_error(tag:2,label:b"op",status:b"exit",detail:b"\xe2\x80\x83x y\r\n",seconds:0,edit dst:dst.as_mut_slice())!=as_u64(b.len) or not dst.as_slice().eq_at(0,b): return false
+	if mac_package_error(tag:2,label:b"op",status:b"exit",detail:b"  ",seconds:0,edit dst:dst.as_mut_slice())!=11: return false
+	if mac_package_error(tag:2,label:b"op",status:b"exit",detail:b"\xff",seconds:0,edit dst:dst.as_mut_slice())!=0: return false
+	if mac_package_error(tag:3,label:b"op",status:b"",detail:b"x",seconds:0,edit dst:dst.as_mut_slice())!=5 or not dst.as_slice().eq_at(0,b"op: x"): return false
+	let c=b"hdiutil timed out after 18446744073709551615 seconds. Check disk image services or omit --dmg"
+	if mac_package_error(tag:4,label:b"",status:b"",detail:b"",seconds:0xffffffffffffffff,edit dst:dst.as_mut_slice())!=as_u64(c.len) or not dst.as_slice().eq_at(0,c): return false
+	return mac_package_error(tag:5,label:b"",status:b"",detail:b"",seconds:0,edit dst:dst.as_mut_slice())==0
+
+pub fn test_mac_options_list_edges() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,96]=fixed_new()
+	var tape: FixedArray[u32,96]=fixed_new()
+	var values: FixedArray[u32,6]=fixed_new()
+	if mac_field(s:b"\"\"",pos:0,slot:22,edit dst:dst.as_mut_slice())!=0: return false
+	if mac_string_list(s:b"[\"x\"]",tape:tape.as_slice(),pos:0,schemes:false,edit dst:dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,b"\x01\x00\x00\x00x"): return false
+	if mac_string_list(s:b"[null]",tape:tape.as_slice(),pos:0,schemes:false,edit dst:dst.as_mut_slice())!= -2: return false
+	let blank=b"[{\"protocol\":\"  \"}]"
+	if not base_index(s:blank,edit tape:tape.as_mut_slice()): return false
+	if mac_string_list(s:blank,tape:tape.as_slice(),pos:0,schemes:true,edit dst:dst.as_mut_slice())!=0: return false
+	return not mac_workspace_slots(s:b"[0,1,2,3,4,5,[]]",tape:tape.as_slice(),pos:0,edit values:values.as_mut_slice())
+
+pub fn test_mac_providers_payload() -> bool:
+	facets fuel
+	var kept: FixedArray[u8,3]=fixed_new()
+	var dst: FixedArray[u8,160]=fixed_new()
+	let all=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00c"
+	let b=b"\x01\x00\x00\x00b"
+	if mac_provider_job(origin:false,swift:false,typescript:true,store:true,file:true,sources:all,native:b,edit retained:kept.as_mut_slice(),edit dst:dst.as_mut_slice())!=2561: return false
+	if not dst.as_slice().eq_at(0,b"\x01\x00\x00\x00a\x01\x00\x00\x00c"): return false
+	let missing=b"Missing app.ts for a, c. Provide an exported function for each app source."
+	if mac_provider_job(origin:false,swift:false,typescript:false,store:true,file:true,sources:all,native:b,edit retained:kept.as_mut_slice(),edit dst:dst.as_mut_slice())!=as_u64(missing.len)*256+2 or not dst.as_slice().eq_at(0,missing): return false
+	let repeated=b"host.macos.storeSources contains an unknown or repeated source: b"
+	let bad=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00b"
+	if mac_provider_job(origin:false,swift:false,typescript:true,store:true,file:true,sources:all,native:bad,edit retained:kept.as_mut_slice(),edit dst:dst.as_mut_slice())!=as_u64(repeated.len)*256+7: return false
+	return dst.as_slice().eq_at(0,repeated)
+
+pub fn test_mac_admit_refusals() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,384]=fixed_new()
+	if mac_refusal(tag:1,edit dst:dst.as_mut_slice())!=167 or not dst.as_slice().eq_at(0,b"0\x00host.macos.pull-to-refresh\x00macOS native host does not yet present pull-to-refresh (`refresh=` / `refreshing=`)\x00remove `refresh=`/`refreshing=` on macOS or target iOS"): return false
+	if mac_refusal(tag:2,edit dst:dst.as_mut_slice())!=219 or not dst.as_slice().eq_at(0,b"1\x00host.macos.press-feedback\x00macOS native host does not yet present tactile press feedback (`Table::PressFeedback`)\x00remove press-feedback styles (`-exact-press-opacity` / `:active` scale/opacity/background) or target iOS"): return false
+	if mac_refusal(tag:3,edit dst:dst.as_mut_slice())!=192 or not dst.as_slice().eq_at(0,b"1\x00host.macos.keyframe-animations\x00macOS native host supports only opacity tracks in CSS keyframe animations (`Table::KeyframeAnim`)\x00use opacity keyframes with fixed timing choices or target iOS"): return false
+	return mac_refusal(tag:4,edit dst:dst.as_mut_slice())==0
+
+pub fn test_mac_providers_empty_and_implicit() -> bool:
+	facets fuel
+	var kept: FixedArray[u8,1]=fixed_new()
+	var empty: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if mac_provider_job(origin:false,swift:false,typescript:false,store:false,file:false,sources:b"",native:b"",edit retained:empty.as_mut_slice().take_mut(0),edit dst:dst.as_mut_slice())!=0: return false
+	let notice=b"List the calls handled by store.rs in host.macos.storeSources when app.ts is present."
+	let job=mac_provider_job(origin:false,swift:false,typescript:true,store:true,file:true,sources:b"\x01\x00\x00\x00x",native:b"",edit retained:kept.as_mut_slice(),edit dst:dst.as_mut_slice())
+	return job==as_u64(notice.len)*256+6 and dst.as_slice().eq_at(0,notice)
+
+pub fn test_mac_prebuilt_prepare() -> bool:
+	for i in 0..<7:
+		if mac_pack_build(previous:i,store:true,ok:true)!=i+1: return false
+		if mac_pack_build(previous:i,store:true,ok:false)!=8: return false
+		if i!=1 and i!=2 and mac_pack_build(previous:i,store:false,ok:true)!=i+1: return false
+	if mac_pack_build(previous:1,store:false,ok:true)!=3: return false
+	if mac_pack_build(previous:1,store:false,ok:false)!=8: return false
+	if mac_pack_build(previous:2,store:false,ok:true)!=0: return false
+	return mac_pack_build(previous:7,store:true,ok:true)==0
+
+pub fn test_mac_workspace_ordered_validation() -> bool:
+	facets fuel
+	let names=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	let reversed=b"\x01\x00\x00\x00b\x01\x00\x00\x00a"
+	let dup=b"\x01\x00\x00\x00b\x01\x00\x00\x00b"
+	var slots: FixedArray[u32,2]=fixed_new()
+	var offsets: FixedArray[u32,3]=fixed_new()
+	offsets[1]=5
+	offsets[2]=5
+	if mac_workspace_plan(names:,nodes:reversed,kinds:b"\x02\x01",types:b"range",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())!=0: return false
+	if mac_workspace_plan(names:,nodes:reversed,kinds:b"\x02\x01",types:b"other",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())!=0x200000002: return false
+	if mac_workspace_plan(names:,nodes:reversed,kinds:b"\x02\x03",types:b"other",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())!=0x100000001: return false
+	if mac_workspace_plan(names:,nodes:dup,kinds:b"\x02\x03",types:b"other",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())!=0x500000002: return false
+	if mac_workspace_plan(names:,nodes:b"",kinds:b"\x02\x03",types:b"other",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())!=0x600000001: return false
+	return mac_workspace_plan(names:,nodes:reversed,kinds:b"\x02\x01",types:b"",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())==0xffffffffffffffff

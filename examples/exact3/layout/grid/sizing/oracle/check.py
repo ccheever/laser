@@ -264,7 +264,7 @@ def main():
     place,cells=placement_libraries(run,laser,work,evidence["compiler"])
     dst=overlay(rust,abi,work,place)
     evidence["rung3"]=integrated(run,dst)
-    evidence["rung3"]["placement_cells"]=cells
+    evidence["rung3"]["placement_libraries_sha256"]=cells
     evidence["rung3"]["coverage_loan"]=coverage_controls(run,dst)
     assert trace(abi)==axes, "the native Rust adapter differs from the original sizing module"
     evidence["rung3"]["adapter_traces"]=len(axes.splitlines())

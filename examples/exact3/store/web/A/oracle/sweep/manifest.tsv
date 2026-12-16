@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	9	1	frozen!=0	false	refused	2	if frozen!=0: at=sa_word(edit dst:, pos: at, n: frozen)
+manifest.lsrk	9	1	!=	==	refused	1	if frozen!=0: at=sa_word(edit dst:, pos: at, n: frozen)
+manifest.lsrk	10	1	live!=0	true	refused	1	if live!=0: at=sa_word(edit dst:, pos: at, n: live)
+manifest.lsrk	10	1	live!=0	false	refused	1	if live!=0: at=sa_word(edit dst:, pos: at, n: live)
+manifest.lsrk	10	1	!=	==	refused	1	if live!=0: at=sa_word(edit dst:, pos: at, n: live)
+manifest.lsrk	13	1	false	true	refused	1	let sealed=sw_seal(edit dst:, end:, enclosing: false)
+manifest.lsrk	14	1	true	false	refused	1	return true
+manifest.lsrk	19	1	!=	==	refused	1	if b.len!=SW_MAX_BYTES or dst.len<SW_MAX_BYTES: return false
+manifest.lsrk	19	1	b.len!=SW_MAX_BYTES or dst.len<SW_MAX_BYTES	false	refused	1	if b.len!=SW_MAX_BYTES or dst.len<SW_MAX_BYTES: return false
+manifest.lsrk	19	1	false	true	refused	2	if b.len!=SW_MAX_BYTES or dst.len<SW_MAX_BYTES: return false
+manifest.lsrk	20	1	false	true	refused	1	if b.read_u32_le(36)!=0: return false
+manifest.lsrk	20	1	!=	==	refused	1	if b.read_u32_le(36)!=0: return false
+manifest.lsrk	27	1	false	true	refused	2	if b.len!=SW_MAX_BYTES: return false
+manifest.lsrk	27	1	b.len!=SW_MAX_BYTES	true	refused	2	if b.len!=SW_MAX_BYTES: return false
+manifest.lsrk	27	1	b.len!=SW_MAX_BYTES	false	refused	1	if b.len!=SW_MAX_BYTES: return false
+manifest.lsrk	33	1	<	<=	refused	2	if dst.len<SW_MAX_BYTES: return false
+manifest.lsrk	33	1	dst.len<SW_MAX_BYTES	false	refused	2	if dst.len<SW_MAX_BYTES: return false
+manifest.lsrk	33	1	false	true	refused	1	if dst.len<SW_MAX_BYTES: return false
+manifest.lsrk	33	1	dst.len<SW_MAX_BYTES	true	refused	1	if dst.len<SW_MAX_BYTES: return false
+manifest.lsrk	42	1	b.len!=SW_MAX_BYTES	false	refused	2	if b.len!=SW_MAX_BYTES: return SW_MANIFEST_INVALID
+manifest.lsrk	42	1	!=	==	refused	1	if b.len!=SW_MAX_BYTES: return SW_MANIFEST_INVALID
+manifest.lsrk	44	1	kind>255	true	refused	2	if kind>255: return kind
+manifest.lsrk	44	1	kind>255	false	refused	1	if kind>255: return kind
+manifest.lsrk	45	1	kind!=1	true	refused	2	if kind!=1: return SW_MANIFEST_INVALID
+manifest.lsrk	45	1	!=	==	refused	1	if kind!=1: return SW_MANIFEST_INVALID
+manifest.lsrk	47	1	count>SW_MAX_RUNS	false	refused	2	if count>SW_MAX_RUNS: return SW_MANIFEST_INVALID
+manifest.lsrk	47	1	>	>=	refused	1	if count>SW_MAX_RUNS: return SW_MANIFEST_INVALID
+manifest.lsrk	47	1	count>SW_MAX_RUNS	true	refused	1	if count>SW_MAX_RUNS: return SW_MANIFEST_INVALID
+manifest.lsrk	50	1	>	>=	refused	2	if logs>2: return SW_MANIFEST_INVALID
+manifest.lsrk	50	1	logs>2	true	refused	1	if logs>2: return SW_MANIFEST_INVALID
+manifest.lsrk	50	1	logs>2	false	refused	1	if logs>2: return SW_MANIFEST_INVALID
+manifest.lsrk	52	1	b.read_u32_le(end)!=sw_checksum(prior: 0, bytes: b.take(end))	true	refused	1	if b.read_u32_le(end)!=sw_checksum(prior: 0, bytes: b.take(end)): return SW_MANIFEST_INVALID
+manifest.lsrk	52	1	b.read_u32_le(end)!=sw_checksum(prior: 0, bytes: b.take(end))	false	refused	1	if b.read_u32_le(end)!=sw_checksum(prior: 0, bytes: b.take(end)): return SW_MANIFEST_INVALID
+manifest.lsrk	53	1	not sw_zero(b:, pos: end+4, end: SW_MAX_BYTES)	false	refused	2	if not sw_zero(b:, pos: end+4, end: SW_MAX_BYTES): return SW_MANIFEST_INVALID
+manifest.lsrk	53	1	not	(removed)	refused	1	if not sw_zero(b:, pos: end+4, end: SW_MAX_BYTES): return SW_MANIFEST_INVALID
+manifest.lsrk	54	1	fields.len<6+count	false	refused	2	if fields.len<6+count: return SW_NONE
+manifest.lsrk	54	1	fields.len<6+count	true	refused	1	if fields.len<6+count: return SW_NONE
+manifest.lsrk	54	1	<	<=	refused	1	if fields.len<6+count: return SW_NONE
+manifest.lsrk	60	1	<	<=	refused	0	for i in 0..<logs:
+manifest.lsrk	63	1	<	<=	refused	1	for i in 0..<count:

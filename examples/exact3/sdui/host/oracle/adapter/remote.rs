@@ -1,19 +1,14 @@
 impl RemoteRegion {
     fn stream_op(&mut self,op:u32,id:u64,epoch:u64)->Result<bool,WireError>{
-        let mut s=[self.active_stream_id,self.active_stream_gen,self.closed_stream_gen,
-            self.rejected_stream_gen.is_some() as u64,self.rejected_stream_gen.unwrap_or_default(),
-            self.pending_push_epoch,self.pending_cold_sync.is_some() as u64,
-            self.pending_cold_sync.as_ref().map_or(0,|p|p.stream_id),0];
-        let rc=crate::k::sh_stream(op,id,epoch,&mut s).unwrap();
+        let pending=self.pending_cold_sync.as_ref();
+        let rc=k::sh_connect(op,id,epoch,self.active_stream_id,self.active_stream_gen,
+            pending.is_some(),pending.map_or(0,|v|v.stream_id),&mut self.push).unwrap();
         if rc==17{return Ok(false)}
-        crate::bridge::error(rc)?;
-        self.active_stream_id=s[0];
-        self.active_stream_gen=s[1];
-        self.closed_stream_gen=s[2];
-        self.rejected_stream_gen=(s[3]!=0).then_some(s[4]);
-        self.pending_push_epoch=s[5];
-        if s[6]==0 {self.pending_cold_sync=None;}
-        if s[8]!=0 {self.push_decoder.reset();}
+        bridge::error(rc)?;
+        self.active_stream_id=self.push.active;
+        self.active_stream_gen=self.push.generation;
+        if self.push.staged==0 {self.pending_cold_sync=None;}
+        if self.push.reset!=0 {self.push_decoder.reset();}
         Ok(true)
     }
     fn dispatch(&self,index:usize)->Result<DispatchedServerAction,WireError>{
@@ -34,8 +29,8 @@ impl RemoteRegion {
     fn cursor_words(&self)->[u64;15] {
         let c=self.pending_cold_sync.as_ref();
         [self.has_skeleton as _,self.skeleton_id,self.skeleton_version as _,self.last_seq,0,self.push_epoch,
-         self.pending_push_epoch,c.is_some() as _,c.map_or(0,|v|v.skeleton_id),c.map_or(0,|v|v.skeleton_version as _),
-         c.map_or(0,|v|v.last_seq),self.rejected_stream_gen.is_some() as _,self.rejected_stream_gen.unwrap_or_default(),
+         self.push.epoch,c.is_some() as _,c.map_or(0,|v|v.skeleton_id),c.map_or(0,|v|v.skeleton_version as _),
+         c.map_or(0,|v|v.last_seq),self.push.rejected,self.push.refused,
          self.local_envelope_digest,0]
     }
     fn live(&self)->Result<StagedColdSync,WireError>{
@@ -49,7 +44,7 @@ impl RemoteRegion {
         let (slots,projected)=self.stage_commit_projection(session,arenas,c.skeleton_id,rev,&c.nodes,&slots_by_key,&c.style_presets)?;
         self.has_skeleton=w[0]!=0;
         self.skeleton_id=w[1];self.skeleton_version=w[2] as _;
-        self.last_seq=w[3]; self.push_epoch=w[5]; self.pending_push_epoch=w[6];
+        self.last_seq=w[3]; self.push_epoch=w[5]; self.push.epoch=w[6];
         if w[7]==0 {self.pending_cold_sync=None;}
         self.skeleton_bytes=c.skeleton_bytes;self.nodes=c.nodes;self.style_presets=c.style_presets;
         self.slot_values=slots_by_key;self.islands=islands;self.degraded_islands=degraded;
@@ -69,8 +64,7 @@ impl RemoteRegion {
                 Some(_)=>(0,0,0,0),
                 None=>(5,0,0,0)
             };
-            let req=k::sh_frame(mode,op,id,sk,arg,n,&mut w).unwrap();
-            self.rejected_stream_gen=(w[11]!=0).then_some(w[12]);
+            let req=k::sh_receive(mode,op,id,sk,arg,n,&mut self.push,&mut w).unwrap();
             if req<20 {
                 if w[7]==0{self.pending_cold_sync=None;}
                 return bridge::error(req)
@@ -117,15 +111,13 @@ fn patch(c:&mut StagedColdSync,patches:Vec<(u16,ScalarValue)>)->Result<bool,Wire
     let mut input=c.slot_values.clone();
     let old=bridge::count(input.rows.len()/3)?;
     for (key,v) in &patches {input.push((*key).into(),v)?;}
-    let result=k::sh_patches(&input.rows,old,&kinds,&input.data,&mut idx).unwrap();
-    bridge::error(result&255)?;
     let mut staged=bridge::Slots{rows:vec![0;input.rows.len()],data:vec![0;input.data.len()]};
-    let size=k::sh_stage_slots(&input.rows,old,&idx,&input.data,&mut staged.rows,&mut staged.data).unwrap();
-    if size==u64::MAX{return Err(WireError::BudgetExceeded)}
-    staged.rows.truncate(size as u32 as usize);
-    staged.data.truncate((size>>32) as usize);
+    let patch=k::sh_apply(&input.rows,old,&kinds,&input.data,&mut idx,&mut staged.rows,&mut staged.data).unwrap();
+    bridge::error(patch.status&255)?;
+    staged.rows.truncate(patch.words as usize);
+    staged.data.truncate(patch.bytes as usize);
     c.slot_values=staged;
-    Ok(result!=0)
+    Ok(patch.status!=0)
 }
 fn child(idx:usize,node:&WireNode,values:&BTreeMap<u16,ScalarValue>)->Option<String>{
     let mut bytes=vec![];

@@ -193,3 +193,10 @@ The check rejected the differing passes, failures and names. No
 exception was added. The two dependent suites retained matching names
 and counts. The matrix finding concerns a color in a generated
 publication. Its origin is unresolved.
+
+## Later shared-interface run
+
+The mechanism matrix passed in both stock and adapter executions.
+The earlier failure remains unexplained. No test or comparison rule was
+removed. [The current report](REPORT.md) supersedes the earlier counts
+and links to the latest evidence.

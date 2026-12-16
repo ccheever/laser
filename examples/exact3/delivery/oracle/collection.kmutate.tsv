@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-collection.lsrk	7	1	>	>=	refused	2	if (b<48 or b>57) and (b<97 or b>102): return false
-collection.lsrk	7	1	and	or	refused	2	if (b<48 or b>57) and (b<97 or b>102): return false
-collection.lsrk	23	1	!=	==	refused	2	if j.len!=5 or j[0]!=done or done>7: return 13
-collection.lsrk	29	1	done==3 and reply==0	false	refused	2	if done==3 and reply==0: next=12
-collection.lsrk	30	1	(done==4 and reply==0) or done==5	true	refused	2	if (done==4 and reply==0) or done==5:
-collection.lsrk	35	1	j[1]==j[2] or j[4]==0	false	refused	2	if j[1]==j[2] or j[4]==0: next=6
-collection.lsrk	39	1	and	or	refused	2	if status!=0 and (done!=5 or status!=1): next=11
-collection.lsrk	52	1	and	or	refused	2	if done==4 and status==1: return 7
-collection.lsrk	54	1	or	and	refused	2	if status!=0 or done>6: return 8
-collection.lsrk	63	1	done>=2 and done<=4 and status==1	false	refused	3	if done>=2 and done<=4 and status==1: return 10
+collection.lsrk	7	1	>	>=	refused	3	if (b<48 or b>57) and (b<97 or b>102): return false
+collection.lsrk	7	1	and	or	refused	4	if (b<48 or b>57) and (b<97 or b>102): return false
+collection.lsrk	23	1	!=	==	refused	4	if j.len!=5 or j[0]!=done or done>7: return 13
+collection.lsrk	29	1	done==3 and reply==0	false	refused	4	if done==3 and reply==0: next=12
+collection.lsrk	30	1	(done==4 and reply==0) or done==5	true	refused	3	if (done==4 and reply==0) or done==5:
+collection.lsrk	35	1	j[1]==j[2] or j[4]==0	false	refused	3	if j[1]==j[2] or j[4]==0: next=6
+collection.lsrk	39	1	and	or	refused	3	if status!=0 and (done!=5 or status!=1): next=11
+collection.lsrk	52	1	and	or	refused	4	if done==4 and status==1: return 7
+collection.lsrk	54	1	or	and	refused	3	if status!=0 or done>6: return 8
+collection.lsrk	63	1	done>=2 and done<=4 and status==1	false	refused	4	if done>=2 and done<=4 and status==1: return 10
 collection.lsrk	65	1	>	>=	refused	3	if status!=0 or done>8: return 11
 collection.lsrk	85	1	<	<=	refused	1	for i in 0..<32:
-collection.lsrk	123	1	hash.len!=32 or count>slots.len/32	true	refused	2	if hash.len!=32 or count>slots.len/32: return 3
+collection.lsrk	123	1	hash.len!=32 or count>slots.len/32	true	refused	3	if hash.len!=32 or count>slots.len/32: return 3
 collection.lsrk	129	1	==	!=	refused	3	let matched=cmp==0
-collection.lsrk	153	1	done==5	true	refused	3	if done==5: j[1]=reply
+collection.lsrk	153	1	done==5	true	refused	4	if done==5: j[1]=reply
 collection.lsrk	154	1	done==7	false	refused	3	if done==7: j[2]=reply
-collection.lsrk	155	1	==	!=	refused	2	if done==8 or done==11:
+collection.lsrk	155	1	==	!=	refused	3	if done==8 or done==11:
 collection.lsrk	158	1	j[3]==j[4]	true	refused	2	if j[3]==j[4]: op=12
-collection.lsrk	168	1	done==17 and reply==0	true	refused	4	if done==17 and reply==0: op=19
+collection.lsrk	168	1	done==17 and reply==0	true	refused	3	if done==17 and reply==0: op=19
 collection.lsrk	169	1	and	or	refused	3	if op==20 and j[2]==0: op=21
-collection.lsrk	170	1	status!=0	false	refused	4	if status!=0: op=23
+collection.lsrk	170	1	status!=0	false	refused	3	if status!=0: op=23
 collection.lsrk	178	1	!=	==	refused	2	if j.len!=1 or done>3: return 6
-collection.lsrk	178	1	j.len!=1 or done>3	true	refused	2	if j.len!=1 or done>3: return 6
+collection.lsrk	178	1	j.len!=1 or done>3	true	refused	3	if j.len!=1 or done>3: return 6
 collection.lsrk	182	1	j[0]==n	true	refused	3	if j[0]==n: return 4
-collection.lsrk	190	1	!=	==	refused	2	if order.len!=3 or hashes.len!=96 or sizes.len!=3 or present>7: return 5
-collection.lsrk	204	1	relation!=0	false	refused	3	if relation!=0: break
-collection.lsrk	204	1	!=	==	refused	2	if relation!=0: break
-collection.lsrk	206	1	sizes[i]!=sizes[other]	true	refused	1	if sizes[i]!=sizes[other]: return 4
-collection.lsrk	209	1	relation==1	true	refused	1	if relation==1:
-collection.lsrk	209	1	==	!=	refused	2	if relation==1:
+collection.lsrk	190	1	!=	==	refused	3	if order.len!=3 or hashes.len!=96 or sizes.len!=3 or present>7: return 5
+collection.lsrk	204	1	relation!=0	false	refused	4	if relation!=0: break
+collection.lsrk	204	1	!=	==	refused	3	if relation!=0: break
+collection.lsrk	206	1	sizes[i]!=sizes[other]	true	refused	2	if sizes[i]!=sizes[other]: return 4
+collection.lsrk	209	1	relation==1	true	refused	3	if relation==1:
+collection.lsrk	209	1	==	!=	refused	3	if relation==1:
 collection.lsrk	223	1	false	true	refused	3	if x!=y or sa.len!=sb.len or a.len!=b.len: return false
-collection.lsrk	225	1	sa[i]!=sb[i]	false	refused	2	if sa[i]!=sb[i]: return false
+collection.lsrk	225	1	sa[i]!=sb[i]	false	refused	6	if sa[i]!=sb[i]: return false
 collection.lsrk	235	1	done==3 and status==4	true	refused	2	if done==3 and status==4: return 5
-collection.lsrk	236	1	!=	==	refused	3	if status!=0 or done>3: return 6
-collection.lsrk	253	1	state.len!=2 or src.len%32!=0 or state[1]>src.len/32	false	refused	2	if state.len!=2 or src.len%32!=0 or state[1]>src.len/32: return 3
-collection.lsrk	255	1	state[0]>cap	false	refused	2	if state[0]>cap: return 3
-collection.lsrk	265	1	!=	==	refused	2	if del_keep(edit slots: dst,count: n,hash: tail.take(32),add: false)!=1:
-collection.lsrk	285	1	name[i]>=97	false	refused	3	if name[i]>=97: digit=name[i]-87
-collection.lsrk	296	1	more	true	refused	2	if more: return 2
+collection.lsrk	236	1	!=	==	refused	4	if status!=0 or done>3: return 6
+collection.lsrk	253	1	state.len!=2 or src.len%32!=0 or state[1]>src.len/32	false	refused	4	if state.len!=2 or src.len%32!=0 or state[1]>src.len/32: return 3
+collection.lsrk	255	1	state[0]>cap	false	refused	3	if state[0]>cap: return 3
+collection.lsrk	265	1	!=	==	refused	3	if del_keep(edit slots: dst,count: n,hash: tail.take(32),add: false)!=1:
+collection.lsrk	285	1	name[i]>=97	false	refused	4	if name[i]>=97: digit=name[i]-87
+collection.lsrk	296	1	more	true	refused	3	if more: return 2
 collection.lsrk	302	1	and	or	refused	3	return n==cap and n>sorted

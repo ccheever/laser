@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/state/list.rs,1379,src,untouched,0,,Interface planned
-engine/core-plan/src/state/list/feedback.rs,1055,src,untouched,0,,Interface planned
-engine/core-plan/src/state/list/forest.rs,1370,src,untouched,0,,Interface planned
-engine/core-plan/src/state/list/generations.rs,110,src,complete,2,generations.lsrk;owner.lsrk,K live and retirement stores and resumable preorder. Integrated tests pending
-engine/core-plan/src/state/list/invalidation.rs,134,src,untouched,0,,Interface planned
-engine/core-plan/src/state/list/nodes.rs,52,src,untouched,0,,Interface planned
-engine/core-plan/src/state/list/render.rs,193,src,untouched,0,,Interface planned
+engine/core-plan/src/state/list.rs,1379,src,partial,2,list.lsrk;nodes.lsrk;forest.lsrk;zeroes.lsrk;zero_owner.lsrk;providers.lsrk,K row lookup and runs and charges and transactional zero keys. Rust owns typed payloads and placement
+engine/core-plan/src/state/list/feedback.rs,1055,src,partial,2,feedback.lsrk;scroll.lsrk;bands.lsrk;providers.lsrk,K owns AppKit reserve and overscan trimming and edge arbitration. Rust still stages measurement and settlement
+engine/core-plan/src/state/list/forest.rs,1370,src,partial,2,forest.lsrk;providers.lsrk,Budget and subscriber and scheduling decisions. Rust holds typed registry and panels
+engine/core-plan/src/state/list/generations.rs,110,src,complete,2,generations.lsrk;owner.lsrk,K owns live and retired generations and resumable preorder. Host supplies ordered child loans
+engine/core-plan/src/state/list/invalidation.rs,134,src,partial,2,invalidation.lsrk;providers.lsrk,Enclosing and selective decisions. Rust resolves context and applies edits
+engine/core-plan/src/state/list/nodes.rs,52,src,complete,2,nodes.lsrk,K computes wrapper description and field data and key bytes. Adapter converts to host Node and Value
+engine/core-plan/src/state/list/render.rs,193,src,partial,2,render.lsrk,Style read union and allowance. Rust owns callbacks and live records

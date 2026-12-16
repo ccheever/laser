@@ -1,0 +1,91 @@
+// Specialization of the retained resource pool for one owned String.
+// The last word of each live version packs a byte offset and a length.
+// Handles are independent of offsets. Compact on replacement, leaving
+// snapshots pinned until their last reference is released.
+fn gc_string_resource_keep(s: GcResourceSlot, pool: Slice[u64], i: u32) -> bool:
+	facets no_gc
+	let refs=pool[i*3]
+	if refs==0: return false
+	return i+1!=s.row or refs>1
+
+// Finish all fallible byte work before changing any reference count.
+// A sole live reference to the current row disappears on publication.
+const GC_STRING_NO_ROOM: u64=4294967296
+
+fn gc_string_resource_gather(s: GcResourceSlot, pool: Slice[u64], heap: Slice[u8], edit scratch: Slice[u8], value: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gd_utf8(value) or value.len>heap.len: return GC_STRING_NO_ROOM
+	var end: u32=0
+	for i in 0..<(pool.len/3):
+		if not gc_string_resource_keep(s:, pool:, i:): continue
+		let span=pool[i*3+2]
+		let start=as_u32(span>>32)
+		let size=as_u32(span)
+		if start>heap.len or size>heap.len-start: return GC_STRING_NO_ROOM
+		if size>heap.len-end: return GC_STRING_NO_ROOM
+		if end>scratch.len or size>scratch.len-end: return GC_STRING_NO_ROOM
+		for j in 0..<size:
+			scratch[end+j]=heap[start+j]
+		end+=size
+	if value.len>heap.len-end: return GC_STRING_NO_ROOM
+	return as_u64(end)
+
+fn gc_string_resource_publish(row: u32, edit pool: Slice[u64], edit heap: Slice[u8], scratch, value: Slice[u8], end: u32) -> bool:
+	facets no_gc, fuel
+	var next: u32=0
+	for i in 0..<(pool.len/3):
+		let at=i*3
+		if pool[at]==0 or i+1==row: continue
+		let size=as_u32(pool[at+2])
+		pool[at+2]=(as_u64(next)<<32)|as_u64(size)
+		next+=size
+	for i in 0..<end:
+		heap[i]=scratch[i]
+	for i in 0..<value.len:
+		heap[end+i]=value[i]
+	pool[gc_resource_index(row)+2]=(as_u64(end)<<32)|as_u64(value.len)
+	return true
+
+// A zero ticket inserts a replacement. A nonzero ticket must be the
+// current mutable guard and detaches only on the first write.
+fn gc_string_resource_put(edit s: GcResourceSlot, edit pool: Slice[u64], edit heap, edit scratch: Slice[u8], value: Slice[u8], ticket, revision: u64) -> bool:
+	facets no_gc, fuel
+	if s.content or (ticket!=0 and s.writer!=ticket): return false
+	let used=gc_string_resource_gather(s:, pool:, heap:, edit scratch:, value:)
+	if used==GC_STRING_NO_ROOM: return false
+	if ticket==0:
+		if not gc_world_insert_resource(edit s:, edit pool:, value: 0, revision:): return false
+	else:
+		let loan=GcResourceLoan(status: 0, ticket:, position: 0)
+		if not gc_resource_write(edit s:, edit pool:, loan:, revision:, value: 0): return false
+	return gc_string_resource_publish(row: s.row, edit pool:, edit heap:, scratch:, value:, end: as_u32(used))
+
+fn gc_string_resource_encode(s: GcResourceSlot, pool: Slice[u64], heap: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.writer!=0 or dst.len==0: return 0
+	if s.row==0:
+		dst[0]=0
+		return 1
+	if not gc_resource_live(pool:, row: s.row, generation: s.generation): return 0
+	let span=pool[gc_resource_index(s.row)+2]
+	let start=as_u32(span>>32)
+	let size=as_u32(span)
+	if start>heap.len or size>heap.len-start: return 0
+	if dst.len<5 or size>dst.len-5: return 0
+	dst[0]=1
+	for i in 0..<4:
+		dst[1+i]=as_u8(size>>(8*i))
+	for i in 0..<size:
+		dst[5+i]=heap[start+i]
+	return size+5
+
+fn gc_string_resource_hash(edit s: GcResourceSlot, pool: Slice[u64], heap: Slice[u8], edit scratch: Slice[u8], cached: bool) -> GcResourceHash:
+	facets no_gc, fuel
+	let plan=gc_resource_hash_plan(content: false, rehash: false, cached:, known: s.cached, paged: false, memo: s.digest)
+	if plan.action==2: return gc_resource_hash_finish(source: 2, digest: plan.digest, bytes: 0)
+	let size=gc_string_resource_encode(s:, pool:, heap:, edit dst: scratch)
+	if size==0: return gc_resource_hash_finish(source: 0, digest: 0, bytes: 0)
+	let digest=gc_resource_digest(bytes: scratch.take(size))
+	s.digest=digest
+	s.cached=true
+	return gc_resource_hash_finish(source: 4, digest:, bytes: as_u64(size))

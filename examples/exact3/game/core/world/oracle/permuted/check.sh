@@ -17,4 +17,4 @@ d=$PWD
 )
 ./run | tee native-replay.log
 node "$here/wasm.mjs" | tee wasm.log
-python3 "$here/mutate.py" | tee mutations.log
+python3 "$here/../sweep.py" "$here/mutate.py" -- driver.lsrk seed-*.bin "$here/wasm.mjs" "$here/check.sh" | tee mutations.log

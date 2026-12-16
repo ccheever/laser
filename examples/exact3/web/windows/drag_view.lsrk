@@ -1,0 +1,75 @@
+from "plan_view.lsrk" import web_view_up, web_view_baked_arm, web_view_binding, web_view_literal, web_view_handler, web_view_nodes, web_view_regions
+
+// Follow a plan path exactly as baked_path does. Parent nodes take
+// precedence. Entering an arm requires its baked ordinal to agree.
+fn web_windows_drag_live(nodes, regions, arms, baked: Slice[u32], site: u32) -> bool:
+	facets fuel
+	var parent=nodes[site*8+1]
+	var arm=nodes[site*8+2]
+	let n=web_view_nodes(nodes)
+	let bound=n+web_view_regions(regions)+1
+	for step in 0..<bound:
+		if parent!=0xffffffff:
+			if parent>=n: return false
+			let p=parent*8
+			parent=nodes[p+1]
+			arm=nodes[p+2]
+		else:
+			if arm==0xffffffff: return true
+			if not web_view_baked_arm(regions:,arms:,baked:,arm:): return false
+			let r=arms[arm]*10
+			parent=regions[r+1]
+			arm=regions[r+2]
+	return false
+
+// Distinguish a release from a lone binding. Either needs shape
+// validation. Route inputs count as presses even when authored otherwise.
+@export_abi
+pub fn web_height_scan(nodes, regions, arms, bindings, handlers, inputs, baked: Slice[u32], drag: u32, edit live: Slice[u32]) -> i32:
+	facets fuel
+	let n=web_view_nodes(nodes)
+	if live.len!=n or baked.len!=web_view_regions(regions): return -1
+	var mask: i32=0
+	for i in 0..<n:
+		live[i]=0
+		if not web_windows_drag_live(nodes:,regions:,arms:,baked:,site: i): continue
+		live[i]=1
+		if web_view_handler(nodes:,handlers:,inputs:,site: i,event: 14)!=0xffffffff:
+			mask=mask|1
+			live[i]=5
+		if web_view_binding(nodes:,bindings:,site: i,kind: 0,id: drag)!=0xffffffff: mask=mask|2
+	return mask
+
+// Names are compared by the stable UTF-8 rank of a plan string. The
+// projection provider lends inclusion, dead length and gesture facts.
+@export_abi
+pub fn web_height_view(nodes, regions, arms, bindings: Slice[u32], code: Slice[u8], live, facts, keys: Slice[u32], words: Slice[WebWindowsWord], text: Slice[u8], edit order: Slice[u32], edit ranks: Slice[u32], edit rows: Slice[u32], edit table: Slice[u32], edit requests: Slice[u32], edit size: Slice[u32]) -> i64:
+	facets fuel
+	let n=web_view_nodes(nodes)
+	if size.len==0 or live.len!=n or facts.len!=n or keys.len!=2 or rows.len!=n*6: return -1
+	let distinct=web_height_words(text:,words:,edit order:,edit ranks:)
+	if distinct<0: return distinct
+	for i in 0..<n:
+		let p=6*i
+		let parent=web_view_up(nodes:,regions:,arms:,site: i)
+		rows[p]=0
+		if parent!=0xffffffff: rows[p]=parent+1
+		for col in 0..<2:
+			let b=web_view_binding(nodes:,bindings:,site: i,kind: 0,id: keys[col])
+			let name=web_view_literal(bindings:,code:,b:)
+			var rank: u32=0
+			if name!=0xffffffff:
+				if name>=words.len: return -2
+				rank=ranks[name]
+			else if col==1 and b!=0xffffffff: rank=0xffffffff
+			rows[p+col+1]=rank
+		rows[p+3]=16
+		if live[i]!=0: rows[p+3]=16|(live[i]&4)|(facts[i]&11)
+		rows[p+4]=0
+		rows[p+5]=0
+	let status=web_height_drag_read(nodes: rows,snapshot: false,edit table:)
+	if status<0: return status
+	let count=web_height_schedule(table:,edit requests:)
+	if count<0: return count
+	size[0]=as_u32(count)
+	return status

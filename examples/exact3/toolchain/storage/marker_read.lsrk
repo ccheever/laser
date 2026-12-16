@@ -126,7 +126,7 @@ fn xtc_marker_sift(buf: Slice[u8], rows: Slice[u64], edit order: Slice[u32], sta
 // File maps take the last value of equal decoded keys. The struct fields
 // themselves reject duplicates. Sort only indices, breaking ties by input
 // position, then keep the last index from each run of equal names.
-fn xtc_marker_order(buf: Slice[u8], rows: Slice[u64], edit order: Slice[u32], count: u32) -> u32:
+fn xtc_marker_heap(buf: Slice[u8], rows: Slice[u64], edit order: Slice[u32], count: u32) -> u32:
 	facets no_gc, fuel
 	for i in 0..<count: order[i]=i
 	let half=count/2
@@ -144,6 +144,24 @@ fn xtc_marker_order(buf: Slice[u8], rows: Slice[u64], edit order: Slice[u32], co
 		order[used]=order[i]
 		used+=1
 	return used
+
+// The shared stamp index replaces an equal decoded key. Bound insertion
+// cost for large maps by switching to the stable-by-slot heap ordering.
+// Only the key bytes are contiguous, at an arbitrary offset in buf.
+fn xtc_marker_order(buf: Slice[u8], rows: Slice[u64], edit order: Slice[u32], count: u32) -> u32:
+	facets no_gc, fuel
+	if count==0: return 0
+	if count>32: return xtc_marker_heap(buf:,rows:,edit order:,count:)
+	var ends: FixedArray[u32,32]=fixed_new()
+	var index=xtc_path_index_make(first: 0,count: 0,kind: 2)
+	let start=as_u32(rows[0])
+	for i in 0..<count:
+		let p=i*10
+		ends[i]=as_u32(rows[p]+rows[p+1])-start
+		let prev=xtc_index_put(edit row: index,edit slots: order,keys: buf.tail(start),ends: ends.as_slice().take(i+1),id: i+1)
+		if prev==0xffffffff: return 0xffffffff
+	for i in 0..<index.count: order[i]-=1
+	return index.count
 
 // Private output until the entire document including trailing whitespace
 // commits. A refusal means no marker. Callers determine the public
@@ -194,4 +212,14 @@ pub fn xtc_marker_decode(s: Slice[u8], edit scratch: Slice[u8], edit buf: Slice[
 	if meta[7]>as_u64(order.len): return false
 	let count=xtc_marker_order(buf:, rows:, edit order:, count: as_u32(meta[7]))
 	meta[7]=as_u64(count)
-	return true
+	// Publish only after the compact names, sorted indices and stamp
+	// payloads form one consistent table. The loans stay with the caller.
+	var row=xtc_complete_new()
+	return xtc_complete_bind(edit row:, meta: meta.take(8), buf:, stamps: rows, order:)
+
+// Lookup in an already bound Complete. The slot is one-based so zero
+// can denote an absent name, including when the first key is empty.
+pub fn xtc_marker_slot(view: XtcComplete,buf: Slice[u8],rows: Slice[u64],order: Slice[u32],name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if view.count>order.len or view.used>buf.len: return 0
+	return xtc_complete_find(row: view,buf:,stamps: rows,order:,name:)

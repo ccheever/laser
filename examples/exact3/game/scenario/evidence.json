@@ -86,8 +86,12 @@
       "status": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk",
-      "status": 0
+      "command": "$LASER test $S/suite.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 117,
+        "failed": []
+      }
     },
     {
       "command": "$LASER build $S/suite.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/suite.wasm",
@@ -178,880 +182,2265 @@
       "status": 0
     },
     {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 0
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_history_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 3,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_report_0",
+          "test_sc_report_32",
+          "test_sc_report_64"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_report_0",
+          "test_sc_report_32",
+          "test_sc_report_64"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_report_0",
+          "test_sc_report_32",
+          "test_sc_report_64"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_drive_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_drive_0",
+          "test_sc_drive_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_drive_0",
+          "test_sc_drive_32"
+        ]
+      }
+    },
     {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_command_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_command_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 3,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_why_0",
+          "test_sc_why_32",
+          "test_sc_why_64"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_why_0",
+          "test_sc_why_32",
+          "test_sc_why_64"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_why_0",
+          "test_sc_why_32",
+          "test_sc_why_64"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_why_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_why_0",
+          "test_sc_why_32",
+          "test_sc_why_64"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_feedback_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_feedback_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_feedback_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_shrink_0",
+          "test_sc_shrink_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_shrink_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_shrink_0",
+          "test_sc_shrink_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_trace_0",
+          "test_sc_trace_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_trace_0",
+          "test_sc_trace_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_trace_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_rank_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_plan_0",
+          "test_sc_plan_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_plan_0",
+          "test_sc_plan_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_plan_0",
+          "test_sc_plan_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_names_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_unit_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_range_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_budget_name_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_budget_0",
+          "test_sc_budget_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_wait_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_wait_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_rollback_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_pin_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_dimensions_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_point_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_buffer_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_buffer_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_example_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_advance_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_resim_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_recording_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 29,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_cleanup"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_journal"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_capacity"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_retry"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_retry"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_retry"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_retry"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_geometry_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_geometry_0",
+          "test_sc_geometry_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_geometry_0",
+          "test_sc_geometry_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_binding_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_caption_0",
+          "test_sc_caption_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_caption_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_journal_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_journal_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_wire_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_wire_0",
+          "test_sc_wire_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_wire_0",
+          "test_sc_wire_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_pair_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_loan"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_loan"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_loan"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_loan"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_loan"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_admission"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_admission"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_admission"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_admission"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_admission"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_why_0",
+          "test_sc_why_32",
+          "test_sc_why_64"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_geometry_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 1,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_cli_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_cli_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_cli_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_cli_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_cli_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_command_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_shrink_0",
+          "test_sc_shrink_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_shrink_failure"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_shrink_failure"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_buffer_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_session"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_session"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_example_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 1,
+        "failed": [
+          "test_sc_example_0"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_replay_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_replay_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_replay_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_replay_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_recording_failure"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_rollback_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_rollback_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_rollback_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_rollback_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_rollback_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_rollback_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_rollback_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_rollback_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_cause"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_cause"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_cause"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_sweep_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_sweep_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_workers"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_workers"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_workers"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_drive_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_drive_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_drive_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_drive_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_drive_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_drive_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_drive_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_drive_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_drive_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_drive_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_drive_messages"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_opens"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_opens"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_target"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_target"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_target"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_start"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_start"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_start"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_platforms"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_platforms"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_platforms"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_observations"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_observations"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_observations"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_observations"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_load"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_load"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_preflight"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_after"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_preflight"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_prepare"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_wire_0",
+          "test_sc_wire_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_wire_0",
+          "test_sc_wire_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_decode_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_decode_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_reader"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_lines"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_lines"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_header"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 29,
+        "failed": [
+          "test_sc_protocol_header"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_report_0",
+          "test_sc_report_32",
+          "test_sc_report_64"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_frozen_origins"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_frozen_blobs"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 3,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_payload_variants"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_payload_conditions"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 3,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_session_start"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_session_execution"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_session_events"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 3,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_bounds_capture"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_bounds_capture"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_bounds_shrink_clock"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 5,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 5,
+        "failed": [
+          "test_sc_audit_rect"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 5,
+        "failed": [
+          "test_sc_audit_rect"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 5,
+        "failed": [
+          "test_sc_audit_press"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 5,
+        "failed": [
+          "test_sc_audit_zero"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 5,
+        "failed": [
+          "test_sc_audit_zero"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 5,
+        "failed": [
+          "test_sc_audit_fields"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 5,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 5,
+        "failed": [
+          "test_sc_limits_sweep"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 5,
+        "failed": [
+          "test_sc_limits_window"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 5,
+        "failed": [
+          "test_sc_limits_encoder"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 5,
+        "failed": [
+          "test_sc_limits_encoder"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 5,
+        "failed": [
+          "test_sc_limits_drive_guards"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 5,
+        "failed": [
+          "test_sc_audit_rollback_wrap"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_tree_rotations"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_tree_rotations"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_tree_rotations"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_tree_rotations"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_shrink_0",
+          "test_sc_shrink_32"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_resim_tick"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 3,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_rows_metrics"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_rows_metrics"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_rows_verdict"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_rows_views"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_payload_variants"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_space_text_space"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_space_text_space"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_space_line_shape"
+        ]
+      }
     },
     {
       "command": "printenv K_PIN",
@@ -1061,12 +2450,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1396,
-        "residual": 649
+        "approved": 1412,
+        "residual": 651
       },
       "wasm32": {
-        "approved": 1396,
-        "residual": 649
+        "approved": 1412,
+        "residual": 651
       }
     },
     "3": {
@@ -1266,9 +2655,13 @@
           "sc_replay_message",
           "sc_reserve",
           "sc_resim",
+          "sc_resim_tick",
           "sc_rollback_message",
           "sc_run_text",
+          "sc_sample_put",
+          "sc_sample_values",
           "sc_satisfied",
+          "sc_screen_put",
           "sc_session",
           "sc_settings",
           "sc_start_drive",
@@ -1279,6 +2672,7 @@
           "sc_triple",
           "sc_unit",
           "sc_validate",
+          "sc_verdict_put",
           "sc_view_data",
           "sc_view_index",
           "sc_view_request",
@@ -1298,7 +2692,7 @@
       "scope": "Selected bodies only. Not whole-crate rung 3."
     },
     "2": {
-      "vectors": 713,
+      "vectors": 761,
       "mutations": [
         "history\tword,b: b\"loaded\"\tword,b: b\"load\"",
         "report\tfirst==SC_NONE\tfirst!=SC_NONE",
@@ -1454,7 +2848,7 @@
         "report\tindex[1]=index[1]-1\tindex[1]=index[1]+1",
         "frozen\tif tag==2: meta[5]=2\tif tag==2: meta[5]=3",
         "frozen\tif n!=0: at=ends[n-1]\tif n!=0: at=0",
-        "payload\trow[9]=as_u64(mid)\trow[9]=as_u64(end)",
+        "payload\tkey_end: mid\tkey_end: end",
         "payload\tif holds: state[0]=4\tif holds: state[0]=3",
         "session\tif record: next=2\tif record: next=3",
         "session\tif tag>=12: st[0]=7\tif tag>=12: st[0]=6",
@@ -1477,58 +2871,73 @@
         "tree\tif right>left: d=1\tif right>left: d=0",
         "tree\tif inner!=0: t[4*inner+2]=x\tif false: t[4*inner+2]=x",
         "tree\tids[used]=next-1\tids[used]=next",
-        "tree\tsrc: b\"FeedbackCoverageeventsresponses\"\tsrc: b\"FeedbackCoverageeventsinternalx\""
+        "tree\tsrc: b\"FeedbackCoverageeventsresponses\"\tsrc: b\"FeedbackCoverageeventsinternalx\"",
+        "shrink\ttimes[trial[j]]>=base+st[7]\ttimes[trial[j]]>base+st[7]",
+        "resim\tstart+%offset\tstart+offset",
+        "rows\tuploaded: after-before\tuploaded: after",
+        "rows\tif kind==1: value=w.propagated\tif kind==1: value=w.copied",
+        "rows\tseen: first+1\tseen: first",
+        "rows\tleft: insets[3]\tleft: insets[2]",
+        "payload\th: v[7]\th: v[6]",
+        "space\tas_u64(pos)+as_u64(count)*as_u64(width)<as_u64(SC_NONE)\tas_u64(pos)+as_u64(count)*as_u64(width)<=as_u64(SC_NONE)",
+        "space\tas_u64(pos)+as_u64(count)*as_u64(width)<as_u64(SC_NONE)\tcount<(SC_NONE-pos)/width",
+        "space\tstate.len!=4 or result.len!=2 or at>=state[0]\tstate.len!=4 and result.len!=2 or at>=state[0]"
       ],
-      "controls": 41,
-      "tests_per_arm": 109,
-      "wasm": "109 wasm tests passed"
+      "controls": 43,
+      "tests_per_arm": 117,
+      "wasm": "117 wasm tests passed"
     }
   },
   "passed": true,
   "base": {
-    "vendor/base/006/cursor.lsrk": [
+    "vendor/base/007/cursor.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
-    "vendor/base/006/fields.lsrk": [
+    "vendor/base/007/fields.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
-    "vendor/base/006/number.lsrk": [
-      "006"
+    "vendor/base/007/number.lsrk": [
+      "006",
+      "007"
     ],
-    "vendor/base/006/order.lsrk": [
+    "vendor/base/007/order.lsrk": [
       "002",
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
-    "vendor/base/006/text.lsrk": [
+    "vendor/base/007/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
-  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "0e3e8a66f602ff4505e4b0c4a5fb251c782fcf764300cdffd516efd8b5a578ee",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
   "source_audit": {
-    "declarations": 234,
+    "declarations": 248,
     "largest_local_arrays_bytes": 1920
   },
-  "source_sha256": "1e73e7c932bdc81cc7c5f7fcf6e41f9ea9c7227b71fa93dca7fe0b20983f2e71",
+  "source_sha256": "849fceebe65844d706b74de44952a808c081824a720d6c7fc8a82793874f7089",
   "lean_baseline": {
-    "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "native64": {
-      "approved": 1396,
-      "residual": 649
+      "approved": 1412,
+      "residual": 651
     },
     "wasm32": {
-      "approved": 1396,
-      "residual": 649
+      "approved": 1412,
+      "residual": 651
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -1539,15 +2948,15 @@
         "causes": 16000,
         "answered": 16000,
         "comparisons": 827380,
-        "record_ns": 1946084,
-        "report_ns": 3067542
+        "record_ns": 5040166,
+        "report_ns": 20339167
       },
       {
         "causes": 64000,
         "answered": 64000,
         "comparisons": 3880834,
-        "record_ns": 12696000,
-        "report_ns": 7860583
+        "record_ns": 103897833,
+        "report_ns": 51360500
       }
     ],
     "k": [
@@ -1555,15 +2964,15 @@
         "causes": 16000,
         "answered": 16000,
         "comparisons": 415248,
-        "record_ns": 10902542,
-        "report_ns": 4930125
+        "record_ns": 13046708,
+        "report_ns": 1877709
       },
       {
         "causes": 64000,
         "answered": 64000,
         "comparisons": 1916946,
-        "record_ns": 29368916,
-        "report_ns": 8854458
+        "record_ns": 40177792,
+        "report_ns": 58814500
       }
     ]
   },
@@ -1585,10 +2994,10 @@
   },
   "stock_tests": 68,
   "harvest": {
-    "tests": 74,
+    "tests": 75,
     "reports": 93
   },
-  "vectors_sha256": "09421d825bd4510cea4e7a630afc2bd3cd10624cbf85d70e03b212a1326c4dfc",
+  "vectors_sha256": "c3dd4b794fa8c59504ce6cbb01f7190c37a94fd793132842126eaaa15b66e1b5",
   "vectors": {
     "trace": 34,
     "decode": 58,
@@ -1620,17 +3029,17 @@
     "journal": 12,
     "example": 1,
     "advance": 7,
-    "shrink": 9,
+    "shrink": 57,
     "rank": 4,
     "why": 80
   },
   "suite_audit": {
-    "declarations": 384,
+    "declarations": 406,
     "largest_local_arrays_bytes": 2080
   },
   "function_coverage": {
-    "tests": 109,
-    "seeded_early_returns": 145,
+    "tests": 117,
+    "seeded_early_returns": 151,
     "entered": {
       "drive.lsrk": [
         "sc_contiguous",
@@ -1677,6 +3086,12 @@
         "sc_print_pin"
       ],
       "types.lsrk": [],
+      "rows.lsrk": [
+        "sc_sample_put",
+        "sc_sample_values",
+        "sc_screen_put",
+        "sc_verdict_put"
+      ],
       "why.lsrk": [
         "sc_area",
         "sc_float",
@@ -1737,7 +3152,8 @@
         "sc_shape",
         "sc_step",
         "sc_target",
-        "sc_target_matches"
+        "sc_target_matches",
+        "sc_text_room"
       ],
       "start.lsrk": [
         "sc_actions",
@@ -1788,6 +3204,7 @@
         "sc_prepare",
         "sc_reserve",
         "sc_resim",
+        "sc_resim_tick",
         "sc_rollback",
         "sc_rollback_message"
       ],
@@ -1817,8 +3234,8 @@
     "stock_fallback_rejected": true,
     "tests": {
       "sc_action": [
-        "tests/scratch.rs",
-        "a_scenario_reports_the_leaking_scratch_and_its_first_tick"
+        "tests/acceptance.rs",
+        "paused_save_cannot_pass_an_eight_tick_advance_without_moving"
       ],
       "sc_actions": [
         "tests/acceptance.rs",
@@ -1829,8 +3246,8 @@
         "seeded_source_missing_is_refused"
       ],
       "sc_advance": [
-        "tests/scratch.rs",
-        "a_scenario_reports_the_leaking_scratch_and_its_first_tick"
+        "tests/acceptance.rs",
+        "paused_save_cannot_pass_an_eight_tick_advance_without_moving"
       ],
       "sc_after": [
         "tests/scratch.rs",
@@ -2006,7 +3423,7 @@
       ],
       "sc_observe_value": [
         "tests/acceptance.rs",
-        "seeded_unevaluable_expectation_is_never_dropped"
+        "inherited_capsule_output_is_visible_by_its_original_tick"
       ],
       "sc_observed": [
         "tests/acceptance.rs",
@@ -2053,8 +3470,8 @@
         "seeded_a_drive_cut_short_is_refused_with_its_reason"
       ],
       "sc_point": [
-        "tests/scratch.rs",
-        "a_scenario_reports_the_leaking_scratch_and_its_first_tick"
+        "tests/acceptance.rs",
+        "paused_save_cannot_pass_an_eight_tick_advance_without_moving"
       ],
       "sc_policy": [
         "unittests src/lib.rs",
@@ -2089,8 +3506,8 @@
         "seeded_recorded_replay_divergence_is_refused_at_its_tick"
       ],
       "sc_replay": [
-        "tests/oversized.rs",
-        "a_recording_from_a_world_over_the_limit_is_the_scenarios_refusal"
+        "tests/acceptance.rs",
+        "a_recording_from_a_save_includes_pending_output"
       ],
       "sc_replay_message": [
         "tests/acceptance.rs",
@@ -2104,6 +3521,10 @@
         "tests/compositions.rs",
         "seeded_vague_rollback_pause_refusal_is_refused"
       ],
+      "sc_resim_tick": [
+        "tests/compositions.rs",
+        "seeded_boundary_composition_mutations_are_refused"
+      ],
       "sc_rollback_message": [
         "tests/compositions.rs",
         "rollback_counts_that_cannot_be_held_return_a_report"
@@ -2112,9 +3533,21 @@
         "tests/acceptance.rs",
         "invalid_view_facts_are_refused_before_size_using_game_code_runs"
       ],
+      "sc_sample_put": [
+        "tests/scratch.rs",
+        "a_scenario_reports_the_leaking_scratch_and_its_first_tick"
+      ],
+      "sc_sample_values": [
+        "tests/acceptance.rs",
+        "a_budget_over_no_ticks_is_unverified"
+      ],
       "sc_satisfied": [
         "unittests src/lib.rs",
         "sweep::tests::single_thread_cow_sweep_finds_target_jump_apex"
+      ],
+      "sc_screen_put": [
+        "tests/acceptance.rs",
+        "invalid_view_facts_are_refused_before_size_using_game_code_runs"
       ],
       "sc_session": [
         "tests/wasm_drive.rs",
@@ -2129,8 +3562,8 @@
         "seeded_a_drive_cut_short_is_refused_with_its_reason"
       ],
       "sc_step": [
-        "tests/scratch.rs",
-        "a_scenario_reports_the_leaking_scratch_and_its_first_tick"
+        "tests/acceptance.rs",
+        "paused_save_cannot_pass_an_eight_tick_advance_without_moving"
       ],
       "sc_target": [
         "tests/acceptance.rs",
@@ -2153,8 +3586,12 @@
         "capsule_message_pointer_and_release_starts_run"
       ],
       "sc_validate": [
-        "tests/scratch.rs",
-        "a_scenario_reports_the_leaking_scratch_and_its_first_tick"
+        "tests/acceptance.rs",
+        "paused_save_cannot_pass_an_eight_tick_advance_without_moving"
+      ],
+      "sc_verdict_put": [
+        "tests/content_start.rs",
+        "seeded_source_missing_is_refused"
       ],
       "sc_view_data": [
         "tests/acceptance.rs",

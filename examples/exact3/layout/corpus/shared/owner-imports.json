@@ -1,0 +1,110 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
+  "accepted": {
+    "shared.lsrk": {
+      "records": [
+        "LcSpan",
+        "LcProgress",
+        "LcCorpus",
+        "LcGenerator",
+        "LcNode",
+        "LcProperty",
+        "LcValue",
+        "LcFrame",
+        "LcDifference",
+        "LcComparison",
+        "LcPublication",
+        "LcParagraph",
+        "LcSegment",
+        "LcSourceControl",
+        "LcSeeds",
+        "LcReading",
+        "LcCapture",
+        "LcOutcome",
+        "LcReduced",
+        "LcWitness",
+        "LcRequest",
+        "LcCompletion",
+        "LcControl",
+        "LcBox",
+        "LcExtra",
+        "LcPart",
+        "LcCase",
+        "LcTurn"
+      ],
+      "fields": 159,
+      "calls": 3,
+      "instances": 2,
+      "lean": {
+        "approved": 0,
+        "total": 2
+      }
+    }
+  },
+  "refused": {
+    "shared/clusters.lsrk": {
+      "records": [
+        "LcCluster"
+      ],
+      "fields": 7,
+      "reason": "owner dependencies must contain only public records and imports"
+    },
+    "shared/features.lsrk": {
+      "records": [
+        "LcFeatures"
+      ],
+      "fields": 2,
+      "reason": "owner dependencies must contain only public records and imports"
+    },
+    "shared/html.lsrk": {
+      "records": [
+        "LcHtmlReader"
+      ],
+      "fields": 5,
+      "reason": "owner dependencies must contain only public records and imports"
+    },
+    "shared/messages.lsrk": {
+      "records": [
+        "LcDraw"
+      ],
+      "fields": 12,
+      "reason": "owner dependencies must contain only public records and imports"
+    },
+    "shared/rewrites.lsrk": {
+      "records": [
+        "LcRewrite"
+      ],
+      "fields": 2,
+      "reason": "owner dependencies must contain only public records and imports"
+    },
+    "shared/summaries.lsrk": {
+      "records": [
+        "LcCounts"
+      ],
+      "fields": 8,
+      "reason": "owner dependencies must contain only public records and imports"
+    }
+  },
+  "sources": {
+    "shared.lsrk": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6",
+    "shared/clusters.lsrk": "5b06f4a2bd6bd975434e8b9adf6702a3964d4386661c0bbd66c411300863f7fc",
+    "shared/features.lsrk": "873dc504422ef24af505a1e9cdcd808ff01d4173a9e8e64e5b51142cd1c1133d",
+    "shared/html.lsrk": "a29e1fc613e776ce434ae60678f7a4e4bb1f05889fbfe93ed3a75999758bd3b1",
+    "shared/messages.lsrk": "5738f1a4038b26924effad1a22bee0b7cfd7da5f3b52632f4a172099e42a4dcd",
+    "shared/rewrites.lsrk": "46469e66f423231ff20bcfe113d9b43e5651b900d9ff55d5a75cd931742d93f8",
+    "shared/summaries.lsrk": "04fadd064553c94b3f28339dd6253d7afcede2ff43a4fea4cd0da66a9bf77f01"
+  },
+  "commands": [
+    "laser build $TMPDIR/owner-imports/owned.lsrk --release --lean --owner LcSchemaProbe --static-lib $TMPDIR/owner-imports/libowned.a --emit-abi $TMPDIR/owner-imports --json",
+    "rustc --edition=2021 $TMPDIR/owner-imports/exercise.rs -Lnative=$TMPDIR/owner-imports -lstatic=owned -o $TMPDIR/owner-imports/exercise",
+    "$TMPDIR/owner-imports/exercise",
+    "laser build $TMPDIR/owner-imports/owned.lsrk --release --lean --owner LcSchemaProbe --static-lib $TMPDIR/owner-imports/libowned.a --emit-abi $TMPDIR/owner-imports --json",
+    "laser build $TMPDIR/owner-imports/owned.lsrk --release --lean --owner LcSchemaProbe --static-lib $TMPDIR/owner-imports/libowned.a --emit-abi $TMPDIR/owner-imports --json",
+    "laser build $TMPDIR/owner-imports/owned.lsrk --release --lean --owner LcSchemaProbe --static-lib $TMPDIR/owner-imports/libowned.a --emit-abi $TMPDIR/owner-imports --json",
+    "laser build $TMPDIR/owner-imports/owned.lsrk --release --lean --owner LcSchemaProbe --static-lib $TMPDIR/owner-imports/libowned.a --emit-abi $TMPDIR/owner-imports --json",
+    "laser build $TMPDIR/owner-imports/owned.lsrk --release --lean --owner LcSchemaProbe --static-lib $TMPDIR/owner-imports/libowned.a --emit-abi $TMPDIR/owner-imports --json",
+    "laser build $TMPDIR/owner-imports/owned.lsrk --release --lean --owner LcSchemaProbe --static-lib $TMPDIR/owner-imports/libowned.a --emit-abi $TMPDIR/owner-imports --json"
+  ]
+}

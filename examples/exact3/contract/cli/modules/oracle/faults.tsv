@@ -38,3 +38,6 @@ X21_index	cli_m_tag(d:, id: sub_id)!=3	false
 R1_stability	take_left=order<=0	take_left=order<0
 R2_compaction	if not cli_m_equal(d:, b:, x: prev, y: key): kept+=1	kept+=1
 R3_lookup	let pair=cli_m_get(d:, id: obj, i: n-1-i)	let pair=cli_m_get(d:, id: obj, i: i)
+N2_round_odd	(raw>>1)|(raw&1)	(raw>>1)
+N5_empty_name	let each=n>=2	let each=n>2
+N11_merge_room	if n>d.len-as_u32(d[1])*5-tmp:	if n+1>d.len-as_u32(d[1])*5-tmp:

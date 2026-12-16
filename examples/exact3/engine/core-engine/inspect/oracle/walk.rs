@@ -37,7 +37,7 @@ impl Sites {
 struct Numbers(Vec<Option<Node>>);
 impl Numbers{fn held(&self,id:SlotId)->Option<Node>{self.0[id.slot as usize]}}
 struct View {sites:Sites,numbers:Numbers}
-struct Engine {inspect:Inspect,session:Option<Reader>,view:View}
+struct Engine {shell:k::CeEngine,inspect:Inspect,session:Option<Reader>,view:View}
 fn row_keys_for(_:&Reader,_:SlotId)->Vec<String>{Vec::new()}
 fn use_id_for(_:&Reader,id:SlotId)->Option<u32>{Some(id.slot)}
 pub fn sweep()->usize{
@@ -58,7 +58,7 @@ pub fn sweep()->usize{
             let declaration=[0,99,1,2,3][(x>>2) as usize%5];
             rows.push(Row{properties:Properties,declaration,number:(x&2!=0).then_some(x as u32),children:Vec::new()});
         }
-        let e=Engine{inspect:Inspect{dev:Some(Dev{visits:Cell::new(0)})},session:Some(Reader{rows}),
+        let e=Engine{shell:k::CeEngine{session:1,..Default::default()},inspect:Inspect{dev:Some(Dev{visits:Cell::new(0)})},session:Some(Reader{rows}),
             view:View{sites:Sites{roots},numbers:Numbers(held)}};
         let visits=&e.inspect.dev.as_ref().unwrap().visits;
         for mode in 0..4 {

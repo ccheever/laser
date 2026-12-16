@@ -29,7 +29,7 @@ faults=[
     ('base','if last','if not last','native'),
     ('direct','not dialogs','dialogs','native'),
     ('effect','not revision','revision','native'),
-    ('headers','lo<n and ordered','lo<=n and ordered','headers'),
+    ('headers','n>0 and ordered[n-1]==key','ordered[n]==key','headers'),
     ('ack','state[4]=0','state[4]=revision','receipt_0'),
     ('new','session==0','session==1','lifetime'),
     ('generation','generation!=0','generation==0','lifetime'),
@@ -62,7 +62,7 @@ faults=[
 def generate(code):
     def body(name):
         start=code.index('fn '+name+'(')
-        return re.match(r'fn [^\n]+(?:\n\t[^\n]*)+',code[start:]).group(0)
+        return re.match(r'fn [^\n]+(?:\n+\t[^\n]*)+',code[start:]).group(0)
     code+='\n\n'
     packet=code.split('@export_abi\nfn test_ce_')[0]
     names=[]
@@ -93,4 +93,23 @@ def allocation_probes(source):
         limit='0' if name=='put' else '10'
         body=prefix+'('+arena+'.len!='+limit+' and '+call+')'+tail
         probes.append(body.replace('ce_publish_'+name+'(','ce_publish_oom_'+name+'(',1))
+    # Inject an out-of-range read from the visit provider, retaining
+    # the installed caller's response to the zero result.
+    start=source.index('fn ce_publish_visits(')
+    visits=source[start:source.index('\n\n',start)]
+    assert 'ce_visit_read(loan:,position:i,' in visits
+    probes.append(visits.replace('ce_publish_visits(', 'ce_publish_bad_visit(')
+                  .replace('ce_visit_read(loan:,position:i,','ce_visit_read(loan:,position:loan.count,'))
+    start=source.index('fn ce_publish_collect(')
+    collect=source[start:source.index('\n\n',start)]
+    probes.append(collect.replace('ce_publish_collect(', 'ce_publish_oom_collect(')
+                  .replace('ce_publish_put(', 'ce_publish_oom_put(',1))
+    # Observe entry to packing. The shared handle store independently
+    # refuses the 65th row, after packing may already have allocated.
+    fields=source[source.index('owner CePublishQueue:'):source.index('\n\n',source.index('owner CePublishQueue:'))]
+    start=source.index('\n\tfn retain(meta:')
+    retain=source[start:source.index('\n\n',start)]
+    probes.append(fields.replace('CePublishQueue:', 'CePublishProbe:')+
+        '\n\tattempts: u32=0\n'+retain.replace('let start=words.len','attempts+=1\n\t\tlet start=words.len')+
+        '\n\n\tfn packed() -> u32:\n\t\treturn attempts')
     return '\n\n'+'\n\n'.join(probes)+'\n'

@@ -109,4 +109,3 @@ pub fn test_ea_protocol_1() -> bool:
 	if receiver_errors(rows: rows.as_slice(), data:, config: b"here2", found: b"ab\x00abc\x00ac\x00")!=3: return false
 	if receiver_errors(rows: rows.as_slice(), data:, config: b"here2", found: b"a\x00ab\x00abc\x00ac\x00")!=4: return false
 	return true
-

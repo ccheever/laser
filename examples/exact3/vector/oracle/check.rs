@@ -6,12 +6,20 @@ mod generated {
     include!("grammar.rs");
     use exact_vector as subject;
     include!("probe.rs");
+    include!("regressions.rs");
 }
 fn main() {
     if let Some(mode) = std::env::args().nth(1) {
         #[cfg(grammar_test)]
         if mode == "probe" {
             print!("{}", generated::audit_probe());
+            return;
+        }
+        #[cfg(grammar_test)]
+        if mode == "contracts" {
+            for group in 0..2 {
+                println!("{}", generated::observations(group));
+            }
             return;
         }
         return bench(&mode);

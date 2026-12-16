@@ -63,16 +63,36 @@ checks deliberate faults in `oracle/mutate.py` and `oracle/guards.py`,
 requires failure of a facade with disabled K bindings, then regenerates
 the real facade for the original tests and runtime replay.
 
-`oracle/base.py` compares each vendored base file with the latest
-published snapshot in a checkout. An extracted crate can instead use
-the committed SHA-256 hashes from that snapshot. The full check also
+`oracle/base.py` compares each vendored base file, byte for byte, with
+every published snapshot in a checkout. It prints the snapshots each
+file equals and the newest one. It fails when a file equals none,
+because an edited copy is a private fork. A later snapshot does not
+fail a copy whose content is unchanged. An extracted crate can instead
+use the committed SHA-256 hashes. The full check also
 rebuilds the diagnostic escape ranges with the pinned rustc and compares
 them byte for byte. See [the audit response](AUDIT-RESPONSE.md).
 
 The shared ABI tests also write separate traces from the reference and
 linked packages. The check compares them byte for byte, including caught
-panic outcomes. The negative control must fail ordering, recursive type
-validation and an adapter bounds test before integration may proceed.
+panic outcomes. The negative control has two parts:
+
+- With every K binding skipped, ordering, recursive type validation and
+  an adapter bounds test must fail.
+- `oracle/adapter/each.py` then skips one binding at a time. Each run
+  must make the observed workload exit or write a different vector, or
+  make a facade test fail. A facade that answers a function in Rust
+  never calls the binding behind it, so that skip changes nothing and
+  the check fails.
+
+Bindings the facade does not call are listed with their reasons in
+`oracle/adapter/unbound.tsv`, and the script refuses the list if the
+facade calls one of them.
+
+The Rust reference vectors (`collect.sh`) and the facade replay
+(`adapter/run.sh`) are release builds, as shipped. A debug build of
+the reference panics where release Rust wraps, for example at an
+argument of `usize::MAX`. The facade tests run as debug builds and
+check those panics.
 
 The proof counts in `oracle/proof-baseline.json` are measured separately
 by running `./check.sh build` and then `python3 oracle/proofs.py --record`
@@ -99,8 +119,10 @@ has its own embedded plan and expected URLs.
 `python3 oracle/ledger.py DIR:1 DIR2:2` recomputes the exact offset of
 every reported edit from the sources, seed and maximum, rebuilds each
 initial survivor against the current suite and writes
-`mutation-results.tsv`: seed, one-based source position, JSON-encoded
-edit, initial and final result. `mutation-survivors.tsv` holds the
+`mutation-results.tsv`: seed, the compiler (first eight hex digits)
+the sample ran under, one-based source position, JSON-encoded edit,
+initial and final result. A file is sampled again only when its text,
+vectors or tests change; other rows keep the compiler they ran under. `mutation-survivors.tsv` holds the
 equivalence arguments. After sourcing `oracle/env.sh` from the crate
 root, `python3 oracle/recheck.py` repeats all initial survivors, or
 `--all` the entire sample. The runner rejects build errors and timeouts

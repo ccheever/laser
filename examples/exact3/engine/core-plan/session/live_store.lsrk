@@ -15,21 +15,77 @@ fn cp_session_live_text(rows: Arena[u64], id: u64) -> bool:
 		else: hi=mid
 	return false
 
-fn cp_session_live(edit image: CpLiveImage, edit context: CpTimeContext, edit rows: Arena[u64], edit data: Arena[u8], edit names: Arena[u8], op: u32, edit words: Slice[u64], edit bytes: Slice[u8], edit key: Slice[u8], edit meta: Slice[u64]) -> u32:
+// One generated owner bank contains the compact head at index zero
+// and consecutive 64 KiB continuation owners. Widths include the
+// locale delimiter. A zero count refuses an unaddressable bank.
+pub fn cp_session_live_count(total: u64) -> u32:
+	facets no_gc
+	if total<=65536: return 1
+	let last=(total-1)/65536
+	if last>=0xfffffffe: return 0
+	return 2+as_u32(last)
+
+pub fn cp_session_live_width(total: u64, part: u32) -> u32:
+	facets no_gc
+	if part==0 or part>=cp_session_live_count(total:): return 0
+	let left=total-as_u64(part-1)*65536
+	if left>=65536: return 65536
+	return as_u32(left)
+
+// A continuation never holds a table. Store an exact page once and
+// require its original identity on every loan. A short allocation
+// leaves the owner empty, ready to retry.
+fn cp_session_live_page(edit span: u64, edit block: u32, edit names: Arena[u8], op: u32, edit key: Slice[u8], meta: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if meta.len!=4 or meta[1]>0xffffffff: return 2
+	let part=as_u32(meta[1])
+	let n=cp_session_live_width(total: meta[0], part:)
+	if n==0 or key.len!=n: return 2
+	if op==5:
+		if span!=0 or names.len!=0 or meta[2]>=meta[0]: return 2
+		let base=as_u64(part-1)*65536
+		if meta[2]>=base and meta[2]-base<as_u64(n):
+			if key[as_u32(meta[2]-base)]!=47: return 2
+		for i in 0..<key.len:
+			if not names.push(key[i]):
+				while names.len!=0: names.pop()
+				return 1
+		span=meta[0]
+		block=part
+		return 0
+	if op!=6 or span!=meta[0] or block!=part or names.len!=n: return 2
+	for j in 0..<key.len: key[j]=names.at(j)
+	return 0
+
+fn cp_session_live(edit span: u64, edit block: u32, edit image: CpLiveImage, edit context: CpTimeContext, edit rows: Arena[u64], edit data: Arena[u8], edit names: Arena[u8], op: u32, edit words: Slice[u64], edit bytes: Slice[u8], edit key: Slice[u8], edit meta: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if meta.len!=4: return 2
-	if op==0:
+	if op==5 or op==6:
+		if image.ready or words.len!=0 or bytes.len!=0: return 2
+		return cp_session_live_page(edit span:, edit block:, edit names:, op:, edit key:, meta:)
+	if block!=0: return 2
+	if op==0 or op==7:
 		if image.ready: return 2
 		var sizes: FixedArray[u32,3]=fixed_new()
 		if cp_clocks_layout(rows: words, writes: 0, edit sizes: sizes.as_mut_slice())!=0: return 2
 		if words.len!=sizes[0] or bytes.len!=sizes[1]: return 2
 		var due: FixedArray[u64,1]=fixed_new()
 		let has_due=cp_live_times_due(rows: words, edit due: due.as_mut_slice())
-		if not cp_live_keep(edit image:, edit context:, edit rows:, edit data:, edit names:, words:, bytes:, key:, meta:, has_due:, deadline: due[0]): return 1
+		var total: u64=0
+		if op==7:
+			if key.len!=0 or meta[2]!=0 or cp_session_live_count(total: meta[3])<=1: return 2
+			total=meta[3]
+			meta[3]=0
+		if not cp_live_keep(edit image:, edit context:, edit rows:, edit data:, edit names:, words:, bytes:, key:, meta:, has_due:, deadline: due[0]):
+			if op==7: meta[3]=total
+			return 1
+		span=total
+		if op==7: meta[3]=total
 		return 0
 	if not image.ready: return 2
 	if op==1:
 		if not cp_live_sizes(image:, edit dst: meta): return 2
+		meta[3]=span
 		return 0
 	if op==2:
 		if not cp_live_lend(image:, context:, rows:, data:, names:, edit words:, edit bytes:, edit key:, edit meta:): return 2

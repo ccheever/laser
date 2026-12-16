@@ -38,18 +38,40 @@ fn lo_process_ignored_error(src: Slice[u8], edit stack: Slice[u8], edit state: S
 	for j in 0..<src.len:
 		if not copy.push(src[j]): return lo_process_invalid(edit result:, code: 50, cursor: state[0])
 	var i=state[0]
+	var incomplete_number=false
+	// A number that starts where the last one ended is the syntax error
+	// itself. Masking both would fuse them into one leading-zero number.
+	var after: u32=0
 	while i<src.len:
 		let c=src[i]
 		if c==34:
 			let end=base_skip_string(s: src, start: i)
-			if end==0: break
+			if end==0:
+				// IgnoredAny checks hex syntax, not surrogate pairs. Hide
+				// valid escapes up to the bad one without shifting offsets.
+				var j=i+1
+				while j<src.len:
+					if src[j]<32 or src[j]==34: break
+					if src[j]==92:
+						if src.len-j<2: break
+						if src[j+1]==117:
+							if src.len-j<6 or base_hex4_strict(s: src, at: j+2)==65536: break
+							for k in j..<j+6: copy[k]=32
+							j+=6
+						else: j+=2
+					else: j+=1
+				break
 			for j in i+1..<end-1: copy[j]=32
 			i=end
 		else if c==45 or (c>=48 and c<=57):
+			if i==after: break
 			let end=base_skip_number(s: src, start: i)
-			if end==0: break
+			if end==0:
+				incomplete_number=true
+				break
 			copy[i]=48
 			for j in i+1..<end: copy[j]=32
+			after=end
 			i=end
 		else:
 			i+=1
@@ -73,6 +95,17 @@ fn lo_process_ignored_error(src: Slice[u8], edit stack: Slice[u8], edit state: S
 		if bad==2 or bad==4:
 			if depth==0: break
 			depth-=1
+	if state[7]==19 and incomplete_number:
+		return lo_process_invalid(edit result:, code: 26, cursor: state[0])
+	if depth!=0:
+		let map=stack[depth-1]==123
+		if state[7]==32:
+			if map: return lo_process_invalid(edit result:, code: 30, cursor: state[0])
+			return lo_process_invalid(edit result:, code: 24, cursor: state[0])
+		if map and state[7]==19 and state[2]==1 and not incomplete_number:
+			var j=state[0]
+			while j!=0 and (src[j-1]==32 or src[j-1]==9 or src[j-1]==10 or src[j-1]==13): j-=1
+			if j!=0 and src[j-1]==44: return lo_process_invalid(edit result:, code: 17, cursor: state[0])
 	if state[7]==29 and state[0]!=0:
 		return lo_process_invalid(edit result:, code: 29, cursor: state[0]-1)
 	return lo_process_invalid_token(edit result:, st: state, fallback: 50)
@@ -94,7 +127,17 @@ pub fn lo_process_read_holder(src: Slice[u8], edit result: Slice[u64], edit stac
 			if value!=9: return lo_process_type_error(edit result:, st: state, tag: value, field: i)
 			result[i]=as_u64(state[5])|(as_u64(state[6])<<32)
 			if i==0 and state[6]!=0: return lo_process_invalid(edit result:, code: 49, cursor: state[0])
-		if base_pull(s: src, edit state:)!=2: return lo_process_invalid(edit result:, code: 33, cursor: state[0])
+		// The struct visitor ends after two fields. serde_json peeks
+		// at the next non-space byte without decoding an extra value.
+		let stop=base_skip_ws(s: src, at: state[0])
+		if stop==src.len: return lo_process_invalid(edit result:, code: 16, cursor: stop)
+		if src[stop]==44:
+			let extra=base_skip_ws(s: src, at: stop+1)
+			if extra==src.len: return lo_process_invalid(edit result:, code: 33, cursor: extra)
+			if src[extra]==93: return lo_process_invalid(edit result:, code: 32, cursor: extra+1)
+			return lo_process_invalid(edit result:, code: 33, cursor: extra+1)
+		if src[stop]!=93: return lo_process_invalid(edit result:, code: 33, cursor: stop+1)
+		let close=base_pull(s: src, edit state:)
 	else:
 		if opening!=3: return lo_process_type_error(edit result:, st: state, tag: opening, field: 2)
 		while true:
@@ -109,7 +152,10 @@ pub fn lo_process_read_holder(src: Slice[u8], edit result: Slice[u64], edit stac
 				let skip=base_skip_field(s: src, edit state:, edit stack:)
 				if skip<0: return lo_process_ignored_error(src:, edit stack:, edit state:, edit result:)
 				continue
-			if (seen&bit)!=0: return lo_process_invalid(edit result:, code: 41+bit, cursor: state[0])
+			if (seen&bit)!=0:
+				var pos=base_skip_ws(s: src, at: state[0])
+				if pos<src.len and src[pos]==125: pos+=1
+				return lo_process_invalid(edit result:, code: 41+bit, cursor: pos)
 			let value=base_pull(s: src, edit state:)
 			if value!=9: return lo_process_type_error(edit result:, st: state, tag: value, field: bit-1)
 			result[bit-1]=as_u64(state[5])|(as_u64(state[6])<<32)

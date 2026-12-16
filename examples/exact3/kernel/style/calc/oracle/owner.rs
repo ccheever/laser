@@ -1,16 +1,18 @@
-use super::{parse, Node, Refused};
-use laser_style as k;
+use super::{bridge, env, parse, Node, Refused};
+
 pub(crate) fn substitutes(text: &str) -> Result<bool, Refused> {
-    let found = parse::substitutes(text)?;
-    let next = k::ks_calc_substitutes(found, false, false).unwrap();
-    Ok(match next {
-        2 => k::ks_calc_substitutes(found, true, expression(text, true).is_some()).unwrap() == 1,
-        _ => next == 1,
-    })
-}
-pub(super) fn expression(text: &str, bind_keyboard: bool) -> Option<Node> {
-    if !k::ks_calc_owner(text.as_bytes(), parse::names_math(text)).unwrap() {
-        return None;
+    let mut raw = vec![0; 64];
+    loop {
+        match laser_style::ks_calc_owner_decision(text.as_bytes(), env::linked(), &mut raw).unwrap()
+        {
+            0 => return Ok(false),
+            64 => return Ok(true),
+            u32::MAX => raw.resize(bridge::grow(raw.len()), 0),
+            code => return Err(parse::why_code(code)),
+        }
     }
+}
+
+pub(super) fn expression(text: &str, bind_keyboard: bool) -> Option<Node> {
     parse::owner_tree(text, bind_keyboard)
 }

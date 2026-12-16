@@ -1,5 +1,8 @@
 extern crate event_bindings as k;
-use crate::event_view::view;
+// Both the library and the unmodified standalone events test include this module.
+#[path = "event_view.rs"]
+pub(crate) mod event_view;
+use self::event_view::view;
 use std::sync::OnceLock;
 #[path = "reach.rs"]
 pub(crate) mod reach;

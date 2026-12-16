@@ -21,7 +21,7 @@ validates bytes on entry and pays for an ABI call per key. Compare
 alternating pairs and their range as an exploratory baseline only.
 A repeat that crosses parity cannot justify adoption.
 
-The lane prohibits independent review. Astra 6.3, Fable and Neon seats
+The brief excludes convening a design panel. Astra 6.3, Fable and Neon seats
 remain open. This assessment is the author's. No syntax change proposed.
 The cross-file edit support in compiler update 6 does not require widening private writer invariants. Keeping the
 join also preserves local certification for the vendored validators.
@@ -100,21 +100,23 @@ sources are unchanged. Mutable writers and private record arguments
 stay within a joined source. The no-allocation check required the text
 helper body there too. See BLOCKERS.md for the reduced case.
 
-[observed] The original three-way replay has 4,528 passing tests. It includes
-3,233 commands, 8 private section projections, 8 borrowed range and
-typed field tests, 6 command and helper checks, 819 guide cases,
-152 documentation and terminology cases, 144 function and card cases
-and 158 frame tests. Native also compares interleaving against the
-original print order. Wasm passes all command vectors. Both full builds
-record 2,114 approvals and 1,079 residual checks. The separate fixture
-build has 321 approvals and 125 residual checks.
+[observed] The command replay includes 3,301 commands. Its 68 new
+cases include a long alias miss and a prefix with more candidates than
+the four allowed results. The helper checks distinguish the small
+word thresholds and a stop word on a synthetic key. The fixed-vector
+comparison records stdout, stderr, interleaving and exit. The Wasm
+replay compares both byte streams and status. See [the audit
+response](AUDIT-RESPONSE.md) for the exact controls and [the
+report](REPORT.md) for the compiler and replay totals.
 
-[observed] Two previously invisible bypasses could return the exact
-stock answer. The new probes count completed calls in a scratch copy
-of the generated bindings. Replacing the entire command by Rust and
-returning Rust's signature directly each failed the call check. All
-16 early returns still failed the output comparisons. These probes run
-separately from the unmodified Rust test suite.
+[inferred] Counting calls alone leaves an adapter free to ignore the
+answer. A scratch binding changes a successful publication, preserving
+a valid shape. The calling code must reflect that change and pass the
+ordinary comparison on unmarked results. The private controls run
+each adapter on the same arguments twice. The command control marks
+both streams and the exit status. The fault builds include a real K
+call followed by the stock Rust return. The original suites run
+separately.
 
 [observed] The private adapters had kept three OnceLock strings,
 reconstructed the override map and split tags, aliases and display lines.
@@ -130,8 +132,8 @@ partial. K owns a per-document arena of shared records. A sibling
 accepts the arena and finds earlier blocks within the current section.
 The comparison uses the unmodified Rust docs helpers, 73 documents,
 131 blocks and seven pattern sources. The scope is the pinned LF
-corpus. Marked fragments are compared separately. The Rust test still
-assembles the split app. A second K scan checks every recipe against
+corpus. The K replay also assembles the three marked routes and
+checks the resulting application against the Rust test helper. A second K scan checks every recipe against
 all five retired terms, including after the first stock failure.
 
 The generated run supplies one million inputs to each of twelve byte
@@ -139,18 +141,19 @@ readers plus the 128 invalid high single bytes to each. The reference
 function and concept maps come from the original iterators. The generator
 compares returned bytes, misses and short storage. The original Concept
 requires a static document, so only the generator retains its synthetic
-test strings until exit. The command generator stresses argument
-classification and early return. One iteration in 1,024 omits the
-trailing help or invalid flag. This does not amount to a million deep
-catalogue walks. The full all-name and JSON outputs are checked separately.
+test strings until exit. Every generated command carries at least one name. The generator
+also sends 977 additional help and usage cases and six large batches.
+It checks that no primary case stops at a usage error, and records the
+success and refusal split. This sample does not establish behavior for
+every input distribution.
 
-[observed] The seeded tests reject 19 deliberate vocabulary changes and four
-changes to compilation and diagnostics. The
-kmutate pass sampled one additional change per implementation file.
-Exact-size frame loans, explicit offset counts, hit-slop, contextmenu,
-transposition and JSON symbol cases exposed surviving changes. The
-only remaining equivalent mutation is in mutation-survivors.tsv.
-This bounded sample cannot rule out other survivors.
+[observed] The mutation sweep samples up to 40 changes per module.
+Short outputs, empty first lines, incomplete calls and synthetic
+private arguments distinguish several edits hidden by the production
+tables. A dedicated probe starts both stream counters near their
+largest value to check the publication boundary. The trial hashes and
+raw results are in evidence.json. The reasons for accepting remaining
+equivalences are in mutation-survivors.tsv.
 
 ## Shared compiler calls
 
@@ -195,14 +198,16 @@ raw samples. Order alternates within pairs on the shared machine.
 
 | Batch | Pairs | Rust ms | K ms | Ratio | 95% interval |
 |---|---:|---:|---:|---:|---:|
-| 500 passes over the frame keys | 6 | 0.449 | 1.727 | 3.831 | 3.801–3.908 |
-| 30 card renders | 8 | 9.752 | 1.508 | 0.177 | 0.112–0.253 |
-| 30 mixed JSON lookups | 8 | 23.662 | 2.149 | 0.093 | 0.085–0.396 |
-| 3 full JSON catalogues | 8 | 5.423 | 3.637 | 0.677 | 0.632–1.063 |
+| 500 passes over the frame keys | 6 | 0.453 | 2.454 | 3.940 | 1.143–5.399 |
+| 30 card renders | 8 | 10.177 | 1.501 | 0.180 | 0.130–0.189 |
+| 30 mixed JSON lookups | 8 | 39.225 | 1.970 | 0.050 | 0.036–0.085 |
+| 3 full JSON catalogues | 8 | 5.858 | 3.655 | 0.641 | 0.148–0.705 |
 
-[observed] Each frame arm copies into 2,048 bytes. K/Rust frame
-pairs ranged from 3.776× to 3.959×. The catalogue interval crosses parity.
-In-process
+[observed] Each frame arm copies into 2,048 bytes. All six frame
+pairs favored Rust. K/Rust ratios ranged from 1.081 to 6.783. The
+catalogue pairs ranged from 0.054 to 2.810. The median and interval
+obscure the slowdown in the slowest pair. Shared load and small
+samples limit conclusions about the size of the differences. In-process
 command timings use the original Rust bodies and K through the same
 captured stream interface. Both use optimized code. The Rust profile
 disables LTO for rlib linkage. Each adapter starts with 17,408 bytes
@@ -219,8 +224,8 @@ command advantage. An equally indexed Rust command, a shipping LTO
 build, allocation peaks and end-to-end process costs remain unmeasured.
 Do not infer adoption parity. Keep Rust. Profile lookups, style value
 searches and the catalogue sizing retry together in a separate pass.
-No new language feature is needed for this slice. Independent reviewers
-were excluded by the brief. This research remains an unaudited draft.
+No new language feature is needed for this slice. The independent
+audit covered the port. This performance analysis remains a draft.
 
 ## Integration outcome
 

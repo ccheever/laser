@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+forest.lsrk	10	1	state.len!=4 or op>4	true	refused	20	if state.len!=4 or op>4: return 3
+forest.lsrk	24	1	state[0]>left or (op!=3 and state[1]>67108864)	false	refused	21	if state[0]>left or (op!=3 and state[1]>67108864): return 1
+forest.lsrk	24	1	>	>=	refused	17	if state[0]>left or (op!=3 and state[1]>67108864): return 1
+forest.lsrk	45	1	not	(removed)	refused	26	if old==fresh or not source: return 0
+forest.lsrk	45	1	==	!=	refused	12	if old==fresh or not source: return 0
+forest.lsrk	51	1	and	or	refused	15	return not registry and not edits and not sites and not budget and not panels

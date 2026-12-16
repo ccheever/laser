@@ -1,0 +1,34 @@
+#[test]
+fn streaming_capabilities(){
+    let empty=[0u64;3];
+    compare!(gv_admission_scan,empty,empty,spirv_uses_f16(&[]) as u32);
+    let last=[0u64,6,0,0,0,0,0,0,65553];
+    compare!(gv_admission_scan,last,last,spirv_uses_f16(&[0,0,0,0,0,65553]) as u32);
+    use exact_gpu_manifest::vulkan::spirv_uses_f16;
+    for opcode in [0u32,1,17,65535] {
+        for count in [0u32,1,2,3,4,5,6,7,65535] {
+            for operand in [9,4433,4434,4435,1] {
+                let words=[0,0,0,0,0,count<<16|opcode,operand,2<<16|17,9,0,0];
+                for grant in [0,16] {
+                    let mut q=vec![grant,words.len() as u64,0];
+                    q.extend(words.map(u64::from));
+                    compare!(gv_admission_scan,q.clone(),q,(grant==0 && spirv_uses_f16(&words)) as u32);
+                }
+            }
+        }
+    }
+    for first in [1u32,2,3,4] {
+        let mut words=vec![0;5];
+        words.push(first<<16);
+        words.resize(5+first as usize,0);
+        words.extend([2<<16|17,9]);
+        let mut q=vec![0,words.len() as u64,0];
+        q.extend(words[..7].iter().copied().map(u64::from));
+        let mut next=q.clone();
+        next[2]=5+first as u64;
+        compare!(gv_admission_scan,q,next.clone(),2);
+        let mut q=vec![0,words.len() as u64,next[2]];
+        q.extend(words[next[2] as usize..].iter().copied().map(u64::from));
+        compare!(gv_admission_scan,q.clone(),q,spirv_uses_f16(&words) as u32);
+    }
+}

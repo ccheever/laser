@@ -1,0 +1,32 @@
+
+pub fn test_at_gesture_windows() -> bool:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if not at_controls_pid(limit: 10, edit buf:, pid: 0xffffffff) or buf.len!=10 or not buf.as_slice().eq_at(0,b"4294967295"): return false
+	var dst: FixedArray[u8,10]=fixed_new()
+	dst[0]=23
+	if at_controls_lines(report: b"Test Case!", edit dst: dst.as_mut_slice())!=-2 or dst[0]!=23: return false
+	if at_controls_lines(report: b"\xff", edit dst: dst.as_mut_slice())!=-1 or dst[0]!=23: return false
+	if at_controls_lines(report: b"Test Case", edit dst: dst.as_mut_slice())!=10: return false
+	return dst.as_slice().eq_at(0,b"Test Case\n")
+
+pub fn test_at_gesture_spans() -> bool:
+	facets fuel
+	var spans: FixedArray[AtSpan,1]=fixed_new()
+	var buf: Arena[u8]=arena_new(0)
+	if at_controls_handle(limit: 10, edit buf:, spans: spans.as_slice(), bytes: b"", index: 1): return false
+	spans[0]=AtSpan(start: 0xffffffff, length: 0)
+	if at_controls_handle(limit: 10, edit buf:, spans: spans.as_slice(), bytes: b"", index: 0): return false
+	spans[0]=AtSpan(start: 1, length: 0xffffffff)
+	if at_controls_handle(limit: 10, edit buf:, spans: spans.as_slice(), bytes: b"1", index: 0): return false
+	spans[0]=AtSpan(start: 1, length: 0)
+	return at_controls_handle(limit: 10, edit buf:, spans: spans.as_slice(), bytes: b"1", index: 0) and buf.len==0
+
+pub fn test_at_gesture_options() -> bool:
+	facets fuel
+	let opt=AtOptions(simulator: 1, development: 0, reference: 1)
+	var short: Arena[u8]=arena_new(0)
+	if at_controls_options(limit: 3, edit buf: short, opt:): return false
+	var exact: Arena[u8]=arena_new(0)
+	if not at_controls_options(limit: 6, edit buf: exact, opt:): return false
+	return exact.len==6 and exact.as_slice().eq_at(0,b"1\x000\x001\x00")

@@ -1,0 +1,273 @@
+// Typed trace loan. Fields are length-prefixed UTF-8, numbers little-endian.
+// A nested token delays its links until the binding has been rendered.
+fn ses_inspect_put(edit w: HostWriter, edit dst: Slice[u8], s: Slice[u8]) -> unit:
+	let ok=host_write(edit w:, edit dst:, s:)
+	return
+
+fn ses_inspect_word(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> unit:
+	let ok=host_field(src:, edit r:, edit w:, edit dst:)
+	return
+
+fn ses_inspect_num(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> unit:
+	let n=host_count(src:, edit r:)
+	let ok=host_dec(edit w:, edit dst:, x: as_u64(n))
+	return
+
+fn ses_inspect_range(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> unit:
+	ses_inspect_word(src:, edit r:, edit w:, edit dst:)
+	ses_inspect_put(edit w:, edit dst:, s: b":")
+	ses_inspect_num(src:, edit r:, edit w:, edit dst:)
+	ses_inspect_put(edit w:, edit dst:, s: b":")
+	ses_inspect_num(src:, edit r:, edit w:, edit dst:)
+	return
+
+fn ses_inspect_line(edit w: HostWriter, edit dst: Slice[u8]) -> unit:
+	ses_inspect_put(edit w:, edit dst:, s: b"\n")
+	return
+
+// Validate before the host requests the next link. A positive result is
+// the length of the name, including the conditional keyword when present.
+@export_abi
+pub fn ses_inspect_link_status(source: Slice[u8], start, end: u32) -> i64:
+	facets fuel
+	if start>end or end>source.len: return -3
+	if start<source.len and (source[start]&192)==128: return -3
+	let declaration=source.take(end).tail(start)
+	if base_validate(declaration)!=as_u64(declaration.len): return -3
+	var size: u32=0
+	while size<declaration.len:
+		let step=base_scalar(s: declaration, at: size)
+		let cp=as_u32(step)
+		if cp==58 or cp==61 or base_whitespace(cp): break
+		size=as_u32(step>>32)
+	if size==0: return -4
+	return as_i64(size)
+
+fn ses_inspect_token(source, token: Slice[u8], start, end: u32, edit w: HostWriter, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let size=ses_inspect_link_status(source:, start:, end:)
+	if size<0: return size
+	let declaration=source.take(end).tail(start)
+	let name=declaration.take(as_u32(size))
+	ses_inspect_put(edit w:, edit dst:, s: b"  token ")
+	if base_compare(a: name, b: b"when")==0:
+		var bound: u32=0
+		while bound<declaration.len and declaration[bound]!=58: bound+=1
+		let span=ses_inspect_trim(declaration.take(bound))
+		ses_inspect_put(edit w:, edit dst:, s: token)
+		ses_inspect_put(edit w:, edit dst:, s: b" ")
+		ses_inspect_put(edit w:, edit dst:, s: declaration.take(as_u32(span)))
+	else:
+		ses_inspect_put(edit w:, edit dst:, s: name)
+	ses_inspect_put(edit w:, edit dst:, s: b" at ")
+	return 0
+
+fn ses_inspect_links(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let length=host_count(src:, edit r:)
+	if length>src.len-r.pos: return -2
+	let token=src.tail(r.pos).take(length)
+	r.pos+=length
+	let n=host_count(src:, edit r:)
+	for i in 0..<n:
+		let start=host_count(src:, edit r:)
+		let end=host_count(src:, edit r:)
+		let bytes=host_count(src:, edit r:)
+		if r.bad or bytes>src.len-r.pos: return -2
+		let source=src.tail(r.pos).take(bytes)
+		r.pos+=bytes
+		let code=ses_inspect_token(source:, token:, start:, end:, edit w:, edit dst:)
+		if code!=0: return code
+		ses_inspect_range(src:, edit r:, edit w:, edit dst:)
+		ses_inspect_line(edit w:, edit dst:)
+	return 0
+
+fn ses_inspect_omitted(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> unit:
+	let token=r.pos
+	ses_inspect_put(edit w:, edit dst:, s: b"  omitted ")
+	ses_inspect_word(src:, edit r:, edit w:, edit dst:)
+	ses_inspect_put(edit w:, edit dst:, s: b" at ")
+	ses_inspect_range(src:, edit r:, edit w:, edit dst:)
+	ses_inspect_put(edit w:, edit dst:, s: b"\n  alias ")
+	var copy=HostReader(pos: token, bad: false)
+	ses_inspect_word(src:, edit r: copy, edit w:, edit dst:)
+	ses_inspect_put(edit w:, edit dst:, s: b" at ")
+	ses_inspect_range(src:, edit r:, edit w:, edit dst:)
+	ses_inspect_put(edit w:, edit dst:, s: b"\n  dial ")
+	ses_inspect_word(src:, edit r:, edit w:, edit dst:)
+	ses_inspect_put(edit w:, edit dst:, s: b": ")
+	ses_inspect_word(src:, edit r:, edit w:, edit dst:)
+	ses_inspect_put(edit w:, edit dst:, s: b" = ")
+	ses_inspect_word(src:, edit r:, edit w:, edit dst:)
+	ses_inspect_put(edit w:, edit dst:, s: b" at ")
+	ses_inspect_range(src:, edit r:, edit w:, edit dst:)
+	ses_inspect_line(edit w:, edit dst:)
+	return
+
+fn ses_inspect_origin(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pending: u32=0
+	while true:
+		let tag=host_byte(src:, edit r:)
+		if r.bad: return -2
+		if tag==2:
+			pending+=1
+			continue
+		if tag==3:
+			ses_inspect_omitted(src:, edit r:, edit w:, edit dst:)
+			continue
+		if tag==0:
+			ses_inspect_put(edit w:, edit dst:, s: b"  authored at ")
+			ses_inspect_range(src:, edit r:, edit w:, edit dst:)
+		else if tag==1:
+			ses_inspect_put(edit w:, edit dst:, s: b"  shared style at ")
+			ses_inspect_range(src:, edit r:, edit w:, edit dst:)
+			ses_inspect_put(edit w:, edit dst:, s: b" applied at ")
+			ses_inspect_range(src:, edit r:, edit w:, edit dst:)
+		else if tag==4:
+			ses_inspect_put(edit w:, edit dst:, s: b"  component default at ")
+			ses_inspect_range(src:, edit r:, edit w:, edit dst:)
+		else if tag==5:
+			ses_inspect_put(edit w:, edit dst:, s: b"  inherited from node ")
+			ses_inspect_num(src:, edit r:, edit w:, edit dst:)
+			ses_inspect_put(edit w:, edit dst:, s: b" ")
+			ses_inspect_word(src:, edit r:, edit w:, edit dst:)
+		else if tag==6:
+			let owner=host_byte(src:, edit r:)
+			if owner==0: ses_inspect_put(edit w:, edit dst:, s: b"  platform default")
+			else if owner==1: ses_inspect_put(edit w:, edit dst:, s: b"  CSS default")
+			else: return -2
+		else: return -2
+		ses_inspect_line(edit w:, edit dst:)
+		break
+	while pending!=0:
+		pending-=1
+		let result=ses_inspect_links(src:, edit r:, edit w:, edit dst:)
+		if result!=0: return result
+	return 0
+
+fn ses_inspect_reason(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let kind=host_byte(src:, edit r:)
+	if kind==2:
+		ses_inspect_put(edit w:, edit dst:, s: b"  effective mode ")
+		ses_inspect_word(src:, edit r:, edit w:, edit dst:)
+		ses_inspect_put(edit w:, edit dst:, s: b"=")
+		ses_inspect_word(src:, edit r:, edit w:, edit dst:)
+	else:
+		if kind==0: ses_inspect_put(edit w:, edit dst:, s: b"  condition")
+		else if kind==1:
+			ses_inspect_put(edit w:, edit dst:, s: b"  state :")
+			ses_inspect_word(src:, edit r:, edit w:, edit dst:)
+		else: return false
+		let value=host_byte(src:, edit r:)
+		if value==1: ses_inspect_put(edit w:, edit dst:, s: b" = true; reads ")
+		else if value==0: ses_inspect_put(edit w:, edit dst:, s: b" = false; reads ")
+		else: return false
+		let n=host_count(src:, edit r:)
+		for i in 0..<n:
+			if i!=0: ses_inspect_put(edit w:, edit dst:, s: b", ")
+			ses_inspect_word(src:, edit r:, edit w:, edit dst:)
+			if r.bad: return false
+	ses_inspect_line(edit w:, edit dst:)
+	return not r.bad
+
+// Locate the winner before printing inputs. Replay candidates from the
+// borrowed offset after the reasons, with the same order and duplicates.
+fn ses_inspect_candidates(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let winner=host_count(src:, edit r:)
+	let n=host_count(src:, edit r:)
+	if winner>n: return false
+	var saved=HostReader(pos: r.pos, bad: false)
+	for i in 0..<n:
+		if i+1==winner:
+			ses_inspect_put(edit w:, edit dst:, s: b"  winning declaration at ")
+			ses_inspect_range(src:, edit r:, edit w:, edit dst:)
+			ses_inspect_line(edit w:, edit dst:)
+		else:
+			let size=host_count(src:, edit r:)
+			if size>src.len-r.pos: return false
+			r.pos+=size
+			let line=host_count(src:, edit r:)
+			let col=host_count(src:, edit r:)
+		if r.bad: return false
+	let count=host_count(src:, edit r:)
+	for i in 0..<count:
+		if not ses_inspect_reason(src:, edit r:, edit w:, edit dst:): return false
+	for i in 0..<n:
+		if i+1==winner:
+			let size=host_count(src:, edit r: saved)
+			saved.pos+=size
+			let line=host_count(src:, edit r: saved)
+			let col=host_count(src:, edit r: saved)
+		else:
+			ses_inspect_put(edit w:, edit dst:, s: b"  declaration at ")
+			ses_inspect_range(src:, edit r: saved, edit w:, edit dst:)
+			ses_inspect_put(edit w:, edit dst:, s: b" loses this selection\n")
+	return not r.bad
+
+@export_abi
+pub fn ses_style_read(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var r=HostReader(pos: 0, bad: false)
+	var w=HostWriter(at: 0, failed: false)
+	var rows=host_count(src:, edit r:)
+	while rows!=0:
+		rows-=1
+		ses_inspect_put(edit w:, edit dst:, s: b"node ")
+		ses_inspect_num(src:, edit r:, edit w:, edit dst:)
+		ses_inspect_put(edit w:, edit dst:, s: b" ")
+		ses_inspect_word(src:, edit r:, edit w:, edit dst:)
+		ses_inspect_put(edit w:, edit dst:, s: b" = ")
+		ses_inspect_word(src:, edit r:, edit w:, edit dst:)
+		ses_inspect_line(edit w:, edit dst:)
+		let status=ses_inspect_origin(src:, edit r:, edit w:, edit dst:)
+		if status!=0: return status
+		let selected=host_byte(src:, edit r:)
+		if selected>1: return -2
+		if selected==1 and not ses_inspect_candidates(src:, edit r:, edit w:, edit dst:): return -2
+		if r.bad: return -2
+	if r.bad or r.pos!=src.len: return -2
+	return host_result(w)
+
+@export_abi
+pub fn ses_inspect_trace_error(status: i64, edit dst: Slice[u8]) -> i64:
+	if status==-3: return host_copy(s: b"token source range is invalid; rebuild development sites", edit dst:)
+	if status==-4: return host_copy(s: b"token source has no name; rebuild development sites", edit dst:)
+	if status==-5: return host_copy(s: b"the style reader returned no record", edit dst:)
+	return -2
+
+// Project the borrowed host enums in encounter order. Enter each origin
+// before its child. Token file reads must run after that child, since the
+// first bad file determines the CLI refusal.
+record SesInspectVisit:
+	index: u32
+
+@export_abi
+pub fn ses_inspect_visit(tags: Slice[u8], edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if tags.len==0: return -2
+	var pending: Arena[SesInspectVisit]=arena_new(0)
+	for i in 0..<tags.len:
+		let tag=tags[i]
+		if tag>6: return -2
+		if (tag==2 or tag==3)!=(i+1<tags.len): return -2
+		if tag==2:
+			if not pending.push(SesInspectVisit(index: i)): return -1
+	if order.len<pending.len: return -1
+	for i in 0..<pending.len:
+		order[i]=pending.at(pending.len-1-i).index
+	return as_i64(pending.len)
+
+@export_abi
+pub fn ses_inspect_trace_route(hosted, selected: bool) -> u32:
+	if hosted: return 2
+	if selected: return 1
+	return 0
+
+@export_abi
+pub fn ses_inspect_trace_value(empty, why: bool) -> i64:
+	if empty: return -5
+	if why: return 1
+	return 0

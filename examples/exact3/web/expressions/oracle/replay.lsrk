@@ -219,3 +219,28 @@ pub fn test_web_expressions_plan_strings() -> bool:
 	if not web_dataset_has_colors(data: b"\x02\x00\x00\x00\x00", strs: strs.as_slice(), text: pool): return false
 	if web_dataset_has_colors(data: b"\x02\x01\x00\x00\x00", strs: strs.as_slice(), text: pool): return false
 	return not web_dataset_has_colors(data: b"\x02\x00\x00\x00", strs: strs.as_slice(), text: pool)
+
+pub fn test_web_expressions_routed_values() -> bool:
+	facets fuel
+	let names=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	var buf: FixedArray[u8,64]=fixed_new()
+	let both=b"items[1],indices[1],items[0],indices[0]"
+	let values=b"items[1],items[0]"
+	if web_expr_scope(mode: 2, flags: 3, shift: 0, depth: 0, frames: names, edit dst: buf.as_mut_slice())!=as_i64(both.len) or not buf.as_slice().eq_at(0,both): return false
+	if web_expr_scope(mode: 2, flags: 1, shift: 0, depth: 0, frames: names, edit dst: buf.as_mut_slice())!=as_i64(values.len) or not buf.as_slice().eq_at(0,values): return false
+	return web_expr_scope(mode: 2, flags: 1, shift: 0, depth: 0, frames: names, edit dst: buf.as_mut_slice().take_mut(0))==-1
+
+pub fn test_web_expressions_text_length() -> bool:
+	facets fuel
+	let code=b"\x02\x00\x00\x00\x00\x21\x02\x28"
+	if not web_expressions_test_read(code:, facts: b"\x01\x00\x00\x00A", frames: b"", expected: b"1", failure: 0): return false
+	return web_expressions_test_read(code:, facts: b"\x04\x00\x00\x00\xf0\x9f\x99\x82", frames: b"", expected: b"2", failure: 0)
+
+pub fn test_web_expressions_status_jumps() -> bool:
+	facets fuel
+	if not web_dataset_status(b"\x32\x00\x00\x00\x00\x1f\x18\x00\x00\x00\x20\x25\x26\x00\x00\x0c\x00\x00\x27\x1d\x1e\x00\x00\x00\x24\x02\x00\x00\x00\x00\x28"): return false
+	if web_dataset_status(b"\x32\x00\x00\x00\x00\x1f\x18\x00\x00\x00\x20\x24\x26\x00\x00\x0c\x00\x00\x27\x1d\x1e\x00\x00\x00\x24\x02\x00\x00\x00\x00\x28"): return false
+	if web_dataset_status(b"\x32\x00\x00\x00\x00\x1f\x18\x00\x00\x00\x20\x25\x26\x00\x00\x0c\x00\x00\x27\x1d\x1d\x00\x00\x00\x24\x02\x00\x00\x00\x00\x28"): return false
+	if web_dataset_status(b"\x32\x00\x00\x00\x00\x1f\x18\x00\x00\x00\x20\x25\x26\x00\x00\x0c\x00\x00\x27\x1d\x1e\x00\x00\x00\x24\x02\x00\x00\x00\x00\x28\x28"): return false
+	if web_dataset_status(b"\x32\x00\x00\x00\x00\x1f\x18\x00\x00\x00\x20\x25\x26\x00\x00\x0c\x00\x00\x27\x1d\x1e\x00\x00\x00\x24\x02\x00\x00\x00\x00"): return false
+	return true

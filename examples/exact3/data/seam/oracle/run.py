@@ -1,3 +1,4 @@
+import report
 import hashlib, json, os, platform, re, shlex, subprocess, sys
 from pathlib import Path
 
@@ -26,6 +27,7 @@ def run(*args, bad=False, panic=None):
     cmd = list(map(str,args))
     log.append(shlex.join(cmd).replace(str(d),"$TMPDIR").replace(laser,"$LASER").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR"))
     p = subprocess.run(cmd, text=True, capture_output=True)
+    if bad and cmd[:2]==[laser,"test"]: assert p.returncode==1, p.stderr[-800:]
     if (p.returncode != 0) != bad:
         print(log[-1],p.stdout[-1800:],p.stderr[-1800:])
         raise SystemExit(1)
@@ -126,7 +128,7 @@ plan_probes,checks=probes(native_source,"lib")
 private_host+=checks
 host_tests=render(native_lines+private_host)
 native_replay.write_text(native_source+"\n"+Path("oracle/native.lsrk").read_text()+"\n"+native_guards+"\n"+plan_probes+host_tests)
-result=json.loads(run(laser,"test",replay,"--json"))
+result=report.tests(run(laser,"test",replay,"--json"),replay)
 assert result["ok"] and result["passed"]==tests.count("pub fn test_") and len(result["arms"])==3
 print("Replay",len(lines),result)
 wasm=d/"replay.wasm"
@@ -136,7 +138,7 @@ assert n==tests.count("pub fn test_")
 j=json.loads(run(laser,"verify",host,"--lean","--target=native64","--json"))
 assert j["ok"] and j["lean_certify_ok"]
 proof["hosted"]=dict(approved=j["lean_approved_sites"],residual=j["lean_total_sites"]-j["lean_approved_sites"],functions=j["total_fns"])
-hosted=json.loads(run(laser,"test",native_replay,"--target=native64","--json"))
+hosted=report.tests(run(laser,"test",native_replay,"--target=native64","--json"),native_replay)
 assert hosted["ok"] and hosted["passed"]==host_tests.count("pub fn test_")+2 and len(hosted["arms"])==3
 print("Hosted",len(native_lines),hosted)
 run(laser,"build",native_replay,"--release","--lean","--target=wasm32",*stack,"-o",d/"host.wasm")
@@ -207,9 +209,10 @@ check_pin()
 assert binary==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 data=dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     compiler=pin,compiler_source="K_PIN or LASER_PIN",
+    portable_library_sha256=hashlib.sha256(lib.read_bytes()).hexdigest(),
     binary_sha256=binary, rustc=rustc, aggregate_vectors=len(vectors.splitlines()),
     host=platform.platform(),reference=counts,commands=log,
     k_sha256=hashlib.sha256(source.encode()).hexdigest(),
     hosted_sha256=hashlib.sha256(native_source.encode()).hexdigest(),
-    rung3=dict(scope="Selected bodies only",installed=bindings,grammar_rounds=grammar_rounds,panics=panics,controls=controls,scale_ns=scale,entry_rows=len(entries.splitlines()),counts=integrated_counts,paired_vector_rows=len(paired.splitlines())),rung1=proof,rung2=dict(generated_rounds=generated,hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),private=private,native_private=private_host,arms=result["arms"],wasm=n,host_wasm=host_wasm,refused=refused))
+    rung3=dict(scope="Selected bodies only",installed=bindings,grammar_rounds=grammar_rounds,panics=panics,controls=controls,scale_ns=scale,entry_rows=len(entries.splitlines()),counts=integrated_counts,paired_vector_rows=len(paired.splitlines())),rung1=proof,rung2=dict(portable=result,generated_rounds=generated,hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),private=private,native_private=private_host,arms=result["arms"],wasm=n,host_wasm=host_wasm,refused=refused))
 evidence.write_text(json.dumps(data,indent=2)+"\n")

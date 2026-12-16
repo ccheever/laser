@@ -1,10 +1,9 @@
 {
   "group": "A",
-  "needs": [],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "join_sha256": "e576bfb51cd8fcbe30d25bd22e6b01d414d16579a1821b1f321d85faa013272f",
   "k_files": [
     "A/crc.lsrk",
     "A/eight.lsrk",
@@ -16,666 +15,1353 @@
     "A/heads.lsrk",
     "A/work.lsrk"
   ],
-  "join_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
-  "rows": [
-    {
-      "rust_path": "store/web/src/format.rs",
-      "status": "partial",
-      "rung": 3
-    },
-    {
-      "rust_path": "store/web/src/format/native.rs",
-      "status": "partial",
-      "rung": 3
-    },
-    {
-      "rust_path": "store/web/src/native/crc_tests.rs",
-      "status": "replayed",
-      "rung": 3
-    },
-    {
-      "rust_path": "store/web/src/native/heads_tests.rs",
-      "status": "replayed",
-      "rung": 3
-    },
-    {
-      "rust_path": "store/web/src/native/mod.rs",
-      "status": "partial",
-      "rung": 3
-    },
-    {
-      "rust_path": "store/web/tests/native_parts/layout.rs",
-      "status": "replayed",
-      "rung": 3
-    }
-  ],
+  "needs": [],
   "rung1": {
-    "lean_join": {
-      "native64": {
-        "approved": 4468,
-        "residual": 2512
-      },
-      "wasm32": {
-        "approved": 4468,
-        "residual": 2512
-      }
-    },
-    "note": "Lean verifies the joined crate; the group's files build only inside that join."
+    "commands": [
+      "$LASER --version",
+      "$LASER verify $TMPDIR/web.lsrk --lean --target=native64 --json",
+      "$LASER build $TMPDIR/web.lsrk --target=native64 --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libweb.a"
+    ],
+    "approved": 554,
+    "residual": 309
   },
   "rung2": {
+    "commands": [
+      "rustc --version",
+      "cargo build --offline --locked --release --manifest-path $TMPDIR/harness/Cargo.toml --features observe --bin web-vectors",
+      "$CARGO_TARGET_DIR/release/web-vectors",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "cargo rustc --offline --locked --release --manifest-path $TMPDIR/harness/Cargo.toml --features observe --bin web-generate -- -Lnative=$TMPDIR -lstatic=web",
+      "$CARGO_TARGET_DIR/release/web-generate 1000000",
+      "$LASER build $TMPDIR/fault_IEEE.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_IEEE.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_IEEE.wasm",
+      "$LASER build $TMPDIR/fault_Castagnoli.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_Castagnoli.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_Castagnoli.wasm",
+      "$LASER build $TMPDIR/fault_reset.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_reset.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_reset.wasm",
+      "$LASER build $TMPDIR/fault_foreign.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_foreign.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_foreign.wasm",
+      "$LASER build $TMPDIR/fault_version.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_version.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_version.wasm",
+      "$LASER build $TMPDIR/fault_tear.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_tear.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_tear.wasm",
+      "$LASER build $TMPDIR/fault_change.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_change.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_change.wasm",
+      "$LASER build $TMPDIR/fault_short.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_short.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_short.wasm",
+      "$LASER build $TMPDIR/fault_delete.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_delete.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_delete.wasm",
+      "$LASER build $TMPDIR/fault_key.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_key.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_key.wasm",
+      "$LASER build $TMPDIR/fault_body.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_body.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_body.wasm",
+      "$LASER build $TMPDIR/fault_boundary.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_boundary.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_boundary.wasm",
+      "$LASER build $TMPDIR/fault_files.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_files.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_files.wasm",
+      "$LASER build $TMPDIR/fault_options.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_options.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_options.wasm",
+      "$LASER build $TMPDIR/fault_stride.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_stride.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_stride.wasm",
+      "$LASER build $TMPDIR/fault_extend.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_extend.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_extend.wasm",
+      "$LASER build $TMPDIR/fault_selector.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_selector.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_selector.wasm",
+      "$LASER build $TMPDIR/fault_partition.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_partition.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_partition.wasm",
+      "$LASER build $TMPDIR/fault_run_kind.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_run_kind.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_run_kind.wasm",
+      "$LASER build $TMPDIR/fault_run_file.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_run_file.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_run_file.wasm",
+      "$LASER build $TMPDIR/fault_shown.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_shown.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_shown.wasm",
+      "$LASER build $TMPDIR/fault_manifest_logs.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_manifest_logs.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_manifest_logs.wasm",
+      "$LASER build $TMPDIR/fault_manifest_with.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_manifest_with.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_manifest_with.wasm",
+      "$LASER build $TMPDIR/fault_manifest_files.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_manifest_files.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_manifest_files.wasm",
+      "$LASER build $TMPDIR/fault_fits.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_fits.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_fits.wasm",
+      "$LASER build $TMPDIR/fault_length.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_length.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_length.wasm",
+      "$LASER build $TMPDIR/fault_log_name.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_log_name.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_log_name.wasm",
+      "$LASER build $TMPDIR/fault_slots_version.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_slots_version.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_slots_version.wasm",
+      "$LASER build $TMPDIR/fault_values.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_values.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_values.wasm",
+      "$LASER build $TMPDIR/fault_file_id.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_file_id.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_file_id.wasm",
+      "$LASER build $TMPDIR/fault_overflow.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_overflow.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_overflow.wasm",
+      "$LASER build $TMPDIR/fault_frame.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_frame.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_frame.wasm",
+      "$LASER build $TMPDIR/fault_flags.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_flags.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_flags.wasm",
+      "$LASER build $TMPDIR/fault_count.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_count.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_count.wasm",
+      "$LASER build $TMPDIR/fault_counters.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_counters.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_counters.wasm",
+      "$LASER build $TMPDIR/fault_twins.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_twins.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_twins.wasm",
+      "$LASER build $TMPDIR/fault_third.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_third.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_third.wasm",
+      "$LASER build $TMPDIR/fault_above.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_above.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_above.wasm",
+      "$LASER build $TMPDIR/fault_anchor.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_anchor.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_anchor.wasm",
+      "$LASER build $TMPDIR/fault_epoch.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_epoch.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_epoch.wasm",
+      "$LASER build $TMPDIR/fault_max_commit.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_max_commit.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_max_commit.wasm",
+      "$LASER build $TMPDIR/fault_max_file.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_max_file.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_max_file.wasm",
+      "$LASER build $TMPDIR/fault_roots.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_roots.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_roots.wasm",
+      "$LASER build $TMPDIR/fault_durable.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_durable.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_durable.wasm",
+      "$LASER build $TMPDIR/fault_oldest.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_oldest.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_oldest.wasm",
+      "$LASER build $TMPDIR/fault_ends.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_ends.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_ends.wasm",
+      "$LASER build $TMPDIR/fault_eight.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_eight.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_eight.wasm",
+      "$LASER build $TMPDIR/fault_meter.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_meter.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_meter.wasm",
+      "$LASER build $TMPDIR/fault_word.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_word.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_word.wasm",
+      "$LASER build $TMPDIR/fault_native_version.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_native_version.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_native_version.wasm",
+      "$LASER build $TMPDIR/fault_ieee_cpu.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_ieee_cpu.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_ieee_cpu.wasm",
+      "$LASER build $TMPDIR/fault_charge_seal.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_charge_seal.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_charge_seal.wasm",
+      "$LASER build $TMPDIR/fault_charge_selector.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_charge_selector.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_charge_selector.wasm",
+      "$LASER build $TMPDIR/fault_charge_run.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_charge_run.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_charge_run.wasm",
+      "$LASER build $TMPDIR/fault_charge_root.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_charge_root.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_charge_root.wasm",
+      "$LASER build $TMPDIR/fault_charge_all.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_charge_all.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_charge_all.wasm",
+      "$LASER build $TMPDIR/fault_read_work.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_read_work.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_read_work.wasm",
+      "$LASER build $TMPDIR/fault_bad_table.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_bad_table.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_bad_table.wasm",
+      "$LASER build $TMPDIR/fault_finish_sum.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_finish_sum.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_finish_sum.wasm",
+      "$LASER build $TMPDIR/fault_crcSpan.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_crcSpan.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_crcSpan.wasm",
+      "$LASER build $TMPDIR/fault_crcState.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_crcState.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_crcState.wasm",
+      "$LASER build $TMPDIR/fault_crcContinue.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_crcContinue.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_crcContinue.wasm",
+      "$LASER build $TMPDIR/fault_crcAnswer.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_crcAnswer.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_crcAnswer.wasm",
+      "$LASER build $TMPDIR/fault_crcStreamEnd.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_crcStreamEnd.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_crcStreamEnd.wasm",
+      "$LASER build $TMPDIR/fault_crcStreamPart.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_crcStreamPart.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_crcStreamPart.wasm",
+      "$LASER build $TMPDIR/fault_crcSelect.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_crcSelect.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_crcSelect.wasm",
+      "$LASER build $TMPDIR/fault_crcStreamFinish.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_crcStreamFinish.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_crcStreamFinish.wasm",
+      "$LASER build $TMPDIR/fault_word_width.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_word_width.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_word_width.wasm",
+      "$LASER build $TMPDIR/fault_cpu_operand.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_cpu_operand.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_cpu_operand.wasm",
+      "$LASER build $TMPDIR/fault_ieee_opcode.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_ieee_opcode.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_ieee_opcode.wasm",
+      "$LASER build $TMPDIR/fault_byte_progress.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_byte_progress.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_byte_progress.wasm",
+      "$LASER build $TMPDIR/fault_extend_at.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_extend_at.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_extend_at.wasm",
+      "$LASER build $TMPDIR/fault_no_wide.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_no_wide.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_no_wide.wasm",
+      "$LASER build $TMPDIR/fault_read_tables.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_read_tables.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_read_tables.wasm",
+      "$LASER build $TMPDIR/fault_wide_size.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_wide_size.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_wide_size.wasm",
+      "$LASER build $TMPDIR/fault_processor_reply.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_processor_reply.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_processor_reply.wasm",
+      "$LASER build $TMPDIR/fault_count_native.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_count_native.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_count_native.wasm",
+      "$LASER build $TMPDIR/fault_ieee_reset.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_ieee_reset.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_ieee_reset.wasm",
+      "$LASER build $TMPDIR/fault_ieee_index.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_ieee_index.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_ieee_index.wasm",
+      "$LASER build $TMPDIR/fault_ieee_complete.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_ieee_complete.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_ieee_complete.wasm",
+      "$LASER build $TMPDIR/fault_ieee_software.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_ieee_software.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_ieee_software.wasm",
+      "$LASER build $TMPDIR/fault_copy_limit.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_copy_limit.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_copy_limit.wasm",
+      "$LASER build $TMPDIR/fault_integer32.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_integer32.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_integer32.wasm",
+      "$LASER build $TMPDIR/fault_integer64.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_integer64.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_integer64.wasm",
+      "$LASER build $TMPDIR/fault_entry_capacity.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_entry_capacity.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_entry_capacity.wasm",
+      "$LASER build $TMPDIR/fault_full_count.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_full_count.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_full_count.wasm",
+      "$LASER build $TMPDIR/fault_sealed_selector.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_sealed_selector.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_sealed_selector.wasm",
+      "$LASER build $TMPDIR/fault_overflow_fit.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_overflow_fit.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_overflow_fit.wasm",
+      "$LASER build $TMPDIR/fault_table_gap.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_table_gap.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_table_gap.wasm",
+      "$LASER build $TMPDIR/fault_short_slot.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_short_slot.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_short_slot.wasm",
+      "$LASER build $TMPDIR/fault_rule_limit.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_rule_limit.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_rule_limit.wasm",
+      "$LASER build $TMPDIR/fault_selected_root.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_selected_root.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_selected_root.wasm",
+      "$LASER build $TMPDIR/fault_selected_meter.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_selected_meter.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_selected_meter.wasm",
+      "$LASER build $TMPDIR/fault_selected_layout.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_selected_layout.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_selected_layout.wasm",
+      "$LASER build $TMPDIR/fault_full_extent.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_full_extent.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_full_extent.wasm",
+      "$LASER build $TMPDIR/fault_aligned_piece.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_aligned_piece.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_aligned_piece.wasm",
+      "$LASER build $TMPDIR/fault_large_entry.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_large_entry.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_large_entry.wasm",
+      "$LASER build $TMPDIR/fault_reg_initial.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_reg_initial.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_reg_initial.wasm",
+      "$LASER build $TMPDIR/fault_register_tail.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_register_tail.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_register_tail.wasm",
+      "$LASER build $TMPDIR/fault_append_raw.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_append_raw.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_append_raw.wasm",
+      "$LASER build $TMPDIR/fault_stream_progress.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_stream_progress.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_stream_progress.wasm",
+      "$LASER build $TMPDIR/fault_stream_register.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_stream_register.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_stream_register.wasm",
+      "$LASER build $TMPDIR/fault_stream_count.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_stream_count.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_stream_count.wasm",
+      "$LASER build $TMPDIR/fault_wrap_low.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_wrap_low.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_wrap_low.wasm",
+      "$LASER build $TMPDIR/fault_wrap_carry.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_wrap_carry.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_wrap_carry.wasm"
+    ],
     "suites": {
-      "append": 30,
-      "appendplaces": 32,
       "arch": 1,
-      "bounds": 1,
-      "chainerror": 3,
-      "charge": 49,
-      "corrupt": 3,
       "crc": 84,
-      "crcparts": 11,
-      "crcprefix": 11,
-      "cursorwalk": 56,
-      "detachedplan": 51,
-      "detachedpointer": 16,
-      "engine": 4,
-      "entry": 15,
-      "filelistpage": 45,
-      "finish": 3,
-      "floor": 2,
-      "frame": 11,
-      "frozen": 8,
-      "group": 6,
-      "groupwork": 1,
-      "header": 44,
-      "heads": 24,
-      "heldreserve": 30,
-      "host": 5,
-      "identity": 4,
-      "initialize": 14,
+      "matrix": 8,
       "large": 2,
+      "meter": 1,
+      "header": 44,
+      "entry": 15,
+      "identity": 4,
+      "manifest": 4,
+      "bounds": 1,
+      "wide": 1,
+      "words": 7,
+      "prefix": 3,
+      "edges_work": 42,
+      "heads": 29,
       "layout": 8,
       "limits": 1,
-      "logfirst": 1,
-      "loghead": 78,
-      "logview": 12,
-      "manifest": 4,
-      "matrix": 8,
-      "mccopy": 96,
-      "meter": 1,
-      "mirror": 5,
-      "nativeworkmove": 34,
-      "packet": 37,
-      "pagerefusal": 6,
-      "prefix": 3,
-      "ptrlayout": 10,
-      "ptrpack": 2,
+      "edges_heads": 6,
+      "charge": 49,
       "readwork": 1,
-      "recording": 10,
-      "recover": 118,
-      "repair": 20,
-      "reservation": 14,
-      "route": 98,
-      "runbuild": 6,
-      "runcheck": 120,
-      "runfinish": 18,
-      "runhit": 22,
-      "runlarge": 4,
-      "runlevel": 12,
-      "runopen": 35,
-      "runpage": 102,
-      "runpoints": 10,
-      "runread": 18,
-      "runseek": 30,
-      "rwmove": 36,
-      "rwrow": 48,
-      "rwstep": 72,
-      "scan": 54,
-      "sebegin": 64,
-      "sefreeze": 48,
-      "segment": 3,
-      "sepublish": 64,
-      "sessions": 3,
-      "spaceadmit": 15,
-      "spacecharge": 8,
-      "spacemap": 4,
-      "spacerecord": 60,
-      "table": 5,
-      "token": 1,
-      "wide": 1,
-      "witness": 4,
-      "words": 7
+      "finish": 3,
+      "corrupt": 3,
+      "crcprefix": 11,
+      "crcparts": 11,
+      "edges_slot": 40,
+      "edges_layout": 8,
+      "edges_header": 9,
+      "edges_format": 6,
+      "edges_manifest": 9,
+      "edges_crc": 1,
+      "castseed": 1,
+      "edges_eight": 1
     },
-    "tests": 2007,
+    "tests": 414,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm32_passed": 2007,
+    "vectors_sha256": "0147cf0a0a568678b75d0a69d1a58799c86825c0466410fa9770743a0efa8bcf",
+    "generated": {
+      "seed": 12757605542406254605,
+      "trials": 1000000
+    },
     "rejected": [
       {
         "name": "IEEE",
         "suite": "crc",
-        "failed": 76
+        "test": "laser_test_sw_crc_0"
       },
       {
         "name": "Castagnoli",
         "suite": "crc",
-        "failed": 10
+        "test": "laser_test_sw_crc_0"
       },
       {
         "name": "reset",
         "suite": "crc",
-        "failed": 67
+        "test": "laser_test_sw_crc_1"
       },
       {
         "name": "foreign",
         "suite": "header",
-        "failed": 43
+        "test": "laser_test_sw_header_1"
       },
       {
         "name": "version",
         "suite": "header",
-        "failed": 1
+        "test": "laser_test_sw_header_43"
       },
       {
         "name": "tear",
         "suite": "header",
-        "failed": 1
+        "test": "laser_test_sw_header_40"
       },
       {
         "name": "change",
         "suite": "header",
-        "failed": 9
+        "test": "laser_test_sw_header_16"
       },
       {
         "name": "short",
         "suite": "header",
-        "failed": 4
+        "test": "laser_test_sw_header_8"
       },
       {
         "name": "delete",
         "suite": "entry",
-        "failed": 5
+        "test": "laser_test_sw_entry_0"
       },
       {
         "name": "key",
         "suite": "entry",
-        "failed": 9
+        "test": "laser_test_sw_entry_0"
       },
       {
         "name": "body",
         "suite": "entry",
-        "failed": 5
+        "test": "laser_test_sw_entry_2"
       },
       {
         "name": "boundary",
         "suite": "bounds",
-        "failed": 1
+        "test": "laser_test_sw_bounds_0"
       },
       {
         "name": "files",
         "suite": "bounds",
-        "failed": 1
+        "test": "laser_test_sw_bounds_0"
       },
       {
         "name": "options",
         "suite": "bounds",
-        "failed": 1
+        "test": "laser_test_sw_bounds_0"
       },
       {
         "name": "stride",
         "suite": "wide",
-        "failed": 1
+        "test": "laser_test_sw_wide_0"
       },
       {
         "name": "extend",
         "suite": "wide",
-        "failed": 1
+        "test": "laser_test_sw_wide_0"
       },
       {
         "name": "selector",
         "suite": "identity",
-        "failed": 4
+        "test": "laser_test_sw_identity_0"
       },
       {
         "name": "partition",
         "suite": "identity",
-        "failed": 4
+        "test": "laser_test_sw_identity_0"
       },
       {
         "name": "run_kind",
         "suite": "identity",
-        "failed": 2
+        "test": "laser_test_sw_identity_0"
       },
       {
         "name": "run_file",
         "suite": "identity",
-        "failed": 4
+        "test": "laser_test_sw_identity_0"
       },
       {
         "name": "shown",
         "suite": "manifest",
-        "failed": 4
+        "test": "laser_test_sw_manifest_0"
       },
       {
         "name": "manifest_logs",
         "suite": "manifest",
-        "failed": 4
+        "test": "laser_test_sw_manifest_0"
       },
       {
         "name": "manifest_with",
         "suite": "manifest",
-        "failed": 4
+        "test": "laser_test_sw_manifest_0"
       },
       {
         "name": "manifest_files",
         "suite": "manifest",
-        "failed": 3
+        "test": "laser_test_sw_manifest_1"
       },
       {
         "name": "fits",
         "suite": "limits",
-        "failed": 1
+        "test": "laser_test_sw_limits_0"
       },
       {
         "name": "length",
         "suite": "limits",
-        "failed": 1
+        "test": "laser_test_sw_limits_0"
       },
       {
         "name": "log_name",
         "suite": "limits",
-        "failed": 1
+        "test": "laser_test_sw_limits_0"
       },
       {
         "name": "slots_version",
         "suite": "limits",
-        "failed": 1
+        "test": "laser_test_sw_limits_0"
       },
       {
         "name": "values",
         "suite": "layout",
-        "failed": 3
+        "test": "laser_test_sw_layout_0"
       },
       {
         "name": "file_id",
         "suite": "layout",
-        "failed": 3
+        "test": "laser_test_sw_layout_0"
       },
       {
         "name": "overflow",
         "suite": "layout",
-        "failed": 1
+        "test": "laser_test_sw_layout_2"
       },
       {
         "name": "frame",
         "suite": "layout",
-        "failed": 1
+        "test": "laser_test_sw_layout_5"
       },
       {
         "name": "flags",
         "suite": "layout",
-        "failed": 1
+        "test": "laser_test_sw_layout_6"
       },
       {
         "name": "count",
         "suite": "layout",
-        "failed": 2
+        "test": "laser_test_sw_layout_0"
       },
       {
         "name": "counters",
         "suite": "layout",
-        "failed": 1
+        "test": "laser_test_sw_layout_7"
       },
       {
         "name": "twins",
         "suite": "heads",
-        "failed": 2
+        "test": "laser_test_sw_heads_0"
       },
       {
         "name": "third",
         "suite": "heads",
-        "failed": 12
+        "test": "laser_test_sw_heads_0"
       },
       {
         "name": "above",
         "suite": "heads",
-        "failed": 2
+        "test": "laser_test_sw_heads_9"
       },
       {
         "name": "anchor",
         "suite": "heads",
-        "failed": 4
+        "test": "laser_test_sw_heads_7"
       },
       {
         "name": "epoch",
         "suite": "heads",
-        "failed": 1
+        "test": "laser_test_sw_heads_15"
       },
       {
         "name": "max_commit",
         "suite": "heads",
-        "failed": 17
+        "test": "laser_test_sw_heads_1"
       },
       {
         "name": "max_file",
         "suite": "heads",
-        "failed": 1
+        "test": "laser_test_sw_heads_16"
       },
       {
         "name": "roots",
         "suite": "heads",
-        "failed": 1
+        "test": "laser_test_sw_heads_12"
       },
       {
         "name": "durable",
         "suite": "heads",
-        "failed": 10
+        "test": "laser_test_sw_heads_1"
       },
       {
         "name": "oldest",
         "suite": "heads",
-        "failed": 1
+        "test": "laser_test_sw_heads_20"
       },
       {
         "name": "ends",
         "suite": "heads",
-        "failed": 1
+        "test": "laser_test_sw_heads_21"
       },
       {
         "name": "eight",
         "suite": "matrix",
-        "failed": 8
+        "test": "laser_test_sw_matrix_0"
       },
       {
         "name": "meter",
         "suite": "meter",
-        "failed": 1
+        "test": "laser_test_sw_meter_0"
       },
       {
         "name": "word",
         "suite": "words",
-        "failed": 1
+        "test": "laser_test_sw_words_2"
       },
       {
         "name": "native_version",
         "suite": "prefix",
-        "failed": 1
+        "test": "laser_test_sw_prefix_1"
       },
       {
         "name": "ieee_cpu",
         "suite": "arch",
-        "failed": 1
+        "test": "laser_test_sw_arch_0"
       },
       {
         "name": "charge_seal",
         "suite": "charge",
-        "failed": 2
+        "test": "laser_test_sw_charge_0"
       },
       {
         "name": "charge_selector",
         "suite": "charge",
-        "failed": 4
+        "test": "laser_test_sw_charge_7"
       },
       {
         "name": "charge_run",
         "suite": "charge",
-        "failed": 4
+        "test": "laser_test_sw_charge_16"
       },
       {
         "name": "charge_root",
         "suite": "charge",
-        "failed": 5
+        "test": "laser_test_sw_charge_25"
       },
       {
         "name": "charge_all",
         "suite": "charge",
-        "failed": 8
+        "test": "laser_test_sw_charge_40"
       },
       {
         "name": "read_work",
         "suite": "readwork",
-        "failed": 1
+        "test": "laser_test_sw_readwork_0"
       },
       {
         "name": "bad_table",
         "suite": "corrupt",
-        "failed": 3
+        "test": "laser_test_sw_corrupt_0"
       },
       {
         "name": "finish_sum",
         "suite": "finish",
-        "failed": 3
-      },
-      {
-        "name": "space_frozen",
-        "suite": "spacecharge",
-        "failed": 8
-      },
-      {
-        "name": "allowance_ask",
-        "suite": "spaceadmit",
-        "failed": 10
-      },
-      {
-        "name": "block_evict",
-        "suite": "blockroom",
-        "failed": 10
-      },
-      {
-        "name": "open_bootstrap",
-        "suite": "directoryopen",
-        "failed": 6
-      },
-      {
-        "name": "writerTrail",
-        "suite": "walkwriter",
-        "failed": 5
-      },
-      {
-        "name": "listShort",
-        "suite": "filelistpage",
-        "failed": 12
+        "test": "laser_test_sw_finish_0"
       },
       {
         "name": "crcSpan",
         "suite": "crcprefix",
-        "failed": 4
+        "test": "laser_test_sw_crcprefix_3"
       },
       {
         "name": "crcState",
         "suite": "crcparts",
-        "failed": 11
+        "test": "laser_test_sw_crcparts_0"
       },
       {
         "name": "crcContinue",
         "suite": "crcparts",
-        "failed": 10
+        "test": "laser_test_sw_crcparts_1"
       },
       {
         "name": "crcAnswer",
         "suite": "crcparts",
-        "failed": 10
+        "test": "laser_test_sw_crcparts_1"
       },
       {
         "name": "crcStreamEnd",
         "suite": "crcparts",
-        "failed": 10
+        "test": "laser_test_sw_crcparts_1"
       },
       {
         "name": "crcStreamPart",
         "suite": "crcparts",
-        "failed": 10
+        "test": "laser_test_sw_crcparts_1"
       },
       {
         "name": "crcSelect",
         "suite": "crcparts",
-        "failed": 10
+        "test": "laser_test_sw_crcparts_1"
       },
       {
         "name": "crcStreamFinish",
         "suite": "crcparts",
-        "failed": 11
+        "test": "laser_test_sw_crcparts_0"
       },
       {
-        "name": "cursorUpper",
-        "suite": "cursorwalk",
-        "failed": 12
+        "name": "word_width",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_11"
       },
       {
-        "name": "mtShortFull",
-        "suite": "mtshort",
-        "failed": 3
+        "name": "cpu_operand",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_1"
       },
       {
-        "name": "fillRowsSize",
-        "suite": "fillrows",
-        "failed": 24
+        "name": "ieee_opcode",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_2"
+      },
+      {
+        "name": "byte_progress",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_1"
+      },
+      {
+        "name": "extend_at",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_0"
+      },
+      {
+        "name": "no_wide",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_10"
+      },
+      {
+        "name": "read_tables",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_0"
+      },
+      {
+        "name": "wide_size",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_0"
+      },
+      {
+        "name": "processor_reply",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_3"
+      },
+      {
+        "name": "count_native",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_3"
+      },
+      {
+        "name": "ieee_reset",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_3"
+      },
+      {
+        "name": "ieee_index",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_3"
+      },
+      {
+        "name": "ieee_complete",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_3"
+      },
+      {
+        "name": "ieee_software",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_3"
+      },
+      {
+        "name": "copy_limit",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_0"
+      },
+      {
+        "name": "integer32",
+        "suite": "edges_format",
+        "test": "laser_test_sw_edges_format_0"
+      },
+      {
+        "name": "integer64",
+        "suite": "edges_format",
+        "test": "laser_test_sw_edges_format_0"
+      },
+      {
+        "name": "entry_capacity",
+        "suite": "edges_format",
+        "test": "laser_test_sw_edges_format_0"
+      },
+      {
+        "name": "full_count",
+        "suite": "edges_manifest",
+        "test": "laser_test_sw_edges_manifest_4"
+      },
+      {
+        "name": "sealed_selector",
+        "suite": "edges_header",
+        "test": "laser_test_sw_edges_header_0"
+      },
+      {
+        "name": "overflow_fit",
+        "suite": "edges_layout",
+        "test": "laser_test_sw_edges_layout_0"
+      },
+      {
+        "name": "table_gap",
+        "suite": "edges_layout",
+        "test": "laser_test_sw_edges_layout_1"
+      },
+      {
+        "name": "short_slot",
+        "suite": "edges_slot",
+        "test": "laser_test_sw_edges_slot_10"
+      },
+      {
+        "name": "rule_limit",
+        "suite": "edges_heads",
+        "test": "laser_test_sw_edges_heads_10"
+      },
+      {
+        "name": "selected_root",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_201"
+      },
+      {
+        "name": "selected_meter",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_200"
+      },
+      {
+        "name": "selected_layout",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_201"
+      },
+      {
+        "name": "full_extent",
+        "suite": "edges_format",
+        "test": "laser_test_sw_edges_format_4"
+      },
+      {
+        "name": "aligned_piece",
+        "suite": "edges_format",
+        "test": "laser_test_sw_edges_format_3"
+      },
+      {
+        "name": "large_entry",
+        "suite": "edges_format",
+        "test": "laser_test_sw_edges_format_3"
+      },
+      {
+        "name": "reg_initial",
+        "suite": "edges_format",
+        "test": "laser_test_sw_edges_format_5"
+      },
+      {
+        "name": "register_tail",
+        "suite": "edges_format",
+        "test": "laser_test_sw_edges_format_5"
+      },
+      {
+        "name": "append_raw",
+        "suite": "edges_format",
+        "test": "laser_test_sw_edges_format_5"
+      },
+      {
+        "name": "stream_progress",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_14"
+      },
+      {
+        "name": "stream_register",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_15"
+      },
+      {
+        "name": "stream_count",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_14"
+      },
+      {
+        "name": "wrap_low",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_15"
+      },
+      {
+        "name": "wrap_carry",
+        "suite": "edges_work",
+        "test": "laser_test_sw_edges_work_15"
       }
     ],
-    "commands": [
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/group-A.lsrk --json",
-      "$LASER build $LANE_ROOT/scratch/groups-335a4d45/group-A.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $LANE_ROOT/scratch/groups-335a4d45/group-A.wasm",
-      "node oracle/wasm.js $LANE_ROOT/scratch/groups-335a4d45/group-A.wasm",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-IEEE.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-Castagnoli.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-reset.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-foreign.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-version.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-tear.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-change.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-short.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-delete.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-key.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-body.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-boundary.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-files.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-options.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-stride.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-extend.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-selector.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-partition.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-run_kind.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-run_file.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-shown.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-manifest_logs.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-manifest_with.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-manifest_files.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-fits.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-length.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-log_name.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-slots_version.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-values.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-file_id.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-overflow.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-frame.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-flags.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-count.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-counters.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-twins.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-third.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-above.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-anchor.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-epoch.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-max_commit.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-max_file.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-roots.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-durable.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-oldest.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-ends.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-eight.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-meter.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-word.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-native_version.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-ieee_cpu.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-charge_seal.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-charge_selector.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-charge_run.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-charge_root.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-charge_all.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-read_work.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-bad_table.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-finish_sum.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-space_frozen.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-allowance_ask.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-block_evict.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-open_bootstrap.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-writerTrail.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-listShort.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcSpan.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcState.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcContinue.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcAnswer.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcStreamEnd.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcStreamPart.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcSelect.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcStreamFinish.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-cursorUpper.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-mtShortFull.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-fillRowsSize.lsrk --json"
-    ]
-  },
-  "rung3": {
-    "source": "root evidence.json of the same join",
-    "root_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
-    "targets": {
-      "store": {
-        "passed": 347,
-        "ignored": 100
+    "survey": {
+      "vendor_revision": "75f76676771f20c0c0b0fccd000f112a7cb17cd1",
+      "vendor": {
+        "../vendor/api/api.lsrk": "ae2324a4f00f59ccbdc99e07511670fc917a16664725399df3fca1500afc7fbe",
+        "../vendor/api/batch.lsrk": "ba49a1b79fcabe6761b62ab6691c2e404c4891f39e658703ab20b16bb492bcf9",
+        "../vendor/api/batch_test.lsrk": "3aba690ff9974652081ba61cfcc6c60f1dcc9429547bcdbd369add9681af20ca",
+        "../vendor/api/bytes.lsrk": "307b7c13f43576a5ca744cf854a22bb3956b57c268cb63523ca6c3bfb05d1b09",
+        "../vendor/api/utf8.lsrk": "1874fe962a979d18e6b3658bfd55ec76a5b1df56e45ba49b1b13c1b28986cf09",
+        "../vendor/files/files.lsrk": "823af41f968bcca2b232b456b2b072675283eafa5ee6662cfcb6c1b7ee7c9ba6",
+        "../vendor/files/interface_test.lsrk": "05a4d491559ea54a0519b3842128df17eb3c3bb4cc52d435cc5cccaa054040eb",
+        "../vendor/files/utf8.lsrk": "c9671352afa67e0ac9cfdad7e364c85fcfe98dd0fd1b58acba3dfe9a316987d9"
       },
-      "allocations": {
-        "passed": 3,
-        "ignored": 0
-      },
-      "web_host": {
-        "passed": 106,
-        "ignored": 41
-      },
-      "docs": {
-        "passed": 0,
-        "ignored": 0
-      },
-      "file_host": {
-        "passed": 1007,
-        "ignored": 117,
-        "binaries": 8
-      }
-    },
-    "negative_control": {
-      "command": "EXACT_WEB_TEST_SKIP_K=1 cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --exact native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
-      "entries": 514,
-      "rejected": "native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
-      "exit_status": 101
-    },
-    "replayed_files": {
-      "store/web/src/native/crc_tests.rs": {
-        "ordinary": [
-          "native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
-          "native::crc_tests::crc32_takes_the_processor_s_instructions_where_it_has_them",
-          "native::crc_tests::seeded_crc32c_instruction_in_crc32_s_place_is_refused"
-        ],
-        "scheduled": [],
-        "observe_only": []
-      },
-      "store/web/src/native/heads_tests.rs": {
-        "ordinary": [
-          "native::heads_tests::a_head_in_each_slot_is_read",
-          "native::heads_tests::the_newest_roots_slot_damaged_under_a_head_is_refused",
-          "native::heads_tests::two_heads_of_one_generation_are_refused"
-        ],
-        "scheduled": [],
-        "observe_only": []
-      },
-      "store/web/tests/native_parts/layout.rs": {
-        "ordinary": [
-          "native::parts::checks::layout::a_list_of_137_run_files_is_refused",
-          "native::parts::checks::layout::a_slot_holds_136_run_files_with_their_identities",
-          "native::parts::checks::layout::unhydrated_overflow_head_layout_round_trips_without_panic"
-        ],
-        "scheduled": [],
-        "observe_only": []
+      "sweeps": {
+        "crc": {
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "6fb463e48803a451fdc47bcda20f34f0a0d72688f69c9b2883e368d9d3dc6e5c",
+          "report": "86dde2a3b14323aaeff94aec89ca0e7171013c8d39b2ef880b5714012110a5b4",
+          "refused": 40,
+          "compiler_matches": true
+        },
+        "eight": {
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "5d49870aebc6b0eae8877558ce25938e72b3eddd102c13ce7729fbcc60269570",
+          "report": "c7e506868b6c499c621e10bb6322d2f9c7dfea1ef4deb2e3554ba8cb5593377a",
+          "refused": 40,
+          "compiler_matches": true
+        },
+        "format": {
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "1d7b25d980da17772c6fba610ab0d0cea22da45e2e84f999bc334593bb22445b",
+          "report": "cbc09751d644a5c8357000d97277c8b98677199a3e681ba7d37dcb92b712c689",
+          "refused": 40,
+          "compiler_matches": true
+        },
+        "header": {
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "642fa9f8ce9b3b4f4cdae2469ab6d8e6e09d49717c0562cfe8741dc484a0eb6b",
+          "report": "aeb4e6a45580b439548d12436df2c2bf9ba28ef11cc58565148361d43192c378",
+          "refused": 40,
+          "compiler_matches": true
+        },
+        "heads": {
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "4c05cf2955aeda6b441c7161db547c565dd13f43dcc4537f232e2fe89d32db64",
+          "report": "cc70cbb3d7aa84e0eabf6928e2078287cff8ec4a2c69a862700bc68c28ab0b6a",
+          "refused": 40,
+          "compiler_matches": true
+        },
+        "layout": {
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "cfce6b86abce1a084d7af17ff8306d344e0c4c360eabceb8b392fdebd43676fa",
+          "report": "036a4c7f54f3cd5ec65e00d6b69c08f0edfc92446e7cecbe706f40b81b4a64e8",
+          "refused": 38,
+          "compiler_matches": true
+        },
+        "manifest": {
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "f42efe00468d7224ddad231f3904081c695fefe4ea28e01368b345e826b10739",
+          "report": "a8067e0e5107ea737b14df96389bc61db1d042e0ade5ad3097a2c7d326828d9b",
+          "refused": 40,
+          "compiler_matches": true
+        },
+        "slot": {
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "59a5518999d46391ef7b1869a6408fb318e283d1c59d172d881a5a4c403e72eb",
+          "report": "419eb76c3f45067791db2dbd96020efbcd2a9c6661d0dab4d63c50ff9d3b0ba0",
+          "refused": 40,
+          "compiler_matches": true
+        },
+        "work": {
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "key": "f8771dcee4af003abefc82fe9e8bca32bc56846332994e74db4fa04a0e974426",
+          "report": "ec528570f670bcfacdce29081428e9ea1a3d1646775726c95ce812f6f23af3f7",
+          "refused": 40,
+          "compiler_matches": true
+        }
       }
     }
-  }
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER verify $TMPDIR/web.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TMPDIR/replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/web.wasm",
+      "node ../oracle/wasm.js $TMPDIR/web.wasm"
+    ],
+    "approved": 554,
+    "residual": 309,
+    "passed": 414
+  },
+  "rung3": {
+    "commands": [
+      "rustc --edition=2021 $TMPDIR/overflow.rs --cfg 'feature=\"observe\"' -C overflow-checks=yes -C debug-assertions=no -Lnative=$TMPDIR -lstatic=web -o $TMPDIR/overflow-yes",
+      "$TMPDIR/overflow-yes yes",
+      "rustc --edition=2021 $TMPDIR/overflow.rs --cfg 'feature=\"observe\"' -C overflow-checks=no -C debug-assertions=yes -Lnative=$TMPDIR -lstatic=web -o $TMPDIR/overflow-no",
+      "$TMPDIR/overflow-no no",
+      "CARGO_PROFILE_DEV_DEBUG=0 cargo build --offline --locked --manifest-path $TMPDIR/controls/Cargo.toml --features observe --bins",
+      "$CARGO_TARGET_DIR/debug/control_pass",
+      "$CARGO_TARGET_DIR/debug/return_stock_0",
+      "$CARGO_TARGET_DIR/debug/return_stock_1",
+      "$CARGO_TARGET_DIR/debug/return_stock_2",
+      "$CARGO_TARGET_DIR/debug/return_stock_3",
+      "$CARGO_TARGET_DIR/debug/return_stock_4",
+      "$CARGO_TARGET_DIR/debug/return_stock_5",
+      "$CARGO_TARGET_DIR/debug/return_stock_6",
+      "$CARGO_TARGET_DIR/debug/return_stock_7",
+      "$CARGO_TARGET_DIR/debug/return_stock_8",
+      "$CARGO_TARGET_DIR/debug/return_stock_9",
+      "$CARGO_TARGET_DIR/debug/return_stock_10",
+      "$CARGO_TARGET_DIR/debug/return_stock_11",
+      "$CARGO_TARGET_DIR/debug/return_stock_12",
+      "$CARGO_TARGET_DIR/debug/return_stock_13",
+      "$CARGO_TARGET_DIR/debug/return_stock_14",
+      "$CARGO_TARGET_DIR/debug/return_stock_15",
+      "$CARGO_TARGET_DIR/debug/return_stock_16",
+      "$CARGO_TARGET_DIR/debug/return_stock_17",
+      "$CARGO_TARGET_DIR/debug/return_stock_18",
+      "$CARGO_TARGET_DIR/debug/return_stock_19",
+      "$CARGO_TARGET_DIR/debug/return_stock_20",
+      "$CARGO_TARGET_DIR/debug/return_stock_21",
+      "$CARGO_TARGET_DIR/debug/return_stock_22",
+      "$CARGO_TARGET_DIR/debug/return_stock_23",
+      "$CARGO_TARGET_DIR/debug/return_stock_24",
+      "$CARGO_TARGET_DIR/debug/return_stock_25",
+      "$CARGO_TARGET_DIR/debug/return_stock_26",
+      "$CARGO_TARGET_DIR/debug/return_stock_27",
+      "$CARGO_TARGET_DIR/debug/return_stock_28",
+      "$CARGO_TARGET_DIR/debug/return_stock_29",
+      "$CARGO_TARGET_DIR/debug/return_stock_30",
+      "$CARGO_TARGET_DIR/debug/return_stock_31",
+      "$CARGO_TARGET_DIR/debug/return_stock_32",
+      "$CARGO_TARGET_DIR/debug/return_stock_33",
+      "$CARGO_TARGET_DIR/debug/return_stock_34",
+      "$CARGO_TARGET_DIR/debug/return_stock_35",
+      "$CARGO_TARGET_DIR/debug/return_stock_36",
+      "$CARGO_TARGET_DIR/debug/return_stock_37",
+      "$CARGO_TARGET_DIR/debug/return_stock_38",
+      "$CARGO_TARGET_DIR/debug/return_stock_39",
+      "$CARGO_TARGET_DIR/debug/return_stock_40",
+      "$CARGO_TARGET_DIR/debug/return_stock_41",
+      "$CARGO_TARGET_DIR/debug/return_stock_42",
+      "$CARGO_TARGET_DIR/debug/return_stock_43",
+      "$CARGO_TARGET_DIR/debug/return_stock_44",
+      "$CARGO_TARGET_DIR/debug/return_stock_45",
+      "$CARGO_TARGET_DIR/debug/return_stock_46",
+      "$CARGO_TARGET_DIR/debug/return_stock_47",
+      "$CARGO_TARGET_DIR/debug/return_stock_48",
+      "$CARGO_TARGET_DIR/debug/return_stock_49",
+      "$CARGO_TARGET_DIR/debug/return_stock_50",
+      "$CARGO_TARGET_DIR/debug/return_stock_51",
+      "$CARGO_TARGET_DIR/debug/return_stock_52",
+      "$CARGO_TARGET_DIR/debug/return_stock_53",
+      "$CARGO_TARGET_DIR/debug/return_stock_54",
+      "cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --test-threads=2",
+      "cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host --features exact-store-web/observe -- --test-threads=2",
+      "cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --test-threads=2 --ignored",
+      "EXACT_WEB_TEST_SKIP_K=sw_a_stream cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --exact native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "EXACT_WEB_TEST_SKIP_K=sw_a_register cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --exact checks::read_checksum::portable_crc_matches_the_format_table",
+      "EXACT_WEB_TEST_SKIP_K=sw_wide_new cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --exact checks::read_checksum::portable_crc_matches_the_format_table",
+      "EXACT_WEB_TEST_SKIP_K=sw_a_open_slots cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --exact native::heads_tests::two_heads_of_one_generation_are_refused",
+      "EXACT_WEB_TEST_SKIP_K=sw_layout_slot_bytes cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --exact native::parts::checks::layout::a_slot_holds_136_run_files_with_their_identities"
+    ],
+    "overflow": [
+      {
+        "overflow_checks": "yes",
+        "debug_assertions": "no",
+        "passed": 12
+      },
+      {
+        "overflow_checks": "no",
+        "debug_assertions": "yes",
+        "passed": 12
+      }
+    ],
+    "entry_controls": {
+      "compared": 55,
+      "refused": [
+        {
+          "entry": "format.file_error",
+          "reply": "sw_file_error"
+        },
+        {
+          "entry": "format.word",
+          "reply": "sw_word"
+        },
+        {
+          "entry": "format.u32_at",
+          "reply": "sw_a_u32_at"
+        },
+        {
+          "entry": "format.u64_at",
+          "reply": "sw_a_u64_at"
+        },
+        {
+          "entry": "format.new",
+          "reply": "sw_wide_new"
+        },
+        {
+          "entry": "format.for_reads",
+          "reply": "sw_a_form"
+        },
+        {
+          "entry": "format.corrupt",
+          "reply": "sw_corrupt"
+        },
+        {
+          "entry": "format.update",
+          "reply": "sw_a_wide"
+        },
+        {
+          "entry": "format.default",
+          "reply": "sw_a_initial"
+        },
+        {
+          "entry": "format.update2",
+          "reply": "sw_a_scalar"
+        },
+        {
+          "entry": "format.extend",
+          "reply": "sw_a_extend"
+        },
+        {
+          "entry": "format.finish",
+          "reply": "sw_finish"
+        },
+        {
+          "entry": "format.header",
+          "reply": "sw_header"
+        },
+        {
+          "entry": "format.kind",
+          "reply": "sw_kind"
+        },
+        {
+          "entry": "format.boundary",
+          "reply": "sw_boundary"
+        },
+        {
+          "entry": "format.decode_entry",
+          "reply": "sw_a_decode_extent"
+        },
+        {
+          "entry": "format.entry_header",
+          "reply": "sw_entry_header"
+        },
+        {
+          "entry": "format.encode_entry",
+          "reply": "sw_encode_entry"
+        },
+        {
+          "entry": "format.work",
+          "reply": "sw_read_work"
+        },
+        {
+          "entry": "format.scalar_span",
+          "reply": "sw_read_work"
+        },
+        {
+          "entry": "cpu.for_reads",
+          "reply": "sw_a_form"
+        },
+        {
+          "entry": "cpu.crc32_instructions",
+          "reply": "sw_ieee_instructions"
+        },
+        {
+          "entry": "cpu.update",
+          "reply": "sw_a_register"
+        },
+        {
+          "entry": "cpu.extend",
+          "reply": "sw_a_copy"
+        },
+        {
+          "entry": "cpu.checksum",
+          "reply": "sw_a_stream"
+        },
+        {
+          "entry": "cpu.checksum_by",
+          "reply": "sw_finish"
+        },
+        {
+          "entry": "native.change_header",
+          "reply": "sw_change_header"
+        },
+        {
+          "entry": "native.header_version",
+          "reply": "sw_header_version"
+        },
+        {
+          "entry": "native.header",
+          "reply": "sw_native_header"
+        },
+        {
+          "entry": "native.take_crc32_bytes",
+          "reply": "sw_take_crc32_bytes"
+        },
+        {
+          "entry": "native.crc32",
+          "reply": "sw_a_stream"
+        },
+        {
+          "entry": "native.crc32_eight",
+          "reply": "sw_crc_eight"
+        },
+        {
+          "entry": "native.selector_bytes",
+          "reply": "sw_selector_bytes"
+        },
+        {
+          "entry": "native.read_selector",
+          "reply": "sw_read_selector"
+        },
+        {
+          "entry": "native.log_name",
+          "reply": "sw_log_name"
+        },
+        {
+          "entry": "native.slot_bytes",
+          "reply": "sw_slot_bytes"
+        },
+        {
+          "entry": "native.layout_slot_bytes",
+          "reply": "sw_layout_slot_bytes"
+        },
+        {
+          "entry": "native.fits",
+          "reply": "sw_fits"
+        },
+        {
+          "entry": "native.read_layout",
+          "reply": "sw_read_layout"
+        },
+        {
+          "entry": "native.head_layout",
+          "reply": "sw_read_layout"
+        },
+        {
+          "entry": "native.read_slot",
+          "reply": "sw_read_slot"
+        },
+        {
+          "entry": "native.read_root",
+          "reply": "sw_read_slot"
+        },
+        {
+          "entry": "native.read_head",
+          "reply": "sw_read_head"
+        },
+        {
+          "entry": "native.slots_length",
+          "reply": "sw_slots_length"
+        },
+        {
+          "entry": "native.slots_version",
+          "reply": "sw_slots_version"
+        },
+        {
+          "entry": "native.validate_epoch",
+          "reply": "sw_validate_epoch"
+        },
+        {
+          "entry": "native.read_slots",
+          "reply": "sw_a_open_slots"
+        },
+        {
+          "entry": "native.read_slots_by",
+          "reply": "sw_a_open_slots"
+        },
+        {
+          "entry": "native.run_header",
+          "reply": "sw_run_header"
+        },
+        {
+          "entry": "native.run_file",
+          "reply": "sw_run_file"
+        },
+        {
+          "entry": "native.manifest_logs",
+          "reply": "sw_manifest_logs"
+        },
+        {
+          "entry": "native.manifest_with",
+          "reply": "sw_manifest_with"
+        },
+        {
+          "entry": "native.manifest_shown",
+          "reply": "sw_manifest_shown"
+        },
+        {
+          "entry": "native.manifest_files",
+          "reply": "sw_manifest_files"
+        },
+        {
+          "entry": "native.validate_options",
+          "reply": "sw_validate_options"
+        }
+      ],
+      "inactive_platform_entries": [
+        "cpu.update_crc32"
+      ]
+    },
+    "adapter": "A/oracle/adapter",
+    "exports": 67,
+    "targets": {
+      "ordinary": {
+        "store": {
+          "passed": 347,
+          "ignored": 100
+        },
+        "allocations": {
+          "passed": 3,
+          "ignored": 0
+        },
+        "web_host": {
+          "passed": 106,
+          "ignored": 41
+        },
+        "docs": {
+          "passed": 0,
+          "ignored": 0
+        }
+      },
+      "observe": {
+        "store": {
+          "passed": 348,
+          "ignored": 100
+        },
+        "allocations": {
+          "passed": 3,
+          "ignored": 0
+        },
+        "web_host": {
+          "passed": 106,
+          "ignored": 41
+        },
+        "docs": {
+          "passed": 0,
+          "ignored": 0
+        }
+      },
+      "scheduled": {
+        "store": {
+          "passed": 100,
+          "ignored": 0
+        },
+        "allocations": {
+          "passed": 0,
+          "ignored": 0
+        },
+        "web_host": {
+          "passed": 41,
+          "ignored": 0
+        },
+        "docs": {
+          "passed": 0,
+          "ignored": 0
+        }
+      }
+    },
+    "replayed_files": {
+      "store/web/src/native/crc_tests.rs": [
+        "native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+        "native::crc_tests::crc32_takes_the_processor_s_instructions_where_it_has_them",
+        "native::crc_tests::seeded_crc32c_instruction_in_crc32_s_place_is_refused"
+      ],
+      "store/web/src/native/heads_tests.rs": [
+        "native::heads_tests::two_heads_of_one_generation_are_refused",
+        "native::heads_tests::a_head_in_each_slot_is_read",
+        "native::heads_tests::the_newest_roots_slot_damaged_under_a_head_is_refused"
+      ],
+      "store/web/tests/native_parts/layout.rs": [
+        "native::parts::checks::layout::a_slot_holds_136_run_files_with_their_identities",
+        "native::parts::checks::layout::a_list_of_137_run_files_is_refused",
+        "native::parts::checks::layout::unhydrated_overflow_head_layout_round_trips_without_panic"
+      ]
+    },
+    "negative_control": {
+      "sw_a_stream": "native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "sw_a_register": "checks::read_checksum::portable_crc_matches_the_format_table",
+      "sw_wide_new": "checks::read_checksum::portable_crc_matches_the_format_table",
+      "sw_a_open_slots": "native::heads_tests::two_heads_of_one_generation_are_refused",
+      "sw_layout_slot_bytes": "native::parts::checks::layout::a_slot_holds_136_run_files_with_their_identities"
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rows": [
+    {
+      "rust_path": "store/web/src/format.rs",
+      "rust_lines": "285",
+      "kind": "src",
+      "status": "partial",
+      "rung": "3",
+      "k_paths": "crc.lsrk format.lsrk work.lsrk",
+      "notes": "K sizes table and entry loans, edits raw CRC registers and checks full extents and windows. Rust backs the allocations, thread-local READ_BYTES and observer clock. Internal header spans remain incomplete.",
+      "physical_lines": 284
+    },
+    {
+      "rust_path": "store/web/src/format/native.rs",
+      "rust_lines": "141",
+      "kind": "src",
+      "status": "partial",
+      "rung": "3",
+      "k_paths": "crc.lsrk eight.lsrk work.lsrk",
+      "notes": "K advances the multipart and window cursor, consumes each processor reply and selects the operand, polynomial and width. Rust detects CPU features and executes SSE4.2 or ARM CRC instructions.",
+      "physical_lines": 140
+    },
+    {
+      "rust_path": "store/web/src/native/crc_tests.rs",
+      "rust_lines": "112",
+      "kind": "test",
+      "status": "replayed",
+      "rung": "3",
+      "k_paths": "crc.lsrk eight.lsrk work.lsrk",
+      "notes": "All three cases on x86-64. Host supplies architecture and feature bits.",
+      "physical_lines": 111
+    },
+    {
+      "rust_path": "store/web/src/native/heads_tests.rs",
+      "rust_lines": "82",
+      "kind": "test",
+      "status": "replayed",
+      "rung": "3",
+      "k_paths": "heads.lsrk slot.lsrk layout.lsrk",
+      "notes": "All three cases replayed and integrated.",
+      "physical_lines": 81
+    },
+    {
+      "rust_path": "store/web/src/native/mod.rs",
+      "rust_lines": "810",
+      "kind": "src",
+      "status": "partial",
+      "rung": "3",
+      "k_paths": "crc.lsrk header.lsrk manifest.lsrk layout.lsrk slot.lsrk heads.lsrk eight.lsrk work.lsrk",
+      "notes": "K selects the root, decodes its layout and edits the meter on success and failure. Rust projects results, stores thread-local CRC32_BYTES and supplies ARM IEEE instructions.",
+      "physical_lines": 809
+    },
+    {
+      "rust_path": "store/web/tests/native_parts/layout.rs",
+      "rust_lines": "96",
+      "kind": "test",
+      "status": "replayed",
+      "rung": "3",
+      "k_paths": "heads.lsrk slot.lsrk layout.lsrk",
+      "notes": "All three cases replayed and integrated.",
+      "physical_lines": 95
+    }
+  ]
 }

@@ -1,0 +1,70 @@
+// The pending stream also contains non-argument events. Its upper rank
+// counts just argument events. Stage the decoded prefix separately so a
+// bad rank cannot consume a value on either side.
+fn gc_history_arg_insert(edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit spare: Arena[GcQueuedArgs], edit ticks: Slice[u64], edit tags: Slice[u8], edit count: u32, now, at, value: u64, paused: bool) -> bool:
+	facets fuel
+	requires args.count<=rows.len
+	requires count<=ticks.len
+	requires count<=tags.len
+	if count==ticks.len or count==tags.len: return false
+	let rank=gc_queue_position(ticks: ticks.take(count), tags: tags.take(count), tick: at)
+	var candidate=gc_args_new(value: 0, paused: false, limit: args.limit)
+	if not gc_args_copy(source: args, edit rows:, edit target: candidate, edit spare:): return false
+	let index=gc_args_insert(edit state: candidate, edit rows: spare, now:, tick: at, value:, paused:)
+	if index==GD_NONE or as_u64(index)!=(rank>>32): return false
+	if not gc_args_copy(source: candidate, edit rows: spare, edit target: args, edit spare: rows): return false
+	let pos=as_u32(rank&4294967295)
+	for i in 0..<count-pos:
+		let next=count-i
+		ticks[next]=ticks[next-1]
+		tags[next]=tags[next-1]
+	ticks[pos]=at
+	tags[pos]=4
+	count+=1
+	return true
+
+// The input driver reports the argument count before committing its
+// prefix. Validate it independently against the decoded queue.
+fn gc_history_arg_tick(edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit ticks: Slice[u64], edit tags: Slice[u8], edit count: u32, now: u64, edit folded: bool) -> bool:
+	facets fuel
+	requires args.count<=rows.len
+	requires count<=ticks.len
+	requires count<=tags.len
+	let rank=gc_queue_position(ticks: ticks.take(count), tags: tags.take(count), tick: now)
+	let plan: GcArgumentPreview=gc_args_preview(state: args, edit rows:, now:, folded:)
+	if plan.paused:
+		folded=plan.folded
+		return false
+	if not gc_args_admit(edit state: args, edit rows:, now:, due: as_u32(rank>>32)): return false
+	folded=plan.folded
+	let used=as_u32(rank&4294967295)
+	count-=used
+	for i in 0..<count:
+		ticks[i]=ticks[i+used]
+		tags[i]=tags[i+used]
+	return true
+
+// The open-game boundary lends tick and pause metadata. Values of
+// the closed game stay in the argument root through admission.
+@export_abi
+pub fn gc_history_preview(now: u64, initial, folded: bool, ticks: Slice[u64], flags: Slice[u8]) -> GcQueuePause:
+	facets fuel
+	requires ticks.len==flags.len
+	var args=gc_args_new(value: 0, paused: initial, limit: ticks.len)
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	for i in 0..<ticks.len:
+		if ticks[i]>now: break
+		if not rows.push(GcQueuedArgs(tick: ticks[i], value: 0, paused: flags[i]!=0)):
+			return gc_queue_pause(now:, initial:, folded:, ticks:, values: flags)
+	args.count=rows.len
+	let plan=gc_args_preview(state: args, edit rows:, now:, folded:)
+	return GcQueuePause(paused: plan.paused, folded: plan.folded)
+
+// Widen the raw bit pattern so that even a NaN cannot alias the
+// refusal sentinel. Reject a trailing byte before touching the queue.
+@export_abi
+pub fn gc_history_signed_arg(raw: Slice[u8]) -> u64:
+	var r=gd_reader()
+	let value=gd_read(edit r:, src: raw, kind: 9)
+	if r.code!=0 or r.pos!=raw.len: return GC_HISTORY_NONE
+	return value

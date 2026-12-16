@@ -1,0 +1,38 @@
+// Path::components on the two supported Unix hosts. Work on the
+// original OS bytes, which need not be UTF-8. The input length is a
+// sufficient workspace bound. Return a signed byte count.
+@export_abi
+pub fn at_audit_normalize(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<path.len: return -as_i64(path.len)
+	var used: u32=0
+	let rooted=path.len!=0 and path[0]==47
+	if rooted:
+		dst[0]=47
+		used=1
+	var start: u32=0
+	for i in 0..<path.len:
+		var end=i
+		if path[i]!=47:
+			if i+1!=path.len: continue
+			end=path.len
+		let part=path.tail(start).take(end-start)
+		start=i+1
+		if part.len==0 or (part.len==1 and part[0]==46): continue
+		if part.len==2 and part.eq_at(0,b".."):
+			let before=used
+			for j in 0..<before:
+				let k=before-1-j
+				if dst[k]==47:
+					if k==0: used=1
+					else: used=k
+					break
+				used=k
+			continue
+		if used!=0 and dst[used-1]!=47:
+			dst[used]=47
+			used+=1
+		for j in 0..<part.len:
+			dst[used]=part[j]
+			used+=1
+	return as_i64(used)

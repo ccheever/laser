@@ -7,9 +7,9 @@ fn xtc_stage_drop(edit job: Slice[u64], tag: u64) -> u32:
 @export_abi
 pub fn xtc_release_stage(action: u32, directory: bool, size: u64, edit job: Slice[u64], reply: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if job.len<6: return 255
+	if job.len<8: return 255
 	if action==0:
-		if job[1]!=0: return 255
+		if job[1]!=0 or job[6]>=0xffffffff or job[7]!=0: return 255
 		job[3]=size
 		if directory: return xtc_http_request(edit job:,op: 6)
 		return xtc_http_request(edit job:,op: 1)
@@ -19,8 +19,10 @@ pub fn xtc_release_stage(action: u32, directory: bool, size: u64, edit job: Slic
 		if op==1 or op==6: return xtc_http_done(edit job:,tag: 99)
 		if op==5: return 5
 		return xtc_stage_drop(edit job:,tag: 99)
-	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
+	if action!=1 or reply.len!=4 or reply[0]!=job[1]: return 255
 	let status=reply[1]
+	if op>=2 and op<=5:
+		if not xtc_stream_check(edit words: job.tail_mut(6),role: 3,ticket: reply[3],retire: op==5): return 255
 	if op==6:
 		if status!=0: return xtc_http_done(edit job:,tag: 6)
 		return xtc_http_done(edit job:,tag: 0)
@@ -29,6 +31,7 @@ pub fn xtc_release_stage(action: u32, directory: bool, size: u64, edit job: Slic
 		return 0
 	if op==1:
 		if status!=0: return xtc_http_done(edit job:,tag: 1)
+		if not xtc_stream_acquire(edit words: job.tail_mut(6),role: 3): return 255
 	else if op==2 and status==2: return xtc_http_request(edit job:,op: 2)
 	else if status!=0: return xtc_stage_drop(edit job:,tag: 1)
 	if op==2:
@@ -39,5 +42,6 @@ pub fn xtc_release_stage(action: u32, directory: bool, size: u64, edit job: Slic
 		if job[4]<size: return xtc_http_request(edit job:,op: 2)
 		return xtc_http_request(edit job:,op: 3)
 	if op==3: return xtc_http_request(edit job:,op: 4)
+	if not xtc_stream_check(edit words: job.tail_mut(6),role: 3,ticket: reply[3],retire: true): return 255
 	job[5]=1
 	return xtc_http_done(edit job:,tag: 0)

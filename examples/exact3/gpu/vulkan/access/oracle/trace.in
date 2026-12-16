@@ -1,0 +1,103 @@
+//! Offline recording harness. Both encoders use the original Trace and the same raw sink.
+#![allow(dead_code)]
+use ash::vk::{self, Handle};
+use std::cell::RefCell;
+use bridge as laser;
+#[path="support/trace.rs"] mod trace;
+mod hazards { use super::vk; include!("../src/access_types.rs"); }
+mod present { pub const BOUND:std::time::Duration=std::time::Duration::from_secs(1); }
+mod ffi {
+    #[derive(PartialEq, Copy, Clone)] pub struct Point;
+    #[derive(Copy, Clone)] pub struct Dealt;
+}
+mod surface_boundary {
+    pub struct Boundary;
+    impl Boundary {
+        pub fn call(&mut self, _:crate::ffi::Point)->Option<ash::vk::Result> {
+            unreachable!("no synthetic platform results")
+        }
+    }
+}
+#[derive(Default)]
+struct Raw(RefCell<Vec<Vec<u64>>>);
+impl Raw {
+    unsafe fn cmd_pipeline_barrier(&self, cmd:vk::CommandBuffer, src:vk::PipelineStageFlags,
+            dst:vk::PipelineStageFlags, dep:vk::DependencyFlags, memory:&[vk::MemoryBarrier],
+            buffers:&[vk::BufferMemoryBarrier], images:&[vk::ImageMemoryBarrier]) {
+        assert!(memory.is_empty() && dep.is_empty());
+        let mut row=vec![cmd.as_raw(),src.as_raw() as u64,dst.as_raw() as u64,buffers.len() as u64,images.len() as u64];
+        for b in buffers {
+            row.extend([b.buffer.as_raw(),b.offset,b.size,b.src_access_mask.as_raw() as u64,b.dst_access_mask.as_raw() as u64]);
+        }
+        for i in images {
+            row.extend([i.image.as_raw(),i.subresource_range.base_mip_level as u64,i.old_layout.as_raw() as u64,
+                i.new_layout.as_raw() as u64,i.src_access_mask.as_raw() as u64,i.dst_access_mask.as_raw() as u64]);
+        }
+        assert!(self.0.borrow().len()<64, "barrier cursor failed to advance");
+        self.0.borrow_mut().push(row);
+    }
+}
+#[derive(Default)]
+struct Host {raw:Raw,trace:RefCell<trace::Trace>}
+macro_rules! native { ($cx:expr, Barrier)=>{} }
+macro_rules! encoder {
+    ($path:literal) => {
+        use super::*;
+        pub struct Encoder {pub cx:Host, pub cmd:vk::CommandBuffer}
+        mod implementation {include!($path);}
+        pub fn encode(seed:trace::Seed,b:&[vk::BufferMemoryBarrier2],i:&[vk::ImageMemoryBarrier2])->(Host,u64){
+            let e=Encoder{cx:Host::default(),cmd:vk::CommandBuffer::from_raw(u64::MAX-7)};
+            e.cx.trace.borrow_mut().seed=seed;
+            let n=e.legacy_barriers(b,i);
+            (e.cx,n)
+        }
+    };
+}
+mod stock {encoder!("../src/ffi/legacy_barriers.rs");}
+mod adapted {encoder!("../src/access_legacy.rs");}
+
+#[test]
+fn recorded_barriers(){
+    use trace::Seed::*;
+    use hazards::{Stage as S, Access as A, Layout as L};
+    let both=A::TRANSFER_READ|A::TRANSFER_WRITE;
+    let mut cases=0;
+    let mut calls=0;
+    let mut filtered=0;
+    let mut random=0x5ca1ab1eu64;
+    let samples=std::env::var("GV_SAMPLES").unwrap().parse::<usize>().unwrap();
+    for sample in 0..samples {
+        let mut bs=Vec::new();
+        let mut ims=Vec::new();
+        for j in 0..(sample%13) {
+            random=random.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let dst=[S::ALL_TRANSFER,S::VERTEX_SHADER,S::FRAGMENT_SHADER,S::HOST,S::INDEX_INPUT,
+                     S::VERTEX_ATTRIBUTE_INPUT,S::NONE][(random%7) as usize];
+            bs.push(vk::BufferMemoryBarrier2::default()
+                .buffer(vk::Buffer::from_raw(random)).offset(j as u64).size(u64::MAX)
+                .src_stage_mask(S::ALL_TRANSFER).dst_stage_mask(dst)
+                .src_access_mask(both).dst_access_mask(if dst==S::HOST{A::HOST_READ}else{both}));
+            let old=[L::UNDEFINED,L::TRANSFER_DST_OPTIMAL,L::PRESENT_SRC_KHR][j%3];
+            let new=[L::TRANSFER_DST_OPTIMAL,L::TRANSFER_SRC_OPTIMAL,L::PRESENT_SRC_KHR][(random%3) as usize];
+            ims.push(vk::ImageMemoryBarrier2::default()
+                .image(vk::Image::from_raw(!random)).old_layout(old).new_layout(new)
+                .subresource_range(vk::ImageSubresourceRange::default().base_mip_level(j as u32))
+                .src_stage_mask(S::ALL_TRANSFER).dst_stage_mask(if new==L::PRESENT_SRC_KHR{S::BOTTOM_OF_PIPE}else{S::ALL_TRANSFER})
+                .src_access_mask(A::TRANSFER_WRITE).dst_access_mask(A::TRANSFER_WRITE));
+        }
+        for seed in [None,Transition,ImageVisibility,BufferVisibility,HostRead,ChunkUnprepared,MissingPresentTransition] {
+            let (before,batches)=stock::encode(seed,&bs,&ims);
+            let (after,n)=adapted::encode(seed,&bs,&ims);
+            assert_eq!(batches,n,"{seed:?} sample {sample}");
+            assert_eq!(before.raw.0,after.raw.0,"{seed:?} sample {sample}");
+            let a=before.trace.borrow_mut().take();
+            let b=after.trace.borrow_mut().take();
+            assert_eq!((a.seed,a.buffers,a.images),(b.seed,b.buffers.clone(),b.images.clone()));
+            if b.buffers.len()+b.images.len()<bs.len()+ims.len(){filtered+=1;}
+            cases+=1;
+            calls+=n;
+        }
+    }
+    assert!(filtered>0 && calls>0);
+    println!("access_trace {cases} {calls} {filtered}");
+}

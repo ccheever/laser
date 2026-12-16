@@ -1,0 +1,8 @@
+pub record Loan:
+	handle: u64
+
+owner Trial:
+	loans: Arena[Loan]=arena_new(0)
+
+	fn retain(item: Loan) -> bool:
+		return loans.push(item)

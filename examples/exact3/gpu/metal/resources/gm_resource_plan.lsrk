@@ -1,0 +1,38 @@
+// Synchronous descriptor construction. A failure ends the call before
+// another operation is requested. No state is shared between constructors.
+// Actions 1 and 2 bind a stage, 3 sets sample count, 4 selects a color,
+// 5 sets the depth format, 6 creates depth state. Zero seals the descriptor.
+@export_abi
+pub fn gm_resources_prepare(previous: u32, fragment: bool, targets: u32, depth, enabled: bool, edit cursor: Slice[u32]) -> u32:
+	requires cursor.len==1
+	if previous==0:
+		cursor[0]=0
+		return 1
+	if previous==1 and fragment: return 2
+	if previous<=2: return 3
+	if previous==4: cursor[0]=cursor[0]+1
+	if previous<=4:
+		if cursor[0]<targets: return 4
+		if depth: return 5
+	if previous==5 and enabled: return 6
+	return 0
+
+// The stage map must exist before reading its slot list. Fragment
+// functions have no vertex layout constraint.
+@export_abi
+pub fn gm_resources_slots(vertex: bool, supplied, expected: u32) -> bool:
+	return not vertex or supplied==expected
+
+// Device kinds which make an immediate allocation attempt. Render
+// preparation charges separately for a needed depth state. Compute
+// pipeline creation charges after successful variant lookup.
+@export_abi
+pub fn gm_resources_charge(kind: u32) -> u64:
+	if kind==0 or kind==1 or kind==3: return 1
+	return 0
+
+// A library lookup may fall back to the first matching shader layout
+// only for compute, and only after an exact miss.
+@export_abi
+pub fn gm_resources_fallback(compute: bool, slot, count: u32) -> bool:
+	return compute and slot==count

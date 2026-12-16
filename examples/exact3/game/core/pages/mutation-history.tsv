@@ -4,3 +4,4 @@ revision	file	line	was	became	reason
 48057eb81	blocks.lsrk	174	>	>=	Earlier sample. Equal lengths identify the same aligned block. For two zero lengths the only allocated empty leaf is block zero. Both assignments preserve the existing block and count.
 48057eb81	stream.lsrk	131	page=0	page=page	S17. The next open resets the address before use. A keyed fallback does not read this address.
 48057eb81	stream.lsrk	118	page=0	dropped	S18. The initial address is zero and each close resets it before a new open.
+3bfa5cfc0f	pool.lsrk	56	>=	>	At equality the next check rejects the zero remaining words before any read.

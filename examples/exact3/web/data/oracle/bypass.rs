@@ -50,12 +50,11 @@ fn main(){
     probe!(web_data_type_plan(true) == 1);
     probe!(web_data_type_sources(b"x",&[0,1,0],&mut [0]) == 1);
     probe!(web_data_types_check(false,false,false,false) == 1);
-    probe!(web_data_type_report(4,b"x",b"x",&[],&mut [],&mut [],&mut [],&mut [],&mut [],&mut []) == -1);
     probe!(web_data_type_message(4,b"x",&mut [0]) == 1);
     probe!(web_data_file(b"x",&mut [0]) == 1);
     probe!(web_data_location(&[255],1,1,&mut [0;3]) == 2);
     probe!(web_data_evaluator(true,false,false) == 1);
-    probe!(web_data_report(b"x",b"source",b"msg",&[],&mut [],&mut [],&mut [],&mut [],&mut [],&mut []) == -1);
+    probe!(web_data_report(0,b"x",b"",b"",b"",&[0;4],&mut [0;18],&mut [0;202]) == 202);
     probe!(web_data_protocol_message(true,b"x",&mut []) == -1);
     probe!(web_data_rust_specialize(b"x",true,true,&mut [],&mut [0]) == 1);
     probe!(web_data_refusal(b"{}",&mut [0;2],&mut [0;2],&mut [0;6]) == 2);

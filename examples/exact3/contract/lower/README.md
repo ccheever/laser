@@ -19,8 +19,15 @@ For the [CLI exports](EXPORTS.md#contractcli), run
 `python3 -B oracle/cli.py "$OUTPUT" --check` with a fresh output directory.
 This also checks that the names, imports and base records work together
 in one consumer. The shared check runs the same consumer with Rust
-answers for plan, row and resolver operations. Omit `--check` to
-emit only the K siblings.
+answers for plan, row, site and resolver operations. It also checks a
+[mapped generation](oracle/cli_handoff.lsrk) using all four interfaces.
+Omit `--check` to emit only the K siblings.
+
+For the separate [atom consumer](oracle/linked_style.lsrk), run
+`python3 -B oracle/linked_style.py "$OUTPUT"` with a different new
+directory. This checks how a CLI row's physical IDs correspond to the
+atom planner and to the linked kernel color validator. It writes
+`report.json`. The shared check also runs this consumer.
 
 Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE pointing to the chosen tools, scratch
@@ -476,9 +483,9 @@ constant storage supplies static slices to Rust. K selects descriptors,
 checks the tree, decides roles and publishes recipient keys at runtime.
 
 For a standalone snapshot keep the crate at `contract/lower`,
-the published `base/snapshot` tree and the shared `num` sources at
-the same revision. The params driver checks its vendored numbers
-against the independent originals before compiling.
+the published `base/snapshot` tree, `base/refresh.py` and the shared
+`num` sources at the same revision. The params driver checks its
+vendored numbers against the independent originals before compiling.
 
 Run `./check.sh joined` for the group drivers, import probes and joined
 build alone. Concurrent parent runs sharing a Cargo target lock each
@@ -495,8 +502,9 @@ and Wasm replay. It writes only a scratch `foundation.json`.
 
 For a focused replay run `./check.sh adapter`. This tests the record
 imports, builds the full joined library and runs the same adapter
-suites as the default check. It leaves `adapter.json` in the printed
-scratch directory. It excludes the standalone group and foundation
+suites as the default check. It saves `shared.json` after the library
+checks and `adapter.json` after the Rust suites in the printed scratch
+directory. It excludes the standalone group and foundation
 drivers and cannot update the crate's evidence. The report separates
 existing Rust files modified in the overlay from new Rust modules.
 

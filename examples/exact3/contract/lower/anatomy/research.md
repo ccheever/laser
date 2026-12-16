@@ -253,3 +253,64 @@ K uses the incoming binding on the body or some arm to find the
 initializer through the expansion index. A monotone pass handles
 forward child references and earlier binding values in the same tree.
 This comparison excludes statement publication and provider discovery.
+
+## Accessible labels on 3214567e
+
+The component view preserves every child list, including an empty arm.
+The shared K walker checks arity, attaches parents and seals the root.
+A lookup scans the sealed view for text nodes with a positional value
+and a first literal id attribute, rejecting duplicate claims. It returns
+the unique occurrence with its enclosing bindings from outer to inner.
+This trades the Rust HashMap for a scan per query and allocates a fresh
+view arena each time. No timing claim for this path. The 192 comparisons
+use the original texts_by_id on parsed and constructed components.
+They passed in 20 standalone tests on the three native test arms.
+The broader button traversal and the final diagnostic still run in Rust.
+
+## Pre-expansion element lookup
+
+A view may contain the same authored span more than once. Element
+enumeration returns all occurrences and lookup returns the first.
+The adapter also supplies the returned attribute lists to both library
+element visitors. The harness clones the whole root in half the cases
+and compares the selected node identity against the original element
+and element_spans walkers. All lists are retained for scope checks.
+
+## Placement in the integrated walk
+
+K converts the preorder child-list stream to slot triples, keeping
+lists transparent. The original placement function provides the
+reference for paths, spans and exact message bytes. The integrated
+adapter now retries on a short message buffer and translates handles
+back to Node and Span. The kernel check of the resulting chain remains
+external to this change.
+
+## Platform use edges
+
+The raw view adapter serializes both a use and its authored fill.
+K searches the sealed view for a use with the requested component
+name. A tag spelling the same name does not create an edge. The 256
+queries use the unmodified Rust uses function. This changes the
+incoming edges of the provider walk, while discovery of resources
+and action bindings still needs the complete component environment.
+
+## Native limits and numeric inputs on 3214567e
+
+The native harness consumes the same static library as the adapter.
+A seeded million strings exercise both word and group, including invalid
+UTF-8, non-ASCII, empty, control bytes and long accepted strings. The
+transform check takes an extra f64 because the kernel still evaluates
+the matrix. A million raw bit patterns include signed zeros, both
+infinities, NaNs, signed subnormals and the neighboring values of the
+area threshold. Compare the full result bytes with Rust's unchanged
+determinant branch. This does not test the SVG parser or matrix algebra.
+All three million comparisons and 15 storage limits passed. The latter
+include a depth of 4,096, short working storage and invalid offsets.
+A successful run does not establish R11 for every remaining parser.
+
+The initial integration attempt did not compile after a nested unwrap in
+the label conversion. It confused the adapter seed injector. The checked
+key conversion now precedes the call. The intermediate 254-test build
+also failed the Wasm cutpoint check on the class list comparison. A
+separate comparison helper keeps the same exact and short-buffer trials.
+The resulting full suite passed 321 tests per engine on 2,419 vectors.

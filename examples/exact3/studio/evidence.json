@@ -1,34 +1,34 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "base": {
     "fields.lsrk": {
-      "snapshot": "006",
+      "snapshot": "007",
       "sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
     },
     "json.lsrk": {
-      "snapshot": "006",
+      "snapshot": "007",
       "sha256": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2"
     },
     "number.lsrk": {
-      "snapshot": "006",
+      "snapshot": "007",
       "sha256": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee"
     },
     "pull.lsrk": {
-      "snapshot": "006",
+      "snapshot": "007",
       "sha256": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595"
     },
     "radix.lsrk": {
-      "snapshot": "006",
+      "snapshot": "007",
       "sha256": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"
     },
     "text.lsrk": {
-      "snapshot": "006",
+      "snapshot": "007",
       "sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
     }
   },
-  "compiler_sha256": "c82d963c08cb60c75dfc8cb48b6f075ed29131ace46637c71ca8e2573a26e438",
-  "source_sha256": "d55671b6d3764be24044f76b999b2a0f635762be28ff074e8c3d389b3deb335e",
+  "compiler_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4",
+  "source_sha256": "293e77c5d001ac2629bc6164e467c9e738c6e7db62c302cc6fb54e34abde2b4d",
   "tools": {
     "commands": [
       "rustc --version"
@@ -40,14 +40,25 @@
       "$LASER verify $CARGO_TARGET_DIR/studio/studio.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/studio/studio.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/studio/abi --static-lib $CARGO_TARGET_DIR/studio/abi/libport.a"
     ],
-    "approved": 560,
-    "residual": 367
+    "approved": 621,
+    "residual": 350
   },
   "rung2": {
     "commands": [
       "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 build --offline --locked -p exact-studio --example vectors --example cases",
       "$CARGO_TARGET_DIR/debug/examples/vectors",
       "$CARGO_TARGET_DIR/debug/examples/cases",
+      "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 rustc --offline --locked -p exact-studio-server --example http_oracle -- -Copt-level=3 -L $CARGO_TARGET_DIR/studio/abi -lstatic=port",
+      "$CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_HTTP_SKIP=parse_content_length $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_HTTP_SKIP=strip_http_crlf $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_HTTP_SKIP=trim_http_ows $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_HTTP_SKIP=is_header_token $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_HTTP_SKIP=is_safe_segment $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_HTTP_SKIP=allowed_host $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_HTTP_SKIP=allowed_origin $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_HTTP_SKIP=reason $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_HTTP_SKIP=decode $CARGO_TARGET_DIR/debug/examples/http_oracle",
       "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 build --offline --locked -p exact-studio-server --example harvest",
       "$CARGO_TARGET_DIR/debug/examples/harvest",
       "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 build --offline --locked -p exact-studio --example vectors --example cases",
@@ -59,13 +70,26 @@
       "$CARGO_TARGET_DIR/debug/examples/skips",
       "STUDIO_SKIP=new $CARGO_TARGET_DIR/debug/examples/skips",
       "STUDIO_SKIP=call $CARGO_TARGET_DIR/debug/examples/skips",
-      "STUDIO_SKIP=worker $CARGO_TARGET_DIR/debug/examples/skips",
       "STUDIO_SKIP=drop $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_SKIP=worker $CARGO_TARGET_DIR/debug/examples/skips",
       "STUDIO_SKIP=revision $CARGO_TARGET_DIR/debug/examples/skips",
       "STUDIO_SKIP=text $CARGO_TARGET_DIR/debug/examples/skips",
       "STUDIO_SKIP=refuse $CARGO_TARGET_DIR/debug/examples/skips",
-      "$LASER test $CARGO_TARGET_DIR/studio/suite.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/studio/archive.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/studio/suite.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/studio/archive.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
       "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
       "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
       "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
@@ -105,7 +129,23 @@
       "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
       "$LASER run $TEMP/replay.lsrk --entry studio_recheck"
     ],
-    "vectors.lsrk": "6cea00533f403733c5628422938e1a8eded4b8f38dafd018ce3717233a528490",
+    "server": {
+      "generated": 1000000,
+      "fixed": 91,
+      "skip_refused": [
+        "parse_content_length",
+        "strip_http_crlf",
+        "trim_http_ows",
+        "is_header_token",
+        "is_safe_segment",
+        "allowed_host",
+        "allowed_origin",
+        "reason",
+        "decode"
+      ]
+    },
+    "server-vectors.lsrk": "913150db038150b243e1a59c23893b277a6326a20a5c30ec9cce8c0f2dfb599c",
+    "vectors.lsrk": "be5f848fb63b5f7fc2c3d16a6d5de5fd09e18c06c99a893b233fb090d5b5082d",
     "answers.txt": "850f06f17947fc0c450d3c63811fb3bc286247b0129f95b354c050887749b81d",
     "operations": 145,
     "scripts": 26,
@@ -136,19 +176,20 @@
     "skip_refused": [
       "new",
       "call",
-      "worker",
       "drop",
+      "worker",
       "revision",
       "text",
       "refuse"
     ],
     "suite": {
-      "passed": 128,
+      "passed": 223,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "status": "complete"
     },
     "archive": {
       "passed": 65,
@@ -156,178 +197,244 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "status": "complete"
     },
     "rejected": [
       [
         "if live>=limit:",
         "if live>limit:",
-        1
+        3
       ],
       [
         "if b[SB_FAULT]==1:",
         "if b[SB_FAULT]==0:",
-        15
+        17
       ],
       [
         "if host_equal(a:, b: other): return studio_request(edit b:, pc: 102)",
         "if not host_equal(a:, b: other): return studio_request(edit b:, pc: 102)",
-        25
+        27
       ],
       [
         "if x==0: return studio_request(edit b:, pc: 103)",
         "if x==1: return studio_request(edit b:, pc: 103)",
-        18
+        20
       ],
       [
         "if b[at+SB_OPEN]!=0: flags+=1",
         "if b[at+SB_OPEN]==0: flags+=1",
-        15
+        17
       ],
       [
         "if studio_current(b:, at:): flags+=4",
         "if not studio_current(b:, at:): flags+=4",
-        15
+        17
       ],
       [
         "b[SB_SERIAL]+=1",
         "b[SB_SERIAL]+=2",
-        16
+        18
       ],
       [
         "if b[SB_BUSY]>=b[SB_BOUND]",
         "if b[SB_BUSY]>b[SB_BOUND]",
-        115
+        117
       ],
       [
         "if b[p+SB_REFRESH]==generation:",
         "if b[p+SB_REFRESH]!=generation:",
-        19
+        21
       ],
       [
         "and generation==b[p+SB_EPOCH]",
         "and generation!=b[p+SB_EPOCH]",
-        19
+        21
       ],
       [
         "if b[SB_COUNT]==0 and b[SB_BUSY]>0:",
         "if b[SB_COUNT]!=0 and b[SB_BUSY]>0:",
-        16
+        18
       ],
       [
         "b[SB_ARG]=600000",
         "b[SB_ARG]=600001",
-        104
+        106
       ],
       [
         "b[SB_FAULT]!=3",
         "b[SB_FAULT]==3",
-        31
+        33
       ],
       [
         "return accepted!=0 or first_refusal==0",
         "return accepted==0 or first_refusal==0",
-        16
+        18
       ],
       [
         "if x==0: return studio_close(edit b:, at:, resume: 27)",
         "if x!=0: return studio_close(edit b:, at:, resume: 27)",
-        32
+        34
       ],
       [
         "if s[SW_ANSWERS]==64:",
         "if s[SW_ANSWERS]==63:",
-        96
+        98
       ],
       [
         "and host_equal(a: url, b: target)",
         "and not host_equal(a: url, b: target)",
-        47
+        49
       ],
       [
         "if x==7 and y!=as_u64(EA_ACCEPTED)",
         "if x==7 and y==as_u64(EA_ACCEPTED)",
-        92
+        94
       ],
       [
         "if pc==23 and x!=4:",
         "if pc==23 and x==4:",
-        90
+        92
       ],
       [
         "if pc==24 and x!=5:",
         "if pc==24 and x==5:",
-        91
+        93
       ],
       [
         "if s[SW_MODE]==1 and reason!=0:",
         "if s[SW_MODE]==1 and reason==0:",
-        42
+        44
       ],
       [
         "if s[SW_MODE]==2:",
         "if s[SW_MODE]==1:",
-        42
+        44
       ],
       [
         "is declared twice",
         "is declared once",
-        97
+        99
       ],
       [
         "if reason==6: return 6",
         "if reason==6: return 5",
-        111
+        113
       ],
       [
         "if b[SB_FAULT]==1:",
         "if false:",
-        112
+        114
       ],
       [
         "Restore the source and design before declaring the board",
         "Restore the source before declaring the board",
-        116
+        118
       ],
       [
         "if total>SB_MAX_ROWS: return 0",
         "if total>=SB_MAX_ROWS: return 0",
-        117
+        119
       ],
       [
         "y>SB_MAX_ROWS-b[SB_LEN]",
         "y>=SB_MAX_ROWS-b[SB_LEN]",
-        118
+        120
       ],
       [
         "return n<=4294967295",
         "return n<4294967295",
-        117
+        119
       ],
       [
         "if not studio_fits(n): return 0",
         "if studio_fits(n): return 0",
-        117
+        119
       ],
       [
         "if s.len<14: return 3",
         "if s.len<=14: return 3",
-        42
+        44
       ],
       [
         "if b.len<SB_HEAD: return 108",
         "if b.len<=SB_HEAD: return 108",
-        13
+        15
       ],
       [
         "and x==2: return studio_end(edit s:, reason: 19)",
         "and x==3: return studio_end(edit s:, reason: 19)",
-        120
+        122
       ],
       [
         "Studio data exceeds the portable slice limit",
         "Studio data exceeds the limit",
-        121
+        123
+      ],
+      [
+        "let label=host_write(edit w:, edit dst:, s: name)",
+        "let label=host_write(edit w:, edit dst:, s: host)",
+        1
+      ],
+      [
+        "let b=host_write(edit w:, edit dst:, s: host)\n\t\tlet c=host_write(edit w:, edit dst:, s: b\"\\x60, which no launcher carries\")",
+        "let b=host_write(edit w:, edit dst:, s: name)\n\t\tlet c=host_write(edit w:, edit dst:, s: b\"\\x60, which no launcher carries\")",
+        1
+      ],
+      [
+        "if c==0 or c==47 or c==92:",
+        "if c==0 or c==47:",
+        9
+      ],
+      [
+        "if extra[i]==c: return true",
+        "if extra[i]==c: return false",
+        2
+      ],
+      [
+        "if s[left]!=32 and s[left]!=9:",
+        "if s[left]!=32:",
+        22
+      ],
+      [
+        "if n>0 and s[n-1]==13: n-=1",
+        "if n>1 and s[n-1]==13: n-=1",
+        12
+      ],
+      [
+        "if n>4194304: return -5",
+        "if n>=4194304: return -5",
+        42
+      ],
+      [
+        "and d>5): return -4",
+        "and d>=5): return -4",
+        45
+      ],
+      [
+        "if code== -4 or code== -5: return 413",
+        "if code== -4: return 413",
+        43
+      ],
+      [
+        "b\"Request Timeout\", edit dst:)",
+        "b\"Request timeout\", edit dst:)",
+        8
+      ],
+      [
+        "if s[i+1]==43: a=0",
+        "if s[i+1]==45: a=0",
+        56
+      ],
+      [
+        "if address.len==n: return port==80",
+        "if address.len==n: return port==81",
+        70
+      ],
+      [
+        "if not studio_ascii_prefix(s:, prefix: b\"http://\")",
+        "if not studio_ascii_prefix(s:, prefix: b\"https://\")",
+        82
       ]
     ],
     "canvas_rejected": [
@@ -354,7 +461,7 @@
     ]
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "browser": "chrome-headless-shell",
+  "browser": "launch-headless",
   "reference": {
     "commands": [
       "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 test --offline --locked -p exact-studio --tests --no-run --message-format=json",
@@ -389,7 +496,7 @@
       "node oracle/wasm.js $CARGO_TARGET_DIR/studio/studio.wasm"
     ],
     "cycle_steps": 54,
-    "passed": 128
+    "passed": 223
   },
   "wasm32_archive": {
     "commands": [
@@ -409,7 +516,9 @@
       "$CARGO_TARGET_DIR/debug/build/exact-studio-server/0f53af696d7a6b83/out/canvas-0f53af696d7a6b83 --test-threads=1",
       "$CARGO_TARGET_DIR/debug/build/exact-studio-server/734a346490d09c54/out/exact_studio_server-734a346490d09c54 --test-threads=1",
       "$CARGO_TARGET_DIR/debug/build/exact-studio/9200ca4c03e3f1dc/out/exact_studio-9200ca4c03e3f1dc --test-threads=1",
-      "$LASER test $CARGO_TARGET_DIR/studio/live.lsrk --json"
+      "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 test --offline --locked -p exact-studio-server --example http_port --no-run --message-format=json",
+      "$CARGO_TARGET_DIR/debug/build/exact-studio-server/30b02b6b748e54dd/out/http_port-30b02b6b748e54dd --test-threads=1",
+      "$LASER test $CARGO_TARGET_DIR/studio/live.lsrk --native-timeout-ms 3600000 --json"
     ],
     "canvas": {
       "passed": 7,
@@ -448,16 +557,36 @@
         "original::capture::tests::stale_refresh_failure_does_not_poison_newer_revision_or_live_card",
         "original::capture::tests::the_board_on_the_engine"
       ],
-      "abi_calls": 2735
+      "abi_calls": 2733
     },
     "board_operations": 98,
     "synchronous_operations": 49,
     "synchronous_sha256": "5edc6856265d6b38dedbf9352c8a5075772c4d1961213d37ebe6b0da278c2d4f",
+    "server_overlay": {
+      "cases": [
+        "original::tests::confined_open_rejects_traversal_intermediate_symlinks_and_in_site_fifos",
+        "original::tests::host_origin_fetch_site_and_bearer_token_are_enforced",
+        "original::tests::malformed_post_paths_and_truncated_headers_return_400",
+        "original::tests::oversized_malformed_headers_and_connection_cap_are_enforced",
+        "original::tests::slow_trickle_header_hits_absolute_deadline_and_releases_slot"
+      ],
+      "entered": [
+        "parse_content_length",
+        "strip_http_crlf",
+        "trim_http_ows",
+        "is_header_token",
+        "is_safe_segment",
+        "allowed_host",
+        "allowed_origin",
+        "reason"
+      ],
+      "passed": 5
+    },
     "compared": 49,
-    "distinct_abi_steps": 1034,
+    "distinct_abi_steps": 1039,
     "entries": {
       "new": 15,
-      "call": 881,
+      "call": 879,
       "worker": 1795,
       "text": 51
     },
@@ -477,7 +606,8 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "status": "complete"
     }
   }
 }

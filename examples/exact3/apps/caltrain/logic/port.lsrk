@@ -1,0 +1,15 @@
+// Neither export opts into the optional stateless declaration.
+// Draw and ordinary calls have the same pointer/length checks.
+@export_abi
+pub fn cl_export(op: u32, session, ptr: u64, size: u32) -> u32:
+	if op==1: return labi_export(op:,session:0,ptr:,size:)
+	if op==7: return labi_export(op:3,session:,ptr:,size:)
+	return labi_export(op:,session:,ptr:,size:)
+
+// Callback selected by Session::dispatch or the separate draw entry.
+// Arguments are the ct value stream, already projected by the ABI host.
+@export_abi
+pub fn cl_dispatch(draw: bool, name, args: Slice[u8], width, height: f64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if draw: return ct_draw(surface:name,a:args,width:,height:,edit b:dst)
+	return ct_query(src:name,a:args,edit b:dst)

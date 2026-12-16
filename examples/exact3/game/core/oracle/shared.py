@@ -25,6 +25,8 @@ def internal(path):
         return source
     # Exporting a function that borrows an arena is not a host ABI.
     # This projection leaves all bodies and record fields unchanged.
+    if path.name == 'page_layout.lsrk':
+        source = source.replace('@export_abi\n', '')
     assert '@export_abi' not in source
     # Shared siblings already appear once in the ordered manifest.
     for line in source.splitlines(keepends=True):
@@ -32,12 +34,30 @@ def internal(path):
             dependency = line.split('"')[1]
             if dependency == 'data_codec.lsrk':
                 assert (directory.parent/'history/vendor/game/data/wire.lsrk').is_file()
+            elif dependency == 'save_parser.lsrk':
+                assert (directory.parent/'saves/parse.lsrk').is_file()
+            elif dependency == 'projection_ops.lsrk':
+                assert (directory.parent/'looks/directory.lsrk').is_file()
+            elif dependency == "maker_ops.lsrk":
+                assert (directory.parent/"content/content.lsrk").is_file()
+            elif dependency == "anchor_ops.lsrk":
+                assert (directory.parent/"events/contacts.lsrk").is_file()
+            elif dependency == "mail_ops.lsrk":
+                assert (directory.parent/"delivery/values.lsrk").is_file()
+            elif dependency == "break_ops.lsrk":
+                assert (directory.parent/"frames/present.lsrk").is_file()
+            elif dependency == 'seal_hash.lsrk':
+                assert (directory.parent/'content/content.lsrk').is_file()
+            elif dependency == 'load_routes.lsrk':
+                assert (directory.parent/'saves/routes.lsrk').is_file()
+            elif dependency == 'read_ops.lsrk':
+                assert (directory.parent/'reads/session.lsrk').is_file()
             elif dependency == 'data_shape.lsrk':
                 assert (directory.parent/'base/data.join').is_file()
             else:
                 assert dependency in (directory / 'join').read_text().splitlines()
             source = source.replace(line, '')
-    if path.name in ('shapes.lsrk', 'values.lsrk', 'diagnostics.lsrk'):
+    if path.name in ('shapes.lsrk', 'values.lsrk', 'diagnostics.lsrk', 'fields.lsrk', 'sort.lsrk'):
         source = data_module(path, source)
     return source.replace('pub fn ', 'fn ').replace('pub record ', 'record ')
 
@@ -54,5 +74,35 @@ def with_meter(world_types):
     return world_types.replace(original, '\n' * original.count('\n'), 1)
 
 
-def joined():
-    return ''.join(internal(directory / name) for name in (directory / 'join').read_text().splitlines())
+def joined(*, frames=False, delivery=False, events=False, meter=False, wire=True, looks=False, content=False, loadhooks=False, reads=False, saves=False):
+    """Project shared sources into a standalone group with the given dependencies.
+
+    The default group has Store's original GsPresentWork and History
+    diagnostic helpers. Set wire=False when omitting the Data codec.
+    The root join reads the full manifest separately.
+    """
+    excluded = set()
+    if not frames:
+        excluded.add("breaks.lsrk")
+    if not delivery:
+        excluded.add("mail.lsrk")
+    if not events:
+        excluded.add("anchors.lsrk")
+    if not looks:
+        excluded.add('projection.lsrk')
+    if not content:
+        excluded.add('seal.lsrk')
+        excluded.add("maker.lsrk")
+    if not loadhooks:
+        excluded.add('loadhook.lsrk')
+    if not reads:
+        excluded.add('recording.lsrk')
+    if not saves:
+        excluded.add('parsed.lsrk')
+    if not meter:
+        excluded.add('meter.lsrk')
+    if not wire:
+        excluded.add('argwire.lsrk')
+        excluded.add('resourcewire.lsrk')
+    return ''.join(internal(directory / name) for name in (directory / 'join').read_text().splitlines()
+                   if name not in excluded)

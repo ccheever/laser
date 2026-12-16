@@ -1,0 +1,140 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build styles.lsrk --release --lean --emit-abi abi --static-lib abi/libstyles.a",
+        "exit": 0,
+        "approved": 43,
+        "residual": 24
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --locked --offline --release -p exact-core-plan --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 -O -Cpanic=abort $EXTERNS $SEARCH $GROUP/oracle/compare.rs -o compare",
+        "exit": 0
+      }
+    ],
+    "3": []
+  },
+  "base": "007",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "pairs": [
+    {
+      "k": {
+        "ns": 171494250,
+        "checksum": 166666,
+        "peak_kib": 1824
+      },
+      "rust": {
+        "ns": 8277375,
+        "checksum": 166666,
+        "peak_kib": 1824
+      }
+    },
+    {
+      "rust": {
+        "ns": 75596625,
+        "checksum": 166666,
+        "peak_kib": 1824
+      },
+      "k": {
+        "ns": 158274541,
+        "checksum": 166666,
+        "peak_kib": 1824
+      }
+    },
+    {
+      "k": {
+        "ns": 168030500,
+        "checksum": 166666,
+        "peak_kib": 1824
+      },
+      "rust": {
+        "ns": 8384750,
+        "checksum": 166666,
+        "peak_kib": 1824
+      }
+    },
+    {
+      "rust": {
+        "ns": 43102750,
+        "checksum": 166666,
+        "peak_kib": 1824
+      },
+      "k": {
+        "ns": 296628334,
+        "checksum": 166666,
+        "peak_kib": 1824
+      }
+    },
+    {
+      "k": {
+        "ns": 298152541,
+        "checksum": 166666,
+        "peak_kib": 1824
+      },
+      "rust": {
+        "ns": 30389792,
+        "checksum": 166666,
+        "peak_kib": 1824
+      }
+    },
+    {
+      "rust": {
+        "ns": 3634792,
+        "checksum": 166666,
+        "peak_kib": 1824
+      },
+      "k": {
+        "ns": 250990416,
+        "checksum": 166666,
+        "peak_kib": 1840
+      }
+    },
+    {
+      "k": {
+        "ns": 145361958,
+        "checksum": 166666,
+        "peak_kib": 1824
+      },
+      "rust": {
+        "ns": 3579500,
+        "checksum": 166666,
+        "peak_kib": 1824
+      }
+    },
+    {
+      "rust": {
+        "ns": 26388167,
+        "checksum": 166666,
+        "peak_kib": 1824
+      },
+      "k": {
+        "ns": 235785208,
+        "checksum": 166666,
+        "peak_kib": 1824
+      }
+    },
+    {
+      "k": {
+        "ns": 318041958,
+        "checksum": 166666,
+        "peak_kib": 1824
+      },
+      "rust": {
+        "ns": 29700500,
+        "checksum": 166666,
+        "peak_kib": 1824
+      }
+    }
+  ],
+  "workload": "colour, 250000 lookups, first pair warmup",
+  "median_ratio": 10.708303159879463
+}

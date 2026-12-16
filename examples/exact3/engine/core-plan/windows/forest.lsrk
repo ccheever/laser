@@ -1,0 +1,51 @@
+fn cp_windows_add(a, b: u64) -> u64:
+	if a>0xffffffffffffffff-b: return 0xffffffffffffffff
+	return a+b
+
+// Budget words are outer, windows, remaining, remaining-for-outer.
+// A failed charge is still counted. A failed removal changes nothing.
+@export_abi
+pub fn cp_windows_budget(edit state: Slice[u64], op: u32, bytes: u64) -> u32:
+	facets no_gc
+	if state.len!=4 or op>4: return 3
+	if op==1: state[1]=cp_windows_add(a: state[1], b: bytes)
+	if op==2:
+		if bytes>state[1]: return 2
+		state[1]-=bytes
+	if op==3: state[0]=cp_windows_add(a: state[0], b: bytes)
+	if op==4:
+		if bytes>state[0]: return 2
+		state[0]-=bytes
+	var left: u64=0
+	if state[1]<67108864: left=67108864-state[1]
+	state[3]=left
+	state[2]=0
+	if state[0]<left: state[2]=left-state[0]
+	if state[0]>left or (op!=3 and state[1]>67108864): return 1
+	return 0
+
+@export_abi
+pub fn cp_windows_below(parent, path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if parent.len>=path.len or path[parent.len]!=47: return false
+	if base_validate(path)!=as_u64(path.len): return false
+	return path.eq_at(0,parent)
+
+// The directory key sorts by slot number. It is not the slot ABI.
+@export_abi
+pub fn cp_windows_slot_key(word: u64) -> u64:
+	return (word<<32)|(word>>32)
+
+@export_abi
+pub fn cp_forest_prepare_turn(retiring, found, placed, scheduled, collection: bool) -> bool:
+	return collection and not retiring and not found and not placed and not scheduled
+
+@export_abi
+pub fn cp_forest_subscribe(old, fresh, source: bool) -> u32:
+	if old==fresh or not source: return 0
+	if fresh: return 1
+	return 2
+
+@export_abi
+pub fn cp_forest_empty(registry, edits, sites, budget, panels: bool) -> bool:
+	return not registry and not edits and not sites and not budget and not panels

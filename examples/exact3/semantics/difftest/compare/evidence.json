@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -15,6 +15,20 @@
         "jobs": 1000000,
         "attempts": 2182197,
         "bypasses": [
+          "groups",
+          "run",
+          "runner",
+          "divergence",
+          "normalize"
+        ],
+        "reply_controls": [
+          "groups",
+          "run",
+          "runner",
+          "divergence",
+          "normalize"
+        ],
+        "rust_substitutions": [
           "groups",
           "run",
           "runner",
@@ -83,8 +97,8 @@
     },
     "compare": {
       "source_sha256": "970a4b66ca0fbc18c8d85f6087ad2be8b817421116d356db0c9751b2b0ca2245",
-      "approved": 254,
-      "residual": 204,
+      "approved": 255,
+      "residual": 203,
       "oracle": {
         "pairs": 1000000,
         "seeds": 1000000,
@@ -100,6 +114,22 @@
         ],
         "captured": 20,
         "bypasses": [
+          "seed_of",
+          "strip_lifted_component_lines",
+          "chunks",
+          "omitted_at",
+          "dt_flat",
+          "compare"
+        ],
+        "reply_controls": [
+          "seed_of",
+          "strip_lifted_component_lines",
+          "chunks",
+          "omitted_at",
+          "dt_flat",
+          "compare"
+        ],
+        "rust_substitutions": [
           "seed_of",
           "strip_lifted_component_lines",
           "chunks",
@@ -181,13 +211,27 @@
     },
     "property_corpus": {
       "source_sha256": "c34cf3aa520ce643a0d9466e1a6bd15ed69bcb81ec0b00bb398b7466195b8332",
-      "approved": 102,
-      "residual": 90,
+      "approved": 103,
+      "residual": 89,
       "oracle": {
         "paths": 1000000,
         "directives": 1000000,
         "workflow_pairs": 1000000,
         "bypasses": [
+          "companion",
+          "load",
+          "cases",
+          "check",
+          "directive"
+        ],
+        "reply_controls": [
+          "companion",
+          "load",
+          "cases",
+          "check",
+          "directive"
+        ],
+        "rust_substitutions": [
           "companion",
           "load",
           "cases",
@@ -272,13 +316,39 @@
     },
     "gate": {
       "source_sha256": "c765ca6e36bfbb83c7067920e27c42a859d977e051b3ff5c01e88e2898e9e37d",
-      "approved": 326,
-      "residual": 166,
+      "approved": 328,
+      "residual": 164,
       "oracle": {
         "hashes": 1000000,
         "frames": 1000000,
         "orders": 1000000,
         "bypasses": [
+          "mode",
+          "programs",
+          "hash",
+          "digest",
+          "order",
+          "frame",
+          "inputs",
+          "check_checksum",
+          "publish",
+          "write_record",
+          "verify_derivation"
+        ],
+        "reply_controls": [
+          "mode",
+          "programs",
+          "hash",
+          "digest",
+          "order",
+          "frame",
+          "inputs",
+          "check_checksum",
+          "publish",
+          "write_record",
+          "verify_derivation"
+        ],
+        "rust_substitutions": [
           "mode",
           "programs",
           "hash",
@@ -383,6 +453,24 @@
           "dt_publish",
           "dt_batch_bounds",
           "dt_workers"
+        ],
+        "reply_controls": [
+          "dt_label",
+          "compile",
+          "prepare",
+          "check",
+          "dt_publish",
+          "dt_batch_bounds",
+          "dt_workers"
+        ],
+        "rust_substitutions": [
+          "dt_label",
+          "compile",
+          "prepare",
+          "check",
+          "dt_publish",
+          "dt_batch_bounds",
+          "dt_workers"
         ]
       },
       "vector_sha256": "cfd0dd590a68a8400895513e2068a02ba7277bd6a3c93dab2a017e7d5c28009a",
@@ -458,13 +546,37 @@
     },
     "corpus": {
       "source_sha256": "16b6861a1fb85fa875ccf293caa2590521f0a3690ef86020d40def88f8edf0d1",
-      "approved": 149,
-      "residual": 120,
+      "approved": 150,
+      "residual": 119,
       "oracle": {
         "programs": 1000000,
         "path_orders": 1000000,
         "file_jobs": 6,
         "bypasses": [
+          "corpus",
+          "dt_sorted_files",
+          "dt_name",
+          "expectations_on",
+          "collect",
+          "stored_variant",
+          "stored_variants",
+          "prerendered_variants",
+          "explore",
+          "walk"
+        ],
+        "reply_controls": [
+          "corpus",
+          "dt_sorted_files",
+          "dt_name",
+          "expectations_on",
+          "collect",
+          "stored_variant",
+          "stored_variants",
+          "prerendered_variants",
+          "explore",
+          "walk"
+        ],
+        "rust_substitutions": [
           "corpus",
           "dt_sorted_files",
           "dt_name",
@@ -606,13 +718,19 @@
     },
     "record": {
       "source_sha256": "d5f330efa3728f2f36bd285ecaa6dcadec41734cbfdad582c353dd6221710cf5",
-      "approved": 501,
-      "residual": 381,
+      "approved": 502,
+      "residual": 380,
       "oracle": {
         "encodings": 1000000,
         "cases": 24,
         "bytes": 60909,
         "bypasses": [
+          "dt_encode"
+        ],
+        "reply_controls": [
+          "dt_encode"
+        ],
+        "rust_substitutions": [
           "dt_encode"
         ]
       },

@@ -1,0 +1,82 @@
+from "driver.lsrk" import ts_harness, ts_config, ts_bind, ts_argv
+fn test_harness0()->bool:
+  facets no_gc, fuel
+  let entry=b"app.ts"
+  var h:FixedArray[u8,30]=fixed_new()
+  var c:FixedArray[u8,250]=fixed_new()
+  var ends:FixedArray[u32,1]=fixed_new()
+  let n=ts_harness(entry:,names:b"",ends:ends.as_slice().take(0),edit dst:h.as_mut_slice())
+  if n!=8589934622 or not h.as_slice().eq_at(0,b"import * as app from \x22./app\x22;\x0a"): return false
+  if ts_config(entry:,extensions:false,edit dst:c.as_mut_slice())!=250: return false
+  return c.as_slice().eq_at(0,b"{\x22compilerOptions\x22:{\x22allowImportingTsExtensions\x22:false,\x22lib\x22:[\x22ES2020\x22,\x22DOM\x22],\x22module\x22:\x22ESNext\x22,\x22moduleResolution\x22:\x22bundler\x22,\x22noEmit\x22:true,\x22skipLibCheck\x22:true,\x22strict\x22:true,\x22target\x22:\x22ES2020\x22},\x22files\x22:[\x22app.ts\x22,\x22app.contract.d.ts\x22,\x22__exact_check.ts\x22]}")
+fn test_harness1()->bool:
+  facets no_gc, fuel
+  let entry=b"a.ts.ts"
+  var h:FixedArray[u8,767]=fixed_new()
+  var c:FixedArray[u8,250]=fixed_new()
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=5
+  let n=ts_harness(entry:,names:b"check",ends:ends.as_slice().take(1),edit dst:h.as_mut_slice())
+  if n!=42949673727 or not h.as_slice().eq_at(0,b"import * as app from \x22./a.ts\x22;\x0aimport type { TypeScriptSources } from \x22./app.contract\x22;\x0atype Exact<A, E> = A extends null ? E\x0a  : E extends readonly (infer EE)[] ? (A extends readonly (infer AE)[] ? Exact<AE, EE>[] : E)\x0a  : E extends object ? A extends object\x0a    ? { [K in keyof E]: K extends keyof A ? Exact<A[K], E[K]> : E[K] } & { [K in Exclude<keyof A, keyof E>]: never }\x0a    : E : E;\x0atype Shape<F, E extends (...args: any[]) => any> = F extends (...args: any[]) => infer R\x0a  ? Awaited<R> extends infer A ? A extends Exact<A, Awaited<ReturnType<E>>> ? true : Exact<A, Awaited<ReturnType<E>>> : never : never;\x0aconst check0: TypeScriptSources[\x22check\x22] = app[\x22check\x22]; const shape0: true = null as unknown as Shape<typeof app[\x22check\x22], TypeScriptSources[\x22check\x22]>;\x0a"): return false
+  if ts_config(entry:,extensions:true,edit dst:c.as_mut_slice())!=250: return false
+  return c.as_slice().eq_at(0,b"{\x22compilerOptions\x22:{\x22allowImportingTsExtensions\x22:true,\x22lib\x22:[\x22ES2020\x22,\x22DOM\x22],\x22module\x22:\x22ESNext\x22,\x22moduleResolution\x22:\x22bundler\x22,\x22noEmit\x22:true,\x22skipLibCheck\x22:true,\x22strict\x22:true,\x22target\x22:\x22ES2020\x22},\x22files\x22:[\x22a.ts.ts\x22,\x22app.contract.d.ts\x22,\x22__exact_check.ts\x22]}")
+fn test_harness2()->bool:
+  facets no_gc, fuel
+  let entry=b"dir/app"
+  var h:FixedArray[u8,907]=fixed_new()
+  var c:FixedArray[u8,251]=fixed_new()
+  var ends:FixedArray[u32,2]=fixed_new()
+  ends[0]=1
+  ends[1]=4
+  let n=ts_harness(entry:,names:b"ab\x5c\x22",ends:ends.as_slice().take(2),edit dst:h.as_mut_slice())
+  if n!=42949673867 or not h.as_slice().eq_at(0,b"import * as app from \x22./dir/app\x22;\x0aimport type { TypeScriptSources } from \x22./app.contract\x22;\x0atype Exact<A, E> = A extends null ? E\x0a  : E extends readonly (infer EE)[] ? (A extends readonly (infer AE)[] ? Exact<AE, EE>[] : E)\x0a  : E extends object ? A extends object\x0a    ? { [K in keyof E]: K extends keyof A ? Exact<A[K], E[K]> : E[K] } & { [K in Exclude<keyof A, keyof E>]: never }\x0a    : E : E;\x0atype Shape<F, E extends (...args: any[]) => any> = F extends (...args: any[]) => infer R\x0a  ? Awaited<R> extends infer A ? A extends Exact<A, Awaited<ReturnType<E>>> ? true : Exact<A, Awaited<ReturnType<E>>> : never : never;\x0aconst check0: TypeScriptSources[\x22a\x22] = app[\x22a\x22]; const shape0: true = null as unknown as Shape<typeof app[\x22a\x22], TypeScriptSources[\x22a\x22]>;\x0aconst check1: TypeScriptSources[\x22b\x5c\x5c\x5c\x22\x22] = app[\x22b\x5c\x5c\x5c\x22\x22]; const shape1: true = null as unknown as Shape<typeof app[\x22b\x5c\x5c\x5c\x22\x22], TypeScriptSources[\x22b\x5c\x5c\x5c\x22\x22]>;\x0a"): return false
+  if ts_config(entry:,extensions:false,edit dst:c.as_mut_slice())!=251: return false
+  return c.as_slice().eq_at(0,b"{\x22compilerOptions\x22:{\x22allowImportingTsExtensions\x22:false,\x22lib\x22:[\x22ES2020\x22,\x22DOM\x22],\x22module\x22:\x22ESNext\x22,\x22moduleResolution\x22:\x22bundler\x22,\x22noEmit\x22:true,\x22skipLibCheck\x22:true,\x22strict\x22:true,\x22target\x22:\x22ES2020\x22},\x22files\x22:[\x22dir/app\x22,\x22app.contract.d.ts\x22,\x22__exact_check.ts\x22]}")
+fn test_harness3()->bool:
+  facets no_gc, fuel
+  let entry=b"\x22\xc3\xa9.ts"
+  var h:FixedArray[u8,1053]=fixed_new()
+  var c:FixedArray[u8,250]=fixed_new()
+  var ends:FixedArray[u32,3]=fixed_new()
+  ends[0]=3
+  ends[1]=4
+  ends[2]=4
+  let n=ts_harness(entry:,names:b"x\x0a\x00x",ends:ends.as_slice().take(3),edit dst:h.as_mut_slice())
+  if n!=42949674013 or not h.as_slice().eq_at(0,b"import * as app from \x22./\x5c\x22\xc3\xa9\x22;\x0aimport type { TypeScriptSources } from \x22./app.contract\x22;\x0atype Exact<A, E> = A extends null ? E\x0a  : E extends readonly (infer EE)[] ? (A extends readonly (infer AE)[] ? Exact<AE, EE>[] : E)\x0a  : E extends object ? A extends object\x0a    ? { [K in keyof E]: K extends keyof A ? Exact<A[K], E[K]> : E[K] } & { [K in Exclude<keyof A, keyof E>]: never }\x0a    : E : E;\x0atype Shape<F, E extends (...args: any[]) => any> = F extends (...args: any[]) => infer R\x0a  ? Awaited<R> extends infer A ? A extends Exact<A, Awaited<ReturnType<E>>> ? true : Exact<A, Awaited<ReturnType<E>>> : never : never;\x0aconst check0: TypeScriptSources[\x22x\x5cn\x5cu0000\x22] = app[\x22x\x5cn\x5cu0000\x22]; const shape0: true = null as unknown as Shape<typeof app[\x22x\x5cn\x5cu0000\x22], TypeScriptSources[\x22x\x5cn\x5cu0000\x22]>;\x0aconst check1: TypeScriptSources[\x22x\x22] = app[\x22x\x22]; const shape1: true = null as unknown as Shape<typeof app[\x22x\x22], TypeScriptSources[\x22x\x22]>;\x0aconst check2: TypeScriptSources[\x22\x22] = app[\x22\x22]; const shape2: true = null as unknown as Shape<typeof app[\x22\x22], TypeScriptSources[\x22\x22]>;\x0a"): return false
+  if ts_config(entry:,extensions:true,edit dst:c.as_mut_slice())!=250: return false
+  return c.as_slice().eq_at(0,b"{\x22compilerOptions\x22:{\x22allowImportingTsExtensions\x22:true,\x22lib\x22:[\x22ES2020\x22,\x22DOM\x22],\x22module\x22:\x22ESNext\x22,\x22moduleResolution\x22:\x22bundler\x22,\x22noEmit\x22:true,\x22skipLibCheck\x22:true,\x22strict\x22:true,\x22target\x22:\x22ES2020\x22},\x22files\x22:[\x22\x5c\x22\xc3\xa9.ts\x22,\x22app.contract.d.ts\x22,\x22__exact_check.ts\x22]}")
+fn test_harness4()->bool:
+  facets no_gc, fuel
+  let entry=b""
+  var h:FixedArray[u8,2314]=fixed_new()
+  var c:FixedArray[u8,244]=fixed_new()
+  var ends:FixedArray[u32,12]=fixed_new()
+  ends[0]=2
+  ends[1]=4
+  ends[2]=6
+  ends[3]=8
+  ends[4]=10
+  ends[5]=12
+  ends[6]=14
+  ends[7]=16
+  ends[8]=18
+  ends[9]=20
+  ends[10]=23
+  ends[11]=26
+  let n=ts_harness(entry:,names:b"f0f1f2f3f4f5f6f7f8f9f10f11",ends:ends.as_slice().take(12),edit dst:h.as_mut_slice())
+  if n!=42949675274 or not h.as_slice().eq_at(0,b"import * as app from \x22./\x22;\x0aimport type { TypeScriptSources } from \x22./app.contract\x22;\x0atype Exact<A, E> = A extends null ? E\x0a  : E extends readonly (infer EE)[] ? (A extends readonly (infer AE)[] ? Exact<AE, EE>[] : E)\x0a  : E extends object ? A extends object\x0a    ? { [K in keyof E]: K extends keyof A ? Exact<A[K], E[K]> : E[K] } & { [K in Exclude<keyof A, keyof E>]: never }\x0a    : E : E;\x0atype Shape<F, E extends (...args: any[]) => any> = F extends (...args: any[]) => infer R\x0a  ? Awaited<R> extends infer A ? A extends Exact<A, Awaited<ReturnType<E>>> ? true : Exact<A, Awaited<ReturnType<E>>> : never : never;\x0aconst check0: TypeScriptSources[\x22f0\x22] = app[\x22f0\x22]; const shape0: true = null as unknown as Shape<typeof app[\x22f0\x22], TypeScriptSources[\x22f0\x22]>;\x0aconst check1: TypeScriptSources[\x22f1\x22] = app[\x22f1\x22]; const shape1: true = null as unknown as Shape<typeof app[\x22f1\x22], TypeScriptSources[\x22f1\x22]>;\x0aconst check2: TypeScriptSources[\x22f2\x22] = app[\x22f2\x22]; const shape2: true = null as unknown as Shape<typeof app[\x22f2\x22], TypeScriptSources[\x22f2\x22]>;\x0aconst check3: TypeScriptSources[\x22f3\x22] = app[\x22f3\x22]; const shape3: true = null as unknown as Shape<typeof app[\x22f3\x22], TypeScriptSources[\x22f3\x22]>;\x0aconst check4: TypeScriptSources[\x22f4\x22] = app[\x22f4\x22]; const shape4: true = null as unknown as Shape<typeof app[\x22f4\x22], TypeScriptSources[\x22f4\x22]>;\x0aconst check5: TypeScriptSources[\x22f5\x22] = app[\x22f5\x22]; const shape5: true = null as unknown as Shape<typeof app[\x22f5\x22], TypeScriptSources[\x22f5\x22]>;\x0aconst check6: TypeScriptSources[\x22f6\x22] = app[\x22f6\x22]; const shape6: true = null as unknown as Shape<typeof app[\x22f6\x22], TypeScriptSources[\x22f6\x22]>;\x0aconst check7: TypeScriptSources[\x22f7\x22] = app[\x22f7\x22]; const shape7: true = null as unknown as Shape<typeof app[\x22f7\x22], TypeScriptSources[\x22f7\x22]>;\x0aconst check8: TypeScriptSources[\x22f8\x22] = app[\x22f8\x22]; const shape8: true = null as unknown as Shape<typeof app[\x22f8\x22], TypeScriptSources[\x22f8\x22]>;\x0aconst check9: TypeScriptSources[\x22f9\x22] = app[\x22f9\x22]; const shape9: true = null as unknown as Shape<typeof app[\x22f9\x22], TypeScriptSources[\x22f9\x22]>;\x0aconst check10: TypeScriptSources[\x22f10\x22] = app[\x22f10\x22]; const shape10: true = null as unknown as Shape<typeof app[\x22f10\x22], TypeScriptSources[\x22f10\x22]>;\x0aconst check11: TypeScriptSources[\x22f11\x22] = app[\x22f11\x22]; const shape11: true = null as unknown as Shape<typeof app[\x22f11\x22], TypeScriptSources[\x22f11\x22]>;\x0a"): return false
+  if ts_config(entry:,extensions:false,edit dst:c.as_mut_slice())!=244: return false
+  return c.as_slice().eq_at(0,b"{\x22compilerOptions\x22:{\x22allowImportingTsExtensions\x22:false,\x22lib\x22:[\x22ES2020\x22,\x22DOM\x22],\x22module\x22:\x22ESNext\x22,\x22moduleResolution\x22:\x22bundler\x22,\x22noEmit\x22:true,\x22skipLibCheck\x22:true,\x22strict\x22:true,\x22target\x22:\x22ES2020\x22},\x22files\x22:[\x22\x22,\x22app.contract.d.ts\x22,\x22__exact_check.ts\x22]}")
+fn test_arguments()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,512]=fixed_new()
+  if ts_argv(kind:1,entry:b"app.ts",definitions:b"--define:test",edit dst:dst.as_mut_slice())!=60: return false
+  if not dst.as_slice().eq_at(0,b"--noEmit\x00--pretty\x00false\x00--listFiles\x00-p\x00__exact_tsconfig.json"): return false
+  if ts_argv(kind:2,entry:b"app.ts",definitions:b"--define:test",edit dst:dst.as_mut_slice())!=230: return false
+  if not dst.as_slice().eq_at(0,b"./app.ts\x00--bundle\x00--minify-syntax\x00--format=esm\x00--platform=neutral\x00--main-fields=module,main\x00--sourcemap=external\x00--sources-content=false\x00--metafile=meta.json\x00--tsconfig-raw={}\x00--define:test\x00--target=es2020\x00--outfile=app.bundle.mjs"): return false
+  if ts_argv(kind:3,entry:b"app.ts",definitions:b"--define:test",edit dst:dst.as_mut_slice())!=118: return false
+  if not dst.as_slice().eq_at(0,b"./m0.mjs\x00--bundle\x00--global-name=__exactApp\x00--format=iife\x00--minify\x00--platform=browser\x00--target=es2020\x00--tsconfig-raw={}"): return false
+  if ts_argv(kind:4,entry:b"app.ts",definitions:b"--define:test",edit dst:dst.as_mut_slice())!=9: return false
+  if not dst.as_slice().eq_at(0,b"--version"): return false
+  if ts_bind(s:b"var __exactApp={};",edit dst:dst.as_mut_slice())!=81: return false
+  return dst.as_slice().eq_at(0,b"export function bind(__exactNativeCall){\x0avar __exactApp={};\x0areturn __exactApp;\x0a}\x0a")

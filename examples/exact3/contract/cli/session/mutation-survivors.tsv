@@ -12,9 +12,11 @@ observe.lsrk	43	up	false	Sorted input may be sorted again. All-equal reversal pr
 observe.lsrk	50	true	false	The caller discards the private sort return after reversal.
 observe.lsrk	56	>	>=	The extra iteration exchanges slot zero with itself and sifts a zero-length prefix without descending. The heap path requires at least two elements.
 observe.lsrk	62	true	false	The caller discards the return after heap sorting. All path edits are identical.
-overlay_rows.lsrk	12	true	false	The writer discards this sibling helper's return. All shifted rows are identical.
 overlay_rows.lsrk	6	2	1	The sole caller reserves two new ranges per insertion before shifting. The weaker requirement has the same result on every permitted loan.
+overlay_rows.lsrk	12	true	false	The writer discards this sibling helper's return. All shifted rows are identical.
 overlays.lsrk	40	old!=end	true	An extra copy with identical source and destination leaves all bytes unchanged.
+retained.lsrk	71	>	>=	When the two generations tie the extra assignment writes the same ID before incrementing.
+retained.lsrk	79	or	and	The later cs_file_publish rejects zero. For NONE the header creation rejects NONE or the generation mismatch fails cli_kept_checked. The early guard avoids extra work.
+retained.lsrk	86	false	true	Only the first push into a fresh arena can reach this return. The index space cannot be full there. No allocator failure was simulated.
 scope.lsrk	66	false	true	The private helper pushes once to a fresh empty arena. No representable alias pair reaches the full-arena branch. Allocation exhaustion remains outside this evidence.
 session.lsrk	70	n==CLI_SESSION_NONE	false	Failure is sticky. The sentinel exceeds every loan count. Subsequent setter calls return it before writing.
-retained.lsrk	32	false	true	The offer is the sole row pushed to a fresh arena. No valid offer exhausts its index space. Failure of the host allocator is outside this comparison.

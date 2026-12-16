@@ -1,6 +1,9 @@
 from pathlib import Path
 
 def install(s,change,region):
+    s=region(s,'impl WakeCallback {','enum HandleInner {',Path('oracle/adapter/wake.inc').read_text())
+    s=region(s,'    #[cfg(target_vendor = "apple")]\n    if let Some(ref layer) = host_layer {',
+             '\n}',Path('oracle/adapter/resize.inc').read_text().rstrip())
     s=change(s,'if !crate::k::aw_valid(bytes).unwrap()','if !aw_c_text(bytes)')
     s=change(s,'registry.iter().find(|row| crate::k::aw_mount_match(surface_name.as_bytes(),row.surface.as_bytes()).unwrap())','aw_find(registry,surface_name)')
     s=change(s,'crate::k::aw_prefix(why.0.as_bytes(),out_cap as u64).unwrap() as usize','aw_prefix_size(why.0.as_bytes(),out_cap)')

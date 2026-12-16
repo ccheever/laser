@@ -9,7 +9,7 @@ env = os.environ
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(dir=env['TMPDIR']))
 mode = (sys.argv[1:] or ['check'])[0]
-modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','worker','coordination','deferred','handlers','queue','windows','publication','crossing','moves','contacts','planning','activity','storage','session']
+modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','worker','coordination','deferred','handlers','queue','windows','publication','crossing','moves','contacts','planning','activity','storage','session','packets','returns','notices','releases','world','surfaces','history','shutdown','retries','inbox','descriptor','rectangles','targets']
 vectors = [Path('oracle/vectors.txt'),Path('oracle/state-vectors.txt')]
 records = []
 
@@ -26,6 +26,9 @@ def run(*args, cwd=None, native=False):
     result.check_returncode()
     return result.stdout
 
+def without_schema(text):
+    return re.sub(r'(?m)^from "schema.lsrk" import .+\n','',text)
+
 def join(replay=False):
     for name in ['fields.lsrk','number.lsrk']:
         (work/name).write_bytes((Path('vendor/base')/name).read_bytes())
@@ -36,7 +39,7 @@ def join(replay=False):
     path = work / ('replay.lsrk' if replay else 'shell.lsrk')
     joined='\n'.join(f.read_text() for f in files)
     imports=sorted(set(re.findall(r'(?m)^from "schema.lsrk" import (.+)$',joined)))
-    joined=re.sub(r'(?m)^from "schema.lsrk" import .+\n','',joined)
+    joined=without_schema(joined)
     shared=sorted({name.strip() for group in imports for name in group.split(',')})
     joined='from "schema.lsrk" import '+', '.join(shared)+'\n'+joined
     names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',joined)
@@ -47,9 +50,9 @@ def join(replay=False):
 def selected(program,module):
     # Scope fault runs to the module's own replay groups. The baseline
     # always runs every test, including the wasm replay.
-    if module!='platform':
+    if module not in ('platform','notices','descriptor'):
         program=program.splitlines()[0]+'\n'+program[program.index('// rust-lang/libm 0.2.16 hypot.rs'):]
-    groups = dict(session='session',activity='activity host_calls',storage='storage contacts_state move_rows',worker='worker',coordination='coordination',deferred='deferred latch',handlers='created report',queue='settled',publication='writer offer exchange',planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases tail',windows='windows stage handoff',crossing='deadlines exchange frame',clock='clock requests', view='view view_loans density', post='post post_misuse haptic inbox_io post_growth',
+    groups = dict(targets='targets',rectangles='rectangles',descriptor='descriptor',inbox='inbox',retries='retries',shutdown='shutdown',history='motion_reply',surfaces='surfaces',world='world',releases='releases',notices='notices',returns='returns',packets='packets',session='session',activity='activity host_calls',storage='storage contacts_state move_rows',worker='worker',coordination='coordination',deferred='deferred latch',handlers='created report',queue='settled',publication='writer offer exchange',planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases tail',windows='windows stage handoff',crossing='deadlines exchange frame',clock='clock requests', view='view view_loans density', post='post post_misuse haptic inbox_io post_growth',
         input='distance pad input_limits input_private pad_exact_loan', lifecycle='focus lifecycle lifecycle_private seed_loss history history_limits',
         events='events motion_requests moments', boundary='boundary routes registration extents motion_requests')
     wanted = set(groups[module].split())
@@ -65,7 +68,10 @@ def selected(program,module):
             if name in bodies and name not in needed:
                 needed.add(name)
                 todo.append(name)
-    return decl.sub(lambda m: m[0] if m[1] in needed else '',program)
+    trimmed=decl.sub(lambda m: m[0] if m[1] in needed else '',program)
+    header,body=trimmed.split('\n',1)
+    names=[n for n in header.split(' import ')[1].split(', ') if re.search(r'\b'+n+r'\b',body)]
+    return ('from "schema.lsrk" import '+', '.join(names)+'\n' if names else '')+body
 
 def report(data,program):
     assert data['test_report_version']==2 and data['entry_errors']==0, data
@@ -115,10 +121,12 @@ def faults():
         module, before, after = row.split('\t')
         before=before.replace('\\n','\n\t')
         after=after.replace('\\n','\n\t')
-        fragment = Path(module+'.lsrk').read_text()
-        assert fragment.count(before)==1, row
+        fragment = without_schema(Path(module+'.lsrk').read_text())
+        assert source.count(fragment)==1 and fragment.count(before)==1, row
         program = work/'mutant.lsrk'
-        program.write_text(selected(source.replace(fragment,fragment.replace(before, after)),module))
+        mutated=selected(source.replace(fragment,fragment.replace(before, after)),module)
+        assert mutated!=selected(source,module), 'fault missing from replay: '+row
+        program.write_text(mutated)
         try:
             run(laser,'test',program,'--json',native=True)
         except subprocess.CalledProcessError as exc:

@@ -1,0 +1,53 @@
+from "types.lsrk" import SesBetween
+
+// Both Books maps lend their keys in ascending order. Merge once, then
+// index the omitted rows by ticket. Origin 0 means no release was found.
+pub record SesHistoryOrigin:
+	ticket: u64
+	origin: u32
+	cursor: u32
+
+@export_abi
+pub fn ses_history_restore(held, kept, released: Slice[u64], ranks: Slice[u32], base: u64, entries: Slice[SesBetween], edit rows: Slice[SesHistoryOrigin]) -> i64:
+	facets no_gc, fuel
+	if released.len!=ranks.len: return -2
+	var n: u32=0
+	var j: u32=0
+	for i in 0..<held.len:
+		let key=held[i]
+		while j<kept.len and kept[j]<key:
+			j+=1
+		if j<kept.len and kept[j]==key: continue
+		if n==rows.len: return -1
+		rows[n]=SesHistoryOrigin(ticket: key,origin: 0,cursor: 0)
+		n+=1
+	if n==0: return 0
+	if n==1:
+		let at=ses_history_abandoned(ticket: rows[0].ticket,retained: false,released:,ranks:)
+		if at>4294967295: return -2
+		var row=rows[0]
+		row.origin=as_u32(at)
+		rows[0]=row
+	else:
+		for i in 0..<released.len:
+			let key=released[i]
+			var lo: u32=0
+			var hi=n
+			while lo<hi:
+				let mid=lo+(hi-lo)/2
+				if rows[mid].ticket<key: lo=mid+1
+				else: hi=mid
+			if lo==n: continue
+			var row=rows[lo]
+			if row.ticket!=key or row.origin!=0: continue
+			if ranks[i]==4294967295: return -2
+			row.origin=ranks[i]+1
+			rows[lo]=row
+	for i in 0..<n:
+		var row=rows[i]
+		if row.origin==0: continue
+		let offset=as_u64(row.origin-1)
+		if base>18446744073709551615-offset: return -2
+		row.cursor=ses_history_boundary(entries:,count: entries.len,at: base+offset,inclusive: true)
+		rows[i]=row
+	return as_i64(n)

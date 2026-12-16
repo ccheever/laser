@@ -1,0 +1,35 @@
+pub record NsMessage:
+	generation: u64
+	rate: u32
+	channels: u32
+	kind: u32
+	link: u32
+
+pub record NsQueue:
+	first: u32
+	last: u32
+	free: u32
+	used: u32
+
+pub record NsTurn:
+	step: u32
+	note: u32
+	end_tick: u64
+
+pub record NsLoss:
+	generation: u64
+	reported: bool
+
+pub record NsBlock:
+	channels: u32
+	frames: u32
+	stride: u64
+	taken: u64
+	done: u64
+	step: u32
+
+pub record NsPublish:
+	step: u32
+	early: bool
+	cursor: u64
+	slot: u32

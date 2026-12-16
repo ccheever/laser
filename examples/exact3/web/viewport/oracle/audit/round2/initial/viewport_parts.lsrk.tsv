@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+viewport_parts.lsrk	8	1	not	(removed)	refused	11	if not quoted:
+viewport_parts.lsrk	8	1	not quoted	false	SURVIVED	9	if not quoted:
+viewport_parts.lsrk	8	1	not quoted	true	refused	8	if not quoted:
+viewport_parts.lsrk	9	1	!=	==	refused	8	if base_validate(raw)!=as_u64(raw.len): return -2
+viewport_parts.lsrk	9	1	base_validate(raw)!=as_u64(raw.len)	true	refused	8	if base_validate(raw)!=as_u64(raw.len): return -2
+viewport_parts.lsrk	12	1	n<0	true	refused	8	if n<0: return n
+viewport_parts.lsrk	12	1	n<0	false	refused	8	if n<0: return n
+viewport_parts.lsrk	12	1	<	<=	SURVIVED	10	if n<0: return n
+viewport_parts.lsrk	21	1	!=	==	refused	8	if meta.len%6!=0 or state.len!=2: return -3
+viewport_parts.lsrk	21	1	or	and	refused	7	if meta.len%6!=0 or state.len!=2: return -3
+viewport_parts.lsrk	21	1	meta.len%6!=0 or state.len!=2	true	refused	9	if meta.len%6!=0 or state.len!=2: return -3
+viewport_parts.lsrk	22	1	<	<=	refused	1	for j in 0..<meta.len/6:
+viewport_parts.lsrk	24	1	field<8	true	refused	7	if field<8: state[0]=state[0]|(1<<field)
+viewport_parts.lsrk	24	1	<	<=	refused	8	if field<8: state[0]=state[0]|(1<<field)
+viewport_parts.lsrk	31	1	!=	==	refused	7	if state.len!=2: return -3
+viewport_parts.lsrk	31	1	state.len!=2	false	refused	8	if state.len!=2: return -3
+viewport_parts.lsrk	35	1	true	false	refused	8	return web_viewport_paint_guard(mask:,whole:,groups: state[0],indirect: true,text: b"",meta: pointer.as_slice(),edit dst:)
+viewport_parts.lsrk	42	1	meta.len!=6	true	refused	9	if meta.len!=6: return -3
+viewport_parts.lsrk	42	1	meta.len!=6	false	refused	9	if meta.len!=6: return -3
+viewport_parts.lsrk	44	1	grouped and field!=meta[0]	true	refused	9	if grouped and field!=meta[0]: return 0
+viewport_parts.lsrk	47	1	row[2]==1	false	refused	7	if row[2]==1:
+viewport_parts.lsrk	47	1	row[2]==1	true	SURVIVED	9	if row[2]==1:
+viewport_parts.lsrk	47	1	==	!=	refused	10	if row[2]==1:
+viewport_parts.lsrk	51	1	grouped	true	refused	8	if grouped:
+viewport_parts.lsrk	51	1	grouped	false	refused	9	if grouped:
+viewport_parts.lsrk	52	1	not	(removed)	refused	8	if not first: p=web_viewport_put(edit dst:,p:,s: b"||")
+viewport_parts.lsrk	52	1	not first	false	refused	9	if not first: p=web_viewport_put(edit dst:,p:,s: b"||")
+viewport_parts.lsrk	54	1	>	>=	refused	7	if index>7: return -3
+viewport_parts.lsrk	54	1	index>7	true	refused	9	if index>7: return -3
+viewport_parts.lsrk	54	1	index>7	false	refused	10	if index>7: return -3
+viewport_parts.lsrk	63	1	<	<=	SURVIVED	9	if p<0: return p
+viewport_parts.lsrk	63	1	p<0	true	refused	8	if p<0: return p
+viewport_parts.lsrk	63	1	p<0	false	SURVIVED	7	if p<0: return p
+viewport_parts.lsrk	64	1	row[2]==1	true	refused	11	if row[2]==1: p=web_viewport_put(edit dst:,p: p-1,s: b"\x01\"")
+viewport_parts.lsrk	64	1	==	!=	refused	7	if row[2]==1: p=web_viewport_put(edit dst:,p: p-1,s: b"\x01\"")
+viewport_parts.lsrk	65	1	grouped	true	refused	8	if grouped:
+viewport_parts.lsrk	65	1	grouped	false	refused	9	if grouped:
+viewport_parts.lsrk	66	1	!=	==	refused	8	if (row[5]&1)!=0: p=web_viewport_put(edit dst:,p:,s: b")!==true")
+viewport_parts.lsrk	66	1	(row[5]&1)!=0	false	refused	9	if (row[5]&1)!=0: p=web_viewport_put(edit dst:,p:,s: b")!==true")
+viewport_parts.lsrk	66	1	(row[5]&1)!=0	true	refused	8	if (row[5]&1)!=0: p=web_viewport_put(edit dst:,p:,s: b")!==true")

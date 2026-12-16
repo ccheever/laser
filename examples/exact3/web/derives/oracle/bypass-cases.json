@@ -1,4 +1,42 @@
 {
+  "web_active_depends": {
+    "modal_and_root_numeric_derive_publish": 0
+  },
+  "web_active_numeric": {
+    "activation_initializers_publish_in_runner_order": 0,
+    "derive::tests::derives_pull_once_and_equal_values_cut_off_their_readers": 0,
+    "initializer_helper_bytes_are_selected_only_with_activation_inputs": 0,
+    "modal_and_root_numeric_derive_publish": 0
+  },
+  "web_active_walk": {
+    "activation_initializers_publish_in_runner_order": 0,
+    "derive::tests::conditional_dependencies_do_not_pull_an_unread_trap": 0,
+    "derive::tests::derives_pull_once_and_equal_values_cut_off_their_readers": 0,
+    "derive::tests::field_paths_and_conservative_reads_keep_their_outcomes": 0,
+    "derive::tests::unread_root_refusals_keep_the_copied_runners_turn_boundary": 0,
+    "derives_reference::modal_plan": 0,
+    "derives_reference::passive_lists": 101,
+    "initializer_helper_bytes_are_selected_only_with_activation_inputs": 0,
+    "leaf_updates::tests::leaf_updates_require_direct_leaf_reads_and_refuse_every_missing_hook": 101,
+    "leaf_updates::tests::nonrepeated_scalar_readers_select_no_leaf_runtime": 0,
+    "modal_and_root_numeric_derive_publish": 0
+  },
+  "web_address_attach": {
+    "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses": 0
+  },
+  "web_address_control": {
+    "visit_writes::tests::credential_classification_bounds_eighteen_choices": 101,
+    "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses": 101
+  },
+  "web_address_credential_events": {
+    "activation_initializers_publish_in_runner_order": 0,
+    "initializer_helper_bytes_are_selected_only_with_activation_inputs": 0,
+    "modal_and_root_numeric_derive_publish": 0,
+    "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses": 101
+  },
+  "web_address_seeds": {
+    "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses": 101
+  },
   "web_derive_emit": {
     "activation_initializers_publish_in_runner_order": 0,
     "derives_reference::cache_template": 101,
@@ -26,6 +64,14 @@
     "initializer_helper_bytes_are_selected_only_with_activation_inputs": 0,
     "modal_and_root_numeric_derive_publish": 0
   },
+  "web_derives_children": {
+    "activation_initializers_publish_in_runner_order": 101,
+    "derives_reference::passive_lists": 101,
+    "initializer_helper_bytes_are_selected_only_with_activation_inputs": 101,
+    "leaf_updates::tests::leaf_updates_require_direct_leaf_reads_and_refuse_every_missing_hook": 101,
+    "leaf_updates::tests::nonrepeated_scalar_readers_select_no_leaf_runtime": 101,
+    "modal_and_root_numeric_derive_publish": 101
+  },
   "web_derives_definition": {
     "activation_initializers_publish_in_runner_order": 0,
     "derive::tests::conditional_dependencies_do_not_pull_an_unread_trap": 101,
@@ -44,14 +90,28 @@
     "leaf_updates::tests::nonrepeated_scalar_readers_select_no_leaf_runtime": 0,
     "modal_and_root_numeric_derive_publish": 0
   },
+  "web_derives_failure": {
+    "visit_writes::tests::seeded_visit_graph_follows_arguments_branches_and_continuations": 0
+  },
   "web_derives_field": {
     "visit_writes::tests::credential_classification_bounds_eighteen_choices": 0,
+    "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses": 101
+  },
+  "web_derives_first_sensitive": {
     "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses": 101,
-    "visit_writes::tests::seeded_visit_graph_follows_arguments_branches_and_continuations": 101
+    "visit_writes::tests::seeded_visit_graph_follows_arguments_branches_and_continuations": 0
   },
   "web_derives_flat": {
     "derives_reference::passive_lists": 0,
     "modal_and_root_numeric_derive_publish": 0
+  },
+  "web_derives_frames": {
+    "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses": 0,
+    "visit_writes::tests::seeded_visit_graph_follows_arguments_branches_and_continuations": 101
+  },
+  "web_derives_handler": {
+    "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses": 101,
+    "visit_writes::tests::seeded_visit_graph_follows_arguments_branches_and_continuations": 101
   },
   "web_derives_hook_error": {
     "leaf_updates::tests::leaf_updates_require_direct_leaf_reads_and_refuse_every_missing_hook": 0,
@@ -121,6 +181,11 @@
     "initializer_helper_bytes_are_selected_only_with_activation_inputs": 0,
     "modal_and_root_numeric_derive_publish": 0
   },
+  "web_derives_property": {
+    "visit_writes::tests::credential_classification_bounds_eighteen_choices": 0,
+    "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses": 101,
+    "visit_writes::tests::seeded_visit_graph_follows_arguments_branches_and_continuations": 101
+  },
   "web_derives_range": {
     "derive::tests::unread_root_refusals_keep_the_copied_runners_turn_boundary": 0,
     "derives_reference::modal_plan": 0,
@@ -130,6 +195,19 @@
     "activation_initializers_publish_in_runner_order": 0,
     "derive::tests::page_dependencies_and_lengths_leave_the_prefix_lazy": 101,
     "initializer_helper_bytes_are_selected_only_with_activation_inputs": 0
+  },
+  "web_derives_resources": {
+    "activation_initializers_publish_in_runner_order": 0,
+    "derive::tests::conditional_dependencies_do_not_pull_an_unread_trap": 0,
+    "derive::tests::derives_pull_once_and_equal_values_cut_off_their_readers": 0,
+    "derive::tests::field_paths_and_conservative_reads_keep_their_outcomes": 0,
+    "derive::tests::unread_root_refusals_keep_the_copied_runners_turn_boundary": 0,
+    "derives_reference::modal_plan": 0,
+    "derives_reference::passive_lists": 0,
+    "initializer_helper_bytes_are_selected_only_with_activation_inputs": 0,
+    "leaf_updates::tests::leaf_updates_require_direct_leaf_reads_and_refuse_every_missing_hook": 0,
+    "leaf_updates::tests::nonrepeated_scalar_readers_select_no_leaf_runtime": 0,
+    "modal_and_root_numeric_derive_publish": 0
   },
   "web_derives_seeds": {
     "visit_writes::tests::seeded_visit_graph_follows_arguments_branches_and_continuations": 101

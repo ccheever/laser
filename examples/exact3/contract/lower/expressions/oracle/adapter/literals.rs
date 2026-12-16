@@ -7,20 +7,9 @@ fn literal_body(l:&mut Lowerer<'_>, root:&contract_syntax::Expr) -> Option<exact
     let ty=loan.lend(&checked);
     let node=u32::try_from(rows.len()/5-1).unwrap();
     for (i,text) in strings {rows[i]=l.b.str(&text).0;}
-    let mut body=vec![0;rows.len()*4+1];
-    let emit=|code_id,scratch:&mut [u8],admitted:&[u8]|{
-        cl_ffi::cl_expr_typed(1,0,node,ty,0,u32::MAX,u32::MAX,code_id,false,
-                             &loan.types,&rows,&edges,scratch,admitted).unwrap()
-    };
-    let result=emit(u32::MAX,&mut body,&[]);
-    assert_eq!(result>>32,u64::from(ty));
-    let size=result as u32 as usize;
-    assert!(size>0 && size<=body.len());
-    body.truncate(size);
-    let code=l.b.expressions_body(body.clone());
-    let mut scratch=vec![0;size];
-    let admitted=emit(code.offset,&mut scratch,&body);
-    let answer=exact_plan::Code{offset:(admitted>>32) as u32,len:admitted as u32};
-    assert_eq!(answer,code);
-    Some(answer)
+    let body=vec![0;rows.len()*4+1];
+    Some(l.b.expressions_admit(body,|scratch,pool,spans| {
+        cl_ffi::cl_expr_typed(1,0,node,ty,0,u32::MAX,u32::MAX,0,false,
+                              &loan.types,&rows,&edges,scratch,pool,spans).unwrap()
+    }))
 }

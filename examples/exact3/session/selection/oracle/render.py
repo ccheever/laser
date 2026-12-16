@@ -46,6 +46,8 @@ pub fn test_ses_select_history() -> bool:
 		if data[i].point.identity!=0 or data[i].point.turn!=0 or data[i].point.serial!=0 or data[i].digest!=0: return false
 	if ses_select_checkpoint(rows: data.as_slice(),turns: 0,digest: 0,count: {length+1},edit dst: dst.as_mut_slice()): return false
 	if ses_select_checkpoint(rows: data.as_slice(),turns: 0xffffffffffffffff,digest: 0,count: 1,edit dst: dst.as_mut_slice()): return false
+	if not ses_select_checkpoint(rows: data.as_slice(),turns: 0xfffffffffffffffe,digest: 0,count: 1,edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=0xffffffffffffffff: return false
 	var small: FixedArray[u64,1]=fixed_new()
 	return not ses_select_checkpoint(rows: data.as_slice(),turns: 0,digest: 0,count: 0,edit dst: small.as_mut_slice())
 """
@@ -53,4 +55,31 @@ pub fn test_ses_select_history() -> bool:
 
 
 def replay():
-    return history()
+    return history()+mounts()+Path("oracle/reply_test.lsrk").read_text()+Path("oracle/style_extra.lsrk").read_text()+''.join(p.read_text() for p in sorted(Path("oracle").glob("*_vectors.lsrk")))+Path("oracle/scan_test.lsrk").read_text()+Path("oracle/board_test.lsrk").read_text()
+
+
+def mounts():
+    import struct
+    def word(n): return struct.pack('<I',n)
+    def field(s): return word(len(s))+s
+    result='''
+pub fn test_ses_selection_mount() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+'''
+    rows=Path('oracle/history.jsonl').read_text().splitlines()
+    for i,line in enumerate(rows):
+        row=json.loads(line)
+        if len(row)!=6 or not isinstance(row[3],str): break
+        want=bytes.fromhex(row[3])
+        packed=b''
+        if row[2]:
+            packed=field(b'app.contract')+word(i)+word(90)+field(b'a')+word(1)+field('é'.encode())
+            packed+=bytes([0,int(i%2==0)])+(word(0) if i%2==0 else b'')+bytes([0,0])
+        result+=f'''	for j in 0..<{len(want)}: dst[j]=0
+	if ses_select_mount(src: {lit(packed)},edit dst: dst.as_mut_slice().take_mut({len(want)}))!={len(want)}: return false
+	if not dst.as_slice().eq_at(0,{lit(want)}): return false
+	if ses_select_mount(src: {lit(packed)},edit dst: dst.as_mut_slice().take_mut({len(want)-1}))!=-1: return false
+'''
+    return result+'''	if ses_select_mount(src: b"bad",edit dst: dst.as_mut_slice().take_mut(5))!=-1: return false
+	return ses_select_mount(src: b"bad",edit dst: dst.as_mut_slice().take_mut(6))==-2
+'''

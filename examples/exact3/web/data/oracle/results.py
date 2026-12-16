@@ -69,13 +69,14 @@ def collect(work):
     report=json.loads((work/'vectors.json').read_text())
     assert report['compiler_pin']==os.environ['K_PIN'] and report['rust_pin']==os.environ['EXACT3_PIN']
     stage=report['rung2']
-    stage['commands']+=['python3 -B oracle/harvest.py','python3 -B oracle/audit.py']
+    stage['commands'].append('python3 -B oracle/harvest.py')
     vectors(work,stage)
     native(work,stage)
     assert stage['passed']==Path(work/'production/replay.lsrk').read_text().count('pub fn test_web_data_')
     from replay import cases
     assert Path(work/'production/replay.lsrk').read_text().endswith(cases().replace('\t','  '))
     audit(work,report)
+    stage['commands'].extend(m['command'] for m in stage['mutations'].values() if 'command' in m)
     suite=report['rung3']=json.loads((work/'suite.json').read_text())
     linked=work/'libwebdata.a'
     stage['archive_sha256']=hashlib.sha256((work/'libwebdata.a').read_bytes()).hexdigest()

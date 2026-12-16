@@ -20,11 +20,14 @@ def source():
     parts.append(owned(Path("index.lsrk").read_text()))
     parts.append(Path("lines.lsrk").read_text().replace("data: Slice[u32]", "data: Arena[u32]"))
     parts.append(owned(Path("intern.lsrk").read_text()))
+    parts.append(owned(Path("../shared/line_holds.lsrk").read_text()))
+    parts.append(Path("../shared/inline_cache.lsrk").read_text())
     shape = Path("oracle/shape_abi.lsrk").read_text()
     parts.append(shape[:shape.index("fn la_text_input")])
     lines = Path("oracle/line_abi.lsrk").read_text()
     parts.append(lines[:lines.index("@export_abi")])
     parts.append(owned(lines[lines.index("fn la_text_lookup"):lines.index("fn la_text_line_glyph")]))
+    parts.append(lines[lines.index("fn la_text_visit("):])
     parts.append(Path("oracle/owner.lsrk").read_text())
     # The ordinary exports live in the main archive.
     return "\n".join(parts).replace("@export_abi\n", "").replace("pub fn ", "fn ")
@@ -33,7 +36,13 @@ def source():
 def build():
     from gate import OUT, LASER, run
     from hashlib import sha256
+    from imports import consumer, modules
+    schema = Path("../shared.lsrk").read_text()
+    private,fields,_ = modules(schema)
     code = source()
+    assert code.startswith(schema)
+    assert (OUT/"exchange.lsrk").read_text()==fields
+    code = consumer(private+code[len(schema):],fields,module="exchange.lsrk")
     path = OUT/"owned.lsrk"
     path.write_text(code)
     run(LASER, "build", path, "--owner", "LaTextStorage", "--release", "--lean",
@@ -66,18 +75,20 @@ def witnesses():
     import re
     code = tests()
     changes = [
-        (15, "true", "false", "reuse"),
-        (15, "la_text_offer(edit store:, data:, n: count, hash:, supplied:, edit s:)", "false", "reuse"),
-        (16, "not la_line_valid(data:, count:)", "false", "limits"),
-        (20, "header==0", "false", "limits"),
-        (22, "false", "true", "limits"),
-        (87, "pending!=0", "true", "finish"),
-        (23, "<", "<=", "reuse"),
-        (24, "false", "true", "exhaustion"),
-        (33, "goal==0", "false", "limits"),
-        (34, "<", "<=", "reuse"),
-        (65, "start>", "start>=", "limits"),
-        (65, "dst.len>", "dst.len>=", "paragraph"),
+        (18, "true", "false", "reuse"),
+        (18, "la_text_offer(edit store:, data:, n: count, hash:, supplied:, edit s:)", "false", "reuse"),
+        (19, "not la_line_valid(data:, count:)", "false", "limits"),
+        (23, "header==0", "false", "limits"),
+        (25, "false", "true", "limits"),
+        (100, "pending!=0", "true", "finish"),
+        (26, "<", "<=", "reuse"),
+        (27, "false", "true", "exhaustion"),
+        (36, "goal==0", "false", "limits"),
+        (37, "<", "<=", "reuse"),
+        (40, "status==1", "true", "current"),
+        (47, "not la_line_hold_current(hold:, arena: identity, tree:, store:)", "false", "current"),
+        (78, "start>", "start>=", "limits"),
+        (78, "dst.len>", "dst.len>=", "paragraph"),
     ]
     names = []
     copies = []

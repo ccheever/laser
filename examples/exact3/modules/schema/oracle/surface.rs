@@ -90,9 +90,19 @@ fn public_entries() {
     println!("{:?}", schema.provider(&provider.name));
     println!("{:?}", schema.slice(&slice.name));
     println!("{:?}", slice.adapter_sources(target));
+    let mut with_sources=slice.clone();
+    with_sources.contributions.push(BundleContribution::AdapterSources {
+        target,paths:vec!["ios/Provider.swift".to_owned()]
+    });
+    println!("{:?}",with_sources.adapter_sources(target));
+    let mut refused=provider.targets[0].clone();
+    refused.supported=false;
+    refused.refusal_reason=Some("unavailable".into());
+    println!("{:?}",refused.refusal_for_slice(&slice.name));
     println!("{:?}", provider.targets[0].refusal_for_slice(&slice.name));
     println!("{:?}", effective_resources(&schema, op));
     println!("{:?}", export::package_short_name("@exact//x"));
+    println!("{:?}", export::package_short_name("@exact/media"));
     println!("{:?}", export::type_string(&TypeRef::Bool, &Default::default()));
     println!("{}", codegen::swift_type(&TypeRef::Bool, true));
     println!("{}", codegen::pascal_slug("scan-demo"));
@@ -102,6 +112,7 @@ fn public_entries() {
     println!("{}", ArtifactKind::MainExecutable.as_str());
     let embed = EmbedMode::Standalone;
     println!("{} {:?}", embed.swift_module_alias(), embed.xcframework_name());
+    println!("{:?}", EmbedMode::EmbedSingleAbi.xcframework_name());
     let symbol = SymbolRef::Operation{package_id:schema.package_id.clone(),name:op.name.clone()};
     println!("{} {} {}", symbol.kind_tag(), symbol.package_id(), symbol.symbol_name());
     println!("{}", ClosureError{code:"check",subject:"scan".into(),message:"err".into(),fix:"fix".into()});

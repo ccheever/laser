@@ -13,15 +13,9 @@ def capture(tree):
     src=tree/pkg/'src'
     # Keep both original bodies intact and add wrappers only at the two
     # private call sites. Project the same input loans as the adapter.
-    height=part('gesture').split('pub(super) fn height_release_allowed')[1].split('input_k::')[0]
     path=src/'gesture_commit.rs'
     write(path,path.read_text().replace('fn height_release_allowed','fn stock_height')+
-        '\npub(super) fn height_release_allowed'+height+'''
-    let ok=stock_height(session,handle);
-    crate::input::ce_trace(format!("height\\t{prop}\\t{rows:?}\\t{ok}"));
-    ok
-}
-''')
+        '\n'+P('oracle/height_trace.rs').read_text())
     local=part('local').split('    let mut a=[0u64;11]')[0]
     path=src/'input.rs'
     data=path.read_text().replace('crate::native::local_drop(', 'ce_local_drop(')
@@ -182,7 +176,9 @@ def bypass(work,flags,stage):
         ('ce_input_control','0','ce_control_range_delivery'),
         ('ce_input_text_control','15','secure_field_sites_mask'),
         ('ce_parse_core_gesture_commit','0','gesture_commit_core_parser'),
-        ('ce_input_height_release_allowed','false','named_height_releases'),
+        ('ce_input_height_release_allowed','0','named_height_releases'),
+        ('ce_input_height_row','0','named_height_releases'),
+        ('ce_input_height_style','false','named_height_releases'),
         ('r#acquire','3','publication_visits_only_the_compositions_held'),
         ('ce_input_admit','4','local_card_drop'),
         ('ce_input_drag','4','local_preview_reaims'),

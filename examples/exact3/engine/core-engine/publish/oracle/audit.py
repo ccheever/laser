@@ -1,6 +1,7 @@
 """Check the external inputs and the stock Rust negative control."""
 from pathlib import Path as P
 import os, json
+from run import work
 from integrate import suite
 
 def vendor():
@@ -15,6 +16,10 @@ def vendor():
         assert versions[-1].name in copies
         matches[str(path)]=copies
     assert matches
+    root=P(os.environ.get('CE_ENGINE_ROOT','..'))
+    for file in sorted(P('vendor/scene').glob('*.lsrk')):
+        assert file.read_bytes()==(root/'../../scene'/file.name).read_bytes(),file
+    assert P('vendor/engine/pairs.lsrk').read_bytes()==(root/'engine/pairs.lsrk').read_bytes()
     return matches
 
 def bypass(rust,work):
@@ -31,4 +36,4 @@ def bypass(rust,work):
 if __name__=='__main__':
     facts=dict(exact3=os.environ['EXACT3_PIN'],base=vendor(),
                stock=bypass(P(os.environ['RUST_TREE']),P(os.environ['TMPDIR'])))
-    P('bypass.json').write_text(json.dumps(facts,indent=2)+'\n')
+    (work/'bypass.json').write_text(json.dumps(facts,indent=2)+'\n')

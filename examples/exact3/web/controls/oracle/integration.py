@@ -84,7 +84,22 @@ def install():
     # Count the return from the foreign function, before the bridge can
     # select a Rust result. No probes in either production tree.
     def instrument(m):
-        return m[0]+'''
+        return '''{
+        static OMIT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        if OMIT.get_or_init(||std::env::var("CONTROL_OMIT").unwrap_or_default())=="'''+m[1]+'''" {
+            use std::io::Write;
+            static COUNT:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
+            let n=COUNT.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
+            if n==0 {
+                let path=std::env::var_os("CONTROL_CALLS").unwrap();
+                let mut file=std::fs::OpenOptions::new().append(true).open(path).unwrap();
+                writeln!(file,"{}\\t@omitted:'''+m[1]+'''",std::thread::current().name().unwrap_or("-")).unwrap();
+            }
+            assert!(n<4096,"omitted call prevented progress");
+            return Ok(Default::default());
+        }
+    }
+    '''+m[0]+'''
     if let Some(path)=std::env::var_os("CONTROL_CALLS") {
         use std::io::Write;
         let mut file=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();

@@ -5,7 +5,7 @@
         let steps=[Step::TemporaryWrite,Step::FileFlush,Step::Rename,Step::DirectoryFlush];
         #[cfg(debug_assertions)]
         let (seed,stop,full)={
-            let index=|v| steps.iter().position(|&s|Some(s)==v).map_or(0,|n|n as u32+1);
+            let index=|v| steps.iter().position(|&s|Some(s)==v).map_or(0,|n|u32::try_from(n).unwrap()+1);
             let (seed,full)=match self.seed {
                 Some(DirectorySeed::WriteInPlace)=>(1,0),
                 Some(DirectorySeed::DoneAtWrite)=>(2,0),

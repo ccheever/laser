@@ -145,7 +145,22 @@ fn ah_generated() {
 fn bench() {
     let headers = vec![("Accept".to_string(), "application/json".to_string()); 3];
     let input = rust_encode_http_headers(&headers).unwrap();
-    let mut rounds = String::new();
+    let rust = rust_decode_http_headers(&input).unwrap();
+    let laser = decode(&input).unwrap();
+    assert_eq!(rust, laser);
+    let reserved = |h: &Vec<(String, String)>| {
+        h.capacity() * std::mem::size_of::<(String, String)>()
+            + h.iter()
+                .map(|(k, v)| k.capacity() + v.capacity())
+                .sum::<usize>()
+    };
+    let scratch = std::mem::size_of::<[u32; 1024]>() + std::mem::size_of::<[u8; 128]>();
+    let mut rounds = format!(
+        "owned_bytes\t{}\t{}\nspan_and_error_bytes\t0\t{}\n",
+        reserved(&rust),
+        reserved(&laser),
+        scratch
+    );
     for round in 0..10 {
         let mut times = [0; 2];
         for i in 0..2 {

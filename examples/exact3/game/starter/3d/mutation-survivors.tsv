@@ -5,3 +5,9 @@ instances.lsrk	162	first or to and	Only trees 5 and 6 have x outside the interva
 instances.lsrk	162	> to >=	The seven fixed tree positions never have either coordinate equal to 5.8.
 scene.lsrk	4	< to <=	At equality the subtraction yields positive zero. The smallest nonzero binary32 difference near 110 divided by 220 cannot underflow.
 scene.lsrk	5	> to >=	Clamping one to one leaves the value unchanged.
+turn.lsrk	13	4 to 5	Only the four named rover fields are read and written. The extra slot is unused.
+turn.lsrk	19	motion!=0 to true	ct_tick leaves the four borrowed fields unchanged on a zero result. Copying them back is an identity.
+draw.lsrk	9	2 to 3	The scene writes only shape and material. The third ID is never read.
+draw.lsrk	23	3 to 4	The emission function writes red green and blue only. The fourth slot is unused.
+draw.lsrk	33	16 to 17	The rover entry does not write a name. Both arrays meet the minimum name length.
+draw.lsrk	34	8 to 9	The rover entry does not write a pose. Both arrays meet the minimum pose length.

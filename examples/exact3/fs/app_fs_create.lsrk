@@ -101,8 +101,12 @@ pub fn efs_create_io(edit state: Slice[u32],path: Slice[u8],op,event,err,kind: u
 			let span=efs_walk(s: path,cursor: state[2])
 			if span==efs_MAX: return 106
 			state[1]=as_u32(span)
-			state[2]=as_u32(span>>32)&2147483647
-			state[3]=as_u32(span>>63)
+			state[2]=as_u32(span>>32)
+			state[3]=0
+			if state[1]>=state[2]:
+				state[1]=as_u32(span>>32)
+				state[2]=as_u32(span)
+				state[3]=1
 			if state[1]==state[2]:
 				if op!=5: next=109
 			else if op!=5 and state[3]==0:

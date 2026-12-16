@@ -29,21 +29,29 @@ python3 "$dir/oracle/adapter/install.py"
 source "$dir/oracle/adapter/compile.sh"
 if [[ ${1:-} == bench ]]; then
     python3 "$dir/oracle/bench.py" | tee bench.log
+    rustc --edition 2024 -O -C panic=abort "$dir/oracle/growth.rs" "${deps[@]}" "${link[@]}" --extern "adapted=$here/libadapted.rlib" -o growth
+    ./growth | tee growth.log
     exit 0
 fi
+(ulimit -c 0; exec python3 "$dir/oracle/adapter/bypass.py") >bypass.log &
+controls=$!
+trap 'kill "$controls" 2>/dev/null || true' EXIT
 rustc --edition 2024 -O -C panic=abort "$dir/oracle/vectors.rs" "${deps[@]}" -o vectors
 ./vectors >launch.txt
 cmp launch.txt "$dir/oracle/launch.txt"
 python3 "$dir/oracle/replay.py" >launch_tests.lsrk
 python3 "$dir/oracle/focus.py" joined.lsrk launch_tests.lsrk >tests.lsrk
-"$LASER" test tests.lsrk | tee parity.log
+python3 "$dir/oracle/test.py" tests.lsrk | tee parity.log
 sed 's/tag>=2 and tag<=11/tag>2 and tag<=11/' tests.lsrk >mutant.lsrk
-if "$LASER" test mutant.lsrk >mutant.log 2>&1; then exit 1; fi
+python3 "$dir/oracle/test.py" mutant.lsrk >mutant.log
 grep -q 'FAIL test_cs_launch' mutant.log
 source "$dir/oracle/compare.sh"
 python3 "$dir/oracle/freeze.py"
 source "$dir/oracle/parity.sh"
 source "$dir/oracle/seed.sh"
+wait "$controls"
+trap - EXIT
+cat bypass.log
 node "$dir/oracle/wasm.js" joined.wasm | tee wasm-test.log
 node "$dir/oracle/wasm.js" graph.wasm | tee graph-test.log
 cmp wasm-test.log graph-test.log

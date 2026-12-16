@@ -363,3 +363,173 @@ million-case generator and binding probes. The default lower
 tests reached five of the six. The class source enumeration
 is covered directly by the generator, K cases and bypass probe.
 Each of the 62 skipped bindings failed its probe.
+
+## Shared type consumers at 03cc742837
+
+The next handoff covered thirteen shared interfaces. The unexpanded
+view now has a root list and a separate list for every arm, including
+empty arms. The scoped read walk borrows the Each source before its
+new binders and borrows the key on the body list. A frame opens with
+cl_locals_push and cl_checked_enter. A completed list unwinds exactly
+the regions whose limits coincide. The ordinary graph, display,
+anchoring and style loops use the same K-provided node order. The
+producer still supplies operand and child edge arrays, including
+attribute_values. A published file indexes visits by use ordinal.
+Live leaf fragments keep spans in a host loan, since syntax does not
+export the full file buffers or the private expression_id coordinate.
+
+For a checked argument or curried parameter, the adapter lends both
+constructor trees in one postorder batch. K interns children before
+their parent. Nested completeness is independent of whether a prop
+accepts an action of unknown arity. A singleton checked lease stores
+the actual result, visit, scope and expansion. The caller keeps the
+original Code on either valid carrier answer, following the pinned
+component builder. The checked producer still owns the complete
+original file and live expansion. The temporary lease cannot replace
+that ownership. The admission type tests exercise empty tables, self
+references with existing scratch data and actions whose children
+are all complete as well as those with an unknown child.
+
+Sharing reads use one spelling catalog across both scopes. The
+published lexical directory freezes a parent at the first child.
+Populate each level in order, retaining empty region levels between
+the terminal binding and the use. Nonregional references preserve
+their indices. The checked walk enters and leaves operand-local
+bindings and excludes hidden occurrences before comparing the
+reader and owner. The comparison rebases Item, Index and Bound at
+the original region cut. The public Rust Scope cannot enumerate the
+frames, so its lookup still lends each terminal per spelling. A
+checked job now controls typed leaf emission, byte comparison,
+admission and publication. The job on the size and byte path is
+discarded before the builder loan returns. The commit path rebuilds
+the projection and requires identical published bytes.
+
+The named-class case uses raw pre-bind rows. Explicit attributes
+hide all rows with that name, and repeated unsuppressed rows retain
+their original ordinal. Family tokens expose a trimmed spelling,
+Forma tag 8 and ordered CSS IDs. Only the first appearance of a CSS
+value survives in a measure. This preserves the existential bundled
+family query. The folded font namespace contains declarations only,
+since no installed face or cache has been published during this
+analysis. The new comparison stages a separate test after the
+unmodified suites, on a disposable copy. It passes parsed elements
+and the same token table through the original Rust function and
+the K-backed adapter and requires traces for all three operations.
+
+The standalone loader selects whole declarations from the lead's
+files using the parent join machinery. The shared expression and
+typed providers share one dependency closure. Fault drivers select
+the dependencies of the same tests. No shared declarations are
+reimplemented. A separate release Lean build of the parent assembly
+with 559 paths passed at 03cc742837 with 31,919 of 50,298 approved
+sites. The old controls vendor conflict no longer occurs.
+
+### Mutation review for these consumers
+
+The six changed production files were providers, documents,
+checked_types, subjects, scope_reads and families. Only those six
+sweeps were run again, with forty trials each. Updated tests cover
+an outer list binder still visible after entering a nested list,
+a rejected frame, forward type edges with stale scratch IDs, a
+complete action, the minimum empty type table, a literal low word
+equal to the absent ID, reader and owner distances at both regional
+tag boundaries, and an empty class. The count of refused mutations
+for these files in that order is 36, 39, 37, 37, 38 and 40.
+The other twelve are equivalent under the call and storage
+invariants documented individually in mutation-survivors.tsv.
+No mutation timed out in the final runs. The unchanged twenty files
+retain their archived trials. The ledger checks 1,020 trials, with
+984 refused changes and 36 documented equivalents.
+
+The standalone K run passed 147 tests on each of optimized native,
+ASan/UBSan, Pilot and Wasm. All 71 injected implementations failed
+their designated case. The independent parsed-family comparison
+passed ten variants, including direct overrides of an unknown class,
+fallback and declared stacks, case folding and trimmed lookup.
+The group had no test that depended on elapsed duration. Two runs
+of the repository check reported a 60-second metadata timeout.
+The unchanged retry passed 22 regression cases and validated
+2,305 references in 60,886 files.
+
+### Full run on Laser 3214567e and Exact3 fa6a2bcc
+
+The three Rust harvest tests reproduced 633 answers in 15 categories
+plus 14 work and design records byte for byte. The full replay passed
+147 cases per target. Native Lean approved 3,740 sites with 2,438
+residual. Wasm approved 6,324 with 2,640 residual. The 71 injected K
+changes and 71 skipped bindings all failed their respective checks.
+The generator ran 1,000,000 cases per entry with seed cb391deb.
+
+The unmodified default lower suite passed 205 tests and reached 53
+bindings. The explicit operand-width run passed its three ignored
+tests and reached seven. All 25 exact-core-eval tests passed and
+reached five. The separate parsed family comparison exercised all
+three new family exports, which were not reached on the default
+lower run. Diagnostic publication is covered by the K suite, the
+generator and the binding probe. A record of the actual calls is in
+evidence.json. The temporary checked and syntax loans and remaining
+Rust operations described in NOTES.md keep all three production
+rows partial. No inference about complete replacement follows from
+the integration totals.
+
+After tracking the last ledger, the first repository check exceeded
+the reference time limit again. Its unchanged retry passed all 22
+cases and verified 2,305 references in 60,888 files with none unchecked.
+
+## Shared Design, Folding, Plan, code and publication
+
+components.rs now uses the shared Forma and theme records for lazy
+lint selection and the typed Plan definition, argument and use rows
+for publication. A mapped use retains the two original span handles.
+The SVG call joins the graphics group's traversal with the complete
+owner registry. A specialized body lends its own definition and
+instance pair. The template caller retains the original registry.
+
+sharing.rs uses checked body admission in the active region and
+copies its interned code into the Rust Asm bridge. Plan frame cuts
+use the vendor implementation directly. The adapter lends append-only
+region-parent and arm-region columns, extending the loan as new rows
+appear. Rebuilding the entire Plan on every read would make an
+otherwise local bucket walk proportional to Plan size. The thunk
+ledger likewise lends just the selected slot. A hit returns the
+derive and checked type together. Commit follows code, derive,
+unsettled owner and optional site acceptance. Cancellation restores
+the suspended arm and instance. A region takes at most eight provider
+actions. Replaying its bounded replies keeps K responsible for
+ordering and receipt construction across the flat ABI.
+
+The initial sweeps exposed missing empty-tuple, mapped-handle,
+malformed cache and match-dispatch coverage. The revised tests check
+all four. For SVG a three-node example could not distinguish integer
+division by five from division by six. A five-node case puts a
+conditional after its sibling to exercise both division and stride.
+No changes were needed to the harvested Rust answers.
+
+The standalone release library and 109 lower library tests passed.
+The aggregate build on aa4e82d684 passed with 595 paths and 33,131
+Lean approvals in 52,585 sites. This aggregate includes the Plan
+unsettled module through base.txt. See NOTES.md for the builder and
+checked producer contracts that still prevent complete replacement.
+
+### Verification of the five edited K sources
+
+The final sweeps of design_cache, plan_rows, svg_calls, subjects and
+publication_calls refused 38, 36, 40, 37 and 38 mutations respectively.
+The eleven survivors are explained by slot identity, capacity or
+preceding validation in mutation-survivors.tsv. No fault timed out.
+The 25 other files retain their existing sweeps. The ledger totals
+1,180 trials with 1,136 refusals and 44 equivalents.
+
+The full check regenerated 633 answers and 14 auxiliary records.
+All 155 cases passed on native, ASan/UBSan, Pilot and Wasm. Native
+Lean reported 4,046 approved and 2,645 residual. Wasm reported
+7,043 approved and 2,876 residual. The driver rejected all 78 seeded
+implementations and all 78 skipped bindings. The generated run
+covered one million inputs per entry with seed cb391deb.
+
+The 205 default lower tests exercised 58 exports including all seven
+new ones. The three explicit width tests reached 8 exports and the
+25 dependent tests reached 6, including SVG. The parsed family
+comparison passed separately. The first repository check hit its
+60-second metadata limit. Its unchanged retry passed all 22 tests
+and checked 2,371 references in 66,356 files.

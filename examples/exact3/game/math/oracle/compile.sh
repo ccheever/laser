@@ -10,7 +10,7 @@ for line in Path('artifacts.jsonl').read_text().splitlines():
             if path.endswith('.rlib'):
                 rlibs[item['target']['name']] = Path(path)
 args = ['-Ldependency='+str(p) for p in sorted({lib.parent for lib in rlibs.values()})]
-for name in ('exact_game_data', 'exact_game_math'):
+for name in ('exact_game_data', 'exact_game_math', 'libm'):
     args.extend(['--extern', name+'='+str(rlibs[name])])
 Path('dependencies.args').write_text('\n'.join(args)+'\n')
 PY

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+measure.lsrk	25	1	phase==0	true	refused	2	if phase==0:
+measure.lsrk	25	1	phase==0	false	refused	2	if phase==0:
+measure.lsrk	27	1	==	!=	refused	1	if nodes.len==0: step.phase=2
+measure.lsrk	27	1	nodes.len==0	false	refused	2	if nodes.len==0: step.phase=2
+measure.lsrk	27	1	nodes.len==0	true	refused	2	if nodes.len==0: step.phase=2
+measure.lsrk	29	1	==	!=	refused	2	if phase==6: return 0
+measure.lsrk	30	1	==	!=	refused	2	if phase==2:
+measure.lsrk	30	1	phase==2	true	refused	2	if phase==2:
+measure.lsrk	30	1	phase==2	false	refused	2	if phase==2:
+measure.lsrk	31	1	reply.response==0	false	refused	2	if reply.response==0:
+measure.lsrk	31	1	==	!=	refused	2	if reply.response==0:
+measure.lsrk	34	1	nodes.len==0	true	refused	2	if nodes.len==0: step.phase=6
+measure.lsrk	37	1	phase==1	false	refused	2	else if phase==1:
+measure.lsrk	37	1	==	!=	refused	2	else if phase==1:
+measure.lsrk	37	1	phase==1	true	refused	3	else if phase==1:
+measure.lsrk	39	1	found.tag==0	true	refused	2	if found.tag==0:
+measure.lsrk	40	1	==	!=	refused	2	if found.payload==nodes.len: step.phase=2
+measure.lsrk	44	1	==	!=	refused	2	else if phase==3:
+measure.lsrk	44	1	phase==3	true	refused	2	else if phase==3:
+measure.lsrk	44	1	phase==3	false	refused	2	else if phase==3:
+measure.lsrk	45	1	==	!=	refused	2	if reply.response==0:
+measure.lsrk	45	1	reply.response==0	false	refused	4	if reply.response==0:
+measure.lsrk	50	1	==	!=	refused	2	else if phase==4 or phase==5:
+measure.lsrk	50	1	phase==4 or phase==5	false	refused	2	else if phase==4 or phase==5:
+measure.lsrk	51	1	and	or	refused	2	if phase==4 and reply.response==0 and ses_history_eq(a: dimension,b: b"baseline"):
+measure.lsrk	51	1	phase==4 and reply.response==0 and ses_history_eq(a: dimension,b: b"baseline")	false	refused	2	if phase==4 and reply.response==0 and ses_history_eq(a: dimension,b: b"baseline"):
+measure.lsrk	55	1	==	!=	refused	2	let code=ses_history_layout(edit values:,rank:,dimension:,frame: true,covered: phase==4 and reply.response!=0,x: f.x,y: f.y,width: f.width,height: f.height,baseline: phase==5 and reply.response==0,offset: reply.offset)
+measure.lsrk	55	1	!=	==	refused	2	let code=ses_history_layout(edit values:,rank:,dimension:,frame: true,covered: phase==4 and reply.response!=0,x: f.x,y: f.y,width: f.width,height: f.height,baseline: phase==5 and reply.response==0,offset: reply.offset)
+measure.lsrk	55	1	==	!=	refused	1	let code=ses_history_layout(edit values:,rank:,dimension:,frame: true,covered: phase==4 and reply.response!=0,x: f.x,y: f.y,width: f.width,height: f.height,baseline: phase==5 and reply.response==0,offset: reply.offset)
+measure.lsrk	55	1	and	or	refused	2	let code=ses_history_layout(edit values:,rank:,dimension:,frame: true,covered: phase==4 and reply.response!=0,x: f.x,y: f.y,width: f.width,height: f.height,baseline: phase==5 and reply.response==0,offset: reply.offset)
+measure.lsrk	56	1	==	!=	refused	1	if code==0:
+measure.lsrk	56	1	code==0	true	refused	2	if code==0:
+measure.lsrk	59	1	step.rank==nodes.len	true	refused	1	if step.rank==nodes.len: step.phase=6
+measure.lsrk	59	1	step.rank==nodes.len	false	refused	2	if step.rank==nodes.len: step.phase=6
+measure.lsrk	62	1	!=	==	refused	2	else if phase!=7: return -1
+measure.lsrk	64	1	step.error==7	false	refused	3	if step.error==7:
+measure.lsrk	64	1	==	!=	refused	2	if step.error==7:
+measure.lsrk	64	1	step.error==7	true	refused	2	if step.error==7:
+measure.lsrk	66	1	step.error<1 or step.error>6	true	refused	2	if step.error<1 or step.error>6: return -1
+measure.lsrk	66	1	>	>=	refused	2	if step.error<1 or step.error>6: return -1

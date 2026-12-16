@@ -1,0 +1,155 @@
+// All node arguments here are internal offsets into the validated image.
+fn sc_kind(p: u32) -> u8:
+	return SC_ROM[p]
+
+fn sc_len(p: u32) -> u32:
+	if p==0: return 0
+	return SC_ROM.read_u32_le(p+1)
+
+fn sc_child(p,i: u32) -> u32:
+	if (sc_kind(p)!=91 and sc_kind(p)!=123) or i>=sc_len(p): return 0
+	let dir=SC_ROM.read_u32_le(p+5)
+	return SC_ROM.read_u32_le(dir+i*4)
+
+fn sc_is(p: u32, s: Slice[u8]) -> bool:
+	if p==0 or sc_len(p)!=s.len: return false
+	return sc_eq(a:SC_ROM.tail(p+5).take(s.len),b:s)
+
+fn sc_same(a,b: u32) -> bool:
+	if a==0 or b==0: return a==b
+	return sc_is(p:a,s:SC_ROM.tail(b+5).take(sc_len(b)))
+
+fn sc_field(p: u32, key: Slice[u8]) -> u32:
+	if sc_kind(p)!=123: return 0
+	let n=sc_len(p)/2
+	for i in 0..<n:
+		if sc_is(p:sc_child(p:,i:i*2),s:key): return sc_child(p:,i:i*2+1)
+	return 0
+
+fn sc_group(key: Slice[u8]) -> u32:
+	return sc_field(p:1,key:)
+
+fn sc_row(key: Slice[u8], i: u32) -> u32:
+	return sc_child(p:sc_group(key),i:)
+
+fn sc_bool(p: u32, key: Slice[u8]) -> bool:
+	return sc_kind(sc_field(p:,key:))==116
+
+fn sc_nat(p: u32) -> u32:
+	if p==0: return SC_NONE
+	let n=sc_len(p)
+	var v: u32=0
+	for i in 0..<n:
+		let c=SC_ROM[p+5+i]
+		if not sc_digit(c) or v>429496728: return SC_NONE
+		v=v*10+as_u32(c)-48
+	return v
+
+fn sc_output(p: u32, edit dst: Slice[u8]) -> u32:
+	if p==0: return SC_NONE
+	return sc_copy(edit dst:,pos:0,s:SC_ROM.tail(p+5).take(sc_len(p)))
+
+fn sc_locate(rows: u32, key: Slice[u8], col: u32) -> u32:
+	let n=sc_len(rows)
+	for i in 0..<n:
+		let row=sc_child(p:rows,i:)
+		var item=row
+		if col!=SC_NONE: item=sc_child(p:row,i:col)
+		if sc_is(p:item,s:key): return i
+	return SC_NONE
+
+fn sc_index(rows, key, col: u32) -> u32:
+	if key==0: return SC_NONE
+	return sc_locate(rows:,key:SC_ROM.tail(key+5).take(sc_len(key)),col:)
+
+fn sc_enum(name: Slice[u8]) -> u32:
+	return sc_field(p:sc_group(b"enums"),key:name)
+
+fn sc_values(name: Slice[u8]) -> u32:
+	return sc_field(p:sc_enum(name),key:b"values")
+
+fn sc_vocabulary(family: Slice[u8]) -> u32:
+	if sc_eq(a:family,b:b"NodeType"): return sc_group(b"nodeTypes")
+	if sc_eq(a:family,b:b"PropId"): return sc_group(b"props")
+	if sc_eq(a:family,b:b"OpCode"): return sc_group(b"opcodes")
+	if sc_eq(a:family,b:b"StyleId"): return sc_group(b"styles")
+	return sc_values(family)
+
+fn sc_row_id(row,i: u32) -> u32:
+	if row==0: return SC_NONE
+	if sc_kind(row)==34: return i
+	let id=sc_field(p:row,key:b"id")
+	if id==0: return sc_nat(sc_field(p:row,key:b"bit"))
+	return sc_nat(id)
+
+fn sc_spelling(row: u32) -> u32:
+	if row==0 or sc_kind(row)==34: return row
+	let name=sc_field(p:row,key:b"name")
+	if name!=0: return name
+	return sc_field(p:row,key:b"field")
+
+fn sc_by_id(rows,id: u32) -> u32:
+	let n=sc_len(rows)
+	if id<n:
+		let row=sc_child(p:rows,i:id)
+		if sc_row_id(row:,i:id)==id: return row
+	for i in 0..<n:
+		let row=sc_child(p:rows,i:)
+		if sc_row_id(row:,i:)==id: return row
+	return 0
+
+@export_abi
+fn sc_count(family: Slice[u8]) -> u32:
+	if not sc_utf8(family): return 0
+	return sc_len(sc_vocabulary(family))
+
+@export_abi
+fn sc_id(family: Slice[u8], i: u32) -> u32:
+	if not sc_utf8(family): return SC_NONE
+	return sc_row_id(row:sc_child(p:sc_vocabulary(family),i:),i:)
+
+@export_abi
+fn sc_wire(family: Slice[u8], id: u32) -> u32:
+	if not sc_utf8(family): return SC_NONE
+	if sc_eq(a:family,b:b"PropKind") and id<4: return id
+	if sc_by_id(rows:sc_vocabulary(family),id:)==0: return SC_NONE
+	return id
+
+@export_abi
+fn sc_name(family: Slice[u8], id: u32, edit dst: Slice[u8]) -> u32:
+	if not sc_utf8(family): return SC_NONE
+	let row=sc_by_id(rows:sc_vocabulary(family),id:)
+	return sc_output(p:sc_spelling(row),edit dst:)
+
+@export_abi
+fn sc_find(family,name: Slice[u8]) -> u32:
+	if not sc_utf8(family) or not sc_utf8(name): return SC_NONE
+	let rows=sc_vocabulary(family)
+	let n=sc_len(rows)
+	for i in 0..<n:
+		let row=sc_child(p:rows,i:)
+		if sc_is(p:sc_spelling(row),s:name): return sc_row_id(row:,i:)
+	return SC_NONE
+
+@export_abi
+fn sc_default(family: Slice[u8]) -> u32:
+	if not sc_utf8(family): return SC_NONE
+	let e=sc_enum(family)
+	return sc_index(rows:sc_field(p:e,key:b"values"),key:sc_field(p:e,key:b"default"),col:SC_NONE)
+
+@export_abi
+fn sc_pascal(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not sc_utf8(s): return SC_NONE
+	var upper=true
+	var n: u32=0
+	for i in 0..<s.len:
+		let c=s[i]
+		if sc_space(c) or c==45 or c==95:
+			upper=true
+			continue
+		if n==dst.len: return SC_SHORT
+		dst[n]=c
+		if upper and c>=97 and c<=122: dst[n]=c-32
+		n+=1
+		upper=false
+	return n

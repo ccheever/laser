@@ -1,0 +1,75 @@
+// The first expression failed. The survivor is renamed ~0 and keeps
+// its exact source value. Diagnostic order and repeated lines do not
+// affect the order of the surviving expressions.
+fn cl_dr_test_preview(mode: u32) -> bool:
+  var grammar: FixedArray[u8,128]=fixed_new()
+  var source: FixedArray[u8,192]=fixed_new()
+  var rows: FixedArray[u8,256]=fixed_new()
+  var reply: FixedArray[u8,96]=fixed_new()
+  var ends: FixedArray[u32,2]=fixed_new()
+  var lines: FixedArray[u32,2]=fixed_new()
+  var said: FixedArray[u32,2]=fixed_new()
+  var keep: FixedArray[u32,2]=fixed_new()
+  var plan: FixedArray[u32,10]=fixed_new()
+  var errors: FixedArray[u32,8]=fixed_new()
+  ends[0]=3
+  ends[1]=6
+  errors[0]=1073741824
+  errors[1]=1
+  errors[2]=1
+  errors[3]=3
+  errors[4]=1073741824
+  errors[5]=2
+  errors[6]=4
+  errors[7]=6
+  var count: u32=2
+  var limit: u32=6
+  var cap: u32=96
+  var size: u32=128
+  var shape: u32=256
+  var num: u32=10
+  var width: u32=192
+  if mode==0:
+    count=0
+    limit=0
+  if mode==2: errors[4]=3
+  if mode==3: errors[4]=1073741825
+  if mode==4: errors[4]=1073741826
+  if mode==5: errors[6]=2
+  if mode==6: errors[7]=7
+  if mode==7: ends[1]=2
+  if mode==8: ends[1]=7
+  if mode==9: ends[1]=5
+  if mode==10: cap=69
+  if mode==11: size=57
+  if mode==12: shape=142
+  if mode==13: num=4
+  if mode==14: width=105
+  if mode==15: errors[7]=5
+  if mode==16: errors[3]=0
+  // Check the cut between successive writers on a short loan. The
+  // earlier writer must finish its header before the next one refuses.
+  reply[4]=42
+  if mode==17: cap=24
+  if mode==18: width=4
+  if mode==19: shape=4
+  let messages=b"e!!w!!"
+  let n=cl_rows_preview(generation: 5,name: b"t",text: b"bad2px",strict: b"\x00\x01",ends: ends.as_slice(),diagnostics: messages.take(limit),errors: errors.as_slice().take(count*4),edit grammar: grammar.as_mut_slice().take_mut(size),edit source: source.as_mut_slice().take_mut(width),edit rows: rows.as_mut_slice().take_mut(shape),edit reply: reply.as_mut_slice().take_mut(cap),edit lines: lines.as_mut_slice(),edit said: said.as_mut_slice(),edit keep: keep.as_mut_slice(),edit plan: plan.as_mut_slice().take_mut(num))
+  if mode==2: return n==CL_NONE-1
+  if mode==3: return n==0 and said[0]==1
+  if mode==17: return n==CL_NONE and reply[4]==0
+  if mode==18: return n==CL_NONE and grammar[0]==21 and source[0]==0
+  if mode==19: return n==CL_NONE and source[4]==49 and rows[4]==0
+  if mode>=4: return n==CL_NONE
+  if plan[0]!=1073741824 or plan[2]-plan[1]!=2 or plan[4]-plan[3]!=3: return false
+  if not rows.as_slice().eq_at(plan[1],b"~0"): return false
+  if mode==0:
+    if n!=2 or keep[0]!=0 or keep[1]!=1 or plan[5]!=1073741825: return false
+    return rows.as_slice().eq_at(plan[6],b"~1") and rows.as_slice().eq_at(plan[3],b"bad") and rows.as_slice().eq_at(plan[8],b"2px")
+  return n==1 and keep[0]==1 and rows.as_slice().eq_at(plan[3],b"2px")
+
+@export_abi
+pub fn test_cl_design_rows_preview() -> bool:
+  for i in 0..<20:
+    if not cl_dr_test_preview(mode: i): return false
+  return true

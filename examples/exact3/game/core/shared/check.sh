@@ -8,6 +8,16 @@ cp "$here/"*.lsrk .
 cp "$here/../motion/sampling.lsrk" .
 python3 "$here/../oracle/base/shape.py" "$here/.."
 python3 "$here/../oracle/base/wire_provider.py" "$here/.."
+python3 "$here/../oracle/base/save_provider.py" "$here/.."
+python3 "$here/../oracle/base/recording_provider.py" "$here/.."
+python3 "$here/../oracle/base/loadhook_provider.py" "$here/.."
+python3 "$here/../oracle/base/seal_provider.py" "$here/.."
+python3 "$here/../oracle/base/breaks_provider.py" "$here/.."
+python3 "$here/../oracle/base/mail_provider.py" "$here/.."
+python3 "$here/../oracle/base/anchors_provider.py" "$here/.."
+python3 "$here/../oracle/base/maker_provider.py" "$here/.."
+python3 "$here/../oracle/base/projection_provider.py" "$here/.."
+python3 "$here/../oracle/shared_sweep.py" "$out"
 for driver in *_test.lsrk; do
     name=${driver%_test.lsrk}
     if ! "$LASER" test "$driver" --target=native64 --json > "$name.tests.json"; then

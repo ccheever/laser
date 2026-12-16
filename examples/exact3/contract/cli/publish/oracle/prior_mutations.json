@@ -99,5 +99,27 @@
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "source_commit": "9c76b6f606",
     "sha256": "6d6bfa3196965eaa23def11304d8028e0962087a0e96165352eeb0b0887f359f"
+  },
+  "publish_seams": {
+    "name": "audit_publish_seams",
+    "command": "kmutate publish_seams.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/seams.py' --jobs 2 --out $WORK/publish_seams.tsv",
+    "exit": 1,
+    "cwd": "$GROUP",
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      {
+        "line": "136",
+        "was": "!=",
+        "became": "==",
+        "result": "SURVIVED",
+        "source": "if not cli_map_create(edit maps:,sites: fields[0],sources: fields[1],snapshot: fields[2],graph: fields[3],streams: fields[4],collection: fields[5],widgets: fields[6],activities: fields[7],watch: fields[8],notfound: fields[9]!=0): return 99",
+        "equivalent": "Only wrote_notfound in the call-local map changes. cli_map_find reads sites and graph_base, then cli_declarations_begin reads only snapshot_input. Neither the map nor that flag escapes. This holds for all declaration stages, including omission and producer errors."
+      }
+    ],
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source_commit": "c2a4af5552",
+    "sha256": "e2eadcfbc953a7f76d38fb58ea67339d99c1930854a0f250365436d119df26ce",
+    "test_sha256": "47208d2edae05254371d5886bac279b2fcf90f419a13e14f38b30a87b4cd331a"
   }
 }

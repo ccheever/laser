@@ -59,3 +59,13 @@ pub fn test_cl_design_short_buffers() -> bool:
   var kept: FixedArray[u32,1]=fixed_new()
   if cl_theme_fold(strict: b"x", lines: line.as_slice(), edit said: said.as_mut_slice().take_mut(0), edit kept: kept.as_mut_slice())!=0xffffffffffffffff: return false
   return cl_theme_synthetic(i: 10, edit text: d.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_cl_design_package_wrap() -> bool:
+  if cl_theme_banded(band: 3839,line: 1048575,checked: true)!=4294967295: return false
+  if cl_theme_banded(band: 3839,line: 1048576,checked: true)!=4294967297: return false
+  if cl_theme_banded(band: 3840,line: 0,checked: true)!=4294967297: return false
+  if cl_theme_banded(band: 4095,line: 1,checked: true)!=4294967297: return false
+  if cl_theme_banded(band: 4096,line: 0,checked: true)!=4294967296: return false
+  if cl_theme_banded(band: 3840,line: 0,checked: false)!=0: return false
+  if cl_theme_banded(band: 4096,line: 1,checked: false)!=268435457: return false
+  return cl_theme_banded(band: 4294967295,line: 4294967295,checked: false)==267386879

@@ -28,23 +28,23 @@ registry::Boundary	callback	game/core/src/registry.rs,game/core/src/save.rs,game
 present::Scopes proof snapshot	object	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs	3212	published
 game_core::LookChange	payload	game/render-core/src/producer.rs,game/render-core/src/producer/sync.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs,game/render-core/src/rows.rs	3137	published
 registry::Capability::save / load	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/tests/edges.rs	3023	published
-registry::ColumnEntry.kind	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/tests/data.rs,game/core/tests/dense.rs	2971	open
-save::Parsed typed provider	object	game/core/src/save.rs,game/core/src/save/adopt.rs,game/core/tests/data.rs,game/core/tests/dense.rs,game/core/tests/edges.rs	2970	open
-looks::Projection	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/publish.rs	2917	open
+registry::ColumnEntry.kind	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/tests/data.rs,game/core/tests/dense.rs	2971	published
+save::Parsed typed provider	object	game/core/src/save.rs,game/core/src/save/adopt.rs,game/core/tests/data.rs,game/core/tests/dense.rs,game/core/tests/edges.rs	2970	published
+looks::Projection	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/publish.rs	2917	published
 game/store::Fetch / Query / Holds	object	game/core/src/engine.rs,game/core/src/present/driver.rs,game/core/src/world.rs,game/core/tests/dense.rs,game/core/tests/dense/twins.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	2799	published
-content::sealed roots	payload	game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs	2790	open
-registry::ResourceEntry.decode	callback	game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/tests/data.rs	2765	open
-save::migration::LoadHook	callback	game/core/src/save.rs,game/core/src/save/migration.rs,game/core/src/sim.rs	2741	open
-resources::AnyResource::clone_rc / encode	callback	game/core/src/checkpoints.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/tests/edges.rs	2701	open
-registry::ResourceEntry.shape / about	callback	game/core/src/authoring.rs,game/core/src/registry.rs,game/core/src/save/migration.rs	2623	open
-read::Dependencies / Recorder	storage	game/core/src/look_read.rs,game/core/src/present/driver.rs,game/core/src/present/scopes.rs,game/core/src/tests/present_prepare.rs,game/core/tests/declarations.rs,game/core/tests/present_fixes.rs	2589	open
-look_rows::Held / LookRows	payload	game/core/src/look_read.rs,game/core/src/look_rows.rs,game/core/src/present.rs,game/core/src/sim/presentation.rs,game/core/src/view.rs	2587	open
-content::Make	callback	game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs	2497	open
-input::contacts::Anchors	storage	game/core/src/input.rs,game/core/src/input/contacts.rs,game/core/src/save.rs	2318	open
-input::Input held and edge vectors	storage	game/core/src/input.rs,game/core/tests/edges.rs	2231	open
+content::sealed roots	payload	game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs	2790	published
+registry::ResourceEntry.decode	callback	game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/tests/data.rs	2765	published
+save::migration::LoadHook	callback	game/core/src/save.rs,game/core/src/save/migration.rs,game/core/src/sim.rs	2741	published
+resources::AnyResource::clone_rc / encode	callback	game/core/src/checkpoints.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/tests/edges.rs	2701	published
+registry::ResourceEntry.shape / about	callback	game/core/src/authoring.rs,game/core/src/registry.rs,game/core/src/save/migration.rs	2623	published
+read::Dependencies / Recorder	storage	game/core/src/look_read.rs,game/core/src/present/driver.rs,game/core/src/present/scopes.rs,game/core/src/tests/present_prepare.rs,game/core/tests/declarations.rs,game/core/tests/present_fixes.rs	2589	published
+look_rows::Held / LookRows	payload	game/core/src/look_read.rs,game/core/src/look_rows.rs,game/core/src/present.rs,game/core/src/sim/presentation.rs,game/core/src/view.rs	2587	published
+content::Make	callback	game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs	2497	published
+input::contacts::Anchors	storage	game/core/src/input.rs,game/core/src/input/contacts.rs,game/core/src/save.rs	2318	published
+input::Input held and edge vectors	storage	game/core/src/input.rs,game/core/tests/edges.rs	2231	published
 game/store::Marks / ChangedPages	storage	game/core/src/engine.rs,game/core/src/present/targets.rs,game/core/tests/dense.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	2222	published
-outbox::Message / Cue backing	storage	game/core/src/outbox.rs,game/core/src/sim.rs,game/core/tests/edges.rs	2176	open
-present::PendingBreaks	storage	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs	2085	open
+outbox::Message / Cue backing	storage	game/core/src/outbox.rs,game/core/src/sim.rs,game/core/tests/edges.rs	2176	published
+present::PendingBreaks	storage	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs	2085	published
 present::Run declaration index	map	game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/scope_turns.rs,game/core/tests/present_fixes.rs	2082	open
 present::Wake	callback	game/core/src/present.rs,game/core/src/present/scopes.rs,game/core/src/present/targets.rs,game/core/tests/gather.rs	2082	open
 game/store::Work / PresentWork	object	game/core/src/present.rs,game/core/src/present/targets.rs,game/core/src/tests/present_table.rs,game/core/tests/cow_paging_020.rs,game/core/tests/gather.rs	2034	published

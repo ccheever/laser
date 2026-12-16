@@ -3,7 +3,7 @@
         url: &str,
         surface: TerminalSurfaceSample,
     ) -> Result<Vec<Option<Value>>, String> {
-        let carry = match k::ce_open_terminal_with_surface(false, self.session.is_some()).unwrap() {
+        let carry = match k::ce_open_terminal_with_surface(false, self.is_open()).unwrap() {
             2 => TerminalCarry {
                 old_plan: self.plan.clone(),
                 root_slots: vec![],
@@ -22,7 +22,7 @@
         loop {
             step = k::ce_refresh_terminal_sources(
                 step,
-                self.session.is_some(),
+                self.is_open(),
                 response.is_ok(),
                 matches!(response, Ok(true)),
             )
@@ -54,7 +54,7 @@
         surface: TerminalSurfaceSample,
     ) -> Result<(Self, Vec<Option<Value>>, CarryReport), String> {
         let mut stage =
-            k::ce_origin_stage(next_id, self.session.is_some(), self.url.as_bytes()).unwrap();
+            k::ce_origin_stage(next_id, self.is_open(), self.url.as_bytes()).unwrap();
         let mut input = Some(new_plan);
         let mut slots: [Option<Self>; 2] = [None, None];
         let mut carry = None;
@@ -126,7 +126,7 @@
     }
 
     pub fn drain_terminal_live_tickets(&self) -> Vec<Ticket> {
-        if k::ce_drain_terminal_live_tickets(self.session.is_some()).unwrap() {
+        if k::ce_drain_terminal_live_tickets(self.is_open()).unwrap() {
             self.session.as_ref().unwrap().drain_live_tickets()
         } else {
             Vec::new()
@@ -147,16 +147,15 @@
         let mut writes = None;
         let mut step = 0;
         loop {
-            step = k::ce_origin_open_carry(
+            step = k::ce_origin_launch(
+                &mut self.shell,
                 step,
                 ROUTES,
                 self.plan.router.is_some(),
                 kind,
-                if step == 5 {
-                    entries.is_some()
-                } else {
-                    error.is_none()
-                },
+                entries.is_some(),
+                error.is_none(),
+                self.closed.is_some(),
             )
             .unwrap();
             match step {
@@ -169,7 +168,7 @@
                 4 => {
                     let inputs = self
                         .host
-                        .session_inputs(self.view.scene.session(), &self.window);
+                        .session_inputs(self.session(), &self.window);
                     match self.admitted.boot_terminal_with_carry(
                         inputs,
                         self.window.viewport,

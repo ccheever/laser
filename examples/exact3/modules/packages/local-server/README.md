@@ -3,9 +3,8 @@
 Experimental, partial port of exact-pkg-local-server. The K kernels run
 inside both the original local-server suite and its auth-session dependent.
 [Coverage](coverage.csv) limits each claim to the listed behavior.
-All five source files remain partial at rung 2. The five test files
-have rung 3 replay evidence. The integration controls exercise selected
-decisions in FFI and wake. Keep shipping Rust.
+The FFI and wake source files and all five replayed test files reach
+rung 3. Three source files remain partial at rung 2. Keep shipping Rust.
 
 K chooses admission, timing and retry policy, request interpretation,
 nonce consumption, refusal, queue and slot updates, teardown and wire
@@ -33,15 +32,15 @@ output with unknown cost. A reported failure has explicit cleanup steps.
 | serve_one_http, serve_one_http_with_timeout | accept, read, head, serve, response | K owns retries, deadlines, validation, one-shot responder request, field order and wire bytes |
 | bind_unix_socket, accept_one_unix_line | unix, line | K orders staging, modes, rename, cleanup and read/reply |
 | close_listener, destroy | session, close | K releases published slots and requests unlink |
-| LocalServerReducer, L1Reducer::initial_state, step | initial, reduce | K selects simulated port, id, overflow and reply tag. Rust applies Json patches and builds typed effects |
+| LocalServerReducer, L1Reducer::initial_state, step | initial, reduce, patch | K selects simulated port, id, overflow and reply tag and writes the map key and origin. Rust applies Json patches and builds typed effects |
 | callback::MAX_HTTP_REQUEST_BYTES, CONNECTION_DEADLINE, MAX_REDIRECT_URI_BYTES | limits | K read, response and redirect budgets |
-| callback::OAuthCallbackHit (path, code, state, error, params), DuplicateQueryKey, parse_query_params | query, evaluate, capture | K decodes, detects duplicates, compares nonce and selects fields |
+| callback::OAuthCallbackHit (path, code, state, error, params), DuplicateQueryKey, parse_query_params | rule, callback_params, query, evaluate, capture | K decodes, detects duplicates, compares nonce and selects fields |
 | callback::validate_redirect, validate_callback_path, host_is_loopback | path, authority, callback_text | K checks syntax and byte limits before admission |
 | callback::ReadHeadError (TooLarge, Malformed, TimedOut, Shutdown), read_request_head | read | K tracks head and decides retry, timeout, cancellation |
 | callback::LoopbackOAuthServer::bind, local_addr, redirect_uri, await_callback, accept_wakeups, shutdown, Drop | bind, worker, origin, redirect, stop | K owns capture and teardown sequence, host lends thread, atomics, channel, clock and stream |
 | server reexports LoopbackOAuthServer, OAuthCallbackHit and three callback constants | same as callback | same owners |
 | server::HostReply (Done, Pending), LocalServerNativeHost (Default), new_real, is_destroyed, active_listener_count, queued_call_count | native, lookup | K owns host flags, id tables and publication, door owns leases |
-| bind_loopback, close_listener, bind_oauth_callback, await_oauth_callback | preflight, packet, operation, field, admit, execute, closed, await | K orders validation, admission, delivery and rollback |
+| bind_loopback, close_listener, bind_oauth_callback, await_oauth_callback | preflight, packet, operation, field, admit, execute, closed, await, door_error | K orders validation, admission, delivery and rollback |
 | take_resumed, resume, destroy, run_canonical_scenario | table, resume, destroy, scenario | K consumes woken ids in FIFO order and tears down sessions before door |
 | ffi::ExactLocalServerStatus (Ok, NullHandle, NonLoopbackHost, BindFailed, UnknownListener, NullRecord), ExactListenerRecord (listener_id, port, family), ExactLocalServerHandle | ffi, guard, publish, family, session | K validates, selects poison recovery and publishes the record, ABI owns pointer and mutex |
 | exact_local_server_session_create, exact_local_server_bind_loopback, exact_local_server_close_listener, exact_local_server_session_destroy | ffi, session | K selects effects, host handles raw pointers and nulls slot |
@@ -54,7 +53,8 @@ output with unknown cost. A reported failure has explicit cleanup steps.
 The session and native host have separate two-word state blocks for
 destruction and the last id. A slot table holds a count and u64 ids, with
 opaque Rust values in the same order. The worker has its own phase and
-capture bit. A successful callback send consumes the nonce even if the
+capture bit. K packs the path and expected nonce in one buffer, with
+the port and byte offset of the nonce in two u32 words. A successful callback send consumes the nonce even if the
 response write subsequently fails. Shutdown interrupts a published stream
 and uses an already-open wake descriptor before join.
 
@@ -118,8 +118,7 @@ Host information, test paths and thread scheduling can differ.
   tests must fail after that change. The runner also requires a completed
   binding call for every expected entry across the local tests. It lists
   unobserved entries in the evidence. The generic header check is called
-  inside K and directly by the generator. Door refusal text has private checks
-  only. The control binary exercises the unsupported fallback on Unix
+  inside K and directly by the generator. The door refusal helper also runs inside K. The control binary exercises the unsupported fallback on Unix
   under another function name. Live Windows and unsupported hosts remain
   untested.
   A separate example compares the two reducer overflow panics, nearby
@@ -135,7 +134,10 @@ Host information, test paths and thread scheduling can differ.
   the substitution. A separate binary tests 47 individual changes to K
   results across all 15 FFI and wake bindings, including the indirect
   session lookup. Every named test must pass first, reach the changed
-  result and then fail. See [the audit response](AUDIT-RESPONSE.md).
+  result and then fail. A second set of tests replays each dynamic
+  decision on the recorded paths through those adapters. Every substitution
+  must reach the same prefix and break the case. The unmodified path must
+  match the committed event list. See [the audit response](AUDIT-RESPONSE.md).
 * `./check.sh build` needs no Rust source. `./check.sh replay` checks the
   committed vectors and private tests. `./check.sh probe` runs them on Wasm.
 * `./check.sh scan` samples each implementation file using only the tests
@@ -148,8 +150,11 @@ Host information, test paths and thread scheduling can differ.
   It verifies the archived sweep in oracle/scan.json against the joined
   K digest, every local K file, vectors, replay tests, mutation driver,
   Wasm runner, report and exception ledger. It checks each selected
-  program hash and refusal count. The sweep retains its own compiler pin
-  and executable digest. Use the default command for fresh sampling.
+  program hash and refusal count. Each file retains its own compiler pin
+  and executable digest. Reuse verifies the 13 original programs against
+  the original joined source and tests, then checks the new projection
+  program against the extended source and tests. Use the default command
+  for fresh sampling.
 * `./check.sh bench` measures a fixed mixed Host corpus. The rule is
   alternating elapsed times per call with process peak RSS. The output directory receives baseline.json.
 
@@ -174,15 +179,15 @@ also have distinct counts under `wake_arguments`.
 
 ## Physical source lines
 
-The local implementation has 1,070 K lines. Unchanged vendor files add
-11,319 K lines. Scaffolding is excluded from coverage.
+The local implementation has 1,132 K lines. Unchanged vendor files add
+11,378 K lines. Scaffolding is excluded from coverage.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust adapter in oracle/adapter | 1,933 |
-| Rust oracle, generator, traces, controls and benchmark | 1,301 |
-| K comparison and private tests | 573 |
-| Python drivers, including integration | 794 |
+| Rust adapter in oracle/adapter | 1,901 |
+| Rust oracle, generator, traces, controls and benchmark | 1,596 |
+| K comparison and private tests | 630 |
+| Python drivers, including integration | 883 |
 | JavaScript Wasm runner | 11 |
 | check.sh | 12 |
 

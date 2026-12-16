@@ -1,5 +1,9 @@
 """R9: the check fails when the adapter skips K.
 
+Faults S1 to S7 skip K and dispatch.rs refuses them. Bypasses P1 and P2
+enter K and then answer from Rust: dispatch.rs accepts them, and
+oracle/poison.py, which changes each entry's K answer in turn, refuses them.
+
 Each fault below replaces one adapter body in the scratch overlay with an
 early return or with the Rust answer, rebuilds the overlay crate, and
 requires dispatch.rs (every public method must enter its own K symbol) to
@@ -29,6 +33,16 @@ FAULTS = [
     ('S5', 'catalogue.rs', '        self.lookup(e, 2, frame.into())\n', '        let _ = (e, frame); None\n'),
     ('S6', 'record.rs', '        k::ga_samples(self.data, true).unwrap()\n', '        (self.data.len() as u32 - 16) / 2\n'),
     ('S7', 'facts.rs', '        self.get(p.0, SIZE)\n', '        let _ = p; [0, 0]\n'),
+]
+
+
+# Bypasses that enter K and then answer from Rust. dispatch.rs accepts
+# them (each enters its K symbol); oracle/poison.py must refuse each.
+BYPASSES = [
+    ('P1', 'record.rs', 'SoundRecord::is_empty', '        k::ga_sound_empty(self.data).unwrap()\n',
+     '        let _ = k::ga_sound_empty(self.data).unwrap();\n        self.data.len() == 16\n'),
+    ('P2', 'record.rs', 'SoundRecord::frames', '        k::ga_samples(self.data, true).unwrap()\n',
+     '        let _ = k::ga_samples(self.data, true).unwrap();\n        (self.data.len() as u32 - 16) / 2 / self.channels\n'),
 ]
 
 
@@ -63,11 +77,29 @@ for name, rel, old, new in FAULTS:
         print(name, rel, 'refused:', reason)
     finally:
         path.write_text(original)
+for name, rel, label, old, new in BYPASSES:
+    path = src / rel
+    original = path.read_text()
+    assert original.count(old) == 1, f'{name}: {old!r} occurs {original.count(old)} times in {rel}'
+    try:
+        path.write_text(original.replace(old, new))
+        build()
+        subprocess.run([str(scratch / 'dispatch')], env=env, stdout=subprocess.DEVNULL, check=True)
+        subprocess.run(['python3', str(here / 'poison.py'), name], env=env, stdout=subprocess.DEVNULL, check=True)
+        same = json.loads((scratch / f'poison-{name}.json').read_text())['accepted']
+        refused = any(e['label'] == label and e['reason'] is None for e in same)
+        if not refused:
+            raise SystemExit(f'bypass {name} in {rel} was accepted by oracle/poison.py')
+        results.append({'fault': name, 'file': rel, 'refused': True,
+                        'reason': f'oracle/poison.py: {label} unchanged when its K answer changes'})
+        print(name, rel, 'refused by oracle/poison.py:', label)
+    finally:
+        path.write_text(original)
 build()
 clean = subprocess.run([str(scratch / 'dispatch')], env=env, stdout=subprocess.PIPE, text=True, check=True).stdout
 assert clean == (scratch / 'dispatch.log').read_text(), 'restored overlay differs from the first dispatch run'
 methods = int(re.search(r'dispatch_methods=(\d+)', clean)[1])
-summary = {'methods_checked': methods, 'skip_total': len(FAULTS),
+summary = {'methods_checked': methods, 'skip_total': len(FAULTS) + len(BYPASSES),
            'skip_refused': sum(r['refused'] for r in results), 'faults': results}
 (scratch / 'dispatch.json').write_text(json.dumps(summary, indent=2) + '\n')
 print(f"Dispatch verified: {methods} methods, {summary['skip_refused']}/{summary['skip_total']} skip faults refused")

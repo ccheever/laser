@@ -1,7 +1,7 @@
-lib.rs::distance_m	ct_distance
-lib.rs::train_progress	ct_progress_of	fn fields(v: &Value) -> Option<&[Value]> { match v {Value::List(items) | Value::Record(items) => Some(items), _ => None} } return fields(board)?.iter().find_map(|d|{let Value::Number(at)=fields(d)?.get(4)? else {return None}; (*at>=now).then(||1.0-(((*at-now)/60000.0).max(0.0)/20.0).min(1.0))});
-lib.rs::draw	ct_draw
-lib.rs::app_id	ct_metadata	return "com.exact.caltrain";
-lib.rs::canvas_surfaces	ct_metadata
-lib.rs::query	ct_query
-lib.rs::draw_2d	ct_draw
+lib.rs::distance_m	ct_distance	return rust_original::distance_m(a, b);
+lib.rs::train_progress	ct_progress_of	return rust_original::map::train_progress(board, now);
+lib.rs::draw	ct_draw	return rust_original::map::draw(args, ctx, frame);
+lib.rs::app_id	ct_metadata	{ static ORIGINAL: rust_original::Caltrain = rust_original::Caltrain; return ORIGINAL.app_id(); }
+lib.rs::canvas_surfaces	ct_metadata	return rust_original::Caltrain.canvas_surfaces();
+lib.rs::query	ct_query	return rust_original::Caltrain.query(src, args);	src.to_string()
+lib.rs::draw_2d	ct_draw	return rust_original::Caltrain.draw_2d(surface, args, ctx, frame);	surface.to_string()

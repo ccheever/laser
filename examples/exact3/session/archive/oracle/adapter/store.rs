@@ -474,6 +474,62 @@ struct Io {
     segments: [Vec<u8>; 2],
 }
 
+// Keep each ABI transfer within u32. K selects the last complete
+// record and returns absolute byte offsets for the published rows.
+pub(super) fn grow(size: usize) -> usize {
+    size.saturating_mul(2).min(u32::MAX as usize)
+}
+
+fn read_rows(data: &[u8], rows: &mut [u64]) -> bool {
+    const WINDOW: usize = 65536;
+    let mut at = 0;
+    let mut written = 0;
+    let mut width = WINDOW;
+    let mut words = vec![0; 512];
+    let mut text = vec![0; 512];
+    let mut scratch = vec![0; 512];
+    loop {
+        let n = width.min(data.len() - at);
+        let mut used = [n as u32];
+        let rc = if data.len() <= WINDOW {
+            k::ses_archive_segment(data, rows, &mut words, &mut text, &mut scratch)
+        } else {
+            k::ses_archive_window(
+                &data[at..at + n],
+                at as u64,
+                at + n == data.len(),
+                &mut rows[written..],
+                &mut words,
+                &mut text,
+                &mut scratch,
+                &mut used,
+            )
+        }
+        .unwrap();
+        match rc {
+            -3 if width < u32::MAX as usize => width = grow(width),
+            -1 if words.len() < u32::MAX as usize => {
+                let size = grow(words.len());
+                words.resize(size, 0);
+                text.resize(size, 0);
+                scratch.resize(size, 0);
+            }
+            x if x >= 0 => {
+                written += x as usize;
+                at += used[0] as usize;
+                if at == data.len() {
+                    return written == rows.len();
+                }
+                if used[0] == 0 {
+                    return false;
+                }
+                width = WINDOW;
+            }
+            _ => return false,
+        }
+    }
+}
+
 fn drive(s: &mut Resident, existing: Option<&Directory>, mut op: u32, line: &[u8]) -> Io {
     let mut io = Io::default();
     let mut path = PathBuf::new();
@@ -575,23 +631,12 @@ fn drive(s: &mut Resident, existing: Option<&Directory>, mut op: u32, line: &[u8
                 match fd.as_ref().unwrap().take(r[6]).read_to_end(data) {
                     Ok(n) => {
                         count = n as u64;
-                        rows.resize(view(s)[3 + index] as usize * 5, 0);
-                        let mut size = 512;
-                        loop {
-                            let rc = k::ses_archive_segment(
-                                data,
-                                &mut rows,
-                                &mut vec![0; size],
-                                &mut vec![0; size],
-                                &mut vec![0; size],
-                            )
-                            .unwrap();
-                            if rc == -1 {
-                                size *= 2;
-                                continue;
-                            }
-                            status = u32::from(rc < 0);
-                            break;
+                        let expected = view(s)[3 + index] as usize;
+                        if expected > u32::MAX as usize / 5 {
+                            status = 1;
+                        } else {
+                            rows.resize(expected * 5, 0);
+                            status = u32::from(!read_rows(data, &mut rows));
                         }
                     }
                     Err(_) => status = 1,

@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/ring/fixture/src/lib.rs,300,src,complete,2,case.lsrk indexed.lsrk session.lsrk,K frame construction and validation transactions. Rust lends physical storage and projects frames. Eight isolated Metal tests pass. Full Metal build needs shader tools

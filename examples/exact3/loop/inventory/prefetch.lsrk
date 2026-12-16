@@ -1,0 +1,44 @@
+// Each input contributes two packed spans and a ready bit. Deduplicate
+// by fingerprint only among missing objects, in first occurrence order.
+// The extra empty slot terminates probing even under a full collision.
+@export_abi
+pub fn lo_inventory_pending(data: Slice[u8], items: Slice[u64], edit slots: Slice[u32], edit indices: Slice[u32], edit names: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=items.len/3
+	let invalid: u64=0xffffffffffffffff
+	if items.len%3!=0 or slots.len<=n or indices.len<n: return invalid
+	for i in 0..<slots.len:
+		slots[i]=0
+	var count: u32=0
+	var pos: u64=0
+	for i in 0..<n:
+		let key=items[3*i]
+		let oid=items[3*i+1]
+		if not lo_inventory_fits(span:key,size:data.len) or not lo_inventory_fits(span:oid,size:data.len): return invalid
+		if items[3*i+2]>1: return invalid
+		if items[3*i+2]!=0: continue
+		let fingerprint=data.tail(as_u32(key>>32)).take(as_u32(key))
+		let id=data.tail(as_u32(oid>>32)).take(as_u32(oid))
+		if base_validate(fingerprint)!=as_u64(fingerprint.len) or base_validate(id)!=as_u64(id.len): return invalid
+		var h: u32=0
+		for j in 0..<fingerprint.len:
+			h=(h*%33)+%as_u32(fingerprint[j])
+		var slot=h%slots.len
+		while slots[slot]!=0:
+			let found=items[3*(slots[slot]-1)]
+			if as_u32(found)==fingerprint.len and data.eq_at(as_u32(found>>32),fingerprint): break
+			slot=(slot+1)%slots.len
+		if slots[slot]!=0: continue
+		slots[slot]=i+1
+		indices[count]=i
+		count+=1
+		if pos+as_u64(id.len)+1>as_u64(names.len): return invalid
+		pos=lo_inventory_put(edit dst:names,pos:,s:id)
+		names[as_u32(pos)]=10
+		pos+=1
+	return (as_u64(count)<<32)|pos
+
+@export_abi
+pub fn lo_inventory_batch_argv(edit args: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return lo_inventory_put(edit dst:args,pos:0,s:b"sh\x00-c\x00exec git cat-file --batch < \"$1\" > \"$2\"\x00gate-blobs")

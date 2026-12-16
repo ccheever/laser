@@ -1,0 +1,54 @@
+from "types.lsrk" import XtcSpan
+
+// Consume the ordered index from the walk or the marker decoder. A
+// failed projection leaves the output unpublished. A duplicate key may
+// have left unused rows in the input, so use only the published index.
+@export_abi
+pub fn xtc_cache_pack(keys: Slice[u8], rows: Slice[u64], order: Slice[u32], edit names: Slice[u8], edit stamps: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if order.len>stamps.len/8: return 0xffffffffffffffff
+	var p: u32=0
+	for i in 0..<order.len:
+		let slot=order[i]
+		if slot>=rows.len/10: return 0xffffffffffffffff
+		let r=slot*10
+		if rows[r]>as_u64(keys.len) or rows[r+1]>as_u64(keys.len)-rows[r]: return 0xffffffffffffffff
+		let key=XtcSpan(start: as_u32(rows[r]),length: as_u32(rows[r+1]))
+		if names.len-p<4 or key.length>names.len-p-4: return 0xffffffffffffffff
+		for j in 0..<4: names[p+j]=as_u8((key.length>>(8*j))&255)
+		p+=4
+		for j in 0..<key.length: names[p+j]=keys[key.start+j]
+		p+=key.length
+		for j in 0..<8: stamps[i*8+j]=rows[r+2+j]
+	return as_u64(p)
+
+// Project the sorted map for manifest validation. Keep the original
+// Complete unmodified. Output is [key bytes, pair words, present, mode].
+@export_abi
+pub fn xtc_cache_payload(edit keys: Slice[u8], edit pairs: Slice[u64], edit meta: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if meta.len!=4 or pairs.len%2!=0: return false
+	var p: u32=0
+	var cursor: u32=0
+	var count: u32=0
+	meta[2]=0
+	meta[3]=0
+	for i in 0..<pairs.len/2:
+		if keys.len-p<4: return false
+		var n: u32=0
+		for j in 0..<4: n=n|(as_u32(keys[p+j])<<(8*j))
+		if n>keys.len-p-4: return false
+		if n==13 and keys.eq_at(p+4,b"manifest.json"):
+			meta[2]=1
+			meta[3]=pairs[2*i+1]
+		else:
+			for j in 0..<n+4: keys[cursor+j]=keys[p+j]
+			cursor+=n+4
+			pairs[count]=pairs[2*i]
+			pairs[count+1]=pairs[2*i+1]
+			count+=2
+		p+=n+4
+	if p!=keys.len: return false
+	meta[0]=as_u64(cursor)
+	meta[1]=as_u64(count)
+	return true

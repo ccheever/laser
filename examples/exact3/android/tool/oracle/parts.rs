@@ -185,10 +185,10 @@ fn args_case(args: &[&str], save: bool) {
     }
     emit("args", args.concat().as_bytes(), body);
 }
-fn main() {
-    // A sparse zero-initialized allocation touches only the EOCD page.
-    #[cfg(target_pointer_width = "64")]
-    {
+// Inputs of 4 GiB or more. Sparse zero-initialized allocations touch only
+// the pages written; entry data is compared by address and length.
+#[cfg(target_pointer_width = "64")]
+fn wide_cases() {
         let mut large = vec![0u8; (1usize << 32) + 1];
         for len in [large.len(), large.len() - 1, large.len() - 2] {
             let data = &large[..len];
@@ -232,7 +232,142 @@ fn main() {
         }
         assert_eq!(signature(&wide, len), None);
         assert_eq!(adapted::signature(&wide, len), None);
+    
+    wide_boundaries();
+    wide_indices();
+    // Text one byte under the u32 slice limit: the attribute reader's span
+    // buffer starts small, so K answers as Rust does. The scan reads 4 GiB,
+    // so the edge-control binaries (which always set AT_SKIP) leave it out.
+    if std::env::var_os("AT_SKIP").is_none() {
+        let mut text = vec![0u8; u32::MAX as usize];
+        let tail = b"\nE: manifest\n  A: http://schemas.android.com/apk/res/android:x=1\n";
+        let at = text.len() - tail.len();
+        text[at..].copy_from_slice(tail);
+        let tree = std::str::from_utf8(&text).unwrap();
+        for (element, name) in [("E: manifest", "x"), ("E: application", "x")] {
+            assert_eq!(adapted::attribute(tree, element, name), attribute(tree, element, name), "{element}");
+        }
+        assert_eq!(attribute(tree, "E: manifest", "x"), Some(vec!["1"]));
     }
+}
+
+// The signed fixture relocated so its central directory starts at `at`.
+#[cfg(target_pointer_width = "64")]
+fn relocated(at: usize) -> Vec<u8> {
+    let original = fixtures::archive(0, 16384, true);
+    let (_, cd, _) = directory(&original).unwrap();
+    let block = signature(&original, cd).unwrap();
+    let mut large = vec![0u8; at + (original.len() - cd)];
+    large[..cd - block].copy_from_slice(&original[..cd - block]);
+    large[at - block..].copy_from_slice(&original[cd - block..]);
+    let off = large.len() - 6;
+    large[off..off + 4].copy_from_slice(&(at as u32).to_le_bytes());
+    large
+}
+
+// The ZIP32 limits of the footer: the directory at the last ZIP32 offset and
+// near it, the footer exactly at 2^32 and next to it, and offset and size both
+// u32::MAX. Every valid APK here is longer than 2^32 + 22 bytes or ends at it.
+#[cfg(target_pointer_width = "64")]
+fn wide_boundaries() {
+    let original = fixtures::archive(0, 16384, true);
+    let (end, cd, _) = directory(&original).unwrap();
+    let size = end - cd;
+    let limit = u32::MAX as usize;
+    for at in [limit, limit - 1, limit - 300, (1 << 32) - size, (1 << 32) - size - 1, (1 << 32) - size + 1] {
+        let apk = relocated(at);
+        let expected = measure(&apk, Product::Hello, false);
+        assert!(expected.is_ok(), "{at} {expected:?}");
+        assert_eq!(adapted::measure(&apk, Product::Hello, false), expected, "{at}");
+        assert_eq!(adapted::directory_in_range(&apk, 3, 6), directory(&apk), "{at}");
+        // One byte more or less in the footer's directory size.
+        let mut apk = apk;
+        let field = apk.len() - 22 + 12;
+        for delta in [1u32, u32::MAX] {
+            let old = u32::from_le_bytes(apk[field..field + 4].try_into().unwrap());
+            apk[field..field + 4].copy_from_slice(&old.wrapping_add(delta).to_le_bytes());
+            assert_eq!(adapted::directory_in_range(&apk, 3, 6), directory(&apk), "{at} {delta}");
+            assert_eq!(adapted::measure(&apk, Product::Hello, false), measure(&apk, Product::Hello, false), "{at} {delta}");
+            apk[field..field + 4].copy_from_slice(&old.to_le_bytes());
+        }
+    }
+    // Offset and size both u32::MAX: the footer ends 2^33 - 2 bytes in.
+    let end = (1usize << 33) - 2;
+    let mut both = vec![0u8; end + 22];
+    both[end..end + 8].copy_from_slice(b"PK\x05\x06\0\0\0\0");
+    both[end + 8..end + 12].copy_from_slice(&[3, 0, 3, 0]);
+    both[end + 12..end + 20].copy_from_slice(&[0xff; 8]);
+    let expected = directory_in_range(&both, 3, 6);
+    assert_eq!(expected, Some((end, u32::MAX as usize, 3)));
+    assert_eq!(adapted::directory_in_range(&both, 3, 6), expected);
+    assert_eq!(adapted::measure(&both, Product::Hello, false), measure(&both, Product::Hello, false));
+    // The same footer one byte later than offset plus size.
+    assert_eq!(adapted::directory_in_range(&both[1..], 3, 6), directory_in_range(&both[1..], 3, 6));
+}
+
+// signature and entry with a directory or payload end of 2^32 or more.
+#[cfg(target_pointer_width = "64")]
+fn wide_indices() {
+    fn fields((e, k): (Entry<'_>, usize)) -> (&str, u16, usize, usize, usize, usize) {
+        (e.name, e.method, e.uncompressed_len, e.data.as_ptr() as usize, e.data.len(), k)
+    }
+    let top = (1usize << 32) + 64;
+    let mut buf = vec![0u8; top];
+    for j in [(1usize << 32) - 1, 1 << 32, (1 << 32) + 1, (1 << 32) + 40] {
+        for (n, head) in [(24u64, 24u64), (24, 25), (1 << 31, 1 << 31), (j as u64 - 8, j as u64 - 8), (j as u64 - 7, 0)] {
+            buf[j - 24..j - 16].copy_from_slice(&n.to_le_bytes());
+            buf[j - 16..j].copy_from_slice(b"APK Sig Block 42");
+            if let Some(start) = j.checked_sub(n as usize + 8) {
+                buf[start..start + 8].copy_from_slice(&head.to_le_bytes());
+            }
+            assert_eq!(adapted::signature(&buf, j), signature(&buf, j), "{j} {n} {head}");
+            if let Some(start) = j.checked_sub(n as usize + 8) {
+                buf[start..start + 8].fill(0);
+            }
+        }
+        buf[j - 24..j].fill(0);
+    }
+    // One stored entry at a ZIP32 offset whose data runs past 2^32.
+    let name = b"a";
+    for (pos, size, payload_end) in [
+        ((1usize << 32) - 40, 16u32, (1usize << 32) + 1),
+        ((1 << 32) - 40, 16, (1 << 32) - 40 + 31 + 16),
+        ((1 << 32) - 40, 16, (1 << 32) - 40 + 31 + 15),
+        (0, u32::MAX, (1 << 32) + 30),
+        (0, u32::MAX, (1 << 32) + 29),
+        ((1 << 32) - 1, 0, (1 << 32) + 30),
+        ((1 << 32) - 1, 0, (1 << 32) + 31),
+        ((1 << 32) - 40, 16, 1 << 32),
+    ] {
+        let mut common = Vec::new();
+        common.extend_from_slice(&20u16.to_le_bytes());
+        common.extend_from_slice(&[0; 8]);
+        common.extend_from_slice(&[1, 2, 3, 4]);
+        common.extend_from_slice(&size.to_le_bytes());
+        common.extend_from_slice(&size.to_le_bytes());
+        common.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        common.extend_from_slice(&0u16.to_le_bytes());
+        let mut central = b"PK\x01\x02\x14\0".to_vec();
+        central.extend_from_slice(&common);
+        central.extend_from_slice(&[0; 10]);
+        central.extend_from_slice(&(pos as u32).to_le_bytes());
+        central.extend_from_slice(name);
+        let mut local = b"PK\x03\x04".to_vec();
+        local.extend_from_slice(&common);
+        local.extend_from_slice(name);
+        buf[pos..pos + local.len()].copy_from_slice(&local);
+        assert_eq!(
+            adapted::entry(&buf, payload_end, &central).map(fields),
+            entry(&buf, payload_end, &central).map(fields),
+            "{pos} {size} {payload_end}"
+        );
+        buf[pos..pos + local.len()].fill(0);
+    }
+}
+
+fn main() {
+    #[cfg(target_pointer_width = "64")]
+    wide_cases();
     assert_eq!(
         parse_verify_hybrid_args(&[], "usage").is_err(),
         ffi::at_parse_args(b"", &[0], &mut [0; 10]).unwrap() != 0

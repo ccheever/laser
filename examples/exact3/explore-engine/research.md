@@ -465,3 +465,42 @@ process was 2,500 KiB. Individual Rust samples ranged from 5.34 to
 19.19 ms. Machine load and the difference between the Rust passes
 limit any inference about the language or the new storage. The benchmark
 does not exercise the report table. See oracle/benchmark-3214567e.txt.
+
+### Current check and limitations
+
+The 307 cases consist of 93 public Rust vectors, 158 private Rust vectors,
+19 misuse tests and 37 edge cases. Native O3, ASan/UBSan, Pilot and Wasm
+agree. The generated comparison ran 1,000,000 iterations at seed 1173233702
+with 436,640 accepted schedules, 31,143 generated images and 428,877
+successful finding fields. This includes generated ordered effects and
+escaped Debug strings, plus multi-run measurement on the first run's
+size. The new vectors exercise retry after partial channel publication,
+an occupied two-sender table, first and last byte boundaries, equal
+capacities, invalid encodings and duplicate write keys. They cannot
+establish every public refusal for an arbitrary engine or modified
+catalogue. The generated ABI and deployment still use u32 slice lengths.
+
+Lean approved 2,533 sites with 2,388 residual checks on the production
+graph. The larger graph includes the snapshot 007 reader. In addition
+to the sampled edits, 120 targeted mutants each produced failed tests.
+The standalone public probe now requires the adapter to reproduce the
+93 Rust vectors. This exercises the policy parser even though catalogue
+assembly now consumes the policy internally. The call guard saw 62
+exports in Cargo and 10 in the public probe, 64 distinct in total.
+It rejected removal of each required marker and the stock Rust log.
+Markers establish execution, while the vector comparisons and mutation
+tests check answers. The marker test alone cannot detect discarded
+results from a call that did run.
+
+Removing the host map import moved the compile-fail doctest from line 9
+to line 8. Cargo includes that number in the test name,
+so the first full comparison correctly flagged different names. A
+comment restores the original location. I reran all unmodified adapter
+tests and the public probe with that source, checked the generated ABI,
+instrumented bindings, sources and static archive for byte identity with
+the full run, then reran the integration collector with the same stock
+log and differential results. The two 10-suite runs have identical test
+name and outcome hashes and identical diagnostics. Each passed 95, failed
+six census cases and ignored one reader. The compiler transition failure
+and both integration results are documented in the lane report. There is
+no dependent. No file rose to a higher rung.

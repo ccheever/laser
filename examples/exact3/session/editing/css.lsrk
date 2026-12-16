@@ -1,0 +1,48 @@
+// The syntax of a shorthand belongs to kernel/style. Its five-word
+// cursor precedes our operation, row, byte range and split flag.
+// A metric lookup (1) supplies effective text for the unset check.
+// A dynamic write (2) uses the original spelling, including units.
+// Keep the same style object through a failed whole-value attempt
+// and every subsequent part. Three accepts, zero refuses.
+@export_abi
+pub fn ses_edit_css(text, effective: Slice[u8], rows: Slice[u32], accepted: bool, edit job: Slice[u64]) -> i64:
+	facets fuel
+	if job.len!=10 or rows.len==0 or job[5]>2: return -1
+	var scan=false
+	if job[5]==0:
+		if not num_utf8(text): return -1
+		for i in 0..<rows.len:
+			if rows[i]>=sc_len(sc_group(b"styles")): return -1
+			let codec=sc_codec(sc_row(key: b"styles",i: rows[i]))
+			if codec==8 or codec==9 or codec==18 or codec==27 or codec==28:
+				if ses_edit_color_role(text:): return 0
+		for j in 0..<10: job[j]=0
+		job[8]=as_u64(text.len)
+	else:
+		if job[6]>=as_u64(rows.len) or job[7]>job[8] or job[8]>as_u64(text.len) or job[9]>1: return -1
+		if job[5]==1:
+			if not num_utf8(effective): return -1
+			let id=rows[as_u32(job[6])]
+			let inherited=sc_bool(p: sc_row(key: b"styles",i: id),key: b"inherited")
+			if not ks_rows_unsets(id:,inherited:,text: effective):
+				job[5]=2
+				return 2
+		else if not accepted:
+			if job[9]!=0 or rows.len==1: return 0
+			job[9]=1
+			scan=true
+		job[6]+=1
+		if job[6]==as_u64(rows.len):
+			if job[9]==0: return 3
+			scan=true
+	if scan:
+		if job[0]>as_u64(text.len): return -1
+		let at=as_u32(job[0])
+		let found=ks_rows_scan(s: text.tail(at),last: true,slash: false,edit state: job.take_mut(5))
+		if found==3: return 3
+		if found!=1 or job[3]>job[4] or job[4]>as_u64(text.len): return -1
+		job[6]=0
+		job[7]=job[3]
+		job[8]=job[4]
+	job[5]=1
+	return 1

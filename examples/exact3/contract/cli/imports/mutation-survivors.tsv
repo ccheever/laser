@@ -1,0 +1,2 @@
+file	line	was	became	reason
+uses.lsrk	110	true	true	Identical literal. The unconditional branch only scopes a temporary arena loan.

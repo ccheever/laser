@@ -61,17 +61,12 @@ fn xtc_attempt(
                 );
             }
             6 => {
-                let mut response = response.take().unwrap();
-                let headers = response
-                    .headers()
-                    .get_all("content-length")
-                    .iter()
-                    .map(|v| v.as_bytes().to_owned())
-                    .collect::<Vec<_>>();
+                let (parts, mut body) = response.take().unwrap().into_parts();
+                let lengths = parts.headers.get_all("content-length");
                 return crate::xtc_transport::response(
-                    response.status().as_u16(),
-                    &headers,
-                    response.body_mut().as_reader(),
+                    parts.status.as_u16(),
+                    lengths.iter().map(|v| v.as_bytes()),
+                    body.as_reader(),
                     path_label,
                     limit,
                     unavailable,

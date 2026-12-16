@@ -1,0 +1,374 @@
+
+fn fixture_queue()->GraphicsQueue<()> {
+    let mut cx=ffi::Context{flags:u32::MAX,max_buffer_size:1<<30,
+        accept:true,..Default::default()};
+    let fb=vk::SampleCountFlags::from_raw(7);
+    cx.properties.limits=vk::PhysicalDeviceLimits {
+        max_framebuffer_width:4096,max_framebuffer_height:4096,max_color_attachments:4,
+        framebuffer_color_sample_counts:fb,framebuffer_depth_sample_counts:fb,
+        max_vertex_input_bindings:16,max_vertex_input_attribute_offset:2047,
+        max_vertex_output_components:64,max_fragment_input_components:64,max_fragment_output_attachments:4,
+        max_vertex_input_attributes:16,max_vertex_input_binding_stride:2048,
+        max_compute_work_group_count:[32,64,16],max_compute_work_group_size:[128,128,64],
+        max_compute_work_group_invocations:256,max_viewport_dimensions:[4096,4096],
+        viewport_bounds_range:[-4096.,4096.],..fixtures::limits()
+    };
+    GraphicsQueue{formats:formats(&cx),cx,surfaces:Default::default(),
+        offscreen:Default::default(),objects:Default::default(),shaders:Default::default(),
+        table:ResourceTable::new(1,Capabilities(u32::MAX)),mode:()}
+}
+
+fn event(q:&mut Vec<u64>,op:u64,a:&[u64]){
+    q.extend([op,a.len() as u64]);
+    q.extend_from_slice(a);
+}
+fn encode(p:&mut Preflight<'_>,q:&mut Vec<u64>,c:&Command,v:&ValidationView<'_,'_>,d:&GraphicsQueue<()>) {
+    use Command::*;
+    let l=d.cx.properties.limits;
+    let max=d.cx.max_buffer_size;
+    match c {
+        CreateBuffer(h,b)=>event(q,0,&[h.index as u64,b.size,max]),
+        CreateTexture(_,desc)|CreateMipTexture(_,desc,_)=>{
+            let (op,levels)=if let CreateMipTexture(_,_,n)=c {(26,*n)}else{(1,1)};
+            let f=cv::format(desc.format);
+            let u=cv::texture_usage(desc,false);
+            let found=d.formats.images.get(&(f,u));
+            let lim=found.copied().unwrap_or_default();
+            event(q,op,&[desc.format as u64,desc.size.width as u64,desc.size.height as u64,
+                desc.usage.0 as u64,levels as u64,desc.layers as u64,cv::samples(desc.samples).as_raw() as u64,
+                d.cx.profile.transient_attachments as u64,found.is_some() as u64,
+                lim.max_extent.width as u64,lim.max_extent.height as u64,lim.max_mip_levels as u64,
+                lim.max_array_layers as u64,lim.sample_counts.as_raw() as u64,lim.max_resource_size,
+                l.framebuffer_color_sample_counts.as_raw() as u64]);
+        }
+        CreateSampler(h,s)=>event(q,3,&[h.index as u64,s.compare.is_some() as u64,
+            s.min as u64,s.mag as u64,s.mipmap as u64]),
+        CreateBakedShaderModule(h,key,_)=>{
+            let value=d.shaders.get(key);
+            event(q,28,&[h.index as u64,value.is_some() as u64,0]);
+        }
+        CreateRenderPipeline(_,desc)=>{
+            let words=pipeline_words(&d.cx,&d.formats,p.frame,p.shader(desc.shader.index),Some(desc),None,v).unwrap();
+            event(q,8,&words);
+            selected(words,p.pipeline(desc,v));
+        }
+        CreateComputePipeline(_,desc)=>{
+            let words=pipeline_words(&d.cx,&d.formats,p.frame,p.shader(desc.shader.index),None,Some(desc),v).unwrap();
+            event(q,31,&words);
+            selected(words,p.compute_pipeline(desc,v));
+        }
+        BeginComputePass(_)=>event(q,32,&[]),
+        EndComputePass=>event(q,37,&[]),
+        SetComputePipeline(h)=>event(q,33,&[h.index as u64]),
+        SetComputeBindGroup(i,h)=>event(q,34,&[*i as u64,h.index as u64,h.generation as u64,l.max_bound_descriptor_sets as u64]),
+        DispatchWorkgroups(x,y,z)=>{
+            dispatched(p,v);
+            let mut a=vec![*x as u64,*y as u64,*z as u64];
+            a.extend(l.max_compute_work_group_count.map(u64::from));
+            for (&(g,b),&n) in p.compute_pipeline_minimums(p.compute_pipeline.unwrap()).into_iter().flatten(){
+                let size=v.compute_group(g).unwrap().iter().find_map(|e|match e.resource {
+                    BindingResource::Buffer(_,_,s) if e.binding==b=>Some(s),_=>None,
+                });
+                a.extend([n,size.unwrap_or(0)]);
+            }
+            event(q,35,&a);
+        }
+        SetPipeline(h)=>event(q,13,&[h.index as u64]),
+        SetBindGroup(slot,h)=>event(q,14,&[*slot as u64,h.index as u64,h.generation as u64,l.max_bound_descriptor_sets as u64]),
+        SetVertexBuffer(slot,h,off,size)=>event(q,15,&[*slot as u64,h.index as u64,*off,*size,l.max_vertex_input_bindings as u64,0]),
+        SetIndexBuffer(_,f,_,n)=>event(q,16,&[*f as u64,*n]),
+        SetViewport(s)=>event(q,17,&[s.x.0 as u64,s.y.0 as u64,s.width.0 as u64,s.height.0 as u64,
+            l.max_viewport_dimensions[0] as u64,l.max_viewport_dimensions[1] as u64,
+            l.viewport_bounds_range[0].to_bits() as u64,l.viewport_bounds_range[1].to_bits() as u64]),
+        Draw(..)|DrawIndexed(..)|DrawIndirect(..)|DrawIndexedIndirect(..)=>{
+            let op=match c {Draw(..)=>19,DrawIndexed(..)=>20,DrawIndirect(..)=>21,_=>22};
+            event(q,op,&draw_words(p,c,v).unwrap());
+        }
+        Present{target:PresentTarget::SharedTexture(_)}=>event(q,25,&[1]),
+        CreateShaderModule(..)=>event(q,4,&[]),
+        CreateTextureView(..)=>event(q,2,&[]),
+        CreateTextureViewMip{..}=>event(q,39,&[]),
+        Destroy(..)=>event(q,9,&[]),
+        WriteBuffer{..}=>event(q,10,&[]),
+        WriteTexture(h,r,..)|WriteTextureMip(h,r,..)=>{
+            let t=v.texture(h).unwrap();
+            event(q,if matches!(c,WriteTexture(..)){11}else{27},
+                &[t.format as u64,r.width as u64,r.height as u64,max]);
+        }
+        ReadTexture{texture,..}=>{
+            let t=v.texture(texture).unwrap();
+            event(q,24,&[t.format as u64,t.size.width as u64,t.size.height as u64,max]);
+        }
+        BeginRenderPass(p)=>{
+            let h=p.colors.first().map(|a|a.view).or_else(||p.depth.as_ref().map(|a|a.view)).unwrap();
+            let size=v.attachment_size(&h).unwrap();
+            event(q,12,&[p.colors.len() as u64,p.depth.is_some() as u64,size.width as u64,
+                size.height as u64,cv::samples(v.attachment(&h).unwrap().samples).as_raw() as u64,
+                l.max_color_attachments as u64,l.max_framebuffer_width as u64,l.max_framebuffer_height as u64]);
+        }
+        EndRenderPass=>event(q,23,&[]),
+        SetScissor(r)=>event(q,18,&[r.x as u64,r.y as u64,r.width as u64,r.height as u64]),
+        CreateBindGroupLayout(..)=>event(q,5,&[]),
+        CreatePipelineLayout(_,groups)=>{
+            let sets:Vec<_>=groups.iter().map(|g|v.bindings(g).unwrap()).collect();
+            let (words,_)=descriptor_words(&sets,&l);
+            event(q,7,&words);
+        }
+        CreateBindGroup(_,layout,entries)=>{
+            let mut words=vec![];
+            for e in entries {
+                let b=v.bindings(layout).unwrap().iter().find(|b|b.binding==e.binding).unwrap();
+                let k=b.kind as u64;
+                match e.resource {
+                    BindingResource::Buffer(_,off,n)=>words.extend([0,k,off,n,
+                        l.min_uniform_buffer_offset_alignment,l.min_storage_buffer_offset_alignment,
+                        l.max_uniform_buffer_range as u64,l.max_storage_buffer_range as u64]),
+                    BindingResource::Texture(h)=>{
+                        let t=v.attachment(&h).unwrap();
+                        words.extend([1,k,t.format as u64,cv::samples(t.samples).as_raw() as u64,0,0,0,0]);
+                    }
+                    BindingResource::Sampler(h)=>words.extend([2,k,h.index as u64,0,0,0,0,0]),
+                }
+            }
+            event(q,6,&words);
+        }
+        _=>panic!("unencoded native input {c:?}"),
+    }
+}
+
+fn replay_frame(frame:&Frame,d:&GraphicsQueue<()>) {
+    let mut p=Preflight::new(d,frame);
+    let mut q=vec![999,0];
+    let mut progress=0;
+    let mut code=0;
+    let outcome=validate_native(frame,&d.table,|c,v|{
+        encode(&mut p,&mut q,c,&v,d);
+        let r=p.command(c,v);
+        match &r {
+            Ok(())=>progress+=1,
+            Err(e)=>code=reason(e),
+        }
+        r
+    });
+    held_to_the_whole_check(d,frame,&outcome);
+    q[1]=q.len() as u64;
+    q.resize(q.len().next_power_of_two(),0);
+    let mut after=q.clone();
+    after[0]=progress;
+    compare!(gv_preflight_begin,q,after,code);
+}
+
+fn reason(e:&str)->u32 {
+    for (prefix,code) in [("Vulkan source",2),("Vulkan image limit",14),("Vulkan image exceeds",15),
+        ("Vulkan scissor",23),("Vulkan pipeline set",30),("Vulkan pipeline layout",31),
+        ("Vulkan buffer binding",32),("Vulkan buffer limit",1),("Vulkan buffer readback",6),
+        ("Vulkan bind group slot",19),("Vulkan compute bind group slot",20),
+        ("Vulkan vertex buffer slot",21),("Vulkan viewport",22),("Vulkan dispatch",27),
+        ("validated compute pipeline",28),("Vulkan compute shader buffer",29),("Vulkan pipeline attachment",67),
+        ("Vulkan vertex attribute address",64),("Vulkan vertex attribute limit",76),
+        ("Vulkan vertex stride",75),("Vulkan draw exceeds",51),("Vulkan index count",49),
+        ("Vulkan 32-bit index",47),("Vulkan indexed indirect",45),("Vulkan GPU-selected",50),
+        ("Vulkan vertex buffer offset",44),("Vulkan pass sample",40),("Vulkan linear filtering",43),
+        ("Vulkan format",61),("Vulkan framebuffer sample count unsupported for this pipeline",62),
+        ("Vulkan vertex format",63),("unknown Vulkan shader module",65),("missing Vulkan vertex layout",66),
+        ("Vulkan independent",68),("Vulkan entry contains",69),("Vulkan shader entry",70),
+        ("Vulkan shader binding mismatch",71),("Vulkan stage interface mismatch",73),
+        ("Vulkan stage interface exceeds",74),("missing Vulkan vertex attribute",77),
+        ("Vulkan compute entry",80),("Vulkan compute shader entry",81),("Vulkan compute shader missing",82),
+        ("Vulkan compute workgroup_size",83),("Vulkan compute shader binding",84)] {
+        if e.starts_with(prefix) {return code}
+    }
+    panic!("unclassified preflight refusal {e}")
+}
+
+#[test]
+fn generated_frames(){
+    let d=fixture_queue();
+    let cases=device_frames::frames();
+    for g in &cases {replay_frame(&g.frame,&d);}
+    println!("generated frames {}",cases.len());
+}
+
+// A neutral command lends the native view. Feed the original checker
+// inputs that the shared validator would reject before reaching the callback.
+fn probes(commands:&[(Command,u64,Vec<u64>)],d:&GraphicsQueue<()>) {
+    let frame=Frame{bytes:vec![],commands:(1..=commands.len()).map(|i|
+        Command::CreateBuffer(Handle::new(i as u32,1),
+            BufferDesc{size:256,usage:BufferUsage::UNIFORM})).collect()};
+    let mut p=Preflight::new(d,&frame);
+    let mut q=vec![999,0];
+    for (_,op,payload) in commands {event(&mut q,*op,payload);}
+    let mut count=0;
+    let r=validate_native(&frame,&d.table,|_,v|{
+        if matches!(commands[count].0,Command::DispatchWorkgroups(..)){dispatched(&mut p,&v);}
+        let result=p.command(&commands[count].0,v);
+        if result.is_ok() { count+=1; }
+        result
+    });
+    let code=r.err().map_or(0,|r|reason(&r.reason));
+    q[1]=q.len() as u64;
+    let mut expected=q.clone();
+    expected[0]=count as u64;
+    compare!(gv_preflight_begin,q,expected,code);
+}
+
+#[test]
+fn command_boundaries(){
+    use Command::*;
+    let d=fixture_queue();
+    let max=d.cx.max_buffer_size;
+    for size in [0,1,max-3,max,max+1,u64::MAX-3,u64::MAX] {
+        probes(&[(CreateBuffer(Handle::new(0,1),BufferDesc{size,usage:BufferUsage::UNIFORM}),0,vec![0,size,max])],&d);
+        probes(&[(ReadBuffer{buffer:Handle::new(0,1),offset:0,size,into:0},38,vec![size,max])],&d);
+    }
+    for n in [0,3,4,5,15,16,17,u32::MAX] {
+        let x=n as u64;
+        probes(&[(SetBindGroup(n,Handle::new(2,1)),14,vec![x,2,1,4])],&d);
+        probes(&[(SetComputeBindGroup(n,Handle::new(2,1)),34,vec![x,2,1,4])],&d);
+        probes(&[(SetVertexBuffer(n,Handle::new(2,1),0,1),15,vec![x,2,0,1,16,0])],&d);
+    }
+    for a in 0..3 {
+        for delta in [-1,0,1] {
+            let mut xyz=[32,64,16];
+            xyz[a]=(xyz[a] as i32+delta) as u32;
+            let [x,y,z]=xyz;
+            let dispatch=(DispatchWorkgroups(x,y,z),35,vec![x as u64,y as u64,z as u64,32,64,16]);
+            probes(&[dispatch.clone()],&d);
+            probes(&[(SetComputePipeline(Handle::new(2,1)),33,vec![2]),dispatch.clone(),dispatch],&d);
+        }
+    }
+    for a in 0..4 {
+        for number in [-4097.,-4096.,0.,4096.,4097.,-0.,f32::INFINITY,f32::NEG_INFINITY,f32::NAN,f32::from_bits(1)] {
+            let mut values=[0.,0.,0.,0.];
+            values[a]=number;
+            let [x,y,width,height]=values.map(Scalar::new);
+            let viewport=Viewport{x,y,width,height,min_depth:Scalar::new(0.),max_depth:Scalar::new(1.)};
+            let mut args=values.map(|f| f.to_bits() as u64).to_vec();
+            args.extend([4096,4096,(-4096f32).to_bits() as u64,4096f32.to_bits() as u64]);
+            probes(&[(SetViewport(viewport),17,args)],&d);
+        }
+    }
+}
+
+fn with_shader(mut frame:Frame,d:&mut GraphicsQueue<()>) -> Option<Frame> {
+    use exact_gpu_manifest::{vertex_layouts_digest,vulkan::StageInterface};
+    let desc=frame.commands.iter().find_map(|c|match c{Command::CreateRenderPipeline(_,desc)=>Some(desc),_=>None})?;
+    let key=ShaderKey([31;32]);
+    let mut a=fixtures::f16_artifact();
+    a.reflection.key=key;
+    a.vertex_layouts=vec![vertex_layouts_digest(&desc.vertices)];
+    a.reflection.entries.clear();
+    a.interfaces.clear();
+    a.modules.clear();
+    for (stage,range) in [(Stages::Vertex,Some(desc.vertex_entry)),(Stages::Fragment,desc.fragment_entry)] {
+        let Some(range)=range else {continue};
+        let name=String::from_utf8(arena(&frame,range).unwrap().to_vec()).unwrap();
+        a.reflection.entries.push(ShaderEntryReflection{name,stage,bindings:vec![],vertex_inputs:vec![]});
+        a.interfaces.push(StageInterface::default());
+    }
+    d.shaders.insert(key,Rc::new(Shader{artifact:a,local_sizes:vec![]}));
+    for c in &mut frame.commands {
+        if let Command::CreateShaderModule(h,_,requires)=c {
+            *c=Command::CreateBakedShaderModule(*h,key,*requires);
+        }
+    }
+    Some(frame)
+}
+
+#[test]
+fn reflected_frames(){
+    let mut d=fixture_queue();
+    let mut n=0;
+    for g in device_frames::frames(){
+        if let Some(frame)=with_shader(g.frame,&mut d) {
+            replay_frame(&frame,&d);
+            n+=1;
+        }
+    }
+    println!("reflected frames {n}");
+}
+
+#[test]
+fn compute_reflection(){
+    use Command::*;
+    let key=ShaderKey([7;32]);
+    let h=Handle::new(1,1);
+    let layout=Handle::new(3,1);
+    for seed in 0..14 {
+        let mut d=fixture_queue();
+        let mut a=fixtures::f16_artifact();
+        a.reflection.key=key;
+        let e=&mut a.reflection.entries[0];
+        e.stage=if seed==1 {Stages::Vertex}else{Stages::Compute};
+        e.name=if seed==2 {"cs2"}else{"cs"}.into();
+        e.bindings=vec![ShaderBindingReflection{group:if seed==3 {1}else{0},
+            binding:if seed==4 {1}else{0},visibility:Stages::Compute,kind:BindingKind::Uniform,
+            min_binding_size:256}];
+        a.modules.clear();
+        let local=match seed {5=>None,6=>Some([16,16,2]),7=>Some([1,1,65]),_=>Some([16,16,1])};
+        let s=Shader{artifact:a,local_sizes:vec![local]};
+        d.shaders.insert(key,Rc::new(s));
+        let group=Handle::new(4,1);
+        let b=BindingLayout{binding:0,kind:if seed==8 {BindingKind::StorageRead}else{BindingKind::Uniform},
+            visibility:if seed==9 {Stages::VertexFragment}else{Stages::Compute}};
+        let mut commands=vec![CreateBakedShaderModule(h,key,Capabilities::default()),
+            CreateBindGroupLayout(group,vec![b]),CreatePipelineLayout(layout,vec![group]),
+            CreateComputePipeline(Handle::new(2,1),ComputePipelineDesc{layout,shader:h,entry:ByteRange{offset:0,length:2}})];
+        if seed>=11 {
+            let buffer=Handle::new(5,1);
+            let bind=Handle::new(6,1);
+            commands.extend([CreateBuffer(buffer,BufferDesc{size:512,usage:BufferUsage::UNIFORM}),
+                CreateBindGroup(bind,group,vec![Binding{binding:0,resource:BindingResource::Buffer(buffer,0,if seed==11 {128}else{256})}]),
+                BeginComputePass(ComputePassDesc{reads:vec![],writes:vec![],pass:0}),
+                SetComputePipeline(Handle::new(2,1)),SetComputeBindGroup(0,bind),
+                DispatchWorkgroups(1,1,1),DispatchWorkgroups(if seed==12 {33}else{32},1,1),EndComputePass]);
+        }
+        let frame=Frame{bytes:if seed==10 {vec![99,0]}else{b"cs".to_vec()},commands};
+        replay_frame(&frame,&d);
+    }
+}
+
+#[test]
+fn pipeline_boundaries(){
+    use exact_gpu_manifest::vulkan::{ScalarKind,Varying};
+    let varying=|location| Varying{location,kind:ScalarKind::Float,components:3};
+    for seed in 0..21 {
+        let mut d=fixture_queue();
+        let g=device_frames::frames().into_iter().find(|g|g.frame.commands.iter().any(|c|
+            matches!(c,Command::CreateRenderPipeline(_,p) if p.vertices.iter().any(|v| !v.attributes.is_empty())))).unwrap();
+        let mut f=with_shader(g.frame,&mut d).unwrap();
+        let s=Rc::get_mut(d.shaders.values_mut().next().unwrap()).unwrap();
+        let a=&mut s.artifact;
+        let l=&mut d.cx.properties.limits;
+        let p=f.commands.iter_mut().find_map(|c|match c {Command::CreateRenderPipeline(_,p)=>Some(p),_=>None}).unwrap();
+        let attr=&p.vertices[0].attributes[0];
+        a.interfaces[0].outputs=vec![varying(0)];
+        a.interfaces[1].inputs=vec![varying(0)];
+        a.interfaces[1].outputs=vec![varying(0)];
+        match seed {
+            0=>a.vertex_layouts.clear(),
+            1=>a.reflection.entries[0].name.push('x'),
+            2=>a.reflection.entries[1].stage=Stages::Vertex,
+            3=>a.reflection.entries[0].vertex_inputs.push(99),
+            4=>a.interfaces[1].inputs[0].components=4,
+            5=>a.interfaces[1].inputs[0].location=1,
+            6=>a.interfaces[1].inputs[0].kind=ScalarKind::Uint,
+            7=>a.interfaces[1].outputs[0].kind=ScalarKind::Sint,
+            8=>l.max_color_attachments=0,
+            9=>l.max_vertex_input_bindings=0,
+            10=>l.max_vertex_input_attributes=attr.location,
+            11=>l.max_vertex_input_binding_stride=0,
+            12=>l.max_vertex_output_components=3,
+            13=>l.max_fragment_input_components=3,
+            14=>l.max_fragment_output_attachments=0,
+            15=>d.formats.features.get_mut(&cv::vertex(attr.format)).unwrap().buffer_features=Default::default(),
+            16=>d.formats.features.get_mut(&cv::format(p.targets[0].format)).unwrap().optimal_tiling_features=Default::default(),
+            17=>f.bytes[p.vertex_entry.offset as usize]=0,
+            18=>a.reflection.entries[0].bindings.push(ShaderBindingReflection{group:0,binding:0,
+                visibility:Stages::Vertex,kind:BindingKind::Uniform,min_binding_size:0}),
+            19=>a.reflection.entries[0].vertex_inputs.push(attr.location),
+            _=>(),
+        }
+        replay_frame(&f,&d);
+    }
+}

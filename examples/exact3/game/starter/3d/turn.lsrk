@@ -1,0 +1,24 @@
+from "fields.lsrk" import CtRover, CtTurn
+
+// Bits 0..3 name directions, bit 4 changes the mood on a press only.
+// Publish a changed mood before any rover edit. A world with no rover
+// can still receive a mood journal entry.
+pub fn ct_turn(edit state:CtTurn,present:bool,held,pressed,stride:u32) -> u32:
+	requires stride<=255 and state.mood<4
+	var op:u32=0
+	if (pressed&16)!=0:
+		state.mood=ct_next(state.mood)
+		op=4
+	if not present: return op
+	var row:FixedArray[i32,4]=fixed_new()
+	row[0]=state.rover.x
+	row[1]=state.rover.z
+	row[2]=state.rover.target_x
+	row[3]=state.rover.target_z
+	let motion=ct_tick(edit rover:row.as_mut_slice(),keys:held|pressed,stride:)
+	if motion!=0:
+		state.rover=CtRover(x:row[0],z:row[1],target_x:row[2],target_z:row[3])
+	if motion>=2:
+		state.x=ct_coordinate(row[0])
+		state.z=ct_coordinate(row[1])
+	return op+motion

@@ -60,6 +60,7 @@ fn scalar_intents() {
     text "ok"
 "#;
     let p = contract::compile(source).unwrap();
+    declaration_cases(&p);
     let trace = "scalar_intents";
     let mut s = launch(trace, &p, 0., true).unwrap();
     let project = |v:&Value| match v {
@@ -104,4 +105,41 @@ fn scalar_intents() {
         record_bytes(trace, 82, &bytes, &data, &[u64::from(action),p.actions.len() as u64,
             u64::from(row.params.len),params.len() as u64,p.slots.len() as u64,code.len() as u64],0,&output);
     }
+}
+
+fn declaration_cases(plan: &exact_plan::Plan) {
+    use exact_plan::{WritesRange, WritesRow, SlotsId};
+    fn run(label:&str, plan:&exact_plan::Plan, actions:&[WritesRange], writes:&[WritesRow]) {
+        let session=launch(label,plan,0.,true).unwrap();
+        assert!(session.open_modals().is_some());
+        record(label,173,"",&[],&[actions.len() as u64,writes.len() as u64],0,&[]);
+        let mut words=actions.iter().map(|r|u64::from(r.start)|(u64::from(r.len)<<32)).collect::<Vec<_>>();
+        words.extend(writes.iter().map(|r|u64::from(r.slot.0)));
+        for (page,part) in words.chunks(48).enumerate() {
+            record(label,174,"",part,&[(48*page) as u64],0,&[]);
+        }
+        for (i,range) in actions.iter().enumerate() {
+            let slots: Vec<_>=range.iter().map(|id|u64::from(writes[id.0 as usize].slot.0)).collect();
+            for (p,part) in slots.chunks(9).enumerate() {
+                let mut out=vec![part.len() as u64];
+                out.extend(part);
+                record(label,176,"",&[],&[i as u64,(9*p) as u64],0,&out);
+            }
+            record(label,176,"",&[],&[i as u64,slots.len() as u64],0,&[0]);
+            for kind in 0..4 {
+                for bits in 0..32 {
+                    let result=access::run(kind,bits,&slots);
+                    let action=if bits&1==0 {u64::MAX} else {i as u64};
+                    record(label,175,"",&[],&[action,kind,bits>>1,2],0,&[result]);
+                }
+            }
+        }
+    }
+    run("declaration_plan",plan,&plan.actions.iter().map(|a|a.writes).collect::<Vec<_>>(),&plan.writes);
+    let writes:Vec<_>=(0..60).map(|i|WritesRow{slot:SlotsId(match i {
+        0=>u32::MAX, 1|3|18|59=>2, 20=>0, _=>i+100
+    })}).collect();
+    let ranges=[(0,0),(0,1),(1,1),(2,9),(9,9),(9,10),(0,60),(59,1),(60,0)]
+        .map(|(start,len)|WritesRange{start,len});
+    run("declaration_pages",plan,&ranges,&writes);
 }

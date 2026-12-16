@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/record.rs,656,src,partial,2,record.lsrk why.lsrk writes.lsrk,K selects journal rows and writes and commits and resolves request settlements. Rust projects payloads and queries engine and archive.
-session/src/state/abort_tests.rs,256,test,replayed,2,replies.lsrk record.lsrk,The abort case passed in both suites and reached K on its own.
-session/src/state/between.rs,33,src,partial,2,between.lsrk,Descriptor construction and access. Resident retains typed payloads.
-session/src/state/layout.rs,56,src,partial,2,layout.lsrk,K owns resolution outcomes and staged dimension arithmetic. Rust lends the engine and scene and formats diagnostics.
-session/src/state/replies.rs,74,src,partial,2,replies.lsrk,K selects admission and refusal actions. Resident retains authorization and callback and books.
-session/src/state_tests/dialog_replay_tests.rs,210,test,untouched,0,,Missing Interim at line 137 under exact_native. Both constructor controls fail before publication.
-session/src/state_tests/reader_tests.rs,140,test,replayed,2,between.lsrk replies.lsrk record.lsrk,Both cases passed in both suites and reached K in separate reruns.
-session/tests/record_cli.rs,403,test,untouched,0,,Four of eight fail on stock. The initial record mismatch stops later questions.
+session/src/record.rs,656,src,partial,2,record.lsrk why.lsrk writes.lsrk restore.lsrk messages.lsrk escapes.lsrk,K selects journal and restore rows and writes diagnostics. Rust still constructs typed Recorded and Why from the resident journal and archive and engine details.
+session/src/state/abort_tests.rs,256,test,replayed,2,admission.lsrk replies.lsrk record.lsrk,The abort test reaches K in isolation and passes on both builds.
+session/src/state/between.rs,33,src,partial,2,between.lsrk capture.lsrk,K fills SesBetween rows and selects operation and edit references. The resident owns Op and Arrival and SourceEdit payloads.
+session/src/state/layout.rs,56,src,partial,2,layout.lsrk measure.lsrk messages.lsrk,K orders finds and frame reads and stages values and error text. Rust lends engine.resolved to exact_scene::Producer and forwards producer failures.
+session/src/state/replies.rs,74,src,partial,2,replies.lsrk admission.lsrk messages.lsrk,K owns one-shot admission and refusal selection. Rust invokes deliver_recorded and clones the borrowed Reply for the resident books and journal.
+session/src/state_tests/dialog_replay_tests.rs,210,test,untouched,0,,Missing Interim at line 137 under exact_native on both builds. A diagnostic constructor exposes missing journal and field publications.
+session/src/state_tests/reader_tests.rs,140,test,replayed,2,between.lsrk capture.lsrk admission.lsrk replies.lsrk record.lsrk,Both cases reach K in isolation and pass on both builds.
+session/tests/record_cli.rs,403,test,untouched,0,,Four of eight fail on both builds. The identical 3723-character record first differs from the fixture on line 16 and blocks later queries.
 session/tests/scroll_clock.rs,172,test,replayed,2,record.lsrk why.lsrk replies.lsrk,All 6 cases pass in both. Extra read-only replay matches 37 journal snapshots through K.
 session/tests/scroll_geometry.rs,201,test,replayed,2,record.lsrk,All 6 cases pass in both. Extra read-only replay matches 78 journal snapshots through K.

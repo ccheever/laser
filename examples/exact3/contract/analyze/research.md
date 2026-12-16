@@ -3,8 +3,7 @@
 The [independent audit response](AUDIT-RESPONSE.md) gives the
 regression cases, mutation numbers and corrections to the original
 claims. The revised scope is eight complete rows and three partial
-rows. All eleven have run through the K integration. Rung 4 awaits a
-new independent review.
+rows. All eleven have run through the K integration. The coordinator assigns rung 4.
 
 ## Runtime boundary
 
@@ -36,8 +35,8 @@ The following work remains outside the claimed K behavior.
 * **rereads.rs** receives the retained components expanded with the Rust
   syntax dependency. The adapter makes the conditional expand_file call
   and emits the retained bodies and names. K filters and analyzes them.
-* **suggestions.rs** receives the host module kind and handler projection
-  and expanded syntax. The adapter still supplies scope and binding
+* **suggestions.rs** receives expanded syntax, handler names and all
+  module kinds. K filters sends across the declaration list. The adapter still supplies scope and binding
   markers from scoped_operands and pattern.bindings. These dependency
   calls also prepare the other analyses. K computes slot membership,
   command lookup and frame results. Number literals enter as decimal
@@ -109,12 +108,15 @@ when present. The provider expects its own parameter rows and display
 pool. The analyzer still receives the preorder tree. This probe gives
 no integration credit for the public Rust forwards or the local rules.
 
-The signed-literal handle reserves the high bit, limiting input to
-0x7fffffff bytes. The word and byte slice limits are 0xffffffff and
-0xfffffffc. The adapter doubles its common loan up to 0xfffffffc and
-panics if the next loan is unrepresentable. Rust has no matching ABI
-cap. These are genuine differences even though no input this large was
-run. Deep branching can require extensive guard cloning. Structural
+A negated f64 handle points 20 bytes into the numeric row, at the
+high byte of the length. Decimal f64 strings are shorter than 2^24
+bytes, and real literal tags are nonzero. Negating twice recovers
+the original row. Input and workspace can each reach 0xffffffff
+elements. The adapter saturates growth there and limits output to
+0xfffffffc bytes to reserve the three statuses. A larger aggregate
+document, including a field of 2^32 bytes, still needs segmented
+transport. Rust has no matching ABI cap. The boundary tests check
+arithmetic without allocating multi-gigabyte buffers. Deep branching can require extensive guard cloning. Structural
 validation checks layout and UTF-8. The remaining schema and type
 invariants belong to the producer. The check compares a million generated chords and a million source
 URLs, including malformed text and embedded NUL. Other entries accept typed AST or analysis
@@ -131,6 +133,23 @@ successful control. The test requires evidence that the skipped path
 ran and that the result diverged or the driver failed. The two inline
 tests and the contract-lower suite do not by themselves exercise every
 public function. The independent vector replay supplies those calls.
+
+The second control enumerates actual adapter declarations, including
+Display, is_isolated, both warning names and the private driver entries.
+A guard attributes nested calls to the outermost entry. Cargo shares
+the body of the driver and links one executable per entry. The
+reference process also emits properties with just the public component,
+functions and property declarations. This smaller document has its
+own span table. Its bytes are checked separately through the adapter.
+
+For each executable the clean result must match Rust. Changing the
+bytes just returned by K must break that comparison. In a separate
+mode the program makes the same K call, discards its result and
+substitutes this run's stock bytes by operation and entire input.
+Both clean and poisoned executions must then match Rust, which fails
+the dependency requirement. A missing probe, missing reference key
+or unexpected success of the dependency check fails the run. The
+stock table and hooks exist only in the scratch control build.
 
 For an individual file the unbatched command from this directory is
 
@@ -173,6 +192,58 @@ The results count the subsequent kmutate invocations with execution.
 A scratch summary command used a doubled directory prefix after each
 worker finished. I read the result files directly and verified the
 36 file counts against the discovery sets.
+
+### Round 5 on 3214567e
+
+The [first ledger](oracle/round5-sweep.tsv) covers advice, format,
+limits, url and values at 92e1b1e694. All 1,775 Rust vectors and
+142 private tests were available to each replay. The initial pass had
+136 private tests and 12 survivors. Six tests now cover typed advice,
+number and Boolean handles, list allocation failure, literal equality,
+and the first available vector and list handles. I reran the entire
+sample. Of 200 edits, 145 changed public answers, 34 failed private
+tests, 11 trapped, six failed to compile (inclusive range syntax),
+one broke a capacity check, one timed out and two were equivalent.
+The scientific formatting loop and extra table iteration are explained
+in [mutation-survivors.tsv](mutation-survivors.tsv).
+
+The [action ledger](oracle/round5-actions.tsv) covers actions at
+ee8c8a0280. With 1,782 vectors, two edits passed. Forcing the first
+cycle branch lost earlier unresolved paths. Substituting AND for OR in
+the chain printer wrote an empty-member marker into diagnostic text.
+Two additional footprint cases with recursive calls reject them at
+1782 and 1783 respectively. The replay with 1,784 vectors refused all
+40 edits. Thirty-four changed the answer, three failed private tests,
+one broke a capacity check and two timed out.
+
+All three timeouts reached the 12-second inner deadline. I traced
+the active case and ran it alone in fresh instances. Controls passed,
+and the changed programs exceeded one second on vectors 471 (values),
+995 and 1122 (actions). These results count as timeouts only.
+
+Each ledger row records the digest used to select the compiled variant
+in that run. [The fingerprint](oracle/fingerprint.py) covers the joined
+K, generated private tests, committed vectors, replay scripts, every
+vendor file and the full compiler pin. The two unmodified digests are
+`84c184bbcdf5cce8bb3452bc476640f1ae61fed1d9f3953bf461a91f3dd994f0`
+and `1a0c07177e72a164f4706e3d9745c49b241732c9448d3b85db564d8f746baf7e`.
+No recorded verdict is reused. Individual replay builds its own copy.
+The remaining files retain the historical campaigns and pins below.
+
+The two new K helpers read signed row handles and value elements.
+The first verification of composite advice and full-width handles
+had 3,302 approvals but 1,264 residuals, above the old 1,255 limit.
+Sharing the vector element lookup reduced repeated index checks.
+The final native64 and wasm32 reports each show 3,313 of 4,551
+approved and 1,238 residual. The gate now enforces those bounds.
+
+The first stock-substitution probe tried to look up component property
+inputs in the expanded-file stream. The key was absent. The driver now
+also compares a separate component-only stream. A first retry still
+used the default arguments for the control executables. Passing
+`--entry-docs` to the reference and both adapter modes fixed it.
+I stopped earlier runs when the driver or inputs changed. The final
+verification uses new clean directories.
 
 ### Round 4 on 3214567e
 

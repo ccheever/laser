@@ -1,126 +1,86 @@
-# Response to the independent Ibex audit
+# Ibex response to the independent audit of 03cc742837
 
-The auditor found two gaps in evidence for the reply writer and no
-wrong result in the unmodified K. [Coverage](coverage.csv) still credits
-one complete source, its replayed test file and twelve partial sources.
-The remaining seventeen test files run in Rust and lack full K replay.
-The [run record](evidence.json) separates these claims from the tests
-that exercise a mixture of Rust and K.
+The reviewer verified wire/strings.rs and its five Rust tests on
+Linux x86-64. The audit reported no divergent unmodified result or
+accepted writer mutation. The writer's K code and vectors are unchanged.
+[Coverage](coverage.csv) keeps that one source complete, one test file
+replayed, twelve sources partial and seventeen test files without full
+replay. [The previous response](AUDIT-PREVIOUS.md) covers an earlier audit.
 
-## F1. Does the adapter use the returned answer?
+## F1. Time on a cold worker
 
-The former call markers would accept a writer that called both bindings
-and then published the Rust result. The complete source now has a
-second check. After the unchanged suites, [observe.py](oracle/observe.py)
-inserts [test-only hooks](oracle/challenge.rs) just after the native
-status check. [The probe](oracle/publication.rs) checks both Latin-1
-and UTF-16 with a prefix in the destination. It changes a reservation
-to zero, changes a frame tag, shortens the returned extent and changes
-the write result to zero. It requires the altered bytes, truncation or
-exact refusal and preservation of the prefix, as applicable.
+The reviewer measured 40 minutes 37 seconds on a loaded host, including
+about 17 minutes for the first harvest. Keep the offline locked build,
+the full corpus, sanitizers and dependent suite. Each command prints
+before launch. A warm Cargo target can be reused. Neither a timeout nor
+a rejected test entry counts as a failed mutant. [The entry check](oracle/results.py)
+requires the requested path, a completed v2 entry and consistent per-test
+and aggregate counts. The directed checks also require an actual failing
+case on all three arms.
 
-The negative control really calls both symbols, discards the results
-and runs the original Rust methods under fresh names. Its ordinary
-answer agrees. Every perturbed answer must fail the same comparison.
-The gate records matches, rejected discards and exposed traps under
-`rung3.publication`. It separately rejects a passing Rust-only run
-and an omission of each required symbol. The latter check establishes
-reachability for partial paths. Only the complete writer has the
-additional publication challenge.
+## F2. Repository check
 
-## F2. UTF-16 blocks with bit 7 set
+The full [driver](oracle/run.py) now calls [repository.py](oracle/repository.py)
+after adaptation and before publishing evidence. It resolves the Laser
+root from its own file and runs `npm run check` there. The repository
+object in [evidence.json](evidence.json) contains the command, exit,
+summary and whether a deadline required separate runs. In the documented
+timeout case all four component commands must succeed. Other nonzero
+exits fail the check. Logs stay in the output directory.
 
-The differential now starts with forty copies of U+00E9. With the
-audited M1 mask, the new assertion failed at limit 256. K returned
-end 45 and reservation 45. Stock Rust returned 85 and 125. Restoring
-the original K passed. [compare_blocks](oracle/generated.rs) also
-tries every unit U+007F through U+0100 in all positions together and
-in each single position of an eight-unit block. Each input runs with
-a generous limit, an exact fit and one byte too little. The check
-compares extents, reservation, bytes, untouched suffix and refusal.
-These cases are additional to the million strings in each encoding.
-The [K replay](oracle/replay.lsrk) and the directed mask mutation
-exercise the block path independently.
+## F3. Compare allocation and clamp behavior in the client
 
-## F3. Reproducing native execution
+[The client harness](oracle/writer_check.py) compiles the pinned writer
+and room policy alongside the adapted writer and K room policy.
+[The comparisons](oracle/writer_check.rs) run through the native binding.
+The gate rebuilds each mutated K library and requires its named test and
+diagnostic. Compilation or link failure cannot satisfy either check.
 
-The auditor's LLD 21 rejected the macOS SDK and the alternate SDK run
-stalled in the sanitizer arm. This run used the environment's Homebrew
-LLD 22.1.8 on macOS arm64 without an SDK override. The gate requires
-optimized native, ASan/UBSan and Pilot on every replay, plus Node Wasm.
-Each directed change needs a common failed test on all three Laser
-arms and successful execution of the native runners. A failed link or
-timeout cannot meet that requirement. The original Ibex and dependent
-Android session suites run afterward. See the host, commands and
-results in [evidence.json](evidence.json). LLD 21 and Linux remain
-unverified here.
+* X1 changes the reservation equality. The test compares bytes, result
+  and actual Vec capacity for 36 pairs. It uses 48, 64 and 129 UTF-16
+  units, empty and nonempty prefixes, and budgets one below, at and
+  one above both the exact and conservative sizes. The changed answer
+  fails `reservation_boundary` at 48 units with 149 bytes left.
+* X6 reverses the destination clamp. Both public methods now finish
+  through the same [commit_text](oracle/adapter/strings.rs) method.
+  The test lends this method initialized storage independently of the
+  logical limit. Fourteen Latin-1 and UTF-16 pairs put each bound around
+  the exact size of 85. Stock gets the tighter bound. The client's fault
+  must carry the original caller limit and leave the prefix intact.
+  The first failing changed case has a budget of 84 and a loan of 130
+  in `destination_clamp`. Ordinary production calls still lend exactly
+  the reserved size.
 
-## F4. Snapshot identity
+The driver derives the two writer entries from the stock and adapted
+signatures. For each it compiles a separate variant that calls K on a
+scratch writer and publishes the stock result. A perturbed native tag
+must reach the real destination even when the unperturbed bytes agree.
+Both variants fail on the discarded answer. See `rung3.writer_adapter`.
+The existing reservation, extent, tag, refusal and trap probes remain.
 
-Corrected the label from 002 to 006. The two vendor files already
-matched 006 byte for byte. [deps.py](oracle/deps.py) now checks the
-label as well as every vendored base file against the newest numbered
-snapshot before building. It prints and records each match.
+## F4. Trap propagation
 
-## F5. Traps and ordinary refusals
+The reviewer's under-reservation trap was specific to X4. On a native
+trap the adapter rolls back the output and panics with the trap kind.
+The four injected trap checks in [publication.rs](oracle/publication.rs)
+exercise both bindings and encodings. An ordinary short budget returns
+a memory-limit fault. The differential and replay still compare the
+unmodified writer to Rust.
 
-The injected error reproduced the old failure with
-`adapter hid a native trap: Err(Fault(MemoryLimitExceeded { limit_bytes: 64 }))`.
-The [adapter](oracle/adapter/strings.rs) now reports a binding error
-as a panic with its original trap kind and rolls back the output tail.
-A zero result still means the ordinary public refusal. A slice longer
-than u32 can represent already exceeds the wire maximum even at the
-shortest possible encoding, so it is refused before ABI conversion.
-The publication test injects overflow at reservation and bounds failure
-at write for both encodings. It catches each panic, checks its kind
-and checks the previous prefix.
+## Other partial paths and reproduction
 
-## F6. Wasm availability
+[The profile test](oracle/overflow.rs) forces the provider serial,
+retirement count and three engine counters through their maxima.
+It compares shipping and adapted outcomes, pending IDs, engine state
+and panic messages with overflow checks and debug assertions set in
+opposite directions. Typed pending rows now distinguish a live ID zero
+from an empty slot. K computes the next meter record before publication.
+Rust supplies its build's overflow behavior. The VM and live shape
+objects still belong to Rust.
 
-The gate queries `wasm-ld --version`, links with a 1 MiB stack and
-runs every replay with Node. Additional Wasm checks exercise the
-Latin-1 output cap, the list reader with payloads around 64 MiB, and
-mutable record rows with short and exact backing. A missing linker
-or a failed assertion stops the run.
-
-## Samples and scope
-
-Run `python3 oracle/audit_faults.py` to replay M1–M12 separately.
-[The results](oracle/audit-faults.tsv) name a failing Wasm test for
-every edit. M4 starts with a nonzero high length byte. The other
-network mutations cover IPv4 and IPv6 boundaries, hop count,
-sensitive fields and POST rewriting. The auditor's exhaustive IP
-sweeps were independent of these local checks.
-
-The [reproduction guide](README.md) describes the wider per-file
-mutation sample, [equivalences](mutation-survivors.tsv) and current
-ownership. The [dependency witnesses](repro/README.md) identify where
-each partial path still needs Rust.
-
-The update 6 sample covers all 17 implementation files. Of 680
-seeded edits, 658 were refused immediately, eight more failed
-[new tests](oracle/audit-rechecked.tsv) and fourteen preserve the
-answer for the stated reasons. No completed sample timed out.
-One earlier run on the superseded insertion loop stalled after a
-decrement became zero. It is excluded. Rewrote the shift as a
-bounded loop and reran all 40 edits for that file. The historical
-58 non-equivalent survivors also failed named tests on update 6.
-
-## Final verification
-
-The exported crate and base snapshots at ed62bc4aa passed the
-build with RUST_TREE unset and the full check. All 369 exported
-files retained their contents and metadata. The two joins matched.
-The checker reported 1,157 approved sites and 584 residual checks
-on each target. All 25 harvest tests passed. The 17 replays passed
-555 tests per mode and refused 142 directed edits. The nine generated
-tests compared 14,224,128 outcomes plus 3,537 UTF-16 block cases.
-
-The unchanged Ibex and Android suites passed 170 and 41 tests
-respectively. One SDK bundle test and one JVM test were ignored
-upstream. The suites reached 89 symbols and seven supplemental tests
-raised the union to 96. Every single-symbol omission failed validation.
-The writer check recorded 12 matches, eight rejected discards and
-four exposed traps. The five passing stock writer tests alone were
-rejected with zero K calls. These results apply to the named partial
-paths and the complete writer on this host.
+The latest base snapshot is 007. Both files matched it byte for byte.
+The gate compares the bytes against the newest snapshot even if an
+older release had identical contents. [Reproduction](README.md)
+includes a Rust-free build, the integration command, sample provenance
+and benchmark commands. [Research](research.md) records the cost and
+remaining limits. No row was promoted on a partial comparison.

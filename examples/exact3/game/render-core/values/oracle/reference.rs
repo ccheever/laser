@@ -3,11 +3,33 @@ include!(concat!(env!("OUT_DIR"),"/original.rs"));
 use view::ViewMath;
 use producer::PixelView;
 mod schedule {pub fn screen_matrix(_: [u32;2],_:f32)->[f32;16]{unreachable!()}}
-mod refusal {
-    use exact_game_core::data::refusal::Fragment;
-    pub fn pixel_perspective()->!{panic!("perspective")}
-    pub fn pixel_fit(_a:u32,_b:u32,_c:u32,_d:u32)->Fragment{panic!("pixel fit")}
-    pub fn raise_pixel_fit(_:Fragment)->!{unreachable!()}
+use actual as refusal;
+fn float_word(word:u32) -> u32 {
+    if f32::from_bits(word).is_nan() { f32::NAN.to_bits() } else { word }
+}
+fn diagnostic(error:&(dyn std::any::Any + Send)) -> &str {
+    if let Some(s)=error.downcast_ref::<String>() { s }
+    else { error.downcast_ref::<&str>().unwrap() }
+}
+fn rejection(error:&(dyn std::any::Any + Send),now:&Camera,before:&Camera,input:&[u32;39])->u32 {
+    let text=diagnostic(error);
+    for (base,c) in [(0,now),(10,before)] {
+        if let Err(e)=std::panic::catch_unwind(||c.lens.validate()) {
+            assert_eq!(diagnostic(&*e),text);
+            return base+field(text);
+        }
+    }
+    if text.starts_with("lens ") { return 20+field(text) }
+    if text=="attempt to divide by zero" { return 274 }
+    if text.starts_with("pixel snapping needs") { return 273 }
+    assert_eq!(text,refusal::pixel_fit(input[34],input[35],input[31],input[32]).to_string());
+    272
+}
+fn field(text:&str)->u32 {
+    match text.split('=').next().unwrap() {
+        "lens height" | "lens fov_y"=>2, "lens near"=>3,
+        "lens shift.x"=>4, "lens shift.y"=>5, _=>panic!("{text}"),
+    }
 }
 include!("wire.rs");
 fn row(name:&str, data:&[&[u32]]) {
@@ -24,26 +46,35 @@ fn check(now:Camera,before:Option<Camera>,surface:[u32;2],phase:f32,mode:u32,pix
     if let Ok(v)=result {
         if b.is_none() && mode==0 && phase==1.{
             let public=exact_game_render_core::ViewMath::of(&now,surface);
-            assert_eq!(public.matrix().map(f32::to_bits),v.matrix().map(f32::to_bits));
+            assert_eq!(public.matrix().map(f32::to_bits).map(float_word),v.matrix().map(f32::to_bits).map(float_word));
         }
-        let mixed=endpoint(&view::camera_at(&now,b,phase));
-        let words=view_words(&v);
-        for flip in [false,true] {row("flip",&[&words[..16],&[flip as u32],&v.mirrored(flip).matrix().map(f32::to_bits)])}
+        let mixed=endpoint(&view::camera_at(&now,b,phase)).map(float_word);
+        let mut words=view_words(&v);
+        for i in (0..16).chain(22..25) { words[i]=float_word(words[i]) }
+        for flip in [false,true] {row("flip",&[&words[..16],&[flip as u32],&v.mirrored(flip).matrix().map(f32::to_bits).map(float_word)])}
         row("camera",&[&input,&mixed,&words]);
         for (pair,snap,f) in [(false,false,0.125),(true,false,0.25),(true,true,0.5)] {
             let a=Vec3::new(-1.5,1.72,-4.);
             let q=query(p,a,f,snap,pair);
             let r=if pair{v.project_2d_pair(p,a,f,snap)}else{v.project(p).map(|x|(x,[0.;3]))};
             let (x,y)=r.unwrap_or_default();
-            row("point",&[&words,&q,&[r.is_none() as u32],&x.map(f32::to_bits),&y.map(f32::to_bits)]);
+            row("point",&[&words,&q,&[r.is_none() as u32],&x.map(f32::to_bits).map(float_word),&y.map(f32::to_bits).map(float_word)]);
         }
-    }else{row("bad_lens",&[&input,&[expected]])}
+    }else{
+        let reason=rejection(&*result.unwrap_err(),&now,b.unwrap_or(&now),&input);
+        assert_eq!(reason,expected);
+        row("bad_lens",&[&input,&[reason]])
+    }
 }
 
 fn main() {
     more();
     metadata();
-    std::panic::set_hook(Box::new(|_|{}));
+    let original_hook=std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |error| {
+        if error.location().map_or(false,|p|p.file().ends_with("reference.rs")) { original_hook(error) }
+    }));
+    catalog();
     let id=RawPose::IDENTITY;
     let orth=Lens::orthographic(10.);
     let persp=Lens::perspective(1.,0.1);
@@ -86,6 +117,37 @@ fn main() {
             }
         }
     }
+    // Multiple simultaneous failures must report the first Rust refusal.
+    let mut a=Camera::new(id,persp);
+    let mut b=Camera::new(id,orth);
+    b.lens=Lens::orthographic(-1.);
+    let tiny=PixelView{virtual_size:[2,2],integer_scale:true,bars:[0;4],snapping:true};
+    for reason in 2..=5 {
+        if let Lens::Perspective{fov_y,near,shift,..}=&mut a.lens {
+            *fov_y=if reason==2{0.}else{1.};
+            *near=if reason<=3{0.}else{1.};
+            shift.x=if reason<=4{f32::INFINITY}else{0.};
+            shift.y=f32::NAN;
+        }
+        check(a,Some(b),[1,1],0.,2,Some(tiny),point,reason);
+        check(Camera::new(id,persp),Some(a),[1,1],1.,2,Some(tiny),point,10+reason);
+    }
+    let start=Camera::new(id,Lens::perspective(1.,1.));
+    for (lens,reason) in [
+        (Lens::perspective(2.5,1.),22),
+        (Lens::perspective(1.,0.25),23),
+        (persp.with_shift(RawVec2::new(f32::MAX,0.)),24),
+        (persp.with_shift(RawVec2::new(0.,f32::MAX)),25)] {
+        let lens=if reason>=24 { Lens::perspective(1.,1.).with_shift(lens.shift()) } else { lens };
+        check(Camera::new(id,lens),Some(start),[1,1],2.,2,Some(tiny),point,reason);
+    }
+    for size in [[0,0],[0,1],[1,0],[0,2],[2,0]] {
+        let pixel=PixelView{virtual_size:size,..tiny};
+        check(Camera::new(id,orth),None,[1,1],1.,2,Some(pixel),point,
+              if size.contains(&2) {272} else {274});
+        check(start,None,[1,1],1.,2,Some(pixel),point,273);
+    }
+    check(Camera::new(id,orth),None,[u32::MAX;2],1.,2,Some(tiny),point,0);
     let mut seed=1u32;
     let mut rand=||{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);((seed>>8) as f32/8388608.)-1.};
     for i in 0..48 {
@@ -114,6 +176,13 @@ fn more(){
     use exact_game_render_core::{RenderFault,Place,refusal::{Refusal,Argument}};
     use exact_game_store::Component;
     row("place",&[&[Place::ID as u32,(Place::ID>>32) as u32,Place::LIST.0 as u32,(Place::LIST.0>>32) as u32,Place::INDEX,Place::CLASS as u32]]);
+    let list = exact_game_render_core::list();
+    let names = format!("{}\0{}\0{}",list.name,list.path,list.looks[0].name);
+    let bytes: Vec<_> = names.bytes().map(u32::from).collect();
+    row("list",&[&[list.id.0 as u32,(list.id.0>>32) as u32,list.looks[0].id as u32,
+        (list.looks[0].id>>32) as u32,Place::INDEX,Place::CLASS as u32,list.looks.len() as u32,
+        list.columns.len() as u32,list.resources.len() as u32,list.cues.len() as u32,
+        list.deadlines.is_some() as u32],&bytes]);
     let all:&[u32]=include!(concat!(env!("OUT_DIR"),"/tags.rs"));
     for (n,i) in all.iter().enumerate() {
         let bits=1u128<<i;
@@ -152,4 +221,29 @@ fn metadata(){
             row("equal",&[&x,&y,&[(pose(x)==pose(y)) as u32]]);
         }
     }
+}
+
+include!(concat!(env!("OUT_DIR"),"/catalog.rs"));
+
+fn capture(index:u32, code:&str, args:&[actual::Argument], call:impl FnOnce()+std::panic::UnwindSafe) {
+    use actual::Argument::*;
+    let panic=std::panic::catch_unwind(call).unwrap_err();
+    let mut text=if let Some(s)=panic.downcast_ref::<String>() {s.clone()}
+        else {panic.downcast_ref::<&str>().unwrap().to_string()};
+    let mut words=vec![index,args.len() as u32];
+    for (i,a) in args.iter().enumerate(){
+        let (tag,bits)=match a {
+            Unsigned(x)=>(1,*x), Float(x)=>(2,u64::from(*x)), Text(_)=>(3,0),
+            Signed(x)=>(4,*x as u64),
+            Formats(_)=>{
+                text=text.replacen("[Float32x2, Uint32]",&char::from((i+1) as u8).to_string(),1);
+                (6,0)
+            },
+            _=>unreachable!()
+        };
+        words.extend_from_slice(&[tag,bits as u32,(bits>>32) as u32]);
+    }
+    words.push((code.len()+text.len()) as u32);
+    words.extend(code.bytes().chain(text.bytes()).map(u32::from));
+    row("diagnostic",&[&words])
 }

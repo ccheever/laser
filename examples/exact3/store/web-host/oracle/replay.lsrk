@@ -1,0 +1,225 @@
+fn wh_check_debt(rows: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u64,14]=fixed_new()
+	for i in 0..<15:
+		let r=rows.tail(i*60)
+		let op=r.read_u32_le(0)
+		let added=as_u64(r.read_u32_le(4))
+		let shared=as_u64(r.read_u32_le(8))
+		let maintained=as_u64(r.read_u32_le(12))
+		let held=as_u64(r.read_u32_le(16))
+		let owes=r.read_u32_le(20)!=0
+		let x=as_u64(r.read_u32_le(24))
+		let y=as_u64(r.read_u32_le(28))
+		if wh_debt(edit d: d.as_mut_slice(), op:, seed: 0, added:, shared:, maintained:, held:, owes:, x:, y:)!=0: return false
+		for k in 1..<5:
+			if wh_query(d: d.as_slice(), op: k, seed: 0, bytes: 0)!=as_u64(r.read_u32_le(28+4*k)): return false
+		if wh_query(d: d.as_slice(), op: 0, seed: 0, bytes: 0)!=as_u64(r.read_u32_le(48)): return false
+		if wh_query(d: d.as_slice(), op: 0, seed: 0, bytes: 4096)!=as_u64(r.read_u32_le(52)): return false
+		if wh_query(d: d.as_slice(), op: 0, seed: 0, bytes: 4097)!=as_u64(r.read_u32_le(56)): return false
+	return true
+
+fn wh_check_packet(mode: u32, data,expected: Slice[u8]) -> bool:
+	facets fuel
+	var h: FixedArray[u32,3]=fixed_new()
+	var rows: FixedArray[u32,16]=fixed_new()
+	var status=wh_packet(data:, mode:, reverse: true, edit header: h.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(0))
+	if status==11:
+		let need=h[0]
+		if need==0 or need>16: return false
+		status=wh_packet(data:, mode:, reverse: true, edit header: h.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(need))
+	if status!=expected.read_u32_le(0): return false
+	if status==1: return h[0]==expected.read_u32_le(4)
+	if status!=0: return true
+	if h[0]!=expected.read_u32_le(4): return false
+	if mode==2 and (h[1]!=expected.read_u32_le(8) or h[2]!=expected.read_u32_le(12)): return false
+	for i in 0..<(expected.len-16)/4:
+		if rows[i]!=expected.read_u32_le(16+4*i): return false
+	return true
+
+fn wh_check_step(edit c: Slice[u64], edit slots: Slice[u64], edit lengths: Slice[u64], r: Slice[u8]) -> bool:
+	facets fuel
+	var j: FixedArray[u64,6]=fixed_new()
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var need: FixedArray[u32,1]=fixed_new()
+	var done: FixedArray[u32,1]=fixed_new()
+	let op=r.read_u32_le(0)
+	let file=r.read_u32_le(4)
+	let at=r.read_u32_le(8)
+	let n=as_u64(r.read_u32_le(12))
+	let refuse=r.read_u32_le(16)
+	need[0]=file
+	done[0]=at
+	var failed=false
+	var pos: u32=28
+	for i in 0..<8:
+		var cmd: u32=0
+		var offset: u64=0
+		var size: u64=0
+		if op==0:
+			cmd=wh_serve(edit c:, edit slots:, edit lengths:, edit j: j.as_mut_slice(), accepted: true, steps: n, finished: done.as_slice(), needed: need.as_slice(), edit buf: buf.as_mut_slice(), failed:)
+			if cmd==2: continue
+			if cmd==6: cmd=5
+			if cmd==3: size=4096
+		else:
+			cmd=wh_io(edit c:, slots:, edit lengths:, edit j: j.as_mut_slice(), op:, file:, at: as_u64(at), bytes: n, result: 20384, failed:)
+			if cmd==2 or cmd==3 or cmd==4: offset=j[2]
+			if cmd==2: size=n
+			if cmd==3: size=j[4]
+		if pos==r.len:
+			var answer=as_u64(cmd)
+			if op==1 and cmd==0: answer=j[5]
+			if answer!=as_u64(r.read_u32_le(20)): return false
+			if wh_inventory(c:, slots:, lengths:, edit dst: done.as_mut_slice(), op: 0, slot: 0)!=as_u64(r.read_u32_le(24)): return false
+			return true
+		if cmd!=r.read_u32_le(pos) or j[1]!=as_u64(r.read_u32_le(pos+4)): return false
+		if offset!=as_u64(r.read_u32_le(pos+8)) or size!=as_u64(r.read_u32_le(pos+12)): return false
+		failed=cmd==refuse
+		pos+=16
+	return false
+
+pub fn test_wh_scan() -> bool:
+	facets fuel
+	var c: FixedArray[u64,4]=fixed_new()
+	var slots: FixedArray[u64,2]=fixed_new()
+	var lengths: FixedArray[u64,2]=fixed_new()
+	var j: FixedArray[u64,3]=fixed_new()
+	var buf: FixedArray[u8,4096]=fixed_new()
+	wh_unit(edit unit: buf.as_mut_slice(), number: 85)
+	if not wh_sealed(buf.as_slice()): return false
+	for i in 0..<6:
+		let cmd=wh_scan(edit c: c.as_mut_slice(), edit slots: slots.as_mut_slice(), edit lengths: lengths.as_mut_slice(), files: 2, edit j: j.as_mut_slice(), unit: buf.as_slice(), length: 4096)
+		if i%3==0 and cmd!=1: return false
+		if i%3==1 and cmd!=2: return false
+		if i==2 and cmd!=8: return false
+		if i==5 and cmd!=10: return false
+	buf[4095]=1
+	return not wh_sealed(buf.as_slice()) and slots[0]==684 and c[3]==1 and lengths[0]==4096
+
+pub fn test_wh_worker_codes() -> bool:
+	if wh_status(-4)!=4 or wh_status(-3)!=3 or wh_status(-2)!=2 or wh_status(-1)!=1: return false
+	if wh_status(0)!=0 or wh_status(1)!=0: return false
+	if wh_file(op: 6, reply: -1)!=18446744073709551615: return false
+	if wh_file(op: 6, reply: -2)!=18446744073709551615: return false
+	if wh_file(op: 2, reply: 0)!=2: return false
+	if wh_file(op: 6, reply: 0)!=0 or wh_file(op: 6, reply: 27)!=27: return false
+	if wh_file(op: 7, reply: 1)!=0 or wh_file(op: 8, reply: 1)!=0: return false
+	if wh_file(op: 9, reply: 0)!=0 or wh_file(op: 9, reply: 2)!=1: return false
+	if wh_failed(3)!=6 or wh_failed(4)!=7 or wh_failed(5)!=7 or wh_failed(1)!=8: return false
+	return wh_config(1)==4096 and wh_config(2)==12 and wh_config(3)==1048576
+
+pub fn test_wh_wire() -> bool:
+	facets fuel
+	if not wh_input(67108864) or wh_input(67108865): return false
+	if wh_answer_bytes(4294967295)!=34359738360: return false
+	var b: FixedArray[u8,24]=fixed_new()
+	if wh_answer(edit dst: b.as_mut_slice(), index: 0, ptr: 3, length: 2, present: false)!=8: return false
+	if wh_answer(edit dst: b.as_mut_slice(), index: 1, ptr: 1, length: 0, present: true)!=16: return false
+	if wh_answer(edit dst: b.as_mut_slice(), index: 2, ptr: 1234, length: 37, present: true)!=24: return false
+	let bytes=b.as_slice()
+	if bytes.read_u32_le(0)!=0 or bytes.read_u32_le(4)!=4294967295: return false
+	if bytes.read_u32_le(8)!=0 or bytes.read_u32_le(12)!=0: return false
+	if bytes.read_u32_le(16)!=1234 or bytes.read_u32_le(20)!=37: return false
+	var fields: FixedArray[u64,3]=fixed_new()
+	for i in 0..<11:
+		if wh_report(edit dst: fields.as_mut_slice(), tag: i, a: 1, b: 2, extra: 3)!=i: return false
+		if fields[2]!=3: return false
+		if i==1 or i==9:
+			if fields[0]!=1 or fields[1]!=0: return false
+		else if i==0 or i==4 or i==7 or i==10:
+			if fields[0]!=1 or fields[1]!=2: return false
+		else:
+			if fields[0]!=0 or fields[1]!=0: return false
+	return true
+
+pub fn test_wh_session() -> bool:
+	var s: FixedArray[u64,5]=fixed_new()
+	var j: FixedArray[u64,6]=fixed_new()
+	if wh_live(s.as_slice()): return false
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 1, arg: 0)!=40: return false
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 3, arg: 0)!=41: return false
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 2, arg: 1)!=2: return false
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 2, arg: 1)!=20: return false
+	if not wh_live(s.as_slice()): return false
+	j[0]=0
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 6, arg: 1)!=16: return false
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 6, arg: 1)!=6: return false
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 6, arg: 1)!=24: return false
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 6, arg: 1)!=26: return false
+	if wh_prepared(edit s: s.as_mut_slice(), status: 7, a: 11, b: 5)!=0: return false
+	j[0]=0
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 12, arg: 0)!=0: return false
+	if j[1]!=7 or j[2]!=11 or j[3]!=5: return false
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 12, arg: 0)!=0: return false
+	if j[1]!=0 or j[2]!=0 or j[3]!=0: return false
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 7, arg: 0)!=7: return false
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 7, arg: 0)!=27: return false
+	if wh_prepared(edit s: s.as_mut_slice(), status: 0, a: 1, b: 0)!=0: return false
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 7, arg: 0)!=28: return false
+	return j[2]==1
+
+pub fn test_wh_share() -> bool:
+	var b: FixedArray[u64,2]=fixed_new()
+	if wh_entry(edit totals: b.as_mut_slice(), key: 1, value: 3)!=0: return false
+	if b[0]!=10 or b[1]!=1: return false
+	if wh_share(bytes: b[0], entries: b[1], extent: 10, count: 2)!=65536: return false
+	if wh_share(bytes: 4, entries: 2, extent: 40, count: 0)!=131072: return false
+	if wh_part(n: 281474976710655, bound: 1)!=18446744073709486080: return false
+	return wh_part(n: 281474976710656, bound: 1)==18446744073709551615
+
+pub fn test_wh_growth() -> bool:
+	facets fuel
+	var c: FixedArray[u64,4]=fixed_new()
+	var slots: FixedArray[u64,1]=fixed_new()
+	var lengths: FixedArray[u64,1]=fixed_new()
+	var j: FixedArray[u64,6]=fixed_new()
+	if wh_scan(edit c: c.as_mut_slice(), edit slots: slots.as_mut_slice().take_mut(0), edit lengths: lengths.as_mut_slice().take_mut(0), files: 1, edit j: j.as_mut_slice(), unit: b"", length: 0)!=6: return false
+	if j[2]!=1: return false
+	c[0]=14
+	return wh_scan(edit c: c.as_mut_slice(), edit slots: slots.as_mut_slice().take_mut(0), edit lengths: lengths.as_mut_slice().take_mut(0), files: 1, edit j: j.as_mut_slice(), unit: b"", length: 0)==7 and j[2]==1
+
+pub fn test_wh_read_error() -> bool:
+	facets fuel
+	var c: FixedArray[u64,4]=fixed_new()
+	var slots: FixedArray[u64,1]=fixed_new()
+	var lengths: FixedArray[u64,1]=fixed_new()
+	var j: FixedArray[u64,6]=fixed_new()
+	c[3]=1
+	slots[0]=20
+	lengths[0]=4200
+	for i in 0..<2:
+		let code=wh_io(edit c: c.as_mut_slice(), slots: slots.as_slice(), edit lengths: lengths.as_mut_slice(), edit j: j.as_mut_slice(), op: 2, file: 2, at: 1, bytes: 0, result: 0, failed: i==1)
+		if i==0 and code!=2: return false
+		if i==1 and code!=7: return false
+	return c[2]==0 and lengths[0]==4200 and j[2]==4097
+
+pub fn test_wh_directory() -> bool:
+	facets fuel
+	var c: FixedArray[u64,4]=fixed_new()
+	var slots: FixedArray[u64,1]=fixed_new()
+	var lengths: FixedArray[u64,1]=fixed_new()
+	var j: FixedArray[u64,3]=fixed_new()
+	let expected=b"\x01\x02\x04\x05\x08\x00"
+	for i in 0..<6:
+		let cmd=wh_directory(c: c.as_slice(), slots: slots.as_slice(), lengths: lengths.as_slice(), edit j: j.as_mut_slice(), destroy: false, epoch: 1, recorded: 1, known: true, fresh: true, first: 3, busy: false)
+		if cmd!=as_u32(expected[i]): return false
+	if j[1]!=1 or j[2]!=1: return false
+	j[0]=0
+	let drop_order=b"\x01\x06\x07\x00"
+	for i in 0..<4:
+		let cmd=wh_directory(c: c.as_slice(), slots: slots.as_slice(), lengths: lengths.as_slice(), edit j: j.as_mut_slice(), destroy: true, epoch: 1, recorded: 1, known: true, fresh: false, first: 0, busy: false)
+		if cmd!=as_u32(drop_order[i]): return false
+	return true
+
+pub fn test_wh_failed_commit() -> bool:
+	var s: FixedArray[u64,5]=fixed_new()
+	var j: FixedArray[u64,6]=fixed_new()
+	s[0]=1
+	s[1]=5
+	j[0]=2
+	j[1]=6
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 6, arg: 1)!=0: return false
+	if s[1]!=0: return false
+	j[0]=2
+	j[1]=5
+	return wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 6, arg: 1)==25

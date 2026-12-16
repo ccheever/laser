@@ -27,6 +27,15 @@ fn main() {
         "a\0",
         "...",
     ];
+    if let Some(mode) = std::env::args().nth(1) {
+        let result = match mode.as_str() {
+            "rust" => measure(&names, is_safe_segment),
+            "k" => measure(&names, |s| k::ss_segment(s.as_bytes()).unwrap()),
+            _ => panic!("unknown workload"),
+        };
+        assert_eq!(result.1, 600000);
+        return;
+    }
     println!("round,rust_ns,k_ns,rust_control_ns,accepted");
     for round in 0..9 {
         let r = || measure(&names, is_safe_segment);

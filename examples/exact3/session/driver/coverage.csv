@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/test_driver.rs,623,src,partial,1,run.lsrk steps.lsrk layout.lsrk text.lsrk messages.lsrk,Rust still projects steps and client answers
-session/src/test_driver_tests.rs,972,test,untouched,0,,Rust oracle
+session/src/test_driver.rs,623,src,partial,2,run.lsrk steps.lsrk layout.lsrk text.lsrk messages.lsrk schedule.lsrk state.lsrk,K owns the cursor and event state plus ID and hit storage logic. Rust retains FnOnce<T> and Step/Answer/String payloads and calls Core and Contract and Client plus std::fs and RandomState and thread join.
+session/src/test_driver_tests.rs,972,test,replayed,2,oracle/replay.lsrk oracle/state_tests.lsrk oracle/stopped.lsrk,All 19 ran with K in the native suite. Stock and linked fail the same Notes count at line 734.

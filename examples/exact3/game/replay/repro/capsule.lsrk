@@ -1,3 +1,3 @@
-// Provider required by game/replay/src/capsule.rs. Only resolution is tested.
-pub fn gr_need_capsule(handle: u32) -> u32:
-	return gc_sim_inspect_capsule(handle)
+// Constructing the schema needs the live game description.
+pub fn gr_need_description(handle: u32) -> u32:
+	return gc_sim_describe(handle)

@@ -1,0 +1,5 @@
+// A page decoder retains the row arena. The consumer asks for the
+// exact word at its current position without copying the entire page.
+@export_abi
+pub fn eo_page_row(edit decoded: Arena[u64], at: u32) -> u64:
+	return decoded[at]

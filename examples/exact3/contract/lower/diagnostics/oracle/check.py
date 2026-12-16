@@ -3,11 +3,7 @@ from pathlib import Path
 from collections import Counter
 from adapter import integrate
 
-here = Path(__file__).resolve().parent
-group = here.parent
-lower = Path(os.environ.get("CD_LOWER", group.parent))
-sys.path.insert(0,str(lower/'oracle'))
-import join
+from assembly import here,group,lower,library
 env=os.environ
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'cl_diagnostics'/mode
@@ -16,9 +12,21 @@ work.mkdir(parents=True,exist_ok=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
 evidence=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'],host=platform.platform())
+# On macOS use the SDK's own linker, including for Laser test subprocesses.
+if sys.platform=='darwin':
+    linker=subprocess.check_output(['xcrun','--find','ld'],text=True).strip()
+    host=work/'host-tools'
+    host.mkdir(exist_ok=True)
+    alias=host/'ld64.lld'
+    alias.unlink(missing_ok=True)
+    alias.symlink_to(linker)
+    env['PATH']=str(host)+os.pathsep+env['PATH']
+    evidence['linker']='xcrun --find ld'
 commands=[]
 def run(tag, cmd, cwd=work, fail=False):
-    if '--exact' in cmd:
+    if tag.startswith('skip-integrated-'):
+        if tag=='skip-integrated-8':commands.append('warnings::audit::entries --exact with CD_BYPASS for integrated skips')
+    elif '--exact' in cmd:
         if 'oracle/adapter/rows.rs abi_guard per operation with and without CD_BYPASS' not in commands:commands.append('oracle/adapter/rows.rs abi_guard per operation with and without CD_BYPASS')
     elif not tag.startswith('skip'): commands.append(' '.join(str(x).replace(laser,'laser').replace(str(work),'.').replace(str(here),'oracle') for x in cmd))
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -47,6 +55,7 @@ def harvest():
     ref,src=stage()
     integrate.link(work,ref,src)
     integrate.install(src,test=True)
+    integrate.install_entries(src)
     test=(src.parent/'tests/authoring_diagnostics.rs').read_text()
     events,fixture=re.search(r'for bad in (\[.*?\]) \{\s+let src = format!\(\s+(".*?")\s+\);',test,re.S).groups()
     path=src/'lint'
@@ -73,7 +82,15 @@ mod authored {
         counts=work/'counts'
         counts.unlink(missing_ok=True)
         env['CD_GENERATED']=str(counts)
-        log=run('generated',cargo+['--lib','warnings::generated::generated'],ref)
+        trees=work/'trees'
+        trees.unlink(missing_ok=True)
+        env['CD_TREES']=str(trees)
+        log=run('generated',cargo+['--lib','--jobs','1','--release','--config=profile.release.opt-level=3','warnings::generated::generated','--','--test-threads=1'],ref)
+        assert 'generated_limits ... ok' in log
+        tree_seed,tree_n=map(int,trees.read_text().split())
+        assert tree_n==1000000
+        evidence['trees']=dict(seed=tree_seed,lint=tree_n,warnings=tree_n)
+        print(evidence['trees'],flush=True)
         seed,n,literal=map(int,counts.read_text().split())
         assert n>=1000000 and 0<literal<n
         evidence['generated']=dict(seed=seed,style=n,colour=n,literal=literal,malformed_tree=n,invalid_utf8=n)
@@ -97,6 +114,7 @@ mod authored {
     evidence['oracle']=dict(tests=int(re.search(r'test result: ok. (\d+) passed',log)[1]),rust_answers=len(rust),additional_protocol=len(traces-rust))
     print(evidence['oracle'],flush=True)
     if mode=='check':
+        integrate.check_entries(ref,work,run,original=True)
         binary=re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
         args=[binary,'--exact','diagnostics_rows::abi_guard']
         env['CD_INPUT']=str(vectors)
@@ -122,7 +140,16 @@ mod authored {
             log=run('skip'+str(op),[binary,'::capture::'],ref,fail=True)
             assert 'test result: FAILED' in log and '::capture::' in log
             skipped.append(op)
-        for key in ('CD_BYPASS','CD_CAPTURE'):env.pop(key)
+        del env['CD_BYPASS']
+        commands.append('contract-lower lib ::capture:: with CD_DISCARD per operation')
+        discarded=[]
+        for op in ops:
+            env['CD_DISCARD']=str(op)
+            log=run('skip-reply'+str(op),[binary,'::capture::'],ref,fail=True)
+            assert 'test result: FAILED' in log and '::capture::' in log
+            discarded.append(op)
+        for key in ('CD_DISCARD','CD_CAPTURE'):env.pop(key)
+        evidence['discarded_replies']=discarded
         evidence['adapter_skips']=skipped
         print('adapter skips refused',len(skipped),flush=True)
         for key in ('CD_INPUT','CD_PROBE'):env.pop(key)
@@ -141,43 +168,6 @@ mod authored {
     return raw
 
 def digest(b):return hashlib.sha256(b).hexdigest()
-def join_group(path):
-    return '\n'.join(join.joined(path/name).expandtabs(2) for name in (path/'sources.txt').read_text().split())
-def library(combined=False):
-    newest=sorted((lower.parents[1]/'base/snapshot').glob('[0-9][0-9][0-9]'))[-1]
-    for name in ['fields','text','checksum','radix','cursor','number']:
-        f=lower/'vendor/base'/(name+'.lsrk')
-        assert f.read_bytes()==(newest/f.name).read_bytes(),f
-    print('base',newest.name,flush=True)
-    evidence['base']=newest.name
-    shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')
-    layout=lower/'warnings_layout'
-    paths=[lower/'vendor/num'/(n+'.lsrk') for n in ('records','decimal','lib','writer','utf8','digits','text')]
-    paths+=[layout/'vendor/contract/syntax/tree/spelling.lsrk']
-    body=[join.library(syntax=True),*(join.joined(p).expandtabs(2) for p in paths),
-          join_group(lower/'tags'),join_group(lower/'params'),*(join.joined(layout/name) for name in (layout/'sources.txt').read_text().split() if '/' not in name),
-          join_group(group)]
-    if combined:
-        # Keep one copy of each vendor module, with the parent colour
-        # snapshot before the earlier content snapshot. These visitors
-        # need additional math, schema and syntax modules.
-        seen={str(p.relative_to(p.parents[1])) for p in paths if p.parent.name=='num'}
-        seen.update('color/'+p.name for p in (group/'vendor/color').glob('*.lsrk'))
-        seen.update('contract/syntax/'+s+'.lsrk' for s in join.syntax_parts+['tree/spelling'])
-        for name in ['warnings_content','warnings_navigation']:
-            directory=lower/name
-            for rel in (directory/'sources.txt').read_text().split():
-                if rel.startswith('vendor/'):
-                    if rel[7:] in seen:continue
-                    seen.add(rel[7:])
-                if rel.startswith('vendor/base/'):
-                    assert (directory/rel).read_bytes()==(newest/rel[12:]).read_bytes(),rel
-                text=join.joined(directory/rel).expandtabs(2)
-                if name=='warnings_content' and not rel.startswith('vendor/'):
-                    text=re.sub(r'(?m)^(?<!@export_abi\n)pub fn cl_warnings_', '@export_abi\npub fn cl_warnings_',text)
-                body.append(text)
-    return join.import_records('\n'.join(body))
-
 def literal(s):return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
 def suite(raw):
     t=(here/'tests.lsrk').read_text()
@@ -193,8 +183,16 @@ def suite(raw):
         t+=f'\npub fn test_cl_diagnostics_{i}() -> bool:\n  facets no_gc, fuel\n  return cl_diagnostics_batch({literal(batch.hex())})==0\n'
     return t
 
+if mode=='sweep':
+    import sweep
+    print(sweep.verify(work))
+    sys.exit()
+if mode=='audit':
+    import audit
+    audit.refuse(group,work)
+    sys.exit()
 vectors=here/'vectors.tsv'
-source=library(mode in ('integration','check','combined','k'))
+evidence['base'],source=library(work,mode in ('integration','check','combined','k'))
 (work/'diagnostics.lsrk').write_text(source)
 build=[laser,'build','diagnostics.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libdiagnostics.a']
 if mode=='faults':
@@ -202,7 +200,7 @@ if mode=='faults':
     faults.refuse(work,laser,source,vectors.read_text(),suite);sys.exit()
 if mode=='probe':
     import probe
-    probe.replay(work,here,source,vectors.read_text(),literal,lambda cmd,tag:run(tag,cmd));sys.exit()
+    probe.replay(work,here,source,vectors.read_text(),lambda cmd,tag:run(tag,cmd));sys.exit()
 if mode!='sample':
     log=run('build',build)
     print(log[-300:],flush=True)
@@ -212,6 +210,17 @@ if mode!='sample':
     assert env['K_PIN'].startswith(commit),commit
     evidence['emitted_commit']=commit
 if mode in ('build','combined'):sys.exit()
+if mode=='stress':
+    ref,src=stage()
+    integrate.link(work,ref,src)
+    integrate.install(src,test=True)
+    (src/'lint').mkdir(exist_ok=True)
+    shutil.copyfile(here/'stress.rs',src/'lint/stress.rs')
+    with (src/'lint.rs').open('a') as f:f.write('\n#[cfg(test)] mod stress;\n')
+    log=run('stress',cargo+['--lib','--jobs','1','lint::stress::stress','--','--nocapture'],ref)
+    assert 'lint::stress::stress ... ok' in log
+    print(log[-500:])
+    sys.exit()
 if mode=='bench':
     import bench
     bench.benchmark(work,run,stage);sys.exit()
@@ -229,14 +238,14 @@ if mode=='check':
     evidence['function_calls']=visits.verify(group,work,raw,run)
 tests=suite(raw)
 (work/'tests.lsrk').write_text(source+'\n'+tests)
-test=[laser,'test','tests.lsrk','--pilot-fuel','200000000']
-log=run('tests',test)
-passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-assert passed==total>0 and '3-arm parity' in log
-print(log[-300:],flush=True)
+import report
+commands.append('laser test tests.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000')
+passed=report.verify(work,laser,'tests.lsrk','tests')
+total=len(passed)
+print('three arms',total,'passed',flush=True)
 if mode=='sample':sys.exit()
 names=re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',source+'\n'+tests)
-assert len(names)==total
+assert sorted(names)==sorted(passed)
 evidence['vendored_tests']=[name for name in names if not name.startswith('test_cl_diagnostics_')]
 (work/'wasm.lsrk').write_text(source+'\n'+tests.replace('pub fn test_', '@export_abi\npub fn test_'))
 wasm=[laser,'build','wasm.lsrk','--release','--lean','--target=wasm32',*[item for name in names for item in ('--wasm-export','laser_'+name)]]
@@ -245,21 +254,11 @@ print(run('node',['node',here/'wasm.js',str(total)]))
 evidence['rung1'].update(wasm_approved=wa,wasm_residual=wt-wa)
 if mode=='k':sys.exit()
 import faults
-commands.append('laser test faults.lsrk --pilot-fuel 200000000')
+commands.append('laser test faults.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000')
 refused=faults.refuse(work,laser,source,raw,suite)
 evidence['rung3']=integrate.integration(work,run,stage)
-# Keep a pinned kmutate sweep for unchanged sources, per COMPILER.md.
-# The separate mutate target regenerates it from a fresh set of trials.
-import csv
-with (here/'kmutate.tsv').open() as f:
-    sweep=list(csv.DictReader(f,delimiter='\t'))
-for row in sweep:
-    path=group/row['file']
-    assert path.read_text().splitlines()[int(row['line'])-1].strip()==row['source'].strip(),row
-    assert row['result']=='refused'
-assert {r['file'] for r in sweep}=={p.name for p in group.glob('*.lsrk')}
-evidence['sweep']=dict(command='./check.sh mutate',recorded=Counter(row['compiler'] for row in sweep),
-                       refused=len(sweep),sha256=digest((here/'kmutate.tsv').read_bytes()))
+import sweep
+evidence['sweep']=sweep.verify(work)
 evidence.update(rust=run('rustc',['rustc','--version']).strip(),compiler_sha256=digest(Path(laser).read_bytes()),
     source=digest(source.encode()),types=digest((work/'types.lsrk').read_bytes()),vectors=digest(raw.encode()),commands=commands)
 evidence['rung2']=dict(tests=total,wasm=total,vectors=Counter(l.split('\t')[0] for l in raw.splitlines()),refused=refused)

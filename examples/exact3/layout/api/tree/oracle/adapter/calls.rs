@@ -1,7 +1,7 @@
 use exact_layout::*;
 
 fn main() {
-    if std::env::args().len()==1 {contents_trace();leaf_trace();journal_trace();}
+    if std::env::args().len()==1 {calc_trace();contents_trace();leaf_trace();journal_trace();}
     let mut t=SimpleTree::default();
     let root=t.insert(None,BoxStyle::default());
     let a=t.insert(Some(root),BoxStyle::default());
@@ -53,7 +53,19 @@ fn main() {
     s.flex_item_keywords.set_basis(Some(IntrinsicSizeKeyword::FitContent));
     println!("{:?} {:?}",s.flex_item_keywords.basis(),LengthValue::Px(-0.).is_zero_px());
     t.set_text(b,format!("{}🦀\n\t\0\u{300}\u{200d}\"\\\r","a".repeat(511)));
+    s.flex_grow=-0.0;
+    s.flex_shrink=0.25;
+    s.order=i32::MIN;
+    s.trimmed_margins=[true,false,true,false];
+    s.border.top=LayoutUnit::from_raw(i32::MIN);
+    s.flex_basis=LengthValue::Keyword(SizeKeyword::Stretch);
     t.set_style(b,s);
+    let mut ts=TextStyle::default();
+    ts.font.size=12.5;
+    ts.letter_spacing=LayoutUnit::from_raw(-43);
+    ts.line_height=Some(LayoutUnit::from_raw(77));
+    ts.vertical_align=VerticalAlign::Length(LengthValue::Percent(5.5));
+    t.set_text_style(b,ts);
     println!("{} {:?}",t.has_unread_keywords(root),t.child_index(b));
     let mut temp=SimpleTree::default();
     let top=temp.insert(None,BoxStyle::default());
@@ -74,6 +86,7 @@ fn main() {
     println!("{dump}");
     let mut job=LayoutReleases::default().into_job(1,1,t,SolverRegistry::new(|_,_|unreachable!()));
     job.begin_txn();
+    job.txn_set_style(b,BoxStyle::default());
     job.txn_set_text(a,"other".into());
     job.txn_set_style(a,BoxStyle{display:Display::Flex,..Default::default()});
     job.txn_set_text_style(a,TextStyle{white_space:WhiteSpace::Pre,..Default::default()});
@@ -182,4 +195,28 @@ fn journal_trace() {
             }
         }
     }
+}
+
+fn calc_trace(){
+    let mut table=CalcTable::default();
+    let half=CalcExpression{fraction:0.5,..Default::default()};
+    let two=CalcExpression{px:2.,..Default::default()};
+    let linear=table.insert(half);
+    let value=CalcValue::compare(CalcFunction::Min,vec![two.into(),half.into()]).unwrap();
+    let cmp=table.insert_length(value.clone()).unwrap();
+    for basis in [-259,127,998] {
+        for id in [linear,cmp] {
+            println!("calc {:?} {:?} {:?}",id,table.get(id),table.resolve(id,LayoutUnit::from_raw(basis),Rounding::NearestAway));
+        }
+    }
+    let mut job=LayoutReleases::default().into_job(1,1,SimpleTree::default(),SolverRegistry::new(|_,_|unreachable!()));
+    job.begin_txn();
+    println!("{:?}",job.intern_calc_value(value));
+    while job.rollback_txn(&mut Budget::new(1)).is_none(){}
+    for px in [0.,-0.,0.] {println!("{:?}",job.intern_calc(CalcExpression{px,..half}));}
+    let mut t=SimpleTree::default();
+    let n=t.insert(None,BoxStyle::default());
+    t.set_text(n,format!("{}🦀{}"," ".repeat(16383),"z".repeat(16500)));
+    println!("pages {} {:?}",t.text(n).len(),TextScan::default().step(&t,n));
+    println!("{}",t.text(n));
 }

@@ -18,3 +18,21 @@ def compare(run,work,crate):
         assert len(counts)==4 and min(counts[:2])>=1000000
         results[level]=dict(zip(['anchors','projections','anchor_zero_diffs','projection_zero_diffs'],counts))
     return results
+
+if __name__=='__main__':
+    # The per-profile diagnostics identify which fold disagreed. Never
+    # credit a different sign just because the two operands compare equal.
+    import json,subprocess,sys
+    work=Path(sys.argv[1]).resolve()
+    path=work/'evidence.json'
+    data=json.loads(path.read_text())
+    for level,row in data['extrema'].items():
+        assert row['anchor_zero_diffs']==row['projection_zero_diffs']==0,(level,row)
+    src=Path(__file__).resolve().with_name('zeros.rs')
+    subprocess.run(['rustc','--edition=2021','-O','--extern','k=libg2_native.rlib',src,'-o','zeros'],
+                   cwd=work,check=True)
+    rows=subprocess.check_output(['./zeros'],cwd=work,text=True).splitlines()
+    assert len(rows)==4
+    data['zero_pairs']=rows
+    path.write_text(json.dumps(data,indent=2)+'\n')
+    print('Signed-zero pairs matched',len(rows))

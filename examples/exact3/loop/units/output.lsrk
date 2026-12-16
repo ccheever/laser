@@ -1,0 +1,9 @@
+from "process_output.lsrk" import lo_output_missing
+
+// Unit::missing_requirements through the published output table of
+// shared/process_output.lsrk. The host projects each requirement's command
+// and Output as Rust ran it; K decides which failed, cuts each failure
+// text and writes the message.
+@export_abi
+pub fn lo_units_missing(commands: Slice[u64], text: Slice[u8], w: Slice[u64], logs: Slice[u64], bytes: Slice[u8], limit: u64, edit message: Slice[u8]) -> u64:
+	return lo_output_missing(commands:, text:, w:, logs:, bytes:, limit:, edit message:)

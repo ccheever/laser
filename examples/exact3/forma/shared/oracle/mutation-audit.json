@@ -28,11 +28,25 @@
     "refused": 36,
     "SURVIVED": 4
   },
+  "shared/probe.lsrk": {
+    "refused": 40
+  },
   "shared/sheet.lsrk": {
     "refused": 39,
     "SURVIVED": 1
   },
   "shared/transfer.lsrk": {
     "refused": 40
+  },
+  "shared/probe/checker.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "shared/probe/operands.lsrk": {
+    "refused": 40
+  },
+  "shared/probe/packet.lsrk": {
+    "refused": 38,
+    "SURVIVED": 2
   }
 }

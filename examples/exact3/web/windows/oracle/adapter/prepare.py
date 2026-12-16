@@ -84,7 +84,7 @@ def install(tree, work, rust):
 }
 """+s[s.index('fn css_property'):])
     s=(s[:s.index("fn validate(")]+(adapter/'transition.rs').read_text()
-       +s[s.index("fn parent("):s.index("fn css_property(")]+s[s.index("const MAX_SEGMENTS"):])
+       +s[s.index("pub(crate) fn selected"):s.index("fn css_property(")]+s[s.index("const MAX_SEGMENTS"):])
     s=s.replace("Transitions::parse(&word)", "parse_transition(&word)")
     s=s.replace('handles: BTreeMap<u32, u32>', 'table: Vec<u32>')
     s=(s[:s.index('        .and_then(|drags|')]+"""

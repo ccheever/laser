@@ -50,59 +50,31 @@ def check(source,rows):
     return dict(vectors=len(rows),tests=n,wasm=n)
 
 def mutate(source,rows,selected=None):
-    parts=(root/'sources.txt').read_text().split()
-    body='\n'.join((root/p).read_text() for p in parts)
-    assert source.endswith(body)
-    trial=work/'seed'
-    trial.mkdir(exist_ok=True)
-    for name in parts+siblings():
-        shutil.copyfile((root if name in parts else work)/name,trial/name)
-    (trial/'prefix').write_text(source[:-len(body)])
+    from sweep import sweep
+    return sweep(work,source,rows,pin,commands,selected)
 
-    action='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat prefix '+' '.join(parts)+' tests > trial.lsrk && "$LASER" test trial.lsrk'
-    stats={}
-    failures=[]
-    # Update 6 preserves a sweep by implementation file and the exact
-    # observations and test source it used. Record the original pin.
-    store=oracle/'mutations.json'
-    receipts=json.loads(store.read_text()) if store.exists() else {}
-    def digest(data):
-        return hashlib.sha256(data).hexdigest()
-    for p in selected or reversed(parts):
-        tag={'file_input':'document','forest':'walk classrows','visits':'read','conditions':'condition','mentions':'mentions','messages':'pkgerr','origins':'origin','index':'keys','read':'read','packages':'span base ns merge reference','retained':'retain carry','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'lint pins leaves kind number measure profile','scan':'words expr selected'}[Path(p).stem]
-        chosen=[row for row in rows if (json.loads(row)[0] in (tag or '').split() if row.startswith('[') else p=="packages.lsrk")]
-        assert chosen
-        (trial/'tests').write_text(replay(chosen))
-        table=work/(p+'.tsv')
-        args=['kmutate',p,'--root','.','--seed','1121','--max','4','--out',table,'--run',action]
-        inputs=dict(source=digest((root/p).read_bytes()),tests=digest((trial/'tests').read_bytes()),
-                    vectors=digest('\n'.join(chosen).encode()))
-        previous=receipts.get(p,{})
-        if selected is None and all(previous.get(k)==v for k,v in inputs.items()):
-            cases=previous['cases']
-            commands['mutate_'+p]=previous['command']+' (recorded at '+previous['pin']+')'
-        else:
-            try:
-                run('mutate_'+p,args,trial)
-            except SystemExit as exc:
-                print(str(exc),flush=True)
-                failures.append(p)
-                continue
-            cases=list(csv.DictReader(table.open(),delimiter='\t'))
-        assert len(cases)==4 and all(r['result']=='refused' and r['file']==p for r in cases)
-        if ' (recorded at ' not in commands['mutate_'+p]:
-            receipts[p]=dict(pin=pin['pins']['laser'],**inputs,
-                command=commands['mutate_'+p].replace(str(work),'$WORK'),cases=cases)
-            store.write_text(json.dumps(receipts,indent=2)+'\n')
-        stats[p]=len(cases)
-        print(p,stats[p],'mutations refused',flush=True)
-    if failures: sys.exit("Failed mutation checks: "+", ".join(failures))
-    return stats
+def base_snapshot():
+    snapshots=root.parents[2]/'base/snapshot'
+    latest=max(d for d in snapshots.iterdir() if d.is_dir() and d.name.isdigit())
+    files={}
+    for p in sorted((root.parent/'vendor/base').glob('*.lsrk')):
+        contents=p.read_bytes()
+        if contents!=(latest/p.name).read_bytes():
+            sys.exit(f'{p.name} differs from published snapshot {latest.name}')
+        files[p.name]=hashlib.sha256(contents).hexdigest()
+    assert 'table.lsrk' in files
+    print('base snapshot',latest.name,len(files),'matching files',flush=True)
+    return dict(snapshot=latest.name,files=files)
 
 mode=sys.argv[1:]
+base=base_snapshot()
 source=build(work)
 modules=fingerprints(work)
 verified=native(source)
+if mode==['overflow']:
+    from overflow import overflow
+    overflow(run)
+    sys.exit()
 if mode==['generated']:
     from generated import generated
     print(generated(run))
@@ -124,7 +96,7 @@ if mode[:1] not in (['replay'],['mutate']):
     from harvest import harvest
     harvest(run,'reference')
 rows=store.read_text().splitlines()+(oracle/'private.jsonl').read_text().splitlines()
-evidence=dict(pin,imports=modules,host=platform.platform(),rustc=run('rustc',['rustc','--version']).strip(),
+evidence=dict(pin,base=base,imports=modules,host=platform.platform(),rustc=run('rustc',['rustc','--version']).strip(),
     compiler=run('compiler',[laser,'--version']).strip(),commands=commands,
     source_sha256=hashlib.sha256(source.encode()).hexdigest(),
     vectors_sha256=hashlib.sha256(store.read_bytes()+(oracle/'private.jsonl').read_bytes()).hexdigest(),rung1=verified)
@@ -134,6 +106,8 @@ if mode[:1]==['mutate']:
     sys.exit()
 evidence['rung2']=check(source,rows)
 if mode==['replay']: sys.exit()
+from overflow import overflow
+evidence["rung2"]["overflow"]=overflow(run)
 from generated import generated
 evidence['rung2']['generated']=generated(run)
 from integrate import integrate
@@ -143,6 +117,14 @@ with ThreadPoolExecutor(max_workers=1) as worker:
     trials=worker.submit(mutate,source,rows)
     evidence['rung3']=integrate(run)
     evidence['rung2']['mutations']=trials.result()
+from challenge import challenge
+evidence['rung2']['challenge']=challenge(work,source,rows,pin)
+evidence['rung2']['sampling']={name:dict(execution=commands['mutate_'+name].split()[0],
+    compiler_rejected=sum(c['result']=='rejected' for c in record['cases'])) for name,record in json.loads((oracle/'mutations.json').read_text()).items()}
+evidence['rung2']['faults']=json.loads((oracle/'faults.json').read_text())['refused']
+evidence['rung2']['loans']=json.loads((work.parent/'lower_design_loans/evidence.json').read_text())
+(oracle/'loans.json').write_text(json.dumps(evidence['rung2']['loans'],indent=2)+'\n')
+assert base==base_snapshot()
 assert source==build(work) and modules==fingerprints(work)
 evidence['types_sha256']=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest()
 require_unchanged(pin,'design')

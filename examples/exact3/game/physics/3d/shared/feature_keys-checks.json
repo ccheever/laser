@@ -1,0 +1,65 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test check_feature_keys.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_feature_keys.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_feature_keys.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build check_feature_keys.lsrk --target=wasm32 --release --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/guards.mjs feature_keys",
+      "exit": 0
+    }
+  ],
+  "modules": {
+    "feature_keys": {
+      "files": {
+        "shared/check_feature_keys.lsrk": "39d2b3561f25fe25f881a2782c2cfeeeb7a529e3e62a47b415ffc8e34df6a944",
+        "shared/feature_keys.lsrk": "1dc696d4f80a376bae3c984e5bab90a56e4b37cff46c5dafee9906520d48905d"
+      },
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 7,
+        "residual": 0
+      },
+      "wasm32": {
+        "approved": 7,
+        "residual": 0
+      },
+      "refused_preconditions": [
+        "key_start"
+      ]
+    }
+  }
+}

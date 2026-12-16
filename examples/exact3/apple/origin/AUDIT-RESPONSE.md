@@ -37,9 +37,13 @@ are local observations on a busy machine. No Linux timing is inferred.
 
 ## F2. Generate the mutation table during the check
 
-The default gate and `./check.sh mutate` call [mutate.sh](oracle/mutate.sh).
-The previous sweep is never read as evidence. Each invocation starts with
-fresh output paths. kmutate copies the crate separately for each fault and
+Update 7 changed the replay rule after this audit. The default gate and
+`./check.sh mutate` now [hash each focused input](oracle/mutations.py) and
+compare the recorded TSV rows with their [hashes and pins](mutation-pins.json).
+They run [mutate.sh](oracle/mutate.sh) only for changed inputs. The original
+audit response below describes the full sweep on 9d7587d8.
+
+Each fresh sweep starts with empty output paths. kmutate copies the crate separately for each fault and
 requires an unmodified baseline for each of the eleven implementation
 files. The seed is 1 with up to 40 changes per file and two workers.
 The generated owner runs natively. The other copies join the relevant
@@ -67,7 +71,7 @@ inside the consumer. A missing marker, an unchanged success, an unrelated
 exit or a timeout fails the gate. An isolated panic hook identifies consumer
 rejection before any panic can unwind through an extern C entry.
 
-The final matrix exercised 61 bindings. In 22 children an answer
+The update 4 matrix exercised 61 bindings. In 22 children an answer
 changed. In 39 the consumer rejected the altered response. Initially
 the deadline probe never called ao_accept. The control stopped on the
 missing marker. It now uses the timed-press test, which rejects a false
@@ -81,6 +85,11 @@ using an independent Rust answer leaves the same successful observation
 and fails this check. The original bypass of the range check and the
 separate standalone binding controls remain in place. This demonstrates
 a dependency per binding, not coverage of every possible caller or input.
+
+On update 7 the registry edits and plan checks each use one ABI call.
+Four named faults now replace the old separate calls inside K. The
+installed adapter controls perturb the combined replies and all four
+new error methods. See [the current run](evidence.json).
 
 ## F4. Exercise wrapping multiplication and addition
 

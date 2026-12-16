@@ -7,11 +7,18 @@ finding, the change and the check that now covers it. The repair commits
 are `35d7fbdf0` (rows lowered to partial), `9471cc6dc` (reproductions
 before any fix), `ad2424cf8` (K and adapter fixes), `51a28703c` (offline
 workspace, comparisons), `9fb987a26` (test repair, generated arenas,
-rerun) and the commits after it (full mutation sweep, ledger, docs).
+rerun), `32bf4ffc0` and `0e141ae4c` (generated, walk, apply and geometry
+vectors), `2f9fbc0d7` (elastic replay), `9f3b1fcc4` to `60feddac3`
+(tests for mutation survivors) and `a3fd61e02` (ledger).
 
-The rerun is on compiler `91ed8193` (`$K_PIN`), rustc 1.100.1 and Exact3
-`fa6a2bcc`, after merging `origin/port/exact3`. `evidence.json` records
-what ran.
+STEER asked for the rerun on compiler `91ed8193` (Update 5). Updates 6
+(`335a4d45`) and 7 (`3214567e`) were installed while the repair ran, and
+`$KPORT/compiler-pin` names `3214567e`. The final `./check.sh` ran on
+`3214567e`, rustc 1.100.1 and Exact3 `fa6a2bcc`, after merging
+`origin/port/exact3` at `03cc74283`. `evidence.json` records what ran.
+The mutation sweep's first stage ran on the compiler installed at the
+time (`335a4d45` by the tool timestamps). The final confirmation ran on
+`3214567e`, before that merge.
 
 ## Finding 1 (both audits, critical): receipt diff traps or refuses on fragment DAGs
 
@@ -50,9 +57,17 @@ Checks.
   1,301,973 cold operations, 1,903 applied receipts, 97 apply panics, no
   diff panic. The digest is in `evidence.json` (`runtime.comparisons.random`).
 * K tests `test_la_scene_request` (each loan's request word on both sides of
-  its boundary and the u32 cap), `test_la_scene_reloan` (a growth request
-  mid-visit resumes without a second charge; the request words are cleared
-  by `new`), seeds `reloan` in `oracle/mutations.py`.
+  its boundary and the u32 cap), `test_la_scene_request_sizes` (the exact
+  request from an empty loan for every loan and counter),
+  `test_la_scene_reloan` (a growth request mid-visit resumes without a
+  second charge; the request words are cleared by `new`), seeds `reloan`
+  in `oracle/mutations.py`.
+* Elastic replay (`la_scene_elastic_trace`, `oracle/replay.py`): each of
+  the 152 stock diff vectors with at most 2,000 rows also runs through the
+  25-word protocol from empty loans. K's requests are the only source of
+  loan lengths. Budgets cycle through values including zero, and a cold diff also
+  takes the direct path. The bytes must equal stock Rust's and, off the
+  direct path, the units spent must equal the stock cost.
 
 ## Finding 2 (both audits): `la_interim_next` inverted range on a longer plan loan
 
@@ -77,10 +92,9 @@ seed `plan_suffix` restores the old condition and is refused.
 * N11 (`w.pos>len` to `>=` in `la_scene_put`): `test_la_scene_exact_write`
   fills a two-byte loan exactly and then one past it; seed `exact_write`.
 
-Beyond the auditors' samples, `./check.sh mutate` was run with every
-possible fault of each implementation file (`SCENE_MUTATION_MAX`, see
-"Mutation sweep" below). Each survivor has a test or a line in
-`mutation-survivors.tsv`.
+Beyond the auditors' samples, every kmutate fault of each implementation
+file was tried (see "Mutation sweep" below). Each survivor has a test or a
+line in `mutation-survivors.tsv`.
 
 ## Finding 4 (AUDIT.md, low): scene state after a panicking `apply_receipt`
 
@@ -107,7 +121,7 @@ the generated arenas compare the whole scene left behind.
 * The wasm32 Rust overlay needs the `wasm32-unknown-unknown` standard
   library. Where it is missing the suite records `not_run` and the
   evidence omits the wasm commands; the K wasm32 build and the Node replay
-  of 188 vectors run on every host.
+  of the 308 canonical, receipt and line vectors run on every host.
 * No lane path or absolute path is in `check.sh` or any script it calls;
   tools and trees come from `LASER`, `LASER_LEAN_CHECK`, `RUST_TREE` (or
   `EXACT3_BASE`), `CARGO_TARGET_DIR` and `LASER_CACHE_DIR`.
@@ -128,6 +142,56 @@ the generated arenas compare the whole scene left behind.
   `audit.rs` modes are where Rust and K meet on new inputs.
 * `check.py` still writes `evidence.json` into the group directory only
   when absent, for the lead's scratch copies; a clean clone has the file.
+
+## Mutation sweep (STEER: kmutate on each implementation file)
+
+All 2,960 kmutate faults of the five files were tried against the quick
+subsets (seed 1, `SCENE_MUTATION_MAX` above the count): 2,507 refused, 8
+timed out (600 s) and 445 survived. Each survivor was seeded again into a
+copy running all 509 vectors, 152 elastic replays and every K test
+(`oracle/confirm.py`), repeated after each batch of new tests; the last
+pass ran at `60feddac3`. 74 keys (file, line, was, became) survive, out
+of 412 surviving the quick subsets. Per file: canonical 7, canonical_bytes
+6, interim 8, walk 4, receipt 49.
+
+* 69 are equivalent. `mutation-survivors.tsv` gives the reason and, where
+  the equivalence rests on a caller invariant, names it (patch tables come
+  only from `la_scene_patch_table`, an absent option word is zero, interim
+  rows install in reverse, a paired diff frame has equal parent keys).
+* 5 change the u32 overflow guard of `la_scene_page_words`. Only a rows
+  loan of more than 8.37 million rows reaches it, which no K test array
+  can hold (1,048,576 elements). The adapter asserts the bound is nonzero.
+  These are listed as not killed.
+
+The tests added for the survivors are in `oracle/protocol.lsrk`: request
+sizes, row words, heap order and mixed use, job words and the 24-word
+state, patch table layout, absent live IDs, the page bound, loan edges,
+patched diffs, the patched chunk skip, the step shortcut (each crafted
+diff with and without a patch table that disables the shortcut), byte
+size guards, short-loan patches, dirty walk loans, the geometry loan,
+Replace keeping the ordinal, and a one-word canonical data loan. The
+sweep counts and method are in research.md, "Audit repair on compilers
+91ed8193 to 3214567e". `./check.sh mutate` reruns the same procedure; it was not rerun
+in one piece after the last tests, as a full pass takes several hours on
+this host.
+
+## WORKAROUNDS R9 to R13
+
+* R9. Every K entry is skipped in turn in the adapted crate; each skip is
+  seen by the caller (26 failures, 5 changed outputs) and the check raises
+  on a skip visible only in the dispatch trace.
+* R10. No serde derive, socket, thread, clock or file call in
+  `oracle/adapter`. Rust still owns what the section below names.
+* R11. Scene reads no text and decodes no external bytes. The generated
+  differential (2,000 rounds) and the 120 generated vectors are the
+  randomised comparison.
+* R12. Refusals and panics are compared: `audit.py` requires the same
+  panic payload for invalid inputs, the unwind mode and the 97 panicking
+  apply rounds compare the scene left behind, and every K loan refuses at
+  its boundary without a trap (protocol.lsrk). The check derives its test
+  counts from the run (`tests.count`, vector tags), not literals.
+* R13. Scene vendors no base. The check prints the snapshot match of every
+  vendored base file in the crate.
 
 ## What Rust still owns
 

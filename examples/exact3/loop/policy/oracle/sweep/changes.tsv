@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+changes.lsrk	14	1	==	!=	refused	22	else if both and end==0: start=i
+changes.lsrk	25	1	s.len==0 or s[0]!=91	true	refused	23	if s.len==0 or s[0]!=91: return 0
+changes.lsrk	25	1	==	!=	refused	36	if s.len==0 or s[0]!=91: return 0
+changes.lsrk	28	1	and	or	refused	24	if rest.len==2 and rest.eq_at(0,b"]]"): return 1
+changes.lsrk	61	1	size<0 or as_u64(size)>as_u64(b.len-start)	false	refused	18	if size<0 or as_u64(size)>as_u64(b.len-start):
+changes.lsrk	119	1	not	(removed)	refused	32	if not lo_policy_path(v): return 0
+changes.lsrk	142	1	and	or	refused	31	if t[z+9]==0 and pt_cmp(b:, a: t[a+1], z: t[z+1])==1 and pt_cmp(b:, a: t[a+2], z: t[z+2])==1:
+changes.lsrk	142	1	and	or	refused	15	if t[z+9]==0 and pt_cmp(b:, a: t[a+1], z: t[z+1])==1 and pt_cmp(b:, a: t[a+2], z: t[z+2])==1:
+changes.lsrk	166	1	t[n+11]!=0	false	refused	26	if t[n+11]!=0:
+changes.lsrk	178	1	!=	==	refused	29	if order!=1:

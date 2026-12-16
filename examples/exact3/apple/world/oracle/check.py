@@ -1,4 +1,5 @@
 from artifacts import report as artifact
+from graph import graph,flatten
 from pathlib import Path as P
 import hashlib, json, os, re, shutil, subprocess, sys, platform, shlex
 
@@ -102,7 +103,7 @@ def main():
             suite+=f'\npub fn test_aw_probes_{i}() -> bool:\n\tfacets fuel\n'
             suite+=''.join(f'\tif not ({v}): return false\n' for v in cases[i:i+24])
             suite+='\treturn true\n'
-    suite+='\n'+'\n'.join(p.read_text() for p in sorted(P('oracle').glob('*.lsrk')))
+    suite+='\n'+'\n'.join(flatten(p.read_text()) for p in sorted(P('oracle').glob('*.lsrk')))
     (work/'tests.lsrk').write_text(suite)
     (work/'suite.lsrk').write_text(source+suite)
     result=run(laser,'test','suite.lsrk')
@@ -110,6 +111,7 @@ def main():
     m=re.search(r'3-arm parity test .*: (\d+)/(\d+) passed',result)
     assert m and m[1]==m[2] and int(m[1])>0
     if mode=='replay': return
+    linked=graph(work,laser,run)
     checked=json.loads(run(laser,'verify','world.lsrk','--lean','--json'))
     assert checked['ok'] and checked['lean_certify_ok'] and checked['verification_mode']=='lean4'
     build=run(laser,'build','world.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libworld.a')
@@ -146,9 +148,9 @@ def main():
         integration=exercise(tree,work,run)
         data=mutations.result()
     # Record both outcomes even if the stock host fails and the overlay passes.
-    write_evidence(source,sites,rows,int(m[1]),vendor,wa,math,random,stock,integration,data,negatives)
+    write_evidence(linked,source,sites,rows,int(m[1]),vendor,wa,math,random,stock,integration,data,negatives)
 
-def write_evidence(source,sites,rows,test_count,vendor,wa,math,random,stock,integration,data,negatives):
+def write_evidence(linked,source,sites,rows,test_count,vendor,wa,math,random,stock,integration,data,negatives):
     assert compiler_hash==hashlib.sha256(P(laser).read_bytes()).hexdigest(), 'compiler changed during check'
     failures=[name for name,group in data.items() if group['unresolved']]
     rustc=run('rustc','--version').strip()
@@ -160,7 +162,7 @@ def write_evidence(source,sites,rows,test_count,vendor,wa,math,random,stock,inte
         compiler_sha256=compiler_hash,
         source_sha256=hashlib.sha256(source.encode()).hexdigest(),
         host=platform.platform(),commands=commands,ok=passed,
-        vendor=vendor,bypass=negatives,rung1=dict(approved=int(sites[1]),total=int(sites[2]),residual=int(sites[3])),
+        vendor=vendor,bypass=negatives,linked=linked,rung1=dict(approved=int(sites[1]),total=int(sites[2]),residual=int(sites[3])),
         differential=dict(vectors=rows,tests=test_count,arms=['optimized','sanitizers','Pilot'],
             generated=random,math=math,wasm=wa),mutations=data,unresolved=failures,
         stock=stock,integration=integration)

@@ -1,0 +1,815 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "command": "./check.sh sweep",
+  "files": {
+    "mesh/access.lsrk": {
+      "sha256": "f625464881303c423c2b8cd8b7a1a2a56cfc31a12e74bd6fd0e1d10706b49510",
+      "tried": 2,
+      "refused": 2,
+      "equivalent": 0,
+      "results": [
+        {
+          "line": "6",
+          "was": "triangles",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "6",
+          "was": "triangles",
+          "became": "true",
+          "result": "refused"
+        }
+      ]
+    },
+    "mesh/exchange/directory.lsrk": {
+      "sha256": "fd9e0d5c5b5f2dcefdbeb2646baba16bb63e38ecedafb168d11d9667fc0f28c0",
+      "tried": 84,
+      "refused": 81,
+      "equivalent": 3,
+      "results": [
+        {
+          "line": "10",
+          "was": "view.length==0",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "10",
+          "was": "false",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "10",
+          "was": "view.length==0",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "10",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "10",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "11",
+          "was": "<",
+          "became": "<=",
+          "result": "refused"
+        },
+        {
+          "line": "12",
+          "was": "4",
+          "became": "5",
+          "result": "refused"
+        },
+        {
+          "line": "12",
+          "was": "4",
+          "became": "3",
+          "result": "refused"
+        },
+        {
+          "line": "15",
+          "was": "false",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "15",
+          "was": "root>=words.len",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "15",
+          "was": "root>=words.len",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "15",
+          "was": ">=",
+          "became": ">",
+          "result": "refused"
+        },
+        {
+          "line": "16",
+          "was": "+",
+          "became": "-",
+          "result": "refused"
+        },
+        {
+          "line": "16",
+          "was": "6",
+          "became": "5",
+          "result": "refused"
+        },
+        {
+          "line": "16",
+          "was": "6",
+          "became": "7",
+          "result": "refused"
+        },
+        {
+          "line": "17",
+          "was": "or",
+          "became": "and",
+          "result": "refused"
+        },
+        {
+          "line": "17",
+          "was": "end<=words[view.cluster_at+i] or end>view.nodes",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "17",
+          "was": ">",
+          "became": ">=",
+          "result": "refused"
+        },
+        {
+          "line": "17",
+          "was": "false",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "17",
+          "was": "end<=words[view.cluster_at+i] or end>view.nodes",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "17",
+          "was": "<=",
+          "became": "<",
+          "result": "refused"
+        },
+        {
+          "line": "17",
+          "was": "+",
+          "became": "-",
+          "result": "refused"
+        },
+        {
+          "line": "25",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "25",
+          "was": "0",
+          "became": "1",
+          "result": "SURVIVED"
+        },
+        {
+          "line": "25",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "26",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "27",
+          "was": "not table",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "27",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused"
+        },
+        {
+          "line": "27",
+          "was": "not table",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "28",
+          "was": "ordinal!=0",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "28",
+          "was": "ordinal!=0",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "28",
+          "was": "!=",
+          "became": "==",
+          "result": "refused"
+        },
+        {
+          "line": "28",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "29",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused"
+        },
+        {
+          "line": "29",
+          "was": "not p3_mesh_register(edit rows:, words:, ordinal: 0, start: 0, length: words.len)",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "29",
+          "was": "not p3_mesh_register(edit rows:, words:, ordinal: 0, start: 0, length: words.len)",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "29",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "29",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "30",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "31",
+          "was": "!=",
+          "became": "==",
+          "result": "refused"
+        },
+        {
+          "line": "31",
+          "was": "words.len<3 or words[2]!=words.len",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "31",
+          "was": "words.len<3 or words[2]!=words.len",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "31",
+          "was": "<",
+          "became": "<=",
+          "result": "SURVIVED"
+        },
+        {
+          "line": "31",
+          "was": "or",
+          "became": "and",
+          "result": "refused"
+        },
+        {
+          "line": "31",
+          "was": "3",
+          "became": "2",
+          "result": "refused"
+        },
+        {
+          "line": "31",
+          "was": "2",
+          "became": "3",
+          "result": "refused"
+        },
+        {
+          "line": "31",
+          "was": "3",
+          "became": "4",
+          "result": "SURVIVED"
+        },
+        {
+          "line": "31",
+          "was": "2",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "32",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "33",
+          "was": "3",
+          "became": "4",
+          "result": "refused"
+        },
+        {
+          "line": "33",
+          "was": "3",
+          "became": "2",
+          "result": "refused"
+        },
+        {
+          "line": "34",
+          "was": "<",
+          "became": "<=",
+          "result": "refused"
+        },
+        {
+          "line": "34",
+          "was": "2",
+          "became": "3",
+          "result": "refused"
+        },
+        {
+          "line": "34",
+          "was": "2",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "36",
+          "was": "<",
+          "became": "<=",
+          "result": "refused"
+        },
+        {
+          "line": "37",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "37",
+          "was": "1",
+          "became": "2",
+          "result": "refused"
+        },
+        {
+          "line": "37",
+          "was": "1",
+          "became": "0",
+          "result": "refused"
+        },
+        {
+          "line": "38",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "38",
+          "was": ">",
+          "became": ">=",
+          "result": "refused"
+        },
+        {
+          "line": "38",
+          "was": "size==0 or size>as_u64(words.len-start)",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "38",
+          "was": "or",
+          "became": "and",
+          "result": "refused"
+        },
+        {
+          "line": "38",
+          "was": "size==0 or size>as_u64(words.len-start)",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "38",
+          "was": "-",
+          "became": "+",
+          "result": "refused"
+        },
+        {
+          "line": "38",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "40",
+          "was": "+",
+          "became": "-",
+          "result": "refused"
+        },
+        {
+          "line": "40",
+          "was": "1",
+          "became": "0",
+          "result": "refused"
+        },
+        {
+          "line": "40",
+          "was": "1",
+          "became": "2",
+          "result": "refused"
+        },
+        {
+          "line": "41",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused"
+        },
+        {
+          "line": "41",
+          "was": "not p3_shape_append(edit rows: spans, row: span, total: words.len)",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "41",
+          "was": "not p3_shape_append(edit rows: spans, row: span, total: words.len)",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "42",
+          "was": "+",
+          "became": "-",
+          "result": "refused"
+        },
+        {
+          "line": "43",
+          "was": "start!=words.len",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "43",
+          "was": "start!=words.len",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "43",
+          "was": "!=",
+          "became": "==",
+          "result": "refused"
+        },
+        {
+          "line": "44",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "44",
+          "was": "2",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "44",
+          "was": "2",
+          "became": "3",
+          "result": "refused"
+        },
+        {
+          "line": "45",
+          "was": "slot==spans.len",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "45",
+          "was": "slot==spans.len",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "45",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "47",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused"
+        },
+        {
+          "line": "47",
+          "was": "not p3_mesh_register(edit rows:, words:, ordinal: span.ordinal, start: span.start, length: span.length)",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "47",
+          "was": "not p3_mesh_register(edit rows:, words:, ordinal: span.ordinal, start: span.start, length: span.length)",
+          "became": "false",
+          "result": "refused"
+        }
+      ]
+    },
+    "mesh/exchange/placed.lsrk": {
+      "sha256": "4097acd82fb4bd1367cb8a0864130649749d308cc17ecccf7fea1f89f40a7524",
+      "tried": 24,
+      "refused": 20,
+      "equivalent": 4,
+      "results": [
+        {
+          "line": "10",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "10",
+          "was": "4",
+          "became": "5",
+          "result": "refused"
+        },
+        {
+          "line": "10",
+          "was": "4",
+          "became": "3",
+          "result": "refused"
+        },
+        {
+          "line": "11",
+          "was": "0",
+          "became": "1",
+          "result": "SURVIVED"
+        },
+        {
+          "line": "12",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "13",
+          "was": "not p3_geometry_store(edit rows: placed, frame: row, clusters: row.parts)",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "13",
+          "was": "not p3_geometry_store(edit rows: placed, frame: row, clusters: row.parts)",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "13",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused"
+        },
+        {
+          "line": "15",
+          "was": "0",
+          "became": "1",
+          "result": "SURVIVED"
+        },
+        {
+          "line": "25",
+          "was": "<=",
+          "became": "<",
+          "result": "refused"
+        },
+        {
+          "line": "25",
+          "was": "4",
+          "became": "5",
+          "result": "SURVIVED"
+        },
+        {
+          "line": "25",
+          "was": "4",
+          "became": "3",
+          "result": "refused"
+        },
+        {
+          "line": "26",
+          "was": "1",
+          "became": "0",
+          "result": "refused"
+        },
+        {
+          "line": "26",
+          "was": "1",
+          "became": "2",
+          "result": "refused"
+        },
+        {
+          "line": "26",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "27",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "28",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused"
+        },
+        {
+          "line": "28",
+          "was": "not p3_patch_store(edit rows: patches, row:)",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "28",
+          "was": "not p3_patch_store(edit rows: patches, row:)",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "30",
+          "was": "0xffffffff",
+          "became": "0x100000000",
+          "result": "refused"
+        },
+        {
+          "line": "30",
+          "was": "0xffffffff",
+          "became": "0xfffffffe",
+          "result": "SURVIVED"
+        },
+        {
+          "line": "32",
+          "was": "1",
+          "became": "2",
+          "result": "refused"
+        },
+        {
+          "line": "32",
+          "was": "0",
+          "became": "1",
+          "result": "refused"
+        },
+        {
+          "line": "32",
+          "was": "1",
+          "became": "0",
+          "result": "refused"
+        }
+      ]
+    },
+    "mesh/exchange/regions.lsrk": {
+      "sha256": "42155b9ff29e79bc698e2f70c4de22e58cec2b6d483d6539cf751cfab49d8099",
+      "tried": 19,
+      "refused": 18,
+      "equivalent": 1,
+      "results": [
+        {
+          "line": "8",
+          "was": "0",
+          "became": "1",
+          "result": "SURVIVED"
+        },
+        {
+          "line": "9",
+          "was": "!=",
+          "became": "==",
+          "result": "refused"
+        },
+        {
+          "line": "9",
+          "was": "winner.index!=0xffffffff",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "9",
+          "was": "winner.index!=0xffffffff",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "9",
+          "was": "0xffffffff",
+          "became": "0xfffffffe",
+          "result": "refused"
+        },
+        {
+          "line": "9",
+          "was": "0xffffffff",
+          "became": "0x100000000",
+          "result": "refused"
+        },
+        {
+          "line": "10",
+          "was": "4",
+          "became": "3",
+          "result": "refused"
+        },
+        {
+          "line": "10",
+          "was": "4",
+          "became": "5",
+          "result": "refused"
+        },
+        {
+          "line": "12",
+          "was": "request.reverse",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "12",
+          "was": "request.reverse",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "13",
+          "was": "+",
+          "became": "-",
+          "result": "refused"
+        },
+        {
+          "line": "13",
+          "was": "3",
+          "became": "4",
+          "result": "refused"
+        },
+        {
+          "line": "13",
+          "was": "3",
+          "became": "2",
+          "result": "refused"
+        },
+        {
+          "line": "15",
+          "was": "request.reverse",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "15",
+          "was": "request.reverse",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "25",
+          "was": "blocked",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "25",
+          "was": "blocked",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "25",
+          "was": "1",
+          "became": "2",
+          "result": "refused"
+        },
+        {
+          "line": "25",
+          "was": "1",
+          "became": "0",
+          "result": "refused"
+        }
+      ]
+    }
+  }
+}

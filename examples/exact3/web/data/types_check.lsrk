@@ -21,17 +21,38 @@ pub fn web_data_file(path: Slice[u8], edit dst: Slice[u8]) -> i64:
 		dst[i]=b
 	return as_i64(path.len)
 
-// The checker counts columns in bytes, with both coordinates one-based.
-// The diagnostic provider handles clamping and Unicode display coordinates.
-fn web_data_type_offset(text: Slice[u8], line, column: u32) -> u64:
+// Columns from the checker count bytes. Range::in_text clamps to a scalar
+// boundary, then counts Unicode scalars for the user-facing column.
+@export_abi
+pub fn web_data_location(text: Slice[u8], line, column: u32, edit location: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	if location.len<3: return 1
+	if base_validate(text)!=as_u64(text.len): return 2
 	var base: u32=0
 	var row: u32=1
 	while row<line and base<text.len:
 		if text[base]==10: row+=1
 		base+=1
-	if column==0: return as_u64(base)
-	return as_u64(base)+as_u64(column-1)
+	var stop=base
+	if column>0:
+		stop=text.len
+		if column-1<text.len-base: stop=base+column-1
+	row=1
+	var at: u32=0
+	var col: u32=1
+	while at<stop:
+		let next=as_u32(base_scalar(s: text, at:)>>32)
+		if next>stop: break
+		if text[at]==10:
+			row+=1
+			col=1
+		else:
+			col+=1
+		at=next
+	location[0]=at
+	location[1]=row
+	location[2]=col
+	return 0
 
 fn web_data_message(prefix, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel

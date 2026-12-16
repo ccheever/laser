@@ -1,6 +1,17 @@
-// Dense session-owned log. A source reservation shares the ticket space
-// but cannot answer collection work. Slot zero is the next word offset,
-// then kind + 1 (zero for source), epoch, counter, read, spent per ticket.
+// One record per reservation. Zero kind reserves a source ticket without
+// granting a collection reply. The full number distinguishes unissued
+// slots and stale loans of a different page.
+pub record EoIssued:
+	number: u64
+	kind: u32
+	spent: u32
+	epoch: u64
+	counter: u64
+	read: u64
+
+pub record EoDoor:
+	issued: u64
+
 const EO_FIRST: u64=281474976710656
 const EO_MISSING: u32=1
 const EO_OWNER_GONE: u32=2
@@ -9,72 +20,80 @@ const EO_REFUSED: u32=4
 const EO_CANCELLED: u32=5
 
 @export_abi
-pub fn eo_mint(edit log: Slice[u64], kind: u32, epoch, counter, read: u64) -> u64:
-	if log.len<6: return 0
-	if log[0]>as_u64(log.len-5): return 0
-	var p=as_u32(log[0])
-	if p==0: p=1
-	log[p]=as_u64(kind)
-	log[p+1]=epoch
-	log[p+2]=counter
-	log[p+3]=read
-	log[p+4]=0
-	log[0]=as_u64(p+5)
-	return EO_FIRST+as_u64((p-1)/5)
-
-fn eo_lookup(log: Slice[u64], ticket: u64) -> u32:
-	if ticket<EO_FIRST or log.len<6: return 0
-	let index=ticket-EO_FIRST
-	if index>=as_u64((log.len-1)/5): return 0
-	let p=1+as_u32(index)*5
-	if as_u64(p)>=log[0] or log[p]==0: return 0
-	return p
-
-@export_abi
-pub fn eo_read(log: Slice[u64], ticket: u64) -> u64:
-	let p=eo_lookup(log:, ticket:)
-	if p==0: return 0
-	return log[p+3]
-
-// The engine's ReplyEpoch verifies the session stamp before this call.
-// Kind values are 1 Open, 2 Edit, 3 Read, 4 Replace, 5 Page.
-@export_abi
-pub fn eo_admit(log: Slice[u64], ticket, owner: u64, kind, answer: u32, has_op: bool, epoch, counter: u64) -> u32:
-	let p=eo_lookup(log:, ticket:)
-	if p==0: return EO_MISSING
-	if owner!=1: return EO_OWNER_GONE
-	if log[p+4]!=0: return EO_CONSUMED
-	if as_u64(kind)!=log[p] or answer!=kind: return EO_REFUSED
-	if has_op!=(kind==2): return EO_REFUSED
-	if has_op and (epoch!=log[p+1] or counter!=log[p+2]): return EO_REFUSED
-	return 0
-
-// A rejected payload remains retryable. A superseded read is terminal.
-@export_abi
-pub fn eo_settle(edit log: Slice[u64], ticket: u64, superseded, fits: bool) -> u32:
-	let p=eo_lookup(log:, ticket:)
-	if p==0: return EO_MISSING
-	if log[p+4]!=0: return EO_CONSUMED
-	if log[p]==3 and superseded:
-		log[p+4]=1
-		return EO_CANCELLED
-	if not fits: return EO_REFUSED
-	log[p+4]=1
-	return 0
-
-// A loan covers one 256-ticket page. Both page selection and the
-// conversion back to a session ticket keep the full 64-bit identity.
-@export_abi
 pub fn eo_ticket_page(ticket: u64) -> u64:
 	if ticket<EO_FIRST: return 0xffffffffffffffff
 	return (ticket-EO_FIRST)>>8
 
 @export_abi
-pub fn eo_local(ticket: u64) -> u64:
-	if ticket<EO_FIRST: return 0
-	return EO_FIRST+(ticket&255)
+pub fn eo_reservation(book: EoDoor) -> u64:
+	return book.issued>>8
 
 @export_abi
-pub fn eo_global(page, local: u64) -> u64:
-	if page>0xfffeffffffffff or local<EO_FIRST or local>=EO_FIRST+256: return 0
-	return (page<<8)+local
+pub fn eo_ticket_capacity() -> u32:
+	return 256
+
+fn eo_can_issue(book: EoDoor, page: u64) -> bool:
+	if book.issued>0xfffeffffffffffff or page!=eo_reservation(book): return false
+	return true
+
+// A short or wrong loan never advances the issuer. Only one active page
+// is needed to mint a ticket, even after more than 2^32 reservations.
+@export_abi
+pub fn eo_mint(edit book: EoDoor, edit log: Slice[EoIssued], page: u64, kind: u32, epoch, counter, read: u64) -> u64:
+	if not eo_can_issue(book:, page:): return 0
+	let slot=as_u32(book.issued&255)
+	if slot>=log.len: return 0
+	let ticket=EO_FIRST+book.issued
+	log[slot]=EoIssued(number: ticket, kind:, spent: 0, epoch:, counter:, read:)
+	book.issued+=1
+	return ticket
+
+fn eo_slot(ticket: u64, extent: u32) -> u32:
+	if ticket<EO_FIRST: return 0
+	let i=as_u32(ticket&255)
+	if i>=extent: return 0
+	return i+1
+
+fn eo_live(row: EoIssued, ticket: u64) -> bool:
+	return row.number==ticket and row.kind!=0
+
+fn eo_lookup(log: Slice[EoIssued], ticket: u64) -> u32:
+	let p=eo_slot(ticket:, extent: log.len)
+	if p==0 or not eo_live(row: log[p-1], ticket:): return 0
+	return p
+
+@export_abi
+pub fn eo_read(log: Slice[EoIssued], ticket: u64) -> u64:
+	let p=eo_lookup(log:, ticket:)
+	if p==0: return 0
+	return log[p-1].read
+
+// ReplyEpoch has already verified the session stamp.
+// Kind values are 1 Open, 2 Edit, 3 Read, 4 Replace, 5 Page.
+@export_abi
+pub fn eo_admit(log: Slice[EoIssued], ticket, owner: u64, kind, answer: u32, has_op: bool, epoch, counter: u64) -> u32:
+	let p=eo_lookup(log:, ticket:)
+	if p==0: return EO_MISSING
+	if owner!=1: return EO_OWNER_GONE
+	let row=log[p-1]
+	if row.spent!=0: return EO_CONSUMED
+	if kind!=row.kind or answer!=kind: return EO_REFUSED
+	if has_op!=(kind==2): return EO_REFUSED
+	if has_op and (epoch!=row.epoch or counter!=row.counter): return EO_REFUSED
+	return 0
+
+// A rejected payload remains retryable. A superseded read is terminal.
+@export_abi
+pub fn eo_settle(edit log: Slice[EoIssued], ticket: u64, superseded, fits: bool) -> u32:
+	let p=eo_slot(ticket:, extent: log.len)
+	if p==0: return EO_MISSING
+	let i=p-1
+	let row=log[i]
+	if not eo_live(row:, ticket:): return EO_MISSING
+	if row.spent!=0: return EO_CONSUMED
+	if row.kind==3 and superseded:
+		log[i].spent=1
+		return EO_CANCELLED
+	if not fits: return EO_REFUSED
+	log[i].spent=1
+	return 0

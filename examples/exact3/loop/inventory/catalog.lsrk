@@ -1,0 +1,70 @@
+
+
+// A sorted input index. The first two words are length and bytes used.
+// All rows refer to the append-only key table. A client can retain a
+// separate immutable value at the same rank for borrowing by Rust clients.
+fn lo_inventory_page(words: Slice[u64], start, used: u32, edit page: Slice[LoSpan]) -> u32:
+	facets no_gc, fuel
+	requires start<=words.len
+	let n=words.len-start
+	var count: u32=0
+	for i in 0..<page.len:
+		if i>=n: break
+		let w=words[start+i]
+		let x=as_u32(w>>32)
+		let size=as_u32(w)
+		if x>used or size>used-x: return 0
+		page[i]=LoSpan(start:x,count:size)
+		count+=1
+	return count
+
+fn lo_inventory_rank(key, text: Slice[u8], words: Slice[u64], n, used: u32) -> u64:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=n
+	var page: FixedArray[LoSpan,8]=fixed_new()
+	while low<high:
+		let mid=low+(high-low)/2
+		let count=lo_inventory_page(words:words.take(n+2),start:mid+2,used:,edit page:page.as_mut_slice())
+		if count==0: return 0xffffffffffffffff
+		var next=mid
+		for i in 0..<count:
+			if next>=high: break
+			let span=page[i]
+			let cmp=base_compare(a:text.tail(span.start).take(span.count),b:key)
+			if cmp==0: return as_u64(next)|0x100000000
+			if cmp>0:
+				high=next
+				break
+			next+=1
+		if next!=mid: low=next
+	return as_u64(low)
+
+// Bits 0..31 are the rank. Bit 32 means an existing key. Bit 33
+// requests capacity and all ones rejects a malformed projection.
+@export_abi
+pub fn lo_inventory_find_input(key, text: Slice[u8], words: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if words.len<2 or words[0]>as_u64(words.len-2) or words[1]>as_u64(text.len): return 0xffffffffffffffff
+	if base_validate(key)!=as_u64(key.len): return 0xffffffffffffffff
+	return lo_inventory_rank(key:,text:,words:,n:as_u32(words[0]),used:as_u32(words[1]))
+
+@export_abi
+pub fn lo_inventory_insert_input(key: Slice[u8], edit text: Slice[u8], edit words: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let rank=lo_inventory_find_input(key:,text:,words:)
+	if rank>=0x100000000: return rank
+	let n=as_u32(words[0])
+	let used=as_u32(words[1])
+	if n==words.len-2 or key.len>text.len-used: return 0x200000000
+	var i=n+2
+	let row=as_u32(rank)+2
+	while i>row:
+		words[i]=words[i-1]
+		i-=1
+	for j in 0..<key.len:
+		text[used+j]=key[j]
+	words[row]=(as_u64(used)<<32)|as_u64(key.len)
+	words[0]+=1
+	words[1]+=as_u64(key.len)
+	return rank

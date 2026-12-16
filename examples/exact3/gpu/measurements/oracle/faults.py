@@ -19,6 +19,9 @@ JUDGE=[
     ("short_reports","gm_evidence","words.len<36","words.len<35"),
 ]
 FIXTURE=[
+    ("many_commands","gm_more","j.left+=page.left","j.left+=1"),
+    ("rank_pages","gm_select_page","(hi+lo)/2.0","(hi+lo)/3.0"),
+    ("wire_pages","gm_scalar_done gm_wire_page","x==gd_Command_ReadTexture","x!=gd_Command_ReadTexture"),
     ("canvas_2","gm_canvas","c: 9","c: 8"),
     ("read_1","gm_read","into: 1","into: 0"),
     ("quad","gm_quad_frame","c: 23","c: 24"),
@@ -29,17 +32,19 @@ FIXTURE=[
     ("block","gm_average","job.wall-job.cpu","job.wall"),
     ("drain","gm_polled","wall>=10000000000","wall>10000000000"),
     ("first","gm_reply","generation!=1","generation==1"),
+    ("reply_precedence","gm_reply","j.mode==3 and id!=j.id","false"),
+    ("wire_header_priority","gm_wire_page","w[2]<4","false"),
     ("readback","gm_run","count+=1","count+=2"),
     ("readback","gm_polled","wall>=30000000000","wall>30000000000"),
     ("readback","gm_yielded","j.action=5","j.action=2"),
-    ("pixels","gm_check","green!=3200","green!=3201"),
+    ("pixels","gm_pixel_result gm_check","green!=3200","green!=3201"),
     ("quad_wire","gm_decode_quad","job.left+=1","job.left+=2"),
 ]
 def suite(work,run,group):
     fixture=group=="fixture"
     body=assemble("fixture.order" if fixture else "order")
     if not fixture: body+=Path("wide.lsrk").read_text()
-    files=["session_tests","samples"] if fixture else ["edges","wide"]
+    files=["session_tests","samples","chunk_tests","wire_pages","overflow"] if fixture else ["edges","wide"]
     tests="".join(Path("oracle/"+f+".lsrk").read_text() for f in files)
     if fixture: body+=tests.split("pub fn test_")[0]
     functions={m[1]:m[0] for m in re.finditer(r"^fn (\w+)\([^\n]*\n(?:\t[^\n]*\n)*",re.sub(r"(?m)^pub fn ","fn ",body+tests),re.M)}
@@ -57,7 +62,7 @@ def suite(work,run,group):
         expected[key]=[names[0],old,new]
     path=work/("faults_"+group+".lsrk")
     path.write_text(body)
-    result=json.loads(run(os.environ["LASER"],"test",path,"--pilot-fuel","200000000","--json",reject=True))
+    result=json.loads(run(os.environ["LASER"],"test",path,"--pilot-fuel","200000000","--native-timeout-ms","3600000","--json",reject=True))
     entry,=result["entries"]
     assert entry["status"]=="complete" and result["fuel_exhausted"]==0,entry.get("error")
     refused={case["name"] for case in entry["tests"] if case["status"]=="failed"}

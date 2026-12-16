@@ -9,102 +9,116 @@
   "pairs": [
     {
       "rust": {
-        "query_ns": 24360344,
-        "process_ns": 29401382,
+        "queries": 36000,
+        "query_ns": 30243154,
+        "process_ns": 41943900,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       },
       "k": {
-        "query_ns": 99344441,
-        "process_ns": 107691774,
+        "queries": 36000,
+        "query_ns": 89907476,
+        "process_ns": 104905663,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       }
     },
     {
       "k": {
-        "query_ns": 69422558,
-        "process_ns": 75852982,
+        "queries": 36000,
+        "query_ns": 91573367,
+        "process_ns": 101170846,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       },
       "rust": {
-        "query_ns": 21309914,
-        "process_ns": 30173661,
+        "queries": 36000,
+        "query_ns": 63448013,
+        "process_ns": 78117656,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       }
     },
     {
       "rust": {
-        "query_ns": 25328817,
-        "process_ns": 34718674,
+        "queries": 36000,
+        "query_ns": 49930660,
+        "process_ns": 63946482,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       },
       "k": {
-        "query_ns": 46876538,
-        "process_ns": 53638109,
+        "queries": 36000,
+        "query_ns": 88050568,
+        "process_ns": 105163229,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       }
     },
     {
       "k": {
-        "query_ns": 72851586,
-        "process_ns": 83088855,
+        "queries": 36000,
+        "query_ns": 150367554,
+        "process_ns": 164475104,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       },
       "rust": {
-        "query_ns": 43750335,
-        "process_ns": 52932821,
+        "queries": 36000,
+        "query_ns": 43685604,
+        "process_ns": 61804997,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       }
     },
     {
       "rust": {
-        "query_ns": 29877186,
-        "process_ns": 39976329,
+        "queries": 36000,
+        "query_ns": 39733871,
+        "process_ns": 57874967,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       },
       "k": {
-        "query_ns": 55393495,
-        "process_ns": 68658691,
+        "queries": 36000,
+        "query_ns": 105022138,
+        "process_ns": 121330681,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       }
     },
     {
       "k": {
-        "query_ns": 56767998,
-        "process_ns": 63526406,
+        "queries": 36000,
+        "query_ns": 91008730,
+        "process_ns": 104632633,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       },
       "rust": {
-        "query_ns": 26026024,
-        "process_ns": 34906537,
+        "queries": 36000,
+        "query_ns": 60078906,
+        "process_ns": 76375792,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       }
     },
     {
       "rust": {
-        "query_ns": 26336671,
-        "process_ns": 32932203,
+        "queries": 36000,
+        "query_ns": 71882456,
+        "process_ns": 95904780,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       },
       "k": {
-        "query_ns": 50317865,
-        "process_ns": 60714904,
+        "queries": 36000,
+        "query_ns": 130897413,
+        "process_ns": 151930030,
         "peak_kib": 1536,
         "checksum": 15654857807133252272
       }
     }
   ],
-  "median_ratio": 1.9105628422058354
+  "median_ratio": 1.82099249641665
 }

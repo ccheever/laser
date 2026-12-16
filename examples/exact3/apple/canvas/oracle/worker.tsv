@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+worker.lsrk	24	1	sessions.len==0 or job.len!=5	true	refused	10	if sessions.len==0 or job.len!=5: return -2
+worker.lsrk	35	1	not	(removed)	refused	10	if not apple_shared_hook_finish(edit pending:, reply:): return -2
+worker.lsrk	41	1	op==502	false	refused	10	if op==502:
+worker.lsrk	59	1	and	or	refused	8	if op==506 and status<0:
+worker.lsrk	171	1	not	(removed)	refused	8	if not wrap:
+worker.lsrk	215	1	or	and	refused	11	if first>commands.len or count!=commands.len-first: return false
+worker.lsrk	217	1	rows.len!=0	true	refused	11	if rows.len!=0:
+worker.lsrk	223	1	spans.len!=0	false	refused	10	if spans.len!=0:
+worker.lsrk	231	1	not	(removed)	refused	10	if not spans.push(AppleSpan(start:, len:)): return false
+worker.lsrk	245	1	or	and	refused	9	if index>=frame.count or words.len<12: return false
+worker.lsrk	291	1	==	!=	refused	11	if kind==8: return num_bytes(edit dst:, pos:, s: b"the drawing worker stopped")
+worker.lsrk	294	1	kind==0	false	refused	11	if kind==0: pos=num_bytes(edit dst:, pos:, s: b"turn ")
+worker.lsrk	298	1	verdict==0	false	refused	10	if verdict==0: pos=num_bytes(edit dst:, pos:, s: b"Accepted")
+worker.lsrk	300	1	==	!=	refused	7	if verdict==2: pos=num_bytes(edit dst:, pos:, s: b"Idle")
+worker.lsrk	311	1	verdict==13	true	refused	8	if verdict==13: pos=num_bytes(edit dst:, pos:, s: b"OutOfOrder")
+worker.lsrk	317	1	verdict==19	true	refused	9	if verdict==19: pos=num_bytes(edit dst:, pos:, s: b"InvalidOwner")

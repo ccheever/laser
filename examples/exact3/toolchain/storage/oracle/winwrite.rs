@@ -116,7 +116,8 @@ fn compare(files: Files, fail: u8, error: u8, missing: bool, short: bool) {
         inputs.extend(content);
     }
     let mut step = 0;
-    let mut j = [0; 16];
+    // Include the three descriptor leases retained through close.
+    let mut j = [0; 32];
     let mut r = [0; 3];
     let (mut name, mut data): (&[u8], &[u8]) = (&[], &[]);
     let mut cursor = 0;

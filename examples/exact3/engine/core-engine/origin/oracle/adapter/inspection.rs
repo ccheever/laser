@@ -11,7 +11,7 @@
         #[cfg(all(feature = "development", not(exact_core_product)))]
         let walked;
         let tables = match k::ce_origin_geometry(
-            self.session.is_some(),
+            self.is_open(),
             needed,
             self.view.last.is_some(),
             dev,
@@ -98,7 +98,7 @@
     ) -> Option<(u64, u64)> {
         let session = self.session.as_ref()?;
         let reader = session.reader();
-        let state = (self.view.scene.session(), reader.epoch());
+        let state = (self.session(), reader.epoch());
         let old = since.unwrap_or_default();
         if !k::ce_test_identifiers(true, since.is_some(), state.0, state.1, old.0, old.1).unwrap() {
             return None;
@@ -218,7 +218,7 @@
             1 => self.view.scene.set_generation(generation),
             #[cfg(exact_native)]
             2 => {
-                if let Ok(scene) = Scene::new(self.view.scene.session(), generation) {
+                if let Ok(scene) = Scene::new(self.session(), generation) {
                     self.view.scene = scene;
                 }
             }
@@ -239,13 +239,13 @@
             let fresh = self
                 .receiver
                 .epoch
-                .construction(self.view.scene.session())
+                .construction(self.session())
                 .stamp
                 .scene_generation();
             if k::ce_finish_journal_replay(true, discarded, fresh.is_ok()).unwrap() == 2 {
                 let fresh = fresh.unwrap();
                 self.view.generation = fresh;
-                if let Ok(scene) = Scene::new(self.view.scene.session(), fresh) {
+                if let Ok(scene) = Scene::new(self.session(), fresh) {
                     self.view.scene = scene;
                 }
             }

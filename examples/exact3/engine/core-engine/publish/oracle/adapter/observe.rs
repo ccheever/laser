@@ -18,3 +18,12 @@ fn observe(operation: &'static str) {
         }
     });
 }
+
+// Select at most one early-return fault per child test process. Record
+// the hit separately. It must never count as a successful K call.
+fn skip(op:&str)->bool {
+    static SKIP:std::sync::OnceLock<Option<String>>=std::sync::OnceLock::new();
+    if SKIP.get_or_init(||std::env::var("CE_SKIP_ENTRY").ok()).as_deref()!=Some(op){return false;}
+    observe("skipped");
+    true
+}

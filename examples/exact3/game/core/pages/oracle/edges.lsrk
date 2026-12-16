@@ -436,3 +436,20 @@ pub fn test_gc_pages_key_reply() -> bool:
 		if gc_pages_key_reply(command: i, stored: a, query: a)!=equal: return false
 		if gc_pages_key_reply(command: i, stored: b, query: a)!=greater: return false
 	return true
+
+pub fn test_gc_pages_owned_poison() -> bool:
+	var s=gc_pages_control(set_only: false)
+	var t=gc_pages_open_turn(edit state: s, op: 4, next: 0)
+	if t.command!=1 or gc_pages_allowed(state: s): return false
+	t=gc_pages_next_turn(edit state: s, turn: t, present: false, slot: 0)
+	if t.command!=2 or not gc_pages_allowed(state: s): return false
+	t=gc_pages_next_turn(edit state: s, turn: t, present: false, slot: 0)
+	if t.command!=3 or gc_pages_allowed(state: s): return false
+	t=gc_pages_next_turn(edit state: s, turn: t, present: false, slot: 0)
+	if t.command!=18 or gc_pages_allowed(state: s): return false
+	t=gc_pages_next_turn(edit state: s, turn: t, present: false, slot: 0)
+	if t.command!=0 or not gc_pages_allowed(state: s): return false
+	t=gc_pages_open_turn(edit state: s, op: 2, next: 1)
+	if t.command!=6 or not gc_pages_allowed(state: s): return false
+	t=gc_pages_next_turn(edit state: s, turn: t, present: true, slot: 0)
+	return t.command==5 and not gc_pages_allowed(state: s)

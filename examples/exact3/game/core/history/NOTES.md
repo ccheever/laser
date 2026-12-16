@@ -5,15 +5,39 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
-History supplies wire once before Saves. The six group rows are unique after the lead cleanup.
+The aggregate provider check at aa4e82d684 stops on shared/records.lsrk.
+Game Data appends GdsSort, GdsOrder, GdsField and GdsFields to the
+122-line Core snapshot. Please synchronize the provider copy. The
+GdsNotes and GdsFragment layouts used here match byte for byte.
+
+
+History supplies wire once before Saves. The tracked Game Data copy
+is vendor/game/data/current/wire.lsrk. The old path remains a generated
+bridge because oracle/base/wire_provider.py extracts gd_number and
+gd_describe there, shared/argwire.lsrk passes GDReader without separate
+offsets and Saves still calls gd_error_text and gd_number with u32.
+To retire the bridge update those three consumers together to the
+wide gd_describe signature and load the diagnostics once. The six group rows are unique after the lead cleanup.
+
+Edges — Double and Twins now exercise the shared name-ordered save,
+duplicate registration and detached load, including the final length
+check. The six closed capability bodies cannot encode the custom Drift
+and Bell game schemas, resource destructors or revision migrations.
+Keep a validated name-to-body mapping for any new callback.
 
 Edges — Signed and Uneven now use the registered scalar codec. Signed queues immutable Events handles via shared/pending.lsrk and the Cache fixture checks READS before invoking the empty rebuild. Still needed are actual Signed and Uneven game and error callbacks (including Lopsided’s asymmetric writer), Drift and Bell schemas, revision migrations, and the throwing Ledger destructor. Unknown game tags cannot stand in for these fixtures.
 
+Simulation — The registered Probe observes setup, ticks, edits, rebuild, load and restore in K. Open boundary hooks still need a registration-to-body mapping, typed World borrows and a callback for each user-defined capability. World owns the actual read-only store loan and Rust unwind guard.
+
 Simulation — Calls and registration now cover Scene, Field, Ordinary and Example, with one list arena and one world per simulation. DecodeArgs and EncodeArgs use K for the six primitive types at the live boundary. For other games we need compiled body and declaration IDs with a typed component store, non-scalar evolution plans, supplied operations and read dependencies. The rebuild provider accepts an existing transform and frame pass. It cannot traverse an erased store or execute custom rebuild bodies. The four registered views are empty. Resize is a separate view-only tag.
+
+Poison — Tally restore now uses the shared callback and proof attempts hold a detached claim per live Shown token. The live Rust callback still unwinds through the erased World. A complete row requires the typed Fragile page operations, previous overlay buffers, independent comparison latches and the original panic payloads.
 
 Poison — The shared Field callback now leaves the change guard armed after an arithmetic failure with a partially edited column. View-only Resize failures retain the previous camera and allow a retry. The registered games still lack Brittle’s Anchor, Fragile and Tally implementations, the original hook panic payloads, and unwinding clone/drop completions with row identity. Keep the abandoned suffix alive during propagation.
 
-Checkpoints — For multi-resource captures, expose the type-keyed list of installed payloads, the revision and the sealed digest per slot, plus a capability checkpoint/restore operation per game. The one-root payload provider cannot capture erased pages or run custom clone and drop operations.
+Checkpoints — Shared pages now hold typed Anchor values and generations through pin, open and restore. Shared capability slots are charged before capture and restored in registration order. Door, Follow and Stranger need Pages accounting and Follow must release its retained reader on restore. The typed journal also needs a game-specific owner for Fragile strings and unwind-aware clone and drop completions for erased pages. Keep the revision and sealed digest with each installed resource.
+
+Simulation types — K builds GdsFragment for canonical Content and DecodeError text, with the original wide wire formatter for offsets or lengths above u32. A full handoff needs a reference to the producer's GdsNotes and GdsFragment through Refused. The Rust Fragment exposes its development String only through Display. Its public constructor admits arbitrary code lengths, whereas gds_fragment_new requires five bytes. The ABI passes text and code separately and K supplies display-only handling for noncanonical codes. Keep schema evolution, column statistics and generated traits with their providers.
 
 ### Saves
 
@@ -95,10 +119,8 @@ specialized owner. A complete join still needs closed games that wire
 the world, input and frame calls to the same roots and service the
 release and advance protocols.
 
-The assigned six files contain 3,004 newline-terminated lines,
-matching BRIEF and wc -l. PLAN and the aggregate ledger count the
-terminal empty line in each file too, giving 3,010. Preserve the
-aggregate convention when importing the group statuses.
+The six files contain 3,004 newline-terminated lines. The ledger run
+with --groups --newlines matches every path in coverage.csv.
 
-History now uses game/data/wire.lsrk unchanged for typed diagnostic
-details. Its reader, codec and shape inputs come from base/data.join.
+History routes wide offsets through the current Game Data formatter.
+The lead supplies the reader, codec, shape and traversal definitions.

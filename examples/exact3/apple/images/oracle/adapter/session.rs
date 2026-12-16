@@ -2,7 +2,8 @@
         &mut self,
         dispatch: Option<Dispatch>,
     ) -> Result<(Verdict, bool), String> {
-        let front = self.pending.front();
+        let loaded = self.pending.front();
+        let front = loaded.as_ref();
         let action = k::aim_run_step(
             front.is_some(),
             matches!(front, Some(Pending::Shown(..))),

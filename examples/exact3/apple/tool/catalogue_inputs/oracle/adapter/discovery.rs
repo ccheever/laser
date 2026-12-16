@@ -98,13 +98,13 @@ impl Inputs {
     pub(super) fn published_loader(&self)->&Vec<PathBuf> {
         &std::slice::from_ref(&self.loader)[self.job[0].loader as usize]
     }
-    pub(super) fn published_wrapper(&self)->&Vec<u8> {
-        &std::slice::from_ref(&self.wrapper)[self.job[0].wrapper as usize]
+    pub(super) fn published_wrapper(&self)->Vec<u8> {
+        self.wrapper.get(self.job[0].wrapper).to_vec()
     }
 
     pub(super) fn load(sdk:&str, batch:&Batch, read:impl Fn(&Path)->io::Result<Vec<u8>>)->Result<Self> {
         let (packages,targets)=batch.members();
-        Self::load_batch(&root(),sdk,&packages,&targets,batch,read,cargo_metadata)
+        Self::load_batch(&root(),sdk,&packages,&targets,batch,false,read,cargo_metadata)
     }
 
     // Tests call the resolver directly with explicit package and target
@@ -115,7 +115,7 @@ impl Inputs {
         resolve:impl FnOnce(&[String],&[PathBuf])->Result<Metadata>)->Result<Self> {
         let batch=Batch::encode(recipes,false)?;
         Self::load_batch(workspace,sdk,&packages.iter().copied().collect::<Vec<_>>(),
-            &targets.iter().copied().collect::<Vec<_>>(),&batch,read,resolve)
+            &targets.iter().copied().collect::<Vec<_>>(),&batch,true,read,resolve)
     }
 }
 

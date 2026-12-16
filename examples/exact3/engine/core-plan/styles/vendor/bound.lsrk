@@ -1,0 +1,57 @@
+from "bound_types.lsrk" import CpStyleCall
+
+sum CpStyleTarget:
+	Property
+	Ordinary
+	Paint
+
+fn cp_style_target(kind: u32) -> CpStyleTarget:
+	facets no_gc
+	if kind==1: return CpStyleTarget.Ordinary
+	if kind==2: return CpStyleTarget.Paint
+	return CpStyleTarget.Property
+
+// An unselected, unrelated or literal binding does not consult the
+// style providers. Missing providers only matter for computed styles.
+pub fn cp_style_start(binding, kind: u32, enabled, literal, linked: bool) -> CpStyleCall:
+	facets no_gc
+	requires kind<=2
+	var call=CpStyleCall(binding:, kind:, request: 0)
+	if not enabled or literal or kind==0: return call
+	if not linked:
+		call.request=8
+		return call
+	match cp_style_target(kind:):
+		CpStyleTarget.Ordinary: call.request=1
+		CpStyleTarget.Paint: call.request=2
+		CpStyleTarget.Property: call.request=0
+	return call
+
+// A missing binder and an unrepresented alternative share the same
+// refusal. Do not retain a destination if the provider refuses.
+pub fn cp_style_answer(edit call: CpStyleCall, request: u32, prepared: bool) -> bool:
+	facets no_gc
+	if request!=call.request or (request!=1 and request!=2): return false
+	call.request=9
+	if prepared: call.request=3
+	return true
+
+// Used at mount and on every subsequent settlement. Validate the
+// product before the value so a missing product stays InvalidPlan.
+pub fn cp_style_publish(call: CpStyleCall, binding: u32, enabled, present: bool) -> u32:
+	facets no_gc
+	if not enabled or binding!=call.binding or call.request!=3: return 10
+	if not present: return 11
+	match cp_style_target(kind: call.kind):
+		CpStyleTarget.Ordinary: return 4
+		CpStyleTarget.Paint: return 5
+		CpStyleTarget.Property: return 10
+
+// A design edit must preserve chosen display keywords and grid
+// templates. Literal declarations are translated before this gate.
+pub fn cp_style_replay(literal, display, grid, field, evaluator, state: bool) -> u32:
+	facets no_gc
+	if literal: return 1
+	if display or grid: return 0
+	if field and evaluator and state: return 2
+	return 0

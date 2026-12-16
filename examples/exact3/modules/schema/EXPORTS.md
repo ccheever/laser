@@ -2,6 +2,11 @@
 
 ## Apple build consumers
 
+For the local Apple build, vendor all three files below and the core
+files listed in [oracle/order](oracle/order). Use the standalone pair
+for lookups on already resolved rows. The local build also needs the
+host completion loop described below.
+
 The following v1 names, layouts and column numbers are fixed. Vendor the
 listed files unchanged. All offsets are u32 and include the row header.
 A missing row or invalid discriminant is 4294967295. The records borrow
@@ -9,9 +14,9 @@ the original slice, with no interior pointers or separate object graph.
 
 | Needed by apple/tool | File to vendor under shared/ | Public K operations |
 | --- | --- | --- |
-| Target | [provider.lsrk](shared/provider.lsrk) | MsTarget, schema_target, schema_target_named, schema_target_row, schema_target_apple, schema_provider, schema_local_provider |
-| ModuleSchema | [module_schema.lsrk](shared/module_schema.lsrk) and [provider.lsrk](shared/provider.lsrk) | MsSchemaLease, schema_lease, schema_module, schema_lookup, schema_operation, schema_view, schema_binding |
-| BundleContribution | [provider.lsrk](shared/provider.lsrk) | MsBundleContribution, schema_contribution, schema_adapter_paths, MsReleaseLoan, schema_receipt |
+| Target and local package selection | [module_schema.lsrk](shared/module_schema.lsrk), [provider.lsrk](shared/provider.lsrk), [local_build.lsrk](shared/local_build.lsrk) | MsTarget, MsProvider, schema_target, schema_target_named, schema_target_row, schema_target_apple, schema_provider, schema_local_provider, schema_contribution, schema_framework_alias, schema_local_build |
+| ModuleSchema and provider discovery | [module_schema.lsrk](shared/module_schema.lsrk), [provider.lsrk](shared/provider.lsrk), [local_build.lsrk](shared/local_build.lsrk) | MsSchemaLease, schema_lease, schema_module, schema_lookup, schema_operation, schema_view, schema_binding, schema_local_node, schema_local_workspace, schema_discover, schema_local_build |
+| BundleContribution and receipts | [module_schema.lsrk](shared/module_schema.lsrk) and [provider.lsrk](shared/provider.lsrk) | MsBundleContribution, schema_contribution, schema_adapter_paths, MsReleaseLoan, schema_receipt, schema_child, schema_row_stop |
 | StreamContract | [provider.lsrk](shared/provider.lsrk) | MsStreamContract, schema_stream_contract, schema_needs_latest |
 | FieldDecl, TypeRef | [provider.lsrk](shared/provider.lsrk) | MsFieldDecl, MsTypeRef, schema_field_decl, schema_type_ref, schema_shape_fields, schema_raw_string |
 | Discovery, aliases, access and Swift generation | [local_build.lsrk](shared/local_build.lsrk) | schema_local_node, schema_local_workspace, schema_discover, schema_framework_alias, schema_local_build, schema_apple_access, schema_apple_frame, schema_apple_swift, schema_swift_type |

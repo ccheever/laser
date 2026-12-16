@@ -61,6 +61,14 @@ def shared_results():
     report = json.loads((root / 'evidence.json').read_text())
     assert report['mode'] == 'seams' and report['passed']
     graph = report['combined']
+    import combined
+    order = []
+    current = combined.assemble(combined.manifest(), order)
+    assert graph['order'] == order, 'Joined input order has changed'
+    assert hashlib.sha256(current.encode()).hexdigest() == graph['sha256'], 'Joined source has changed'
+    import shared_sweeps
+    sweeps = shared_sweeps.verify()
+    assert graph['sweeps'] == sweeps
     modules = graph['shared']
     names = (root / 'join.list').read_text().splitlines()
     assert sorted(names) == sorted(name + '.lsrk' for name in modules)
@@ -77,6 +85,8 @@ def shared_results():
         source = path.read_text()
         assert str(path) in graph['order']
         assert result['sha256'] == hashlib.sha256(path.read_bytes()).hexdigest(), path
+        test = root / (name + '_test.lsrk')
+        assert result['test_sha256'] == hashlib.sha256(test.read_bytes()).hexdigest(), test
         assert result['tests'] == result['wasm_tests'] > 0
         tests += result['tests']
         missing = [symbol for symbol in re.findall(r'^pub (?:record|fn) (\w+)', source, re.M)
@@ -94,7 +104,7 @@ def shared_results():
             if status == 'SURVIVED':
                 observed.add((row['file'], row['line'], row['was'], row['became']))
     assert observed == known, observed ^ known
-    return dict(modules=len(names), tests_per_target=tests, mutations=dict(trials))
+    return dict(modules=len(names), tests_per_target=tests, mutations=dict(trials), sweeps=sweeps)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,121 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "revision": "2c4869ad50558a6dffe6c9487a67955f282ab0bc",
+  "overlay": "Session, timer and live owners before mounting the K regions table",
+  "attempt": [
+    {
+      "mode": "stock",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+      "cwd": "$RUST_TREE",
+      "exit": 0,
+      "passed": 35,
+      "failed": 0,
+      "ignored": 17,
+      "failures": []
+    },
+    {
+      "mode": "integrated",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+      "cwd": "$BUILD/overlay",
+      "exit": 101,
+      "passed": 34,
+      "failed": 1,
+      "ignored": 17,
+      "failures": [
+        "the_first_revision_holds_what_its_rows_use"
+      ],
+      "diagnostic": "thread 'the_first_revision_holds_what_its_rows_use' (3258069) panicked at engine/core-cost/tests/phases.rs:158:5:\nerror: test failed, to rerun pass `-p exact-core-cost --test phases`\nerror: 1 target failed:"
+    }
+  ],
+  "diagnostic": "HELD first revision: one row 155024 bytes, 10,000 rows 81683108, 8153 a row\n\nthread 'the_first_revision_holds_what_its_rows_use' (3258069) panicked at engine/core-cost/tests/phases.rs:158:5:\n155024 bytes at one row",
+  "rechecks": [
+    {
+      "binary": "phases",
+      "mode": "stock",
+      "test_threads": 1,
+      "first_revision_bytes": 149552,
+      "result": "ok"
+    },
+    {
+      "binary": "phases",
+      "mode": "stock",
+      "test_threads": 2,
+      "first_revision_bytes": 149460,
+      "result": "ok"
+    },
+    {
+      "binary": "phases",
+      "mode": "stock",
+      "test_threads": 1,
+      "first_revision_bytes": 149552,
+      "result": "ok"
+    },
+    {
+      "binary": "phases",
+      "mode": "stock",
+      "test_threads": 2,
+      "first_revision_bytes": 149460,
+      "result": "ok"
+    },
+    {
+      "binary": "phases",
+      "mode": "stock",
+      "test_threads": 1,
+      "first_revision_bytes": 149552,
+      "result": "ok"
+    },
+    {
+      "binary": "phases",
+      "mode": "stock",
+      "test_threads": 2,
+      "first_revision_bytes": 149552,
+      "result": "ok"
+    },
+    {
+      "binary": "phases",
+      "mode": "integrated",
+      "test_threads": 1,
+      "first_revision_bytes": 155024,
+      "result": "FAILED"
+    },
+    {
+      "binary": "phases",
+      "mode": "integrated",
+      "test_threads": 2,
+      "first_revision_bytes": 155024,
+      "result": "FAILED"
+    },
+    {
+      "binary": "phases",
+      "mode": "integrated",
+      "test_threads": 1,
+      "first_revision_bytes": 155024,
+      "result": "FAILED"
+    },
+    {
+      "binary": "phases",
+      "mode": "integrated",
+      "test_threads": 2,
+      "first_revision_bytes": 154932,
+      "result": "ok"
+    },
+    {
+      "binary": "phases",
+      "mode": "integrated",
+      "test_threads": 1,
+      "first_revision_bytes": 155024,
+      "result": "FAILED"
+    },
+    {
+      "binary": "phases",
+      "mode": "integrated",
+      "test_threads": 2,
+      "first_revision_bytes": 155024,
+      "result": "FAILED"
+    }
+  ]
+}

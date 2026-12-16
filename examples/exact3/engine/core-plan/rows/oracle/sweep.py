@@ -9,6 +9,7 @@ def digest(file):
 def read(path):
     with open(path) as source:
         return list(csv.DictReader(source,delimiter='\t'))
+os.environ['CP_ROWS_PARENT']=str(Path('..').resolve())
 rows=read('oracle/sweep.tsv')
 old_pin=json.loads(Path('evidence.json').read_text())['compiler']
 for row in rows:

@@ -1,0 +1,26 @@
+// Fixed-width GvFormatSnapshot fields in schema order. An initialized
+// loan retains the used row count at word 1. Operation 0 looks up a pair,
+// 1 publishes one completed synchronous query. Failed queries grant no
+// properties. A replacement needs no spare slot.
+@export_abi
+pub fn gv_admission_snapshot(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<14 or q[1]>as_u64((q.len-14)/12): return 3
+	let used=as_u32(q[1])
+	var row=used
+	for i in 0..<used:
+		let at=14+12*i
+		if q[at]==q[2] and q[at+1]==q[3]:
+			row=i
+			break
+	let at=14+12*row
+	if q[0]==0:
+		if row==used: return 0
+		for i in 0..<12: q[2+i]=q[at+i]
+		return 1
+	if q[0]!=1: return 3
+	if q[13]==0: return 0
+	if q.len-at<12: return 3
+	for i in 0..<12: q[at+i]=q[2+i]
+	if row==used: q[1]+=1
+	return 1

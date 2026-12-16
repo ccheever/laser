@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-terminal_reload.lsrk	5	1	base_validate(url)!=as_u64(url.len)	false	refused	3	if base_validate(url)!=as_u64(url.len): return 0
-terminal_reload.lsrk	6	1	url.len==0	false	refused	4	if url.len==0: return 1
-terminal_reload.lsrk	6	1	url.len==0	true	refused	5	if url.len==0: return 1
-terminal_reload.lsrk	7	1	url.len==1 and url[0]==47	true	refused	3	if url.len==1 and url[0]==47: return 2
-terminal_reload.lsrk	7	1	and	or	refused	3	if url.len==1 and url[0]==47: return 2
-terminal_reload.lsrk	14	1	and	or	refused	5	if reloading and opened: return 1
-terminal_reload.lsrk	14	1	reloading and opened	false	refused	6	if reloading and opened: return 1
-terminal_reload.lsrk	23	1	==	!=	refused	3	if prior==1 or prior==2: return 3
-terminal_reload.lsrk	23	1	==	!=	refused	7	if prior==1 or prior==2: return 3
-terminal_reload.lsrk	23	1	prior==1 or prior==2	true	refused	3	if prior==1 or prior==2: return 3
-terminal_reload.lsrk	24	1	prior==3	true	refused	4	if prior==3:
-terminal_reload.lsrk	25	1	not success	false	refused	3	if not success: return 10
-terminal_reload.lsrk	25	1	not	(removed)	refused	6	if not success: return 10
-terminal_reload.lsrk	26	1	url==3	true	refused	3	if url==3: return 4
-terminal_reload.lsrk	26	1	url==3	false	refused	5	if url==3: return 4
-terminal_reload.lsrk	29	1	not	(removed)	refused	3	if not success: return 6
-terminal_reload.lsrk	30	1	not same	false	refused	3	if not same: return 9
-terminal_reload.lsrk	32	1	==	!=	refused	4	if prior==5:
-terminal_reload.lsrk	32	1	prior==5	true	refused	4	if prior==5:
-terminal_reload.lsrk	33	1	success	true	refused	4	if success: return 8
-terminal_reload.lsrk	35	1	==	!=	refused	3	if prior==6:
-terminal_reload.lsrk	36	1	success	false	refused	3	if success: return 7
-terminal_reload.lsrk	38	1	prior==7	false	refused	4	if prior==7:
-terminal_reload.lsrk	39	1	success	false	refused	3	if success: return 9
-terminal_reload.lsrk	49	1	routes and router	false	refused	5	if routes and router: return 1
-terminal_reload.lsrk	50	1	url==2	false	refused	6	if url==2: return 2
-terminal_reload.lsrk	53	1	success	true	refused	3	if success: return 4
-terminal_reload.lsrk	55	1	==	!=	refused	5	if prior==4:
-terminal_reload.lsrk	55	1	prior==4	false	refused	3	if prior==4:
-terminal_reload.lsrk	56	1	success	false	refused	4	if success: return 5
-terminal_reload.lsrk	58	1	prior==5	false	refused	5	if prior==5:
-terminal_reload.lsrk	59	1	success	true	refused	6	if success: return 8
-terminal_reload.lsrk	62	1	>=	>	refused	4	if prior>=8 and prior<=11: return prior+1
-terminal_reload.lsrk	62	1	<=	<	refused	3	if prior>=8 and prior<=11: return prior+1
-terminal_reload.lsrk	69	1	prior==0	false	refused	4	if prior==0:
-terminal_reload.lsrk	72	1	==	!=	refused	4	if prior==1:
-terminal_reload.lsrk	73	1	not success	true	refused	4	if not success: return 3
-terminal_reload.lsrk	73	1	not	(removed)	refused	4	if not success: return 3
-terminal_reload.lsrk	73	1	not success	false	refused	5	if not success: return 3
-terminal_reload.lsrk	74	1	changed	false	refused	5	if changed: return 4
+terminal_reload.lsrk	9	1	base_validate(url)!=as_u64(url.len)	false	refused	8	if base_validate(url)!=as_u64(url.len): return 0
+terminal_reload.lsrk	10	1	url.len==0	false	refused	8	if url.len==0: return 1
+terminal_reload.lsrk	26	1	true	false	refused	16	if prior==0: return ce_open_terminal_with_surface(reloading:true,opened:)
+terminal_reload.lsrk	27	1	==	!=	refused	8	if prior==1 or prior==2: return 3
+terminal_reload.lsrk	27	1	prior==1 or prior==2	true	refused	5	if prior==1 or prior==2: return 3
+terminal_reload.lsrk	27	1	==	!=	refused	11	if prior==1 or prior==2: return 3
+terminal_reload.lsrk	28	1	prior==3	true	refused	10	if prior==3:
+terminal_reload.lsrk	28	1	==	!=	refused	12	if prior==3:
+terminal_reload.lsrk	33	1	not	(removed)	refused	11	if not success: return 6
+terminal_reload.lsrk	34	1	not	(removed)	refused	10	if not same: return 9
+terminal_reload.lsrk	36	1	==	!=	refused	6	if prior==5:
+terminal_reload.lsrk	39	1	prior==6	true	refused	11	if prior==6:
+terminal_reload.lsrk	39	1	==	!=	refused	16	if prior==6:
+terminal_reload.lsrk	40	1	success	false	refused	9	if success: return 7
+terminal_reload.lsrk	42	1	prior==7	false	refused	10	if prior==7:
+terminal_reload.lsrk	42	1	==	!=	refused	14	if prior==7:
+terminal_reload.lsrk	43	1	success	true	refused	11	if success: return 9
+terminal_reload.lsrk	53	1	routes and router	false	refused	6	if routes and router: return 1
+terminal_reload.lsrk	53	1	routes and router	true	refused	10	if routes and router: return 1
+terminal_reload.lsrk	54	1	url==2	false	refused	8	if url==2: return 2
+terminal_reload.lsrk	56	1	==	!=	refused	13	if prior==1 or prior==2:
+terminal_reload.lsrk	56	1	prior==1 or prior==2	true	refused	12	if prior==1 or prior==2:
+terminal_reload.lsrk	56	1	or	and	refused	6	if prior==1 or prior==2:
+terminal_reload.lsrk	57	1	success	true	refused	11	if success: return 4
+terminal_reload.lsrk	59	1	==	!=	refused	9	if prior==4:
+terminal_reload.lsrk	62	1	prior==5	true	refused	9	if prior==5:
+terminal_reload.lsrk	63	1	success	false	refused	10	if success: return 8
+terminal_reload.lsrk	65	1	prior==6	false	refused	8	if prior==6: return 7
+terminal_reload.lsrk	65	1	prior==6	true	refused	12	if prior==6: return 7
+terminal_reload.lsrk	66	1	prior>=8 and prior<=11	true	refused	9	if prior>=8 and prior<=11: return prior+1
+terminal_reload.lsrk	76	1	==	!=	refused	10	if prior==1:
+terminal_reload.lsrk	77	1	not success	false	refused	14	if not success: return 3
+terminal_reload.lsrk	77	1	not success	true	refused	11	if not success: return 3
+terminal_reload.lsrk	96	1	==	!=	refused	7	if prior==6:
+terminal_reload.lsrk	98	1	closed	true	refused	11	if closed: release=1
+terminal_reload.lsrk	100	1	action==9	true	refused	10	if action==9:
+terminal_reload.lsrk	110	1	data	true	refused	11	if data: enabled=1
+terminal_reload.lsrk	112	1	true	false	SURVIVED	7	let request=ce_request_data(item:,op:11,same:true)
+terminal_reload.lsrk	113	1	engine.session==0	false	refused	16	if engine.session==0: return 6
+terminal_reload.lsrk	113	1	==	!=	refused	10	if engine.session==0: return 6

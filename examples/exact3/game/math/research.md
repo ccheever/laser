@@ -303,3 +303,70 @@ probe it approved 597/739 with 142 runtime checks. Removing the scan
 eliminated eight sites. The two checked overflow examples remain. See
 [the mutation results](AUDIT-RESPONSE.md#export-and-shader-changes-on-335a4d45)
 for the three affected files.
+
+## Adapter and input coverage on 3214567e
+
+[observed] The third audit reproduced the prior receipt and accepted
+all six rows. It also showed that a Rust-only adapter could pass. A
+symbol counter alone would accept a call whose answer the adapter
+discarded. The new probes perturb successful returns and edited storage
+after each K call. The ordinary result must agree with Rust and each
+perturbation must change the observed answer. The original math and
+audio tests still link the uninstrumented library. See
+[the round 3 response](AUDIT-RESPONSE.md#round-3-on-3214567e).
+
+[observed] The original opposite-zero rule failed the focused test
+on arm64 with `test_both_orders 0 0` in optimized and sanitized native
+runs and `Ok(0)` in Pilot. K now selects the pinned host convention.
+The x86-64 setting has been exercised here as a K configuration. A
+separate x86-64 Rust run would be needed to remeasure that host.
+
+[observed] Packing all text into one byte pool required every part
+offset to fit u32 and copied the contents even to compute a length.
+The adapter now lends whole UTF-8 chunks to the join helpers. The
+boundary suite ran against both implementations and passed a logical
+length of 65,537 times 65,536 bytes. For the typed helpers one byte of
+lookahead distinguishes leading hex and decimal. K keeps the previous
+bytes and a saturating count so it can strip the last two bytes of a
+literal even if the suffix straddles windows. The first guard compared
+the partial output from a rejected stream with the untouched one-shot
+buffer and reported `test_gm_guard_windows 0 0` on both native arms.
+Only a successful stream publishes bytes. The corrected guard checks
+the status on refusals and every byte on success. The million-input
+comparison also checks both window modes with steps from 1 to 17.
+
+[observed] The old final-byte test added two to an offset with wrapping
+arithmetic. At 0xfffffffe in a full u32 slice it failed to drop the last
+suffix digit. After extracting that expression for a direct regression,
+the original code produced
+
+```
+FAIL test_gm_guard_max_offset: pilot=Ok(0) arm1=`test_gm_guard_max_offset 0 0` arm2=`test_gm_guard_max_offset 0 0`
+3-arm parity test g.lsrk: 20/21 passed
+```
+
+The distance test passed 21/21. The later saturation guard takes the
+total to 22. I stopped two preliminary replays when adding window
+support and fixing the maximum offset (`Terminated: 15` on the latter).
+The recorded run started again with fresh build and compiler caches.
+The original conditional overflow checks are retained because the
+pinned game workspace enables overflow checks in both profiles.
+
+[observed] The const-shader reproducer still reports LSR0114 at GM_SIZE.
+The partial row covers only the pinned macro expansions and runtime
+helpers. Arbitrary macro invocations require Rust const evaluation and
+a way to supply newly compiled CPU definitions to the calling module.
+
+[observed] On 3214567e the full check exited 0. Lean approved 501/591
+library sites on each target and 602/748 including the packet probe.
+The remaining 90 and 146 sites retain runtime checks. The new window
+body retains checks for the input byte, lookahead and output index.
+Native verification with --explain reproduced the same two overflow
+examples in gm_exact_colour_channel and gm_exact_track_past. Both are
+covered by the Rust and K refusal comparisons. Native and Wasm agreed
+with Rust on the recorded packets and scalar streams. Of the one
+million generated strings, 398,088 succeeded, 77,016 contained a
+forbidden separator, 343,926 failed the suffix check and 180,970 hit
+the checked predecessor read. The separate shader templates included
+875,000 valid cases. See [the receipt](evidence.json) for the seed,
+reader counts, exact commands and adapter controls.

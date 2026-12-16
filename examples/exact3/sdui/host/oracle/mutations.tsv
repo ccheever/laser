@@ -38,3 +38,8 @@ n-before!=before	n-before==before	test_sh_cell_snapshot
 row=old+index[key]-1	row=old+index[key]	test_sh_stage_slots
 len[1]=len[0]	len[1]=0	test_sh_pending
 if old>n or rows.len<t.len: return SH_ABSENT	if old>=n or rows.len<t.len: return SH_ABSENT	test_sh_stage_slots
+tape[pos]+=as_u64(src.len)	tape[pos]+=as_u64(src.len)+1	test_sh_publish
+p.refused=s[12]	p.refused=s[11]	test_sh_receive
+words: as_u32(size),bytes: as_u32(size>>32)	words: as_u32(size),bytes: as_u32(size>>31)	test_sh_receive
+if step==0 or probe: return sh_result(c)	if step==0 and probe: return sh_result(c)	test_sh_reply
+rows[i*3+2]=state[i*2+2]	rows[i*3+2]=state[i*2+1]	test_sh_checkpoint

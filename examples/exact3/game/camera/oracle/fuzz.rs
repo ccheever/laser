@@ -1,7 +1,7 @@
 // Seeded scenarios over random rig trees. The same program is linked to the
 // stock crate and to the adapter; their transcripts must be equal byte for
-// byte. Floats print as bits, NaN by class. A panic is a result and ends
-// its scenario, since the two subjects need not leave equal state behind.
+// byte. Floats print as bits, NaN by class. A panic is a result, and the
+// scenario continues: what a rig wrote before the panic must match too.
 #![allow(dead_code, unused_imports)]
 use exact_game_camera::*;
 use exact_game_core::math::{Pose, Quat, Vec2, Vec3};
@@ -222,10 +222,42 @@ fn frame(g: &mut Rng) -> Frame {
     note(")");
     f
 }
+// A caller's own rig: a fixed shot, whose lens may be one no camera
+// constructor accepts (Camera::lens is public).
+#[derive(Clone, Copy)]
+struct Fixed(Shot);
+impl Rig for Fixed {
+    fn step(&mut self, _: &Read, _: &RigTick) -> Shot {
+        self.0
+    }
+    fn reframe(&self, _: &Read, _: &RigTick) -> Option<Camera> {
+        Some(self.0.camera)
+    }
+    fn cut(&mut self) {}
+    fn clone_rig(&self) -> Box<dyn Rig> {
+        Box::new(*self)
+    }
+}
+fn fixed(g: &mut Rng) -> Fixed {
+    note(" fixed");
+    let pose = Pose {
+        translation: g.v3(10.),
+        rotation: Quat::from_axis_angle(Vec3::Y, g.f(-3., 3.)),
+        ..Pose::IDENTITY
+    };
+    let mut camera = Camera::new(pose, Lens::orthographic(g.pick(&[1., 4., 20.])));
+    if g.chance(30) {
+        if let Lens::Orthographic { height, .. } = &mut camera.lens {
+            *height = g.pick(&[-3., 0., f32::NAN]);
+        }
+    }
+    Fixed(Shot::new(camera, g.chance(20), g.chance(50)))
+}
 fn leaf(g: &mut Rng, hero: Entity) -> Box<dyn Rig> {
-    match g.below(3) {
+    match g.below(4) {
         0 => Box::new(follow(g, hero)),
         1 => Box::new(orbit(g, hero)),
+        2 if g.chance(50) => Box::new(fixed(g)),
         _ => Box::new(frame(g)),
     }
 }
@@ -382,7 +414,13 @@ fn tick(g: &mut Rng, t: u64) -> RigTick {
     ]);
     let mut settings = Settings::default();
     settings.reduced_motion = g.chance(15);
-    RigTick::new(Tick(t), size, safe_rect(size, insets), settings)
+    let mut safe = safe_rect(size, insets);
+    // An infinite view shift: every lens built for this view is refused.
+    if g.chance(4) {
+        safe.x = f32::MAX;
+        safe.width = f32::MAX;
+    }
+    RigTick::new(Tick(t), size, safe, settings)
 }
 
 fn scenario(seed: u64, out: &mut String) {
@@ -557,7 +595,9 @@ fn scenario(seed: u64, out: &mut String) {
         }));
         match result {
             Ok(line) => writeln!(out, "{label}{line}").unwrap(),
-            Err(e) => return panic_line(out, &label, e),
+            // The rig keeps what it wrote before the panic, as Rust's does,
+            // and the scenario continues with it.
+            Err(e) => panic_line(out, &label, e),
         }
     }
 }

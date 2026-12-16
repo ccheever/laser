@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+restore.lsrk	13	1	released.len!=ranks.len	false	refused	1	if released.len!=ranks.len: return -2
+restore.lsrk	13	1	released.len!=ranks.len	true	refused	1	if released.len!=ranks.len: return -2
+restore.lsrk	16	1	<	<=	refused	0	for i in 0..<held.len:
+restore.lsrk	18	1	<	<=	refused	2	while j<kept.len and kept[j]<key:
+restore.lsrk	18	1	<	<=	refused	2	while j<kept.len and kept[j]<key:
+restore.lsrk	18	1	and	or	refused	1	while j<kept.len and kept[j]<key:
+restore.lsrk	18	1	j<kept.len and kept[j]<key	false	refused	2	while j<kept.len and kept[j]<key:
+restore.lsrk	20	1	and	or	refused	1	if j<kept.len and kept[j]==key: continue
+restore.lsrk	20	1	j<kept.len and kept[j]==key	false	refused	2	if j<kept.len and kept[j]==key: continue
+restore.lsrk	20	1	==	!=	refused	1	if j<kept.len and kept[j]==key: continue
+restore.lsrk	20	1	<	<=	refused	2	if j<kept.len and kept[j]==key: continue
+restore.lsrk	21	1	==	!=	refused	2	if n==rows.len: return -1
+restore.lsrk	24	1	==	!=	refused	2	if n==0: return 0
+restore.lsrk	24	1	n==0	true	refused	1	if n==0: return 0
+restore.lsrk	24	1	n==0	false	SURVIVED	2	if n==0: return 0
+restore.lsrk	25	1	n==1	true	refused	1	if n==1:
+restore.lsrk	25	1	n==1	false	SURVIVED	2	if n==1:
+restore.lsrk	25	1	==	!=	refused	1	if n==1:
+restore.lsrk	27	1	at>4294967295	false	refused	1	if at>4294967295: return -2
+restore.lsrk	27	1	>	>=	refused	1	if at>4294967295: return -2
+restore.lsrk	32	1	<	<=	refused	0	for i in 0..<released.len:
+restore.lsrk	36	1	<	<=	timeout	60	while lo<hi:
+restore.lsrk	36	1	lo<hi	false	refused	1	while lo<hi:
+restore.lsrk	38	1	rows[mid].ticket<key	true	refused	1	if rows[mid].ticket<key: lo=mid+1
+restore.lsrk	38	1	rows[mid].ticket<key	false	refused	2	if rows[mid].ticket<key: lo=mid+1
+restore.lsrk	40	1	lo==n	false	refused	0	if lo==n: continue
+restore.lsrk	42	1	!=	==	refused	3	if row.ticket!=key or row.origin!=0: continue
+restore.lsrk	42	1	or	and	refused	2	if row.ticket!=key or row.origin!=0: continue
+restore.lsrk	42	1	row.ticket!=key or row.origin!=0	true	refused	2	if row.ticket!=key or row.origin!=0: continue
+restore.lsrk	42	1	row.ticket!=key or row.origin!=0	false	refused	2	if row.ticket!=key or row.origin!=0: continue
+restore.lsrk	43	1	==	!=	refused	2	if ranks[i]==4294967295: return -2
+restore.lsrk	43	1	ranks[i]==4294967295	false	refused	2	if ranks[i]==4294967295: return -2
+restore.lsrk	43	1	ranks[i]==4294967295	true	refused	1	if ranks[i]==4294967295: return -2
+restore.lsrk	46	1	<	<=	refused	0	for i in 0..<n:
+restore.lsrk	48	1	row.origin==0	true	refused	2	if row.origin==0: continue
+restore.lsrk	48	1	==	!=	refused	2	if row.origin==0: continue
+restore.lsrk	50	1	base>18446744073709551615-offset	true	refused	2	if base>18446744073709551615-offset: return -2
+restore.lsrk	50	1	base>18446744073709551615-offset	false	refused	1	if base>18446744073709551615-offset: return -2
+restore.lsrk	50	1	>	>=	refused	1	if base>18446744073709551615-offset: return -2
+restore.lsrk	51	1	true	false	refused	1	row.cursor=ses_history_boundary(entries:,count: entries.len,at: base+offset,inclusive: true)

@@ -19,10 +19,10 @@ def fixtures(tree,out,run,flags,mode):
     data=''.join(x+'\n' for x in rows if x.startswith(('[0,','[1,')))
     traces=''.join(x+'\n' for x in rows if x=='start' or x.startswith('[['))
     session=Path('oracle/sessions.txt')
-    if mode=='harvest': session.write_text(traces)
+    if mode=='harvest': (out/session.name).write_text(traces)
     assert session.read_text()==traces
     path=Path('oracle/fixtures.jsonl')
-    if mode=='harvest': path.write_text(data)
+    if mode=='harvest': (out/path.name).write_text(data)
     assert path.read_text()==data
     return names
 

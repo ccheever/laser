@@ -18,6 +18,7 @@ pub fn test_shape_tables() -> bool:
 	if p3_shape_find(rows:, hulls: 2, kind: 2, ordinal: 2)!=4: return false
 	if p3_shape_find(rows:, hulls: 2, kind: 3, ordinal: 0)!=4: return false
 	if p3_shape_find(rows:, hulls: 2, kind: 2, ordinal: 4294967297)!=4: return false
+	if p3_shape_find(rows:, hulls: 2, kind: 1, ordinal: 4)!=4: return false
 	if p3_shape_find(rows:, hulls: 1, kind: 2, ordinal: 1)!=4: return false
 	if p3_shape_reset(edit rows:)!=4 or rows.len!=0: return false
 	return p3_shape_append(edit rows:, row: span(kind: 2, ordinal: 0, start: 3), total: 11)

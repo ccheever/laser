@@ -1,0 +1,45 @@
+// Each private rewrite receives exactly the prefix before its next required hook.
+fn web_derives_hook_guards() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,4096]=fixed_new()
+	// Only flags and immutable templates determine the helper length.
+	for flags in 0..<64:
+		let length=web_derives_helper(flags:, edit buf: buf.as_mut_slice())
+		if length<=0 or length>=4096: return false
+	let n23=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"")
+	if web_derives_changing(edit buf: buf.as_mut_slice(), size: n23)!=-27: return false
+	let n24=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"")
+	if web_derives_pages(edit buf: buf.as_mut_slice(), size: n24)!=-28: return false
+	let n25=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"")
+	if web_derives_shape(edit buf: buf.as_mut_slice(), size: n25)!=-29: return false
+	let n26=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"function leaf(id,key,version,compute,slots){")
+	if web_derives_shape(edit buf: buf.as_mut_slice(), size: n26)!=-30: return false
+	let n27=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"function leaf(id,key,version,compute,slots){|value=kept(id,key,version(),compute);")
+	if web_derives_shape(edit buf: buf.as_mut_slice(), size: n27)!=-31: return false
+	let n28=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"")
+	if web_derives_flat_view(edit buf: buf.as_mut_slice(), size: n28)!=-32: return false
+	let n29=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"version(site)")
+	if web_derives_flat_view(edit buf: buf.as_mut_slice(), size: n29)!=-33: return false
+	let n30=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"version(site)|cached=site&&bindingCache.get(identity)")
+	if web_derives_flat_view(edit buf: buf.as_mut_slice(), size: n30)!=-34: return false
+	let n31=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"")
+	if web_derives_journal(edit buf: buf.as_mut_slice(), size: n31)!=-35: return false
+	let n32=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"let leafParents=new WeakMap(),leafRows=new WeakMap();")
+	if web_derives_journal(edit buf: buf.as_mut_slice(), size: n32)!=-36: return false
+	let n33=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"let leafParents=new WeakMap(),leafRows=new WeakMap();|const leafOwners=new Map(),leafNodes=new Map(),leafSlots=new Map();")
+	if web_derives_journal(edit buf: buf.as_mut_slice(), size: n33)!=-37: return false
+	let n34=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"let leafParents=new WeakMap(),leafRows=new WeakMap();|const leafOwners=new Map(),leafNodes=new Map(),leafSlots=new Map();|leafParents.get(value)||new Map()")
+	if web_derives_journal(edit buf: buf.as_mut_slice(), size: n34)!=-38: return false
+	let n35=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"let leafParents=new WeakMap(),leafRows=new WeakMap();|const leafOwners=new Map(),leafNodes=new Map(),leafSlots=new Map();|leafParents.get(value)||new Map()|link.rows[link.at]=value;link.value=value;")
+	if web_derives_journal(edit buf: buf.as_mut_slice(), size: n35)!=-39: return false
+	let n36=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"let leafParents=new WeakMap(),leafRows=new WeakMap();|const leafOwners=new Map(),leafNodes=new Map(),leafSlots=new Map();|leafParents.get(value)||new Map()|link.rows[link.at]=value;link.value=value;|readers.add(identity);")
+	if web_derives_journal(edit buf: buf.as_mut_slice(), size: n36)!=-40: return false
+	let n37=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"let leafParents=new WeakMap(),leafRows=new WeakMap();|const leafOwners=new Map(),leafNodes=new Map(),leafSlots=new Map();|leafParents.get(value)||new Map()|link.rows[link.at]=value;link.value=value;|readers.add(identity);|function leafClear(){leafParents=new WeakMap();leafRows=new WeakMap();leafOwners.clear();leafNodes.clear();leafSlots.clear();leafPaint.clear();}")
+	if web_derives_journal(edit buf: buf.as_mut_slice(), size: n37)!=-41: return false
+	let n38=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"let leafParents=new WeakMap(),leafRows=new WeakMap();|const leafOwners=new Map(),leafNodes=new Map(),leafSlots=new Map();|leafParents.get(value)||new Map()|link.rows[link.at]=value;link.value=value;|readers.add(identity);|function leafClear(){leafParents=new WeakMap();leafRows=new WeakMap();leafOwners.clear();leafNodes.clear();leafSlots.clear();leafPaint.clear();}|if(old&&old.value!==value)")
+	if web_derives_journal(edit buf: buf.as_mut_slice(), size: n38)!=-42: return false
+	let n39=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"let leafParents=new WeakMap(),leafRows=new WeakMap();|const leafOwners=new Map(),leafNodes=new Map(),leafSlots=new Map();|leafParents.get(value)||new Map()|link.rows[link.at]=value;link.value=value;|readers.add(identity);|function leafClear(){leafParents=new WeakMap();leafRows=new WeakMap();leafOwners.clear();leafNodes.clear();leafSlots.clear();leafPaint.clear();}|if(old&&old.value!==value)|leafLinks('root',rows);")
+	if web_derives_journal(edit buf: buf.as_mut_slice(), size: n39)!=-43: return false
+	let n40=web_derives_put(edit dst: buf.as_mut_slice(), pos: 0, text: b"let leafParents=new WeakMap(),leafRows=new WeakMap();|const leafOwners=new Map(),leafNodes=new Map(),leafSlots=new Map();|leafParents.get(value)||new Map()|link.rows[link.at]=value;link.value=value;|readers.add(identity);|function leafClear(){leafParents=new WeakMap();leafRows=new WeakMap();leafOwners.clear();leafNodes.clear();leafSlots.clear();leafPaint.clear();}|if(old&&old.value!==value)|leafLinks('root',rows);|if(!value?.tag)continue;")
+	if web_derives_journal(edit buf: buf.as_mut_slice(), size: n40)!=-44: return false
+	return true

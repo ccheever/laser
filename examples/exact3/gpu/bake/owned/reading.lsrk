@@ -1,0 +1,82 @@
+from "fields.lsrk" import GBRow
+
+// Four frame writes and a final copy. The host obtains the clock once.
+// The output contains the stem followed by its three paths, or copy paths.
+@export_abi
+pub fn gb_reading(step: u32, nonce: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if step>4: return 0
+	if dst.len<48: return 0
+	dst.fill(0,48,as_u8(0))
+	if step==4:
+		let _=gm_add(edit dst:, at: 0, text: b"quad.wgpu\x00wgpu.frame")
+		return 0
+	var seed=nonce
+	if step==0:
+		let _=gm_add(edit dst:, at: 0, text: b"quad")
+	else:
+		let _=gm_add(edit dst:, at: 0, text: b"cold")
+		dst[4]=as_u8(47+step)
+		seed=nonce+%(as_u64(step-1)*24)
+	var name: FixedArray[u8, 5]=fixed_new()
+	var n: u32=5
+	if step==0: n=4
+	for i in 0..<n:
+		name[i]=dst[i]
+	let stem=name.as_slice().take(n)
+	var p=gm_add(edit dst:, at: n+1, text: stem)
+	p=gm_add(edit dst:, at: p, text: b".exm\x00")
+	p=gm_add(edit dst:, at: p, text: stem)
+	p=gm_add(edit dst:, at: p, text: b".vulkan\x00")
+	p=gm_add(edit dst:, at: p, text: stem)
+	let _=gm_add(edit dst:, at: p, text: b".wgpu")
+	return seed
+
+// Creation and pipeline triples carry handle index and generation.
+// Emit a call for every pipeline, then indices of the last artifact per
+// key, in key order. The rewrite already supplied sorted unique sources.
+@export_abi
+pub fn gb_fixture(events: Slice[u32], keys, sources: Slice[u8], edit jobs: Slice[u32], edit ordered: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if events.len%3!=0 or keys.len%32!=0 or sources.len%32!=0: return 18446744073709551615
+	let count=events.len/3
+	if keys.len/32!=count: return 18446744073709551615
+	var table: Arena[GBRow]=arena_new(0)
+	var calls: u32=0
+	for i in 0..<count:
+		let p=i*3
+		if events[p]==0: continue
+		if events[p]!=1 or calls>=jobs.len/2: return 18446744073709551615
+		var j=i
+		var found=false
+		while j>0:
+			j-=1
+			let q=j*3
+			if events[q]==0 and events[p+1]==events[q+1] and events[p+2]==events[q+2]:
+				found=true
+				break
+		if not found: return 18446744073709551615
+		let key=keys.tail(32*j).take(32)
+		var src: u32=0
+		while src<sources.len/32:
+			if sources.eq_at(32*src,key): break
+			src+=1
+		if src==sources.len/32: return 18446744073709551615
+		jobs[2*calls]=i
+		jobs[2*calls+1]=src
+		let row=GBRow(a: src, b: 0, c: 0, index: calls)
+		var k: u32=0
+		while k<table.len and table[k].a<src:
+			k+=1
+		if k==table.len or table[k].a!=src:
+			if not table.push(row): return 18446744073709551615
+			var m=table.len-1
+			while m>k:
+				table[m]=table[m-1]
+				m-=1
+		table[k]=row
+		calls+=1
+	if table.len>ordered.len: return 18446744073709551615
+	for i in 0..<table.len:
+		ordered[i]=table[i].index
+	return (as_u64(table.len)<<32)|as_u64(calls)

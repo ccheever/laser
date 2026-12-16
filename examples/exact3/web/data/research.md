@@ -383,3 +383,77 @@ An earlier driver closed the pipe before reading and hit a broken pipe.
 The runner classified that as a build error too. Neither trial enters
 the mutation totals. The Linux tests exercise the driver arguments and
 the handling of a link failure. The reviewer's macOS SDK is unavailable.
+
+
+## Published web interfaces on 3214567e
+
+The file map consumes the old destination and the incoming entries in
+that order. An entry with the same path replaces the old content. The
+adapter lends input rows in insertion order, before any deduplication.
+This matters for repeated keys and non-ASCII paths. The differential
+compares one million generated pairs with Rust BTreeMap insertion and
+append, including empty content and arbitrary bytes.
+
+The evaluator JSON reader handles named and positional structures. It
+consumes every event in each additional field, including nested fields,
+before reading the next key. Duplicate known fields and wrong sequence
+lengths are errors. The public serde error text and compatibility outside
+base's bounds remain with the Rust decoder.
+
+The diagnostic owner's public operations build both types of reports.
+They cover the skipped warning, the input refusal with a static host
+fact, the compiler message and optional range, and all three evaluator
+fixes. The generated comparison materializes both sides as exact_diag
+records and checks all fields for a million examples per builder. The
+ordinary comparison uses the original Rust evaluator diagnostic body
+with the range supplied as an input in place of a live provenance map.
+The TypeScript comparison uses the original SKIPPED and INPUT constants
+and the unmodified web refusal function. Both comparisons use the actual
+adapter to turn K's record into the public Rust shape.
+
+The first bridge used the full diagnostic dispatcher with nested JSON
+and a special join step to avoid duplicate base exports. The shared
+Diagnostic module from aa4e82d684 removes both requirements. The lead
+join stages the provider through vendor/diag/web_diag.lsrk. The K code
+uses diagnostic_new with diagnostic_none for missing spans. Eighteen
+u64 words carry the selected fields across the ABI. The high word of a
+span is the offset and the low word is the size. Offset 0xffffffff
+distinguishes an absent field from an empty string. Four u64 coordinates
+preserve the Rust range. A command contains little-endian u32 lengths
+followed by argument bytes. A short pool or descriptor returns -1
+without committing the fields. The tests include the 202-byte minimum
+for one evaluator refusal, a 201-byte pool and a 17-word descriptor.
+The common record carries positions. types_check.lsrk computes them
+from the checker's one-based byte coordinates and UTF-8 source.
+
+The typed build still has 887 unique declarations at the root. On
+native64 and wasm32 Lean approved 2,996 sites with 1,655 remaining
+runtime checks per target. The first bridge had 2,956 approved and
+1,677 remaining. The Node replay artifact went from 664,494 bytes to
+549,586 bytes. The Rust-free Git export reproduced the native archive
+and all 224 results. On seven pairs of the Count benchmark the medians
+were 15.10 ms Rust and 62.90 ms K with both high-water marks at 31,392
+KiB. These times vary under shared machine load.
+
+The initial bridge run reached all 86 integration targets, library
+and doc tests. The 1,032 passes, 52 failures and 250 ignored cases
+exclude repeated filters, optional reruns and the dependent. The set
+of failing names matched the previous recorded run. Untouched Rust
+reproduced the same missing esbuild diagnostic and the two authored
+failures, including the exact observed snapshot. The archive for that
+run began 4f40be82. Its results are separate from those of the typed
+build, which begins b6221899.
+
+The typed build exercised all 86 targets, including the full mechanism
+matrix, and the library and doc tests. The totals were 1,033 passes, 51
+failures and 250 ignored. Browser, authored and evaluator fixture filters
+passed 3, 1 and 4 cases respectively. All 12 publication names traced K
+calls and all seven tests in the dependent passed. The exact observed
+snapshot and esbuild errors again matched stock. The sole change in
+failing names was a pass for the deep drawing refusal in caltrain-home.
+That test checks a one-second threshold in drawing_regressions.rs at
+line 843. The earlier run took 8.71 seconds for the failing input.
+A timing change under shared load cannot establish a correctness fix.
+The full run used byte-identical copies of the four test sources in
+scope. The archive hashes matched for replay, comparison and integration.
+The collector failed on the five invalid range edits and integration.

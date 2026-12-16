@@ -22,6 +22,20 @@ pub(super) fn run(
     let expected = original();
     let fault = std::env::var("VOCAB_TURN_FAULT").unwrap_or_default();
     let mut stages = Vec::new();
+    if matches!(fault.as_str(), "mark" | "discard") {
+        let observed = vocabulary_driver::drive(path, source, warned, mapped, Some(&mut stages));
+        assert_eq!(stages.last().unwrap()[0], 0);
+        let observed = if fault == "discard" {
+            expected
+        } else {
+            observed
+        };
+        assert!(
+            matches!(observed.0, Err(rows) if rows.is_empty()),
+            "discarded K publication"
+        );
+        panic!("observed marked K publication");
+    }
     let reference = Some(expected);
     let (expected, got) = match fault.as_str() {
         "stock" => (None, reference.unwrap()),

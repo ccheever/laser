@@ -1,3 +1,40 @@
+npm run check
+
+> check
+> node scripts/check.mjs
+
+
+Checking budgets
+caps — budgets declared in rules/RULES.md
+
+  rules/RULES.md: 522 words
+  blocking checks: 1 (caps)
+  product-latency row: filled
+  working set: 15 of 15
+  foundation: 4 of 10
+  source files: 17198 scanned, 76 skipped as generated, 337 skipped as vendored
+  skills: 16, largest 954 words of 1100
+
+All budgets within cap. 7 categories inspected.
+
+Checking caps tests
+ok    missing rules file fails
+ok    unparseable budget fails closed
+ok    over the word cap fails
+ok    too many blocking checks fails
+ok    unfilled product-latency row fails
+ok    oversize source file fails
+caps tests: spawnSync $HOME/.volta/tools/image/node/24.18.0/bin/node ETIMEDOUT
+
+Checking issues
+issues: spawnSync $HOME/.volta/tools/image/node/24.18.0/bin/node ETIMEDOUT
+
+Checking LLP references and metadata
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+4 check(s) failed in 60.05s.
+npm run check exit 1
 node scripts/caps.mjs
 caps — budgets declared in rules/RULES.md
 
@@ -6,7 +43,7 @@ caps — budgets declared in rules/RULES.md
   product-latency row: filled
   working set: 15 of 15
   foundation: 4 of 10
-  source files: 12671 scanned, 73 skipped as generated, 270 skipped as vendored
+  source files: 17198 scanned, 76 skipped as generated, 337 skipped as vendored
   skills: 16, largest 954 words of 1100
 
 All budgets within cap. 7 categories inspected.
@@ -41,5 +78,5 @@ node scripts/issue.mjs check
 Issue format passed.
 node scripts/issue.mjs check exit 0
 python3 ref-check
-ref-check: ok — 328 LLP docs, 2169 refs in 49093 files, 0 errors, 0 unchecked
+ref-check: ok — 337 LLP docs, 2371 refs in 66337 files, 0 errors, 0 unchecked
 python3 ref-check exit 0

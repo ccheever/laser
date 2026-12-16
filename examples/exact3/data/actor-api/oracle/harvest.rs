@@ -407,6 +407,86 @@ fn edges() {
     let _ = d.reissue_grant(1, sample_grant(1, 2), 1, 7);
     d.retire_carrier();
 }
+// Paths the audit's wider mutation sample found untested: table growth
+// followed by lookups of every stream, an account identity that is a prefix
+// or an extension of the door's, equal-length cursor keys, an unknown stream
+// whose envelope equals the region header words, cursor reuse under a cap of
+// one, and a fenced sign-out with open handles before retirement.
+fn audit_paths() {
+    let mut d = ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
+    for id in 1..=6 {
+        d.register_stream(sample_grant(id, 1), 9, 900).unwrap();
+    }
+    for id in 1..=6 {
+        d.snapshot(id);
+    }
+    for partition in ["acct", "acct-12", "acct-2"] {
+        let mut g = sample_grant(7, 1);
+        g.account_partition_id = partition.into();
+        let _ = d.register_stream(g, 1, 7);
+    }
+    // Equal-length keys, then keys that are prefixes of a stored key and
+    // the reverse: a cursor is found only by its whole key.
+    for (seq, key) in [(1, "ka"), (2, "kb"), (3, "ka"), (4, "kb"), (5, "kab"), (6, "k"), (2, "k"), (7, "ka"), (8, "kab")] {
+        let mut f = sample_delta(1, seq, 1, b"x");
+        f.ordering_key = key.into();
+        let _ = d.admit_delta(f, accept_nonempty_utf8, |_| Ok(()));
+    }
+    // Stream 1's grant is 201 with correlation 101: one field wrong at a time.
+    for (grant, correlation, epoch) in [(202, 101, 1), (201, 102, 1), (201, 101, 2), (201, 101, 1)] {
+        let mut f = sample_delta(1, 20, epoch, b"x");
+        f.grant_id = grant;
+        f.correlation = correlation;
+        let _ = d.admit_delta(f, accept_nonempty_utf8, |_| Ok(()));
+    }
+    let mut f = sample_delta(99, 1, 1, b"x");
+    f.grant_id = 16;
+    f.correlation = 8;
+    let _ = d.admit_delta(f, accept_nonempty_utf8, |_| Ok(()));
+    let mut d = ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
+    d.max_ordering_cursors = 1;
+    d.register_stream(sample_grant(1, 1), 9, 900).unwrap();
+    // With one cursor allowed, a new key is refused (25) and leaves the
+    // sequence at 3, so each later key is tried at sequence 4.
+    for (seq, key) in [(1, "ka"), (2, "ka"), (3, "ka"), (4, "kb"), (4, "k"), (4, "kab"), (4, "ka")] {
+        let mut f = sample_delta(1, seq, 1, b"x");
+        f.ordering_key = key.into();
+        let _ = d.admit_delta(f, accept_nonempty_utf8, |_| Ok(()));
+    }
+    let mut d = ActorDoor::new("acct-1", u64::MAX, 7, DecodeBudget::default());
+    d.finish_open_handle(5);
+    d.finish_open_handle(6);
+    d.register_stream(sample_grant(1, u64::MAX), 9, 900).unwrap();
+    d.sign_out();
+    d.retire_carrier();
+}
+// Life changes on streams that hold frames or have a stale epoch, a
+// retired owner retired again, and a reissue across a sign-out.
+fn door_edges() {
+    let mut d = ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
+    d.register_stream(sample_grant(1, 1), 9, 900).unwrap();
+    d.register_stream(sample_grant(2, 1), 9, 900).unwrap();
+    let _ = d.set_owner_life(1, OwnerLife::HiddenPaused);
+    let _ = d.admit_delta(sample_delta(1, 1, 1, b"x"), accept_nonempty_utf8, |_| Ok(()));
+    let _ = d.set_owner_life(1, OwnerLife::HiddenPaused);
+    let _ = d.set_owner_life(1, OwnerLife::Active);
+    let _ = d.set_owner_life(2, OwnerLife::Retired);
+    let _ = d.set_owner_life(2, OwnerLife::Retired);
+    let _ = d.grant_credit(2, 1, 1);
+    d.sign_out();
+    let _ = d.set_owner_life(1, OwnerLife::HiddenPaused);
+    let _ = d.grant_credit(1, 1, 1);
+    let mut g = sample_grant(1, 2);
+    g.grant_id += 10;
+    g.correlation += 10;
+    let _ = d.set_owner_life(1, OwnerLife::Inactive);
+    let _ = d.reissue_grant(1, g, 1, 8);
+    let _ = d.admit_delta(sample_delta(1, 2, 2, b"x"), accept_nonempty_utf8, |_| Ok(()));
+    let mut f = sample_delta(1, 2, 2, b"x");
+    f.grant_id = 211;
+    f.correlation = 111;
+    let _ = d.admit_delta(f, accept_nonempty_utf8, |_| Ok(()));
+}
 fn reissue_history() {
     let mut d = ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
     d.register_stream(sample_grant(1, 1), 2, 40).unwrap();

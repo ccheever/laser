@@ -7,24 +7,20 @@ use crate::{
 };
 
 pub fn digest(family: &str, node: &Node) -> String {
-    let (page, extra): (&[u8], &[u8]) = if k::lc_inline_paragraph(family.as_bytes()).unwrap() {
-        (
-            include_bytes!("../paragraph-page.mjs"),
-            include_bytes!("../../data/flow-square.ttf"),
-        )
-    } else {
-        (
-            include_bytes!("../browser.mjs"),
-            crate::scroll_hosts::OBSERVATION.as_bytes(),
-        )
-    };
+    let browser = include_bytes!("../browser.mjs");
+    let observation = crate::scroll_hosts::OBSERVATION.as_bytes();
+    let paragraph = include_bytes!("../paragraph-page.mjs");
+    let font = include_bytes!("../../data/flow-square.ttf");
     let html = node.browser_html();
-    let mut scratch = vec![0; page.len() + extra.len().max(32) + html.len() + 2];
+    let required = (browser.len() + observation.len()).max(paragraph.len() + 32);
+    let mut scratch = vec![0; required + html.len() + 2];
     let mut bytes = [0; 32];
-    assert!(k::lc_controls_inline_control_digest(
+    assert!(k::lc_inline_digest_inputs(
         family.as_bytes(),
-        page,
-        extra,
+        browser,
+        observation,
+        paragraph,
+        font,
         html.as_bytes(),
         &mut scratch,
         &mut bytes

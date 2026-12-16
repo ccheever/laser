@@ -1,0 +1,24 @@
+from "types.lsrk" import AtSpan
+
+// The job interns module names by exact UTF-8 bytes and appends
+// source identifiers in contribution order, preserving duplicates.
+pub record AtNativeProvider:
+	package: u32
+	bindings: u32
+	module: u32
+	directory: u32
+	sources: AtSpan
+
+pub fn at_native_provider_find(rows: Arena[AtNativeProvider], module: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		if rows.at(i).module==module: return i
+	return 4294967295
+
+pub fn at_native_provider_add(edit rows: Arena[AtNativeProvider], row: AtNativeProvider, count: u32) -> bool:
+	facets fuel
+	if row.package==4294967295 or row.bindings==4294967295: return false
+	if row.module==4294967295 or row.directory==4294967295: return false
+	if row.sources.start>count or row.sources.length>count-row.sources.start: return false
+	if at_native_provider_find(rows:, module: row.module)!=4294967295: return false
+	return rows.push(row)

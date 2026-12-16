@@ -40,8 +40,54 @@ The high word of a successful nonempty cl_part_colors_check_part_colors
 reply is the checked style bit. The low word counts spans. Status 3
 retains the diagnostic length in the high word. The occurrence arena
 holds the literal root and each selected component in order. No shared
-record is missing for the color split. The caller still lends the scope
-and invokes values for each TextColor request.
+record is missing for the color split. The caller lends the scope
+and invokes values for each request from cl_part_colors_style.
+
+### Dataset document and types
+
+Use cl_dataset_file_words with a published File row and its six syntax
+columns. Word triples now end with the authored span row. The standalone
+adapter omits unrelated declarations, folds non-element child lists into
+anonymous view nodes and retains each original Span in a side table.
+cl_dataset_typed_resume reads the expression result via ct_ty_find.
+The standalone call borrows the tag and Option child from compile.
+
+Please expose expression compilation with the active ClScopeWalk,
+scopes, bindings and checked shape table, returning an admitted code
+range and CtInferred ID in the same generation. Scope.frames and
+Expr.expression_id are private in the Rust provider. Neither dataset
+nor part colors resolves fields directly. cl_walk_resolve and
+cl_facts_field need the expression provider's actual name and entity IDs.
+
+### Vocabulary messages
+
+cl_vocab_hints accepts both lint ID/message pairs and five span words.
+It stages both via cl_messages_add and calls cl_messages_write once.
+There is no third diagnostic ID for vocab::refusal, which returns String.
+The synthetic Boolean attribute uses cs_attr_read and cs_expr_read.
+Still needed are unknown_tag and unknown_attr providers taking this
+attribute and a native module predicate. The Rust-facing tag conversion
+also needs a descriptor materializer for the K ordinals.
+
+### View projection
+
+cl_style_hosts_parents derives the parent words from a checked
+ClViewRow forest. The standalone adapter lends raw preorder widths
+from Node::walk. Supply class-expanded Rows::of in declaration order
+and icons::shipped descriptions in target order. cl_view_next
+has no class or host payload. The empty-tag branch rows concatenate
+child lists since each inherits the same SVG scope.
+
+### Part color style service
+
+cl_part_colors_style opens ClStyleCheck with the caller's ClTyping
+and replays at most two replies. Action 11 and the string task mask
+request a checked literal. The adapter lends the original scope and
+shape collection under local slot zero. It forwards that task to
+values::check_style_value, including token diagnostics, and gives
+K the outcome. The shared service still requires the values provider
+to perform theme.measure_row, style_value and theme.token_error.
+A combined K job should supply those replies from the same generation.
 
 ### Integration
 
@@ -79,7 +125,7 @@ Use one expression generation throughout a binding batch. Discard the
 private assembler on any refusal. Keep parser and values replies tied to
 the same attribute occurrence and preserve the first error. The caller
 projects class-expanded rows in preorder and lends shipped target names
-and descriptions. Supply both hint messages to cl_vocab_refusal and
+and descriptions. Supply both hint IDs and messages to cl_vocab_hints and
 the native module flag to cl_vocab_open_set.
 
 ## Borrowed projections
@@ -134,49 +180,3 @@ include them twice. All motion records are private to this provider.
   3 requests the next byte range. Answer 1 for a valid light-dark or
   fixed color and 0 otherwise. Zero status accepts the complete shadow
   and 1 refuses. Row validation and order belong to the paint reader.
-
-### Dataset document and types
-
-Use cl_dataset_file_words with a published File row and its six syntax
-columns. Word triples now end with the authored span row. The standalone
-adapter omits unrelated declarations, folds non-element child lists into
-anonymous view nodes and retains each original Span in a side table.
-cl_dataset_typed_resume reads the expression result via ct_ty_find.
-The standalone call borrows the tag and Option child from compile.
-
-Please expose expression compilation with the active ClScopeWalk,
-scopes, bindings and checked shape table, returning an admitted code
-range and CtInferred ID in the same generation. Scope.frames and
-Expr.expression_id are private in the Rust provider. Neither dataset
-nor part colors resolves fields directly. cl_walk_resolve and
-cl_facts_field need the expression provider's actual name and entity IDs.
-
-### Vocabulary messages
-
-cl_vocab_hints accepts both lint ID/message pairs and five span words.
-It stages both via cl_messages_add and calls cl_messages_write once.
-There is no third diagnostic ID for vocab::refusal, which returns String.
-The synthetic Boolean attribute uses cs_attr_read and cs_expr_read.
-Still needed are unknown_tag and unknown_attr providers taking this
-attribute and a native module predicate. The Rust-facing tag conversion
-also needs a descriptor materializer for the K ordinals.
-
-### View projection
-
-cl_style_hosts_parents derives the parent words from a checked
-ClViewRow forest. The standalone adapter lends raw preorder widths
-from Node::walk. Supply class-expanded Rows::of in declaration order
-and icons::shipped descriptions in target order. cl_view_next
-has no class or host payload. The empty-tag branch rows concatenate
-child lists since each inherits the same SVG scope.
-
-### Part color style service
-
-cl_part_colors_style opens ClStyleCheck with the caller's ClTyping
-and replays at most two replies. Action 11 and the string task mask
-request a checked literal. The adapter lends the original scope and
-shape collection under local slot zero. It forwards that task to
-values::check_style_value, including token diagnostics, and gives
-K the outcome. The shared service still requires the values provider
-to perform theme.measure_row, style_value and theme.token_error.
-A combined K job should supply those replies from the same generation.

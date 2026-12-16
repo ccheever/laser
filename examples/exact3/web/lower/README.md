@@ -32,7 +32,9 @@ The default check builds and verifies native and Wasm libraries, compares
 the Rust vectors, runs the three-arm replay and seeded faults, and runs
 the Cargo suites with the generated ABI. It then runs stock controls
 and the finite fixture comparison and sampled mutation audit. Integration failures give a nonzero
-exit. All Rust trees used for private tests or adapter edits are scratch
+exit. Use `./check.sh parity` after a full run to check every reported
+failure name against the lead and local stock controls. It includes nested
+test output and reports additions and omissions separately. All Rust trees used for private tests or adapter edits are scratch
 copies. The Rust pin, compiler pin and pinned toolchain come from
 EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN in the environment. Set LASER,
 LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR as for the parent
@@ -197,7 +199,7 @@ indentation while leaving the upstream sources unchanged.
 
 ## Scaffolding
 
-Outside the adapter directory, oracle has 647 lines of Rust, 1,062
+Outside the adapter directory, oracle has 647 lines of Rust, 1,108
 of Python, 16 of Node and 1,003 of K tests and fixtures. The adapter
 directory adds 461 lines of Rust and 12 of Python. The integration
 driver includes the substitution snippets for the scratch tree.

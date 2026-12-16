@@ -30,3 +30,13 @@ layout lowering and snapshot publication still run in Rust. The new
 tables expose code and plan rows. They do not supply evaluation results
 or source ranges for expressions. [Notes for the lead](NOTES.md) specify
 the missing data. No row is promoted on the strength of the new tables.
+
+The reruns rejected all 42 scope and all 42 page mutations, including
+the three changes in F3. All 45 bypass controls in F4 failed as
+required. The full check ran the initial Wasm probes. A subsequent
+[Wasm replay](oracle/wasm-replay.json) records the additional boundary
+checks against the same builds. The [mutation ledger](mutation-results.tsv)
+covers 401 changes across 19 files. The [review](mutation-survivors.tsv)
+explains the nine surviving generated changes and a separate manual
+change. Results for 14 unchanged files retain their earlier compiler
+pin in [the manifest](mutation-pins.json).

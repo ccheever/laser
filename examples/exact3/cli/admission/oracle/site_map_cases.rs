@@ -77,12 +77,14 @@ fn main(){
     let mut changed=0;
     let control=std::env::var_os("XCLI_CONTROL").is_some();
     let count=if control{32}else{15625};
+    let mut events = 0;
     for i in 0..count{
         let rows=batch(&mut seed,64,i%19+1);
+        events += rows.len();
         let expected=client::original(&rows);
         let actual=client::mapped(&rows);
         if control {changed+=usize::from(expected!=actual)}
         else {assert_eq!(expected,actual,"map {i}")}
     }
-    println!("{} {}",count*64,changed);
+    println!("{} {}",events,changed);
 }

@@ -7,12 +7,12 @@ templates.lsrk after the exact-num writer. Deduplicate the identical
 vendor paths. The group has 2,942 physical lines in the Rust inventory
 or 2,949 segments in the aggregate ledger.
 
-* The assembler in sources.txt is a dependency of typed.lsrk. Append
-  visits.lsrk as a consumer after the shared modules in groups.assemble,
-  before import_records. Adding it to the assembler input would make
-  typed.lsrk import itself and would leave stage_expressions without
-  the checked and syntax modules. The direct build in oracle/services.py
-  imports the same base table for the assembler and the function index.
+* Keep visits.lsrk outside sources.txt as in groups.assemble. The
+  assembler feeds shared/typed, which is itself a dependency of visits.
+  The sibling build uses stage_bindings and stage_admission with the
+  lead's Plan snapshot. The standalone document matches the newer
+  syntax publication with cs_visit_authored_next. The flat join can
+  use the older document until the shared snapshot catches up.
 * Expr and File now use the syntax document for original function
   declarations and the closed evaluator. K reads operators, literal
   bits, children and function bodies. The file loan contains fns only.
@@ -36,12 +36,21 @@ or 2,949 segments in the aggregate ledger.
   It still needs a provider that infers conditions, unifies branches,
   checks ascriptions and short-circuits at the actual failing child.
   Missing and failed are different states, even inside a failed job.
-* cl_checked_emit and cl_checked_admit now handle complete projected
-  bodies. Provide the active Plan builder with string and type interning,
-  label placement and byte-range admission in that same K job. An ABI
-  call cannot keep the pending arenas alive. Until the builder runs in
-  K, the adapter replays the private body and checks every admitted byte
-  against the first call before publishing the offset and length.
+* Asm and Code now use cl_admit_pending immediately after
+  cl_checked_emit, with the same builder, region, visit and body.
+  The open typed visitor, actions and static derives use cl_expr_finish
+  for plan_asm_finish and plan_builder_code. Keep the pool and index
+  together across both paths, including the initially unindexed prefix
+  of a resumed plan. The overlay leaves PlanBuilder::code intact for
+  unrelated callers. Collections can use its own normal installer.
+* What remains for expr.rs is the checked visitor that drives the open
+  writer. Admission accepts an emitted range. It cannot select an
+  origin, path or text operation, allocate string and type IDs for
+  those operands, or decide where to place a label around a nested
+  callback. Pass the job's live PlanAsm, destination, labels and patches
+  through those visits, plus the same builder's type and string stores,
+  code, index and links. The ABI currently borrows a snapshot per body.
+  Keep fragments private until the enclosing writer finishes.
 * cl_expr_code consumes postorder rows as specified in README.md. It
   returns a length including Return. Discard the body on CL_NONE. An
   unprojected expression still needs the typed visitor. Supply checked

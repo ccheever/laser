@@ -20,8 +20,10 @@ def prepare():
     shutil.copy(here/'resource_heading.rs',src)
     shutil.copy(here/'closure.rs',src/'resource_closure.rs')
     shutil.copy(here.parents[2]/'shared/adapter/plan_view.rs',src)
+    shutil.copy(original/'resource_heading.rs',src/'resource_original.rs')
+    shutil.copy(here/'seams.rs',src/'resource_seams.rs')
     lib=(original/'lib.rs').read_text()
-    (src/'lib.rs').write_text(lib+'\nextern crate resources_abi;\nmod plan_view;\nmod resource_closure;\n')
+    (src/'lib.rs').write_text(lib+'\nextern crate resources_abi;\nmod plan_view;\nmod resource_closure;\n#[cfg(test)] mod resource_original;\n#[cfg(test)] mod resource_seams;\n')
     build=(rust/'web/build.rs').read_text()
     (web/'build.rs').write_text(build.replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("WEB_RESOURCES"));
@@ -121,6 +123,8 @@ def integrate():
         P('integration.json').write_text(json.dumps(results,indent=2)+'\n')
         return 'could not compile' not in data
     package='exact-static-web'
+    if not suite('seams',package,'--lib','--','web_resource_seams'):
+        raise SystemExit('fix resource seam compilation')
     if not suite('focused',package,'--lib','--','--include-ignored','resource::resource_tests::'):
         raise SystemExit('fix adapter before continuing')
     suite('fixtures',package,'--test','bar','--test','feed','--test','source_state','--test','resource_reuse','--','--include-ignored')

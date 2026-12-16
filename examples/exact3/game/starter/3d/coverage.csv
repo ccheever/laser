@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/starter/3d/examples/drive.rs,11,example,untouched,0,,The sole call is to the Rust generic drive program. Only its game uses K.
 game/starter/3d/examples/schema.rs,7,example,partial,1,launch.lsrk,K supplies launch seed. Web tool prints schema.
-game/starter/3d/src/lib.rs,657,src,partial,2,game.lsrk scene.lsrk instances.lsrk assets.lsrk launch.lsrk view.lsrk,K game transitions and scene. Rust still registers engine types and executes post and lighting requests and runs producers.
+game/starter/3d/src/lib.rs,657,src,partial,2,fields.lsrk turn.lsrk draw.lsrk game.lsrk scene.lsrk instances.lsrk assets.lsrk launch.lsrk view.lsrk,K owns input merging and rover and mood publication and the ordered presentation requests. Rust binds the World and post and renderer APIs.
 game/starter/3d/src/main.rs,24,src,partial,1,launch.lsrk,K window title dimensions seed and bindings. Rust installs producers and invokes native run.
-game/starter/3d/tests/game.rs,252,test,replayed,2,game.lsrk scene.lsrk instances.lsrk assets.lsrk,All nine original cases run through the adapter.
+game/starter/3d/tests/game.rs,252,test,replayed,2,fields.lsrk turn.lsrk draw.lsrk game.lsrk scene.lsrk instances.lsrk assets.lsrk,All nine original cases run through the adapter.

@@ -50,11 +50,10 @@ pub fn g2_shelf_plan(nearest, linear: u32, wait, kept: bool) -> u32:
 	return mask
 
 @export_abi
-pub fn g2_picture_past(w, slot, id: u32, computed: bool, ids: Slice[u32]) -> u64:
+pub fn g2_picture_past(w, slot, id: u32, computed: bool, edit ids: Slice[u32]) -> u64:
 	facets fuel
-	if computed: return 0xffffffffffffffff
-	for i in 0..<ids.len:
-		if ids[i]==id: return 0xffffffffffffffff
+	if computed or ids.len==0: return G2_REJECT
+	if not g2_set_insert(edit directory: ids, used: ids.len-1, id:): return G2_REJECT
 	return as_u64(w)+1+(as_u64(slot)<<13)
 
 @export_abi

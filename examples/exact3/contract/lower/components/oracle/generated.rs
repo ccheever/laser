@@ -14,6 +14,191 @@ fn next(x: &mut u32) -> u32 {
 }
 fn case(i: u32, random: u32, tag: &[u8], name: &[u8]) {
     let mut dst = vec![0; 2 * name.len() + 256];
+    let mut state = [0; 5];
+    let mut header = [0; 15];
+    header[11] = 2;
+    let mut picked = [NONE; 8];
+    let flags = random % 8;
+    let k = i % 9;
+    assert_eq!(
+        cl_components_fold(2, flags, 0, &[], &[], &[], &mut state, &mut []).unwrap(),
+        1
+    );
+    assert_eq!(
+        cl_components_fold(
+            2,
+            flags,
+            1,
+            &header,
+            &[0, k, 2, 1, 8, 4],
+            &[i, random % 10, 4, i],
+            &mut state,
+            &mut picked
+        )
+        .unwrap(),
+        3
+    );
+    if k == 8 {
+        assert_eq!(picked, [0, 2, i, random % 10, 1, 2, 4, i]);
+    } else {
+        assert_eq!(picked[..4], [1, 2, 4, i]);
+    }
+    assert_eq!(state[3], 1 + u32::from(k == 8));
+    let mut plan = [0; 12];
+    assert_eq!(
+        cl_components_plan_def(i, k, random, flags, i + flags, &mut plan).unwrap(),
+        1
+    );
+    assert_eq!(plan[..5], [i, k, flags, i, random]);
+    let site = [1, 2, 3, k, i, 2, 3, 4, k, random];
+    let capture = i % 2 == 0;
+    assert_eq!(
+        cl_components_plan_use(
+            1,
+            i,
+            i,
+            random,
+            k,
+            flags,
+            i,
+            &[0, 40, 40],
+            &[2, 1, 0, 2],
+            if capture { &site } else { &[] },
+            &mut plan
+        )
+        .unwrap(),
+        1
+    );
+    assert_eq!(
+        plan,
+        [
+            i,
+            random,
+            k,
+            flags,
+            i,
+            2,
+            if capture { i } else { NONE },
+            if capture { random } else { NONE },
+            2,
+            1,
+            0,
+            2
+        ]
+    );
+    let mut cache = [0; 2];
+    let mut stack = [0; 5];
+    let mut saved = [i, k, 0, 0];
+    let mut loans = [0];
+    let mut ledger = [0; 6];
+    for (op, expected) in [(0, 3), (1, 1), (0, 1)] {
+        let row = if op == 1 { i } else { NONE };
+        assert_eq!(
+            cl_sharing_publish(
+                1,
+                k,
+                op,
+                0,
+                3,
+                4,
+                row,
+                flags,
+                i,
+                random,
+                &mut cache,
+                &mut stack,
+                &mut saved,
+                &mut loans,
+                &mut ledger,
+            )
+            .unwrap(),
+            expected
+        );
+        if expected == 1 {
+            assert_eq!(saved, [i, k, i, flags]);
+            assert_eq!(ledger, [1, k, i, flags, i, random]);
+        }
+    }
+    let reader = i % 3;
+    let owner = random % 4;
+    let target = if owner == 3 { NONE } else { owner };
+    let reach = if owner == 3 {
+        reader + 2
+    } else {
+        (reader + 1).saturating_sub(owner)
+    };
+    assert_eq!(
+        cl_sharing_reach(&[0, 1, 2], &[NONE, 0, 1], reader, target).unwrap(),
+        reach
+    );
+    let route = flags & 1 != 0;
+    let mut ops = vec![1, i, 5, k, 8, i];
+    if capture {
+        ops.extend([12, flags]);
+    }
+    ops.extend([14, i, 16, i + 1]);
+    if route {
+        ops.extend([18, k]);
+    }
+    let mut receipt = [0; 9];
+    let prefix = 2 * (random as usize % (ops.len() / 2));
+    assert_eq!(
+        cl_sharing_dispatch(1, k, 0, false, capture, route, &ops[..prefix], &mut receipt).unwrap(),
+        ops[prefix]
+    );
+    assert_eq!(
+        cl_sharing_dispatch(1, k, 0, false, capture, route, &ops, &mut receipt).unwrap(),
+        0
+    );
+    assert_eq!(
+        receipt,
+        [
+            i,
+            NONE,
+            k,
+            i,
+            NONE,
+            if capture { flags } else { NONE },
+            i,
+            i + 1,
+            if route { k } else { NONE }
+        ]
+    );
+    let mut svg = [0; 7];
+    let reply = random % 7;
+    let tag_id = i % 11;
+    let belongs = random & 1 != 0;
+    let overlay = i % 2 == 0;
+    let active = if overlay { i } else { NONE };
+    let status = cl_components_svg(
+        active,
+        active,
+        b"path",
+        &[2, 3, 2, 0, 0, tag_id, 1, 2, 0, 0, 4, 0, 1, 3, 0, 0, 4, 0],
+        &[2, tag_id + u32::from(!belongs), 0],
+        &[0, 0, tag_id],
+        &[reply, 0, 0],
+        false,
+        &mut [0],
+        &mut [0; 2],
+        &mut [0; 6],
+        &mut [0; 7],
+        &mut svg,
+    )
+    .unwrap();
+    let visible = overlay || !belongs;
+    if visible && reply == 0 {
+        assert_eq!((status, svg[0]), (3, 0));
+    } else {
+        let index = if visible && (reply == 2 || reply == 3) {
+            reply - 1
+        } else {
+            0
+        };
+        let reason = if visible { reply.saturating_sub(3) } else { 0 };
+        assert_eq!(status, 1);
+        assert_eq!(svg[..3], [2, index, reason]);
+    }
     let ctx = i % 5;
     let valid = std::str::from_utf8(name).ok();
     let expected = valid.filter(|_| ctx < 4).map(|s| {
@@ -472,6 +657,58 @@ fn rows(i: u32, r: u32) {
     } else {
         assert_eq!(n, 0);
     }
+    let named = cl_components_named(
+        i.into(),
+        handle,
+        &[1, r % 4, split, last, i % 4, 7],
+        &ids,
+        &ids[..1],
+        &mut attrs,
+    )
+    .unwrap();
+    if let Some((source, values)) = expected {
+        let start = if source == 0 { 0 } else { split };
+        let filtered: Vec<_> = values
+            .iter()
+            .enumerate()
+            .filter_map(|(j, &v)| (v != ids[0]).then_some(j as u32 + start))
+            .collect();
+        assert_eq!(named as usize, filtered.len());
+        assert_eq!(&attrs[..filtered.len()], filtered);
+    } else {
+        assert_eq!(named, NONE);
+    }
+    let m = cl_components_measures(i.into(), handle, &[1, split, 2, 7], &ids, &mut attrs).unwrap();
+    let mut stacks = vec![];
+    let css = match handle {
+        1 => &ids[..split as usize],
+        2 => &ids[split as usize..],
+        _ => &ids[..0],
+    };
+    for &v in css {
+        if !stacks.contains(&v) {
+            stacks.push(v);
+        }
+    }
+    assert_eq!(m as usize, stacks.len() + usize::from(handle <= 2));
+    assert_eq!(&attrs[..stacks.len()], stacks);
+    let found = cl_components_fonts(
+        i.into(),
+        handle,
+        &[ids[0], 1, 0, ids[1], last, 2],
+        &[r % 65536, i % 2],
+    )
+    .unwrap();
+    assert_eq!(
+        found,
+        if handle == 1 {
+            1
+        } else if handle == last {
+            2
+        } else {
+            0
+        }
+    );
     let events: Vec<_> = (0..7).flat_map(|j| [ids[(j + 1) % 7], j as u32]).collect();
     let mut observed = [NONE; 14];
     let n = cl_components_frame_visits(i.into(), &events, &ids, &ids, &mut [0; 28], &mut observed)

@@ -1,26 +1,10 @@
+fn resolve(name:&str,arity:usize)->port_ffi::StDiagnostic {
+    port_ffi::st_resolve(name.as_bytes(),arity.try_into().unwrap()).unwrap()
+}
+
+// The delivery ABI takes a static Rust string.
 fn diagnostic(name:&str,arity:usize)->&'static str {
-    let slot=match name {
-        "arrive_slow_radius"=>0,
-        "blend_weight"=>1,
-        "cand_facing"=>2,
-        "cand_vel"=>3,
-        "follow_empty"=>4,
-        "follow_idx"=>5,
-        "follow_waypoint"=>6,
-        "hz_zero"=>7,
-        "negative_scalar"=>8,
-        "non_finite_translation"=>9,
-        "non_finite_vec"=>10,
-        "non_unit_rotation"=>11,
-        "priority_empty"=>12,
-        "priority_plane"=>13,
-        "priority_speed"=>14,
-        "priority_tilt"=>15,
-        "school_len"=>16,
-        "school_missing_pose"=>17,
-        _=>unreachable!()
-    };
-    match port_ffi::st_diagnostic(slot,u32::try_from(arity).expect("diagnostic arity exceeds K range")).unwrap() {
+    match resolve(name,arity).code {
         340=>"E0340",
         341=>"E0341",
         342=>"E0342",
@@ -44,8 +28,8 @@ fn diagnostic(name:&str,arity:usize)->&'static str {
 }
 
 fn render(name:&str, args:&[(&dyn std::fmt::Display, &dyn std::fmt::Debug)])->String {
-    let code=diagnostic(name,args.len())[1..].parse().unwrap();
-    let debug=port_ffi::st_debug_mask(code).unwrap();
+    let info=resolve(name,args.len());
+    let (code,debug)=(info.code,info.debug);
     let mut bytes=String::new();
     let mut ends=Vec::new();
     use std::fmt::Write;

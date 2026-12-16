@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+session.lsrk	21	1	op==1 and arg==0	false	refused	15	if op==1 and arg==0: return 40
+session.lsrk	23	1	op>=4 and op<=6	false	refused	26	if op>=4 and op<=6:
+session.lsrk	27	1	==	!=	refused	16	if j[1]==0:
+session.lsrk	39	1	op==4 and j[1]==0	true	refused	19	if op==4 and j[1]==0: return 22
+session.lsrk	43	1	j[1]==5	true	refused	23	if j[1]==5: return 25
+session.lsrk	79	1	or	and	refused	16	if tag==0 or tag==4 or tag==7 or tag==10:

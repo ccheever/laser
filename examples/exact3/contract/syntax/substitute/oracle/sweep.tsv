@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+names.lsrk	7	1	name[i]==35	false	refused	25	if name[i]==35: return i
+store.lsrk	157	1	id==CS_NONE	false	refused	19	if id==CS_NONE: return id
+scope.lsrk	198	1	cs_su_mentions(root: val, name:, mode: CS_SU_FREE, edit x:, r:, c:, g:, e:, b:, edit w:)	true	refused	29	if cs_su_mentions(root: val, name:, mode: CS_SU_FREE, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+subst.lsrk	193	1	true	false	refused	23	while true:
+compare.lsrk	40	1	count!=cs_walk_len(id: two, ranges: g)	false	refused	24	if count!=cs_walk_len(id: two, ranges: g): return false
+share.lsrk	201	1	x.top==base	false	refused	22	if x.top==base: break
+derive_reads.lsrk	179	1	(w[matrix+d*n+col]&8)!=0	false	refused	2	if (w[matrix+d*n+col]&8)!=0: w[col*6+4]=1
+derives.lsrk	26	1	false	true	refused	3	var bound=false
+actions.lsrk	178	1	ty==CS_NONE or not cs_su_eq(a: name, z: key, g:, b:)	true	refused	2	if ty==CS_NONE or not cs_su_eq(a: name, z: key, g:, b:): continue
+refusals.lsrk	17	1	<	<=	refused	0	for i in 0..<4:
+calls.lsrk	211	1	x.fault!=0	false	refused	1	if x.fault!=0: return false
+entry.lsrk	79	1	not ok or x.fault==CS_STACK_FULL	false	refused	7	if not ok or x.fault==CS_STACK_FULL: return 0

@@ -1,0 +1,55 @@
+// Full scalar loans can end with an enum word. Test it separately
+// from the required fields that follow each enum in a Diagnostic.
+@export_abi
+pub fn xr_private_checks(edit t: Slice[u64],edit b: Slice[u8]) -> bool:
+	facets fuel
+	var w=dg_writer()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if xr_findings(s: b"[false]",edit t:,edit b:,edit w:,edit dst: dst.as_mut_slice())!= -2: return false
+	var at: u32=0
+	var p: u32=0
+	if xr_scalar(g: b"\x00\x00\x00\x00",code: 6,edit at:,edit dst: dst.as_mut_slice(),edit p:)!=0: return false
+	if p!=9 or at!=4 or not dst.as_slice().eq_at(0,b"\"finding\""): return false
+	p=65
+	return xr_scalar(g: b"",code: 5,edit at:,edit dst: dst.as_mut_slice(),edit p:)== -1
+
+@export_abi
+pub fn xp_private_checks() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var r=dg_reader()
+	var p: u32=128
+	if xp_put_string(g: b"\x01\x00\x00\x00\xff",edit r:,edit dst: dst.as_mut_slice(),edit p:): return false
+	if not r.bad: return false
+	p=126
+	r=dg_reader()
+	if not xp_put_args(g: b"\x00\x00\x00\x00",edit r:,edit dst: dst.as_mut_slice(),edit p:): return false
+	if p!=128 or r.bad: return false
+	p=127
+	r=dg_reader()
+	if xp_put_args(g: b"\x01\x00\x00\x00\x00\x00\x00\x00",edit r:,edit dst: dst.as_mut_slice(),edit p:): return false
+	// The byte count exactly fits. The missing revision fails next.
+	var data: FixedArray[u8,32]=fixed_new()
+	data[28]=16
+	data[16]=1
+	r=dg_reader()
+	r.i=12
+	p=0
+	if xp_collections(g: data.as_slice(),edit r:,edit dst: dst.as_mut_slice(),edit p:): return false
+	return r.bad and r.i==32 and xp_projection_checks()
+
+// The provider also supports scalars at the root. The CLI's object
+// would otherwise hide equal-capacity boundaries with its closing tag.
+fn xp_projection_checks() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	if xp_values(src: b"1.5",edit dst: dst.as_mut_slice())!= -2: return false
+	if xp_values(src: b"?",edit dst: dst.as_mut_slice())!= -2: return false
+	if xp_values(src: b"\"\"",edit dst: dst.as_mut_slice().take_mut(8))!=8: return false
+	if xp_values(src: b"-1",edit dst: dst.as_mut_slice().take_mut(12))!=12: return false
+	var t: FixedArray[u32,128]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	if op_parse(s: b"[{\"argv\":[\"\"],\"why\":\"\",\"applicability\":\"none\"}]",edit buf: b.as_mut_slice(),edit t: t.as_mut_slice())==0: return false
+	if xp_next_list(b: b.as_slice(),t: t.as_slice(),edit dst: dst.as_mut_slice())!=28: return false
+	if op_parse(s: b"[{\"argv\":[],\"why\":\"missing level\"}]",edit buf: b.as_mut_slice(),edit t: t.as_mut_slice())==0: return false
+	return xp_next_list(b: b.as_slice(),t: t.as_slice(),edit dst: dst.as_mut_slice())== -2

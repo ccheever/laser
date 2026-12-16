@@ -4,61 +4,86 @@ use ses_bindings as k;
 impl<E: Carries + crate::Resolved + crate::Provenance> State<E> {
     pub(super) fn layout(&mut self, measures: &[(String, String)]) -> Result<Vec<f64>, String> {
         let mut nodes = vec![0; measures.len()];
-        let mut rank = 0;
-        for (target, _) in measures {
-            let found = self.engine.sync(Question::Find {
-                test_id: target.clone(),
-            });
-            self.absorb(None);
-            let (response, node) = match found {
-                Ok(Answered::Node(Some(id))) => (0, id),
-                Ok(Answered::Node(None)) => (1, 0),
-                _ => (2, 0),
-            };
-            let step = k::ses_history_find(&mut nodes, rank, response, node).unwrap();
-            match step.tag {
-                0 => rank = step.payload,
-                1 => return Err(format!("no node has test ID {target:?}")),
-                2 => return Err(format!("could not resolve test ID {target:?}")),
-                _ => unreachable!(),
-            }
-        }
-        let tables = self
-            .engine
-            .resolved()?
-            .ok_or("open the app before reading layout")?;
-        let mut producer = exact_scene::Producer::new(1, 1)?;
-        producer.walked(tables)?;
-        let scene = producer.snapshot();
         let mut values = vec![0; measures.len()];
-        for (i, (target, dimension)) in measures.iter().enumerate() {
-            let id = nodes[i];
-            let frame = scene.window_frame(id);
-            let (x, y, w, h) = frame.unwrap_or_default();
-            let baseline = scene.text_baseline(id);
-            match k::ses_history_layout(
-                &mut values,
-                i.try_into().unwrap(),
-                dimension.as_bytes(),
-                frame.is_some(),
-                scene.navigation_covered(id),
-                x,
-                y,
-                w,
-                h,
-                baseline.is_some(),
-                baseline.unwrap_or_default(),
-            )
-            .unwrap()
-            {
-                0 => (),
-                4 => return Err(format!("{target:?} has no layout box")),
-                5 => return Err(format!("{target:?} is covered by another route")),
-                6 => return Err(format!("{target:?} has no reported text baseline")),
-                7 => return Err(format!("unknown layout measurement {dimension:?}")),
+        let mut error = vec![0; 128];
+        let mut producer: Option<exact_scene::Producer> = None;
+        let mut step = k::SesHistoryMeasure::default();
+        loop {
+            let i = step.rank as usize;
+            let (target, dimension) = measures
+                .get(i)
+                .map(|(a, b)| (a.as_str(), b.as_str()))
+                .unwrap_or_default();
+            let mut reply = k::SesHistoryFrame::default();
+            match step.phase {
+                0 | 7 => (),
+                1 => {
+                    let found = self.engine.sync(Question::Find {
+                        test_id: target.into(),
+                    });
+                    self.absorb(None);
+                    match found {
+                        Ok(Answered::Node(Some(node))) => reply.node = node,
+                        Ok(Answered::Node(None)) => reply.response = 1,
+                        _ => reply.response = 2,
+                    }
+                }
+                2 => match self.engine.resolved()? {
+                    Some(tables) => {
+                        let mut p = exact_scene::Producer::new(1, 1)?;
+                        p.walked(tables)?;
+                        producer = Some(p)
+                    }
+                    None => reply.response = 1,
+                },
+                3 => match producer.as_ref().unwrap().snapshot().window_frame(nodes[i]) {
+                    Some((x, y, width, height)) => {
+                        reply.x = x;
+                        reply.y = y;
+                        reply.width = width;
+                        reply.height = height;
+                    }
+                    None => reply.response = 1,
+                },
+                4 => {
+                    reply.response = producer
+                        .as_ref()
+                        .unwrap()
+                        .snapshot()
+                        .navigation_covered(nodes[i])
+                        .into()
+                }
+                5 => match producer
+                    .as_ref()
+                    .unwrap()
+                    .snapshot()
+                    .text_baseline(nodes[i])
+                {
+                    Some(offset) => reply.offset = offset,
+                    None => reply.response = 1,
+                },
+                6 => return Ok(values.into_iter().map(f64::from_bits).collect()),
                 _ => unreachable!(),
             }
+            let n = usize::try_from(
+                k::ses_history_measure(
+                    &mut step,
+                    &reply,
+                    &mut nodes,
+                    &mut values,
+                    target.as_bytes(),
+                    dimension.as_bytes(),
+                    &mut error,
+                )
+                .unwrap(),
+            )
+            .unwrap();
+            if n > error.len() {
+                error.resize(n, 0);
+            } else if n > 0 {
+                error.truncate(n);
+                return Err(String::from_utf8(error).unwrap());
+            }
         }
-        Ok(values.into_iter().map(f64::from_bits).collect())
     }
 }

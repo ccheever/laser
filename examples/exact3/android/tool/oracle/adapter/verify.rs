@@ -17,8 +17,21 @@ pub(crate) fn directory_in_range(
         .then_some((row[0] as usize, row[1] as usize, row[2] as usize))
 }
 pub(crate) fn signature(bytes: &[u8], directory: usize) -> Option<usize> {
-    let n = crate::ffi::at_signature(bytes.get(..directory)?, directory.try_into().ok()?).ok()?;
-    std::num::NonZeroU32::new(n).map(|v| v.get() as usize)
+    if let Ok(at) = u32::try_from(directory) {
+        let n = crate::ffi::at_signature(bytes.get(..directory)?, at).ok()?;
+        return std::num::NonZeroU32::new(n).map(|v| v.get() as usize);
+    }
+    // A directory at 2^32 or beyond: K reads the footer, then the head at the
+    // start it computed.
+    let footer = bytes.get(directory - 24..directory)?;
+    let len = crate::ffi::at_signature_footer(footer, directory as u64).ok()?;
+    if len == 0 {
+        return None;
+    }
+    let start = directory - len as usize;
+    crate::ffi::at_signature_head(bytes.get(start..start + 8)?, len)
+        .ok()?
+        .then_some(len as usize)
 }
 pub(crate) fn entry<'a>(
     bytes: &'a [u8],
@@ -28,16 +41,30 @@ pub(crate) fn entry<'a>(
     let mut row = [0; 6];
     let bytes = bytes.get(..payload_end)?;
     let central = &central[..central.len().min(u32::MAX as usize)];
-    if !crate::ffi::at_entry(bytes, payload_end.try_into().ok()?, central, &mut row).ok()? {
-        return None;
-    }
+    let data = if let Ok(limit) = u32::try_from(payload_end) {
+        if !crate::ffi::at_entry(bytes, limit, central, &mut row).ok()? {
+            return None;
+        }
+        bytes
+    } else {
+        // A payload end at 2^32 or beyond: K takes the bytes from the entry's
+        // offset (a ZIP32 word) and their full count, and needs only the
+        // header, name and extra field inside the loan.
+        let pos = usize::try_from(crate::ffi::at_entry_offset(central).ok()?).ok()?;
+        let local = bytes.get(pos..)?;
+        let window = &local[..local.len().min(u32::MAX as usize)];
+        if !crate::ffi::at_entry_local(window, local.len() as u64, central, &mut row).ok()? {
+            return None;
+        }
+        local
+    };
     let [name, method, uncompressed_len, start, size, next] = row.map(|x| x as usize);
     Some((
         Entry {
             name: std::str::from_utf8(&central[46..46 + name]).unwrap(),
             method: method as u16,
             uncompressed_len,
-            data: &bytes[start..start + size],
+            data: &data[start..start + size],
         },
         next,
     ))
@@ -114,14 +141,19 @@ fn measure(bytes: &[u8], product: Product, delivery: bool) -> Result<Sizes> {
 }
 
 pub(crate) fn attribute<'a>(tree: &'a str, element: &str, name: &str) -> Option<Vec<&'a str>> {
-    let mut spans = vec![0; tree.len() + 1];
-    let n = crate::ffi::at_attribute(
-        tree.as_bytes(),
-        element.as_bytes(),
-        name.as_bytes(),
-        &mut spans,
-    )
-    .unwrap();
+    // Every value line is at least 50 bytes long. Start small and grow on
+    // K's capacity refusal (-2) up to the u32 slice limit, so text just
+    // under 2^32 bytes needs no 2^32-entry buffer.
+    let mut spans = vec![0; 16];
+    let n = loop {
+        let n = crate::ffi::at_attribute(tree.as_bytes(), element.as_bytes(), name.as_bytes(), &mut spans)
+            .unwrap();
+        let next = (spans.len() * 2).min(u32::MAX as usize);
+        if n != -2 || next == spans.len() {
+            break n;
+        }
+        spans.resize(next, 0);
+    };
     if n < 0 {
         return None;
     }

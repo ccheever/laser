@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/audio/web/examples/mixer.rs,3,example,untouched,0,,Interface mapped
-game/audio/web/examples/mixer_plain.rs,3,example,untouched,0,,Interface mapped
-game/audio/web/src/exports.rs,46,src,untouched,0,,Interface mapped
-game/audio/web/src/lib.rs,11,src,untouched,0,,Interface mapped
+game/audio/web/examples/mixer.rs,3,example,complete,2,web.lsrk vendor/player/player.lsrk,Mixer selection gaw_mixer uses ply_bank. Rust exports! declares full-bank symbols.
+game/audio/web/examples/mixer_plain.rs,3,example,complete,2,web.lsrk vendor/player/player.lsrk,Plain selection gaw_plain uses ply_bank. Rust exports! declares plain-bank symbols.
+game/audio/web/src/exports.rs,46,src,partial,2,web.lsrk,Worklet macros. K interprets flags clears input growth and selects volume status counter sentinel and checked or wrapping ABI lengths. Rust retains symbols Box Vec backing and raw pointers. Player dependency opens pushes renders and publishes ledger words.
+game/audio/web/src/lib.rs,11,src,complete,2,vendor/player/types.lsrk vendor/player/player.lsrk,Module declaration and Player reexport. game/player owns PlyClock PlyGain PlyMix and ply_all. web.lsrk owns worklet policies.

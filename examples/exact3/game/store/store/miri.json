@@ -1,0 +1,182 @@
+{
+  "commands": [
+    "$LASER build $WORK/guards.lsrk --release --lean --static-lib $WORK/libguards.a --emit-abi $WORK/abi --json",
+    "cc -dynamiclib -Wl,-force_load,$WORK/libguards.a -o $WORK/guards.dylib",
+    "rustc +nightly-2026-08-21 --version",
+    "-Zmiri-strict-provenance cargo +nightly-2026-08-21 miri test --offline --locked --test sound lending_refuses_its_current_row -- --exact --nocapture",
+    "-Zmiri-strict-provenance cargo +nightly-2026-08-21 miri test --offline --locked --test sound seeded_current_copy_aliases_a_live_writer -- --exact --nocapture --ignored",
+    "-Zmiri-strict-provenance -Zmiri-disable-isolation cargo +nightly-2026-08-21 miri test --offline --locked --test sound lending_refuses_its_current_row -- --exact --nocapture",
+    "-Zmiri-strict-provenance -Zmiri-disable-isolation cargo +nightly-2026-08-21 miri test --offline --locked --test sound seeded_current_copy_aliases_a_live_writer -- --exact --nocapture --ignored"
+  ],
+  "toolchain": "rustc 1.100.0-nightly (8925ea358 2026-08-20)",
+  "stock_lending_refuses_its_current_row": "passed",
+  "stock_seeded_current_copy_aliases_a_live_writer": "UB detected",
+  "control_calls": [
+    [
+      "gs_advance",
+      0,
+      1
+    ],
+    [
+      "gs_advance",
+      1,
+      2
+    ],
+    [
+      "gs_advance",
+      2,
+      3
+    ],
+    [
+      "gs_advance",
+      3,
+      4
+    ],
+    [
+      "gs_column_prepare",
+      4294967295,
+      0,
+      0,
+      1
+    ],
+    [
+      "gs_advance",
+      4,
+      5
+    ],
+    [
+      "gs_column_prepare",
+      4294967295,
+      0,
+      0,
+      1
+    ],
+    [
+      "gs_advance",
+      5,
+      6
+    ],
+    [
+      "gs_column_prepare",
+      4294967295,
+      0,
+      0,
+      1
+    ],
+    [
+      "gs_advance",
+      6,
+      7
+    ],
+    [
+      "gs_allocator_matches",
+      0,
+      0,
+      1,
+      1
+    ],
+    [
+      "gs_lend_read",
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      461
+    ]
+  ],
+  "adapted_lending_refuses_its_current_row": "passed",
+  "seeded_calls": [
+    [
+      "gs_advance",
+      0,
+      1
+    ],
+    [
+      "gs_advance",
+      1,
+      2
+    ],
+    [
+      "gs_advance",
+      2,
+      3
+    ],
+    [
+      "gs_advance",
+      3,
+      4
+    ],
+    [
+      "gs_column_prepare",
+      4294967295,
+      0,
+      0,
+      1
+    ],
+    [
+      "gs_advance",
+      4,
+      5
+    ],
+    [
+      "gs_column_prepare",
+      4294967295,
+      0,
+      0,
+      1
+    ],
+    [
+      "gs_advance",
+      5,
+      6
+    ],
+    [
+      "gs_column_prepare",
+      4294967295,
+      0,
+      0,
+      1
+    ],
+    [
+      "gs_advance",
+      6,
+      7
+    ],
+    [
+      "gs_column_prepare",
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "gs_advance",
+      7,
+      8
+    ],
+    [
+      "gs_allocator_matches",
+      0,
+      0,
+      1,
+      1
+    ],
+    [
+      "gs_lend_read",
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1
+    ]
+  ],
+  "adapted_seeded_current_copy_aliases_a_live_writer": "UB detected"
+}

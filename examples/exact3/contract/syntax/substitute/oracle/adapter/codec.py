@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 src=Path(__file__).resolve().parent
 schema=(src.parents[2]/"shared.lsrk").read_text()
-needed={36,38,41,43,44,48,49,51,55,56,57,58,59,75,78,79,80,81,83}
+needed={36,38,41,43,44,48,49,51,54,55,56,57,58,59,75,78,79,80,81,82,83}
 out=[(src/"wire.rs").read_text()]
 for kind,ty,key,block in re.findall(r'^(sum|record) Cs(\w+):  // type (\d+)\n((?:  .*\n)+)',schema,re.M):
     if int(key) not in needed:continue

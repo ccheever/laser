@@ -67,17 +67,16 @@ impl Inbox {
         self.bytes.resize(self.cursor.size as usize + data.len(), 0);
         self.rows
             .resize(self.cursor.count as usize + 1, Default::default());
-        let slot = self.cursor.count;
-        assert_eq!(
+        assert_ne!(
             gp_engine::gp_enqueue(
                 &mut self.cursor,
-                &mut self.rows[slot as usize],
+                &mut self.rows,
                 &row,
                 &mut self.bytes,
                 data
             )
             .unwrap(),
-            slot
+            u32::MAX
         );
     }
 

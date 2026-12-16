@@ -221,3 +221,17 @@ ignore	replace	dst[p]=48	dst[p]=44
 retained	depth	state[1]>127-parent	state[1]>126-parent
 retained	collapse	opened=state[1]	opened=0
 retained	cut	cut=first+state[4]	cut=first+state[4]+1
+relative	old_order	keys[i-1]>=id	keys[i-1]>id
+relative	old_index	plan[count]=left	plan[count]=left+1
+relative	incoming_index	plan[count]=256+right	plan[count]=255+right
+relative	selection_word	mask[id>>6]	mask[0]
+relative	relative_kind	left.unit!=right.unit	left.unit==right.unit
+relative	expression_owner	if not sameExpression:	if sameExpression:
+relative	relative_arg	left.argument!=right.argument	left.argument==right.argument
+relative	factor	f32_from_bits(left.valueBits)==f32_from_bits(right.valueBits)	left.valueBits==right.valueBits
+relative	line_pixels	if id!=69: return 0	if id!=68: return 0
+relative	pixel_unit	s: b"px"	s: b"em"
+relative	invalid_pixel	result==0 or result>3	result==0 or result>2
+relative	retain_equal	if result==2: return 0	if result==2: return 2
+relative	request_compare	if result==1: return 1	if result==2: return 1
+relative	resolved_word	selected[id>>6]	selected[0]

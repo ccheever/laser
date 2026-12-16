@@ -63,7 +63,12 @@ def trial(work,env,bins,name,key,mode):
     exe,cwd=bins[name]
     marker=work/"trial-mark"
     marker.unlink(missing_ok=True)
-    env=dict(env,DELIVERY_TRIAL=f"{key}/{mode}",DELIVERY_MARK=str(marker))
+    record=work/"trial-record"
+    bypass=work/"trial-bypass"
+    bypass.unlink(missing_ok=True)
+    if mode==5: record.unlink(missing_ok=True)
+    env=dict(env,DELIVERY_TRIAL=f"{key}/{mode}",DELIVERY_MARK=str(marker),
+             DELIVERY_RECORD=str(record),DELIVERY_BYPASS=str(bypass))
     for k in ("DELIVERY_HITS","DELIVERY_SITES"): env.pop(k,None)
     # Reuse the already linked executable. No filtered Cargo rebuilds.
     try:
@@ -71,7 +76,11 @@ def trial(work,env,bins,name,key,mode):
                          text=True,capture_output=True,timeout=12)
     except subprocess.TimeoutExpired:
         return "timeout"
-    if not marker.exists() or marker.read_text()!=key: return "miss"
+    if not marker.exists() or marker.read_text()!=key:
+        if mode==4 and bypass.exists() and not marker.exists():
+            if p.returncode==0 and "1 passed;" in p.stdout: return "miss-pass"
+            if p.returncode==101 and "1 failed;" in p.stdout: return "miss-failed"
+        return "miss"
     if p.returncode==0 and "1 passed;" in p.stdout: return "pass"
     if p.returncode==101 and "1 failed;" in p.stdout: return "failed"
     return "other"
@@ -86,6 +95,7 @@ def challenge_sites(work,env,bins,rows):
     assert rows.keys()==required.keys(),("changed sites",sorted(required.keys()-rows.keys()),
                                         sorted(rows.keys()-required.keys()))
     evidence={}
+    bypasses={}
     for key,(caller,digest) in sorted(rows.items()):
         spec=required[key]
         assert caller==spec["caller"],(key,caller)
@@ -96,10 +106,16 @@ def challenge_sites(work,env,bins,rows):
         assert mode in (1,2,3) and name in bins,(key,name)
         # Re-run exactly one named test in two fresh processes. The marker
         # records the real binding site after K has returned in both arms.
-        for change,want in [(0,"pass"),(mode,"failed")]:
+        for change,want in [(5,"pass"),(mode,"failed")]:
             result=trial(work,env,bins,name,key,change)
             assert result==want,("adapter reply",key,name,change,result,want)
         evidence[key]=[name,mode]
+        # Replace this site alone with a Rust replay of the captured
+        # reply and all edited slices. Even a passing test must lose
+        # the live marker required above. A timeout is never a refusal.
+        skipped=trial(work,env,bins,name,key,4)
+        assert skipped in ("miss-pass","miss-failed"),("bypass",key,name,skipped)
+        bypasses[key]=skipped
     # Supplement the runtime tests with a review boundary for new branches
     # inside consumers. This runs last, so a textual change cannot earn
     # credit for rejecting a live fault in the behavioral comparison.
@@ -107,4 +123,6 @@ def challenge_sites(work,env,bins,rows):
     assert not changed,("review changed adapter consumers",changed)
     print("sites",len(rows),"observed",len(samples),"challenged",len(evidence),flush=True)
     (work/"interventions.json").write_text(json.dumps(evidence,indent=2))
-    return evidence
+    assert bypasses.keys()==required.keys()
+    print("Rust substitutions refused",len(bypasses),dict(collections.Counter(bypasses.values())),flush=True)
+    return evidence,bypasses

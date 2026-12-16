@@ -1,0 +1,92 @@
+// Include after shared.lsrk and lists/SOURCES. A job owns both arenas.
+// Its child store stays in place. Only the live directory and count move.
+// Each lend issues a fresh generation, even if a directory is reused.
+pub record LaGridChildKey:
+	job: u64
+	arena: u64
+	slot: u32
+	generation: u64
+
+record LaGridChildren:
+	key: LaGridChildKey
+	list: LaChildList
+	live: bool
+
+fn la_grid_no_children() -> LaGridChildKey:
+	return LaGridChildKey(job: 0, arena: 0, slot: 0, generation: 0)
+
+fn la_grid_child_current(rows: Arena[LaGridChildren], key: LaGridChildKey) -> bool:
+	if key.slot>=rows.len: return false
+	let row=rows.at(key.slot)
+	return row.live and key.job==row.key.job and key.arena==row.key.arena and key.generation==row.key.generation
+
+// The caller chooses a free slot or appends at rows.len. Generation zero
+// means refusal. A nonempty source must already hold its fragment edges.
+fn la_grid_child_lend(edit rows: Arena[LaGridChildren], job,arena: u64, slot: u32, a: Slice[u64], edit list: LaChildList) -> LaGridChildKey:
+	let none=la_grid_no_children()
+	if slot>rows.len or a.len<2 or a[0]>as_u64(a.len): return none
+	if list.directory!=0 and as_u64(list.directory)+1>=a[0]: return none
+	if list.count!=0 and (list.directory==0 or a[list.directory]!=1 or a[list.directory+1]!=arena): return none
+	var generation: u64=1
+	if slot<rows.len:
+		let prior=rows.at(slot)
+		if prior.live or prior.key.generation==0xffffffffffffffff: return none
+		generation=prior.key.generation+1
+	let key=LaGridChildKey(job:, arena:, slot:, generation:)
+	let row=LaGridChildren(key:, list:, live: true)
+	if slot==rows.len:
+		if not rows.push(row): return none
+	else:
+		rows[slot]=row
+	list=la_child_list_default()
+	return key
+
+fn la_grid_child_take(edit rows: Arena[LaGridChildren], key: LaGridChildKey, edit list: LaChildList) -> bool:
+	if list.directory!=0 or list.count!=0 or not la_grid_child_current(rows:, key:): return false
+	var row=rows.at(key.slot)
+	list=row.list
+	row.live=false
+	row.list=la_child_list_default()
+	rows[key.slot]=row
+	return true
+
+fn la_grid_child_ready(rows: Arena[LaGridChildren], key: LaGridChildKey, a: Slice[u64]) -> bool:
+	if not la_grid_child_current(rows:, key:) or a.len<2 or a[0]>as_u64(a.len): return false
+	let list=rows.at(key.slot).list
+	if list.directory==0: return list.count==0
+	if as_u64(list.directory)+1>=a[0]: return false
+	return list.count==0 or (a[list.directory]==1 and a[list.directory+1]==key.arena)
+
+// The same LaChildEdit status and ordered edge events as the list owner.
+// A stale key, short store or foreign arena refuses before any write.
+fn la_grid_child_push(edit rows: Arena[LaGridChildren], key: LaGridChildKey, edit a: Slice[u64], item: LaPlacedChild, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	if not la_grid_child_ready(rows:, key:, a:): return la_child_status(3)
+	var row=rows.at(key.slot)
+	var list=row.list
+	let result=la_child_list_push(edit a:, edit list:, arena: key.arena, item:, edit events:)
+	row.list=list
+	rows[key.slot]=row
+	return result
+
+fn la_grid_child_replace(rows: Arena[LaGridChildren], key: LaGridChildKey, edit a: Slice[u64], index: u32, item: LaPlacedChild, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	if not la_grid_child_ready(rows:, key:, a:): return la_child_status(3)
+	let list=rows.at(key.slot).list
+	if index>=list.count: return la_child_status(4)
+	return la_child_list_replace(edit a:, list:, arena: key.arena, index:, item:, edit events:)
+
+// The empty destination is already reserved. The caller must handle
+// events and take any partial copy even on an unwinding edge.
+fn la_grid_child_prefix(edit rows: Arena[LaGridChildren], src,dst: LaGridChildKey, edit a: Slice[u64], count: u32, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	if src.slot==dst.slot or src.job!=dst.job or src.arena!=dst.arena: return la_child_status(3)
+	if not la_grid_child_ready(rows:, key: src, a:) or not la_grid_child_current(rows:, key: dst): return la_child_status(3)
+	var row=rows.at(dst.slot)
+	if row.list.directory!=0 or row.list.count!=0: return la_child_status(3)
+	let list=rows.at(src.slot).list
+	if count>list.count: return la_child_status(4)
+	let copy=la_child_list_clone_prefix(edit a:, list:, count:, arena: src.arena, edit events:)
+	row.list=copy.list
+	rows[dst.slot]=row
+	return LaChildEdit(status: copy.status, events: copy.events)

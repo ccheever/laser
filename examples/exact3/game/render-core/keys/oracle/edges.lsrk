@@ -1,0 +1,18 @@
+pub fn test_rc_keys_shape_limits() -> bool:
+	facets no_gc, fuel
+	let empty=b"\x00\x00\x00\x00"
+	if rc_shader_snippet_keyed(shape: 1,expected: empty,declared: empty,steps: b"\x00")!=0: return false
+	return rc_shader_snippet_keyed(shape: 2,expected: b"",declared: empty,steps: b"\x00\x00")==3
+
+pub fn test_rc_keys_error_limits() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,192]=fixed_new()
+	var query: FixedArray[u8,60]=fixed_new()
+	let _=rc_bundle_begin(count: 1,edit dst: query.as_mut_slice())
+	let valid=query.as_slice()
+	if rc_keys_diagnostic(code: 1,query: valid.take(59),edit dst: dst.as_mut_slice())!=0: return false
+	if rc_keys_diagnostic(code: 1,query: b"EXGSKEY1\x00\x00\x00\x00",edit dst: dst.as_mut_slice())!=0: return false
+	if rc_keys_bounded_error(code: 1,query: valid,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_keys_bounded_error(code: 2,query: valid,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_keys_bounded_error(code: 3,query: valid,edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==0

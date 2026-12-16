@@ -1,0 +1,16 @@
+file	line	class	was	became	result	seconds	source
+shared/fix_written.lsrk	11	3	0	1	refused	3	return XcliFixWritten(revision: at,low: 0,high: 0,end: at)
+shared/fix_written.lsrk	11	3	0	1	refused	3	return XcliFixWritten(revision: at,low: 0,high: 0,end: at)
+shared/fix_written.lsrk	14	1	<=	<	refused	5	requires w.end<=dst.len
+shared/fix_written.lsrk	17	1	false	true	refused	3	if after==w.end: return false
+shared/fix_written.lsrk	17	1	after==w.end	false	refused	3	if after==w.end: return false
+shared/fix_written.lsrk	17	1	==	!=	refused	4	if after==w.end: return false
+shared/fix_written.lsrk	17	1	after==w.end	true	refused	4	if after==w.end: return false
+shared/fix_written.lsrk	20	2	>>	<<	refused	5	w.high=as_u32(bytes>>32)
+shared/fix_written.lsrk	20	3	32	33	refused	4	w.high=as_u32(bytes>>32)
+shared/fix_written.lsrk	20	3	32	31	refused	3	w.high=as_u32(bytes>>32)
+shared/fix_written.lsrk	22	1	true	false	refused	4	return true
+shared/fix_written.lsrk	25	2	<<	>>	refused	5	return as_u64(w.low) | (as_u64(w.high)<<32)
+shared/fix_written.lsrk	25	2	|	&	refused	4	return as_u64(w.low) | (as_u64(w.high)<<32)
+shared/fix_written.lsrk	25	3	32	33	refused	5	return as_u64(w.low) | (as_u64(w.high)<<32)
+shared/fix_written.lsrk	25	3	32	31	refused	4	return as_u64(w.low) | (as_u64(w.high)<<32)

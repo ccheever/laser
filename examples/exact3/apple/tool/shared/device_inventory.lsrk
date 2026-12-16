@@ -1,0 +1,37 @@
+from "types.lsrk" import AtSpan
+from "json.lsrk" import base_accept
+
+// Preserve the raw JSON (including duplicate keys and source offsets)
+// for the devices parser and its diagnostics. Keep one immutable loan
+// for the lifetime of the request. Kinds 1, 2 and 3 select pin,
+// booted-device validation and human inventory respectively.
+pub record AtDeviceInventory:
+	generation: u64
+	kind: u32
+	bytes: AtSpan
+
+pub fn at_device_inventory_new(generation: u64) -> AtDeviceInventory:
+	return AtDeviceInventory(generation:, kind: 0, bytes: AtSpan(start: 0, length: 0))
+
+pub fn at_device_inventory_publish(edit value: AtDeviceInventory, generation: u64, kind: u32, storage: Slice[u8], span: AtSpan) -> bool:
+	facets fuel
+	if value.kind!=0 or value.generation!=generation: return false
+	if kind==0 or kind>3: return false
+	if span.start>storage.len or span.length>storage.len-span.start: return false
+	if not base_accept(s: storage.tail(span.start).take(span.length)): return false
+	value.bytes=span
+	value.kind=kind
+	return true
+
+pub fn at_device_inventory_find(values: Arena[AtDeviceInventory], generation: u64, kind: u32) -> u32:
+	facets no_gc, fuel
+	if kind==0: return 4294967295
+	for i in 0..<values.len:
+		let v=values.at(i)
+		if v.generation==generation and v.kind==kind: return i
+	return 4294967295
+
+pub fn at_device_inventory_release(edit value: AtDeviceInventory, generation: u64) -> bool:
+	if generation!=value.generation or value.kind==0: return false
+	value=at_device_inventory_new(generation:)
+	return true

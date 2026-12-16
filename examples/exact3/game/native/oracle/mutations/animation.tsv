@@ -1,6 +1,6 @@
 file	line	class	was	became	result	seconds	source
-animation.lsrk	5	1	not	(removed)	refused	31	if tick==4294967295 and not checked: return 0
-animation.lsrk	5	1	tick==4294967295 and not checked	true	refused	24	if tick==4294967295 and not checked: return 0
-animation.lsrk	5	1	tick==4294967295 and not checked	false	refused	25	if tick==4294967295 and not checked: return 0
-animation.lsrk	5	1	==	!=	refused	30	if tick==4294967295 and not checked: return 0
-animation.lsrk	5	1	and	or	refused	27	if tick==4294967295 and not checked: return 0
+animation.lsrk	5	1	not	(removed)	refused	28	if tick==4294967295 and not checked: return 0
+animation.lsrk	5	1	tick==4294967295 and not checked	true	refused	37	if tick==4294967295 and not checked: return 0
+animation.lsrk	5	1	tick==4294967295 and not checked	false	refused	32	if tick==4294967295 and not checked: return 0
+animation.lsrk	5	1	==	!=	refused	29	if tick==4294967295 and not checked: return 0
+animation.lsrk	5	1	and	or	refused	32	if tick==4294967295 and not checked: return 0

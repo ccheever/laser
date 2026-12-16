@@ -1,0 +1,129 @@
+pub fn test_bank() -> bool:
+	var b:FixedArray[u8,1190]=fixed_new()
+	let n=sounding_bank(edit b:b.as_mut_slice())
+	if n!=1190 or gd_fnv1a(b.as_slice())!=16516090279201577298: return false
+	var d:FixedArray[u8,320]=fixed_new()
+	let m=sounding_names(edit dst:d.as_mut_slice())
+	return m==257 and gd_fnv1a(d.as_slice().take(m))==9567675758959966210
+pub fn test_script() -> bool:
+	if sounding_identity()!=126922548732929: return false
+	var p:FixedArray[f32,2]=fixed_new()
+	var hum=false
+	var h0:u64=0xcbf29ce484222325
+	for t in 0..<100:
+		let m=sounding_tick(tick:as_u64(t),gust:false,hum:,edit position:p.as_mut_slice())
+		if (m&32)!=0: hum=true
+		if (m&128)!=0: hum=false
+		h0=(h0^as_u64(m))*%1099511628211
+		h0=(h0^as_u64(f32_to_bits(p[0])))*%1099511628211
+		h0=(h0^as_u64(f32_to_bits(p[1])))*%1099511628211
+	if h0!=13611418883071827440: return false
+	var h1:u64=0xcbf29ce484222325
+	for t in 100..<200:
+		let m=sounding_tick(tick:as_u64(t),gust:false,hum:,edit position:p.as_mut_slice())
+		if (m&32)!=0: hum=true
+		if (m&128)!=0: hum=false
+		h1=(h1^as_u64(m))*%1099511628211
+		h1=(h1^as_u64(f32_to_bits(p[0])))*%1099511628211
+		h1=(h1^as_u64(f32_to_bits(p[1])))*%1099511628211
+	if h1!=12423376593487619221: return false
+	var h2:u64=0xcbf29ce484222325
+	for t in 200..<300:
+		let m=sounding_tick(tick:as_u64(t),gust:false,hum:,edit position:p.as_mut_slice())
+		if (m&32)!=0: hum=true
+		if (m&128)!=0: hum=false
+		h2=(h2^as_u64(m))*%1099511628211
+		h2=(h2^as_u64(f32_to_bits(p[0])))*%1099511628211
+		h2=(h2^as_u64(f32_to_bits(p[1])))*%1099511628211
+	if h2!=12303738494672740974: return false
+	var h3:u64=0xcbf29ce484222325
+	for t in 300..<400:
+		let m=sounding_tick(tick:as_u64(t),gust:false,hum:,edit position:p.as_mut_slice())
+		if (m&32)!=0: hum=true
+		if (m&128)!=0: hum=false
+		h3=(h3^as_u64(m))*%1099511628211
+		h3=(h3^as_u64(f32_to_bits(p[0])))*%1099511628211
+		h3=(h3^as_u64(f32_to_bits(p[1])))*%1099511628211
+	if h3!=3140404704819379614: return false
+	var h4:u64=0xcbf29ce484222325
+	for t in 400..<500:
+		let m=sounding_tick(tick:as_u64(t),gust:false,hum:,edit position:p.as_mut_slice())
+		if (m&32)!=0: hum=true
+		if (m&128)!=0: hum=false
+		h4=(h4^as_u64(m))*%1099511628211
+		h4=(h4^as_u64(f32_to_bits(p[0])))*%1099511628211
+		h4=(h4^as_u64(f32_to_bits(p[1])))*%1099511628211
+	if h4!=1266512171782001982: return false
+	var h5:u64=0xcbf29ce484222325
+	for t in 500..<600:
+		let m=sounding_tick(tick:as_u64(t),gust:false,hum:,edit position:p.as_mut_slice())
+		if (m&32)!=0: hum=true
+		if (m&128)!=0: hum=false
+		h5=(h5^as_u64(m))*%1099511628211
+		h5=(h5^as_u64(f32_to_bits(p[0])))*%1099511628211
+		h5=(h5^as_u64(f32_to_bits(p[1])))*%1099511628211
+	if h5!=12966497748311668374: return false
+	var h6:u64=0xcbf29ce484222325
+	for t in 600..<700:
+		let m=sounding_tick(tick:as_u64(t),gust:false,hum:,edit position:p.as_mut_slice())
+		if (m&32)!=0: hum=true
+		if (m&128)!=0: hum=false
+		h6=(h6^as_u64(m))*%1099511628211
+		h6=(h6^as_u64(f32_to_bits(p[0])))*%1099511628211
+		h6=(h6^as_u64(f32_to_bits(p[1])))*%1099511628211
+	if h6!=13611418883071827440: return false
+	var h7:u64=0xcbf29ce484222325
+	for t in 700..<800:
+		let m=sounding_tick(tick:as_u64(t),gust:false,hum:,edit position:p.as_mut_slice())
+		if (m&32)!=0: hum=true
+		if (m&128)!=0: hum=false
+		h7=(h7^as_u64(m))*%1099511628211
+		h7=(h7^as_u64(f32_to_bits(p[0])))*%1099511628211
+		h7=(h7^as_u64(f32_to_bits(p[1])))*%1099511628211
+	if h7!=12423376593487619221: return false
+	var h8:u64=0xcbf29ce484222325
+	for t in 800..<900:
+		let m=sounding_tick(tick:as_u64(t),gust:false,hum:,edit position:p.as_mut_slice())
+		if (m&32)!=0: hum=true
+		if (m&128)!=0: hum=false
+		h8=(h8^as_u64(m))*%1099511628211
+		h8=(h8^as_u64(f32_to_bits(p[0])))*%1099511628211
+		h8=(h8^as_u64(f32_to_bits(p[1])))*%1099511628211
+	if h8!=12303738494672740974: return false
+	var h9:u64=0xcbf29ce484222325
+	for t in 900..<1000:
+		let m=sounding_tick(tick:as_u64(t),gust:false,hum:,edit position:p.as_mut_slice())
+		if (m&32)!=0: hum=true
+		if (m&128)!=0: hum=false
+		h9=(h9^as_u64(m))*%1099511628211
+		h9=(h9^as_u64(f32_to_bits(p[0])))*%1099511628211
+		h9=(h9^as_u64(f32_to_bits(p[1])))*%1099511628211
+	if h9!=3140404704819379614: return false
+	var h10:u64=0xcbf29ce484222325
+	for t in 1000..<1100:
+		let m=sounding_tick(tick:as_u64(t),gust:false,hum:,edit position:p.as_mut_slice())
+		if (m&32)!=0: hum=true
+		if (m&128)!=0: hum=false
+		h10=(h10^as_u64(m))*%1099511628211
+		h10=(h10^as_u64(f32_to_bits(p[0])))*%1099511628211
+		h10=(h10^as_u64(f32_to_bits(p[1])))*%1099511628211
+	if h10!=1266512171782001982: return false
+	var h11:u64=0xcbf29ce484222325
+	for t in 1100..<1200:
+		let m=sounding_tick(tick:as_u64(t),gust:false,hum:,edit position:p.as_mut_slice())
+		if (m&32)!=0: hum=true
+		if (m&128)!=0: hum=false
+		h11=(h11^as_u64(m))*%1099511628211
+		h11=(h11^as_u64(f32_to_bits(p[0])))*%1099511628211
+		h11=(h11^as_u64(f32_to_bits(p[1])))*%1099511628211
+	if h11!=12966497748311668374: return false
+	var h12:u64=0xcbf29ce484222325
+	for t in 1200..<1220:
+		let m=sounding_tick(tick:as_u64(t),gust:false,hum:,edit position:p.as_mut_slice())
+		if (m&32)!=0: hum=true
+		if (m&128)!=0: hum=false
+		h12=(h12^as_u64(m))*%1099511628211
+		h12=(h12^as_u64(f32_to_bits(p[0])))*%1099511628211
+		h12=(h12^as_u64(f32_to_bits(p[1])))*%1099511628211
+	if h12!=9973470603610246325: return false
+	return true

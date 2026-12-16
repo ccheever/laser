@@ -1,0 +1,155 @@
+# Import walk experiment
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Interop
+**Author:** Codex
+**Date:** 2026-12-15
+
+## Recovery and member admission
+
+[observed] The path predicate uses a length guard before suffix comparison.
+For recovery, the caller lends interned strings, file IDs and the six
+observable fields of a diagnostic. K matches hidden names and inclusive
+line ranges and hashes the ordered keys in an attempt-local arena. The
+first row wins even if a later row has different notes or end column.
+Rust still interns values, stores the diagnostic payloads and converts
+the retained index sequence. The Rust oracle compiles the original
+recovery module with the Cargo-built compiler's real public types.
+
+[observed] The vendored Contract syntax idiom table and byte writer supply
+the exact refusal strings. Only the required declarations are staged,
+with indentation normalized at the join. Shared text supplies search,
+comparison and UTF-8 validation. The K code keeps offsets across calls
+because slices cannot live in a record. The existing APIs suffice for
+these cases. No language change proposed.
+
+[observed] [Raw timings](bench.csv) cover 2,000 joins of 96 syntax
+diagnostics with 32 distinct keys per arm. The optimized driver compares
+the original Rust method with the K adapter and repeats Rust as a noise
+control. Both return owned vectors. The order alternates over 13 samples.
+The combined process reached 3,145,728 bytes maximum RSS on macOS.
+K requests 192 u32 hash cells and the adapter lends 576 key words and
+96 output indices per call, in addition to Rust interning and payload
+storage. This is a debug Cargo dependency graph with the measured
+methods compiled by rustc -O, not a shipping build. The result cannot
+establish replacement parity. Keep Rust. See the coverage ledger for
+the limits of each result.
+
+[inferred] A graph that already interned IDs could avoid rebuilding
+tables on each join. Measure that only after integration. The lane
+prohibits independent reviews, leaving Astra, Fable and Neon open.
+
+## Reassessment after the graph and member joins
+
+[observed] The loader can schedule a DAG with a color table, explicit
+stack and per-unit next edge. The scope table sees all children before a
+parent. A diamond visits its leaf once. A back edge is refused. A second
+walk includes proposed fixes when deciding whether a new edge makes a
+cycle. Keeping those edge sets separate preserves the direct shape
+exception in the Rust loader. Rust still interprets the syntax leases and
+owns the name maps, package views and partially accepted imports.
+
+[observed] The root names are interned by Rust Path equality. The
+package pass retains their first occurrence. The library query keeps
+the last longest matching root. The component walk rejects a leading
+current-directory component and any parent component. It ignores interior
+current-directory components as the Rust iterator does. The recording
+Directory compared child versus read order as well as the final result
+on 1,000,256 inputs. The host still controls filesystem errors. This
+comparison cannot establish race safety. The original Unix redirect
+test remains part of the library suite.
+
+[observed] For member sharing, the name loan excludes the file being
+scoped and every prop and injection by name. A two-index output points
+to the first cross-file declaration conflict. Each block is consumed
+once. The syntax provider's cs_splice computes all eight permutations.
+Rust transfers the nodes into those positions. The generated call trace
+checks presence at the assigned cases and keeps the formatter-only gap
+visible. Private byte loans for each edited line let later replacements
+read the prior replacement. Separating this loop into a helper fixed a
+Lean cutpoint rejection. The K editor matched Rust on one million inputs.
+
+[observed] The native production builds report 486 approved and 252
+residual sites for imports with providers and 43 approved and 24
+residual for binding. The residual checks remain active. The replay
+roots include tests, so their site counts differ. The initial sampled
+mutation that dropped the final name extent check survived. A shorter
+final extent now kills it. A second survivor rewrote true to true.
+See [the ledger](mutation-survivors.tsv). The sweep samples just two
+sites per implementation file. Five call probes reject substituting the
+Rust answer. They cover read_relative, apply, hides, suppression and
+join. The three recovery probes share a bypass build. This leaves gaps
+in independent entry-by-entry negative controls.
+
+[observed] On the first paired run the median totals in milliseconds
+were 57.51 Rust, 11.97 K with the adapter and 64.77 Rust repeat.
+The median paired change was −74.8% with bootstrap percentiles
+−84.0% to −61.8%. In the [repeat](bench-repeat.csv) the totals were
+55.03, 12.08 and 63.45, with −77.3% and percentiles −83.1% to −75.3%.
+These are 10,000 resamples of the 13 paired percentage changes using
+Python Random(213), median per resample and sorted indices 250 and
+9749. Median absolute Rust repeat changes were 35.6% and 30.5%.
+The shipping join clones diagnostics before deduplication. The adapter
+clones only retained rows. This workload therefore measures an algorithm
+and allocation change as well as the language boundary.
+
+## Equivalent Rust comparison
+
+[observed] The [matched run](paired.csv) and [repeat](paired-repeat.csv)
+each rotate six positions in forward and reverse order across 18 samples.
+Each position runs 2,000 joins of the same input as above. The Rust
+control in [paired.rs](oracle/paired.rs) uses the same six-word keys,
+hash, linear probing, first occurrence and table size. The two packed
+arms share a preallocated output and return an ordered prefix. The two
+adapter arms include allocation, interning, path lookup, validation and
+survivor cloning. The Rust control is specific to this input, with no
+hidden names or later errors. It asserts these preconditions. Before
+timing, the driver compares complete debug output for all three owned
+results and the two packed permutations.
+
+Median totals in milliseconds follow. Changes and bootstrap intervals
+use paired observations and the same resampling method as above, with
+18 samples. Positive means K took longer.
+
+| Run | Rust original | Rust matched | K adapter | Adapter change vs matched | Rust packed | K packed | Packed change |
+|---|---:|---:|---:|---|---:|---:|---|
+| First | 45.032 | 12.497 | 12.815 | +5.6% [−23.0%, +38.5%] | 0.657 | 1.314 | +99.8% [+98.2%, +160.8%] |
+| Repeat | 45.929 | 11.984 | 12.848 | +7.1% [+6.2%, +13.0%] | 0.672 | 1.328 | +97.0% [+94.0%, +104.4%] |
+
+[observed] The median absolute matched Rust repeat change was 25.1%
+then 0.9%. The K adapter took 70.8% then 69.9% less time than the
+original method in these pairs. Matching the algorithm removed that
+advantage. K lost both packed comparisons and the second adapter
+comparison. The first adapter interval spans parity.
+
+Peak resident bytes from separate invocations of the same binary under
+macOS time -l include startup. These values cannot isolate heap cost.
+
+| Run | Rust original | K adapter | Rust matched | Rust packed | K packed |
+|---|---:|---:|---:|---:|---:|
+| First | 2,818,048 | 3,014,656 | 2,998,272 | 2,703,360 | 2,703,360 |
+| Repeat | 2,850,816 | 2,998,272 | 3,014,656 | 2,736,128 | 2,703,360 |
+
+[inferred] The first places to profile after integration are table
+initialization and equality of six-word keys. Rust allocates a zeroed
+vector at once. K pushes one zero per slot and compares each word.
+No attribution follows from the times alone. The integrated compiler
+and shipping release comparison remain open. Keep Rust in place.
+The explicit loops, initialized loans and existing syntax operations
+were sufficient for the measured portions. No language change proposed.
+
+## Integrated control
+
+[observed] The fresh scratch checkout and the adapter each passed
+2,275 Contract cases. They failed the same 116, ignored two and
+aborted in stack_depth::deep_whens_fit_a_small_stack. Both returned
+101 from Cargo. Both passed 19 exact-agent-mcp cases. The isolated
+trace passed all 38 assigned cases. It recorded 24 distinct entries
+in 37 cases. The remaining test used only the syntax formatter.
+
+[observed] The notes app compile_cost limit is 33,762,858 instructions.
+Stock recorded 34,895,257 and the adapter 35,427,829. The adapter used
+532,572 more instructions in this one pair. A shared failure identity
+therefore hides a possible increase in cost. The test profile and one
+pair cannot establish the change in a shipping build.

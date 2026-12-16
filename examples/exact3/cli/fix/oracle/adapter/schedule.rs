@@ -127,26 +127,31 @@ fn decide<'a>(records:&[&'a Diagnostic], asked: Scheduled, loan: &[u8], dry_run:
     let mut work = vec![0; asked.len() * 6];
     let mut dst = vec![0; 8 + asked.len() * 48];
     let n = k::xcli_fix_groups(loan, &mut work, &mut dst).unwrap();
-    let mut r = Reader(&dst[..usize::try_from(n).unwrap()]);
-    let mut files = vec![];
-    for _ in 0..r.num() {
-        let members = (0..r.num()).map(|_| r.num()).collect::<Vec<_>>();
-        let (_,path) = asked.file(members[0]);
-        let edits = members.iter().map(|&i| asked.edit(records,i).2).collect::<Vec<_>>();
-        files.push(file::decide(path, &edits, dry_run));
+    let packet = &dst[..usize::try_from(n).unwrap()];
+    let mut pending = k::xcli_fix_decisions(packet).unwrap();
+    assert_ne!(pending.at, 0);
+    let mut files = file::Results::new(pending.groups as usize);
+    while pending.done < pending.groups {
+        let row = k::xcli_fix_request(&mut pending, packet, files.state.count).unwrap();
+        assert_ne!(row.count, 0);
+        let mut members = Reader(&packet[row.items as usize..row.end as usize]);
+        let (_, path) = asked.file(row.first as usize);
+        let edits = (0..row.count)
+            .map(|_| asked.edit(records, members.num()).2)
+            .collect::<Vec<_>>();
+        file::decide_into(path, &edits, dry_run, &mut files);
     }
-    assert_eq!(asked.len(), r.num());
-    let items = (0..asked.len())
-        .map(|i| {
+    let r = Reader(&packet[pending.at as usize..]);
+    let mut slots = vec![0; asked.len()];
+    let list = k::xcli_item_index(asked.state,files.state.count,r.0,&mut slots).unwrap();
+    assert!(list.used>0);
+    (0..list.count)
+        .map(|index| {
+            let row=k::xcli_item_get(list,r.0,&slots,index).unwrap();
+            let i=row.ask as usize;
             let (record,fix,edit) = asked.edit(records,i);
             let (written,identity) = asked.file(i);
-            let outcome = match r.num() {
-                0 => Outcome::Skipped(Reason {
-                    id: ids::FIX_NOT_MACHINE_APPLICABLE,
-                    detail: r.text(),
-                }),
-                group => files[group - 1].clone(),
-            };
+            let outcome=files.read(row,r.0);
             Item {
                 record,
                 fix,
@@ -155,7 +160,5 @@ fn decide<'a>(records:&[&'a Diagnostic], asked: Scheduled, loan: &[u8], dry_run:
                 outcome,
             }
         })
-        .collect();
-    assert!(r.0.is_empty());
-    items
+        .collect()
 }

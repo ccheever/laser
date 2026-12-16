@@ -1,12 +1,35 @@
 """Resolve a private join in scratch, copying only reachable vendor declarations."""
 from pathlib import Path
-import re
+import re, os, hashlib
+
+def modules():
+    folder=Path(os.environ.get("WEB_RECORDS_SHARED","../shared"))
+    return {name:folder/name for name in ('plan_view.lsrk','file_map.lsrk')}
+
+def dependencies():
+    return {name:hashlib.sha256(path.read_bytes()).hexdigest() for name,path in modules().items()}
+
+def stage(unit,source):
+    # Laser resolves imports only among sibling files in the build tree.
+    for name,publisher in modules().items():
+        if f'from "{name}" import ' in source:
+            (unit.parent/name).write_bytes(publisher.read_bytes())
+    unit.write_text(source)
+
+def ir_hashes(folder):
+    # Multi-module JSON gives the aggregate Lean totals. Each ABI header
+    # identifies the corresponding module's complete IR digest.
+    names=['records.lsrk',*modules()]
+    return {name:re.search(r'lsri_hash=([0-9a-f]{64})', (folder/Path(name).with_suffix('.h')).read_text())[1] for name in names}
+
 
 def join(files, integrated=False):
     shared = Path('../types.lsrk')
     if not shared.exists():
         shared = Path('types.lsrk')
     owner = '\n'.join(Path(f).read_text() for f in files)
+    imports=re.findall(r'^from .*$',owner,re.M)
+    owner=re.sub(r'^from .*$', '',owner,flags=re.M)
     definitions = {}
     digest = set()
     pattern = r'^(?:pub )?(?:fn|const|record|sum) +(\w+)'
@@ -36,7 +59,7 @@ def join(files, integrated=False):
         deps.extend(body.rstrip() for k,body in definitions.items() if k in used and k in digest)
         listing=base+[Path('linked/private.lsrk')]+list(files)
         return {'linked/private.lsrk':'\n'.join(deps)+'\n','order':'\n'.join(map(str,listing))+'\n'}
-    return '\n'.join([s for n,s in definitions.items() if n in used]+[shared.read_text(),owner])+'\n'
+    return '\n'.join(imports+[s for n,s in definitions.items() if n in used]+[shared.read_text(),owner])+'\n'
 
 def integrated(write=False):
     for name,value in join(sorted(Path('.').glob('*.lsrk')),True).items():

@@ -1,0 +1,32 @@
+// The ABI lends the concatenated variable fields. K chooses the wire
+// schema, constructs scalar slots and checks the actual encoded bytes.
+// On success meta holds correlation, grant/ok and the two output spans.
+// A failure publishes stage, code, value and limit instead.
+@export_abi
+pub fn jc_frame(kind: u32, key: u64, split: u32, data: Slice[u8], edit wire: Slice[u8], edit outbuf: Slice[u8], edit meta: Slice[u64]) -> u32:
+	if meta.len!=4 or split>data.len: return 4
+	var fields: FixedArray[u64,4]=fixed_new()
+	fields[0]=key
+	var id=WIRE_StatelessCall
+	if kind==1:
+		fields[1]=key
+	else:
+		id=WIRE_StatelessReply
+		if kind==3: fields[1]=1
+	fields[2]=as_u64(split)
+	fields[3]=(as_u64(split)<<32)|as_u64(data.len-split)
+	let e=wire_encode(id:, fields: fields.as_slice(), data:, edit dst: wire)
+	if e.code!=0:
+		meta[0]=as_u64(e.code)
+		meta[1]=e.value
+		meta[2]=e.limit
+		return 1
+	let frame=wire.take(as_u32(e.value))
+	let d=wire_decode(message: true, src: frame, b: wire_limits(0), edit fields: meta, edit data: outbuf)
+	if d.code!=0:
+		meta[0]=as_u64(d.code)
+		meta[1]=d.value
+		meta[2]=d.limit
+		return 2
+	if d.value!=as_u64(id): return 3
+	return 0

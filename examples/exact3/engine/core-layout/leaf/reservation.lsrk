@@ -78,6 +78,12 @@ pub fn cl_reservation_write(store: Slice[u8], slot, generation, kind, flags, op:
 		if add==0 or base_validate(text)!=as_u64(text.len): return 21474836480
 	let kept=store.len-old
 	let receipt=cl_reservation_size(kept:, add:, action:)
+	return cl_res_publish(store:, slot:, generation:, op:, text:, at:, old:, kept:, add:, receipt:, edit dest:)
+
+// An overflow receipt has a zero low word. Check it before publishing
+// even the first byte, including when the supplied destination is empty.
+fn cl_res_publish(store: Slice[u8], slot, generation, op: u32, text: Slice[u8], at, old, kept, add: u32, receipt: u64, edit dest: Slice[u8]) -> u64:
+	facets fuel
 	if receipt==21474836480: return receipt
 	let total=as_u32(receipt)
 	if dest.len<total: return receipt
@@ -206,13 +212,34 @@ pub fn cl_res_change(kind, flags, op: u32, exists: bool, old, text: Slice[u8]) -
 	if op>2 or (op!=2 and text.len!=0): return 5
 	if op!=0 and (flags&128)==0: return 0
 	if base_validate(text)!=as_u64(text.len): return 5
+	let same=old.len==text.len and old.eq_at(0,text)
+	return cl_res_decide(kind:, flags:, op:, exists:, equal: same)
+
+// A Rust str loan may cross UTF-8 scalar boundaries. Compare raw bytes
+// until the first difference or the last pair. 6 requests another loan.
+@export_abi
+pub fn cl_res_chunk(kind, flags, op: u32, exists, last: bool, old, text: Slice[u8]) -> u32:
+	facets fuel
+	if op>2 or (op!=2 and text.len>0): return 5
+	if (flags&128)==0 and op!=0: return 0
+	let equal=old.len==text.len and old.eq_at(0,text)
+	if equal and not last: return 6
+	return cl_res_decide(kind:, flags:, op:, exists:, equal:)
+
+fn cl_res_decide(kind, flags, op: u32, exists, equal: bool) -> u32:
 	var action: u32=1
 	if op==0:
 		if not exists: return 0
 	else:
-		var same=not exists and op==1
-		if exists and op==2 and old.len==text.len: same=old.eq_at(0,text)
+		let same=(not exists and op==1) or (exists and op==2 and equal)
 		action=cl_reserve_action(kind:, select_enabled: (flags&1)!=0, content_sized: (flags&2)!=0, equal: same, caption: (flags&4)!=0, has_key: (flags&8)!=0, tier2: (flags&16)!=0)
 		if action==0 or action==4: return action
 	if (flags&96)==32: return action|16
 	return action
+
+// Four sparse 9-bit page offsets, followed by 14 slot and 14 generation
+// bits in each page. At most 2^28 keys, 2^29 nodes including the header,
+// and 3 * 2^29 words per loan even if every key in the page is present.
+@export_abi
+pub fn cl_res_page(slot, generation: u32) -> u64:
+	return (as_u64(slot>>14)<<18)|as_u64(generation>>14)

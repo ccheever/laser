@@ -26,20 +26,31 @@ fn gc_history_retry_trace(ticks, rerun, delta, shown: u64, held, changed, armed,
 	let token=view.touchy.token
 	if gc_sim_step(edit s: sim, n: 1).completed!=1: return false
 	for i in 0..<2: anchors[i]+=1
-	if gc_history_present(edit pool:, edit rows:, edit batch:, edit previous: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: 1)!=2: return false
+	if gc_history_prove_present(edit pool:, edit cells: rows, edit batch:, edit live: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: 1)!=2: return false
 	if serial!=before or batch.len!=1 or batch.at(0).token!=0: return false
 	let first=gc_buffer_find(edit rows:, token: prior.at(0).token)
 	if first.claims!=1 or first.value!=ticks: return false
 	let tick=sim.state.clock.tick
 	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick:, callback: false, steady: false, touchy: true)!=1: return false
 	if (view.camera==camera)!=held or view.reset: return false
+	var proof=gc_proof_empty()
+	var copy: Arena[u64]=arena_new(0)
+	var bank: Arena[u64]=arena_new(0)
+	var breaks: Arena[u64]=arena_new(0)
+	var deps: FixedArray[u64, 4]=fixed_new()
+	deps[0]=tick
+	if not gc_history_begin_proof(edit root: proof, edit pool:, edit cells: rows, edit live: prior, edit rows: copy, edit bank:, edit breaks:, scopes: deps.as_slice(), pending: deps.as_slice().take(1)): return false
+	if proof.row_words!=50 or proof.entries!=1 or proof.breaks!=1 or breaks.at(0)!=tick or bank.at(0)!=tick: return false
+	if gc_buffer_find(edit rows:, token: prior.at(0).token).claims!=2: return false
 	rule.armed=true
 	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick:, callback: true, steady: true, touchy: true)!=2: return false
+	if not gc_proof_retire(edit root: proof, edit pool:, edit cells: rows, edit rows: copy): return false
+	if proof.active or gc_buffer_find(edit rows:, token: prior.at(0).token).claims!=1: return false
 	if rule.armed!=armed or token!=view.touchy.token or view.steady.token!=0 or not view.reset: return false
 	let read=view.serial
 	if gc_sim_step(edit s: sim, n: 1).completed!=1: return false
 	for i in 0..<2: anchors[i]+=1
-	if gc_history_present(edit pool:, edit rows:, edit batch:, edit previous: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: GD_NONE)!=1: return false
+	if gc_history_prove_present(edit pool:, edit cells: rows, edit batch:, edit live: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: GD_NONE)!=1: return false
 	if serial-before!=delta or as_u64(batch.len)!=rerun: return false
 	var hash: u64=0
 	for i in 0..<batch.len:
@@ -152,3 +163,37 @@ pub fn test_gc_history_call_retry() -> bool:
 	if frame.count!=0 or not gc_history_valid(sim): return false
 	if gc_history_game_present(sim:, state:, edit world:, edit frame:, edit seen:)!=1: return false
 	return frame.added==2 and gc_sim_step(edit s: sim, n: 1).completed==1
+
+pub fn test_gc_history_proof_limits() -> bool:
+	facets fuel
+	var pool=gc_buffer_new(1)
+	var cells: Arena[GcLookBuffer]=arena_new(0)
+	var live: Arena[GcLookBox]=arena_new(0)
+	var rows: Arena[u64]=arena_new(0)
+	var bank: Arena[u64]=arena_new(0)
+	var breaks: Arena[u64]=arena_new(0)
+	var empty: FixedArray[u64, 1]=fixed_new()
+	let none=empty.as_slice().take(0)
+	var root=gc_proof_empty()
+	var item=gc_box_empty(3)
+	if not gc_box_fill(edit pool:, edit rows: cells, edit box: item, value: 55): return false
+	if not live.push(item): return false
+	if not live.push(gc_box_empty(4)): return false
+	if not gc_history_begin_proof(edit root:, edit pool:, edit cells:, edit live:, edit rows:, edit bank:, edit breaks:, scopes: none, pending: none): return false
+	if rows.at(3)!=3 or rows.at(4)!=1 or rows.at(7)!=item.token or rows.at(13)!=4 or rows.at(14)!=0: return false
+	if not gc_proof_retire(edit root:, edit pool:, edit cells:, edit rows:): return false
+	var stale=item
+	stale.token=1
+	live[1]=stale
+	if gc_history_begin_proof(edit root:, edit pool:, edit cells:, edit live:, edit rows:, edit bank:, edit breaks:, scopes: none, pending: none): return false
+	if root.active or cells.at(0).claims!=1: return false
+	for i in 0..<4:
+		if not live.push(gc_box_empty(1)): return false
+	live[1]=gc_box_empty(1)
+	if gc_history_begin_proof(edit root:, edit pool:, edit cells:, edit live:, edit rows:, edit bank:, edit breaks:, scopes: none, pending: none): return false
+	var batch: Arena[GcLookBox]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var serial: u64=0
+	var anchors: FixedArray[u32, 1]=fixed_new()
+	let status=gc_history_prove_present(edit pool:, edit cells:, edit batch:, edit live:, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: 0)
+	return status==3 and serial==0 and cells.at(0).claims==1

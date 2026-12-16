@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-order.lsrk	10	1	!=	==	refused	5	if weights.len!=places.len or n==4294967295: return 2
-order.lsrk	10	1	weights.len!=places.len or n==4294967295	true	refused	5	if weights.len!=places.len or n==4294967295: return 2
-order.lsrk	10	1	weights.len!=places.len or n==4294967295	false	refused	2	if weights.len!=places.len or n==4294967295: return 2
-order.lsrk	10	1	==	!=	refused	8	if weights.len!=places.len or n==4294967295: return 2
-order.lsrk	11	1	<	<=	refused	5	if keep.len<places.len: return 1
-order.lsrk	11	1	keep.len<places.len	false	refused	4	if keep.len<places.len: return 1
-order.lsrk	11	1	keep.len<places.len	true	refused	4	if keep.len<places.len: return 1
-order.lsrk	16	1	<	<=	refused	1	for i in 0..<size:
-order.lsrk	17	1	not	(removed)	refused	3	if not tree.push(zero): return 1
-order.lsrk	17	1	not tree.push(zero)	false	refused	4	if not tree.push(zero): return 1
-order.lsrk	17	1	not tree.push(zero)	true	refused	4	if not tree.push(zero): return 1
-order.lsrk	21	1	value>n	true	refused	6	if value>n: return 2
-order.lsrk	21	1	>	>=	refused	10	if value>n: return 2
-order.lsrk	21	1	value>n	false	refused	7	if value>n: return 2
-order.lsrk	22	1	value==0	false	refused	7	if value==0:
-order.lsrk	22	1	==	!=	refused	10	if value==0:
-order.lsrk	23	1	not	(removed)	refused	6	if not prev.push(0): return 1
-order.lsrk	23	1	not prev.push(0)	true	refused	5	if not prev.push(0): return 1
-order.lsrk	28	1	j>0	false	refused	5	while j>0:
-order.lsrk	28	1	>	>=	refused	6	while j>0:
-order.lsrk	30	1	entry.weight>q.weight	false	refused	6	if entry.weight>q.weight: q=entry
-order.lsrk	30	1	entry.weight>q.weight	true	refused	4	if entry.weight>q.weight: q=entry
-order.lsrk	30	1	>	>=	refused	8	if entry.weight>q.weight: q=entry
-order.lsrk	32	1	not	(removed)	refused	3	if not prev.push(q.link): return 1
-order.lsrk	32	1	not prev.push(q.link)	true	refused	5	if not prev.push(q.link): return 1
-order.lsrk	34	1	w<q.weight	true	refused	6	if w<q.weight: return 2
-order.lsrk	34	1	w<q.weight	false	refused	6	if w<q.weight: return 2
-order.lsrk	36	1	w>best.weight	true	refused	4	if w>best.weight: best=here
-order.lsrk	36	1	w>best.weight	false	refused	5	if w>best.weight: best=here
-order.lsrk	36	1	>	>=	refused	7	if w>best.weight: best=here
-order.lsrk	38	1	j<=n	false	refused	6	while j<=n:
-order.lsrk	40	1	w>held.weight	false	refused	9	if w>held.weight: tree[j]=here
-order.lsrk	40	1	w>held.weight	true	refused	2	if w>held.weight: tree[j]=here
-order.lsrk	40	1	>	>=	refused	5	if w>held.weight: tree[j]=here
-order.lsrk	43	1	<	<=	refused	0	for i in 0..<places.len: keep[i]=0
-order.lsrk	45	1	current!=0	false	refused	3	while current!=0:
-order.lsrk	45	1	!=	==	refused	5	while current!=0:
-order.lsrk	53	1	>	>=	refused	6	if step>n-j: return n+1
-order.lsrk	53	1	step>n-j	true	refused	2	if step>n-j: return n+1
-order.lsrk	53	1	step>n-j	false	refused	4	if step>n-j: return n+1
+order.lsrk	10	1	false	true	refused	6	return ce_projection_weighted(n:,places:,weights:,checked:false,edit keep:)
+order.lsrk	17	1	!=	==	refused	4	if weights.len!=places.len or n==4294967295: return 2
+order.lsrk	17	1	weights.len!=places.len or n==4294967295	true	refused	3	if weights.len!=places.len or n==4294967295: return 2
+order.lsrk	17	1	weights.len!=places.len or n==4294967295	false	refused	4	if weights.len!=places.len or n==4294967295: return 2
+order.lsrk	17	1	or	and	refused	3	if weights.len!=places.len or n==4294967295: return 2
+order.lsrk	17	1	==	!=	refused	4	if weights.len!=places.len or n==4294967295: return 2
+order.lsrk	18	1	<	<=	refused	4	if keep.len<places.len: return 1
+order.lsrk	18	1	keep.len<places.len	false	refused	4	if keep.len<places.len: return 1
+order.lsrk	23	1	<	<=	refused	0	for i in 0..<size:
+order.lsrk	24	1	not tree.push(zero)	true	refused	2	if not tree.push(zero): return 1
+order.lsrk	24	1	not	(removed)	refused	5	if not tree.push(zero): return 1
+order.lsrk	24	1	not tree.push(zero)	false	refused	6	if not tree.push(zero): return 1
+order.lsrk	28	1	value>n	false	refused	5	if value>n: return 2
+order.lsrk	28	1	>	>=	refused	5	if value>n: return 2
+order.lsrk	29	1	==	!=	refused	3	if value==0:
+order.lsrk	30	1	not prev.push(0)	true	refused	5	if not prev.push(0): return 1
+order.lsrk	30	1	not	(removed)	refused	6	if not prev.push(0): return 1
+order.lsrk	30	1	not prev.push(0)	false	refused	4	if not prev.push(0): return 1
+order.lsrk	35	1	>	>=	refused	4	while j>0:
+order.lsrk	35	1	j>0	false	refused	4	while j>0:
+order.lsrk	37	1	>	>=	refused	3	if entry.weight>q.weight: q=entry
+order.lsrk	37	1	entry.weight>q.weight	true	refused	3	if entry.weight>q.weight: q=entry
+order.lsrk	39	1	not prev.push(q.link)	false	refused	5	if not prev.push(q.link): return 1
+order.lsrk	39	1	not prev.push(q.link)	true	refused	6	if not prev.push(q.link): return 1
+order.lsrk	39	1	not	(removed)	refused	3	if not prev.push(q.link): return 1
+order.lsrk	41	1	checked and w<q.weight	true	refused	3	if checked and w<q.weight: return 2
+order.lsrk	41	1	checked and w<q.weight	false	refused	4	if checked and w<q.weight: return 2
+order.lsrk	43	1	w>best.weight	true	refused	2	if w>best.weight: best=here
+order.lsrk	43	1	w>best.weight	false	refused	3	if w>best.weight: best=here
+order.lsrk	43	1	>	>=	refused	7	if w>best.weight: best=here
+order.lsrk	45	1	j<=n	false	refused	5	while j<=n:
+order.lsrk	47	1	w>held.weight	false	refused	6	if w>held.weight: tree[j]=here
+order.lsrk	47	1	>	>=	refused	4	if w>held.weight: tree[j]=here
+order.lsrk	47	1	w>held.weight	true	refused	9	if w>held.weight: tree[j]=here
+order.lsrk	50	1	<	<=	refused	1	for i in 0..<places.len: keep[i]=0
+order.lsrk	52	1	current!=0	false	refused	3	while current!=0:
+order.lsrk	52	1	!=	==	refused	6	while current!=0:
+order.lsrk	60	1	>	>=	refused	7	if step>n-j: return n+1
+order.lsrk	60	1	step>n-j	true	refused	3	if step>n-j: return n+1
+order.lsrk	60	1	step>n-j	false	refused	5	if step>n-j: return n+1

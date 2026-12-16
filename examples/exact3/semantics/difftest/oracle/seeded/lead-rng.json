@@ -1,0 +1,72 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scripts_and_vectors": {
+      "check.sh": "a024ded288ef16e33794f5cbf95dd9b3bee3821b04558a0656e9dd63860c4d64",
+      "lead/rng.lsrk": "71da8bbd2edd3befef34483db5def66696c15e8f38f54839a671cc54a9e060bb",
+      "oracle/assemble.py": "09f6bdb2197562c9163d30aa759374e32e9dd9faf57f19f738d3ed4b21d5b18c",
+      "oracle/check.py": "eb6bef5f735a4652ec2520e6f0246a11eff378da928ae6e42d6f0a61e8d54123",
+      "oracle/replay.py": "3640ebfb7e4e1e55a5f34b5686d07766f964d9298eedc4bfc0c2ca79d47fb2ff",
+      "oracle/rng.tsv": "854dd21b6c051a528cc4ea3090e41f7c7738fd1540bd2416d45d811a34b107d7",
+      "oracle/rng_replay.lsrk": "a8f2e0eed6492c0c1d1ab16d0a35ec81d3704efe43777c40bb0b03e8d97ecfc7",
+      "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+      "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+      "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a"
+    },
+    "staged": {
+      "rng_test.lsrk": "e8f81fd4c50e7a768f3d300d6d93e5dd4f3c6b26b716b3a929a353a4477accca"
+    },
+    "faults": [
+      [
+        "0x9e3779b97f4a7c15",
+        "0x9e3779b97f4a7c16"
+      ],
+      [
+        "if n==0: return 0",
+        "if n==0: return dt_rng_next_u64(edit state:)"
+      ],
+      [
+        "+(middle>>32)",
+        "+0"
+      ],
+      [
+        "<num",
+        "<=num"
+      ],
+      [
+        "count))",
+        "count-1))"
+      ],
+      [
+        "lo)+%1",
+        "lo)+%2"
+      ],
+      [
+        "if r<weights",
+        "if r<=weights"
+      ],
+      [
+        "return weights.len-1",
+        "return 0"
+      ]
+    ]
+  },
+  "failures": [
+    "laser_test_dt_rng_0 status=0 result=2",
+    "laser_test_dt_rng_0 status=0 result=3",
+    "laser_test_dt_rng_0 status=0 result=4",
+    "laser_test_dt_rng_0 status=0 result=5",
+    "laser_test_dt_rng_0 status=0 result=6",
+    "laser_test_dt_rng_0 status=0 result=7",
+    "laser_test_dt_rng_0 status=0 result=8",
+    "laser_test_dt_rng_0 status=0 result=9"
+  ],
+  "sha256": "665536c1795131e6e9cc2d6b31f49c6a95cf9578ec0b13ea020f4a2fa8faaa26",
+  "launcher_update": {
+    "revision": "3fa04f96f6",
+    "previous_check_sha256": "1c5422ede2a2c74c83afabc94426c6d0a7d7c6ef0c7f36a23f78e654680450aa",
+    "previous_receipt_sha256": "d8fea35ae5232992c59168999888f6ad3b1fcf6022861ca7ccf52a2b5ae26a33",
+    "reason": "Only the separate build branch was added. The replay and fault commands are unchanged."
+  }
+}

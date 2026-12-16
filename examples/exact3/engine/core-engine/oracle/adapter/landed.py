@@ -49,7 +49,8 @@ def drawing(src, abi, package, install):
     link(abi, package, 'draw_deps', path, 'ce_draw_dep_')
     for name in owners.extras():
         path = owners.stage(abi / ('drawing_' + name), name, False)
-        link(abi, package, name, path, 'ce_drawing_' + name + '_', owners.owners.get(name))
+        module = 'drawing_ledger' if name == 'ledger' else name
+        link(abi, package, module, path, 'ce_drawing_' + name + '_', owners.owners.get(name))
     code = (src / 'drawing.rs').read_text()
     code = install.body(code, 'requires_draws', (install.here / 'select.rs').read_text(), '')
     code = code.replace('std::mem::take(&mut self.resources.ready)', 'self.resources.drain()')
@@ -64,6 +65,9 @@ def drawing(src, abi, package, install):
     (src / 'drawing.rs').write_text(flight.apply(code).replace('draw_k', 'ce_bindings'))
     for part in ('records', 'resources'):
         code = (install.here / (part + '.rs')).read_text().replace('draw_k', 'ce_bindings')
+        if part == 'resources':
+            assert 'use ce_bindings as k;' in code and 'k::ledger::' in code
+            code = code.replace('k::ledger::', 'k::drawing_ledger::')
         code = code.replace('draw_deps::', 'ce_bindings::draw_deps::')
         code = code.replace('env!("CE_DRAW_COLUMNS")', '"ce_draw_columns.rs"')
         code = code.replace('env!("CE_DRAW_TRANSPORT")', '"ce_draw_transport.rs"')
@@ -99,12 +103,6 @@ def main(package, abi):
     name = Path.cwd().name
     if name == 'data':
         install.install(package)
-        facts = src / 'data.rs'
-        code = facts.read_text()
-        start = code.index('        update(&mut next);', code.index('    pub fn update_host_facts('))
-        stop = code.index('\n    }', start)
-        transfer = Path(__file__).with_name('facts_update.rs').read_text().rstrip()
-        facts.write_text(code[:start] + transfer + code[stop:])
         state = src / 'state.rs'
         state.write_text(state.read_text().replace('!self.surface_messages.is_empty() as u64',
                                                    '(self.surface_messages.len() != 0) as u64'))
@@ -116,12 +114,29 @@ def main(package, abi):
         inspection(src, install)
         return
     if name == 'projection':
-        link(abi, package, 'sizes', Path('intrinsics.lsrk').resolve(), 'ce_sizes_', 'CeProjectionSizes')
-        install.install(src)
-        path = src / 'image_sizes.rs'
-        path.write_text(path.read_text().replace('ce_bindings::host::', 'ce_bindings::sizes::host::'))
+        # The routes installer owns VisitRows. Project directly from its
+        # active prefix instead of rebuilding a second routing cache.
+        from adapter.loans import epoch, integrated_owners
+        route = src / 'routing.rs'
+        code = route.read_text()
+        assert 'pub(super) struct VisitRows' in code
+        project = install.read('visit_output').replace('self.visits', 'self.rows.visits')
+        project = project.replace('self.pool', 'self.rows.text.as_bytes()')
+        project = project.replace('&self.lengths', '&self.rows.urls.iter().map(|s|s.count).collect::<Vec<_>>()')
+        route.write_text(code+'\n'+project)
+        # Keep projection's child page transfers. The publisher installs
+        # the encoder transaction below after the other source transforms.
+        publish = src / 'publish.rs'
+        original = publish.read_text()
+        epoch(src)
+        publish.write_text(original)
+        install.images(src)
+        install.publication(src)
+        install.structure(src)
+        integrated_owners(src)
         path = src / 'publication.rs'
-        code = path.read_text().replace('site.zip(held)', 'site.zip(held.as_deref())')
+        code = path.read_text().replace('entries.visits.is_empty()', 'entries.rows.is_empty()')
+        code = code.replace('site.zip(held)', 'site.zip(held.as_deref())')
         # LayoutOutput::pinned_bottom exists only on exact_native.
         code = code.replace('row.layout.is_some_and(|l| l.pinned_bottom()) as u32];', '0];')
         code = code.replace('{facts[13] = presentation.target as u32;}',
@@ -137,23 +152,55 @@ def main(package, abi):
         provider(abi, package, 'location', 'canonical', 'ce_route_location_')
         transforms = dict(covered=install.covered, routing=install.routing, dialogs=install.dialogs)
     elif name == 'input':
-        link(abi, package, 'holds', Path('holds.lsrk').resolve(), 'ce_holds_', 'CeInputHolds')
+        from link import linked
+        for module, owner, files in (
+                ('holds', 'CeInputHolds', ['input_records.lsrk', 'holds.lsrk']),
+                ('commands', 'CeInputCommands', ['command_store.lsrk']),
+                ('storage', 'CeInputStorage', ['storage.lsrk'])):
+            path = abi / (module + '.lsrk')
+            path.write_text(linked(files, True))
+            link(abi, package, module, path, 'ce_input_' + module + '_', owner)
         provider(abi, package, 'drop_payload', 'scene', 'ce_drop_payload_')
+        # Keep the existing state journal. The publication lifetime
+        # uses the input owner's storage session without a second TurnLog.
+        state = src / 'state.rs'
+        text = state.read_text()
+        field = '    pub(super) last: Option<publication::Projection>,'
+        assert text.count(field)==1
+        text = text.replace(field, field+'\n    input_view:Storage, input_handle:u32, input_generation:u32,')
+        text = text.replace('            last: None,', '            last: None,\n            input_view:Storage::default(),input_handle:0,input_generation:0,')
+        store = install.part('storage')
+        store = store[:store.index('pub(crate) struct TurnPool')] + store[store.index('impl<const SELECT:'):]
+        state.write_text(text+'\n'+store.replace('input_k::','ce_bindings::'))
+        for part in ('lib','clock_arm'):
+            path = src / (part+'.rs')
+            path.write_text(install.seams.receiver(path.read_text()))
         transforms = dict(input=install.inputs, host_commands=install.host, input_scroll=install.scroll,
                           reorder=install.reorder, submit=install.submit,
                           gesture_commit=lambda s: install.part('gesture') + '\n' + s[s.index('#[cfg(test)]'):])
     elif name == 'publish':
         owner = abi / 'behind.lsrk'
-        files = Path('join.list').read_text().splitlines()
-        source = '\n'.join(Path(f).read_text() for f in files[:files.index('publisher.lsrk') + 1])
-        owner.write_text(re.sub(r'^from .+ import .+\n', '', source, flags=re.M))
+        import run
+        source = run.source_code()
+        owner.write_text(source)
         link(abi, package, 'behind', owner, 'ce_behind_', 'CePublishQueue')
-        transforms = {k: (lambda s, k=k: install.patch(k, s)) for k in ('publisher', 'publish')}
+        view = abi / 'view.lsrk'
+        view.write_text(source.replace('@export_abi\n', ''))
+        link(abi, package, 'view', view, 'ce_view_', 'CePublishView')
+        transforms = {k: (lambda s, k=k: install.patch(k, s)) for k in ('state','publisher', 'publish')}
     else:
         raise ValueError(name)
     for module, transform in transforms.items():
         path = src / (module + '.rs')
         code = transform(path.read_text())
+        if module == 'publish':
+            code = code.replace('self.receiver.captured,','self.receiver.captured(),')
+            code = code.replace('self.view.last = Some(projection);',
+                                'self.view.promote_input::<DATA>(); self.view.last = Some(projection);')
+        if module in ('input', 'host_commands'):
+            # The publish bridge owns both command queues and their receipt.
+            code = code.replace('pending_host_commands.drain(', 'resolved_host_commands.take(')
+            code = code.replace('pending_host_commands.resolved(', 'resolved_host_commands.push(')
         if module == 'publisher':
             code = code.replace('k::host::', 'k::behind::host::')
         code = code.replace('routes_k::route', 'ce_bindings::route_packet')

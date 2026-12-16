@@ -43,3 +43,68 @@ fn generated_rosters() -> (usize,usize) {
     }
     (cases.len(),errors)
 }
+
+// Compose worker replies independently of the decoder. Cross every byte
+// with tuple position, escaping and truncation, including prior valid rows.
+fn composed_rosters() -> (usize, usize) {
+    let mut random = Random(0x6c61_7365_722d_6174);
+    let names = ["", "zero", "β", "𝒦", r#"\n\u0000\t"#, r#"\ud83c\udf52"#,
+                 "a very long name with spaces", r#"\"\\\/"#];
+    let counts = ["0", "1", "4294967296", "18446744073709551615", "42", "123"];
+    let values = ["null", "true", "false", "{}", "[[]]", "\"é\"", "-1", "-0",
+                  "1e-1", "0.2", "18446744073709551616", "1e999", "00", "0.", ""];
+    let gaps = [" ", "\r\n", "", "\t\n", "\n\n\n ", "\r"];
+    let mut errors = 0;
+    let mut total = 0;
+    let mut scratch = [0u8; 2048];
+    let mut pairs = [0u64; 48];
+    let mut dst = [0u8; 4096];
+    for i in 0..1_000_000 {
+        let gap = gaps[random.index(gaps.len())];
+        let mut raw = format!("{gap}[").into_bytes();
+        for _ in 0..random.index(4) {
+            raw.extend_from_slice(b"[\"first\",0],\n");
+        }
+        let name = names[random.index(names.len())];
+        let number = counts[random.index(counts.len())];
+        let bad = values[random.index(values.len())];
+        let pair = match random.index(8) {
+            0 => format!("[{bad},{number}]"),
+            1 => format!("[\"{name}\",{gap}{bad}]"),
+            2 => format!("[\"{name}\",{number},{gap}{bad}]"),
+            3 => bad.to_string(),
+            _ => format!("[{gap}\"{name}\"{gap},{gap}{number}{gap}]"),
+        };
+        raw.extend_from_slice(pair.as_bytes());
+        raw.extend_from_slice(b"]");
+        match random.index(8) {
+            0 => raw.truncate(random.index(raw.len()+1)),
+            1 => raw.insert(random.index(raw.len()+1), i as u8),
+            2 => { let at = random.index(raw.len()); raw[at] = i as u8; }
+            3 => raw.push(i as u8),
+            _ => {}
+        }
+        let result = serde_json::from_slice::<Vec<(String,usize)>>(&raw);
+        let count = k::at_selection_drawer_roster(&raw, &mut scratch, &mut pairs).unwrap();
+        if let Ok(ref rows) = result {
+            assert_eq!(count, rows.len() as i64, "case {i} {raw:?}");
+            let mut at = 0;
+            for ((name, arity), row) in rows.iter().zip(pairs.chunks_exact(3)) {
+                let next = at + name.len();
+                assert_eq!(row, &[at as u64, next as u64, *arity as u64], "case {i} {raw:?}");
+                assert_eq!(&scratch[at..next], name.as_bytes(), "case {i} {raw:?}");
+                at = next;
+            }
+        } else {
+            assert_eq!(count, -2, "case {i} {raw:?}");
+            errors += 1;
+        }
+        let expected = result.err().map(|e|format!("worker: {e}")).unwrap_or_default();
+        let n = k::at_selection_drawer_error(&raw, b"worker: ", &mut scratch, &mut dst).unwrap();
+        assert!(n >= 0 && &dst[..n as usize] == expected.as_bytes(),
+                "case {i} {raw:?}: expected {expected:?}, got {:?} ({n})",
+                String::from_utf8_lossy(&dst[..n.max(0) as usize]));
+        total += 1;
+    }
+    (total, errors)
+}

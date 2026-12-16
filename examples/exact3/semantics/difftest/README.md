@@ -92,7 +92,7 @@ and [study](research.md) for the initial group.
 | [Properties](properties/README.md) | Step fields, predicate actions and eligible frames | Formula evaluation, histories, syntax checks and printing |
 | [Semantics](semantics/README.md) | Arithmetic inputs, type edits, digest and Lean output grouping | AST edits, expected outputs, Lean process and cache |
 | [Compare](compare/README.md) | Shrinking, projections, verdicts, scheduler, corpus and gate | Compiler, observation and property providers, host operations and JSON reading |
-| [Validation](validation/README.md) | Expansion verdicts, bytecode hex and lowering categories | Plan preparation, module generation, comparison runs and reports |
+| [Validation](validation/README.md) | Expansion verdicts, bytecode hex and streaming lowering categories | Plan preparation, module generation, comparison runs and reports |
 | [Verification](verification/README.md) | Walk choices, sidecars, number display and receipt commands | Driver state, mapped compilation, proofs, identity and reports |
 | [Commands](commands/README.md) | Command routing, verify options, quick targets and rerun arguments | Other parsers, git, sorting, execution and diagnostics |
 
@@ -157,8 +157,17 @@ providers, thread primitives, OS handles and gate JSON decoding. See
 
 ## Reproduction
 
-Run from this directory after sourcing the port environment. Supply
-LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, K_PIN, EXACT3_PIN,
+Run from this directory after sourcing the port environment.
+For the fleet's joined build, use `./check.sh build`. It needs Python,
+LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and the native and Wasm build
+tools. It assembles the production files once and builds the native
+static library and wasm32 module with Lean. It runs no tests or Rust
+commands. Temporary output goes under CARGO_TARGET_DIR/dt/tmp when
+set, with LASER_CACHE_DIR/dt/tmp as the fallback. The build returns
+nonzero if either target fails and leaves the checkout unchanged.
+
+For the full comparison supply LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, K_PIN, EXACT3_PIN,
 CARGO_TARGET_DIR and RUST_TREE pointing to the pinned Exact3 tree.
 Use the pinned Rust toolchain, the populated offline registry, Python 3.9 or later,
 clang, wasm-ld, Node, Bun and the semantics project's Lean toolchain.
@@ -229,34 +238,27 @@ forwards other invocations to Bun. The dependent's missing-package test
 still exercises resolution and removal. No test source, fixture content,
 Lean answer or gate digest is changed.
 
-Sample additional faults from this directory. The results are in
-[mutations.tsv](oracle/mutations.tsv) and the explanations in
-[mutation-survivors.tsv](mutation-survivors.tsv). Each sample starts
-from a clean copy of this crate.
+The [original samples](oracle/mutations.tsv) and
+[survivor notes](mutation-survivors.tsv) record exploratory faults.
+The current check verifies [19 saved sweeps](oracle/seeded) against
+the assembled K, imported files, scripts, vectors and pins. Each
+failed test has a Wasm witness. A changed input triggers a fresh
+sweep. The separate [category sample](validation/research.md) runs
+the fixed Wasm stage before the full replay on surviving changes.
+
+For the coordinated freeze, rebuild the records once from this
+directory. Each file has at most 40 changes per sweep.
 
 ```bash
-export TMPDIR="$CARGO_TARGET_DIR/dt/tmp"
-mkdir -p "$TMPDIR"
-kmutate lead/rng.lsrk --root . --run './oracle/mutate.sh rng' --max 65
-for unit in state_path census mirror; do
-    kmutate "lead/$unit.lsrk" --root . --run "./oracle/mutate.sh $unit wasm" --max 40
-done
+DT_REFRESH_SWEEPS=1 ./check.sh k
 ```
 
-For the new shared modules use the module name with the focused check.
-For example, the following commands reproduce the two complete sweeps.
-
-```bash
-kmutate shared/strings.lsrk --root . --run 'python3 -B oracle/seams.py strings mutate' --max 200 --timeout 45
-kmutate generate/reads.lsrk --root . --run './generate/check.sh mutate' --max 500 --timeout 20
-```
-
-The ten groups have 3,334 K implementation lines. The shared modules
+The ten groups have 3,406 K implementation lines. The shared modules
 add 2,616 implementation lines, 2,249 K test lines and the unchanged
-292-line schema. The unchanged vendor sources total 8,566 K lines.
+292-line schema. The unchanged vendor sources total 8,572 K lines.
 Excluded root scaffolding includes 425 Rust adapter and control lines, another
-946 Rust lines under oracle, 1,658 Python, 270 K, 32 JavaScript
-and 32 shell lines.
+946 Rust lines under oracle, 2,029 Python, 270 K, 32 JavaScript
+and 38 shell lines.
 The Python scripts handle staging, oracle extraction, comparisons,
 publication checks and accounting. See the [generator](generate/README.md)
 for the read and navigation harnesses. Generated bindings and vector data are excluded.

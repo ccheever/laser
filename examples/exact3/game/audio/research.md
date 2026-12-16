@@ -71,7 +71,10 @@ recomputed once per segment rather than held in an Arc. The adapter
 translates command words, lends growable storage and materializes Rendered.
 K returns allocation requests before advancing the clock. Limits and work
 tests pass on the original global allocators. Explicit storage duplication
-and additional limits from u32 slice lengths remain experimental costs.
+remains an experimental cost. Since round 4, the wire and bank codecs take
+their input in windows and hold no length in a u32 (see
+[Round 4](#round-4-inputs-in-parts-on-compiler-3214567e)). The render
+still lends the whole bank data, so it refuses 4 GiB of names and samples.
 
 The observing test build recorded two differences after the assertion suite
 already passed. In heard.txt line 268 filter reads were 122 vs Rust 121,

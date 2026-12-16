@@ -1,4 +1,4 @@
-gc_paged_map_clone
+gc_pages_clone_loan
 gc_paged_map_depth
 gc_paged_map_first_key
 gc_paged_map_inject
@@ -8,7 +8,7 @@ gc_paged_map_new
 gc_paged_map_sorted_reader
 gc_pages_address
 gc_pages_allowed
-gc_pages_begin
+gc_pages_open_turn
 gc_pages_binding
 gc_pages_block_at
 gc_pages_block_sum
@@ -46,7 +46,7 @@ gc_pages_pruned
 gc_pages_range_plan
 gc_pages_rebind
 gc_pages_release
-gc_pages_resume
+gc_pages_next_turn
 gc_pages_same
 gc_pages_seek
 gc_pages_select

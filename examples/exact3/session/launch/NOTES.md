@@ -1,0 +1,49 @@
+# Joining launch
+
+Use sources.order and a single unchanged ../types.lsrk. The base
+providers are from snapshot 007. The renderer reads the committed
+vectors and has no Rust dependency. The startup and process epochs are
+separate. A request may consume only its exact matching completion.
+Private socket paths and response channels stay with the host adapter.
+
+## For the lead
+
+No layout change requested. The live integration still needs the
+resident, hosting and origin implementations in the group table.
+
+The current lead suite renderer enumerates groups explicitly.
+Add launch to the tuple that uses oracle/render.py in
+session/oracle/suite.py::cases. No new record layout is needed.
+
+Launch consumes SesRequest, SesCompletion, SesBegun, SesAppPlan, SesMsg
+and SesAsked directly. It has no import of the carrier group's private
+process selector. The operation codes in startup.lsrk are local to a
+frame. Session/epoch pairs in the Rust harness are local to an isolated
+synchronous stack. A shared host must allocate those IDs per live frame.
+
+The queue rows are private to launch. Sequence, relative monotone
+deadline, asked flag, occupied flag and both links live in K. The
+adapter retains the native tell and the typed condition or answer.
+Keep jobs' deadline in the inbox wake comparison. No concurrent
+admission is valid while either queue is being scanned.
+
+The stored Verifier and carrier launch closures are open to arbitrary
+Rust implementations. Provide a session-scoped registration with an
+operation, environment, consume or borrow mode and release action.
+SesVerifyCall describes a single invocation. It does not own an Arc
+or keep a FnOnce environment alive. Resident must expose take and
+release for typed Op, Answer, Until and Refused payloads, including
+checkpoint identity. Transport needs a lossless Request and Reply
+codec before launch can retire serde at the connection boundary.
+The attachment map now needs only a native UnixStream slot per live
+connection. A K cursor requests scene items without a flattened copy.
+
+SuitePlan uses the unchanged SesAppPlan as its published pair of
+references. Please provide a suite-lifetime registry for Plan and
+SourceMap with paired clone and release operations. The pair must
+survive individual sessions, including failed ones. The two references
+must be published together and retired only after the final suite loan.
+SesCompiled indexes mapped nodes for editing. Its schema alone cannot
+supply Contract compilation, diagnostics or the encoded Plan that
+inline Ibex consumes. Origin also needs to take a prepared collection
+once and report readiness through the owning session.

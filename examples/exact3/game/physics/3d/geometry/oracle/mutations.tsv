@@ -203,3 +203,13 @@ patch_reverse@patch	ax: w.a.x	ax: w.b.x
 patch_feature@patch	i: hit.i, j: hit.j	i: hit.j, j: hit.i
 patch_missing@patch	if best==row.count:	if true:
 patch_gap@patch	gap: p3_convex_depth(w: hit, n:)	gap: 0.0
+offset_zero@shape	pc_norm_zero(c.offset.x)	c.offset.x
+missing@dispatch	if not present: return 0	if false: return 0
+owner_motion@dispatch	if kind==2: return 3	if kind==1: return 3
+profile_capsule@dispatch	frame.half.y!=0.0	frame.half.y==0.0
+planar@dispatch:0	return false	return true
+cast_mesh@dispatch	not reference or kind!=2	not reference or kind==2
+finite_vertex@dispatch	)==0x7ff0000000000000	)!=0x7ff0000000000000
+visit_single@dispatch	if start==0:	if start!=0:
+visit_next@dispatch	visit.next=node+1	visit.next=node
+visit_order@dispatch	node:, j: 2	node:, j: 1

@@ -55,6 +55,14 @@ fn observe<G: Game>(tag: u32, name: &str, list: Option<&'static List>) {
         println!("refused {tag}");
         return;
     };
+    #[cfg(schema_closed)]
+    let (r, shape) = if std::env::var_os("DISCARD_BIND").is_some() {
+        let mut writer = exact_game_core::data::Writer::new();
+        G::Args::shape().encode(&mut writer);
+        (G::registration(), writer.as_bytes().to_vec())
+    } else {
+        (r, shape)
+    };
     #[cfg(not(schema_closed))]
     let (r, shape) = {
         let _ = (name, list);

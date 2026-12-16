@@ -64,6 +64,7 @@ def entries(root,work,tree,run,results,adapted):
             # The library forbids unsafe code. Put the virtual mapping only
             # in a standalone test crate and borrow its actual decoder.
             example=tree/'contract/cli/examples/publish_wide.rs'
+            example.parent.mkdir(exist_ok=True)
             decoder=original['surface']
             helpers=decoder[decoder.index('type Args ='):decoder.index('fn read(')]
             body=decoder[decoder.index('fn decode('):decoder.index('pub(super) fn arguments(')]
@@ -71,7 +72,7 @@ def entries(root,work,tree,run,results,adapted):
                 diagnostic=(root/'oracle/adapter/diagnostic.rs').read_text()
                 example.write_text((root/'oracle/adapter/wide.rs').read_text()+'\nmod publication { pub mod diagnostic {\n'+diagnostic+'\n}}\n'+helpers+body)
                 run(2,'wide_build',['cargo','rustc','--locked','--offline','-p','contract','--example','publish_wide','--',
-                    '--extern','cli_k='+str(work/'libcli_k.rlib'),'-L','native='+str(work),'-l','static=publisher','-l','static=seams'],tree)
+                    '--extern','cli_k='+str(work/'libcli_k.rlib'),'-L','native='+str(work),'-l','static=publisher','-l','static=seams','-l','static=store'],tree)
                 result=run(2,'wide_mapping',[Path(os.environ['CARGO_TARGET_DIR'])/'debug/examples/publish_wide'])
                 assert 'checked 4294967296 bytes' in result
                 results['rungs']['2'][-1]['output']=result.strip()
@@ -90,7 +91,7 @@ def entries(root,work,tree,run,results,adapted):
             assert proof['refused'] and proof['missed_entries']==['miss-'+reader] and proof['absent_entries']==[reader]
         seam_entry=dict(name='diagnostic_faults',command='PUBLISH_SEAM_FAULT=$fault <lib test> --exact publish_entry_observations',cwd='$WORK/tree/contract/cli',refused=[])
         results['rungs']['2'].append(seam_entry)
-        seam=(work/'seam_controls.rs').read_text()
+        seam=(work/'seam_controls.rs').read_text()+(work/'store_controls.rs').read_text()
         for fault in re.findall(r'Ok\("((?:omit|id)_cli_\w+)"\)',seam):
             with tempfile.TemporaryDirectory(dir=work) as tmp:
                 p=subprocess.run([binary,'--exact','publish_entry_observations'],cwd=tree/'contract/cli',
@@ -98,7 +99,7 @@ def entries(root,work,tree,run,results,adapted):
             (work/(fault+'.log')).write_text(p.stdout)
             assert p.returncode and 'assertion' in p.stdout and 'test publish_entry_observations ... FAILED' in p.stdout, fault
             seam_entry['refused'].append(fault)
-        assert seam_entry['refused']
+        assert len(set(seam_entry['refused']))==18
         entry=dict(name='skip_each_adapter',cwd='$WORK/tree/contract/cli',command='SKIP_ENTRY=$entry <lib test> --exact publish_entry_observations',refused=[])
         results['rungs']['2'].append(entry)
         for guards in faults.values():

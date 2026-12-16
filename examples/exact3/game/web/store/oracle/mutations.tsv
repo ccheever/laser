@@ -1,0 +1,14 @@
+file	line	class	was	became	result	seconds	source
+store.lsrk	5	1	completed==0	true	refused	30	if completed==0: return 3
+store.lsrk	5	1	completed==0	false	refused	30	if completed==0: return 3
+store.lsrk	5	1	==	!=	refused	35	if completed==0: return 3
+store.lsrk	5	3	3	4	refused	35	if completed==0: return 3
+store.lsrk	5	3	3	2	refused	33	if completed==0: return 3
+store.lsrk	5	3	0	1	refused	36	if completed==0: return 3
+store.lsrk	6	1	completed==1	false	refused	33	if completed==1: return 4
+store.lsrk	6	1	completed==1	true	refused	45	if completed==1: return 4
+store.lsrk	6	1	==	!=	refused	34	if completed==1: return 4
+store.lsrk	6	3	1	0	refused	33	if completed==1: return 4
+store.lsrk	6	3	4	5	refused	31	if completed==1: return 4
+store.lsrk	6	3	4	3	refused	38	if completed==1: return 4
+store.lsrk	6	3	1	2	refused	49	if completed==1: return 4

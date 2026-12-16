@@ -1,7 +1,7 @@
 @export_abi
 pub fn test_cl_design_rows_folded() -> bool:
   var ends: FixedArray[u32,8]=fixed_new()
-  var groups: FixedArray[u32,3]=fixed_new()
+  var groups: FixedArray[u32,6]=fixed_new()
   var meta: FixedArray[u32,6]=fixed_new()
   var ids: FixedArray[u32,6]=fixed_new()
   var edges: FixedArray[u32,4]=fixed_new()
@@ -10,8 +10,11 @@ pub fn test_cl_design_rows_folded() -> bool:
   var dst: FixedArray[u32,2]=fixed_new()
   for i in 0..<8: ends[i]=i+1
   groups[0]=3
-  groups[1]=4
-  groups[2]=6
+  groups[1]=3
+  groups[2]=4
+  groups[3]=4
+  groups[4]=5
+  groups[5]=6
   meta[2]=7
   meta[5]=8
   let text=b"abaxcbxc"
@@ -21,10 +24,10 @@ pub fn test_cl_design_rows_folded() -> bool:
     if cl_rows_folded(generation: 7,text:,ends: ends.as_slice(),roots: 1,groups: groups.as_slice(),stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice().take_mut(i),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_rows_folded(generation: 7,text:,ends: ends.as_slice(),roots: 1,groups: groups.as_slice(),stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice().take_mut(5),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_rows_folded(generation: 7,text:,ends: ends.as_slice(),roots: 1,groups: groups.as_slice(),stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice().take_mut(5),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  groups[1]=3
-  if cl_rows_folded(generation: 7,text: b"aba",ends: ends.as_slice().take(3),roots: 1,groups: groups.as_slice().take(2),stale: false,styles: b"",meta: meta.as_slice().take(0),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  groups[2]=3
+  if cl_rows_folded(generation: 7,text: b"aba",ends: ends.as_slice().take(3),roots: 1,groups: groups.as_slice().take(3),stale: false,styles: b"",meta: meta.as_slice().take(0),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_rows_folded(generation: 7,text:,ends: ends.as_slice(),roots: 1,groups: groups.as_slice(),stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  groups[1]=7
+  groups[2]=7
   if cl_rows_folded(generation: 7,text:,ends: ends.as_slice(),roots: 1,groups: groups.as_slice(),stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
   return cl_rows_folded(generation: 0,text: b"",ends: ends.as_slice().take(0),roots: 0,groups: groups.as_slice().take(0),stale: false,styles: b"",meta: meta.as_slice().take(0),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())==0
 
@@ -150,3 +153,24 @@ pub fn test_cl_design_rows_implicit_number() -> bool:
   if not cl_rows_reached(stale: false,fonts: false,computed: true,unbound: false,styles: b"",hit: b"",words: words.as_slice().take(0)): return false
   if cl_rows_reached(stale: true,fonts: true,computed: true,unbound: true,styles: b"",hit: b"",words: words.as_slice().take(0)): return false
   return not cl_rows_reached(stale: false,fonts: false,computed: false,unbound: false,styles: b"",hit: b"",words: words.as_slice().take(0))
+
+// Validate postorder even for rows outside the selected root's subtree.
+@export_abi
+pub fn test_cl_design_rows_leaf_forward() -> bool:
+  var c: FixedArray[u64,1]=fixed_new()
+  var names: FixedArray[u32,1]=fixed_new()
+  var empty: FixedArray[u32,1]=fixed_new()
+  var input: FixedArray[u32,12]=fixed_new()
+  var nodes: FixedArray[u32,12]=fixed_new()
+  var work: FixedArray[u32,15]=fixed_new()
+  var leaves: FixedArray[u32,1]=fixed_new()
+  input[4]=1
+  input[9]=2
+  for i in 0..<4:
+    input[6]=i&1
+    input[7]=i>>1
+    let n=cl_rows_leaf_order(cells: c.as_slice().take(0),ends: empty.as_slice().take(0),input: input.as_slice(),edit names: names.as_mut_slice(),edit nodes: nodes.as_mut_slice(),edit work: work.as_mut_slice(),edit leaves: leaves.as_mut_slice())
+    if i==0:
+      if n!=4294967297 or leaves[0]!=2: return false
+    else if n!=18446744073709551615: return false
+  return true

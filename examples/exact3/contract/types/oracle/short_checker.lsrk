@@ -1,0 +1,9 @@
+from "checker.lsrk" import ct_checker_begin, ct_checker_next
+
+pub fn test_ct_short_checker_start() -> bool:
+	var s: FixedArray[u32,2]=fixed_new()
+	return ct_checker_begin(edit state: s.as_mut_slice(),api: 0,mapped: 0,components: 1)==0
+
+pub fn test_ct_short_checker_reply() -> bool:
+	var s: FixedArray[u32,2]=fixed_new()
+	return ct_checker_next(edit state: s.as_mut_slice(),operation: 1,reply: 0)==0

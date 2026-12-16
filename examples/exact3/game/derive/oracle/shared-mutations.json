@@ -1,0 +1,74 @@
+{
+  "groups": [
+    {
+      "initial": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "command": "./check.sh shared-sweep",
+        "source": {
+          "shared/gdr_construct.lsrk": "e14365df682af14785b77f20dec97af2284ba9d1a540b046243cc97ef3fd37ee"
+        },
+        "modules": "bf2399962fa8bb40ce46245ac9ced730542fcd7ae1ba408755b1d569a5b0c661",
+        "vendor": "cec20040ce5e718ad52e2681c5c0c8557fe304a0d1cc30dd221d1ab0c79c85e8",
+        "vectors": "e8fb4e95cc00f17db86d2ec69e20b3cf1d9316d3074165451e8d28af0bb8b31b",
+        "tests": "971203b714fbb334f3539d7d8231a898e0ba11e87e4056934c72a2907635ae04",
+        "shared": "4c2a9be3e0c39c3a1576fabad464c726dbb0c841d784bc87676b0d77e0011715",
+        "sha256": "eed420efda8c1306a3ec25f81205fd150bdc65306990774b762177fd82994451"
+      },
+      "initial_results": {
+        "refused": 37,
+        "SURVIVED": 3
+      },
+      "recheck": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "command": "./check.sh shared-sweep",
+        "source": {
+          "shared/gdr_construct.lsrk": "e14365df682af14785b77f20dec97af2284ba9d1a540b046243cc97ef3fd37ee"
+        },
+        "modules": "bf2399962fa8bb40ce46245ac9ced730542fcd7ae1ba408755b1d569a5b0c661",
+        "vendor": "cec20040ce5e718ad52e2681c5c0c8557fe304a0d1cc30dd221d1ab0c79c85e8",
+        "vectors": "e8fb4e95cc00f17db86d2ec69e20b3cf1d9316d3074165451e8d28af0bb8b31b",
+        "tests": "83f37929656565bdf58bd0ff69ba43248bbf8e811a9cb8a5196be79bb86caa6d",
+        "shared": "443078c2f50d9757e542eebfbbefc3b0c5b61bdf0d01e87629e1fa89b618d64e",
+        "sha256": "8a527bf600cf599170ea2fb77b6f6ee748c1908adf6518643a7a606bfdbc9c5d"
+      },
+      "recheck_observations": 4
+    },
+    {
+      "initial": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "command": "./check.sh shared-sweep core",
+        "source": {
+          "shared/gdr_core.lsrk": "ebe73278e9a04e3e19c7cd22711b64ba8739622736ddc3059049141f54a598d1"
+        },
+        "modules": "bf2399962fa8bb40ce46245ac9ced730542fcd7ae1ba408755b1d569a5b0c661",
+        "vendor": "cec20040ce5e718ad52e2681c5c0c8557fe304a0d1cc30dd221d1ab0c79c85e8",
+        "vectors": "e8fb4e95cc00f17db86d2ec69e20b3cf1d9316d3074165451e8d28af0bb8b31b",
+        "tests": "83f37929656565bdf58bd0ff69ba43248bbf8e811a9cb8a5196be79bb86caa6d",
+        "shared": "4c2a9be3e0c39c3a1576fabad464c726dbb0c841d784bc87676b0d77e0011715",
+        "sha256": "68a734f1912881e696f1cbc2a076018568e1da750800cf3efba2a5e8a5ca30f8"
+      },
+      "initial_results": {
+        "refused": 39,
+        "SURVIVED": 1
+      },
+      "recheck": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "command": "./check.sh shared-sweep core",
+        "source": {
+          "shared/gdr_core.lsrk": "ebe73278e9a04e3e19c7cd22711b64ba8739622736ddc3059049141f54a598d1"
+        },
+        "modules": "bf2399962fa8bb40ce46245ac9ced730542fcd7ae1ba408755b1d569a5b0c661",
+        "vendor": "cec20040ce5e718ad52e2681c5c0c8557fe304a0d1cc30dd221d1ab0c79c85e8",
+        "vectors": "e8fb4e95cc00f17db86d2ec69e20b3cf1d9316d3074165451e8d28af0bb8b31b",
+        "tests": "83f37929656565bdf58bd0ff69ba43248bbf8e811a9cb8a5196be79bb86caa6d",
+        "shared": "443078c2f50d9757e542eebfbbefc3b0c5b61bdf0d01e87629e1fa89b618d64e",
+        "sha256": "1950db67c65f1a7f6617477706cbd75bc46bcaefd0dd985c280e8aa28d04b600"
+      },
+      "recheck_observations": 1
+    }
+  ],
+  "results": {
+    "shared-mutations.tsv": "d9fe93b1f20eeb94b7dc20d848b65572404c5fbb875b6c89bfaad8fd3a405ad6",
+    "shared-rechecked.tsv": "67e0b4faeda46249c8e7424fb3f5e0b5a3d390286025ee2016eb3f68dccddee5"
+  }
+}

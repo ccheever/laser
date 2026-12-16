@@ -85,7 +85,11 @@ answer_replay=loans.join("",[answers,answer_tests])
 # unrelated private child-list constructor in the disposable flat join.
 code=code.replace("la_child_empty(", "la_txn_placed_empty(")
 consumers=[API/"jobs"/f for f in (API/"jobs/CONSUMERS").read_text().split()]
-code=loans.join(code,[API/"tree/session.lsrk",API/"tree/provider.lsrk",*consumers])
+code=loans.qualify_walkers(code)
+services=Path("live/SHARED").read_text().split()
+shared=[API/"shared"/(name+".lsrk") for name in services]
+fixtures=[API/"shared"/(name+"_tests.lsrk") for name in [*services,"calculations"]]
+code=loans.join(code,[API/"tree/session.lsrk",API/"tree/provider.lsrk",API/"tree/journal.lsrk",*consumers,*shared])
 test_code=loans.join(code,[p for p in owners if p!=answers])
 code=loans.join(code,owners)
 from root_cases import root_cases
@@ -94,7 +98,12 @@ test_sources=["repro/live_session.lsrk","oracle/control.lsrk","oracle/publicatio
 vectors_k="\n".join([joined(test_sources),turns(),root_cases(),products.replay()])
 test_replay=loans.join(test_code+"\n"+vectors_k,[p for p in owner_tests if p!=answer_tests])
 replay=code+"\n"+vectors_k
-replay=loans.join(replay,owner_tests)
+replay=loans.join(replay,owner_tests+fixtures)
+test_replay=loans.join(test_replay,fixtures)
+# The lead's journal test imports capture directly. Here the
+# transaction captures the enclosing field set instead.
+test_replay=test_replay.replace(", la_style_capture,",",")
+replay=replay.replace(", la_style_capture,",",")
 modules=loans.stage(work,API/"shared",replay)
 from audit_source import inspect_sources
 inspection=inspect_sources([*Path("SOURCES").read_text().split(),*test_sources],replay,work,API,owners+owner_tests)
@@ -216,7 +225,7 @@ e["rung2"]["targeted"]=[
     reject(test_code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
     reject(test_code+"\n"+style_cases,"seed_style","if property!=0: return property","if false: return property")]
 suites,adapted=integrate()
-e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects, dirty ranges, accepted-root and ancestor-count tables, link transfers and isolated answer delivery. The tree session holds shared field and removal tickets. K restores fields, moves child batches, takes the freed slot and retires holds. Rust retains typed provider views, solver callbacks, cache writes, parent reattachment, ancestor walks and async validation orchestration. The standalone validation cursor is replay-only."}
+e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects, dirty ranges, accepted-root and ancestor-count tables, link transfers and isolated answer delivery. The tree session holds shared field and removal tickets. K restores fields, moves child batches, takes the freed slot and retires holds. Rust retains typed provider views, solver callbacks, cache writes, parent reattachment, bitmap and refusal walks and async validation orchestration. The live adapter uses shared calculations, numeric chunk rows, journal tickets, dependency and keyword walks, held answer and root transfers, mark retirement and checkpoint windows. The standalone validation cursor is replay-only."}
 status=audit.wait()
 if not (work/"mutation.json").is_file(): raise RuntimeError(f"mutation audit exited {status} without a report")
 mutations=json.loads((work/"mutation.json").read_text())

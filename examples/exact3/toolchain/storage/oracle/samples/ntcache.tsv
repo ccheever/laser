@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+storage/ntcache.lsrk	4	1	==	!=	refused	1	return c==47 or c==92
+storage/ntcache.lsrk	9	1	>	>=	refused	1	while p>root:
+storage/ntcache.lsrk	9	1	p>root	false	refused	1	while p>root:
+storage/ntcache.lsrk	10	1	xtc_nt_separator(path[p-1])	false	refused	1	if xtc_nt_separator(path[p-1]):
+storage/ntcache.lsrk	10	1	xtc_nt_separator(path[p-1])	true	refused	1	if xtc_nt_separator(path[p-1]):
+storage/ntcache.lsrk	13	1	==	!=	refused	1	if p>root+1 and path[p-1]==46 and xtc_nt_separator(path[p-2]):
+storage/ntcache.lsrk	13	1	and	or	refused	1	if p>root+1 and path[p-1]==46 and xtc_nt_separator(path[p-2]):
+storage/ntcache.lsrk	13	1	>	>=	refused	1	if p>root+1 and path[p-1]==46 and xtc_nt_separator(path[p-2]):
+storage/ntcache.lsrk	13	1	p>root+1 and path[p-1]==46 and xtc_nt_separator(path[p-2])	false	refused	1	if p>root+1 and path[p-1]==46 and xtc_nt_separator(path[p-2]):
+storage/ntcache.lsrk	13	1	and	or	refused	1	if p>root+1 and path[p-1]==46 and xtc_nt_separator(path[p-2]):
+storage/ntcache.lsrk	23	1	root>=path.len or span.len!=3	true	refused	1	if root>=path.len or span.len!=3: return false
+storage/ntcache.lsrk	23	1	!=	==	refused	1	if root>=path.len or span.len!=3: return false
+storage/ntcache.lsrk	23	1	>=	>	SURVIVED	7	if root>=path.len or span.len!=3: return false
+storage/ntcache.lsrk	23	1	or	and	refused	1	if root>=path.len or span.len!=3: return false
+storage/ntcache.lsrk	23	1	root>=path.len or span.len!=3	false	refused	1	if root>=path.len or span.len!=3: return false
+storage/ntcache.lsrk	26	1	start>root and not xtc_nt_separator(path[start-1])	false	refused	1	while start>root and not xtc_nt_separator(path[start-1]): start-=1
+storage/ntcache.lsrk	26	1	and	or	refused	1	while start>root and not xtc_nt_separator(path[start-1]): start-=1
+storage/ntcache.lsrk	26	1	not	(removed)	refused	1	while start>root and not xtc_nt_separator(path[start-1]): start-=1
+storage/ntcache.lsrk	28	1	and	or	refused	1	if n==0 or (n==1 and path[start]==46) or (n==2 and path.eq_at(start,b"..")): return false
+storage/ntcache.lsrk	28	1	==	!=	refused	1	if n==0 or (n==1 and path[start]==46) or (n==2 and path.eq_at(start,b"..")): return false
+storage/ntcache.lsrk	28	1	n==0 or (n==1 and path[start]==46) or (n==2 and path.eq_at(start,b".."))	false	refused	1	if n==0 or (n==1 and path[start]==46) or (n==2 and path.eq_at(start,b"..")): return false
+storage/ntcache.lsrk	28	1	and	or	refused	1	if n==0 or (n==1 and path[start]==46) or (n==2 and path.eq_at(start,b"..")): return false
+storage/ntcache.lsrk	28	1	==	!=	refused	1	if n==0 or (n==1 and path[start]==46) or (n==2 and path.eq_at(start,b"..")): return false
+storage/ntcache.lsrk	28	1	false	true	refused	1	if n==0 or (n==1 and path[start]==46) or (n==2 and path.eq_at(start,b"..")): return false
+storage/ntcache.lsrk	32	1	true	false	refused	1	return true
+storage/ntcache.lsrk	40	1	and	or	refused	1	if prefix.len==0 and leaf.len==14 and leaf.eq_at(0,b".complete.json"): return 0
+storage/ntcache.lsrk	40	1	prefix.len==0 and leaf.len==14 and leaf.eq_at(0,b".complete.json")	false	refused	1	if prefix.len==0 and leaf.len==14 and leaf.eq_at(0,b".complete.json"): return 0
+storage/ntcache.lsrk	41	1	>	>=	refused	1	if prefix.len>name.len or leaf.len>name.len-prefix.len: return 5
+storage/ntcache.lsrk	41	1	prefix.len>name.len or leaf.len>name.len-prefix.len	true	refused	1	if prefix.len>name.len or leaf.len>name.len-prefix.len: return 5
+storage/ntcache.lsrk	41	1	or	and	refused	1	if prefix.len>name.len or leaf.len>name.len-prefix.len: return 5
+storage/ntcache.lsrk	41	1	>	>=	refused	1	if prefix.len>name.len or leaf.len>name.len-prefix.len: return 5
+storage/ntcache.lsrk	43	1	and	or	refused	1	if observed and directory and n==name.len: return 5
+storage/ntcache.lsrk	43	1	==	!=	refused	1	if observed and directory and n==name.len: return 5
+storage/ntcache.lsrk	43	1	observed and directory and n==name.len	true	refused	1	if observed and directory and n==name.len: return 5
+storage/ntcache.lsrk	43	1	observed and directory and n==name.len	false	refused	1	if observed and directory and n==name.len: return 5
+storage/ntcache.lsrk	44	1	<	<=	refused	0	for i in 0..<prefix.len: name[i]=prefix[i]
+storage/ntcache.lsrk	46	1	not	(removed)	refused	1	if not observed: return 1
+storage/ntcache.lsrk	47	1	directory	false	refused	1	if directory:
+storage/ntcache.lsrk	50	1	regular	false	refused	1	if regular: return 3
+storage/ntcache.lsrk	50	1	regular	true	refused	1	if regular: return 3

@@ -61,3 +61,13 @@ fn gdur_code_index(status: u32) -> u32:
 	var dst: FixedArray[u8, 5]=fixed_new()
 	if gdur_code(edit dst: dst.as_mut_slice(), status:)!=5: return 4
 	return as_u32(dst.at(4))-48
+
+// A borrowed Debug view. The caller lends only the occupied prefix.
+@export_abi
+fn gdur_inspect(data: Slice[u8], pos: u32, edit fields: Slice[u32]) -> bool:
+	if pos==data.len: return false
+	let r=gdur_entry(data:, pos:)
+	fields[0]=r.key
+	fields[1]=r.value
+	fields[2]=r.next
+	return true

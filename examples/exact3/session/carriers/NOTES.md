@@ -15,19 +15,21 @@ When the channel receives that erased value, it registers a supplied
 factory or refusal in slot one. A direct K caller can pass the completed
 SesCarrying to ses_carrier_factory and preserve the executable tag.
 
-The remaining open rows in SEAMS.tsv need an AppStartup operation and
-a one-shot ModuleFactory handle that transfers a ModuleAsk and retains
-a ModuleNotice through worker shutdown. Please publish registration,
-consumption, delivery and release operations with the worker generation.
-CarrierStarts needs a shareable optional observer handle, with clone,
-increment on successful process start only, read and last release.
-Engine replies are still opaque. The channel needs the engine's owned
-reply representation to replace its host payload pool.
+The five additional shared interfaces are in use. Mark AppStartup,
+ModuleFactory, ModuleAsk, ModuleNotice and CarrierStarts adopted for
+session/src/carried.rs. K consumes the startup with its verifier and
+owns the factory result, mutable submission, inbox payload handle and
+observer count. Keep the existing shared layouts. SesNotice.payload
+still needs an owned engine Reply pool for the body, including the
+Called success bytes or CallFailure kind and message and any durable
+completion. Please identify the engine provider and publish a release
+operation for a cancelled or reset reply. The adapter currently holds
+Heard at the K-selected offset and drops it on release.
 
 ## Joined build
 
 The implementation, check and evidence are now present. The first
-provider is vendor/base/text.lsrk, byte-identical to 006. From the
+provider is vendor/base/text.lsrk, byte-identical to 007. From the
 carriers directory, call runpy.run_path("oracle/render.py")["replay"]()
 to append the three-arm tests to the joined program. Use
 --pilot-fuel 200000000 for the two repeated-answer streams. The
@@ -46,7 +48,7 @@ The unfiltered package runner uses copies of checks/oracle/counts.py
 and checks/oracle/adapter/browser.py at 7ed7c602a. Filtered child
 summaries are separate from package totals. The ignored Caltrain and
 hourly invocations have their own counts. The linked library uses the
-test-only hook. The portable suite retains all 23 skipped-call probes.
+test-only hook. The portable suite retains 43 skipped-call probes and 43 answer replacements.
 
 ## Retained rows
 
@@ -78,3 +80,13 @@ parser could not reconcile every FAILED line with a test name. The
 revised counter uses the failure list immediately preceding each
 summary. It checks the name count against the failed total separately
 for parent targets and filtered children.
+
+The eight-group library built on both targets. The integration update
+at aa4e82d684 registers transport. The expanded join now fails at
+origin/policy.lsrk calling ses_under_root(root:, dir: path) against
+transport/directories.lsrk. The latter takes edit scan, root, dir,
+root_end, dir_end and available and returns a status code. Please
+coordinate the full-window call with the origin and transport writers.
+After 46 shared tests pass, k-only stops at "selection has no joined
+vector renderer". Register selection/oracle/render.py replay() in
+oracle/suite.py cases() and check the later groups in GROUPS.tsv too.

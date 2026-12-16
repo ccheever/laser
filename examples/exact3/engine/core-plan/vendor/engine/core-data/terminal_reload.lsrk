@@ -24,9 +24,9 @@ pub fn cd_drain_live_tickets(terminal: bool, live: Slice[u64], edit dst: Slice[u
 	return live.len
 
 @export_abi
-pub fn cd_queued_work_count(terminal: bool, calls, http: u32) -> u64:
+pub fn cd_queued_work_count(terminal: bool, calls, http: u64) -> u64:
 	if not terminal: return 0
-	return as_u64(calls)+as_u64(http)
+	return calls+http
 
 @export_abi
 pub fn cd_reload_flags(source: Slice[u8], family, closed, active, asked: bool) -> u32:

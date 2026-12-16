@@ -1,25 +1,31 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     "python3 ../../base/refresh.py vendor/base",
     "cargo test --offline --locked -p exact-static-web --lib web_records_harvest",
-    "$LASER test $TMPDIR/records.lsrk --json",
+    "$LASER test $TMPDIR/records.lsrk --native-timeout-ms 90000 --json",
     "$LASER build $TMPDIR/records.lsrk --release --lean --target=wasm32 -o $TMPDIR/records.wasm --json",
     "node oracle/wasm.js $TMPDIR/records.wasm",
-    "$LASER test $TMPDIR/broken.lsrk --json",
+    "$LASER test $TMPDIR/broken.lsrk --native-timeout-ms 90000 --json",
     "python3 -B oracle/seeds.py audit",
     "$LASER build $TMPDIR/records.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/librecords.a --json",
     "$LASER build $TMPDIR/rebuild/records.lsrk --release --lean --emit-abi $TMPDIR/rebuild/abi --static-lib $TMPDIR/rebuild/librecords.a --json",
     "rustc --version",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-sdui-server -- --test-threads=2",
     "rustc --edition=2021 $TMPDIR/abi/catalog.rs -L $TMPDIR -lstatic=records -o $TMPDIR/abi/catalog",
     "$TMPDIR/abi/catalog",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_live -- --test-threads=2",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_live_diag -- --test-threads=2",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_live_diag -- --test-threads=2",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_live_diag -- --test-threads=2",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_live_diag -- --test-threads=2",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_live_diag -- --test-threads=2",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_answer_ -- --test-threads=2",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_answer_ -- --test-threads=2",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_large_refusal -- --test-threads=2",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib provenance::tests:: -- --test-threads=2 --include-ignored",
     "python3 $GROUP/oracle/offline.py cargo run --offline --locked -p exact-static-web --example web_records_diff",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web -- --test-threads=2",
@@ -40,12 +46,16 @@
     "$TMPDIR/negative web_records_compiler_file",
     "$TMPDIR/negative web_records_compiler_refusal",
     "$TMPDIR/negative web_records_step",
+    "$TMPDIR/negative web_records_filename",
+    "$TMPDIR/negative web_records_inline",
+    "$TMPDIR/negative web_records_ceiling",
     "$TMPDIR/negative web_records_input_error",
     "$TMPDIR/negative web_records_inputs",
     "$TMPDIR/negative web_records_path",
     "$TMPDIR/negative web_records_consulted",
     "$TMPDIR/negative web_records_path_end",
     "$TMPDIR/negative web_records_key",
+    "$TMPDIR/negative web_records_plan",
     "$TMPDIR/negative web_why",
     "$TMPDIR/negative web_records_location",
     "$TMPDIR/negative web_records_lines",
@@ -59,11 +69,12 @@
     "$TMPDIR/negative web_records_source",
     "$TMPDIR/negative web_records_source_message",
     "$TMPDIR/negative web_records_stage",
+    "$TMPDIR/negative web_records_table",
     "python3 ../../base/refresh.py vendor/base",
-    "$LASER test $TMPDIR/records.lsrk --json",
+    "$LASER test $TMPDIR/records.lsrk --native-timeout-ms 90000 --json",
     "$LASER build $TMPDIR/records.lsrk --release --lean --target=wasm32 -o $TMPDIR/records.wasm --json",
     "node oracle/wasm.js $TMPDIR/records.wasm",
-    "$LASER test $TMPDIR/broken.lsrk --json",
+    "$LASER test $TMPDIR/broken.lsrk --native-timeout-ms 90000 --json",
     "python3 -B oracle/seeds.py audit",
     "$LASER build $TMPDIR/records.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/librecords.a --json",
     "$LASER build $TMPDIR/rebuild/records.lsrk --release --lean --emit-abi $TMPDIR/rebuild/abi --static-lib $TMPDIR/rebuild/librecords.a --json",
@@ -84,12 +95,16 @@
     "$TMPDIR/negative web_records_compiler_file",
     "$TMPDIR/negative web_records_compiler_refusal",
     "$TMPDIR/negative web_records_step",
+    "$TMPDIR/negative web_records_filename",
+    "$TMPDIR/negative web_records_inline",
+    "$TMPDIR/negative web_records_ceiling",
     "$TMPDIR/negative web_records_input_error",
     "$TMPDIR/negative web_records_inputs",
     "$TMPDIR/negative web_records_path",
     "$TMPDIR/negative web_records_consulted",
     "$TMPDIR/negative web_records_path_end",
     "$TMPDIR/negative web_records_key",
+    "$TMPDIR/negative web_records_plan",
     "$TMPDIR/negative web_why",
     "$TMPDIR/negative web_records_location",
     "$TMPDIR/negative web_records_lines",
@@ -102,24 +117,48 @@
     "$TMPDIR/negative web_records_sites",
     "$TMPDIR/negative web_records_source",
     "$TMPDIR/negative web_records_source_message",
-    "$TMPDIR/negative web_records_stage"
+    "$TMPDIR/negative web_records_stage",
+    "$TMPDIR/negative web_records_table",
+    "./check.sh compare"
   ],
   "native": {
-    "ir_hash": "07bf18740fede81cc7def9cb586032f9d08b2f2fb53cb7380f9770d168fba66e",
+    "modules": 3,
     "verification_mode": "lean4",
-    "lean_approved": 757,
-    "lean_total": 1486,
+    "lean_approved": 1031,
+    "lean_total": 1964,
     "ok": true,
-    "residual": 729,
-    "joined_sha256": "c3485d0aacfad9d6cf0dcbfba1b61ecdb12b47cd9d3a88a0bba1a29e111fc06b",
+    "residual": 933,
+    "joined_sha256": "67408faddbbf9f608a103c8ec4d53837f66739ff7c74164199b12b7dec759b7f",
     "types_sha256": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-    "rebuilt_ir_hash": "07bf18740fede81cc7def9cb586032f9d08b2f2fb53cb7380f9770d168fba66e"
+    "shared_sha256": {
+      "plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b"
+    },
+    "module_ir": {
+      "records.lsrk": "22aeb06d428d42bc0117fa8c5dc4af8d1a8d0dc7083de4858df8edacccad33c0",
+      "plan_view.lsrk": "3be5beef6c8d4942dde6b6f16daa5244b82b0c0e3b76d3e85bc4ad27b08ab2ae",
+      "file_map.lsrk": "0739a3fd89bea25d8f4fb64fcef81e90151a1f5b167150d8643880491d12000f"
+    },
+    "ir_hash": "22aeb06d428d42bc0117fa8c5dc4af8d1a8d0dc7083de4858df8edacccad33c0",
+    "rebuilt_ir_hash": "22aeb06d428d42bc0117fa8c5dc4af8d1a8d0dc7083de4858df8edacccad33c0"
   },
   "audit_faults": [
+    {
+      "before": "s.len>dst.len-w.at",
+      "after": "s.len>=dst.len-w.at",
+      "test": "test_web_records_diagnostic_capacity",
+      "path": "mutant.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_records_diagnostic_capacity 0 0",
+      "native-asan-ubsan": "test_web_records_diagnostic_capacity 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
     {
       "before": "file.tail(begin).take(limit-begin)",
       "after": "file.tail(begin)",
       "test": "test_web_records_compiler_edge_53",
+      "path": "mutant.lsrk",
       "pilot": "Ok(0)",
       "native-o3": "test_web_records_compiler_edge_53 0 0",
       "native-asan-ubsan": "test_web_records_compiler_edge_53 0 0",
@@ -130,6 +169,7 @@
       "before": "found=read_ok and dg_utf(bytes)",
       "after": "found=read_ok",
       "test": "test_web_records_compiler_edge_67",
+      "path": "mutant.lsrk",
       "pilot": "Ok(0)",
       "native-o3": "test_web_records_compiler_edge_67 0 0",
       "native-asan-ubsan": "test_web_records_compiler_edge_67 0 0",
@@ -140,6 +180,7 @@
       "before": "s[i]==46 and (i+1==s.len or s[i+1]==47)",
       "after": "s[i]==46 and s[i+1]==47",
       "test": "test_web_records_path_97",
+      "path": "mutant.lsrk",
       "pilot": "Err(\"Trap(Bounds { detail: \\\"bytes.at(9) out of bounds (len=9)\\\" })\")",
       "native-o3": "test_web_records_path_97 1 0",
       "native-asan-ubsan": "test_web_records_path_97 1 0",
@@ -150,6 +191,7 @@
       "before": "as_u64(p)+as_u64(web_records_zero_based(col))",
       "after": "as_u64(p+web_records_zero_based(col))",
       "test": "test_web_records_compiler_edge_70",
+      "path": "mutant.lsrk",
       "pilot": "Err(\"Trap(Overflow { detail: \\\"integer overflow: 4294967297 outside Scalar(U32) [0, 4294967295]\\\" })\")",
       "native-o3": "test_web_records_compiler_edge_70 2 0",
       "native-asan-ubsan": "test_web_records_compiler_edge_70 2 0",
@@ -160,6 +202,7 @@
       "before": "ae-a!=pe-p",
       "after": "ae-a<pe-p",
       "test": "test_web_records_path_102",
+      "path": "mutant.lsrk",
       "pilot": "Err(\"Trap(Bounds { detail: \\\"slice.take(3) out of bounds (len=2)\\\" })\")",
       "native-o3": "test_web_records_path_102 1 0",
       "native-asan-ubsan": "test_web_records_path_102 1 0",
@@ -173,17 +216,17 @@
     "module": "records",
     "opt": "-O3",
     "verification_mode": "lean4",
-    "checks_elided": 1654,
-    "checks_emitted": 603,
-    "wasm_bytes": 352647,
-    "elapsed_ms": 7204.389,
-    "lean_approved": 2690,
-    "lean_total": 3588,
-    "passed": 306
+    "checks_elided": 2381,
+    "checks_emitted": 810,
+    "wasm_bytes": 427013,
+    "elapsed_ms": 8661.086,
+    "lean_approved": 3656,
+    "lean_total": 4802,
+    "passed": 385
   },
   "replay": {
     "ok": true,
-    "passed": 306,
+    "passed": 385,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -193,7 +236,1560 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 15731.891
+    "elapsed_ms": 23710.011,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "records.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_web_records_table_derive",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_195",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_210",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_211",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_213",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_216",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_217",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_224",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_225",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_226",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_227",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_229",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_234",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_235",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_236",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_invalid_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_bounds",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_limits",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_bad_index",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_bad_inputs",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_bad_inputs_pool",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_components",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_bounds_receipt",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_bounds_selection",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_bounds_error",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_reader_guards",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_reader_guards_status",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_needles",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_effects",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_effects_sequence",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_effects_cancel",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_leaves",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_effects_consumed",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_sources",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_leaves_multibyte",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_sequences",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_prior",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fields_write",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_failures",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_reader_guards_list_eof",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_preflight",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_diagnostic_capacity",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_fixture_guards",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_reader_guards_duplicate",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_table_bounds",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_plan_bounds",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inputs_shared",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inputs_prior",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_stage_bounds",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_bounds_selection_fields",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_bounds_directory",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_sequence",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_provenance_null",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_key_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_lines_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_lines_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_lines_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_lines_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_diagnostic_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_diagnostic_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_diagnostic_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_diagnostic_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_diagnostic_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_diagnostic_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_diagnostic_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_diagnostic_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_usage_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_refusal_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_usage_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_refusal_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_60",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_61",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_62",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_63",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_64",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_65",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_66",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_67",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_68",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_69",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_70",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_71",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_72",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_edge_73",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_74",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_75",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_76",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_77",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_78",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_79",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_80",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_81",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_82",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_83",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_84",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_85",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_86",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_87",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_88",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_89",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_90",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_91",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_92",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_93",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_binding_94",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_95",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_96",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_97",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_98",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_99",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_100",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_101",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_102",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_103",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_104",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_105",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_106",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_107",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_108",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_109",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_110",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_111",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_112",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_113",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_114",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_115",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_116",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_117",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_118",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_119",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_120",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_path_121",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_consult_122",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_consult_123",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_consult_124",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_consult_125",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_consult_126",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_consult_127",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_128",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_129",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_130",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_131",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_132",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_133",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_134",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_135",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_136",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_137",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_138",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_139",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_140",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_141",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_142",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_143",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_144",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_145",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_146",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_147",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_148",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_149",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_150",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_151",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_152",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_153",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_154",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_155",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_156",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_157",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_input_error_158",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_input_error_159",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_css_160",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_css_161",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_css_162",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_css_163",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_css_164",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_css_165",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_css_166",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_css_167",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_css_168",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_origin_169",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_origin_170",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_site_171",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_origin_172",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_origin_173",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_origin_174",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_site_175",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_expression_176",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_site_177",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_site_178",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_origin_179",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_origin_180",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_site_181",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_origin_182",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_origin_183",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_origin_184",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_site_185",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_expression_186",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_site_187",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_site_188",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_sidecar_189",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_sidecar_190",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_sidecar_191",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inputs_192",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inputs_193",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inputs_194",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_195",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_196",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_197",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_198",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_199",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_200",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_201",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_202",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_203",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_204",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_205",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_206",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_207",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_208",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_209",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_210",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_211",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_212",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_213",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_214",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_215",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_216",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_217",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_218",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_219",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_220",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_221",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_222",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_223",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_224",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_225",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_226",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_227",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_228",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_229",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_230",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_231",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_missing_232",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_233",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_234",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_235",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_236",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_237",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_raw_238",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_raw_239",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_raw_240",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_raw_241",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_raw_242",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_243",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_244",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_245",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_246",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_247",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_248",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_249",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_250",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_251",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_252",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_253",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_254",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_255",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_why_256",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_filename_257",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_filename_258",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_filename_259",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_filename_260",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_filename_261",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_filename_262",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_filename_263",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_filename_264",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inline_265",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inline_266",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inline_267",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inline_268",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inline_269",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inline_270",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inline_271",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inline_272",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_273",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_274",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_275",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_276",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_277",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_278",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_279",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_280",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_281",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_282",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_283",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_284",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_285",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_286",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_287",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_288",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_289",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_290",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_291",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_ceiling_292",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_plan_293",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_plan_294",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_plan_295",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_plan_296",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
   },
   "faults": [
     "c=47",
@@ -225,9 +1821,17 @@
     "if diff<0: break",
     "Choose a fresh output in a writable directory"
   ],
-  "rejected_tests": 161,
-  "vectors": 233,
+  "rejected_tests": 171,
+  "vectors": 297,
   "integration": {
+    "stock-exact-sdui-server": {
+      "passed": 39,
+      "failed": 1,
+      "ignored": 0,
+      "exit": 101,
+      "targets": 12,
+      "output": "oracle/failures/stock-exact-sdui-server.txt"
+    },
     "carriers": {
       "passed": 4,
       "failed": 0,
@@ -255,6 +1859,26 @@
         "compiler_refusal",
         "usage"
       ],
+      "marked": {
+        "refusal": "ok",
+        "compiler_refusal": "ok",
+        "usage": "ok"
+      },
+      "discard": {
+        "refusal": "FAILED",
+        "usage": "FAILED",
+        "compiler_refusal": "FAILED"
+      },
+      "seams-marked": {
+        "inputs": "ok",
+        "table": "ok",
+        "plan": "ok"
+      },
+      "seams-original": {
+        "inputs": "FAILED",
+        "table": "FAILED",
+        "plan": "FAILED"
+      },
       "matched": 158,
       "stage_trace": [
         "The output has no build record",
@@ -400,6 +2024,13 @@
         "The output has no build record"
       ]
     },
+    "large_refusal": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "targets": 1
+    },
     "provenance": {
       "passed": 9,
       "failed": 0,
@@ -413,9 +2044,11 @@
         "web_records_origin": 636,
         "web_records_path": 1884,
         "web_records_path_end": 1884,
-        "web_records_site_css": 2890,
+        "web_records_plan": 626,
+        "web_records_site_css": 2842,
         "web_records_sites": 626,
-        "web_records_source": 1792
+        "web_records_source": 1792,
+        "web_records_table": 15
       },
       "observed": [
         "provenance::tests::a_declaration_covers_its_last_token_on_one_line_and_several",
@@ -441,17 +2074,34 @@
         "build_record_why": 1000000,
         "compiler_refusal": 1000000,
         "refusal": 1000000,
-        "usage": 1000000
+        "usage": 1000000,
+        "filename": 1000000,
+        "inline": 1000000,
+        "ceiling": 1000000,
+        "table": 1000000,
+        "inputs": 1000000
       },
       "diagnostic_grid": 2800
     },
     "exact-static-web": {
-      "passed": 1034,
-      "failed": 50,
+      "passed": 1033,
+      "failed": 51,
       "ignored": 250,
       "exit": 101,
       "targets": 88,
-      "output": "oracle/failures/exact-static-web.txt"
+      "output": "oracle/failures/exact-static-web.txt",
+      "comparison": {
+        "matched": 50,
+        "stock_failures": 50,
+        "unexpected": [
+          {
+            "target": "tests/authored_data.rs",
+            "test": "every_browser_fixture_script_parses_without_a_browser",
+            "panic": "web/tests/authored_data.rs:663:5:"
+          }
+        ],
+        "stock_only": []
+      }
     },
     "exact-sdui-server": {
       "passed": 39,
@@ -459,11 +2109,17 @@
       "ignored": 0,
       "exit": 101,
       "targets": 12,
-      "output": "oracle/failures/exact-sdui-server.txt"
+      "output": "oracle/failures/exact-sdui-server.txt",
+      "comparison": {
+        "matched": 1,
+        "stock_failures": 1,
+        "unexpected": [],
+        "stock_only": []
+      }
     }
   },
   "negative_controls": {
-    "passed": 33,
+    "passed": 38,
     "rejected": [
       "web_records_build_fields",
       "web_records_build_refusal",
@@ -479,12 +2135,16 @@
       "web_records_compiler_file",
       "web_records_compiler_refusal",
       "web_records_step",
+      "web_records_filename",
+      "web_records_inline",
+      "web_records_ceiling",
       "web_records_input_error",
       "web_records_inputs",
       "web_records_path",
       "web_records_consulted",
       "web_records_path_end",
       "web_records_key",
+      "web_records_plan",
       "web_why",
       "web_records_location",
       "web_records_lines",
@@ -497,7 +2157,42 @@
       "web_records_sites",
       "web_records_source",
       "web_records_source_message",
-      "web_records_stage"
+      "web_records_stage",
+      "web_records_table"
     ]
+  },
+  "diagnostic_controls": {
+    "entries": [
+      "compiler_refusal",
+      "refusal",
+      "usage"
+    ],
+    "skipped": 3,
+    "discarded": 3
+  },
+  "stock_gate": {
+    "passed": true,
+    "suites_passed": false,
+    "supplemental": "oracle/failures/stock-authored_data.txt",
+    "packages": {
+      "exact-static-web": {
+        "primary_matches": 50,
+        "supplemental_matches": [
+          {
+            "target": "tests/authored_data.rs",
+            "test": "every_browser_fixture_script_parses_without_a_browser",
+            "panic": "web/tests/authored_data.rs:663:5:"
+          }
+        ],
+        "unexpected": [],
+        "exit": 101
+      },
+      "exact-sdui-server": {
+        "primary_matches": 1,
+        "supplemental_matches": [],
+        "unexpected": [],
+        "exit": 101
+      }
+    }
   }
 }

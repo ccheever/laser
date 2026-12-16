@@ -126,6 +126,13 @@ fn web_draw_bundle(edit buf: Arena[u8],s,js,address: Slice[u8],rows: Arena[WebDr
 
 @export_abi
 pub fn web_drawing_emit(s: Slice[u8],transport: u8,edit dst: Slice[u8]) -> i64:
+	var buf: Arena[u8]=arena_new(0)
+	let rc=web_draw_emit_bundle(s:,transport:,edit buf:)
+	if rc<0: return rc
+	return web_draw_copy(s: buf.as_slice(),edit dst:)
+
+// The bundle web_drawing_emit answers, in buf. Nothing for no drawer.
+fn web_draw_emit_bundle(s: Slice[u8],transport: u8,edit buf: Arena[u8]) -> i64:
 	if transport>1: return -3
 	if s.len==0: return 0
 	var rows: Arena[WebDrawRow]=arena_new(0)
@@ -137,9 +144,8 @@ pub fn web_drawing_emit(s: Slice[u8],transport: u8,edit dst: Slice[u8]) -> i64:
 	if not web_draw_carrier(edit buf: js,s:,rows:,mask:,pixels:,transport:): return -1
 	var address: Arena[u8]=arena_new(0)
 	if not web_draw_address(edit buf: address,s:,js: js.as_slice(),rows:): return -1
-	var buf: Arena[u8]=arena_new(0)
 	if not web_draw_bundle(edit buf:,s:,js: js.as_slice(),address: address.as_slice(),rows:): return -1
-	return web_draw_copy(s: buf.as_slice(),edit dst:)
+	return 0
 
 fn web_draw_add_mask(s: Slice[u8],layout: WebSpan,edit writers: u32) -> i64:
 	var parts: Arena[WebDrawPart]=arena_new(0)

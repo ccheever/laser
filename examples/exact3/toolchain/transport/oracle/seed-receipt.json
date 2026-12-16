@@ -1,0 +1,2759 @@
+{
+  "commands": [
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 732",
+      "seed": 0,
+      "witness": "3f5c1b8bda8c294178e589f4b5dbcb698874fec9abd1709ba0040cba936ff939"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 718",
+      "seed": 1,
+      "witness": "0d503b8989031eabdfbe38646dd9307fca7310c87d842121f4bcc8d2699a8e97"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 571",
+      "seed": 2,
+      "witness": "8631ce8803307db198f9515f5f3878d00c926ae2178b55231afb7a819b12fe1b"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 603",
+      "seed": 3,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 548",
+      "seed": 4,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 767",
+      "seed": 5,
+      "witness": "d91e5be06ebaffd24371d1cc4d0ead2f2dc47ed82c51876bec23d0f467b11450"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 603",
+      "seed": 6,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 745",
+      "seed": 7,
+      "witness": "639236d4eb398396ac6c93ebd4d2bf1781788fdf0620aa5f02e0977463211235"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 763",
+      "seed": 8,
+      "witness": "f3e58839b58d26c494c2e6956e2a2448ec5921e1126ea708c2d8d56e92434520"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 762",
+      "seed": 9,
+      "witness": "4b85c37b0eb9a682b0ab27c95db1576554e6e7ddbb391f76a20be4156c80ba7b"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 761",
+      "seed": 10,
+      "witness": "8d03e2423a05c8069a226c904edbf6cd2d9239bd4e601f79001e235bd5009d44"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 782",
+      "seed": 11,
+      "witness": "4cd692f3530f0fc0b3495e8941ae926859b62a2f38966f985306f5aeb7080c4e"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 738",
+      "seed": 12,
+      "witness": "2bd585eba0cfec5ed02842095f976390f13bad9bb3ac518ea4221bcffd589826"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 736",
+      "seed": 13,
+      "witness": "64990d7d9131fe2508021599d64688ca4b8cbcbb920571ded4cdbd5fa356d492"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 806",
+      "seed": 14,
+      "witness": "45ec2f369e259c04c6b4835435ee3dff73ee56306618bcc0035e5ba223402fcc"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 802",
+      "seed": 15,
+      "witness": "61f297e21a6418e33283182fce366960d876e6df8214705435a1c4a4a317182f"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 16,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 811",
+      "seed": 17,
+      "witness": "96e20e55ce0e175c62d43c74996001ba775eb3cb94a925f0dc924996a813f8b7"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 841",
+      "seed": 18,
+      "witness": "07b852c84a04af5517618ba0f5fc9e19010a114f82c14593ac2ea647174e6abf"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 853",
+      "seed": 19,
+      "witness": "eed8f22a4d5a6133a90b7f5a660cd1bc61fe16b3207d2b9d19aaa0828d24ebf2"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 823",
+      "seed": 20,
+      "witness": "78ec371b0957e06a2d57858cb30ae0933b93422af393918468d6411bc0280b02"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 799",
+      "seed": 21,
+      "witness": "4eacf4dbdbe4d0cd8f3ee97c7f7f99ab9e839a3aaa65c3d09da6ef78e2d96630"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 817",
+      "seed": 22,
+      "witness": "1152a9359a5354ae7660c7a1ebd2df254604b1af65e77a1f21ca60a194e20abf"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 23,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 24,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 819",
+      "seed": 25,
+      "witness": "9c95525593b6f3110d2d753ac1aec633a0b67f31c990b744b8ab56a7a3f0fd84"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 647",
+      "seed": 26,
+      "witness": "315aec6b456f9c5a1b3b3aab74b045b8f6d9299491d0839d1fc96aa84b3995bc"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 649",
+      "seed": 27,
+      "witness": "f62a90967515743f4585848dccb81553d0395d53e701d43ab54ba4444385f2f6"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 28,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 650",
+      "seed": 29,
+      "witness": "e748ff42d306e9c01705f10a84b99dcd69783a27729272796a3b029d9a9b8114"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 30,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 677",
+      "seed": 31,
+      "witness": "637263cf58523f742b391be990fbd6ba6d345d704eaeab2ae90881c3f6df59ad"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 32,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 33,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 34,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 603",
+      "seed": 35,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 603",
+      "seed": 36,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 603",
+      "seed": 37,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 615",
+      "seed": 38,
+      "witness": "ceb91f3e2e6277378587156f86b3cce69a15c820a7ad90028a1c446163758fa3"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 603",
+      "seed": 39,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 603",
+      "seed": 40,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 603",
+      "seed": 41,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 603",
+      "seed": 42,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 603",
+      "seed": 43,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 603",
+      "seed": 44,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 612",
+      "seed": 45,
+      "witness": "d2609c276414041e75f240dd2c9346578c39cdfa3eaa040bc5d9426e22850a46"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 548",
+      "seed": 46,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 548",
+      "seed": 47,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 548",
+      "seed": 48,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 580",
+      "seed": 49,
+      "witness": "5ba9f8b5da5b51900beecbf7abe83bd14c5b190036af558d5c2ccb9641b12057"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 546",
+      "seed": 50,
+      "witness": "ebbab5f5e7f1759ce2d35f2599b3d347c041e763cb638be82048b4ca76f9136b"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 548",
+      "seed": 51,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 587",
+      "seed": 52,
+      "witness": "7298893383d8be6dfd255e8bfded57aac68136001fc44320c1fbbd553299d2f1"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 548",
+      "seed": 53,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 537",
+      "seed": 54,
+      "witness": "565a4d806a2437a215da6e18cd1a2399fc80232cfaa1cf19aeb908acec04780b"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 548",
+      "seed": 55,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 569",
+      "seed": 56,
+      "witness": "b63554582d224238da2c7de155800f2cf7e167c0111f0f0bed9ffb41a1b75b61"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 548",
+      "seed": 57,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 572",
+      "seed": 58,
+      "witness": "00e4504d84c979d60ba4169c9179a91574380fb90e20a918019899e3c455cd2d"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 548",
+      "seed": 59,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 561",
+      "seed": 60,
+      "witness": "24fa7cde9d9243625776a355f60fa4bde2663737674deff629815ffbdeddbf49"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 548",
+      "seed": 61,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 508",
+      "seed": 62,
+      "witness": "bdd2db64e6cae0c202ccddc79c9510420dbeca50d86e7bcd3e28d2ed43dc651e"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 492",
+      "seed": 63,
+      "witness": "a1cc6aa5bbe97790d92fd83577a0d2f0dce5b076b8d906f41d0af08c70e85df4"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 64,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 506",
+      "seed": 65,
+      "witness": "a9e843d39ef5fbf914ddb3fdb790e5814049cffe3648f1f86bacfab3058673c2"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 513",
+      "seed": 66,
+      "witness": "afe184d915cdc316ebac7e7b86b28f3d16f3a48885233f6e55b9aad1e7e8b1c9"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 508",
+      "seed": 67,
+      "witness": "bdd2db64e6cae0c202ccddc79c9510420dbeca50d86e7bcd3e28d2ed43dc651e"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 68,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 69,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 70,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 71,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 72,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 73,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 74,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 75,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 479",
+      "seed": 76,
+      "witness": "74270b7bfba57237708f9c3c01bda507ac1cbc07126e6a5641d06b0a49f3edec"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 486",
+      "seed": 77,
+      "witness": "f725736b275141964852fb8d5cd6cf13bd9f1a831bf660a7ca0aec8dacf7c2dc"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 487",
+      "seed": 78,
+      "witness": "5ee094a245cf1a20af290c287ef7b1909f2a31a4131670b75ba93553dbdc0d58"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 454",
+      "seed": 79,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 454",
+      "seed": 80,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 454",
+      "seed": 81,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 454",
+      "seed": 82,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 454",
+      "seed": 83,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 454",
+      "seed": 84,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 468",
+      "seed": 85,
+      "witness": "5f245305b8e936dbb2a7f9969ddba0a9603131a4bb43c0ee4449088bd3502b44"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 454",
+      "seed": 86,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 454",
+      "seed": 87,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 463",
+      "seed": 88,
+      "witness": "befa34a9926391ffda7b2f8513018f01bde0044b4fa0217a531c3545b1b079db"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 465",
+      "seed": 89,
+      "witness": "7ff591cba83c55f5e6405528611a57bbe33a12d382357d6cc304d182f111e865"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 457",
+      "seed": 90,
+      "witness": "44a87b37bb527f390c2a4b05e9bb838dcc5bc70e0edd9482ea43fbaa115a0564"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 458",
+      "seed": 91,
+      "witness": "4bcc4e5243348c49f608e4ca368c16ab8929ef2588c21c0e5140ebe85969e9b2"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 459",
+      "seed": 92,
+      "witness": "e8137166c502f9da1292eb7012262446797cc92cff773219d275593c713bfbc7"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 460",
+      "seed": 93,
+      "witness": "9c99233494dfce3d16ff3f2f6deb8a1d2220bee3cff0366f60cfe0fc035846de"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 461",
+      "seed": 94,
+      "witness": "0288d36846c3c2c20bcd53a1b6628309e62aec1a490eb8d15988ae1fc811823b"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 406",
+      "seed": 95,
+      "witness": "e2d67c66277781aef3917f5c6a1a261dc6b9daf182a8ae1887b275ff2112c329"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 434",
+      "seed": 96,
+      "witness": "d26c048d731f3ee5ab254f4cdce2d0470963f66f2bba8ccd517910654d7ad075"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 432",
+      "seed": 97,
+      "witness": "2091e8ba36c7a6032d8406f63c9619b1e5d550e8bd2e913809dba70bfcb934a3"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 408",
+      "seed": 98,
+      "witness": "9637e14d02ac1cab1874cfbcb9c52c64ceaccbea8396927c93d33bb4c2fe87ef"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 424",
+      "seed": 99,
+      "witness": "36f8c64d06d2f82a1d5a1799ae496fed3b79b4cd500339d5c214f60337626a7e"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 436",
+      "seed": 100,
+      "witness": "84a671a944a48e12ae08954f5959b286a10377adfeab4a571db4e6878f5fc056"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 424",
+      "seed": 101,
+      "witness": "36f8c64d06d2f82a1d5a1799ae496fed3b79b4cd500339d5c214f60337626a7e"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 436",
+      "seed": 102,
+      "witness": "84a671a944a48e12ae08954f5959b286a10377adfeab4a571db4e6878f5fc056"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 442",
+      "seed": 103,
+      "witness": "78c4c4cc5277070c8e067f889bdf5a61c808c9df2a28536f433b4ea161827773"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 448",
+      "seed": 104,
+      "witness": "361f064585024c2595dd0fabc1c379051849154ac446c2d8f34d2c87188336ed"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 105,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 106,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 351",
+      "seed": 107,
+      "witness": "b597eee8e1510ab496a179338077de9b1ebaa280e22460f828b5f667f5bcfe2b"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 355",
+      "seed": 108,
+      "witness": "3b0379cd4e81134984a8d045a009c6b2e69275f2e981d58d88a64944e15fd0a5"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 357",
+      "seed": 109,
+      "witness": "adfb106fe759a8a21a8ebde93a848c57f771a2c4153e5d5735392959f8ecd331"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 349",
+      "seed": 110,
+      "witness": "d2dc6aa2aa35ba0f20aa616f37712567e4f1011ea8ebdc962d033101c41ef21e"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 360",
+      "seed": 111,
+      "witness": "097e0616df83a9fbb37d4862e98a3e03f83e85c4df67ffe20cda4b592b0bf353"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 365",
+      "seed": 112,
+      "witness": "ae65184239a5a8d73851c8c8e344d42fae4b5fd4e13d24762e408d2e209d0d21"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 363",
+      "seed": 113,
+      "witness": "e0c5f5452bd74820f3c819778d962654ccccf4e654bfbde0db5309792478a963"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 362",
+      "seed": 114,
+      "witness": "4f8e46563757297f6d45d3d898e560d997ab8cf4c90f2993f48b8b3af26d8f4e"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 365",
+      "seed": 115,
+      "witness": "ae65184239a5a8d73851c8c8e344d42fae4b5fd4e13d24762e408d2e209d0d21"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 31",
+      "seed": 116,
+      "witness": "be39b3ebe2aa8b1a126778445817f5938a27f37e36dbfde6ca598f465458bcfc"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 31",
+      "seed": 117,
+      "witness": "be39b3ebe2aa8b1a126778445817f5938a27f37e36dbfde6ca598f465458bcfc"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 31",
+      "seed": 118,
+      "witness": "be39b3ebe2aa8b1a126778445817f5938a27f37e36dbfde6ca598f465458bcfc"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 42",
+      "seed": 119,
+      "witness": "a703e28c909861c99c524ab8fbeabeb74cd3a5bd75150fd8104efb6c4604f050"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 39",
+      "seed": 120,
+      "witness": "1848fe427667a828272cd849b08543ffbd10c45f600600df39fd470bb08d6093"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 22",
+      "seed": 121,
+      "witness": "6d8f87be50de653232e34421fe40c3ea37fc8735d60d983b62c5dad8cff9ce10"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 24",
+      "seed": 122,
+      "witness": "71cfd8292f546923b28d7d202660e094d8cab5a2572f6bf17dd3bf9311124834"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 32",
+      "seed": 123,
+      "witness": "811917f2898b7eb4a825d3d633a97379c47b9872c94946bc5a10b8d49af35dfe"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 65",
+      "seed": 124,
+      "witness": "7dbe4fad6d1413e5872a0fce497d9dbe9087b0fd71a54539b1cdcb52ebfa2356"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 20",
+      "seed": 125,
+      "witness": "478b1d2b72cd3ee6c14d8fdac67fce1f22e3d31f950bf33f3f8710953b7ee62a"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 79",
+      "seed": 126,
+      "witness": "a7282c87ed0af6018f5da257de912df3e8b217fc6455aa17e29d8127b7121feb"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 53",
+      "seed": 127,
+      "witness": "3920eaf680239f8ac33f23134289bfde8857abde96f7313551a72a5a4ac610ea"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 76",
+      "seed": 128,
+      "witness": "4897f2f0d04382b946cae17b201228c98b5d41fcb8cfd7b6a30fb649b8e825a4"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 71",
+      "seed": 129,
+      "witness": "e45ea241d355e23c014e725ab4cb344d7934e1c6f357a305b0be61fd3e076f57"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 69",
+      "seed": 130,
+      "witness": "c936b22f1739425f5eb98e1bffcd7e131c9d8ad510fbbe85487238eced3b6a32"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 40",
+      "seed": 131,
+      "witness": "b4737d209a7db868e5ee9525cdbdb3c200a62bf5a48f95df1d47cb06c6026e22"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 314",
+      "seed": 132,
+      "witness": "fc5b819fbb5d2590c961492bbce72f0f89d4f98fe64dbf5eb953b2d32729997a"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 313",
+      "seed": 133,
+      "witness": "d52ec41ad88f7e9f4540feaba4b02fe0cfda7ec313990e8ea95cbc998dfe1982"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 304",
+      "seed": 134,
+      "witness": "7775c50379c19a33662c377b70541089120df6aa654a4b71cf33503a07cf8bb4"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 317",
+      "seed": 135,
+      "witness": "f7ac78abc53e85d5f053f0bbe2e3e3086d67b23e2cceb6b08b68289c5cdd42cd"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 320",
+      "seed": 136,
+      "witness": "bea7d83515bbe93e803b5e6d795c707341ec328fb30a2453a56c437a41104540"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 137,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 323",
+      "seed": 138,
+      "witness": "73de834d51ceb2513a4c8689deea306cbebe895e782734893d59ae3f4f6a147d"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 338",
+      "seed": 139,
+      "witness": "0781d8329680dd1a517c91ac98051d11ba3960a2f5d2726accff888ea782dfc4"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 326",
+      "seed": 140,
+      "witness": "ab5703ff8ceeeb5ef3bffc5785f2a188a009f023ad620db0d0bdc906d53c3ef0"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 304",
+      "seed": 141,
+      "witness": "7775c50379c19a33662c377b70541089120df6aa654a4b71cf33503a07cf8bb4"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 142,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 303",
+      "seed": 143,
+      "witness": "cf33520812c6af77a63d0374b3f1db5478bab9083f436854b4e928bcd3860c76"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 317",
+      "seed": 144,
+      "witness": "f7ac78abc53e85d5f053f0bbe2e3e3086d67b23e2cceb6b08b68289c5cdd42cd"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 316",
+      "seed": 145,
+      "witness": "af5841b93b446b76ebc95cab6fb5f3881661104fcce743d5bc5741e7fc5b3101"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 146,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 90",
+      "seed": 147,
+      "witness": "604337cd504248750cf74e76b54d334d2c4ea53fd1a6adfcae849c9b8557bd41"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 148,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 149,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 150,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 115",
+      "seed": 151,
+      "witness": "b05c1c59fa281e1968aa20969f2e4adead812a7c47246fa8983fc021e8f92d85"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 116",
+      "seed": 152,
+      "witness": "ad94a95aba53271911b1fb49db91414201d405545cdacc7a5ee9df1d6ba615c6"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 102",
+      "seed": 153,
+      "witness": "a5a2f59b9e09a49298f5621dcbcf75dedec4c86061e1fc23d39048fb44423fa9"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 102",
+      "seed": 154,
+      "witness": "a5a2f59b9e09a49298f5621dcbcf75dedec4c86061e1fc23d39048fb44423fa9"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 115",
+      "seed": 155,
+      "witness": "b05c1c59fa281e1968aa20969f2e4adead812a7c47246fa8983fc021e8f92d85"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 102",
+      "seed": 156,
+      "witness": "a5a2f59b9e09a49298f5621dcbcf75dedec4c86061e1fc23d39048fb44423fa9"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 191",
+      "seed": 157,
+      "witness": "dffafab45531dc648d6a14b9472bc6a56cf1aab18da34b401a055a6bff4d4313"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 215",
+      "seed": 158,
+      "witness": "4bd1016e5f1efa957f52eb9078bdc01d5a62847c762a3a0d9f75d2816a9ae03e"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 159,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 197",
+      "seed": 160,
+      "witness": "1a9a471a1defbd2cb8aa6e7be7da12446c9f569959b505b0a9790f19c1fda196"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 191",
+      "seed": 161,
+      "witness": "dffafab45531dc648d6a14b9472bc6a56cf1aab18da34b401a055a6bff4d4313"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 162,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 292",
+      "seed": 163,
+      "witness": "4d41c27235dfa21038c7af682d22110cd52354019071bdbc2432e254f8333507"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 282",
+      "seed": 164,
+      "witness": "5e77957e1fad463fabd1012fb7e7d87611942a8383da90cdc91b594d034f6f97"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 292",
+      "seed": 165,
+      "witness": "4d41c27235dfa21038c7af682d22110cd52354019071bdbc2432e254f8333507"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 227",
+      "seed": 166,
+      "witness": "62280ae0883a3962d1876e56313481c5475fb7a79c56770c752d4d3e02ff699c"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 271",
+      "seed": 167,
+      "witness": "1df8aea24056b5e8b57fe574cbc83b4f94729edff9212f31e00236a85d20a21d"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 275",
+      "seed": 168,
+      "witness": "db7c71eb63a4540d1e194d7098cb5aa9e64c304581cc88899ef301a39c6f20be"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 276",
+      "seed": 169,
+      "witness": "aad85f414796b1154eac2e2d40350f5901dde223f18aa65992a551aab783bb7b"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 170,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 171,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 170",
+      "seed": 172,
+      "witness": "826800259d8f743f874451af100db82ce98cbbf98fa0d6c68ee51b87ae4869a4"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 175",
+      "seed": 173,
+      "witness": "3123d927f8524cb769891f89a225f7397e13cf5cb720c78c983f5a0951372fdb"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 169",
+      "seed": 174,
+      "witness": "038bf499abb6ab74ce77133d2661fabaeb153c1fc98d8e1fd4d9deeb3b37d065"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 169",
+      "seed": 175,
+      "witness": "038bf499abb6ab74ce77133d2661fabaeb153c1fc98d8e1fd4d9deeb3b37d065"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 169",
+      "seed": 176,
+      "witness": "038bf499abb6ab74ce77133d2661fabaeb153c1fc98d8e1fd4d9deeb3b37d065"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 171",
+      "seed": 177,
+      "witness": "1f96382aed5ca77d99875fb907561c21cda584fa14206f3e69e545ad01be3609"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 689",
+      "seed": 178,
+      "witness": "9cb812fb668342c8d828b6b2af7c852f46ff446d3bb634346702a2146911b6ac"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 690",
+      "seed": 179,
+      "witness": "e633b839da3c022c1e3049732fa105cbffb779c544ca5de871f6c627d2bab850"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 691",
+      "seed": 180,
+      "witness": "55a6356e363d6f7d57c86874f7d05af7a77bd4373e726336026a16d1569aa11e"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 704",
+      "seed": 181,
+      "witness": "27710d540fc1d0db913d152333d855acdddeb46d112657a23a8655cc098391c9"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 182,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 183,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 184,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 185,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 186,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 187,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 188,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 189,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 525",
+      "seed": 190,
+      "witness": "6f5eaccd34c860e71d6f8ef1c69fb3c0edae6df093d2322a5dac5fe0b7128543"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 525",
+      "seed": 191,
+      "witness": "6f5eaccd34c860e71d6f8ef1c69fb3c0edae6df093d2322a5dac5fe0b7128543"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 525",
+      "seed": 192,
+      "witness": "6f5eaccd34c860e71d6f8ef1c69fb3c0edae6df093d2322a5dac5fe0b7128543"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 193,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 194,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 195,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 196,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 9",
+      "seed": 197,
+      "witness": "b9e805b106646fa601efc9f60cec49dc2b80abb628e3e47d2214dcf91a2f846d"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 7",
+      "seed": 198,
+      "witness": "8e948e9bc3cc927723ec3c77fd068f8a44477c0371011c31bcc740d21d0148dc"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 6",
+      "seed": 199,
+      "witness": "9bf7431127eb401457ab044e322e7d588c904f0c81b8e8831d39df75c0fa2ac7"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 17",
+      "seed": 200,
+      "witness": "556186e29d447c708b74c1eb8c17e7e19d02194b00032a8a3ec0ada6be2d89b7"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 19",
+      "seed": 201,
+      "witness": "f892125030636ee428406305ff27492cc17b114f6688e466469a2da551ae5f8a"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 202,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 203,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 304",
+      "seed": 204,
+      "witness": "7775c50379c19a33662c377b70541089120df6aa654a4b71cf33503a07cf8bb4"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 205,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 206,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 207,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 208,
+      "witness": "private"
+    },
+    {
+      "command": "node run.js",
+      "exit": 1,
+      "expected": "transport assertion 1",
+      "seed": 209,
+      "witness": "private"
+    }
+  ],
+  "counts": {
+    "refused": 210,
+    "seeds_sha256": "17dbc6159cb6c518b500ba946bfac4dfc8dd23ddaf74fafdb78bde45255c91cd",
+    "targeted_assertions": 210,
+    "witnesses_sha256": "6b05fc6232b37c6154dd9765067333f372b5448bacf731d3e5cc05d26ab373bc"
+  },
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "host": "macOS-27.0.1-arm64-arm-64bit",
+    "inputs": {
+      "GROUPS.tsv": "dd89a35ef4d00ff05be4d5ef7d690456212ecc744c6ca960f8a7450d06a9f409",
+      "archive/parts.lsrk": "93dc3393fa1b437ee62192035f5a7a7777fc98427c4268582525052f4cbd7d8b",
+      "oracle/mutations.py": "160f01abdf9d0b2d163ff5b162d162644ab2ca153a938981bc83179bcdee6979",
+      "oracle/sdk.py": "c053f00ab0dbb38e3b028574d59dcbfe04bc2b409b7785171b5035383c710808",
+      "oracle/source.py": "16c67b52e5098b0c7e4940058acde44accd5dfe49e32097e144a10fba63d358c",
+      "payload/policy.lsrk": "842ccfbb8dd55610e018d7dd6b05d01be712946a1f09f476a9d80d67c659fcbf",
+      "shared/app/probe.lsrk": "a7060c5289d7e6ca8f84119a586ff7f8d04343c84add5affcdb87e5fb2800ef0",
+      "shared/app/xtc_app.lsrk": "3a74ea2b9fe07fc82b84313aa1c1b690ee9f4f156ebdf0093bc8a254fa7f9759",
+      "shared/appstage/probe.lsrk": "9518652456b8a92e7c7808892ba712ad878235d0bd60b7d8a283c9276f76101e",
+      "shared/appstage/xtc_appstage.lsrk": "a165565e21c39d43f45989eaabea28e2f791d25d329d5755079c78244a47c5a9",
+      "shared/archive/probe.lsrk": "7563b23d42e02cc52068afb7cb94975fd9aa048289df831619074963a85fc444",
+      "shared/archive/xtc_archive.lsrk": "4f9179561f3f8d7a2bf2adf74d6b8510b872f5ac82c9f0a33c7ff0e203b4e29c",
+      "shared/authenticated/probe.lsrk": "da368aa002e0bec3babf9336e062b81a80264305338946cd7a01e1b98ce1af31",
+      "shared/authenticated/xtc_authenticated.lsrk": "ff6281bd86950395b27e7eedb097d47c1cb301acccbaa5559f1a5ced815744c3",
+      "shared/backup/probe.lsrk": "bf23e78d5c2d7807aa5a18ab44e5430944db2cfb10251f2ef0665452a5a425ba",
+      "shared/backup/xtc_backup.lsrk": "324a512a99f523ec9a840ccc159a774c8a87d4310ebc26b6eb42227f25676963",
+      "shared/chain/probe.lsrk": "3ed5d54fa810022407f40bbc14d92ac1c1969b9ac4838e6711afb170833c317f",
+      "shared/chain/xtc_chain.lsrk": "2cc7cc38279cfa3056010a3ed4aaeb51b7f54e8f2e23776dd889d253fde9f963",
+      "shared/checkpoint/probe.lsrk": "30077f702ece1d00117d8a0ecbc4895eac3aea995c8a1f6fd8ee47cb9b821569",
+      "shared/checkpoint/xtc_checkpoint.lsrk": "766c8621e37ebdf20dd8d6d4fd32f23a078fd4c463d6654e304295c5d535ab8d",
+      "shared/commit/probe.lsrk": "ebf5ac9790904c571425d9767aba584d3ec3c1d34668c12b559815ab312f5d0b",
+      "shared/commit/xtc_commit.lsrk": "53a9e7eb070cfd6d94e52ff13d577f4018ff45647e5d63741e9b4187e765bc0b",
+      "shared/committed/probe.lsrk": "dc825bb3ff37e2240691f01741685e092544c2af73bd87c5d1b390cb47c3298d",
+      "shared/committed/xtc_committed.lsrk": "9d7dd296c1f02af44dc856bdeb1ac621f15f4c4a5def32f5997ff7f1b7253a35",
+      "shared/complete/probe.lsrk": "55fc09f534958055a50ca351f95435cc2150a919e3abfe3af971337791629162",
+      "shared/complete/xtc_complete.lsrk": "23e21e812474168ab5af13653d68e489e52d103156882ae58f0a4529df551c77",
+      "shared/deadline/probe.lsrk": "fe6e9be3c8cd6f88e00a809d4ff0d5f0509ba21045aa2322efd2292fee12e223",
+      "shared/deadline/xtc_deadline.lsrk": "0bf4c2fc3a53106d036e86b1265b5c7077003b9a22a9b40f0d5bc863f8aeb5e6",
+      "shared/download/probe.lsrk": "a9e88b9a96f32f1dbdb8267a5dd1058e49ce0a940ad0958b70b26f39501b8c2c",
+      "shared/download/xtc_download.lsrk": "f4e7a38cf644db715d2c780f884a2418835148a9458c90867ecd931523115613",
+      "shared/durable/probe.lsrk": "de0b09fb88e23ad640277f17360c2fe826ddfcb9711d8b4efcc25d9ffe5ce3aa",
+      "shared/durable/xtc_durable.lsrk": "069be7bf2bb8a3ddf3988308e1e3359b83b038428fb731bf49471adb20c3a4d7",
+      "shared/entries/probe.lsrk": "cedaa790cd44445c31b562462d238f114a1b00ba78f79b5682fe94f2e3fb387d",
+      "shared/entries/xtc_entries.lsrk": "145335026309ded41ca75d6c2f19b35d0acd75f3bde36ed4edf985021ed0af28",
+      "shared/floor/probe.lsrk": "10ced7629462474e1d2f5ca53d66cf72e7ef44d509ff8487b673a9283229ead7",
+      "shared/floor/xtc_floor.lsrk": "d7c23a9a70cf08dd5ce849b920ea4e9d8fafa60c0571cdc67e32336e81a940c5",
+      "shared/headlog/probe.lsrk": "abf034810c5a87619ed006bb754bb1258a4932a321692bd59af723ae48622439",
+      "shared/headlog/xtc_headlog.lsrk": "5b9ddf9965f767601e5acb49c3e6b5b68e581c97dc9a1fe1420601ebcc27445f",
+      "shared/held/probe.lsrk": "fdfe2fc087db7b7d32a41b2fa238213022689050de1f8d0b42f8b76fbad015de",
+      "shared/held/xtc_held.lsrk": "4a6870513d30cf0ff7d372e2d492c2eacab2c6139b5c2588b01fdeff8e321475",
+      "shared/host/probe.lsrk": "4d857555c17f539ca210946a03b35df1fb107821eb10e0722fb8ce28f9321627",
+      "shared/host/xtc_host.lsrk": "70308012ea2e758c543bc0dc24e13c75276b88d0fcc1a22f50607cecaf1e86ae",
+      "shared/index/probe.lsrk": "8b94bebe1bc44f979a801434ebbb635fea95ea9bd08774f7782a418531c20e69",
+      "shared/index/xtc_index.lsrk": "6f0ca38fe06693eac71d46dfb22c896d1c4c0f7fd713e0050765905eee291e4d",
+      "shared/journal/probe.lsrk": "1d887604b1bf0acbd1fc5182a8c29f41d966ba76fd95506dfe6ef12e048e79db",
+      "shared/journal/xtc_journal.lsrk": "3dfa608f2892b2cd3e888982dbefba42ef9062d19ec10f5f2ff63020fd419177",
+      "shared/keypair/probe.lsrk": "ac004af2d5904702ce7b7736e1b20485dd3020bceae9e89519a357a5f02c1403",
+      "shared/keypair/xtc_keypair.lsrk": "4ece312a25152067f723dfa806f6dc9a72b1ede6db22dd250bb5907f21554816",
+      "shared/lease.lsrk": "ef25f59e8997810aa0e45a1342ad4d920e83fa311f414b7a71ec5c84b1adc456",
+      "shared/objects/probe.lsrk": "fb16c7069b6a73648e7ebcd202b872e7d769fbf90c67be48894eda734b86bcb8",
+      "shared/objects/xtc_objects.lsrk": "557f949fe3944aeb4d0890c7baa514d59ea964aa1fcf4cfb498fc4c30e0ad465",
+      "shared/origin/probe.lsrk": "c4022ffd3f36e6e4c09b70b5c19471c3ca921c42471965b3a07f444e389ea9ad",
+      "shared/origin/xtc_origin.lsrk": "65070563d27f7c12f51c9eb7241844d492bc0d2623bf9aa7bf3f65b954774cf1",
+      "shared/page/probe.lsrk": "67a0896f079e4f4a131d7a62c628ef461652b4bcfccd67cf48333b22d08c4c65",
+      "shared/page/xtc_page.lsrk": "2b6fce0d77e25ef584a2be10f3d7dd9784fe93d96d9ef26c4b30c109b253f3bf",
+      "shared/pages/probe.lsrk": "98588cb71bf0e7f58b376d41d8a0fcef21d0ee5a6f541fc9cd768a1b2bb7d053",
+      "shared/pages/xtc_pages.lsrk": "a131198f3458cb5f1f88b546fe0069da5612bb26283dd48c107c56878605627f",
+      "shared/parent/probe.lsrk": "918bcab6c5a3fca1780319224b95cac562ff7a31c97aa6ecd55759aab6a40e9f",
+      "shared/parent/xtc_parent.lsrk": "1d639d419f88305a635bd01d321d77bc40b6f3e53517e1d9ee2383d10fea5bfb",
+      "shared/parts/probe.lsrk": "d88fdb1af9c44e398e553534983bb743becab68918f33caa9b49c2f7e32549d2",
+      "shared/parts/xtc_parts.lsrk": "db4d5d34ab718032b11e376e0c058fcf15d52178731517e49f7762a7dc8489d2",
+      "shared/paths/paths.lsrk": "ccfa2dcabaa85168dcf8fbe11eb0d072e6ddadd7d7efdd55facc11285a3c3c71",
+      "shared/paths/probe.lsrk": "1ac29e4c02bd9b1bbf22e00befeb4d5d17d76ccb4504d37098fb786d1e9a8881",
+      "shared/pending/probe.lsrk": "5d29e278d18e68f9c79e106a1288cfa4a8e21c50e3cd61845438b92458618272",
+      "shared/pending/xtc_pending.lsrk": "0236fc2dd86577cda33c915947cf0db2822bd1e5637c5a581862b25f2e8481a0",
+      "shared/places/probe.lsrk": "60f9aaddd17e2d6f0e064bfd818cbb861ff3eb403522b2e7cb2ac603d365882d",
+      "shared/places/xtc_places.lsrk": "7e38387a754f65af6e37388cf2c3f219840dd2b1bb3242e9a1d0a82550ecbca9",
+      "shared/prepared/probe.lsrk": "25d257e0ca5d3d2021397957ca05cfaf9123a38fcd842cd1673d3c9f13174130",
+      "shared/prepared/xtc_prepared.lsrk": "a142b500709ca34cc695e7fd37924b0b7ae525a1ec3b58fb02d7887a41ac8ecc",
+      "shared/probe.lsrk": "3c4fae61c82fe691e4d4d3b2785c36f8f6a34933932c330893da034e420e438b",
+      "shared/qualification/probe.lsrk": "02014a3e151755e291b209d4e3d88e2b4bdd63123f4664c83728795b8097ba76",
+      "shared/qualification/xtc_qualification.lsrk": "dbdf787aacc5336beab29284c9fe657d04715392d733857f8938d19d8885a70d",
+      "shared/reader/probe.lsrk": "b57a7fa55d81e976b377c5164d373850be6c1d54bdcc92526d1c2cc01d73fd02",
+      "shared/reader/xtc_reader.lsrk": "2632e0f1d426e3abac48f32a23971a1df359a64c9e316b453a4ea455d7b11006",
+      "shared/signatures/probe.lsrk": "b4064fb066d4fc775d61cc9a2ca86afc195fa458044883a3b397345eb00cdad8",
+      "shared/signatures/xtc_signatures.lsrk": "edc95da33f364b5ce9fdfe1422173edbddeda4092b20d8ed78014e2a4cc1c14f",
+      "shared/signer/probe.lsrk": "a41d19a91493204a80c3f4d3025f5dc92a9fa399c95873d8b08ad878eb82bf48",
+      "shared/signer/xtc_signer.lsrk": "33a479095cd659d103211b0c66e534974a2536d8f2f01cb342abb283d4b51ae3",
+      "shared/staged/probe.lsrk": "50faf830ac393361d36a4be14e6ccda3e6afed6063942206ab2cfd705e456192",
+      "shared/staged/xtc_staged.lsrk": "43bede1c93813348c918de0f581d0f94df117b9edc6e8b84c3536a125a3724c8",
+      "shared/staged_at/probe.lsrk": "5838fd03c39a3517acdee8b05bea82300e4bc298f4c5632cf2c56843526d3566",
+      "shared/staged_at/xtc_staged_at.lsrk": "621a8bea5da7543f752e0fb789a5433cd63321a5a6fe7ff8ceb4bdd608432716",
+      "shared/streams/probe.lsrk": "7eab6dcff4f4f01436ff8478cb7ee4f2392fbaabc1cc4ced23f9aac998bdcf1f",
+      "shared/streams/xtc_streams.lsrk": "20d8d3b8c4a181f54f46e54a33722e1a04ce3975eddeb6ac68206fcae1f6c5a7",
+      "shared/sync/probe.lsrk": "146df55c543130a1d8cab8372a7177ebdd6fd0579da1bc04319c427fe2e3ad20",
+      "shared/sync/xtc_sync.lsrk": "d06bf291bb846e6d855af7fcc37751b16bfbec7ad07df1d97703ce685d08a5a7",
+      "shared/transaction/probe.lsrk": "f35aca5a3b55479bd4dfa46fb2a598393ee6857d9bb1e315e78842f408ce958d",
+      "shared/transaction/xtc_transaction.lsrk": "c942942dfa54a209b6a5c83be9be3bd0a41770f7728fc165bcd7c01dc8c1ac89",
+      "shared/transfer/probe.lsrk": "0affc1be7bc97432b18f606449dbe6b5e59bdb8d662ad80e7c7c90ed3d6e90ea",
+      "shared/transfer/xtc_transfer.lsrk": "2ae93863c8a682a8ca9ec5ade9369dc5124dbb9a3284a51e9dd88e3cccbcf1b6",
+      "shared/trustledger/probe.lsrk": "bd00dfa5fe0fdbb65e5eb2ee411f0b52feca7e8b9df7e423dffbb511ce613861",
+      "shared/trustledger/xtc_trustledger.lsrk": "945b6715572eb201b5c3a997d09099aa7a330fa0bd888f1be49404563fb05049",
+      "shared/update/probe.lsrk": "5fd1a516e2ecc78e7dfb00dfa83cf6db034466ad9f478163aae5cc29e3476c8a",
+      "shared/update/xtc_update.lsrk": "86245b0b5904204767a3b755fb2bdfbf8b3dd0e47b50a0ed4137460322fb65f4",
+      "shared/verified/probe.lsrk": "69f54143ab1c8848b7f4ae0f9acdd5d3eb074b7a06cba8089b62672e353efcd3",
+      "shared/verified/xtc_verified.lsrk": "241fab12964ca85773d3a252caffdbb1b80539c0ad5584a4a7a029873d8c7353",
+      "transport/archives.lsrk": "d7bea2d4866f6e215b67c932359d15e9756c6020fb36cd202c98561c662fb123",
+      "transport/bundle.lsrk": "56cff6f375b632a0488c5549ca783deb90d3171e720ba32d7a64657b7f0d4a69",
+      "transport/check.sh": "ae6e78f98d17255aa24ac9f1bf36090b90da5816ceb94a1bc9c2a7f135df45ed",
+      "transport/deadline.lsrk": "ba5d7dc422cc1cced806a4b4a56f4a997edf91f8b85b647418ce286ac39d211a",
+      "transport/errors.lsrk": "0af0af13925499b54f72f9ae4dc6a1f0e8fad6539ae213ba7ee9cf0ea8199f1b",
+      "transport/head.lsrk": "cf70fb082aa3eee0b289159a4dc52984bdcf58215d1e52a1a7f3269c4af3554b",
+      "transport/oracle/assembly.py": "349a984f2ad97c05a6cf2183a5b3bc708ab295bb9e76ba8da3fcc722f68b0336",
+      "transport/oracle/check.py": "93d5fdc1e5e92c8489713390d37cd1317b65416a91a169f1ea065f3aeac71e10",
+      "transport/oracle/emit.py": "78f09f1e58858ca7ba7e44863320349e76febee02b85b81f9aa64c1ad04dd506",
+      "transport/oracle/focus.py": "c581be124e11d98681eb3ac745c1bca2d77fe41c07752f9388d359edd635e045",
+      "transport/oracle/receipts.py": "793a2bea3c2f976cd787457c15bffb700f1bb75aaf9d89ffb3c7b82f4cf05372",
+      "transport/oracle/reference.py": "8fa30b0373c1d4467cb207b5cc28c89bf8cbd45c659a2c2b88bc786fcc04164b",
+      "transport/oracle/replay.lsrk": "f49f7a2658a97f778c293965b284769688e86af32304362116d804397aeb987c",
+      "transport/oracle/seeds.json": "17dbc6159cb6c518b500ba946bfac4dfc8dd23ddaf74fafdb78bde45255c91cd",
+      "transport/oracle/sweep.sh": "84d872d321500e8556eec0541ea6669c4145864dab62a6b0bfab5630070ea495",
+      "transport/oracle/vectors.jsonl": "da009311e513191fd54efc70ef051413710031d3b26326dd5402f9edde41c1a0",
+      "transport/oracle/witnesses.json": "6b05fc6232b37c6154dd9765067333f372b5448bacf731d3e5cc05d26ab373bc",
+      "transport/order": "bdc360823675bb282ce247ae1cd5d2efc01971591b2c10c7787dab06924f3e45",
+      "transport/pem.lsrk": "e8f40a158d02b66af0bf1f0ae15ab28082701924e54460b4efb96e2e090598dc",
+      "transport/protocol.lsrk": "f28616889d16eb66c83e094f7a5f1a46c8f0334ffb29375b284704098b17b509",
+      "transport/read.lsrk": "7861d321734efe02fd3bdde064ff9b149dceb40f2da58fc350018f489b1ff31f",
+      "transport/record.lsrk": "0cedbb4dc2146d618c61190daefac30005c3e14846d3d90a26bcbe0977b1c5e3",
+      "transport/request.lsrk": "0bd8bc2a31a41e85229b59309ad8824d4b71032f99254a089bf6ecce5da6067e",
+      "transport/roots.lsrk": "3acd2b0a0e0264488e5bcbbd7ebfe8f518375d39543dfbf7e657c790edb1b80f",
+      "transport/route.lsrk": "d57fb1ce18bed0fe2915f71243dc4459a566577ad983d2965d28cb7c1611479e",
+      "transport/settings.lsrk": "6dec188f9980820fd2154d11651ae6a03f9fe5bd277f4c42636e69ba11740543",
+      "transport/stage.lsrk": "c0c7a2266718124216e235b024fa8f2e0def129499e9fb3e856edef294b01d7c",
+      "transport/wire.lsrk": "b05479e49cfa1c788dc45ea18bd7952a63000f3e1c333378ee2682a0f1de6a2c",
+      "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
+      "vendor/api/android_sdk.lsrk": "2c9fd2c2086e5c7c98580b74f62e07156a17d9d6226bde5327a88e5d73f8957e",
+      "vendor/api/codec_tests.lsrk": "01858feacc22f4ff92d11f059945006ecd8b8d8f5608e2d792f0156e77916a99",
+      "vendor/api/cohort.lsrk": "dcaed4b52549cf82e4dfaddafecb22ad4f2c5c49d63cc98d04079673c54020dd",
+      "vendor/api/core.lsrk": "b9452907cf4acbb6cd8f0e9cba60f4b6c8d1ed6c6d586fba3dab02fc4b372180",
+      "vendor/api/json.lsrk": "dea2d021ac140fe07b0714b0d7036d5ad99a1fbb117cd0ce82c09e90f1f083a6",
+      "vendor/api/names.lsrk": "3d1d28ee82761acc171b253a4c3f16dbeea355d541ccd4a9a405f0005f20a01b",
+      "vendor/api/release.lsrk": "8dd869504bfd01517188920b733cced033e0472fcf9fcd788a1595f1586580f2",
+      "vendor/api/schema.lsrk": "b6e461877a2df9e390d98961f0d5181d127eec266709ad5006de81cc6ad89424",
+      "vendor/api/toolchain.lsrk": "cd6c4c132aadb57e4421607ab93fed38bcead8dfdc08cd7ca284a933b600a92a",
+      "vendor/api/types.lsrk": "577e2ece0f2200f2066c769d976d09a034e5be1493b56f1148e3b761a8fb1c32",
+      "vendor/api/unicode.lsrk": "e0ea8c7c406f47b99f1957e3fe273ad4de024e36312125d1c2e38eb48668fc0e",
+      "vendor/api/update.lsrk": "6323d64e1309e0d1bb803e58217ddb450da032a25d1529b439106b084c15bda7",
+      "vendor/api/writer.lsrk": "96272235c0afa387b8112993e59592903e058ee90a7f7e40ba92f46af5797105",
+      "vendor/asset-bake/deflate.lsrk": "f2d80acd5b8da8f1999beb06700814cc62324feb6fbc6197d2a3f10afdd7eaaf",
+      "vendor/asset-bake/inflate.lsrk": "ae73bd8467ad596648079b05b1b1883bfd2c5117ce0a7e79452af5a3bd7dbdfa",
+      "vendor/asset-bake/message.lsrk": "bd1fc4c59eb234ef2e9ec5c4170aeb763dca85df3b3b8172c19c42004bfaee96",
+      "vendor/asset-bake/types.lsrk": "52d5b31497ed12a0b92dced52443cca621e26ed8cf60434c529f44c9b526a676",
+      "vendor/base/ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+      "vendor/base/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+      "vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+      "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
+      "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/crypto/sha256.lsrk": "19369b2e9b6983b28a232b28cf17811a4be059ab48fa8189a398cd131614e64b",
+      "vendor/crypto/sha512.lsrk": "83d616be568ad3dd5886c5c85f42bc8bcdd6d534ba55a43659f12e9efb8815a8",
+      "vendor/filesystem/api.lsrk": "38f353abb091e0f7105a11687cd44f5acc18ad691d77a6995e1d63ebac0d244c",
+      "vendor/filesystem/api_tests.lsrk": "e5c00a5e8e6ac2dc0d5f567ceb710d1a5dfefa33beafa8fc8eaa5eee5f6d3528",
+      "vendor/filesystem/audit_tests.lsrk": "2cd289f97b9cd91b93378f2d6818ba2d642ac07c2432e4d6a956b10fa74a7067",
+      "vendor/filesystem/bytes.lsrk": "8e5855e672994db40a0f507904127e8d0b1a08ab6a185393b10031e0535e38d8",
+      "vendor/filesystem/codec.lsrk": "8f6380d9d3ed009917c94154158df7fa7152befd86e5acc68fb1cd96bff12259",
+      "vendor/filesystem/directory.lsrk": "568bc0271ab3aa31008ede5038565e1e25ce3e5cb5391cdc928e6700d2203b53",
+      "vendor/filesystem/guard.lsrk": "acfd87a0f776a8b5589f1c40d4c439c63c90ddb903db37e32832bbc3a82180a0",
+      "vendor/filesystem/guard_tests.lsrk": "43d8cb30a0a42b387cc9c971145d959399879371c38a41c3025c9f59fd08f678",
+      "vendor/filesystem/inventory.lsrk": "8813bd3e4cddbbb7fcf8a0fa84c0e9480c84053a095aa73717760be83eb86a70",
+      "vendor/filesystem/json.lsrk": "29734f888639800eb7e28fe42d0af3b9f26ab630f53387924b0719ff8c7293db",
+      "vendor/filesystem/main.lsrk": "4797969965c863f68f7a9c8863d0cb291dac3e3bbb3fb6f6b8a875d6771d021b",
+      "vendor/filesystem/publish.lsrk": "47db170c1ca7fd0a679d9949a7e2c120110194aafd9e7584cbaf13ae96de32e7",
+      "vendor/filesystem/reply.lsrk": "6d00bc9a366762c98ca5025cb61c56f6f424b4925bc9b72772712b7626c5e152",
+      "vendor/filesystem/retain.lsrk": "4d1be81c66e62697368bd8ae99c6565112b181852762a36906c5985063de7f87",
+      "vendor/filesystem/tests.lsrk": "e5b27179d67d6243c64ba0e06639f4d669f0fd7e2c03488f817cc6df69dc1b43",
+      "vendor/filesystem/types.lsrk": "8a6e50b886984fcf5c425df924343575e35c28ea781105199b3931e9d8606fb4",
+      "vendor/filesystem/vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "vendor/filesystem/vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/filesystem/vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/filesystem/vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "vendor/filesystem/vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/filesystem/vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "vendor/filesystem/vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/filesystem/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/filesystem/visit.lsrk": "8b946c84a23ea74cbd46686aa95da038b41f65836bc2f88d3f3d4a1d12e2a935",
+      "vendor/grants/codec.lsrk": "285a5a0f77f73cc94abb83d3ebb4f53d5f5926517b2ae73c778ea5cd7ba1bd5d",
+      "vendor/grants/diff.lsrk": "b3c58e75ad792e7b970b697a37b070b294bb4905e7e759cbf28e60ad3e619078",
+      "vendor/grants/digest.lsrk": "ae42bde49a0c81bb83dda68893a437786a96ccfcf870bf8543b23eea05b0d5c8",
+      "vendor/grants/executor.lsrk": "3be6dde299db6262f1513190bbdf57d9fe4cdef48f98f633417887aeecd1a22b",
+      "vendor/grants/json.lsrk": "295178b262d747d22f33cf3e8a4d4db6179873c1fe735e6431e4e0b899915f46",
+      "vendor/grants/local.lsrk": "2b005eb29740cf5ca96e685847f3f1adacdbcab97ab4cffa6f62ec6a06a19877",
+      "vendor/grants/origin.lsrk": "bf833b815b86205c949cc8717f16e3b96759ad4f57fa32817f0ff3e1c0a73850",
+      "vendor/grants/ota.lsrk": "49cbc7b640b911743bc94bb53c4d5d5e85df281bcd13f998327dcab69bf7c608",
+      "vendor/grants/parse.lsrk": "91d11e87c6e0365965c0a6c5472bcf0cfa8b17b1f88b84053fb0cb6bcebb4037",
+      "vendor/grants/paths.lsrk": "c19990cf0c3b8456730fd317841550e2242b152000c1201285e695f7f8be93c3",
+      "vendor/grants/policy_parse.lsrk": "645df1609ba744b027596d403fd187d832dc1a4e0a97f471ed8d9091a6b2a167",
+      "vendor/grants/presence.lsrk": "69595bf10021f4c2d8522f531f90543e2ae73f7e20331e5f69fd681b4e9509c3",
+      "vendor/grants/private_tests.lsrk": "f92e4dd2349bbba949597e31936548ecfec496a82df047ff9a2278c3ee455187",
+      "vendor/grants/process.lsrk": "28f6a5655e06178d64757491ab198875a77c527757cd1c16ce65cab4e2a11a71",
+      "vendor/grants/resolve.lsrk": "557d5e5e3af1d80085bd0ef76e45800d61df5798e5c00a0a21f2732ba27d2538",
+      "vendor/grants/sets.lsrk": "d358e0dc3ef27f167ee6bbfb0bf6ead38eab913cb3c24e9b217fbb68e271445a",
+      "vendor/grants/sha256.lsrk": "c08e6bf5de82c4ba3744e725b4993273838630200dd3f0a80345049dc11af84e",
+      "vendor/grants/subsumes.lsrk": "cf9e3387a58692425fba9c4d2a3caf04d6bdfa71674f0c8e0626b4e4da26cb53",
+      "vendor/grants/text.lsrk": "c69cac8306047e8b822eefa05423cb148b74a1a835d398b28cbe29ad5a5cd69c",
+      "vendor/grants/typed.lsrk": "7d0245560ae121a7e5ec310f75611658e3ac78195e405c3ac83393e514c32608",
+      "vendor/grants/types.lsrk": "6f5e1499a3105ea08d5942d8e7ba50f1f992d25b8cc7c23c36c54c528fa1c24a",
+      "vendor/grants/ucd.lsrk": "54cedd6546e2418472368f66ae3030fa545d0c87e41df9b3b647cbe53dddc248",
+      "vendor/grants/unicode.lsrk": "b79250428d76b4da5783732a592479eb56e7c153665fe06c47d972eb7f88c8e5",
+      "vendor/grants/vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/grants/vocabulary.lsrk": "59f34b9dcda7dc68d2bf0f9e01e1b2b539d4e646da996dae6ab633562f36cfd6",
+      "vendor/trust/ed25519.lsrk": "0f8009c00b37d6bc97ad260cecb62e5d9a64d9de823fc1df0e998c4238857bb9",
+      "vendor/trust/epoch.lsrk": "d38a1d0a326b5a294f16c5119989f86ada07c2406dc4895022373b28b5e5aba5",
+      "vendor/trust/field.lsrk": "2066a4a9843b3cc44dcbf5ac5cf37d0cfe76bf493c2843437ba79ffaacb2634b",
+      "vendor/trust/lib.lsrk": "7ef02e9bf4475dcebd6791755cb8f6ff4c94945813557cc28e03b767888656c2",
+      "vendor/trust/origin.lsrk": "90497340e17a01668e8488a6faa813b132cda0b688056342e8e2750af590e5ac",
+      "vendor/trust/parse.lsrk": "f07040a949e14f05062f3bf6e5fdacfa36f1ef421ff27f7c360484f534bb319a",
+      "vendor/trust/release.lsrk": "0f919b0adc794dc7589411795870e74b16ab9172392cf3f7b7f71c7423de1897",
+      "vendor/trust/serialize.lsrk": "380c3c3b642468f8afcaca57bc8d0d56d2a88868c74279d258d2a2d0c39ab04a",
+      "vendor/trust/tests.lsrk": "bba38c72085f3bfd4ef7595bb6996645870bfa0206f5d959cd0972087e5daac8",
+      "vendor/trust/threshold.lsrk": "08689f86a2b74d932fa2a281af5a3ece6ceb7848ba9018dbc8e0249f49125697",
+      "vendor/trust/verify.lsrk": "285a54048f20c7a772b58031a084314dbf701a475d06af9ca3845cd082b6737e"
+    },
+    "replay": "a9dc72fb39e434567f3d34f0221090379d14bd2099797a8a97125de3d465fe01",
+    "source": "80e58407b3be8c96e72e99851aaecf6c649278331b2e5c07734c1e35e17063e5"
+  },
+  "results": [
+    {
+      "expected": "transport assertion 732",
+      "seed": 0,
+      "witness": "3f5c1b8bda8c294178e589f4b5dbcb698874fec9abd1709ba0040cba936ff939"
+    },
+    {
+      "expected": "transport assertion 718",
+      "seed": 1,
+      "witness": "0d503b8989031eabdfbe38646dd9307fca7310c87d842121f4bcc8d2699a8e97"
+    },
+    {
+      "expected": "transport assertion 571",
+      "seed": 2,
+      "witness": "8631ce8803307db198f9515f5f3878d00c926ae2178b55231afb7a819b12fe1b"
+    },
+    {
+      "expected": "transport assertion 603",
+      "seed": 3,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "expected": "transport assertion 548",
+      "seed": 4,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "expected": "transport assertion 767",
+      "seed": 5,
+      "witness": "d91e5be06ebaffd24371d1cc4d0ead2f2dc47ed82c51876bec23d0f467b11450"
+    },
+    {
+      "expected": "transport assertion 603",
+      "seed": 6,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "expected": "transport assertion 745",
+      "seed": 7,
+      "witness": "639236d4eb398396ac6c93ebd4d2bf1781788fdf0620aa5f02e0977463211235"
+    },
+    {
+      "expected": "transport assertion 763",
+      "seed": 8,
+      "witness": "f3e58839b58d26c494c2e6956e2a2448ec5921e1126ea708c2d8d56e92434520"
+    },
+    {
+      "expected": "transport assertion 762",
+      "seed": 9,
+      "witness": "4b85c37b0eb9a682b0ab27c95db1576554e6e7ddbb391f76a20be4156c80ba7b"
+    },
+    {
+      "expected": "transport assertion 761",
+      "seed": 10,
+      "witness": "8d03e2423a05c8069a226c904edbf6cd2d9239bd4e601f79001e235bd5009d44"
+    },
+    {
+      "expected": "transport assertion 782",
+      "seed": 11,
+      "witness": "4cd692f3530f0fc0b3495e8941ae926859b62a2f38966f985306f5aeb7080c4e"
+    },
+    {
+      "expected": "transport assertion 738",
+      "seed": 12,
+      "witness": "2bd585eba0cfec5ed02842095f976390f13bad9bb3ac518ea4221bcffd589826"
+    },
+    {
+      "expected": "transport assertion 736",
+      "seed": 13,
+      "witness": "64990d7d9131fe2508021599d64688ca4b8cbcbb920571ded4cdbd5fa356d492"
+    },
+    {
+      "expected": "transport assertion 806",
+      "seed": 14,
+      "witness": "45ec2f369e259c04c6b4835435ee3dff73ee56306618bcc0035e5ba223402fcc"
+    },
+    {
+      "expected": "transport assertion 802",
+      "seed": 15,
+      "witness": "61f297e21a6418e33283182fce366960d876e6df8214705435a1c4a4a317182f"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 16,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 811",
+      "seed": 17,
+      "witness": "96e20e55ce0e175c62d43c74996001ba775eb3cb94a925f0dc924996a813f8b7"
+    },
+    {
+      "expected": "transport assertion 841",
+      "seed": 18,
+      "witness": "07b852c84a04af5517618ba0f5fc9e19010a114f82c14593ac2ea647174e6abf"
+    },
+    {
+      "expected": "transport assertion 853",
+      "seed": 19,
+      "witness": "eed8f22a4d5a6133a90b7f5a660cd1bc61fe16b3207d2b9d19aaa0828d24ebf2"
+    },
+    {
+      "expected": "transport assertion 823",
+      "seed": 20,
+      "witness": "78ec371b0957e06a2d57858cb30ae0933b93422af393918468d6411bc0280b02"
+    },
+    {
+      "expected": "transport assertion 799",
+      "seed": 21,
+      "witness": "4eacf4dbdbe4d0cd8f3ee97c7f7f99ab9e839a3aaa65c3d09da6ef78e2d96630"
+    },
+    {
+      "expected": "transport assertion 817",
+      "seed": 22,
+      "witness": "1152a9359a5354ae7660c7a1ebd2df254604b1af65e77a1f21ca60a194e20abf"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 23,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 24,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 819",
+      "seed": 25,
+      "witness": "9c95525593b6f3110d2d753ac1aec633a0b67f31c990b744b8ab56a7a3f0fd84"
+    },
+    {
+      "expected": "transport assertion 647",
+      "seed": 26,
+      "witness": "315aec6b456f9c5a1b3b3aab74b045b8f6d9299491d0839d1fc96aa84b3995bc"
+    },
+    {
+      "expected": "transport assertion 649",
+      "seed": 27,
+      "witness": "f62a90967515743f4585848dccb81553d0395d53e701d43ab54ba4444385f2f6"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 28,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 650",
+      "seed": 29,
+      "witness": "e748ff42d306e9c01705f10a84b99dcd69783a27729272796a3b029d9a9b8114"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 30,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 677",
+      "seed": 31,
+      "witness": "637263cf58523f742b391be990fbd6ba6d345d704eaeab2ae90881c3f6df59ad"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 32,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 33,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 34,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 603",
+      "seed": 35,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "expected": "transport assertion 603",
+      "seed": 36,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "expected": "transport assertion 603",
+      "seed": 37,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "expected": "transport assertion 615",
+      "seed": 38,
+      "witness": "ceb91f3e2e6277378587156f86b3cce69a15c820a7ad90028a1c446163758fa3"
+    },
+    {
+      "expected": "transport assertion 603",
+      "seed": 39,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "expected": "transport assertion 603",
+      "seed": 40,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "expected": "transport assertion 603",
+      "seed": 41,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "expected": "transport assertion 603",
+      "seed": 42,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "expected": "transport assertion 603",
+      "seed": 43,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "expected": "transport assertion 603",
+      "seed": 44,
+      "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630"
+    },
+    {
+      "expected": "transport assertion 612",
+      "seed": 45,
+      "witness": "d2609c276414041e75f240dd2c9346578c39cdfa3eaa040bc5d9426e22850a46"
+    },
+    {
+      "expected": "transport assertion 548",
+      "seed": 46,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "expected": "transport assertion 548",
+      "seed": 47,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "expected": "transport assertion 548",
+      "seed": 48,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "expected": "transport assertion 580",
+      "seed": 49,
+      "witness": "5ba9f8b5da5b51900beecbf7abe83bd14c5b190036af558d5c2ccb9641b12057"
+    },
+    {
+      "expected": "transport assertion 546",
+      "seed": 50,
+      "witness": "ebbab5f5e7f1759ce2d35f2599b3d347c041e763cb638be82048b4ca76f9136b"
+    },
+    {
+      "expected": "transport assertion 548",
+      "seed": 51,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "expected": "transport assertion 587",
+      "seed": 52,
+      "witness": "7298893383d8be6dfd255e8bfded57aac68136001fc44320c1fbbd553299d2f1"
+    },
+    {
+      "expected": "transport assertion 548",
+      "seed": 53,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "expected": "transport assertion 537",
+      "seed": 54,
+      "witness": "565a4d806a2437a215da6e18cd1a2399fc80232cfaa1cf19aeb908acec04780b"
+    },
+    {
+      "expected": "transport assertion 548",
+      "seed": 55,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "expected": "transport assertion 569",
+      "seed": 56,
+      "witness": "b63554582d224238da2c7de155800f2cf7e167c0111f0f0bed9ffb41a1b75b61"
+    },
+    {
+      "expected": "transport assertion 548",
+      "seed": 57,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "expected": "transport assertion 572",
+      "seed": 58,
+      "witness": "00e4504d84c979d60ba4169c9179a91574380fb90e20a918019899e3c455cd2d"
+    },
+    {
+      "expected": "transport assertion 548",
+      "seed": 59,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "expected": "transport assertion 561",
+      "seed": 60,
+      "witness": "24fa7cde9d9243625776a355f60fa4bde2663737674deff629815ffbdeddbf49"
+    },
+    {
+      "expected": "transport assertion 548",
+      "seed": 61,
+      "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5"
+    },
+    {
+      "expected": "transport assertion 508",
+      "seed": 62,
+      "witness": "bdd2db64e6cae0c202ccddc79c9510420dbeca50d86e7bcd3e28d2ed43dc651e"
+    },
+    {
+      "expected": "transport assertion 492",
+      "seed": 63,
+      "witness": "a1cc6aa5bbe97790d92fd83577a0d2f0dce5b076b8d906f41d0af08c70e85df4"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 64,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 506",
+      "seed": 65,
+      "witness": "a9e843d39ef5fbf914ddb3fdb790e5814049cffe3648f1f86bacfab3058673c2"
+    },
+    {
+      "expected": "transport assertion 513",
+      "seed": 66,
+      "witness": "afe184d915cdc316ebac7e7b86b28f3d16f3a48885233f6e55b9aad1e7e8b1c9"
+    },
+    {
+      "expected": "transport assertion 508",
+      "seed": 67,
+      "witness": "bdd2db64e6cae0c202ccddc79c9510420dbeca50d86e7bcd3e28d2ed43dc651e"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 68,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 69,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 70,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 71,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 72,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 73,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 74,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 75,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 479",
+      "seed": 76,
+      "witness": "74270b7bfba57237708f9c3c01bda507ac1cbc07126e6a5641d06b0a49f3edec"
+    },
+    {
+      "expected": "transport assertion 486",
+      "seed": 77,
+      "witness": "f725736b275141964852fb8d5cd6cf13bd9f1a831bf660a7ca0aec8dacf7c2dc"
+    },
+    {
+      "expected": "transport assertion 487",
+      "seed": 78,
+      "witness": "5ee094a245cf1a20af290c287ef7b1909f2a31a4131670b75ba93553dbdc0d58"
+    },
+    {
+      "expected": "transport assertion 454",
+      "seed": 79,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "expected": "transport assertion 454",
+      "seed": 80,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "expected": "transport assertion 454",
+      "seed": 81,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "expected": "transport assertion 454",
+      "seed": 82,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "expected": "transport assertion 454",
+      "seed": 83,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "expected": "transport assertion 454",
+      "seed": 84,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "expected": "transport assertion 468",
+      "seed": 85,
+      "witness": "5f245305b8e936dbb2a7f9969ddba0a9603131a4bb43c0ee4449088bd3502b44"
+    },
+    {
+      "expected": "transport assertion 454",
+      "seed": 86,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "expected": "transport assertion 454",
+      "seed": 87,
+      "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f"
+    },
+    {
+      "expected": "transport assertion 463",
+      "seed": 88,
+      "witness": "befa34a9926391ffda7b2f8513018f01bde0044b4fa0217a531c3545b1b079db"
+    },
+    {
+      "expected": "transport assertion 465",
+      "seed": 89,
+      "witness": "7ff591cba83c55f5e6405528611a57bbe33a12d382357d6cc304d182f111e865"
+    },
+    {
+      "expected": "transport assertion 457",
+      "seed": 90,
+      "witness": "44a87b37bb527f390c2a4b05e9bb838dcc5bc70e0edd9482ea43fbaa115a0564"
+    },
+    {
+      "expected": "transport assertion 458",
+      "seed": 91,
+      "witness": "4bcc4e5243348c49f608e4ca368c16ab8929ef2588c21c0e5140ebe85969e9b2"
+    },
+    {
+      "expected": "transport assertion 459",
+      "seed": 92,
+      "witness": "e8137166c502f9da1292eb7012262446797cc92cff773219d275593c713bfbc7"
+    },
+    {
+      "expected": "transport assertion 460",
+      "seed": 93,
+      "witness": "9c99233494dfce3d16ff3f2f6deb8a1d2220bee3cff0366f60cfe0fc035846de"
+    },
+    {
+      "expected": "transport assertion 461",
+      "seed": 94,
+      "witness": "0288d36846c3c2c20bcd53a1b6628309e62aec1a490eb8d15988ae1fc811823b"
+    },
+    {
+      "expected": "transport assertion 406",
+      "seed": 95,
+      "witness": "e2d67c66277781aef3917f5c6a1a261dc6b9daf182a8ae1887b275ff2112c329"
+    },
+    {
+      "expected": "transport assertion 434",
+      "seed": 96,
+      "witness": "d26c048d731f3ee5ab254f4cdce2d0470963f66f2bba8ccd517910654d7ad075"
+    },
+    {
+      "expected": "transport assertion 432",
+      "seed": 97,
+      "witness": "2091e8ba36c7a6032d8406f63c9619b1e5d550e8bd2e913809dba70bfcb934a3"
+    },
+    {
+      "expected": "transport assertion 408",
+      "seed": 98,
+      "witness": "9637e14d02ac1cab1874cfbcb9c52c64ceaccbea8396927c93d33bb4c2fe87ef"
+    },
+    {
+      "expected": "transport assertion 424",
+      "seed": 99,
+      "witness": "36f8c64d06d2f82a1d5a1799ae496fed3b79b4cd500339d5c214f60337626a7e"
+    },
+    {
+      "expected": "transport assertion 436",
+      "seed": 100,
+      "witness": "84a671a944a48e12ae08954f5959b286a10377adfeab4a571db4e6878f5fc056"
+    },
+    {
+      "expected": "transport assertion 424",
+      "seed": 101,
+      "witness": "36f8c64d06d2f82a1d5a1799ae496fed3b79b4cd500339d5c214f60337626a7e"
+    },
+    {
+      "expected": "transport assertion 436",
+      "seed": 102,
+      "witness": "84a671a944a48e12ae08954f5959b286a10377adfeab4a571db4e6878f5fc056"
+    },
+    {
+      "expected": "transport assertion 442",
+      "seed": 103,
+      "witness": "78c4c4cc5277070c8e067f889bdf5a61c808c9df2a28536f433b4ea161827773"
+    },
+    {
+      "expected": "transport assertion 448",
+      "seed": 104,
+      "witness": "361f064585024c2595dd0fabc1c379051849154ac446c2d8f34d2c87188336ed"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 105,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 106,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 351",
+      "seed": 107,
+      "witness": "b597eee8e1510ab496a179338077de9b1ebaa280e22460f828b5f667f5bcfe2b"
+    },
+    {
+      "expected": "transport assertion 355",
+      "seed": 108,
+      "witness": "3b0379cd4e81134984a8d045a009c6b2e69275f2e981d58d88a64944e15fd0a5"
+    },
+    {
+      "expected": "transport assertion 357",
+      "seed": 109,
+      "witness": "adfb106fe759a8a21a8ebde93a848c57f771a2c4153e5d5735392959f8ecd331"
+    },
+    {
+      "expected": "transport assertion 349",
+      "seed": 110,
+      "witness": "d2dc6aa2aa35ba0f20aa616f37712567e4f1011ea8ebdc962d033101c41ef21e"
+    },
+    {
+      "expected": "transport assertion 360",
+      "seed": 111,
+      "witness": "097e0616df83a9fbb37d4862e98a3e03f83e85c4df67ffe20cda4b592b0bf353"
+    },
+    {
+      "expected": "transport assertion 365",
+      "seed": 112,
+      "witness": "ae65184239a5a8d73851c8c8e344d42fae4b5fd4e13d24762e408d2e209d0d21"
+    },
+    {
+      "expected": "transport assertion 363",
+      "seed": 113,
+      "witness": "e0c5f5452bd74820f3c819778d962654ccccf4e654bfbde0db5309792478a963"
+    },
+    {
+      "expected": "transport assertion 362",
+      "seed": 114,
+      "witness": "4f8e46563757297f6d45d3d898e560d997ab8cf4c90f2993f48b8b3af26d8f4e"
+    },
+    {
+      "expected": "transport assertion 365",
+      "seed": 115,
+      "witness": "ae65184239a5a8d73851c8c8e344d42fae4b5fd4e13d24762e408d2e209d0d21"
+    },
+    {
+      "expected": "transport assertion 31",
+      "seed": 116,
+      "witness": "be39b3ebe2aa8b1a126778445817f5938a27f37e36dbfde6ca598f465458bcfc"
+    },
+    {
+      "expected": "transport assertion 31",
+      "seed": 117,
+      "witness": "be39b3ebe2aa8b1a126778445817f5938a27f37e36dbfde6ca598f465458bcfc"
+    },
+    {
+      "expected": "transport assertion 31",
+      "seed": 118,
+      "witness": "be39b3ebe2aa8b1a126778445817f5938a27f37e36dbfde6ca598f465458bcfc"
+    },
+    {
+      "expected": "transport assertion 42",
+      "seed": 119,
+      "witness": "a703e28c909861c99c524ab8fbeabeb74cd3a5bd75150fd8104efb6c4604f050"
+    },
+    {
+      "expected": "transport assertion 39",
+      "seed": 120,
+      "witness": "1848fe427667a828272cd849b08543ffbd10c45f600600df39fd470bb08d6093"
+    },
+    {
+      "expected": "transport assertion 22",
+      "seed": 121,
+      "witness": "6d8f87be50de653232e34421fe40c3ea37fc8735d60d983b62c5dad8cff9ce10"
+    },
+    {
+      "expected": "transport assertion 24",
+      "seed": 122,
+      "witness": "71cfd8292f546923b28d7d202660e094d8cab5a2572f6bf17dd3bf9311124834"
+    },
+    {
+      "expected": "transport assertion 32",
+      "seed": 123,
+      "witness": "811917f2898b7eb4a825d3d633a97379c47b9872c94946bc5a10b8d49af35dfe"
+    },
+    {
+      "expected": "transport assertion 65",
+      "seed": 124,
+      "witness": "7dbe4fad6d1413e5872a0fce497d9dbe9087b0fd71a54539b1cdcb52ebfa2356"
+    },
+    {
+      "expected": "transport assertion 20",
+      "seed": 125,
+      "witness": "478b1d2b72cd3ee6c14d8fdac67fce1f22e3d31f950bf33f3f8710953b7ee62a"
+    },
+    {
+      "expected": "transport assertion 79",
+      "seed": 126,
+      "witness": "a7282c87ed0af6018f5da257de912df3e8b217fc6455aa17e29d8127b7121feb"
+    },
+    {
+      "expected": "transport assertion 53",
+      "seed": 127,
+      "witness": "3920eaf680239f8ac33f23134289bfde8857abde96f7313551a72a5a4ac610ea"
+    },
+    {
+      "expected": "transport assertion 76",
+      "seed": 128,
+      "witness": "4897f2f0d04382b946cae17b201228c98b5d41fcb8cfd7b6a30fb649b8e825a4"
+    },
+    {
+      "expected": "transport assertion 71",
+      "seed": 129,
+      "witness": "e45ea241d355e23c014e725ab4cb344d7934e1c6f357a305b0be61fd3e076f57"
+    },
+    {
+      "expected": "transport assertion 69",
+      "seed": 130,
+      "witness": "c936b22f1739425f5eb98e1bffcd7e131c9d8ad510fbbe85487238eced3b6a32"
+    },
+    {
+      "expected": "transport assertion 40",
+      "seed": 131,
+      "witness": "b4737d209a7db868e5ee9525cdbdb3c200a62bf5a48f95df1d47cb06c6026e22"
+    },
+    {
+      "expected": "transport assertion 314",
+      "seed": 132,
+      "witness": "fc5b819fbb5d2590c961492bbce72f0f89d4f98fe64dbf5eb953b2d32729997a"
+    },
+    {
+      "expected": "transport assertion 313",
+      "seed": 133,
+      "witness": "d52ec41ad88f7e9f4540feaba4b02fe0cfda7ec313990e8ea95cbc998dfe1982"
+    },
+    {
+      "expected": "transport assertion 304",
+      "seed": 134,
+      "witness": "7775c50379c19a33662c377b70541089120df6aa654a4b71cf33503a07cf8bb4"
+    },
+    {
+      "expected": "transport assertion 317",
+      "seed": 135,
+      "witness": "f7ac78abc53e85d5f053f0bbe2e3e3086d67b23e2cceb6b08b68289c5cdd42cd"
+    },
+    {
+      "expected": "transport assertion 320",
+      "seed": 136,
+      "witness": "bea7d83515bbe93e803b5e6d795c707341ec328fb30a2453a56c437a41104540"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 137,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 323",
+      "seed": 138,
+      "witness": "73de834d51ceb2513a4c8689deea306cbebe895e782734893d59ae3f4f6a147d"
+    },
+    {
+      "expected": "transport assertion 338",
+      "seed": 139,
+      "witness": "0781d8329680dd1a517c91ac98051d11ba3960a2f5d2726accff888ea782dfc4"
+    },
+    {
+      "expected": "transport assertion 326",
+      "seed": 140,
+      "witness": "ab5703ff8ceeeb5ef3bffc5785f2a188a009f023ad620db0d0bdc906d53c3ef0"
+    },
+    {
+      "expected": "transport assertion 304",
+      "seed": 141,
+      "witness": "7775c50379c19a33662c377b70541089120df6aa654a4b71cf33503a07cf8bb4"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 142,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 303",
+      "seed": 143,
+      "witness": "cf33520812c6af77a63d0374b3f1db5478bab9083f436854b4e928bcd3860c76"
+    },
+    {
+      "expected": "transport assertion 317",
+      "seed": 144,
+      "witness": "f7ac78abc53e85d5f053f0bbe2e3e3086d67b23e2cceb6b08b68289c5cdd42cd"
+    },
+    {
+      "expected": "transport assertion 316",
+      "seed": 145,
+      "witness": "af5841b93b446b76ebc95cab6fb5f3881661104fcce743d5bc5741e7fc5b3101"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 146,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 90",
+      "seed": 147,
+      "witness": "604337cd504248750cf74e76b54d334d2c4ea53fd1a6adfcae849c9b8557bd41"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 148,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 149,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 150,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 115",
+      "seed": 151,
+      "witness": "b05c1c59fa281e1968aa20969f2e4adead812a7c47246fa8983fc021e8f92d85"
+    },
+    {
+      "expected": "transport assertion 116",
+      "seed": 152,
+      "witness": "ad94a95aba53271911b1fb49db91414201d405545cdacc7a5ee9df1d6ba615c6"
+    },
+    {
+      "expected": "transport assertion 102",
+      "seed": 153,
+      "witness": "a5a2f59b9e09a49298f5621dcbcf75dedec4c86061e1fc23d39048fb44423fa9"
+    },
+    {
+      "expected": "transport assertion 102",
+      "seed": 154,
+      "witness": "a5a2f59b9e09a49298f5621dcbcf75dedec4c86061e1fc23d39048fb44423fa9"
+    },
+    {
+      "expected": "transport assertion 115",
+      "seed": 155,
+      "witness": "b05c1c59fa281e1968aa20969f2e4adead812a7c47246fa8983fc021e8f92d85"
+    },
+    {
+      "expected": "transport assertion 102",
+      "seed": 156,
+      "witness": "a5a2f59b9e09a49298f5621dcbcf75dedec4c86061e1fc23d39048fb44423fa9"
+    },
+    {
+      "expected": "transport assertion 191",
+      "seed": 157,
+      "witness": "dffafab45531dc648d6a14b9472bc6a56cf1aab18da34b401a055a6bff4d4313"
+    },
+    {
+      "expected": "transport assertion 215",
+      "seed": 158,
+      "witness": "4bd1016e5f1efa957f52eb9078bdc01d5a62847c762a3a0d9f75d2816a9ae03e"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 159,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 197",
+      "seed": 160,
+      "witness": "1a9a471a1defbd2cb8aa6e7be7da12446c9f569959b505b0a9790f19c1fda196"
+    },
+    {
+      "expected": "transport assertion 191",
+      "seed": 161,
+      "witness": "dffafab45531dc648d6a14b9472bc6a56cf1aab18da34b401a055a6bff4d4313"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 162,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 292",
+      "seed": 163,
+      "witness": "4d41c27235dfa21038c7af682d22110cd52354019071bdbc2432e254f8333507"
+    },
+    {
+      "expected": "transport assertion 282",
+      "seed": 164,
+      "witness": "5e77957e1fad463fabd1012fb7e7d87611942a8383da90cdc91b594d034f6f97"
+    },
+    {
+      "expected": "transport assertion 292",
+      "seed": 165,
+      "witness": "4d41c27235dfa21038c7af682d22110cd52354019071bdbc2432e254f8333507"
+    },
+    {
+      "expected": "transport assertion 227",
+      "seed": 166,
+      "witness": "62280ae0883a3962d1876e56313481c5475fb7a79c56770c752d4d3e02ff699c"
+    },
+    {
+      "expected": "transport assertion 271",
+      "seed": 167,
+      "witness": "1df8aea24056b5e8b57fe574cbc83b4f94729edff9212f31e00236a85d20a21d"
+    },
+    {
+      "expected": "transport assertion 275",
+      "seed": 168,
+      "witness": "db7c71eb63a4540d1e194d7098cb5aa9e64c304581cc88899ef301a39c6f20be"
+    },
+    {
+      "expected": "transport assertion 276",
+      "seed": 169,
+      "witness": "aad85f414796b1154eac2e2d40350f5901dde223f18aa65992a551aab783bb7b"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 170,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 171,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 170",
+      "seed": 172,
+      "witness": "826800259d8f743f874451af100db82ce98cbbf98fa0d6c68ee51b87ae4869a4"
+    },
+    {
+      "expected": "transport assertion 175",
+      "seed": 173,
+      "witness": "3123d927f8524cb769891f89a225f7397e13cf5cb720c78c983f5a0951372fdb"
+    },
+    {
+      "expected": "transport assertion 169",
+      "seed": 174,
+      "witness": "038bf499abb6ab74ce77133d2661fabaeb153c1fc98d8e1fd4d9deeb3b37d065"
+    },
+    {
+      "expected": "transport assertion 169",
+      "seed": 175,
+      "witness": "038bf499abb6ab74ce77133d2661fabaeb153c1fc98d8e1fd4d9deeb3b37d065"
+    },
+    {
+      "expected": "transport assertion 169",
+      "seed": 176,
+      "witness": "038bf499abb6ab74ce77133d2661fabaeb153c1fc98d8e1fd4d9deeb3b37d065"
+    },
+    {
+      "expected": "transport assertion 171",
+      "seed": 177,
+      "witness": "1f96382aed5ca77d99875fb907561c21cda584fa14206f3e69e545ad01be3609"
+    },
+    {
+      "expected": "transport assertion 689",
+      "seed": 178,
+      "witness": "9cb812fb668342c8d828b6b2af7c852f46ff446d3bb634346702a2146911b6ac"
+    },
+    {
+      "expected": "transport assertion 690",
+      "seed": 179,
+      "witness": "e633b839da3c022c1e3049732fa105cbffb779c544ca5de871f6c627d2bab850"
+    },
+    {
+      "expected": "transport assertion 691",
+      "seed": 180,
+      "witness": "55a6356e363d6f7d57c86874f7d05af7a77bd4373e726336026a16d1569aa11e"
+    },
+    {
+      "expected": "transport assertion 704",
+      "seed": 181,
+      "witness": "27710d540fc1d0db913d152333d855acdddeb46d112657a23a8655cc098391c9"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 182,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 183,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 184,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 185,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 186,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 187,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 188,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 189,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 525",
+      "seed": 190,
+      "witness": "6f5eaccd34c860e71d6f8ef1c69fb3c0edae6df093d2322a5dac5fe0b7128543"
+    },
+    {
+      "expected": "transport assertion 525",
+      "seed": 191,
+      "witness": "6f5eaccd34c860e71d6f8ef1c69fb3c0edae6df093d2322a5dac5fe0b7128543"
+    },
+    {
+      "expected": "transport assertion 525",
+      "seed": 192,
+      "witness": "6f5eaccd34c860e71d6f8ef1c69fb3c0edae6df093d2322a5dac5fe0b7128543"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 193,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 194,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 195,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 196,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 9",
+      "seed": 197,
+      "witness": "b9e805b106646fa601efc9f60cec49dc2b80abb628e3e47d2214dcf91a2f846d"
+    },
+    {
+      "expected": "transport assertion 7",
+      "seed": 198,
+      "witness": "8e948e9bc3cc927723ec3c77fd068f8a44477c0371011c31bcc740d21d0148dc"
+    },
+    {
+      "expected": "transport assertion 6",
+      "seed": 199,
+      "witness": "9bf7431127eb401457ab044e322e7d588c904f0c81b8e8831d39df75c0fa2ac7"
+    },
+    {
+      "expected": "transport assertion 17",
+      "seed": 200,
+      "witness": "556186e29d447c708b74c1eb8c17e7e19d02194b00032a8a3ec0ada6be2d89b7"
+    },
+    {
+      "expected": "transport assertion 19",
+      "seed": 201,
+      "witness": "f892125030636ee428406305ff27492cc17b114f6688e466469a2da551ae5f8a"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 202,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 203,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 304",
+      "seed": 204,
+      "witness": "7775c50379c19a33662c377b70541089120df6aa654a4b71cf33503a07cf8bb4"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 205,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 206,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 207,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 208,
+      "witness": "private"
+    },
+    {
+      "expected": "transport assertion 1",
+      "seed": 209,
+      "witness": "private"
+    }
+  ]
+}

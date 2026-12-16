@@ -98,8 +98,10 @@ fn num_float(edit dst: Slice[u8], pos, bits: u64, mode, frac: u32) -> u64:
 		scientific=value<0.0001 or value>=10000000000000000.0
 	if mode==6:
 		let single=f32_from_bits(as_u32(mag))
-		let small: f32=0.0001
-		let large: f32=10000000000000000.0
+		// The f32 thresholds by their bits (0.0001f32 and 1e16f32), with
+		// no f32 literal (silent-defect pattern; lane audit F4).
+		let small=f32_from_bits(0x38d1b717)
+		let large=f32_from_bits(0x5a0e1bca)
 		scientific=single<small or single>=large
 	if js: scientific=point<=-6 or point>21
 	if scientific: return num_exponential(edit dst:, pos: p, s:, point:, js:)

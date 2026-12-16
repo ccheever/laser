@@ -11,11 +11,25 @@ fn del_expect_evolution(s: Slice[u8],code,part: u32,name: Slice[u8],lo,hi: u32) 
     if name[i]!=s[d[1]+4+i]: return false
   return true
 
-fn del_expect_plan(s: Slice[u8],bundle,code,extra: u32) -> bool:
+fn del_expect_plan(s: Slice[u8],bundle,code,extra: u32,msg: Slice[u8]) -> bool:
   facets no_gc, fuel
   var d: FixedArray[u32,1]=fixed_new()
   if del_plan(s:,bundle:,edit detail: d.as_mut_slice())!=code: return false
-  return code<5 or d[0]==extra
+  if code>=5 and d[0]!=extra: return false
+  if code==0: return msg.len==0
+  var state: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  var at: u32=0
+  var steps: u32=0
+  while state[0]!=9:
+    let n=del_plan_text(s:,bundle:,code:,extra: d[0],edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())
+    if n>64 or n>msg.len-at: return false
+    for i in 0..<n:
+      if msg[at+i]!=dst[i]: return false
+    at+=n
+    steps+=1
+    if steps>msg.len: return false
+  return at==msg.len
 
 fn del_expect_safe(disk,lo,hi: u32,msg: Slice[u8]) -> bool:
   facets no_gc, fuel
@@ -72,3 +86,15 @@ pub fn test_del_bridge_must_read_both() -> bool:
   if d[0]!=0 or d[2]!=1 or d[3]!=2: return false
   s[64]=2
   return del_evolution(s: s.as_slice(),edit detail: d.as_mut_slice())==1
+
+@export_abi
+pub fn test_del_message_bounds() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  if del_plan_text(s: b"",bundle: 0,code: 5,extra: 1,edit state: state.as_mut_slice().take_mut(2),edit dst: dst.as_mut_slice())!=0xffffffff: return false
+  if del_plan_text(s: b"",bundle: 0,code: 5,extra: 1,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(63))!=0xffffffff: return false
+  if del_plan_text(s: b"",bundle: 0,code: 0,extra: 1,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffff: return false
+  if del_plan_text(s: b"",bundle: 0,code: 7,extra: 1,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffff: return false
+  if del_plan_text(s: b"0123\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",bundle: 0,code: 6,extra: 0,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffff: return false
+  return del_plan_text(s: b"",bundle: 0,code: 5,extra: 1,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())==0xffffffff

@@ -1,0 +1,20 @@
+{"seen": [["root", false, false, true]], "error": ""}
+{"seen": [["root", false, false, false]], "error": "Cargo read unkeyed input root"}
+{"seen": [["root", true, false, false]], "error": ""}
+{"seen": [["root", true, true, false]], "error": "Cargo read unkeyed input root"}
+{"seen": [["root", false, false, true]], "error": ""}
+{"seen": [["root", true, false, false], ["root/a", false, false, true]], "error": ""}
+{"seen": [["root", true, false, false], ["root/a", false, false, false]], "error": "Cargo read unkeyed input root/a"}
+{"seen": [["root", true, false, false], ["root/a", true, false, false]], "error": ""}
+{"seen": [["root", true, false, false], ["root/a", true, true, false]], "error": "Cargo read unkeyed input root/a"}
+{"seen": [["root", true, false, true]], "error": ""}
+{"seen": [["root", true, false, false], ["root/a", true, false, false], ["root/a/a", false, false, true]], "error": ""}
+{"seen": [["root", true, false, false], ["root/a", true, false, false], ["root/a/a", false, false, false]], "error": "Cargo read unkeyed input root/a/a"}
+{"seen": [["root", true, false, false], ["root/a", true, false, false], ["root/a/a", true, false, false]], "error": ""}
+{"seen": [["root", true, false, false], ["root/a", true, false, false], ["root/a/a", true, true, false]], "error": "Cargo read unkeyed input root/a/a"}
+{"seen": [["root", true, false, true]], "error": ""}
+{"seen": [["root", true, false, false], ["root/a", true, false, false], ["root/a/a", true, false, false], ["root/a/a/a", true, false, false], ["root/a/a/a/a", true, false, false], ["root/a/a/a/a/a", true, false, false], ["root/a/a/a/a/a/a", true, false, false], ["root/a/a/a/a/a/a/a", true, false, false], ["root/a/a/a/a/a/a/a/a", false, false, true]], "error": ""}
+{"seen": [["root", true, false, false], ["root/a", true, false, false], ["root/a/a", true, false, false], ["root/a/a/a", true, false, false], ["root/a/a/a/a", true, false, false], ["root/a/a/a/a/a", true, false, false], ["root/a/a/a/a/a/a", true, false, false], ["root/a/a/a/a/a/a/a", true, false, false], ["root/a/a/a/a/a/a/a/a", false, false, false]], "error": "Cargo read unkeyed input root/a/a/a/a/a/a/a/a"}
+{"seen": [["root", true, false, false], ["root/a", true, false, false], ["root/a/a", true, false, false], ["root/a/a/a", true, false, false], ["root/a/a/a/a", true, false, false], ["root/a/a/a/a/a", true, false, false], ["root/a/a/a/a/a/a", true, false, false], ["root/a/a/a/a/a/a/a", true, false, false], ["root/a/a/a/a/a/a/a/a", true, false, false]], "error": ""}
+{"seen": [["root", true, false, false], ["root/a", true, false, false], ["root/a/a", true, false, false], ["root/a/a/a", true, false, false], ["root/a/a/a/a", true, false, false], ["root/a/a/a/a/a", true, false, false], ["root/a/a/a/a/a/a", true, false, false], ["root/a/a/a/a/a/a/a", true, false, false], ["root/a/a/a/a/a/a/a/a", true, true, false]], "error": "Cargo read unkeyed input root/a/a/a/a/a/a/a/a"}
+{"seen": [["root", true, false, true]], "error": ""}

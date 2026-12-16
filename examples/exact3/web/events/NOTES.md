@@ -46,28 +46,26 @@ directory despite CARGO_TARGET_DIR. Create that directory in the private
 test copy before launching exact-web-routes-check. Without it the URL and
 history product fail at check.rs lines 696 and 945.
 
-On 549c1a092f events verifies alone and with embed, sanitize and facts
-on both targets. The subset has 3,038 approved sites and 1,328 runtime
-checks. The assembler resolved the earlier NumWidth duplication.
-The 42-group build and the selection of 38 unheld groups fail on
-native64 in the staged images.lsrk. The latter also pulls history back
-in by import. The 41-group control excluding events fails verification
-too. Its output begins with cutpoint details, so the recorded diagnostics
-alone do not establish an identical failure.
+On 03cc742837 and compiler 3214567e, importing walk.lsrk also
+pulls in the active store. The isolated group check certifies both
+targets. The lead assembler with events and its peers reports failed
+cutpoint checks in web_active_live_binding, web_active_project,
+web_active_intersects, web_active_prepare_view and WebActiveStore.project.
+The same five fail on native64 and wasm32 with active alone.
+Run `python3 -B repro/active_control.py` from this directory.
+Please have the active owner check the store on this compiler or
+publish the walk as a standalone import with its plan cursor and
+index helper. The events order lists base JSON explicitly to avoid
+the unrelated markdown/json.lsrk basename in active's vendor closure.
 
-Both assembled headers import web_assets_url_for from images.lsrk.
-The assembler stages images/vendor/contract/lower/assets/images.lsrk,
-which lacks that symbol and calls cl_text and cl_same without definitions.
-The requested function is already in the joined body from images/paths.lsrk.
-The minimal control reproduces LSR0102 at line 6 without any event code.
+The 42 groups in GROUPS.tsv plus shared assemble into one
+unit. Both ready and all used the same 690 sources and verified on
+native64 and wasm32 with 43,672 approved sites and 19,068 residual
+checks. The 41-group control excluding events failed on native64,
+beginning with web_chunks_analyse. The old images import now resolves
+locally in all three assemblies. The lead assembler's checks for
+smaller subsets still fail, so oracle/join_check.py exits 1.
 See join.json and import-control.json.
-
-For the lead and nodes owner, nodes/bytes.lsrk line 2 should reference
-the provider in images/paths.lsrk or resolve the existing declaration
-before falling back to a filename match in vendor. The two callers are
-nodes/props.lsrk and nodes/scoped.lsrk. Run
-`python3 -B repro/import_control.py` after oracle/join_check.py to
-compare staged hashes and reproduce the import with a minimal caller.
 
 Census repeated ancestry feeds focus row selection in oracle/census.lsrk.
 The expression site check consumes the command decision from events.

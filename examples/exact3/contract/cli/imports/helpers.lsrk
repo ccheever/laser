@@ -1,0 +1,49 @@
+from "shared.lsrk" import CliCompileError
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
+
+// Roster membership comes from the plan lease. Status calls do not
+// require a declaration and precede locally declared functions.
+@export_abi
+pub fn cli_compiler_call(name: Slice[u8],stdlib: bool) -> bool:
+	if stdlib: return true
+	if cli_imp_eq(a: name,b: b"path") or cli_imp_eq(a: name,b: b"t") or cli_imp_eq(a: name,b: b"formatId"): return true
+	if cli_imp_eq(a: name,b: b"current") or cli_imp_eq(a: name,b: b"hasMore") or cli_imp_eq(a: name,b: b"capped"): return true
+	if cli_imp_eq(a: name,b: b"pending") or cli_imp_eq(a: name,b: b"failed") or cli_imp_eq(a: name,b: b"failure"): return true
+	return cli_imp_eq(a: name,b: b"pendingMore") or cli_imp_eq(a: name,b: b"failedMore") or cli_imp_eq(a: name,b: b"failureMore")
+
+// The host pins the input payloads in one diagnostic store. Phase 0 is
+// "use", list 0 is empty and UINT_MAX means no explicitly attached file.
+@export_abi
+pub fn cli_name_error(id,message,span: u32,edit dst: Slice[u32]) -> bool:
+	if id==4294967295 or message==4294967295 or span==4294967295 or dst.len<6: return false
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows,1)
+	let row=cli_diagnostic(phase: 0,id:,message:,span:,file: 4294967295,related: 0)
+	if not cli_diagnostic_push(edit rows:,batch:,row:): return false
+	return cli_diagnostic_write(rows:,batch:,index: 0,edit dst:)
+
+// Edges hold exclusive ends into the concatenated name bytes. Empty
+// names are distinct from an empty list.
+@export_abi
+pub fn cli_described(path,names: Slice[u8],ends: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(path)!=as_u64(path.len): return -2
+	var need=as_u64(path.len)+as_u64(names.len)+14
+	if ends.len>0: need+=as_u64(ends.len-1)*2
+	if need>4294967295: return -3
+	if need>as_u64(dst.len): return -1
+	var n=cs_bytes(edit dst:,pos: 0,src: b"`use ")
+	var lo: u32=0
+	for i in 0..<ends.len:
+		let hi=ends[i]
+		if hi<lo or hi>names.len: return -2
+		let part=names.tail(lo).take(hi-lo)
+		if base_validate(part)!=as_u64(part.len): return -2
+		if i!=0: n=cs_bytes(edit dst:,pos: n,src: b", ")
+		n=cs_bytes(edit dst:,pos: n,src: part)
+		lo=hi
+	if lo!=names.len: return -2
+	n=cs_bytes(edit dst:,pos: n,src: b" from \"")
+	n=cs_bytes(edit dst:,pos: n,src: path)
+	n=cs_bytes(edit dst:,pos: n,src: b"\"`")
+	return as_i64(n)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+text_frame.lsrk	10	1	stage==0	false	refused	3	if stage==0:
+text_frame.lsrk	10	1	stage==0	true	refused	4	if stage==0:
+text_frame.lsrk	10	1	==	!=	refused	3	if stage==0:
+text_frame.lsrk	13	1	==	!=	refused	3	if stage==1:
+text_frame.lsrk	13	1	stage==1	false	refused	4	if stage==1:
+text_frame.lsrk	13	1	stage==1	true	refused	3	if stage==1:
+text_frame.lsrk	18	1	inverted	false	refused	3	if inverted:
+text_frame.lsrk	18	1	inverted	true	refused	3	if inverted:
+text_frame.lsrk	27	1	==	!=	refused	4	if stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4): return la_solver_reply(5)
+text_frame.lsrk	27	1	!=	==	refused	3	if stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4): return la_solver_reply(5)
+text_frame.lsrk	27	1	or	and	refused	3	if stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4): return la_solver_reply(5)
+text_frame.lsrk	27	1	stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4)	false	refused	3	if stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4): return la_solver_reply(5)
+text_frame.lsrk	27	1	or	and	refused	3	if stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4): return la_solver_reply(5)
+text_frame.lsrk	27	1	>	>=	refused	4	if stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4): return la_solver_reply(5)
+text_frame.lsrk	27	1	or	and	refused	3	if stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4): return la_solver_reply(5)
+text_frame.lsrk	27	1	and	or	refused	3	if stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4): return la_solver_reply(5)
+text_frame.lsrk	27	1	stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4)	true	refused	3	if stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4): return la_solver_reply(5)
+text_frame.lsrk	27	1	!=	==	refused	3	if stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4): return la_solver_reply(5)
+text_frame.lsrk	27	1	!=	==	refused	4	if stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4): return la_solver_reply(5)
+text_frame.lsrk	28	1	!=	==	refused	3	if inverted and status!=2: return la_solver_reply(5)
+text_frame.lsrk	28	1	inverted and status!=2	true	refused	3	if inverted and status!=2: return la_solver_reply(5)
+text_frame.lsrk	28	1	inverted and status!=2	false	refused	3	if inverted and status!=2: return la_solver_reply(5)
+text_frame.lsrk	28	1	and	or	refused	4	if inverted and status!=2: return la_solver_reply(5)
+text_frame.lsrk	32	1	status==1 or status==4	true	refused	3	if status==1 or status==4:
+text_frame.lsrk	32	1	or	and	refused	3	if status==1 or status==4:
+text_frame.lsrk	32	1	status==1 or status==4	false	refused	3	if status==1 or status==4:
+text_frame.lsrk	32	1	==	!=	refused	3	if status==1 or status==4:
+text_frame.lsrk	32	1	==	!=	refused	4	if status==1 or status==4:
+text_frame.lsrk	34	1	<	<=	refused	0	for i in 0..<advances.len:
+text_frame.lsrk	36	1	==	!=	refused	3	if status==4:
+text_frame.lsrk	36	1	status==4	true	refused	3	if status==4:
+text_frame.lsrk	36	1	status==4	false	refused	3	if status==4:
+text_frame.lsrk	41	1	!=	==	refused	5	if w.diagnostic!=0 or h.diagnostic!=0: return la_solver_reply(5)
+text_frame.lsrk	41	1	w.diagnostic!=0 or h.diagnostic!=0	false	refused	3	if w.diagnostic!=0 or h.diagnostic!=0: return la_solver_reply(5)
+text_frame.lsrk	41	1	or	and	refused	3	if w.diagnostic!=0 or h.diagnostic!=0: return la_solver_reply(5)
+text_frame.lsrk	41	1	!=	==	refused	3	if w.diagnostic!=0 or h.diagnostic!=0: return la_solver_reply(5)
+text_frame.lsrk	41	1	w.diagnostic!=0 or h.diagnostic!=0	true	refused	3	if w.diagnostic!=0 or h.diagnostic!=0: return la_solver_reply(5)
+text_frame.lsrk	46	1	status==2	true	refused	3	if status==2: state[9]=1
+text_frame.lsrk	46	1	status==2	false	refused	3	if status==2: state[9]=1
+text_frame.lsrk	46	1	==	!=	refused	4	if status==2: state[9]=1

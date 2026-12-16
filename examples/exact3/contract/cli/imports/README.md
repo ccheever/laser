@@ -1,0 +1,98 @@
+# Contract imports
+
+The import walk borrows a graph and syntax leases for one load. The following
+table fixes the interface targets. See [coverage](coverage.csv) for implemented
+subsets. Shared records use the IDs and optional cells in [PLAN](../PLAN.md).
+Names below include crate and parent visibility.
+
+| Rust item in sources | K interface | Owner |
+|---|---|---|
+| entry_file::EntrySource {key,text} | CliEntrySource | graph after success |
+| read_entry_source, read_relative | cli_read_entry_source, cli_read_relative | entry walk, host directory handles |
+| helpers::builtin_types, compiler_call | cli_builtin_types, cli_compiler_call | type and call rosters borrowed by scope |
+| declarations, described, unknown | cli_declarations, cli_described, cli_unknown | unit order and diagnostic batch |
+| unreadable_target, name_error, use_error | cli_unreadable_target, cli_name_error, cli_use_error | diagnostic batch and related location list |
+| home::home, named_home, linked_home | cli_home, cli_named_home, cli_linked_home | identity walk, graph retains published home |
+| library::Library {components,read,packages}, read | CliLibrary, cli_library_read | library walk owns visited files, cache and sorted IDs |
+| members::Part {component,line,unit}, Unit::loads | CliPart, cli_loads | unit owns parts after successful resolution |
+| Loader::link_members, prepare_members | cli_link_members, cli_prepare_members | walk owns ordered listing and duplicate checks |
+| Loader::listed_by, bindings_by_file_from | cli_listed_by, cli_bindings_by_file_from | walk borrows file summaries |
+| Loader::splice_members, standalone_members | cli_splice_members, cli_standalone_members | unit consumes blocks, diagnostic batch retains deferred errors |
+| packages::packages, origin, named | cli_packages, cli_import_origin, cli_import_named | package discovery owns link order and manifests |
+| designs, read, sources | cli_import_designs, cli_import_read, cli_import_sources | graph owns design and consultation lists |
+| refused::Refused {errors,data_words,hidden,whole} | CliRefused | recovery owns hidden names and errors |
+| Refused::join, hides | cli_refused_join, cli_refused_hides | recovery retains first occurrence, transfers result once |
+| uses::UseLine {line,text}, UseFix {unit,path,lines,unresolved,brings,error} | CliUseLine, CliUseFix | fix set retains line and error IDs |
+| Loader::data_only, use_fix | cli_data_only, cli_use_fix | scoped unit and proposed edge list |
+| Loader::shown, clash, specifier | cli_import_shown, cli_import_clash, cli_import_specifier | fix walk borrows paths and declarations |
+| apply, use_fixes, unreached | cli_apply_uses, cli_use_fixes, cli_import_unreached | edit writer and discovery walk |
+| ImportScopes, Loader::import_scopes, scope_of, declaration_shapes | pair of unique and scope tables, cli_import_scopes, cli_scope_of, cli_declaration_shapes | walk owns scope order, graph owns imports and views |
+
+A call borrows initialized slices synchronously. Its owner publishes only the
+returned prefix and releases temporary storage on every exit. Failed capacity
+requests can be retried with new backing. Traps discard the attempt with unknown
+charge. Shipping Rust remains in place.
+
+## Building and interpreting the result
+
+Run `./check.sh` for the local Rust oracles, native release libraries,
+Lean site counts, three-arm tests, Wasm, mutations, the control and
+adapter suites and an instrumented run of the assigned cases. Run
+`./check.sh bench` for paired recovery samples, including the original
+method and a benchmark-only Rust join with the same packed keys,
+interner and survivor cloning. Both commands take their tool
+and tree paths from the environment. Products go in
+`$CARGO_TARGET_DIR/cli-imports`. A test-only Rust workspace there
+contains the adapter. The check restores the original source first.
+The unmodified integration tests run under Cargo with two test threads.
+If the integration binary aborts on a small-stack case, the harness
+runs each interrupted stack test separately and then all remaining
+identities, preserving failures. A successful comparison can include
+pre-existing failures. Read `integrated_clean` and each suite's exit,
+failure names and aborts before drawing conclusions.
+
+The K library build needs no Rust checkout. Stage the modules listed in
+[order](order) via [stage.py](oracle/stage.py), then build imports.lsrk
+with `laser build imports.lsrk --lean --release --emit-abi abi --static-lib libimports.a`.
+The member list library stages the syntax provider, member_join.lsrk
+and its own tests via [member_join.py](oracle/member_join.py). This
+keeps the syntax owner's declarations separate from the CLI schema.
+The main root uses the paths group's workspace_policy and the lead's
+shared context and diagnostics unchanged. The test-only wrappers for
+both libraries use the generated Rust ABI.
+
+## Current implementation
+
+| Module | K decisions | Retained Rust responsibilities |
+|---|---|---|
+| entry_file | Root containment, canonical before raw overlay, policy dispatch and each child or leaf request | Opening and canonicalizing, missing-parent fallback, host handles, read errors and payloads |
+| helpers | Status and intrinsic lookup, use descriptions and diagnostic row assembly | Plan roster, declarations, choices, related locations, messages and conversion to CompileError |
+| home | Package boundary, manifest containment, slash normalization and prefix | Ancestor enumeration, canonicalization, lossy conversion, JSON and linked-root identity |
+| library | Private design admission, self subpaths, relative eligibility and deepest owner | Parse cache, re-export recursion, alias search, ordering and publication |
+| members | Relative admission, owner errors, duplicate pair, shared names, listing map, splice order, eight splice lists, deferred actions and pathless refusal | Loader and resolution, interning, collecting declarations, moving typed payloads, constructing action sets and some diagnostic text |
+| packages | First-root retention, optional design and containment, namespace collision | Discovery, manifest data, reads, digesting, source IDs and watcher effects |
+| refused | Message and declaration matching, interval, passed actions, suppression, phase order and hash-table deduplication | Rust owns Refused storage, string and path interning, single-error iteration over hidden declarations and payload transfer |
+| uses | Reachability, iterative dependency order, collision policy, BOM and comment preserving edits | Declarations and maps, resolution, edge admission and diagnostics, scope insertion, fix grouping, directory search and retries |
+
+K-owned workspaces use local arenas and initialized output loans. Index
+IDs refer to their input tables until the adapter copies the answer.
+The adapter still depends on valid in-memory Rust sizes and uses checked
+conversions or assertions for unsupported capacities. It does not
+stream fields beyond one u32 loan. This rules out production adoption.
+
+## Evidence scope
+
+The test harness has 382 lines of Rust and 615 lines of Python outside
+the adapter. The adapter has 208 Rust lines and 243 Python lines,
+including the replacement fragments embedded in install.py. These
+figures exclude generated bindings, vectors, shared CLI utilities,
+the shell entry point and all K. None count toward port coverage.
+
+The case trace in [entries.json](oracle/entries.json) is the set of calls
+observed per test, independent of Cargo's pass count. The formatting
+case in members.rs calls only the separate syntax crate. The all-arm
+vectors contain specific operations from fixtures and generated inputs.
+They do not encode whole compiler runs. The probe harness requires a
+real FFI call for each of five entries under Rust-answer bypass controls.
+Coverage remains conservative because other entries still lack such
+controls and many graph operations are still Rust.

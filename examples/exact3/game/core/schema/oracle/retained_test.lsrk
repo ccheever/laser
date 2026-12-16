@@ -1,0 +1,97 @@
+
+pub fn test_gc_schema_caps() -> bool:
+	facets no_gc, fuel
+	var kinds: FixedArray[u32, 6]=fixed_new()
+	var limits: FixedArray[u32, 6]=fixed_new()
+	var children: FixedArray[u32, 6]=fixed_new()
+	var counts: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u32, 2]=fixed_new()
+	kinds[0]=4
+	kinds[2]=1
+	kinds[3]=2
+	kinds[4]=2
+	limits[3]=1
+	limits[4]=73
+	counts[0]=2
+	for i in 0..<5:
+		children[i]=i+1
+	for i in 0..<8:
+		var field: u32=1
+		var m: u32=2
+		if i==1: field=0
+		if i==2: field=2
+		if i==3: m=1
+		if i==4: children[2]=2
+		if i==5: kinds[0]=0
+		var size: u32=6
+		if i>=6:
+			kinds[0]=4
+			children[2]=6
+		if i==7:
+			size=5
+			field=0
+		let n=gc_schema_caps(kinds: kinds.as_slice(), limits: limits.as_slice().take(size), children: children.as_slice(), counts: counts.as_slice(), field:, edit dst: dst.as_mut_slice().take_mut(m))
+		if i==0:
+			if n!=2 or dst[0]!=1 or dst[1]!=73: return false
+		if i==1 or i==5:
+			if n!=0: return false
+		if i>=2 and i!=5 and n!=4294967295: return false
+	return true
+
+pub fn test_gc_schema_capture() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 256]=fixed_new()
+	var labels: FixedArray[u8, 24]=fixed_new()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	// One malformed side must stop before comparing the value bits.
+	let short=gc_schema_retained(wire: b"\x00", names: b"", pool: b"\x01\x02", split: 1, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if short!=4294967295: return false
+	let wire: Slice[u8]=b"\x0f\x12\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x0b"
+	let names: Slice[u8]=b"\x00\x00\x00\x00\x02\x00\x00\x00hp"
+	let pool: Slice[u8]=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	for i in 0..<5:
+		var split: u32=5
+		var n: u32=10
+		if i==1: split=11
+		if i==2: split=4
+		if i==3: n=9
+		if i==4: n=0
+		let got=gc_schema_retained(wire:, names:, pool: pool.take(n), split:, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if i==0:
+			if got!=2 or dst[0]!=104 or dst[1]!=112: return false
+		else:
+			if got!=4294967295: return false
+	return true
+
+pub fn test_gc_schema_capture_edges() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 128]=fixed_new()
+	var labels: FixedArray[u8, 2]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	// One malformed side must stop before comparing the value bits.
+	let short=gc_schema_retained(wire: b"\x00", names: b"", pool: b"\x01\x02", split: 1, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if short!=4294967295: return false
+	for i in 0..<4:
+		var n: u32=2
+		var m: u32=2
+		if i==1: n=1
+		if i==2: m=0
+		if i==3: n=0
+		let wire: Slice[u8]=b"\x0e\x01"
+		let pool: Slice[u8]=b"\x00\x01"
+		let size=gc_schema_retained(wire: wire.take(m), names: b"", pool: pool.take(n), split: 1, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if i==0:
+			if size!=0: return false
+		else:
+			if size!=4294967295: return false
+	let same=gc_schema_retained(wire: b"\x0b", names: b"", pool: b"\x01\x00\x00\x00a\x01\x00\x00\x00a", split: 5, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if same!=4294967295: return false
+	let mismatch=gc_schema_retained(wire: b"\x00", names: b"", pool: b"\x02\x02", split: 1, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if mismatch!=4294967295: return false
+	var graph=gds_graph()
+	var keys: FixedArray[u32, 1]=fixed_new()
+	let empty=keys.as_slice().take(0)
+	let shape=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: labels.as_mut_slice(), wire: b"\x0d\x01\x00\x00\x00\x01", names: b"", types: b"", defaults: b"", retired: empty, marks: empty)
+	if shape.code!=0: return false
+	var tiny: FixedArray[u32, 1]=fixed_new()
+	return gc_schema_difference(graph:, words: words.as_slice(), shape: shape.shape, a: b"x", b: b"y", edit keys: tiny.as_mut_slice().take_mut(0))==4294967295

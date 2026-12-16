@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+actor.lsrk	13	1	seq!=next	false	refused	30	if seq!=next: return SesLaunchLine(next:,seq:,action:2)
+actor.lsrk	13	1	!=	==	refused	33	if seq!=next: return SesLaunchLine(next:,seq:,action:2)
+actor.lsrk	14	1	closing	false	refused	9	if closing: return SesLaunchLine(next:,seq:,action:3)
+actor.lsrk	19	1	sent	true	refused	27	if sent: return 250
+actor.lsrk	28	1	>	>=	refused	21	return unsaved>0 or replies>0 or store
+actor.lsrk	44	1	name.len==6 and name.eq_at(0,b".exact")	true	refused	28	if name.len==6 and name.eq_at(0,b".exact"): return 0
+actor.lsrk	44	1	name.len==6 and name.eq_at(0,b".exact")	false	refused	35	if name.len==6 and name.eq_at(0,b".exact"): return 0
+actor.lsrk	51	1	step==1	true	refused	32	if step==1:
+actor.lsrk	52	1	ok	true	refused	28	if ok: return 7
+actor.lsrk	52	1	ok	false	refused	24	if ok: return 7
+actor.lsrk	53	1	exists	false	refused	26	if exists: return 2
+actor.lsrk	53	1	exists	true	refused	31	if exists: return 2
+actor.lsrk	55	1	step==2	false	refused	7	if step==2:
+actor.lsrk	58	1	step==3	true	refused	8	if step==3: return 4
+actor.lsrk	59	1	==	!=	refused	32	if step==4:
+actor.lsrk	60	1	not	(removed)	refused	16	if not ok and exists: return 5
+actor.lsrk	60	1	not ok and exists	true	refused	19	if not ok and exists: return 5
+actor.lsrk	62	1	and	or	refused	6	if step==5 and ok and previous==inode: return 6
+actor.lsrk	62	1	step==5 and ok and previous==inode	true	refused	28	if step==5 and ok and previous==inode: return 6
+actor.lsrk	70	1	==	!=	refused	22	if step==2:
+actor.lsrk	71	1	ok and special	false	refused	32	if ok and special: return 13
+actor.lsrk	73	1	==	!=	refused	32	if step==3:
+actor.lsrk	73	1	step==3	true	refused	25	if step==3:
+actor.lsrk	75	1	app	false	refused	13	if app: return 4
+actor.lsrk	77	1	not ok	false	refused	33	if not ok: return 12
+actor.lsrk	78	1	step==6 and special	true	refused	15	if step==6 and special: return 11
+actor.lsrk	85	1	msg.tag!=2	false	refused	34	if msg.tag!=2: return msg.tag
+actor.lsrk	86	1	op==25	false	refused	31	if op==25: return 12
+actor.lsrk	90	1	op==23	false	refused	8	if op==23: return 16
+actor.lsrk	90	1	==	!=	refused	22	if op==23: return 16
+actor.lsrk	91	1	op==31	false	refused	31	if op==31: return 17
+actor.lsrk	105	1	expired	true	refused	27	if expired: return 2
+actor.lsrk	105	1	expired	false	refused	20	if expired: return 2
+actor.lsrk	112	1	not host and calling	true	refused	20	if not host and calling: return 30000
+actor.lsrk	123	1	!=	==	refused	8	if work.saved!=0: return 1
+actor.lsrk	125	1	not	(removed)	refused	15	if not configured: return 3
+actor.lsrk	134	1	and	or	refused	25	if step==12 and not closing: return 0
+actor.lsrk	135	1	step==14	true	refused	21	if step==14: return 0
+actor.lsrk	135	1	==	!=	refused	31	if step==14: return 0
+actor.lsrk	135	1	step==14	false	refused	31	if step==14: return 0

@@ -247,6 +247,8 @@ if __name__=='__main__':
         build()
         from seams import build as build_seams
         build_seams(root,work,laser,run,results)
+        from store import build as build_store
+        build_store(root,work,laser,run,results)
         sweep()
         from generated import generated
         from bypass import bypass

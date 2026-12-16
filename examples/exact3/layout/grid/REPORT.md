@@ -3,7 +3,10 @@
 Keep shipping Rust. The experimental solver passes the original
 grid and enabled block suites with all 16 source modules replaced.
 The ordinary solve takes 3.66 times as long as Rust at the median.
-All ten integrated comparisons favor Rust.
+All ten integrated comparisons favor Rust. A separate arithmetic
+check found two correctness issues in the published solver. Tracks
+and sizing choose the wrong arithmetic mode when the Rust flags
+differ. Sizing also loses caller-visible changes when a panic is caught.
 
 The [combined inventory](oracle/groups.py) counts newlines in each
 assigned file at Exact3 fa6a2bcc. The original assignment counted an
@@ -15,6 +18,34 @@ extra final line in each of the 22 files.
 | 3 | 16 complete, 12,671 lines | 6 replayed, 3,033 lines |
 | 2 | 0 | 0 |
 | 1 or 0 | 0 | 0 |
+
+The published ledgers still count tracks.rs and sizing.rs at rung 3.
+The new failures affect those two rows (1,694 lines). That leaves
+14 source rows (10,977 lines) outside this finding. The group writers
+own corrections to those files and their ledgers.
+
+## Overflow checks and caught panics
+
+The [arithmetic run](oracle/arithmetic.json) exited 1 with
+`published diverged in 3/4 modes. See oracle/arithmetic.json.`
+The [driver](oracle/arithmetic.rs) keeps both slices alive across
+unwinding and compares the caller's rows on equal replies. Each
+mode uses the same 4,096 generated inputs.
+
+| Debug assertions | Overflow checks | Rust panics | Published panics | Unequal replies | Different rows on equal replies |
+|---|---|---:|---:|---:|---:|
+| Off | Off | 0 | 0 | 0 | 0 |
+| Off | On | 2,295 | 0 | 2,295 | 0 |
+| On | Off | 0 | 2,295 | 2,295 | 0 |
+| On | On | 2,295 | 2,295 | 0 | 2,165 |
+
+Both mixed modes also disagreed on one multiplication and one line
+offset. Passing the overflow mode explicitly and restoring the rows
+before raising the panic still left three differences per checked
+mode. Moving the minimum-weight guard after the freeze in the scratch
+owner closed all three. The proposal matched all 16,384 case runs
+and eight direct probes. The [requested fixes](LEAD-NOTES.md) remain
+with the group writers. The ordinary suite uses the published build.
 
 ## Three shared interfaces
 
@@ -46,15 +77,101 @@ queue order, storage plan, publication and release decisions. The
 adapter is substantial. [Scaffolding counts](README.md) exclude it from
 ported K. No crate-wide independent review or adoption is claimed.
 
+## Layout job calls after aa4e82d684
+
+The six [layout API modules](NEEDS.md) now provide all seven requested
+operations. I copied 29 files from the API without changing their
+contents, including its frame and solver modules. The [job check](oracle/job-loans.json)
+joins them with the original grid and layout declarations. The 14
+upstream cases, a two-page child walk and a grid frame case passed
+on optimized native, sanitized native, Pilot and Wasm. Eight seeded
+faults failed their specific tests on all three native and Pilot arms.
+These 16 checks are additional to the 4,205 in the combined capture.
+
+The [frame case](oracle/provider_turns.lsrk) uses both constructors
+and a real API call ticket. It tests cold eligibility, a zero-credit
+yield, a charged resumption and a stale reply after cancellation.
+It stops at the initialize action. The full provider still needs the
+caller's actual storage for the resulting work. The integrated
+grid and block runs use the typed Rust job carrier.
+
 ## Verification
 
-The [combined check](evidence.json) ran from a clean archive of
+The earlier combined check ran from a clean archive of
 c22aa7543e with Laser 3214567e, Lean and rustc 1.100.1. The
 [comparison manifest](oracle/baselines/grid-seams/adoptcost.json)
 records the same tree and tool hashes. All 466 group files retained
 their contents and modification times. The lead records a separate
 [geometry result](oracle/geometry-run.json). Each group keeps its own
 standalone evidence.
+
+I repeated the combined check in an archive of 3893bac253 with two
+group workers. The fresh audit passed. The joined result, provider
+hashes, geometry capture and name stress data matched the committed
+capture. Only the placement fixture duration and temporary command
+paths changed. The archive and the source checkout each kept all 466
+group files unchanged. The additional job checks landed during this
+run. They passed separately and in the updated Rust-free build.
+
+The [committed combined run](evidence.json) used an archive of d95723054c
+with the lead's fixed result checks staged before commit 733998ebfe.
+Both workers ran on 3214567e. It took 18 minutes 5 seconds. The joined
+solver, all 16 substitutions, replays, native comparisons and stock
+results matched the full run. This run also exercised the 16 layout job
+cases and their eight controls. All 466 group files kept their contents
+and modification times in both trees.
+
+The [fixed input manifest](oracle/fixed-inputs.json) identifies the
+measured tree, inputs, compiler and outcomes. All 585 refusals matched
+the earlier run, including 68 in the geometry capture. The combined
+check reused them. No production K or vector changed, so no new
+random sample ran. Both [sample commands](oracle/sweep.py) passed
+on the original inputs for all 14 lead paths using seven distinct
+fallback checks. The [change index](oracle/sweep-inputs.json) gives
+no new measurement credit for the historical samples.
+
+The first audit stopped at `placement_snapshot(run) == placement_snapshot(recorded)`.
+The current command reads K_PIN. The macOS capture also used
+GRID_COMPILER_COMMIT. Both yielded the same 40-digit revision.
+The audit now compares that revision and accepts either command spelling.
+It rejected three altered revisions, three unknown commands and three
+omissions. [Four tests](oracle/test_sweeps.py) also checked invalidation,
+outcome integrity, caps and explanations for survivors. The audit passed
+in the staged tree, checkout and a clean archive of fa443aaa8a.
+
+Four repository checks across fa443aaa8a and a6e1d8e3d7 passed 22 of
+22 validation cases and the issue format check, then reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` at the
+60-second gate limit. Running `python3 ref-check` separately passed
+with 337 documents and 2,371 references in 66,377 files. There were
+zero errors and zero unchecked references.
+
+The follow-up [fixed driver](oracle/fixed.py) separates a stale input
+from a changed mutation target. A pin or script change alone starts
+no automatic sweeps. If only some files in a fixed group are eligible,
+the run stops before sweeping unchanged files. The provider needs
+matching evidence or the coordinated freeze. All 585 faults map to
+68 files. The highest count on one file was 27. The eight driver
+tests passed. Five sets of unchanged witnesses passed the new native
+probe. These tests added no refusal claims. The Rust-free build on
+c13671638f passed with the same 30 imports and 16 job cases.
+
+The repeat from a clean archive of 3ac7c20ba1 passed in about
+17 minutes, including 65 grid tests, 192 enabled block tests,
+2,396 support rows and 4,205 tests per arm. The only capture differences
+were placement elapsed time and temporary paths. The 466 group files
+kept their contents and modification times. The guard landed while
+that run was in progress. Repeating the staging step on c13671638f
+matched all 287 provider files checked and the named-line outcomes.
+
+On eed1f992f3 the first repository gate reported ETIMEDOUT in caps
+tests, issues and references. The second timed out in references.
+Running all four commands separately passed seven budget categories,
+22 validation cases, issue formatting and 2,371 references across
+337 documents in 66,378 files. The reference scan reported zero
+errors and zero unchecked entries. With the combined run finished,
+the unchanged `npm run check` on fbe2497af3 passed in 40.61 seconds.
+It reported the same counts.
 
 The individual interface captures remain on 335a4d45. The
 [post-merge run](oracle/seam-runs/adopted.json) and the combined
@@ -63,6 +180,16 @@ the native and Wasm checks, omitted operations and wrong answers.
 Each JSON test command must report every requested entry as complete.
 The [validator](oracle/test_entries.py) rejected all 26 altered
 reports, including timeouts, entry errors and inconsistent counts.
+
+A fresh seam run verified that the installed names, tracks and sizing
+bodies match the published adapters, allowing for binding paths and
+the original names tests. It reproduced 65 grid and 192 enabled block
+passes and 2,396 support rows. All 466 group files retained their
+contents and modification times. The only difference in the capture
+was the command reading K_PIN directly. Both pin variables gave the
+same compiler. In scratch the [audit](oracle/audit.py) rejected six
+edits to the supplemental captures, including a false arithmetic pass
+and a missing named-line control.
 
 In the first Update 7 run the root harvester stopped with
 `error[E0463]: can't find crate for exact_layout_grid`. The concurrent
@@ -96,8 +223,15 @@ group checks finished, the unchanged `npm run check` passed in
 34.27 seconds. Its reference scan counted 60,879 files, 337 LLP
 documents, 2,305 references and zero errors or unchecked references.
 
+During the repeat, two attempts timed out in the caps tests. The
+issue and reference checks also reported ETIMEDOUT. A third reached
+the reference scan and timed out there. The standalone scan passed.
+The unchanged gate then passed in 47.88 seconds with all 22 validation
+cases, issue format and 2,371 references across 337 LLP documents.
+It reported zero errors and zero unchecked references.
+
 Each of the optimized native, sanitizer and Pilot runs passed 4,205
-tests. All 585 fixed mutations were rejected. Wasm counts describe
+tests. The earlier run rejected all 585 fixed mutations. Wasm counts describe
 different inputs and sometimes overlap the same cases.
 
 | Group | Tests per build | Fixed mutations rejected | Wasm coverage |
@@ -124,6 +258,11 @@ on 4,096 trees including 459 refusals.
 
 ### Native integration and fault sampling
 
+* The [named-line check](oracle/name-controls.json) compared all 13
+  public functions with Rust. All responded to a changed K reply or
+  a withheld write. All 13 separate builds that discarded the result
+  and returned the Rust answer were rejected. The arithmetic comparison
+  reproduced its findings byte for byte on a second run.
 * All 65 grid tests passed, including normally ignored cases. Block
   passed 192 enabled tests with 21 ignored. The adapter reproduced
   2,396 support calls, 56 pool cases and 35 release traces.

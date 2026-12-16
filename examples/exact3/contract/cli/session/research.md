@@ -388,11 +388,11 @@ a separate integrated pass. The existing closure and arena workarounds
 cover this experiment. No language change is proposed. The lane fence
 kept all review seats open.
 
-### Rechecking ownership
+### Rechecking ownership before the Kept join
 
 [observed] The [implementation table](oracle/failures/mutations.tsv)
 and [additional samples](oracle/failures/ownership-mutations.tsv)
-now contain one final outcome per sampled fault. The retained sample
+previously contained one final outcome per sampled fault. The retained sample
 appears once. Of 619 entries, 600 were refused and 19 preserved the
 tested results. No sample timed out. Update 7 accounts for 339 entries,
 including 324 refusals. Earlier samples cover unchanged implementations.
@@ -417,3 +417,75 @@ Rust panic locations and the isolated stack overflow. The eight
 assigned cases passed in each build and all 19 dependent tests passed
 in the integrated run. The check remains red. These results leave
 the source rows at rung 2, with the native test file at rung 0.
+
+## Shared retained rows
+
+[observed] The session now binds a slot once and asks K to resolve it
+on each access. A mutable Rust caller can take, replace or clone the
+value without a callback. A cached K presence flag would be stale after
+such a write. The cell test exercises the rendered getters around an
+external take. A lease guard would help only if callers could accept
+a different Rust return type.
+
+[observed] K now chooses a generation above the current cursor and
+the incoming loan. The cursor travels with the session through each
+compilation. A new standalone context can inherit an offered generation.
+Checks lacking a result never publish a header. A checked pair uses the
+same generation in its file and checked headers. The shared functions
+consume a valid offer once, transfer the scan on save and preserve the
+old backing on refusal. Tests cover distinct type and expansion IDs,
+disabled keep, an unrelated root, stale generation and exhausted IDs.
+
+[observed] The authored loan contains one opaque root. The Rust caller
+can identify the Checked.file borrow but cannot export the private
+syntax fields of a File. K seals and releases a local seven-word header.
+That validates this transfer only. It cannot detect an already stale
+Rust result that arrives with the same file reference. The checker
+and parser must provide their original tables and generations for that
+claim. Numeric handles do not implement Rust object ownership.
+
+[observed] The two changed implementations contributed 52 sampled
+faults. The slot test rejected all 12. The retention tests rejected
+37 of 40. Replacing a strict maximum comparison with a non-strict one
+leaves an equal ID unchanged. Deferring generation rejection to the
+syntax and type owners costs extra work on a refusal. No valid first
+push into a fresh arena exhausts its indices. Allocation failure was
+not simulated. The combined tables now contain 631 rows with 610
+refusals, 21 survivors and zero timeouts. All other samples were kept.
+
+### Public retained checks and baseline
+
+[observed] [One driver](oracle/kept.rs) exercised the unchanged Cargo
+release library and a release build of the staged CLI linked against the
+same optimized dependencies. Both use one codegen unit, abort on panic
+and disabled LTO. We compared 30 public observations in each of two
+modes, normal and EXACT_FORMA_RETENTION_VERIFY=1. All matched. The
+[trace](oracle/kept-trace.txt) covers both stops, a syntax error, a
+missing file, restoration, a cloned loan transferred to another session,
+a Forma alias edit, a malformed design and its repair. A temporary path
+is removed only after comparing the complete lines. The unchanged SDK
+also passed all 26 forma_retention_reuse cases.
+
+[observed] The [baseline](bench-kept.csv) and [repeat](bench-kept-repeat.csv)
+each alternate order over 11 pairs. Each process warms ten checks and
+then times 200 check_path_reusing calls at Stop::View with retained
+take, write and read. The tiny app uses the unchanged overlay-A fixture
+on disk. Reuse must succeed without a refusal. Verification is disabled
+during timing. The first run overlapped integration. Its median paired
+adapter/Rust ratio was 1.072, range 0.249–3.283. After the lane's other
+runs ended, the median ratio was 1.166, range 0.687–1.624. Median peak
+RSS from macOS time -l in the repeat was 8.42 MiB for the adapter and
+7.67 MiB for the Cargo release. This measures the entire process.
+
+[inferred] The relative cost includes other adapted modules, the cache
+and the language boundary. A bare loan operation has no equivalent
+public Rust entry. These runs establish neither a speedup nor parity.
+Keep Rust and measure full compilation separately before adoption.
+The issue is producer access and durable ownership. No new syntax is
+needed to represent the borrowed IDs.
+
+[observed] For this join the integrated run again passed 2,292 tests
+including eight incremental cases and 19 dependent cases. The original
+control reproduced all 118 ordinary failures at the same panic locations
+and the isolated stack abort. No source row advances. The remaining
+producer and mutable borrow requirements are recorded in NOTES.md.

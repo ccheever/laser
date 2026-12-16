@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+fragment.lsrk	8	1	pairs.len<8	false	refused	84	if pairs.len<8: return 0
+fragment.lsrk	9	1	code!=121 and (code<490 or code>499)	false	refused	86	if code!=121 and (code<490 or code>499): return 0
+fragment.lsrk	9	1	or	and	refused	54	if code!=121 and (code<490 or code>499): return 0
+fragment.lsrk	22	1	code==498 or code==499	false	refused	67	if code==498 or code==499:
+fragment.lsrk	26	1	code==499	false	refused	77	if code==499:
+fragment.lsrk	29	1	>=	>	refused	58	if code>=492 and code<=494:
+fragment.lsrk	29	1	code>=492 and code<=494	false	refused	105	if code>=492 and code<=494:
+fragment.lsrk	29	1	code>=492 and code<=494	true	refused	61	if code>=492 and code<=494:
+fragment.lsrk	39	1	gds_fragment_new(edit notes:, edit bytes: storage, edit f:, code: key.as_slice(), text:, site: 0)!=0	false	refused	77	if gds_fragment_new(edit notes:, edit bytes: storage, edit f:, code: key.as_slice(), text:, site: 0)!=0: return 0
+fragment.lsrk	40	1	<	<=	refused	1	for i in 0..<n:
+fragment.lsrk	43	1	gds_fragment_argument(edit notes:, edit bytes: storage, edit f:, tag:, bits:, data: name)!=0	false	refused	97	if gds_fragment_argument(edit notes:, edit bytes: storage, edit f:, tag:, bits:, data: name)!=0: return 0
+fragment.lsrk	43	1	gds_fragment_argument(edit notes:, edit bytes: storage, edit f:, tag:, bits:, data: name)!=0	true	refused	83	if gds_fragment_argument(edit notes:, edit bytes: storage, edit f:, tag:, bits:, data: name)!=0: return 0

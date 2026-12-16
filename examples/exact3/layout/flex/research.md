@@ -1058,3 +1058,175 @@ sibling tests now also cover the largest doubling boundary and
 an append with space at the tail. Repeating the changed sample
 on 335a4d45 refused all 40 changes. The production file and these
 test cases have not changed since that sample.
+
+[observed] The direct and combined checks passed for native64
+and wasm32 with matching source digests. All nine groups agreed
+with the unmodified Rust suites. In both layout and frame the
+suite failed on a skipped append to the queue and on a false
+empty result after a real pop. The four target controls also
+failed as intended in both groups. This completes layout.rs
+and layout/cold.rs, 2,064 lines together.
+
+### Selecting the child cursor
+
+[observed] The stored choice is already in the frozen frame header.
+It lives longer than a single offer, so an immediate function
+parameter would not represent the full lifetime. K decodes the
+measured byte to a private sum and matches it to the two API
+constructors in [factory.lsrk](shared/factory.lsrk). The five-word
+cursor includes the mode and parent. The trait adapter uses the
+returned words to construct the API value. There is no stored Rust
+function pointer. The sibling check exercises both choices, an
+out-of-range tag and a short span with an intact adjacent sentinel.
+The sample on 335a4d45 rejected all 11 possible changes. We kept the
+same K file and tests for the 3214567e combined run.
+
+### Queue and child section costs on 3214567e
+
+[observed] The [driver](oracle/bench_shared.rs) uses the generated
+production binding and the real adapter conversions. It runs four
+warmups and twenty rotating paired rounds with the same interval
+convention as the target study. The [raw measurements](oracle/pin3214567e-shared.csv)
+include both copies of the shipping arm. All four arms returned
+matching checksums. Queue inputs also round-trip through the API
+word projection with both optional values present and absent.
+
+| Workload | K median ns | K / shipping | K / matched | Control / shipping |
+| --- | ---: | --- | --- | --- |
+| Pending entries | 1,171,584 | 7.194 [6.944, 15.238] | 2.913 [2.844, 12.133] | 0.997 [0.986, 1.000] |
+| Child cursors | 396,688 | 1.147 [1.146, 1.149] | 1.065 [1.064, 1.067] | 1.000 [0.999, 1.001] |
+
+[observed] Each queue starts empty. Repeat 2,048 times, appending
+16 entries, removing eight, appending eight, then draining. This
+forces compaction in the flat layout. Matched Rust does the same
+work on 17-word rows. Shipping uses VecDeque on the Rust API type.
+The queue header plus allocated slots cost 864 bytes in shipping
+and 2,208 bytes in K or matched Rust, excluding allocator metadata.
+That projection is costly even before crossing the ABI. The wide
+interval on the K arm also cautions against precise estimates.
+
+[observed] Each cursor round makes 32,768 alternating raw and
+measured cursors on a parent with text and counts 16,384 positive
+raw tests. The shipping representation calls the stored Rust
+function. Matched Rust projects and decodes five cursor words.
+K uses the same API constructors and decode through the binding.
+The stored selector alone costs eight bytes as a pointer or one as
+a tag. This excludes frame padding and the common API cursor and
+raw walk allocation. Neither section meets the adoption goal.
+
+### Proving that the calls affect the solver
+
+[observed] The guard is installed only in the test binding. Each
+row below comes from a separate release run of the unchanged tests.
+The guard emits the fault name when executed. The check requires
+that name, a failed test summary and a nonzero process exit. A
+compile failure does not count. The numbers count failing tests
+per run and cannot be summed as distinct cases.
+
+| Change | Layout | Full frame |
+| --- | ---: | ---: |
+| Omit target append | 51 | 51 |
+| Return zero size after target lookup | 28 | 28 |
+| Omit final target write | 5 | 5 |
+| Return done after the real resolution step | 13 | 13 |
+| Omit pending push | 3 | 3 |
+| Report empty after pending pop | 3 | 3 |
+| Omit cursor construction | Outside this group | 59 |
+| Force a measured cursor | Outside this group | 1 |
+
+[observed] Forcing a measured cursor failed
+`childless_flex_charges_each_whitespace_scan_part`. It removes the
+raw whitespace scan. The original linked examples and flex tests
+still passed with all guards inactive.
+
+[observed] The API owner confirmed both loans at the aa4e82d684
+merge. The relevant schema, cursor, projection and graph payload
+remain identical to our 03cc742837 snapshot. Tree undo, state and
+portable changed upstream during this run. The recorded joined
+source keeps the original tested snapshot together. None of these
+three files supplies a requested declaration or a local stand-in.
+
+### Integrated profile on 3214567e
+
+[observed] The [untimed edge example](frame/oracle/pin3214567e-frame-counts.csv)
+recorded 1,052,068 calls to generated flex functions. The bracketed
+rows subdivide fx_f_run. Do not add them again. Routing, layout
+dispatch and frame dispatch together account for 685,912 calls.
+The example made 42,796 target initializations, 6,735 capacity
+queries, 5,580 appends, 8,192 reads and 46 late minimum edits.
+It opened 11,923 child cursors and made no pending queue calls.
+A measurement on these edges alone cannot establish the queue
+cost. The separate pending comparison above exercises compaction.
+The counters measure frequency. Timing requires a separate run.
+
+[observed] The [four-arm integrated measurements](frame/oracle/pin3214567e-frame-drivers.csv)
+rotate order over twenty rounds after four warmups. Matched Rust
+is the shipping frame over the ported subgroups. The duplicate
+shipping arm shows wide variation from scheduling and process
+startup. Intervals use ordered ratios 6 and 15 as above. Median
+peak resident bytes below include the entire process. Each row
+lists shipping, matched and K in that order.
+
+| Workload | K / shipping | K / matched | Control / shipping | Median peak bytes |
+| --- | --- | --- | --- | --- |
+| Pool | 0.904 [0.574, 2.267] | 1.117 [0.580, 1.572] | 1.371 [0.674, 2.614] | 2,605,056 / 2,654,208 / 2,637,824 |
+| Moved input | 1.314 [0.822, 2.078] | 1.401 [1.119, 1.797] | 0.927 [0.546, 1.351] | 2,605,056 / 2,588,672 / 2,539,520 |
+| Edge table | 2.560 [1.402, 2.757] | 0.903 [0.751, 1.263] | 1.229 [0.846, 1.464] | 3,981,312 / 4,243,456 / 4,456,448 |
+
+[observed] The linked edge executable measured 1,198,512 bytes,
+compared with 948,368 shipping and 1,099,008 matched. The pool
+and moved fixtures returned identical checksums in all arms. The
+edge program asserts the original and moved results on every run.
+The pool result is inconclusive. Shipping wins the edge comparison
+even though the incremental frame cost is uncertain.
+
+[observed] A [separate run](frame/oracle/pin3214567e-frame-tuned.csv)
+forced inlining of the three busiest forwarding functions without
+changing K, credit boundaries or payload checks. It repeated the
+comparisons in five rotating arms after five warmups. The peak
+column gives median bytes for shipping, matched, linked and tuned.
+
+| Workload | Tuned / linked | Tuned / shipping | Tuned / matched | Control / shipping | Peak bytes |
+| --- | --- | --- | --- | --- | --- |
+| Pool | 0.947 [0.758, 1.142] | 1.230 [0.878, 1.638] | 1.143 [0.831, 1.640] | 1.071 [0.822, 1.248] | 2,605,056 / 2,654,208 / 2,637,824 / 2,637,824 |
+| Moved input | 0.975 [0.915, 1.075] | 1.565 [1.188, 1.926] | 1.717 [1.466, 2.033] | 0.918 [0.726, 1.002] | 2,605,056 / 2,596,864 / 2,539,520 / 2,539,520 |
+| Edge table | 0.999 [0.945, 1.081] | 2.096 [1.746, 2.324] | 0.959 [0.897, 1.071] | 1.023 [0.822, 1.524] | 3,997,696 / 4,210,688 / 4,456,448 / 4,374,528 |
+
+[inferred] All three tuned versus linked intervals include one.
+Leave the ordinary bindings in place. None of the integrated
+comparisons supports a switch to K. The section results point to
+two more specific costs worth measuring separately, repeated
+crossings for one target credit and projection of a 52-byte Rust
+entry onto 136 bytes of API words. Keep both presence bits and
+all refusal and pause behavior in any future optimization.
+
+## Results after the three shared changes
+
+[observed] On 3214567e the [direct and combined checks](shared/checks.tsv)
+passed after each change for both native64 and wasm32. For every
+step the joined source hashes agree. The last change completed
+lib.rs (287 lines). The three changes close five distinct rows
+covering 3,108 lines. No line is counted twice. All nine integrations
+matched the pinned Rust results of 67 release flex, 68 debug flex
+and 155 release block tests with 20 block tests ignored. Each
+rejected omission of its K binding. The final frame rejects eight
+individual faults and layout rejects six.
+
+[observed] The [final link](vendor/link.json) has 3,457 native
+symbols and 3,426 Wasm symbols. Lean approved 12,635 of 21,945 and
+12,504 of 21,778 sites. The remaining 9,310 and 9,274 checks stay
+active. The imported schema still contains 30 records with 287
+fields. Both projection cases and the four shared tests passed.
+Group replay covers 658,519 observations in 6,819 three-arm blocks
+plus Wasm and 2,000,516 grammar fields. All 549 explicit faults
+were caught. Across the original and new samples, 2,254 of 2,291
+changes were rejected. The 37 survivors have equivalence notes.
+Two changes on line 32 of support/root.lsrk share one key and
+explanation. Only the three new implementation modules were
+sampled for this work.
+
+[observed] Rung 3 covers 15 complete files (10,223 lines) and
+seven replayed Rust test files (3,315 lines). There are no open
+coverage blockers. Independent review and production adoption
+remain separate. Performance still favors shipping Rust on the
+queue and the edge workload.

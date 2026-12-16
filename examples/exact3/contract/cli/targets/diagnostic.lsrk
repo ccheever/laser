@@ -1,0 +1,53 @@
+// Project a Value object as ordered key/value strings. The CLI's
+// serializer quotes these like any other JSON string.
+fn cli_pf_json_field(s: Slice[u8], key: Slice[u8], value: u32,edit dst: Slice[u8],edit n: u32) -> bool:
+	if not cli_pf_out(edit dst:,edit n:,text: key): return false
+	return cli_pf_write(edit dst:,edit n:,s:,p: value)
+
+fn cli_pf_diagnostic(s: Slice[u8]) -> CliPreflightDiagnostic:
+	return CliPreflightDiagnostic(code: cli_pf_first(s,0),file: cli_pf_second(s,0),pointer: cli_pf_field(s:,p: 0,i: 2),remedy: cli_pf_field(s:,p: 0,i: 3),name: cli_pf_field(s:,p: 0,i: 4))
+
+@export_abi
+pub fn cli_preflight_diagnostic_to_json(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if not cli_pf_valid(s): return -2
+	let row=cli_pf_diagnostic(s)
+	if cli_pf_tag(s,row.code)!=1 or cli_pf_tag(s,row.file)!=1: return -2
+	if cli_pf_tag(s,row.pointer)!=1 or cli_pf_tag(s,row.remedy)!=1: return -2
+	if cli_pf_tag(s,row.name)>1: return -2
+	var n: u32=0
+	if not cli_pf_json_field(s:,key: b"code",value: row.code,edit dst:,edit n:): return -1
+	if not cli_pf_json_field(s:,key: b"file",value: row.file,edit dst:,edit n:): return -1
+	if not cli_pf_json_field(s:,key: b"id",value: row.code,edit dst:,edit n:): return -1
+	if not cli_pf_json_field(s:,key: b"message",value: row.remedy,edit dst:,edit n:): return -1
+	if cli_pf_tag(s,row.name)==1:
+		if not cli_pf_json_field(s:,key: b"name",value: row.name,edit dst:,edit n:): return -1
+	if not cli_pf_json_field(s:,key: b"pointer",value: row.pointer,edit dst:,edit n:): return -1
+	if not cli_pf_json_field(s:,key: b"remedy",value: row.remedy,edit dst:,edit n:): return -1
+	if not cli_pf_out(edit dst:,edit n:,text: b"severity"): return -1
+	if not cli_pf_out(edit dst:,edit n:,text: b"error"): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn cli_preflight_compile_error(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if not cli_pf_valid(s): return -2
+	let row=cli_pf_diagnostic(s)
+	if cli_pf_tag(s,row.code)!=1 or cli_pf_tag(s,row.pointer)!=1 or cli_pf_tag(s,row.remedy)!=1: return -2
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows,1)
+	var n: u32=0
+	if not cli_pf_out(edit dst:,edit n:,text: b"app"): return -1
+	let id=n
+	if not cli_pf_write(edit dst:,edit n:,s:,p: row.code): return -1
+	let message=n
+	if not cli_pf_start(edit dst:,edit n:): return -1
+	if not ms_is(s:,p: row.pointer,text: b""):
+		if not ms_write(edit dst:,edit n:,s:,p: row.pointer): return -1
+		if not ms_put(edit dst:,edit n:,v: b": "): return -1
+	if not ms_write(edit dst:,edit n:,s:,p: row.remedy): return -1
+	if not cli_pf_end(edit dst:,start: message,n:): return -1
+	// File 0 retains the original path byte-for-byte, independent of
+	// the optional display spelling used in the JSON projection.
+	let error=cli_diagnostic(phase: 0,id:,message:,span: 0,file: 0,related: 0)
+	if not cli_diagnostic_push(edit rows:,batch:,row: error): return -1
+	if not cli_targets_publish(rows:,batch:,edit dst:,edit n:): return -1
+	return as_i64(n)

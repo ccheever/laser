@@ -84,6 +84,13 @@ entries = [line.split()[0] for line in bypasses]
 required = log('bypass/required').splitlines()
 assert sorted(entries) == sorted(required) and required
 assert {'ga_wire','ga_ledger_apply','ga_ring_push','ga_facts','ga_count','ga_crossings','ga_debug'} <= set(entries)
+answer_lines = log('bypass/answers').splitlines()
+answers = [line.split()[0] for line in answer_lines]
+assert all(line.split()[1] in ('flip', 'down') for line in answer_lines)
+assert sorted(answers) == sorted(required)
+large = log('stock.large')
+assert large == log('overlay.large') and 'PANIC' not in large
+assert {'decode','into','bank','plain','tag','far','long','samples','stream','encode'} <= {l.split()[0] for l in large.splitlines()}
 round3 = log('stock.round3')
 assert round3 == log('overlay.round3')
 extra = Counter(line.split()[0] for line in round3.splitlines() if line.startswith(('ring ', 'debug ', 'filter ', 'full ', 'clear ', 'tie ', 'overflow ')))
@@ -106,6 +113,10 @@ for row in rows:
         assert row['status']=='untouched' and row['rung']=='0' and row['notes']
         continue
     assert row['rung']=='3'
+    if row['status']=='partial':
+        # An honest partial names what K does not yet do.
+        assert row['kind']!='test' and 'Remaining:' in row['notes'], row['rust_path']
+        continue
     assert row['status']==('replayed' if row['kind']=='test' else 'complete')
 assert len(tests)==len(set(tests))
 def revision(directory):
@@ -138,7 +149,7 @@ report = dict(
                       'python3 oracle/check.py','laser test mutants.lsrk','bash oracle/harvest.sh','bash oracle/generated.sh'],
             vectors_sha256=digest(s/'vectors.lsrk'),tests=tests,
             cases_by_file={name:len(re.findall(r'^pub fn test_ga_',Path('oracle',name).read_text(),re.M))
-                           for name in ['reference.lsrk','storage.lsrk','reasons.lsrk','limits.lsrk','challenges.lsrk','audit.lsrk','schedules.lsrk']},
+                           for name in ['reference.lsrk','storage.lsrk','reasons.lsrk','limits.lsrk','challenges.lsrk','audit.lsrk','schedules.lsrk','windows.lsrk','banks.lsrk']},
             arms={'Native -O3':total,'ASan/UBSan':total,'Pilot':total},
             wasm=log('wasm.log').splitlines(),mutations=killed,refused=len(killed),
             overflow_mutations=re.findall(r'FAIL test_ga_mut_(\w+): pilot=Err\("Trap\(Overflow',log('mutants.log')),
@@ -146,15 +157,16 @@ report = dict(
                 probes=sum(probes.values()),probe_status=probes,probe_sha256=digest(s/'stock.probes'),
                 pcm_f32_words=words,pcm_sha256=digest(s/'stock.pcm'))),
         '3':dict(
-            commands=['bash oracle/adapter/run.sh','bash oracle/round3.sh','bash oracle/profile.sh','bash oracle/bypass.sh',
+            commands=['bash oracle/adapter/run.sh','bash oracle/round3.sh','bash oracle/large.sh','bash oracle/profile.sh','bash oracle/bypass.sh',
                       'cargo test --offline --locked --no-fail-fast -p exact-game-audio -p exact-game-music',
                       'cargo run --offline --locked -p exact-game-audio --example audio_digest','example'],
             stock_passed=sum(expected),overlay_passed=sum(expected),
             audio=dict(unit=audio_unit,integration=summary['case'],doc=audio_doc,passed=sum(expected)-music),dependent='exact-game-music',
             dependent_passed=music,profiles=profiles,dispatch_checked=True,
             instrumented_abi_entries=int(log('bypass/count')),adapter_entries=len(required),
-            rejected_bypasses=entries,round3=extra,example=log('example.log').strip(),
+            rejected_bypasses=entries,refused_answers=answer_lines,large=large.splitlines(),round3=extra,example=log('example.log').strip(),
             limitations=['Rust backs borrowed buffers and world views. The facade retains Rust const declarations.',
-                         'The full Cargo cases and probes run natively. The three-arm differential uses bounded fixtures.'])})
+                         'The full Cargo cases and probes run natively. The three-arm differential uses bounded fixtures.',
+                         'Rows marked partial in coverage.csv name what remains.'])})
 (s/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
-print('Verified',total,'three-arm cases,',len(killed),'mutation refusals,',sum(expected),'integrated tests')
+print('Verified',total,'three-arm cases,',len(killed),'mutation refusals,',sum(expected),'integrated tests,',len(required),'bypasses and',len(answers),'answer faults refused,',len(large.splitlines()),'large-input lines equal')

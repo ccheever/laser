@@ -293,6 +293,7 @@ fn main() {
         );
         scalars += 1;
     }
+    probe_floats(&mut a, &mut b);
     println!("whitespace {scalars}");
     println!("invalid_and_valid {rejects} {}", count - rejects);
     for case in [
@@ -307,4 +308,69 @@ fn main() {
     ] {
         println!("{case} {count}");
     }
+}
+
+// Force each reading independently. A random decimal generator is unlikely
+// to hit the least subnormal, and an earlier bare memory key can hide a value.
+fn probe_floats(a: &mut original::Machine, b: &mut port::Machine) {
+    let values = ["-0", "0", "inf", "-inf", "NaN", "5e-324", "-5e-324", "0.5"];
+    let mut files = 0;
+    for input in values {
+        for index in 0..5 {
+            let mut args = ["0.25", "2048", "1024", "3600", "21500"];
+            args[index] = input;
+            let [load, total, available, uptime, heat] = args;
+            fixture::FILES.with(|f| {
+                f.replace([
+                    "processor\n".into(),
+                    load.into(),
+                    format!("MemTotal: {total} kB\nMemAvailable: {available} kB\n"),
+                    uptime.into(),
+                    heat.into(),
+                    "host".into(),
+                ])
+            });
+            let left = stats(a, "stats").unwrap();
+            let before = K_CALLS.load(Relaxed);
+            let right = stats(b, "stats").unwrap();
+            assert!(equal(&left, &right), "{args:?} {left:?} {right:?}");
+            assert_eq!(
+                K_CALLS.load(Relaxed),
+                before + 1,
+                "missing K call: panel_call {args:?}"
+            );
+            files += 1;
+        }
+    }
+
+    // The public stats path clamps load before it reaches the history.
+    // Exercise both raw history inputs as well, including infinities.
+    let mut history = original::History::default();
+    let mut ring = [0; 243];
+    let mut pairs = 0;
+    let numbers = values.map(|x| x.parse::<f64>().unwrap());
+    for busy in numbers {
+        for full in numbers {
+            let expected = original::sample(&mut history, busy, full);
+            let at = 3 + 2 * ring[0] as usize;
+            assert!(k::panel_add(&mut ring, busy.to_bits(), full.to_bits()).unwrap());
+            for (bits, want) in ring[at..at + 2].iter().zip(expected) {
+                assert!(
+                    *bits == want.to_bits() || f64::from_bits(*bits).is_nan() && want.is_nan(),
+                    "{busy} {full} {bits:x} != {:x}",
+                    want.to_bits()
+                );
+            }
+            for source in ["load-history", "memory-history"] {
+                let image = history.picture(source).unwrap();
+                let mut pixels = vec![0; image.pixels.len()];
+                let n = k::panel_picture(&mut ring, source.as_bytes(), &mut pixels).unwrap();
+                assert_eq!(n as usize, pixels.len());
+                assert_eq!(pixels, image.pixels, "{source} {busy} {full}");
+            }
+            pairs += 1;
+        }
+    }
+    println!("float_files {files}");
+    println!("float_history {pairs}");
 }

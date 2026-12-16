@@ -25,7 +25,7 @@ bound@query	if seed: return limit	if false: return limit
 stack@list	stack.len<512	stack.len<=512
 split@list	if s[left+9]>=s[right+9]:	if s[left+9]>s[right+9]:
 order@list	depth: x, a:, b:)	depth: x, a: b, b: a)
-replay@list	output[2*r.count]=pairs[2*r.skip]	output[2*r.count]=pairs[2*r.skip+1]
+replay@list	first: pairs[2*r.skip]	first: pairs[2*r.skip+1]
 cache@list	if r.t.pairs<=r.bound:	if r.t.pairs<r.bound:
 publish@list	r.t.listed=r.t.pairs<=r.bound	r.t.listed=r.t.pairs<r.bound
 both_masks@predict	(a.on&b.touches)!=0 and (b.on&a.touches)!=0	(a.on&b.touches)!=0 or (b.on&a.touches)!=0
@@ -97,3 +97,62 @@ incidence_action@incidence	row: change, live:	row: change, live: not live
 incidence_room@incidence	rows.len>dst.len/6	rows.len>=dst.len/6
 incidence_part@incidence	low: words[start+4]	low: words[start+5]
 incidence_gen@incidence	dst[j+3]=as_u32(row.b	dst[j+3]=as_u32(row.a
+slot_failed_count@slots	status: 1, count: 0	status: 1, count: 1
+slot_failed_extent@slots	count: 0, extent: 0	count: 0, extent: 1
+slot_presence@slots	row.proxy.present>1	row.proxy.present>=1
+slot_present@slots	row.proxy.present>1	row.proxy.present>0
+node_two@nodes	3*nodes.len	2*nodes.len
+node_four@nodes	3*nodes.len	4*nodes.len
+node_stop@nodes	r.at==0xffffffff	r.at==0xfffffffe
+node_exhaust@nodes	if r.at!=0xffffffff:	if true:
+node_finish@nodes	if r.at!=0xffffffff:	if r.at!=0xfffffffe:
+pair_first@list	pairs[2*slot]=row.first	pairs[2*slot]=row.second
+pair_second@list	pairs[2*slot+1]=row.second	pairs[2*slot+1]=row.first
+pair_slot@list	let slot=base+k	let slot=k
+pair_replay_short@list:0	if r.t.pairs>pairs.len/2:	if false:
+pair_skip@list	r.skip=r.skip+1	r.skip=r.skip+2
+pair_output	dst[2*kept]=first	dst[2*kept]=second
+pair_other	dst[2*kept+1]=second	dst[2*kept+1]=first
+pair_cursor	return kept+1	return kept
+pair_retain	if rows.len>bound: return true	if rows.len==0: return true
+family_action@family	action>2	action>=2
+family_root@family	root==0xffffffff	root==0xfffffffe
+family_cycle@family	if id==root:	if false:
+family_self@family	if child==root:	if false:
+family_remove@family	if action==2:	if false:
+family_append@family	if action==1:	if false:
+family_header@family	dst[0]=root	dst[0]=child
+family_first@family	count=1	count=0
+family_order@family	start=at+1	start=at
+family_edge@family	dst[count]=links.at(at).child	dst[count]=root
+family_end@family	links.len>=dst.len	links.len>dst.len
+family_fit@family	links.len>dst.len	links.len>=dst.len
+mover_empty@family	if kept.len>dst.len:	if kept.len>=dst.len:
+mover_drop@family	id:)!=removed.len	id:)==removed.len
+mover_value@family	dst[j]=kept.at(j)	dst[j]=movers[j]
+slot_root_limit@slots	limit: 0xffffffff	limit: 0xfffffffe
+owner_initial@path	action: 0	action: 1
+owner_done@path	if r.action!=0:	if false:
+owner_rigid@path	if rigid:	if false:
+owner_noparent@path	if not parent:	if parent:
+owner_present@path	if present:	if true:
+owner_error@path	r.status=checked.status	r.status=1
+owner_shape@path	if checked.status!=0:	if false:
+owner_compose@path	a: checked.pose, b: step.local	a: step.local, b: checked.pose
+owner_skip@path	r.local=gm_compose(a: checked.pose, b: step.local)	r.local=step.local
+expand_child@expand	return collider and not rigid	return false
+expand_first@expand	if r.refused==0xffffffff:	if true:
+expand_prior@expand	ids[n]=row.previous	ids[n]=row.id
+expand_current@expand	ids[n]=row.current	ids[n]=row.id
+expand_refused@expand	if row.failed==0 and row.current!=0xffffffff:	if row.current!=0xffffffff:
+expand_length@expand	if need>as_u64(ids.len):	if need>=as_u64(ids.len):
+expand_return@expand	if depth==0: return rigid	if depth==0: return not rigid
+expand_branch@expand	return not rigid	return true
+expand_saved@expand	ids[r.count]=saved[i]	ids[r.count]=0xffffffff
+expand_live@expand	walk[r.depth]=live[j]	walk[r.depth]=0xffffffff
+expand_descendant@expand	ids[r.count]=walk[r.depth]	ids[r.count]=0xffffffff
+expand_front@expand	r.cursor=r.cursor+1	r.cursor=r.cursor+2
+expand_short@expand	saved.len>ids.len-r.count	false
+expand_stack@expand	if descend and live.len>walk.len:	if descend and live.len>=walk.len:
+expand_finish@expand	r.cursor!=r.roots	r.cursor==r.roots
+expand_unique@expand	return p3_tree_unique(edit s: ids, n: r.count)	return r.count

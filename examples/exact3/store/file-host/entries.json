@@ -14,17 +14,17 @@
       "passed": 652
     },
     "identity": {
-      "sha256": "ec6b03feafd379eefc9533d45bff65b929f899cce516e632ae026447637ec2cd",
+      "sha256": "aa0471a95a0222ebcb0b1ade0b423fe8c303c12d7743845b985c89d9761318b3",
       "status": "complete",
-      "passed": 84
+      "passed": 105
     },
     "disk": {
-      "sha256": "a9237b0f02c98b7e81b457d5a2eb5ea25ef17d36b603f8cdc1dbb7b360af65d8",
+      "sha256": "4751040508ede4e686f5c0cdf0346a88223cdb4d6e5b82df2c3c22bdfdaa405d",
       "status": "complete",
       "passed": 77
     },
     "handles": {
-      "sha256": "34e8d2b9af1e972e371e33c30f33332baaff3abc5c590f5a183f44095515abdb",
+      "sha256": "0dbd8f7ad9b2fd54dea4cf276f365d97985e0309e5acae1f226626859c5adeab",
       "status": "complete",
       "passed": 77
     },
@@ -39,9 +39,9 @@
       "passed": 94
     },
     "recovery": {
-      "sha256": "f0f1a045f2ae4a838201f0b52b340e6d04fe3e8c0d4a9cbe0baae2803795baa8",
+      "sha256": "c47556425b70616c0e9ba56b52d4c6fab46b94ed725aec44b4c7d8ed52249234",
       "status": "complete",
-      "passed": 141
+      "passed": 197
     },
     "fill": {
       "sha256": "0bebf25bcdceef7988b25323ba664972784f3fa5568aea8874464b0ebd2ea46a",
@@ -49,19 +49,19 @@
       "passed": 123
     },
     "volume": {
-      "sha256": "9aa367e756e94ed1dcc9cb733293c859c89de58180cf9c50b28f087014873b52",
+      "sha256": "c19241e77b033aa24e0ceb088a73919755f2e078d887d8d7ea2869a5e042ec22",
       "status": "complete",
-      "passed": 163
+      "passed": 196
     },
     "native": {
-      "sha256": "32659ebc21f2b0d4749fe316aea5f87d79ed51f65de51fea9603859389c488de",
+      "sha256": "ecb5d37cdd425340e2211441396e8b94db359c84ce2477b5825ebf010edd8fd4",
       "status": "complete",
       "passed": 101
     },
     "store": {
-      "sha256": "bd34546edc7711f260f0649c61707e08743e695b184fa73265110b3565a32d48",
+      "sha256": "b1827ef453f52865ec53f807f8d71bf5486ba675428079629dc90aa3d9adeef7",
       "status": "complete",
-      "passed": 120
+      "passed": 147
     },
     "probes": {
       "sha256": "42d10480090813f3c105c7aa210aec9e0f4c6c03cc7e5ddf95dd4f6ee24ba226",
@@ -69,5 +69,5 @@
       "passed": 107
     }
   },
-  "passed": 1773
+  "passed": 1910
 }

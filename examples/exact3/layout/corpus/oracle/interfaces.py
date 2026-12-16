@@ -84,6 +84,10 @@ def render():
              'including both zero offers per direction. The adapter converts only the returned bytes and tree words.']
     for group, entries in sorted(clients.items()):
         notes.extend(['', '### ' + group, ''])
+        if group == 'inline':
+            notes += ['The live digest adapter lends both input pairs to lc_inline_digest_inputs in inline/selector.lsrk. '
+                      'The K caller uses lc_control_digest_kind from shared/digests.lsrk. '
+                      'The digest tests poison the unused pair and check refusal before publication.', '']
         if group == 'flex':
             notes += ['The scroll_flex producer uses shared/properties.lsrk to build and publish sorted rows. '
                       'See lc_flex_gutter in flex/scroll_flex.lsrk and flex/oracle/gutter.rs.', '']

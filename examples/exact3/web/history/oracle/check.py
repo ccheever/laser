@@ -110,6 +110,14 @@ def streams(lines):
     for i,line in enumerate(lines):
         name,m,data,want=line.split('\t')
         words=[int(x) for x in m.split(',')] if m else []
+        if name=='route_instances' and len(words)==6 and words[3]>0 and words[1]>4:
+            # code_replace through web_script_part at the smallest parts.
+            for k,part in enumerate((4,5,9)):
+                code+=f'\npub fn test_web_script_part_{20000+3*i+k}() -> bool:\n'
+                code+=f'\tvar a: FixedArray[u32,6]=fixed_new()\n'
+                for j,x in enumerate(words): code+=f'\ta[{j}]={x}\n'
+                code+=f'\treturn web_test_code_stream(m: a.as_slice(), data: {literal(data)}, want: {literal(want)}, part: {part})\n'
+            continue
         if name=='persist_commit': op=[0]+words
         elif name=='persist_init': op=[1]+words
         elif name=='fragment_href': op=[2]
@@ -160,7 +168,10 @@ def tests():
         # Every short destination is refused with -1, at the edges of the
         # header words and of the answer, so no capacity guard goes untested.
         caps=sorted({c for c in (0,1,2,3,4,7,8,9,count//4,count//2,count-2,count-1) if 0<=c<count})
-        if caps:
+        if 0<count<=600:
+            # Short answers: every destination length below the answer.
+            code+=f'\tfor c in 0..<{count}:\n\t\tlet buf=d.as_mut_slice()\n\t\tif {call}buf.take_mut(c))!=-1: return false\n'
+        elif caps:
             code+=f'\tvar caps: FixedArray[u32,{len(caps)}]=fixed_new()\n'
             for j,c in enumerate(caps): code+=f'\tcaps[{j}]={c}\n'
             code+=f'\tfor k in 0..<{len(caps)}:\n\t\tlet buf=d.as_mut_slice()\n\t\tif {call}buf.take_mut(caps[k]))!=-1: return false\n'
@@ -168,6 +179,13 @@ def tests():
         code+=f'\tlet got=d.as_slice()\n\treturn got.eq_at(0,{literal(want)})\n'
     code+=streams(lines)
     code+=edge_tests()
+    from plan_model import cases as plan_cases
+    for i,(m,want) in enumerate(plan_cases()):
+        code+=f'\npub fn test_web_instance_plan_{40000+i}() -> bool:\n\tvar a: FixedArray[u32,{len(m)}]=fixed_new()\n'
+        for j,x in enumerate(m): code+=f'\ta[{j}]={x}\n'
+        code+=f'\tvar d: FixedArray[u8,{len(want)}]=fixed_new()\n'
+        code+=f'\tif web_instance_plan(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())!={len(want)}: return false\n'
+        code+=f'\tlet got=d.as_slice()\n\treturn got.eq_at(0,{literal(want.hex())})\n'
     phase.update(vectors=len(lines),abi_refusals=len(refusals),refusal_digest=hashlib.sha256('\n'.join(refusals).encode()).hexdigest(),digest=hashlib.sha256('\n'.join(lines).encode()).hexdigest())
     return code
 

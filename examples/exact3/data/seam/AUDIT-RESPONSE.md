@@ -1,5 +1,113 @@
 # Independent audit response
 
+## Round 3 at 03cc742837
+
+The reviewer confirmed the coverage table and found three gaps in the
+evidence. The new gate keeps the file statuses and tests the two K
+mutations and the two adapter substitutions directly. The comparisons
+still exercise a partial overlay. The review found no divergent result
+in the unmodified implementation.
+
+### G1 — first authority byte
+
+[The session collector](oracle/session.rs) now asks Rust for the origin,
+grant refusal and summary of the leading-`@` example. It also covers the
+ordinary authority, a one-byte username and multiple delimiters. With
+`https://@a.example/x` the expected origin is `https://a.example`.
+Both [the direct generator](oracle/generated.rs) and [the public API
+generator](oracle/grammar.rs) now produce leading delimiters.
+
+[The mutation list](oracle/mutations.tsv) changes the start of the scan
+from `u.host` to `u.host+1` in every full check. I also replayed the
+reviewer's edit on a copy of the entire portable replay file. It failed
+two of 177 groups. A separate release build with that edit broke the
+direct comparison at input 15. The extra userinfo byte survived in the
+mutated output.
+
+### G2 — keys outside an object
+
+[The encoding collector](oracle/boundary.rs) covers bare `"k":true`,
+the same key after an empty object and after an unmatched closing brace,
+a valid depth-one key, a depth-two key, and duplicate names inside and
+outside braces. The session collector checks the bare three-field
+session against its braced counterpart. Both generators now include
+inputs with the opening brace missing.
+
+The recurring gate changes `depth!=1` to `depth>1`. In the separate
+unsliced run the mutation failed two groups. The release comparison
+failed on the first generated record when the mutated reader returned a
+field from a fragment. The stock reader returned None.
+
+### G3 — dependence on K results
+
+[The selector table](oracle/controls.tsv) names a probe and fault mode
+for each installed method. [The driver](oracle/controls.py) enumerates
+the actual installation list and requires a one-to-one match. In its
+first run the probe must reproduce the Rust answer or pass the stock
+test suite. A fresh process changes a successful K return while the
+selected method is active. A request constructor gets a changed stream
+bit in its output buffer. Depending on the method, the changed answer
+must be observable in the result bytes, a Rust assertion or a failed
+test. A timeout, compile error or arbitrary signal gives no credit.
+
+[The fallback generator](oracle/bypass.py) makes a second, disposable
+workspace. It compiles the original Rust bodies into a switchable
+control build so the 207 experiments can run separately without 207
+Cargo rebuilds. The switch records that the chosen original body ran.
+The four opaque iterators are boxed in that build. The two tree lookups
+use the original reexports. The eight retirement entries share one
+restored Rust module because the handles, derives and drop behavior
+depend on the original private representation. Each has its own
+perturbation in the measured overlay. The control build never supplies
+answers to the measured overlay.
+
+The two reviewed substitutions actually call K, discard its return and
+run the original Rust body. The probe checks the corresponding output
+line and the successful K trace for both. For `unbase64("YQ==")` the
+perturbation changes `Some([97])` to `Some([])`. For the loopback
+callback with port 1234 it changes the tuple to `None`. The Rust
+fallback keeps both original answers, failing the result dependence
+requirement. The remaining substitutions test direct Rust bypass. The
+older edge gate and four original named result probes also remain.
+See `rung3.result_controls` in [evidence.json](evidence.json) for each
+case, its selector, outcome and fallback verdict. This demonstrates a
+dependency per method. A panic on a deliberately malformed ABI result
+gives weaker evidence than a changed public value. It does not establish
+that every branch or every nested K return is necessary.
+
+### Reproduction and remaining scope
+
+Compiler 3214567e uses test report version 2. [The checker](oracle/report.py)
+requires a complete entry for the requested path and reconciles every
+test status. It rejects invalidated tests, incomplete runs, fuel exhaustion
+and entry errors. Mutation tests require exit 1 with a real failed test.
+The main check collects fresh Rust vectors and uses Cargo artifact
+messages and the pinned workspace's thin LTO settings. The separate
+K-only build uses the committed cases with no Rust tree.
+
+The stale list predates the last refresh. All twelve vendored base
+directories already match snapshot 007, including the files named in
+that list. Both check modes verify actual bytes against the newest
+snapshot. No platform math, serde derive, new Unicode table, doubling
+allocator, configurable integer overflow policy or signed-zero min/max
+choice was introduced. Host loops and scratch buffers still have finite
+memory and u32 loan limits. Boundary tests exercise integer conversions,
+not multi-gigabyte allocations. Only the macOS arm64 check ran here.
+
+The new standalone native session for the partial source row owns a
+synchronous answer table and registration IDs. The actual cross-thread
+closures and shared map in the Rust-facing adapter remain Rust work.
+[Coverage](coverage.csv) separates those two paths.
+
+The [mutation samples](oracle/kmutate.tsv) cover 32 local implementation
+files. Of 1,255 edits, 1,233 were refused. Each of the 22 survivors has
+an [equivalence argument](mutation-survivors.tsv). The [input snapshots
+and pins](oracle/sweeps.json) separate 29 retained samples from this
+round's three runs. Auth and native slots each refused 40 of 40.
+Encoding refused 37 of 40, with three equivalent edits.
+
+## Previous rounds
+
 Both reviews examined the port before the current changes. The finding
 numbers below refer to AUDIT.md, with the earlier AUDIT-2.md numbers in
 parentheses. The local branch claims no independent approval.

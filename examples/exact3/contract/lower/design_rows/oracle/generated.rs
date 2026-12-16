@@ -131,7 +131,7 @@ fn generation(
             buf.as_bytes(),
             &ends,
             1,
-            &[4],
+            &[3, 4],
             false,
             &[],
             &[8, 0, 5],
@@ -316,6 +316,7 @@ fn sample(
         tag,
         attrs,
         span: at,
+        positional,
         ..
     } = &mut v[0]
     else {
@@ -330,8 +331,23 @@ fn sample(
     )
     .to_owned();
     attrs.clear();
+    positional.clear();
+    match i % 7 {
+        1 => positional.push(Expr::Ident("switch".into(), span)),
+        2 => positional.push(s("switch")),
+        3 => positional.push(Expr::Ident("SWITCH".into(), span)),
+        4 => positional.extend([s("x"), Expr::Ident("switch".into(), span)]),
+        _ => {}
+    }
     let class = format!("A{sep}B");
-    let mut e = s(&class);
+    let mut e = match i % 13 {
+        0 => s("a"),
+        1 => s("b"),
+        2 => Expr::Bool(true, span),
+        3 => Expr::None(span),
+        4 => Expr::Ident("A".into(), span),
+        _ => s(&class),
+    };
     if i % 5 == 0 {
         e = cond(e, Expr::Ident(token.into(), span))
     }
@@ -424,6 +440,10 @@ fn sample(
     roles::unreachable(cx, v, &file.styles, &mut warnings);
     let mut view = View::new(&file.styles);
     view.pack(cx, v);
+    compare_diagnostics(&view, &warnings, r, dark);
+}
+
+fn compare_diagnostics(view: &View, warnings: &[crate::LowerError], r: f64, dark: bool) {
     let mut out = [0; 48];
     let mut buf = [0; 4096];
     let len = k::cl_control_roles(
@@ -571,8 +591,121 @@ fn wire(seed: u32, ordinal: u32) -> bool {
     !valid
 }
 
+// Distinct source locations make a linear search for each span quadratic.
+// Compare every output and first-use span at all three audit sizes. Record
+// timings separately since elapsed time varies with host load.
+fn packing() {
+    use std::time::Instant;
+    let file = contract_syntax::parse(
+        "component App\n  view\n    select accent-color=\"red\" disabled=true\n",
+    )
+    .unwrap();
+    let mut cx = LowerCx::default();
+    for host in ["ios", "macos", "web", "linux", "windows", "android"] {
+        cx.targets.push(Target {
+            name: host.into(),
+            from: vec![format!("`{host}/`")],
+        });
+    }
+    cx.roles.push(("AccentColor".into(), Span::at(1, 1, 1, 0)));
+    for n in [5000, 10000, 20000] {
+        let mut nodes = vec![file.components[0].view[0].clone(); n];
+        for (i, node) in nodes.iter_mut().enumerate() {
+            let Node::Element { attrs, span, .. } = node else {
+                unreachable!()
+            };
+            let line = count(i) + 4;
+            *span = Span::at(line, 5, 11, 0);
+            for (j, a) in attrs.iter_mut().enumerate() {
+                let col = 12 + count(j) * 20;
+                a.span = Span::at(line, col, col + 10, 0);
+            }
+        }
+        let mut warnings = vec![];
+        let t = Instant::now();
+        roles::unreachable(&cx, &nodes, &[], &mut warnings);
+        let rust = t.elapsed().as_micros();
+        let t = Instant::now();
+        let mut view = View::new(&[]);
+        view.pack(&cx, &nodes);
+        let pack = t.elapsed().as_micros();
+        assert_eq!(view.spans.len(), 2 * n + 1);
+        assert_eq!(warnings.len(), 1);
+        assert!(!k::cl_control_roles_needs_styles(view.text.as_bytes(), &view.attrs).unwrap());
+        let t = Instant::now();
+        compare_diagnostics(&view, &warnings, 3.0, false);
+        println!(
+            "design_rows packing {n} rust_us {rust} pack_us {pack} k_us {}",
+            t.elapsed().as_micros()
+        );
+    }
+}
+
+fn word(n: usize) -> u32 {
+    count(n)
+}
+
+// Compare both the checked value and the ordered synthetic names that
+// survive strict and loose errors. The two sides share only the Forma
+// checker, which is an external callback for contract/lower.
+fn preview_pairs() {
+    let source = forma::parse("forma t\n\ntheme\n  gap = 2px\n").unwrap();
+    let mut invalid = source.clone();
+    invalid.tokens[0].value.value = "missing".into();
+    let values = [
+        "gap",
+        "3px",
+        "noSuchToken",
+        "bogus(",
+        "#123456",
+        "0",
+        "é",
+        "gap",
+    ];
+    let mut admitted = 0;
+    let mut refused = 0;
+    let mut dropped = 0;
+    for i in 0..2048usize {
+        let design = if i % 19 == 0 { &invalid } else { &source };
+        let mut strict = false;
+        let inputs = (0..i % 6)
+            .map(|j| {
+                strict ^= (i >> (j + 1)) & 1 != 0;
+                (values[(i >> (j * 2)) % values.len()].to_owned(), strict)
+            })
+            .collect::<Vec<_>>();
+        let mut synth = inputs
+            .iter()
+            .map(|(expr, strict)| scan::Synthetic {
+                expr: expr.clone(),
+                strict: *strict,
+                span: Span::default(),
+            })
+            .collect::<Vec<_>>();
+        let expected = fold(design, &mut synth, &mut |_, _| {}).map(|f| {
+            let names = synth.into_iter().map(|v| v.expr).collect::<Vec<_>>();
+            dropped += inputs.len() - names.len();
+            (f, names)
+        });
+        if expected.is_some() {
+            admitted += 1;
+        } else {
+            refused += 1;
+        }
+        assert_eq!(
+            check_preview(design, &inputs),
+            expected,
+            "preview input {i} {inputs:?}"
+        );
+    }
+    assert!(admitted > 0 && refused > 0 && dropped > 0);
+    println!("design_rows previews {admitted} admitted {refused} refused {dropped} dropped");
+}
+
 #[test]
 fn text_inputs() {
+    preview_pairs();
+    packing();
     let mut file=contract_syntax::parse("style A\n  role=\"switch\"\nstyle B\n  appearance=\"none\"\ncomponent App\n  view\n    input\n").unwrap();
     let mut cx = LowerCx::default();
     cx.roles.push(("AccentColor".into(), Span::at(1, 1, 1, 0)));

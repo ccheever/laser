@@ -30,6 +30,23 @@ fn ordinary(name:&str,src:&str) {
 }
 
 fn main() {
+    // A checked literal, an inlined function and another literal share
+    // the same pool. Check offsets as well as bytes across both writers.
+    let source=r#"fn one() -> number = 1
+assert 2 === 1
+assert one() === 1
+assert (true ? one() : 2) === 2
+assert (true ? one() : 2) === 1
+component App:
+  view:
+    text "ok"
+"#;
+    let file=contract_syntax::parse(source).unwrap();
+    let checked=contract_types::check(&file,style).unwrap();
+    let (plan,items)=contract_lower::compile_assert_plan(&checked).unwrap().unwrap();
+    let bodies:Vec<_>=items.iter().flat_map(|item| [item.lhs,item.rhs.unwrap()])
+        .map(|code|(code.offset,code.len,plan.code(code))).collect();
+    println!("pool {bodies:?}");
     // Exercise the private sort-direction diagnostic after admission.
     let valid="assert sortBy([3,1], x => x, \"desc\") === [3,1]\ncomponent App:\n  view:\n    text \"ok\"\n";
     let file=contract_syntax::parse(valid).unwrap();

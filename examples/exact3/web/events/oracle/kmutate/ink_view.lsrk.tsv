@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+ink_view.lsrk	9	1	<	<=	refused	3	if dst.len<count: return -1
+ink_view.lsrk	9	1	dst.len<count	true	refused	2	if dst.len<count: return -1
+ink_view.lsrk	9	1	dst.len<count	false	refused	2	if dst.len<count: return -1
+ink_view.lsrk	10	1	false	true	refused	4	var present=false
+ink_view.lsrk	11	1	<	<=	refused	1	for i in 0..<bindings.len/5:
+ink_view.lsrk	12	1	bindings[i*5]==0 and bindings[i*5+1]==68	true	refused	3	if bindings[i*5]==0 and bindings[i*5+1]==68:
+ink_view.lsrk	12	1	bindings[i*5]==0 and bindings[i*5+1]==68	false	refused	6	if bindings[i*5]==0 and bindings[i*5+1]==68:
+ink_view.lsrk	12	1	and	or	refused	2	if bindings[i*5]==0 and bindings[i*5+1]==68:
+ink_view.lsrk	12	1	==	!=	refused	2	if bindings[i*5]==0 and bindings[i*5+1]==68:
+ink_view.lsrk	12	1	==	!=	refused	3	if bindings[i*5]==0 and bindings[i*5+1]==68:
+ink_view.lsrk	15	1	not	(removed)	refused	2	if not present: return 0
+ink_view.lsrk	15	1	not present	false	refused	2	if not present: return 0
+ink_view.lsrk	15	1	not present	true	refused	2	if not present: return 0
+ink_view.lsrk	16	1	<	<=	refused	1	for site in 0..<count:
+ink_view.lsrk	26	1	site>=count	false	refused	3	if site>=count: return -3
+ink_view.lsrk	26	1	site>=count	true	refused	2	if site>=count: return -3
+ink_view.lsrk	27	1	==	!=	refused	2	if resume==0:
+ink_view.lsrk	27	1	resume==0	true	refused	3	if resume==0:
+ink_view.lsrk	27	1	resume==0	false	refused	2	if resume==0:
+ink_view.lsrk	28	1	web_view_binding(nodes:, bindings:, site:, kind: 1, id: 75)!=web_view_none()	false	refused	2	if web_view_binding(nodes:, bindings:, site:, kind: 1, id: 75)!=web_view_none(): return 0
+ink_view.lsrk	28	1	!=	==	refused	2	if web_view_binding(nodes:, bindings:, site:, kind: 1, id: 75)!=web_view_none(): return 0
+ink_view.lsrk	28	1	web_view_binding(nodes:, bindings:, site:, kind: 1, id: 75)!=web_view_none()	true	refused	3	if web_view_binding(nodes:, bindings:, site:, kind: 1, id: 75)!=web_view_none(): return 0
+ink_view.lsrk	29	1	web_view_binding(nodes:, bindings:, site:, kind: 0, id: 281)!=web_view_none()	true	refused	2	if web_view_binding(nodes:, bindings:, site:, kind: 0, id: 281)!=web_view_none(): return 0
+ink_view.lsrk	30	1	web_events_grouped(answer)	false	refused	2	else if web_events_grouped(answer): return 0
+ink_view.lsrk	30	1	web_events_grouped(answer)	true	refused	2	else if web_events_grouped(answer): return 0
+ink_view.lsrk	32	1	<	<=	refused	1	for i in 0..<count:
+ink_view.lsrk	34	1	current==web_view_none()	false	refused	2	if current==web_view_none(): return 1
+ink_view.lsrk	34	1	current==web_view_none()	true	refused	2	if current==web_view_none(): return 1
+ink_view.lsrk	34	1	==	!=	refused	3	if current==web_view_none(): return 1
+ink_view.lsrk	35	1	>=	>	refused	2	if current>=count: return -3
+ink_view.lsrk	35	1	current>=count	false	refused	2	if current>=count: return -3
+ink_view.lsrk	37	1	b==web_view_none()	false	refused	2	if b==web_view_none(): continue
+ink_view.lsrk	37	1	b==web_view_none()	true	refused	4	if b==web_view_none(): continue
+ink_view.lsrk	39	1	==	!=	refused	2	if value==web_view_none(): return as_i64(current)+2
+ink_view.lsrk	39	1	value==web_view_none()	false	refused	3	if value==web_view_none(): return as_i64(current)+2
+ink_view.lsrk	39	1	value==web_view_none()	true	refused	2	if value==web_view_none(): return as_i64(current)+2
+ink_view.lsrk	40	1	web_view_str_is(strs:, text:, id: value, want: b"grouped")	false	refused	2	if web_view_str_is(strs:, text:, id: value, want: b"grouped"): return 0
+ink_view.lsrk	40	1	web_view_str_is(strs:, text:, id: value, want: b"grouped")	true	refused	2	if web_view_str_is(strs:, text:, id: value, want: b"grouped"): return 0
+ink_view.lsrk	41	1	web_view_str_is(strs:, text:, id: value, want: b"inset-grouped")	true	refused	2	if web_view_str_is(strs:, text:, id: value, want: b"inset-grouped"): return 0
+ink_view.lsrk	41	1	web_view_str_is(strs:, text:, id: value, want: b"inset-grouped")	false	refused	2	if web_view_str_is(strs:, text:, id: value, want: b"inset-grouped"): return 0

@@ -200,12 +200,8 @@ fn lexical_slot_boundary() {
             &mut dst,
         )
         .unwrap();
-        if depth == 65_536 {
-            assert_eq!(n, u32::MAX);
-        } else {
-            assert_eq!(n, 2 * depth + 3);
-            assert_eq!(dst[size], if depth == 0 { u32::MAX } else { 1 });
-        }
+        assert_eq!(n, 2 * depth + 3);
+        assert_eq!(dst[size], if depth == 0 { u32::MAX } else { 1 });
     }
 }
 

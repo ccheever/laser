@@ -14,10 +14,12 @@ pub fn test_fx_wide_trails() -> bool:
 		if tick==0:
 			let life=fx_trail_life(f32_from_bits(row.read_u32_le(0)))
 			if not fx_setup(edit h: h.as_mut_slice(), life:, depth: 0, points: 2, spacing: 1.0): return false
+			if fx_wrapped_tick(h.as_slice())!=0: return false
 			if not fx_deadline_valid(h.as_slice()) or fx_last_tick(h.as_slice())!=0: return false
 		let a=FxEntry(tick:, source: tick, pose: gm_pose_identity(), density: 65536, flags: 7)
 		if not fx_append(edit h: h.as_mut_slice(), a:): return false
 		if (h[31]!=0)!=(row.read_u32_le(12)!=0): return false
+		if fx_wrapped_tick(h.as_slice())!=tick: return false
 		if fx_deadline_valid(h.as_slice())!=(row.read_u32_le(16)!=0): return false
 		if fx_last_tick(h.as_slice())!=row.read_u64_le(20): return false
 	return true

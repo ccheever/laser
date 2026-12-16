@@ -4,6 +4,11 @@ import re
 # Every replacement must remain decodable by the adapter. An ignored reply
 # leaves the observed result unchanged, even if other K calls still run.
 changes = {
+    'dictionary':'let other:&[u8]=if &dst[..out_ret as usize]==b"text_align" {b"wrap_flow"}else{b"text_align"}; dst[..other.len()].copy_from_slice(other);out_ret=other.len() as u32;',
+    'easing':'out_ret=u32::MAX;',
+    'padding_step':'out_ret=3;',
+    'layout_link':'let other:&[u8]=if &dst[..out_ret as usize]==b"None" {b"Some(exact_core_layout::driver_block_without_inline)"}else{b"None"};dst[..other.len()].copy_from_slice(other);out_ret=other.len() as u32;',
+    'fetch_link':'dst[0]=88; out_ret=1;',
     'target':'out_ret ^= 128;',
     'development':'out_ret ^= 1;',
     'nodes':'out_ret ^= 3;',
@@ -20,14 +25,13 @@ changes = {
     'clipboard_link':'out_ret = u32::from(out_ret==0);',
     'body_links':'dst[0]=88; out_ret=1;',
     'box_lower':'out_ret = if out_ret==0 {3} else {0};',
-    'template_append':'out_ret=u32::MAX;',
-    'grid_configure':'out_ret=4;',
+    'grid_step':'if matches!(out_ret,0|2|3){out_ret=4;}',
     'grid_placement':'out_ret=u64::MAX;',
     'tracks':'out_ret=u32::MAX;',
     'combine':'out_ret=0;',
     'blur':'out_ret=u64::MAX;',
     'axis':'out_ret ^= 1;',
-    'table':'out_ret=0;',
+    'dimension_store':'out_ret=0;',
     'lower_dimension':'out_ret=u64::MAX;',
     'eval_font_ops':'dst[0]=0;',
     'masks':'out_ret ^= 1;',
@@ -38,7 +42,7 @@ for key in ('promotions_skipping','plan_tier2_text_promotions'):
         if out_ret==0 { sites[..3].copy_from_slice(&[0,87,204]); out_ret=3; }
         else {out_ret=0;}
     }'''
-for key in ('format_op','terminal_module','layout_link','emit_collection',
+for key in ('format_op','terminal_module','emit_collection',
             'serialize_custom_font_stacks','data','message'):
     changes[key]='dst[0]=88; out_ret=1;'
 

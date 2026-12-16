@@ -77,10 +77,10 @@ impl<T: Payload> Drop for Blocks<T> {
 impl<T: Payload> Clone for Blocks<T> {
     fn clone(&self) -> Self {
         let mut p = self.words.borrow_mut();
-        let mut h = gc_paged_map_clone(&mut p, self.root).unwrap();
+        let mut h = gc_pages_clone_loan(&mut p, self.root).unwrap();
         if h == 0 {
             reserve(&mut p, 1);
-            h = gc_paged_map_clone(&mut p, self.root).unwrap();
+            h = gc_pages_clone_loan(&mut p, self.root).unwrap();
         }
         assert_ne!(h, 0);
         Self {

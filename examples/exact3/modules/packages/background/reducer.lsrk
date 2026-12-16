@@ -52,16 +52,20 @@ fn bg_receipt(s: Slice[u8], done: u32, id: Slice[u8], edit value: Slice[u8]) -> 
 	return bg_put(edit dst: value, p:, s: b"\"}")
 
 // serde_json permits insertion into null and objects. A refused index
-// returns {"panic":[key,type]} instead of a [state,effects] successor.
+// returns {"panic":message} instead of a [state,effects] successor.
 fn bg_bad_index(s: Slice[u8], at: u32) -> bool:
 	facets fuel
 	return at<s.len and s[at]!=123 and not bg_is(s:, at:, text: b"null")
 
-fn bg_panic(edit dst: Slice[u8], key: Slice[u8], c: u8) -> u32:
+fn bg_panic(edit dst: Slice[u8], edit tmp: Slice[u8], key: Slice[u8], c: u8) -> u32:
 	facets fuel
-	var p=bg_put(edit dst:, p: 0, s: b"{\"panic\":[\"")
-	p=bg_put(edit dst:, p:, s: key)
-	p=bg_put(edit dst:, p:, s: b"\",\"")
+	var n=bg_put(edit dst: tmp, p: 0, s: b"\"")
+	n=bg_put(edit dst: tmp, p: n, s: key)
+	n=bg_put(edit dst: tmp, p: n, s: b"\"")
+	if n>tmp.len: return BG_FULL
+	var p=bg_put(edit dst:, p: 0, s: b"{\"panic\":\"cannot access key ")
+	p=bg_debug(edit dst:, p:, s: tmp.take(n), at: 0)
+	p=bg_put(edit dst:, p:, s: b" in JSON ")
 	if c==34:
 		p=bg_put(edit dst:, p:, s: b"string")
 	else if c==91:
@@ -70,7 +74,7 @@ fn bg_panic(edit dst: Slice[u8], key: Slice[u8], c: u8) -> u32:
 		p=bg_put(edit dst:, p:, s: b"boolean")
 	else:
 		p=bg_put(edit dst:, p:, s: b"number")
-	return bg_put(edit dst:, p:, s: b"\"]}")
+	return bg_put(edit dst:, p:, s: b"\"}")
 
 fn bg_update(edit dst: Slice[u8], p: u32, s: Slice[u8], obj: u32, field,key,value: Slice[u8], edit tmp: Slice[u8]) -> u32:
 	facets fuel
@@ -136,17 +140,17 @@ pub fn bg_step(s: Slice[u8], edit value: Slice[u8], edit tmp: Slice[u8], edit ds
 	// A completion touches inFlightTransfers before completedTransfers.
 	// Removing a key uses as_object_mut and tolerates a scalar child.
 	if enqueue or done<s.len:
-		if bg_bad_index(s:, at: session): return bg_panic(edit dst:, key: b"inFlightTransfers", c: s[session])
+		if bg_bad_index(s:, at: session): return bg_panic(edit dst:, edit tmp:, key: b"inFlightTransfers", c: s[session])
 		let flight=bg_get(s:, at: session, key: b"inFlightTransfers")
-		if enqueue and bg_bad_index(s:, at: flight): return bg_panic(edit dst:, key: id, c: s[flight])
+		if enqueue and bg_bad_index(s:, at: flight): return bg_panic(edit dst:, edit tmp:, key: id, c: s[flight])
 	if reg or remove:
-		if bg_bad_index(s:, at: durable): return bg_panic(edit dst:, key: b"syncTasks", c: s[durable])
+		if bg_bad_index(s:, at: durable): return bg_panic(edit dst:, edit tmp:, key: b"syncTasks", c: s[durable])
 		let sync=bg_get(s:, at: durable, key: b"syncTasks")
-		if reg and bg_bad_index(s:, at: sync): return bg_panic(edit dst:, key: id, c: s[sync])
+		if reg and bg_bad_index(s:, at: sync): return bg_panic(edit dst:, edit tmp:, key: id, c: s[sync])
 	if ok:
-		if bg_bad_index(s:, at: durable): return bg_panic(edit dst:, key: b"completedTransfers", c: s[durable])
+		if bg_bad_index(s:, at: durable): return bg_panic(edit dst:, edit tmp:, key: b"completedTransfers", c: s[durable])
 		let receipts=bg_get(s:, at: durable, key: b"completedTransfers")
-		if bg_bad_index(s:, at: receipts): return bg_panic(edit dst:, key: full, c: s[receipts])
+		if bg_bad_index(s:, at: receipts): return bg_panic(edit dst:, edit tmp:, key: full, c: s[receipts])
 	var n: u32=0
 	if reg: n=bg_task(s:, args:, edit value:)
 	if enqueue: n=bg_copy(edit dst: value, p: 0, s:, at: req)

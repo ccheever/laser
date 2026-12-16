@@ -1,0 +1,148 @@
+// The first four words of a node describe the full Span. The fifth
+// marks an element. The first matching node wins even on a miss.
+fn ses_edit_span_equal(row, head: Slice[u32]) -> bool:
+	return row[0]==head[0] and row[1]==head[1] and row[2]==head[2] and row[3]==head[3]
+
+@export_abi
+pub fn ses_edit_element(nodes, head: Slice[u32]) -> i64:
+	facets fuel
+	if head.len!=4 or nodes.len%5!=0: return -1
+	for i in 0..<nodes.len/5:
+		let row=nodes.tail(5*i)
+		if not ses_edit_span_equal(row:,head:): continue
+		if row[4]==0: return 0
+		return as_i64(i)+1
+	return 0
+
+// Each attribute supplies its full Span, written flag, name offset and
+// size, and optional extent line. Return either a one-based attribute
+// ordinal or the negated last header line for a new assignment.
+@export_abi
+pub fn ses_edit_property(rows, head: Slice[u32], names, property: Slice[u8]) -> i64:
+	facets fuel
+	if head.len!=4 or rows.len%8!=0: return 0
+	var last: u32=0
+	for i in 0..<rows.len/8:
+		let row=rows.tail(i*8)
+		if row[4]==0: continue
+		let first=row[5]
+		let n=row[6]
+		if first>names.len or n>names.len-first: return 0
+		if n==property.len and names.eq_at(first,property): return as_i64(i)+1
+		if ses_edit_span_equal(row:,head:) or (n>0 and names[first]==58): continue
+		var line=row[7]
+		if line==0: line=row[0]
+		if line>last: last=line
+	if last==0: last=head[0]
+	return 0-as_i64(last)
+
+// Each span occupies four words. For an existing attribute pass its
+// name, extent, expression start and expression end. A new assignment
+// instead receives the token point from the header lexer. The first
+// two returned words are the cut and the remaining four the edit site.
+// Codes 1 through 7 request a diagnostic, 8 a stale spelling refusal.
+// 9 replaces, 10 removes, 11 appends and 12 asks for binding proof.
+@export_abi
+pub fn ses_edit_apply_cut(text, expected: Slice[u8], spans: Slice[u32], found, setting, required: bool, tag, proof: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if dst.len<6: return -1
+	var index: u32=0
+	var action: i64=11
+	if found:
+		if spans.len!=16: return -1
+		if (tag!=1 and tag!=4) or proof==2:
+			let lo=ses_edit_offset(text:,line: spans[0],col: spans[2])
+			let hi=ses_edit_offset(text:,line: spans[4],col: spans[6])
+			if lo<0 or hi<lo or hi>as_i64(text.len): return -1
+			dst[0]=as_u32(lo)
+			dst[1]=as_u32(hi)
+			return 2
+		if proof==0: return 12
+		if spans[8]==0: return 3
+		index=8
+		action=9
+	else:
+		if not setting: return 6
+		if spans.len==0: return 5
+		if spans.len!=4: return -1
+	let lo=ses_edit_offset(text:,line: spans[index],col: spans[index+1])
+	var hi=lo
+	if found: hi=ses_edit_offset(text:,line: spans[12],col: spans[14])
+	if lo<0 or hi<lo or hi>as_i64(text.len): return -1
+	dst[0]=as_u32(lo)
+	dst[1]=as_u32(hi)
+	if not ses_edit_expected(text:,expected:,first: dst[0],end: dst[1],required:): return 8
+	if found:
+		if setting:
+			if spans[8]!=spans[12]: return 4
+		else:
+			let start=ses_edit_offset(text:,line: spans[0],col: spans[1])
+			let end=ses_edit_offset(text:,line: spans[4],col: spans[6])
+			if start<0 or end<start or end>as_i64(text.len): return -1
+			if not ses_edit_removal(text:,start: as_u32(start),end: as_u32(end),edit dst: dst.take_mut(2)): return -1
+			index=0
+			action=10
+	for j in 0..<4: dst[j+2]=spans[index+j]
+	return action
+
+// This also produces the replacement for each of the successful cuts.
+@export_abi
+pub fn ses_edit_apply_text(code: u32, id, property, value: Slice[u8], line, col: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if code==1 or code==7:
+		if code==7:
+			n=ses_edit_copy(s: b"Cannot prove this edit changes only `",at: n,edit dst:)
+			n=ses_edit_copy(s: property,at: n,edit dst:)
+			n=ses_edit_copy(s: b"` on ",at: n,edit dst:)
+		n=ses_edit_copy(s: b"testId ",at: n,edit dst:)
+		if n>dst.len: return -1
+		let end=ks_debug_str(edit dst:,pos: as_u64(n),value: id)
+		if end>as_u64(dst.len): return -1
+		n=as_u32(end)
+		if code==1:
+			n=ses_edit_copy(s: b" has no element at ",at: n,edit dst:)
+			n=ses_edit_decimal(value: line,at: n,edit dst:)
+			n=ses_edit_copy(s: b":",at: n,edit dst:)
+			n=ses_edit_decimal(value: col,at: n,edit dst:)
+		else:
+			n=ses_edit_copy(s: b". Edit its declaration in Contract.",at: n,edit dst:)
+	else if code==3 or code==5:
+		if code==3:
+			n=ses_edit_copy(s: b"Cannot locate the literal for `",at: n,edit dst:)
+		else:
+			n=ses_edit_copy(s: b"Cannot append `",at: n,edit dst:)
+		n=ses_edit_copy(s: property,at: n,edit dst:)
+		if code==3:
+			n=ses_edit_copy(s: b"`. Edit it in Contract.",at: n,edit dst:)
+		else:
+			n=ses_edit_copy(s: b"` to `",at: n,edit dst:)
+			n=ses_edit_copy(s: id,at: n,edit dst:)
+			n=ses_edit_copy(s: b"`'s header. Add it in Contract.",at: n,edit dst:)
+	else if code==2 or code==4 or code==6:
+		n=ses_edit_copy(s: b"`",at: n,edit dst:)
+		n=ses_edit_copy(s: id,at: n,edit dst:)
+		if code==2: n=ses_edit_copy(s: b"` binds `",at: n,edit dst:)
+		if code==4: n=ses_edit_copy(s: b"` writes `",at: n,edit dst:)
+		if code==6: n=ses_edit_copy(s: b"` does not author `",at: n,edit dst:)
+		n=ses_edit_copy(s: property,at: n,edit dst:)
+		if code==2:
+			n=ses_edit_copy(s: b"` to ",at: n,edit dst:)
+			var first=ks_trim_start(text: value,at: 0)
+			while first<value.len and value[first]==61: first+=1
+			let trimmed=ks_shape_trim(value.tail(first))
+			n=ses_edit_copy(s: value.tail(first+trimmed.first).take(trimmed.count),at: n,edit dst:)
+			n=ses_edit_copy(s: b". Edit its source expression or use set-token on its declaration.",at: n,edit dst:)
+		if code==4:
+			n=ses_edit_copy(s: b"` across lines. Edit its literal in Contract.",at: n,edit dst:)
+		if code==6:
+			n=ses_edit_copy(s: b"`. Inspect its style origin or remove a property it writes.",at: n,edit dst:)
+	else if code==9 or code==11:
+		if code==11:
+			n=ses_edit_copy(s: b" ",at: n,edit dst:)
+			n=ses_edit_copy(s: property,at: n,edit dst:)
+			n=ses_edit_copy(s: b"=",at: n,edit dst:)
+		n=ses_edit_copy(s: value,at: n,edit dst:)
+	else if code!=10: return -2
+	if n==4294967295: return -1
+	return as_i64(n)

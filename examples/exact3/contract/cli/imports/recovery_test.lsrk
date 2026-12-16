@@ -1,0 +1,43 @@
+// Different end columns and notes are deliberately absent from the key.
+// No credit is published for a short backing loan.
+pub fn test_cli_recovery_storage() -> bool:
+	var keys: FixedArray[u32,36]=fixed_new()
+	var result: FixedArray[u32,6]=fixed_new()
+	keys[6]=1
+	keys[12]=2
+	keys[18]=1
+	keys[24]=3
+	keys[30]=1
+	keys[35]=42
+	let flags=b"\x01\x00\x00\x00"
+	if cli_refused_join(data: 1,syntax: 1,whole: false,keys: keys.as_slice(),hidden: flags,edit order: result.as_mut_slice())!=4: return false
+	if result[0]!=0 or result[1]!=1 or result[2]!=4 or result[3]!=5: return false
+	if cli_refused_join(data: 1,syntax: 1,whole: true,keys: keys.as_slice(),hidden: b"",edit order: result.as_mut_slice())!=2: return false
+	if cli_refused_join(data: 0,syntax: 0,whole: true,keys: keys.as_slice(),hidden: b"",edit order: result.as_mut_slice())!= -4: return false
+	if cli_refused_join(data: 6,syntax: 0,whole: false,keys: keys.as_slice(),hidden: b"",edit order: result.as_mut_slice().take_mut(4))!= -1: return false
+	if cli_refused_join(data: 6,syntax: 1,whole: false,keys: keys.as_slice(),hidden: b"",edit order: result.as_mut_slice())!= -2: return false
+	if cli_refused_join(data: 1,syntax: 1,whole: false,keys: keys.as_slice(),hidden: b"",edit order: result.as_mut_slice())!= -2: return false
+	return cli_refused_join(data: 1,syntax: 1,whole: false,keys: keys.as_slice().take(35),hidden: flags,edit order: result.as_mut_slice())== -2
+
+pub fn test_cli_recovery_hidden() -> bool:
+	var ends: FixedArray[u32,6]=fixed_new()
+	var keys: FixedArray[u32,12]=fixed_new()
+	var h: FixedArray[u32,7]=fixed_new()
+	var flags: FixedArray[u8,2]=fixed_new()
+	let text=b"type-cannot-infertype-arity`n` takes 0nfn"
+	ends[1]=17
+	ends[2]=27
+	ends[3]=38
+	ends[4]=39
+	ends[5]=41
+	keys[6]=1
+	keys[7]=2
+	h[0]=3
+	h[1]=4
+	if not cli_import_suppression(bytes: text,ends: ends.as_slice(),keys: keys.as_slice(),hidden: h.as_slice(),edit flags: flags.as_mut_slice()): return false
+	if flags[0]!=1 or flags[1]!=1: return false
+	h[3]=1
+	h[4]=1
+	if not cli_import_suppression(bytes: text,ends: ends.as_slice(),keys: keys.as_slice(),hidden: h.as_slice(),edit flags: flags.as_mut_slice()): return false
+	if flags[1]!=0: return false
+	return not cli_import_suppression(bytes: text.take(40),ends: ends.as_slice(),keys: keys.as_slice(),hidden: h.as_slice(),edit flags: flags.as_mut_slice())

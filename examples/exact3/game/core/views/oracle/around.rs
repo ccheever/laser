@@ -43,7 +43,7 @@ impl Game for Clock {
         v.rig(|| R);
     }
 }
-fn trace(n: u32, stop: u32, pause: u32, rewind: bool) {
+fn trace(n: u32, stop: u32, pause: u32, hook: u32) {
     let mut s = Sim::new::<Clock>(Args { paused: pause == 0 }, 1, Identity::default()).unwrap();
     s.hold_confirmation();
     let start = s.checkpoint();
@@ -72,8 +72,18 @@ fn trace(n: u32, stop: u32, pause: u32, rewind: bool) {
         &mut |s, after| {
             log(if after { 5 } else { 3 }, s.tick());
             calls += 1;
-            if rewind && calls == 2 {
+            if hook == 1 && calls == 2 {
                 s.restore(&start).unwrap();
+            }
+            // 2+k pauses in the before-hook at tick k. The hook
+            // succeeds but the admitted step cannot run a game tick.
+            if !after && hook >= 2 && s.tick().0 == u64::from(hook-2) {
+                s.input(InputEvent {
+                    at: s.tick(),
+                    player: Player(0),
+                    kind: InputKind::Arguments(data::encode(&Args { paused: true })),
+                }).unwrap();
+                assert!(s.is_paused());
             }
             calls != stop
         },
@@ -81,7 +91,7 @@ fn trace(n: u32, stop: u32, pause: u32, rewind: bool) {
     let events = LOG.with(|s| s.take());
     print!(
         "around {n} {stop} {pause} {} {} {} {}",
-        rewind as u32,
+        hook,
         s.tick().0,
         r.scopes_rerun,
         events.len()
@@ -93,15 +103,19 @@ fn trace(n: u32, stop: u32, pause: u32, rewind: bool) {
 }
 pub fn record() {
     for n in [0, 1, 2, 3, 4, 5, 8, 64, 100] {
-        trace(n, 0, 999, false);
+        trace(n, 0, 999, 0);
         for i in 1..=2 * n.min(5) {
-            trace(n, i, 999, false);
+            trace(n, i, 999, 0);
         }
         for p in 0..=n.min(4) {
-            trace(n, 0, p, false);
+            trace(n, 0, p, 0);
         }
     }
     for n in [1, 2, 3] {
-        trace(n, 0, 999, true);
+        trace(n, 0, 999, 1);
+    }
+    for n in [1, 2, 19] {
+        trace(n, 0, 999, 2);
+        trace(n, 0, 999, 3);
     }
 }

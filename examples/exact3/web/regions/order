@@ -10,6 +10,7 @@ graph.lsrk
 literal.lsrk
 loader.lsrk
 loader_values.lsrk
+manifest.lsrk
 name_guards.lsrk
 scalar.lsrk
 templates.lsrk

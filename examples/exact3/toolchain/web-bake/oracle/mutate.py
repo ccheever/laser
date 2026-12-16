@@ -3,7 +3,7 @@ from sources import sections,join
 import subprocess,sys,tempfile,os
 from pathlib import Path
 files={'work':['lib','oracle/work','oracle/counts'],'refusal':sections['refusal']+['oracle/format','oracle/errors']}
-files['vm']=sections['interp']+['oracle/evaluate','oracle/limits','oracle/modules']
+files['vm']=sections['interp']+['oracle/evaluate','oracle/limits','oracle/modules','oracle/nan']
 files['cli']=sections['cli']+['oracle/guest_cases','oracle/cli_cases','oracle/publication','oracle/diagnostics']
 files['guest']=sections['guest']+['oracle/guest_cases']
 laser=os.environ['LASER']

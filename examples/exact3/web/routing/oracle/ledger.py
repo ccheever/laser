@@ -9,7 +9,7 @@ from pathlib import Path
 
 def collect(work):
     with open('mutation-survivors.tsv') as stream:
-        reasons = list(csv.DictReader(stream, delimiter='\t'))
+        reasons = [r for r in csv.DictReader(stream, delimiter='\t') if r['seed']=='1']
     allowed = {(r['file'], r['line'], r['was'], r['became']) for r in reasons if r['reason'].strip()}
     assert len(allowed) == len(reasons)
     sources = {}

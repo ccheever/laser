@@ -7,7 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
-from render import replay
+from render import replay,live
 
 env = os.environ
 root = Path.cwd()
@@ -35,10 +35,16 @@ def run(*args, cwd=build, fail=False):
 
 
 def assemble():
+    from providers import stage
+    stage(build)
     chunks = []
     shutil.copy("../types.lsrk", build)
     for path in Path("sources.order").read_text().split():
         if path.startswith("vendor/"):
+            snapshot=sorted(Path("../../base/snapshot").glob("[0-9]*"))[-1]
+            assert Path(path).read_bytes()==(snapshot/Path(path).name).read_bytes()
+            print(path,"matches snapshot",snapshot.name,flush=True)
+            evidence["base"]=snapshot.name
             shutil.copy(path,build)
         else:
             chunks.append(Path(path).read_text())
@@ -60,6 +66,8 @@ def verify(source):
 def test(code, negative=False):
     (build/"suite.lsrk").write_text(code)
     data=json.loads(run(laser,"test","suite.lsrk","--json","--pilot-fuel","200000000",fail=negative))
+    assert data["test_report_version"]==2 and not data["entry_errors"]
+    assert [(e["path"],e["status"]) for e in data["entries"]]==[("suite.lsrk","complete")]
     if negative:
         assert data["failed"] and not data["entry_errors"] and not data["fuel_exhausted"]
         return
@@ -70,13 +78,19 @@ def test(code, negative=False):
 
 
 def suite(code):
-    stage=evidence["rung2"]=dict(commands=commands,rejected=[])
+    from mutations import verify as check_samples
+    stage=evidence["rung2"]=dict(commands=commands,rejected=[],mutations=check_samples())
     shutil.copy("oracle/candidate.rs",build)
     shutil.copy(tree/"session/src/hosts/replay.rs",build/"reference.rs")
     run("rustc","--edition=2021","candidate.rs")
     vectors=run("./candidate")
     assert vectors==Path("oracle/candidate.tsv").read_text()
+    stage["live_cases"]=live().count("pub fn test_ses_")
     stage["candidate_traces"]=len(vectors.splitlines())
+    from generated import generate
+    from probe import probe
+    stage["generated"]=generate(run,build,tree)
+    stage["bypass_rejected"]=probe(run,build)
     data=test(code)
     stage.update(passed=data["passed"],arms=data["arms"])
     run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm")
@@ -89,11 +103,70 @@ def suite(code):
         stage["rejected"].append(label)
 
 
+def finish():
+    from audit import audit
+    evidence["rung3"]["overlay"]=audit(build/"tree",build)
+    from live import render
+    fresh=render((build/"live.tsv").read_text())
+    observed=evidence["rung3"]["live"]
+    observed["unique_cases"]=fresh.count("pub fn test_ses_")
+    observed["matches_committed"]=fresh==live()
+    if fresh!=live():
+        observed["fresh_replay"]=test(source+"\n"+fresh)["passed"]
+    evidence["integrated"]=compare(evidence["stock"],evidence["rung3"])
+    from integration import regression_gate
+    evidence["no_regressions"]=regression_gate(evidence["stock"],evidence["rung3"])
+    record()
+    if not evidence["no_regressions"]:
+        sys.exit("Linked failures or missing tests. See evidence.json for both inventories and failure lists.")
+    print("no new failures, integrated =",evidence["integrated"])
+
+
+def record():
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+
 source=assemble()
+if mode=="sweep":
+    sys.exit(subprocess.call(["python3","-B","oracle/sweep.py",*sys.argv[2:]]))
+if mode=="generated":
+    from generated import generate
+    print(generate(run,build,tree,1000))
+    sys.exit()
 if mode=="mutant":
     test(source+"\n"+replay())
     sys.exit()
 verify(source)
+if mode=="library": sys.exit()
+if mode=="bench":
+    from bench import benchmark
+    result=json.dumps(benchmark(run,tree,build),indent=2)+"\n"
+    print(result)
+    Path("bench.json").write_text(result)
+    sys.exit()
 commands=[]
+from harvest import prepare, harvest
+from integration import suite as packages, compare
+if mode=="all":
+    work=prepare(tree,build)
+    vectors=harvest(work,build)
+    assert vectors==Path("oracle/journal.tsv").read_text()
+    evidence["oracle"]=dict(command="cargo test --offline --locked -p exact-session --lib hosts::hosting_vectors",
+                            journal_vectors=len(vectors.splitlines()))
+elif mode!="portable":
+    sys.exit("usage: ./check.sh [portable|library|bench|sweep]")
 suite(source+"\n"+replay())
-Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+evidence["rung2"]["journal_vectors"]=len(Path("oracle/journal.tsv").read_text().splitlines())
+evidence["rung2"]["vector_sha256"]=hashlib.sha256(replay().encode()).hexdigest()
+if mode=="portable":
+    (build/"portable.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    print("portable",evidence["rung2"]["passed"])
+else:
+    record()
+    evidence["stock"]=packages(work,build,{},False)
+    record()
+    evidence["rung3"]=packages(work,build,{},True)
+    record()
+    from bypass import check
+    evidence["bypass"]=check(work,build)
+    finish()

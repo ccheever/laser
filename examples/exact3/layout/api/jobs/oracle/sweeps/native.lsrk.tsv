@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+native.lsrk	4	1	start>end	false	refused	5	if start>end: return 0
+native.lsrk	5	1	>	>=	SURVIVED	5	if end-start>limit: return start+limit
+native.lsrk	5	1	end-start>limit	true	refused	4	if end-start>limit: return start+limit
+native.lsrk	10	1	start>size or size!=other	true	refused	5	if start>size or size!=other: return 0
+native.lsrk	10	1	>	>=	refused	5	if start>size or size!=other: return 0
+native.lsrk	10	1	!=	==	refused	4	if start>size or size!=other: return 0
+native.lsrk	12	1	as_u64(text.len)!=end-start	false	refused	4	if as_u64(text.len)!=end-start: return 0
+native.lsrk	13	1	!=	==	refused	5	if la_job_compare_text(text:, cached:, start: 0)!=1: return 0
+native.lsrk	14	1	end==size	true	refused	4	if end==size: return 1
+native.lsrk	14	1	end==size	false	refused	5	if end==size: return 1
+native.lsrk	22	1	!=	==	refused	4	if not la_job_key_fits(key) or edges.len!=4: return false
+native.lsrk	22	1	false	true	refused	5	if not la_job_key_fits(key) or edges.len!=4: return false
+native.lsrk	23	1	or	and	refused	5	if key[3]>key[1] or key[1]>key[2] or key[2]>key[4] or key[4]>size: return false
+native.lsrk	23	1	>	>=	refused	6	if key[3]>key[1] or key[1]>key[2] or key[2]>key[4] or key[4]>size: return false
+native.lsrk	23	1	>	>=	refused	4	if key[3]>key[1] or key[1]>key[2] or key[2]>key[4] or key[4]>size: return false
+native.lsrk	23	1	false	true	refused	5	if key[3]>key[1] or key[1]>key[2] or key[2]>key[4] or key[4]>size: return false
+native.lsrk	23	1	>	>=	refused	4	if key[3]>key[1] or key[1]>key[2] or key[2]>key[4] or key[4]>size: return false
+native.lsrk	24	1	>	>=	refused	5	if not la_text_finite(as_u32(key[6])) or key[6]>0x80000000: return false
+native.lsrk	24	1	not la_text_finite(as_u32(key[6])) or key[6]>0x80000000	true	refused	5	if not la_text_finite(as_u32(key[6])) or key[6]>0x80000000: return false
+native.lsrk	25	1	<	<=	refused	0	for i in 0..<4:
+native.lsrk	26	1	key[i+1]!=size and (edges[i]&192)==128	true	refused	4	if key[i+1]!=size and (edges[i]&192)==128: return false
+native.lsrk	26	1	!=	==	refused	4	if key[i+1]!=size and (edges[i]&192)==128: return false
+native.lsrk	27	1	true	false	refused	5	return true
+native.lsrk	43	1	cap==0	true	refused	5	if cap==0:
+native.lsrk	43	1	cap==0	false	refused	5	if cap==0:
+native.lsrk	44	1	issue	false	refused	5	if issue: return 6
+native.lsrk	49	1	==	!=	refused	4	if action==1:
+native.lsrk	52	1	==	!=	refused	5	if action==2:
+native.lsrk	52	1	action==2	true	refused	5	if action==2:
+native.lsrk	53	1	true	false	refused	5	var same=true
+native.lsrk	55	1	key[i]!=row[i]	false	refused	4	if key[i]!=row[i]: same=false
+native.lsrk	55	1	key[i]!=row[i]	true	refused	5	if key[i]!=row[i]: same=false
+native.lsrk	55	1	false	true	refused	5	if key[i]!=row[i]: same=false
+native.lsrk	57	1	issue	false	refused	5	if issue: return 7
+native.lsrk	68	1	c[2]!=0	true	refused	4	if c[2]!=0: return 2
+native.lsrk	69	1	not issue	false	refused	5	if not issue: return 0
+native.lsrk	70	1	h[1]!=0	false	refused	5	if h[1]!=0:
+native.lsrk	70	1	h[1]!=0	true	refused	4	if h[1]!=0:
+native.lsrk	73	1	h[0]>=cap	false	refused	5	if h[0]>=cap: return 6
+native.lsrk	73	1	h[0]>=cap	true	refused	5	if h[0]>=cap: return 6

@@ -16,11 +16,14 @@ tests = list(enumerate(entries))
 calls = [row.split()[1] for row in observed]
 repeated = [row for row in observed if calls.count(row.split()[1])>1]
 tests.extend((len(entries) + i, row) for i, row in enumerate(repeated))
-tests.extend((48+i, "replacement "+name) for i,name in enumerate(
-    ("layer_put","layer_finish","snapshot_acquire","snapshot_retire",
-     "layer_instance","layer_read","gc_owner_ordered_ordinal","scene_resize","scene_present")))
+tests.extend((i, "replacement "+name) for i,name in enumerate(entries))
 for i, name in tests:
-    proc = subprocess.run([probe, str(1 << i)], timeout=60, capture_output=True, text=True)
+    mask = 1 << i
+    if name.startswith("replacement "):
+        mask |= 1 << 62
+    proc = subprocess.run([probe, str(mask)], timeout=60, capture_output=True, text=True)
+    if proc.returncode == 0:
+        raise SystemExit("accepted skip "+name)
     if proc.returncode != 42 or "behavior failed" not in proc.stdout.splitlines():
         raise RuntimeError((name, proc.returncode, proc.stdout, proc.stderr))
     print("refused", name)

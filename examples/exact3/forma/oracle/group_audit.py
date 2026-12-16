@@ -2,6 +2,7 @@
 import csv
 import json
 import os
+import re
 import subprocess
 import sys
 from collections import Counter
@@ -14,6 +15,10 @@ out.mkdir(exist_ok=True, parents=True)
 source = ('if [ -n "${LANE_ROOT:-}" ] && [ -f "$LANE_ROOT/lane-env.sh" ]; '
           'then . "$LANE_ROOT/lane-env.sh"; fi; ')
 modules = {p.stem: p for p in sorted(group.glob("*.lsrk")) if not p.name.startswith("test_")}
+if group.name=="shared":
+    for helper in sorted((group/"probe").glob("*.lsrk")):
+        assert helper.stem not in modules
+        modules[helper.stem]=helper
 subset = set(sys.argv[2:]) or set(modules)
 recorded = subset == {"recorded"}
 if recorded:
@@ -37,6 +42,50 @@ r=subprocess.run([os.environ['LASER'],'run',p,'--entry','main','--release'],stdo
 sys.exit(0 if r.returncode==0 and r.stdout.strip()==b'0' else 1)
 """
 
+def checker_campaign(folder, path):
+    # Link the same consumer to the freshly mutated sibling or kernel.
+    # The ordinary API check exercises these callers on all arms.
+    target = folder / "shared"
+    tests = (target / "test_probe.lsrk").read_text()
+    if path == group / "probe.lsrk":
+        from probe_cases import failing_providers
+        tests = failing_providers(target, tests)
+    if path == group / "probe/checker.lsrk":
+        from probe_cases import checker_limits
+        tests = checker_limits(target, tests)
+    if path == group / "probe/operands.lsrk":
+        from probe_cases import operand_limits
+        tests = operand_limits(target, tests)
+    if path == group / "probe/packet.lsrk":
+        from probe_cases import packet_limits
+        tests = packet_limits(target, tests)
+    entries = re.findall(r"^pub fn (test_\w+)\(\) -> bool:", tests, re.M)
+    assert len(entries) == 1 + len(json.loads((group / "oracle/checked.json").read_text()))
+    runner = tests + "\npub fn main() -> u32:\n"
+    for i, entry in enumerate(entries, 1):
+        runner += f"\tif not {entry}(): return {i}\n"
+    (target / "runner.lsrk").write_text(runner + "\treturn 0\n")
+    body = "import os, subprocess, sys\nfrom pathlib import Path\n"
+    if path.parent != group:
+        (folder / path).parent.mkdir(exist_ok=True)
+        raw = path.read_bytes()
+        (folder / path).write_bytes(raw)
+        kernel = (target / "forma_probe_kernel.lsrk").read_bytes()
+        assert kernel.count(raw) == 1
+        before, after = kernel.split(raw)
+        (folder/"before").write_bytes(before)
+        (folder/"after").write_bytes(after)
+        body += "Path('shared/forma_probe_kernel.lsrk').write_bytes(Path('before').read_bytes()+Path(sys.argv[1]).read_bytes()+Path('after').read_bytes())\n"
+    else:
+        assert path.read_bytes() == (folder / path).read_bytes()
+    # A fault can turn the selected-row walk into an infinite loop.
+    # Use per-process CPU time so a busy host does not eat the budget.
+    body += "import resource\nresource.setrlimit(resource.RLIMIT_CPU, (120, 125))\n"
+    body += driver[driver.index("r=subprocess.run"):].replace(",p,", ",'shared/runner.lsrk',")
+    (folder / "driver.py").write_text(body)
+    return source + "python3 driver.py " + str(path)
+
+
 # Publish only a completed campaign. A selective rerun must not delete
 # the previous sample while another command is still reading it.
 for name, path in modules.items():
@@ -47,10 +96,15 @@ for name, path in modules.items():
         module = path.read_bytes()
         folder = Path(directory) / "input"
         (folder / group).mkdir(parents=True)
+        timeout="120"
         if group.name=="shared":
             from vendor import stage
             stage(folder / group, tests=True)
-            cmd=source+'"$LASER" test shared/test_'+name+'.lsrk'
+            if name=="probe" or path.parent!=group:
+                cmd = checker_campaign(folder, path)
+                timeout="3600"
+            else:
+                cmd=source+'"$LASER" test shared/test_'+name+'.lsrk'
         elif probe.count(module) == 1:
             before, after = probe.split(module)
             (folder / path).write_bytes(module)
@@ -63,7 +117,7 @@ for name, path in modules.items():
             folder = Path('.')
             cmd = source + 'python3 oracle/group.py ' + group.name + ' mutate'
         rc = subprocess.run(["kmutate", path, "--root", ".", "--run", cmd, "--seed", "1",
-                             "--max", "40", "--timeout", "120", "--jobs", "1", "--out", table.resolve()],
+                             "--max", "40", "--timeout", timeout, "--jobs", "1", "--out", table.resolve()],
                             cwd=folder).returncode
         assert rc in (0, 1) and table.is_file(), path
         table.replace(out / table.name)

@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/account-origin/src/carrier.rs,306,src,partial,2,carrier.lsrk,Header codec within u32 loans and wrapping inbox accounting and gate. Rust owns wider frames and payloads and debug and channels and recv_timeout and token form body and TokenResponse::from_json.
 apple/account-origin/src/ffi.rs,336,src,partial,2,ffi.lsrk view.lsrk,Portable completion choices and paged lossy text and prepare requests. Rust owns Apple pointers and callback lifetimes and file and Keychain effects. Native FFI is Apple only.
-apple/account-origin/src/ffi_tests.rs,126,test,partial,0,,Apple only. Redirect reaches K. Wake tests exercise Rust Arc ownership.
+apple/account-origin/src/ffi_tests.rs,126,test,partial,0,,"Apple only. The redirect case enters K. The two wake cases test Rust Arc ownership of the host context, which K cannot hold."
 apple/account-origin/src/host.rs,638,src,partial,2,wait.lsrk host.lsrk,K deadline conversion and frame and pump and cancellation. Rust computes checked Instant differences and owns workers and closures and typed door and ticket operations.
 apple/account-origin/src/launch.rs,234,src,partial,2,launch.lsrk,Record spans and scope validation and error text and launch requests in K. Rust owns plan decoding and platform objects and records or URL scratch exceeding the u32 ABI.
 apple/account-origin/src/lib.rs,27,src,adapter,0,,Rust platform reexports. K entries assembled in oracle/join.py.
 apple/account-origin/src/startup.rs,352,src,partial,2,startup.lsrk,Slot and thread scope and cache lookup and compaction and lease policy. Rust worker spawning and typed values and lease polling and controller calls.
 apple/account-origin/src/view.rs,319,src,partial,2,view.lsrk,Clock and verdict and wake and paged UTF-8 diagnostics. Rust revalidates before borrowing str and owns engine and scene handles and callbacks.
 apple/account-origin/tests/host.rs,691,test,untouched,0,,Swift harness uses doubles instead of calling the library.
-apple/account-origin/tests/lifecycle.rs,1165,test,partial,0,,See integrated trace for calls per test. Direct seeded controls bypass the library.
-apple/account-origin/tests/support/mod.rs,761,test,partial,0,,Fixture runs with lifecycle.
+apple/account-origin/tests/lifecycle.rs,1165,test,replayed,0,host.lsrk startup.lsrk carrier.lsrk launch.lsrk wait.lsrk,32 of 34 cases entered K in the unmodified integrated suite (evidence.json integration.calls). The other two are law controls that call no crate body. Rung 3 unavailable with no Cargo dependent.
+apple/account-origin/tests/support/mod.rs,761,test,replayed,0,host.lsrk startup.lsrk carrier.lsrk launch.lsrk,Unmodified fixtures for the lifecycle cases that entered K. Rung 3 unavailable with no Cargo dependent.

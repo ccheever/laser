@@ -14,7 +14,20 @@ fn main(){
         let line=line.unwrap();
         let mut cols=line.split('\t');
         let op=cols.next().unwrap().parse().unwrap();
-        let data=decode(cols.next().unwrap());
+        let mut data=decode(cols.next().unwrap());
+        if matches!(op,2|6|7|11|17) {
+            let mut spans=vec![];
+            let original=data.clone();
+            let mut p=0;
+            while p<data.len(){
+                spans.extend([0,word(&data,p+8) as u32,0,1]);
+                data[p+8..p+12].fill(255);
+                p+=21+word(&data,p+12);
+            }
+            let mut slots=vec![0;spans.len()/2+1];
+            assert!(api::cl_warnings_span_keys(&mut data,&spans,&mut slots).unwrap());
+            assert_eq!(data,original);
+        }
         let want=decode(cols.next().unwrap());
         let mut dst=vec![0;want.len()];
         if op==21{
@@ -33,6 +46,8 @@ fn main(){
                 while key<data.len(){
                     let size=u32::try_from(rows.len()/2).unwrap();
                     let found=api::cl_warnings_style_find(&data,&rows,size,u32::try_from(key).unwrap()).unwrap();
+                    let end=key+24+word(&data,key+20);
+                    assert_eq!(found,api::cl_warnings_style_lookup(&data[..key],&rows,size,&data[key..end]).unwrap());
                     dst.extend(((found>>32) as u32).to_le_bytes());
                     dst.extend((found as u32).to_le_bytes());
                     if found as u32==u32::MAX {

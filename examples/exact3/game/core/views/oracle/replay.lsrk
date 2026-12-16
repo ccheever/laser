@@ -15,7 +15,8 @@ fn gc_views_replay_around(data: Slice[u8]) -> bool:
 		let n=as_u64(data.read_u32_le(at))
 		let stop=data.read_u32_le(at+4)
 		let pause=as_u64(data.read_u32_le(at+8))
-		let rewind=data.read_u32_le(at+12)!=0
+		let hook=data.read_u32_le(at+12)
+		var held=false
 		let end=as_u64(data.read_u32_le(at+16))
 		if data.read_u32_le(at+20)!=0: return false
 		let count=data.read_u32_le(at+24)
@@ -29,13 +30,16 @@ fn gc_views_replay_around(data: Slice[u8]) -> bool:
 		var effective=n
 		if pause==0: effective=0
 		var seen: u32=0
-		var budget=count+3
+		// Unpaused query, held step, cached rig and Done have no log event.
+		var budget=count+4
 		while true:
 			if budget==0: return false
 			budget-=1
-			let op=gc_sim_advance_around(edit cursor: cursor.as_mut_slice(), effective:, tick:, paused: tick>=pause, proceed:)
+			let op=gc_sim_advance_around(edit cursor: cursor.as_mut_slice(), effective:, tick:, paused: held or tick>=pause, proceed:)
 			if op==9: break
 			if op==2: continue
+			// The Rust log records Game::tick, which a paused step skips.
+			if op==4 and held: continue
 			if op==8:
 				if rig_tick==tick: continue
 				rig_tick=tick
@@ -47,7 +51,8 @@ fn gc_views_replay_around(data: Slice[u8]) -> bool:
 			if op==3 or op==5:
 				calls+=1
 				proceed=calls!=stop
-				if rewind and calls==2: tick=0
+				if hook==1 and calls==2: tick=0
+				if op==3 and as_u64(hook)==tick+2: held=true
 		if seen!=count or tick!=end: return false
 	return true
 

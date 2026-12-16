@@ -12,7 +12,7 @@ mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
 export RUST_TREE="$(realpath "$RUST_TREE")" PYTHONDONTWRITEBYTECODE=1
 out=$(mktemp -d "$CARGO_TARGET_DIR/core_world.XXXXXXXX")
-export TMPDIR="$out"
+export TMPDIR="$out" GC_WORLD_RUN="$out"
 echo "World results in $out"
 cd "$out"
 source "$here/../oracle/compiler.sh"
@@ -62,7 +62,7 @@ cmp callbacks/callbacks.txt "$here/oracle/callbacks/callbacks.txt"
 python3 "$here/oracle/callbacks/vectors.py"
 "$LASER" test callback_tests.lsrk --target=native64 | tee callbacks/tests.log
 "$LASER" build callbacks.lsrk --lean --release --target=wasm32 -o callbacks.wasm
-python3 "$here/oracle/mutate.py" callbacks | tee callbacks/mutations.log
+python3 "$here/oracle/sweep.py" "$here/oracle/mutate.py" callbacks -- callback_tests.lsrk "$here/check.sh" | tee callbacks/mutations.log
 cmp staging.txt "$here/oracle/staging.txt"
 bash "$here/oracle/lending/record.sh" "$out"
 cmp lending.txt "$here/oracle/lending/lending.txt"
@@ -98,9 +98,9 @@ python3 "$here/oracle/assemble.py"
 "$LASER" test tests.lsrk --target=native64 | tee tests.log
 "$LASER" test res_tests.lsrk --target=native64 | tee res-tests.log
 "$LASER" test lend_tests.lsrk --target=native64 | tee lend-tests.log
-python3 "$here/oracle/lending/mutate.py" | tee lend-mutants.log
-python3 "$here/oracle/resources/mutate.py" | tee res-mutants.log
-python3 "$here/oracle/mutate.py" | tee mutations.log
+python3 "$here/oracle/sweep.py" "$here/oracle/lending/mutate.py" -- lend_tests.lsrk "$here/check.sh" | tee lend-mutants.log
+python3 "$here/oracle/sweep.py" "$here/oracle/resources/mutate.py" -- res_tests.lsrk "$here/check.sh" | tee res-mutants.log
+python3 "$here/oracle/sweep.py" "$here/oracle/mutate.py" -- tests.lsrk "$here/check.sh" | tee mutations.log
 for target in native64 wasm32; do
     "$LASER" verify joined.lsrk --lean --target="$target" --json > "$target.json"
 done

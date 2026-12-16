@@ -1,11 +1,61 @@
 # Collections audit response
 
+## F1 — standalone staging
+
+I reproduced the missing `cli` import with the audited collections
+tree from 03cc742837 and the lead's oracle from that same revision.
+With PYTHONPATH unset, the build stopped at shared.py line 6 with
+`ModuleNotFoundError: No module named 'cli'` after checking base.
+
+Commit 4a78960da7 already put the lead's oracle directory first during
+staging. The launcher now unsets PYTHONPATH on every invocation, so
+an inherited path cannot conceal a missing dependency. The join also
+saves and restores the caller's join, cli and parity_report modules.
+It loads shared.py and runs the three staging helpers within the same
+import scope. Each helper resolves the files in the selected checkout.
+
+I reran `check.sh build` from outside the repository with PYTHONPATH,
+CL_LOWER, RUST_TREE, EXACT3_BASE, LANE_ROOT and LANE unset. The build
+passed. The ordinary check uses that same staging path.
+
+## Scope of the review
+
+F1 was the sole finding. The auditor confirmed all seven coverage
+rows, rejected M1 through M8 and the Rust-answer substitution, and
+reported zero differences in 2,000,074 independent comparisons.
+There was no mismatching result or accepted mutation to reproduce.
+The reviewed snapshot predates the checked file, scope and type work.
+The current results and remaining dependencies are in REPORT.md.
+
+## Verification on the fixed checkout
+
+The default check started from a clean Git export of 42a030fc27
+with PYTHONPATH, CL_LOWER, LANE_ROOT and LANE unset. A separate staging
+test preloaded unrelated cli and parity_report modules and verified
+that staging restored both modules, join and the search path.
+The Rust-free build and the default run produced identical K source
+and native archives. This rerun used Linux x86-64 and Rust 1.100.1.
+The scripts also parse with the Python 3.9 grammar. This is not a
+second macOS run.
+
+* 458 tests passed on all four backends. All 70 explicit mutations
+  and all 81 adapter bypasses failed their required tests.
+* The 408 vectors matched and 20,000,014 generated inputs passed.
+  All 218 active lower tests and 177 active dependent tests passed.
+* The new attribute selector rejected all 18 mutations generated for
+  it. Source hashes and sampled lines were checked for the other
+  sixteen K files. Their original sample results and pins are retained.
+* All 19 shared base files matched 007. The stale-base list has no
+  entry for the group. All seven Rust paths remain unique in coverage.
+
+## Prior audit history
+
 The independent review found no discrepancy in the Rust and K results.
 It identified one driver failure, stale evidence, five missed mutations
 and a scaling problem. The original seven coverage classifications
 still apply. The two production rows remain partial.
 
-## F1 — Python 3.9
+### F1 — Python 3.9
 
 The reviewer saw `TypeError: zip() takes no keyword arguments` on
 Python 3.9.6. In oracle/check.py, suite now checks the length of each
@@ -19,7 +69,7 @@ that accepts only positional arguments and rejected a short reach row.
 The complete driver ran on Linux x86-64. Python 3.9 and macOS arm64
 were unavailable here.
 
-## F2 — Snapshot and evidence
+### F2 — Snapshot and evidence
 
 The group uses the parent vendor/base. There is no group copy to
 refresh. At integration 3b5476346 all 19 shared K files match snapshot
@@ -33,7 +83,7 @@ produced fresh evidence.json and oracle/theme-evidence.json from the
 joined source and native source with shared record imports. The native
 library builds with both RUST_TREE and EXACT3_BASE unset.
 
-## F3–F6 — Tests for accepted mutations
+### F3–F6 — Tests for accepted mutations
 
 The full check now seeds all five changes in addition to the earlier
 45. The following tests in oracle/limits.lsrk pass on the original
@@ -47,7 +97,7 @@ program and fail on the indicated mutation on all three engines.
 | F5 | M6, drop the infinity check | test_cl_col_finite_points | The greatest finite f64 returns 22 and positive infinity returns 16. Negative infinity, NaN, negative zero and a positive subnormal are checked separately. |
 | F6 | M8, ignore draft field zero | test_cl_col_draft_key | [1, 2] and [3, 2] collide modulo five but produce distinct type IDs 10 and 11. Repeated lookups retain each ID. |
 
-## F7 — Draft and read indexes
+### F7 — Draft and read indexes
 
 cl_col_draft now probes a K hash index over the complete ordered vector.
 The arena owns each key once. A hit checks length and every field.
@@ -70,7 +120,7 @@ The driver records elapsed nanoseconds for insertion batches in
 The measurements are observations on a shared machine. No timing
 threshold is used to establish correctness.
 
-## Continued port
+### Continued port
 
 For collection.rs, K now reduces ternary point restrictions and chooses
 the order of expanded main-axis inset sides. Rust still projects syntax
@@ -87,7 +137,7 @@ looks up the order field in the Rust schema. Account and paged Plan
 constructors remain absent. The post-merge Rust-free build reproduced
 the native and joined K inputs from the archive byte for byte.
 
-## Final results
+### Final results
 
 The Linux x86-64 archive at 6ea21c86a used compiler 9d7587d8. It passed
 the Rust-free native build, 421 tests on all three engines and 421 on Wasm, ten million

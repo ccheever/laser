@@ -67,10 +67,12 @@ pub fn web_active_auth_row(tag, fetched: u32) -> u32:
 	return 0
 
 // The resource owner supplies its quoted JS strings. K owns every edit,
-// including refusal order. The caller discards both drafts on error.
+// including partial activation edits visible to the caller on error.
 @export_abi
-pub fn web_active_auth_runtime(web, pages: u32, gates, rows, fetches: Slice[u32], app, issuer, session, activation: Slice[u8], edit script, edit tmp, edit dst: Slice[u8]) -> i64:
+pub fn web_active_auth_runtime(web, pages: u32, gates, rows, fetches: Slice[u32], app, issuer, session, activation: Slice[u8], edit script, edit tmp, edit dst: Slice[u8], edit progress: Slice[u32]) -> i64:
 	facets fuel
+	if progress.len!=1: return -3
+	progress[0]=0
 	if base_validate(activation)!=as_u64(activation.len): return -2
 	if not web_active_auth_declared(fetches): return web_events_copy(s: activation, edit dst:)
 	if web==0: return -10
@@ -99,21 +101,28 @@ pub fn web_active_auth_runtime(web, pages: u32, gates, rows, fetches: Slice[u32]
 	n=web_active_edit(n:, key: b"/*account.sign-out*/-1", value: dst.take(as_u32(len)), unique: false, edit dst: script, edit tmp:)
 	if n<0: return n
 	var m=web_events_copy(s: activation, edit dst:)
+	if m<0: return m
+	progress[0]=as_u32(m)
 	m=web_active_edit(n: m, key: b"credentials:'omit'", value: b"credentials:'same-origin'", unique: true, edit dst:, edit tmp:)
 	if m==-4: return -11
 	if m<0: return m
+	progress[0]=as_u32(m)
 	m=web_active_edit(n: m, key: b"const session=crypto.randomUUID()", value: b"const session=accountId()", unique: true, edit dst:, edit tmp:)
 	if m==-4: return -12
 	if m<0: return m
+	progress[0]=as_u32(m)
 	m=web_active_edit(n: m, key: b"options.cache=forced?'reload':'default';", value: b"options.cache=request.cache||(forced?'reload':'default');", unique: true, edit dst:, edit tmp:)
 	if m==-4: return -13
 	if m<0: return m
+	progress[0]=as_u32(m)
 	m=web_active_edit(n: m, key: b"if(success)row.value=answer.value;", value: b"if(success){row.value=answer.value;if(accountRows.includes(entry.resource))accountSeen(answer.raw);}", unique: true, edit dst:, edit tmp:)
 	if m==-4: return -14
 	if m<0: return m
+	progress[0]=as_u32(m)
 	m=web_active_edit(n: m, key: b"const result=turn(apply(decodeReply(entry,reply)));", value: b"const result=accountAfter(entry,turn(apply(accountAnswer=decodeReply(entry,reply))));", unique: true, edit dst:, edit tmp:)
 	if m==-4: return -15
 	if m<0: return m
+	progress[0]=as_u32(m)
 	if reader and base_find(s: dst.take(as_u32(m)), needle: b"(accountValid(v),", start: 0)<0: return -16
 	if web_active_index(ids: fetches, key: 3)>=0 and base_find(s: dst.take(as_u32(m)), needle: b"(accountLeave(),", start: 0)<0: return -17
 	let anchor=b"function turn("

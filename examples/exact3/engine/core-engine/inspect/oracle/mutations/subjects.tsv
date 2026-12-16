@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-subjects.lsrk	35	1	ce_region_before(a:live[mid],b:key)	true	refused	8	if ce_region_before(a:live[mid],b:key): lo=mid+1
-subjects.lsrk	37	1	<	<=	refused	6	return lo<live.len and not ce_region_before(a:key,b:live[lo])
-subjects.lsrk	42	1	a!=0	false	refused	11	if a!=0: x=ends[a-1]
-subjects.lsrk	43	1	b!=0	false	refused	10	if b!=0: y=ends[b-1]
-subjects.lsrk	43	1	!=	==	refused	8	if b!=0: y=ends[b-1]
-subjects.lsrk	50	1	lo<hi	false	refused	11	while lo<hi:
-subjects.lsrk	52	1	<	<=	refused	12	if ce_inspect_compare(text:,ends:,a:order[mid],b:index)<0: lo=mid+1
-subjects.lsrk	64	1	pc==CE_BAD	false	refused	11	if pc==CE_BAD: return false
-subjects.lsrk	64	1	pc==CE_BAD	true	refused	5	if pc==CE_BAD: return false
-subjects.lsrk	82	1	!=	==	refused	6	while todo!=0:
-subjects.lsrk	86	1	span.first>code.len or span.count>code.len-span.first	true	refused	4	if span.first>code.len or span.count>code.len-span.first: return false
-subjects.lsrk	86	1	>	>=	refused	7	if span.first>code.len or span.count>code.len-span.first: return false
-subjects.lsrk	86	1	span.first>code.len or span.count>code.len-span.first	false	refused	7	if span.first>code.len or span.count>code.len-span.first: return false
-subjects.lsrk	86	1	>	>=	refused	13	if span.first>code.len or span.count>code.len-span.first: return false
-subjects.lsrk	88	1	not ce_inspect_stream(body)	false	refused	10	if not ce_inspect_stream(body): continue
-subjects.lsrk	97	1	!=	==	refused	13	let n=ce_inspect_depth(scopes:chain.take(depth),argument:d.present!=0,owner:d.owner)
-subjects.lsrk	102	1	tag==5	true	refused	8	if tag==5:
-subjects.lsrk	106	1	tag==1 and at<slots	false	refused	8	if tag==1 and at<slots: index=at
-subjects.lsrk	106	1	tag==1 and at<slots	true	refused	15	if tag==1 and at<slots: index=at
-subjects.lsrk	107	1	==	!=	refused	6	if tag==2 and at<resources: index=slots+at
-subjects.lsrk	107	1	tag==2 and at<resources	true	refused	9	if tag==2 and at<resources: index=slots+at
-subjects.lsrk	107	1	tag==2 and at<resources	false	refused	12	if tag==2 and at<resources: index=slots+at
-subjects.lsrk	108	1	==	!=	refused	13	if tag==3 and at<ends.len-slots-resources: index=slots+resources+at
-subjects.lsrk	109	1	index<ends.len	true	refused	10	if index<ends.len:
-subjects.lsrk	118	1	and	or	SURVIVED	6	requires scopes.len<=chain.len and scopes.len<=frames.len and derives.len<jobs.len and derives.len<=seen.len and ends.len<=chosen.len and ends.len<=order.len
-subjects.lsrk	118	1	and	or	SURVIVED	10	requires scopes.len<=chain.len and scopes.len<=frames.len and derives.len<jobs.len and derives.len<=seen.len and ends.len<=chosen.len and ends.len<=order.len
-subjects.lsrk	118	1	<=	<	refused	15	requires scopes.len<=chain.len and scopes.len<=frames.len and derives.len<jobs.len and derives.len<=seen.len and ends.len<=chosen.len and ends.len<=order.len
-subjects.lsrk	118	1	<	<=	SURVIVED	15	requires scopes.len<=chain.len and scopes.len<=frames.len and derives.len<jobs.len and derives.len<=seen.len and ends.len<=chosen.len and ends.len<=order.len
-subjects.lsrk	121	1	>	>=	refused	13	if slots>ends.len or resources>ends.len-slots: return invalid
-subjects.lsrk	123	1	n<0	false	refused	12	if n<0: return invalid
-subjects.lsrk	126	1	<	<=	refused	1	for depth in 0..<scopes.len:
-subjects.lsrk	128	1	>	>=	refused	10	if s.present>1 or s.kind>2: return invalid
-subjects.lsrk	130	1	>=	>	SURVIVED	6	if s.id>=s.arms.first and s.id-s.arms.first<s.arms.count: arm=as_u64(s.id-s.arms.first)
-subjects.lsrk	130	1	<	<=	refused	13	if s.id>=s.arms.first and s.id-s.arms.first<s.arms.count: arm=as_u64(s.id-s.arms.first)
-subjects.lsrk	135	1	==	!=	refused	14	if action==0: continue
-subjects.lsrk	136	1	not ce_inspect_subject(code:,root:s.subject,depth:,chain:,derives:,edit jobs:,edit seen:,edit frames:,paths:,slots:,resources:,text:,ends:,order:,count:,edit chosen:)	true	refused	9	if not ce_inspect_subject(code:,root:s.subject,depth:,chain:,derives:,edit jobs:,edit seen:,edit frames:,paths:,slots:,resources:,text:,ends:,order:,count:,edit chosen:): return invalid
-subjects.lsrk	139	1	chosen[i]!=0	true	refused	8	if chosen[i]!=0:
-subjects.lsrk	140	1	used==paths.len	true	refused	13	if used==paths.len: return CeInspectReason(status:1,scope:depth,reads:empty)
-subjects.lsrk	144	1	action!=1	false	refused	5	if action!=1: return CeInspectReason(status:action,scope:depth,reads:frame)
-subjects.lsrk	144	1	!=	==	refused	8	if action!=1: return CeInspectReason(status:action,scope:depth,reads:frame)
+subjects.lsrk	35	1	false	true	refused	9	if at==regions.len: return false
+subjects.lsrk	35	1	at==regions.len	true	refused	14	if at==regions.len: return false
+subjects.lsrk	37	1	and	or	refused	5	return row.region==key.region and row.arm==key.arm and row.present==key.present and (key.present==0 or row.caller==key.caller)
+subjects.lsrk	37	1	==	!=	refused	13	return row.region==key.region and row.arm==key.arm and row.present==key.present and (key.present==0 or row.caller==key.caller)
+subjects.lsrk	42	1	handle==0	false	refused	8	if handle==0: return true
+subjects.lsrk	42	1	==	!=	refused	7	if handle==0: return true
+subjects.lsrk	47	1	false	true	refused	10	if key.present>1: return false
+subjects.lsrk	48	1	==	!=	refused	8	if ce_region_insert(edit regions:,key:)==0: return false
+subjects.lsrk	49	1	true	false	refused	11	return true
+subjects.lsrk	54	1	a!=0	false	refused	9	if a!=0: x=ends[a-1]
+subjects.lsrk	54	1	!=	==	refused	8	if a!=0: x=ends[a-1]
+subjects.lsrk	55	1	b!=0	false	refused	6	if b!=0: y=ends[b-1]
+subjects.lsrk	55	1	!=	==	refused	9	if b!=0: y=ends[b-1]
+subjects.lsrk	64	1	ce_inspect_compare(text:,ends:,a:order[mid],b:index)<0	true	refused	13	if ce_inspect_compare(text:,ends:,a:order[mid],b:index)<0: lo=mid+1
+subjects.lsrk	64	1	ce_inspect_compare(text:,ends:,a:order[mid],b:index)<0	false	refused	11	if ce_inspect_compare(text:,ends:,a:order[mid],b:index)<0: lo=mid+1
+subjects.lsrk	67	1	true	false	SURVIVED	8	return true
+subjects.lsrk	76	1	==	!=	refused	10	if pc==CE_BAD: return false
+subjects.lsrk	81	1	true	false	SURVIVED	8	return true
+subjects.lsrk	84	1	<	<=	refused	1	for i in 0..<frame.count: chosen[paths[frame.first+i]]=1
+subjects.lsrk	85	1	true	false	SURVIVED	10	return true
+subjects.lsrk	98	1	or	and	refused	10	if span.first>code.len or span.count>code.len-span.first: return false
+subjects.lsrk	100	1	not ce_inspect_stream(body)	false	refused	6	if not ce_inspect_stream(body): continue
+subjects.lsrk	100	1	not ce_inspect_stream(body)	true	refused	10	if not ce_inspect_stream(body): continue
+subjects.lsrk	111	1	!=	==	refused	9	if d.present!=0: expr=d.argument
+subjects.lsrk	118	1	tag==1 and at<slots	false	refused	9	if tag==1 and at<slots: index=at
+subjects.lsrk	118	1	tag==1 and at<slots	true	refused	13	if tag==1 and at<slots: index=at
+subjects.lsrk	120	1	tag==3 and at<ends.len-slots-resources	false	refused	6	if tag==3 and at<ends.len-slots-resources: index=slots+resources+at
+subjects.lsrk	121	1	index<ends.len	true	refused	13	if index<ends.len:
+subjects.lsrk	130	1	and	or	SURVIVED	9	requires scopes.len<=chain.len and scopes.len<=frames.len and derives.len<jobs.len and derives.len<=seen.len and ends.len<=chosen.len and ends.len<=order.len
+subjects.lsrk	130	1	and	or	SURVIVED	8	requires scopes.len<=chain.len and scopes.len<=frames.len and derives.len<jobs.len and derives.len<=seen.len and ends.len<=chosen.len and ends.len<=order.len
+subjects.lsrk	130	1	<=	<	refused	12	requires scopes.len<=chain.len and scopes.len<=frames.len and derives.len<jobs.len and derives.len<=seen.len and ends.len<=chosen.len and ends.len<=order.len
+subjects.lsrk	133	1	>	>=	refused	6	if slots>ends.len or resources>ends.len-slots: return invalid
+subjects.lsrk	137	1	n<0	true	refused	8	if n<0: return invalid
+subjects.lsrk	140	1	<	<=	refused	1	for depth in 0..<scopes.len:
+subjects.lsrk	142	1	>	>=	refused	5	if s.present>1 or s.kind>2: return invalid
+subjects.lsrk	142	1	s.present>1 or s.kind>2	false	refused	9	if s.present>1 or s.kind>2: return invalid
+subjects.lsrk	142	1	s.present>1 or s.kind>2	true	refused	8	if s.present>1 or s.kind>2: return invalid
+subjects.lsrk	144	1	s.id>=s.arms.first and s.id-s.arms.first<s.arms.count	true	refused	6	if s.id>=s.arms.first and s.id-s.arms.first<s.arms.count: arm=as_u64(s.id-s.arms.first)
+subjects.lsrk	154	1	used==paths.len	false	refused	8	if used==paths.len: return CeInspectReason(status:1,scope:depth,reads:empty)
+subjects.lsrk	158	1	action!=1	true	refused	12	if action!=1: return CeInspectReason(status:action,scope:depth,reads:frame)

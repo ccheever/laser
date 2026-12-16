@@ -14,6 +14,9 @@ fn web_routespec_replay_call(op: u32, d: Slice[u8], edit dst: Slice[u8], edit tm
 	if op==12: return web_routespec_hrefs(d:, edit dst:)
 	if op==13: return web_routespec_names(d:, mode: 2, edit dst:)
 	if op==14: return web_routespec_names(d:, mode: 3, edit dst:)
+	if op==19:
+		if d.len<8: return -100
+		return web_routespec_diagnose(reason: d.read_u32_le(0), site: d.read_u32_le(4), failure: d.tail(8), edit dst:)
 	return -100
 
 fn web_routespec_same_bytes(a, b: Slice[u8]) -> bool:
@@ -48,8 +51,36 @@ fn web_routespec_expect_bytes(op: u32, d, answer: Slice[u8], edit dst: Slice[u8]
 			if web_routespec_replay_call(op:, d:, edit dst: dst.take_mut(cap), edit tmp:, edit space:)!=-1: return false
 	return true
 
+// The adapter reads names as spans (modes 4 to 7) and quotes them in
+// Rust. Quoting those spans in K must give the JSON list Rust printed.
+fn web_routespec_expect_spans(mode: u32, d, answer: Slice[u8], edit dst: Slice[u8], edit tmp: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=web_routespec_names(d:, mode: mode+4, edit dst:)
+	if n<0 or n%8!=0: return false
+	let size=as_u32(n)
+	var w=web_routespec_writer()
+	let _=web_routespec_put(edit w:, edit dst: tmp, s: b"[")
+	var i: u32=0
+	while i<size:
+		let start=dst.read_u32_le(i)
+		let count=dst.read_u32_le(i+4)
+		if start>d.len or count>d.len-start: return false
+		if i!=0:
+			let _=web_routespec_put(edit w:, edit dst: tmp, s: b",")
+		let _=web_routespec_quote(edit w:, edit dst: tmp, s: d.tail(start).take(count))
+		i+=8
+	let _=web_routespec_put(edit w:, edit dst: tmp, s: b"]")
+	if w.err!=0 or not web_routespec_same_bytes(a: tmp.take(w.n), b: answer): return false
+	if size==0: return true
+	if web_routespec_names(d:, mode: mode+4, edit dst: dst.take_mut(size-1))!=-1: return false
+	return web_routespec_names(d:, mode: mode+4, edit dst: dst.take_mut(0))==-1
+
 fn web_routespec_expect(op: u32, d, answer: Slice[u8], edit dst: Slice[u8], edit tmp: Slice[u8], edit space: Slice[u32]) -> bool:
 	facets no_gc, fuel
+	if op==1 or op==2 or op==13 or op==14:
+		var mode: u32=op-1
+		if op>=13: mode=op-11
+		if not web_routespec_expect_spans(mode:, d:, answer:, edit dst:, edit tmp:): return false
 	if op==3:
 		return answer.len==1 and web_routespec_features(d:, plan: 0)==as_i64(answer[0])
 	if op==15:
@@ -60,6 +91,12 @@ fn web_routespec_expect(op: u32, d, answer: Slice[u8], edit dst: Slice[u8], edit
 		return answer.len==1 and code>=0 and (code!=0)==(answer[0]!=0)
 	if op==11:
 		return answer.len==2 and web_url_inputs_read(d:, snapshot: answer[0])==as_i64(answer[1])
+	if op==18:
+		if answer.len!=6 or answer[0]>1: return false
+		var site: FixedArray[u32,1]=fixed_new()
+		site[0]=7
+		if web_routespec_admit(d:, snapshot: answer[0], edit site: site.as_mut_slice())!=as_i64(answer[1]): return false
+		return site[0]==answer.read_u32_le(2)
 	if op==17:
 		if answer.len!=1 or answer[0]>2: return false
 		var site: FixedArray[u8,4]=fixed_new()
@@ -67,6 +104,10 @@ fn web_routespec_expect(op: u32, d, answer: Slice[u8], edit dst: Slice[u8], edit
 		if answer[0]==0: return got==0
 		if answer[0]==1: return got==4
 		return got==-4
+	if op==6:
+		// Rust returned Ok, so K must report no failed guard expression.
+		var span: FixedArray[u32,2]=fixed_new()
+		if web_routespec_guard_failure(d:, edit span: span.as_mut_slice())!=0: return false
 	return web_routespec_expect_bytes(op:, d:, answer:, edit dst:, edit tmp:, edit space:)
 
 // Every framed case of one operation. False at the first difference.

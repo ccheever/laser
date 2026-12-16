@@ -291,3 +291,51 @@ pub fn efs_stream(edit state: Slice[u32],event,err: u32,bytes: Slice[u8],edit sm
 		state[0]=2
 		state[2]=2*state[1]
 	return state[0]
+
+// Preserve the sign and at most twenty significant decimal digits across
+// arbitrary input loans. A longer magnitude cannot fit even a u64. State
+// holds the compact length and whether trailing whitespace has started.
+pub fn efs_decimal_part(s: Slice[u8],until: u32,edit state: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len!=2 or until>s.len or dst.len<21 or state[0]>21: return gr_NONE
+	var i: u32=0
+	var n=state[0]
+	while i<until:
+		let space=gr_space(s.tail(i))
+		if space!=0:
+			if n!=0: state[1]=1
+			i+=space
+			continue
+		if state[1]!=0: return gr_NONE
+		let c=s[i]
+		if n==0 and (c==43 or c==45):
+			dst[0]=c
+			n=1
+		else:
+			if not gr_digit(c): return gr_NONE
+			var first: u32=0
+			if n!=0 and (dst[0]==43 or dst[0]==45): first=1
+			if n==first+1 and dst[first]==48: n=first
+			if n-first>=20: return gr_NONE
+			dst[n]=c
+			n+=1
+		i+=1
+	state[0]=n
+	return i
+
+// Continue a long digest diagnostic across raw byte windows. ASCII case
+// conversion leaves all bytes of split multibyte scalars unchanged.
+pub fn efs_digest_part(edit bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let _=base_ascii(edit s: bytes,upper: true)
+	return bytes.len
+
+// Round up the borrowed table without ever asking for a 2^32-element
+// slice. Zero means that the table has no representable larger size.
+pub fn efs_grow(words: u32,need: u64) -> u32:
+	facets no_gc
+	if need>4294967295 or words==gr_NONE: return 0
+	let n=efs_capacity(words)
+	if n==0: return gr_NONE
+	if need>as_u64(n): return as_u32(need)
+	return n

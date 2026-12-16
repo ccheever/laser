@@ -1,0 +1,32 @@
+pub fn test_cli_driver_traps() -> bool:
+	facets no_gc, fuel
+	if cli_driver_trap(b"(site 3)")!=0: return false
+	if cli_driver_trap(b"trapped Trap(")!=0: return false
+	if cli_driver_trap(b" trapped Trap(")!=1: return false
+	if cli_driver_trap(b" trapped Trap( (site ")!=1: return false
+	if cli_driver_trap(b" trapped Trap( (site +)")!=1: return false
+	if cli_driver_trap(b" trapped Trap( (site -1)")!=1: return false
+	if cli_driver_trap(b" trapped Trap( (site /)")!=1: return false
+	if cli_driver_trap(b" trapped Trap( (site :)")!=1: return false
+	if cli_driver_trap(b" trapped Trap( (site 22a)")!=1: return false
+	if cli_driver_trap(b" trapped Trap( (site 0)")!=2: return false
+	if cli_driver_trap(b" trapped Trap( (site 09(site 8)")!=11: return false
+	if cli_driver_trap(b" trapped Trap( (site +12")!=14: return false
+	if cli_driver_trap(b"(site 4294967295) trapped Trap(")!=4294967297: return false
+	if cli_driver_trap(b" trapped Trap( (site 4294967296)")!=1: return false
+	return cli_driver_trap(b"\xff")==-2
+
+pub fn test_cli_driver_resource_guards() -> bool:
+	facets no_gc, fuel
+	if not cli_check(success: true, unavailable: false): return false
+	if not cli_check(success: false, unavailable: true): return false
+	if cli_check(success: false, unavailable: false): return false
+	if not cli_driver_visit(account: false, member: false, page: false): return false
+	if cli_driver_visit(account: true, member: false, page: false): return false
+	if cli_driver_visit(account: false, member: true, page: false): return false
+	if cli_driver_visit(account: false, member: false, page: true): return false
+	for i in 0..<64:
+		let actions=cli_bake_with_warnings(store: (i&1)!=0, pending: (i&2)!=0, placeholder: (i&4)!=0, entropy: (i&8)!=0, dated: (i&16)!=0, present: (i&32)!=0)
+		if (actions&1)!=i%2: return false
+		if (actions>=2)!=(i==32 or i==33): return false
+	return true

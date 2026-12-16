@@ -137,19 +137,63 @@ fn main() {
 
 mod retention {
     include!(concat!(env!("TMPDIR"), "/probe_retention.rs"));
+    struct Cell {
+        state: k::CliCompileSession,
+        retained: [Option<Kept>; 1],
+    }
+    include!(concat!(env!("TMPDIR"), "/probe_kept.rs"));
     pub fn check() {
         let file = contract_syntax::parse_source_partial_raw(super::OVERLAY_A, 0)
             .ok()
             .unwrap();
         let checked = contract_types::check(&file, |_| false).ok().unwrap();
-        let mut run = RetentionState::new(None, StopMode::RetentionOnly);
+        let mut run = RetentionState::new(None, StopMode::RetentionOnly, 7);
         assert_eq!(run.state.stop, 2);
         run.keep(&file, &None, false, checked);
-        let mut verify = RetentionState::new(run.kept, StopMode::FirstRefusal);
+        assert_eq!(run.kept.as_ref().unwrap().row.types, 8);
+        let foreign = file.clone();
+        run.keep(
+            &file,
+            &None,
+            false,
+            contract_types::check(&foreign, |_| false).ok().unwrap(),
+        );
+        assert_eq!(run.kept.as_ref().unwrap().row.types, 8);
+        run.state.keep = 0;
+        run.keep(
+            &file,
+            &None,
+            false,
+            contract_types::check(&file, |_| false).ok().unwrap(),
+        );
+        assert_eq!(run.kept.as_ref().unwrap().row.types, 8);
+        assert_eq!(run.generation, 10);
+        let mut cell = Cell {
+            state: k::cli_compile_session_new(0, 0).unwrap(),
+            retained: [None],
+        };
+        assert_eq!(
+            k::cli_compile_session_retained_mut(&mut cell.state, 0).unwrap(),
+            u32::MAX
+        );
+        assert!(cell.retained().is_none());
+        *cell.retained_mut() = run.kept;
+        assert_eq!(cell.retained().unwrap().file, cleared(&file));
+        let mut verify = RetentionState::new(cell.retained_mut().take(), StopMode::FirstRefusal, 0);
+        assert!(cell.retained().is_none());
         assert_eq!(verify.state.stop, 1);
+        assert!(verify.reuse(&file, &None, true).is_none());
         let (types, expanded) = verify.reuse(&file, &None, false).unwrap();
         assert!(verify.verify((&types, &expanded), (&types, &expanded)));
         assert!(verify.reuse(&file, &None, false).is_none());
+        verify.keep(
+            &file,
+            &None,
+            true,
+            contract_types::check(&file, |_| false).ok().unwrap(),
+        );
+        assert_eq!(verify.kept.as_ref().unwrap().row.types, 9);
+        assert_eq!(verify.kept.as_ref().unwrap().row.mapped, 1);
         verify.refused_fresh();
         assert_eq!(verify.state.stale, 1);
         let paths = ["z", "a", "z"].map(PathBuf::from);

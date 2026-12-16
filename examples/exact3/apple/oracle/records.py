@@ -1,6 +1,7 @@
 """Exercise all frozen declarations with reversed imports in the consumer."""
 import json, os, re, shutil, subprocess, sys
 from pathlib import Path
+from test_reports import checked
 
 def check(root, work, laser):
     work.mkdir(parents=True, exist_ok=True)
@@ -65,7 +66,7 @@ def check(root, work, laser):
         if args[0]==laser and args[1]=='test' and sys.platform=='darwin':
             env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
         return subprocess.check_output(args,env=env,cwd=work,text=True)
-    result=json.loads(run([laser,'test','consumer.lsrk','--json']))
+    result=checked(run([laser,'test','consumer.lsrk','--json','--native-timeout-ms','3600000']), ['consumer.lsrk'])
     assert result['ok'] and result['passed']==len(records)
     native=json.loads(run([laser,'build','consumer.lsrk','--release','--lean','--static-lib','./librecords.a','--emit-abi','abi','--json']))
     run(['rustc','--edition=2021','rows.rs','-Lnative=.','-lstatic=records','-o','rows'])

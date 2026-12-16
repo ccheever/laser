@@ -19,17 +19,21 @@ def instrument(body):
 def cases(body):
     feature=iter(probes.read_text().splitlines())
     code=[instrument(body),(oracle/"replay.lsrk").read_text()]
+    # Keep the small stack frame for common cases. The tree corpus has
+    # larger tables and still compares every stored word on all arms.
+    large=code[1].split("pub fn test_p3_mt_unpublished")[0]
+    large=large.replace("p3_mt_case","p3_mt_large").replace("u32, 128]","u32, 2410]")
+    code.append(large.replace("u32, 640]","u32, 18064]").replace("u32, 96]","u32, 3072]"))
     n=0
     for i,line in enumerate(recorded.read_text().splitlines()):
         tag,nv,nt,status,*words=line.split()
         v,t=int(nv),int(nt)
         if status=="0": words.extend(next(feature).split()[1:])
-        if t>16 or 2+3*(v+t)>128 or 12+4*v+33*t>640:
-            continue
+        size="large" if t>16 or 2+3*(v+t)>128 or 12+4*v+33*t>640 else "case"
         data=[int(status),v,t]+[int(x,16) for x in words]
         raw=b"".join(x.to_bytes(4,"little") for x in data)
         text="".join(f"\\x{x:02x}" for x in raw)
-        code.append(f'pub fn test_p3_mt_{tag}_{i}() -> bool:\n\tfacets fuel\n\treturn p3_mt_case(b"{text}")')
+        code.append(f'pub fn test_p3_mt_{tag}_{i}() -> bool:\n\tfacets fuel\n\treturn p3_mt_{size}(b"{text}")')
         n+=1
     records=codec.read_text().splitlines()
     for i,line in enumerate(records):
@@ -76,7 +80,7 @@ def projection():
     src=(crate/"src/geometry/mesh.rs").read_text()
     types=src[src.index("const END"):src.index("impl Data for TriMesh3D")]
     types=types.replace("pub struct TriMesh3D {","pub struct TriMesh3D {\n    pub(super) store: Vec<u32>,")
-    access=src[src.index("impl TriMesh3D {\n    /// The vertices"):src.index('#[path = "source_mesh.rs"]')]
+    access=(oracle/"adapter/access.rs").read_text()
     dump=(oracle/"dump.rs").read_text().split("\nimpl TriMesh3D {",2)
     adapter=(oracle/"adapter/seal.rs").read_text()
     evidence["adapter_sha256"]=hashlib.sha256(adapter.encode()).hexdigest()
@@ -138,16 +142,24 @@ def seeds(body):
     return refused
 
 def main():
+    if sys.argv[1:]==["bench"]:
+        from mesh_bench import bench
+        return bench()
+    if sys.argv[1:]==["sweep"]:
+        from sweep import sweep,paths,record
+        for path in paths: sweep(path)
+        return record()
     body=library(groups=("mesh",))
     probes_body=library(extra=(oracle/"features.lsrk").read_text(),groups=("mesh",))
     if sys.argv[1:]==["cases"]:
         cases(probes_body)
         return
     wasm_linker()
+    assert sys.argv[1:] in ([],["audit"],["integrated"],["verify"],["seeds"])
     if sys.argv[1:]==["seeds"]:
-        seeds(probes_body)
+        evidence["sha256"]=hashlib.sha256(body.encode()).hexdigest()
+        mutations(probes_body,True)
         return
-    assert sys.argv[1:] in ([],["audit"],["integrated"],["verify"])
     (build/"mesh.lsrk").write_text(body)
     result=json.loads(wasm(probes_body))
     print(result,flush=True)
@@ -175,14 +187,33 @@ def main():
         evidence["mode"]="verify"
         Path("mesh/verification.json").write_text(json.dumps(evidence,indent=2)+"\n")
         return
-    from seed_cache import check_seeds
-    evidence["rejected"]=check_seeds(Path("mesh"),probes_body,evidence,lambda:seeds(probes_body))
-    if sys.argv[1:]==["integrated"]:
-        from integrate import execute
-        report=execute(crate.parents[1],build)
-        shutil.copyfile(build/"integration.json","mesh/integration.json")
+    mutations(probes_body,False)
+    from contacts import parity
+    from full import execute,sha
+    from controls import compile_observers,check
+    parity()
+    report=execute()
+    compile_observers()
+    check()
+    evidence["integration_sha256"]=sha(Path("mesh/integration.json"))
+    evidence["integrated"]={name:row["totals"] for name,row in report["adapted"].items() if name!="recorded"}
+    evidence["failures"]=[name for name,_ in report["adapted"]["3d"]["failures"]]
+    evidence["integration_commands"]=dict(stock=[],adapted=[])
+    for side,cmds in evidence["integration_commands"].items():
+        for name,row in report[side].items():
+            if name!="recorded":cmds.extend(row["commands"])
     Path("mesh/evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
-    if sys.argv[1:]==["integrated"] and any(item["exit"] for item in report.values()):
+    if evidence["failures"]:
+        print("Integration matches stock, but the full crate suite failed.", flush=True)
         raise SystemExit(1)
+
+
+def mutations(probes_body,force):
+    from seed_cache import check_seeds
+    cache=Path("mesh/seeds.json")
+    if cache.exists() and (force or json.loads(cache.read_bytes())["compiler"]!=evidence["compiler"]):
+        cache.unlink()
+    evidence["rejected"]=check_seeds(Path("mesh"),probes_body,evidence,lambda:seeds(probes_body))
+
 
 if __name__=="__main__":main()

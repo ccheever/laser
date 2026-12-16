@@ -1,0 +1,36 @@
+from "schema.lsrk" import AshInbox
+
+// The immutable row pin can be shared by snapshots. Each snapshot has its
+// own copy of admission and callback state, including test-seeded loss bits.
+@export_abi
+pub fn ash_enqueue(edit s: AshInbox, edit q: Slice[u64], tag: u32, payload, wall, input_ns: u64) -> u32:
+	requires q.len==270
+	q[2]=s.refused_losses
+	q[4]=0
+	if s.closed: q[4]=1
+	let result=ash_lifecycle(edit q:, tag:, payload:, wall:, input_ns:)
+	s.closed=q[4]!=0
+	s.refused_losses=q[2]
+	return result
+
+@export_abi
+pub fn ash_drain_edges(edit s: AshInbox, edit q: Slice[u64], edit batch: Slice[u64]) -> u64:
+	requires q.len==270
+	requires batch.len==265
+	facets fuel
+	let overflow=ash_take_lifecycle(edit q:, edit batch:)
+	s.refused_losses=0
+	return overflow
+
+@export_abi
+pub fn ash_reading(edit s: AshInbox, posted, initial, accepted: bool, tag: u32, payload: u64) -> u32:
+	let action=ash_background(posted:, initial:, thermal: tag==8, accepted:)
+	var cell: FixedArray[u64,3]=fixed_new()
+	cell[0]=s.thermal_revision
+	if s.has_reading: cell[1]=1
+	cell[2]=s.reading
+	if not ash_thermal_store(edit cell: cell.as_mut_slice(), action:, payload:): return 2
+	s.thermal_revision=cell[0]
+	s.has_reading=cell[1]==1
+	s.reading=cell[2]
+	return action&1

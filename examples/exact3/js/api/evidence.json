@@ -13,52 +13,52 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "source_sha256": "4e96f83bd4da3e10952d130a03d8f83c21fc371e42368ae8634e1d0362596c1d",
   "rung1": [
-    "$LASER verify $WORK/ja.lsrk --lean --target=native64 --json",
-    "$LASER build $WORK/ja.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libja.a"
+    "$LASER build $WORK/ja.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libja.a --json",
+    "$LASER build $WORK/ja.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/ja.wasm --json",
+    "$LASER build $WORK/bridge.lsrk --lean --release --owner JaSession --emit-abi $WORK --static-lib $WORK/libbridge.a"
   ],
   "native64": {
     "approved": 305,
     "residual": 211
   },
-  "rung2": [
-    "cargo run --offline --locked --release -p exact-js-api --example ja_vectors",
-    "$LASER build $WORK/bridge.lsrk --lean --release --owner JaSession --emit-abi $WORK --static-lib $WORK/libbridge.a",
-    "cargo run --offline --locked --release -p exact-js-api --example ja_generated",
-    "cargo run --offline --locked --release -p exact-js-api --example ja_entry",
-    "$WORK/cargo-ref/release/examples/ja_entry",
-    "$WORK/cargo-ref/release/examples/ja_entry",
-    "$WORK/cargo-ref/release/examples/ja_entry",
-    "$WORK/cargo-ref/release/examples/ja_entry",
-    "$WORK/cargo-ref/release/examples/ja_entry",
-    "$LASER test $WORK/ja_tests.lsrk --json",
-    "$LASER verify $WORK/ja.lsrk --lean --target=wasm32 --json",
-    "$LASER build $WORK/ja_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/ja.wasm",
-    "node $RUNNER/wasm.js $WORK/ja.wasm",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER verify $WORK/ja_plan.lsrk --lean --target=native64 --json",
-    "$LASER test $WORK/ja_tests.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json",
-    "$LASER test $WORK/ja_bad.lsrk --json"
-  ],
+  "wasm32": {
+    "approved": 305,
+    "residual": 211,
+    "passed": 89
+  },
   "bridge_sha256": "ed13d770a3f8d82f9dd3ac9c7641133b5a4d3689f103f29252a5b56bd2b136e8",
+  "rung2": [
+    "cargo build --offline --locked --release -p exact-js-api --example ja_vectors",
+    "ENTRY_CASE=0 $WORK/cargo/release/examples/ja_vectors",
+    "cargo build --offline --locked --release -p exact-js-api --example ja_generated",
+    "$WORK/cargo/release/examples/ja_generated",
+    "cargo build --offline --locked --release -p exact-js-api --example ja_entry",
+    "ENTRY_CASE=0 $WORK/cargo/release/examples/ja_entry",
+    "ENTRY_CASE=1 $WORK/cargo/release/examples/ja_entry",
+    "ENTRY_CASE=2 $WORK/cargo/release/examples/ja_entry",
+    "ENTRY_CASE=3 $WORK/cargo/release/examples/ja_entry",
+    "ENTRY_CASE=4 $WORK/cargo/release/examples/ja_entry",
+    "ENTRY_CASE=5 $WORK/cargo/release/examples/ja_entry",
+    "$LASER test $WORK/ja_tests.lsrk --json",
+    "$LASER build $WORK/ja_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/ja_tests.wasm --json",
+    "node $RUNNER/wasm.js $WORK/ja_tests.wasm",
+    "$LASER test $WORK/ja_mutations.lsrk --json",
+    "$LASER build $WORK/ja_plan.lsrk --lean --release --target=native64 --json",
+    "$LASER test $WORK/ja_plan_tests.lsrk --json",
+    "$LASER test $WORK/ja_host_mutations.lsrk --json"
+  ],
+  "stock_outputs": {
+    "vectors": {
+      "key": "7c57d021faf6bd4dab7ce98690ddff2e36fc2742e755561460904fb6030e0207",
+      "sha256": "0424439632e4a6f85ec30728a61dac1b0d2bcf2a8eead2336b5c0b0c1584b4d8",
+      "cached": false
+    },
+    "entry": {
+      "key": "bd96acda95e04d9b991b246621dca52425b28d7e74865e10f35826692aa9402f",
+      "sha256": "987b91c57fd3cbb371d79369b6b4edbb69b16fcc8c51fc4c0265536c8c34662f",
+      "cached": false
+    }
+  },
   "generated": {
     "decode_arg_list": {
       "compared": 1000000,
@@ -100,11 +100,31 @@
     "plan_value_tag(root)!=6\tplan_value_tag(root)!=7",
     "bits=as_u64(span.len)\tbits=0"
   ],
-  "wasm32": {
-    "approved": 305,
-    "residual": 211,
-    "passed": 88
-  },
+  "witnesses": [
+    "test_ja_mode_boundaries",
+    "test_ja_mode_14",
+    "test_ja_mode_1",
+    "test_ja_config",
+    "test_ja_fault_6",
+    "test_ja_fault_7",
+    "test_ja_fault_2",
+    "test_ja_fault_1",
+    "test_ja_decode_13",
+    "test_ja_decode_12",
+    "test_ja_turns",
+    "test_ja_retry",
+    "test_ja_retry",
+    "test_ja_retry",
+    "test_ja_capacity",
+    "test_ja_fault_limit",
+    "test_ja_decode_3",
+    "test_ja_decode_2",
+    "test_ja_mode_28",
+    "test_ja_capacity",
+    "test_ja_decode_6"
+  ],
+  "extra_cases": 1,
+  "boundary_sha256": "d7062ef2a116c5b801421990546f8a7921749f88b17745daba5f6afcabd07b49",
   "native_plan": {
     "approved": 604,
     "residual": 311,
@@ -115,13 +135,6 @@
       "pilot"
     ]
   },
-  "boundaries": [
-    "$LASER test $WORK/ja_boundary.lsrk --json",
-    "$LASER build $WORK/ja_boundary.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/ja_boundary.wasm",
-    "node $RUNNER/wasm.js $WORK/ja_boundary.wasm"
-  ],
-  "extra_cases": 1,
-  "boundary_sha256": "d7062ef2a116c5b801421990546f8a7921749f88b17745daba5f6afcabd07b49",
   "rung3": [
     "rustc --edition=2021 oracle/constants.rs -L $WORK -l static=bridge -o $WORK/constants",
     "$WORK/constants",
@@ -140,245 +153,339 @@
     "ignored": 1
   },
   "owner_traces": 2,
+  "adapter_entries": [
+    "access",
+    "answer",
+    "decode_arg_list",
+    "default",
+    "fmt",
+    "global_access",
+    "live_vm_count",
+    "new",
+    "prefix",
+    "records",
+    "replacements",
+    "retires_vm",
+    "to_call_failure"
+  ],
   "entry_checks": [
-    "cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-api --example audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry"
+    "ENTRY_CASE=0 cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-api --example audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=message $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=invalid_length $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=node_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=invalid_tag $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=invalid_span $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=missing_child $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=invalid_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=invalid_fault $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=invalid_record $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=invalid_action $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=access STOCK_ENTRY=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=answer STOCK_ENTRY=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=decode_arg_list STOCK_ENTRY=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=default STOCK_ENTRY=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=fmt STOCK_ENTRY=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=global_access STOCK_ENTRY=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=live_vm_count STOCK_ENTRY=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=new STOCK_ENTRY=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=prefix STOCK_ENTRY=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=records STOCK_ENTRY=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=replacements STOCK_ENTRY=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=retires_vm STOCK_ENTRY=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=to_call_failure STOCK_ENTRY=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=message $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=invalid_length $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=node_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=invalid_tag $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=invalid_span $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=missing_child $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=invalid_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=invalid_fault $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=invalid_record $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=invalid_action $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=access STOCK_ENTRY=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=answer STOCK_ENTRY=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=decode_arg_list STOCK_ENTRY=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=default STOCK_ENTRY=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=fmt STOCK_ENTRY=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=global_access STOCK_ENTRY=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=live_vm_count STOCK_ENTRY=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=new STOCK_ENTRY=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=prefix STOCK_ENTRY=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=records STOCK_ENTRY=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=replacements STOCK_ENTRY=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=retires_vm STOCK_ENTRY=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=to_call_failure STOCK_ENTRY=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=message $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=invalid_length $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=node_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=invalid_tag $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=invalid_span $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=missing_child $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=invalid_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=invalid_fault $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=invalid_record $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=invalid_action $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=access STOCK_ENTRY=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=answer STOCK_ENTRY=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=decode_arg_list STOCK_ENTRY=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=default STOCK_ENTRY=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=fmt STOCK_ENTRY=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=global_access STOCK_ENTRY=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=live_vm_count STOCK_ENTRY=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=new STOCK_ENTRY=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=prefix STOCK_ENTRY=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=records STOCK_ENTRY=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=replacements STOCK_ENTRY=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=retires_vm STOCK_ENTRY=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=to_call_failure STOCK_ENTRY=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=message $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=invalid_length $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=node_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=invalid_tag $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=invalid_span $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=missing_child $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=invalid_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=invalid_fault $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=invalid_record $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=invalid_action $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=access STOCK_ENTRY=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=answer STOCK_ENTRY=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=decode_arg_list STOCK_ENTRY=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=default STOCK_ENTRY=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=fmt STOCK_ENTRY=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=global_access STOCK_ENTRY=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=live_vm_count STOCK_ENTRY=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=new STOCK_ENTRY=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=prefix STOCK_ENTRY=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=records STOCK_ENTRY=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=replacements STOCK_ENTRY=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=retires_vm STOCK_ENTRY=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=to_call_failure STOCK_ENTRY=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=message $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=invalid_length $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=node_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=invalid_tag $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=invalid_span $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=missing_child $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=invalid_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=invalid_fault $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=invalid_record $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=invalid_action $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=access STOCK_ENTRY=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=answer STOCK_ENTRY=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=decode_arg_list STOCK_ENTRY=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=default STOCK_ENTRY=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=fmt STOCK_ENTRY=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=global_access STOCK_ENTRY=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=live_vm_count STOCK_ENTRY=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=new STOCK_ENTRY=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=prefix STOCK_ENTRY=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=records STOCK_ENTRY=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=replacements STOCK_ENTRY=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=retires_vm STOCK_ENTRY=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=to_call_failure STOCK_ENTRY=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=message $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=invalid_length $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=to_call_failure $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=node_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=invalid_tag $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=invalid_span $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=missing_child $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=invalid_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=invalid_fault $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=invalid_record $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=invalid_action $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=access STOCK_ENTRY=access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=answer STOCK_ENTRY=answer $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=decode_arg_list STOCK_ENTRY=decode_arg_list $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=default STOCK_ENTRY=default $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=fmt STOCK_ENTRY=fmt $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=global_access STOCK_ENTRY=global_access $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=live_vm_count STOCK_ENTRY=live_vm_count $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=new STOCK_ENTRY=new $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=prefix STOCK_ENTRY=prefix $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=records STOCK_ENTRY=records $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=replacements STOCK_ENTRY=replacements $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=retires_vm STOCK_ENTRY=retires_vm $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=to_call_failure STOCK_ENTRY=to_call_failure $WORK/cargo/release/examples/audit_entry"
   ],
   "entry_cases": [
     {
-      "entry_trace_sha256": "01ca7df00880afe24bd03e66f2906037f9823096bc2c026953f37d35a9016b30",
+      "entry_trace_sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b",
       "binding_calls": {
         "ja_defaults": 6,
-        "from_status": 19,
+        "from_status": 31,
         "ja_retires": 1,
-        "ja_render": 4,
-        "ja_kind": 1,
+        "ja_render": 6,
+        "ja_kind": 2,
+        "base_validate": 9,
         "ja_access": 1,
         "ja_global_access": 1,
         "ja_node_count": 3,
@@ -404,176 +511,231 @@
         "default": {
           "symbol": "ja_defaults",
           "remaining": 0,
-          "sha256": "d5d09d0cb3310d43d47cb6773f710205c0133965917ace528c36d9e449f00ee8"
+          "sha256": "7c2055b6413926df50072b6ad4cafa467416b5e3f4e9dfb18a19e26e6ccd680c"
         },
         "retires_vm": {
           "symbol": "ja_retires",
           "remaining": 0,
-          "sha256": "110310cf59a0b118c0e3fec0a8d69efae5ec794a70a19829c1458b352052ec38"
+          "sha256": "83b4a0c8adca9113218cddd2a340ea0d2a706f303269535185d42df91c05b1a9"
         },
         "prefix": {
           "symbol": "ja_render",
-          "remaining": 3,
-          "sha256": "60542fe36830d65ea9d8d530ad38171ca00036bd355addfe2cd0f1088f8236cf"
+          "remaining": 5,
+          "sha256": "0e617302fb9c43e88e32bce07b6c740991f1a6f7f8835c7e64b365195a103dc9"
         },
         "fmt": {
           "symbol": "ja_render",
-          "remaining": 3,
-          "sha256": "397cd6dae665b9c15dbbaabd594dd51da2dd856c11dfd58881d3ee6a88aaa9b0"
+          "remaining": 4,
+          "sha256": "84086841e5c5dca28de05046a68cf81b6146a476dfb2e1a135466bc0af3d7b40"
         },
         "to_call_failure": {
           "symbol": "ja_kind",
           "remaining": 0,
-          "sha256": "63560ef90c598812710de97768abb1859ce47b9447c905c30a5de53570fe1063"
+          "sha256": "3fd898538ee12e660a4999f87e54c634ed572b5b335ac1c8fd56c52552e23a31"
         },
         "access": {
           "symbol": "ja_access",
           "remaining": 0,
-          "sha256": "8f2c3476a6217e41553f5c426c6d39d72a5d9ea50611bd786aff553524b2456b"
+          "sha256": "a8322dcaf4eb9de08305754c8405b205a3e7c4af286b4352746a8bea408f7831"
         },
         "global_access": {
           "symbol": "ja_global_access",
           "remaining": 0,
-          "sha256": "0a9d5910979da641bbbf17aec2c6abf7385f88f1bed41f599dfe2f36ed869843"
+          "sha256": "860f2ec84918bd175ec78af485541a85e941919317debb3ec2ca83f2f3a88f73"
         },
         "decode_arg_list": {
           "symbol": "ja_plan_columns",
           "remaining": 0,
-          "sha256": "14dc1c26735ee6b81f0ccfe82a954344092d3b7439ea619379dd2da65b62ec17"
+          "sha256": "fa28e35a4fec86f96aaff475b8305fd89b14916e325261dd6bcd1d4bd98ff81f"
         },
         "new": {
           "symbol": "configure",
           "remaining": 0,
-          "sha256": "7009bfecf208ba3c71fdfbde3b2a3a7acb7863d99261934d88cbe02710b29e55"
+          "sha256": "30dd7d67bb150c55b28cf980c59f7db66efdc8432a8feddf6f7b482210bfedba"
         },
         "answer": {
           "symbol": "step",
           "remaining": 0,
-          "sha256": "6020a87cfb69fc1a4ff11589600afc7541cf63092c9b3db5b18defa26e425b43"
+          "sha256": "76f0d943b8b3cfebd9d59d68d7f787279aecbab0776fee7c42038d43a949f92c"
         },
         "records": {
           "symbol": "records",
           "remaining": 0,
-          "sha256": "7004a2331ab1fd740752f786c340dfdf3d802421033d99bf3808bb9605f6e60f"
+          "sha256": "928f6c80e281a1de3e76de5c43397417c7d4691b7985c675142cf58503e3799d"
         },
         "replacements": {
           "symbol": "replacements",
           "remaining": 0,
-          "sha256": "7a299998a18065bc43177ce07fc9e6167d2261dd550585c551549b2612fe6ac4"
+          "sha256": "2da9d212ef9c50fc238269db156a93788342e44cb09c674871a003c7e96291cb"
         },
         "live_vm_count": {
           "symbol": "live",
           "remaining": 0,
-          "sha256": "d1a4d09a5de0459ed4c1577d6e26d032ee14c1b0d178b3811a4b271bb8c054d4"
+          "sha256": "0572ff452a49adf78c7fe0e2014e850e5917e9213e6611ee35884a2c993105bb"
         }
       },
       "changed_results": {
         "default": {
           "symbol": "ja_defaults",
-          "sha256": "ca3bd07c3839e9c53f137e63e7a9f0c137ffde3ee3c45704807be454e55d7623"
+          "sha256": "59bbb157264ad43b8c356203209c9c125ed06e5544823c998581033ad2805d62"
         },
         "retires_vm": {
           "symbol": "ja_retires",
-          "sha256": "110310cf59a0b118c0e3fec0a8d69efae5ec794a70a19829c1458b352052ec38"
+          "sha256": "83b4a0c8adca9113218cddd2a340ea0d2a706f303269535185d42df91c05b1a9"
         },
         "prefix": {
           "symbol": "ja_render",
-          "sha256": "96baa9db2951c674168cb438476332f4d2a5f9a2ae53f2d8a3e54e986c2327ab"
+          "sha256": "58802416f8a79bb1a1f16075f3165d01d1f5fcea3eec657595ce5fe3d498fea9"
         },
         "fmt": {
           "symbol": "ja_render",
-          "sha256": "9560686861ea0b859464d2fea02f3af2e0f77bcf5fd46b7814af406224148c45"
+          "sha256": "84aa114b3fdd6809dee80df428865cfb737758fd8761d2e854e4bd5a59ccd93f"
         },
         "message": {
           "symbol": "ja_render",
-          "sha256": "5bc89402b2c52661d806b018e39d4c5b7f119a21f0081d54ce83b7f5426c098f"
+          "sha256": "c262851bf0cec5815ad3941026b50e0cde8126a2bf88356b9f93f80e5280776c"
         },
         "refusal": {
           "symbol": "ja_render",
-          "sha256": "d39c319e616e5a5960b3d519b021c0c36685289d57cf476f46fc532a79df5d57"
+          "sha256": "cf3642efa457e582e6c728c259dc202261c734de7ec15819e46e40d262c8a89d"
         },
         "invalid_length": {
           "symbol": "ja_render",
-          "sha256": "ff5fd74d7c6dd142dfab93ac976c7d97be7bbb0f810b38a5a8b2a4910feb6e04"
+          "sha256": "bdd3a3bf8d4ae1a9510fbd1fbfb5d90a4285a803db5768dc13edb681bb8a6306"
         },
         "to_call_failure": {
           "symbol": "ja_kind",
-          "sha256": "96641ebab62a0cb134ab18bcb716aa95d93a6f2d948efd274271f0212c71be48"
+          "sha256": "fe9329d66e19b206af6ac803c907a8cbbab9e159befae6fb660455b4c0d20393"
         },
         "access": {
           "symbol": "ja_access",
-          "sha256": "8f2c3476a6217e41553f5c426c6d39d72a5d9ea50611bd786aff553524b2456b"
+          "sha256": "a8322dcaf4eb9de08305754c8405b205a3e7c4af286b4352746a8bea408f7831"
         },
         "global_access": {
           "symbol": "ja_global_access",
-          "sha256": "0a9d5910979da641bbbf17aec2c6abf7385f88f1bed41f599dfe2f36ed869843"
+          "sha256": "860f2ec84918bd175ec78af485541a85e941919317debb3ec2ca83f2f3a88f73"
         },
         "node_count": {
           "symbol": "ja_node_count",
-          "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+          "sha256": "6054a0b6e40f84e09eee2426e48683dc4c1836e45c1571ed4ad431005322b62d"
         },
         "decode_arg_list": {
           "symbol": "ja_plan_columns",
-          "sha256": "73d4f6d4cb795ff7a7fb705b6024c73fd4a603ebf0f9a4262ea8dcf3936b8d0a"
+          "sha256": "9000c88659b1ec75e69e0ae34d77819f79ffeb12d8b3273d478d984707824a5b"
         },
         "invalid_tag": {
           "symbol": "ja_plan_columns",
-          "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+          "sha256": "6054a0b6e40f84e09eee2426e48683dc4c1836e45c1571ed4ad431005322b62d"
         },
         "invalid_span": {
           "symbol": "ja_plan_columns",
-          "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+          "sha256": "6054a0b6e40f84e09eee2426e48683dc4c1836e45c1571ed4ad431005322b62d"
         },
         "missing_child": {
           "symbol": "ja_plan_columns",
-          "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+          "sha256": "6054a0b6e40f84e09eee2426e48683dc4c1836e45c1571ed4ad431005322b62d"
         },
         "invalid_count": {
           "symbol": "ja_plan_columns",
-          "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+          "sha256": "6054a0b6e40f84e09eee2426e48683dc4c1836e45c1571ed4ad431005322b62d"
         },
         "new": {
           "symbol": "config",
-          "sha256": "142b5333a9dbb65ef46ad3e4f153ea0123676f72c55a93cb8f24ecfc9c004332"
+          "sha256": "c2aefd5ff8100b946a64febe062ef6009631f9095b0b5bc0e8addbac4c782b68"
         },
         "answer": {
           "symbol": "read",
-          "sha256": "78df5ab320e7d673dc23fd1501a1b12f5132adaf74c5913c5c8ef595e34aebf0"
+          "sha256": "efc39c1aa1ad1b99f2809e590f02e9f04b399cf69ffdfc5c65c141e5c3ef58e7"
         },
         "invalid_fault": {
           "symbol": "read",
-          "sha256": "b15fc2f9fa88a5717afd47cb9f4a6cfd1b2e29a01d9a1634ed80f94e9c07751b"
+          "sha256": "4ba4a4f55f9bfec5b0ca5e8fcee28534ed859e0e0f5dc30799852331ce08041d"
         },
         "invalid_record": {
           "symbol": "read",
-          "sha256": "b15fc2f9fa88a5717afd47cb9f4a6cfd1b2e29a01d9a1634ed80f94e9c07751b"
+          "sha256": "4ba4a4f55f9bfec5b0ca5e8fcee28534ed859e0e0f5dc30799852331ce08041d"
         },
         "invalid_action": {
           "symbol": "step",
-          "sha256": "b15fc2f9fa88a5717afd47cb9f4a6cfd1b2e29a01d9a1634ed80f94e9c07751b"
+          "sha256": "4ba4a4f55f9bfec5b0ca5e8fcee28534ed859e0e0f5dc30799852331ce08041d"
         },
         "records": {
           "symbol": "records",
-          "sha256": "7004a2331ab1fd740752f786c340dfdf3d802421033d99bf3808bb9605f6e60f"
+          "sha256": "928f6c80e281a1de3e76de5c43397417c7d4691b7985c675142cf58503e3799d"
         },
         "replacements": {
           "symbol": "replacements",
-          "sha256": "ea256e020d91d4525108f02156d6e1056b07caf42790b752cf703194f51e5ec9"
+          "sha256": "310bb0dea3fe35cb05c2016c07a1d43abb39598df653ef4d5efc400075fe2821"
         },
         "live_vm_count": {
           "symbol": "live",
-          "sha256": "c76b3905b1a5951294668c7293a865e40021798bdb950ca436849d32d215e3fc"
+          "sha256": "2af8ac38c300321befd95f7321cfcec341f4108a52bbd47c818b5138104446d9"
+        }
+      },
+      "stock_substitutions": {
+        "access": {
+          "symbol": "ja_access",
+          "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+        },
+        "answer": {
+          "symbol": "read",
+          "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+        },
+        "default": {
+          "symbol": "ja_defaults",
+          "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+        },
+        "new": {
+          "symbol": "config",
+          "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+        },
+        "records": {
+          "symbol": "records",
+          "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
         }
       }
     },
     {
-      "entry_trace_sha256": "12ecbccb9049838ec70c261d7cda79b9115e892adbf4cb2b179d2f6170b054fc",
+      "entry_trace_sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd",
       "binding_calls": {
         "ja_defaults": 6,
-        "from_status": 19,
+        "from_status": 31,
         "ja_retires": 1,
-        "ja_render": 4,
-        "ja_kind": 1,
+        "ja_render": 6,
+        "ja_kind": 2,
+        "base_validate": 9,
         "ja_access": 1,
         "ja_global_access": 1,
         "ja_node_count": 3,
@@ -599,176 +761,231 @@
         "default": {
           "symbol": "ja_defaults",
           "remaining": 0,
-          "sha256": "a203afd477cc57fd68e92bfe3bafbe17aee948aaec327c4bd545a14eb7324c4d"
+          "sha256": "fa3d51f012e53c1731f4507853f02897bea2f4c770075752f804e1db303ade6f"
         },
         "retires_vm": {
           "symbol": "ja_retires",
           "remaining": 0,
-          "sha256": "870cc630dce49d5eae18a5884ea5d67f5d48d923d322029129c1cf14e6943faf"
+          "sha256": "0bc27e22baf8fa68d9bdeb29c00ca9aa8033a44075bc3048d0c21b701c31f0a8"
         },
         "prefix": {
           "symbol": "ja_render",
-          "remaining": 3,
-          "sha256": "472e10e378f5842e3c3c060f8e00350bc70a377b0ae256c2ed2241e2480cb08b"
+          "remaining": 5,
+          "sha256": "92b0cd5e0ed46a8b6623bd053193da92d62629c892793f14cdfb25ae9bd9250d"
         },
         "fmt": {
           "symbol": "ja_render",
-          "remaining": 3,
-          "sha256": "c676b7848dd7e6ca8f6e2c6961bb0a8b631181386b231e23cbaca2b1fc1b55d9"
+          "remaining": 4,
+          "sha256": "ec0e6b3315c40d0f6710eda90c06ab273e9b800d09c08640bbc87b9784191638"
         },
         "to_call_failure": {
           "symbol": "ja_kind",
           "remaining": 0,
-          "sha256": "b1d323a521d29a489c0407cb9a66625cec80745011bbade3837d7f1a1cd77b3e"
+          "sha256": "2e3e357a873723a59e024919921aba36a8caa92b78e9dc6812611aade10a6cdb"
         },
         "access": {
           "symbol": "ja_access",
           "remaining": 0,
-          "sha256": "792aea0366deff220facff80bfbcb0735b11db838c1c10d456923047c58c8008"
+          "sha256": "0812e6cb806baeb691c58aa4b5b9a19262c459cfc504669f6dcae341efb6f9ad"
         },
         "global_access": {
           "symbol": "ja_global_access",
           "remaining": 0,
-          "sha256": "ca0e07f8e51dfc5286b0b2a817882e86718626417850c1b371d34f4742531b1a"
+          "sha256": "a8e2559a201cb3819ce6acae727b7d705d63671bc88fde9af5749d748287185d"
         },
         "decode_arg_list": {
           "symbol": "ja_plan_columns",
           "remaining": 0,
-          "sha256": "d08b0c0c2c4b0a829147543954c9298f938ad11d6d8e771bfb8c98617a8649a9"
+          "sha256": "4e563b13e45842020b0074a7c5e7c8dfa4faebe75f60e986642ef88ca91f521d"
         },
         "new": {
           "symbol": "configure",
           "remaining": 0,
-          "sha256": "147cbe789a2436c54685dc684789bd2d94820ef13385aa04e2a486a8500795c9"
+          "sha256": "98a0b7af8ecdd6345e6c8828429bd5f91985379c096373e9ccbbe1a44868dd89"
         },
         "answer": {
           "symbol": "step",
           "remaining": 0,
-          "sha256": "5670717ceb3ff6d0fd12f6759ca6ea1ba72f17d9fb393343d6e150dc5431e1a3"
+          "sha256": "ec66b971f0771fb4614090cce6ffa5951ac71c59134857456ce80fa3cd4552b1"
         },
         "records": {
           "symbol": "records",
           "remaining": 0,
-          "sha256": "775a08029169ee437d506f921880886509aa324d242cf7757a9ee0090e4527bf"
+          "sha256": "f9113cf387f625e9add6e6446bccfd93dc176cfd3cf081d62f83372c653da3d3"
         },
         "replacements": {
           "symbol": "replacements",
           "remaining": 0,
-          "sha256": "bdc490b1b773e63874e5b266e2abb6f69dedabf862ade3d314878a78b0ba348b"
+          "sha256": "e4fd6bde2f24fcf30fd6a687263db2910a3374f40a8a562fbe0a6d4176296d33"
         },
         "live_vm_count": {
           "symbol": "live",
           "remaining": 0,
-          "sha256": "9100fea0df770224e6aedaaef65f810daf7bbde6fb724b36f19fac4c5659e28e"
+          "sha256": "a8a43363b75a1985e90784782897bfae01a2c91adbabeee49c0cc8f012bf1d1e"
         }
       },
       "changed_results": {
         "default": {
           "symbol": "ja_defaults",
-          "sha256": "e87f8c653bb03e3b665fc5d402a4a99c89907fc264274e9e549c8c9ac0511121"
+          "sha256": "9283cfebd38a38b82bafe7cb280ed9dfc5ca65590b13391c0be906df0c019772"
         },
         "retires_vm": {
           "symbol": "ja_retires",
-          "sha256": "870cc630dce49d5eae18a5884ea5d67f5d48d923d322029129c1cf14e6943faf"
+          "sha256": "0bc27e22baf8fa68d9bdeb29c00ca9aa8033a44075bc3048d0c21b701c31f0a8"
         },
         "prefix": {
           "symbol": "ja_render",
-          "sha256": "3babb15af6c54bee672c0220d56904bec4ec6241ea3bd3dcb39b3f972f8433f1"
+          "sha256": "12ae113dbf5f655abf2c87bf9ae37aef318bdfc9c2dc0fe3a7b2b892953642da"
         },
         "fmt": {
           "symbol": "ja_render",
-          "sha256": "d53d2ae97a9c3669a3f5b84fc2d475eedd58e251458fe22c704fb541cf68c39b"
+          "sha256": "a05cd6576dbd4ad2d632be801deaae7f9e57b6c6d01d3dd1fd1d62b1cd09630f"
         },
         "message": {
           "symbol": "ja_render",
-          "sha256": "946fcfa1303308441aee001671fa63effab7075d8357bb65c08ad3f35023946f"
+          "sha256": "c90beaea4bd5c49a37c2e1d57f2aa901d35028389f2d4d1e8379bca79e78fa06"
         },
         "refusal": {
           "symbol": "ja_render",
-          "sha256": "eeeaa939d2fbeb452a571d6eaa564ad9c38598a384cb40fd11050c6dcc64dd4d"
+          "sha256": "b1d8fdf737170a8b2e5b886106b3a258d9e10be52b7f8c545779676899936232"
         },
         "invalid_length": {
           "symbol": "ja_render",
-          "sha256": "65ceae419424987a2b3359eb49e65b84b69ef13febc2d50cbafd3a966a49d7b0"
+          "sha256": "a0f37ba6e0ab707d264393a36c5246f1bfacf5c1669216c5291a5989e7c9dc47"
         },
         "to_call_failure": {
           "symbol": "ja_kind",
-          "sha256": "98fc0ff90648770551eb86c825e416d5ecf9944040d568971e4ac8034cc13623"
+          "sha256": "c5712e98877f947fcf558072065e23fe026c61f5511320247a2e14f54a60e727"
         },
         "access": {
           "symbol": "ja_access",
-          "sha256": "792aea0366deff220facff80bfbcb0735b11db838c1c10d456923047c58c8008"
+          "sha256": "0812e6cb806baeb691c58aa4b5b9a19262c459cfc504669f6dcae341efb6f9ad"
         },
         "global_access": {
           "symbol": "ja_global_access",
-          "sha256": "ca0e07f8e51dfc5286b0b2a817882e86718626417850c1b371d34f4742531b1a"
+          "sha256": "a8e2559a201cb3819ce6acae727b7d705d63671bc88fde9af5749d748287185d"
         },
         "node_count": {
           "symbol": "ja_node_count",
-          "sha256": "e64c110335397e115e63e2bff5f834d4176308b2e842f23f0789ea9150d2ac8d"
+          "sha256": "8162416f4866978c8548b0002689fff94b056796e4ffeba7467227fdae6326db"
         },
         "decode_arg_list": {
           "symbol": "ja_plan_columns",
-          "sha256": "d6b0d0844ce8ecf05c8b67eb1165d09953e15195a9507b10b1de122214024e9b"
+          "sha256": "fc1642f234fe6ddb09ab6374720339c3a6585168808bdc71a336f554e0a5694c"
         },
         "invalid_tag": {
           "symbol": "ja_plan_columns",
-          "sha256": "e64c110335397e115e63e2bff5f834d4176308b2e842f23f0789ea9150d2ac8d"
+          "sha256": "8162416f4866978c8548b0002689fff94b056796e4ffeba7467227fdae6326db"
         },
         "invalid_span": {
           "symbol": "ja_plan_columns",
-          "sha256": "e64c110335397e115e63e2bff5f834d4176308b2e842f23f0789ea9150d2ac8d"
+          "sha256": "8162416f4866978c8548b0002689fff94b056796e4ffeba7467227fdae6326db"
         },
         "missing_child": {
           "symbol": "ja_plan_columns",
-          "sha256": "e64c110335397e115e63e2bff5f834d4176308b2e842f23f0789ea9150d2ac8d"
+          "sha256": "8162416f4866978c8548b0002689fff94b056796e4ffeba7467227fdae6326db"
         },
         "invalid_count": {
           "symbol": "ja_plan_columns",
-          "sha256": "e64c110335397e115e63e2bff5f834d4176308b2e842f23f0789ea9150d2ac8d"
+          "sha256": "8162416f4866978c8548b0002689fff94b056796e4ffeba7467227fdae6326db"
         },
         "new": {
           "symbol": "config",
-          "sha256": "2cf849069acf8f0b457587aae159610a5bfc9059a7df227785eee2aa893eac55"
+          "sha256": "d2e128b90ed3431f4ba490eca1c13ea66752003a036eed986bb2a0d5b1a5e6aa"
         },
         "answer": {
           "symbol": "read",
-          "sha256": "5803f3ae972313a5e3f57a028204b3ab29aee1d0637a44d9f5382221ce1e048e"
+          "sha256": "bf9fa5ed35cf001da2737ac73d8d85cacf2b9d22bb7f7d9a83a2be021574c4b2"
         },
         "invalid_fault": {
           "symbol": "read",
-          "sha256": "adc92de3b0e348216422e2a5976cd868703002b5f5063b6903eab441d37c5f3e"
+          "sha256": "09824f68eb831f74e9950793a3da82b7aca1e194470c320bb503688e7c71bc61"
         },
         "invalid_record": {
           "symbol": "read",
-          "sha256": "adc92de3b0e348216422e2a5976cd868703002b5f5063b6903eab441d37c5f3e"
+          "sha256": "09824f68eb831f74e9950793a3da82b7aca1e194470c320bb503688e7c71bc61"
         },
         "invalid_action": {
           "symbol": "step",
-          "sha256": "adc92de3b0e348216422e2a5976cd868703002b5f5063b6903eab441d37c5f3e"
+          "sha256": "09824f68eb831f74e9950793a3da82b7aca1e194470c320bb503688e7c71bc61"
         },
         "records": {
           "symbol": "records",
-          "sha256": "775a08029169ee437d506f921880886509aa324d242cf7757a9ee0090e4527bf"
+          "sha256": "f9113cf387f625e9add6e6446bccfd93dc176cfd3cf081d62f83372c653da3d3"
         },
         "replacements": {
           "symbol": "replacements",
-          "sha256": "cd3c62b48f3a890e0d5cba7c5d09a9f33135618a37ee0b82d804ccae07714dfc"
+          "sha256": "aa083a05801a48245a69cb70a609ff8bff48bd5083df91fd28f0e5ad94925d88"
         },
         "live_vm_count": {
           "symbol": "live",
-          "sha256": "ef6620b43475c482df18bfac54aee5e997107dff18b2007993316538871f6226"
+          "sha256": "f6348e7f4a8f34dd79f618d510631e42db597f7a6aeef5811c93ab505c17f817"
+        }
+      },
+      "stock_substitutions": {
+        "access": {
+          "symbol": "ja_access",
+          "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
+        },
+        "answer": {
+          "symbol": "read",
+          "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
+        },
+        "default": {
+          "symbol": "ja_defaults",
+          "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
+        },
+        "new": {
+          "symbol": "config",
+          "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
+        },
+        "records": {
+          "symbol": "records",
+          "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "sha256": "6d72ab6b95efc213aaacfdb6dc7f7af6421cef7d15a1e87177ae36faed9448cd"
         }
       }
     },
     {
-      "entry_trace_sha256": "508ae575e4539e71440dd4743be91378c989a88a7f52fb30c7c3df4e2bd49b53",
+      "entry_trace_sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc",
       "binding_calls": {
         "ja_defaults": 6,
-        "from_status": 19,
+        "from_status": 31,
         "ja_retires": 1,
-        "ja_render": 4,
-        "ja_kind": 1,
+        "ja_render": 6,
+        "ja_kind": 2,
+        "base_validate": 9,
         "ja_access": 1,
         "ja_global_access": 1,
         "ja_node_count": 3,
@@ -794,176 +1011,231 @@
         "default": {
           "symbol": "ja_defaults",
           "remaining": 0,
-          "sha256": "9a878e4b17654c601f5e3de1d511eaf10b93de7b3bf6ecb2d2c5226c27d340eb"
+          "sha256": "85377de19e70e952ea52d9d4aad5fda900d0ccd254505ff00fc6e049f5a913cb"
         },
         "retires_vm": {
           "symbol": "ja_retires",
           "remaining": 0,
-          "sha256": "87c66e20f80199821d511076d3cf2ca17c84da0f05fcbc13d2339f908e843993"
+          "sha256": "e3a61c3720d48f50480eddbf6e30638c92d02d84e62aabd1b495f7e6fc651c53"
         },
         "prefix": {
           "symbol": "ja_render",
-          "remaining": 3,
-          "sha256": "9cbaf211d315a7dbfdf6655212aa5da426b5bc46068213508c50c730307bc718"
+          "remaining": 5,
+          "sha256": "40475af453b66afbe2038bbf37d2bf015f53a468ee37c02bb4a8563c7a7f978b"
         },
         "fmt": {
           "symbol": "ja_render",
-          "remaining": 3,
-          "sha256": "9088d21e1c1fc024b7d66074f27841cfc3957a6214242278ffa5d1b0ac079705"
+          "remaining": 4,
+          "sha256": "a8a140fa9bbeab742e0cd7842ad441f22006c8ae69372252cf136e217f42e5c1"
         },
         "to_call_failure": {
           "symbol": "ja_kind",
           "remaining": 0,
-          "sha256": "6bd9fc002dc15fe3b525b519a74f67c7b6243d7e1baafe82ecc5d9b2a4ce69c2"
+          "sha256": "d881f957d0544904b8cd953aaed2be09bfa082ac666fad08a82eccaea483bd64"
         },
         "access": {
           "symbol": "ja_access",
           "remaining": 0,
-          "sha256": "49691051acafb393f22b9146b4de366c7c6872e8fa5eb70391a557fe5b780d66"
+          "sha256": "61e7a9799342b518824a11a9ab349097df1e8fc82f1fbf60c9962c4751d4906f"
         },
         "global_access": {
           "symbol": "ja_global_access",
           "remaining": 0,
-          "sha256": "e515d35195bb19e336b1164d8281649e0e62504d7de7faf9ae13374189ac01df"
+          "sha256": "4b3cea33ddb82e3a4c34adcef60a493cfb2b262723ab0f83fdd2d95fc705f601"
         },
         "decode_arg_list": {
           "symbol": "ja_plan_columns",
           "remaining": 0,
-          "sha256": "938503c56f07629b0dc8135811a25e6a351860f5eaf50c2fdc18218f2f9591f7"
+          "sha256": "22952cff9e565af10f6bfd5b05a0335d79d000ffce742fbddc3fd4e8ef8a6b9b"
         },
         "new": {
           "symbol": "configure",
           "remaining": 0,
-          "sha256": "cd78d3f658743e1e52bf3b26ae6ffe5d0d58e6c5b60a60d9540b4bba631e85b4"
+          "sha256": "138eed9dfca2585771b5546851d16894782d194c729e0b53cec417c2cddcaeb6"
         },
         "answer": {
           "symbol": "step",
           "remaining": 0,
-          "sha256": "789401f85889f1024f264bc73be404bfa984c3ed7287188bf48ae2923661efa5"
+          "sha256": "a7d5c40259250a2fa118988f92a6f414257bd2748bed0ca06ed127c7dcfbca0b"
         },
         "records": {
           "symbol": "records",
           "remaining": 0,
-          "sha256": "9d8be35969e8e98b3d7c5440c29b8674b901df50bf47f005a77a529584c71c44"
+          "sha256": "b27f36dd8fe70c7139eb0658e8a84ec63369d38df0909faec2b5f7070b79dfee"
         },
         "replacements": {
           "symbol": "replacements",
           "remaining": 0,
-          "sha256": "77d52e911cee555e99d33bd803207e0d0e737c19960f61c7d9f9a292d11f3ef1"
+          "sha256": "f11cb12bd351f117cd856275c088c550b963d73938270ed454bd107cc024d554"
         },
         "live_vm_count": {
           "symbol": "live",
           "remaining": 0,
-          "sha256": "16d2037887371a8248a7cd1f900f0c2fa019b37d22364df7fceaad77d26dcac3"
+          "sha256": "032d0dde7e251c4bbb8a7dbdde1f5f44581646a98eb2ad0aed7bd4d2326284cd"
         }
       },
       "changed_results": {
         "default": {
           "symbol": "ja_defaults",
-          "sha256": "0541f789d93181333ed883742def6d6dbeedb867b406a1edede75aa40e90916b"
+          "sha256": "077233b04b46db27e3794a8f4a774aded8a3d9df6060a76f2d87aa68bf047db7"
         },
         "retires_vm": {
           "symbol": "ja_retires",
-          "sha256": "87c66e20f80199821d511076d3cf2ca17c84da0f05fcbc13d2339f908e843993"
+          "sha256": "e3a61c3720d48f50480eddbf6e30638c92d02d84e62aabd1b495f7e6fc651c53"
         },
         "prefix": {
           "symbol": "ja_render",
-          "sha256": "435349fe8e80cf4815dd70d6e4afd4a17d740cd070f77c4b05171bf69b9d9e8f"
+          "sha256": "67f578d9ce418a6b33f13c73bad3c5442dd42e1ab046da6006bd3ab6d461411e"
         },
         "fmt": {
           "symbol": "ja_render",
-          "sha256": "1a99e8933412efb50b6494c80c2c4c6c3b7e632dcbf1e7e9fbae05123d170496"
+          "sha256": "19f337af65aca197ed2e4853cb75b40e6255be932e37ac51d693dcb26e65f625"
         },
         "message": {
           "symbol": "ja_render",
-          "sha256": "8e659e2c5c1f346272573eaf93fccd7356895ab3813ce178621fab5eec8da311"
+          "sha256": "4336de0709dcef2d9031fe2182afe91307ecd35ec20157763e3c2f869e73feb6"
         },
         "refusal": {
           "symbol": "ja_render",
-          "sha256": "c1be132f2a4bcbaa1ea158d927d0c8c93dd73e0144f422d24594e37aa0d6389a"
+          "sha256": "ebb9c34958fcf1e460f354bf560b50c1409d71c170d952503a3dd4a15b71b2d1"
         },
         "invalid_length": {
           "symbol": "ja_render",
-          "sha256": "1dc04c122dd3e4c912a8c4cbcb7f30790258a2a3eea6e54dfe3473c72fc8a21a"
+          "sha256": "69f091a0b8993cf6fd351368725299b6464a2f213bee0c3f6f5ea62d6371bb11"
         },
         "to_call_failure": {
           "symbol": "ja_kind",
-          "sha256": "e8cb5ef7f601e2278c1ab6e5fe8d1d20bc5f72db3430f1e737b86d2af0ea853e"
+          "sha256": "9ec6ecaee73fd359170b59b1be78f01963dd7e71a22934332a3aaf9538b45ccc"
         },
         "access": {
           "symbol": "ja_access",
-          "sha256": "49691051acafb393f22b9146b4de366c7c6872e8fa5eb70391a557fe5b780d66"
+          "sha256": "61e7a9799342b518824a11a9ab349097df1e8fc82f1fbf60c9962c4751d4906f"
         },
         "global_access": {
           "symbol": "ja_global_access",
-          "sha256": "e515d35195bb19e336b1164d8281649e0e62504d7de7faf9ae13374189ac01df"
+          "sha256": "4b3cea33ddb82e3a4c34adcef60a493cfb2b262723ab0f83fdd2d95fc705f601"
         },
         "node_count": {
           "symbol": "ja_node_count",
-          "sha256": "1f9bc7eb123e7db017f20a6019c7325f013f7594c1309883795ecc11c469b58a"
+          "sha256": "7b7dc6b5c88ba0be74e775d6d620739af58b6931e0da825660ffb2dc18c9e496"
         },
         "decode_arg_list": {
           "symbol": "ja_plan_columns",
-          "sha256": "65f481c963b397440b9a6b3b826c6dd4a8d9f2ce56887aab6f0aef3ca5885b15"
+          "sha256": "77cf340e2cb06a16d260e768ddb1004f332bdf7b0d8889f8537789875fb8af62"
         },
         "invalid_tag": {
           "symbol": "ja_plan_columns",
-          "sha256": "1f9bc7eb123e7db017f20a6019c7325f013f7594c1309883795ecc11c469b58a"
+          "sha256": "7b7dc6b5c88ba0be74e775d6d620739af58b6931e0da825660ffb2dc18c9e496"
         },
         "invalid_span": {
           "symbol": "ja_plan_columns",
-          "sha256": "1f9bc7eb123e7db017f20a6019c7325f013f7594c1309883795ecc11c469b58a"
+          "sha256": "7b7dc6b5c88ba0be74e775d6d620739af58b6931e0da825660ffb2dc18c9e496"
         },
         "missing_child": {
           "symbol": "ja_plan_columns",
-          "sha256": "1f9bc7eb123e7db017f20a6019c7325f013f7594c1309883795ecc11c469b58a"
+          "sha256": "7b7dc6b5c88ba0be74e775d6d620739af58b6931e0da825660ffb2dc18c9e496"
         },
         "invalid_count": {
           "symbol": "ja_plan_columns",
-          "sha256": "1f9bc7eb123e7db017f20a6019c7325f013f7594c1309883795ecc11c469b58a"
+          "sha256": "7b7dc6b5c88ba0be74e775d6d620739af58b6931e0da825660ffb2dc18c9e496"
         },
         "new": {
           "symbol": "config",
-          "sha256": "43826faa882fddc9c77e0e0051f2a528f01264602d9da3df1b4f3b08f0f3c0fe"
+          "sha256": "5108bce80132cf697f1d946892b4ac5ebfaa1873f91cfb07a882344e620f933b"
         },
         "answer": {
           "symbol": "read",
-          "sha256": "d466afd8408a64710e3635a3b779683ffcfe1651319290b11aa878e22a44836b"
+          "sha256": "cf7fb407720f4f7d40bb31b429a62cf7a63a04b3648b7d234452c7280304b5b6"
         },
         "invalid_fault": {
           "symbol": "read",
-          "sha256": "893cb2db73158b5adefdbfd57fc1ba2caf4bdca6ab64aa775d36cd8ab1ffa3d7"
+          "sha256": "f702985956b6fb5c5b80a6c1f69e1c7f5c2495e621e74b29aa2e851a9fbb9f4c"
         },
         "invalid_record": {
           "symbol": "read",
-          "sha256": "893cb2db73158b5adefdbfd57fc1ba2caf4bdca6ab64aa775d36cd8ab1ffa3d7"
+          "sha256": "f702985956b6fb5c5b80a6c1f69e1c7f5c2495e621e74b29aa2e851a9fbb9f4c"
         },
         "invalid_action": {
           "symbol": "step",
-          "sha256": "893cb2db73158b5adefdbfd57fc1ba2caf4bdca6ab64aa775d36cd8ab1ffa3d7"
+          "sha256": "f702985956b6fb5c5b80a6c1f69e1c7f5c2495e621e74b29aa2e851a9fbb9f4c"
         },
         "records": {
           "symbol": "records",
-          "sha256": "9d8be35969e8e98b3d7c5440c29b8674b901df50bf47f005a77a529584c71c44"
+          "sha256": "b27f36dd8fe70c7139eb0658e8a84ec63369d38df0909faec2b5f7070b79dfee"
         },
         "replacements": {
           "symbol": "replacements",
-          "sha256": "b2789427f637ac68eb487ee20b4e33dacb8f219ed5189e51c85cf8532dd76880"
+          "sha256": "ec2dc18e2e955c1e8a33849de615b1c8b9607cc6522998279f1d850001991726"
         },
         "live_vm_count": {
           "symbol": "live",
-          "sha256": "a93ecc03986bfd88941c2d813cc749178a872db6b14edc2607943b404a660fa8"
+          "sha256": "2b2b433c14d0fbdfbe13c3f26787f6aaad5ae41e91f6b1d7a14d9ca588fef967"
+        }
+      },
+      "stock_substitutions": {
+        "access": {
+          "symbol": "ja_access",
+          "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
+        },
+        "answer": {
+          "symbol": "read",
+          "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
+        },
+        "default": {
+          "symbol": "ja_defaults",
+          "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
+        },
+        "new": {
+          "symbol": "config",
+          "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
+        },
+        "records": {
+          "symbol": "records",
+          "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "sha256": "8c39f5d942266a604156993379a2436fad1e9df621e84e53ed1fbd8884c187dc"
         }
       }
     },
     {
-      "entry_trace_sha256": "1928f54e5faa792c41455705320a4a72cb030dd53249e421f3a1bb89947177a6",
+      "entry_trace_sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6",
       "binding_calls": {
         "ja_defaults": 6,
-        "from_status": 19,
+        "from_status": 31,
         "ja_retires": 1,
-        "ja_render": 4,
-        "ja_kind": 1,
+        "ja_render": 6,
+        "ja_kind": 2,
+        "base_validate": 9,
         "ja_access": 1,
         "ja_global_access": 1,
         "ja_node_count": 3,
@@ -989,176 +1261,231 @@
         "default": {
           "symbol": "ja_defaults",
           "remaining": 0,
-          "sha256": "ea11beb67257d469cccf023efe64de4706eead5540bdafe313bf9670a7284ebc"
+          "sha256": "863ea0b4fe3bcf60b3b15f9e57c4dbb50dc981da539165f91af2253f76ff4879"
         },
         "retires_vm": {
           "symbol": "ja_retires",
           "remaining": 0,
-          "sha256": "52a5fb7f8acd0deb521b039b79346394cdc4ff5a1fc2837e39521e6fccf98227"
+          "sha256": "5bd0af2d698c02e585a5aa87cd219e416e878fda81cfeb39221ab5798bad2c38"
         },
         "prefix": {
           "symbol": "ja_render",
-          "remaining": 3,
-          "sha256": "8bb95b9b46171bc8ad9f9850cec95fbb9a6bd1a1d6d89213cad011983746d5ec"
+          "remaining": 5,
+          "sha256": "808fd34d397cc2b6f9827989b7d49a9dde6322b1416c7923db7b2501961fee82"
         },
         "fmt": {
           "symbol": "ja_render",
-          "remaining": 3,
-          "sha256": "bc7960f2355d43a38138185ecf8d1daa3f20f704160a53dbba2a4ab761ae84db"
+          "remaining": 4,
+          "sha256": "5fbf2ea95ffd4fb44179da57f89357d3471745b4cc5e0fe5086c9e9976fe75f8"
         },
         "to_call_failure": {
           "symbol": "ja_kind",
           "remaining": 0,
-          "sha256": "7c9ebedb1db2e8c352b0e7809d52e48626b85818758fafc88009f67524a3cb5a"
+          "sha256": "a7e32d858146350c719dc5ee0ed744f139e4cdd7919edc404b3891eed3fc9870"
         },
         "access": {
           "symbol": "ja_access",
           "remaining": 0,
-          "sha256": "3f0a58425255482004738349554f994824441e28e9f547a5b90265c7d5c071b3"
+          "sha256": "c86a44bbeded2bce12bb9f941109519185b073c46ce837913960dedf6adcf6ac"
         },
         "global_access": {
           "symbol": "ja_global_access",
           "remaining": 0,
-          "sha256": "a561178668a0d56c227df1ec7711e094c1d9f7366b714b60df7aed4097db83fb"
+          "sha256": "c841228c2a6f82677acf3e191f1a01385a359dfe409ad740d2bd75a83539f2c8"
         },
         "decode_arg_list": {
           "symbol": "ja_plan_columns",
           "remaining": 0,
-          "sha256": "a2c51d2d3e43bfe1d3dfe146b12020871db5987579a779b5c6b2c958ff25a321"
+          "sha256": "6e80687a3405593897b94379bd7abd7a4537c1d0f7ecb95c11d2b507edc5381e"
         },
         "new": {
           "symbol": "configure",
           "remaining": 0,
-          "sha256": "b9c586f013b0230412b107ca73b13e804ebb22de1d3f316ec0b496a7c8e14080"
+          "sha256": "256d8785fcdc83e72ed2d68c8e23316da03eebd67c6155f7ce2995ce0c2fc326"
         },
         "answer": {
           "symbol": "step",
           "remaining": 0,
-          "sha256": "c81f54e34b7430d508e318b5e3111b94e834282c392b9cac59a78c4629b2f60c"
+          "sha256": "499ac28bddab56f16b06dc581418bf574b31244845adf6ce3f18b1faead16c5f"
         },
         "records": {
           "symbol": "records",
           "remaining": 0,
-          "sha256": "38375479d3c9ba4b4eef89c0664a28fed3f586e41499a4fc62a2d93335ff7777"
+          "sha256": "39dad57d9b4d509c935185708bcd9f462e34f472bbcdfb3e05023709925a6e69"
         },
         "replacements": {
           "symbol": "replacements",
           "remaining": 0,
-          "sha256": "5437f6c0541ae7d126740eb58c8376c317362b77aa46b006bb9687f09da6a892"
+          "sha256": "e2be91e4444eff09475c2d44f3ff77c955f48f6003aa40df0d6f3e6c8ca35b51"
         },
         "live_vm_count": {
           "symbol": "live",
           "remaining": 0,
-          "sha256": "5e943c63189f9a480d61ff0c9a466b1f0a6ec84562336632b2cd1e6707162b3e"
+          "sha256": "11170f2bf7db8898e8b807ac0c776dca8171a0d1f3328f6dbb58f6367b05642b"
         }
       },
       "changed_results": {
         "default": {
           "symbol": "ja_defaults",
-          "sha256": "15d54fd99bdda390b65578a19459400cc947d8dcf6525f63ab24e7f355c7e930"
+          "sha256": "90e8c7f68c04ceaea6a5189a83d5d7bea20cf0313d48046e390b5799b1b44f7e"
         },
         "retires_vm": {
           "symbol": "ja_retires",
-          "sha256": "52a5fb7f8acd0deb521b039b79346394cdc4ff5a1fc2837e39521e6fccf98227"
+          "sha256": "5bd0af2d698c02e585a5aa87cd219e416e878fda81cfeb39221ab5798bad2c38"
         },
         "prefix": {
           "symbol": "ja_render",
-          "sha256": "3698eba8344a413cadbc6790a90f3408d15aa0933497ff8dee8bdfc52bdf1720"
+          "sha256": "a2c803fccfaefaae30edc48310b34130b5f638f59a52792948022d3c5fb76e41"
         },
         "fmt": {
           "symbol": "ja_render",
-          "sha256": "5b21bbdf32400f2efa95ac34581285fe2996510d0e78c694402252a649a90b2f"
+          "sha256": "02b169f8b857f71067e1194fc773d8eccee788d6a57a27c86e5c862635ad9746"
         },
         "message": {
           "symbol": "ja_render",
-          "sha256": "67c72ad4dd6d66c2563c611178eee6d97e8fe43e0abe924d5e1132ae41fdcd2e"
+          "sha256": "b16c20eaa7dbe39b8fdddf4c27af0396655788c6544f1c626724ff9d4ff952ac"
         },
         "refusal": {
           "symbol": "ja_render",
-          "sha256": "ab19519d8b5fdd26f17b6fa62bf41bd16469c58bb60e89fadf4ab7788e0fef6c"
+          "sha256": "c4e5a87766da49c0c8193e052922345071f112aa4bee0763b30a4da6a178569c"
         },
         "invalid_length": {
           "symbol": "ja_render",
-          "sha256": "3a63014afd1737e8b4a8dd9104540a92dd2805b35138ac7b29525672bce3cf58"
+          "sha256": "c2afe4a3d352a4b894da4044184924de12f576c3976c602e4907e799ed891847"
         },
         "to_call_failure": {
           "symbol": "ja_kind",
-          "sha256": "465cfecde5e35ecd128e8c9c003fd1117a5ad2c84087298235bc98943a89713e"
+          "sha256": "eb16f6f22e8c734b05df54ee7f55644437f66dffa4817cb80147d516a49453ee"
         },
         "access": {
           "symbol": "ja_access",
-          "sha256": "3f0a58425255482004738349554f994824441e28e9f547a5b90265c7d5c071b3"
+          "sha256": "c86a44bbeded2bce12bb9f941109519185b073c46ce837913960dedf6adcf6ac"
         },
         "global_access": {
           "symbol": "ja_global_access",
-          "sha256": "a561178668a0d56c227df1ec7711e094c1d9f7366b714b60df7aed4097db83fb"
+          "sha256": "c841228c2a6f82677acf3e191f1a01385a359dfe409ad740d2bd75a83539f2c8"
         },
         "node_count": {
           "symbol": "ja_node_count",
-          "sha256": "492293256dea11104b55dd196392e4f99869fc216948906c57424d6bfc005179"
+          "sha256": "675ef2ac0c8746552a50530e791e95e3fe3558de4bda4896ee432055f210f912"
         },
         "decode_arg_list": {
           "symbol": "ja_plan_columns",
-          "sha256": "5abdda30928924c1441fecac22807441acac5c182ef40cd116a0dcf8830c02de"
+          "sha256": "4eca07e08381d4bd81dfa33216df24879d44ccefc4ffff3ba988e4448358d655"
         },
         "invalid_tag": {
           "symbol": "ja_plan_columns",
-          "sha256": "492293256dea11104b55dd196392e4f99869fc216948906c57424d6bfc005179"
+          "sha256": "675ef2ac0c8746552a50530e791e95e3fe3558de4bda4896ee432055f210f912"
         },
         "invalid_span": {
           "symbol": "ja_plan_columns",
-          "sha256": "492293256dea11104b55dd196392e4f99869fc216948906c57424d6bfc005179"
+          "sha256": "675ef2ac0c8746552a50530e791e95e3fe3558de4bda4896ee432055f210f912"
         },
         "missing_child": {
           "symbol": "ja_plan_columns",
-          "sha256": "492293256dea11104b55dd196392e4f99869fc216948906c57424d6bfc005179"
+          "sha256": "675ef2ac0c8746552a50530e791e95e3fe3558de4bda4896ee432055f210f912"
         },
         "invalid_count": {
           "symbol": "ja_plan_columns",
-          "sha256": "492293256dea11104b55dd196392e4f99869fc216948906c57424d6bfc005179"
+          "sha256": "675ef2ac0c8746552a50530e791e95e3fe3558de4bda4896ee432055f210f912"
         },
         "new": {
           "symbol": "config",
-          "sha256": "97f7a468ef199ea275505bdaec57bc993fc903b4646ef1e6a32b2509963edbf8"
+          "sha256": "afa58ef04b7e31f319f40415432c426f90f187012793d2214047cb1ef9dec87c"
         },
         "answer": {
           "symbol": "read",
-          "sha256": "a4f463751c26b821b8b62f8b1aabf351639b2b85f29f5838802b9f4fad635dc1"
+          "sha256": "36f44b90f869e320f59b0747488ab0326584add86863f370996a0aed2db36613"
         },
         "invalid_fault": {
           "symbol": "read",
-          "sha256": "6094f3e944810acf41197eeb8c36d69010cef813c60c5eec49b51f53d1207d06"
+          "sha256": "6d867f75c8b8cbf9bfcb492187ce1bd8dfe713db0c070b97355e57017806eb5f"
         },
         "invalid_record": {
           "symbol": "read",
-          "sha256": "6094f3e944810acf41197eeb8c36d69010cef813c60c5eec49b51f53d1207d06"
+          "sha256": "6d867f75c8b8cbf9bfcb492187ce1bd8dfe713db0c070b97355e57017806eb5f"
         },
         "invalid_action": {
           "symbol": "step",
-          "sha256": "6094f3e944810acf41197eeb8c36d69010cef813c60c5eec49b51f53d1207d06"
+          "sha256": "6d867f75c8b8cbf9bfcb492187ce1bd8dfe713db0c070b97355e57017806eb5f"
         },
         "records": {
           "symbol": "records",
-          "sha256": "38375479d3c9ba4b4eef89c0664a28fed3f586e41499a4fc62a2d93335ff7777"
+          "sha256": "39dad57d9b4d509c935185708bcd9f462e34f472bbcdfb3e05023709925a6e69"
         },
         "replacements": {
           "symbol": "replacements",
-          "sha256": "65a1a4309ee2622c64a040c1b6f5d0172f7ea85e94c9bac16f6a0b67deba8b7b"
+          "sha256": "be93ad683e5bf91196c98050764d7dc87736093f752384b5455a87d1f34b57d1"
         },
         "live_vm_count": {
           "symbol": "live",
-          "sha256": "c62a7b6115ccd0cb3a36a2e2ade143870b732d81f86b553297d2b94211e68e35"
+          "sha256": "bf152c53f0bc2dec2430e875649aaf1661118c726aed0dc5b96a49db60dca7c6"
+        }
+      },
+      "stock_substitutions": {
+        "access": {
+          "symbol": "ja_access",
+          "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
+        },
+        "answer": {
+          "symbol": "read",
+          "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
+        },
+        "default": {
+          "symbol": "ja_defaults",
+          "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
+        },
+        "new": {
+          "symbol": "config",
+          "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
+        },
+        "records": {
+          "symbol": "records",
+          "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "sha256": "b6686ccf8cf5e87d7b564f57e5c5754a88d71531a646ff3e0d429c034c4ccad6"
         }
       }
     },
     {
-      "entry_trace_sha256": "434b6e71a5a62ac1133ce3d11d5c4ece913f4289795d7f264eb0c9da12b43be2",
+      "entry_trace_sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d",
       "binding_calls": {
         "ja_defaults": 6,
-        "from_status": 19,
+        "from_status": 31,
         "ja_retires": 1,
-        "ja_render": 4,
-        "ja_kind": 1,
+        "ja_render": 6,
+        "ja_kind": 2,
+        "base_validate": 9,
         "ja_access": 1,
         "ja_global_access": 1,
         "ja_node_count": 3,
@@ -1184,176 +1511,231 @@
         "default": {
           "symbol": "ja_defaults",
           "remaining": 0,
-          "sha256": "df7b7dfba88bbf70665bffbd02dcb2b410c1d3f4a7758449d81697a98961ff49"
+          "sha256": "b6e85572bf76ccc7eab107708414fb2a9ef66266094bd41ce9fa192c2f8dc4a5"
         },
         "retires_vm": {
           "symbol": "ja_retires",
           "remaining": 0,
-          "sha256": "9543e7eba0be283e7014960c92d48eadd0e8cfb5047b2b3abc2bdc8c3f48b768"
+          "sha256": "d5ff90f5e65fbd1692b397341ec0ffef69f817758bde4220574d07540d846423"
         },
         "prefix": {
           "symbol": "ja_render",
-          "remaining": 3,
-          "sha256": "efb20f74b0600e98b4acdb7a53c589cc9ce6e14eba16ad821b9383f87fa996cd"
+          "remaining": 5,
+          "sha256": "183f7e7e4867e5f82272e6bfd84f299cdc79cb8f773e801aa86bfe6ad3501b00"
         },
         "fmt": {
           "symbol": "ja_render",
-          "remaining": 3,
-          "sha256": "1f1776003a8a75777a1d19e11874834d53841e80fad67dd90d650b2219aa913e"
+          "remaining": 4,
+          "sha256": "d42f28865e1621befd75892c0f26040000135dea3dff4d1f65c013a17a73f2a1"
         },
         "to_call_failure": {
           "symbol": "ja_kind",
           "remaining": 0,
-          "sha256": "64889616fc839a5f0d57dc3ced5c971edb75dffee2f2a9c9bdf25b2e5dcd4396"
+          "sha256": "2fa04d8cd8aaca8545cf52f8c87685472de435e8174e3ae7afaf780938a2d5a7"
         },
         "access": {
           "symbol": "ja_access",
           "remaining": 0,
-          "sha256": "870a2e4baf6c9912b90bd8e2d2cf1f954ddd91c4805740a838e41c3c6d19c056"
+          "sha256": "63c1608bfca12365aa88460463ab65a406bfc4551aebb60ed4268682a7a121bb"
         },
         "global_access": {
           "symbol": "ja_global_access",
           "remaining": 0,
-          "sha256": "cd09d474c057020ce829292386af6a3107d458cb87e8c1a2790b41281c0a960e"
+          "sha256": "728cc978fdaf56c5d262cbb41fd7f23cf362268160a7d002ea36725e645c7686"
         },
         "decode_arg_list": {
           "symbol": "ja_plan_columns",
           "remaining": 0,
-          "sha256": "9b2d4a2878bb64fdbd71dfcc56ff12959e79e0c4c3de53cf68f402d2ed905dd0"
+          "sha256": "0ce6222cd2d2b7ebffb0ef4dc1846d8ddb30c3485618c4e2e5582e1194c2cadf"
         },
         "new": {
           "symbol": "configure",
           "remaining": 0,
-          "sha256": "6525eac534a5ec84efe55e6db8bd591f847bdc2a97d7fc42b9eb54edd2a6743b"
+          "sha256": "ffc64da66e20cea8fad87f853831288334c4cad2cac9796a553886f918d60eec"
         },
         "answer": {
           "symbol": "step",
           "remaining": 0,
-          "sha256": "9b9ce6093ac92066335f408025231d8c0b6602fc3e3041afb450660301f0302d"
+          "sha256": "9d65300c2bf6ec11f626edef0b589e5ae7a32292d0cff004b772f41854cbb071"
         },
         "records": {
           "symbol": "records",
           "remaining": 0,
-          "sha256": "4a3bc78d30cf48d65e7f9cb031929e8f1ed36b6d8c42a511e27b533f4066308d"
+          "sha256": "c6685e1d248247b059cbfb08d93716b29b22f5b04a70932b3424df02b4da4a89"
         },
         "replacements": {
           "symbol": "replacements",
           "remaining": 0,
-          "sha256": "33bfd3bf73c834d54b26fc57490d1106c6b326e7208b90d27aab4da88f97d6f3"
+          "sha256": "a0e4147f9e397e345947b4caaa49f9d763e29096732d83c52f7f186c731ece16"
         },
         "live_vm_count": {
           "symbol": "live",
           "remaining": 0,
-          "sha256": "9e144e83d893e83490ce447d3d7634ea22054ed38b7636ed67e33bc2330b4637"
+          "sha256": "b10a11e6958970d55c8fee9410851263bc0a9a31aa4ef04a926723e78cbd3a77"
         }
       },
       "changed_results": {
         "default": {
           "symbol": "ja_defaults",
-          "sha256": "b322f8a80ac82bba7d10304125d1c9b0dec40b5efe822459c7b42eca217c13c1"
+          "sha256": "fadd3a8a7bfcc04381ee6c36dc2c09ece7e3c8be23903f722e6dfa54e12226a1"
         },
         "retires_vm": {
           "symbol": "ja_retires",
-          "sha256": "9543e7eba0be283e7014960c92d48eadd0e8cfb5047b2b3abc2bdc8c3f48b768"
+          "sha256": "d5ff90f5e65fbd1692b397341ec0ffef69f817758bde4220574d07540d846423"
         },
         "prefix": {
           "symbol": "ja_render",
-          "sha256": "201be09eeb26180c815ac698bb928e9eca79e1da36835511521f6b68d839d68b"
+          "sha256": "a5374a32875eaed72996d8eaf9758103e17f59504ce33402c612885270124b4f"
         },
         "fmt": {
           "symbol": "ja_render",
-          "sha256": "f26075de95ee77953d5c836cfa6f990c3fe75548700a91d454870a5d45ae7c94"
+          "sha256": "521bd9d4933a40632c79720282a51285ca1b0c2637814035109d841531cde47a"
         },
         "message": {
           "symbol": "ja_render",
-          "sha256": "9fe2522525aa841a35161fd412ed677bae4ec2130e7611d02e0f85ecf524fa60"
+          "sha256": "17b92eb418b11c31a2923079080eda55017fc0c870eda62f5133065592f01019"
         },
         "refusal": {
           "symbol": "ja_render",
-          "sha256": "d8ef7c78bb24a81e1b664521ca1e0a7261f568ec7bf1f8f230d408a6430cba97"
+          "sha256": "954a609cc88198b513a7b67ed26ce20e8f3a95e83749f05337b1692fb7b79874"
         },
         "invalid_length": {
           "symbol": "ja_render",
-          "sha256": "593081a2c78cfc1c3020dcc228fdd4fb0c12b415863fffe2757a84ab39af544a"
+          "sha256": "9260f4b71a2ae7fe8addbe72a78f25439e7419d1e7cf4f566af9a94fd077fb71"
         },
         "to_call_failure": {
           "symbol": "ja_kind",
-          "sha256": "908cbcfd0e1ffabcea7aeff1ac1c2081d040d34b182d2e82b3c129ea35a37516"
+          "sha256": "a29a13a790d6fa52a78b331557cd7d49e7c3e89c249c1d0eaf89f11e3130a697"
         },
         "access": {
           "symbol": "ja_access",
-          "sha256": "870a2e4baf6c9912b90bd8e2d2cf1f954ddd91c4805740a838e41c3c6d19c056"
+          "sha256": "63c1608bfca12365aa88460463ab65a406bfc4551aebb60ed4268682a7a121bb"
         },
         "global_access": {
           "symbol": "ja_global_access",
-          "sha256": "cd09d474c057020ce829292386af6a3107d458cb87e8c1a2790b41281c0a960e"
+          "sha256": "728cc978fdaf56c5d262cbb41fd7f23cf362268160a7d002ea36725e645c7686"
         },
         "node_count": {
           "symbol": "ja_node_count",
-          "sha256": "7a910a26b03a891b02aae60e47cf0813d92fcf49204f455be73b24f752f7974d"
+          "sha256": "36a23ab269c6e3f03209a5ea94c1f63928d09fffb32d5c7d998f0b759102bc72"
         },
         "decode_arg_list": {
           "symbol": "ja_plan_columns",
-          "sha256": "615e5a4323197b3cc5691aa5297942ada9534c55e83bf711eabe0c3cafd72c84"
+          "sha256": "d336940158790eb563a7b4ddd2e8269d5f88b48edaab2447121a275ba56c1fe3"
         },
         "invalid_tag": {
           "symbol": "ja_plan_columns",
-          "sha256": "7a910a26b03a891b02aae60e47cf0813d92fcf49204f455be73b24f752f7974d"
+          "sha256": "36a23ab269c6e3f03209a5ea94c1f63928d09fffb32d5c7d998f0b759102bc72"
         },
         "invalid_span": {
           "symbol": "ja_plan_columns",
-          "sha256": "7a910a26b03a891b02aae60e47cf0813d92fcf49204f455be73b24f752f7974d"
+          "sha256": "36a23ab269c6e3f03209a5ea94c1f63928d09fffb32d5c7d998f0b759102bc72"
         },
         "missing_child": {
           "symbol": "ja_plan_columns",
-          "sha256": "7a910a26b03a891b02aae60e47cf0813d92fcf49204f455be73b24f752f7974d"
+          "sha256": "36a23ab269c6e3f03209a5ea94c1f63928d09fffb32d5c7d998f0b759102bc72"
         },
         "invalid_count": {
           "symbol": "ja_plan_columns",
-          "sha256": "7a910a26b03a891b02aae60e47cf0813d92fcf49204f455be73b24f752f7974d"
+          "sha256": "36a23ab269c6e3f03209a5ea94c1f63928d09fffb32d5c7d998f0b759102bc72"
         },
         "new": {
           "symbol": "config",
-          "sha256": "3e08e3197b9131a6f8a4ae5692e2d3a20d7cbe3be70edb4c5a8057c5ced5ada1"
+          "sha256": "8dcd1fc41de4871ffa8a448eb0f3d59890b9cba927f1eccbc7a1d36c7885c9c9"
         },
         "answer": {
           "symbol": "read",
-          "sha256": "f75f1957e589b39d8ee3bc77715613baca54a1476bae4626a103c60df57db87e"
+          "sha256": "3317fe2ca16de3e77b8d617b68186721e4acf50c814b6ee82850c042717b9902"
         },
         "invalid_fault": {
           "symbol": "read",
-          "sha256": "0b07bc0ee3c0861359b9ce2570f93dce01e0811bd28e66653916a782de088e20"
+          "sha256": "a72e6fa4150002b11d3a62110cb42dc498c87bcc7d68fa2bc20748d49dbc9088"
         },
         "invalid_record": {
           "symbol": "read",
-          "sha256": "0b07bc0ee3c0861359b9ce2570f93dce01e0811bd28e66653916a782de088e20"
+          "sha256": "a72e6fa4150002b11d3a62110cb42dc498c87bcc7d68fa2bc20748d49dbc9088"
         },
         "invalid_action": {
           "symbol": "step",
-          "sha256": "0b07bc0ee3c0861359b9ce2570f93dce01e0811bd28e66653916a782de088e20"
+          "sha256": "a72e6fa4150002b11d3a62110cb42dc498c87bcc7d68fa2bc20748d49dbc9088"
         },
         "records": {
           "symbol": "records",
-          "sha256": "4a3bc78d30cf48d65e7f9cb031929e8f1ed36b6d8c42a511e27b533f4066308d"
+          "sha256": "c6685e1d248247b059cbfb08d93716b29b22f5b04a70932b3424df02b4da4a89"
         },
         "replacements": {
           "symbol": "replacements",
-          "sha256": "206021bb2f4d857280dd5950dde4227be3d0936ea9830ed49234968f7cb795a6"
+          "sha256": "7882c0aa33539f00aefabf2bbcd11d61fd49e8a83c6b7ee1e564cbf136e050d2"
         },
         "live_vm_count": {
           "symbol": "live",
-          "sha256": "76adf47c7cff8da8ec4bb26ae8e61bd0930905820179b08767e511c80e1f8f07"
+          "sha256": "f01dc1eec1dec564f7860e380a0f99000fcd63e6571ad2ec8c94674c94186117"
+        }
+      },
+      "stock_substitutions": {
+        "access": {
+          "symbol": "ja_access",
+          "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
+        },
+        "answer": {
+          "symbol": "read",
+          "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
+        },
+        "default": {
+          "symbol": "ja_defaults",
+          "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
+        },
+        "new": {
+          "symbol": "config",
+          "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
+        },
+        "records": {
+          "symbol": "records",
+          "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "sha256": "edf67b3b8b6236e4d076cb8d4cc14ad699683c5df81bef53fc095545240ce80d"
         }
       }
     },
     {
-      "entry_trace_sha256": "b143f2b23aec1c4c76b5cf625dcbf05fff866692aabc4237c3ab1a1b3493dcbf",
+      "entry_trace_sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6",
       "binding_calls": {
         "ja_defaults": 6,
-        "from_status": 19,
+        "from_status": 31,
         "ja_retires": 1,
-        "ja_render": 4,
-        "ja_kind": 1,
+        "ja_render": 6,
+        "ja_kind": 2,
+        "base_validate": 9,
         "ja_access": 1,
         "ja_global_access": 1,
         "ja_node_count": 3,
@@ -1379,176 +1761,231 @@
         "default": {
           "symbol": "ja_defaults",
           "remaining": 0,
-          "sha256": "2bc3e9c63c4f00ee131d35c1bfb845ae1cd4aacd7d71a906d4420a3657a04c73"
+          "sha256": "97f9beffb836c61045f1c78852be9122ca8291e176f52f0767a5bd45226ef963"
         },
         "retires_vm": {
           "symbol": "ja_retires",
           "remaining": 0,
-          "sha256": "ba448c3d14a687f5278c9379650d9b5d69098977e522d235772947d00f733bbc"
+          "sha256": "4c848ddadcef3f65a7242bcb9e942a1242a31d5aa8148b6a333b7acc6b0b2fa4"
         },
         "prefix": {
           "symbol": "ja_render",
-          "remaining": 3,
-          "sha256": "4e81075411ab4a818ff3faecdd7ffa84f8950a430ee00ff0375de89d9bfa1fd6"
+          "remaining": 5,
+          "sha256": "52827099ec2b10d72bb3a88174dfc867576f63efe842d11ea3d746e9d82902e4"
         },
         "fmt": {
           "symbol": "ja_render",
-          "remaining": 3,
-          "sha256": "ab8dca58d6e76a8660a7189452c799fc10e0d1cb6ad601e7cf5b56192e100e6b"
+          "remaining": 4,
+          "sha256": "337e513e87057712f2d9ec1b74f62bc1b7462571a9ccd1e6832d99a7d7a7ca7d"
         },
         "to_call_failure": {
           "symbol": "ja_kind",
           "remaining": 0,
-          "sha256": "f59e58a2d404c8cd66866882e26cd8ab052ad13b1ba15a14b02933b54713c4a8"
+          "sha256": "d52e4bbcf0777f71a10ae688a07801513cad9a628a5de21e3257364dfd43a846"
         },
         "access": {
           "symbol": "ja_access",
           "remaining": 0,
-          "sha256": "825eceab6122921cabf71f778158b36bb25d4eae2f3b63c596d3c3a5e0e9e2f9"
+          "sha256": "551457f3ee3fb34ed4e410c378b37d57ff53ea81f87193741d5762c6b78bd05d"
         },
         "global_access": {
           "symbol": "ja_global_access",
           "remaining": 0,
-          "sha256": "459ef046c1736fec8b71dceeca335d442daee38cc88e7bee148e32cd41492234"
+          "sha256": "b4301db0367fa22bb199e44b594efdc84e1d8b9e64032d92f63f4af488a91f3d"
         },
         "decode_arg_list": {
           "symbol": "ja_plan_columns",
           "remaining": 0,
-          "sha256": "d120f844f21619d9b3bb17360204d3808d0b55c9520a0b46c43f228889745422"
+          "sha256": "351d417f3773482fa2788fa6362de29dc8ed7cc28d2493d943a00d6ab5fd219f"
         },
         "new": {
           "symbol": "configure",
           "remaining": 0,
-          "sha256": "b868cf31b42bcdcf36885a952d3f86e53a0e1ff920443cff078c044c0f81618d"
+          "sha256": "2475b1a1b552883c725caf67acb63b03c05db7d48a233678314b1f680507268c"
         },
         "answer": {
           "symbol": "step",
           "remaining": 0,
-          "sha256": "654aace420cd53af01bd638f183cfed3a005a59f99098a5ea04218f5de6ede46"
+          "sha256": "a78a5f4be72e20c566ccbb7f250ea11ed1f29f37b1c52922e35516e260e987d3"
         },
         "records": {
           "symbol": "records",
           "remaining": 0,
-          "sha256": "34dc570cade055b43b30cb946272a6e865cc25faa286eaa539491d6a93edd2a8"
+          "sha256": "3b25bbc4f3ffd859bc50c956bb715ab65492101e94f5b84d2f834df06a4bb6b1"
         },
         "replacements": {
           "symbol": "replacements",
           "remaining": 0,
-          "sha256": "934a6ae273f2f6e28a883527c6cc7ada8cedd2a9e7227a6fd142e3bd57d9b829"
+          "sha256": "5795976022f60f51a827839a243075c70dcf49926d6bed0694d2b4095c359807"
         },
         "live_vm_count": {
           "symbol": "live",
           "remaining": 0,
-          "sha256": "4016b0ba8318ebd63d2c0703241901fe8505dc3f0c238212281876aeffd18c12"
+          "sha256": "ce435cc33c422f508bf10eba93a7add3447a6c558eb940fc1203b9a53e634a9e"
         }
       },
       "changed_results": {
         "default": {
           "symbol": "ja_defaults",
-          "sha256": "d79cbb8e3aa4b5189ffd73a01db049a5797fd63392a542daed2db02eedd3fbe9"
+          "sha256": "840dfd60c490201ad486f2af8c6f1dfb5509e2ae3cd5b6d586e84c85f351c6ed"
         },
         "retires_vm": {
           "symbol": "ja_retires",
-          "sha256": "ba448c3d14a687f5278c9379650d9b5d69098977e522d235772947d00f733bbc"
+          "sha256": "4c848ddadcef3f65a7242bcb9e942a1242a31d5aa8148b6a333b7acc6b0b2fa4"
         },
         "prefix": {
           "symbol": "ja_render",
-          "sha256": "e7ada8b0f6adb71411113cce19fec9ef057ffa13058deda1a193276522d286c9"
+          "sha256": "67f995e2fb787e9de4b21cf08d41a21b8319b144d94333ec88bf9d63556cb4e3"
         },
         "fmt": {
           "symbol": "ja_render",
-          "sha256": "093d665ed5c6cadfe5b136d14c87a471c12c13ace6d6061a93f326d26198a37e"
+          "sha256": "c32c59957df7ed3eb20f82850e799afb1498a0c11a33d7cddc3862da4d7a9888"
         },
         "message": {
           "symbol": "ja_render",
-          "sha256": "0aed87a3ed0a3e0f91828954c223384d1ae5ef46c7c4c4d6ceacef50756754ff"
+          "sha256": "e24ebe3b544d6b63e85073c72f20440d5364ab4c0152e68a0b772f2e62bca384"
         },
         "refusal": {
           "symbol": "ja_render",
-          "sha256": "961652e6a71d14737d0cd794188b01ae9290a944f282219c43d20959e08a01bf"
+          "sha256": "baf8d80e3b25559b76279de358717b2ba85f2e868605036808ba0c75f2a6d3ae"
         },
         "invalid_length": {
           "symbol": "ja_render",
-          "sha256": "97f1e838389e1620a1971507fb5548cc9997ca434bf228c83ac24f47205e803e"
+          "sha256": "f6cfff8edfc4096f91c00ffc6b8c3fbdc629c4d124eb20a272e167fba38c1ab4"
         },
         "to_call_failure": {
           "symbol": "ja_kind",
-          "sha256": "b6bc7968b25fe6921d932a79f0865af09a5edc32c20c34571aca91cf58849eac"
+          "sha256": "48814c08b8bad0bb889c6cf87faa0a5c90841fc1e98e3f10c1e19b4efd164a92"
         },
         "access": {
           "symbol": "ja_access",
-          "sha256": "825eceab6122921cabf71f778158b36bb25d4eae2f3b63c596d3c3a5e0e9e2f9"
+          "sha256": "551457f3ee3fb34ed4e410c378b37d57ff53ea81f87193741d5762c6b78bd05d"
         },
         "global_access": {
           "symbol": "ja_global_access",
-          "sha256": "459ef046c1736fec8b71dceeca335d442daee38cc88e7bee148e32cd41492234"
+          "sha256": "b4301db0367fa22bb199e44b594efdc84e1d8b9e64032d92f63f4af488a91f3d"
         },
         "node_count": {
           "symbol": "ja_node_count",
-          "sha256": "fa198ec33980f59acc2e1942516471a65ecebbb90d761ed948ddc3748a7c797c"
+          "sha256": "15885b334f1cfe650ebae12c9f3162e2e0c69dd1379c01f374d431a9e4a7caef"
         },
         "decode_arg_list": {
           "symbol": "ja_plan_columns",
-          "sha256": "581f3f9050331e6ff1e3dc6b78e7e3442050696d03bbcd209cb3b29c46f9260a"
+          "sha256": "e9ec4bb032c418adc5c635ba13c57f78f5984a51eb1e1abe301a534c808d5b3d"
         },
         "invalid_tag": {
           "symbol": "ja_plan_columns",
-          "sha256": "fa198ec33980f59acc2e1942516471a65ecebbb90d761ed948ddc3748a7c797c"
+          "sha256": "15885b334f1cfe650ebae12c9f3162e2e0c69dd1379c01f374d431a9e4a7caef"
         },
         "invalid_span": {
           "symbol": "ja_plan_columns",
-          "sha256": "fa198ec33980f59acc2e1942516471a65ecebbb90d761ed948ddc3748a7c797c"
+          "sha256": "15885b334f1cfe650ebae12c9f3162e2e0c69dd1379c01f374d431a9e4a7caef"
         },
         "missing_child": {
           "symbol": "ja_plan_columns",
-          "sha256": "fa198ec33980f59acc2e1942516471a65ecebbb90d761ed948ddc3748a7c797c"
+          "sha256": "15885b334f1cfe650ebae12c9f3162e2e0c69dd1379c01f374d431a9e4a7caef"
         },
         "invalid_count": {
           "symbol": "ja_plan_columns",
-          "sha256": "fa198ec33980f59acc2e1942516471a65ecebbb90d761ed948ddc3748a7c797c"
+          "sha256": "15885b334f1cfe650ebae12c9f3162e2e0c69dd1379c01f374d431a9e4a7caef"
         },
         "new": {
           "symbol": "config",
-          "sha256": "8e36d89685cb7650b06dc9f9266c3406c0eb1532b5cbe809a58632de01dc51ff"
+          "sha256": "d09efab4e588a1f418de94c385d4e1b0a1bb1efd612a4a03f2a51602a998f807"
         },
         "answer": {
           "symbol": "read",
-          "sha256": "258d5513ecef5cee4ee0c554707c9cfb943e10c0b6f90e8144da4379c3fce2ff"
+          "sha256": "17f817052754c52b96ece7c40cff64806ac906cdd91293fd98dde8f0af7cd0f2"
         },
         "invalid_fault": {
           "symbol": "read",
-          "sha256": "659eb624ab3f12d4cb2b2c1867a8940bdf1c3a24d0533cee7469a20dec992452"
+          "sha256": "61723f5d3a061af5e101a65ff6ea611469f38363331a3c8fbf694bf5e05544c4"
         },
         "invalid_record": {
           "symbol": "read",
-          "sha256": "659eb624ab3f12d4cb2b2c1867a8940bdf1c3a24d0533cee7469a20dec992452"
+          "sha256": "61723f5d3a061af5e101a65ff6ea611469f38363331a3c8fbf694bf5e05544c4"
         },
         "invalid_action": {
           "symbol": "step",
-          "sha256": "659eb624ab3f12d4cb2b2c1867a8940bdf1c3a24d0533cee7469a20dec992452"
+          "sha256": "61723f5d3a061af5e101a65ff6ea611469f38363331a3c8fbf694bf5e05544c4"
         },
         "records": {
           "symbol": "records",
-          "sha256": "34dc570cade055b43b30cb946272a6e865cc25faa286eaa539491d6a93edd2a8"
+          "sha256": "3b25bbc4f3ffd859bc50c956bb715ab65492101e94f5b84d2f834df06a4bb6b1"
         },
         "replacements": {
           "symbol": "replacements",
-          "sha256": "bb5ce5ccd3efc5da4c5ac211c988d80a6e80ccc625e6cffaed31bb921082743f"
+          "sha256": "2237ac605dbe8408ae32e1063ddabf49a2acb481c42dfe4fb12560b6ccc4b8ba"
         },
         "live_vm_count": {
           "symbol": "live",
-          "sha256": "22f5462a6d732404aa8abbfd8d57be70d68fc72b7d0761eab88c1882cd4b6117"
+          "sha256": "fdbdba57cc7a6334e7ef4dc0bed2529bf4d51d751e268ac81694d5d686e5350f"
+        }
+      },
+      "stock_substitutions": {
+        "access": {
+          "symbol": "ja_access",
+          "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
+        },
+        "answer": {
+          "symbol": "read",
+          "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
+        },
+        "default": {
+          "symbol": "ja_defaults",
+          "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
+        },
+        "new": {
+          "symbol": "config",
+          "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
+        },
+        "records": {
+          "symbol": "records",
+          "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "sha256": "1817b0fd642b33e18d7e0043cb6f5f5c6a701eee2c5d183d61040ed605b717c6"
         }
       }
     }
   ],
-  "entry_trace_sha256": "01ca7df00880afe24bd03e66f2906037f9823096bc2c026953f37d35a9016b30",
+  "entry_trace_sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b",
   "binding_calls": {
     "ja_defaults": 6,
-    "from_status": 19,
+    "from_status": 31,
     "ja_retires": 1,
-    "ja_render": 4,
-    "ja_kind": 1,
+    "ja_render": 6,
+    "ja_kind": 2,
+    "base_validate": 9,
     "ja_access": 1,
     "ja_global_access": 1,
     "ja_node_count": 3,
@@ -1574,165 +2011,219 @@
     "default": {
       "symbol": "ja_defaults",
       "remaining": 0,
-      "sha256": "d5d09d0cb3310d43d47cb6773f710205c0133965917ace528c36d9e449f00ee8"
+      "sha256": "7c2055b6413926df50072b6ad4cafa467416b5e3f4e9dfb18a19e26e6ccd680c"
     },
     "retires_vm": {
       "symbol": "ja_retires",
       "remaining": 0,
-      "sha256": "110310cf59a0b118c0e3fec0a8d69efae5ec794a70a19829c1458b352052ec38"
+      "sha256": "83b4a0c8adca9113218cddd2a340ea0d2a706f303269535185d42df91c05b1a9"
     },
     "prefix": {
       "symbol": "ja_render",
-      "remaining": 3,
-      "sha256": "60542fe36830d65ea9d8d530ad38171ca00036bd355addfe2cd0f1088f8236cf"
+      "remaining": 5,
+      "sha256": "0e617302fb9c43e88e32bce07b6c740991f1a6f7f8835c7e64b365195a103dc9"
     },
     "fmt": {
       "symbol": "ja_render",
-      "remaining": 3,
-      "sha256": "397cd6dae665b9c15dbbaabd594dd51da2dd856c11dfd58881d3ee6a88aaa9b0"
+      "remaining": 4,
+      "sha256": "84086841e5c5dca28de05046a68cf81b6146a476dfb2e1a135466bc0af3d7b40"
     },
     "to_call_failure": {
       "symbol": "ja_kind",
       "remaining": 0,
-      "sha256": "63560ef90c598812710de97768abb1859ce47b9447c905c30a5de53570fe1063"
+      "sha256": "3fd898538ee12e660a4999f87e54c634ed572b5b335ac1c8fd56c52552e23a31"
     },
     "access": {
       "symbol": "ja_access",
       "remaining": 0,
-      "sha256": "8f2c3476a6217e41553f5c426c6d39d72a5d9ea50611bd786aff553524b2456b"
+      "sha256": "a8322dcaf4eb9de08305754c8405b205a3e7c4af286b4352746a8bea408f7831"
     },
     "global_access": {
       "symbol": "ja_global_access",
       "remaining": 0,
-      "sha256": "0a9d5910979da641bbbf17aec2c6abf7385f88f1bed41f599dfe2f36ed869843"
+      "sha256": "860f2ec84918bd175ec78af485541a85e941919317debb3ec2ca83f2f3a88f73"
     },
     "decode_arg_list": {
       "symbol": "ja_plan_columns",
       "remaining": 0,
-      "sha256": "14dc1c26735ee6b81f0ccfe82a954344092d3b7439ea619379dd2da65b62ec17"
+      "sha256": "fa28e35a4fec86f96aaff475b8305fd89b14916e325261dd6bcd1d4bd98ff81f"
     },
     "new": {
       "symbol": "configure",
       "remaining": 0,
-      "sha256": "7009bfecf208ba3c71fdfbde3b2a3a7acb7863d99261934d88cbe02710b29e55"
+      "sha256": "30dd7d67bb150c55b28cf980c59f7db66efdc8432a8feddf6f7b482210bfedba"
     },
     "answer": {
       "symbol": "step",
       "remaining": 0,
-      "sha256": "6020a87cfb69fc1a4ff11589600afc7541cf63092c9b3db5b18defa26e425b43"
+      "sha256": "76f0d943b8b3cfebd9d59d68d7f787279aecbab0776fee7c42038d43a949f92c"
     },
     "records": {
       "symbol": "records",
       "remaining": 0,
-      "sha256": "7004a2331ab1fd740752f786c340dfdf3d802421033d99bf3808bb9605f6e60f"
+      "sha256": "928f6c80e281a1de3e76de5c43397417c7d4691b7985c675142cf58503e3799d"
     },
     "replacements": {
       "symbol": "replacements",
       "remaining": 0,
-      "sha256": "7a299998a18065bc43177ce07fc9e6167d2261dd550585c551549b2612fe6ac4"
+      "sha256": "2da9d212ef9c50fc238269db156a93788342e44cb09c674871a003c7e96291cb"
     },
     "live_vm_count": {
       "symbol": "live",
       "remaining": 0,
-      "sha256": "d1a4d09a5de0459ed4c1577d6e26d032ee14c1b0d178b3811a4b271bb8c054d4"
+      "sha256": "0572ff452a49adf78c7fe0e2014e850e5917e9213e6611ee35884a2c993105bb"
     }
   },
   "changed_results": {
     "default": {
       "symbol": "ja_defaults",
-      "sha256": "ca3bd07c3839e9c53f137e63e7a9f0c137ffde3ee3c45704807be454e55d7623"
+      "sha256": "59bbb157264ad43b8c356203209c9c125ed06e5544823c998581033ad2805d62"
     },
     "retires_vm": {
       "symbol": "ja_retires",
-      "sha256": "110310cf59a0b118c0e3fec0a8d69efae5ec794a70a19829c1458b352052ec38"
+      "sha256": "83b4a0c8adca9113218cddd2a340ea0d2a706f303269535185d42df91c05b1a9"
     },
     "prefix": {
       "symbol": "ja_render",
-      "sha256": "96baa9db2951c674168cb438476332f4d2a5f9a2ae53f2d8a3e54e986c2327ab"
+      "sha256": "58802416f8a79bb1a1f16075f3165d01d1f5fcea3eec657595ce5fe3d498fea9"
     },
     "fmt": {
       "symbol": "ja_render",
-      "sha256": "9560686861ea0b859464d2fea02f3af2e0f77bcf5fd46b7814af406224148c45"
+      "sha256": "84aa114b3fdd6809dee80df428865cfb737758fd8761d2e854e4bd5a59ccd93f"
     },
     "message": {
       "symbol": "ja_render",
-      "sha256": "5bc89402b2c52661d806b018e39d4c5b7f119a21f0081d54ce83b7f5426c098f"
+      "sha256": "c262851bf0cec5815ad3941026b50e0cde8126a2bf88356b9f93f80e5280776c"
     },
     "refusal": {
       "symbol": "ja_render",
-      "sha256": "d39c319e616e5a5960b3d519b021c0c36685289d57cf476f46fc532a79df5d57"
+      "sha256": "cf3642efa457e582e6c728c259dc202261c734de7ec15819e46e40d262c8a89d"
     },
     "invalid_length": {
       "symbol": "ja_render",
-      "sha256": "ff5fd74d7c6dd142dfab93ac976c7d97be7bbb0f810b38a5a8b2a4910feb6e04"
+      "sha256": "bdd3a3bf8d4ae1a9510fbd1fbfb5d90a4285a803db5768dc13edb681bb8a6306"
     },
     "to_call_failure": {
       "symbol": "ja_kind",
-      "sha256": "96641ebab62a0cb134ab18bcb716aa95d93a6f2d948efd274271f0212c71be48"
+      "sha256": "fe9329d66e19b206af6ac803c907a8cbbab9e159befae6fb660455b4c0d20393"
     },
     "access": {
       "symbol": "ja_access",
-      "sha256": "8f2c3476a6217e41553f5c426c6d39d72a5d9ea50611bd786aff553524b2456b"
+      "sha256": "a8322dcaf4eb9de08305754c8405b205a3e7c4af286b4352746a8bea408f7831"
     },
     "global_access": {
       "symbol": "ja_global_access",
-      "sha256": "0a9d5910979da641bbbf17aec2c6abf7385f88f1bed41f599dfe2f36ed869843"
+      "sha256": "860f2ec84918bd175ec78af485541a85e941919317debb3ec2ca83f2f3a88f73"
     },
     "node_count": {
       "symbol": "ja_node_count",
-      "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+      "sha256": "6054a0b6e40f84e09eee2426e48683dc4c1836e45c1571ed4ad431005322b62d"
     },
     "decode_arg_list": {
       "symbol": "ja_plan_columns",
-      "sha256": "73d4f6d4cb795ff7a7fb705b6024c73fd4a603ebf0f9a4262ea8dcf3936b8d0a"
+      "sha256": "9000c88659b1ec75e69e0ae34d77819f79ffeb12d8b3273d478d984707824a5b"
     },
     "invalid_tag": {
       "symbol": "ja_plan_columns",
-      "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+      "sha256": "6054a0b6e40f84e09eee2426e48683dc4c1836e45c1571ed4ad431005322b62d"
     },
     "invalid_span": {
       "symbol": "ja_plan_columns",
-      "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+      "sha256": "6054a0b6e40f84e09eee2426e48683dc4c1836e45c1571ed4ad431005322b62d"
     },
     "missing_child": {
       "symbol": "ja_plan_columns",
-      "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+      "sha256": "6054a0b6e40f84e09eee2426e48683dc4c1836e45c1571ed4ad431005322b62d"
     },
     "invalid_count": {
       "symbol": "ja_plan_columns",
-      "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+      "sha256": "6054a0b6e40f84e09eee2426e48683dc4c1836e45c1571ed4ad431005322b62d"
     },
     "new": {
       "symbol": "config",
-      "sha256": "142b5333a9dbb65ef46ad3e4f153ea0123676f72c55a93cb8f24ecfc9c004332"
+      "sha256": "c2aefd5ff8100b946a64febe062ef6009631f9095b0b5bc0e8addbac4c782b68"
     },
     "answer": {
       "symbol": "read",
-      "sha256": "78df5ab320e7d673dc23fd1501a1b12f5132adaf74c5913c5c8ef595e34aebf0"
+      "sha256": "efc39c1aa1ad1b99f2809e590f02e9f04b399cf69ffdfc5c65c141e5c3ef58e7"
     },
     "invalid_fault": {
       "symbol": "read",
-      "sha256": "b15fc2f9fa88a5717afd47cb9f4a6cfd1b2e29a01d9a1634ed80f94e9c07751b"
+      "sha256": "4ba4a4f55f9bfec5b0ca5e8fcee28534ed859e0e0f5dc30799852331ce08041d"
     },
     "invalid_record": {
       "symbol": "read",
-      "sha256": "b15fc2f9fa88a5717afd47cb9f4a6cfd1b2e29a01d9a1634ed80f94e9c07751b"
+      "sha256": "4ba4a4f55f9bfec5b0ca5e8fcee28534ed859e0e0f5dc30799852331ce08041d"
     },
     "invalid_action": {
       "symbol": "step",
-      "sha256": "b15fc2f9fa88a5717afd47cb9f4a6cfd1b2e29a01d9a1634ed80f94e9c07751b"
+      "sha256": "4ba4a4f55f9bfec5b0ca5e8fcee28534ed859e0e0f5dc30799852331ce08041d"
     },
     "records": {
       "symbol": "records",
-      "sha256": "7004a2331ab1fd740752f786c340dfdf3d802421033d99bf3808bb9605f6e60f"
+      "sha256": "928f6c80e281a1de3e76de5c43397417c7d4691b7985c675142cf58503e3799d"
     },
     "replacements": {
       "symbol": "replacements",
-      "sha256": "ea256e020d91d4525108f02156d6e1056b07caf42790b752cf703194f51e5ec9"
+      "sha256": "310bb0dea3fe35cb05c2016c07a1d43abb39598df653ef4d5efc400075fe2821"
     },
     "live_vm_count": {
       "symbol": "live",
-      "sha256": "c76b3905b1a5951294668c7293a865e40021798bdb950ca436849d32d215e3fc"
+      "sha256": "2af8ac38c300321befd95f7321cfcec341f4108a52bbd47c818b5138104446d9"
+    }
+  },
+  "stock_substitutions": {
+    "access": {
+      "symbol": "ja_access",
+      "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+    },
+    "answer": {
+      "symbol": "read",
+      "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+    },
+    "decode_arg_list": {
+      "symbol": "ja_plan_columns",
+      "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+    },
+    "default": {
+      "symbol": "ja_defaults",
+      "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+    },
+    "fmt": {
+      "symbol": "ja_render",
+      "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+    },
+    "global_access": {
+      "symbol": "ja_global_access",
+      "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+    },
+    "live_vm_count": {
+      "symbol": "live",
+      "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+    },
+    "new": {
+      "symbol": "config",
+      "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+    },
+    "prefix": {
+      "symbol": "ja_render",
+      "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+    },
+    "records": {
+      "symbol": "records",
+      "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+    },
+    "replacements": {
+      "symbol": "replacements",
+      "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+    },
+    "retires_vm": {
+      "symbol": "ja_retires",
+      "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
+    },
+    "to_call_failure": {
+      "symbol": "ja_kind",
+      "sha256": "63ddffe2a544bff83bfe48f7a0b2067eea8d0001a78e38769d6ef7ece15a753b"
     }
   }
 }

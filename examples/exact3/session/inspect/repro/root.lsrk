@@ -1,0 +1,4 @@
+from "rows.lsrk" import count
+pub fn inspect() -> u32:
+	var rows: Arena[u32]=arena_new(0)
+	return count(edit rows:)

@@ -61,6 +61,6 @@ if __name__ == '__main__':
     for name,run in [('parse',parse_limits),('inspect',input_limits),('write',write_limits),('digest',digest_limits)]:
         if group in ('all',name):
             run(literal)
-    for name in ('capabilities','arrange','description','staging','scalar','active','directories'):
+    for name in ('capabilities','arrange','description','staging','scalar','active','directories','fragments','transforms','graphs','columns','hooks'):
         if group in ('all', name):
             print(Path(__file__).with_name(name+'_tests.lsrk').read_text())

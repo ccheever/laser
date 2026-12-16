@@ -1,3 +1,7 @@
+from "types.lsrk" import RcViewMath
+
+const RC_ORTHOGRAPHIC_DEPTH: f32=1000.0
+
 // Each endpoint has ten pose words followed by kind, size or fov, near, shift x and y.
 // The declaration order is now, before, phase, surface w/h, mode, virtual w/h,
 // integer scale, snapping and a development-only projection fault.
@@ -48,6 +52,7 @@ fn rc_axis(edit m: Slice[u32], r: u32, axis, t: GMV3, scale, offset: f32) -> boo
 pub fn rc_view_build(src: Slice[u32], edit m: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if src.len<39 or m.len<26: return 1
+	if src[33]>2 or src[36]>1 or src[37]>1 or src[38]>4: return 1
 	let fault=src[38]
 	if fault!=4:
 		let now=rc_lens_error(c: src)
@@ -80,7 +85,8 @@ pub fn rc_view_build(src: Slice[u32], edit m: Slice[u32]) -> u32:
 			t.x=rc_away(t.x/step)*step
 			t.y=rc_away(t.y/step)*step
 		if src[36]!=0:
-			if width==0 or height==0 or src[31]<width or src[32]<height: return 272
+			if src[31]<width or src[32]<height: return 272
+			if width==0 or height==0: return 274
 			var k=src[31]/width
 			if src[32]/height<k: k=src[32]/height
 			m[18]=width*k
@@ -111,7 +117,7 @@ pub fn rc_view_build(src: Slice[u32], edit m: Slice[u32]) -> u32:
 		let h=size*half
 		if not rc_axis(edit m:,r: 0,axis: right,t:,scale: one/(h*aspect),offset: sx): return 1
 		if not rc_axis(edit m:,r: 1,axis: up,t:,scale: one/h,offset: sy): return 1
-		if not rc_axis(edit m:,r: 2,axis: back,t:,scale: half/RC_SCREEN_DEPTH,offset: half): return 1
+		if not rc_axis(edit m:,r: 2,axis: back,t:,scale: half/RC_ORTHOGRAPHIC_DEPTH,offset: half): return 1
 		m[15]=0x3f800000
 	else:
 		let f=one/gm_tan(size*half)
@@ -127,4 +133,21 @@ pub fn rc_view_build(src: Slice[u32], edit m: Slice[u32]) -> u32:
 				if j==3: z=one
 			if sx!=zero or fault==2: m[i]=f32_to_bits(f32_from_bits(m[i])+sx*z)
 			if sy!=zero or fault==2: m[i+1]=f32_to_bits(f32_from_bits(m[i+1])+sy*z)
+	return 0
+
+// Publish a still camera at phase one in a caller-owned frame table.
+// A nonzero status leaves the header untouched. Pixel row zero is absent.
+pub fn rc_view_math_of(camera: Slice[u32], width, height, matrix: u32, edit words: Slice[u32], edit header: RcViewMath) -> u32:
+	facets no_gc, fuel
+	if camera.len<15: return 1
+	var request: FixedArray[u32,39]=fixed_new()
+	for i in 0..<15:
+		request[i]=camera[i]
+		request[i+15]=camera[i]
+	request[30]=0x3f800000
+	request[31]=width
+	request[32]=height
+	let status=rc_view_build(src: request.as_slice(),edit m: words)
+	if status!=0: return status
+	header=RcViewMath(matrix:,width:,height:,phase: request[30],pixel: 0)
 	return 0

@@ -413,3 +413,86 @@ paths for 63,263 files. The benchmark was run on the shared Linux host.
 Its seven pairs show large scheduling variation. It covers plain Place
 construction only. The joined installer was revised separately in
 scratch after the standalone archive was made.
+
+### Joined verification at 8f9cfc2ecb
+
+The 558-file join includes expressions/visits.lsrk from the sibling
+service alongside the standard manifest. The combined overlay uses
+the current parameter installer and the same Plan body interner for
+both K visitors. The scratch conversions and earlier failed attempts
+are recorded in BLOCKERS.md. The parent's call inventory, required
+bindings, operand checks and original tests stayed enabled.
+
+The joined lower suite passed 205 active tests and completed 415
+distinct K bindings, 22 in this group. The 177 active engine-origin
+tests completed 236 bindings, including three in this group. The
+additional evaluation, CLI and termination suites passed 25, 110 and
+12 cases respectively. All five ignored tests passed separately,
+followed by 25 probes. The full command returned zero. These results
+exercise the published interfaces wherever the active callers lend
+their inputs. The missing retained generation still prevents credit
+for theme/rows.rs as a whole.
+
+## Design and Folding at aa4e82d684
+
+The two call sites have different inputs. Left::reaches has a
+completed Folding and needs the transitive closure over each checked
+token's names and bases. The adapter writes the name, names end and
+bases end in source order. cl_rows_folded admits a checked projection
+through cl_design_prepare and cl_design_motion, reads it back through
+cl_design_reuse and publishes the table for cl_design_cached. K builds
+the edges on interned IDs. The name and base ranges are invocation
+local. The original source book cannot be recovered from this loan.
+
+The preview check starts with a typed Design. The K source book holds
+its name and the synthetic overlay. cl_rows_preview uses
+forma_design_merge and forma_materialize for that overlay, then
+cl_design_probe selects the candidate. Unchanged application
+declarations keep their original aliases and locations in Rust.
+The adapter supplies that candidate to check_design and passes the
+diagnostic records back on failure. K seals them with forma_probe_fold
+and uses cl_theme_fold to discard invalid expressions or reject the
+base. cl_theme_synthetic numbers each surviving list from zero.
+Repeated diagnostic lines remove a single input. A successful answer
+retains the expressions in their original order. The quiet path
+discards warnings about dropped inputs.
+
+The supplemental comparison calls the original fold loop on the same
+inputs. It checks full Folding equality and the surviving expression
+list, including invalid base designs, empty inputs, mixed strictness
+and repeated expressions. Short-buffer tests inspect where writing
+stopped as well as the refusal code. See the [report](REPORT.md)
+for counts and [provider requests](NOTES.md#for-the-lead) for the
+remaining work across calls.
+
+## Independent audit follow-up
+
+The reviewer timed 20,000 select siblings at 16.8 s for View::pack
+against 62 ms for Rust unreachable. Each new attribute scanned all
+previous spans. [View](oracle/adapter/view.rs) now maps the syntax
+Span to its first index using HashMap. The vector still preserves
+insertion order and the actual first span, including its private
+identity. A full projected view takes expected linear time in its
+syntax size. [The size check](oracle/generated.rs) uses distinct
+locations, requires two attribute spans per sibling plus the role,
+and compares every warning ID, span and message with Rust.
+
+| Siblings | Rust ms | Pack ms | K and comparison ms |
+|---:|---:|---:|---:|
+| 5,000 | 46.945 | 50.293 | 7.442 |
+| 10,000 | 66.835 | 107.171 | 10.513 |
+| 20,000 | 147.648 | 57.002 | 11.444 |
+
+Timings are observations on a shared host. The comparison and span
+counts are hard checks. The classless Rows::of path asks K whether to
+fetch styles. A class-bearing call still projects the table each
+time. Amortizing that projection requires the style_hosts owner to
+lend the same table over multiple calls. The full view packs it once.
+
+The audit had no result mismatch to replay before fixing the
+adapter. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) lists the paired
+Rust records, private mutations, new lexical boundary failure and
+rerun evidence. The type service uses the same support, escape and
+ids files as contract/types/algebra. A closed type tape is independent
+of both design snapshots. A shape member lookup still needs a shape
+directory belonging to the snapshot in which the type was observed.

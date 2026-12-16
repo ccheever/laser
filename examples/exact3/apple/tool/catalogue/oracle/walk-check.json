@@ -1,0 +1,68 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "graph": "7e72067f04410d6784855e33c3ce1d470a5837589f08750e388f89912af79c6b",
+  "results": {
+    "check_compiler_inputs": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_plan": 101,
+        "AT_REPLACE_plan": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_plan": 0,
+        "AT_REPLACE_plan": 0
+      }
+    },
+    "read_record": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_read": 101,
+        "AT_REPLACE_read": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_read": 0,
+        "AT_REPLACE_read": 0
+      }
+    },
+    "check_path": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_visit": 101,
+        "AT_REPLACE_visit": 101,
+        "AT_SKIP_issue": 101,
+        "AT_REPLACE_issue": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_visit": 0,
+        "AT_REPLACE_visit": 0,
+        "AT_SKIP_issue": 0,
+        "AT_REPLACE_issue": 0
+      }
+    },
+    "normalize": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_normalize": 101,
+        "AT_REPLACE_normalize": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_normalize": 0,
+        "AT_REPLACE_normalize": 0
+      }
+    }
+  }
+}

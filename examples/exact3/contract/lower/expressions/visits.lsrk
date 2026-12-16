@@ -1,6 +1,9 @@
 from "types.lsrk" import ClLocalScope, ClJob, ClTyping
 from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push, cl_locals_cursor, cl_locals_resolve
-from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_leave, cl_checked_emit, cl_checked_admit, cl_checked_finish
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_leave, cl_checked_emit, cl_checked_finish
+from "records.lsrk" import PlanText, PlanCode, PlanAsm, PlanCodePatch
+from "builder.lsrk" import plan_asm_finish, plan_builder_code
+from "admission.lsrk" import cl_admit_pending
 from "lexical.lsrk" import CtResolution, ct_scope_create, ct_scope_child, ct_scope_edit, ct_scope_resolve
 from "scope_walk.lsrk" import ClScopeWalk, ClWalkFrame, cl_walk_open, cl_walk_step, cl_walk_resolve
 from "checked.lsrk" import CtFileLease, CtCheckedExpr, ct_checked_create, ct_checked_edit, ct_checked_seal, ct_checked_find, ct_checked_expression
@@ -53,11 +56,56 @@ pub fn cl_expr_function_lookup(generation: u64, names: Slice[u8], start, length:
   let pair=cl_fn_select(rows:, generation:, id:, source: 1)
   return (as_u64(pair.declaration)<<32)|as_u64(pair.body)
 
-// One synchronous body transaction. A host call cannot retain arena
-// loans. On admission rebuild the private range, compare it with the
-// builder's exact bytes, then commit its offset. Fragments never commit.
+// Import only the builder's indexed ranges. A resumed plan can have
+// an unindexed prefix. Plan rebuilds the links on its first insertion.
+fn cl_expr_pool(pool: Slice[u8], spans: Slice[u64], edit code: Arena[u8], edit index: Arena[PlanText]) -> bool:
+  facets fuel
+  for i in 0..<pool.len:
+    if not code.push(pool[i]): return false
+  for i in 0..<spans.len:
+    let at=as_u32(spans[i]>>32)
+    let size=as_u32(spans[i])
+    if at>pool.len or size==0 or size>pool.len-at: return false
+    if pool[at+size-1]!=40: return false
+    if not index.push(PlanText(offset: at, len: size, lent: false)): return false
+  return true
+
+fn cl_expr_publish(value: PlanCode, code: Arena[u8], edit scratch: Slice[u8]) -> u64:
+  facets fuel
+  if value.offset==4294967295 or value.len>scratch.len: return 0
+  for i in 0..<value.len:
+    scratch[i]=code.at(value.offset+i)
+  return (as_u64(value.offset)<<32)|as_u64(value.len)
+
+// The open visitor lends its unfinished writer and label directory.
+// The last scratch byte reserves space for Return. A placed label is
+// one plus its absolute position. Patches pack operand offset and ID.
 @export_abi
-pub fn cl_expr_typed(generation: u64, scope, node, type_id, locals, kind, target, code_id: u32, fragment: bool, types, rows, edges: Slice[u32], edit scratch: Slice[u8], admitted: Slice[u8]) -> u64:
+pub fn cl_expr_finish(edit scratch: Slice[u8], targets, jumps: Slice[u64], pool: Slice[u8], spans: Slice[u64]) -> u64:
+  facets fuel
+  if scratch.len==0: return 0
+  var dst: Arena[u8]=arena_new(0)
+  var labels: Arena[u64]=arena_new(0)
+  var patches: Arena[PlanCodePatch]=arena_new(0)
+  for i in 0..<scratch.len-1:
+    if not dst.push(scratch[i]): return 0
+  for i in 0..<targets.len:
+    if targets[i]>as_u64(scratch.len) or not labels.push(targets[i]): return 0
+  for i in 0..<jumps.len:
+    if not patches.push(PlanCodePatch(at: as_u32(jumps[i]>>32), label: as_u32(jumps[i]))): return 0
+  var state=PlanAsm(labels: labels.len, patches: patches.len, finished: false)
+  if not plan_asm_finish(edit state:, edit dst:, labels:, patches:): return 0
+  var code: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  if not cl_expr_pool(pool:, spans:, edit code:, edit index:): return 0
+  let value=plan_builder_code(edit code:, edit bodies: index, edit links:, body: dst)
+  return cl_expr_publish(value:, code:, edit scratch:)
+
+// The only builder in this loan has handle zero. An instruction has
+// no builder and never enters a checked region.
+@export_abi
+pub fn cl_expr_typed(generation: u64, scope, node, type_id, locals, kind, target, builder: u32, fragment: bool, types, rows, edges: Slice[u32], edit scratch: Slice[u8], pool: Slice[u8], spans: Slice[u64]) -> u64:
   facets fuel
   if scope==4294967295 or node>=rows.len/5 or type_id==4294967295 or locals>65535: return 0
   if generation>=4294967295 or types.len<3: return 0
@@ -74,34 +122,29 @@ pub fn cl_expr_typed(generation: u64, scope, node, type_id, locals, kind, target
   if rows[node*5]==7:
     if kind==4294967295 or target==4294967295: return 0
     if not cl_occ_resolve(edit rows: visits, generation:, scope:, id:, kind:, target:, type_id:): return 0
-  // Each ABI call lends one owner, assembler, builder and checked
-  // input. Handle zero is the sole member of each private directory.
-  var state=cl_checked_open(generation:, checked: 0, syntax:, shapes: 0, lowerer: 0, builder: 0, sites: 4294967295, options: 0)
+  if fragment:
+    if builder!=4294967295 or pool.len!=0 or spans.len!=0: return 0
+    let body=cl_typed_emit(visits:, generation:, scope:, id:, type_id:, locals:, fragment:, rows:, edges:, edit scratch:, edit bodies:, edit bytes:)
+    if cl_typed_find(bodies:, generation:, scope:, id:, body:)==4294967295: return 0
+    let row=bodies.at(body)
+    return (as_u64(row.type_id)<<32)|as_u64(row.length)
+  if builder==4294967295: return 0
+  var state=cl_checked_open(generation:, checked: 0, syntax:, shapes: 0, lowerer: 0, builder:, sites: 4294967295, options: 0)
   var regions: Arena[ClCheckedRegion]=arena_new(0)
   var frames: Arena[ClValueScope]=arena_new(0)
   var names: Arena[ClLocalName]=arena_new(0)
-  var body: u32=4294967295
-  if fragment:
-    if code_id!=4294967295: return 0
-    body=cl_typed_emit(visits:, generation:, scope:, id:, type_id:, locals:, fragment:, rows:, edges:, edit scratch:, edit bodies:, edit bytes:)
-  else:
-    let frame=cl_locals_push(edit frames:, edit names:, generation:, parent: 4294967295, scope:, base: locals, mode: 0, motion: false, pairs: edges.take(0))
-    let region=cl_checked_enter(edit state:, edit regions:, frames:, generation:, owner_id: 0, assembler: 0, frame:)
-    body=cl_checked_emit(edit state:, regions:, visits:, generation:, region:, visit: id, type_id:, rows:, edges:, edit scratch:, edit bodies:, edit bytes:)
-  let found=cl_typed_find(bodies:, generation:, scope:, id:, body:)
-  if found==4294967295: return 0
-  let row=bodies.at(found)
-  if code_id!=4294967295:
-    if admitted.len!=row.length: return 0
-    for i in 0..<row.length:
-      if admitted[i]!=bytes.at(row.start+i): return 0
-    if not cl_checked_admit(edit state:, regions:, edit bodies:, generation:, builder: 0, region: 0, visit: id, body: found, code_id:): return 0
-    if not cl_checked_leave(edit state:, regions:, generation:, region: 0): return 0
-    if not cl_checked_finish(edit state:, generation:, builder: 0, result: code_id, capture: 4294967295, errors: 4294967295, warnings: 4294967295): return 0
-    return (as_u64(bodies.at(found).code_id)<<32)|as_u64(row.length)
-  for i in 0..<row.length:
-    scratch[i]=bytes.at(row.start+i)
-  return (as_u64(row.type_id)<<32)|as_u64(row.length)
+  let frame=cl_locals_push(edit frames:, edit names:, generation:, parent: 4294967295, scope:, base: locals, mode: 0, motion: false, pairs: edges.take(0))
+  let region=cl_checked_enter(edit state:, edit regions:, frames:, generation:, owner_id: 0, assembler: 0, frame:)
+  let body=cl_checked_emit(edit state:, regions:, visits:, generation:, region:, visit: id, type_id:, rows:, edges:, edit scratch:, edit bodies:, edit bytes:)
+  var code: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  if not cl_expr_pool(pool:, spans:, edit code:, edit index:): return 0
+  let value=cl_admit_pending(edit state:, regions:, edit bodies:, bytes:, generation:, builder:, region:, visit: id, body:, edit code:, edit index:, edit links:)
+  if value.offset==4294967295: return 0
+  if not cl_checked_leave(edit state:, regions:, generation:, region:): return 0
+  if not cl_checked_finish(edit state:, generation:, builder:, result: value.offset, capture: 4294967295, errors: 4294967295, warnings: 4294967295): return 0
+  return cl_expr_publish(value:, code:, edit scratch:)
 
 // One trace from the checked producer, in preorder. Each triple holds
 // parent, edge (0/1, plus two for a new lexical scope) and type handle.

@@ -6,6 +6,7 @@ fn main() {
     }
     assert!(std::process::Command::new(dir.join("active_build"))
         .arg("1")
+        .env("ACTIVE_BUILD_TRACE", dir.join("cargo.trace"))
         .status()
         .unwrap()
         .success());

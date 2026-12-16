@@ -1,0 +1,87 @@
+// Public operation lookup and the verb on a parse error use the exact
+// table spelling. This is distinct from the parser's multi-word match.
+@export_abi
+pub fn xcli_operation(verb: Slice[u8]) -> u32:
+	facets fuel
+	let g=XCLI_GRAMMAR
+	let list=g.read_u32_le(4)
+	for i in 0..<g.read_u32_le(list):
+		let row=xcli_elem(data: g,list:,i:)
+		if xcli_p_equal(g:,ref: g.read_u32_le(row),text: verb): return i+1
+	return 0
+
+fn xp_bad_arg(line: Slice[u8],i: u32,edit d: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	xcli_p_head(edit d:,edit p:,line:,code: 9,first: i,last: i)
+	let message=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: b"argument ")
+	xcli_p_decimal(edit d:,edit p:,bits: as_u64(i))
+	xcli_p_b(edit d:,edit p:,s: b" is not UTF-8")
+	xcli_p_close(edit d:,p:,start: message)
+	xcli_p_s(edit d:,edit p:,s: b"UTF-8 text")
+	let actual=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: b"\x60")
+	xcli_p_b(edit d:,edit p:,s: line.take(xcli_p_end(line:,i:)).tail(xcli_p_start(line:,i:)))
+	xcli_p_b(edit d:,edit p:,s: b"\x60, each byte that is not UTF-8 shown as U+FFFD")
+	xcli_p_close(edit d:,p:,start: actual)
+	xcli_p_u(edit d:,edit p:,x: 0)
+	xcli_p_u(edit d:,edit p:,x: 1)
+	xcli_p_u(edit d:,edit p:,x: 2)
+	xcli_p_s(edit d:,edit p:,s: b"Give it in UTF-8, such as through a symbolic link with a UTF-8 name")
+	xcli_p_u(edit d:,edit p:,x: 2)
+	xcli_p_s(edit d:,edit p:,s: b"exact")
+	xcli_p_s(edit d:,edit p:,s: b"help")
+
+@export_abi
+pub fn xcli_os_args(raw: Slice[u8],edit line: Slice[u8],edit bad: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var r=dg_reader()
+	let n=xr_word(g: raw,edit r:)
+	if r.bad or n>(raw.len-4)/4: return -2
+	if n>bad.len or as_u64(line.len)<13+4*as_u64(n): return -1
+	let head=8+4*n
+	xcli_p_set(edit dst: line,i: 0,x: n+1)
+	xcli_p_set(edit dst: line,i: 4,x: head)
+	var end=head
+	xcli_p_b(edit d: line,edit p: end,s: b"exact")
+	var errors: u32=0
+	var json: u32=0
+	var strict: u32=0
+	var verb: u32=0
+	var seen=false
+	for i in 0..<n:
+		let a=dg_part(s: raw,edit r:)
+		if r.bad: return -2
+		let s=raw.tail(as_u32(a)).take(dg_len(a))
+		if end>=line.len: return -1
+		line[end]=32
+		end+=1
+		xcli_p_set(edit dst: line,i: 8+4*i,x: end)
+		if base_validate(s)!=as_u64(s.len):
+			bad[errors]=i+1
+			errors+=1
+		let size=xcli_ce_lossy(s:,edit tmp: line.tail_mut(end))
+		if size<0: return -1
+		end+=as_u32(size)
+		if s.len==6 and s.eq_at(0,b"--json"): json=1
+		if s.len==8 and s.eq_at(0,b"--strict"): strict=1
+		if not seen and (s.len==0 or s[0]!=45):
+			verb=xcli_operation(verb: s)
+			seen=true
+	if r.i!=raw.len: return -2
+	if errors!=0: verb=0
+	var p: u32=0
+	xcli_p_u(edit d: dst,edit p:,x: json)
+	xcli_p_u(edit d: dst,edit p:,x: strict)
+	xcli_p_u(edit d: dst,edit p:,x: verb)
+	xcli_p_u(edit d: dst,edit p:,x: n+1)
+	for i in 0..<n+1:
+		let start=xcli_p_start(line: line.take(end),i:)
+		let finish=xcli_p_end(line: line.take(end),i:)
+		xcli_p_s(edit d: dst,edit p:,s: line.take(finish).tail(start))
+	xcli_p_u(edit d: dst,edit p:,x: errors)
+	for j in 0..<errors:
+		xp_bad_arg(line: line.take(end),i: bad[j],edit d: dst,edit p:)
+	return as_i64(p)

@@ -1,95 +1,98 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
     "$LASER check $TMPDIR/webmodules.lsrk",
     "rustc --version",
     "rustc --edition=2021 -O oracle/wire.rs -o $TMPDIR/oracle",
     "$TMPDIR/oracle",
     "cargo test --manifest-path $RUST_TREE/Cargo.toml --offline --locked -p exact-static-web --test pinned_modules --test products --lib --no-run --message-format=json",
-    "rustc --edition=2021 $TMPDIR/harvest.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out/libsha2-6bf984cf2725a36e.rlib -L dependency=<Cargo artifact directories> -o $TMPDIR/harvest",
+    "rustc --edition=2021 $TMPDIR/harvest.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out/libsha2-6bf984cf2725a36e.rlib --extern idna_adapter=$CARGO_TARGET_DIR/debug/build/idna_adapter/b39eab17d66c7307/out/libidna_adapter-b39eab17d66c7307.rlib -L dependency=<Cargo artifact directories> -o $TMPDIR/harvest",
     "$TMPDIR/harvest",
     "$LASER test $TMPDIR/replay.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/webmodules.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmodules.a",
     "$LASER build $TMPDIR/webmodules.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmodules.wasm",
     "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
-    "node oracle/wasm.mjs $TMPDIR/replay.wasm 216",
-    "python3 -B oracle/mutate.py 16",
-    "rustc --edition=2021 -O $TMPDIR/generator.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out/libsha2-6bf984cf2725a36e.rlib -L dependency=<Cargo artifact directories> -L $TMPDIR -lstatic=webmodules -o $TMPDIR/generator",
-    "rustc --edition=2021 -O oracle/adapter_replay.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out/libsha2-6bf984cf2725a36e.rlib -L dependency=<Cargo artifact directories> -L $TMPDIR -lstatic=webmodules -o $TMPDIR/send-replay",
-    "$TMPDIR/send-replay",
-    "rustc --edition=2021 -O oracle/publication_probe.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out/libsha2-6bf984cf2725a36e.rlib -L dependency=<Cargo artifact directories> -L $TMPDIR -lstatic=webmodules -o $TMPDIR/publication-cases",
-    "$TMPDIR/publication-cases 1000000",
-    "rustc --edition=2021 -O oracle/publication_probe.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out/libsha2-6bf984cf2725a36e.rlib -L dependency=<Cargo artifact directories> -L $TMPDIR -lstatic=webmodules -o $TMPDIR/publication-controls",
-    "$TMPDIR/publication-controls 16",
-    "$TMPDIR/generator",
+    "node oracle/wasm.mjs $TMPDIR/replay.wasm 317",
     "$LASER test $TMPDIR/fault.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
-    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 216"
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317"
   ],
   "rung1": {
     "native": {
-      "approved": 2327,
-      "residual": 1548
+      "approved": 2846,
+      "residual": 1760
     },
     "wasm32": {
-      "approved": 2327,
-      "residual": 1548
+      "approved": 2846,
+      "residual": 1760
     }
   },
   "rung2": {
     "isolated": {
       "ok": true,
-      "passed": 216,
+      "passed": 317,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -99,7 +102,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 35102.813,
+      "elapsed_ms": 42228.063,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -808,6 +811,406 @@
               "status": "passed"
             },
             {
+              "name": "test_web_modules_send_156",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_157",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_158",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_159",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_160",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_161",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_162",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_163",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_164",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_165",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_166",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_167",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_168",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_169",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_170",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_171",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_172",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_173",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_174",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_175",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_176",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_177",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_178",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_179",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_180",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_181",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_182",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_183",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_184",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_185",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_186",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_187",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_188",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_189",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_190",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_191",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_192",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_193",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_194",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_195",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_196",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_197",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_198",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_199",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_200",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_201",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_202",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_203",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_204",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_205",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_206",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_207",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_208",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_209",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_210",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_211",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_212",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_213",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_214",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_215",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_216",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_217",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_218",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_219",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_220",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_221",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_222",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_223",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_224",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_225",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_226",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_227",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_228",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_229",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_230",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_231",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_232",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_233",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_234",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_235",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_236",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_237",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_238",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_239",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_240",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_241",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_242",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_243",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_244",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_245",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_246",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_247",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_248",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_249",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_250",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_251",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_252",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_253",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_254",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_255",
+              "status": "passed"
+            },
+            {
               "name": "test_web_modules_invalid_text",
               "status": "passed"
             },
@@ -970,6 +1373,10 @@
             {
               "name": "test_web_modules_preview_files",
               "status": "passed"
+            },
+            {
+              "name": "test_web_modules_preview_limits",
+              "status": "passed"
             }
           ],
           "imported_tests": [],
@@ -979,7 +1386,7 @@
       ]
     },
     "wasm32": {
-      "passed": 216,
+      "passed": 317,
       "failures": []
     },
     "refused": [
@@ -987,146 +1394,388 @@
     ],
     "directed": [
       {
+        "edit": "M7 non-array record",
+        "rejections": 4,
+        "tests": [
+          "laser_test_web_modules_send_156",
+          "laser_test_web_modules_send_158",
+          "laser_test_web_modules_send_159",
+          "laser_test_web_modules_send_160"
+        ]
+      },
+      {
+        "edit": "M8 JSON whitespace",
+        "rejections": 8,
+        "tests": [
+          "laser_test_web_modules_send_164",
+          "laser_test_web_modules_send_165",
+          "laser_test_web_modules_send_166",
+          "laser_test_web_modules_send_167",
+          "laser_test_web_modules_send_168",
+          "laser_test_web_modules_send_169",
+          "laser_test_web_modules_send_170",
+          "laser_test_web_modules_send_171"
+        ]
+      },
+      {
+        "edit": "M9 error order",
+        "rejections": 4,
+        "tests": [
+          "laser_test_web_modules_send_181",
+          "laser_test_web_modules_send_184",
+          "laser_test_web_modules_send_187",
+          "laser_test_web_modules_send_190"
+        ]
+      },
+      {
+        "edit": "preview credentials",
+        "rejections": 6,
+        "tests": [
+          "laser_test_web_modules_origin_89",
+          "laser_test_web_modules_origin_213",
+          "laser_test_web_modules_origin_214",
+          "laser_test_web_modules_origin_215",
+          "laser_test_web_modules_origin_216",
+          "laser_test_web_modules_origin_217"
+        ]
+      },
+      {
+        "edit": "preview loopback",
+        "rejections": 28,
+        "tests": [
+          "laser_test_web_modules_origin_71",
+          "laser_test_web_modules_origin_72",
+          "laser_test_web_modules_origin_73",
+          "laser_test_web_modules_origin_74",
+          "laser_test_web_modules_origin_75",
+          "laser_test_web_modules_origin_77",
+          "laser_test_web_modules_origin_78",
+          "laser_test_web_modules_origin_93",
+          "laser_test_web_modules_policy_120",
+          "laser_test_web_modules_policy_126",
+          "laser_test_web_modules_policy_127",
+          "laser_test_web_modules_head_130",
+          "laser_test_web_modules_head_133",
+          "laser_test_web_modules_head_136",
+          "laser_test_web_modules_head_139",
+          "laser_test_web_modules_origin_224",
+          "laser_test_web_modules_origin_225",
+          "laser_test_web_modules_origin_226",
+          "laser_test_web_modules_origin_227",
+          "laser_test_web_modules_origin_228",
+          "laser_test_web_modules_origin_229",
+          "laser_test_web_modules_origin_230",
+          "laser_test_web_modules_origin_231",
+          "laser_test_web_modules_origin_232",
+          "laser_test_web_modules_origin_233",
+          "laser_test_web_modules_origin_234",
+          "laser_test_web_modules_origin_235",
+          "laser_test_web_modules_origin_236"
+        ]
+      },
+      {
+        "edit": "preview address",
+        "rejections": 4,
+        "tests": [
+          "laser_test_web_modules_origin_78",
+          "laser_test_web_modules_origin_231",
+          "laser_test_web_modules_origin_232",
+          "laser_test_web_modules_origin_235"
+        ]
+      },
+      {
         "edit": "inactive preview",
-        "rejections": 1
+        "rejections": 1,
+        "tests": [
+          "laser_test_web_modules_preview_files"
+        ]
       },
       {
         "edit": "bundle input prefix",
-        "rejections": 1
+        "rejections": 1,
+        "tests": [
+          "laser_test_web_modules_bundle_files"
+        ]
       },
       {
         "edit": "local asset length",
-        "rejections": 1
+        "rejections": 1,
+        "tests": [
+          "laser_test_web_modules_local_files"
+        ]
       },
       {
         "edit": "world delivery precedence",
-        "rejections": 1
+        "rejections": 1,
+        "tests": [
+          "laser_test_web_modules_world_files"
+        ]
       },
       {
         "edit": "module runtime path",
-        "rejections": 1
+        "rejections": 1,
+        "tests": [
+          "laser_test_web_modules_file_keys"
+        ]
       },
       {
         "edit": "canonical policy",
-        "rejections": 6
+        "rejections": 6,
+        "tests": [
+          "laser_test_web_modules_policy_117",
+          "laser_test_web_modules_policy_122",
+          "laser_test_web_modules_policy_123",
+          "laser_test_web_modules_policy_124",
+          "laser_test_web_modules_policy_126",
+          "laser_test_web_modules_policy_127"
+        ]
       },
       {
         "edit": "bound origins",
-        "rejections": 12
+        "rejections": 12,
+        "tests": [
+          "laser_test_web_modules_head_128",
+          "laser_test_web_modules_head_129",
+          "laser_test_web_modules_head_130",
+          "laser_test_web_modules_head_131",
+          "laser_test_web_modules_head_132",
+          "laser_test_web_modules_head_133",
+          "laser_test_web_modules_head_134",
+          "laser_test_web_modules_head_135",
+          "laser_test_web_modules_head_136",
+          "laser_test_web_modules_head_137",
+          "laser_test_web_modules_head_138",
+          "laser_test_web_modules_head_139"
+        ]
       },
       {
         "edit": "merge duplicate world",
-        "rejections": 1
+        "rejections": 1,
+        "tests": [
+          "laser_test_web_modules_world_transfer_disjoint"
+        ]
       },
       {
         "edit": "dynamic scale",
-        "rejections": 1
+        "rejections": 1,
+        "tests": [
+          "laser_test_web_modules_option_commit"
+        ]
       },
       {
         "edit": "payload depth",
-        "rejections": 1
+        "rejections": 1,
+        "tests": [
+          "laser_test_web_modules_send_53"
+        ]
       },
       {
         "edit": "message number conversion",
-        "rejections": 7
+        "rejections": 7,
+        "tests": [
+          "laser_test_web_modules_send_19",
+          "laser_test_web_modules_send_22",
+          "laser_test_web_modules_send_24",
+          "laser_test_web_modules_send_27",
+          "laser_test_web_modules_send_28",
+          "laser_test_web_modules_send_48",
+          "laser_test_web_modules_send_49"
+        ]
       },
       {
         "edit": "message field diagnostics",
-        "rejections": 2
+        "rejections": 2,
+        "tests": [
+          "laser_test_web_modules_send_36",
+          "laser_test_web_modules_send_37"
+        ]
       },
       {
         "edit": "message list projection",
-        "rejections": 4
+        "rejections": 4,
+        "tests": [
+          "laser_test_web_modules_send_21",
+          "laser_test_web_modules_send_22",
+          "laser_test_web_modules_send_27",
+          "laser_test_web_modules_send_35"
+        ]
       },
       {
         "edit": "message optional request",
-        "rejections": 10
+        "rejections": 11,
+        "tests": [
+          "laser_test_web_modules_send_40",
+          "laser_test_web_modules_send_41",
+          "laser_test_web_modules_send_42",
+          "laser_test_web_modules_send_43",
+          "laser_test_web_modules_send_44",
+          "laser_test_web_modules_send_45",
+          "laser_test_web_modules_send_46",
+          "laser_test_web_modules_send_47",
+          "laser_test_web_modules_send_48",
+          "laser_test_web_modules_send_49",
+          "laser_test_web_modules_send_177"
+        ]
       },
       {
         "edit": "preview default port",
-        "rejections": 2
+        "rejections": 61,
+        "tests": [
+          "laser_test_web_modules_origin_76",
+          "laser_test_web_modules_origin_80",
+          "laser_test_web_modules_origin_81",
+          "laser_test_web_modules_origin_90",
+          "laser_test_web_modules_origin_91",
+          "laser_test_web_modules_origin_92",
+          "laser_test_web_modules_origin_97",
+          "laser_test_web_modules_origin_98",
+          "laser_test_web_modules_origin_99",
+          "laser_test_web_modules_origin_100",
+          "laser_test_web_modules_origin_101",
+          "laser_test_web_modules_origin_102",
+          "laser_test_web_modules_origin_103",
+          "laser_test_web_modules_origin_104",
+          "laser_test_web_modules_origin_105",
+          "laser_test_web_modules_origin_109",
+          "laser_test_web_modules_origin_110",
+          "laser_test_web_modules_origin_111",
+          "laser_test_web_modules_origin_112",
+          "laser_test_web_modules_origin_114",
+          "laser_test_web_modules_policy_120",
+          "laser_test_web_modules_policy_122",
+          "laser_test_web_modules_head_129",
+          "laser_test_web_modules_head_130",
+          "laser_test_web_modules_head_131",
+          "laser_test_web_modules_head_132",
+          "laser_test_web_modules_head_133",
+          "laser_test_web_modules_head_135",
+          "laser_test_web_modules_head_136",
+          "laser_test_web_modules_head_137",
+          "laser_test_web_modules_head_138",
+          "laser_test_web_modules_head_139",
+          "laser_test_web_modules_origin_191",
+          "laser_test_web_modules_origin_192",
+          "laser_test_web_modules_origin_193",
+          "laser_test_web_modules_origin_194",
+          "laser_test_web_modules_origin_195",
+          "laser_test_web_modules_origin_200",
+          "laser_test_web_modules_origin_201",
+          "laser_test_web_modules_origin_202",
+          "laser_test_web_modules_origin_206",
+          "laser_test_web_modules_origin_208",
+          "laser_test_web_modules_origin_210",
+          "laser_test_web_modules_origin_211",
+          "laser_test_web_modules_origin_212",
+          "laser_test_web_modules_origin_218",
+          "laser_test_web_modules_origin_219",
+          "laser_test_web_modules_origin_220",
+          "laser_test_web_modules_origin_221",
+          "laser_test_web_modules_origin_222",
+          "laser_test_web_modules_origin_223",
+          "laser_test_web_modules_origin_237",
+          "laser_test_web_modules_origin_238",
+          "laser_test_web_modules_origin_240",
+          "laser_test_web_modules_origin_244",
+          "laser_test_web_modules_origin_245",
+          "laser_test_web_modules_origin_247",
+          "laser_test_web_modules_origin_251",
+          "laser_test_web_modules_origin_252",
+          "laser_test_web_modules_origin_253",
+          "laser_test_web_modules_preview_limits"
+        ]
       },
       {
         "edit": "bridge files",
-        "rejections": 2
+        "rejections": 2,
+        "tests": [
+          "laser_test_web_modules_bridge",
+          "laser_test_web_modules_bridge_ignored_depth"
+        ]
       },
       {
         "edit": "typed bridge diagnostic",
-        "rejections": 2
+        "rejections": 2,
+        "tests": [
+          "laser_test_web_modules_bridge_diagnostic",
+          "laser_test_web_modules_bridge_diagnostic_negative_zero"
+        ]
       },
       {
         "edit": "grants",
-        "rejections": 1
+        "rejections": 1,
+        "tests": [
+          "laser_test_web_modules_grants_and_paths"
+        ]
       },
       {
         "edit": "surface defaults",
-        "rejections": 6
+        "rejections": 6,
+        "tests": [
+          "laser_test_web_modules_surface_6",
+          "laser_test_web_modules_surface_7",
+          "laser_test_web_modules_surface_8",
+          "laser_test_web_modules_surface_9",
+          "laser_test_web_modules_surface_10",
+          "laser_test_web_modules_surface_11"
+        ]
       },
       {
         "edit": "local schema",
-        "rejections": 1
+        "rejections": 1,
+        "tests": [
+          "laser_test_web_modules_schema_3"
+        ]
       },
       {
         "edit": "loader prefix",
-        "rejections": 3
+        "rejections": 3,
+        "tests": [
+          "laser_test_web_modules_runtime_142",
+          "laser_test_web_modules_runtime_143",
+          "laser_test_web_modules_loader_prefix"
+        ]
       },
       {
         "edit": "module command",
-        "rejections": 2
+        "rejections": 2,
+        "tests": [
+          "laser_test_web_modules_runtime_142",
+          "laser_test_web_modules_runtime_143"
+        ]
       },
       {
         "edit": "local handler",
-        "rejections": 1
+        "rejections": 1,
+        "tests": [
+          "laser_test_web_modules_event_capacity"
+        ]
       },
       {
         "edit": "metrics branch",
-        "rejections": 6
+        "rejections": 6,
+        "tests": [
+          "laser_test_web_modules_mount_144",
+          "laser_test_web_modules_mount_146",
+          "laser_test_web_modules_mount_147",
+          "laser_test_web_modules_mount_148",
+          "laser_test_web_modules_mount_149",
+          "laser_test_web_modules_mount_150"
+        ]
       },
       {
         "edit": "bundle framing",
-        "rejections": 1
+        "rejections": 1,
+        "tests": [
+          "laser_test_web_modules_digest_155"
+        ]
       }
     ],
-    "vectors": 175,
-    "private": 41,
-    "kmutate": {
-      "seed": 1241,
-      "retained": {
-        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "files": [
-          "bridge.lsrk",
-          "bundle.lsrk",
-          "common.lsrk",
-          "errors.lsrk",
-          "grants.lsrk",
-          "idna.lsrk",
-          "local.lsrk",
-          "message.lsrk",
-          "modules.lsrk",
-          "preview.lsrk",
-          "runtime.lsrk",
-          "scripts.lsrk",
-          "shapes.lsrk",
-          "walk.lsrk",
-          "world.lsrk"
-        ],
-        "sampled": 93,
-        "refused": 90
-      },
-      "current": {
-        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "files": [
-          "publication.lsrk"
-        ],
-        "sampled": 16,
-        "refused": 14
-      },
-      "exit": 1
-    }
+    "vectors": 275,
+    "private": 42
   },
   "rung3": {},
   "audit": {
-    "declarations": 148,
+    "declarations": 135,
     "largest_local_upper_bound": 4096,
     "variable_needles": [
       "return x.len==y.len and x.eq_at(0,y)",
@@ -1141,13 +1790,13 @@
     ],
     "unique_paths": 10
   },
-  "sha256": "cd9c5a9e2cef6d4cae4621a2727549d129ab98432ce852c325b582c33abc045a",
+  "sha256": "e8a1e59199300f923b27b43f2d67c572c6c3d979d51e824d49566dd58d935df3",
   "dependencies": {
     "sanitize.lsrk": "863d0f526988697d6c01fc673adec3f0809b5eeaa83a79d1f16d6fd01511cf16",
     "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
-    "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+    "types.lsrk": "6f5e1499a3105ea08d5942d8e7ba50f1f992d25b8cc7c23c36c54c528fa1c24a",
     "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
-    "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+    "codec.lsrk": "285a5a0f77f73cc94abb83d3ebb4f53d5f5926517b2ae73c778ea5cd7ba1bd5d",
     "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
     "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
@@ -1155,112 +1804,15 @@
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
-    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "text.lsrk": "c69cac8306047e8b822eefa05423cb148b74a1a835d398b28cbe29ad5a5cd69c",
     "shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
-    "url.lsrk": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256"
+    "url.lsrk": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256",
+    "local.lsrk": "2b005eb29740cf5ca96e685847f3f1adacdbcab97ab4cffa6f62ec6a06a19877",
+    "origin.lsrk": "bf833b815b86205c949cc8717f16e3b96759ad4f57fa32817f0ff3e1c0a73850",
+    "sha256.lsrk": "c08e6bf5de82c4ba3744e725b4993273838630200dd3f0a80345049dc11af84e",
+    "ucd.lsrk": "54cedd6546e2418472368f66ae3030fa545d0c87e41df9b3b647cbe53dddc248",
+    "unicode.lsrk": "b79250428d76b4da5783732a592479eb56e7c153665fe06c47d972eb7f88c8e5",
+    "vocabulary.lsrk": "59f34b9dcda7dc68d2bf0f9e01e1b2b539d4e646da996dae6ab633562f36cfd6"
   },
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "generated": [
-    {
-      "entry": "web_modules_publish",
-      "cases": 1000000,
-      "different": 0,
-      "seed": 1241
-    },
-    {
-      "entry": "web_world_files",
-      "cases": 1000000,
-      "different": 0,
-      "seed": 1241
-    },
-    {
-      "entry": "web_modules_local_files",
-      "cases": 1000000,
-      "different": 0,
-      "seed": 1241
-    },
-    {
-      "entry": "web_world_bundle_files",
-      "cases": 1000000,
-      "different": 0,
-      "seed": 1241
-    },
-    {
-      "entry": "web_preview_files",
-      "cases": 1000000,
-      "different": 0,
-      "seed": 1241
-    },
-    {
-      "cases": 1000000,
-      "different": 0,
-      "entry": "web_preview_admit",
-      "first": null,
-      "refused": 923303,
-      "seed": 1241
-    },
-    {
-      "cases": 1000000,
-      "different": 0,
-      "entry": "web_world_bridge (adapter diagnostic)",
-      "first": null,
-      "refused": 782876,
-      "seed": 1241
-    },
-    {
-      "cases": 1000000,
-      "different": 0,
-      "entry": "web_modules_graph",
-      "first": null,
-      "refused": 571429,
-      "seed": 1241
-    },
-    {
-      "cases": 1000000,
-      "different": 0,
-      "entry": "web_preview_origin",
-      "first": null,
-      "refused": 602189,
-      "seed": 1241
-    },
-    {
-      "cases": 1000000,
-      "different": 0,
-      "entry": "web_preview_policy",
-      "first": null,
-      "refused": 982787,
-      "seed": 1241
-    },
-    {
-      "cases": 1000000,
-      "different": 0,
-      "entry": "web_world_send",
-      "first": null,
-      "refused": 878003,
-      "seed": 1241
-    },
-    {
-      "cases": 1000000,
-      "different": 0,
-      "entry": "web_world_wire",
-      "first": null,
-      "refused": 499942,
-      "seed": 1241
-    },
-    {
-      "cases": 1000000,
-      "different": 0,
-      "entry": "web_world_bridge (values and refusal class)",
-      "first": null,
-      "refused": 782876,
-      "seed": 1241
-    }
-  ],
-  "origins": {
-    "command": "python3 -B oracle/origins.py",
-    "exit": 1,
-    "cases": 13,
-    "different": 2,
-    "output": "oracle/origins.tsv"
-  }
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

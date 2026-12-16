@@ -26,8 +26,8 @@
     packet[6] = word(kids.len());
     packet.extend(kids);
     // END_PACKET
-    let mut scratch = vec![0; packet.len().checked_mul(2).unwrap()];
-    let mut pairs = vec![0; rev.nodes.len().checked_mul(2).unwrap()];
+    let mut scratch = vec![0; packet.len().saturating_mul(2).min(u32::MAX as usize)];
+    let mut pairs = vec![0; rev.nodes.len().saturating_mul(2).min(u32::MAX as usize)];
     let mut requests = [0; 5];
     let mut replies = Vec::new();
     let images = Role::named("image").is_some();
@@ -52,7 +52,9 @@
                 continue;
             }
             -5 => {
-                replies.resize(replies.len().checked_mul(2).unwrap().max(8), 0);
+                let next=replies.len().saturating_mul(2).clamp(8,u32::MAX as usize);
+                assert!(next>replies.len(),"row-pair reply exceeds the ABI");
+                replies.resize(next, 0);
                 continue;
             }
             _ => {}

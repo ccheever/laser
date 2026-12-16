@@ -24,7 +24,7 @@ and releases that storage. No persistent state, allocator or callbacks are neede
 | mix::{exact_lerp,exact_colour_weight,exact_colour_channel,exact_colour}, mix::pose::exact_pose_mix | gm_{lerp,weight,colour_channel,colour,pose_mix} | K owns checked integer and packed colour rules |
 | mix::TEXT, mix::pose::TEXT | gm_{mix,pose}_text | K emits WGSL bytes in definition order |
 | shader_fns::{f32,u32,select,min,max} | gm_{f32,u32,select,min,max} | K scalar conversion and choice |
-| shader_fns::{typed_length,typed,length,joined} | gm_{typed_length,typed,length,joined} | K validates UTF-8 and suffixes, sizes and writes caller buffers |
+| shader_fns::{typed_length,typed,length,joined} | gm_{typed_length,typed,length,joined}, gm_window | K validates UTF-8 and suffixes, sizes and writes caller buffers |
 | shader_fns!, shader_text! | gm_shader_fns, gm_shader_text | K processes common definitions and ordered text parts, caller includes output |
 | Vec2{x,y}, Vec3{x,y,z}, Quat{x,y,z,w}, Pose{translation,rotation,scale} | GMV2, GMV3, GMQuat, GMPose{t,q,s} | K record constructors, f32 fields in declaration order, pose nests V3, Quat, V3 |
 | Clone, Copy, Debug, PartialEq, Default | value copy, field inspection, gm_{v2,v3,q,pose}_eq, gm_{v2,v3,q,pose}_default | K values, IEEE field equality, zero except identity pose |
@@ -62,6 +62,18 @@ definitions cover mix, pose, the documented ramp and track sampling. The harness
 the downstream sampling invocation and compares its tokens to the snapshot.
 The library uses committed shaders/definitions.lsrk directly. Output capacity and nesting stack space belong to
 the caller. Discard the expansion buffer if the returned length is zero.
+
+For a Rust string longer than 4,096 bytes, the adapter passes windows
+to gm_window. Start with zeroed GMWindow fields. Include one extra
+lookahead byte on every nonfinal call and repeat that byte at the
+start of the next call. Supply a valid UTF-8 string overall. A cut
+may split a code point. K carries the token history and emits at most
+one byte per consumed byte. Sum the returned used lengths and discard
+the entire result on refusal. The one-shot helpers validate UTF-8 and
+leave short destinations untouched. Joined strings use complete UTF-8
+chunks to avoid a combined buffer or offset table limited to 32 bits.
+Record readers pass at most one record to K. Arrays cross the ABI in
+batches of at most 4,096 whole rows.
 
 **Partial file** — shader_fns.rs. New Rust macro invocations cannot call K
 from a Rust const context. The test adapter exposes precompiled instances
@@ -105,6 +117,18 @@ replays Rust answers under optimized native, sanitizers and Pilot,
 runs the earlier test blocks, checks Lean, compares native and Wasm,
 tests source mutations, sweeps square roots and runs math and audio
 through the adapter. The explicitly ignored square-root test runs too.
+A seeded native comparison generates one million inputs for each text
+helper, four record readers and the restricted shader expander. Rust
+supplies bytes, reader positions and panic classes. The generator also
+constructs the expected K source for its scalar shader templates. A
+failure prints the seed, row, tokens and raw bytes.
+
+The adapter check probes concrete calls from oracle/adapter/entries.py.
+Each must match Rust and then expose a change made to each named K result
+after a successful call. The check builds a Rust-answer substitution for
+each case and reruns the reviewer's three substitutions inside the adapter.
+The test instruments are separate from the normal Cargo builds.
+
 The separate three-arm suite in tests/guards.lsrk covers the additional
 boundaries found in the mutation sweep. To repeat the sweep for one
 implementation file after the full check, run from this directory
@@ -130,9 +154,9 @@ axis_pose_transform. The two modes share scratch and run serially.
 
 ## Scaffolding and coverage
 
-`wc -l oracle/*.*` gives 2,112 lines of harness including measurement
-and evidence. `wc -l oracle/adapter/*` gives 723 lines of adapter and
-workspace preparation. check.sh adds 54 lines, build.sh 13,
+`wc -l oracle/*.*` gives 2,501 lines of harness including measurement
+and evidence. `wc -l oracle/adapter/*` gives 1,125 lines including adapter
+controls and workspace preparation. check.sh adds 58 lines, build.sh 24,
 tests/blocks.py 23 and shaders/build.mjs 20. These counts exclude
 generated bindings. None counts toward the assigned Rust lines.
 
@@ -144,19 +168,26 @@ In coverage.csv order those physical counts are 177, 51, 238, 606,
 
 ## Floating-point portability
 
-The arithmetic comparison requires equal bits except for NaNs and the
-unspecified zero ties of the Rust min/max helpers. For a tie K returns
-the first argument. Rust on the audit's Linux x86-64 host returned the
-second. On macOS arm64 Rust selected negative zero for min and positive
-zero for max. The colour weight is identical for either zero. The raw
-results below are observations for these builds, not promised Rust bits.
+Arithmetic results must match bit for bit except for NaNs. Signed-zero
+ties in min and max follow the pinned Rust target. build.sh reads the
+Clang target and selects the same rule for native and Wasm. On arm64
+min combines the signs with OR and max with AND. On x86-64 both return
+the second operand. The Rust oracle checks the actual host before
+writing vectors. oracle/ties.sh runs both K configurations on all three
+arms, including equal signs. The shared interpolation module only uses
+these helpers before unsigned conversion, where both zeros yield 0.
+
+| Function and inputs in hex | x86-64 rule | arm64 rule |
+|---|---|---|
+| min(00000000, 80000000) | 80000000 | 80000000 |
+| min(80000000, 00000000) | 00000000 | 80000000 |
+| max(00000000, 80000000) | 80000000 | 00000000 |
+| max(80000000, 00000000) | 00000000 | 00000000 |
+
+These are historical observations of arithmetic NaN payloads.
 
 | Function and inputs in hex | Rust x86-64 | Rust arm64 | K native both hosts | K Wasm via Node |
 |---|---|---|---|---|
-| min(00000000, 80000000) | 80000000 | 80000000 | 00000000 | 00000000 |
-| min(80000000, 00000000) | 00000000 | 80000000 | 80000000 | 80000000 |
-| max(00000000, 80000000) | 80000000 | 00000000 | 00000000 | 00000000 |
-| max(80000000, 00000000) | 00000000 | 00000000 | 80000000 | 80000000 |
 | tan(7f800000) | ffc00000 | 7fc00000 | 7fc00000 | 7fc00000 |
 | asin(3f800001) | ffc00000 | 7fc00000 | 7fc00000 | 7fc00000 |
 | ln(80000001) | ffc00000 | 7fc00000 | 7fc00000 | 7fc00000 |

@@ -16,6 +16,15 @@ pub(super) struct Sites {
     names: Vec<u8>,
     rows: Vec<u32>,
 }
+// A full row loan does not imply a full key loan. Grow only the
+// columns that could have refused this insertion, up to the ABI limit.
+fn site_capacity(current: usize, required: usize) -> usize {
+    if current >= required {
+        return current;
+    }
+    required.max(current.saturating_mul(2)).min(u32::MAX as usize)
+}
+
 impl Sites {
     pub(super) fn new() -> Self {
         Self { map: k::xcli_site_new().unwrap(), names: Vec::new(), rows: Vec::new() }
@@ -25,8 +34,11 @@ impl Sites {
         let [tag,a,b] = site.map(site_id).unwrap_or([7,0,0]);
         while !k::xcli_site_add(&mut self.map, &mut self.names, &mut self.rows,
                                 key.as_bytes(), tag, a, b).unwrap() {
-            self.names.resize((2*self.names.len()).max(128),0);
-            self.rows.resize((2*self.rows.len()).max(32),0);
+            let names = site_capacity(self.names.len(), self.map.bytes as usize + 4 + key.len());
+            let rows = site_capacity(self.rows.len(), (self.map.rows as usize + 1) * 4);
+            assert!(names > self.names.len() || rows > self.rows.len(), "site map exceeds ABI");
+            self.names.resize(names, 0);
+            self.rows.resize(rows, 0);
         }
     }
 
@@ -38,7 +50,7 @@ impl Sites {
                 ids.truncate(usize::try_from(n).unwrap());
                 return ids;
             }
-            ids.resize(2*ids.len(),0);
+            ids.resize(site_capacity(ids.len(), ids.len() + 1), 0);
         }
     }
 }

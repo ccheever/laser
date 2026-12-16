@@ -21,3 +21,7 @@ colours.lsrk	115	i!=dot	true	Scientific output is entered only below 1e-4 or at 
 arrive.lsrk	4	6	7	The initial set already contains bit 0. OR with 6 and OR with 7 therefore produce the same set for every caps word.
 arrive.lsrk	5	8	9	Bit 0 starts set and no branch clears it. OR with 8 and OR with 9 add precisely the same missing bit.
 lib.lsrk	15	>	>=	Only signed zero changes branches. Both signs convert to the same integer zero that the early return produced.
+slots.lsrk	77	<=	<	Linear probing stops at an empty entry and the table is at most a quarter full, so the scan never returns to the gap: gap equals pos never holds inside the loop.
+slots.lsrk	109	true	false	Every caller discards the result of gs_slot_place with let _=, so its constant true or false changes nothing.
+slots.lsrk	162	at>=n or ids.at(at)!=id or places.len!=n	false	The next line refuses the same calls: for at>=n or a different id at slot at, the table entry of id is not at+1, and places.len==n is an invariant of insert and remove.
+slots.lsrk	187	pos==GS_SLOT_NONE or table.at(pos)!=s+2	false	An invariant check: after the earlier ids moved down one slot, the entry of the id at s+1 still names s+2; no reachable state fails it.

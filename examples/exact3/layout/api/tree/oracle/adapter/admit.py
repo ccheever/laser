@@ -4,11 +4,6 @@ def install(src, folder, method):
     bodies={
         "layout_refusal":"k_admission(self,text_style,k_class_pages(text.as_bytes())[0] as u32)",
         "admission":"k_admission(self,text_style,text.map_or(0,|t|t as u32+1))",
-        "classify":"""
-        let v=k_class_pages(self.bytes.as_bytes());
-        #[cfg(test)]
-        self.classified_parts.set(v[1] as usize);
-        k_class(v[0] as u32)""",
         "classify_part":"k_class(k_class_pages(part)[0] as u32)",
         "keyword_uses":"""
         let v=tree_k::la_tree_project_uses(self.style.display as u32,self.style.position as u32,

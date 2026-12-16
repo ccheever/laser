@@ -25,19 +25,57 @@ fn vcheck(a:&[String],b:Option<&[String]>,print:bool) {
 fn lower(s:&str,bytes:&[u8],print:bool) {
     let expected=stock::category(s);
     assert_eq!(adapt::category(s),expected,"{s:?}");
+    let width=1+bytes.len()%13;
+    assert_eq!(adapt::category_parts(s,width),expected,"{s:?} {width}");
+    if print {
+        for size in 1..=s.len()+1 {
+            assert_eq!(adapt::category_parts(s,size),expected,"{s:?} {size}");
+        }
+    }
     let h=stock::hex(bytes);
     assert_eq!(adapt::hex(bytes),h,"{bytes:?}");
     if print {println!("L {} {} x{h}",text(s),text(&expected));}
 }
+// A real Rust result must mask a poisoned reply only when the
+// independently compiled substitution is enabled for this entry.
+static RESTORE:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
+fn restore(name:&str)->bool {
+    skip(name) && RESTORE.load(std::sync::atomic::Ordering::Relaxed)
+}
+fn substitution(which:&str) {
+    std::env::set_var("DT_ALTER_REPLY","1");
+    let bytes=[10,58,192,255];
+    let line="STRUCT rec-a name at 0: a first hidden, b second here";
+    let lines=vec!["#expand-error reason".to_string()];
+    let pair=|| match which {
+        "hex"=>(adapt::hex(&bytes),stock::hex(&bytes)),
+        "hex_parts"=>(adapt::hex_parts(&bytes,1),stock::hex(&bytes)),
+        "category"=>(adapt::category(line),stock::category(line)),
+        "category_parts"=>(adapt::category_parts(line,1),stock::category(line)),
+        "verdict"=>(format!("{:?}",adapt::verdict(&lines,None)),format!("{:?}",stock::verdict(&lines,None))),
+        _=>unreachable!()
+    };
+    let (observed,stock)=pair();
+    assert_ne!(observed,stock,"unused K answer for {which}");
+    RESTORE.store(true,std::sync::atomic::Ordering::Relaxed);
+    let (substituted,reference)=pair();
+    assert_eq!(substituted,reference);
+    assert_eq!(reference,stock);
+    println!("detected {which}");
+}
 fn main(){
     SKIP.set(std::env::args().nth(1).unwrap_or_default()).unwrap();
+    if std::env::args().nth(2).as_deref()==Some("substitute") {
+        return substitution(SKIP.get().unwrap())
+    }
     let all:Vec<u8>=(0..=255).collect();
     for width in [1,2,3,7,128,255,256,257] {
         assert_eq!(adapt::hex_parts(&all,width),stock::hex(&all));
     }
     let cases=["", "BOTH", "BOTH handler-c a: vm `xx` / error: `yy", "BOTH k n a`","STRUCT k n at 1: rust store 2, lean read 4",
         "STRUCT k n no colon `x`","STRUCT a-b-c n x: , , ", "REFUSED  abc  `a","REFUSED cmd x hello `foo` and `💡`",
-        "DIVERGE x x `````", "  ", "STRUCT - : a: r, l", "BOTH a b: q`", "T a-b n k``", "X  1 \r\n\0"];
+        "DIVERGE x x `````", "  ", "STRUCT - : a: r, l", "BOTH a b: q`", "T a-b n k``", "X  1 \r\n\0",
+        "STRUCT k n at 0: a,b op,tail more, side final,", "STRUCT k n at 1: "];
     for (i,s) in cases.iter().enumerate(){lower(s,&[0,1,9,10,15,16,254,255][..i.min(8)],true);}
     let pack=|v:&[&str]| v.iter().map(|s|s.to_string()).collect::<Vec<_>>();
     let choices=["","a","b","#flat","#comp","#struct ok","#struct bad","#types ok","#types ","#types mismatch",
@@ -55,6 +93,10 @@ fn main(){
     }
     vcheck(&pack(&["#types a","#types b","#types ok","#struct a","#struct bad","#struct ok"]),None,true);
     vcheck(&pack(&["#struct z","#expand-error a","#expand-error b","#flat","b","#types e","#comp","a"]),Some(&[]),true);
+    for prefix in ["STRUCT a-b name at 0: ","BOTH prefix: ","DIVERGE a b "] {
+        let line=format!("{prefix}{}",", `🐈` left op more, right q,,".repeat(9000));
+        assert_eq!(adapt::category(&line),stock::category(&line));
+    }
     let mut r=rng::Rng::new(0x3613);
     let mut total=0usize;
     for i in 0..1_000_000 {

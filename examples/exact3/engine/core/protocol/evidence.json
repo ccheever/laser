@@ -1,6 +1,6 @@
 {
   "group": "protocol",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -46,7 +46,7 @@
         "exit": 0
       },
       {
-        "command": "rustc --edition 2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/01e49b45152cd445/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/9bfa184fb73b5cef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/acde977f31123071/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/c6f272d20119f811/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/0843f82f88e8873b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/0ffe36015210546f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/abaa67be5bb36046/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/6e57bcc4403cfac1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/5fec7fa4f41692cf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/5abb61c81cf8161e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/927077a8adaff9b9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/6814585e9a088300/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/2d5e0caa6042856f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/70274fcd96cb0c5b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/80495ab4590ff6c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/b6ed7f1326b0b313/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/2dd3eacf3e9de7c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/c0f2c451544e8eb3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/12ad0e353b583bbf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/f97b6e1f8d4365e6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/82a6fa9fb5efece1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/8b595f7faf0e0b20/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text-tables/e73b96dbc70c38d6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text/31be929679b0c0ca/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/fbf2b44fbf252406/out -Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa/b24c35d7e0c26506/out -Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa-short/93003c82b77cd17e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libc/24fef347e1c36293/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-block/9bfd25061dcc2060/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/7e50da91b3d2290c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/linux-raw-sys/fbd334a0e103e2e4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/bitflags/60cf081dc842f827/out -Ldependency=$CARGO_TARGET_DIR/debug/build/smallvec/236cb298ac84fff8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/rustix/2d712c585645c36f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cssparser/47e746da0b099afc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-scene/c991e953f0da6c54/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-flex/7ccf0a780b9c112b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/getrandom/bbd8f2fd379d4a86/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/984acc0cf77429e0/out --extern exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/984acc0cf77429e0/out/libexact_core-984acc0cf77429e0.rlib -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-parse/111eb1c9d78d2ac4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text-balance/4ca617362faf14fc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-grid/5c67d88fe7723f5d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/smol_str/c72fd1a4bd652a7b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/fastrand/a8605c5f8dbcc803/out -Ldependency=$CARGO_TARGET_DIR/debug/build/once_cell/ec5f6be322128a43/out -Ldependency=$CARGO_TARGET_DIR/debug/build/tempfile/3bcffeca5f0b0125/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-layout/d7dfe078c7ce974e/out --extern exact_core_layout=$CARGO_TARGET_DIR/debug/build/exact-core-layout/d7dfe078c7ce974e/out/libexact_core_layout-d7dfe078c7ce974e.rlib -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/b6e711b1ecc0025e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-model/6b7dff8438a1b83f/out --extern exact_model=$CARGO_TARGET_DIR/debug/build/exact-model/6b7dff8438a1b83f/out/libexact_model-6b7dff8438a1b83f.rlib schedules.rs",
+        "command": "rustc --edition 2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/01e49b45152cd445/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/acde977f31123071/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/9bfa184fb73b5cef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/c6f272d20119f811/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/0843f82f88e8873b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/0ffe36015210546f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/abaa67be5bb36046/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/6e57bcc4403cfac1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/5fec7fa4f41692cf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/5abb61c81cf8161e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/927077a8adaff9b9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/6814585e9a088300/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/2d5e0caa6042856f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/70274fcd96cb0c5b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/2dd3eacf3e9de7c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/80495ab4590ff6c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/b6ed7f1326b0b313/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/c0f2c451544e8eb3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/12ad0e353b583bbf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/f97b6e1f8d4365e6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/82a6fa9fb5efece1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/8b595f7faf0e0b20/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text-tables/e73b96dbc70c38d6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text/31be929679b0c0ca/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/fbf2b44fbf252406/out -Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa/b24c35d7e0c26506/out -Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa-short/93003c82b77cd17e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libc/24fef347e1c36293/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-block/9bfd25061dcc2060/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/7e50da91b3d2290c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/smallvec/236cb298ac84fff8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/linux-raw-sys/fbd334a0e103e2e4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/bitflags/60cf081dc842f827/out -Ldependency=$CARGO_TARGET_DIR/debug/build/rustix/2d712c585645c36f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cssparser/47e746da0b099afc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-flex/7ccf0a780b9c112b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-scene/c991e953f0da6c54/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/984acc0cf77429e0/out --extern exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/984acc0cf77429e0/out/libexact_core-984acc0cf77429e0.rlib -Ldependency=$CARGO_TARGET_DIR/debug/build/getrandom/bbd8f2fd379d4a86/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-parse/111eb1c9d78d2ac4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text-balance/4ca617362faf14fc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-grid/5c67d88fe7723f5d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/smol_str/c72fd1a4bd652a7b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/fastrand/a8605c5f8dbcc803/out -Ldependency=$CARGO_TARGET_DIR/debug/build/once_cell/ec5f6be322128a43/out -Ldependency=$CARGO_TARGET_DIR/debug/build/tempfile/3bcffeca5f0b0125/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-layout/d7dfe078c7ce974e/out --extern exact_core_layout=$CARGO_TARGET_DIR/debug/build/exact-core-layout/d7dfe078c7ce974e/out/libexact_core_layout-d7dfe078c7ce974e.rlib -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/b6e711b1ecc0025e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-model/6b7dff8438a1b83f/out --extern exact_model=$CARGO_TARGET_DIR/debug/build/exact-model/6b7dff8438a1b83f/out/libexact_model-6b7dff8438a1b83f.rlib schedules.rs",
         "exit": 0
       },
       {
@@ -110,8 +110,24 @@
         "exit": 0
       },
       {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
         "command": "$LASER test fault.lsrk --target=native64",
-        "rejected": 73
+        "rejected": 102
       }
     ],
     "3": [
@@ -130,9 +146,21 @@
       "bytes": 57600,
       "sha256": "15d95dcb72154841e8eb700820c935095a2ceb0b786aa3babcf371a3ea0d2c6b"
     },
+    "log": {
+      "bytes": 133611,
+      "sha256": "0949f3e4659479f0056bc3361855618a64fa746c2e4b981aafbe058c8a6c3a9d"
+    },
     "outcomes": {
       "bytes": 273,
       "sha256": "118110eddf42ed0fbdab639b8e7c2e1bff78f5bb6ff7eb6067b9e9adb36fc315"
+    },
+    "paged": {
+      "bytes": 24004,
+      "sha256": "5ad9efada5d44241b4d7620edb8985bbc80c95ccea2e28693f0c9ece9d674d7c"
+    },
+    "resets": {
+      "bytes": 17107,
+      "sha256": "ac81a1527d9dd3b94e19304b9280f21c5eb12a88baeb09831a4a9ace1a457b45"
     },
     "schedules": {
       "bytes": 2172,
@@ -158,7 +186,7 @@
       "protocol/scratch",
       "protocol/tickets"
     ],
-    "sha256": "410ea7ebf3be96f56b5b97b8ae0fc3548afaf097e389339232a6d3a4be0dc979"
+    "sha256": "893c6e615d11f2f9ae417bd60c25c8f7d21014a642b989636649fc6c91ca9a7e"
   },
   "tests": {
     "arms": [
@@ -166,7 +194,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 11,
+    "passed": 15,
     "failed": 0
   },
   "native_only": [
@@ -182,19 +210,19 @@
   ],
   "lean": {
     "native64": {
-      "approved": 346,
-      "residual": 190
+      "approved": 729,
+      "residual": 303
     },
     "wasm32": {
-      "approved": 29,
-      "residual": 15
+      "approved": 308,
+      "residual": 107
     },
     "production": {
-      "approved": 145,
-      "residual": 68
+      "approved": 276,
+      "residual": 92
     }
   },
-  "wasm_tests": 2,
+  "wasm_tests": 6,
   "mutations": [
     [
       "clocks",
@@ -560,8 +588,154 @@
       "abort",
       "result.refused=true",
       "result.refused=false"
+    ],
+    [
+      "log",
+      "if tag==CORE_UNDO_META or tag==CORE_UNDO_NODE or tag==CORE_UNDO_LAYOUT: return CORE_MARK_COLUMN",
+      "if tag==CORE_UNDO_META or tag==CORE_UNDO_NODE: return CORE_MARK_COLUMN"
+    ],
+    [
+      "log",
+      "if tag==CORE_UNDO_HEADS: at=3",
+      "if tag==CORE_UNDO_HEADS: at=6"
+    ],
+    [
+      "log",
+      "if tag==CORE_UNDO_KEYED: at=6",
+      "if tag==CORE_UNDO_KEYED: at=3"
+    ],
+    [
+      "log",
+      "if class==CORE_MARK_COLUMN: return written and core_journal_write_stamp(edit words: mark, at: 0, s: stamp)",
+      "if class==CORE_MARK_COLUMN: return written"
+    ],
+    [
+      "log",
+      "if class==CORE_MARK_COLUMN or class==CORE_MARK_CARRIED: previous=core_journal_read_stamp(words: mark, at: 0)",
+      "if class==CORE_MARK_COLUMN or class==CORE_MARK_CARRIED: previous=core_journal_read_stamp(words: state, at: 0)"
+    ],
+    [
+      "log",
+      "if not core_journal_write_stamp(edit words: state, at: 3, s: u.previous): return CORE_UNDO_INVALID",
+      "if not core_journal_write_stamp(edit words: state, at: 6, s: u.previous): return CORE_UNDO_INVALID"
+    ],
+    [
+      "log",
+      "if not core_journal_write_stamp(edit words: mark, at: 0, s: u.previous): return CORE_UNDO_INVALID",
+      "if false: return CORE_UNDO_INVALID"
+    ],
+    [
+      "log",
+      "if tag==CORE_UNDO_HEADS: return core_journal_fresh(a: stamp, b: core_journal_read_stamp(words: state, at: 3))",
+      "if tag==CORE_UNDO_HEADS: return true"
+    ],
+    [
+      "log",
+      "state[2]=watermark",
+      "state[2]=previous"
+    ],
+    [
+      "log",
+      "s: core_journal_stamp(turn:, watermark: 0))",
+      "s: core_journal_stamp(turn:, watermark: 1))"
+    ],
+    [
+      "log",
+      "watermark: words[at+2])",
+      "watermark: words[at+1])"
+    ],
+    [
+      "log",
+      "stored_mark: as_u64(b.watermark))",
+      "stored_mark: as_u64(a.watermark))"
+    ],
+    [
+      "log",
+      "return turn!=stored_turn or mark!=stored_mark",
+      "return turn!=stored_turn"
+    ],
+    [
+      "log",
+      "if budget<remaining: return budget",
+      "if budget<remaining: return remaining"
+    ],
+    [
+      "log",
+      "words[at+1]=as_u32(s.turn.value>>32)",
+      "words[at+1]=as_u32(s.turn.value)"
+    ],
+    [
+      "paged",
+      "return (pages-1)*page+last",
+      "return pages*page+last"
+    ],
+    [
+      "paged",
+      "return pages==0 or last==page",
+      "return pages==0"
+    ],
+    [
+      "paged",
+      "return pages>1 and last==0",
+      "return pages>0 and last==0"
+    ],
+    [
+      "paged",
+      "if length%page!=0: n+=1",
+      "if length%page==0: n+=1"
+    ],
+    [
+      "paged",
+      "if held<keep: return held",
+      "if held<keep: return keep"
+    ],
+    [
+      "paged",
+      "if pages>1: before=(pages-1)*page",
+      "if pages>1: before=pages*page"
+    ],
+    [
+      "pages",
+      "if n==0: return 1",
+      "if n==0: return 0"
+    ],
+    [
+      "pages",
+      "return completed<length",
+      "return completed<=length"
+    ],
+    [
+      "pages",
+      "step[1]=0",
+      "step[1]=1"
+    ],
+    [
+      "resets",
+      "if length-target<=budget: return target",
+      "if length-target<=budget: return length"
+    ],
+    [
+      "resets",
+      "return length-budget",
+      "return length-budget+1"
+    ],
+    [
+      "resets",
+      "if rest>0: rest-=1",
+      "if rest>1: rest-=1"
+    ],
+    [
+      "resets",
+      "if batches<=keep or budget==0:",
+      "if batches<keep or budget==0:"
+    ],
+    [
+      "resets",
+      "if budget>0: return 0",
+      "if budget>1: return 0"
     ]
   ],
+  "integration_status": "passed",
   "integration": {
     "exact-core": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
@@ -569,17 +743,38 @@
       "failed": 0,
       "ignored": 0,
       "calls": {
-        "laser_core_door_advance": 73,
-        "laser_core_scratch_trim": 363889,
-        "laser_core_protocol_next": 82813,
-        "laser_core_door_reply": 154,
+        "laser_core_scratch_splice": 3,
+        "laser_core_protocol_next": 82828,
         "laser_core_door_scope": 22619,
-        "laser_core_journal_work": 4198,
-        "laser_core_door_identity": 183,
+        "laser_core_journal_write_record": 745643,
+        "laser_core_journal_record": 35798,
+        "laser_core_journal_first": 1605465,
+        "laser_core_journal_stamp": 5458293,
+        "laser_core_journal_write_stamp": 1460409,
+        "laser_core_protocol_finish": 46492,
+        "laser_core_scratch_left": 27,
+        "laser_core_protocol_forget": 2,
+        "laser_core_door_advance": 73,
+        "laser_core_scratch_trim": 409383,
+        "laser_core_door_reply": 154,
+        "laser_core_journal_read_stamp": 4669957,
+        "laser_core_journal_fresh": 1605586,
+        "laser_core_journal_class": 2390331,
+        "laser_core_journal_begin": 45495,
+        "laser_core_journal_touched": 216552,
+        "laser_core_journal_work": 8397,
         "laser_core_door_same_scope": 172,
-        "laser_core_protocol_reserve": 46490,
-        "laser_core_journal_first": 1314872,
-        "laser_core_protocol_forget": 2
+        "laser_core_paged_len": 45512,
+        "laser_core_protocol_reserve": 46498,
+        "laser_core_journal_scope": 90987,
+        "laser_core_paged_last": 28592,
+        "laser_core_journal_note": 746870,
+        "laser_core_door_identity": 183,
+        "laser_core_paged_keep": 28596,
+        "laser_core_paged_grows": 112371,
+        "laser_core_journal_first_touch": 1608206,
+        "laser_core_journal_undo": 35798,
+        "laser_core_paged_shrinks": 10534
       }
     },
     "exact-sdui-host": {
@@ -588,12 +783,26 @@
       "failed": 0,
       "ignored": 0,
       "calls": {
-        "laser_core_scratch_trim": 165282,
-        "laser_core_protocol_next": 41319,
-        "laser_core_journal_work": 3,
+        "laser_core_protocol_next": 41315,
+        "laser_core_journal_write_record": 80589,
+        "laser_core_journal_record": 2,
+        "laser_core_journal_first": 181144,
+        "laser_core_journal_stamp": 623642,
+        "laser_core_journal_write_stamp": 181780,
+        "laser_core_protocol_finish": 20663,
+        "laser_core_protocol_forget": 20636,
+        "laser_core_scratch_trim": 185921,
+        "laser_core_journal_read_stamp": 523307,
+        "laser_core_journal_fresh": 181144,
+        "laser_core_journal_class": 261784,
+        "laser_core_journal_begin": 20663,
+        "laser_core_journal_work": 6,
+        "laser_core_paged_len": 20661,
         "laser_core_protocol_reserve": 20663,
-        "laser_core_journal_first": 151086,
-        "laser_core_protocol_forget": 20636
+        "laser_core_journal_scope": 41325,
+        "laser_core_journal_note": 80614,
+        "laser_core_journal_first_touch": 181186,
+        "laser_core_journal_undo": 2
       }
     },
     "exact-core-plan": {
@@ -602,10 +811,26 @@
       "failed": 0,
       "ignored": 0,
       "calls": {
-        "laser_core_scratch_trim": 3039,
         "laser_core_protocol_next": 760,
+        "laser_core_journal_write_record": 37789,
+        "laser_core_journal_first": 168623,
+        "laser_core_journal_stamp": 447560,
+        "laser_core_journal_write_stamp": 73368,
+        "laser_core_protocol_finish": 380,
+        "laser_core_scratch_trim": 3420,
+        "laser_core_journal_read_stamp": 404366,
+        "laser_core_journal_fresh": 168622,
+        "laser_core_journal_class": 206896,
+        "laser_core_journal_begin": 380,
+        "laser_core_journal_touched": 11748,
+        "laser_core_paged_len": 380,
         "laser_core_protocol_reserve": 381,
-        "laser_core_journal_first": 138174
+        "laser_core_journal_scope": 760,
+        "laser_core_paged_last": 170,
+        "laser_core_journal_note": 37883,
+        "laser_core_paged_keep": 170,
+        "laser_core_paged_grows": 3628,
+        "laser_core_journal_first_touch": 169108
       }
     }
   }

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owned/reflect_table.lsrk	8	1	!=	==	refused	1	if x.b!=y.b: return x.b>y.b
+owned/reflect_table.lsrk	9	1	>	>=	refused	1	return x.c>y.c
+owned/reflect_table.lsrk	14	1	or	and	refused	1	return i==0 or rows[i].a!=rows[i-1].a
+owned/reflect_table.lsrk	14	1	!=	==	refused	1	return i==0 or rows[i].a!=rows[i-1].a
+owned/reflect_table.lsrk	23	1	mode==0	false	refused	1	if mode==0: width=2
+owned/reflect_table.lsrk	24	1	mode==2	false	refused	1	if mode==2: width=3
+owned/reflect_table.lsrk	25	1	!=	==	refused	1	if mode>2 or src.len%width!=0: return 12884901888
+owned/reflect_table.lsrk	25	1	or	and	refused	1	if mode>2 or src.len%width!=0: return 12884901888
+owned/reflect_table.lsrk	33	1	==	!=	refused	2	if mode==2:
+owned/reflect_table.lsrk	33	1	mode==2	true	refused	1	if mode==2:
+owned/reflect_table.lsrk	33	1	mode==2	false	refused	1	if mode==2:
+owned/reflect_table.lsrk	35	1	>	>=	refused	1	if c==0 or c>4: return 4294967296+as_u64(a)
+owned/reflect_table.lsrk	40	1	not	(removed)	refused	1	if not rows.push(row): return 12884901888
+owned/reflect_table.lsrk	44	1	not gb_after(x: prev, y: row)	true	refused	1	if not gb_after(x: prev, y: row): break
+owned/reflect_table.lsrk	44	1	not gb_after(x: prev, y: row)	false	refused	1	if not gb_after(x: prev, y: row): break
+owned/reflect_table.lsrk	51	1	==	!=	refused	1	if mode==1 and not gb_location(rows:, i:): continue
+owned/reflect_table.lsrk	52	1	n>=dst.len	true	refused	2	if n>=dst.len: return 12884901888
+owned/reflect_table.lsrk	53	1	==	!=	refused	1	if mode==0: dst[n]=row.index
+owned/reflect_table.lsrk	56	1	mode==2	false	refused	1	if mode==2:
+owned/reflect_table.lsrk	56	1	==	!=	refused	1	if mode==2:
+owned/reflect_table.lsrk	68	1	!=	==	refused	1	if dims.len!=3: return 6
+owned/reflect_table.lsrk	68	1	dims.len!=3	false	refused	1	if dims.len!=3: return 6
+owned/reflect_table.lsrk	69	1	stage==4	true	refused	1	if stage==4:
+owned/reflect_table.lsrk	69	1	==	!=	refused	1	if stage==4:
+owned/reflect_table.lsrk	69	1	stage==4	false	refused	1	if stage==4:
+owned/reflect_table.lsrk	70	1	dims[0]==0 or dims[1]==0 or dims[2]==0	false	refused	2	if dims[0]==0 or dims[1]==0 or dims[2]==0: return 5
+owned/reflect_table.lsrk	70	1	==	!=	refused	1	if dims[0]==0 or dims[1]==0 or dims[2]==0: return 5
+owned/reflect_table.lsrk	73	1	stage==0	true	refused	1	if stage==0: return 0
+owned/reflect_table.lsrk	74	1	==	!=	refused	1	if stage==3: return 1
+owned/reflect_table.lsrk	74	1	stage==3	false	refused	1	if stage==3: return 1
+owned/reflect_table.lsrk	83	1	fields.len%4!=0 or attrs.len%2!=0	false	refused	1	if fields.len%4!=0 or attrs.len%2!=0: return 18446744073709551615
+owned/reflect_table.lsrk	83	1	fields.len%4!=0 or attrs.len%2!=0	true	refused	1	if fields.len%4!=0 or attrs.len%2!=0: return 18446744073709551615
+owned/reflect_table.lsrk	94	1	>	>=	refused	1	while j>0:
+owned/reflect_table.lsrk	94	1	j>0	false	refused	1	while j>0:
+owned/reflect_table.lsrk	97	1	<	<=	refused	1	if cmp<0 or (cmp==0 and prev.a<row.a): break
+owned/reflect_table.lsrk	99	1	==	!=	refused	2	if cmp==0 and prev.a==row.a:
+owned/reflect_table.lsrk	99	1	and	or	refused	1	if cmp==0 and prev.a==row.a:
+owned/reflect_table.lsrk	110	1	<	<=	refused	0	for j in 0..<rows.len:
+owned/reflect_table.lsrk	112	1	row.a!=attrs[2*i]	false	refused	1	if row.a!=attrs[2*i]: continue
+owned/reflect_table.lsrk	113	1	not gb_vertex_kind(format: attrs[2*i+1], kind: fields[4*row.index+1])	true	refused	1	if not gb_vertex_kind(format: attrs[2*i+1], kind: fields[4*row.index+1]):

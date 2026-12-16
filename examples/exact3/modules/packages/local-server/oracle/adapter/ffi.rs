@@ -164,7 +164,7 @@ pub unsafe extern "system" fn Java_exact_modules_exact_1local_1server_JniLocalSe
     h: i64,
     id: i64,
 ) -> i32 {
-    let op = ls_ffi(2, h != 0, true, 0, 0, ls_id_ok(id).unwrap()).unwrap();
+    let op = ls_ffi(2, h != 0, true, 0, 0, h != 0 && ls_id_ok(id).unwrap()).unwrap();
     if op != -3 {
         return ls_jni(op, 0).unwrap() as i32;
     }
@@ -189,7 +189,7 @@ pub unsafe extern "system" fn Java_exact_modules_exact_1local_1server_JniLocalSe
     h: i64,
     id: i64,
 ) -> i32 {
-    unsafe { close(h as *const _, id as u64, ls_id_ok(id).unwrap()) as i32 }
+    unsafe { close(h as *const _, id as u64, h != 0 && ls_id_ok(id).unwrap()) as i32 }
 }
 #[no_mangle]
 pub unsafe extern "system" fn Java_exact_modules_exact_1local_1server_JniLocalServerBridge_nativeDestroySession(

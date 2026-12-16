@@ -95,3 +95,18 @@ The linked diagnostic reader now consumes that precomputed table
 at runtime. The 13-word TOML events still feed the operation table
 generator. Keep the matching reader from diag/vendor/toml. The 16-word
 layout in the separate base snapshot uses different field offsets.
+
+## Group interface and verification
+
+Run `./check.sh` in this directory with the lane environment and
+`RUST_TREE` pointing at the pinned Exact3 checkout. Use `./check.sh k`
+for committed replay, Lean and Wasm without Rust sources, and
+`./check.sh bench` for paired samples. The group ledger covers only
+the seven paths in GROUPS.tsv assigned to catalog. The public Rust
+functions are listed above. The build script also calls xcli_metadata.
+Its host owns the completion log and K owns the query cursor and
+directive bytes. The private test helpers and fixture test stay in Rust.
+
+The original Rust harvesters and trial driver total 263 lines.
+The original Rust ABI adapters total 276 lines. These are scaffolding.
+The lead supplies the shared join, manual, parser and typed loan bridge.

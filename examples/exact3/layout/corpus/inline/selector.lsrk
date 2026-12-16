@@ -1,0 +1,9 @@
+from "digests.lsrk" import lc_control_digest_kind
+
+// The host lends both input pairs. Only the selected pair contributes bytes.
+@export_abi
+pub fn lc_inline_digest_inputs(family, browser, observation, paragraph, font, html: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if lc_control_digest_kind(family:)==1:
+		return lc_controls_paragraph_edges_digest(page: paragraph, font:, html:, edit work:, edit dst:)
+	return lci_join_digest(page: browser, key: observation, html:, edit work:, edit dst:)

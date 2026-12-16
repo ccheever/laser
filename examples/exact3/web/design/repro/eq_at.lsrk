@@ -1,0 +1,23 @@
+fn probe(src, needle: Slice[u8], at: u32) -> bool:
+	return src.eq_at(at,needle)
+
+pub fn test_short() -> bool:
+	return probe(src: b"abcd", needle: b"bcd", at: 1)
+
+pub fn test_long() -> bool:
+	return probe(src: b"0123456789", needle: b"123456789", at: 1)
+
+pub fn test_first_byte() -> bool:
+	return not probe(src: b"0123456789", needle: b"x23456789", at: 1)
+
+pub fn test_last_byte() -> bool:
+	return not probe(src: b"0123456789", needle: b"12345678x", at: 1)
+
+pub fn test_empty() -> bool:
+	return probe(src: b"abc", needle: b"", at: 3)
+
+pub fn test_one_byte() -> bool:
+	return probe(src: b"abc", needle: b"c", at: 2)
+
+pub fn test_overrun() -> bool:
+	return not probe(src: b"abc", needle: b"cd", at: 2)

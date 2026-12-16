@@ -1,0 +1,10 @@
+{
+  "src/boot.rs": ["and_boot", "and_measure_words", "and_publish", "and_run"],
+  "src/delivery.rs": ["and_assets", "and_clock", "and_completion", "and_digest", "and_pair", "and_shutdown", "and_worker", "packet_append", "packet_length", "packet_more", "packet_pending", "packet_receive", "del_session", "del_slot", "del_release_json"],
+  "src/gestures.rs": ["and_haptic", "and_idle", "and_observe", "and_sample", "and_scroll", "and_seed", "and_seed_value", "and_slop", "queue_count", "queue_enqueue", "queue_read", "queue_remove", "queue_strings"],
+  "src/handles.rs": ["and_handle", "and_borrow"],
+  "src/jni/delivery_entries.rs": ["and_signed"],
+  "src/ranges.rs": ["and_range"],
+  "src/runtime_vector.rs": ["and_target_slots", "and_targets", "vector_decode_runtime", "and_draw", "and_finite", "and_mid", "and_nearer", "and_step"],
+  "src/session.rs": ["and_start", "and_gate", "and_viewport", "and_wake", "and_receive", "and_present", "and_posted", "and_ticket", "and_revision", "and_settle", "and_control_head", "and_notice_head", "and_part", "and_text_part", "and_sequences", "and_input", "and_shown", "ew_step"]
+}

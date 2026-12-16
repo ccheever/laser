@@ -1,0 +1,230 @@
+from "codec.lsrk" import base_decode64, base_hex
+from "digest.lsrk" import base_sha256
+from "debug_name.lsrk" import cli_mf_debug
+
+fn cli_manifest_linked_locals(t: Arena[CliMfNode], b: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let link=cli_mf_get(t:, b:, obj: 1, key: b"link")
+	var n: u32=0
+	n=cli_mf_put(s: b"[", p: n, edit d:)
+	if t.at(link).tag==1:
+		var i=t.at(link).first
+		while i!=0:
+			let name=b.tail(t.at(i).v).take(t.at(i).size)
+			if name.len>=6 and name.eq_at(0,b"local/"):
+				if n>1:
+					n=cli_mf_put(s: b",", p: n, edit d:)
+				n=cli_mf_value(t:, b:, id: i, p: n, edit d:)
+			i=t.at(i).next
+	n=cli_mf_put(s: b"]", p: n, edit d:)
+	return n
+
+fn cli_manifest_host(t: Arena[CliMfNode], b: Slice[u8], platform: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let host=cli_mf_get(t:, b:, obj: 1, key: b"host")
+	let id=cli_mf_get(t:, b:, obj: host, key: platform)
+	if t.at(id).tag==3: return id
+	return 0
+
+fn cli_manifest_version(t: Arena[CliMfNode], b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let app=cli_mf_get(t:, b:, obj: 1, key: b"app")
+	let id=cli_mf_get(t:, b:, obj: app, key: b"version")
+	if t.at(id).tag==6: return id
+	return 0
+
+fn cli_manifest_build_number(t: Arena[CliMfNode], b: Slice[u8], platform: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let host=cli_manifest_host(t:, b:, platform:)
+	let app=cli_mf_get(t:, b:, obj: 1, key: b"app")
+	var id=cli_mf_get(t:, b:, obj: host, key: b"buildNumber")
+	if t.at(id).tag!=6: id=cli_mf_get(t:, b:, obj: app, key: b"buildNumber")
+	if t.at(id).tag==6: return id
+	return 0
+
+fn cli_manifest_painter(t: Arena[CliMfNode], b: Slice[u8], platform: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let host=cli_manifest_host(t:, b:, platform:)
+	let id=cli_mf_get(t:, b:, obj: host, key: b"painter")
+	let s=b.tail(t.at(id).v).take(t.at(id).size)
+	if id==0 or (cli_mf_eq(a: s, z: b"cpu") and cli_mf_eq(a: platform, z: b"windows")) or (cli_mf_eq(a: s, z: b"ink") and cli_mf_one(s: platform, names: b"windows linux android")):
+		return cli_mf_value(t:, b:, id:, p: 0, edit d:)
+	var n: u32=0
+	n=cli_mf_put(s: b"!host.", p: n, edit d:)
+	n=cli_mf_put(s: platform, p: n, edit d:)
+	n=cli_mf_put(s: b".painter must be \"ink\" on Windows, Linux or Android, or \"cpu\" on Windows", p: n, edit d:)
+	return n
+
+fn cli_mf_float(row: CliMfNode) -> f64:
+	if row.tag==11: return f64_from_bits(row.bits)
+	if row.tag==9 and row.bits>9223372036854775807:
+		return i64_to_f64(as_i64((row.bits>>1)|(row.bits&1)))*2.0
+	if row.tag==9 or row.tag==10: return i64_to_f64(as_i64(row.bits))
+	return 0.0
+
+fn cli_mf_dimension(t: Arena[CliMfNode], b: Slice[u8], id: u32, key, field: Slice[u8], p: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let i=cli_mf_get(t:, b:, obj: id, key:)
+	if i==0: return p
+	let x=cli_mf_float(t.at(i))
+	if x<1.0 or x>16384.0:
+		var n: u32=0
+		n=cli_mf_put(s: b"!host.windows.window.", p: n, edit d:)
+		n=cli_mf_put(s: key, p: n, edit d:)
+		n=cli_mf_put(s: b" is a number from 1 to 16384", p: n, edit d:)
+		return n
+	var n=p
+	n=cli_mf_put(s: field, p: n, edit d:)
+	n=cli_mf_put(s: b": ", p: n, edit d:)
+	if n>d.len: return CLI_MF_FULL
+	let size=base_display(bits: f64_to_bits(x), single: false, json: false, edit dst: d.tail_mut(n))
+	if size<0: return CLI_MF_FULL
+	n+=as_u32(size)
+	if f64_trunc(x)==x:
+		n=cli_mf_put(s: b".0", p: n, edit d:)
+	n=cli_mf_put(s: b"_f32, ", p: n, edit d:)
+	return n
+
+fn cli_manifest_windows_window(t: Arena[CliMfNode], b: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let host=cli_manifest_host(t:, b:, platform: b"windows")
+	let id=cli_mf_get(t:, b:, obj: host, key: b"window")
+	if id==0: return cli_mf_quote(s: b"exact_windows::Window::default()", p: 0, edit d:)
+	var n: u32=0
+	n=cli_mf_put(s: b"\"exact_windows::Window { ", p: n, edit d:)
+	var count: u32=0
+	if cli_mf_get(t:, b:, obj: id, key: b"width")!=0:
+		n=cli_mf_dimension(t:, b:, id:, key: b"width", field: b"width", p: n, edit d:)
+		if n==CLI_MF_FULL or d[0]==33: return n
+		count+=1
+	if cli_mf_get(t:, b:, obj: id, key: b"height")!=0:
+		n=cli_mf_dimension(t:, b:, id:, key: b"height", field: b"height", p: n, edit d:)
+		if n==CLI_MF_FULL or d[0]==33: return n
+		count+=1
+	if cli_mf_get(t:, b:, obj: id, key: b"minWidth")!=0:
+		n=cli_mf_dimension(t:, b:, id:, key: b"minWidth", field: b"min_width", p: n, edit d:)
+		if n==CLI_MF_FULL or d[0]==33: return n
+		count+=1
+	if cli_mf_get(t:, b:, obj: id, key: b"minHeight")!=0:
+		n=cli_mf_dimension(t:, b:, id:, key: b"minHeight", field: b"min_height", p: n, edit d:)
+		if n==CLI_MF_FULL or d[0]==33: return n
+		count+=1
+	let keep=cli_mf_get(t:, b:, obj: id, key: b"keepRunning")
+	if keep!=0:
+		if t.at(keep).tag!=8 and t.at(keep).tag!=12:
+			return cli_mf_put(s: b"!host.windows.window.keepRunning is true or false", p: 0, edit d:)
+		n=cli_mf_put(s: b"keep_running: ", p: n, edit d:)
+		n=cli_mf_value(t:, b:, id: keep, p: n, edit d:)
+		n=cli_mf_put(s: b", ", p: n, edit d:)
+		count+=1
+	if count<5:
+		n=cli_mf_put(s: b"..exact_windows::Window::default() ", p: n, edit d:)
+	n=cli_mf_put(s: b"}\"", p: n, edit d:)
+	return n
+
+fn cli_manifest_activate(t: Arena[CliMfNode], b: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let deploy=cli_mf_get(t:, b:, obj: 1, key: b"deploy")
+	let id=cli_mf_get(t:, b:, obj: deploy, key: b"activate")
+	if t.at(id).tag==6: return cli_mf_value(t:, b:, id:, p: 0, edit d:)
+	return cli_mf_quote(s: b"next-launch", p: 0, edit d:)
+
+fn cli_manifest_store(t: Arena[CliMfNode], b: Slice[u8], platform: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let deploy=cli_mf_get(t:, b:, obj: 1, key: b"deploy")
+	let stores=cli_mf_get(t:, b:, obj: deploy, key: b"store")
+	let id=cli_mf_get(t:, b:, obj: stores, key: platform)
+	if t.at(id).tag==6: return cli_mf_value(t:, b:, id:, p: 0, edit d:)
+	if cli_mf_eq(a: platform, z: b"web"): return cli_mf_quote(s: b"0", p: 0, edit d:)
+	return cli_mf_quote(s: b"A", p: 0, edit d:)
+
+fn cli_manifest_keys(t: Arena[CliMfNode], b: Slice[u8], id: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==0 or t.at(id).tag==7: return 0
+	if t.at(id).tag!=3: return cli_mf_put(s: b"!deploy.signing.keys must be an object", p: 0, edit d:)
+	var bytes: FixedArray[u8,32]=fixed_new()
+	var i=t.at(id).first
+	while i!=0:
+		let key=b.tail(t.at(i).v).take(t.at(i).size)
+		if t.at(i).v==t.at(i).k or key.len!=44 or base_decode64(s: key, edit dst: bytes.as_mut_slice())!=32:
+			var n: u32=0
+			n=cli_mf_put(s: b"!deploy.signing.keys[", p: n, edit d:)
+			n=cli_mf_debug(s: b.tail(t.at(i).k).take(t.at(i).v-t.at(i).k), edit dst: d, pos: n)
+			n=cli_mf_put(s: b"] must name a base64 Ed25519 public key (32 bytes)", p: n, edit d:)
+			return n
+		i=t.at(i).next
+	return 0
+
+fn cli_manifest_appdrop_origin(t: Arena[CliMfNode], b: Slice[u8], env: Slice[u8], present: bool, p: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let deploy=cli_mf_get(t:, b:, obj: 1, key: b"deploy")
+	let signing=cli_mf_get(t:, b:, obj: deploy, key: b"signing")
+	let keys=cli_mf_get(t:, b:, obj: signing, key: b"keys")
+	let bad=cli_manifest_keys(t:, b:, id: keys, edit d:)
+	if bad!=0: return bad
+	if t.at(keys).count==0:
+		return cli_mf_put(s: b"!the origin \"appdrop\" is named after the update key: add deploy.signing.keys", p: 0, edit d:)
+	let name=cli_mf_get(t:, b:, obj: signing, key: b"key")
+	var id=t.at(keys).first
+	if t.at(name).tag==6:
+		id=cli_mf_get(t:, b:, obj: keys, key: b.tail(t.at(name).v).take(t.at(name).size))
+		if id==0:
+			var n: u32=0
+			n=cli_mf_put(s: b"!deploy.signing.key names ", p: n, edit d:)
+			n=cli_mf_debug(s: b.tail(t.at(name).v).take(t.at(name).size), edit dst: d, pos: n)
+			n=cli_mf_put(s: b", which deploy.signing.keys lacks", p: n, edit d:)
+			return n
+	else:
+		if t.at(keys).count!=1:
+			return cli_mf_put(s: b"!the origin \"appdrop\" needs deploy.signing.key to pick one of deploy.signing.keys", p: 0, edit d:)
+	var raw: FixedArray[u8,32]=fixed_new()
+	var hash: FixedArray[u8,32]=fixed_new()
+	var hex: FixedArray[u8,32]=fixed_new()
+	let decoded=base_decode64(s: b.tail(t.at(id).v).take(t.at(id).size), edit dst: raw.as_mut_slice())
+	let digest=base_sha256(s: raw.as_slice(), edit dst: hash.as_mut_slice())
+	let encoded=base_hex(s: hash.as_slice().take(16), edit dst: hex.as_mut_slice())
+	var n=p
+	if present and base_validate(env)==as_u64(env.len):
+		var end=env.len
+		while end>0 and env[end-1]==47:
+			end-=1
+		n=cli_mf_quote(s: env.take(end), p: n, edit d:)
+		if n==CLI_MF_FULL: return n
+		n-=1
+	else:
+		n=cli_mf_put(s: b"\"https://appdrop.app", p: n, edit d:)
+	n=cli_mf_put(s: b"/u/", p: n, edit d:)
+	n=cli_mf_put(s: hex.as_slice(), p: n, edit d:)
+	n=cli_mf_put(s: b"\"", p: n, edit d:)
+	return n
+
+fn cli_manifest_channel(t: Arena[CliMfNode], b: Slice[u8], env: Slice[u8], present: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let deploy=cli_mf_get(t:, b:, obj: 1, key: b"deploy")
+	let channels=cli_mf_get(t:, b:, obj: deploy, key: b"channels")
+	let selected=cli_mf_get(t:, b:, obj: deploy, key: b"channel")
+	var n: u32=0
+	n=cli_mf_put(s: b"[", p: n, edit d:)
+	var origin: u32=0
+	if t.at(selected).tag==6:
+		n=cli_mf_value(t:, b:, id: selected, p: n, edit d:)
+		origin=cli_mf_get(t:, b:, obj: channels, key: b.tail(t.at(selected).v).take(t.at(selected).size))
+	else:
+		if t.at(channels).tag==3 and t.at(channels).count==1:
+			origin=t.at(channels).first
+			n=cli_mf_quote(s: b.tail(t.at(origin).k).take(t.at(origin).v-t.at(origin).k), p: n, edit d:)
+		else:
+			n=cli_mf_put(s: b"\"prod\"", p: n, edit d:)
+			origin=cli_mf_get(t:, b:, obj: channels, key: b"prod")
+	if t.at(origin).tag!=6:
+		let app=cli_mf_get(t:, b:, obj: 1, key: b"app")
+		origin=cli_mf_get(t:, b:, obj: app, key: b"origin")
+		if t.at(origin).tag!=6: origin=0
+	n=cli_mf_put(s: b",", p: n, edit d:)
+	if cli_mf_eq(a: b.tail(t.at(origin).v).take(t.at(origin).size), z: b"appdrop"):
+		n=cli_manifest_appdrop_origin(t:, b:, env:, present:, p: n, edit d:)
+		if n==CLI_MF_FULL or d[0]==33: return n
+	else:
+		n=cli_mf_value(t:, b:, id: origin, p: n, edit d:)
+	n=cli_mf_put(s: b"]", p: n, edit d:)
+	return n

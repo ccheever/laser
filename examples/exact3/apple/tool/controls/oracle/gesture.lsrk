@@ -1,0 +1,165 @@
+from "types.lsrk" import AtOptions, AtProduct, AtSimulator, AtSpan
+from "text.lsrk" import base_validate, base_find
+from "number.lsrk" import base_digits
+
+// Test-only driver. Each successful build lends one product to the
+// installation queue. Paths and the simulator ID index the job's bytes.
+record AtControlsGesture:
+	stage: u32
+	error: u32
+	device: u32
+	count: u32
+
+fn at_controls_byte(limit: u32, edit buf: Arena[u8], value: u8) -> bool:
+	return buf.len<limit and buf.push(value)
+
+fn at_controls_put(limit: u32, edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<s.len:
+		if not at_controls_byte(limit:, edit buf:, value: s[i]): return false
+	return true
+
+fn at_controls_pid(limit: u32, edit buf: Arena[u8], pid: u32) -> bool:
+	facets fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	let n=base_digits(bits: as_u64(pid), is_signed: false, edit dst: digits.as_mut_slice())
+	return n>=0 and at_controls_put(limit:, edit buf:, s: digits.as_slice().take(as_u32(n)))
+
+fn at_controls_scratch(limit: u32, edit buf: Arena[u8], root: Slice[u8], pid: u32) -> bool:
+	facets fuel
+	return at_controls_put(limit:, edit buf:, s: root) and at_controls_put(limit:, edit buf:, s: b"/target/apple-gestures-xctest/") and at_controls_pid(limit:, edit buf:, pid:)
+
+fn at_controls_tests(limit: u32, edit buf: Arena[u8], root: Slice[u8]) -> bool:
+	facets fuel
+	return at_controls_put(limit:, edit buf:, s: root) and at_controls_put(limit:, edit buf:, s: b"/apple/tool/tests/")
+
+fn at_controls_template(limit: u32, edit buf: Arena[u8], scheme: bool) -> bool:
+	facets fuel
+	if scheme: return at_controls_put(limit:, edit buf:, s: b"Observe.xcodeproj/xcshareddata/xcschemes/Observe.xcscheme")
+	return at_controls_put(limit:, edit buf:, s: b"Observe.xcodeproj/project.pbxproj")
+
+fn at_controls_options(limit: u32, edit buf: Arena[u8], opt: AtOptions) -> bool:
+	facets fuel
+	if not at_controls_byte(limit:, edit buf:, value: 48+opt.simulator) or not at_controls_byte(limit:, edit buf:, value: 0): return false
+	if not at_controls_byte(limit:, edit buf:, value: 48+opt.development) or not at_controls_byte(limit:, edit buf:, value: 0): return false
+	return at_controls_byte(limit:, edit buf:, value: 48+opt.reference) and at_controls_byte(limit:, edit buf:, value: 0)
+
+fn at_controls_build(limit: u32, edit buf: Arena[u8], stage, pid: u32, root: Slice[u8]) -> bool:
+	facets fuel
+	var opt=AtOptions(simulator: 1, development: 0, reference: 0)
+	if stage==4: opt.development=1
+	if stage==4 or stage==5:
+		if not at_controls_put(limit:, edit buf:, s: b"build\x00") or not at_controls_options(limit:, edit buf:, opt:): return false
+		if not at_controls_put(limit:, edit buf:, s: b"apple-gestures\x00") or not at_controls_put(limit:, edit buf:, s: root): return false
+		return at_controls_put(limit:, edit buf:, s: b"/apps/apple-gestures/app.contract")
+	if not at_controls_put(limit:, edit buf:, s: b"core\x00") or not at_controls_options(limit:, edit buf:, opt:): return false
+	if stage==9:
+		if not at_controls_put(limit:, edit buf:, s: b"spring-links\x00") or not at_controls_scratch(limit:, edit buf:, root:, pid:): return false
+		return at_controls_put(limit:, edit buf:, s: b"/spring-links/app.contract")
+	if not at_controls_put(limit:, edit buf:, s: b"map-overlay\x00") or not at_controls_tests(limit:, edit buf:, root:): return false
+	return at_controls_put(limit:, edit buf:, s: b"gestures/map-overlay/app.contract")
+
+fn at_controls_handle(limit: u32, edit buf: Arena[u8], spans: Slice[AtSpan], bytes: Slice[u8], index: u32) -> bool:
+	facets fuel
+	if index>=spans.len: return false
+	let span=spans[index]
+	if span.start>bytes.len or span.length>bytes.len-span.start: return false
+	return at_controls_put(limit:, edit buf:, s: bytes.tail(span.start).take(span.length))
+
+// NUL separates argv elements. Write requests carry the opaque image
+// after the path terminator. Copy requests leave file contents to the OS.
+fn at_controls_gesture_request(job: AtControlsGesture, edit products: Slice[AtProduct], root, photo, bytes: Slice[u8], spans: Slice[AtSpan], pid: u32, limit: u32, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	requires products.len==4
+	let n=job.stage
+	if n==0 or n==6:
+		if not at_controls_put(limit:, edit buf:, s: b"mkdir\x00") or not at_controls_scratch(limit:, edit buf:, root:, pid:): return false
+		if n==0: return at_controls_put(limit:, edit buf:, s: b"/Observe.xcodeproj/xcshareddata/xcschemes")
+		return at_controls_put(limit:, edit buf:, s: b"/spring-links/assets")
+	if n==1 or n==2 or n==3 or n==7:
+		if not at_controls_put(limit:, edit buf:, s: b"copy\x00") or not at_controls_tests(limit:, edit buf:, root:): return false
+		if n==3:
+			if not at_controls_put(limit:, edit buf:, s: b"gestures/Observe.swift"): return false
+		else if n==7:
+			if not at_controls_put(limit:, edit buf:, s: b"gestures/spring-links/app.contract"): return false
+		else:
+			if not at_controls_put(limit:, edit buf:, s: b"dialog_access/") or not at_controls_template(limit:, edit buf:, scheme: n==2): return false
+		if not at_controls_byte(limit:, edit buf:, value: 0) or not at_controls_scratch(limit:, edit buf:, root:, pid:): return false
+		if n==3: return at_controls_put(limit:, edit buf:, s: b"/Observe.swift")
+		if n==7: return at_controls_put(limit:, edit buf:, s: b"/spring-links/app.contract")
+		return at_controls_byte(limit:, edit buf:, value: 47) and at_controls_template(limit:, edit buf:, scheme: n==2)
+	if n==4 or n==5 or n==9 or n==11: return at_controls_build(limit:, edit buf:, stage: n, pid:, root:)
+	if n==8:
+		if not at_controls_put(limit:, edit buf:, s: b"write\x00") or not at_controls_scratch(limit:, edit buf:, root:, pid:): return false
+		return at_controls_put(limit:, edit buf:, s: b"/spring-links/assets/card.png\x00") and at_controls_put(limit:, edit buf:, s: photo)
+	if n==10:
+		if job.count!=3 or not at_controls_put(limit:, edit buf:, s: b"read\x00"): return false
+		return at_controls_handle(limit:, edit buf:, spans:, bytes:, index: products[2].bundle) and at_controls_put(limit:, edit buf:, s: b"/assets/card.png")
+	if job.count!=4: return false
+	if n==12: return at_controls_put(limit:, edit buf:, s: b"acquire\x00apple-gestures-") and at_controls_pid(limit:, edit buf:, pid:)
+	if n>=13 and n<=16:
+		if not at_controls_put(limit:, edit buf:, s: b"install\x00") or not at_controls_handle(limit:, edit buf:, spans:, bytes:, index: job.device): return false
+		return at_controls_byte(limit:, edit buf:, value: 0) and at_controls_handle(limit:, edit buf:, spans:, bytes:, index: products[n-13].bundle)
+	if n==17:
+		if base_validate(s: root)!=as_u64(root.len): return false
+		if not at_controls_put(limit:, edit buf:, s: b"xcodebuild\x00-project\x00") or not at_controls_scratch(limit:, edit buf:, root:, pid:): return false
+		if not at_controls_put(limit:, edit buf:, s: b"/Observe.xcodeproj\x00-scheme\x00Observe\x00-derivedDataPath\x00") or not at_controls_scratch(limit:, edit buf:, root:, pid:): return false
+		if not at_controls_put(limit:, edit buf:, s: b"/build\x00-destination\x00id=") or not at_controls_handle(limit:, edit buf:, spans:, bytes:, index: job.device): return false
+		return at_controls_put(limit:, edit buf:, s: b"\x00-jobs\x008\x00-parallel-testing-enabled\x00NO\x00ARCHS=arm64\x00CODE_SIGNING_ALLOWED=NO\x00test")
+	if n==18: return at_controls_put(limit:, edit buf:, s: b"delete\x00") and at_controls_handle(limit:, edit buf:, spans:, bytes:, index: job.device)
+	if n==19: return at_controls_put(limit:, edit buf:, s: b"remove\x00") and at_controls_scratch(limit:, edit buf:, root:, pid:)
+	return false
+
+// The report is the String returned by run(). Strip CR only in CRLF,
+// retain an unterminated last line and print each qualifying line once.
+fn at_controls_filter(report: Slice[u8], edit lines: Arena[u8]) -> bool:
+	facets fuel
+	if base_validate(s: report)!=as_u64(report.len): return false
+	var pos: u32=0
+	while pos<report.len:
+		let start=pos
+		while pos<report.len and report[pos]!=10: pos+=1
+		var end=pos
+		if pos<report.len:
+			if end>start and report[end-1]==13: end-=1
+			pos+=1
+		let line=report.take(end).tail(start)
+		if base_find(s: line, needle: b"Test Case", start: 0)>=0 or base_find(s: line, needle: b"Executed ", start: 0)>=0:
+			if not at_controls_put(limit: 0xffffffff, edit buf: lines, s: line) or not lines.push(10): return false
+	return true
+
+@export_abi
+pub fn at_controls_lines(report: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var lines: Arena[u8]=arena_new(0)
+	if not at_controls_filter(report:, edit lines:): return -1
+	if lines.len>dst.len: return -2
+	for i in 0..<lines.len: dst[i]=lines.at(i)
+	return as_i64(lines.len)
+
+// Error handles refer to the provider's original error. Keep the first
+// install/run error through delete, ignore remove and distinguish the
+// Rust read unwrap / image assertion from an ordinary returned error.
+fn at_controls_gesture_finish(edit job: AtControlsGesture, edit products: Slice[AtProduct], product: AtProduct, device: AtSimulator, code: u32, photo, output: Slice[u8], edit lines: Arena[u8]) -> bool:
+	facets fuel
+	requires products.len==4
+	let n=job.stage
+	if n>=20: return false
+	job.stage=n+1
+	if n==19: return true
+	if n==10 and (code!=0 or output.len!=photo.len or not output.eq_at(0,photo)):
+		job.error=0xffffffff
+		job.stage=20
+		return true
+	if code!=0:
+		if job.error==0: job.error=code
+		if n<13: job.stage=20
+		else if n<18: job.stage=18
+		return true
+	if n==4 or n==5 or n==9 or n==11:
+		if job.count>=4: return false
+		products[job.count]=product
+		job.count+=1
+	if n==12: job.device=device.id
+	if n==17: return at_controls_filter(report: output, edit lines:)
+	return true

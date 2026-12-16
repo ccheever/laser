@@ -116,7 +116,7 @@ def script_lines(lines):
                 assert answer==text
                 emit([4]+words,data[:12],plan(b'',[]))
                 continue
-            passes=[routed] if words[0]==1 else runtime
+            passes=[routed] if words[0]==1 else ([pages] if words[2]==1 else [])+runtime
             edited=apply(text,passes)
             assert answer.endswith(edited)
             start=answer[:len(answer)-len(edited)]

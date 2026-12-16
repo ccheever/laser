@@ -1,11 +1,14 @@
 ## For the lead
 
-All three published interfaces cover children.rs. The live job adapter
-now uses the typed page, bookmark and ordered view. The disposable
-cold adapter returns a borrowed slice only for the requested fragment.
-The grid consumer and the reference tree are unchanged. The old
-oracle/adapter/bookmark.py rehearsal targets the previous adapter.
-Use the observe gate directly on this version.
+Please publish a jobs adapter seam for the pinned
+`ColdContext::bookmark_overlays -> Option<&BTreeSet<usize>>`.
+The earlier slice rehearsal changes that public type (audit F4).
+Keep the K ordered loan and convert it to a borrowed BTreeSet at
+the Rust boundary only. Observe now supplies that conversion in its
+private adapter and checks job/cold.rs byte for byte. Please use the
+same signature in the aggregate and retire the slice rewrite.
+No K type change is required. The old oracle/adapter/bookmark.py
+rehearsal targets the previous adapter.
 
 For a join that calls la_obs_saved_read or la_obs_saved_change, use
 observe/oracle/saved.py's link_saved on the assembled body containing

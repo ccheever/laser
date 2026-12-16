@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-studio/server/src/main.rs,1425,src,partial,1,request.lsrk wire.lsrk site.lsrk state.lsrk board.lsrk,Lean and parser vectors. Rust still supplies OS operations and typed board conversion. Integration and mutations pending.
+studio/server/src/main.rs,1425,src,partial,2,request.lsrk wire.lsrk site.lsrk state.lsrk board.lsrk options.lsrk,K owns request parsing and policy plus response assembly and effect decisions. Rust retains OS operations and backing buffers and part of startup and typed JSON conversion with diagnostics. No dependent Rust package.

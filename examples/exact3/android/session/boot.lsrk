@@ -10,18 +10,48 @@ pub fn and_publish(ready,pending:bool) -> u32:
 	return 0
 
 @export_abi
-pub fn and_measure(text:Slice[u8],size,width:f32,edit metrics:Slice[u32]) -> bool:
+pub fn and_measure(text:Slice[u8],size,width:f32,zeros:u32,edit metrics:Slice[u32]) -> bool:
 	facets no_gc, fuel
+	return and_measure_words(text:,size_bits:f32_to_bits(size),width_bits:f32_to_bits(width),zeros:,edit metrics:)
+
+@export_abi
+pub fn and_measure_words(text:Slice[u8],size_bits,width_bits,zeros:u32,edit metrics:Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let size=f32_from_bits(size_bits)
+	let width=f32_from_bits(width_bits)
 	if metrics.len<3 or base_validate(text)!=as_u64(text.len): return false
 	var count:u32=0
 	for i in 0..<text.len:
 		if (text[i]&192)!=128: count+=1
-	let unwrapped=f64_to_f32(u32_to_f64(count))*size*0.5
+	let half:f32=0.5
+	let baseline:f32=0.8
+	let zero:f32=0.0
+	let one:f32=1.0
+	let unwrapped=f64_to_f32(u32_to_f64(count))*size*half
 	var w=unwrapped
 	if width<w or w!=w: w=width
+	if w==zero and width==zero and f32_to_bits(w)!=f32_to_bits(width):
+		let side=f32_to_bits(w)>>31
+		w=f32_from_bits(((zeros>>side)&1)<<31)
 	var h=f32_from_bits(base_ceilf(f32_to_bits(unwrapped/width)))
-	if not (h>1.0): h=1.0
+	if not (h>one): h=one
 	metrics[0]=f32_to_bits(w)
 	metrics[1]=f32_to_bits(size*h)
-	metrics[2]=f32_to_bits(size*0.8)
+	metrics[2]=f32_to_bits(size*baseline)
+	// K float-to-bits canonicalizes NaNs. Keep the native input payload
+	// across the two products and quiet signaling operands explicitly.
+	if (size_bits&0x7fffffff)>0x7f800000:
+		let quiet=size_bits|0x00400000
+		metrics[1]=quiet
+		metrics[2]=quiet
+		if (width_bits&0x7fffffff)>0x7f800000: metrics[0]=quiet
 	return true
+
+// An admitted engine retires the turns produced by this run, even if
+// execution returned a refusal. A failed boot has no engine to poll.
+@export_abi
+pub fn and_run(ready:bool,done:u32) -> u32:
+	if not ready: return 0
+	if done==0: return 1
+	if done==1: return 2
+	return 3

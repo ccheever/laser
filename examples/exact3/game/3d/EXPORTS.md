@@ -6,6 +6,35 @@ Import each record from the file that declares it. Keep the existing
 record name. The [shared checks](shared/check.sh) compile callers
 against these imports separately from the combined native library.
 
+## Imports by group
+
+[shared/types.lsrk](shared/types.lsrk) holds the frozen schema.
+It has 91 records and 502 fields. The original root path links to it.
+Keep the file beside the three modules when staging a caller.
+The [direct import receipt](shared/handoff.json) covers all three
+sibling clients on native and Wasm. The schema is defined only once.
+
+The middle column lists the original records named directly by each
+group's production K. The last column includes the modules its adapter
+uses. The [seam ledger](SEAMS.tsv) lists the affected Rust rows in
+descending order of waiting lines.
+
+| Group | From types.lsrk | Additional imports |
+|---|---|---|
+| values | G3Progress, G3Material, G3Override, G3Solid, G3Sun, G3Fill, G3Fog, G3Environment, G3Shadows | — |
+| geometry | G3Progress, G3Request, G3Bounds, G3Vertex, G3Shape, G3HeightfieldError | — |
+| clusters | G3Lamp, G3Spot, G3LampRow, G3ClusterBounds, G3ClusterWork, G3ClusterFault | — |
+| sky | G3Request, G3CloudShadow, G3Lighting, G3BouncePatch, G3DiffuseBounce, G3EnvironmentMap | — |
+| effects | G3Span, G3Progress, G3Request, G3SurfacePattern, G3SurfaceEffect, G3GrowTrack, G3Atmosphere, G3Glow, G3ParticleShape, G3ParticleBlend, G3SpawnShape, G3Emitter3D, G3Particles3D | — |
+| sun | G3Shadows | — |
+| visibility | G3Progress, G3Request, G3ShapeOrder | — |
+| atlas | G3Request, G3LocalShadows, G3LocalShadowWork, G3LocalShadowFault | — |
+| models | G3Progress, G3Request, G3Override, G3GrowTrack, G3ModelFx, G3ModelLook, G3ModelArrival | [model_work](shared/model_work.lsrk) |
+| maps | G3Progress, G3Request | [model_work](shared/model_work.lsrk) |
+| animation | G3Progress, G3ClockPair, G3Upload | [model_work](shared/model_work.lsrk), [animation_work](shared/animation_work.lsrk), [playing_slots](shared/playing_slots.lsrk) |
+| sockets | G3Progress, G3AtJoint | [animation_work](shared/animation_work.lsrk), [playing_slots](shared/playing_slots.lsrk) |
+| producer | G3Progress, G3Request, G3Material, G3Sun, G3Fill, G3Environment, G3Shadows | [model_work](shared/model_work.lsrk) |
+
 ## Model work
 
 Import G3ModelWork, g3_model_work_new, g3_model_work_note and

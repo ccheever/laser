@@ -21,7 +21,7 @@ if focus:
     files={"retirement.lsrk":["retirement.lsrk"], "checkpoint.lsrk":["checkpoint.lsrk"],
            "scheduler.lsrk":["scheduler.lsrk","cold.lsrk"],"cold.lsrk":["scheduler.lsrk","cold.lsrk"]}.get(focus,files)
     if focus in consumers: files=["checkpoint.lsrk","scheduler.lsrk","cold.lsrk","retirement.lsrk"]
-    if focus not in ("shaping.lsrk","native.lsrk"): inputs=[p for p in inputs if p.parent!=api/"text"]
+    if focus not in ("shaping.lsrk","native.lsrk","services.lsrk","deterministic.lsrk"): inputs=[p for p in inputs if p.parent!=api/"text"]
 source = "\n".join(p.read_text() for p in inputs + list(map(Path,files)))
 if focus in ("dispatch.lsrk","handoff.lsrk") or mode=="linked":
     from linked import joined
@@ -29,7 +29,17 @@ if focus in ("dispatch.lsrk","handoff.lsrk") or mode=="linked":
 from consumer import load
 if (not focus and mode!="linked") or focus in consumers:
     live,shared=load(api,out,consumers if not focus else [focus])
-    source=live+source
+    if "exchange.lsrk" in shared:
+        sys.path.insert(0,str(api/"oracle"))
+        from imports import modules, consumer
+        sys.path.pop(0)
+        original=inputs[0].read_text()
+        private,fields,_=modules(original)
+        (out/"exchange.lsrk").write_text(fields)
+        shared["exchange.lsrk"]=hashlib.sha256(fields.encode()).hexdigest()
+        source=consumer(live+private+source[len(original):],fields,module="exchange.lsrk")
+    else:
+        source=live+source
 commands = []
 
 def run(*args, cwd=out, quiet=False):
@@ -128,10 +138,22 @@ def test(src, mutant=False):
     from joincheck import scan
     scan(src)
     (out/"jobs_test.lsrk").write_text(src)
-    data=json.loads(run(laser,"test","jobs_test.lsrk","--target=native64","--json",quiet=mutant))
+    try:
+        data=json.loads(run(laser,"test","jobs_test.lsrk","--target=native64","--json",quiet=mutant))
+    except subprocess.CalledProcessError as exc:
+        if not mutant or exc.returncode!=1: raise
+        data=json.loads(exc.output)
     assert data["test_report_version"]==2 and data["entry_errors"]==0 and data["fuel_exhausted"]==0
     assert [(e["path"],e["status"]) for e in data["entries"]]==[("jobs_test.lsrk","complete")]
-    assert data["ok"] and not data["failed"] and set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    cases=data["entries"][0]["tests"]
+    assert cases and all(t["status"] in ("passed","failed") for t in cases)
+    assert sum(t["status"]=="passed" for t in cases)==data["passed"]
+    assert sum(t["status"]=="failed" for t in cases)==data["failed"]
+    assert set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    if mutant:
+        assert not data["ok"] and data["failed"]>0, "mutant survived"
+        return [t["name"] for t in cases if t["status"]=="failed"]
+    assert data["ok"] and not data["failed"]
     return {k:data[k] for k in ("passed","failed","arms")}
 
 def base_versions():
@@ -148,17 +170,11 @@ def base_versions():
         latest=candidates[-1]
         matches=[c.parent.name for c in candidates if c.read_bytes()==data]
         result[path].update(latest=latest.parent.name,matches=matches)
-        if p.name=="text.lsrk":
-            for name in ("base_compare","base_scalar","base_emit","base_validate"):
-                def body(file):
-                    lines=file.read_text().splitlines()
-                    i=next(i for i,s in enumerate(lines) if re.match(r"^(?:pub )?fn "+name+r"\(",s))
-                    j=i+1
-                    while j<len(lines) and lines[j].startswith("\t"): j+=1
-                    return lines[i:j]
-                assert body(p)==body(latest), (path,name,latest)
-        else: assert latest.read_bytes()==data, path
+        assert latest.read_bytes()==data, (path,latest)
     return result
+
+def joined_tests():
+    return "\n".join(p.read_text() for p in (Path("oracle/dispatch.lsrk"),api/"shared/writes.lsrk",Path("oracle/frame_writes.lsrk")))
 
 def main():
     if not focus:
@@ -176,8 +192,8 @@ def main():
     tests=Path("oracle/release.lsrk").read_text()+"\n"+Path("oracle/schedule.lsrk").read_text()+"\n"+Path("oracle/cold.lsrk").read_text()+"\n"+Path("oracle/shaping.lsrk").read_text()+"\n"+Path("oracle/native.lsrk").read_text()+"\n"+replay(lines)
     if focus in ("dispatch.lsrk","handoff.lsrk") or mode=="linked":
         from linked import reachable
-        suite=source+"\n"+Path("oracle/dispatch.lsrk").read_text()+"\n"+replay([l for l in lines if l.startswith("name ")])
-        print(test(reachable(suite) if focus else suite))
+        suite=source+"\n"+joined_tests()+"\n"+replay([l for l in lines if l.startswith("name ")])
+        print(test(suite))
         return
     if focus in consumers:
         print(test(source+"\n"+Path("oracle",focus).read_text()+"\n"+replay([l for l in lines if l.startswith("name ")])))
@@ -202,6 +218,11 @@ pub fn test_la_jobs_text_suspension() -> bool:
 	facets fuel
 	let text=b"{'a'*65537}"
 	let window=b"{'a'*65536}"
+	let below=b"{'a'*65535}"
+	if la_job_shape_cache(standing: true, same: false, text: below, cached: below)!=2: return false
+	if la_job_shape_cache(standing: true, same: false, text: window, cached: window)!=2: return false
+	if la_job_shape_cache(standing: true, same: false, text: window, cached: below)!=0: return false
+	if la_job_shape_cache(standing: true, same: true, text:, cached: text)!=1: return false
 	if la_job_compare_window(text: window, cached: window, start: 0, size: 65537, other: 65537)!=65536: return false
 	if la_job_compare_text(text:, cached: text, start: 0)!=65536: return false
 	if la_job_compare_text(text:, cached: text, start: 65536)!=1: return false
@@ -229,7 +250,7 @@ pub fn test_la_jobs_text_suspension() -> bool:
         # Include every producer and this group's complete production manifest.
         from joincheck import check
         joined,group=check(api,here,out,laser,run)
-        linked_tests=Path("oracle/dispatch.lsrk").read_text()
+        linked_tests=joined_tests()
         from linked import reachable
         names=lambda src:set(re.findall(r"^(?:pub )?fn (\w+)",src,re.M))
         impl=names("\n".join(Path(p).read_text() for p in Path("SOURCES").read_text().split()+consumers))
@@ -250,6 +271,7 @@ pub fn test_la_jobs_text_suspension() -> bool:
     run(*reference(),here/"oracle/generated.rs","--extern",f"jobs_k={lib}","-o","generated")
     fields="seed utf8 invalid_utf8 compare cache request_valid valid_requests runs accepted_runs validate_chunks text_frames refused_text_frames".split()
     generated=dict(zip(fields,map(int,run("./generated").split())))
+    assert generated["cache"]==1000006
     assert all(generated[k]>=1000000 for k in ("utf8","compare","cache","request_valid","runs","validate_chunks"))
     assert 0<generated["refused_text_frames"]<generated["text_frames"]==1000000
     assert 0<generated["accepted_runs"]<=generated["valid_requests"] and generated["invalid_utf8"]>0
@@ -263,34 +285,28 @@ pub fn test_la_jobs_text_suspension() -> bool:
                ("and a.epoch==b.epoch","and a.epoch==a.epoch"),
                ("if n==LA_JOB_METRICS:", "if n>LA_JOB_METRICS:"),
                ("LA_JOB_GLYPHS: u32=1024","LA_JOB_GLYPHS: u32=1025")]
-    mutations.extend([("links[slot]=links[3]","links[slot]=0"),
+    mutations.extend([("if text.len>LA_JOB_TEXT: return 0","if text.len>=LA_JOB_TEXT: return 0"),
+                      ("(edges[i]&192)==128","(edges[i]&224)==128"),
+                      ("links[slot]=links[3]","links[slot]=0"),
                       ("data[p+1]=data[1]","data[p+1]=0"),
                       ("count>LA_JOB_GLYPHS","count>=LA_JOB_GLYPHS")])
     for old,new in mutations:
         assert old in source
         changed=source.replace(old,new)
-        try: test(changed+"\n"+tests,mutant=True)
-        except subprocess.CalledProcessError as exc:
-            assert exc.returncode==1 and json.loads(exc.output)["failed"]>0
-        else: raise AssertionError(old+" survived")
+        failed=test(changed+"\n"+tests,mutant=True)
+        if old.startswith("if text.len>LA_JOB_TEXT"): assert "test_la_jobs_text_suspension" in failed
+        if old.startswith("(edges[i]"): assert "test_la_jobs_wide_text" in failed
     from linked import reachable
     old,new="if not reserved or not la_graph_room(fifo:, count: 1):","if not reserved and not la_graph_room(fifo:, count: 1):"
     assert joined.count(old)==1
-    from imports import consumer
-    mutant=reachable(joined.replace(old,new)+"\n"+linked_tests)
-    try: test(consumer(mutant,(out/"fields.lsrk").read_text()),mutant=True)
-    except subprocess.CalledProcessError as exc:
-        assert exc.returncode==1 and json.loads(exc.output)["failed"]>0
-    else: raise AssertionError(old+" survived")
+    test(joined.replace(old,new)+"\n"+linked_tests,mutant=True)
     mutations.append((old,new))
     print(len(mutations),"seeded mutations refused")
     sys.path.insert(0,str(here/"oracle/adapter"))
     from integrate import integrated
-    suites,probes,faults=integrated()
-    exports=set(re.findall(r'^pub fn (la_jobs_\w+)',Path("oracle/adapter/exports.lsrk").read_text(),re.M))
+    suites,probes,faults,controls=integrated()
     called={fn for report in suites+probes for fn in report["runtime_calls"]}
-    exports.update({"la_accepted_read","la_accepted_change","la_counter_change","la_table_change"})
-    assert exports==called, sorted(exports ^ called)
+    assert set(controls)==called, sorted(set(controls)^called)
     pin=Path(os.environ.get("KPORT","."))
     def revision(name,env):
         if name=="compiler" and os.environ.get("K_PIN"): return os.environ["K_PIN"]
@@ -309,7 +325,7 @@ pub fn test_la_jobs_text_suspension() -> bool:
                 compiler=revision("compiler","LASER_PIN"),exact3=revision("exact3","EXACT3_PIN"),
                 compiler_binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),joined=group,
                 adapter_sha256=hashlib.sha256(prod.read_bytes()).hexdigest(),rung1=lean,
-                rung2=dict(generated=generated,per_case=origins,tests=trials,wasm=wasm,vectors=len(lines),harvest=harvest,unique_calls=len(corpus["rows"]),calls=sum(map(len,corpus["cases"].values())),mutations_refused=len(mutations),mutations=mutations),rung3=dict(suites=suites,probes=probes,faults=faults,exports_called=len(called)),commands=commands)
+                rung2=dict(generated=generated,per_case=origins,tests=trials,wasm=wasm,vectors=len(lines),harvest=harvest,unique_calls=len(corpus["rows"]),calls=sum(map(len,corpus["cases"].values())),mutations_refused=len(mutations),mutations=mutations),rung3=dict(suites=suites,probes=probes,faults=faults,exports_called=len(called),controls=controls,skips_refused=len(controls),substitutions_refused=len(controls)),commands=commands)
     report_path=out/"evidence.json"
     report_path.write_text(json.dumps(report,indent=2)+"\n")
     # The lead deliberately removes the report in its disposable group copy.

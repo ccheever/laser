@@ -1,0 +1,151 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "laser verify port.lsrk --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "laser build port.lsrk --target=native64 --lean --release --emit-abi abi --static-lib libport.a",
+        "exit": 0
+      },
+      {
+        "command": "laser build port.lsrk --target=wasm32 --lean --release --wasm-export laser_jp_check -o port.wasm",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "command": "cargo build --locked --offline --message-format=json -p exact-js-prelude --profile integration --config profile.integration.inherits=\"dev\" --config profile.integration.package.\"*\".opt-level=0 --config profile.integration.debug=0",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/names.rs -L dependency=deps -L native=. -lstatic=port -o names",
+        "exit": 0
+      },
+      {
+        "command": "./names",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/harvest.rs -L dependency=deps -L native=. -lstatic=port --extern original=$CARGO_TARGET_DIR/integration/libexact_js_prelude.rlib --extern exact_js_api=$CARGO_TARGET_DIR/integration/build/exact-js-api/6b95cc4c20f49863/out/libexact_js_api-6b95cc4c20f49863.rlib --crate-type=rlib --crate-name=harvest -o libharvest.rlib",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/js/prelude/tests/seeded.rs -L dependency=deps -L native=. -lstatic=port --extern exact_js_prelude=libharvest.rlib --extern exact_js_api=$CARGO_TARGET_DIR/integration/build/exact-js-api/6b95cc4c20f49863/out/libexact_js_api-6b95cc4c20f49863.rlib --test -o harvest",
+        "exit": 0
+      },
+      {
+        "command": "./harvest --test-threads=1",
+        "exit": 0,
+        "results": [
+          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s"
+        ]
+      },
+      {
+        "command": "cargo build --locked --offline --message-format=json --release -p exact-js-prelude",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/main.rs -L dependency=deps -L native=. -lstatic=port -Cpanic=abort --extern exact_js_prelude=$CARGO_TARGET_DIR/release/libexact_js_prelude.rlib --extern exact_js_api=$CARGO_TARGET_DIR/release/build/exact-js-api/01e2e7bfdb428db4/out/libexact_js_api-01e2e7bfdb428db4.rlib -o compare",
+        "exit": 0
+      },
+      {
+        "command": "./compare",
+        "exit": 0
+      },
+      {
+        "command": "./compare compare",
+        "exit": 0,
+        "results": [
+          "matched 1000041 sources"
+        ]
+      },
+      {
+        "command": "./compare compare",
+        "exit": -6,
+        "expected": "negative control"
+      },
+      {
+        "command": "laser test tests.lsrk --json",
+        "exit": 0
+      },
+      {
+        "command": "laser build tests.lsrk --target=wasm32 --lean --release --wasm-export laser_test_jp_names --wasm-export laser_test_jp_retry --wasm-export laser_test_jp_0 --wasm-export laser_test_jp_1 --wasm-export laser_test_jp_2 --wasm-export laser_test_jp_3 --wasm-export laser_test_jp_4 --wasm-export laser_test_jp_5 --wasm-export laser_test_jp_6 --wasm-export laser_test_jp_7 --wasm-export laser_test_jp_8 --wasm-export laser_test_jp_9 --wasm-export laser_test_jp_10 --wasm-export laser_test_jp_11 --wasm-export laser_test_jp_12 --wasm-export laser_test_jp_13 --wasm-export laser_test_jp_14 --wasm-export laser_test_jp_15 --wasm-export laser_test_jp_16 --wasm-export laser_test_jp_17 --wasm-export laser_test_jp_18 --wasm-export laser_test_jp_19 --wasm-export laser_test_jp_20 --wasm-export laser_test_jp_21 --wasm-export laser_test_jp_22 --wasm-export laser_test_jp_23 --wasm-export laser_test_jp_24 --wasm-export laser_test_jp_25 --wasm-export laser_test_jp_26 --wasm-export laser_test_jp_27 --wasm-export laser_test_jp_28 --wasm-export laser_test_jp_29 --wasm-export laser_test_jp_30 --wasm-export laser_test_jp_31 --wasm-export laser_test_jp_32 --wasm-export laser_test_jp_33 -o tests.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node $EXACT3_K/engine/core-products/oracle/wasm.cjs test_jp_names test_jp_retry test_jp_0 test_jp_1 test_jp_2 test_jp_3 test_jp_4 test_jp_5 test_jp_6 test_jp_7 test_jp_8 test_jp_9 test_jp_10 test_jp_11 test_jp_12 test_jp_13 test_jp_14 test_jp_15 test_jp_16 test_jp_17 test_jp_18 test_jp_19 test_jp_20 test_jp_21 test_jp_22 test_jp_23 test_jp_24 test_jp_25 test_jp_26 test_jp_27 test_jp_28 test_jp_29 test_jp_30 test_jp_31 test_jp_32 test_jp_33",
+        "exit": 0,
+        "results": [
+          "replayed 36"
+        ]
+      },
+      {
+        "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+        "exit": 0
+      },
+      {
+        "command": "cargo build --locked --offline --message-format=json -p exact-js-ibex-compile --profile integration --config profile.integration.inherits=\"dev\" --config profile.integration.package.\"*\".opt-level=0 --config profile.integration.debug=0",
+        "exit": 0
+      }
+    ],
+    "3": [
+      {
+        "command": "rustc --edition=2021 -O ./oracle/adapter/lib.rs -L dependency=deps -L native=. -lstatic=port --extern exact_js_api=$CARGO_TARGET_DIR/integration/build/exact-js-api/f5db4c87a84ab314/out/libexact_js_api-f5db4c87a84ab314.rlib --crate-type=rlib --crate-name=prelude_k -o libprelude_k.rlib",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/js/prelude/tests/seeded.rs -L dependency=deps -L native=. -lstatic=port --extern exact_js_prelude=libprelude_k.rlib --extern exact_js_api=$CARGO_TARGET_DIR/integration/build/exact-js-api/f5db4c87a84ab314/out/libexact_js_api-f5db4c87a84ab314.rlib --test -o seeded",
+        "exit": 0
+      },
+      {
+        "command": "./seeded",
+        "exit": 0,
+        "results": [
+          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/js/ibex-compile/src/lib.rs -L dependency=deps -L native=. -lstatic=port --extern exact_js_prelude=libprelude_k.rlib --extern exact_js_api=$CARGO_TARGET_DIR/integration/build/exact-js-api/f5db4c87a84ab314/out/libexact_js_api-f5db4c87a84ab314.rlib --extern ibex_compile=$CARGO_TARGET_DIR/integration/build/ibex-compile/3fad1fd5ce31b3d9/out/libibex_compile-3fad1fd5ce31b3d9.rlib --test -o dependent",
+        "exit": 0
+      },
+      {
+        "command": "./dependent",
+        "exit": 0,
+        "results": [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s"
+        ]
+      }
+    ]
+  },
+  "base": {
+    "text.lsrk": "007"
+  },
+  "lean": {
+    "approved": 700,
+    "residual": 346
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 34,
+  "comparison": "matched 1000041 sources",
+  "tests": {
+    "passed": 36,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "wasm": "replayed 36",
+  "mutations": "kmutate: port.lsrk: 83 possible faults, trying 3; unchanged copy passed in 84 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "passed": true
+}

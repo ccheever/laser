@@ -79,6 +79,7 @@ plans=Path('oracle/plans.bin')
 env['ROUTESPEC_LIB']=str(joined)
 env['ROUTESPEC_CAPTURE']=str(work/'capture.bin')
 rust_flags=['test','--offline','--locked','--no-fail-fast']
+threads=env.get('ROUTESPEC_TEST_THREADS','2')
 integration=['--test','route_conformance','--test','declarative_routing_1209']
 
 def build():
@@ -132,7 +133,7 @@ def workspace():
     (tree/'target').mkdir()
 
 def cargo(name,package,flags,filters=(),allow_failure=False):
-    args=['cargo',*rust_flags,'-p',package,*flags,'--','--test-threads=2',*filters]
+    args=['cargo',*rust_flags,'-p',package,*flags,'--','--test-threads='+threads,*filters]
     cmd=shlex.join(args)
     stage['commands'].append(cmd)
     print(name,cmd,flush=True)

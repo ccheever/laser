@@ -1,0 +1,9 @@
+pub fn test_cli_words_capacity() -> bool:
+	var nodes: FixedArray[u32, 21]=fixed_new()
+	var buf: FixedArray[u8, 9]=fixed_new()
+	var rows: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if cli_native_words(mode: 4, s: b"[\x22z\x22,\x22a\x22]", platform: b"", edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(5), edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_native_words(mode: 2, s: b"null", platform: b"", edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=-1: return false
+	if cli_native_words(mode: 5, s: b"", platform: b"", edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_native_words(mode: 4, s: b"", platform: b"\xff", edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())==-2

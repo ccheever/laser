@@ -16,3 +16,16 @@ spare_index.lsrk	88	>	>=	Updating the peak at equality copies its current value 
 spare_index.lsrk	98	settled==GC_LOOKS_BAD_INDEX	false	The live run is checked before any write. At final settlement the old live bank still holds exactly that checked run. A rebuild copies without testing a run. Neither path can return a conflict.
 declaration.lsrk	38	>=	>	When first equals names.len the following j >= names.len - first is always true, even at j = 0. Both forms return zero before the read.
 publish.lsrk	144	>=	>	At serial 2 the since cursor is initialized to zero. Assigning 2 minus 2 leaves the same cursor.
+dispatch.lsrk	21	0	1	Only the Fragile rule reads remaining. The wrapper accepts only Still and Tracks.
+dispatch.lsrk	22	1	2	The private pool holds at most one box. Its limit is an upper bound and does not reserve space. No second fill is attempted.
+scalar.lsrk	15	false	true	Before holds an empty box or its own live claim. Plain cleanup on either state neither allocates nor calls a game destructor.
+scalar.lsrk	102	false	true	The same current box was just read as type 1, with no intervening release. This downcast asks for type 1 again.
+scalar.lsrk	111	old.status!=1	false	Last holds an independent live claim on the type 1 value until after this read. With a nonzero token this downcast always succeeds.
+scalar.lsrk	111	false	true	The retained declaration is type 1 and remains live through this downcast even after removal of its slot.
+scalar.lsrk	122	false	true	Last is either empty or owns the claim cloned during the previous iteration. Both states clear successfully under the plain release rule.
+scalar.lsrk	126	false	true	The final previous log claim is empty or a successful clone of a still live box. This plain clear does not allocate or call a game destructor.
+scalar.lsrk	129	rows.at(i).claims!=0	false	All successful paths clear the candidate, the displaced value and the previous log claim. The final log claim and both boxes in the sole slot are also cleared before this loop. Earlier failures exit the function.
+scalar.lsrk	137	false	true	Pin owns one of two claims on the instance key. No operation changes that pool between sharing and this release. The owner retains the other claim through this call.
+codec.lsrk	26	false	true	The writer opens a freshly decoded fixed array with exactly its declared element count and an empty four-word stack. Array opening writes no header. Only subsequent element writes can exhaust the destination.
+codec.lsrk	29	array	false	All successful element writes leave the array count zero. Close only consumes the local writer frame and sets done. It changes neither output nor position. The caller observes only the bytes and position check.
+codec.lsrk	30	not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice())	false	Each element succeeded and consumed exactly one array item. The sole open frame has zero items left. Closing always succeeds, leaves the bytes and position unchanged, and the writer is discarded.

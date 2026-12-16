@@ -1,0 +1,16 @@
+file	line	class	was	became	result	seconds	source
+publication.lsrk	13	1	action==0	false	refused	1	if action==0:
+publication.lsrk	13	1	action==0	true	refused	6	if action==0:
+publication.lsrk	13	1	==	!=	refused	1	if action==0:
+publication.lsrk	13	3	0	1	refused	2	if action==0:
+publication.lsrk	15	1	action==12	true	refused	2	else if action==12:
+publication.lsrk	15	1	action==12	false	refused	1	else if action==12:
+publication.lsrk	15	1	==	!=	refused	2	else if action==12:
+publication.lsrk	15	3	12	11	refused	2	else if action==12:
+publication.lsrk	15	3	12	13	refused	2	else if action==12:
+publication.lsrk	18	3	0	1	refused	2	state.error=0
+publication.lsrk	19	1	action==2	true	refused	2	if action==2: state.reply=bytes
+publication.lsrk	19	1	action==2	false	refused	1	if action==2: state.reply=bytes
+publication.lsrk	19	1	==	!=	refused	1	if action==2: state.reply=bytes
+publication.lsrk	19	3	2	1	refused	1	if action==2: state.reply=bytes
+publication.lsrk	19	3	2	3	refused	1	if action==2: state.reply=bytes

@@ -50,11 +50,18 @@ fn cam_dead(s: CamState, c: CamShot, p: GMV3, t: CamTick) -> bool:
 fn cam_follow(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 	if s.phase==0 and (op==1 or not s.ready):
 		return cam_ask(edit s:, phase: 1, slot: 0, request: 10)
+	// A step takes the pending cut before anything can refuse, as Rust's
+	// does; the cut rides on the published shot.
+	var pend=false
+	if op==1:
+		pend=s.pending
+		s.pending=false
 	let b=s.bounds
+	// Follow::clamp builds the shifted lens first, bounded or not.
+	let lens=cam_lens(l: s.lens, t:)
+	let status=cam_check_lens(edit s:, l: lens)
+	if status!=0: return status
 	if s.bounded:
-		let lens=cam_lens(l: s.lens, t:)
-		let status=cam_check_lens(edit s:, l: lens)
-		if status!=0: return status
 		let e=cam_extents(s:, t:)
 		if cam_bad_axis(lo: b.lo.x, hi: b.hi.x, e: e.x) or cam_bad_axis(lo: b.lo.y, hi: b.hi.y, e: e.y): return 119
 	let p=cam_vec(a:, i: 16)
@@ -65,7 +72,8 @@ fn cam_follow(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 		if op!=1:
 			if s.ready: pos=gm_v3_add(a: s.focus, b: extra)
 			else if a[15]!=0: pos=gm_v3_add(a: p, b: extra)
-		let held=cam_follow_camera(s:, pos:, t:)
+		var held=cam_follow_camera(s:, pos:, t:)
+		held.cut=pend
 		return cam_publish(edit s:, op:, a:, shot: held, moving: false, hook: false)
 	var moving=false
 	let base=cam_constrain(s:, pos: gm_v3_add(a: p, b: extra), t:)
@@ -79,7 +87,11 @@ fn cam_follow(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 		s.vel=cam_smooth(a: s.vel, b: delta, hl: s.lead_hl, snap: 0.00001, broken: false)
 		s.prev=p
 		if not s.tracking:
-			let c=cam_follow_camera(s:, pos: gm_v3_add(a: cur, b: extra), t:)
+			var c=cam_follow_camera(s:, pos: gm_v3_add(a: cur, b: extra), t:)
+			// Rust builds this camera, refusing its lens, before it decides.
+			let built=cam_check_lens(edit s:, l: c.lens)
+			if built!=0: return built
+			c.cut=pend
 			if cam_dead(s:, c:, p:, t:):
 				s.focus=cur
 				return cam_publish(edit s:, op:, a:, shot: c, moving: false, hook: false)
@@ -95,5 +107,6 @@ fn cam_follow(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 	s.prev=p
 	s.focus=next
 	s.ready=true
-	let shot=cam_follow_camera(s:, pos: gm_v3_add(a: next, b: extra), t:)
+	var shot=cam_follow_camera(s:, pos: gm_v3_add(a: next, b: extra), t:)
+	shot.cut=pend
 	return cam_publish(edit s:, op:, a:, shot:, moving:, hook: true)

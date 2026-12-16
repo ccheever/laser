@@ -1,0 +1,74 @@
+fn gb_rows_test(mode: u32, data, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var arg: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u32, 64]=fixed_new()
+	let len=gb_unpack(bytes: data, edit dst: arg.as_mut_slice())
+	let n=gb_fields(mode:, src: arg.as_slice().take(len), edit dst: dst.as_mut_slice().take_mut(expected.len/4))
+	return n==as_u64(expected.len/4) and gb_same(words: dst.as_slice().take(as_u32(n)), expected:)
+
+fn gb_conflict_test(data: Slice[u8], code: u64) -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u32, 8]=fixed_new()
+	fields[0]=7
+	fields[1]=1
+	fields[3]=1
+	fields[4]=7
+	fields[5]=2
+	fields[6]=1
+	fields[7]=1
+	var attrs: FixedArray[u32, 4]=fixed_new()
+	let _=gb_unpack(bytes: data, edit dst: attrs.as_mut_slice())
+	return gb_conflict(names: b"za", fields: fields.as_slice(), attrs: attrs.as_slice())==code
+
+fn gb_dims_test(tag: u32, data: Slice[u8], code: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dims: FixedArray[u32, 3]=fixed_new()
+	let _=gb_unpack(bytes: data, edit dst: dims.as_mut_slice())
+	return gb_stage_kind(stage: tag, edit dims: dims.as_mut_slice())==code and gb_same(words: dims.as_slice(),expected:)
+
+pub fn test_field_limits() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u32, 3]=fixed_new()
+	if gb_fields(mode: 3, src: src.as_slice(), edit dst: dst.as_mut_slice())!=12884901888: return false
+	if gb_fields(mode: 0, src: src.as_slice().take(1), edit dst: dst.as_mut_slice())!=12884901888: return false
+	if gb_fields(mode: 0, src: src.as_slice(), edit dst: dst.as_mut_slice())!=12884901888: return false
+	src[0]=4294967295
+	if gb_fields(mode: 2, src: src.as_slice().take(3), edit dst: dst.as_mut_slice())!=8589934591: return false
+	src[2]=5
+	if gb_fields(mode: 2, src: src.as_slice().take(3), edit dst: dst.as_mut_slice())!=8589934591: return false
+	src[2]=4
+	src[1]=3
+	if gb_fields(mode: 2, src: src.as_slice().take(3), edit dst: dst.as_mut_slice())!=12884901887: return false
+	src[1]=2
+	if gb_fields(mode: 2, src: src.as_slice().take(3), edit dst: dst.as_mut_slice().take_mut(2))!=12884901888: return false
+	if gb_fields(mode: 2, src: src.as_slice().take(3), edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=4294967295 or dst[1]!=0 or dst[2]!=4: return false
+	if gb_stage_kind(stage: 4, edit dims: dst.as_mut_slice().take_mut(2))!=6: return false
+	for i in 0..<3:
+		dst[0]=1
+		dst[1]=1
+		dst[2]=1
+		dst[i]=0
+		if gb_stage_kind(stage: 4, edit dims: dst.as_mut_slice())!=5: return false
+	return true
+
+pub fn test_conflict_limits() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32, 8]=fixed_new()
+	var a: FixedArray[u32, 2]=fixed_new()
+	if gb_conflict(names: b"a", fields: f.as_slice().take(3), attrs: a.as_slice())!=18446744073709551615: return false
+	if gb_conflict(names: b"a", fields: f.as_slice(), attrs: a.as_slice().take(1))!=18446744073709551615: return false
+	f[2]=2
+	if gb_conflict(names: b"a", fields: f.as_slice(), attrs: a.as_slice())!=18446744073709551615: return false
+	f[2]=1
+	f[3]=1
+	if gb_conflict(names: b"a", fields: f.as_slice(), attrs: a.as_slice())!=18446744073709551615: return false
+	f[2]=0
+	f[7]=1
+	f[5]=2
+	if gb_conflict(names: b"a", fields: f.as_slice(), attrs: a.as_slice())!=0: return false
+	f[5]=1
+	if gb_conflict(names: b"a", fields: f.as_slice(), attrs: a.as_slice())!=4294967297: return false
+	f[4]=1
+	return gb_conflict(names: b"a", fields: f.as_slice(), attrs: a.as_slice())==4294967296

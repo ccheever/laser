@@ -35,34 +35,39 @@ impl Behind {
     fn read(&mut self,i:u32)->Result<Revision,String>{
         let mut data=vec![0;self.queue.extent(0,i).unwrap() as usize];
         if !self.queue.read(0,i,&mut data).unwrap(){return Err(malformed());}
-        Self::unpack(&data)
+        Self::unpack(&data,self.queue.raw(0,i).unwrap())
     }
-    fn unpack(data:&[u64])->Result<Revision,String>{
+    fn unpack(data:&[u64],raw:bool)->Result<Revision,String>{
         let mut words=data.iter().copied();
         let mut next=||words.next().ok_or_else(malformed);
         let h=Header {session:next()?,generation:next()? as _,revision:next()?,base:next()?,
             schema:next()? as _,tables:next()?,roots:next()? as _,whole:0};
         let mut r=Revision{header:h,..Default::default()};
         let (cuts,nodes,entries)=(next()?,next()?,next()?);
-        for _ in 0..h.roots {r.children.push(next()? as _);}
+        if !raw {for _ in 0..h.roots {r.children.push(next()? as _);}}
         for _ in 0..cuts {r.removals.push(Removal::new(next()?,next()? as _));}
         for _ in 0..nodes {
             let id=next()?;
             let mut n=Node::new(id as _, (id>>32) as _, next()? as _,next()? as _,
                 f32::from_bits(next()? as _), f32::from_bits(next()? as _),
                 f32::from_bits(next()? as _), f32::from_bits(next()? as _));
-            n.children_offset=r.children.len() as _;
+            n.children_offset=if raw {next()? as _} else {r.children.len() as _};
             n.children_count=next()? as _;
-            for _ in 0..n.children_count {r.children.push(next()? as _);}
+            if !raw {for _ in 0..n.children_count {r.children.push(next()? as _);}}
             r.nodes.push(n);
         }
         for _ in 0..entries {
             let mut e=Entry::new(next()?,next()? as _,next()? as _,next()? as _,next()? as _,
                 next()? as _,next()? as _,next()? as _);
-            e.url_offset=r.utf8.len() as _;
+            e.url_offset=if raw {next()? as _} else {r.utf8.len() as _};
             e.url_count=next()? as _;
-            for _ in 0..e.url_count {r.utf8.push(next()? as _);}
+            if !raw {for _ in 0..e.url_count {r.utf8.push(next()? as _);}}
             r.entries.push(e);
+        }
+        if raw {
+            let size=next()?;
+            for _ in 0..size {r.children.push(next()? as _);}
+            r.utf8.extend(words.by_ref().map(|b| b as u8));
         }
         if words.next().is_some(){return Err(malformed());}
         Ok(r)
@@ -96,4 +101,4 @@ impl Behind {
         let mut data=vec![0;room as usize];
         let n=self.queue.merge(0,snapshot.header.revision,&queries,forgets,&mut data).unwrap();
         if n==0 {return Err(malformed());}
-        snapshot.apply(&Self::unpack(&data[..n as usize])?)?;
+        snapshot.apply(&Self::unpack(&data[..n as usize],false)?)?;

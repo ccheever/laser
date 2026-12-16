@@ -1,0 +1,17 @@
+// The motion binding supplies the tag and raw IEEE words. Offsets remain
+// private to the queue, including the distinction between None and Some("").
+pub record AndroidEvent:
+	node:u64
+	kind:u32
+	x:u64
+	y:u64
+	scale:u64
+	vx:u64
+	vy:u64
+	velocity:u64
+	start:u32
+	item:u32
+	before:u32
+	source:u32
+	target:u32
+	present:u32

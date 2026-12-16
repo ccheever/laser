@@ -2,3 +2,4 @@ if not live: return 0 => if live: return 0
 if op>4: return 1 => if op>=4: return 1
 if path.len==0: return 10 => if path.len!=0: return 10
 if needed>as_u64(dst.len): return needed => if needed>=as_u64(dst.len): return needed
+if action==2: state.reply=bytes => if action==1: state.reply=bytes

@@ -1,0 +1,35 @@
+// Check the inner error before and after the prune-only wrapper.
+pub fn test_lo_storage_protected_message() -> bool:
+	var s: FixedArray[u64,64]=fixed_new()
+	var b: FixedArray[u8,768]=fixed_new()
+	s[15]=46
+	s[16]=2
+	s[20]=1
+	let n=lo_storage_message(s: s.as_slice(), kind: 0, left: 0, path: b"\x22a\x22", label: b"Cargo build directory", reason: b"", edit dst: b.as_mut_slice())
+	let expected=b"hourly-prune: cannot prune target/hourly (Cargo build directory \x22a\x22 uses an hourly entry due for pruning. Move the destination outside stale targets before retrying). Check the reported path before retrying."
+	if n!=as_u64(expected.len) or not b.as_slice().eq_at(0,expected): return false
+	s[15]=43
+	s[20]=2
+	let m=lo_storage_message(s: s.as_slice(), kind: 0, left: 0, path: b"", label: b"", reason: b"busy", edit dst: b.as_mut_slice())
+	if m!=4 or not b.as_slice().eq_at(0,b"busy"): return false
+	let p=lo_storage_message(s: s.as_slice(), kind: 80, left: 0, path: b"dir", label: b"", reason: b"busy", edit dst: b.as_mut_slice())
+	return p==21 and b.as_slice().eq_at(0,b"hourly-log: dir: busy")
+
+pub fn test_lo_storage_frame_growth() -> bool:
+	var s: FixedArray[u64,80]=fixed_new()
+	var b: FixedArray[u8,4]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	s[0]=7
+	s[1]=7
+	s[3]=7
+	s[4]=51
+	s[9]=4
+	s[16]=2
+	s[19]=4
+	s[30]=69
+	r[0]=7
+	r[2]=8
+	r[4]=7
+	r[5]=8
+	let op=lo_storage_step(action: 1, operation: 2, input: b"", edit state: s.as_mut_slice(), edit bytes: b.as_mut_slice(), reply: r.as_slice())
+	return op==1 and s[5]==85 and s[6]==20 and s[9]==4 and s[10]==8

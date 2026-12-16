@@ -4,4 +4,9 @@ scope.lsrk
 subst.lsrk
 compare.lsrk
 share.lsrk
+derive_reads.lsrk
+derives.lsrk
+actions.lsrk
+refusals.lsrk
+calls.lsrk
 entry.lsrk

@@ -26,3 +26,259 @@ pub fn test_ash_session() -> bool:
 	if s.loss_waits: return false
 	if ash_overflow(edit s:, drain: false, added: 0xffffffffffffffff)!=0xffffffffffffffff: return false
 	return ash_overflow(edit s:, drain: false, added: 1)==0xffffffffffffffff
+
+pub fn test_ash_packets() -> bool:
+	var origins: FixedArray[AshAnchor,2]=fixed_new()
+	if not ash_origin(edit origins: origins.as_mut_slice(), id: 1, x: 0x40800000, y: 0xc1000000, d: 0x40000000): return false
+	if origins[1].x!=2.0 or origins[1].y!= -4.0 or origins[0].x!=0.0: return false
+	if ash_origin(edit origins: origins.as_mut_slice(), id: 2, x: 0, y: 0, d: 0): return false
+	// Each coordinate copied from the other axis would invert one comparison.
+	if not ash_excursion(origins: origins.as_slice(), id: 1, ax: -4.0, ay: -4.0, bx: 2.0, by: -4.0): return false
+	if not ash_excursion(origins: origins.as_slice(), id: 1, ax: 2.0, ay: 2.0, bx: 2.0, by: -4.0): return false
+	if not ash_excursion(origins: origins.as_slice(), id: 1, ax: 3.0, ay: -4.0, bx: 2.0, by: -4.0): return false
+	if ash_excursion(origins: origins.as_slice(), id: 1, ax: 2.0, ay: -4.0, bx: 2.0, by: -4.0): return false
+	if ash_excursion(origins: origins.as_slice(), id: 2, ax: 0.0, ay: 0.0, bx: 0.0, by: 0.0): return false
+	var q: FixedArray[u32,2]=fixed_new()
+	var row=AshEvent(tag: 0, id: 0, at_ns: 0, wall_ns: 0, phase: 0, a: 0, b: 0, c: 0, flag: 0)
+	if ash_packet(edit q: q.as_mut_slice().take_mut(1), moves: 3, edit row:, tag: 6, id: -4, stamp: 17, wall: 23, phase: 2, a: 8, b: 9, c: 11, flag: 1)!=64: return false
+	if ash_packet(edit q: q.as_mut_slice(), moves: 3, edit row:, tag: 6, id: -4, stamp: 17, wall: 23, phase: 2, a: 8, b: 9, c: 11, flag: 1)!=0: return false
+	if row.tag!=6 or row.id!= -4 or row.at_ns!=17 or row.wall_ns!=23 or row.phase!=2: return false
+	if row.a!=8 or row.b!=9 or row.c!=11 or row.flag!=1: return false
+	if ash_packet(edit q: q.as_mut_slice(), moves: 0, edit row:, tag: 7, id: 0, stamp: 0, wall: 0, phase: 0, a: 0, b: 0, c: 0, flag: 0)!=64: return false
+	if ash_packet(edit q: q.as_mut_slice(), moves: 60, edit row:, tag: 1, id: 0, stamp: 0, wall: 0, phase: 0, a: 0, b: 0, c: 0, flag: 0)!=64: return false
+	if q[0]!=1 or q[1]!=4 or row.tag!=6 or row.flag!=1: return false
+	return ash_packet(edit q: q.as_mut_slice(), moves: 59, edit row:, tag: 0, id: 1, stamp: 2, wall: 3, phase: 3, a: 7, b: 0, c: 0, flag: 0)==1 and row.tag==0 and row.flag==0
+
+pub fn test_ash_returns() -> bool:
+	facets fuel
+	var t=AshTransfer(start: 0, end: 0)
+	if ash_chunk(edit t:, total: 0, copied: 0)!=0: return false
+	if ash_chunk(edit t:, total: 65537, copied: 0)!=1 or t.start!=0 or t.end!=65536: return false
+	if ash_chunk(edit t:, total: 65537, copied: 65535)!=2 or t.start!=0: return false
+	if ash_chunk(edit t:, total: 65537, copied: 65536)!=1 or t.start!=65536 or t.end!=65537: return false
+	if ash_chunk(edit t:, total: 65536, copied: 1)!=2: return false
+	if ash_chunk(edit t:, total: 65537, copied: 1)!=0 or t.start!=65537: return false
+	t.end=3
+	if ash_chunk(edit t:, total: 9, copied: 1)!=2: return false
+	t.start=0xfffffffffffffff0
+	t.end=t.start
+	if ash_chunk(edit t:, total: 0xffffffffffffffff, copied: 0)!=1 or t.end!=0xffffffffffffffff: return false
+	var src: FixedArray[u64,10]=fixed_new()
+	var dst: FixedArray[u64,11]=fixed_new()
+	src[0]=1
+	src[1]=2
+	src[2]=17
+	src[7]=16
+	src[8]=44
+	src[9]=43
+	dst[0]=3
+	if ash_rehome(src: src.as_slice().take(8), edit dst: dst.as_mut_slice(), i: 0)!=0xfffffffe: return false
+	if ash_rehome(src: src.as_slice(), edit dst: dst.as_mut_slice().take_mut(10), i: 0)!=0xfffffffe: return false
+	if ash_rehome(src: src.as_slice(), edit dst: dst.as_mut_slice(), i: 0)!=1: return false
+	if dst[0]!=0 or dst[1]!=2 or dst[2]!=17 or dst[7]!=16 or dst[8]!=43: return false
+	dst[2]=12
+	if ash_rehome(src: src.as_slice(), edit dst: dst.as_mut_slice(), i: 1)!=0 or dst[9]!=44 or dst[2]!=12: return false
+	if ash_rehome(src: src.as_slice(), edit dst: dst.as_mut_slice(), i: 2)!=0xffffffff: return false
+	src[0]=2
+	if ash_rehome(src: src.as_slice(), edit dst: dst.as_mut_slice(), i: 0)!=0xfffffffe: return false
+	src[0]=0
+	src[1]=3
+	if ash_rehome(src: src.as_slice(), edit dst: dst.as_mut_slice(), i: 0)!=0xfffffffe: return false
+	src[1]=0
+	if ash_rehome(src: src.as_slice().take(9), edit dst: dst.as_mut_slice(), i: 0)!=0xffffffff: return false
+	return dst[1]==0
+
+fn ash_match_reason(got, wanted: Slice[u8], n: u32) -> bool:
+	facets fuel
+	if n!=wanted.len: return false
+	for i in 0..<n:
+		if got[i]!=wanted[i]: return false
+	return true
+
+pub fn test_ash_notices() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,96]=fixed_new()
+	if ash_notice(step: 0, live: false)!=1: return false
+	if ash_notice(step: 1, live: false)!=0: return false
+	if ash_notice(step: 1, live: true)!=2: return false
+	if ash_notice(step: 2, live: true)!=3: return false
+	if ash_notice(step: 3, live: true)!=0: return false
+	if ash_thermal_error(kind: 6, code: 0, edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	let n0=ash_thermal_error(kind: 0, code: 0, edit dst: buf.as_mut_slice().take_mut(36))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Acquire the Android thermal service.", n: n0): return false
+	if ash_thermal_error(kind: 0, code: 0, edit dst: buf.as_mut_slice().take_mut(35))!=0xffffffff: return false
+	let n1=ash_thermal_error(kind: 1, code: -2147483648, edit dst: buf.as_mut_slice().take_mut(50))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Register the Android thermal listener: -2147483648", n: n1): return false
+	if ash_thermal_error(kind: 1, code: -2147483648, edit dst: buf.as_mut_slice().take_mut(49))!=0xffffffff: return false
+	let n2=ash_thermal_error(kind: 1, code: -1, edit dst: buf.as_mut_slice().take_mut(41))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Register the Android thermal listener: -1", n: n2): return false
+	if ash_thermal_error(kind: 1, code: -1, edit dst: buf.as_mut_slice().take_mut(40))!=0xffffffff: return false
+	let n3=ash_thermal_error(kind: 1, code: 0, edit dst: buf.as_mut_slice().take_mut(40))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Register the Android thermal listener: 0", n: n3): return false
+	if ash_thermal_error(kind: 1, code: 0, edit dst: buf.as_mut_slice().take_mut(39))!=0xffffffff: return false
+	let n4=ash_thermal_error(kind: 1, code: 2147483647, edit dst: buf.as_mut_slice().take_mut(49))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Register the Android thermal listener: 2147483647", n: n4): return false
+	if ash_thermal_error(kind: 1, code: 2147483647, edit dst: buf.as_mut_slice().take_mut(48))!=0xffffffff: return false
+	let n5=ash_thermal_error(kind: 2, code: -2147483648, edit dst: buf.as_mut_slice().take_mut(52))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Read the initial Android thermal status: -2147483648", n: n5): return false
+	if ash_thermal_error(kind: 2, code: -2147483648, edit dst: buf.as_mut_slice().take_mut(51))!=0xffffffff: return false
+	let n6=ash_thermal_error(kind: 2, code: -1, edit dst: buf.as_mut_slice().take_mut(43))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Read the initial Android thermal status: -1", n: n6): return false
+	if ash_thermal_error(kind: 2, code: -1, edit dst: buf.as_mut_slice().take_mut(42))!=0xffffffff: return false
+	let n7=ash_thermal_error(kind: 2, code: 0, edit dst: buf.as_mut_slice().take_mut(42))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Read the initial Android thermal status: 0", n: n7): return false
+	if ash_thermal_error(kind: 2, code: 0, edit dst: buf.as_mut_slice().take_mut(41))!=0xffffffff: return false
+	let n8=ash_thermal_error(kind: 2, code: 2147483647, edit dst: buf.as_mut_slice().take_mut(51))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Read the initial Android thermal status: 2147483647", n: n8): return false
+	if ash_thermal_error(kind: 2, code: 2147483647, edit dst: buf.as_mut_slice().take_mut(50))!=0xffffffff: return false
+	let n9=ash_thermal_error(kind: 3, code: 0, edit dst: buf.as_mut_slice().take_mut(64))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Publish the initial Android thermal status. Reopen the Activity.", n: n9): return false
+	if ash_thermal_error(kind: 3, code: 0, edit dst: buf.as_mut_slice().take_mut(63))!=0xffffffff: return false
+	let n10=ash_thermal_error(kind: 4, code: 0, edit dst: buf.as_mut_slice().take_mut(70))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"The initial Android thermal status kept changing. Reopen the Activity.", n: n10): return false
+	if ash_thermal_error(kind: 4, code: 0, edit dst: buf.as_mut_slice().take_mut(69))!=0xffffffff: return false
+	let n11=ash_thermal_error(kind: 5, code: 0, edit dst: buf.as_mut_slice().take_mut(67))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"The Android frame thread ended before startup. Reopen the Activity.", n: n11): return false
+	if ash_thermal_error(kind: 5, code: 0, edit dst: buf.as_mut_slice().take_mut(66))!=0xffffffff: return false
+	return true
+
+pub fn test_ash_releases() -> bool:
+	facets fuel
+	var h: FixedArray[u64,7]=fixed_new()
+	var rows: FixedArray[AshRelease,4]=fixed_new()
+	var one: FixedArray[AshRelease,1]=fixed_new()
+	if ash_releases(h: h.as_slice().take(6), edit rows: rows.as_mut_slice())!=5: return false
+	if ash_releases(h: h.as_slice(), edit rows: rows.as_mut_slice())!=0: return false
+	h[2]=5
+	if ash_releases(h: h.as_slice(), edit rows: rows.as_mut_slice())!=5: return false
+	h[2]=4
+	h[3]=2
+	h[4]=4
+	h[5]=3
+	if ash_releases(h: h.as_slice(), edit rows: one.as_mut_slice())!=5: return false
+	if ash_releases(h: h.as_slice(), edit rows: rows.as_mut_slice())!=5 or rows[0].owner!=0: return false
+	h[6]=5
+	if ash_releases(h: h.as_slice(), edit rows: rows.as_mut_slice())!=5: return false
+	h[6]=1
+	if ash_releases(h: h.as_slice(), edit rows: one.as_mut_slice())!=5: return false
+	if ash_releases(h: h.as_slice(), edit rows: rows.as_mut_slice())!=4: return false
+	for j in 0..<4:
+		if as_u64(rows[j].owner)!=h[3+j] or as_u64(rows[j].receipt)!=h[6-j]: return false
+	h[2]=1
+	if ash_releases(h: h.as_slice(), edit rows: one.as_mut_slice())!=1 or one[0].receipt!=2: return false
+	var s: FixedArray[u64,34]=fixed_new()
+	if ash_observe_end(edit s: s.as_mut_slice().take_mut(33), i: 1, present: true, at: 31, completed: true): return false
+	if ash_observe_end(edit s: s.as_mut_slice(), i: 0, present: true, at: 31, completed: true): return false
+	if ash_observe_end(edit s: s.as_mut_slice(), i: 5, present: true, at: 31, completed: true): return false
+	if not ash_observe_end(edit s: s.as_mut_slice(), i: 4, present: true, at: 31, completed: true): return false
+	if s[25]!=1 or s[29]!=31 or s[33]!=1: return false
+	if not ash_observe_end(edit s: s.as_mut_slice(), i: 4, present: false, at: 31, completed: false): return false
+	if s[25]!=0 or s[29]!=0 or s[33]!=0: return false
+	if not ash_observe_end(edit s: s.as_mut_slice(), i: 1, present: true, at: 7, completed: false): return false
+	return s[22]==1 and s[26]==7 and s[30]==0
+
+pub fn test_ash_world() -> bool:
+	for mask in 0..<16:
+		var handle: i64=0
+		if (mask&8)!=0: handle=-1
+		for step in 0..<4:
+			for n in 0..<34:
+				let action=ash_haptics(handle:, kinds: (mask&1)!=0, intensity: (mask&2)!=0, sharpness: (mask&4)!=0, step:, count: n)
+				if mask==15 and step<3 and (step==0 or (n!=0 and n<=32)):
+					if action!=step+1: return false
+				else:
+					if action!=0: return false
+	return true
+
+pub fn test_ash_surfaces() -> bool:
+	var s=AshSurface(width: 4, height: 5, observed: true)
+	if ash_surface(edit s:, step: 0, width: 7, height: 10): return false
+	if s.width!=1 or s.height!=1 or s.observed: return false
+	if ash_surface(edit s:, step: 1, width: 10, height: 21): return false
+	if not ash_surface(edit s:, step: 2, width: 0, height: 0): return false
+	if s.width!=10 or s.height!=21 or not s.observed: return false
+	if not ash_surface(edit s:, step: 1, width: 1, height: 4): return false
+	if s.width!=1 or s.height!=4: return false
+	if ash_visit(start: 0, staged: true, live: true)!=1: return false
+	if ash_visit(start: 1, staged: true, live: true)!=2: return false
+	if ash_visit(start: 2, staged: true, live: true)!=0: return false
+	if ash_visit(start: 0, staged: false, live: true)!=2: return false
+	if ash_visit(start: 0, staged: true, live: false)!=1: return false
+	if ash_visit(start: 1, staged: true, live: false)!=0: return false
+	return ash_visit(start: 0, staged: false, live: false)==0
+
+pub fn test_ash_motion_reply() -> bool:
+	var result: FixedArray[bool,1]=fixed_new()
+	if ash_motion_reply(edit result: result.as_mut_slice(), accepted: false, current: false)!=2 or result[0]: return false
+	if ash_motion_reply(edit result: result.as_mut_slice(), accepted: false, current: true)!=3 or result[0]: return false
+	if ash_motion_reply(edit result: result.as_mut_slice(), accepted: true, current: false)!=2 or not result[0]: return false
+	if ash_motion_reply(edit result: result.as_mut_slice(), accepted: true, current: true)!=4: return false
+	return ash_motion_reply(edit result: result.as_mut_slice(), accepted: false, current: true)==4 and result[0]
+
+pub fn test_ash_shutdown() -> bool:
+	for step in 0..<4:
+		if ash_close(step:, retain: false)!=step+1 or ash_close(step:, retain: true)!=step+1: return false
+	return ash_close(step: 4, retain: true)==5 and ash_close(step: 4, retain: false)==0
+
+pub fn test_ash_retries() -> bool:
+	if ash_retry(tried: 0, budget: 0)!=0: return false
+	if ash_retry(tried: 1, budget: 0)!=0: return false
+	if ash_retry(tried: 0, budget: 2)!=1: return false
+	if ash_retry(tried: 1, budget: 2)!=2: return false
+	if ash_retry(tried: 2, budget: 2)!=0: return false
+	if ash_retry(tried: 0xfffffffffffffffe, budget: 0xffffffffffffffff)!=0xffffffffffffffff: return false
+	return ash_retry(tried: 0xffffffffffffffff, budget: 0xffffffffffffffff)==0
+
+pub fn test_ash_inbox() -> bool:
+	var s=AshInbox(refused_losses: 1, closed: false, thermal_revision: 0, has_reading: false, reading: 0)
+	var q: FixedArray[u64,270]=fixed_new()
+	var batch: FixedArray[u64,265]=fixed_new()
+	q[4]=1
+	q[0]=63
+	if ash_enqueue(edit s:, edit q: q.as_mut_slice(), tag: 5, payload: 9, wall: 42, input_ns: 3)!=1: return false
+	if s.closed or s.refused_losses!=3 or q[5]!=1 or q[2]!=3: return false
+	if ash_drain_edges(edit s:, edit q: q.as_mut_slice(), edit batch: batch.as_mut_slice())!=1: return false
+	if s.refused_losses!=0 or batch[0]!=1 or batch[1]!=5 or batch[2]!=9 or batch[3]!=42 or batch[4]!=3: return false
+	if ash_enqueue(edit s:, edit q: q.as_mut_slice(), tag: 4, payload: 0, wall: 1, input_ns: 2)!=2 or not s.closed: return false
+	q[4]=0
+	if ash_enqueue(edit s:, edit q: q.as_mut_slice(), tag: 3, payload: 2, wall: 0, input_ns: 0)!=0: return false
+	if q[4]!=1: return false
+	if ash_reading(edit s:, posted: false, initial: false, accepted: false, tag: 7, payload: 0)!=0 or s.has_reading: return false
+	if ash_reading(edit s:, posted: true, initial: false, accepted: true, tag: 8, payload: 42)!=1: return false
+	if s.thermal_revision!=1 or not s.has_reading or s.reading!=42: return false
+	if ash_reading(edit s:, posted: false, initial: false, accepted: true, tag: 8, payload: 3)!=0: return false
+	if ash_reading(edit s:, posted: true, initial: true, accepted: true, tag: 8, payload: 3)!=1: return false
+	if ash_reading(edit s:, posted: true, initial: false, accepted: true, tag: 7, payload: 3)!=1: return false
+	if s.thermal_revision!=1 or not s.has_reading or s.reading!=42: return false
+	if ash_reading(edit s:, posted: true, initial: false, accepted: false, tag: 8, payload: 3)!=1: return false
+	if s.thermal_revision!=2 or s.has_reading: return false
+	if ash_reading(edit s:, posted: true, initial: false, accepted: true, tag: 8, payload: 0)!=1 or not s.has_reading: return false
+	if ash_reading(edit s:, posted: true, initial: false, accepted: false, tag: 8, payload: 0)!=1 or s.has_reading: return false
+	s.thermal_revision=0xffffffffffffffff
+	return ash_reading(edit s:, posted: true, initial: false, accepted: true, tag: 8, payload: 1)==2 and not s.has_reading
+
+pub fn test_ash_descriptor() -> bool:
+	facets fuel
+	var dest: FixedArray[u8,25]=fixed_new()
+	if ash_proc_fd(fd: 0, edit dest: dest.as_mut_slice().take_mut(15))!=0: return false
+	if ash_proc_fd(fd: 0, edit dest: dest.as_mut_slice().take_mut(16))!=15 or dest[14]!=48: return false
+	if ash_proc_fd(fd: 2147483647, edit dest: dest.as_mut_slice())!=24: return false
+	let path=b"/proc/self/fd/2147483647"
+	for i in 0..<24:
+		if path[i]!=dest[i]: return false
+	if ash_pipe_access(access: 0, write: 1, both: 2): return false
+	if not ash_pipe_access(access: 1, write: 1, both: 2): return false
+	return ash_pipe_access(access: 2, write: 1, both: 2)
+
+pub fn test_ash_rectangles() -> bool:
+	if ash_view_step(insets: false, step: 0, ok: true)!=18: return false
+	if ash_view_step(insets: false, step: 0, ok: false)!=0: return false
+	for step in 0..<17:
+		if ash_view_step(insets: true, step:, ok: false)!=0: return false
+		if ash_view_step(insets: true, step:, ok: true)!=step+1: return false
+	return ash_view_step(insets: true, step: 17, ok: true)==17
+
+pub fn test_ash_targets() -> bool:
+	if ash_target(step: 0, ok: false)!=1 or ash_target(step: 0, ok: true)!=1: return false
+	if ash_target(step: 1, ok: false)!=0 or ash_target(step: 2, ok: false)!=0: return false
+	return ash_target(step: 1, ok: true)==2 and ash_target(step: 2, ok: true)==3

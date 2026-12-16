@@ -38,7 +38,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 0
     },
     {
@@ -58,227 +58,235 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --native-timeout-ms 3600000 --target=native64 --json",
       "exit": 1
     },
     {
@@ -295,31 +303,32 @@
     }
   ],
   "base": {
-    "vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
-    "vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
-    "vendor/base/006/order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
-    "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/007/order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
+    "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
   },
-  "checked_names": 139,
-  "source_sha256": "a9b11760854d119550d9b0d041d92c1ec7be398daf2dbf62d891c0e7f55e7524",
+  "rows_sha256": "f91efaa61485075a3ecdaaedb903e02595cf0cd73521cfbe244d35ed16a3cd91",
+  "checked_names": 145,
+  "source_sha256": "536902af7684799bf16184ca336867fedb4e1eecb8cc0a608aeb0d6d60c5e162",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 560,
-    "lean_total_sites": 912,
-    "residual": 352
+    "lean_approved_sites": 568,
+    "lean_total_sites": 923,
+    "residual": 355
   },
   "wasm32": {
-    "lean_approved_sites": 560,
-    "lean_total_sites": 912,
-    "residual": 352
+    "lean_approved_sites": 568,
+    "lean_total_sites": 923,
+    "residual": 355
   },
   "vectors": 115,
-  "three_arm_passed": 133,
+  "three_arm_passed": 135,
   "wasm_passed": 115,
-  "wasm_total_passed": 133,
+  "wasm_total_passed": 135,
   "generated": {
     "seed": "0xe3a51c00773b42d1",
     "operations": [
@@ -414,7 +423,7 @@
     [
       "prior+delta",
       "prior+delta+1",
-      7
+      8
     ],
     [
       "keys[j]<key",
@@ -625,6 +634,16 @@
       "if n==0xffffffff: return n",
       "if n!=0xffffffff: return n",
       1
+    ],
+    [
+      "samples+=row.samples",
+      "samples+=row.pages",
+      1
+    ],
+    [
+      "if first==count: first=0",
+      "if first!=count: first=0",
+      1
     ]
   ],
   "integration": {
@@ -655,17 +674,16 @@
       "matched_lines": 6
     },
     "bindings": {
-      "checked_calls": 51,
+      "checked_calls": 50,
       "entered": [
         "fs_active",
-        "fs_at_or_before",
         "fs_block",
         "fs_budget_default",
-        "fs_capture",
         "fs_carry_complete",
         "fs_carry_start",
         "fs_charge",
         "fs_chunk",
+        "fs_collect",
         "fs_crc_more",
         "fs_decode",
         "fs_diverges",
@@ -684,6 +702,8 @@
         "fs_remaining",
         "fs_remember",
         "fs_resume",
+        "fs_ring_find",
+        "fs_ring_write",
         "fs_sample_frame",
         "fs_scan",
         "fs_schedule",

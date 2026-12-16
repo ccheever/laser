@@ -93,6 +93,14 @@ def join(paths):
     parts = []
     for path in paths:
         source = path.read_text()
+        if path==src/"tree/schema.lsrk" and "inline" in landed:
+            # Standalone tree checks retain the tree owner's original tables.
+            sys.path.insert(0, str(src/"shared"))
+            try:
+                from expansion_schema import extend
+                source = extend(source)
+            finally:
+                sys.path.pop(0)
         # A K arena can cross a module call, never a Wasm host call.
         # In a flattened test entry those helpers must remain private.
         if path in modules:

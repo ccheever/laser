@@ -1,0 +1,168 @@
+command from examples/exact3	3214567e	ea114b5a
+laser check android/hybrid/shared/drive.lsrk	accepted	accepted
+laser check android/hybrid/shared/envguard.lsrk	accepted	accepted
+laser check android/hybrid/shared/handle.lsrk	accepted	accepted
+laser check android/hybrid/shared/hook.lsrk	accepted	accepted
+laser check android/hybrid/shared/nodes.lsrk	accepted	accepted
+laser check android/hybrid/shared/shaper.lsrk	accepted	accepted
+laser check android/hybrid/shared/wakebox.lsrk	accepted	accepted
+laser check android/shell/storage.lsrk	accepted	accepted
+laser check apple/development/history.lsrk	accepted	accepted
+laser check apple/shared/completions.lsrk	accepted	accepted
+laser check apple/shared/sessions.lsrk	sessions.lsrk: K line 1: apple/shared/types.lsrk: No such file or directory (os error 2)	sessions.lsrk: K line 1: apple/shared/types.lsrk: No such file or directory (os error 2)
+laser check apple/tool/catalogue_inputs/graph.lsrk	accepted	accepted
+laser check apple/tool/devices/repro/interactive.lsrk	[LSR0105] Error line 3:1 (76..135): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 3:1 (76..135): function parameters require a private function. Export a wrapper with a concrete target
+laser check apple/tool/shared/execute.lsrk	execute.lsrk: K line 1: apple/tool/shared/types.lsrk: No such file or directory (os error 2)	execute.lsrk: K line 1: apple/tool/shared/types.lsrk: No such file or directory (os error 2)
+laser check apple/tool/shared/recipe_read.lsrk	recipe_read.lsrk: K line 1: apple/tool/shared/types.lsrk: No such file or directory (os error 2)	recipe_read.lsrk: K line 1: apple/tool/shared/types.lsrk: No such file or directory (os error 2)
+laser check apple/tool/shared/restore.lsrk	accepted	accepted
+laser check apple/tool/shared/watch_call.lsrk	snapshot_rows.lsrk: K line 1: apple/tool/shared/types.lsrk: No such file or directory (os error 2)	snapshot_rows.lsrk: K line 1: apple/tool/shared/types.lsrk: No such file or directory (os error 2)
+laser check apple/world/repro/ffi.lsrk	[LSR0105] Error line 2:1 (75..139): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 2:1 (75..139): function parameters require a private function. Export a wrapper with a concrete target
+laser check cli/shared/admission_context.lsrk	accepted	accepted
+laser check cli/shared/admission_guidance.lsrk	accepted	accepted
+laser check cli/shared/sign_bundle.lsrk	accepted	accepted
+laser check cli/shared/step_output.lsrk	accepted	accepted
+laser check contract/cli/proof/repro/checked.lsrk	[LSR0105] Error line 4:1 (134..213): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 4:1 (134..213): function parameters require a private function. Export a wrapper with a concrete target
+laser check contract/cli/proof/repro/component.lsrk	[LSR0105] Error line 4:1 (141..220): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 4:1 (141..220): function parameters require a private function. Export a wrapper with a concrete target
+laser check contract/cli/proof/repro/thunks.lsrk	[LSR0105] Error line 3:1 (85..147): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 3:1 (85..147): function parameters require a private function. Export a wrapper with a concrete target
+laser check contract/cli/publish/reach.lsrk	[LSR0102] Error line 7:2 (368..432): unknown K function `cli_pub_eq`	[LSR0102] Error line 7:2 (368..432): unknown K function `cli_pub_eq`
+laser check contract/cli/session/repro/session.lsrk	contract/cli/session/repro/session.lsrk: K line 2: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs	contract/cli/session/repro/session.lsrk: K line 2: use a scalar, Copy record, Slice[T] or edit name: Slice[T] in fn inputs
+laser check contract/cli/shared/pure_scope.lsrk	pure_scope.lsrk: K line 1: expected a unique sibling file for shared.lsrk	pure_scope.lsrk: K line 1: expected a unique sibling file for shared.lsrk
+laser check contract/cli/shared/ts_nodes.lsrk	accepted	accepted
+laser check contract/lower/components/catalog.lsrk	catalog.lsrk: K line 1: contract/lower/components/types.lsrk: No such file or directory (os error 2)	catalog.lsrk: K line 1: contract/lower/components/types.lsrk: No such file or directory (os error 2)
+laser check contract/lower/design/read.lsrk	[LSR0102] Error line 6:3 (322..350): unknown K function `base_compare`	[LSR0102] Error line 6:3 (322..350): unknown K function `base_compare`
+laser check contract/lower/design/repro/visitor.lsrk	contract/lower/design/repro/visitor.lsrk: K line 3: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs	visitor.lsrk: K line 1: contract/lower/design/repro/types.lsrk: No such file or directory (os error 2)
+laser check contract/lower/shared/typed.lsrk	typed.lsrk: K line 2: contract/lower/shared/expressions.lsrk: No such file or directory (os error 2)	typed.lsrk: K line 2: contract/lower/shared/expressions.lsrk: No such file or directory (os error 2)
+laser check contract/syntax/cursor/entry_session.lsrk	[LSR0101] Error line 21:1 (1015..1071): unknown type `CsParser`	[LSR0101] Error line 21:1 (1015..1071): unknown type `CsParser`
+laser check contract/syntax/shared/document.lsrk	accepted	accepted
+laser check contract/types/shared/catalog.lsrk	catalog.lsrk: K line 1: contract/types/shared/shared.lsrk: No such file or directory (os error 2)	catalog.lsrk: K line 1: contract/types/shared/shared.lsrk: No such file or directory (os error 2)
+laser check contract/types/shared/ternaries.lsrk	accepted	accepted
+laser check engine/core-cost/repro/phase.lsrk	[LSR0105] Error line 1:1 (0..35): `cc_phase` needs a concrete call with a named K function	[LSR0105] Error line 1:1 (0..35): `cc_phase` needs a concrete call with a named K function
+laser check engine/core-cost/repro/poll.lsrk	[LSR0105] Error line 1:1 (0..54): `cc_poll` needs a concrete call with a named K function	[LSR0105] Error line 1:1 (0..54): `cc_poll` needs a concrete call with a named K function
+laser check engine/core-engine/data/repro/host_update.lsrk	[LSR0105] Error line 3:1 (78..181): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 3:1 (78..181): function parameters require a private function. Export a wrapper with a concrete target
+laser check engine/core-engine/data/visits.lsrk	[LSR0102] Error line 56:3 (1721..1759): unknown identifier `CP_CLOCKS_FIRE_LIMIT`	[LSR0102] Error line 56:3 (1721..1759): unknown identifier `CP_CLOCKS_FIRE_LIMIT`
+laser check engine/core-engine/input/input.lsrk	engine/core-engine/input/input.lsrk: K line 1: expected a sibling .lsrk filename. Native K modules cannot import scripts	engine/core-engine/input/input.lsrk: K line 1: expected a sibling .lsrk filename. Native K modules cannot import scripts
+laser check engine/core-engine/input/repro/input.lsrk	[LSR0105] Error line 2:1 (12..85): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 2:1 (12..85): function parameters require a private function. Export a wrapper with a concrete target
+laser check engine/core-engine/input/repro/input_scroll.lsrk	[LSR0105] Error line 2:1 (12..95): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 2:1 (12..95): function parameters require a private function. Export a wrapper with a concrete target
+laser check engine/core-engine/input/repro/reorder.lsrk	[LSR0105] Error line 2:1 (12..109): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 2:1 (12..109): function parameters require a private function. Export a wrapper with a concrete target
+laser check engine/core-engine/origin/mounted.lsrk	accepted	accepted
+laser check engine/core-engine/origin/repro/origin_hooks.lsrk	[LSR0105] Error line 1:1 (0..45): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 1:1 (0..45): function parameters require a private function. Export a wrapper with a concrete target
+laser check engine/core-engine/shared/frames.lsrk	accepted	accepted
+laser check engine/core-engine/shared/services.lsrk	services.lsrk: K line 2: engine/core-engine/shared/publication.lsrk: No such file or directory (os error 2)	services.lsrk: K line 2: engine/core-engine/shared/publication.lsrk: No such file or directory (os error 2)
+laser check engine/core-engine/windows/repro/callback.lsrk	[LSR0105] Error line 3:1 (144..192): `ce_windows_probe` needs a concrete call with a named K function	[LSR0105] Error line 3:1 (144..192): `ce_windows_probe` needs a concrete call with a named K function
+laser check engine/core-plan/catalogue/repro/callback.lsrk	[LSR0105] Error line 1:1 (0..59): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 1:1 (0..59): function parameters require a private function. Export a wrapper with a concrete target
+laser check engine/core-plan/rows/repro/frames.lsrk	[LSR0105] Error line 2:1 (68..122): recursive call through `__kfn_6_within_child`	[LSR0105] Error line 2:1 (68..122): recursive call through `__kfn_6_within_child`
+laser check engine/core-plan/rows/repro/render.lsrk	[LSR0105] Error line 2:1 (67..129): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 2:1 (67..129): function parameters require a private function. Export a wrapper with a concrete target
+laser check engine/core-plan/session/bound.lsrk	[LSR0101] Error line 3:1 (125..169): unknown type `CpStyleCall`	[LSR0101] Error line 3:1 (125..169): unknown type `CpStyleCall`
+laser check engine/core-plan/shared/settings.lsrk	accepted	accepted
+laser check engine/core-plan/shared/writes.lsrk	intent_types.lsrk: K line 1: engine/core-plan/shared/types.lsrk: No such file or directory (os error 2)	intent_types.lsrk: K line 1: engine/core-plan/shared/types.lsrk: No such file or directory (os error 2)
+laser check engine/origin/repro/hook.lsrk	[LSR0105] Error line 2:1 (68..122): `eo_mark` needs a concrete call with a named K function	[LSR0105] Error line 2:1 (68..122): `eo_mark` needs a concrete call with a named K function
+laser check game/core/shared/calls.lsrk	accepted	accepted
+laser check game/core/shared/detached.lsrk	accepted	accepted
+laser check game/core/shared/equality.lsrk	accepted	accepted
+laser check game/core/shared/fetch.lsrk	accepted	accepted
+laser check game/core/shared/kind.lsrk	accepted	accepted
+laser check game/core/shared/rebuild.lsrk	accepted	accepted
+laser check game/host/repro/audio.lsrk	[LSR0105] Error line 2:1 (12..66): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 2:1 (12..66): function parameters require a private function. Export a wrapper with a concrete target
+laser check game/native/repro/platform.lsrk	game/native/repro/platform.lsrk: K line 1: expected fn or pub fn	accepted
+laser check game/physics/2d/repro/selected.lsrk	accepted	accepted
+laser check game/physics/2d/repro/visitor.lsrk	[LSR0105] Error line 1:1 (0..60): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 1:1 (0..60): function parameters require a private function. Export a wrapper with a concrete target
+laser check game/physics/3d/shared/body.lsrk	accepted	accepted
+laser check game/physics/3d/shared/feedback.lsrk	accepted	accepted
+laser check game/physics/3d/shared/narrow.lsrk	accepted	accepted
+laser check game/physics/3d/shared/overlaps.lsrk	accepted	accepted
+laser check game/physics/3d/shared/part_walk.lsrk	accepted	accepted
+laser check game/physics/3d/shared/regions.lsrk	accepted	accepted
+laser check game/physics/3d/shared/tree_hits.lsrk	accepted	accepted
+laser check game/physics/3d/shared/worklists.lsrk	accepted	accepted
+laser check game/physics/sources/repro/candidates.lsrk	[LSR0105] Error line 2:1 (75..133): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 2:1 (75..133): function parameters require a private function. Export a wrapper with a concrete target
+laser check game/physics/sources/repro/contact_world.lsrk	[LSR0105] Error line 2:1 (79..137): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 2:1 (79..137): function parameters require a private function. Export a wrapper with a concrete target
+laser check game/physics/sources/repro/prescribed.lsrk	game/physics/sources/repro/prescribed.lsrk: K line 2: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs	game/physics/sources/repro/prescribed.lsrk: K line 2: use a scalar, Copy record, Slice[T] or edit name: Slice[T] in fn inputs
+laser check game/physics/sources/repro/revise.lsrk	[LSR0105] Error line 2:1 (75..150): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 2:1 (75..150): function parameters require a private function. Export a wrapper with a concrete target
+laser check game/physics/sources/repro/selection.lsrk	[LSR0105] Error line 2:1 (69..126): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 2:1 (69..126): function parameters require a private function. Export a wrapper with a concrete target
+laser check game/render-core/shared/callbacks.lsrk	accepted	accepted
+laser check game/store/shared/core/detached.lsrk	detached.lsrk: K line 4: game/store/shared/core/kind.lsrk: No such file or directory (os error 2)	detached.lsrk: K line 4: game/store/shared/core/kind.lsrk: No such file or directory (os error 2)
+laser check game/store/shared/core/fetch.lsrk	accepted	accepted
+laser check game/store/shared/kind.lsrk	accepted	accepted
+laser check game/tiles/repro/visit.lsrk	[LSR0105] Error line 1:1 (0..46): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 1:1 (0..46): function parameters require a private function. Export a wrapper with a concrete target
+laser check gpu/metal/shared/gm_callbacks.lsrk	gm_callbacks.lsrk: K line 2: gpu/metal/shared/native_present.lsrk: No such file or directory (os error 2)	gm_callbacks.lsrk: K line 2: gpu/metal/shared/native_present.lsrk: No such file or directory (os error 2)
+laser check gpu/metal/shared/gm_surface.lsrk	gm_surface.lsrk: K line 1: gpu/metal/shared/gm_surfaces.lsrk: No such file or directory (os error 2)	gm_surface.lsrk: K line 1: gpu/metal/shared/gm_surfaces.lsrk: No such file or directory (os error 2)
+laser check gpu/metal/shared/gm_visitors.lsrk	gm_visitors.lsrk: K line 2: gpu/metal/shared/gm_pacing.lsrk: No such file or directory (os error 2)	gm_visitors.lsrk: K line 2: gpu/metal/shared/gm_pacing.lsrk: No such file or directory (os error 2)
+laser check gpu/vulkan/shared/adapter.lsrk	accepted	accepted
+laser check host/linux/repro/callable.lsrk	[LSR0105] Error line 1:1 (0..59): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 1:1 (0..59): function parameters require a private function. Export a wrapper with a concrete target
+laser check host/tui-stub/shared/promise_hook.lsrk	promise_hook.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)	promise_hook.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)
+laser check host/tui-stub/shared/property_request.lsrk	property_request.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)	property_request.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)
+laser check host/tui-stub/shared/reload_hook.lsrk	reload_hook.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)	reload_hook.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)
+laser check host/tui-stub/shared/serve_handler.lsrk	serve_handler.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)	serve_handler.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)
+laser check host/tui-stub/shared/surface_listener.lsrk	surface_listener.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)	surface_listener.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)
+laser check host/tui-stub/shared/timer_hooks.lsrk	timer_hooks.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)	timer_hooks.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)
+laser check host/tui-stub/shared/wake_callback.lsrk	wake_callback.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)	wake_callback.lsrk: K line 1: host/tui-stub/shared/types.lsrk: No such file or directory (os error 2)
+laser check js/ibex/names.lsrk	[LSR0105] Error line 25:2 (781..840): `base_compare` must name an unshadowed ordinary function in this K module	[LSR0105] Error line 25:2 (781..840): `base_compare` must name an unshadowed ordinary function in this K module
+laser check kernel/style/shared/comparison.lsrk	accepted	accepted
+laser check layout/api/jobs/oracle/repro/reply.lsrk	layout/api/jobs/oracle/repro/reply.lsrk: K line 6: an operation must return a fixed-width scalar	layout/api/jobs/oracle/repro/reply.lsrk: K line 6: an operation must return a fixed-width scalar
+laser check layout/api/jobs/oracle/repro/step.lsrk	[LSR0105] Error line 3:1 (133..193): `job_apply` needs a concrete call with a named K function	[LSR0105] Error line 3:1 (133..193): `job_apply` needs a concrete call with a named K function
+laser check layout/api/oracle/storage/solver_tests.lsrk	[LSR0101] Error line 15:1 (547..695): unknown type `LaFrameCall`	[LSR0101] Error line 15:1 (547..695): unknown type `LaFrameCall`
+laser check layout/api/shared/constructors.lsrk	[LSR0101] Error line 7:1 (432..679): unknown type `LaPageSlot`	[LSR0101] Error line 7:1 (432..679): unknown type `LaPageSlot`
+laser check layout/api/shared/entries.lsrk	[LSR0102] Error line 58:2 (2534..2567): unknown K function `la_map_next`	[LSR0102] Error line 58:2 (2534..2567): unknown K function `la_map_next`
+laser check layout/api/shared/glyph_hash.lsrk	[LSR0101] Error line 5:1 (282..452): unknown type `LaLineGlyph`	[LSR0101] Error line 5:1 (282..452): unknown type `LaLineGlyph`
+laser check layout/api/shared/inline_cache.lsrk	[LSR0101] Error line 11:2 (268..291): unknown type `LaInlineCacheSlot`	[LSR0101] Error line 11:2 (268..291): unknown type `LaInlineCacheSlot`
+laser check layout/api/shared/layout_callbacks.lsrk	[LSR0105] Error line 19:1 (609..747): `la_layout_measure_with` needs a concrete call with a named K function	[LSR0105] Error line 19:1 (609..747): `la_layout_measure_with` needs a concrete call with a named K function
+laser check layout/api/shared/leaves.lsrk	accepted	accepted
+laser check layout/api/shared/shape_dispatch.lsrk	[LSR0101] Error line 4:1 (207..279): unknown type `LaShapeParagraph`	[LSR0101] Error line 4:1 (207..279): unknown type `LaShapeParagraph`
+laser check layout/api/shared/solvers.lsrk	accepted	accepted
+laser check layout/api/shared/style_debug.lsrk	[LSR0102] Error line 58:2 (4901..4960): unknown K function `la_tree_debug_decimal`	[LSR0102] Error line 58:2 (4901..4960): unknown K function `la_tree_debug_decimal`
+laser check layout/api/shared/writes.lsrk	[LSR0105] Error line 44:1 (1722..2056): `la_write_with` needs a concrete call with a named K function	[LSR0105] Error line 44:1 (1722..2056): `la_write_with` needs a concrete call with a named K function
+laser check layout/api/text/repro/lines_callback.lsrk	[LSR0105] Error line 2:1 (12..75): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 2:1 (12..75): function parameters require a private function. Export a wrapper with a concrete target
+laser check layout/api/tree/repro/undo.lsrk	layout/api/tree/repro/undo.lsrk: K line 3: an operation must return a fixed-width scalar	layout/api/tree/repro/undo.lsrk: K line 3: an operation must return a fixed-width scalar
+laser check layout/block/flow/align.lsrk	[LSR0101] Error line 12:1 (578..643): unknown type `LaWriting`	[LSR0101] Error line 12:1 (578..643): unknown type `LaWriting`
+laser check layout/corpus/shared/visitors.lsrk	visitors.lsrk: K line 1: layout/corpus/shared/shared.lsrk: No such file or directory (os error 2)	visitors.lsrk: K line 1: layout/corpus/shared/shared.lsrk: No such file or directory (os error 2)
+laser check model/repro/closed.lsrk	accepted	accepted
+laser check model/repro/visitor.lsrk	[LSR0105] Error line 1:1 (0..56): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 1:1 (0..56): function parameters require a private function. Export a wrapper with a concrete target
+laser check modules/builtins-parity/codec.lsrk	[LSR0102] Error line 24:3 (673..712): unknown K function `base_scalar`	[LSR0102] Error line 24:3 (673..712): unknown K function `base_scalar`
+laser check modules/door/repro/callback.lsrk	[LSR0105] Error line 2:1 (12..70): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 2:1 (12..70): function parameters require a private function. Export a wrapper with a concrete target
+laser check modules/door/streams.lsrk	[LSR0101] Error line 3:1 (134..204): unknown type `DoorRow`	[LSR0101] Error line 3:1 (134..204): unknown type `DoorRow`
+laser check modules/doubles/schedules.lsrk	[LSR0102] Error line 6:3 (251..296): unknown identifier `DB_FULL`	[LSR0102] Error line 6:3 (251..296): unknown identifier `DB_FULL`
+laser check semantics/difftest/shared/jobs.lsrk	accepted	accepted
+laser check semantics/difftest/shared/visitors.lsrk	visitors.lsrk: K line 1: semantics/difftest/shared/shared.lsrk: No such file or directory (os error 2)	visitors.lsrk: K line 1: semantics/difftest/shared/shared.lsrk: No such file or directory (os error 2)
+laser check session/shared/compile_request.lsrk	accepted	accepted
+laser check session/shared/door.lsrk	accepted	accepted
+laser check session/shared/target_name.lsrk	accepted	accepted
+laser check session/shared/visit.lsrk	accepted	accepted
+laser check store/collection-host/repro/import.lsrk	store/collection-host/repro/import.lsrk: K line 1: expected fn or pub fn	accepted
+laser check store/conformance/repro/store_callback.lsrk	[LSR0105] Error line 1:1 (0..42): `sc_call` needs a concrete call with a named K function	[LSR0105] Error line 1:1 (0..42): `sc_call` needs a concrete call with a named K function
+laser check store/file-host/shared/header_accept.lsrk	accepted	accepted
+laser check store/sqlite/repro/sqlite_ffi.lsrk	store/sqlite/repro/sqlite_ffi.lsrk: K line 1: expected fn or pub fn	host operation: K: expected a declaration or function
+laser check text/coretext/repro/paragraph.lsrk	[LSR0105] Error line 4:1 (150..209): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 4:1 (150..209): function parameters require a private function. Export a wrapper with a concrete target
+laser check text/engine/oracle/limits/request.lsrk	[LSR0105] Error line 1:1 (0..76): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 1:1 (0..76): function parameters require a private function. Export a wrapper with a concrete target
+laser check text/engine/shared/balance_poll.lsrk	accepted	accepted
+laser check text/engine/shared/bands.lsrk	accepted	accepted
+laser check text/engine/shared/checkpoints.lsrk	accepted	accepted
+laser check text/engine/shared/projection.lsrk	accepted	accepted
+laser check text/engine/shared/shape_wait.lsrk	accepted	accepted
+laser check text/engine/shared/visitor.lsrk	accepted	accepted
+laser check toolchain/shared/committed/xtc_committed.lsrk	accepted	accepted
+laser check toolchain/shared/host/xtc_host.lsrk	accepted	accepted
+laser check toolchain/shared/reader/xtc_reader.lsrk	accepted	accepted
+laser check toolchain/shared/sync/xtc_sync.lsrk	accepted	accepted
+laser check web/active/repro/turn.lsrk	[LSR0105] Error line 4:1 (144..207): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 4:1 (144..207): function parameters require a private function. Export a wrapper with a concrete target
+laser check web/bindings/repro/callback.lsrk	[LSR0105] Error line 1:1 (0..54): `print_stop` needs a concrete call with a named K function	[LSR0105] Error line 1:1 (0..54): `print_stop` needs a concrete call with a named K function
+laser check web/bindings/versions.lsrk	[LSR0105] Error line 20:3 (687..791): `base_compare` must name an unshadowed ordinary function in this K module	[LSR0105] Error line 20:3 (687..791): `base_compare` must name an unshadowed ordinary function in this K module
+laser check web/events/selection.lsrk	selection.lsrk: K line 1: web/events/types.lsrk: No such file or directory (os error 2)	selection.lsrk: K line 1: web/events/types.lsrk: No such file or directory (os error 2)
+laser check web/hooks/project.lsrk	project.lsrk: K line 1: web/hooks/types.lsrk: No such file or directory (os error 2)	project.lsrk: K line 1: web/hooks/types.lsrk: No such file or directory (os error 2)
+laser check web/lower/alternative_fields.lsrk	alternative_fields.lsrk: K line 1: web/lower/text.lsrk: No such file or directory (os error 2)	alternative_fields.lsrk: K line 1: web/lower/text.lsrk: No such file or directory (os error 2)
+laser check web/lower/lower_reasons.lsrk	lower_reasons.lsrk: K line 1: web/lower/text.lsrk: No such file or directory (os error 2)	lower_reasons.lsrk: K line 1: web/lower/text.lsrk: No such file or directory (os error 2)
+laser check web/lower/repro/witness.lsrk	web/lower/repro/witness.lsrk: K line 4: an operation must return a fixed-width scalar	web/lower/repro/witness.lsrk: K line 4: an operation must return a fixed-width scalar
+laser check web/output/repro/build-for.lsrk	[LSR0105] Error line 3:1 (142..200): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 3:1 (142..200): function parameters require a private function. Export a wrapper with a concrete target
+laser check web/output/repro/delivery-host.lsrk	web/output/repro/delivery-host.lsrk: K line 2: expected fn or pub fn	accepted
+laser check web/output/repro/measurement.lsrk	web/output/repro/measurement.lsrk: K line 2: expected fn or pub fn	host operation: K line 2: host inputs must be integer or bool copies
+laser check web/shapes/cache.lsrk	[LSR0105] Error line 11:1 (325..456): `web_shapes_content_index` needs a concrete call with a named K function	[LSR0105] Error line 11:1 (325..456): `web_shapes_content_index` needs a concrete call with a named K function
+laser check web/windows/lazy.lsrk	[LSR0102] Error line 68:3 (2446..2487): unknown K function `cr_own`	[LSR0102] Error line 68:3 (2446..2487): unknown K function `cr_own`
+laser build game/native/repro/platform.lsrk --host --release --target=native64 --emit-abi $OUT/abi	game/native/repro/platform.lsrk: K line 1: expected fn or pub fn	accepted
+laser build store/collection-host/repro/import.lsrk --host --release --target=native64 --emit-abi $OUT/abi	store/collection-host/repro/import.lsrk: K line 1: expected fn or pub fn	accepted
+laser build store/sqlite/repro/sqlite_ffi.lsrk --host --release --target=native64 --emit-abi $OUT/abi	store/sqlite/repro/sqlite_ffi.lsrk: K line 1: expected fn or pub fn	host operation: K: expected a declaration or function
+laser build web/output/repro/delivery-host.lsrk --host --release --target=native64 --emit-abi $OUT/abi	web/output/repro/delivery-host.lsrk: K line 2: expected fn or pub fn	accepted
+laser build web/output/repro/measurement.lsrk --host --release --target=native64 --emit-abi $OUT/abi	web/output/repro/measurement.lsrk: K line 2: expected fn or pub fn	host operation: K line 2: host inputs must be integer or bool copies
+laser build game/native/repro/platform.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	game/native/repro/platform.lsrk: K line 1: expected fn or pub fn	host operation: wasm32 host results must fit 32 bits
+laser build store/collection-host/repro/import.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	store/collection-host/repro/import.lsrk: K line 1: expected fn or pub fn	accepted
+laser build store/sqlite/repro/sqlite_ffi.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	store/sqlite/repro/sqlite_ffi.lsrk: K line 1: expected fn or pub fn	host operation: K: expected a declaration or function
+laser build web/output/repro/delivery-host.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	web/output/repro/delivery-host.lsrk: K line 2: expected fn or pub fn	accepted
+laser build web/output/repro/measurement.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	web/output/repro/measurement.lsrk: K line 2: expected fn or pub fn	host operation: K line 2: host inputs must be integer or bool copies

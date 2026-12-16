@@ -1,0 +1,66 @@
+from "text.lsrk" import base_validate
+
+// Only complete ".." components climb. Templates check every literal
+// fragment, including later fragments and even a symbol prefix.
+fn cli_snapshot_fragment(s: Slice[u8], path: bool) -> bool:
+	var first: u32=0
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==92 or (path and c==58): return false
+		if c==47:
+			if i-first==2 and s.eq_at(first,b".."): return false
+			first=i+1
+	if s.len-first==2 and s.eq_at(first,b".."): return false
+	return true
+
+fn cli_snapshot_path(s: Slice[u8]) -> bool:
+	var start: u32=0
+	if s.len>=5 and s.eq_at(0,b"app:/"): start=5
+	if s.len==start or s[start]==47: return false
+	return cli_snapshot_fragment(s: s.tail(start), path: true)
+
+// Preorder over a borrowed source expression. Ternary predicates and
+// template substitutions are opaque to admission. Tags are 0 dynamic,
+// 1 string, 2 ternary, 3 template, 4 text part, 5 interpolation.
+@export_abi
+pub fn cli_snapshot_local_image(events: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var remaining: u64=1
+	var parts: u32=0
+	var at: u32=0
+	var prefix=false
+	while at<events.len:
+		let tag=events[at]
+		at+=1
+		if parts!=0:
+			parts-=1
+			if tag==5 and not prefix: continue
+			if tag!=4: return false
+		else:
+			if remaining==0: return false
+			remaining-=1
+			if tag==2:
+				remaining+=2
+				continue
+			if tag!=1 and tag!=3: return false
+		if events.len-at<4: return false
+		let n=events.read_u32_le(at)
+		at+=4
+		if tag==3:
+			if n==0: return false
+			parts=n
+			prefix=true
+			continue
+		if n>events.len-at: return false
+		let s=events.tail(at).take(n)
+		at+=n
+		if base_validate(s)!=as_u64(n): return false
+		let symbol=n>=7 and s.eq_at(0,b"symbol:")
+		if tag==1:
+			if not symbol and not cli_snapshot_path(s): return false
+		else:
+			if not cli_snapshot_fragment(s:, path: false): return false
+			if prefix and not symbol:
+				if n==0 or s[n-1]!=47 or not cli_snapshot_path(s): return false
+			prefix=false
+	return remaining==0 and parts==0

@@ -40,22 +40,22 @@
   "modules": {
     "ledger": {
       "files": {
-        "shared/check_ledger.lsrk": "b34d095e1131435830be3147aa8744d2f0f2aa19cd6d37f72549fcee71392891",
-        "shared/ledger.lsrk": "59e28907d2ddd35d67186a484c496b9adcdac44e2a4b7a869d3365467b70953b"
+        "shared/check_ledger.lsrk": "eab00a9158f1b83d10cbde93fb21d640aef2dcb79633126b05b1cfc380290c7c",
+        "shared/ledger.lsrk": "55a368aeab54602a2f2d1307a49679c83b07e1f01bc4894bfe90004f17ae4b40"
       },
-      "tests": 4,
+      "tests": 5,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
       "native64": {
-        "approved": 26,
-        "residual": 4
+        "approved": 33,
+        "residual": 5
       },
       "wasm32": {
-        "approved": 26,
-        "residual": 4
+        "approved": 33,
+        "residual": 5
       },
       "refused_preconditions": [
         "map_row",

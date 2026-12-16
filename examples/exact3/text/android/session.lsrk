@@ -108,3 +108,11 @@ owner TaSession:
 		for i in second..<data.len:
 			if not stacks.push(data[i]): return false
 		return true
+
+	// A host unwind abandons just this request. Fonts resolved before
+	// the callback survive, as do previously completed cache entries.
+	fn cancel() -> bool:
+		if pending==0: return false
+		pending=0
+		reply.clear()
+		return true

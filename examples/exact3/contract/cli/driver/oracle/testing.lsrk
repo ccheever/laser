@@ -1,0 +1,33 @@
+fn cli_driver_snapshot_path(steps: Slice[u8], path, imports, parent: bool) -> bool:
+	facets no_gc, fuel
+	var log: FixedArray[u32,64]=fixed_new()
+	for i in 0..<steps.len:
+		let offset=i*5
+		let op=as_u32(steps[i])
+		if path:
+			if cli_compile_snapshot_at(session: 2, generation: 7, history: log.as_slice().take(offset), imports:, parent:)!=op: return false
+		else:
+			if cli_compile_snapshot(session: 2, generation: 7, history: log.as_slice().take(offset), imports:)!=op: return false
+		log[offset]=2
+		log[offset+1]=7
+		log[offset+2]=i
+		log[offset+3]=op
+	return cli_compile_snapshot_at(session: 2, generation: 7, history: log.as_slice().take(steps.len*5), imports:, parent:)==0
+
+pub fn test_cli_driver_snapshot_order() -> bool:
+	facets no_gc, fuel
+	if not cli_driver_snapshot_path(steps: b"\x15\x16\x17\x18\x19", path: false, imports: true, parent: false): return false
+	if not cli_driver_snapshot_path(steps: b"\x15\x16\x17\x18\x19", path: true, imports: true, parent: true): return false
+	if not cli_driver_snapshot_path(steps: b"\x15\x16\x17\x18\x1a\x1c\x1d\x1e\x1f\x20", path: false, imports: false, parent: false): return false
+	return cli_driver_snapshot_path(steps: b"\x15\x16\x17\x18\x1a\x1b\x1c\x1d\x1e\x1f\x20", path: true, imports: false, parent: true)
+
+pub fn test_cli_driver_snapshot_roles() -> bool:
+	if cli_snapshot_diagnostic(op: 24, index: 0, warning: true, id: b"x")!=3: return false
+	if cli_snapshot_diagnostic(op: 24, index: 0, warning: false, id: b"x")!=1: return false
+	if cli_snapshot_diagnostic(op: 31, index: 0, warning: false, id: b"analyze-read-after-assign")!=0: return false
+	if cli_snapshot_diagnostic(op: 31, index: 1, warning: false, id: b"analyze-read-after-assignx")!=1: return false
+	if cli_snapshot_diagnostic(op: 31, index: 1, warning: false, id: b"analyze-read-after-assigx")!=1: return false
+	if cli_snapshot_diagnostic(op: 30, index: 1, warning: true, id: b"x")!=2: return false
+	if cli_snapshot_diagnostic(op: 32, index: 1, warning: true, id: b"x")!=2: return false
+	if cli_snapshot_diagnostic(op: 32, index: 1, warning: false, id: b"x")!=0: return false
+	return cli_snapshot_diagnostic(op: 32, index: 0, warning: false, id: b"x")==1

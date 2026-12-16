@@ -87,7 +87,7 @@ fn main(){
         assert_eq!(bytes,expected.as_bytes(),"{iteration} {n}");
         total+=1;
     }
-    println!("{total} {}",walk::sweep());
+    println!("{total} {} {}",walk::sweep(),style_snapshot::sweep());
 }
 
 // A passing K test must call under its requires. Check the other side
@@ -113,7 +113,7 @@ fn guards(){
     refused(k::ce_inspect_step(&mut walk,&mut [0],0,0,&[],&[],&Default::default()));
     for i in 0..6 {
         let n=|slot|usize::from(slot!=i);
-        refused(k::ce_inspect_exclusion(&[],&[Default::default()],&[],&[Default::default()],0,0,b"",&[0],
+        refused(k::ce_inspect_exclusion(&Default::default(),false,&[],&[Default::default()],&[],&[Default::default()],0,0,b"",&[0],
             &mut vec![0;n(0)],&mut vec![0;n(1)],&mut vec![0;n(2)],&mut vec![Default::default();1+n(3)],
             &mut vec![0;n(4)],&mut vec![Default::default();n(5)],&mut []));
     }

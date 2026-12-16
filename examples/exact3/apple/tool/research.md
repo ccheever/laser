@@ -559,3 +559,55 @@ directory, `RUST_TREE` pointing to the pin and
 `python3 -B oracle/lock_compare.py "$REFERENCE_CARGO_TARGET"` using the
 original debug build’s target directory. The probe rejects an ambiguous
 toml rlib or an incomplete output.
+
+## Catalogue comparison with the original Rust function
+
+The workspace key takes the whole TOML table after removal of three
+workspace lists. Reserializing a small choice of scalar fields would
+miss a profile, resolver or toolchain change. The comparison compiles
+the original root_manifest_input in a private module against the one
+toml rlib from the pinned Cargo build. Native and Wasm return a signed
+size. The probes compare the sign and every byte including the diagnostic
+suffix. The actual workspace, valid alternate table and array shapes,
+a parse error, invalid UTF-8 and a truncated character all matched in
+the staged join. An exact capacity test covers the parser diagnostic
+occupying all 110 bytes of text scratch.
+
+Run oracle/manifest_compare.py with the reference Cargo target directory
+as its sole argument and AT_WORK pointing to the passing targets build.
+It verifies the compiler, reference and graph before recording the result.
+The companion oracle/lock_compare.py compares ordered, length-prefixed
+Cargo.lock documents against the same TOML library. Each driver writes
+only under AT_WORK. These comparisons do not promote the input test files.
+
+## Decimal providers in the canvas join
+
+The first join at aa4e82d684 repeated 17 declarations from the vendored number reader and plan bundle. The join compares the affected declarations before dropping a duplicate. It keeps the independent declarations and leaves both upstream copies intact. With oracle/environment.sh sourced, python3 -B oracle/number_join_test.py exercises canvas alone, both orders with selection, and two incompatible in-memory edits. A conflicting declaration aborts before compilation.
+
+## Dot stems in dep-info paths
+
+Generated input 258 ended in two dots followed by byte 02. The original uses Path::with_extension on the replaced stem. A stem of two dots has no file name when it ends the path. A trailing slash or dot component changes which bytes Rust uses when replacing the extension. Regression vectors come from dependency_record itself. Preserve raw spelling until the extension decision. See catalogue/oracle/generated.json for the seed and binary digests.
+
+## Hourly declaration loans
+
+The split_whitespace decision uses base_scalar, base_validate and the unmodified Unicode flags in vendor/base/text.lsrk. Validate the whole loan to preserve std::env::var semantics for an invalid suffix after a matching token. The driver compiles the pinned declared body by path extraction and calls it with raw OsStr values in its own single-threaded process. Empty arguments in the separate recipe generator have independent allocation addresses so the oracle can locate borrowed spans.
+
+## Cargo message order and request replay
+
+The artifact pass runs before the build-script pass, even when scripts appear first in the output. Each decoded package ID replaces the previous manifest directory. A record is read once across both passes. A later invalid filename must not preempt an earlier read error. Cargo paths have component ordering, while package IDs use raw string ordering. Encoding byte zero and byte one in private keys keeps the component terminator distinct and preserves the original path in the output arena.
+
+The check_compiler_inputs adapter resubmits completed observations on each request. Only the current read or file lookup reaches the filesystem. This gives a simple replay oracle but repeatedly parses the Cargo stream. It also leaves the observation pool and raw JSON spans bounded by the u32 ABI. The existing build controls and the new planner controls use separate overlays because replacing the whole planner bypasses the old Rust call sites for the individual helpers.
+
+## Traversal and private directories
+
+The walk retains only a depth in K. The host stores ReadDir objects at the requested handles. A child can overwrite the current path because its parent resumes with a next-entry operation and reports any iterator failure without that parent path. This removes recursion from the adapter. Reading a symlink and opening an empty directory have separate traces.
+
+A missing private directory falls through to a keyed load. An invalid private stamp or a symlink refuses immediately. The reader distinguishes an explicitly empty publisher from no publisher. Invalid Unicode publisher bytes are treated like an absent std::env::var. The raw products path can contain non-UTF-8 Unix components.
+
+## Discovering Cargo configuration
+
+The first marker and first following double quote delimit the path, including when the marker occurs inside other text. The reader reuses the hourly predicate for the same split_whitespace behavior on the suffix. Duplicate discovered paths retain their source positions. The pinned device input test provides both generations of the debug log.
+
+### First matching Cargo artifact
+
+Cargo may emit several receipts naming the same archive. The first matching artifact owns the answer even when its fresh field is absent or malformed. Matching a nested string, discarding a row with no flag, or comparing path spellings byte for byte would change that answer. The archive reader uses the shared Cargo decoder, base pull depth and the catalogue input component comparison. The private scratch arrays can be enlarged without changing the result. Three mutations suppress an early exit after the candidate array has closed. With the parser already in completed phase no later field can produce another string event.

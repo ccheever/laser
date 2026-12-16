@@ -12,27 +12,38 @@ fn clocks()->usize{
     for &at in &values{
         for &now in &values{
             for &sample in &values{
-                let bits=|v:f64|v.to_bits();
+                let bits=|v:f64|if v.is_nan(){f64::NAN.to_bits()}else{v.to_bits()};
                 let first=Deadline{at_ms:at,now_ms:now};
                 for by in [true,false]{
                     let want=deadline(Deadline{at_ms:at,now_ms:now},by.then_some(sample)).unwrap_or(-1.);
-                    let got=k::ce_clock_due(at,now,sample,by,false).unwrap();
+                    let got=k::ce_clock_due(at,now,sample,by,false,ce_ordered_max()).unwrap();
                     assert_eq!(bits(got),bits(want),"seek {at:?} {now:?} {sample:?} {by} got {got:?} expected {want:?}");
                     assert_eq!(bits(k::ce_data_firing(at,sample,by).unwrap()),bits(by.then_some(sample).unwrap_or(at)));
                 }
                 let end=now.max(sample);
                 let seek=if at>end {-1.} else {end};
-                assert_eq!(bits(k::ce_data_seek(at,now,sample).unwrap()),bits(seek),"through {at:?} {now:?} {sample:?}");
-                assert_eq!(bits(k::ce_clock_due_armed(now,sample,true).unwrap()),bits(now.min(sample)),"armed {now:?} {sample:?}");
+                assert_eq!(bits(k::ce_data_seek(at,now,sample,ce_ordered_max()).unwrap()),bits(seek),"through {at:?} {now:?} {sample:?}");
+                assert_eq!(bits(k::ce_clock_due_armed(now,sample,true,ce_ordered_min()).unwrap()),bits(now.min(sample)),"armed {now:?} {sample:?}");
                 assert_eq!(bits(k::ce_data_advance(at,now).unwrap()),bits((at-now).max(0.)),"advance {at:?} {now:?}");
                 assert_eq!(k::ce_data_accept_live(false,false,0,at,now).unwrap(),(at..=MAX).contains(&now));
                 let arrival_ms=at;
                 let live=if (first.now_ms..=MAX).contains(&sample){sample}else{first.now_ms};
-                assert_eq!(bits(k::ce_live_due(at,sample,now).unwrap()),bits(arrival_ms.min(live)),"live {at:?} {sample:?} {now:?}");
+                assert_eq!(bits(k::ce_live_due(at,sample,now,ce_ordered_min()).unwrap()),bits(arrival_ms.min(live)),"live {at:?} {sample:?} {now:?}");
                 assert_eq!(k::ce_data_due_around_reply(at,now,2).unwrap(),at<=now);
                 let scheduled=(at<=now).then_some(at);
                 let stale=scheduled!=Some(sample);
-                assert_eq!(k::ce_data_replay_clock(false,0,true,true,at,now,sample).unwrap(),if stale {6}else{0});
+                assert_eq!(k::ce_data_replay_clock(true,true,at,now,sample).unwrap(),if stale {6}else{0});
+                for (n,live) in [(0,false),(0,true),(1,true),(2,true),(3,true)] {
+                    let samples=&[now,at,sample][..n];
+                    let want=if !live {Some([now;3])}else if let [start,..,end]=samples {
+                        Some([at,*start,*end])
+                    }else{None};
+                    let mut times=[0;3];
+                    let status=k::ce_data_replay_times(&mut times,live,n as u64,now.to_bits(),at.to_bits(),
+                        samples.first().map_or(0,|x|x.to_bits()),samples.last().map_or(0,|x|x.to_bits())).unwrap();
+                    assert_eq!(status,if want.is_some(){0}else{6});
+                    assert_eq!(times.map(f64::from_bits).map(bits),want.unwrap_or_default().map(bits));
+                }
                 count+=1;
             }
         }

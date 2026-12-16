@@ -19,10 +19,19 @@ def audit(src):
     assert not calls-allowed-primitives,calls-allowed-primitives
     assert not re.search(r'\beq_at\s*\(|Slice\[i64\]|Arena\[|arena_new\(',text)
     # Conservative sum of fixed buffers per frame, including test helpers.
+    layouts={k+str(w):(w//8,w//8) for k in 'iuf' for w in (8,16,32,64)}
+    def align(n,a): return (n+a-1)//a*a
+    for record,fields in re.findall(r'^(?:pub )?record (\w+):\n((?:[ \t].*\n)+)',text,re.M):
+        size,alignment=0,1
+        for _,kind in re.findall(r'^\s*(\w+):\s*(\w+)\s*$',fields,re.M):
+            width,a=layouts[kind]
+            size=align(size,a)+width
+            alignment=max(alignment,a)
+        if size: layouts[record]=(align(size,alignment),alignment)
     frames={}
     for name,body in re.findall(r'^(?:pub )?fn (\w+)\(.*?\n((?:[ \t].*\n|\n)*)',text,re.M):
-        frames[name]=sum(int(w)*int(n)//8 for w,n in
-            re.findall(r'var \w+:\s*FixedArray\[[uif](\d+),\s*(\d+)\]',body))
+        frames[name]=sum(layouts[kind][0]*int(n) for kind,n in
+            re.findall(r'var \w+:\s*FixedArray\[(\w+),\s*(\d+)\]',body))
     assert max(frames.values())<=4096,sorted(frames.items(),key=lambda x:-x[1])[:3]
     return dict(declarations=len(decl),largest_local_arrays_bytes=max(frames.values()))
 

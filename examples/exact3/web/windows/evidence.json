@@ -1,6 +1,6 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
@@ -10,14 +10,14 @@
       "$LASER build $TMPDIR/windows.lsrk --release --lean --target=wasm32 -o $TMPDIR/windows.wasm"
     ],
     "native64": {
-      "approved": 4557,
-      "sites": 5757,
-      "residual": 1200
+      "approved": 5028,
+      "sites": 6606,
+      "residual": 1578
     },
     "wasm32": {
-      "approved": 4557,
-      "sites": 5757,
-      "residual": 1200
+      "approved": 5028,
+      "sites": 6606,
+      "residual": 1578
     }
   },
   "rung2": {
@@ -28,7 +28,7 @@
       "rustc --edition=2021 -O oracle/cache.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/cache-tests",
       "$TMPDIR/cache-tests",
       "cargo build --offline --locked --manifest-path $RUST_TREE/Cargo.toml -p exact-core-regions --message-format=json",
-      "rustc --edition=2021 -O oracle/pages.rs --extern exact_core_regions=$CARGO_TARGET_DIR/debug/libexact_core_regions.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/8d22996222f1368f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/bf2bda349f3ed5ae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/37172c3f89336cbe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/aad3fc269f0cc21d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/4239a0601cec77b3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/2412ea6ab791c362/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/b75753ed8de19a3b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/d095c7a7ae2accae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-eval/7e263ba94cc0247d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-route/b2024dc0fdb33959/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/ae1733a5ab09bc2b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/0b410fb28c1fce43/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/8a18b3733d5f3e43/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/16fcc7d86e1eeeab/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/304805aad98b23c7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/8594ea7273b94b5a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/626fd1c2984105a0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/a8408c0d27053853/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/e1b7412c4a87d0bd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/d096df9791dd496c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/bd4b5c052da6c311/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/92c1b4311ec38f6e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/672f108a5fa445c5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/0e1ece462e76d0eb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/be0c8f3d550492e4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/0146cb135fdc6390/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/49224ce07377bdfd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/4b409d29df21f2eb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/876286e5ea962881/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/b72302e5f2dfd2b9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/241f1410c421cfec/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/b9958f77e71b0bcd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/3859da1e791a7924/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/c0f6a77507146bb2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/0b26e86b14d90669/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/fb7d08961cee1592/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/02e44679dc86ea9e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/1ca2ff3514ee8c58/out -L $TMPDIR -lstatic=windows -o $TMPDIR/pages-oracle",
+      "rustc --edition=2021 -O oracle/pages.rs --extern exact_core_regions=$CARGO_TARGET_DIR/debug/libexact_core_regions.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/16fcc7d86e1eeeab/out/libexact_plan-16fcc7d86e1eeeab.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/8d22996222f1368f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/bf2bda349f3ed5ae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/37172c3f89336cbe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/aad3fc269f0cc21d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/4239a0601cec77b3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/2412ea6ab791c362/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/b75753ed8de19a3b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/d095c7a7ae2accae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-eval/7e263ba94cc0247d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-route/b2024dc0fdb33959/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/ae1733a5ab09bc2b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/0b410fb28c1fce43/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/8a18b3733d5f3e43/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/16fcc7d86e1eeeab/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/304805aad98b23c7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/8594ea7273b94b5a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/626fd1c2984105a0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/a8408c0d27053853/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/e1b7412c4a87d0bd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/d096df9791dd496c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/bd4b5c052da6c311/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/92c1b4311ec38f6e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/672f108a5fa445c5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/0e1ece462e76d0eb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/be0c8f3d550492e4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/0146cb135fdc6390/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/49224ce07377bdfd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/4b409d29df21f2eb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/876286e5ea962881/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/b72302e5f2dfd2b9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/241f1410c421cfec/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/b9958f77e71b0bcd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/3859da1e791a7924/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/c0f6a77507146bb2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/0b26e86b14d90669/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/fb7d08961cee1592/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/02e44679dc86ea9e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/1ca2ff3514ee8c58/out -L $TMPDIR -lstatic=windows -o $TMPDIR/pages-oracle",
       "$TMPDIR/pages-oracle",
       "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/compare",
       "$TMPDIR/compare",
@@ -36,11 +36,13 @@
       "cargo build --offline --locked --release --manifest-path $RUST_TREE/Cargo.toml --target-dir $TMPDIR/motion-control -p exact-motion --message-format=json",
       "rustc --edition=2021 -O -Cpanic=abort oracle/motion.rs --extern exact_motion=$TMPDIR/motion-control/release/libexact_motion.rlib -Ldependency=$TMPDIR/motion-control/release -Ldependency=$TMPDIR/motion-control/release/build/exact-color/fc2bb55b0a2600f7/out -Ldependency=$TMPDIR/motion-control/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=$TMPDIR/motion-control/release/build/libm/e905c6e56b32fe70/out -L $TMPDIR -lstatic=windows -o $TMPDIR/motion",
       "$TMPDIR/motion",
-      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "rustc --edition=2021 -O oracle/card_program.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/card-program",
+      "$TMPDIR/card-program",
+      "$LASER test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --pilot-fuel 200000000 --json",
       "rustc --edition=2021 -O oracle/bypass.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/bypass",
       "$TMPDIR/bypass",
-      "$LASER test $TMPDIR/mutant0.lsrk --json --pilot-fuel 200000000",
-      "$LASER test $TMPDIR/mutant1.lsrk --json --pilot-fuel 200000000"
+      "$LASER test $TMPDIR/mutant0.lsrk --native-timeout-ms 3600000 --json --pilot-fuel 200000000",
+      "$LASER test $TMPDIR/mutant1.lsrk --native-timeout-ms 3600000 --json --pilot-fuel 200000000"
     ],
     "wasm_replay": {
       "cold": 68,
@@ -52,16 +54,22 @@
         "brotli": 452
       }
     },
+    "keyed_press_matches": 0,
     "grouped_table": {
       "ranges": 67584,
       "subsets": 1024,
       "ramps": 7
+    },
+    "height_table": {
+      "word_tables": 4096,
+      "numeric_candidates": 1053
     },
     "window_table": {
       "visible": 2016,
       "lookups": 16384,
       "visits": 65536
     },
+    "view_literal_trials": 65536,
     "page_key": {
       "trials": 1000000,
       "accepted": 336226
@@ -82,6 +90,10 @@
     "curves": 5,
     "spring_scripts": 20,
     "transition_inputs": 1000000,
+    "card_program": {
+      "cases": 4096,
+      "refused": 1301
+    },
     "cold_vectors": 68,
     "m": 27,
     "w": 9,
@@ -95,7 +107,7 @@
     "size_probes": 6,
     "replay": {
       "ok": true,
-      "passed": 261,
+      "passed": 271,
       "failed": 0,
       "pilot_fuel": 200000000,
       "fuel_exhausted": 0,
@@ -104,7 +116,1104 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "failures": []
+      "failures": [],
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "$TMPDIR/replay.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_web_cold",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_0",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_2",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_3",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_4",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_5",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_6",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_7",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_8",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_9",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_10",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_11",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_12",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_13",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_14",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_15",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_16",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_17",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_18",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_19",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_20",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_21",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_22",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_23",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_24",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_25",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_m_26",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_w_27",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_w_28",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_w_29",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_w_30",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_w_31",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_w_32",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_w_33",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_w_34",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_w_35",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_36",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_37",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_38",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_39",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_40",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_41",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_42",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_43",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_44",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_45",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_46",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_47",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_48",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_49",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_50",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_51",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_52",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_53",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_54",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_s_55",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_56",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_57",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_58",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_59",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_60",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_61",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_62",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_63",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_64",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_65",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_66",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_67",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_68",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_69",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_70",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_71",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_72",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_73",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_74",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_75",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_76",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_77",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_78",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_79",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_80",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_81",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_82",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_t_83",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_84",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_85",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_86",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_87",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_88",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_89",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_90",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_91",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_92",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_93",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_94",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_95",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_96",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_97",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_98",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_99",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_100",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_101",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_102",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_103",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_104",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_105",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_106",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_r_107",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_sheet_grouped_true",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_sheet_grouped_false",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_sheet_inset_grouped_true",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_sheet_inset_grouped_false",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_sheet_plain_true",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_sheet_plain_false",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_sheet_review_paint",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_sheet_symbols",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_sheet_conditional_live",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_sheet_edges_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_0",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_2",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_3",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_4",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_5",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_6",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_7",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_8",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_9",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_10",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_11",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_12",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_13",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_14",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_15",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_16",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_17",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_18",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_19",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_20",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_21",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_22",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_sample_23",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_refusal_0",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_refusal_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_refusal_2",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_refusal_3",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_refusal_4",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_refusal_5",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_refusal_6",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_refusal_7",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_refusal_8",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_0",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_2",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_3",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_4",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_5",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_6",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_7",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_8",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_9",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_10",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_11",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_12",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_13",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_14",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_15",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_16",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_17",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_18",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_19",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_20",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_21",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_22",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_23",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_24",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_25",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_26",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_27",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_28",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_29",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_30",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_31",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_32",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_33",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_34",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_35",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_36",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_37",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_38",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_39",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_40",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_41",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_42",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_43",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_44",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_45",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_46",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_47",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_48",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_49",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_50",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_51",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_52",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_53",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_54",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_55",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_56",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_57",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_58",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_59",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_60",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_61",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_62",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_63",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_64",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_65",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_66",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_67",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_68",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_69",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_70",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_71",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_72",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_73",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_74",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_metric_75",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_limit_reach",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_limit_reach_helper",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_lazy",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_pitch",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_height",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_symbols",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_failed_cursor",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_group_program",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_excess_segments",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_neutral",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_height_css",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_summary",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_transition_input",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_spring_js",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_index",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_baked_depth",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_literal",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_snapshot",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_bodies",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_decode",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_companions",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_selection_flags",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_unused_spring",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_cache",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_optional_port",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_intern",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_compact",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_guards",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_lazy_key",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_lazy_node",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_schedule",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_words",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_choice",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_target_bounds",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_view",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_card_view",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_lazy_view",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_drag_view",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_grouped_provider",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_choice_domain",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_keyed_fixture",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_style_input",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_windows_page_provider",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ]
     },
     "early_return_command": "BYPASS=<symbol> $TMPDIR/bypass",
     "early_return_refused": [
@@ -183,9 +1292,48 @@
       "web_window_publish",
       "web_window_candidates",
       "web_grouped_sites",
-      "web_grouped_media"
+      "web_grouped_media",
+      "web_height_words",
+      "web_height_resolve",
+      "web_height_schedule",
+      "web_height_match",
+      "web_height_target",
+      "web_height_find_choice",
+      "web_window_links",
+      "web_window_view_index",
+      "web_window_view_events",
+      "web_window_view_node",
+      "web_window_view_summary",
+      "web_window_view_margin",
+      "web_window_view_styles",
+      "web_grouped_view",
+      "web_grouped_program",
+      "web_grouped_view_selected",
+      "web_window_view_lazy",
+      "web_height_scan",
+      "web_height_view"
     ],
     "seeds": {
+      "drag_scan": {
+        "before": "live[i]=5",
+        "after": "live[i]=1",
+        "witness": "test_web_windows_drag_view"
+      },
+      "lazy_handler": {
+        "before": "h: first)!=0: value=value|256",
+        "after": "h: first)==0: value=value|256",
+        "witness": "test_web_windows_lazy_view"
+      },
+      "card_view": {
+        "before": "card.card=1",
+        "after": "card.card=0",
+        "witness": "test_web_windows_card_view"
+      },
+      "view": {
+        "before": "actions:,h:,offset: 2",
+        "after": "actions:,h:,offset: 1",
+        "witness": "test_web_windows_view"
+      },
       "page_key": {
         "before": "if cr_own(body: key,index: true)",
         "after": "if not cr_own(body: key,index: true)",
@@ -301,6 +1449,11 @@
         "after": "if sized: return 1",
         "witness": "test_web_windows_symbols"
       },
+      "schedule": {
+        "before": "slots[id-1]=0",
+        "after": "slots[id-1]=1",
+        "witness": "test_web_windows_schedule"
+      },
       "drag": {
         "before": "if snapshot: return web_windows_height_error",
         "after": "if not snapshot: return web_windows_height_error",
@@ -327,15 +1480,759 @@
         "witness": "test_web_windows_w_31"
       }
     },
-    "mutations_refused": 28,
+    "mutations_refused": 33,
     "kmutate_archive": {
       "command": "bash oracle/mutate.sh",
       "file": "oracle/kmutate.tsv",
-      "refused": 20,
-      "sample_per_file": 1
+      "refused": 25,
+      "sample_per_file": 1,
+      "pins": {
+        "3214567e49a7c269f30b969994aa3e2fde1541a2": [
+          "view.lsrk",
+          "cards.lsrk",
+          "lazy_view.lsrk",
+          "drag_view.lsrk"
+        ],
+        "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039": [
+          "bytes.lsrk",
+          "cache.lsrk",
+          "choices.lsrk",
+          "cold.lsrk",
+          "grouped.lsrk",
+          "guards.lsrk",
+          "height_drag.lsrk",
+          "height_style.lsrk",
+          "index.lsrk",
+          "lazy.lsrk",
+          "lazy_runtime.lsrk",
+          "literal.lsrk",
+          "neutral.lsrk",
+          "pitch.lsrk",
+          "reach.lsrk",
+          "reach_runtime.lsrk",
+          "restore.lsrk",
+          "runtime.lsrk",
+          "selection.lsrk",
+          "sheet.lsrk",
+          "specialize.lsrk"
+        ]
+      }
     }
   },
   "rung3": {
-    "status": "pending"
+    "web": {
+      "passed": 21,
+      "failed": 0,
+      "ignored": 1,
+      "exit": 0,
+      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --lib --test events --test grouped_list --test height_drag --test keyed-stack -- list_window:: reach:: height_drag overdamped_height grouped_list visible_display list_free_release",
+      "by_case": {
+        "grouped_list_publishes_generated_shapes": {
+          "bodies": 12,
+          "neutral": 480,
+          "compact": 12,
+          "height_scan": 292,
+          "links": 268,
+          "cards": 24,
+          "media": 12,
+          "program": 78,
+          "runs": 78,
+          "row": 447,
+          "sheet": 12,
+          "reach_admit": 906
+        },
+        "grouped_list_refuses_an_unexpressed_next_shown_edge": {
+          "bodies": 2,
+          "neutral": 62,
+          "compact": 2,
+          "height_scan": 10,
+          "links": 6,
+          "cards": 4,
+          "media": 2,
+          "program": 2,
+          "runs": 2,
+          "row": 21,
+          "sheet": 2,
+          "reach_admit": 17
+        },
+        "grouped_list_refuses_row_visibility_lowered_to_pointer_media": {
+          "bodies": 4,
+          "neutral": 132,
+          "compact": 4,
+          "cards": 12,
+          "links": 18,
+          "height_scan": 26,
+          "media": 4,
+          "program": 4,
+          "runs": 4,
+          "row": 12,
+          "sheet": 4,
+          "reach_admit": 14
+        },
+        "height_drag_admission_names_the_refused_node": {
+          "height_scan": 22,
+          "height": 18,
+          "links": 4,
+          "parse": 12,
+          "validate": 10,
+          "drag_error": 16
+        },
+        "list_free_release_route_keeps_its_bytes_and_development_can_open_detail": {
+          "height_scan": 29,
+          "links": 16,
+          "bodies": 2,
+          "neutral": 66,
+          "compact": 2,
+          "cards": 6,
+          "media": 2,
+          "program": 2,
+          "runs": 2,
+          "sheet": 4,
+          "row": 8,
+          "reach_admit": 20,
+          "restore": 2
+        },
+        "list_window::lazy::tests::page_windows_key_and_discover_only_the_appended_rows": {
+          "window": 1
+        },
+        "list_window::lazy::tests::page_windows_select_only_complete_projections_with_local_keys": {
+          "links": 9,
+          "pitch": 9,
+          "walk": 9,
+          "view_events": 9,
+          "classify": 9,
+          "publish_window": 9,
+          "reach_admit": 7,
+          "height_scan": 7
+        },
+        "list_window::lazy::tests::stateless_virtual_list_admits_lazy_and_recycle_while_controls_refuse_recycle": {
+          "links": 10,
+          "pitch": 10,
+          "walk": 10,
+          "view_events": 10,
+          "classify": 10,
+          "publish_window": 10,
+          "height_scan": 7,
+          "restore": 3,
+          "reach_admit": 18,
+          "fields": 3,
+          "window": 3
+        },
+        "list_window::tests::kept_height_selection_follows_routing_and_estimates": {
+          "window": 4
+        },
+        "list_window::tests::kept_ports_follows_the_published_measured_lists": {
+          "links": 4,
+          "pitch": 4,
+          "walk": 4,
+          "view_events": 4,
+          "classify": 4,
+          "publish_window": 4
+        },
+        "list_window::tests::seeded_kept_height_selection_refuses_missing_and_extra_holders": {
+          "window": 2
+        },
+        "list_window::tests::seeded_short_enclosing_repeat_excludes_measured_window": {
+          "links": 1,
+          "pitch": 1,
+          "walk": 1,
+          "view_events": 1,
+          "classify": 1,
+          "publish_window": 1
+        },
+        "reach::reach_boundary_and_growth_cases": {
+          "height_scan": 18,
+          "links": 27,
+          "pitch": 27,
+          "walk": 12,
+          "view_events": 12,
+          "classify": 12,
+          "publish_window": 12,
+          "reach_admit": 72,
+          "fields": 4,
+          "reach": 9,
+          "window": 4
+        },
+        "reach::reach_fixture_and_helper_cost": {
+          "height_scan": 2,
+          "links": 3,
+          "pitch": 3,
+          "walk": 3,
+          "view_events": 3,
+          "classify": 3,
+          "publish_window": 3,
+          "reach_admit": 4,
+          "fields": 1,
+          "reach": 2,
+          "window": 1
+        },
+        "reach::reach_fixture_publishes_all_three_properties_and_edge": {
+          "height_scan": 2,
+          "links": 3,
+          "pitch": 3,
+          "walk": 3,
+          "view_events": 3,
+          "classify": 3,
+          "publish_window": 3,
+          "reach_admit": 4,
+          "fields": 1,
+          "reach": 1,
+          "window": 1
+        },
+        "reach::reach_mechanism_byte_reading": {
+          "reach": 1
+        },
+        "reach::reach_served_journey_cases": {
+          "height_scan": 2,
+          "links": 3,
+          "pitch": 3,
+          "walk": 3,
+          "view_events": 3,
+          "classify": 3,
+          "publish_window": 3,
+          "reach_admit": 4,
+          "fields": 1,
+          "reach": 1,
+          "window": 1
+        },
+        "reach::seeded_reach_comparison_refuses_duplicate_growth_and_margin_defects": {
+          "height_scan": 8,
+          "links": 12,
+          "pitch": 12,
+          "reach_admit": 32,
+          "reach": 4
+        },
+        "visible_display_choices_publish_inside_a_card": {
+          "bodies": 4,
+          "neutral": 132,
+          "compact": 4,
+          "cards": 10,
+          "links": 14,
+          "height_scan": 22,
+          "media": 4,
+          "program": 4,
+          "runs": 4,
+          "row": 35,
+          "sheet": 4,
+          "reach_admit": 48
+        }
+      },
+      "observed": {
+        "links": 398,
+        "pitch": 72,
+        "walk": 45,
+        "view_events": 45,
+        "window": 17,
+        "classify": 45,
+        "publish_window": 45,
+        "reach_admit": 1146,
+        "height_scan": 447,
+        "restore": 5,
+        "fields": 10,
+        "reach": 18,
+        "bodies": 24,
+        "neutral": 872,
+        "compact": 24,
+        "cards": 56,
+        "media": 24,
+        "program": 90,
+        "runs": 90,
+        "row": 523,
+        "sheet": 26,
+        "height": 18,
+        "parse": 12,
+        "validate": 10,
+        "drag_error": 16
+      }
+    },
+    "drag": {
+      "matching_files": 20,
+      "differences": [],
+      "observed": {
+        "height_scan": 36,
+        "height": 16,
+        "validate": 16,
+        "target": 16,
+        "links": 22,
+        "height_style": 8,
+        "height_script": 8,
+        "reach_admit": 38,
+        "parse": 20,
+        "transition": 16,
+        "choice": 12
+      },
+      "exit": 0
+    },
+    "published": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test grouped_list -- --ignored",
+      "by_case": {
+        "grouped_list_browser_products": {
+          "bodies": 78,
+          "neutral": 2724,
+          "compact": 78,
+          "height_scan": 660,
+          "links": 510,
+          "cards": 184,
+          "media": 78,
+          "program": 144,
+          "runs": 144,
+          "row": 1676,
+          "sheet": 80,
+          "reach_admit": 1364,
+          "restore": 4
+        }
+      },
+      "observed": {
+        "bodies": 78,
+        "neutral": 2724,
+        "compact": 78,
+        "height_scan": 660,
+        "links": 510,
+        "cards": 184,
+        "media": 78,
+        "program": 144,
+        "runs": 144,
+        "row": 1676,
+        "sheet": 80,
+        "reach_admit": 1364,
+        "restore": 4
+      },
+      "matching_files": 195,
+      "differences": []
+    },
+    "keyed": {
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "exit": 101,
+      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test keyed-stack -- --ignored",
+      "by_case": {},
+      "observed": {},
+      "failures": [
+        "test publish_keyed_stack_cases ... FAILED",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "error: test failed, to rerun pass `-p exact-static-web --test keyed-stack`",
+        "error: 1 target failed:"
+      ],
+      "local_control_matches": {
+        "publish_keyed_stack_cases": true
+      }
+    },
+    "painted": {
+      "passed": 53,
+      "failed": 1,
+      "ignored": 1,
+      "exit": 101,
+      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-painted",
+      "observed": {},
+      "failures": [
+        "test display_lists_draw_exact2s_pixels ... FAILED",
+        "test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s",
+        "error: test failed, to rerun pass `-p exact-painted --test pixels`",
+        "error: 1 target failed:"
+      ],
+      "local_control_matches": {
+        "display_lists_draw_exact2s_pixels": true
+      }
+    },
+    "dependent": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "observed": {
+        "height_scan": 879,
+        "links": 1106,
+        "reach_admit": 5026,
+        "pitch": 4,
+        "walk": 4,
+        "view_events": 4,
+        "classify": 4,
+        "publish_window": 4,
+        "restore": 49
+      },
+      "failures": [
+        "test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED",
+        "test declared_split::declared_split_byte_record ... FAILED",
+        "test keyboard::seeded_keyboard_hostless_comparison ... FAILED",
+        "error: Failed to start server. Is port 0 in use?",
+        "test reference_server_refuses_the_seeded_root_fallback ... FAILED",
+        "test routes_publication_awaits_named_lowering ... FAILED",
+        "test tabs::routes_tabs_script_cost ... FAILED",
+        "error: Cannot find module 'rolldown/parseAst' from '$TMPDIR/linked/web/tests/routes/declared-split-bytes.mjs'",
+        "test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 139.14s",
+        "error: test failed, to rerun pass `-p exact-web-routes-check --test routes`",
+        "error: 1 target failed:"
+      ],
+      "stock_panics": {
+        "path": "../oracle/failures/stock-exact-web-routes-check.txt",
+        "matching_names": 6,
+        "matching_locations": 5,
+        "different_locations": {
+          "declared_split::declared_split_byte_record": [
+            "web/tests/routes/declared_split.rs:92:5:",
+            "web/tests/routes/declared_split.rs:114:5:"
+          ]
+        },
+        "additional": []
+      },
+      "local_control_matches": {
+        "declared_split::declared_split_byte_record": true
+      }
+    },
+    "crate": {
+      "passed": 1033,
+      "failed": 51,
+      "ignored": 250,
+      "targets": 88,
+      "exit": 101,
+      "batches": [
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --lib",
+          "exit": 101,
+          "passed": 451,
+          "failed": 4,
+          "ignored": 117,
+          "targets": 1
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test account_admission --test authored_data --test back_hint --test baked_arrangement --test bar --test browser_fixture",
+          "exit": 101,
+          "passed": 35,
+          "failed": 7,
+          "ignored": 4,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test caltrain-home --test clock --test cold-entries --test collection --test commit-window-drawing --test control_differential",
+          "exit": 101,
+          "passed": 47,
+          "failed": 2,
+          "ignored": 20,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test control_slice --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands --test dimensions",
+          "exit": 101,
+          "passed": 49,
+          "failed": 4,
+          "ignored": 3,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test draft --test duo_lab_publication --test dynamic_controls --test events --test feed --test finite_values",
+          "exit": 101,
+          "passed": 43,
+          "failed": 5,
+          "ignored": 8,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test form --test grouped_list --test headings --test height_drag --test inherited_dials --test keyed-stack",
+          "exit": 101,
+          "passed": 15,
+          "failed": 1,
+          "ignored": 6,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test list_decl --test llp1184_regressions --test llp1184_web_p1 --test llp1184_web_p2 --test mechanism_matrix --test modal_derive",
+          "exit": 101,
+          "passed": 49,
+          "failed": 4,
+          "ignored": 2,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test mode_pins --test multi_window_1212 --test native_control_repairs --test native_controls --test no_evaluation --test nodes",
+          "exit": 101,
+          "passed": 80,
+          "failed": 7,
+          "ignored": 32,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test omitted --test package_admission --test pages --test paint_edits --test pinned_modules --test products",
+          "exit": 101,
+          "passed": 48,
+          "failed": 5,
+          "ignored": 1,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test refusals --test reply_mount --test request_retirement_1247 --test resource_reuse --test root --test root-assets",
+          "exit": 101,
+          "passed": 26,
+          "failed": 5,
+          "ignored": 5,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test root-full --test root-markup --test root-multi --test root-repeat --test root-route --test root-static",
+          "exit": 101,
+          "passed": 17,
+          "failed": 1,
+          "ignored": 0,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test root-submit --test root_height --test route_conformance --test route_requests --test routed_items --test routed_turn_differential",
+          "exit": 101,
+          "passed": 10,
+          "failed": 1,
+          "ignored": 5,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test row-markup --test saves --test scope_publications --test shadow --test source_state --test sources",
+          "exit": 101,
+          "passed": 64,
+          "failed": 2,
+          "ignored": 24,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test sources-requests --test sources-status --test state_inputs --test static_data_pages --test token_edits --test token_shape",
+          "exit": 101,
+          "passed": 35,
+          "failed": 1,
+          "ignored": 15,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test turn --test turn-correctness --test turn-journey --test tx_split_adoption --test value_projections --test viewport",
+          "exit": 101,
+          "passed": 46,
+          "failed": 2,
+          "ignored": 3,
+          "targets": 6
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test viewport_copies --test wprops",
+          "exit": 0,
+          "passed": 17,
+          "failed": 0,
+          "ignored": 5,
+          "targets": 2
+        },
+        {
+          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --doc",
+          "exit": 0,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "targets": 1
+        }
+      ],
+      "failures": [
+        "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
+        "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
+        "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
+        "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact",
+        "every_browser_fixture_script_parses_without_a_browser",
+        "snapshot_constant_data_preserves_delivery",
+        "counter_closure_ratchet",
+        "seeded_client_hangup_keeps_the_next_request_alive",
+        "seeded_idle_client_does_not_block_server_shutdown",
+        "seeded_active_browser_steps",
+        "seeded_text_geometry",
+        "cold_entry_browser_subset",
+        "cold_entries_match_full_publications_in_chromium",
+        "opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite",
+        "cold_scroll_publications",
+        "plain_lengths_match_the_complete_prior_publications",
+        "regressions::unwritten_child_lengths_keep_their_publications",
+        "draft_is_emitted_before_publication",
+        "a_literal_popover_fits_its_byte_ceiling",
+        "events_unchanged_pages_keep_all_main_artifacts",
+        "feed_closure_and_handwritten_bytes",
+        "seeded_feed_hostless_forced_refresh",
+        "standalone_form_and_static_items_keep_their_script_bounds",
+        "control_publication_matches_main_bytes",
+        "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+        "static_long_list_emits_declarations_and_zero_script",
+        "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+        "inherited_rows_awaiting_live_pin_projection_are_named",
+        "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+        "changing_modes_refuse_incompatible_binding_shapes_by_name",
+        "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+        "repairs::total_pin_publications",
+        "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "window::window_mode_script_bytes",
+        "release_publications_keep_every_byte",
+        "release_recorder_changes_only_selected_rows",
+        "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+        "products_documents_are_snapshots_without_script",
+        "seeded_products_zero_ceiling",
+        "refused_reply_and_failure_settle_their_work",
+        "refused_turns_hostless_product",
+        "release_refuses_navigation_with_a_windowed_row_without_a_site",
+        "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+        "seeded_short_resource_recovery_leaves_the_reply_pending",
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes",
+        "publish_route_requests",
+        "cold_and_prunes_only_route_invariant_guards",
+        "scalar_cold_counter_selects_its_fixed_helper",
+        "resident_publications_select_optional_paint_helpers",
+        "covered_members_fixture_publishes",
+        "viewport_bytes_and_seeded_growth"
+      ],
+      "observed": {
+        "height_scan": 39768,
+        "links": 37269,
+        "reach_admit": 271754,
+        "pitch": 6428,
+        "walk": 820,
+        "view_events": 820,
+        "classify": 820,
+        "publish_window": 820,
+        "cards": 593,
+        "fields": 244,
+        "window": 228,
+        "restore": 620,
+        "curve": 1,
+        "transition": 24,
+        "height": 41,
+        "parse": 13,
+        "validate": 21,
+        "target": 11,
+        "reach": 134,
+        "height_style": 5,
+        "height_script": 5,
+        "bodies": 30,
+        "neutral": 1138,
+        "compact": 30,
+        "media": 28,
+        "program": 102,
+        "runs": 102,
+        "row": 547,
+        "sheet": 30,
+        "drag_error": 16
+      },
+      "stock_panics": {
+        "path": "../oracle/failures/stock-exact-static-web.txt",
+        "matching_names": 50,
+        "matching_locations": 50,
+        "different_locations": {},
+        "additional": [
+          "every_browser_fixture_script_parses_without_a_browser"
+        ]
+      },
+      "local_control_matches": {
+        "control_publication_matches_main_bytes": true,
+        "every_browser_fixture_script_parses_without_a_browser": true,
+        "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic": true,
+        "static_long_list_emits_declarations_and_zero_script": true
+      }
+    },
+    "missing_dispatch": [],
+    "status": "partial",
+    "revision": "ed6e3fbcc8",
+    "commands": [
+      "./check.sh controls",
+      "./check.sh k",
+      "python3 -B oracle/integrate.py full"
+    ],
+    "exit": 1
+  },
+  "stock": {
+    "drag": {
+      "files": 20,
+      "exit": 0
+    },
+    "grouped_list": {
+      "command": "python3 -B ../oracle/offline.py cargo test --offline --locked --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --test grouped_list -- --ignored",
+      "exit": 0,
+      "summary": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 210.00s"
+      ],
+      "files": 195
+    },
+    "keyed-stack": {
+      "command": "python3 -B ../oracle/offline.py cargo test --offline --locked --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --test keyed-stack -- --ignored",
+      "exit": 101,
+      "summary": [
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+      ]
+    },
+    "pixels": {
+      "command": "python3 -B ../oracle/offline.py cargo test --offline --locked --manifest-path $RUST_TREE/Cargo.toml -p exact-painted --test pixels -- --exact display_lists_draw_exact2s_pixels",
+      "exit": 101,
+      "summary": [
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.07s"
+      ]
+    },
+    "routes": {
+      "command": "python3 -B ../oracle/offline.py cargo test --offline --locked --manifest-path $RUST_TREE/Cargo.toml -p exact-web-routes-check --test routes -- --exact declared_split::declared_split_byte_record",
+      "exit": 101,
+      "summary": [
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 10.34s"
+      ]
+    },
+    "list-browser": {
+      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $RUST_TREE/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test authored_data --test list_decl -- every_browser_fixture_script_parses_without_a_browser control_publication_matches_main_bytes long_list_fixture_writes_both_declarations_and_zero_extra_script_logic static_long_list_emits_declarations_and_zero_script",
+      "exit": 101,
+      "summary": [
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 40.89s",
+        "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.24s"
+      ]
+    }
+  },
+  "baseline": {
+    "command": "./check.sh bench",
+    "path": "baseline.json",
+    "pairs": 7,
+    "revision": "ed6e3fbcc8"
+  },
+  "joined_view": {
+    "revision": "ed6e3fbcc8",
+    "integration": "03cc742837",
+    "method": "oracle.join.assemble in GROUPS.tsv order with existing directories",
+    "command": "$LASER verify webjoined.lsrk --target=<native64|wasm32> --lean --json",
+    "by_requested_count": {
+      "42": {
+        "excluded": [],
+        "sources": 691,
+        "peers": [
+          "shared"
+        ],
+        "native64": {
+          "ok": true,
+          "lean_certify_ok": true,
+          "lean_approved_sites": 43842,
+          "lean_total_sites": 63098,
+          "certification_errors": [],
+          "messages": []
+        },
+        "wasm32": {
+          "ok": true,
+          "lean_certify_ok": true,
+          "lean_approved_sites": 43842,
+          "lean_total_sites": 63098,
+          "certification_errors": [],
+          "messages": []
+        }
+      }
+    }
+  },
+  "repository": {
+    "command": "npm run check",
+    "exit": 1,
+    "output": "oracle/failures/npm.txt",
+    "timeout_seconds": 60,
+    "individual_passes": [
+      "node scripts/caps.mjs",
+      "node scripts/caps.test.mjs",
+      "node scripts/issue.mjs check",
+      "python3 -B ref-check"
+    ],
+    "categories": 7,
+    "tests": 22,
+    "references": 2305
   }
 }

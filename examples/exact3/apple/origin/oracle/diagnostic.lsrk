@@ -59,3 +59,58 @@ pub fn test_ao_notice_13_0() -> bool:
 	if ao_diagnostic(code: 13, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice().take_mut(0))!=69: return false
 	if ao_diagnostic(code: 13, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice())!=69: return false
 	return dst.as_slice().eq_at(0,b"image size source is outside its UTF-8 arena; report the shown source")
+
+pub fn test_ao_names() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	if ao_name(tag: 0, reason: false, edit dst: buf.as_mut_slice())!=8 or not buf.as_slice().eq_at(0,b"Accepted"): return false
+	if ao_name(tag: 1, reason: false, edit dst: buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"Queued"): return false
+	if ao_name(tag: 2, reason: false, edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"Idle"): return false
+	if ao_name(tag: 3, reason: false, edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"Delayed"): return false
+	if ao_name(tag: 4, reason: false, edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"Dropped"): return false
+	if ao_name(tag: 5, reason: false, edit dst: buf.as_mut_slice())!=12 or not buf.as_slice().eq_at(0,b"WrongSession"): return false
+	if ao_name(tag: 6, reason: false, edit dst: buf.as_mut_slice())!=15 or not buf.as_slice().eq_at(0,b"StaleGeneration"): return false
+	if ao_name(tag: 7, reason: false, edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"Suspended"): return false
+	if ao_name(tag: 8, reason: false, edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"OwnerGone"): return false
+	if ao_name(tag: 9, reason: false, edit dst: buf.as_mut_slice())!=11 or not buf.as_slice().eq_at(0,b"OwnerPaused"): return false
+	if ao_name(tag: 10, reason: false, edit dst: buf.as_mut_slice())!=13 or not buf.as_slice().eq_at(0,b"OwnerInactive"): return false
+	if ao_name(tag: 11, reason: false, edit dst: buf.as_mut_slice())!=17 or not buf.as_slice().eq_at(0,b"UnknownCapability"): return false
+	if ao_name(tag: 12, reason: false, edit dst: buf.as_mut_slice())!=8 or not buf.as_slice().eq_at(0,b"Consumed"): return false
+	if ao_name(tag: 13, reason: false, edit dst: buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"OutOfOrder"): return false
+	if ao_name(tag: 14, reason: false, edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"Cancelled"): return false
+	if ao_name(tag: 15, reason: false, edit dst: buf.as_mut_slice())!=13 or not buf.as_slice().eq_at(0,b"CommitRefused"): return false
+	if ao_name(tag: 16, reason: false, edit dst: buf.as_mut_slice())!=10 or not buf.as_slice().eq_at(0,b"AppRefused"): return false
+	if ao_name(tag: 17, reason: false, edit dst: buf.as_mut_slice())!=5 or not buf.as_slice().eq_at(0,b"Ended"): return false
+	if ao_name(tag: 18, reason: false, edit dst: buf.as_mut_slice())!=8 or not buf.as_slice().eq_at(0,b"NotEnded"): return false
+	if ao_name(tag: 19, reason: false, edit dst: buf.as_mut_slice())!=12 or not buf.as_slice().eq_at(0,b"InvalidOwner"): return false
+	if ao_name(tag: 20, reason: false, edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"QueueFull"): return false
+	if ao_name(tag: 21, reason: false, edit dst: buf.as_mut_slice())!=12 or not buf.as_slice().eq_at(0,b"ReplyRefused"): return false
+	if ao_name(tag: 0, reason: true, edit dst: buf.as_mut_slice())!=5 or not buf.as_slice().eq_at(0,b"Table"): return false
+	if ao_name(tag: 1, reason: true, edit dst: buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"Syntax"): return false
+	if ao_name(tag: 2, reason: true, edit dst: buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"Escape"): return false
+	if ao_name(tag: 3, reason: true, edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"Utf8"): return false
+	if ao_name(tag: 4, reason: true, edit dst: buf.as_mut_slice())!=12 or not buf.as_slice().eq_at(0,b"UnknownRoute"): return false
+	if ao_name(tag: 5, reason: true, edit dst: buf.as_mut_slice())!=16 or not buf.as_slice().eq_at(0,b"UnknownParameter"): return false
+	if ao_name(tag: 6, reason: true, edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"Duplicate"): return false
+	if ao_name(tag: 7, reason: true, edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"Missing"): return false
+	if ao_name(tag: 8, reason: true, edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"Type"): return false
+	if ao_name(tag: 9, reason: true, edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"Placement"): return false
+	if ao_name(tag: 10, reason: true, edit dst: buf.as_mut_slice())!=5 or not buf.as_slice().eq_at(0,b"Limit"): return false
+	if ao_name(tag: 11, reason: true, edit dst: buf.as_mut_slice())!=0: return false
+	if ao_name(tag: 22, reason: false, edit dst: buf.as_mut_slice())!=0: return false
+	return ao_diagnostic(code: 14, bits: 1, first: b"", second: b"", edit dst: buf.as_mut_slice())==6 and buf.as_slice().eq_at(0,b"Queued")
+
+pub fn test_ao_refusal() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let detail=b"\x00\x09\x0a\x0d\x22\\\x01\x7f\xf4\x8f\xbf\xbf"
+	let expected=b"Refusal { reason: Syntax, detail: \x22\\0\\t\\n\\r\\\x22\\\\\\u{1}\\u{7f}\\u{10ffff}\x22, fix: \x22ok\x22 }"
+	let n=as_u64(expected.len)
+	buf[0]=33
+	if ao_diagnostic(code: 15, bits: 1, first: detail, second: b"ok", edit dst: buf.as_mut_slice().take_mut(expected.len-1))!=n: return false
+	if buf[0]!=33: return false
+	if ao_diagnostic(code: 15, bits: 1, first: detail, second: b"ok", edit dst: buf.as_mut_slice().take_mut(expected.len))!=n: return false
+	if not buf.as_slice().eq_at(0,expected): return false
+	if ao_diagnostic(code: 15, bits: 11, first: b"", second: b"", edit dst: buf.as_mut_slice())!=0: return false
+	if ao_diagnostic(code: 15, bits: 0, first: b"\xff", second: b"", edit dst: buf.as_mut_slice())!=0: return false
+	return ao_diagnostic(code: 15, bits: 0, first: b"", second: b"\xff", edit dst: buf.as_mut_slice())==0

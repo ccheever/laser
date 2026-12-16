@@ -43,6 +43,8 @@ pub fn gm_wide_ratio(a,b,c,e: u64) -> f64:
 @export_abi
 pub fn gm_wide_half(lo,hi: u64, edit d: Slice[u8]) -> u32:
 	facets fuel
+	// A sum of two recorded u64 counters fits the compact formatter.
+	if hi<2: return gm_halved(x: (lo>>1)|(hi<<63), half: as_u32(lo&1), edit d:)
 	var words: FixedArray[u32, 4]=fixed_new()
 	words[0]=as_u32(lo>>1)
 	words[1]=as_u32((lo>>33)|(hi<<31))

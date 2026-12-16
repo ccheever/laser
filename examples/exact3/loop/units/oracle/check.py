@@ -90,6 +90,8 @@ filters.append('tests::selection_follows_paths_and_widens_on_what_is_unknown')
 filters.extend(['tests::budgets::measurements_bound_selections_and_explicit_rows_refuse_missing_readings', 'hourly::pool_tests::pooled_limits_refuse_zero_and_default_to_their_settings'])
 filters.extend(['hourly::pool_tests::the_early_target_pool_name_is_reserved', 'hourly::platform_tests::a_hostless_row_runs_on_macos_and_linux_refuses_apple_rows_and_unbudgeted_timing', 'hourly::platform_tests::a_linux_row_needs_its_own_processor_budget'])
 filters.append("hourly::schedule::checks::resource_tests::")
+# Unit::missing_requirements through the output table, unmodified.
+filters.append('tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree')
 cargo = ['cargo','test','--offline','--locked','-p','exact-loop','--lib','--']
 
 
@@ -103,10 +105,14 @@ def run(args, cwd=root, env=None, reject=False):
 
 def build(path):
     (path/'base.lsrk').write_text(base_source)
+    # Fault builds compile single module sources that import these by name.
+    for module in ['text.lsrk','number.lsrk','fields.lsrk']:
+        shutil.copy(shared.with_name(module),path)
     shutil.copy('../types.lsrk',path)
     shutil.copy('../shared/unit_catalog.lsrk',path)
     shutil.copy('../shared/unit_load.lsrk',path)
     shutil.copy('../shared/unit_owner.lsrk',path)
+    shutil.copy('../shared/process_output.lsrk',path)
     shutil.copy('../schedule/admission.lsrk',path/'schedule.lsrk')
     policy=Path('../process/policy.lsrk').read_text().splitlines(keepends=True)
     assert policy[0].startswith('from "text.lsrk" import ')
@@ -453,6 +459,7 @@ def main():
                     unit_catalog_sha256=hashlib.sha256(Path('../shared/unit_catalog.lsrk').read_bytes()).hexdigest(),
                     unit_load_sha256=hashlib.sha256(Path('../shared/unit_load.lsrk').read_bytes()).hexdigest(),
                     unit_owner_sha256=hashlib.sha256(Path('../shared/unit_owner.lsrk').read_bytes()).hexdigest(),
+                    process_output_sha256=hashlib.sha256(Path('../shared/process_output.lsrk').read_bytes()).hexdigest(),
                     report_sha256=hashlib.sha256(Path('oracle/report.jsonl').read_bytes()).hexdigest(),
                     process_policy_sha256=hashlib.sha256(Path('../process/policy.lsrk').read_bytes()).hexdigest(),
                     timing_sha256=hashlib.sha256(Path('oracle/timing.jsonl').read_bytes()).hexdigest(),

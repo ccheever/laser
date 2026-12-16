@@ -673,7 +673,7 @@ when the packed length cannot represent the complete object.
 ## Node style and leaf journal
 
 Include shared/node_journal.lsrk with txn/owners/SOURCES and its tree,
-styles and leaves siblings. Use one la_node_journal_new and an empty
+styles, fields and leaves siblings. Use one la_node_journal_new and an empty
 Arena[LaNodeJournalRow] per job and transaction. Reserve space for
 the undo record and leaf provider first. Call la_node_journal_push
 with its increasing u64 ordinal and the depth before SAVE. Publish
@@ -684,8 +684,11 @@ is reused. An absent source saves its depth without a leaf SAVE.
 Use la_node_journal_action to inspect the last live record before
 unwinding. Zero refuses. la_node_journal_take moves both holds once
 into a blank LaTxnNodeSave. Keep this value across provider retries.
-Apply la_txn_finish_leaf and la_txn_finish_style once each on success
-before taking the preceding record. A failed push rolls back the style
+Apply la_txn_finish_leaf once. Transfer saved.fields to the single
+journal slot of la_txn_finish_fields and provide three view words.
+On rollback, restore the epochs and dependency summary along with
+the styles. Keep the saved turn while resolving the node. Finish both
+holds before taking the preceding record. A failed push rolls back the style
 retain and leaves the ticket and depth unchanged.
 
 ## LineGlyph hash callback

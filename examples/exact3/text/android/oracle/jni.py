@@ -24,7 +24,7 @@ def compile_test(tree,out,run,flags,compare=False):
 def harvest(tree,out,run,flags,save=False):
     data=run(compile_test(tree,out,run,flags))
     p=Path('oracle/jni.jsonl')
-    if save: p.write_text(data)
+    if save: (out/p.name).write_text(data)
     assert p.read_text()==data
     return len(data.splitlines())
 

@@ -60,14 +60,20 @@ fn p3_tree_next(state: P3TreeList, s: Slice[u32], edit pairs: Slice[u32], edit s
 	var r=state
 	r.count=0
 	if r.mode==1:
+		if r.t.pairs>pairs.len/2:
+			r.mode=3
+			return r
 		while r.skip<r.t.pairs and r.count<output.len/2:
-			output[2*r.count]=pairs[2*r.skip]
-			output[2*r.count+1]=pairs[2*r.skip+1]
+			let row=p3_overlap(first: pairs[2*r.skip], second: pairs[2*r.skip+1])
+			r.count=p3_overlap_emit(row:, kept: r.count, edit dst: output)
 			r.skip=r.skip+1
-			r.count=r.count+1
 		if r.skip==r.t.pairs: r.mode=0
 		return r
 	if r.mode!=2: return r
+	// Keep the current batch private until it fits the retained loan.
+	// Once the cache overflows we still deliver every subsequent hit.
+	let base=r.t.pairs
+	var fresh: Arena[P3Overlap]=arena_new(0)
 	while r.depth>0 and r.count<output.len/2:
 		r.depth=r.depth-1
 		let i=stack[2*r.depth]
@@ -81,15 +87,25 @@ fn p3_tree_next(state: P3TreeList, s: Slice[u32], edit pairs: Slice[u32], edit s
 		if leaf and s[right+9]==0:
 			let a=s[left+10]
 			let b=s[right+10]
-			output[2*r.count]=a
-			output[2*r.count+1]=b
-			r.count=r.count+1
+			let row=p3_overlap(first: a, second: b)
+			r.count=p3_overlap_emit(row:, kept: r.count, edit dst: output)
 			if r.t.pairs<=r.bound:
-				pairs[2*r.t.pairs]=a
-				pairs[2*r.t.pairs+1]=b
+				if not p3_overlap_cache(edit rows: fresh, row:, bound: r.bound-base):
+					r.mode=3
+					r.count=0
+					return r
 				r.t.pairs=r.t.pairs+1
 		else:
 			r.depth=p3_tree_descend(s:, edit stack:, depth: r.depth, i:, j:, left:, right:)
+	if r.t.pairs>pairs.len/2:
+		r.mode=3
+		r.count=0
+		return r
+	for k in 0..<fresh.len:
+		let row=fresh.at(k)
+		let slot=base+k
+		pairs[2*slot]=row.first
+		pairs[2*slot+1]=row.second
 	if r.depth==0:
 		r.mode=0
 		r.t.listed=r.t.pairs<=r.bound

@@ -1,0 +1,15 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "integration": "03cc742837",
+  "viewport": "dabe319ae0",
+  "target": "native64",
+  "groups": 42,
+  "held": [
+    "motion"
+  ],
+  "assembly": "web/oracle/join.py assemble with landed GROUPS.tsv minus oracle/held.tsv",
+  "command": "$LASER verify $TMPDIR/webjoined.lsrk --target=native64 --lean --json",
+  "sha256": "4dd9a5b2457c27547dc02d0db6cf1d893462cd5f01c8c655e3a473ed35659be6",
+  "approved": 43699,
+  "residual": 19096
+}

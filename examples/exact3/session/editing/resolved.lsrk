@@ -21,7 +21,11 @@ pub fn ses_edit_nodes(rows: Slice[u32], text, path: Slice[u8], line, col: u32, e
 	if rows.len%4!=0: return -1
 	let compiled=ses_compiled_new(plan: 1,source_map: 1,nodes: rows.len/4)
 	var hits: Arena[SesMappedNode]=arena_new(0)
-	for i in 0..<compiled.nodes:
+	let count=rows.len/4
+	var index: u32=0
+	while index<count:
+		let i=index
+		index+=1
 		let at=i*4
 		let start=rows[at]
 		if start==4294967295: continue

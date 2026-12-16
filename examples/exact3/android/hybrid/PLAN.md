@@ -3,10 +3,16 @@
 [GROUPS.tsv](GROUPS.tsv) assigns each of the 74 files at the Exact3 pin
 once, including inline tests with their source. It is in dependency order.
 The lead maintains this directory, the public map, [types.lsrk](types.lsrk)
-and [shared/](shared/README.md). At the staffing handoff the lead kept
-dialogs and opened all other groups, including the original fields
-and navigation groups. The group named lead holds the field sources.
-Its ledger and original harness remain in the parent directory.
+and [shared/](shared/README.md). The source files for fields,
+navigation and dialogs have passed verification. The separate fields
+lane can continue on the open group named lead. Device journeys,
+source checks and unreplayed integration tests keep their own lower
+coverage. After checking upstream at aa4e82d684 the lead claimed
+motion in fb89cd75ed. Motion feeds delta and JNI. No other branch
+had contributed motion files or left a request in that directory.
+The current state of each group is in GROUPS.tsv. The group named lead holds the field sources.
+Its original ledger and harness remain in the parent directory.
+The fields lane can record stronger evidence in lead/coverage.csv.
 Each group lane edits its named subdirectory, including its own oracle,
 check, evidence and coverage rows. Request parent ledger edits in
 NOTES.md instead of duplicating rows. Read "needs" as integration

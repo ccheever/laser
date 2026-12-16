@@ -18,7 +18,7 @@ impl StyleProps {
             if right.is_some() {
                 present.set(id);
             }
-            if self.relative.get(id) != right {
+            if !crate::style::relative::k_relative_same(id, self.relative.get(id), &right) {
                 different.set(id);
             }
         }

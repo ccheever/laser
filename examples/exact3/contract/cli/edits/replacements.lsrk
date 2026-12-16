@@ -1,0 +1,97 @@
+from "text.lsrk" import base_validate, base_compare
+from "digest.lsrk" import base_sha256
+from "codec.lsrk" import base_hex
+
+@export_abi
+pub fn cli_sha256_revision(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len): return -2
+	if dst.len<71: return -1
+	var hash: FixedArray[u8,32]=fixed_new()
+	let n=base_sha256(s: src, edit dst: hash.as_mut_slice())
+	let prefix=b"sha256:"
+	for i in 0..<prefix.len:
+		dst[i]=prefix[i]
+	return 7+base_hex(s: hash.as_slice(), edit dst: dst.tail_mut(7))
+
+@export_abi
+pub fn cli_fix_applicability_as_str(tag: u32, edit dst: Slice[u8]) -> i64:
+	if tag==0: return cli_edits_label(s: b"machine-applicable", edit dst:)
+	if tag==1: return cli_edits_label(s: b"possibly-wrong", edit dst:)
+	if tag==2: return cli_edits_label(s: b"none", edit dst:)
+	return -2
+
+fn cli_edits_label(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if s.len>dst.len: return -1
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	return as_i64(s.len)
+
+@export_abi
+pub fn cli_check_report_error_count(warnings: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<warnings.len:
+		if warnings[i]>1: return -2
+		if warnings[i]==0: n+=1
+	return as_i64(n)
+
+fn cli_edits_boundary(s: Slice[u8], p: u32) -> bool:
+	return p==s.len or (p<s.len and (s[p]&192)!=128)
+
+fn cli_edits_same(rows: Slice[u32], bytes: Slice[u8], a, b: u32) -> bool:
+	if rows[a]!=rows[b] or rows[a+1]!=rows[b+1]: return false
+	let x=bytes.tail(rows[a+2]).take(rows[a+3])
+	let y=bytes.tail(rows[b+2]).take(rows[b+3])
+	return base_compare(a: x, b: y)==0
+
+// Four words per row: start, end, byte offset, length. Stable order
+// matters for insertions at a shared point. Only consecutive equal
+// replacements collapse, including a duplicate of an ignored edit.
+@export_abi
+pub fn cli_apply_replacements(src, bytes: Slice[u8], rows: Slice[u32], edit order: Slice[u32], edit count: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if rows.len%4!=0 or base_validate(src)!=as_u64(src.len): return -2
+	let n=rows.len/4
+	if order.len<n or count.len==0: return -1
+	for i in 0..<n:
+		let r=i*4
+		let at=rows[r+2]
+		let size=rows[r+3]
+		if at>bytes.len or size>bytes.len-at: return -2
+		if base_validate(bytes.tail(at).take(size))!=as_u64(size): return -2
+		var j=i
+		while j>0:
+			let prev=order[j-1]
+			if rows[prev]<rows[r] or (rows[prev]==rows[r] and rows[prev+1]<=rows[r+1]): break
+			order[j]=prev
+			j-=1
+		order[j]=r
+	var cursor: u32=0
+	var pos: u32=0
+	var applied: u32=0
+	for i in 0..<n:
+		let r=order[i]
+		if i!=0 and cli_edits_same(rows:, bytes:, a: order[i-1], b: r): continue
+		let a=rows[r]
+		let b=rows[r+1]
+		if a>b or a<cursor or not cli_edits_boundary(s: src, p: a) or not cli_edits_boundary(s: src, p: b): continue
+		let k=rows[r+3]
+		if a-cursor>dst.len-pos: return -1
+		for j in cursor..<a:
+			dst[pos]=src[j]
+			pos+=1
+		if k>dst.len-pos: return -1
+		let off=rows[r+2]
+		for j in 0..<k:
+			dst[pos]=bytes[off+j]
+			pos+=1
+		cursor=b
+		applied+=1
+	if src.len-cursor>dst.len-pos: return -1
+	for i in cursor..<src.len:
+		dst[pos]=src[i]
+		pos+=1
+	count[0]=applied
+	return as_i64(pos)

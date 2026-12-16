@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "package": "duo-lab-data",
@@ -83,7 +83,7 @@
       0
     ],
     [
-      "$LASER test replay.lsrk",
+      "$LASER test replay.lsrk --json",
       0
     ],
     [
@@ -95,111 +95,111 @@
       0
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ]
   ],
@@ -209,16 +209,16 @@
     "adapter": 5
   },
   "base": {
-    "vendor/base/radix.lsrk": "006",
-    "vendor/base/text.lsrk": "006",
-    "vendor/logic/abi/vendor/base/text.lsrk": "006"
+    "vendor/base/radix.lsrk": "007",
+    "vendor/base/text.lsrk": "007",
+    "vendor/logic/abi/vendor/base/text.lsrk": "007"
   },
   "rust_tests": 5,
   "joined_sha256": "465d751e9ed2cececdfeb85932db59edb23389ee0889b5cc7aa64ebc8bd40cf7",
   "rung1": {
-    "approved": 189,
+    "approved": 190,
     "sites": 294,
-    "residual": 105
+    "residual": 104
   },
   "generated": {
     "duo_answer": [
@@ -235,7 +235,7 @@
     ]
   },
   "vectors_sha256": "3fdc78ae253333a040b232eeb96f5b7691d512f11d82a2a505a0601a2548466a",
-  "integrated_lean": "1323/1640",
+  "integrated_lean": "1327/1640",
   "bypass": {
     "duo_loan": [
       "module",
@@ -289,6 +289,9 @@
       "dst.len-p<5",
       "dst.len-p<5",
       "if kind==0: return -2\n\tif argc!=0: return -3"
-    ]
+    ],
+    "test_report_version": 2,
+    "entry": "replay.lsrk",
+    "status": "complete"
   }
 }

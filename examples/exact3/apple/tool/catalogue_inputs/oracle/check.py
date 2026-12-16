@@ -22,6 +22,9 @@ def source():
     return join.join(body)
 
 def tests():
+    yield Path("oracle/recipe.lsrk").read_text()
+    yield Path("oracle/archive.lsrk").read_text()
+    yield Path("oracle/storage.lsrk").read_text()
     yield Path("oracle/host.lsrk").read_text()
     yield Path("oracle/execution.lsrk").read_text()
     yield Path("oracle/payload.lsrk").read_text()
@@ -47,10 +50,15 @@ def suite():
     cases=list(tests())
     count=''.join(cases).count('pub fn test_')
     (w/'replay.lsrk').write_text(source()+''.join(cases))
-    log=run(laser,'test','replay.lsrk',native=True)
-    print(log[-400:],flush=True)
-    assert f'{count}/{count} passed' in log and '3-arm parity' in log
-    return count
+    raw=run(laser,'test','replay.lsrk','--json','--native-timeout-ms','3600000',native=True)
+    (w/'replay.json').write_text(raw)
+    report=json.loads(raw)
+    entry,=report['entries']
+    assert report['ok'] and entry['status']=='complete' and entry['path']=='replay.lsrk'
+    assert report['arms']==['native-o3','native-asan-ubsan','pilot']
+    assert report['passed']==count==len(entry['tests']) and all(t['status']=='passed' for t in entry['tests'])
+    print(report['arms'],report['passed'],'passed',flush=True)
+    return report['passed']
 
 def build():
     (w/'catalogue.lsrk').write_text(source())

@@ -1,0 +1,85 @@
+fn ses_test_engine_reply(req: SesRequest, slot, status: u32) -> SesCompletion:
+	return SesCompletion(session: req.session,epoch: req.epoch,serial: req.serial,status:,resource: slot,payload: 0,count: 0)
+
+pub fn test_ses_engine_registry() -> bool:
+	var r=ses_engine_registry(session: 7,generation: 1,factory: 3,live: 4)
+	let first=ses_engine_make(edit r:,input: 11)
+	if first.op!=48 or first.session!=7 or first.epoch!=1 or first.serial!=1 or first.resource!=3 or first.payload!=11 or first.capacity!=1: return false
+	if ses_engine_make(edit r:,input: 12).serial!=0: return false
+	if ses_engine_made(edit r:,done: ses_test_engine_reply(req: first,slot: 4,status: 0)): return false
+	if ses_engine_made(edit r:,done: ses_test_engine_reply(req: first,slot: 0,status: 0)): return false
+	if ses_engine_made(edit r:,done: ses_test_engine_reply(req: first,slot: 5,status: 1)): return false
+	let failed=ses_test_engine_reply(req: first,slot: 0,status: 1)
+	if not ses_engine_made(edit r:,done: failed): return false
+	if ses_engine_made(edit r:,done: failed): return false
+	for i in 0..<7:
+		let req=ses_engine_make(edit r:,input: i)
+		if req.serial!=3+2*as_u64(i) or req.resource!=3 or req.epoch!=1: return false
+		var candidate=ses_test_engine_reply(req:,slot: i+5,status: 0)
+		if ses_engine_made(edit r:,done: failed): return false
+		candidate.session=8
+		if ses_engine_made(edit r:,done: candidate): return false
+		candidate.session=7
+		candidate.epoch=2
+		if ses_engine_made(edit r:,done: candidate): return false
+		candidate.epoch=1
+		if not ses_engine_made(edit r:,done: candidate): return false
+		if ses_engine_made(edit r:,done: candidate): return false
+		if r.candidate!=i+5 or r.live!=4 or r.generation!=1: return false
+		if ses_engine_lend(edit r:,serial: 1) or not ses_engine_lend(edit r:,serial: req.serial): return false
+		if ses_engine_lend(edit r:,serial: req.serial): return false
+		if ses_engine_decide(edit r:,serial: req.serial,replay: true,url: true,releases: true,edit_ok: true).serial!=0: return false
+		if ses_engine_compare(edit r:,serial: 1,left: b"",right: b"",equal: true): return false
+		var offset: u32=0
+		if i==0: offset=3
+		let pool=b"abcabd"
+		let right=pool.tail(offset).take(3)
+		let same=ses_engine_compare(edit r:,serial: req.serial,left: b"abc",right:,equal: i!=1)
+		if same!=(i>=2): return false
+		if not ses_engine_lend(edit r:,serial: req.serial): return false
+		if not ses_engine_compare(edit r:,serial: req.serial,left: b"",right: b"",equal: true): return false
+		let release=ses_engine_decide(edit r:,serial: req.serial,replay: i!=2,url: i!=3,releases: i!=4,edit_ok: i!=5)
+		if release.serial!=req.serial+1 or release.op!=49 or release.session!=7 or r.candidate!=0: return false
+		if i==6:
+			if r.live!=11 or r.generation!=2 or release.resource!=4 or release.epoch!=1: return false
+		else:
+			if r.live!=4 or r.generation!=1 or release.resource!=i+5 or release.epoch!=2: return false
+		if ses_engine_make(edit r:,input: 0).serial!=0: return false
+		if ses_engine_dropped(edit r:,done: candidate): return false
+		let ack=ses_test_engine_reply(req: release,slot: release.resource,status: 0)
+		var wrong=ack
+		wrong.resource=0
+		if ses_engine_dropped(edit r:,done: wrong): return false
+		wrong=ack
+		wrong.status=1
+		if ses_engine_dropped(edit r:,done: wrong): return false
+		wrong=ack
+		wrong.epoch=0
+		if ses_engine_dropped(edit r:,done: wrong): return false
+		wrong=ack
+		wrong.serial=0
+		if ses_engine_dropped(edit r:,done: wrong): return false
+		wrong=ack
+		wrong.session=0
+		if ses_engine_dropped(edit r:,done: wrong): return false
+		if not ses_engine_dropped(edit r:,done: ack): return false
+		if ses_engine_dropped(edit r:,done: ack): return false
+	return ses_engine_make(edit r:,input: 3).epoch==2
+
+pub fn test_ses_engine_post() -> bool:
+	var r=ses_engine_registry(session: 3,generation: 2,factory: 9,live: 4)
+	var request=SesRequest(session: 3,epoch: 2,serial: 17,op: 7,resource: 4,payload: 5,capacity: 2)
+	if ses_engine_post(edit r:,req: request): return false
+	request.op=6
+	if not ses_engine_post(edit r:,req: request) or r.event!=5: return false
+	if ses_engine_post(edit r:,req: request) or ses_engine_make(edit r:,input: 1).serial!=0: return false
+	if ses_engine_posted(edit r:,serial: 16,verdict: 4,count: 2).serial!=0: return false
+	if ses_engine_posted(edit r:,serial: 17,verdict: 4,count: 3).serial!=0: return false
+	let done=ses_engine_posted(edit r:,serial: 17,verdict: 8,count: 2)
+	if done.session!=3 or done.epoch!=2 or done.serial!=17 or done.status!=0 or done.resource!=4 or done.payload!=8 or done.count!=2: return false
+	if ses_engine_posted(edit r:,serial: 17,verdict: 9,count: 2).serial!=0: return false
+	if ses_engine_consumed(edit r:,serial: 17,verdict: 9): return false
+	if not ses_engine_consumed(edit r:,serial: 17,verdict: 8): return false
+	if r.verdict!=0 or r.event!=0 or r.post!=0 or ses_engine_post(edit r:,req: request): return false
+	request.serial=18
+	return ses_engine_post(edit r:,req: request)

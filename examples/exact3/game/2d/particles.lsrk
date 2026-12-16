@@ -115,3 +115,38 @@ pub fn g2_particle_row(layer, base, effect: u32, additive, by_y: bool, edit word
 	words[1]=g2_word(kind: 14, blend:, by_y: mode, glyph: 0, layer:)
 	words[2]=blend
 	return true
+
+// Every FX fragment has complete token boundaries. A region installation
+// changes two tokens and supplies a different picture function.
+fn g2_particle_fragment(src: Slice[u8], regions: bool, vertex: Slice[u8], start: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not regions: return g2_emit(at: start, part: src, edit dst:)
+	let frame=b"if particle.frame!=0xffffffffu{"
+	let meta=b"if in.meta_word==0u"
+	var at=start
+	var end: u32=0
+	for i in 0..<src.len:
+		if i<end or src[i]!=105: continue
+		if g2_matches(src:, start: i, pattern: frame):
+			at=g2_emit(at:, part: src.tail(end).take(i-end), edit dst:)
+			at=g2_emit(at:, part: vertex, edit dst:)
+			end=i+frame.len
+		else:
+			if g2_matches(src:, start: i, pattern: meta):
+				at=g2_emit(at:, part: src.tail(end).take(i-end), edit dst:)
+				at=g2_emit(at:, part: b"if in.meta_word!=14u", edit dst:)
+				end=i+meta.len
+	return g2_emit(at:, part: src.tail(end), edit dst:)
+
+@export_abi
+pub fn g2_particle_shader(base, local, vertex, picture: Slice[u8], regions: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let source=b"\x0afn fx_word(base: u32, offset: u32) -> u32 {\x0a    let p = payloads_2d[base + offset / 12u];\x0a    let i = offset % 12u;\x0a    if i < 4u { return bitcast<vec4u>(p.a)[i]; }\x0a    if i < 8u { return bitcast<vec4u>(p.b)[i - 4u]; }\x0a    if i < 10u { return bitcast<vec2u>(p.c)[i - 8u]; }\x0a    return select(p.aux, p.extra, i == 11u);\x0a}\x0afn fx_float(base: u32, offset: u32) -> f32 { return bitcast<f32>(fx_word(base, offset)); }\x0astruct FxRead {\x0a    alive: u32, birth: u32, frame: u32, size: f32,\x0a    position: vec3f, colour: u32, velocity: vec3f, spin: f32,\x0a}\x0afn fx_read(record: ExactRecord, slot: u32, time: vec3u) -> FxRead {\x0a    let e = record.word0;\x0a    let g = record.payload;\x0a    let burst = fx_word(g, 1u) != 0u;\x0a    let offset = select(fx_offset(slot, fx_word(e, 0u), fx_word(e, 1u)), 0u, burst);\x0a    let age = fx_slot(time.x, time.y, time.z, fx_word(g, 2u), fx_word(g, 3u), fx_word(g, 4u),\x0a        fx_word(g, 5u), fx_word(g, 6u), fx_word(g, 7u) != 0u, offset, fx_word(e, 3u), burst, false);\x0a    var out: FxRead;\x0a    if age == 0xffffffffu { return out; }\x0a    let birth = fx_slot(time.x, time.y, time.z, fx_word(g, 2u), fx_word(g, 3u), fx_word(g, 4u),\x0a        fx_word(g, 5u), fx_word(g, 6u), fx_word(g, 7u) != 0u, offset, fx_word(e, 3u), burst, true);\x0a    let seed = fx_word(g, 8u);\x0a    var density = fx_word(g, 9u);\x0a    let ring = fx_word(g, 16u);\x0a    let length = fx_word(g, 17u);\x0a    if length != 0u {\x0a        let delta = (age >> 8u) + select(0u, 1u, time.z < (age & 255u));\x0a        let low = fx_sub(time.x, delta);\x0a        let high = time.y - select(0u, 1u, time.x < delta);\x0a        var entry = (1u + (low & (length - 1u))) * 16u;\x0a        if (fx_word(ring, 15u) & 4u) != 0u && !exact_track_started(low, high, fx_word(ring, 0u), fx_word(ring, 1u)) {\x0a            entry = 0u;\x0a        }\x0a        if (fx_word(ring, entry + 15u) & 4u) != 0u && (entry == 0u || (fx_word(ring, entry) == low && fx_word(ring, entry + 1u) == high)) {\x0a            density = fx_word(ring, entry + 14u);\x0a        }\x0a    }\x0a    if !fx_admit(fx_draw(seed, slot, birth, 0u), density) { return out; }\x0a    let life = fx_life(fx_float(e, 11u), fx_float(e, 12u), fx_draw(seed, slot, birth, 1u));\x0a    let ticks = f32(age) / 256.0;\x0a    if ticks >= life { return out; }\x0a    let fraction = ticks / life;\x0a    let seconds = ticks / f32(fx_word(e, 4u));\x0a    for (var axis = 0u; axis < 3u; axis++) {\x0a        let initial = fx_initial(seed, slot, birth, axis, 2u, fx_float(e, 15u), fx_float(e, 13u), fx_float(e, 14u));\x0a        out.position[axis] = fx_place(seed, slot, birth, axis, 2u, fx_word(e, 7u), fx_float(e, 8u), fx_float(e, 9u), fx_float(e, 10u),\x0a            fx_float(g, 10u), initial, fx_float(e, 16u + axis), fx_float(e, 19u), seconds);\x0a        out.velocity[axis] = fx_velocity(initial, fx_float(e, 16u + axis), fx_float(e, 19u), seconds);\x0a    }\x0a    out.alive = 1u;\x0a    out.birth = birth;\x0a    out.size = exact_track_f32(fx_float(e, 20u), fx_float(e, 21u), fraction, fx_word(e, 22u)) * fx_float(g, 11u);\x0a    out.colour = fx_tint(exact_track_colour(fx_word(e, 23u), fx_word(e, 24u), fraction, fx_word(e, 25u)), fx_word(g, 12u));\x0a    out.frame = select(fx_frame(fx_word(e, 28u), fx_word(e, 29u), fraction), 0xffffffffu, fx_word(e, 28u) == 0xffffffffu);\x0a    out.spin = fx_float(e, 26u) * seconds;\x0a    return out;\x0a}\x0a@vertex fn particle_vertex(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance: u32) -> VertexOut {\x0a    let record = exact_record(instance);\x0a    let particle = fx_read(record, vertex / 6u, exact_globals.time.xyz);\x0a    var out: VertexOut;\x0a    out.position = vec4f(2.0, 2.0, 2.0, 1.0);\x0a    if particle.alive == 0u { return out; }\x0a    let corners = array(vec2f(-0.5,-0.5), vec2f(0.5,-0.5), vec2f(0.5,0.5), vec2f(-0.5,-0.5), vec2f(0.5,0.5), vec2f(-0.5,0.5));\x0a    var pose = exact_pose(record.pose);\x0a    let center = exact_world(pose, particle.position);\x0a    let v = exact_world(pose, particle.velocity) - pose.translation;\x0a    let speed = length(v.xy);\x0a    let stretch = fx_float(record.word0, 27u);\x0a    var angle = particle.spin;\x0a    if speed > 0.0 && stretch > 0.0 { angle += atan2(v.y, v.x) - 1.5707963267948966; }\x0a    let corner = corners[vertex % 6u] * particle.size * vec2f(1.0, 1.0 + stretch * speed);\x0a    let local = vec2f(corner.x * cos(angle) - corner.y * sin(angle), corner.x * sin(angle) + corner.y * cos(angle));\x0a    out.position = depth_2d(exact_clip(center + vec3f(local, 0.0)), record.word1);\x0a    out.colour = unpack4x8unorm(particle.colour);\x0a    out.meta_word = 14u;\x0a    out.uv_or_local = corners[vertex % 6u] * 2.0;\x0a    if particle.frame != 0xffffffffu {\x0a        let columns = fx_word(record.word0, 33u);\x0a        let rows = fx_word(record.word0, 34u);\x0a        let corner = corners[vertex % 6u] + vec2f(0.5);\x0a        out.uv_or_local = (vec2f(f32(particle.frame % columns), f32(particle.frame / columns)) + vec2f(corner.x, 1.0 - corner.y)) / vec2f(f32(columns), f32(rows));\x0a        out.meta_word = 0u;\x0a    }\x0a    return out;\x0a}\x0a@fragment fn particle_fragment(in: VertexOut) -> @location(0) vec4f {\x0a    if in.meta_word == 0u { return particle_picture(in); }\x0a    let alpha = 1.0 - smoothstep(0.35, 1.0, length(in.uv_or_local));\x0a    return vec4f(in.colour.rgb, in.colour.a * alpha);\x0a}\x0a"
+	var compact: FixedArray[u8, 8192]=fixed_new()
+	let n=fx_compact(src: source, shorten: false, edit dst: compact.as_mut_slice())
+	if n>8192: return 0xffffffff
+	let a=g2_particle_fragment(src: base, regions:, vertex:, start: 0, edit dst:)
+	let b=g2_particle_fragment(src: local, regions:, vertex:, start: a, edit dst:)
+	let c=g2_particle_fragment(src: compact.as_slice().take(as_u32(n)), regions:, vertex:, start: b, edit dst:)
+	if regions: return g2_particle_fragment(src: picture, regions:, vertex:, start: c, edit dst:)
+	return g2_emit(at: c, part: b"fn particle_picture(in:VertexOut)->vec4f{return textureSampleLevel(sprite_atlas, sprite_sampler, in.uv_or_local, 0.0)*in.colour;}", edit dst:)

@@ -1,0 +1,274 @@
+pub fn test_shelf() -> bool:
+	if guide_limits(0)!=64: return false
+	if guide_limits(1)!=16: return false
+	if guide_limits(2)!=16: return false
+	if guide_limits(3)!=64: return false
+	if guide_limits(4)!=64: return false
+	if guide_limits(5)!=64: return false
+	if guide_limits(6)!=1024: return false
+	if guide_limits(7)!=64: return false
+	if guide_limits(8)!=1048576: return false
+	if guide_limits(9)!=256: return false
+	var req:FixedArray[f32,6]=fixed_new()
+	var x:f32=-3.0
+	if guide_motion(x:,push:false,hop:false,edit request:req.as_mut_slice())==0: return false
+	x=req[0]
+	if f32_to_bits(x)!=3225419776: return false
+	if guide_motion(x:,push:true,hop:false,edit request:req.as_mut_slice())==0: return false
+	x=req[0]
+	if f32_to_bits(x)!=3225335890: return false
+	if guide_motion(x:,push:true,hop:true,edit request:req.as_mut_slice())==0: return false
+	x=req[0]
+	if f32_to_bits(x)!=3225252004: return false
+	if guide_motion(x:,push:true,hop:false,edit request:req.as_mut_slice())==0: return false
+	x=req[0]
+	if f32_to_bits(x)!=3225168118: return false
+	if guide_motion(x:,push:true,hop:false,edit request:req.as_mut_slice())==0: return false
+	x=req[0]
+	if f32_to_bits(x)!=3225084232: return false
+	if guide_motion(x:,push:true,hop:false,edit request:req.as_mut_slice())==0: return false
+	x=req[0]
+	if f32_to_bits(x)!=3225000346: return false
+	if guide_motion(x:,push:true,hop:false,edit request:req.as_mut_slice())==0: return false
+	x=req[0]
+	if f32_to_bits(x)!=3224916460: return false
+	if guide_motion(x:,push:true,hop:false,edit request:req.as_mut_slice())==0: return false
+	x=req[0]
+	if f32_to_bits(x)!=3224832574: return false
+	return true
+pub fn test_chapters() -> bool:
+	let s=b"// guide:shape\nshape text\n// guide:shape:end\n// guide:state\nstate text\n// guide:state:end\n// guide:determinism\ndeterminism text\n// guide:determinism:end\n// guide:input\ninput text\n// guide:input:end\n// guide:seen\nseen text\n// guide:seen:end\n// guide:cameras\ncameras text\n// guide:cameras:end\n// guide:spatial\nspatial text\n// guide:spatial:end\n// guide:contact\ncontact text\n// guide:contact:end\n// guide:steering\nsteering text\n// guide:steering:end\n// guide:clips\nclips text\n// guide:clips:end\n// guide:outputs\noutputs text\n// guide:outputs:end\n// guide:saves\nsaves text\n// guide:saves:end\n// guide:testing\ntesting text\n// guide:testing:end\n// guide:page\npage text\n// guide:page:end\n// guide:window\nwindow text\n// guide:window:end\n// guide:cost\ncost text\n// guide:cost:end\n// guide:paged\npaged text\n// guide:paged:end\n// guide:dense\ndense text\n// guide:dense:end\n// guide:physics\nphysics text\n// guide:physics:end\n// guide:physics-tick\nphysics-tick text\n// guide:physics-tick:end\n// guide:physics-check\nphysics-check text\n// guide:physics-check:end\n"
+	let g=b"```rust\nshape text\n```\n```rust\nstate text\n```\n```rust\ndeterminism text\n```\n```rust\ninput text\n```\n```rust\nseen text\n```\n```rust\ncameras text\n```\n```rust\nspatial text\n```\n```rust\ncontact text\n```\n```rust\nsteering text\n```\n```rust\nclips text\n```\n```rust\noutputs text\n```\n```rust\nsaves text\n```\n```rust\ntesting text\n```\n```rust\npage text\n```\n```rust\nwindow text\n```\n```rust\ncost text\n```\n```rust\npaged text\n```\n```rust\ndense text\n```\n```rust\nphysics text\n```\n```rust\nphysics-tick text\n```\n```rust\nphysics-check text\n```\n"
+	if guide_check(guide:g.take(0),source:s.take(0))!=1: return false
+	if guide_check(guide:g.take(23),source:s.take(40))!=2: return false
+	if guide_check(guide:g.take(0),source:s.take(45))!=3: return false
+	if guide_check(guide:g.take(23),source:s.take(45))!=4: return false
+	if guide_check(guide:g.take(46),source:s.take(85))!=5: return false
+	if guide_check(guide:g.take(23),source:s.take(90))!=6: return false
+	if guide_check(guide:g.take(46),source:s.take(90))!=7: return false
+	if guide_check(guide:g.take(75),source:s.take(148))!=8: return false
+	if guide_check(guide:g.take(46),source:s.take(153))!=9: return false
+	if guide_check(guide:g.take(75),source:s.take(153))!=10: return false
+	if guide_check(guide:g.take(98),source:s.take(193))!=11: return false
+	if guide_check(guide:g.take(75),source:s.take(198))!=12: return false
+	if guide_check(guide:g.take(98),source:s.take(198))!=13: return false
+	if guide_check(guide:g.take(120),source:s.take(235))!=14: return false
+	if guide_check(guide:g.take(98),source:s.take(240))!=15: return false
+	if guide_check(guide:g.take(120),source:s.take(240))!=16: return false
+	if guide_check(guide:g.take(145),source:s.take(286))!=17: return false
+	if guide_check(guide:g.take(120),source:s.take(291))!=18: return false
+	if guide_check(guide:g.take(145),source:s.take(291))!=19: return false
+	if guide_check(guide:g.take(170),source:s.take(337))!=20: return false
+	if guide_check(guide:g.take(145),source:s.take(342))!=21: return false
+	if guide_check(guide:g.take(170),source:s.take(342))!=22: return false
+	if guide_check(guide:g.take(195),source:s.take(388))!=23: return false
+	if guide_check(guide:g.take(170),source:s.take(393))!=24: return false
+	if guide_check(guide:g.take(195),source:s.take(393))!=25: return false
+	if guide_check(guide:g.take(221),source:s.take(442))!=26: return false
+	if guide_check(guide:g.take(195),source:s.take(447))!=27: return false
+	if guide_check(guide:g.take(221),source:s.take(447))!=28: return false
+	if guide_check(guide:g.take(244),source:s.take(487))!=29: return false
+	if guide_check(guide:g.take(221),source:s.take(492))!=30: return false
+	if guide_check(guide:g.take(244),source:s.take(492))!=31: return false
+	if guide_check(guide:g.take(269),source:s.take(538))!=32: return false
+	if guide_check(guide:g.take(244),source:s.take(543))!=33: return false
+	if guide_check(guide:g.take(269),source:s.take(543))!=34: return false
+	if guide_check(guide:g.take(292),source:s.take(583))!=35: return false
+	if guide_check(guide:g.take(269),source:s.take(588))!=36: return false
+	if guide_check(guide:g.take(292),source:s.take(588))!=37: return false
+	if guide_check(guide:g.take(317),source:s.take(634))!=38: return false
+	if guide_check(guide:g.take(292),source:s.take(639))!=39: return false
+	if guide_check(guide:g.take(317),source:s.take(639))!=40: return false
+	if guide_check(guide:g.take(339),source:s.take(676))!=41: return false
+	if guide_check(guide:g.take(317),source:s.take(681))!=42: return false
+	if guide_check(guide:g.take(339),source:s.take(681))!=43: return false
+	if guide_check(guide:g.take(363),source:s.take(724))!=44: return false
+	if guide_check(guide:g.take(339),source:s.take(729))!=45: return false
+	if guide_check(guide:g.take(363),source:s.take(729))!=46: return false
+	if guide_check(guide:g.take(385),source:s.take(766))!=47: return false
+	if guide_check(guide:g.take(363),source:s.take(771))!=48: return false
+	if guide_check(guide:g.take(385),source:s.take(771))!=49: return false
+	if guide_check(guide:g.take(408),source:s.take(811))!=50: return false
+	if guide_check(guide:g.take(385),source:s.take(816))!=51: return false
+	if guide_check(guide:g.take(408),source:s.take(816))!=52: return false
+	if guide_check(guide:g.take(431),source:s.take(856))!=53: return false
+	if guide_check(guide:g.take(408),source:s.take(861))!=54: return false
+	if guide_check(guide:g.take(431),source:s.take(861))!=55: return false
+	if guide_check(guide:g.take(456),source:s.take(907))!=56: return false
+	if guide_check(guide:g.take(431),source:s.take(912))!=57: return false
+	if guide_check(guide:g.take(456),source:s.take(912))!=58: return false
+	if guide_check(guide:g.take(486),source:s.take(973))!=59: return false
+	if guide_check(guide:g.take(456),source:s.take(978))!=60: return false
+	if guide_check(guide:g.take(486),source:s.take(978))!=61: return false
+	if guide_check(guide:g.take(517),source:s.take(1042))!=62: return false
+	if guide_check(guide:g.take(486),source:s.take(1047))!=63: return false
+	return guide_check(guide:g,source:s)==0
+pub fn test_guide() -> bool:
+	if guide_defaults()!=8 or guide_host()!=113753977021697: return false
+	if guide_track()!=12: return false
+	if guide_page(index:0,snapshot:false)!=0: return false
+	if guide_page(index:16,snapshot:false)!=16: return false
+	if guide_page(index:17,snapshot:false)!=9: return false
+	if guide_page(index:18,snapshot:false)!=18: return false
+	if guide_page(index:262143,snapshot:false)!=262143: return false
+	if guide_tile(x:0,y:0)!=1: return false
+	if guide_tile(x:1,y:0)!=1: return false
+	if guide_tile(x:2,y:0)!=1: return false
+	if guide_tile(x:3,y:0)!=1: return false
+	if guide_tile(x:4,y:0)!=0: return false
+	if guide_tile(x:0,y:1)!=0: return false
+	if guide_tile(x:1,y:1)!=2: return false
+	if guide_tile(x:2,y:1)!=2: return false
+	if guide_tile(x:3,y:1)!=0: return false
+	if guide_tile(x:4,y:1)!=0: return false
+	if guide_tile(x:0,y:2)!=0: return false
+	if guide_tile(x:1,y:2)!=0: return false
+	if guide_tile(x:2,y:2)!=0: return false
+	if guide_tile(x:3,y:2)!=0: return false
+	if guide_tile(x:4,y:2)!=0: return false
+	var pt:FixedArray[f32,2]=fixed_new()
+	if not guide_setup(index:0,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3207803699 or f32_to_bits(pt[1])!=1056964608: return false
+	if not guide_setup(index:1,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3204448256 or f32_to_bits(pt[1])!=1056964608: return false
+	if not guide_setup(index:2,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3197737369 or f32_to_bits(pt[1])!=1056964608: return false
+	if not guide_setup(index:3,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3184315592 or f32_to_bits(pt[1])!=1056964608: return false
+	if not guide_setup(index:4,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1036831952 or f32_to_bits(pt[1])!=1056964608: return false
+	if not guide_setup(index:5,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1050253722 or f32_to_bits(pt[1])!=1056964608: return false
+	if not guide_setup(index:6,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1056964609 or f32_to_bits(pt[1])!=1056964608: return false
+	if not guide_setup(index:7,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1060320051 or f32_to_bits(pt[1])!=1056964608: return false
+	if not guide_setup(index:8,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3207803699 or f32_to_bits(pt[1])!=1060320051: return false
+	if not guide_setup(index:9,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3204448256 or f32_to_bits(pt[1])!=1060320051: return false
+	if not guide_setup(index:10,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3197737369 or f32_to_bits(pt[1])!=1060320051: return false
+	if not guide_setup(index:11,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3184315592 or f32_to_bits(pt[1])!=1060320051: return false
+	if not guide_setup(index:12,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1036831952 or f32_to_bits(pt[1])!=1060320051: return false
+	if not guide_setup(index:13,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1050253722 or f32_to_bits(pt[1])!=1060320051: return false
+	if not guide_setup(index:14,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1056964609 or f32_to_bits(pt[1])!=1060320051: return false
+	if not guide_setup(index:15,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1060320051 or f32_to_bits(pt[1])!=1060320051: return false
+	if not guide_setup(index:16,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3207803699 or f32_to_bits(pt[1])!=1063675494: return false
+	if not guide_setup(index:17,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3204448256 or f32_to_bits(pt[1])!=1063675494: return false
+	if not guide_setup(index:18,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3197737369 or f32_to_bits(pt[1])!=1063675494: return false
+	if not guide_setup(index:19,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3184315592 or f32_to_bits(pt[1])!=1063675494: return false
+	if not guide_setup(index:20,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1036831952 or f32_to_bits(pt[1])!=1063675494: return false
+	if not guide_setup(index:21,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1050253722 or f32_to_bits(pt[1])!=1063675494: return false
+	if not guide_setup(index:22,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1056964609 or f32_to_bits(pt[1])!=1063675494: return false
+	if not guide_setup(index:23,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1060320051 or f32_to_bits(pt[1])!=1063675494: return false
+	if not guide_setup(index:24,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3207803699 or f32_to_bits(pt[1])!=1066192077: return false
+	if not guide_setup(index:25,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3204448256 or f32_to_bits(pt[1])!=1066192077: return false
+	if not guide_setup(index:26,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3197737369 or f32_to_bits(pt[1])!=1066192077: return false
+	if not guide_setup(index:27,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3184315592 or f32_to_bits(pt[1])!=1066192077: return false
+	if not guide_setup(index:28,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1036831952 or f32_to_bits(pt[1])!=1066192077: return false
+	if not guide_setup(index:29,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1050253722 or f32_to_bits(pt[1])!=1066192077: return false
+	if not guide_setup(index:30,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1056964609 or f32_to_bits(pt[1])!=1066192077: return false
+	if not guide_setup(index:31,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1060320051 or f32_to_bits(pt[1])!=1066192077: return false
+	if not guide_setup(index:32,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3207803699 or f32_to_bits(pt[1])!=1067869798: return false
+	if not guide_setup(index:33,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3204448256 or f32_to_bits(pt[1])!=1067869798: return false
+	if not guide_setup(index:34,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3197737369 or f32_to_bits(pt[1])!=1067869798: return false
+	if not guide_setup(index:35,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3184315592 or f32_to_bits(pt[1])!=1067869798: return false
+	if not guide_setup(index:36,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1036831952 or f32_to_bits(pt[1])!=1067869798: return false
+	if not guide_setup(index:37,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1050253722 or f32_to_bits(pt[1])!=1067869798: return false
+	if not guide_setup(index:38,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1056964609 or f32_to_bits(pt[1])!=1067869798: return false
+	if not guide_setup(index:39,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1060320051 or f32_to_bits(pt[1])!=1067869798: return false
+	if not guide_setup(index:40,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3207803699 or f32_to_bits(pt[1])!=1069547520: return false
+	if not guide_setup(index:41,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3204448256 or f32_to_bits(pt[1])!=1069547520: return false
+	if not guide_setup(index:42,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3197737369 or f32_to_bits(pt[1])!=1069547520: return false
+	if not guide_setup(index:43,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3184315592 or f32_to_bits(pt[1])!=1069547520: return false
+	if not guide_setup(index:44,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1036831952 or f32_to_bits(pt[1])!=1069547520: return false
+	if not guide_setup(index:45,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1050253722 or f32_to_bits(pt[1])!=1069547520: return false
+	if not guide_setup(index:46,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1056964609 or f32_to_bits(pt[1])!=1069547520: return false
+	if not guide_setup(index:47,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1060320051 or f32_to_bits(pt[1])!=1069547520: return false
+	if not guide_setup(index:48,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3207803699 or f32_to_bits(pt[1])!=1071225242: return false
+	if not guide_setup(index:49,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3204448256 or f32_to_bits(pt[1])!=1071225242: return false
+	if not guide_setup(index:50,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3197737369 or f32_to_bits(pt[1])!=1071225242: return false
+	if not guide_setup(index:51,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3184315592 or f32_to_bits(pt[1])!=1071225242: return false
+	if not guide_setup(index:52,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1036831952 or f32_to_bits(pt[1])!=1071225242: return false
+	if not guide_setup(index:53,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1050253722 or f32_to_bits(pt[1])!=1071225242: return false
+	if not guide_setup(index:54,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1056964609 or f32_to_bits(pt[1])!=1071225242: return false
+	if not guide_setup(index:55,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1060320051 or f32_to_bits(pt[1])!=1071225242: return false
+	if not guide_setup(index:56,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3207803699 or f32_to_bits(pt[1])!=1072902963: return false
+	if not guide_setup(index:57,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3204448256 or f32_to_bits(pt[1])!=1072902963: return false
+	if not guide_setup(index:58,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3197737369 or f32_to_bits(pt[1])!=1072902963: return false
+	if not guide_setup(index:59,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=3184315592 or f32_to_bits(pt[1])!=1072902963: return false
+	if not guide_setup(index:60,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1036831952 or f32_to_bits(pt[1])!=1072902963: return false
+	if not guide_setup(index:61,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1050253722 or f32_to_bits(pt[1])!=1072902963: return false
+	if not guide_setup(index:62,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1056964609 or f32_to_bits(pt[1])!=1072902963: return false
+	if not guide_setup(index:63,edit point:pt.as_mut_slice()): return false
+	if f32_to_bits(pt[0])!=1060320051 or f32_to_bits(pt[1])!=1072902963: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(3207803699),dx:f32_from_bits(1044427730)))!=3204646462: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(3204646462),dx:f32_from_bits(1060046465)))!=1043333388: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(1043333388),dx:f32_from_bits(3189159330)))!=1019894608: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(1019894608),dx:f32_from_bits(1057151761)))!=1057566188: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(1057566188),dx:f32_from_bits(1052566512)))!=1063755748: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(1063755748),dx:f32_from_bits(3208288117)))!=1043603900: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(1043603900),dx:f32_from_bits(3209398123)))!=3206446844: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(3206446844),dx:f32_from_bits(1061711681)))!=1042792724: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(1042792724),dx:f32_from_bits(1064526341)))!=1066314021: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(1066314021),dx:f32_from_bits(3208048192)))!=1053607956: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(1053607956),dx:f32_from_bits(3206269512)))!=3193280760: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(3193280760),dx:f32_from_bits(3205976183)))!=3209475765: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(3209475765),dx:f32_from_bits(1057340084)))!=3196975106: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(3196975106),dx:f32_from_bits(1061141977)))!=1056015280: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(1056015280),dx:f32_from_bits(3199753552)))!=1038391680: return false
+	if f32_to_bits(guide_shift(x:f32_from_bits(1038391680),dx:f32_from_bits(3208720799)))!=3206848111: return false
+	return true

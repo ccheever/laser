@@ -91,6 +91,8 @@ def integrated(run,root,game,work,section):
         announced=sum(map(int,re.findall(r'^running (\d+) tests?$',log,re.M)))
         assert announced and section[name]==dict(passed=announced,ignored=0)
         print(name,section[name],flush=True)
+    from entrypoints import check_entries
+    check_entries(run,root,game,work,section)
     attribution(run,root,game,local,work,section)
     bypass(run,local,work,section)
 

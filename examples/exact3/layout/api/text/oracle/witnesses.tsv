@@ -92,22 +92,30 @@ oracle/shape_abi.lsrk	244	==	!=	abi_defaults
 oracle/line_abi.lsrk	16	op==0	false	abi_hash
 oracle/line_abi.lsrk	26	op==2	false	abi_credit
 oracle/line_abi.lsrk	28	op==3	false	abi_hash
-oracle/line_abi.lsrk	80	op==1	false	abi_table
-oracle/line_abi.lsrk	84	op==2	false	abi_table
-oracle/line_abi.lsrk	93	op==8	true	abi_table
-oracle/line_abi.lsrk	93	op==8	false	abi_table
-oracle/line_abi.lsrk	96	op==6	false	abi_table
-oracle/line_abi.lsrk	96	==	!=	abi_table
-oracle/line_abi.lsrk	97	op==7	false	abi_table
-oracle/line_abi.lsrk	115	true	false	abi_values
-oracle/line_abi.lsrk	116	op==1	false	abi_values
-oracle/line_abi.lsrk	117	op==2	false	abi_values
-oracle/line_abi.lsrk	131	==	!=	abi_values
-oracle/line_abi.lsrk	133	!=	==	abi_values
-oracle/line_abi.lsrk	136	==	!=	abi_values
-oracle/line_abi.lsrk	136	op==5	true	abi_values
-oracle/line_abi.lsrk	139	false	true	abi_values
+oracle/line_abi.lsrk	81	op==1	false	abi_table
+oracle/line_abi.lsrk	85	op==2	false	abi_table
+oracle/line_abi.lsrk	94	op==8	true	abi_table
+oracle/line_abi.lsrk	94	op==8	false	abi_table
+oracle/line_abi.lsrk	97	op==6	false	abi_table
+oracle/line_abi.lsrk	97	==	!=	abi_table
+oracle/line_abi.lsrk	98	op==7	false	abi_table
+oracle/line_abi.lsrk	116	true	false	abi_values
+oracle/line_abi.lsrk	117	op==1	false	abi_values
+oracle/line_abi.lsrk	118	op==2	false	abi_values
+oracle/line_abi.lsrk	127	==	!=	abi_values
+oracle/line_abi.lsrk	129	!=	==	abi_values
+oracle/line_abi.lsrk	132	==	!=	abi_values
+oracle/line_abi.lsrk	132	op==5	true	abi_values
+oracle/line_abi.lsrk	135	false	true	abi_values
 oracle/adapter_ops.lsrk	5	and	or	contract_credit
 oracle/adapter_ops.lsrk	24	and	or	contract_order
 oracle/adapter_ops.lsrk	34	>=4 and	>=4 or	contract_validate
 oracle/adapter_ops.lsrk	34	14 and	14 or	contract_validate
+oracle/line_abi.lsrk	165	==	!=	make_handle
+oracle/line_abi.lsrk	189	op==2	true	cache_abi
+oracle/delivery.lsrk	35	and	or	bad_reply
+oracle/delivery.lsrk	43	v.len>=	v.len>	small_window
+oracle/delivery.lsrk	43	dst.len>=	dst.len>	small_window
+oracle/delivery.lsrk	54	n!=0	true	small_window
+oracle/delivery.lsrk	58	v[15]==0	true	small_window
+oracle/delivery.lsrk	60	not digest.valid	false	small_window

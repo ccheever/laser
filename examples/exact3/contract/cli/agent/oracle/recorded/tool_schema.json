@@ -1,0 +1,17 @@
+{
+  "name": "audit_tool_schema",
+  "cwd": "$WORK/faults/tool_schema",
+  "command": "kmutate tool_schema.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/tool_schema-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 arena_wasm.py tool_schema'",
+  "exit": 1,
+  "inputs_sha256": "5e4a672246f38af2e8bb2b14bc0951e1451838705d807dfad0cb6228cd9d328b",
+  "table_sha256": "453de9cfc25f4c107910bcfd116f63e9672fcb74dbce826b1124ba269bd50b5b",
+  "possible": 395,
+  "seeded": 40,
+  "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+  "changed_imports": [
+    "agent_manifest.lsrk"
+  ],
+  "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+  "replay_sha256": "fc9273c3f16358b9733f0863543dd7bb4b3fc98d7f2824eb496d1740e4662aa3"
+}

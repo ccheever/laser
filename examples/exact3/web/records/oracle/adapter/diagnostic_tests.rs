@@ -3,12 +3,19 @@
 mod web_records_live_diag {
     use super::{web_records_original as rust, Path};
 
+    fn check_marker(actual: &exact_diag::Diagnostic, expected: &mut exact_diag::Diagnostic) {
+        if std::env::var_os("WEB_RECORDS_MARK").is_some() {
+            expected.lost = Some("Xo site is published.".into());
+            assert_eq!(actual.lost, expected.lost, "discarded K diagnostic");
+        }
+    }
+
     #[test]
     fn refusal() {
-        assert_eq!(
-            super::refusal(super::IO, "read", "repair"),
-            rust::refusal(rust::IO, "read", "repair")
-        );
+        let actual = super::refusal(super::IO, "read", "repair");
+        let mut expected = rust::refusal(rust::IO, "read", "repair");
+        check_marker(&actual, &mut expected);
+        assert_eq!(actual, expected);
     }
 
     #[test]
@@ -23,17 +30,20 @@ mod web_records_live_diag {
         };
         let entry = Path::new("app/entry");
         let app = Path::new("app");
-        assert_eq!(
-            super::compiler_refusal(error(), entry, app),
-            rust::compiler_refusal(error(), entry, app)
-        );
+        let actual = super::compiler_refusal(error(), entry, app);
+        let mut expected = rust::compiler_refusal(error(), entry, app);
+        check_marker(&actual, &mut expected);
+        assert_eq!(actual, expected);
     }
 
     #[test]
     fn usage() {
+        let actual = super::usage("missing");
+        let mut expected = rust::usage("missing");
+        check_marker(&actual.findings[0], &mut expected.findings[0]);
         assert_eq!(
-            serde_json::to_vec(&super::usage("missing")).unwrap(),
-            serde_json::to_vec(&rust::usage("missing")).unwrap()
+            serde_json::to_vec(&actual).unwrap(),
+            serde_json::to_vec(&expected).unwrap()
         );
     }
 }

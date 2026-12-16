@@ -1,0 +1,38 @@
+// Consume a whole-line comment only at column zero. A trailing bare CR
+// belongs to the field, while CRLF and LF advance past the terminator.
+@export_abi
+pub fn lc_representatives_next(file: Slice[u8], offset: u32, edit row: Slice[u32]) -> i32:
+	facets fuel
+	if row.len<3: return -1
+	if offset>file.len: return -2
+	var at=offset
+	while at<file.len:
+		let bounds=lcl_line(s: file, offset: at)
+		let end=as_u32(bounds)
+		let next=as_u32(bounds>>32)
+		if end==at or file[at]!=35:
+			let line=file.tail(at).take(end-at)
+			if base_validate(line)!=as_u64(line.len): return -2
+			row[0]=at
+			row[1]=end
+			row[2]=next
+			return 1
+		at=next
+	return 0
+
+// Called only after HTML parsing, to retain the original precedence.
+@export_abi
+pub fn lc_representatives_seed(field: Slice[u8], edit seed: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if seed.len==0: return -1
+	if base_integer(s: field, is_signed: false, edit dst: seed)==0: return 0
+	return lc_ranges_copy(s: b"bad seed", edit dst:)
+
+@export_abi
+pub fn lc_representatives_frames(rows: Slice[i32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=lc_captures_render_frames(rows:, compared: false, edit dst:)
+	if n<0: return n
+	for i in 0..<as_u32(n):
+		if dst[i]==9: dst[i]=32
+	return n

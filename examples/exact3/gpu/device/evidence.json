@@ -215,5 +215,24 @@
     "dependent_tests": 2,
     "extra_native_callback_traces": 5,
     "exclusions": "Private Rust tests, injected faults, Rust table projections and host operations remain. See coverage.csv."
+  },
+  "published": {
+    "command": "bash shared/check.sh",
+    "files": [
+      "shared/handle.lsrk",
+      "shared/shader_key.lsrk",
+      "shared/command.lsrk"
+    ],
+    "results": [
+      "10 of 10 shared tests passed on native-asan-ubsan, native-o3, pilot",
+      "Lean native64: 558 approved, 133 residual over 4 files",
+      "Lean wasm32: 558 approved, 133 residual over 4 files",
+      "10 of 10 shared tests passed in Wasm",
+      "commands: 200827 single commands of all 41 variants at exact and short loans, 20000 frames equal to encode and encode_live",
+      "handles: 239867 operations answered as Rust's validator answers ({\"accepted\": 94022, \"cancel\": 14994, \"commit\": 29937, \"refused 38\": 6570, \"refused 39\": 93999, \"refused 39 before creation\": 1855, \"refused 40\": 7029, \"refused 41\": 36392, \"reset\": 1937}); rows grew 5 times",
+      "type boundaries: 162 fields take their last valid value and refuse the first invalid one",
+      "handle values: 100026 orders, texts and preconditions as Rust's types give them",
+      "keys: 200000 key pairs ordered as Rust orders them; 9424 rebuilds kept the key order"
+    ]
   }
 }

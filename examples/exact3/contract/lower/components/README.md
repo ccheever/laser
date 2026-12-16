@@ -22,9 +22,9 @@ contract-lower.
 | style_results, style_prop_reads, bundled_family | components_results, components_style_reads, components_family | admission owns pending results, visited derives and family decisions |
 | MAX_SHARED_DEPTH, Sharing, new, SharingMeter | CL_COMPONENTS_SHARED_DEPTH, ClSharing, sharing_new, meter words | job owns ancestor index, pending thunks, cached rows, depth stack, scopes, regions and arm owners |
 | nodes, nodes_ordered | sharing_nodes | entry owns visitor stack, sharing saves arm and instance and advances order |
-| prepare_when, prepare_each, prepare_match, when_key | sharing_region, sharing_key | builder owns regions and keys, job owns scoped arm table and route restore |
-| shared_expression | sharing | job owns recursion guard and pending work, builder receives finished derives |
-| SvgFold, hoist_svg | ClSvgFold, sharing_svg | job lends function declarations and owns fold work, graphics owns hoisting |
+| prepare_when, prepare_each, prepare_match, when_key | sharing_dispatch, sharing_region, sharing_key | builder owns regions and keys, job owns scoped arm table and route restore |
+| shared_expression | sharing, sharing_reach, sharing_publish | job owns recursion guard and pending work, builder receives finished derives |
+| SvgFold, hoist_svg | ClSvgFold, components_svg | job lends function declarations and owns fold work, graphics owns hoisting |
 
 All fields of each shared type follow types.lsrk in declaration order.
 The five admission tests and the three internal sharing tests stay in Rust.
@@ -120,8 +120,11 @@ reuses the existing graph and transform adapters with local module paths.
 ## Region requests
 
 The region visitor consumes a kind (when, each or match) and three
-presence bits for origin, sites and route bindings. The job offers nine
-words. A successful length publishes ordered service requests.
+presence bits for origin, sites and route bindings. cl_sharing_dispatch
+takes pairs of action and handle from this builder job. It returns the
+next action, CL_NONE on refusal or zero on completion. Only a finished
+job publishes the nine words for subject, inner scope, key, region,
+origin association, site, first arm, second arm and route restore.
 
 | Operation | Service |
 |---|---|
@@ -191,13 +194,12 @@ replacing any. Use a separate CARGO_TARGET_DIR for concurrent runs.
 | Area | Implemented in K | Still supplied by the Rust overlay |
 |---|---|---|
 | Admission | Reachability, pruning, specialization, ancestor context, literal policy, span refusal, convergence, depth, read masks | Checked tree and style facts, expansion, template and retained-site maps |
-| Frame helpers | Graph construction, closed view rules, prop and style reads, type equality and reindexing, family requests and projection refusal | Traversal of syntax and statements, type constructors, effect facts, class expansion, font usage and generation storage |
-| Component emission | Definition rows and ranges, captures, action write sets, body jobs, binding order, slot rows, errors | Live name tables, argument and code providers, builder, sites and declaration restoration |
-| Shared expressions | Bucket construction, lookup order, cache and depth state, scope comparison, node and region jobs, fold and key choices | Syntax and scope equality services, live scope values, code and type handles, Plan, SVG child selection and branch hoisting |
+| Frame helpers | Graph construction, closed view rules, prop and style reads, type interning and reindexing, named class filtering, family lookup and projection refusal | Traversal of syntax and statements, type constructors, effect facts, conditional classes, family parsing and generation storage |
+| Component emission | Definition rows and ranges, captures, action write sets, body jobs, binding order, slot rows, coercion checks, message and span storage | Live name tables, argument and code providers, builder, sites and declaration restoration |
+| Shared expressions | Bucket construction, lookup order, typed thunk receipts, cache and depth state, lexical resolution, Plan frame cuts, region dispatch, leaf code admission, SVG selection and hoisting | Syntax equality, scope and checked type loans, compound expression compilation, builder and site writes |
 
-The interface names for mapping and SVG describe entry integration.
-There is no K implementation of the live declaration swap or graphics
-hoist here. The K graph evaluator comes from styles. All allocations
+Entry supplies the live declaration swap. The graphics group supplies
+the K hoist walk. The K graph evaluator comes from styles. All allocations
 used to stage Rust references, results and instrumentation are excluded
 from production counts.
 
@@ -207,7 +209,7 @@ cl_components_vertices consumes component name keys, keep flags,
 eleven counts and a stream of uses and children. K selects the last
 declared ordinal on a duplicate and makes one vertex per missing
 target. It returns spelling origins for the caller's borrowed names.
-cl_components_type_ids groups full preorder type runs, including
+cl_components_type_ids groups runs of canonical postorder type IDs, including
 nominal names, action signatures, nested lists and ordered enums.
 The byte catalog groups identifiers from props, styles and effects.
 Component instance spans use an empty key for absence and four
@@ -220,10 +222,30 @@ reports a high water mark and sorted distinct SVG arm tags.
 cl_sharing_route searches the generation's sorted region-instance
 pairs. cl_sharing_alias remains a direct owner comparison probe and
 cl_sharing_owner chooses search, owner lookup and scoped reads.
-cl_sharing_receipt applies cl_sharing_body and binds a cache hit to a
-checked type from the append-only result loan. The adapter no longer
-keeps an optional type per thunk. SVG consumers still require a Rust
-set and Scope and Ty payloads are borrowed from their live producers.
+cl_sharing_reach returns distance plus one, zero for an inaccessible
+owner and CL_NONE for a malformed chain. cl_sharing_publish calls
+cl_publication_thunk over one receipt per thunk, using cl_sharing_receipt
+and cl_sharing_body for stack transitions. A committed slot retains
+generation, builder, derive, type, body and optional site. A hit names
+the checked type in the append-only Ty loan. The same expansion and
+thunk owners feed cl_components_svg. A specialized definition and
+instance suppress all outer owners during the scoped body visit.
+
+## Design and component Plan loans
+
+cl_components_fold stores generation, source flags, phase, selected
+count and design handle. Operation zero requests the checked lint
+projection once. Operation one supplies the Forma header, token triples
+of name, kind and tuple end, and CSS ordinals. Operation two caches
+absence. Last declarations of kind Family win by name. The selected
+rows hold token ordinal, count and CSS values in mode order.
+
+cl_components_plan_def writes the name, arm, prop range and specialized
+instance. cl_components_plan_use consumes Code offset and length pairs,
+checks each range and return opcode, then writes the definition, parent,
+arm, order, argument range, original start and end handles and admitted
+pairs. Two five-word spans identify the optional mapped source range.
+Both functions use private typed Plan tables with the live tail offsets.
 
 ## Shared records and their callers
 
@@ -240,12 +262,29 @@ the same Plan, Num and foundation definitions as the style folds.
 | cl_sharing_subject | Checked expression rows, locals, type handle and optional builder range | Complete body bytes on emit and the committed Code offset on verified publication |
 | cl_components_class_rows | Name handle, declaration triples and ordered attribute IDs | Current source and its kept ordinals, including repeats |
 | cl_components_frame_visits | Read origins, name occurrence IDs, name and span tables | Unique reads by origin, span and name |
+| cl_components_forest | Preorder nodes and list widths with exclusive binder and read ends | Ordered node IDs and free-name mask after entering and leaving list scopes |
+| cl_components_diagnostic | Failure code, origin, five coordinates and UTF-8 message | Generation-local diagnostic fields, bytes and original span handle |
+| cl_components_document | Syntax buffers and either file use ordinal or leaf node | Attribute handles, occurrence, original spans, literal flags and raw bits |
+| cl_components_type_table | Postorder constructors and ordered enum and action edges | Interned type IDs, completeness and action signature flags |
+| cl_components_checked | One checked visit, producer handles and two canonical types | Shared coercion code from a sealed checked lease |
+| cl_sharing_scope | Reader or owner region depth, visible bindings and operand binder events | Corresponding half of each free reference pair for cl_sharing_reads |
+| cl_components_named | Raw declarations and attribute names, explicit names and class handle | Inherited ordinals in authored order after explicit overrides |
+| cl_components_measures | Family name handles, CSS runs and a trimmed query | Zero on miss or one plus the count of distinct CSS values in first-seen order |
+| cl_components_fonts | Original and folded member handles with upper weight and italic pairs | First declared stack plus one or zero on miss |
+
+The syntax, check and builder loans have call-local lifetimes. A full
+file indexes original uses. A leaf loan uses its own occurrence and
+preserves the opaque original Span on the host. Family reads happen
+before design binding. The measure store receives Forma kind 8, and
+the declaration store has no installed faces or cached CSS lists.
+A named class uses raw file rows. A conditional class still uses the
+styles merge. A missing class retains the conservative family answer.
 
 The typed subject adapter uses literal and resolved reference roots
 outside inline function expansion. It asks the existing shared-expression
 provider for substitutions. The builder only accepts Asm, so its operand
-layout translates K's instruction bytes. K checks the resulting bytes
-before accepting the builder offset. See NOTES.md for missing providers.
+layout translates the bytes admitted by cl_admit_pending. The adapter
+checks the resulting live range against those bytes. See NOTES.md for missing providers.
 
 ## Differential and bypass checks
 
@@ -270,8 +309,8 @@ substituted for the count observed from the run.
 
 ## Source accounting
 
-sources.txt lists 21 production fragments with 1,787 lines. The
-independent oracle files contain 3,532 lines of Rust, Python, JS
-and K. The adapter adds 2,282 lines of Rust and Python. The driver
+sources.txt lists 30 production fragments with 2,455 lines. The
+independent oracle files contain 5,038 lines of Rust, Python, JS
+and K. The adapter adds 2,995 lines of Rust and Python. The driver
 has 36 shell lines. Raw tables, traces, diagnostic reproductions and
 sibling projections are excluded from the production count.

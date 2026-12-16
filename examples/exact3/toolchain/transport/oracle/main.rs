@@ -2,6 +2,7 @@ use exact_toolchain::{http, release, Refusal, ReleaseHead, Result};
 use serde_json::json;
 use std::{ffi::OsStr, io::Read, os::unix::ffi::OsStrExt};
 mod clock;
+mod parents;
 use exact_toolchain::{parts_for, Manifest, Use};
 mod archives;
 mod driver;
@@ -54,7 +55,7 @@ fn response(status: u16, headers: &[Vec<u8>], body: &[u8], limit: u64, emit: boo
     let a = view(stock_response(original, limit));
     let b = view(driver::response(
         status,
-        headers,
+        headers.iter().map(Vec::as_slice),
         body,
         "data",
         limit,
@@ -92,6 +93,12 @@ fn response(status: u16, headers: &[Vec<u8>], body: &[u8], limit: u64, emit: boo
     a.is_ok()
 }
 fn fixed() {
+    assert!(generated::compare_decode::<32>(&"12".repeat(32)));
+    assert!(!generated::compare_decode::<32>("bad"));
+    assert_eq!(driver::policy(true, true), 7);
+    let now = std::time::Duration::new(1, 3);
+    assert_eq!(driver::clock_left(Some(now), now), Some(std::time::Duration::ZERO));
+    parents::cases();
     pem::cases();
     roots::cases();
     attempt::cases();
@@ -305,7 +312,30 @@ fn fixed() {
 }
 
 mod generated;
+fn bench(arm: &str) {
+    use std::{hint::black_box, time::Instant};
+    let labels = [
+        "1.2.3", "0.0.0-dev+linux.1", "01.2.3", "1.0.0-",
+        "1.2.3+meta", "v1.0.0", "1.2.3-abc.0", "1.2.3+🚀",
+    ];
+    let mut accepted = 0u64;
+    let start = Instant::now();
+    for s in labels.iter().cycle().take(1_000_000) {
+        let label = black_box(*s);
+        let ok = if arm == "k" {
+            xtc::xtc_release_is_valid_semver_label(label.as_bytes()).unwrap()
+        } else {
+            release::is_valid_semver_label(label)
+        };
+        accepted += u64::from(black_box(ok));
+    }
+    println!("{} {accepted}", start.elapsed().as_nanos());
+}
+
 fn main() {
+    if let Some(arm @ ("rust" | "k" | "control")) = std::env::args().nth(1).as_deref() {
+        return bench(arm);
+    }
     if std::env::args().nth(1).as_deref() == Some("generated") {
         generated::run()
     } else {
@@ -490,9 +520,19 @@ fn heads() {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Record {
+    pub commit: String,
+    pub tree: Option<String>,
+    pub version: Option<String>,
+    pub target: String,
+    pub core: (String, u64),
+    pub parts: std::collections::BTreeMap<String, (String, u64)>,
+}
+
 fn compare_record(raw: &[u8], commit: &str, target: Option<&str>, emit: bool) -> bool {
     let a = view(
-        release::CommitRecord::parse(raw, commit, target).map(|r| driver::Record {
+        release::CommitRecord::parse(raw, commit, target).map(|r| Record {
             commit: r.commit.clone(),
             tree: r.tree().map(String::from),
             version: r.version().map(String::from),
@@ -501,7 +541,19 @@ fn compare_record(raw: &[u8], commit: &str, target: Option<&str>, emit: bool) ->
             parts: r.parts_map(),
         }),
     );
-    let b = view(driver::parse_record(raw, commit, target));
+    let b = view(driver::parse_record(raw, commit, target).map(|row| {
+        let (_, hash, size) = row.pin(0);
+        let pins = (1..=row.part_count()).map(|i| row.pin(i)).collect::<Vec<_>>();
+        assert!(pins.windows(2).all(|pair| pair[0].0 < pair[1].0));
+        Record {
+            commit: row.field(0).to_owned(),
+            tree: row.tree().map(String::from),
+            version: row.version().map(String::from),
+            target: row.field(6).to_owned(),
+            core: (hash.to_owned(), size),
+            parts: pins.into_iter().map(|(n,h,b)| (n.to_owned(), (h.to_owned(), b))).collect(),
+        }
+    }));
     assert_eq!(
         a,
         b,
@@ -523,6 +575,10 @@ fn records() {
     let part = json!({"hash":"df".repeat(32),"archive_bytes":1});
     let v = json!({"commit":"C","hash":hash,"archive_bytes":536870912u64,"target":name,"parts":{"web-motion":part}});
     let raw = v.to_string();
+    let mut ordered = v.clone();
+    ordered["parts"]["android-host"] = json!({"hash":hash,"archive_bytes":2});
+    ordered["parts"]["javascript"] = json!({"hash":"ad".repeat(32),"archive_bytes":3});
+    compare_record(ordered.to_string().as_bytes(), "C", None, true);
     for t in [None, Some(name), Some(""), Some("x86_64-pc-windows-msvc")] {
         compare_record(raw.as_bytes(), "C", t, true);
     }

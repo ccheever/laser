@@ -69,6 +69,7 @@ fn history_oracle() {
         ]));
     }
     observe(&mut rows);
+    messages(&mut rows);
     std::fs::write(
         std::env::var_os("HISTORY_ROWS").unwrap(),
         rows.iter()

@@ -12,13 +12,9 @@ fn record_events(&mut self, evs: Vec<GestureProgramEvent>) -> u32 {
                 self.queue(op, 0, 0, &mut []);
             }
             GestureProgramEvent::Haptic(c) => {
-                let op = match c.kind {
-                    HapticKind::Selection => 7,
-                    HapticKind::ImpactLight => 8,
-                    HapticKind::ImpactMedium => 9,
-                    HapticKind::Commit => 10,
-                };
-                self.queue(op, c.node, 0, &mut []);
+                let space = k::ah_event_space(self.state[0]).unwrap();
+                self.state.resize(u32::try_from(space).unwrap() as usize, 0);
+                assert!(k::ah_cue_post(&mut self.state, c.node, c.kind as u32).unwrap());
             }
             GestureProgramEvent::Commit(c) => {
                 let node = c.node;
@@ -28,9 +24,7 @@ fn record_events(&mut self, evs: Vec<GestureProgramEvent>) -> u32 {
                     }
                     _ => None,
                 };
-                let id = self.next;
-                self.next += 1;
-                self.loans.insert(id, c);
+                let id = self.commits.insert(&c);
                 if self.queue(if release.is_some() { 12 } else { 11 }, node, id, &mut []) == 1 {
                     self.engine.remove_property(node, Property::Height);
                     let _ = self.engine.observe(Change {

@@ -12,11 +12,11 @@ pub fn latest_min(ends:&[u64], finite:&[u8])->Option<u64>{
     (r.present!=0).then_some(r.tick)
 }
 pub fn select(tags:&[u32], tag:u32)->u32 { gdr_alt(tags,tag).unwrap() }
-pub fn order(flags:&[u8], planned:bool)->impl Iterator<Item=(u32,u32)>+'_ {
-    let omit=std::env::var_os("GDR_OMIT_FIELDS").is_some();
-    (0..).map_while(move |i| {
-        if omit { return None; }
-        let x=gdr_action(flags,i,planned).unwrap();
-        (x!=0).then_some((x as u32,(x>>32) as u32))
-    })
+// The game workspace checks overflow in both test and release profiles.
+pub const CHECKED:bool=cfg!(gdr_checked);
+pub fn order<const N:usize>(flags:&[u8;N], planned:bool)->impl Iterator<Item=(u32,u32)> {
+    let mut calls=[GdrCall::default();N];
+    let count=if std::env::var_os("GDR_OMIT_FIELDS").is_some(){0}
+        else {gdr_calls(flags,planned,&mut calls).unwrap()};
+    calls.into_iter().take(count as usize).map(|c|(c.index,c.action))
 }

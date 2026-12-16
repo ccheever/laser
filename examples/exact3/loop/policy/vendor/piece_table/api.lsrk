@@ -1,0 +1,121 @@
+// Rust trims Unicode whitespace on each side of split_once('=').
+// Preserve all other bytes, including comments inside the row window.
+fn pt_trimmed(s: Slice[u8], start, end: u32) -> u64:
+	facets no_gc, fuel
+	var first=end
+	var last=end
+	var i=start
+	while i<end:
+		let width=pt_width(s:, i:)
+		if width==0 or width>end-i: return pt_span(lo: start, hi: end)
+		let next=i+width
+		if not pt_blank(b: s, a: pt_span(lo: i, hi: next)):
+			if first==end: first=i
+			last=next
+		i=next
+	return pt_span(lo: first, hi: last)
+
+fn pt_context(s: Slice[u8], at: u32, edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let _=pt_put(edit w:, edit dst:, v: b"pieces.toml#piece[")
+	let marker=b"[[piece]]"
+	var pos: u32=0
+	var stop=s.len
+	var i: u32=0
+	while i<s.len:
+		if pt_at(s:, i:, v: marker):
+			if i>=at:
+				stop=i
+				break
+			if at-i>=marker.len: pos=i
+		i+=1
+	while pos<stop:
+		let start=pos
+		var split=stop
+		while pos<stop and s[pos]!=10:
+			if split==stop and s[pos]==61: split=pos
+			pos+=1
+		if split!=stop and pt_eq(b: s, a: pt_trimmed(s:, start:, end: split), v: b"path"):
+			let span=pt_trimmed(s:, start: split+1, end: pos)
+			var left=as_u32(span)
+			var right=left+pt_len(span)
+			while left<right and (s[left]==39 or s[left]==34): left+=1
+			while left<right and (s[right-1]==39 or s[right-1]==34): right=right-1
+			let _=pt_write(edit w:, edit dst:, b: s, a: pt_span(lo: left, hi: right))
+			return pt_put(edit w:, edit dst:, v: b"]: ")
+		if pos<stop: pos+=1
+	return pt_put(edit w:, edit dst:, v: b"unknown]: ")
+
+fn pt_syntax(s: Slice[u8], p: PtState, events: Slice[u32], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not pt_context(s:, at: p.at, edit w:, edit dst:): return false
+	let size=base_toml_diagnostic(s:, events:, full: true, edit dst: dst.tail_mut(w.pos))
+	if size>dst.len-w.pos:
+		w.full=true
+		return false
+	w.pos+=size
+	let _=pt_put(edit w:, edit dst:, v: b"; repair the row before merging")
+	return false
+
+fn pt_validate(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], s: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let root=pt_table(edit p:, edit t:, edit b:, edit events:, edit raw:, s:)
+	if root==0:
+		if p.err!=1:
+			let ok2829=pt_syntax(s:, p:, events:, edit w:, edit dst:)
+		return 0
+	if not pt_rows(edit t:, b:, root:, edit w:, edit dst:): return 0
+	return root
+
+fn pt_ceiling(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], s: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let root=pt_table(edit p:, edit t:, edit b:, edit events:, edit raw:, s:)
+	if root==0: return false
+	return pt_total(edit t:, b:, root:, edit w:, edit dst:)
+
+fn pt_total(edit t: Slice[u64], b: Slice[u8], root: u32, edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let err=pt_row(edit t:, b:, n: root)
+	if err==1:
+		let ok3253=pt_put(edit w:, edit dst:, v: b"state a nonnegative base and distinct [integer, reason] growths")
+	if err==2:
+		let ok3365=pt_put(edit w:, edit dst:, v: b"ceiling sum must fit a nonnegative count")
+	if err==0 and t[root+8]!=~as_u64(0):
+		let ok3480=pt_number(edit w:, edit dst:, high: 0, low: t[root+10])
+	return err==0
+
+fn pt_ceilings(t: Slice[u64], b: Slice[u8], root: u32, checked: bool, edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n=as_u32(t[root+7])
+	while n!=0:
+		if t[n+8]!=~as_u64(0) and (not checked or t[n+11]!=0):
+			let ok3787=pt_path(edit w:, edit dst:, b:, a: t[n+7])
+			let ok3834=pt_put(edit w:, edit dst:, v: b"\x00")
+			let ok3876=pt_number(edit w:, edit dst:, high: 0, low: t[n+10])
+			let ok3932=pt_put(edit w:, edit dst:, v: b"\x00")
+		n=pt_next(t:, n:)
+	return true
+
+@export_abi
+pub fn pt_run(op: u32, before, after, message, retired, files: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not pt_init(edit t:) or op>4: return ~0
+	var p=pt_state()
+	var w=pt_writer()
+	var good=false
+	if op==0:
+		good=pt_ceiling(edit p:, edit t:, edit b:, edit events:, edit raw:, s: after, edit w:, edit dst:)
+	else if op==4:
+		good=pt_revision(edit p:, edit t:, edit b:, edit events:, edit raw:, before:, after:, message:, retired:, files:, edit w:, edit dst:)
+	else:
+		let new=pt_validate(edit p:, edit t:, edit b:, edit events:, edit raw:, s: after, edit w:, edit dst:)
+		good=new!=0
+		if good and op==2:
+			w.framed=true
+			good=pt_ceilings(t:, b:, root: new, checked: false, edit w:, edit dst:)
+		if good and op==3:
+			let old=pt_validate(edit p:, edit t:, edit b:, edit events:, edit raw:, s: before, edit w:, edit dst:)
+			good=old!=0 and pt_transition(t:, b:, old:, new:, edit w:, edit dst:)
+	if p.err==1 or w.full: return ~0
+	if good: return as_u64(w.pos)
+	return as_u64(w.pos)+4294967296

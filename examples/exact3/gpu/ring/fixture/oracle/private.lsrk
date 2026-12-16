@@ -1,0 +1,51 @@
+pub fn test_loans() -> bool:
+	var w: FixedArray[u32,1024]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	if rf_new(edit w: w.as_mut_slice().take_mut(385), g: 0): return false
+	if not rf_new(edit w: w.as_mut_slice(), g: 1): return false
+	d[0]=77
+	if rf_input(edit w: w.as_mut_slice(), edit data: d.as_mut_slice(), n: 65): return false
+	if not rf_input(edit w: w.as_mut_slice(), edit data: d.as_mut_slice(), n: 64) or d[0]!=0: return false
+	d[1]=55
+	d[3]=77
+	if not rf_input(edit w: w.as_mut_slice(), edit data: d.as_mut_slice(), n: 2): return false
+	if not rf_input(edit w: w.as_mut_slice(), edit data: d.as_mut_slice(), n: 4): return false
+	if d[1]!=55 or d[3]!=0: return false
+	if rf_prepare(edit w: w.as_mut_slice(), src: b"abcd", id: 0, web: true, edit dst: d.as_mut_slice())!=3: return false
+	if rf_output(w.as_slice())!=0 or d[1]!=55: return false
+	if rf_case(g: 1, kind: 16, k: 4294967295, edit dst: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if rf_surface_frame(edit w: w.as_mut_slice(), g: 0, id: 0, side: 1, slot: 42949673, checked: true, edit dst: d.as_mut_slice())!=0xfffffffffffffffe: return false
+	return rf_free(edit w: w.as_mut_slice()) and w[0]==0 and w[60]==0 and w[61]==0
+
+pub fn test_grow_and_retry() -> bool:
+	var w: FixedArray[u32,1024]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	if not rf_new(edit w: w.as_mut_slice(), g: 7): return false
+	let n=as_u32(rf_case(g: 7, kind: 2, k: 0, edit dst: b.as_mut_slice()))
+	if not rf_input(edit w: w.as_mut_slice(), edit data: d.as_mut_slice(), n:): return false
+	// 386 words fit the committed table only. The next 66 fit the
+	// transaction, but leave no room for the decoded tree.
+	if rf_prepare(edit w: w.as_mut_slice().take_mut(386), src: b.as_slice(), id: 1, web: false, edit dst: d.as_mut_slice())!=2: return false
+	if rf_prepare(edit w: w.as_mut_slice().take_mut(452), src: b.as_slice(), id: 1, web: false, edit dst: d.as_mut_slice())!=2: return false
+	if rf_prepare(edit w: w.as_mut_slice(), src: b.as_slice(), id: 1, web: false, edit dst: d.as_mut_slice())!=1: return false
+	if w[22]!=1: return false
+	if not rf_surface(edit w: w.as_mut_slice(), id: 99, attached: 1): return false
+	let mark=w[0]
+	if not rf_finish(edit w: w.as_mut_slice(), commit: 0): return false
+	if w[0]!=mark or not gd_attached(w: w.as_slice(), id: 99): return false
+	if rf_prepare(edit w: w.as_mut_slice(), src: b.as_slice(), id: 2, web: false, edit dst: d.as_mut_slice())!=1: return false
+	if not rf_surface(edit w: w.as_mut_slice(), id: 99, attached: 1): return false
+	if not rf_finish(edit w: w.as_mut_slice(), commit: 0): return false
+	return w[0]==mark and gd_attached(w: w.as_slice(), id: 99)
+
+pub fn test_refusal_capacity() -> bool:
+	var w: FixedArray[u32,512]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	if not rf_new(edit w: w.as_mut_slice(), g: 1): return false
+	let reason=b"truncated checksum; fix: send a complete frame"
+	let n=52+reason.len
+	if rf_prepare(edit w: w.as_mut_slice(), src: b"", id: 0, web: false, edit dst: d.as_mut_slice().take_mut(n-1))!=3: return false
+	if d[0]!=0 or rf_output(w.as_slice())!=0: return false
+	if rf_prepare(edit w: w.as_mut_slice(), src: b"", id: 0, web: false, edit dst: d.as_mut_slice().take_mut(n))!=0: return false
+	return rf_output(w.as_slice())==n and d.as_slice().eq_at(44,reason)

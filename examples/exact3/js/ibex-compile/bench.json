@@ -1,0 +1,124 @@
+{
+  "workload": "bundle_admission",
+  "pairs": [
+    {
+      "rust": {
+        "ns": 31944208,
+        "completed": 20000,
+        "peak_rss_bytes": 2211840
+      },
+      "k": {
+        "ns": 76287250,
+        "completed": 20000,
+        "peak_rss_bytes": 2097152
+      },
+      "rust_repeat": {
+        "ns": 46898292,
+        "completed": 20000,
+        "peak_rss_bytes": 2211840
+      }
+    },
+    {
+      "k": {
+        "ns": 39103208,
+        "completed": 20000,
+        "peak_rss_bytes": 2097152
+      },
+      "rust": {
+        "ns": 40493417,
+        "completed": 20000,
+        "peak_rss_bytes": 2195456
+      },
+      "rust_repeat": {
+        "ns": 57111333,
+        "completed": 20000,
+        "peak_rss_bytes": 2195456
+      }
+    },
+    {
+      "rust": {
+        "ns": 18997042,
+        "completed": 20000,
+        "peak_rss_bytes": 2195456
+      },
+      "k": {
+        "ns": 78174500,
+        "completed": 20000,
+        "peak_rss_bytes": 2097152
+      },
+      "rust_repeat": {
+        "ns": 16409708,
+        "completed": 20000,
+        "peak_rss_bytes": 2211840
+      }
+    },
+    {
+      "k": {
+        "ns": 10211667,
+        "completed": 20000,
+        "peak_rss_bytes": 2097152
+      },
+      "rust": {
+        "ns": 14752209,
+        "completed": 20000,
+        "peak_rss_bytes": 2228224
+      },
+      "rust_repeat": {
+        "ns": 38330667,
+        "completed": 20000,
+        "peak_rss_bytes": 2195456
+      }
+    },
+    {
+      "rust": {
+        "ns": 25468833,
+        "completed": 20000,
+        "peak_rss_bytes": 2211840
+      },
+      "k": {
+        "ns": 83935750,
+        "completed": 20000,
+        "peak_rss_bytes": 2097152
+      },
+      "rust_repeat": {
+        "ns": 21327084,
+        "completed": 20000,
+        "peak_rss_bytes": 2195456
+      }
+    },
+    {
+      "k": {
+        "ns": 50875791,
+        "completed": 20000,
+        "peak_rss_bytes": 2097152
+      },
+      "rust": {
+        "ns": 77278083,
+        "completed": 20000,
+        "peak_rss_bytes": 2211840
+      },
+      "rust_repeat": {
+        "ns": 76844666,
+        "completed": 20000,
+        "peak_rss_bytes": 2195456
+      }
+    },
+    {
+      "rust": {
+        "ns": 111521667,
+        "completed": 20000,
+        "peak_rss_bytes": 2211840
+      },
+      "k": {
+        "ns": 58933958,
+        "completed": 20000,
+        "peak_rss_bytes": 2097152
+      },
+      "rust_repeat": {
+        "ns": 14566125,
+        "completed": 20000,
+        "peak_rss_bytes": 2195456
+      }
+    }
+  ]
+}

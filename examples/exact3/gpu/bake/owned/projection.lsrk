@@ -1,0 +1,27 @@
+// Continue a successful tool job. Public compile_metal_source returns
+// libraries alone. The internal bake also asks for the target ABI.
+// Return 1 to take the indicated payload, 2 to take metadata, 3 to
+// publish. Errors and out-of-order acknowledgements cannot publish.
+@export_abi
+pub fn gb_project(edit job: Slice[u32], count: u32, full: bool) -> u32:
+	facets no_gc
+	if job.len!=4 or job[3]!=0: return 0
+	let state=job[0]
+	if state==8:
+		if job[1]!=0: return 0
+	else if state==11:
+		if job[1]>=count: return 0
+		job[1]+=1
+	else if state==12:
+		if not full or job[1]!=count: return 0
+		job[0]=13
+		return 3
+	else: return 0
+	if job[1]<count:
+		job[0]=11
+		return 1
+	if full:
+		job[0]=12
+		return 2
+	job[0]=13
+	return 3

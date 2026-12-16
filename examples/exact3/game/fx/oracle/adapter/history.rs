@@ -378,10 +378,12 @@ impl TrailPoints {
         r
     }
     pub fn deadline(&self) -> Option<Tick> {
-        assert!(
-            abi::fx_deadline_valid(&self.h.w).unwrap(),
-            "attempt to add with overflow"
-        );
+        if !abi::fx_deadline_valid(&self.h.w).unwrap() {
+            // Let rustc apply this build's overflow setting to the same
+            // failing addition as the original. Only unchecked builds return.
+            let _ = std::hint::black_box(u64::MAX) + 1;
+            return Some(Tick(abi::fx_wrapped_tick(&self.h.w).unwrap()));
+        }
         let t = abi::fx_last_tick(&self.h.w).unwrap();
         (t != 0).then_some(Tick(t))
     }

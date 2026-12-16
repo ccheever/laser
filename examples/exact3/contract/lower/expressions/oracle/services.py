@@ -1,16 +1,16 @@
 """Assemble the lead's published modules without duplicating the base table."""
-import csv,hashlib,json,os,re,shlex,shutil,subprocess
+import csv,hashlib,json,os,re,shlex,shutil,subprocess,sys
 from pathlib import Path
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def stage(root,work,source):
-    shared=('functions','occurrences','typed','locals','scope_walk','facts','checked_job','syntax_index')
+    shared=('functions','occurrences','typed','locals','scope_walk','facts','checked_job','syntax_index','admission')
     types=('lexical','checked','checked_shapes','inferred','ternaries')
     for name in types+('document',):
         group='syntax' if name=='document' else 'types'
-        src=root.parent/'vendor/contract'/group/'shared'/(name+'.lsrk')
+        src=(root if group=='syntax' else root.parent)/'vendor/contract'/group/'shared'/(name+'.lsrk')
         assert src.read_bytes()==(root.parents[1]/group/'shared'/src.name).read_bytes(),src
         shutil.copyfile(src,work/src.name)
     for name in shared:
@@ -20,9 +20,22 @@ def stage(root,work,source):
     assert source.count(table)==1
     source='from "table.lsrk" import base_map_bytes\n'+source.replace(table,'')
     (work/'expressions.lsrk').write_text(source)
+    # Use the lead's declaration equality checks before replacing the
+    # assembler and row codec's private records with Plan imports.
+    sys.path.insert(0,str(root.parent/'oracle'))
+    try:
+        from shared import stage_bindings,stage_admission
+    finally:
+        sys.path.pop(0)
+    plan=('records','builder','rows','tables')
+    for name in plan:
+        src=root.parent/'vendor/plan/shared'/(name+'.lsrk')
+        shutil.copyfile(src,work/src.name)
+    stage_bindings(root.parent,work)
+    stage_admission(work)
     shutil.copyfile(root/'visits.lsrk',work/'visits.lsrk')
     return {name+'.lsrk':digest(work/(name+'.lsrk')) for name in
-            shared+types+('document','visits','expressions','types','table')}
+            shared+types+plan+('bindings','document','visits','expressions','types','table')}
 
 def test_visits(root,work,laser,run,wasm):
     code=(work/'visits.lsrk').read_text()+(root/'oracle/visits_test.lsrk').read_text()
@@ -49,7 +62,7 @@ def fault_cases(root,directory):
     s=path.read_text()
     for old,new in [
         ('if not rows.push(row):','if generation==990 or not rows.push(row):'),
-        ('if id>=rows.len:', 'if generation==991 or id>=rows.len:'),
+        ('if id>=rows.len:', 'if id>=rows.len or (generation==991 and rows.at(id).inference!=0):'),
         ('while memo.head!=4294967295:', 'if memo.generation==992: return false\n  if memo.generation==993: return true\n  while memo.head!=4294967295:'),
     ]:
         assert s.count(old)==1,old
@@ -96,6 +109,7 @@ def mutations(root,work,graph):
         jobs='4' if released and Path(released).is_file() else '2'
         cmd=['kmutate','visits.lsrk','--root','.','--run',replay,'--jobs',jobs,*flags,'--out','../'+dest.name]
         proc=subprocess.run(cmd,cwd=directory)
+        if not dest.is_file(): raise RuntimeError(f'kmutate did not produce {dest.name}, exit {proc.returncode}')
         with dest.open() as f: rows=list(csv.DictReader(f,delimiter='\t'))
         assert len(rows)==(40 if suffix else 4) and all(r['result'] in ('SURVIVED','refused') for r in rows)
         pending=[r for r in rows if r['result']=='SURVIVED']

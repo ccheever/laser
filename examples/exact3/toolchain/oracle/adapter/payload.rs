@@ -131,10 +131,12 @@ fn native_path(root: &Path, bytes: &[u8], id: u64) -> PathBuf {
 fn perform(
     job: &mut Vec<u64>,
     bytes: &mut Vec<u8>,
+    file: &mut Vec<u8>,
     root: &Path,
     dir: &mut Option<fs::ReadDir>,
     reply: &mut [u64; 8],
 ) -> io::Result<()> {
+    *file = Vec::new();
     bytes.truncate(job[7] as usize);
     let path = native_path(root, bytes, job[4]);
     match job[0] {
@@ -156,7 +158,10 @@ fn perform(
             }
             reply[4] = meta.len();
         }
-        8 => reply[7] = put(bytes, &fs::read(&path)?),
+        8 => {
+            *file = fs::read(&path)?;
+            reply[7] = file.len() as u64;
+        }
         12 => {
             if let Some(entry) = dir.as_mut().unwrap().next().transpose()? {
                 let path = entry.path();
@@ -178,19 +183,23 @@ pub fn verify_directory(
     let mut input = vec![component as u8, u8::from(strict_host)];
     input.extend_from_slice(target.as_bytes());
     let mut bytes = vec![0; 4];
+    let mut file = Vec::new();
     let mut job = vec![0; 32];
     let mut reply = [0; 8];
     let mut action = 0;
     let mut dir = None;
     loop {
-        let op = xtc::xtc_payload_step(action, &input, &mut job, &mut bytes, &reply).unwrap();
+        let op =
+            xtc::xtc_payload_step(action, &input, &mut job, &mut bytes, &reply, &file).unwrap();
         assert_eq!(op as u64, job[0]);
         if op == 0 {
             break;
         }
         reply = [0; 8];
         reply[0] = job[1];
-        if let Err(e) = perform(&mut job, &mut bytes, directory, &mut dir, &mut reply) {
+        if let Err(e) = perform(
+            &mut job, &mut bytes, &mut file, directory, &mut dir, &mut reply,
+        ) {
             reply[2] = e.raw_os_error().unwrap_or(-1) as u64;
             reply[7] = put(&mut bytes, e.to_string().as_bytes());
         }
@@ -209,6 +218,10 @@ pub fn verify_directory(
         target.as_bytes(),
         name,
         full.to_string_lossy().as_bytes(),
-        get(&bytes, job[17]),
+        if job[15] == 80 {
+            &file
+        } else {
+            get(&bytes, job[17])
+        },
     ))
 }

@@ -1,0 +1,72 @@
+// The map lends written origins for each selected site and each
+// requested style. A missing origin has an all-ones string offset.
+fn ses_edit_origin_matches(origins: Slice[u32], names, property: Slice[u8], line, col, site, count, ordinal: u32) -> bool:
+	facets fuel
+	let at=4*(site*count+ordinal)
+	if origins[at]!=line or origins[at+1]!=col: return false
+	let start=origins[at+2]
+	if start==4294967295 or start>names.len or origins[at+3]!=property.len: return false
+	if property.len>names.len-start: return false
+	return names.eq_at(start,property)
+
+fn ses_edit_style_value(p, derives: Slice[u32], bytes, theme: Slice[u8], at, bit: u32) -> bool:
+	facets fuel
+	let start=p[at+2]
+	let n=p[at+3]
+	if start>bytes.len or n>bytes.len-start: return false
+	var op: FixedArray[u64,6]=fixed_new()
+	if not ses_edit_value(rows: derives,pool: bytes,body: bytes.tail(start).take(n),edit instruction: op.as_mut_slice()): return false
+	if op[1]==0: return true
+	if op[1]!=2: return false
+	let field=cli_use_row(p:,k: 9,id: as_u32(op[2]))
+	if field==CLI_USE_NONE: return false
+	let s=p[field]
+	let length=p[field+1]
+	if s>bytes.len or length>bytes.len-s: return false
+	return not ses_edit_reads_style(text: bytes.tail(s).take(length),theme:,bit:)
+
+// Every instantiated view must have a written binding for the property.
+// Apply the expectation to the authored start, not the lowered expression.
+fn ses_edit_bound_here(p, derives, styles, origins: Slice[u32], bytes, theme, names, property, written: Slice[u8], node, site, line, col: u32) -> bool:
+	facets fuel
+	let group=cli_resolved_node_bindings(p:,node:)
+	let start=as_u32(group)
+	var any=false
+	for i in 0..<as_u32(group>>32):
+		let index=start+i
+		let at=p[6]+4*index
+		if p[at]!=1 or written[index]==0: continue
+		let bit=p[at+1]
+		for j in 0..<styles.len:
+			if styles[j]!=bit: continue
+			if not ses_edit_origin_matches(origins:,names:,property:,line:,col:,site:,count: styles.len,ordinal: j): return false
+			if not ses_edit_style_value(p:,derives:,bytes:,theme:,at:,bit:): return false
+			any=true
+			break
+	return any
+
+// The first four input fields are line, column, expression and child
+// tags. The remaining fields are style IDs. A string has expression tag 4.
+@export_abi
+pub fn ses_edit_literal(p, derives, sites, fields, origins: Slice[u32], bytes, theme, names, property, written: Slice[u8], edit views: Slice[u32]) -> i64:
+	facets fuel
+	if cli_use_views_new(p:)==0 or fields.len<4 or sites.len%2!=0: return -1
+	if written.len!=cli_use_table(p:,k: 6): return -1
+	let styles=fields.tail(4)
+	if sites.len!=0 and styles.len>origins.len/2/sites.len: return -1
+	if origins.len!=sites.len*styles.len*2: return -1
+	let size=cli_use_views_nodes(p:,edit dst: views)
+	if size== -1: return -2
+	if size<0: return -1
+	var cursor: u32=0
+	var found=false
+	while cursor<as_u32(size):
+		let node=views[cursor]
+		cursor+=3+2*views[cursor+2]
+		for i in 0..<sites.len/2:
+			if sites[2*i]!=node: continue
+			if not ses_edit_bound_here(p:,derives:,styles:,origins:,bytes:,theme:,names:,property:,written:,node:,site: i,line: fields[0],col: fields[1]): return 0
+			found=true
+			break
+	if found and (fields[2]==4 or ses_edit_numeric(tag: fields[2],child: fields[3])): return 1
+	return 0

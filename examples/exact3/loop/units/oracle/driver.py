@@ -39,6 +39,7 @@ import copies
 import report
 import load as table_load
 import owner as table_owner
+import output as table_output
 
 
 def driver(run,tree,work,path,mode):
@@ -132,6 +133,7 @@ def prepare_adapter(tree,dest):
     report.adapter(dest)
     table_load.adapter(dest)
     table_owner.adapter(dest)
+    table_output.adapter(dest)
 
 
 def adapter(run,tree,work,path,cargo,filters):
@@ -154,7 +156,7 @@ def adapter(run,tree,work,path,cargo,filters):
     assert contract in names
     binary = dest/re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
     denied = []
-    for key in [*fixture.bypasses,'price_start','price_event','rank','closure','trigger_step','trigger_message','resources','resource_message','flags','flag_message','dirs','owner','reads_file','wide','wide_message','command_step','command_message','every','margin','game_step','violations','route','covered','chain','membership','ranges','endpoints','settings','projection','limits','definition','select','declared','decode','timing_inputs','workspace_step','warning_order','copies','report','load']:
+    for key in [*fixture.bypasses,'price_start','price_event','rank','closure','trigger_step','trigger_message','resources','resource_message','flags','flag_message','dirs','owner','reads_file','wide','wide_message','command_step','command_message','every','margin','game_step','violations','route','covered','chain','membership','ranges','endpoints','settings','projection','limits','definition','select','declared','decode','timing_inputs','workspace_step','warning_order','copies','report','load','requirements']:
         output = run([binary,'--exact',contract],cwd=dest,
                      env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
         assert f'test {contract} ... FAILED' in output
@@ -175,7 +177,7 @@ def adapter(run,tree,work,path,cargo,filters):
     output=run([binary,'--exact',scope_case],cwd=dest,env=dict(os.environ,LOOP_UNIT_BYPASS='workspace_step'),reject=True)
     assert f'test {scope_case} ... FAILED' in output
     extra=[]
-    for key,label in [('timing_inputs','timing_reader_must_name_each_file_exactly'),('hourly_host','census_accounts_for_every_baseline_blocker'),('gate','blocking_rows_retain_their_inputs_from_the_pooled_selection'),('load','timing_reader_must_name_each_file_exactly'),('load','blocking_rows_retain_their_inputs_from_the_pooled_selection'),('owner','blocking_rows_retain_their_inputs_from_the_pooled_selection'),('dirs','blocking_rows_retain_their_inputs_from_the_pooled_selection')]:
+    for key,label in [('timing_inputs','timing_reader_must_name_each_file_exactly'),('hourly_host','census_accounts_for_every_baseline_blocker'),('gate','blocking_rows_retain_their_inputs_from_the_pooled_selection'),('load','timing_reader_must_name_each_file_exactly'),('load','blocking_rows_retain_their_inputs_from_the_pooled_selection'),('owner','blocking_rows_retain_their_inputs_from_the_pooled_selection'),('dirs','blocking_rows_retain_their_inputs_from_the_pooled_selection'),('requirements','requirements_resolve_the_configured_executable_in_the_working_tree')]:
         case,=[x for x in names if x.endswith('::'+label)]
         output=run([binary,'--exact',case],cwd=dest,env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
         assert f'test {case} ... FAILED' in output

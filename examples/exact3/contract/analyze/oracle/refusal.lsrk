@@ -21,8 +21,8 @@ pub fn test_ca_retry() -> bool:
 
 pub fn test_ca_width_limits() -> bool:
 	facets no_gc, fuel
-	if not ca_sizes(input: 0x7fffffff, workspace: 0xffffffff, output: 0xfffffffc): return false
-	if ca_sizes(input: 0x80000000, workspace: 0, output: 0): return false
+	if not ca_sizes(input: 0xffffffff, workspace: 0xffffffff, output: 0xfffffffc): return false
+	if ca_sizes(input: 0x100000000, workspace: 0, output: 0): return false
 	if ca_sizes(input: 0, workspace: 0x100000000, output: 0): return false
 	if ca_sizes(input: 0, workspace: 0, output: 0xfffffffd): return false
 	return not ca_sizes(input: 0x100000000, workspace: 0x100000000, output: 0x100000000)

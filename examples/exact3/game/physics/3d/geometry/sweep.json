@@ -1,0 +1,321 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "replay": "763cef000708d64736be66f89e411a8b389c9a4650638cc76a42e8543ecd0758",
+  "vectors": "fda090b9dedc49e0cc5f8cf1dcbbc2240c5ee1cfdb44f851364ea301d11b1162",
+  "scripts": {
+    "oracle/sweep.py": "abacfe9a455c5ed53439a1d9c310d733c842ef922cfe9303035b5b918f5a7640",
+    "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41",
+    "oracle/join.py": "0597a5fa00fba10e971ff2a588d1f294ab42c8f4072f931b0be80077df610683",
+    "oracle/check.py": "e47cfd506b12e45d5adc9ccc4ec7d58bb28dbe4e5d617b2b9bdc03ec37644267",
+    "oracle/contact_arenas.py": "6b9460760748e530b2779442fdd0e19c8dbdf015f18544894dc67c9ea5a426fc",
+    "geometry/oracle/providers": "2750cbc5b4c470e9dddfa34f7e7c268b00f16dac614853eceed443b5768fc7fe"
+  },
+  "trials": {
+    "shape.lsrk": {
+      "source": "76d9b3fcd0c5d5d2d4a7f9054d753db5bb1c0b0d1a144e4f28b4a81151bbe12e",
+      "command": [
+        "kmutate",
+        "geometry/shape.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/shape.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "10"
+      ],
+      "output": "kmutate: geometry/shape.lsrk: 124 possible faults, trying 10; unchanged copy passed in 31 s\nkmutate: geometry/shape.lsrk: 10 seeded, 10 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/shape.lsrk\t22\t1\tc.reference\tfalse\trefused\t36\tif c.reference:\ngeometry/shape.lsrk\t23\t1\tnot\t(removed)\trefused\t31\tif not c.table: return 1\ngeometry/shape.lsrk\t27\t1\tor\tand\trefused\t16\telse if c.kind!=1 or c.ordinal>=c.hulls: return 1\ngeometry/shape.lsrk\t29\t1\tnot gm_finite3(c.half)\ttrue\trefused\t26\tif not gm_finite3(c.half): return 3\ngeometry/shape.lsrk\t29\t1\tnot\t(removed)\trefused\t21\tif not gm_finite3(c.half): return 3\ngeometry/shape.lsrk\t29\t1\tnot gm_finite3(c.half)\tfalse\trefused\t24\tif not gm_finite3(c.half): return 3\ngeometry/shape.lsrk\t30\t1\t<=\t<\trefused\t27\tif c.half.x<=0.0 or c.half.y<=0.0 or c.half.z<=0.0: return 4\ngeometry/shape.lsrk\t50\t1\t==\t!=\trefused\t16\tif c.tag==1: frame.radius=c.radius\ngeometry/shape.lsrk\t84\t1\t==\t!=\trefused\t37\tif frame.tag==4: return p3_mesh_view(s).clusters.count\ngeometry/shape.lsrk\t95\t1\t!=\t==\trefused\t23\tif frame.tag!=4: return true\n"
+    },
+    "dispatch.lsrk": {
+      "source": "0c75ba25d46eeb92e468e3c97a041e636caec5df3422c58b924164f67c2eff49",
+      "command": [
+        "kmutate",
+        "geometry/dispatch.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/dispatch.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "10"
+      ],
+      "output": "kmutate: geometry/dispatch.lsrk: 84 possible faults, trying 10; unchanged copy passed in 14 s\nkmutate: geometry/dispatch.lsrk: 10 seeded, 10 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/dispatch.lsrk\t7\t1\tkind==2\ttrue\trefused\t17\tif kind==2: return 3\ngeometry/dispatch.lsrk\t16\t1\t==\t!=\trefused\t17\tif frame.tag==2: return 0\ngeometry/dispatch.lsrk\t17\t1\t==\t!=\trefused\t16\tif frame.tag==1 and frame.half.y!=0.0: return 2\ngeometry/dispatch.lsrk\t17\t1\tand\tor\trefused\t20\tif frame.tag==1 and frame.half.y!=0.0: return 2\ngeometry/dispatch.lsrk\t17\t1\tframe.tag==1 and frame.half.y!=0.0\ttrue\trefused\t18\tif frame.tag==1 and frame.half.y!=0.0: return 2\ngeometry/dispatch.lsrk\t22\t1\tfalse\ttrue\trefused\t22\treturn false\ngeometry/dispatch.lsrk\t52\t1\t!=\t==\trefused\t18\tif frame.tag!=4:\ngeometry/dispatch.lsrk\t53\t1\t==\t!=\trefused\t18\tif start==0:\ngeometry/dispatch.lsrk\t53\t1\tstart==0\ttrue\trefused\t22\tif start==0:\ngeometry/dispatch.lsrk\t59\t1\tnode==s[3]\ttrue\trefused\t18\tif node==s[3]: return visit\n"
+    },
+    "frame.lsrk": {
+      "source": "fb37ee19ff9aa99d42187e22754a164ad129c03d890f5bdd15dd3267920098f8",
+      "command": [
+        "kmutate",
+        "geometry/frame.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/frame.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/frame.lsrk: 18 possible faults, trying 2; unchanged copy passed in 25 s\nkmutate: geometry/frame.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/frame.lsrk\t5\t1\tframe.tag==0\ttrue\trefused\t17\tif frame.tag==0: g.kind=P3Kind.Empty\ngeometry/frame.lsrk\t5\t1\tframe.tag==0\tfalse\trefused\t17\tif frame.tag==0: g.kind=P3Kind.Empty\n"
+    },
+    "mass.lsrk": {
+      "source": "af656aa04875ba99afe1b7ec46eaadf5bc9ce743f1a218283b60488f8f472a69",
+      "command": [
+        "kmutate",
+        "geometry/mass.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/mass.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/mass.lsrk: 51 possible faults, trying 2; unchanged copy passed in 10 s\nkmutate: geometry/mass.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/mass.lsrk\t60\t1\ttag==3\tfalse\trefused\t10\tif tag==3: return p3_hull_moment(g:, s:, scale:)\ngeometry/mass.lsrk\t69\t1\ttag==1\tfalse\trefused\t10\tif tag==1:\n"
+    },
+    "bounds.lsrk": {
+      "source": "f6115ee35eb927ed63a8302c40b45d05f099ac64f54715d64716ab5829df24b8",
+      "command": [
+        "kmutate",
+        "geometry/bounds.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/bounds.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/bounds.lsrk: 111 possible faults, trying 2; unchanged copy passed in 8 s\nkmutate: geometry/bounds.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/bounds.lsrk\t86\t1\t==\t!=\trefused\t12\tif p3_geo_tag(g)==1: r=g.radius\ngeometry/bounds.lsrk\t107\t1\t<\t<=\trefused\t0\tfor i in 0..<count:\n"
+    },
+    "query.lsrk": {
+      "source": "8cc11c44f3f58add459802ede42cbcc96a5931ffdfb026bb52b0458a1d009621",
+      "command": [
+        "kmutate",
+        "geometry/query.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/query.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/query.lsrk: 104 possible faults, trying 2; unchanged copy passed in 15 s\nkmutate: geometry/query.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/query.lsrk\t48\t1\t1+as_u64(m.faces)+as_u64(m.corners)+2*as_u64(m.edges)>as_u64(ids.len)\tfalse\trefused\t20\tif 1+as_u64(m.faces)+as_u64(m.corners)+2*as_u64(m.edges)>as_u64(ids.len): return false\ngeometry/query.lsrk\t57\t1\tm.rounded\ttrue\trefused\t20\tif m.rounded: return true\n"
+    },
+    "parts.lsrk": {
+      "source": "a4f6ea30fef88149de057619990d983c478ae9c1beb6fdca2c4db70fdf832c37",
+      "command": [
+        "kmutate",
+        "geometry/parts.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/parts.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/parts.lsrk: 95 possible faults, trying 2; unchanged copy passed in 14 s\nkmutate: geometry/parts.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/parts.lsrk\t36\t1\tfound\ttrue\trefused\t10\tif found: return original\ngeometry/parts.lsrk\t93\t1\t<\t<=\trefused\t0\tfor j in 0..<nb:\n"
+    },
+    "contact.lsrk": {
+      "source": "d90001145b63bb74bb15041529660c7cf1f234f681de0f036a2bdb95a0708ad3",
+      "command": [
+        "kmutate",
+        "geometry/contact.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/contact.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/contact.lsrk: 85 possible faults, trying 2; unchanged copy passed in 14 s\nkmutate: geometry/contact.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/contact.lsrk\t9\t1\t==\t!=\trefused\t18\tif i==2: return p.p2\ngeometry/contact.lsrk\t29\t1\ta.tag==0 or b.tag==0 or (a.tag==4 and b.tag==4)\tfalse\trefused\t13\tif a.tag==0 or b.tag==0 or (a.tag==4 and b.tag==4): return result\n"
+    },
+    "support.lsrk": {
+      "source": "4a07a5f9f7c18142d68044797018919551a50063366bbc931e59ca72cac714dd",
+      "command": [
+        "kmutate",
+        "geometry/support.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/support.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/support.lsrk: 40 possible faults, trying 2; unchanged copy passed in 10 s\nkmutate: geometry/support.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/support.lsrk\t28\t1\t<=\t<\trefused\t13\tif d<=support: support=d\ngeometry/support.lsrk\t29\t1\tframe.tag==4\tfalse\trefused\t13\tif frame.tag==4: support=p3_mesh_support_plane(s:, m: p3_mesh_view(s), cluster: part, dir:)\n"
+    },
+    "shadow.lsrk": {
+      "source": "e550b008c480ada09f2004fd2e1dd12acf5091bc6cf9a557d7d8cf36a86e368c",
+      "command": [
+        "kmutate",
+        "geometry/shadow.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/shadow.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/shadow.lsrk: 80 possible faults, trying 2; unchanged copy passed in 11 s\nkmutate: geometry/shadow.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/shadow.lsrk\t53\t1\tframe.tag!=4\ttrue\trefused\t22\tif frame.tag!=4: return false\ngeometry/shadow.lsrk\t74\t1\t==\t!=\trefused\t22\tif i==0xffffffff: continue\n"
+    },
+    "mesh_round.lsrk": {
+      "source": "a5045b47f3cd16bd9ac81242b9a96ba12e887b34c4610cfe58d74fe061b9e46a",
+      "command": [
+        "kmutate",
+        "geometry/mesh_round.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/mesh_round.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/mesh_round.lsrk: 154 possible faults, trying 2; unchanged copy passed in 10 s\nkmutate: geometry/mesh_round.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/mesh_round.lsrk\t43\t1\tnot\t(removed)\trefused\t21\tif not p3_mesh_holds(s:, m: c.m, tri:, n: c.normal, p: q): return initial\ngeometry/mesh_round.lsrk\t89\t1\tgm_v3_eq(a: pair.b, b: a)\ttrue\trefused\t15\tif gm_v3_eq(a: pair.b, b: a): feature=j\n"
+    },
+    "mesh_poly.lsrk": {
+      "source": "9c75cadc70f50e157f75cddf1cd4dec54475d843b27044d56fc2b67fdf1bbc10",
+      "command": [
+        "kmutate",
+        "geometry/mesh_poly.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/mesh_poly.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/mesh_poly.lsrk: 102 possible faults, trying 2; unchanged copy passed in 11 s\nkmutate: geometry/mesh_poly.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/mesh_poly.lsrk\t51\t1\tcount==0xffffffff\ttrue\trefused\t10\tif count==0xffffffff: return count\ngeometry/mesh_poly.lsrk\t51\t1\t==\t!=\trefused\t10\tif count==0xffffffff: return count\n"
+    },
+    "mesh_contact.lsrk": {
+      "source": "a9af22b68bc45d4e0333372f1d9b83144c3754817c4127717ffc8d31ee98efb4",
+      "command": [
+        "kmutate",
+        "geometry/mesh_contact.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/mesh_contact.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/mesh_contact.lsrk: 114 possible faults, trying 2; unchanged copy passed in 12 s\nkmutate: geometry/mesh_contact.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/mesh_contact.lsrk\t44\t1\tnot\t(removed)\trefused\t18\tif not request.has_side: side=p3_geo_interior(g: other, s: points)\ngeometry/mesh_contact.lsrk\t93\t1\t==\t!=\trefused\t14\tif count==0xffffffff:\n"
+    },
+    "tables.lsrk": {
+      "source": "df3ef9450fbd5f2342ccf43d675a96f2c09c05d57639f6fc52ff7828b82b7524",
+      "command": [
+        "kmutate",
+        "geometry/tables.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/tables.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/tables.lsrk: 200 possible faults, trying 2; unchanged copy passed in 10 s\nkmutate: geometry/tables.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/tables.lsrk\t12\t1\t>\t>=\trefused\t15\tif as_u64(items.len)+3>as_u64(s.len): return 8\ngeometry/tables.lsrk\t95\t1\tk==0\tfalse\trefused\t11\tif k==0:\n"
+    },
+    "sweep.lsrk": {
+      "source": "f7dbd4a64e6f1eb2f520e62f63cb5fe67afa0d08da1c4a944ae4c0adcbfe2fc9",
+      "command": [
+        "kmutate",
+        "geometry/sweep.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/sweep.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/sweep.lsrk: 340 possible faults, trying 2; unchanged copy passed in 14 s\nkmutate: geometry/sweep.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/sweep.lsrk\t41\t1\tgm_v3_eq(a: dir, b: gm_v3_zero()) or (not lateral and dot<0.0)\ttrue\trefused\t14\tif gm_v3_eq(a: dir, b: gm_v3_zero()) or (not lateral and dot<0.0): return size\ngeometry/sweep.lsrk\t208\t1\trequest.reverse\tfalse\trefused\t14\tif request.reverse: hit=p3_convex_flip_hit(hit)\n"
+    },
+    "owned.lsrk": {
+      "source": "31851471f70f8bb2565c16266cf99f72f6e04a8c8d3cf16118109bef6d26068a",
+      "command": [
+        "kmutate",
+        "geometry/owned.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/owned.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/owned.lsrk: 46 possible faults, trying 2; unchanged copy passed in 11 s\nkmutate: geometry/owned.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/owned.lsrk\t14\t1\t<\t<=\trefused\t1\tfor attempt in 0..<32:\ngeometry/owned.lsrk\t37\t1\tresult.status==0\tfalse\trefused\t15\tif result.status==0:\n"
+    },
+    "part_contact.lsrk": {
+      "source": "87db9e1b117dec4c95bc92f7ff0935bf237a4e50f61b7da3c6e51de2b9bf8155",
+      "command": [
+        "kmutate",
+        "geometry/part_contact.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/part_contact.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/part_contact.lsrk: 45 possible faults, trying 2; unchanged copy passed in 12 s\nkmutate: geometry/part_contact.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/part_contact.lsrk\t23\t1\tr.cluster!=0xffffffff\ttrue\trefused\t12\tif r.cluster!=0xffffffff:\ngeometry/part_contact.lsrk\t26\t1\tmesh.status==0\tfalse\trefused\t12\tif mesh.status==0:\n"
+    },
+    "patch.lsrk": {
+      "source": "071abc190b313f7f3f09c8cfb2f1eb9f2110968a9e0ce78f31a027d96aec7f05",
+      "command": [
+        "kmutate",
+        "geometry/patch.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "P3_BUILD=\"$PWD\" python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" geometry/patch.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "2"
+      ],
+      "output": "kmutate: geometry/patch.lsrk: 26 possible faults, trying 2; unchanged copy passed in 11 s\nkmutate: geometry/patch.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "survivors": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngeometry/patch.lsrk\t9\t1\tp.has_lower\ttrue\trefused\t11\tif p.has_lower: row.has_lower=1\ngeometry/patch.lsrk\t23\t1\t<=\t<\trefused\t11\trequires row.count<=4\n"
+    }
+  }
+}

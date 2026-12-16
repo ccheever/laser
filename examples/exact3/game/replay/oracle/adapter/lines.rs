@@ -5,12 +5,21 @@ fn frame(w: &Writer, ordinal: u64, body: &str, shapes: &[u8]) -> Result<Vec<u8>,
     let mut at = 0;
     for _ in 0..count {
         let end = gr_event_end(body.as_bytes(), at).unwrap();
-        let used = w.as_bytes().len() + 7 + 12 + data.as_bytes().len();
-        crate::events::read(&body[at as usize..end as usize], shapes, used)?.encode(&mut data);
-        room(w, 12 + data.as_bytes().len())?;
-        at = end + 3;
+        let used = gr_event_offset(
+            grbindings::width(w.as_bytes().len()),
+            grbindings::width(data.as_bytes().len()),
+        )
+        .unwrap() as usize;
+        let e = crate::events::read(&body[at as usize..end as usize], shapes, used)?;
+        data.raw(&crate::codec::event_bytes(&e));
+        room(
+            w,
+            gr_text_frame_size(grbindings::width(data.as_bytes().len())).unwrap() as usize,
+        )?;
+        at = gr_after_event(end).unwrap() as u32;
     }
-    let mut dst = vec![0; data.as_bytes().len() + 12];
+    let mut dst =
+        vec![0; gr_text_frame_size(grbindings::width(data.as_bytes().len())).unwrap() as usize];
     let n = gr_frame_bytes(&mut dst, ordinal, count, data.as_bytes()).unwrap();
     assert_eq!(n as usize, dst.len());
     Ok(dst)
@@ -37,9 +46,11 @@ impl Capsule {
         for p in parts(&self.encode())? {
             let mut rendered = Writer::new();
             if gr_text_frame(p.tag as u32).unwrap() {
-                let FrameData(_, events) = crate::codec::decoded_frame(&p.bytes).map_err(malformed)?;
+                let FrameData(_, events) =
+                    crate::codec::decoded_frame(&p.bytes).map_err(malformed)?;
                 for event in events {
-                    rendered.str(&crate::events::render(&event, input_shapes)?);
+                    let text = crate::events::render(&event, input_shapes)?;
+                    rendered.raw(&crate::codec::block(None, text.as_bytes()));
                 }
             }
             let mut line = vec![0; 96 + p.bytes.len() * 2 + rendered.as_bytes().len()];
@@ -54,8 +65,8 @@ impl Capsule {
             .unwrap();
             assert_eq!(q.code, 0);
             tick = q.tick;
-            out.extend_from_slice(&line[..q.written as usize]);
-            out.push(b'\n');
+            let n = gr_finish_line(&mut line, q.written).unwrap();
+            out.extend_from_slice(&line[..n as usize]);
             if gr_text_gate(true, out.len() as u64, b"exact3-capsule-4").unwrap() == 959 {
                 return Err(refusal::text_size(out.len(), MAX_CAPSULE_TEXT));
             }
@@ -83,19 +94,14 @@ impl Capsule {
         }
         let mut w = Writer::new();
         w.raw(MAGIC);
-        let mut current = None;
+        let mut cursor = GrTextCursor::default();
         let mut shapes = vec![];
         let mut at = header.at;
         while (at as usize) < text.len() {
             let span = gr_text_span(text.as_bytes(), at).unwrap();
             let line = &text[at as usize..(at + span.written) as usize];
             at = span.at;
-            let plan = gr_line(
-                line.as_bytes(),
-                current.unwrap_or_default(),
-                current.is_some(),
-            )
-            .unwrap();
+            let plan = gr_line(line.as_bytes(), cursor.tick, cursor.active != 0).unwrap();
             match plan.code {
                 0 => {}
                 945 => return Err(refusal::text_field()),
@@ -105,6 +111,7 @@ impl Capsule {
                 951 => return Err(refusal::text_part()),
                 _ => unreachable!(),
             }
+            cursor = gr_text_update(cursor, &plan).unwrap();
             let tag = plan.tag as u16;
             let required = plan.required != 0;
             let rest = &line[plan.body as usize..];
@@ -118,24 +125,15 @@ impl Capsule {
                         949 => return Err(refusal::identity_field()),
                         _ => {}
                     }
-                    data::encode(&Identity {
-                        logic: pair.logic,
-                        content: pair.content,
-                    })
+                    crate::codec::scalar_bytes(tag, pair.logic, pair.content)
                 }
                 2 => payload(&w, rest)?,
-                3 => data::encode(&u32::try_from(plan.value).expect("validated tick rate")),
-                4 => {
-                    if tag == 20 {
-                        current = Some(plan.value);
-                    }
-                    data::encode(&plan.value)
-                }
+                3 | 4 => crate::codec::scalar_bytes(tag, plan.value, 0),
                 5 => frame(&w, plan.value, rest, &shapes)?,
                 _ => unreachable!(),
             };
             room(&w, bytes.len())?;
-            if tag == 3 {
+            if cursor.shape != 0 {
                 shapes = bytes.clone();
             }
             Part {

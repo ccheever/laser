@@ -1,0 +1,49 @@
+@export_abi
+pub fn cp_windows_charge(total, row, limit: u64, edit dst: Slice[u64]) -> bool:
+	if dst.len==0: return false
+	let bytes=cp_windows_add(a: total, b: row)
+	if bytes>limit: return false
+	dst[0]=bytes
+	return true
+
+// Bit 0 arms both journals. Bit 1 requests replacement, 2 whole
+// invalidation, 3 selective invalidation and 4 refresh of enclosing rows.
+@export_abi
+pub fn cp_list_prepare(change: u32, subject, body, enclosing_reads, subject_reads: bool) -> u32:
+	if change>3: return 4294967295
+	let refresh=cp_windows_refreshes(change)
+	var flags: u32=0
+	if refresh: flags=16
+	if subject or subject_reads or change==3:
+		flags+=3
+		if refresh or body or enclosing_reads: flags+=4
+	else if refresh or enclosing_reads: flags+=5
+	else if body: flags+=9
+	return flags
+
+// Staged and committed prefixes are each stored in reverse order.
+@export_abi
+pub fn cp_windows_row(index, staged, prefix, middle, suffix, appended: u32) -> u64:
+	var i=index
+	if i<staged: return 0x100000000|as_u64(staged-1-i)
+	i-=staged
+	if i<prefix: return 0x200000000|as_u64(prefix-1-i)
+	i-=prefix
+	if i<middle: return 0x300000000|as_u64(i)
+	i-=middle
+	if i<suffix: return 0x400000000|as_u64(i)
+	i-=suffix
+	if i<appended: return 0x500000000|as_u64(i)
+	return 0
+
+@export_abi
+pub fn cp_windows_run(old, fresh, start, dest, count, prefix, suffix: u32) -> u32:
+	if start==0 and dest==0 and count==old and fresh>old: return 1
+	if start==0 and count==old and fresh>old and fresh-old==dest: return 2
+	if start==0 and dest==0 and count==fresh and fresh<old and old-fresh<=suffix: return 3
+	if dest==0 and count==fresh and old>fresh and old-fresh==start and start<=prefix: return 4
+	return 0
+
+@export_abi
+pub fn cp_session_shown_target(stamp, request: u32) -> bool:
+	return stamp==request

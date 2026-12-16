@@ -1,45 +1,45 @@
 file	line	class	was	became	result	seconds	source
 clock.lsrk	3	1	<	<=	refused	8	return now<threshold
-recorder.lsrk	27	1	tag<=GC_READ_RESOURCE	false	refused	10	if tag<=GC_READ_RESOURCE: return tag
-recorder.lsrk	29	1	tag>GC_READ_RESET	false	refused	8	if tag>GC_READ_RESET: return GC_READ_FULL
-recorder.lsrk	29	1	tag>GC_READ_RESET	true	refused	11	if tag>GC_READ_RESET: return GC_READ_FULL
-recorder.lsrk	44	1	tag<other	true	refused	7	if tag<other: return -1
-recorder.lsrk	44	1	tag<other	false	refused	9	if tag<other: return -1
-recorder.lsrk	45	1	tag>other	true	refused	6	if tag>other: return 1
-recorder.lsrk	47	1	>	>=	refused	5	if a>x: return 1
-recorder.lsrk	47	1	a>x	false	refused	12	if a>x: return 1
-recorder.lsrk	48	1	b<y	true	refused	11	if b<y: return -1
-recorder.lsrk	54	1	faults==0	true	refused	13	if faults==0: return false
-recorder.lsrk	54	1	faults==0	false	SURVIVED	7	if faults==0: return false
-recorder.lsrk	56	1	tag==GC_READ_COLUMN	true	refused	9	if tag==GC_READ_COLUMN: bit=11
-recorder.lsrk	59	1	==	!=	refused	10	if tag==GC_READ_TICK or tag==GC_READ_BEFORE: bit=14
-recorder.lsrk	59	1	==	!=	refused	9	if tag==GC_READ_TICK or tag==GC_READ_BEFORE: bit=14
-recorder.lsrk	78	1	index>spill.len	true	refused	11	if index>spill.len: return 0
-recorder.lsrk	94	1	slot/64>as_u64(spill.len)	false	refused	10	if slot/64>as_u64(spill.len): return false
-recorder.lsrk	100	1	>	>=	SURVIVED	14	if slot/64>used: return slot/64
-recorder.lsrk	100	1	slot/64>used	false	refused	14	if slot/64>used: return slot/64
-recorder.lsrk	110	1	<	<=	refused	9	if slot<64: return GcReadState(first: first|bit, words:, count: 0)
+recorder.lsrk	27	1	tag<=GC_READ_RESOURCE	false	refused	12	if tag<=GC_READ_RESOURCE: return tag
+recorder.lsrk	29	1	tag>GC_READ_RESET	false	refused	10	if tag>GC_READ_RESET: return GC_READ_FULL
+recorder.lsrk	29	1	tag>GC_READ_RESET	true	refused	6	if tag>GC_READ_RESET: return GC_READ_FULL
+recorder.lsrk	44	1	tag<other	true	refused	9	if tag<other: return -1
+recorder.lsrk	44	1	tag<other	false	refused	10	if tag<other: return -1
+recorder.lsrk	45	1	tag>other	true	refused	10	if tag>other: return 1
+recorder.lsrk	47	1	>	>=	refused	6	if a>x: return 1
+recorder.lsrk	47	1	a>x	false	refused	7	if a>x: return 1
+recorder.lsrk	48	1	b<y	true	refused	6	if b<y: return -1
+recorder.lsrk	54	1	faults==0	true	refused	8	if faults==0: return false
+recorder.lsrk	54	1	faults==0	false	SURVIVED	8	if faults==0: return false
+recorder.lsrk	56	1	tag==GC_READ_COLUMN	true	refused	6	if tag==GC_READ_COLUMN: bit=11
+recorder.lsrk	59	1	==	!=	refused	5	if tag==GC_READ_TICK or tag==GC_READ_BEFORE: bit=14
+recorder.lsrk	59	1	==	!=	refused	7	if tag==GC_READ_TICK or tag==GC_READ_BEFORE: bit=14
+recorder.lsrk	78	1	index>spill.len	true	refused	7	if index>spill.len: return 0
+recorder.lsrk	94	1	slot/64>as_u64(spill.len)	false	refused	7	if slot/64>as_u64(spill.len): return false
+recorder.lsrk	100	1	>	>=	SURVIVED	5	if slot/64>used: return slot/64
+recorder.lsrk	100	1	slot/64>used	false	refused	7	if slot/64>used: return slot/64
+recorder.lsrk	110	1	<	<=	refused	7	if slot<64: return GcReadState(first: first|bit, words:, count: 0)
 recorder.lsrk	111	1	<	<=	refused	1	for i in used..<words:
-recorder.lsrk	122	1	limit==0	true	refused	10	if limit==0: limit=1
-recorder.lsrk	123	1	limit>last/4	false	refused	7	if limit>last/4: return 18446744073709551615
-recorder.lsrk	135	1	count>capacity or tag>=GC_READ_NONE	false	refused	10	if count>capacity or tag>=GC_READ_NONE: return GC_READ_FULL
-recorder.lsrk	139	1	earliest and tag==GC_READ_BEFORE	false	refused	10	if earliest and tag==GC_READ_BEFORE:
+recorder.lsrk	122	1	limit==0	true	refused	7	if limit==0: limit=1
+recorder.lsrk	123	1	limit>last/4	false	refused	9	if limit>last/4: return 18446744073709551615
+recorder.lsrk	135	1	count>capacity or tag>=GC_READ_NONE	false	refused	6	if count>capacity or tag>=GC_READ_NONE: return GC_READ_FULL
+recorder.lsrk	139	1	earliest and tag==GC_READ_BEFORE	false	refused	9	if earliest and tag==GC_READ_BEFORE:
 recorder.lsrk	140	1	a<entries[at+1]	true	refused	8	if a<entries[at+1]: entries[at+1]=a
-recorder.lsrk	140	1	<	<=	SURVIVED	9	if a<entries[at+1]: entries[at+1]=a
-recorder.lsrk	140	1	a<entries[at+1]	false	refused	9	if a<entries[at+1]: entries[at+1]=a
-recorder.lsrk	142	1	==	!=	refused	12	if entries[at+1]==a and entries[at+2]==b: return count
-recorder.lsrk	142	1	entries[at+1]==a and entries[at+2]==b	false	refused	7	if entries[at+1]==a and entries[at+2]==b: return count
-recorder.lsrk	143	1	count==capacity	true	refused	6	if count==capacity: return GC_READ_FULL
-recorder.lsrk	143	1	==	!=	refused	8	if count==capacity: return GC_READ_FULL
+recorder.lsrk	140	1	<	<=	SURVIVED	8	if a<entries[at+1]: entries[at+1]=a
+recorder.lsrk	140	1	a<entries[at+1]	false	refused	6	if a<entries[at+1]: entries[at+1]=a
+recorder.lsrk	142	1	==	!=	refused	8	if entries[at+1]==a and entries[at+2]==b: return count
+recorder.lsrk	142	1	entries[at+1]==a and entries[at+2]==b	false	refused	11	if entries[at+1]==a and entries[at+2]==b: return count
+recorder.lsrk	143	1	count==capacity	true	refused	10	if count==capacity: return GC_READ_FULL
+recorder.lsrk	143	1	==	!=	refused	9	if count==capacity: return GC_READ_FULL
 recorder.lsrk	157	1	dst.len<name.len	true	refused	7	if dst.len<name.len: return 0
 recorder.lsrk	158	1	<	<=	refused	1	for i in 0..<name.len: dst[i]=name[i]
 recorder.lsrk	163	1	tag==GC_READ_ROW	false	refused	8	if tag==GC_READ_ROW: return gc_read_text(edit dst:, name: b"Row")
-recorder.lsrk	164	1	tag==GC_READ_COLUMN	true	refused	11	if tag==GC_READ_COLUMN: return gc_read_text(edit dst:, name: b"Column")
-recorder.lsrk	165	1	tag==GC_READ_RESOURCE	true	refused	11	if tag==GC_READ_RESOURCE: return gc_read_text(edit dst:, name: b"Resource")
-recorder.lsrk	170	1	tag==GC_READ_TICK	false	refused	13	if tag==GC_READ_TICK: return gc_read_text(edit dst:, name: b"Tick")
-recorder.lsrk	170	1	==	!=	refused	11	if tag==GC_READ_TICK: return gc_read_text(edit dst:, name: b"Tick")
+recorder.lsrk	164	1	tag==GC_READ_COLUMN	true	refused	8	if tag==GC_READ_COLUMN: return gc_read_text(edit dst:, name: b"Column")
+recorder.lsrk	165	1	tag==GC_READ_RESOURCE	true	refused	9	if tag==GC_READ_RESOURCE: return gc_read_text(edit dst:, name: b"Resource")
+recorder.lsrk	170	1	tag==GC_READ_TICK	false	refused	8	if tag==GC_READ_TICK: return gc_read_text(edit dst:, name: b"Tick")
+recorder.lsrk	170	1	==	!=	refused	5	if tag==GC_READ_TICK: return gc_read_text(edit dst:, name: b"Tick")
 recorder.lsrk	171	1	tag==GC_READ_REVISION	false	refused	9	if tag==GC_READ_REVISION: return gc_read_text(edit dst:, name: b"Revision")
-recorder.lsrk	172	1	tag==GC_READ_RESET	false	refused	7	if tag==GC_READ_RESET: return gc_read_text(edit dst:, name: b"Reset")
+recorder.lsrk	172	1	tag==GC_READ_RESET	false	refused	9	if tag==GC_READ_RESET: return gc_read_text(edit dst:, name: b"Reset")
 access.lsrk	11	1	op>17	true	refused	9	if op>17: return GC_READ_FULL
 access.lsrk	12	1	not recording	true	refused	10	if not recording: return GC_READ_PLAIN
 access.lsrk	12	1	not recording	false	refused	7	if not recording: return GC_READ_PLAIN
@@ -80,46 +80,46 @@ access.lsrk	34	1	or	and	refused	9	if op==3 or op==4 or op==7 or (op>=11 and op<=
 access.lsrk	41	1	present	false	refused	8	if present: return 0
 access.lsrk	41	1	present	true	refused	7	if present: return 0
 access.lsrk	42	1	alive	true	refused	9	if alive: return 1
-read.lsrk	102	1	step==3	true	refused	11	if step==3: return gc_read_len()
-read.lsrk	109	1	op==17	false	refused	7	if op==17: return gc_read_dep(tag: GC_READ_ROW, a: x, b: y)
-read.lsrk	114	1	==	!=	refused	8	if op==2: return gc_read_has(slot:, index:)
-read.lsrk	115	1	==	!=	refused	11	if op==3: return gc_read_pages(slot)
-read.lsrk	115	1	op==3	false	refused	5	if op==3: return gc_read_pages(slot)
-read.lsrk	117	1	==	!=	refused	8	if op==5: return gc_read_tick()
-read.lsrk	118	1	op==6 and gc_read_before(now: x, threshold: y)	true	refused	10	if op==6 and gc_read_before(now: x, threshold: y):
-read.lsrk	121	1	==	!=	refused	7	if op==8: return gc_read_len()
-read.lsrk	123	1	==	!=	refused	8	if op==10: return gc_read_revision()
-read.lsrk	124	1	==	!=	refused	10	if op==11: return gc_read_changed(slot)
-read.lsrk	125	1	==	!=	refused	12	if op==12: return gc_read_marked(slot)
+read.lsrk	102	1	step==3	true	refused	10	if step==3: return gc_read_len()
+read.lsrk	109	1	op==17	false	refused	9	if op==17: return gc_read_dep(tag: GC_READ_ROW, a: x, b: y)
+read.lsrk	114	1	==	!=	refused	7	if op==2: return gc_read_has(slot:, index:)
+read.lsrk	115	1	==	!=	refused	12	if op==3: return gc_read_pages(slot)
+read.lsrk	115	1	op==3	false	refused	8	if op==3: return gc_read_pages(slot)
+read.lsrk	117	1	==	!=	refused	9	if op==5: return gc_read_tick()
+read.lsrk	118	1	op==6 and gc_read_before(now: x, threshold: y)	true	refused	9	if op==6 and gc_read_before(now: x, threshold: y):
+read.lsrk	121	1	==	!=	refused	8	if op==8: return gc_read_len()
+read.lsrk	123	1	==	!=	refused	7	if op==10: return gc_read_revision()
+read.lsrk	124	1	==	!=	refused	9	if op==11: return gc_read_changed(slot)
+read.lsrk	125	1	==	!=	refused	8	if op==12: return gc_read_marked(slot)
 read.lsrk	126	1	op==13	false	refused	8	if op==13: return gc_read_changed_pages(slot)
 read.lsrk	129	1	==	!=	refused	9	if op==16: return gc_read_dep(tag: slot, a: y, b: z)
-read.lsrk	137	1	not	(removed)	refused	7	if context.recording and dep.tag<GC_READ_NONE and not gc_read_misses(tag: dep.tag, faults: context.faults):
+read.lsrk	137	1	not	(removed)	refused	5	if context.recording and dep.tag<GC_READ_NONE and not gc_read_misses(tag: dep.tag, faults: context.faults):
 read.lsrk	139	1	context.active	false	refused	5	if context.active:
-read.lsrk	142	1	row and context.owned and owner.index==as_u32(dep.b) and owner.generation==generation	true	refused	7	if row and context.owned and owner.index==as_u32(dep.b) and owner.generation==generation:
-read.lsrk	142	1	and	or	refused	8	if row and context.owned and owner.index==as_u32(dep.b) and owner.generation==generation:
+read.lsrk	142	1	row and context.owned and owner.index==as_u32(dep.b) and owner.generation==generation	true	refused	5	if row and context.owned and owner.index==as_u32(dep.b) and owner.generation==generation:
+read.lsrk	142	1	and	or	refused	10	if row and context.owned and owner.index==as_u32(dep.b) and owner.generation==generation:
 read.lsrk	158	1	==	!=	refused	8	if effect.target==0: return true
-read.lsrk	159	1	false	true	refused	8	if effect.target>3: return false
-read.lsrk	160	1	effect.target==1	true	refused	10	if effect.target==1:
-read.lsrk	160	1	==	!=	refused	7	if effect.target==1:
-read.lsrk	179	1	op==8	false	refused	8	if op==8: return gc_world_len(store)
-read.lsrk	179	1	==	!=	refused	7	if op==8: return gc_world_len(store)
-read.lsrk	180	1	==	!=	refused	6	if op==9 and gc_world_is_empty(store): return 1
-read.lsrk	181	1	==	!=	refused	9	if op==7 and gc_world_alive(store:, entity:): return 1
-read.lsrk	181	1	op==7 and gc_world_alive(store:, entity:)	false	refused	9	if op==7 and gc_world_alive(store:, entity:): return 1
+read.lsrk	159	1	false	true	refused	6	if effect.target>3: return false
+read.lsrk	160	1	effect.target==1	true	refused	7	if effect.target==1:
+read.lsrk	160	1	==	!=	refused	5	if effect.target==1:
+read.lsrk	179	1	op==8	false	refused	5	if op==8: return gc_world_len(store)
+read.lsrk	179	1	==	!=	refused	9	if op==8: return gc_world_len(store)
+read.lsrk	180	1	==	!=	refused	7	if op==9 and gc_world_is_empty(store): return 1
+read.lsrk	181	1	==	!=	refused	6	if op==7 and gc_world_alive(store:, entity:): return 1
+read.lsrk	181	1	op==7 and gc_world_alive(store:, entity:)	false	refused	12	if op==7 and gc_world_alive(store:, entity:): return 1
 read.lsrk	181	1	op==7 and gc_world_alive(store:, entity:)	true	refused	8	if op==7 and gc_world_alive(store:, entity:): return 1
-read.lsrk	197	1	op>5 or bit>=7	false	refused	9	if op>5 or bit>=7: return empty
-read.lsrk	197	1	or	and	refused	8	if op>5 or bit>=7: return empty
-read.lsrk	197	1	>	>=	refused	8	if op>5 or bit>=7: return empty
-read.lsrk	201	1	==	!=	refused	10	if bit==1: dep=gc_read_pages(links)
-read.lsrk	203	1	bit==3	true	refused	6	if bit==3: dep=gc_read_alive(entity.index)
-read.lsrk	203	1	bit==3	false	refused	7	if bit==3: dep=gc_read_alive(entity.index)
-read.lsrk	206	1	==	!=	refused	10	if bit==6: dep=gc_read_len()
-read.lsrk	207	1	==	!=	refused	5	return gc_read_route(context:, dep:, row: bit==0, generation: entity.generation)
-read.lsrk	213	1	tag==GC_READ_ROW or tag==GC_READ_LOOK	true	refused	8	if tag==GC_READ_ROW or tag==GC_READ_LOOK: return 2
+read.lsrk	197	1	op>5 or bit>=7	false	refused	5	if op>5 or bit>=7: return empty
+read.lsrk	197	1	or	and	refused	13	if op>5 or bit>=7: return empty
+read.lsrk	197	1	>	>=	refused	6	if op>5 or bit>=7: return empty
+read.lsrk	201	1	==	!=	refused	13	if bit==1: dep=gc_read_pages(links)
+read.lsrk	203	1	bit==3	true	refused	7	if bit==3: dep=gc_read_alive(entity.index)
+read.lsrk	203	1	bit==3	false	refused	6	if bit==3: dep=gc_read_alive(entity.index)
+read.lsrk	206	1	==	!=	refused	5	if bit==6: dep=gc_read_len()
+read.lsrk	207	1	==	!=	refused	7	return gc_read_route(context:, dep:, row: bit==0, generation: entity.generation)
+read.lsrk	213	1	tag==GC_READ_ROW or tag==GC_READ_LOOK	true	refused	13	if tag==GC_READ_ROW or tag==GC_READ_LOOK: return 2
 read.lsrk	213	1	tag==GC_READ_ROW or tag==GC_READ_LOOK	false	refused	10	if tag==GC_READ_ROW or tag==GC_READ_LOOK: return 2
-read.lsrk	213	1	==	!=	refused	9	if tag==GC_READ_ROW or tag==GC_READ_LOOK: return 2
+read.lsrk	213	1	==	!=	refused	7	if tag==GC_READ_ROW or tag==GC_READ_LOOK: return 2
 read.lsrk	215	1	tag==GC_READ_LIFE or tag==GC_READ_EPOCH	false	refused	9	if tag==GC_READ_LIFE or tag==GC_READ_EPOCH: return 1
-read.lsrk	215	1	or	and	refused	9	if tag==GC_READ_LIFE or tag==GC_READ_EPOCH: return 1
+read.lsrk	215	1	or	and	refused	7	if tag==GC_READ_LIFE or tag==GC_READ_EPOCH: return 1
 session.lsrk	11	1	false	true	refused	5	let context=GcRead(recording:, active: false, owned: false, owner: GcEntity(index: 0, generation: 0), faults:)
 session.lsrk	11	1	false	true	refused	9	let context=GcRead(recording:, active: false, owned: false, owner: GcEntity(index: 0, generation: 0), faults:)
 session.lsrk	12	1	false	true	refused	6	return GcReadRecorder(context:, reads: gc_read_clear(), outside: gc_read_clear(), wake:, aborted: false)

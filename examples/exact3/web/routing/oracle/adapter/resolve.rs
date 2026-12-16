@@ -1,15 +1,15 @@
 fn resolve_rows(initial:bool,name:&str,text:&[u8],strs:&[u32],rows:&[u32],policies:&[u32])->Option<(usize,Vec<u16>)>{
-    let mut size=256+rows.len()*24;
+    let mut size=k::loan_size(256+rows.len()*24,1);
     loop {
         let mut packet=vec![0;size];
-        let mut heap=vec![0;size*12];
+        let mut heap=vec![0;k::loan_size(size,12)];
         let mut all=vec![0;size];
         let mut own=vec![0;size];
         let mut result=vec![0;size];
         let n=k::web_routing_resolve(initial as u8,name.as_bytes(),text,strs,rows,policies,
             &mut packet,&mut heap,&mut all,&mut own,&mut result).unwrap();
         match n {
-            -1=>size=size.checked_mul(2).unwrap(),
+            -1=>size=k::next_size(size).expect("route projection exceeds ABI capacity"),
             0=>return None,
             1.. =>return Some((result[0] as usize,result[1..n as usize].iter().map(|&x|x.try_into().unwrap()).collect())),
             _=>panic!("invalid route projection {n}"),

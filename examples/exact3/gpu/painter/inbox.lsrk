@@ -5,20 +5,21 @@ pub fn gp_forget(edit q: gp_Inbox) -> bool:
 	q=gp_Inbox(head: 0,count: 0,size: 0)
 	return true
 
-// The host lends the new row. Return the destination slot only once
+// K selects and publishes the row. Return the destination slot only once
 // the payload is complete. A short loan leaves the live queue untouched.
 @export_abi
-pub fn gp_enqueue(edit q: gp_Inbox,edit row: gp_Message,input: gp_Message,edit bytes: Slice[u8],data: Slice[u8]) -> u32:
+pub fn gp_enqueue(edit q: gp_Inbox,edit rows: Slice[gp_Message],input: gp_Message,edit bytes: Slice[u8],data: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if q.count==4294967295 or q.head>q.count: return 4294967295
+	if q.count>=rows.len or q.head>q.count: return 4294967295
 	let at=q.size
 	if at>bytes.len or data.len>bytes.len-at: return 4294967295
 	let index=q.count
-	row=input
+	var row=input
 	row.start=at
 	row.size=data.len
 	for i in 0..<data.len:
 		bytes[at+i]=data[i]
+	rows[index]=row
 	q.size=at+data.len
 	q.count=index+1
 	return index

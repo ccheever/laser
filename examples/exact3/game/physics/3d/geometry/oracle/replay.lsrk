@@ -24,6 +24,13 @@ fn p3_gt_placed(d: Slice[u8], i: u32, f: P3ConvexFrame) -> bool:
 
 fn p3_gt_input(d: Slice[u8]) -> u32:
 	let c=P3GeoInput(tag: p3_gt_word(d:, i: 1), radius: p3_gt_f(d:, i: 2), half: p3_gt_vec(d:, i: 3), offset: p3_gt_vec(d:, i: 6), reference: p3_gt_word(d:, i: 9)!=0, table: p3_gt_word(d:, i: 10)!=0, kind: p3_gt_word(d:, i: 11), ordinal: p3_gt_word(d:, i: 12), hulls: p3_gt_word(d:, i: 13), meshes: p3_gt_word(d:, i: 14), motion: p3_gt_word(d:, i: 15))
+	let request=p3_geo_read(present: true, reference: c.reference, kind: c.kind)
+	if p3_geo_read(present: false, reference: c.reference, kind: c.kind)!=0: return 301
+	if (request==1)==c.reference: return 302
+	if (request==3)!=(c.reference and c.kind==2): return 303
+	if c.reference and c.kind!=2 and request!=2: return 304
+	if p3_cast_shape(reference: c.reference, kind: c.kind)==(request==3): return 305
+	if p3_query_planar(): return 306
 	let r=p3_from_shape(c)
 	if r.status!=p3_gt_word(d:, i: 16): return 1
 	if r.status!=0:
@@ -44,6 +51,10 @@ fn p3_gt_mass(d: Slice[u8], i: u32, m: P3GeoMoment) -> u32:
 
 fn p3_gt_query(d: Slice[u8], s: Slice[u32], i: u32, frame: P3ConvexFrame, pose: GMPose) -> u32:
 	facets fuel
+	let area=P3Box(lo: gm_v3_zero(), hi: gm_v3_zero())
+	let visit=p3_query_parts(frame:, s:, pose:, area:, start: 0)
+	if visit.mode!=1 or visit.next!=1: return 307
+	if p3_query_parts(frame:, s:, pose:, area:, start: visit.next).mode!=0: return 308
 	let core=p3_query_core(frame:, s:)
 	if core.vertices!=p3_gt_word(d:, i:) or f64_to_bits(core.radius)!=d.read_u64_le(4*i+4): return 40
 	let n=3*core.vertices
@@ -60,6 +71,14 @@ fn p3_gt_query(d: Slice[u8], s: Slice[u32], i: u32, frame: P3ConvexFrame, pose: 
 		if p3_query_fill(frame:, s:, pose:, edit xyz: xyz.as_mut_slice(), edit ids: ids.as_mut_slice().take_mut(count-1)): return 44
 	if xyz[0]!=42.0 or ids[0]!=55: return 45
 	if not p3_query_fill(frame:, s:, pose:, edit xyz: xyz.as_mut_slice().take_mut(n), edit ids: ids.as_mut_slice().take_mut(count)): return 46
+	if not p3_query_finite(xyz.as_slice().take(n)): return 309
+	var invalid: FixedArray[f64, 3]=fixed_new()
+	invalid[2]=f64_from_bits(0x7ff0000000000000)
+	if p3_query_finite(invalid.as_slice()): return 310
+	invalid[2]=f64_from_bits(0xfff8000000000000)
+	if p3_query_finite(invalid.as_slice()): return 311
+	invalid[2]=f64_from_bits(0x7fefffffffffffff)
+	if not p3_query_finite(invalid.as_slice()): return 312
 	for j in 0..<n:
 		if f64_to_bits(xyz[j])!=d.read_u64_le(4*(i+3)+8*j): return 50+j
 	for j in 0..<count:
@@ -99,6 +118,17 @@ fn p3_gt_measure(d: Slice[u8], s: Slice[u32], i: u32, frame: P3ConvexFrame) -> u
 	let local=GMPose(t: p3_gt_vec(d:, i: 18), q:, s: p3_gt_vec(d:, i: 25))
 	if p3_gt_word(d:, i: 0)==4: return p3_gt_support(d:, s:, i:, frame:, pose: local)
 	if p3_gt_word(d:, i: 0)==2: return p3_gt_query(d:, s:, i:, frame:, pose: local)
+	if frame.tag==0:
+		let empty=p3_geo_empty()
+		if empty.tag!=0 or not gm_v3_eq(a: empty.centre, b: gm_v3_zero()): return 313
+		if not gm_v3_eq(a: empty.x, b: gm_v3_x()) or not gm_v3_eq(a: empty.y, b: gm_v3_y()) or not gm_v3_eq(a: empty.z, b: gm_v3_z()): return 316
+		let area=P3Box(lo: gm_v3_zero(), hi: gm_v3_zero())
+		if p3_query_parts(frame:, s:, pose: local, area:, start: 0).mode!=0: return 314
+	else:
+		var profile=frame.tag
+		if frame.tag==2: profile=0
+		if frame.tag==1 and frame.half.y!=0.0: profile=2
+		if p3_geo_profile(frame)!=profile: return 315
 	let centre=p3_gt_vec(d:, i: 28)
 	let margin=p3_gt_f(d:, i: 35)
 	if not p3_gt_placed(d:, i:, f: p3_geo_attach(frame:, local:)): return 11
@@ -481,7 +511,12 @@ fn p3_gt_shadow(d: Slice[u8]) -> u32:
 	let count=sa[3]
 	for step in 0..<count:
 		let node=p3_query_node(frame: basis, s: sa.as_slice(), area:, start:)
-		if node==count: break
+		let visit=p3_query_parts(frame: a, s: sa.as_slice(), pose:, area:, start:)
+		if node==count:
+			if visit.mode!=0: return 317
+			break
+		if visit.mode!=2 or visit.next!=node+1: return 318
+		if not p3_gt_point(d:, i: cursor, v: visit.a) or not p3_gt_point(d:, i: cursor+6, v: visit.b) or not p3_gt_point(d:, i: cursor+12, v: visit.c): return 319
 		if node<start or node>count: return 254
 		for j in 0..<3:
 			let v=p3_query_corner(frame: basis, s: sa.as_slice(), node:, j:)

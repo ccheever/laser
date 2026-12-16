@@ -1,33 +1,26 @@
 {
-  "all": {
-    "join_sha256": "d2822e0661bb086f5a775a663a4601645161f14bba7672fdcf6cc002011410bd",
-    "header": "from \"images.lsrk\" import web_assets_url_for",
-    "staged": "images/vendor/contract/lower/assets/images.lsrk",
-    "staged_sha256": "e59bed971bae9f5618c93b77458f42accae63d63ccf54162b6f42175a8a021fc",
-    "requested_by": "nodes/bytes.lsrk",
+  "ready": {
+    "join_sha256": "2ba761ef31f78da680b7d18c1ce2a905540fdaf13f1ed51dd12be3e29838240e",
     "defined_in": "images/paths.lsrk",
-    "symbol_in_staged": false,
-    "symbol_in_join": true
+    "local": true
+  },
+  "all": {
+    "join_sha256": "2ba761ef31f78da680b7d18c1ce2a905540fdaf13f1ed51dd12be3e29838240e",
+    "defined_in": "images/paths.lsrk",
+    "local": true
   },
   "without_events": {
-    "join_sha256": "ba071f3cab6835b5210e0433b7b08f38ed748b7d1a9f217af8847f1a6f026abb",
-    "header": "from \"images.lsrk\" import web_assets_url_for",
-    "staged": "images/vendor/contract/lower/assets/images.lsrk",
-    "staged_sha256": "e59bed971bae9f5618c93b77458f42accae63d63ccf54162b6f42175a8a021fc",
-    "requested_by": "nodes/bytes.lsrk",
+    "join_sha256": "612e3ddc6b4beadb166e05957623d993d9d58d2149e38dc7797c4e3e2528f1bc",
     "defined_in": "images/paths.lsrk",
-    "symbol_in_staged": false,
-    "symbol_in_join": true
+    "local": true
   },
   "isolated": {
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "exit": 1,
-    "first_errors": [
-      "images.lsrk: K line 6: [LSR0102] unknown K function `cl_text`",
-      "images.lsrk: K line 7: [LSR0102] unknown K function `cl_same`",
-      "images.lsrk: K line 8: [LSR0102] unknown K function `cl_same`",
-      "images.lsrk: K line 9: [LSR0102] unknown K function `cl_same`",
-      "images.lsrk: K line 17: [LSR0102] unknown K function `cl_text`"
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exit": 0,
+    "resolved": [
+      "ready",
+      "all",
+      "without_events"
     ]
   }
 }

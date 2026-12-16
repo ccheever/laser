@@ -85,7 +85,7 @@ pub fn pw_served(edit s: Slice[u64], event, why: u32, seq: u64) -> u32:
 		if why!=0: return 0
 		if seq==18446744073709551615: return 24
 		s[20]=seq+1
-		s[10]+=1
+		s[10]=s[10]+%1
 		return 18
 	if why==1:
 		s[13]=PW_SLICES
@@ -112,13 +112,14 @@ pub fn pw_finish(edit s: Slice[u64], success: bool, failure: u32) -> u32:
 	return 0
 
 @export_abi
-pub fn pw_ranked_slot(order_count, field: u32, primary, fields: Slice[u32]) -> u32:
-	if order_count!=1: return 4294967295
-	for i in 0..<primary.len:
-		if primary[i]==field: return 4294967295
-	for i in 0..<fields.len:
-		if fields[i]==field: return i
-	return 4294967295
+pub fn pw_ranked_slot(order_count: u64, field: u32, ids: Slice[u32], primary: bool, offset: u64) -> u64:
+	// MAX ends the search without a rank. MAX-1 requests another window.
+	if order_count!=1: return 18446744073709551615
+	for i in 0..<ids.len:
+		if ids[i]==field:
+			if primary: return 18446744073709551615
+			return offset+as_u64(i)
+	return 18446744073709551614
 
 @export_abi
 pub fn pw_rank(edit rank: Slice[u64], unsigned_value: bool, position: u64) -> bool:

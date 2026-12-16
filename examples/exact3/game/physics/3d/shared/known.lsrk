@@ -1,0 +1,52 @@
+from "links.lsrk" import P3JointLink
+
+// Known is keyed by entity index, unlike the full-key live directory.
+// A new generation replaces the previous entry for the same index.
+fn p3_known_lower(rows: Arena[P3JointLink], index: u32) -> u32:
+	facets fuel
+	var left: u32=0
+	var right=rows.len
+	while left<right:
+		let at=left+(right-left)/2
+		if as_u32(rows.at(at).entity>>32)<index: left=at+1
+		else: right=at
+	return left
+
+pub fn p3_known_find(rows: Arena[P3JointLink], index: u32) -> u32:
+	facets fuel
+	let at=p3_known_lower(rows:, index:)
+	if at<rows.len and as_u32(rows.at(at).entity>>32)==index: return at
+	return rows.len
+
+pub fn p3_known_store(edit rows: Arena[P3JointLink], link: P3JointLink) -> bool:
+	facets fuel
+	requires link.slot<0xffffffff
+	let index=as_u32(link.entity>>32)
+	let at=p3_known_lower(rows:, index:)
+	let n=rows.len
+	if at<n and as_u32(rows.at(at).entity>>32)==index:
+		rows[at]=link
+		return true
+	if not rows.push(link): return false
+	for j in 0..<(n-at):
+		let i=n-j
+		let prior=rows.at(i-1)
+		rows[i]=prior
+	rows[at]=link
+	return true
+
+pub fn p3_known_drop(edit rows: Arena[P3JointLink], index: u32) -> bool:
+	facets fuel
+	let at=p3_known_find(rows:, index:)
+	if at==rows.len: return false
+	for i in (at+1)..<rows.len:
+		let moved=rows.at(i)
+		rows[i-1]=moved
+	rows.pop()
+	return true
+
+pub fn p3_known_same(rows: Arena[P3JointLink], index: u32, current, present: bool, entity: u64, equal_value: bool) -> bool:
+	facets fuel
+	if not current or not present or not equal_value: return false
+	let at=p3_known_find(rows:, index:)
+	return at<rows.len and rows.at(at).entity==entity

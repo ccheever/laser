@@ -63,7 +63,11 @@ def install(s):
         }
 """.replace("STATES",states))
     s=s.replace("self.probe_builtin(solver, slot)","self.probe_builtin(solver,Work::pool_slot(solver).unwrap())")
-    s=s.replace("self.builtin[slot] = if ok { 2 } else { 1 };","jobs_k::ffi::la_jobs_probe(solver as u32,ok,false,self.builtin).unwrap();")
+    probe="jobs_k::ffi::la_jobs_probe(solver as u32,ok,false,self.builtin).unwrap()"
+    for tail in ("\n            return ok;","\n        ok"):
+        before="self.builtin[slot] = if ok { 2 } else { 1 };"+tail
+        assert s.count(before)==1
+        s=s.replace(before,"return "+probe+";" if "return" in tail else probe)
     s=s.replace("self.pool[slot].len() < MAX_POOLED_FRAMES", "jobs_k::ffi::la_jobs_can_pool(solver as u32,u32::try_from(self.pool[slot].len()).unwrap()).unwrap()")
     s=span(s,"        if ctx.provisional.is_some()", "        let saved_prev", """
         let mut a=0;
@@ -121,7 +125,7 @@ def install(s):
     s=s.replace(guard,"None if jobs_k::ffi::la_jobs_complete(false,false,transient,can_memo_decline(&q.kind)).unwrap()")
     s=s.replace("if budget.remaining > 1 {\n                    w.cold_declined.insert(top.node);",
                 "if jobs_k::ffi::la_jobs_root_ready(true,budget.remaining).unwrap() {\n                    w.cold_declined.insert(top.node);")
-    return s
+    return sink(s)
 
 def views(src):
     from pathlib import Path
@@ -154,3 +158,29 @@ def inline(s):
         assert old in s
         s=s.replace(old,"let before=budget.remaining; "+old+f"\n        assert_eq!(inline_action(2,{kind},before,budget.remaining,&res,true,true),1);")
     return s+"\n"+Path(__file__).with_name("inline.rs").read_text()
+
+
+def sink(s):
+    from pathlib import Path
+    s=s.replace("pub(crate) records: Vec<ColdObs>", "pub(crate) records: Vec<[u64;8]>")
+    s=s.replace("pub(crate) bookmarks: Vec<(NodeKey, FragmentId, u64)>", "pub(crate) bookmarks: Vec<[u64;3]>")
+    for name,body in (("reset","self.update(1,pass_serial);"),("clear","self.update(0,0);"),
+                      ("take_counts","self.update(2,0)")):
+        s=method(s,name,start=s.index("impl ColdObsSink"),body=body)
+    s=s.replace("s.records.push(obs);","s.stage(obs);")
+    s=method(s,"record_bookmark",body="""
+        if let Some(s)=self.obs.as_deref_mut(){s.mark(node,fragment,serial);}
+    """)
+    s=s.replace("for rec in records.drain(..) {","for row in records.drain(..) {let rec=cold_observation(row);")
+    s=s.replace("for (bnode, bfrag, bserial) in bookmarks.drain(..) {",
+                "for [node,frag,bserial] in bookmarks.drain(..) {let (bnode,bfrag)=(cold_node(node), FragmentId(frag as u32));")
+    s=s.replace("pub struct ColdContext<'a> {","pub struct ColdContext<'a> {\n    scope_ids: [u64;2],")
+    s=s.replace("            transient_decline: false,", "            scope_ids:[0;2],\n            transient_decline: false,")
+    s=s.replace("let saved_prev = core::mem::replace(&mut self.prev, prev);",
+                "let mut checkpoint=[0;6];self.scope(&mut checkpoint,true,false,prev);")
+    s=s.replace("let obs_mark = self.obs_mark();","")
+    s=s.replace("let saved_transient = core::mem::replace(&mut self.transient_decline, false);","")
+    s=s.replace("let transient = core::mem::replace(&mut self.transient_decline, saved_transient);","")
+    s=span(s,"        self.prev = saved_prev;", "        if jobs_k::ffi::la_jobs_complete(",
+           "        self.scope(&mut checkpoint,false,matches!(res,Some(Ok(_))),None);let transient=checkpoint[5]!=0;\n")
+    return s+"\n"+Path(__file__).with_name("sink.rs").read_text()

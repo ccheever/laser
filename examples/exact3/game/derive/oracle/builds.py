@@ -1,8 +1,8 @@
 """Compile the pinned macros under real build flags and include files."""
 from native import work,json,os,sp,Path
 from replay import lit
-def harvest():
-    cmd=json.loads((work/"rustc.json").read_text())
+def harvest(cmd=None):
+    if cmd is None: cmd=json.loads((work/"rustc.json").read_text())
     rows=work/"look.inc"
     source=work/"build_case.rs"
     env={k:v for k,v in os.environ.items() if not k.startswith("EXACT_LOOK_")}
@@ -38,3 +38,11 @@ def vectors():
             lines.append(f'\tif gdr_bake(present: {str(bool(x)).lower()}, delivery: false, package_name: b"gdr-oracle", actual: {lit(x.encode())}, digest: {lit(y.encode())}, expected: 9)!={result}: return false')
     return "\n".join(lines+["\treturn true",""])
 if __name__=="__main__": print(harvest(),end="")
+
+def stress(short=False):
+    args=["rustc","--edition=2021","-O","oracle/build_stress.rs","-L",work,"-lstatic=gdr","-o",work/"build_stress"]
+    if short: args+=["--cfg","short"]
+    sp.run(args,check=True)
+    count=int(sp.check_output([work/"build_stress"],text=True))
+    assert short or count>=1000000
+    return count

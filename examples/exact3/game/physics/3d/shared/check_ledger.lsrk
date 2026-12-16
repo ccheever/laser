@@ -72,9 +72,25 @@ pub fn test_ledger_refusal() -> bool:
 	if p3_observe(edit rows: pairs, pair: p3_observation(low: 0, high: 2, present: false)): return false
 	return pairs.len==0 and p3_prior_removed(edit prior:, rows:)==0
 
+pub fn test_ledger_shifts() -> bool:
+	facets fuel
+	var rows: Arena[P3MapSlot]=arena_new(0)
+	var prior: Arena[P3PriorContact]=arena_new(0)
+	for i in 0..<8:
+		let large=p3_prior(low: 1, high: 2, parts: as_u64(8-i))
+		if p3_map_insert(edit rows:, row: ledger_row(large))!=0 or rows.len!=i+1: return false
+		let small=p3_prior(low: 1, high: 2, parts: as_u64(i+1))
+		if not p3_prior_insert(edit prior:, key: small) or prior.len!=i+1: return false
+	for i in 0..<8:
+		let key=prior.at(i)
+		if key.parts!=as_u64(i+1) or p3_map_find(rows:, key:)!=i: return false
+		if not p3_prior_insert(edit prior:, key:) or prior.len!=8: return false
+	return p3_prior_removed(edit prior:, rows:)==0
+
 @export_abi
 pub fn p3_replay() -> u32:
 	facets fuel
+	if not test_ledger_shifts(): return 10
 	if not test_ledger_rows(): return 1
 	if not test_ledger_pairs(): return 2
 	if not test_ledger_bytes(): return 3

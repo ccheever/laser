@@ -135,30 +135,44 @@ Publish only the returned prefix on success.
 
 ## Shared modules for other crates
 
-[EXPORTS.md](EXPORTS.md) publishes three K interfaces that game/core
-asked for in its NEEDS.md, largest first. They are a retained shape
-graph with equality, evolution, ordering, evolving reads and
-conversion; typed value reads and writes, with caller refusals at a
-byte position; and owned diagnostics. [SEAMS.tsv](SEAMS.tsv) lists
-them. shared/vendor.py writes each module from its hand-written API in
-shared/api, followed by private copies of the crate declarations it
-reaches. The check regenerates the modules, byte-compares them, runs
-the three importing clients and replays 2,048 Rust vectors through the
-public API. The replay suite also joins the crate, so a private copy
-that clashed with a public `gd_` name would fail to build. Of those
-vectors, 1,171 come from new families (equality of declared shapes,
-derived typed decodes, fragments and DecodeError text). The other 877
-reuse the crate's schema, evolution, conversion, path and slot answers.
+[EXPORTS.md](EXPORTS.md) publishes five K interfaces that other crates
+asked for, largest first. For game/core they are:
+- a retained shape graph with equality, evolution, ordering, evolving
+  reads and conversion;
+- typed value reads and writes, with caller refusals at a byte
+  position;
+- owned diagnostics.
+
+For game/render-core they are:
+- the stable sort driver (SortScratch), with its permutation steps;
+- a record's ordered field descriptor and the snippet name check
+  (Data::shape).
+
+[SEAMS.tsv](SEAMS.tsv) lists them. shared/vendor.py writes each
+module from its hand-written API in shared/api, followed by private
+copies of the crate declarations it reaches. The check regenerates the
+modules and byte-compares them. It runs the five importing clients and
+replays 2,319 Rust vectors through the public API. The replay suite
+also joins the crate, so a private copy that clashed with a public
+`gd_` name would fail to build. Of those vectors, 1,414 come from new
+families: equality of declared shapes, derived typed decodes,
+fragments and DecodeError text, warmed sorts, and field layouts and
+name checks. The other 905 reuse the crate's schema, evolution,
+conversion, path, slot and sort answers.
 The shared check also verifies Lean on both targets and runs the
 clients and the replay on Wasm.
 
-kmutate (seed 1, 40 mutants per API file, 120 in all) left 48
-survivors in the shared API. New client tests refuse 44. The other
-four are equivalent, and each has a line in mutation-survivors.tsv.
-shared/mutation-sample.tsv has the counts. shared/regressions.json
-holds 50 refused pairs, one for each occurrence where kmutate's change
-was ambiguous. shared/oracle/mutate.py regenerates each module from
-its edited API and requires a failing client test, so the shared
+kmutate (seed 1, 40 mutants per API file) sampled 200 mutants of
+the five shared API files and left 61 survivors. New client tests
+refuse 53. Two sat on offset guards that were folded into one bound,
+whose mutants are refused. Six are equivalent, and each has a line in
+mutation-survivors.tsv. The edited sort and fields files were sampled
+again with 80 more mutants. That run left one equivalent survivor in
+sort, and in fields two that new tests now refuse and three equivalent
+ones. shared/mutation-sample.tsv has the counts. shared/regressions.json
+holds 65 refused pairs, including every occurrence where kmutate's
+change was ambiguous. shared/oracle/mutate.py regenerates each module
+from its edited API and requires a failing client test, so the shared
 check enforces every refusal.
 
 ## Accounting
@@ -178,12 +192,13 @@ plus 1,643 committed Rust answers. The adapter has 1,488 lines including
 1,025 Rust. The runner has 51 lines. Generated bindings, scratch
 fixtures and generated replay pages are excluded.
 
-The shared modules have 800 lines of hand-written K API and 122
-lines of published records. Their clients add 585 lines of K tests,
-the shared replay adds 431 lines of K and 87 of Python, the vector
-writer oracle/shared.rs adds 481 lines of Rust, and the generator,
-mutant replay and check add 140 more. The generated modules total 2,367 lines, of which
-the private crate copies account for all but the API.
+The shared modules have 1,021 lines of hand-written K API and 171
+lines of published records. Their clients add 868 lines of K tests.
+The shared replay adds 552 lines of K and 90 of Python. The vector
+writer oracle/shared.rs adds 669 lines of Rust, and the generator,
+mutant replay and check add 140 more. The five generated modules total
+2,760 lines. Apart from the API, those lines are private copies of
+crate code.
 
 ## Measurement
 
@@ -199,6 +214,34 @@ Both digests were 6f75c818f992c56b. Peak resident size was
 18,808,832 bytes for the combined process. K was slower in two pairs,
 and the third Rust sample is an outlier. The result is inconclusive,
 and no Rust is replaced on it.
+
+`./check.sh bench` now also runs sort-1M, the SortScratch workload.
+It orders 2^20 (key, label) items by key through a warmed scratch, in
+two sets: keys from five values (heavy ties) and keys from the full
+u64 range. Each side gets one untimed warm-up, then three pairs that
+alternate first position. The orders must be equal. Rust runs
+`shared_sort_by_key_with`: fill pairs, sort_unstable_by with an index
+tie-break, then an in-place permutation. K runs `gd_sort`, the stable
+merge under gds_sort_by_key. The Rust adapter fills its pairs and
+gathers the items in order. The work is therefore not identical
+around the sort.
+
+On 3214567e (update 7, same host) the pairs in ns, Rust listed first,
+were:
+- five: Rust-first (125456375, 82531000), K-first (146401458,
+  79520041), Rust-first (139993167, 70109125).
+- full: Rust-first (148758584, 149290792), K-first (158654541,
+  157117917), Rust-first (123958959, 161700208).
+- digest-16MiB in the same run: (4627500, 3779542), K-first (6760792,
+  5845250), (8094333, 7140083).
+
+Peak resident size was 178,569,216 bytes for the whole process,
+including the sort buffers. K's merge won every heavy-tie pair. The
+full-range pairs were mixed. The digest pairs favoured K this time,
+where the run on 335a4d45 did not. Three pairs on a loaded shared
+host are too few for an interval, and the sort work differs around
+the call. None of this is a parity claim, and no Rust is replaced on
+it.
 
 ## Running the checks
 

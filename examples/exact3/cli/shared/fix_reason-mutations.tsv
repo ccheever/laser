@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/fix_reason.lsrk	13	2	>>	<<	refused	7	dst[at+1]=as_u8(n>>8)
+shared/fix_reason.lsrk	13	2	+	-	refused	8	dst[at+1]=as_u8(n>>8)
+shared/fix_reason.lsrk	14	2	+	-	refused	5	dst[at+2]=as_u8(n>>16)
+shared/fix_reason.lsrk	14	2	>>	<<	refused	7	dst[at+2]=as_u8(n>>16)
+shared/fix_reason.lsrk	15	2	+	-	refused	5	dst[at+3]=as_u8(n>>24)
+shared/fix_reason.lsrk	15	2	>>	<<	refused	7	dst[at+3]=as_u8(n>>24)
+shared/fix_reason.lsrk	18	1	<=	<	refused	8	requires at<=dst.len
+shared/fix_reason.lsrk	20	1	>	>=	refused	6	if dst.len-at<4 or text.len>dst.len-at-4: return at
+shared/fix_reason.lsrk	20	1	or	and	refused	4	if dst.len-at<4 or text.len>dst.len-at-4: return at
+shared/fix_reason.lsrk	20	1	dst.len-at<4 or text.len>dst.len-at-4	false	refused	6	if dst.len-at<4 or text.len>dst.len-at-4: return at
+shared/fix_reason.lsrk	20	1	dst.len-at<4 or text.len>dst.len-at-4	true	refused	6	if dst.len-at<4 or text.len>dst.len-at-4: return at
+shared/fix_reason.lsrk	20	1	<	<=	refused	6	if dst.len-at<4 or text.len>dst.len-at-4: return at
+shared/fix_reason.lsrk	20	2	-	+	refused	6	if dst.len-at<4 or text.len>dst.len-at-4: return at
+shared/fix_reason.lsrk	20	2	-	+	refused	6	if dst.len-at<4 or text.len>dst.len-at-4: return at
+shared/fix_reason.lsrk	20	2	-	+	refused	7	if dst.len-at<4 or text.len>dst.len-at-4: return at
+shared/fix_reason.lsrk	22	1	<	<=	refused	0	for i in 0..<text.len: dst[at+4+i]=text[i]
+shared/fix_reason.lsrk	22	2	+	-	refused	5	for i in 0..<text.len: dst[at+4+i]=text[i]
+shared/fix_reason.lsrk	22	2	+	-	refused	6	for i in 0..<text.len: dst[at+4+i]=text[i]
+shared/fix_reason.lsrk	23	2	+	-	refused	6	return at+4+text.len
+shared/fix_reason.lsrk	23	2	+	-	refused	6	return at+4+text.len
+shared/fix_reason.lsrk	29	1	<=	<	refused	5	requires r.end<=dst.len
+shared/fix_reason.lsrk	31	1	dst.len-r.end<12	true	refused	5	if dst.len-r.end<12: return false
+shared/fix_reason.lsrk	31	1	false	true	refused	5	if dst.len-r.end<12: return false
+shared/fix_reason.lsrk	31	1	dst.len-r.end<12	false	refused	6	if dst.len-r.end<12: return false
+shared/fix_reason.lsrk	31	1	<	<=	refused	5	if dst.len-r.end<12: return false
+shared/fix_reason.lsrk	31	2	-	+	refused	7	if dst.len-r.end<12: return false
+shared/fix_reason.lsrk	32	2	-	+	refused	5	let room=dst.len-r.end-12
+shared/fix_reason.lsrk	32	2	-	+	refused	5	let room=dst.len-r.end-12
+shared/fix_reason.lsrk	33	1	id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len	false	refused	5	if id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len: return false
+shared/fix_reason.lsrk	33	1	id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len	true	refused	5	if id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len: return false
+shared/fix_reason.lsrk	33	1	or	and	refused	5	if id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len: return false
+shared/fix_reason.lsrk	33	1	false	true	refused	6	if id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len: return false
+shared/fix_reason.lsrk	33	1	>	>=	refused	6	if id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len: return false
+shared/fix_reason.lsrk	33	1	or	and	refused	5	if id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len: return false
+shared/fix_reason.lsrk	33	1	>	>=	refused	5	if id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len: return false
+shared/fix_reason.lsrk	33	1	>	>=	refused	5	if id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len: return false
+shared/fix_reason.lsrk	33	2	-	+	refused	7	if id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len: return false
+shared/fix_reason.lsrk	33	2	-	+	refused	6	if id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len: return false
+shared/fix_reason.lsrk	33	2	-	+	refused	6	if id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len: return false
+shared/fix_reason.lsrk	43	1	true	false	refused	5	return true

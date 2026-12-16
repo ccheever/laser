@@ -1,5 +1,28 @@
+fn ce_origin_fixture(opened:bool) -> CeEngine:
+	var shell=ce_shell_new(id:42,plan:1,links:1,admitted:1,queue:1,fences:0,receiver:1,epoch:1,window:1,host:1,log:1,timing:1,view:1,calls:1,modules:0,inspection:1)
+	if opened:
+		let prior=ce_shell_open(edit shell:,session:8,url:9)
+	return shell
+
+@export_abi
+pub fn test_ce_origin_terminal_loans() -> bool:
+	let absent=ce_origin_fixture(false)
+	var live=ce_origin_fixture(true)
+	if ce_origin_reader(engine:absent,available:true) or ce_origin_reader(engine:live,available:false): return false
+	if not ce_origin_reader(engine:live,available:true): return false
+	if ce_origin_command_queues(engine:absent,select:4194303)!=0 or ce_origin_command_queues(engine:absent,select:4194304)!=1: return false
+	if ce_origin_command_queues(engine:live,select:4194305)!=3 or ce_origin_command_queues(engine:live,select:8388608)!=2: return false
+	if ce_take_revision_with_terminal(engine:absent,prior:1,native:false,ready:true,previous:true,success:true,present:false,changed:true)!=6: return false
+	if ce_update_terminal_surface(prior:0,engine:absent,success:true,changed:true)!=2: return false
+	if ce_update_terminal_surface(prior:0,engine:live,success:true,changed:false)!=1: return false
+	live.view=0
+	live.window=0
+	if ce_origin_reader(engine:live,available:true) or ce_origin_command_queues(engine:live,select:4294967295)!=2: return false
+	if ce_shell_detach(edit shell:live,closed:1)!=8: return false
+	return ce_origin_command_queues(engine:live,select:4194304)==0 and not ce_open_modals(engine:live,present:true)
+
 fn ce_origin_rev(step:u32, native, ready, previous, success, present, changed:bool) -> u32:
-	return ce_take_revision_with_terminal(prior:step,native:,ready:,previous:,success:,present:,changed:)
+	return ce_take_revision_with_terminal(engine:ce_origin_fixture(true),prior:step,native:,ready:,previous:,success:,present:,changed:)
 
 fn ce_origin_grid_case(chord,acted,prev:u32, rev:u64, opacity,white:u32) -> bool:
 	let did=ce_origin_acted(writes:chord!=0,font:false,modals:false,commands:0,prior_commands:0,work:0,prior_work:0)
@@ -16,16 +39,16 @@ fn ce_origin_grid_case(chord,acted,prev:u32, rev:u64, opacity,white:u32) -> bool
 	return false
 
 fn ce_origin_list_case(rev,stamp:u64, found,scrollable:u32) -> bool:
-	let comp=ce_origin_snapshot(revision:rev,opened:true,modals:0,nodes:1)
+	let comp=ce_origin_snapshot(revision:rev,engine:ce_origin_fixture(true),modals:0,nodes:1)
 	return comp.revision==stamp and comp.nodes==found and scrollable==1 and ce_origin_strings(test_id:true,href_length:0)==0
 
 @export_abi
 pub fn test_ce_origin_publication() -> bool:
-	if ce_open_terminal()!=5 or ce_open_modals(opened:false,present:true) or ce_open_modals(opened:true,present:false): return false
-	if not ce_open_modals(opened:true,present:true): return false
-	let empty=ce_origin_snapshot(revision:42,opened:false,modals:3,nodes:4)
+	if ce_open_terminal()!=5 or ce_open_modals(engine:ce_origin_fixture(false),present:true) or ce_open_modals(engine:ce_origin_fixture(true),present:false): return false
+	if not ce_open_modals(engine:ce_origin_fixture(true),present:true): return false
+	let empty=ce_origin_snapshot(revision:42,engine:ce_origin_fixture(false),modals:3,nodes:4)
 	if empty.nodes!=0 or empty.open_modals!=0 or empty.revision!=42: return false
-	let shown=ce_origin_snapshot(revision:43,opened:true,modals:3,nodes:4)
+	let shown=ce_origin_snapshot(revision:43,engine:ce_origin_fixture(true),modals:3,nodes:4)
 	if shown.open_modals!=3 or shown.nodes!=4: return false
 	if ce_origin_rev(step:1,native:true,ready:true,previous:true,success:true,present:false,changed:true)!=6: return false
 	if ce_origin_rev(step:1,native:false,ready:true,previous:false,success:true,present:false,changed:true)!=6: return false
@@ -39,7 +62,7 @@ pub fn test_ce_origin_publication() -> bool:
 	if ce_origin_metadata_change(held:true,previous:true,negative:true,was_negative:true,site:false,opacity:1,old:0): return false
 	if not ce_origin_metadata_change(held:true,previous:true,negative:false,was_negative:false,site:true,opacity:2147483648,old:0): return false
 	if ce_origin_opacity(painted:false,paint:0,styled:true,style:12)!=12: return false
-	return ce_update_terminal_surface(prior:1,opened:true,success:true,changed:true)==4
+	return ce_update_terminal_surface(prior:1,engine:ce_origin_fixture(true),success:true,changed:true)==4
 
 @export_abi
 pub fn test_ce_origin_meta() -> bool:
@@ -80,7 +103,7 @@ pub fn test_ce_origin_order() -> bool:
 	return b[0]==6 and b[1]==12884901891 and b[2]==17179869188 and b[3]==21474836482 and b[4]==18446744069414584325
 
 fn ce_origin_dismiss(step:u32, opened, closed, dialog, cancel, success, routed:bool) -> u32:
-	return ce_dismiss_terminal_modal(prior:step,opened:,closed:,dialog:,cancel:,success:,routed:)
+	return ce_dismiss_terminal_modal(prior:step,engine:ce_origin_fixture(opened),closed:,dialog:,cancel:,success:,routed:)
 
 @export_abi
 pub fn test_ce_origin_keys() -> bool:
@@ -94,8 +117,8 @@ pub fn test_ce_origin_keys() -> bool:
 	if not ce_origin_acted(writes:false,font:false,modals:false,commands:1,prior_commands:0,work:0,prior_work:1): return false
 	if not ce_origin_acted(writes:false,font:false,modals:false,commands:0,prior_commands:1,work:1,prior_work:0): return false
 	if ce_origin_acted(writes:false,font:false,modals:false,commands:0,prior_commands:1,work:0,prior_work:1): return false
-	if ce_close_terminal_modal_silently(opened:false,closed:true) or ce_close_terminal_modal_silently(opened:true,closed:false): return false
-	if not ce_close_terminal_modal_silently(opened:true,closed:true): return false
+	if ce_close_terminal_modal_silently(engine:ce_origin_fixture(false),closed:true) or ce_close_terminal_modal_silently(engine:ce_origin_fixture(true),closed:false): return false
+	if not ce_close_terminal_modal_silently(engine:ce_origin_fixture(true),closed:true): return false
 	for i in 0..<5:
 		if ce_origin_dismiss(step:i,opened:true,closed:true,dialog:true,cancel:true,success:true,routed:true)!=i+1: return false
 	if ce_origin_dismiss(step:0,opened:false,closed:false,dialog:true,cancel:true,success:true,routed:true)!=6: return false

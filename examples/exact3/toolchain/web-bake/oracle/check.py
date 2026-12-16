@@ -46,8 +46,16 @@ def build(unit,body):
 def replay(unit,source,faults,pilot=()):
     path=unit+'_test.lsrk'
     Path(path).write_text(source)
+    # Native runs on a loaded machine can pass the default five minutes.
+    pilot=(*pilot,'--native-timeout-ms','3600000')
     data=json.loads(run(2,laser,'test',path,'--json',*pilot))
     assert data['ok'] and data['passed'] and len(data['arms'])==3
+    # An entry error leaves failed at 0: require the one file, complete,
+    # with every test passed.
+    assert data['entry_errors']==0 and [e['path'] for e in data['entries']]==[path]
+    entry=data['entries'][0]
+    assert entry['status']=='complete' and all(t['status']=='passed' for t in entry['tests'])
+    assert len(entry['tests'])==data['passed']==len(re.findall(r'^(?:pub )?fn test_\w*\(\)',source,re.M))
     evidence['tests'][unit]=data['passed']
     for old,new in faults:
         assert old in source,old
@@ -108,6 +116,11 @@ run(1,'python3',root/'../../base/refresh.py',root/'vendor/base/006')
 def vm_section():
     # Vectors that run out of 10M fuel need more Pilot steps than the default.
     vm=join(sections['interp']+['oracle/evaluate','oracle/limits'])+vectors('modules','vm')
+    # NaN selection vectors expose NaN bits, a property of the host's
+    # floating point (WORKAROUNDS R4). K computes them as wasmi does on
+    # x86-64; elsewhere this step is skipped by name.
+    if platform.machine() in ('x86_64','AMD64'): vm+=vectors('nan','nan')
+    else: evidence.setdefault('not_run',[]).append('vm NaN selection vectors: NaN bits are a host property (R4)')
     replay('vm',vm,VM_FAULTS,('--pilot-fuel','4000000000'))
 VM_FAULTS=[('if index[WB_H_EXPORTS+WB_X_MEMORY]!=(3<<28)','if false'),('required_fuel=")','required_fuel: ")'),
            ('trap=WT_DIV_ZERO','trap=WT_OVERFLOW'),('if eng[f]==0:','if false:'),('if frames.len>=WB_DEPTH','if frames.len>WB_DEPTH'),

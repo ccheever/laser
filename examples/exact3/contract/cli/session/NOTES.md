@@ -18,16 +18,35 @@ argument for collection and build. The map producer returns already
 ranked warnings. I need the unsorted warnings, ranks and syntax-failure
 bit at that boundary. CliOverlay stores path IDs and has no byte arena
 or iterator for resolve.rs. The extra view still needs a map loan.
-retained_mut exposes &mut Option<Kept> beyond any K call. It needs a
-host borrow and writeback contract before replacing the field.
+The session binds its retained cell in K and revalidates the current
+CliKept on every read. retained_mut returns &mut Option<Kept> and
+permits replacement or take beyond any K call. To move the cell itself
+we need a host loan that aliases that exact Rust Option for the
+returned lifetime, with writeback on release. CliKept contains only
+handles. It cannot provide a Rust Option layout or a drop hook.
 
-For retained.rs the shared arena now controls consumption, save,
-stale witnesses, paths and publication. Supply durable Kept leases for
-cleared syntax File, Strings, Types, Expanded and DesignScan. Each
-CliKept row currently indexes one borrowed object. Structural equality,
-the Debug projection of Types, readout of LowerCapture and the backing
-objects still live in Rust. A mutable public Option cannot be rebased to
-the short arena without a return hook.
+For retained.rs the staged Kept carries the frozen CliKept returned
+by cli_kept_save. cli_kept_reuse returns the three payload handles
+after Forma parses. The session advances a generation past both its
+cursor and any incoming loan before each save attempt, including
+after edits. The owner modules are staged unchanged. cli_kept_checked
+checks a sealed header against a single authored root. The adapter
+can tell whether Checked.file borrows the same File. This is an
+identity loan only. The Rust producers at lowered.rs:735–894 supply
+neither the parsed rows and edges nor an existing sealed check header.
+
+Please export the full authored and cleared CsAstLease backings from
+the parser, including NameSpans.expressions, collections and vnext
+(private at contract/syntax/src/ast.rs:35–37), and the checker's sealed
+CtFileLease backing for that generation. Then we can compare actual
+cleared trees in K and reject stale producer results at the join.
+We also need typed loans with clone and release for Strings, Types
+(including the Debug projection), Expanded and DesignScan, a Forma
+parse completion and LowerCapture fields for publication. CliKept
+offers IDs alone. Rust still owns those objects and comparisons.
+At cursor 4294967294 we need a documented generation renewal after
+all outstanding loans retire. The current K path refuses further
+saves instead of wrapping into a live ID.
 
 For cache.rs the 2048-slot table must pair its upper 1024 slots with
 the active FileLoad on every call. Two loads can overlap, keep different

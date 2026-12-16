@@ -80,9 +80,10 @@ def tests(lines):
 
 def generated(root,work,run,search,lib):
     src=harness(root).split("fn main(){")[0]+P("oracle/generated.rs").read_text()
+    (work/"file_map.rs").write_bytes(P("../shared/adapter/file_map.rs").read_bytes())
     (work/"generated.rs").write_text(src)
     run("rustc","--edition=2021","-O","generated.rs","--extern","serde_json="+str(lib),*search,
         "-L",".","-lstatic=webcss","-o","generated",cwd=work)
     counts=json.loads(run(work/"generated"))
-    assert counts==[1000000]*3
-    return dict(zip(["fold","resolve","install"],counts))
+    assert counts==[1000000]*4
+    return dict(zip(["fold","resolve","install","publish"],counts))

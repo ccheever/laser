@@ -134,7 +134,19 @@
       }
     },
     "3": {
+      "adapter": {
+        "entries": [
+          "laser_sfl_default_kept",
+          "laser_sfl_equal",
+          "laser_sfl_step"
+        ],
+        "probes": 4,
+        "generated": {
+          "refusal_equality": 1000000
+        }
+      },
       "commands": [
+        "python3 \"$common/adapter/audit.py\" \"$root/store/files/src/lib.rs\"",
         "cargo generate-lockfile --offline",
         "cargo test --offline --locked -p exact-store-files -p exact-store-faults --tests",
         "cargo test --offline --locked -p exact-store-web --lib checks::open_law",

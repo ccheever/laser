@@ -15,8 +15,10 @@ def install(work, run):
     path.write_text(path.read_text().replace("fn main() {",'''fn main() {
     println!("cargo:rustc-link-search={}", env!("WEB_CSS_LIB"));
     println!("cargo:rerun-if-changed={}/libwebcss_k.rlib", env!("WEB_CSS_LIB"));'''))
+    for name in ("plan_view.rs","file_map.rs"):
+        (src/name).write_bytes(P("../shared/adapter",name).read_bytes())
     path = src/"lib.rs"
-    path.write_text(path.read_text().replace("motion::WASM_FIX","motion::fix()")+"\nextern crate webcss_k;\n")
+    path.write_text(path.read_text().replace("motion::WASM_FIX","motion::fix()")+"\nextern crate webcss_k;\nmod plan_view;\nmod file_map;\n")
     path = src/"nodes.rs"
     path.write_text(path.read_text().replace("crate::motion::DYNAMIC_STYLE_HELPER_JS","&crate::motion::helper()"))
     for name,adapter in [("css_sheet","sheet"),("motion","motion")]:

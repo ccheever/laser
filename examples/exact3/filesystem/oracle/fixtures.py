@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 
 
@@ -30,7 +31,19 @@ def snapshot(source):
     return "\n".join(cases)+"\n", json.dumps(payloads, sort_keys=True, indent=2)+"\n"
 
 
+def requests(cases):
+    # The committed images are Linux observations. In particular the
+    # volume decides whether the long s or Kelvin sign aliases a name.
+    for line in cases.splitlines():
+        case = json.loads(line)
+        yield tuple(case.get(k) for k in ("case", "request", "reads", "lock"))
+
+
 def verify(source):
     cases, payloads = snapshot(source)
-    assert cases == Path("oracle/cases.jsonl").read_text(), "Rust cases changed"
+    saved = Path("oracle/cases.jsonl").read_text()
+    assert list(requests(cases)) == list(requests(saved)), "Rust requests changed"
+    if sys.platform == "linux":
+        assert cases == saved, "Linux Rust cases changed"
     assert payloads == Path("oracle/payloads.json").read_text(), "Rust bytes changed"
+    print(len(cases.splitlines()), "stock requests verified on", sys.platform)

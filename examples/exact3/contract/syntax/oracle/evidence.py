@@ -132,6 +132,40 @@ def case_counts(rows):
     cases["tests/it/main.rs"]["includes"] = "93 cases counted in fmt, migrate and parse"
     return cases
 
+def shared_consumers():
+    result={}
+    for name,minimum,probes in [
+        ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
+        ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
+        ("parser",7,{"requests":(15,r"(\d+) Wasm parser and child requests matched")}),
+        ("source",14,{
+            "parsed":(459,r"(\d+) Wasm source projections matched pinned Rust"),
+            "limits":(6,r"(\d+) refusal and component checks passed"),
+            "views":(6,r"(\d+) source-to-expansion checks passed"),
+            "operands":(14,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
+            "errors":(6,r"(\d+) ordered expansion refusals matched Rust"),
+            "actions":(16,r"(\d+) expanded calls, parameters, locals and reads matched Rust"),
+            "regions":(7,r"(\d+) expanded region visits, operands and instances matched Rust"),
+        }),
+    ]:
+        log=name+".log"
+        passed,total=numbers(log,r"3-arm parity test \S+: (\d+)/(\d+) passed")
+        assert passed==total and passed>=minimum,log
+        counts={}
+        for key,(least,pattern) in probes.items():
+            n,=numbers(log,pattern)
+            assert n>=least,(log,key,n)
+            counts[key]=n
+        result[name]=dict(command=f"bash shared/{name}-check.sh",tests=passed,wasm=counts,
+                          log_sha256=digest(log))
+    files,=numbers("source.log",r"(\d+) pinned Contract files in source suite")
+    assert files>=60
+    result["source"]["pinned_files"]=files
+    native,=numbers("source.log",r"(\d+) native source and expansion results matched Wasm byte for byte")
+    assert native==sum(result["source"]["wasm"].values())
+    result["source"]["native"]=native
+    return result
+
 def combined():
     approved,total,residual = numbers('joined.native.log',r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual')
     assert approved+residual==total and approved>0
@@ -177,8 +211,8 @@ def combined():
     assert native==115+sum(branches)+sum(matches)
     doc_tests,doc_total=numbers("document.log",r"(\d+)/(\d+) passed")
     probes={kind:numbers("document.log",r"(\d+) Wasm "+kind+" leases matched")[0]
-            for kind in ("expression","attribute","file")}
-    assert doc_tests==doc_total and doc_tests>=4
+            for kind in ("expression","attribute","file","expansion and write")}
+    assert doc_tests==doc_total and doc_tests>=5 and probes["expansion and write"]==9
     assert probes["expression"]>=5 and probes["attribute"]>=4 and probes["file"]>=10
     assert graph["sha256"]["document.lsrk"]==digest(src/"shared/document.lsrk")
     assert "document.lsrk" in graph["modules"]
@@ -201,6 +235,7 @@ def combined():
     graph["document"]["partial"].update(command="bash shared/partial-check.sh",
         wasm=19,sha256=digest(src/"shared/partial.lsrk"))
     graph["document"]["inspection"].update(command="python3 -B oracle/inspection.py")
+    graph["document"]["consumers"]=shared_consumers()
     graph["actions"]=dict(commands=["node oracle/actions.js actions.bin","K_ACTION_ABI=$PWD/graph_abi/graph.rs rustc --edition 2024 -O -L $PWD -l static=graph oracle/actions.rs -o actions","./actions"],
                           rows=roots,refusals=refusals,requests=controls,native=native,
                           branches=dict(rows=branches[0],refusals=branches[1]),
@@ -216,7 +251,7 @@ def combined():
     assert tests==total_tests and tests>=24
     mutations=get("assembly.negative.log").splitlines()
     assert len(mutations)>=73 and all(s.endswith(" rejected") for s in mutations)
-    graph["assembly"]=dict(commands=["laser test assembled.lsrk","python3 oracle/assembly.py"],
+    graph["assembly"]=dict(commands=["laser test assembled.lsrk --native-timeout-ms 3600000","python3 oracle/assembly.py"],
                            sha256=digest("assembled.lsrk"),tests=tests,mutations_rejected=len(mutations))
     groups = {}
     for group in get("groups.txt").splitlines():

@@ -13,3 +13,40 @@ pub fn test_gc_content_private_row_overflow() -> bool:
 	rows[2]=1
 	rows[4]=0xffffffffffffffff
 	return not gc_content_row_fits(rows: rows.as_slice(), j: 0)
+
+// A record must have a complete member pair, and its child must fit
+// before narrowing. A missing pair must never lead to a read.
+pub fn test_gc_content_private_member_bounds() -> bool:
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var members: FixedArray[u64, 2]=fixed_new()
+	var stack: FixedArray[u32, 6]=fixed_new()
+	nodes[0]=5
+	nodes[2]=1
+	nodes[7]=1
+	members[1]=1
+	let exact=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"x", edit stack: stack.as_mut_slice())
+	if exact.code!=0 or exact.at!=1: return false
+	let short=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice().take(1), root: 0, bytes: b"x", edit stack: stack.as_mut_slice())
+	if short.code!=1 or short.at!=0 or short.depth!=0: return false
+	nodes[1]=1
+	let end=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"x", edit stack: stack.as_mut_slice())
+	if end.code!=1 or end.at!=0 or end.depth!=0: return false
+	nodes[1]=2
+	return gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"x", edit stack: stack.as_mut_slice()).code==1
+
+pub fn test_gc_content_private_member_width() -> bool:
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var members: FixedArray[u64, 2]=fixed_new()
+	var stack: FixedArray[u32, 6]=fixed_new()
+	nodes[0]=5
+	nodes[2]=1
+	nodes[7]=1
+	members[1]=0xffffffff
+	let max=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"x", edit stack: stack.as_mut_slice())
+	if max.code!=1 or max.depth!=1 or max.node!=0xffffffff: return false
+	members[1]=4294967296
+	let over=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"x", edit stack: stack.as_mut_slice())
+	if over.code!=1 or over.depth!=0: return false
+	members[1]=4294967297
+	let alias=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"x", edit stack: stack.as_mut_slice())
+	return alias.code==1 and alias.depth==0 and alias.at==0

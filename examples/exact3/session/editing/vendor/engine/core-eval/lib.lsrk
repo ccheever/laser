@@ -1,0 +1,297 @@
+pub fn ce_merge(a, b: u32) -> u32:
+	if a==4 or b==4: return 4
+	if a==0: return b
+	if b==0 or a==b: return a
+	return 3
+
+pub fn ce_refused(err: u32) -> bool:
+	return err==10 or err==12 or err==13 or err==14 or err==15 or err==16
+
+fn ce_table(op: u32) -> u32:
+	if op==2: return 0
+	if op==6 or op==34: return 1
+	if op==7: return 2
+	if op==13: return 3
+	if op==44 or op==51 or op==52: return 5
+	if op==8 or op==42 or op==43 or op==45 or op==50 or (op>=53 and op<=60): return 4
+	return CE_BAD
+
+fn ce_frame(n, limit: u32, depth: u64) -> CeFrame:
+	return CeFrame(cut: 0, skip_mark: false, resolved: false, track: false, aliases: 0, once: 0, head: 0, operand: 0, pc: 0, wide: false, checked_wire: false, op: 0, next: 0, end: n, sp: 0, base: 0, lp: limit, cp: limit*2, fuel: 0, depth:, detail: 0, limit:)
+
+fn ce_init(edit h: Slice[u8], edit w: CeWriter, edit mem: Slice[u32], edit f: CeFrame, locals: Slice[u8]) -> u32:
+	if not ce_put(edit dst: h, edit w:, s: b"\x04\x01\x01\x01\x00\x03"): return w.err
+	if locals.len==0: return 0
+	if not ce_valid_value(locals) or locals[0]!=14: return 1
+	let n=locals.read_u32_le(1)
+	if n>f.limit: return CE_WORDS
+	var p: u32=5
+	for j in 0..<n:
+		mem[f.lp]=w.pos+p
+		f.lp+=1
+		p=ce_end(s: locals, at: p)
+	if not ce_put(edit dst: h, edit w:, s: locals): return w.err
+	return 0
+
+// A return of 100+opcode suspends before a scope operation. The
+// caller lends one reply to ce_accept or propagates a scope failure.
+// No borrowed pointer is retained between calls.
+fn ce_dispatch(edit f: CeFrame, steps: Slice[u64], plan: Slice[u8], edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8]) -> u32:
+	facets fuel
+	if plan.len<24: return 1
+	while true:
+		if f.once==2: return 168
+		if f.once==0 and f.cp>f.limit*2 and as_u64(f.next)==ce_callback_end(mem:, cp: f.cp):
+			let err=ce_resume(edit f:, edit mem:, edit h:, edit w:, steps:)
+			if err!=0: return err
+			continue
+		var head=f.head
+		var arg=f.operand
+		if f.once==0:
+			if f.next>=f.end: return 20
+			head=steps[f.next*2]
+			arg=steps[f.next*2+1]
+			f.pc=head>>32
+			if f.wide: f.pc=steps[f.end*2+f.next]
+		else:
+			if not f.wide: f.pc=head>>32
+		let op=as_u32(head)&255
+		f.op=op
+		// A public Step can be edited after lowering. Apply only the
+		// operand conversions performed by its actual handler.
+		if op==9 or op==10 or op==11 or op==12 or op==38 or op==47: arg=arg&65535
+		if op==33 and f.wide: arg=as_u64(ce_roster((as_u32(head)>>8)&255))
+		f.detail=as_u32(arg)
+		let mark=as_u32(head)>>16
+		if mark!=0 and f.cp==f.limit*2 and not f.skip_mark:
+			f.detail=(mark&32767)-1
+			if mark>=32768:
+				f.next+=1
+				return 163
+			return 164
+		f.skip_mark=false
+		if f.once==0: f.next+=1
+		else: f.once=2
+		if op==62:
+			f.detail=as_u32(arg>>32)
+			return 162
+		if op==61: return 161
+		let table=ce_table(op)
+		if table!=CE_BAD and arg>=as_u64(plan.read_u32_le(table*4)): return 1
+		if op==40:
+			if f.cp!=f.limit*2: return 1
+			f.detail=0
+			if f.sp>0: f.detail=mem[f.sp-1]
+			return 0
+		if op==34 or op==35 or op==41:
+			var n: u32=1
+			if op!=34:
+				n=as_u32(arg)&65535
+				if f.depth!=0: return 1
+				var name=as_u32(arg>>16)
+				if op==41:
+					if as_u32(arg>>40)>=plan.read_u32_le(20): return 1
+					name=name&16777215
+				if name>=plan.read_u32_le(0): return 1
+			else:
+				if f.depth!=0: return 5
+			if n>f.sp-f.base: return 2
+			f.sp-=n
+			return 100+op
+		if op==10 or op==11 or op==47:
+			if arg>as_u64(65535-f.cut):
+				f.detail=65535
+				return 7
+			f.detail+=f.cut
+		if op==9 and f.depth!=0: return 6
+		if (op==42 or op==54 or op==55) and f.depth!=0: return 1
+		if (table!=CE_BAD and op!=13) or op==9 or op==10 or op==11 or op==47: return 100+op
+		var err: u32=0
+		if op==37 or op==38 or op==39 or op==48 or op==49:
+			err=ce_callback(edit f:, edit mem:, edit h:, edit w:, steps:, arg:)
+		else:
+			if op==46 and arg>as_u64((f.sp-f.base)/2): return 2
+			if op==33 or op==46:
+				err=ce_call(plan:, edit f:, edit mem:, edit h:, edit w:, edit tmp:, edit aux:, edit text:, edit schema:, id: (as_u32(head)>>8)&255, arity: as_u32(arg))
+			else:
+				var operand=arg
+				if op==13:
+					if arg>=as_u64((plan.len-24)/4): return 1
+					operand=as_u64(plan.read_u32_le(24+as_u32(arg)*4))
+				err=ce_expression(edit f:, edit mem:, edit h:, edit w:, steps:, arg: operand)
+		if err!=0: return err
+	return 20
+
+fn ce_accept(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, reply: Slice[u8]) -> u32:
+	if not ce_valid_value(reply): return 1
+	let p=w.pos
+	if not ce_put(edit dst: h, edit w:, s: reply): return w.err
+	return ce_push(edit f:, edit mem:, p:)
+
+// State is private to one synchronous job. The embedding keeps these
+// buffers together and unchanged between calls, except for the reply.
+pub fn ce_drive(steps: Slice[u64], plan, reply: Slice[u8], edit state: Slice[u64], edit mem: Slice[u32], edit h: Slice[u8], edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8]) -> u32:
+	if state.len<17 or state[14]>65535 or state[1]>as_u64(steps.len/2): return CE_SPACE
+	var f=ce_frame(n: as_u32(state[1]), limit: mem.len/4, depth: state[2])
+	var w=ce_writer(4294967295)
+	f.cut=as_u32(state[14])
+	// Host steps append a full-width position table to the packed pairs.
+	// Native wire lowering and short replay jobs retain the pair layout.
+	if state.len>=22:
+		if state[1]>as_u64(steps.len/3): return CE_SPACE
+		f.wide=true
+		f.pc=state[21]
+		if state.len>=23: f.checked_wire=state[22]!=0
+	// An external handler can borrow the frame for one instruction. Its
+	// operand and PC are independent of the original instruction stream.
+	if state.len>=20:
+		f.once=as_u32(state[17])
+		f.head=state[18]
+		f.operand=state[19]
+	if state.len>=21:
+		f.track=true
+		f.aliases=as_u32(state[20])
+	if state[0]==0:
+		let init=ce_init(edit h:, edit w:, edit mem:, edit f:, locals: reply)
+		if init!=0: return init
+	else:
+		if state[0]!=1: return CE_BAD
+		f.sp=as_u32(state[3])
+		f.base=as_u32(state[4])
+		f.lp=as_u32(state[5])
+		f.cp=as_u32(state[6])
+		f.next=as_u32(state[7])
+		w.pos=as_u32(state[8])
+		let request=as_u32(state[16])
+		f.skip_mark=request==164 or request==167
+		if request==167:
+			if f.next==0 or f.sp<=f.base or reply.len==0 or reply[0]!=2: return 1
+			f.resolved=true
+			if f.once==0: f.next-=1
+			f.sp-=1
+		if request==163 and reply.len==0: return 1
+		if request==162:
+			if not ce_valid_value(reply) or reply[0]!=14: return 1
+			var index=as_u32(f.operand)
+			if f.once==0: index=as_u32(steps[f.next*2-1])
+			var bits: u64=0
+			if reply.read_u32_le(1)!=0:
+				let item=ce_nth(s: reply, at: 0, i: index)
+				if item==CE_BAD or reply[item]!=0: return 1
+				bits=reply.read_u64_le(item+1)
+			let pushed=ce_push_number(edit f:, edit mem:, edit h:, edit w:, bits:)
+			if pushed!=0: return pushed
+			f.next+=1
+		if request!=162 and reply.len!=0:
+			let accepted=ce_accept(edit f:, edit mem:, edit h:, edit w:, reply:)
+			if accepted!=0: return accepted
+	f.fuel=state[9]
+	let status=ce_dispatch(edit f:, steps:, plan:, edit mem:, edit h:, edit w:, edit tmp:, edit aux:, edit text:, edit schema:)
+	if state.len>=20:
+		state[17]=as_u64(f.once)
+		if status==167 and f.once!=0: state[17]=1
+		if status==168: state[17]=0
+	if f.track: state[20]=as_u64(f.aliases)
+	state[16]=as_u64(status)
+	state[0]=2
+	if status>=100 and status<200: state[0]=1
+	state[3]=as_u64(f.sp)
+	state[4]=as_u64(f.base)
+	state[5]=as_u64(f.lp)
+	state[6]=as_u64(f.cp)
+	state[7]=as_u64(f.next)
+	state[8]=as_u64(w.pos)
+	state[9]=f.fuel
+	state[10]=f.pc
+	state[11]=as_u64(f.op)
+	state[12]=as_u64(f.detail)
+	if status==0: state[13]=as_u64(ce_end(s: h, at: f.detail))
+	return status
+
+const CE_TRAPS: Slice[u8]=b"\x00Malformed\x00StackUnderflow\x00UnwrapNone\x00TypeMismatch\x00WriteNotDeclared\x00BadParam\x00BadScope\x00BadField\x00BadJump\x00StringTooLong\x00CallDepth\x00ValueTooLarge\x00ValueTooDeep\x00IterationLimit\x00RangeCount\x00PathParameter\x00Arity\x00CallLimit\x00NonFiniteKey\x00NoResult\x00"
+
+fn ce_debug_trap(edit dst: Slice[u8], edit w: CeWriter, code: u32, pc: u64, op: u32, detail: u64) -> bool:
+	if code==0 or code>20: return false
+	if not ce_named(edit dst:, edit w:, names: CE_TRAPS, id: code): return false
+	if code==20: return true
+	if not ce_put(edit dst:, edit w:, s: b" { pc: "): return false
+	if not ce_uint(edit dst:, edit w:, value: as_u64(pc), width: 1): return false
+	if code==4:
+		if not ce_put(edit dst:, edit w:, s: b", op: "): return false
+		if not ce_named(edit dst:, edit w:, names: CE_OP_NAMES, id: op): return false
+	if (code>=5 and code<=9) or code==17:
+		if code==5 and not ce_put(edit dst:, edit w:, s: b", slot: "): return false
+		if (code==6 or code==8) and not ce_put(edit dst:, edit w:, s: b", index: "): return false
+		if code==7 and not ce_put(edit dst:, edit w:, s: b", depth: "): return false
+		if code==9 and not ce_put(edit dst:, edit w:, s: b", target: "): return false
+		if code==17 and not ce_put(edit dst:, edit w:, s: b", expected: "): return false
+		if not ce_uint(edit dst:, edit w:, value: as_u64(detail), width: 1): return false
+	if code==15:
+		if detail==0 and not ce_put(edit dst:, edit w:, s: b", non_finite: false"): return false
+		if detail!=0 and not ce_put(edit dst:, edit w:, s: b", non_finite: true"): return false
+	return ce_put(edit dst:, edit w:, s: b" }")
+
+// Scope supplies a region cut (CE_BAD means missing). The child uses a
+// fresh private stack but inherits both counters, which return on success.
+pub fn ce_scope_cut(state: Slice[u64], cut: u32) -> u32:
+	if state.len<17: return CE_SPACE
+	if cut>65535 or as_u64(cut)<state[14]: return 7
+	return 0
+
+pub fn ce_enter(parent: Slice[u64], cut: u32, edit child: Slice[u64]) -> u32:
+	let err=ce_scope_cut(state: parent, cut:)
+	if err!=0: return err
+	if parent[2]>=64: return 11
+	if parent[15]>=65536: return 18
+	if child.len<17: return CE_SPACE
+	child[0]=0
+	child[2]=parent[2]+1
+	child[9]=parent[9]
+	child[14]=as_u64(cut)
+	child[15]=parent[15]+1
+	return 0
+
+pub fn ce_leave(edit parent: Slice[u64], child: Slice[u64]) -> bool:
+	if parent.len<17 or child.len<17 or parent[0]!=1 or child[0]!=2 or child[16]!=0: return false
+	parent[9]=child[9]
+	parent[15]=child[15]
+	return true
+
+// Only the active word ranges can be overwritten by a dispatch. Values
+// are append-only, so resetting the byte cursor restores the old heap.
+// This also relocates the locals cursor in every suspended callback.
+const CE_WORDS: u32=4294967288
+pub fn ce_rebase(edit state: Slice[u64], src: Slice[u32], edit dst: Slice[u32]) -> bool:
+	if state.len<17 or src.len>dst.len: return false
+	if state[0]==0: return true
+	let old=src.len/4
+	let new_limit=dst.len/4
+	let sp=as_u32(state[3])
+	let lp=as_u32(state[5])
+	let cp=as_u32(state[6])
+	if sp>old or lp<old or lp>old*2 or cp<old*2 or cp>src.len: return false
+	if state.len>=21:
+		if state[20]>as_u64(src.len-cp): return false
+		let n=as_u32(state[20])
+		for i in 0..<n: dst[dst.len-n+i]=src[src.len-n+i]
+	let shift=new_limit-old
+	let start=old*2
+	for i in 0..<sp: dst[i]=src[i]
+	for i in old..<lp: dst[i+shift]=src[i]
+	for i in start..<cp:
+		var v=src[i]
+		if (i-start)%CE_CALLBACK_WORDS==4: v+=shift
+		dst[i+2*shift]=v
+	state[5]=as_u64(lp+shift)
+	state[6]=as_u64(cp+shift*2)
+	return true
+
+pub fn ce_delegate(edit state: Slice[u64], token: u32, pc, operand: u64) -> bool:
+	if state.len<20 or state[0]!=1 or (state[16]!=161 and state[16]!=168): return false
+	let head=ce_handler_word(head: token, operand:)
+	state[17]=1
+	state[18]=(pc<<32)|as_u64(head)
+	if state.len>=22: state[21]=pc
+	state[19]=operand
+	if (head&255)==33: state[19]=as_u64(ce_roster(head>>8))
+	return true

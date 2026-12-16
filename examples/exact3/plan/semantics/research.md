@@ -444,3 +444,93 @@ substitution removes one from the caller. Three old host entries
 (image, design remap and static marker) are internal K steps. One new
 host entry handles the whole design operation. The negatives cover
 22 bindings and two public Rust substitutions.
+
+## Published Plan operations at aa4e82d684
+
+[observed] The earlier overlay imported records, rows and tables.
+It still selected the Rust destination from the input operation and
+index. The new consumer also imports the Plan operations. K lends row
+bytes and text from one buffer, keeps the unedited tables lent, edits
+the selected table in K cells and identifies the resulting row, fields
+and string suffix. The caller only publishes those results. A Rust
+test compares the pool identity before and after appending to a decoded
+plan. Repacking the old prefix on each call would change its identity.
+The returned map remains a Rust BTreeMap as required by the signature.
+K selects, deduplicates and orders its entries.
+
+[observed] The public operations also apply to plans being assembled,
+including invalid indices. Opening an encoded plan first would force
+validation before an edit and could lose the observable interned
+string after a caught panic. The projection supplies row bytes and
+text directly. Its split offset and the combined projection must fit
+the u32 ABI. We did not test multi-gigabyte projections. Existing
+public Rust Vecs can be edited or reallocated by callers outside the
+loan. The published functions cannot maintain an authoritative K copy
+through those writes. The lead still requires lib.rs to stay partial.
+
+[observed] A malformed projection with a partial length prefix exposed
+a progress failure. The ordinary reader clears its previous error when
+it reads the following zero bytes. The cursor can stay at the truncated
+prefix. The sticky reader now preserves that first failure in the new
+projection and the existing text and validation adapters. The short
+prefix tests check both sides of the boundary. These are internal ABI
+tests. Rust callers supply valid UTF-8 and complete prefixes.
+
+[observed] New probes compare 128 deterministic sequences against
+unmodified Rust, including repeated tags, duplicate extension keys,
+empty and non-ASCII names, embedded NULs, all four edit types, and
+edits of the second row. Each sequence compares the string list,
+hatch, view, module and tool rows, named lookup and package map.
+The independent Plan test compiles the imported providers. Fourteen
+constant substitutions across eight imports fail it. For each of the
+six Rust methods the adapter audit changes a successful K answer after
+return. The ordinary method exposes the change. A faulty branch calls
+the same adapter on disposable state and returns the original Rust
+body's result. Its outputs stay unchanged, which fails the sensitivity
+test. The branches exist only in the scratch negative-control build.
+
+[observed] The initial 40-fault sample missed five changes. Checks
+for a lent first row, invalid UTF-8 on a valid tool index and a short
+output with a sentinel rejected three more. Two changes remain
+equivalent under the imported contracts. At plan_ops.lsrk line 90,
+changing >= to > after a successful tool replacement would matter
+only at the row count. The shared operation rejects that index before
+returning success. At line 100, removing the check for a lent suffix
+would matter only if interning appended a borrowed span. Existing IDs
+leave the count unchanged and plan_strings_push always creates owned
+spans. The sweep records its source, guards, driver, imported providers
+and compiler pin. Historical production sweeps retain their original
+pins. No earlier campaign is counted as new evidence.
+
+[proposed] Profile the cost of projecting Rust fields on every call
+and of gathering the string pool for a read. Once the coordinator can
+move callers to session operations, measure a sequence with one lent
+projection across all edits. Preserve cache identity, first-match
+lookup, last-write map behavior and invalid-index side effects. This
+is a storage and caller experiment with no language change proposed.
+The lane brief excludes reviewers.
+
+### Shared Plan release measurements
+
+[observed] These [15 measured pairs per workload](shared-plan.csv)
+use stock and K-backed Rust APIs with the same thin-LTO release
+profile. There are three warmup pairs. The order alternates. The
+table gives the median for 2,000 calls per process, exclusive
+quartiles of the paired K/Rust ratio and median peak process RSS.
+The additional sequence clones sample(), adds a hatch and a view,
+queries the tag and collects the package map. The driver checks the
+word, joined bindings and chosen package outside the timed loop.
+
+| Workload | Rust ms | K-backed ms | Median paired K/Rust | Middle half | Rust peak MiB | K-backed peak MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Validate semantics | 0.561 | 9.068 | 16.40 | 12.17–20.10 | 2.89 | 3.16 |
+| Redecode | 5.758 | 15.692 | 3.05 | 1.72–4.18 | 3.14 | 3.36 |
+| Borrow design | 1.589 | 6.477 | 3.92 | 3.41–4.66 | 2.94 | 3.14 |
+| Own design | 3.403 | 11.605 | 3.13 | 2.24–4.61 | 3.09 | 3.27 |
+| Edit and query | 2.701 | 34.331 | 14.37 | 9.10–18.95 | 3.14 | 3.45 |
+
+[inferred] Keep shipping Rust. The adapter projects tables and text
+for each operation. No measured operation demonstrates parity.
+The results measure the public interface, including conversion and
+publication costs, on a shared machine. The timings do not separate
+the cost of a K edit from repeatedly crossing the Rust ABI.

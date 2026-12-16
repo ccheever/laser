@@ -7,6 +7,38 @@ Saves retains pending streams separately from the emitted digest.
 
 ## For the lead
 
+### Published Data provider at aa4e82d684
+
+[registered.lsrk](registered.lsrk) imports the original
+[records](../shared/records.lsrk), [shapes](../shared/shapes.lsrk)
+and [values](../shared/values.lsrk). It uses gds_shape_decode,
+gds_read_begin, gds_read_next, gds_read_fail and the typed writer
+for the canonical Message, CueKey and Cue codecs. The scalar and
+String cases of Message::value and Cue::value now consume one
+complete graph value. The small registered entry is built separately
+from the flat join. The overlay links libdelivery_data.a and uses
+sibling hard links to the published files in scratch. Keep the
+shared join in Core unchanged. The overlay also opts only these three
+types into DeliveryData in the scratch derive crate. It keeps the
+original metadata and alternate schema and codec fault paths.
+
+Please keep game/core/src/outbox.rs partial and outbox::typed decode
+open. Two properties of the open Data contract are missing from the
+graph API. A decoder can choose fields dynamically without providing
+a working shape. It can also catch a failed read and continue from
+the resulting cursor, including inside a length-delimited child.
+GdsCursor needs a registered shape and its first error is terminal.
+gds_read_fail records a failure and cannot resume a custom reader.
+See Custom in oracle/adapter/probe.rs for a concrete example. A
+complete binding needs a caller-provided decode operation over a
+recoverable reader and a typed result or constructor for the
+caller's T. Do not add a shape preflight or a 'static bound to value.
+Keep the existing Reader hooks for these callers. Game Data and
+derive still need a shared mapping for evolved record field plans
+and their callbacks before the scratch alternate path can go away.
+
+### Pending storage
+
 On compiler 3214567e the native backing for Outbox lives in
 [GcPending](pending.lsrk). The scratch overlay builds libpending.a
 and its generated session binding beside the group or joined library.
@@ -22,13 +54,6 @@ seam. The delivery-audit example instruments 11 additional owner calls
 via the resolved integrated directory. The public records GcTick,
 GcEntity, GcSpan, GcMessage, GcCueKey and GcCue come from types.lsrk
 via oracle/imports.py. No layout change is needed.
-
-Please keep outbox::typed decode open. Delivery needs game/data and
-game/derive to provide a way to call user-defined Data decoders
-and build the caller's concrete result type, including recovery from
-a rejected field. A registration with only scalar Args cannot cover
-custom decoders. Until then use gc_message_read and gc_cue_read for
-individual fields. The host retains generic dispatch and construction.
 
 The combined prelude still uses base/data.join. Delivery keeps
 reader.lsrk and the refreshed codec and shape files in the standalone

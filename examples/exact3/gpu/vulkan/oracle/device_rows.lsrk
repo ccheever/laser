@@ -1,0 +1,66 @@
+from "handle.lsrk" import GdHandle, GdHandles, GdHandleSlot, gd_handles_new, gd_handle_new, gd_handle_create, gd_handles_commit, gd_handles_cancel, gd_handle_check, gd_handle_release, gd_handle_value, gd_handles_reset
+from "shader_key.lsrk" import GdShaderKey, GdShaderModules, GdShaderModule, gd_shader_key_from, gd_shader_modules_new, gd_shader_modules_bind, gd_shader_modules_module
+from "command.lsrk" import GdStream, GdTextureDesc, gd_stream_new, gd_cmd_create_texture, gd_cmd_create_baked_shader_module
+from "objects.lsrk" import GvObjectEntry, gv_objects_store, gv_objects_find, gv_objects_publish
+from "shader.lsrk" import GvShaderEntry, gv_shader_commit
+from "format_properties.lsrk" import GvFormatSnapshot, gv_format_properties_allows
+
+@export_abi
+pub fn test_vulkan_device_texture() -> bool:
+	facets fuel
+	var slots: FixedArray[GdHandleSlot,8]=fixed_new()
+	var table=gd_handles_new(generation: 3, first: 0)
+	let h=gd_handle_new(kind: 1, index: 23, generation: 3)
+	let desc=GdTextureDesc(width: 41, height: 17, format: 0, usage: 4, samples: 4, layers: 0)
+	let props=GvFormatSnapshot(format: 37, usage: desc.usage, linear: 0, optimal: 4, buffer: 0, samples: 5, max_width: 64, max_height: 64, max_layers: 1, max_levels: 1, bytes: 65536, supported: 1)
+	if not gv_format_properties_allows(row: props, required: 4, sample: desc.samples): return false
+	var cmds: FixedArray[u8,36]=fixed_new()
+	var s=gd_stream_new()
+	if gd_cmd_create_texture(edit s:, edit cmds: cmds.as_mut_slice(), h:, desc:)!=0: return false
+	if s.used!=36 or cmds[4]!=23 or cmds[8]!=3 or cmds[12]!=41 or cmds[16]!=17 or cmds[28]!=4: return false
+	var objects: Arena[GvObjectEntry]=arena_new(0)
+	var row=GvObjectEntry(namespace: h.kind, id: h.index, generation: h.generation, native: 4294967309, payload: 6, retained: 0, staged: 1)
+	if not gv_objects_store(edit rows: objects, item: row): return false
+	let i=gv_objects_find(rows: objects, namespace: h.kind, id: h.index)
+	if i>=objects.len: return false
+	if gd_handle_create(edit t: table, edit rows: slots.as_mut_slice(), h:, value: i+1)!=0: return false
+	if gv_objects_publish(edit row:, generation: 4): return false
+	if not gd_handles_commit(edit t: table, edit rows: slots.as_mut_slice()): return false
+	if not gv_objects_publish(edit row:, generation: table.generation): return false
+	if not gv_objects_store(edit rows: objects, item: row): return false
+	if gd_handle_release(edit t: table, edit rows: slots.as_mut_slice(), h:)!=0: return false
+	if gd_handle_check(t: table, rows: slots.as_slice(), h:)!=39: return false
+	if not gd_handles_cancel(edit t: table, edit rows: slots.as_mut_slice()): return false
+	let live=gd_handle_value(t: table, rows: slots.as_slice(), h:)
+	if live!=i+1: return false
+	let restored=objects.at(live-1)
+	return restored.staged==0 and restored.native==4294967309
+
+@export_abi
+pub fn test_vulkan_device_shader() -> bool:
+	facets fuel
+	var slots: FixedArray[GdHandleSlot,8]=fixed_new()
+	var table=gd_handles_new(generation: 6, first: 0)
+	let h=gd_handle_new(kind: 4, index: 12, generation: 6)
+	var cmds: FixedArray[u8,48]=fixed_new()
+	var s=gd_stream_new()
+	var id: FixedArray[u8,32]=fixed_new()
+	id[0]=59
+	id[31]=128
+	let key=gd_shader_key_from(bytes: id.as_slice())
+	if gd_cmd_create_baked_shader_module(edit s:, edit cmds: cmds.as_mut_slice(), h:, key:, requires: 32)!=0: return false
+	if s.used!=48 or cmds[12]!=59 or cmds[43]!=128 or cmds[44]!=32: return false
+	var m=gd_shader_modules_new(generation: 6)
+	var rows: FixedArray[GdShaderModule,2]=fixed_new()
+	if gd_shader_modules_bind(edit m:, edit rows: rows.as_mut_slice(), key:, module: h)!=0: return false
+	var found=gd_handle_new(kind: 4, index: 0, generation: 0)
+	if gd_shader_modules_module(m:, rows: rows.as_slice(), t: table, slots: slots.as_slice(), key:, edit module: found)!=39: return false
+	if gd_handle_create(edit t: table, edit rows: slots.as_mut_slice(), h:, value: 24)!=0: return false
+	if not gd_handles_commit(edit t: table, edit rows: slots.as_mut_slice()): return false
+	if gd_shader_modules_module(m:, rows: rows.as_slice(), t: table, slots: slots.as_slice(), key:, edit module: found)!=0: return false
+	let token=gd_handle_value(t: table, rows: slots.as_slice(), h: found)
+	if token!=24: return false
+	var shader=GvShaderEntry(key: token, generation: found.generation, capabilities: 32, stages: 1, words: 0, word_count: 15, reflection: 0, published: 0)
+	if not gv_shader_commit(edit row: shader, generation: table.generation): return false
+	if not gd_handles_reset(edit t: table, edit rows: slots.as_mut_slice(), generation: 7, first: 0): return false
+	return gd_shader_modules_module(m:, rows: rows.as_slice(), t: table, slots: slots.as_slice(), key:, edit module: found)==38

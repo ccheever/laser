@@ -1,0 +1,425 @@
+// Shared values for the joined web store. Ranges index an owner's arena.
+// File numbers and byte offsets retain their full wire domains.
+const SW_NONE: u32=4294967295
+const SW_UNIT: u32=4096
+const SW_COPY_LIMIT: u32=65536
+const SW_VERSION: u32=4
+const SW_SELECTED: u32=1
+const SW_SLOTS: u32=7
+const SW_HEADS: u32=3
+const SW_SLOT_FILES: u32=136
+const SW_LISTED_FILES: u32=135
+const SW_RUN_HEADER: u32=64
+const SW_MAX_BYTES: u32=184
+const SW_MAX_RUNS: u32=6
+const SW_FORMAT_RUNS: u32=7
+const SW_FULL: u64=65536
+const SW_VALUES: u64=9223372036854775808
+const SW_FRAME: u32=64
+const SW_HOST: u32=4032
+const SW_SEAL: u64=16777216
+const SW_APPEND_BYTES: u64=524288
+const SW_PUBLICATION_CALLS: u64=2
+const SW_LIST_LEAF: u32=145
+
+record SwRange:
+	start: u32
+	count: u32
+
+record SwId:
+	lo: u64
+	hi: u64
+
+record SwProgress:
+	status: u32
+	reason: u32
+	done: u32
+	credit: u64
+	generation: u64
+	published: bool
+
+record SwRequest:
+	op: u32
+	token: u64
+	file: u32
+	at: u64
+	length: u64
+	data: SwRange
+
+record SwLease:
+	path: SwRange
+	handles: u32
+	exclusive: bool
+	generation: u64
+	epoch: u64
+
+record SwOpenLease:
+	slot: u32
+	ticket: u64
+
+record SwOpenFailure:
+	status: u32
+	detail: u64
+	recorded: u64
+	reason: SwRange
+	during_repair: bool
+
+record SwPace:
+	added: u64
+	shared: u64
+	maintained: u64
+	held: u64
+	owes: bool
+
+record SwOptions:
+	slice_bytes: u64
+	freeze_bytes: u64
+	freeze_entries: u64
+	freeze_extent: u64
+	level_bytes: u64
+	level_ratio: u64
+	level_deletes: u64
+	level_deletes_share: u64
+	backpressure_bytes: u64
+	replay_bytes: u64
+	replay_entries: u64
+	index_cache_bytes: u64
+	list_runs: u32
+
+record SwRequests:
+	needed: SwRange
+	finished: SwRange
+	cursor: u32
+
+record SwFile:
+	number: u32
+	length: u64
+	checksum: u32
+
+record SwManifest:
+	generation: u64
+	epoch: u64
+	next: u32
+	log: u32
+	frozen: u32
+	runs: SwRange
+	first: u64
+
+record SwManifests:
+	slot: u32
+	state: SwManifest
+
+record SwLog:
+	end: u64
+	record_bytes: u64
+	number: u64
+	through: u64
+	previous: u32
+
+record SwLogHead:
+	epoch: u64
+	first: u64
+	previous: u32
+	extent: u64
+
+record SwRows:
+	buffers: SwRange
+	leaves: SwRange
+	handles: SwRange
+	gathered: SwRange
+	put_bytes: u64
+	entries: u64
+	longest: u32
+	key_lengths: SwRange
+
+record SwEdit:
+	buffer: u32
+	key: SwRange
+	value: SwRange
+	deleted: bool
+
+record SwRun:
+	file: SwFile
+	max_key: u32
+	last: u64
+	deletes: u64
+	rows: u64
+	adjacent: u64
+	counted: u64
+	root: u32
+	cache: u32
+
+record SwEntry:
+	first: SwRange
+	offset: u64
+	length: u32
+	checksum: u32
+	filter: SwRange
+
+record SwCursor:
+	run: u32
+	path: SwRange
+	block: SwRange
+	pos: u32
+	reverse: bool
+
+record SwJob:
+	frozen: bool
+	from_run: u32
+	to_run: u32
+
+record SwRewrite:
+	file: u32
+	offset: u64
+	job: SwJob
+	reserve: u64
+	stage: u32
+	cursors: SwRange
+	builder: u32
+	flushed: u64
+
+sum SwSlice:
+	Idle
+	More
+	Waiting
+	Full
+
+record SwQuota:
+	limited: bool
+	allowance: u64
+	counted: bool
+	retired: SwRange
+	retired_bytes: u64
+
+record SwReservation:
+	record_bytes: u64
+	puts: u64
+	max_key: u32
+	strict: bool
+
+record SwSelector:
+	partition: SwId
+	store: SwId
+
+record SwLogRef:
+	log: u32
+	file: u32
+	id: u64
+	frame: u64
+	first: u64
+	epoch: u64
+
+record SwSlot:
+	store: SwId
+	generation: u64
+	epoch: u64
+	next: u32
+	flags: u32
+	frozen: SwLogRef
+	live: SwLogRef
+	end: u64
+	commit: u64
+	root: u64
+	frozen_end: u64
+	live_end: u64
+	durable: u64
+	synced: bool
+
+record SwHeadView:
+	durable: u32
+	newest: u32
+	oldest: u32
+
+record SwRef:
+	file: u32
+	offset: u64
+	checksum: u32
+
+record SwRunFile:
+	number: u32
+	id: u64
+	end: u64
+	referenced: u64
+	values: bool
+
+record SwListPage:
+	at: SwRef
+	items: SwRange
+
+record SwTree:
+	root: SwRef
+	count: u32
+	levels: SwRange
+
+record SwLayout:
+	store: SwId
+	tables: SwRange
+	files: SwRange
+	list: SwTree
+	commit: u64
+
+record SwSlots:
+	root: u32
+	layout: SwLayout
+	roots: SwRange
+	heads: SwRange
+	view: SwHeadView
+	anchor: u32
+
+record SwIds:
+	store: SwId
+	file: u64
+	session: u64
+
+record SwGroup:
+	ids: SwIds
+	start: u64
+	end: u64
+	copy: SwRange
+	closed: u32
+	owes: bool
+	since: bool
+
+record SwSegment:
+	number: u32
+	frame: u64
+	logical: SwRange
+	records: SwRange
+	group_starts: SwRange
+
+record SwReplay:
+	segments: SwRange
+	end: u64
+	zero: bool
+	fresh: bool
+	copied: bool
+	copy_start: u64
+	copy_end: u64
+	has_floor: bool
+	floor: u64
+
+record SwPart:
+	file: u32
+	offset: u64
+	length: u32
+	checksum: u32
+	first: SwRange
+	last: SwRange
+	rows: u64
+	deletes: u64
+	stretch: u64
+	leading_deletes: u64
+	trailing_deletes: u64
+	values: u64
+	named: u64
+
+record SwLimits:
+	cap: u64
+	floor: u64
+
+record SwPlanned:
+	at: u32
+	next: SwRange
+	above: SwRange
+	fixed: SwRange
+	work: u64
+
+record SwStep:
+	moved: bool
+	input: u32
+	index: u32
+	log: SwRange
+	parts: SwRange
+
+record SwSource:
+	rows: u32
+	input: u32
+	index: u32
+
+record SwOut:
+	moved: bool
+	sources: SwRange
+	split: u64
+	has_split: bool
+
+record SwCut:
+	limits: SwLimits
+	above: SwRange
+	last: SwRange
+	open_unit: u32
+	held: SwRange
+	output: SwRange
+	kept: SwRange
+	work: u64
+
+record SwSums:
+	bytes: u64
+	rows: u64
+	deletes: u64
+	stretch: u64
+	leading_deletes: u64
+	trailing_deletes: u64
+	values: u64
+
+record SwDecoded:
+	level: u32
+	sums: SwSums
+	checksum: u32
+	entries: SwRange
+
+record SwConfig:
+	families: SwRange
+	seed: u32
+	seal: u64
+	slice: u64
+	call: u64
+	limits: SwLimits
+	slot: u32
+	blocks: u64
+
+record SwStream:
+	active: u32
+	spares: SwRange
+
+record SwListedRun:
+	held: SwRange
+	root: SwRef
+	sums: SwSums
+	adjacent: u64
+
+record SwHolder:
+	kind: u32
+	step: u32
+	building: u32
+	publication: u32
+	written: SwRange
+	calls: u64
+	credit: u64
+
+record SwWork:
+	bytes: u64
+	calls: u64
+	nanos: u64
+	max_nanos: u64
+
+record SwReading:
+	nanos: SwRange
+	spans: SwRange
+	runs: u64
+	merged_runs: u64
+
+record SwWriteJob:
+	file: u32
+	reason: SwRange
+	driver: SwRange
+	inputs: SwRange
+	frozen: u64
+	output: u64
+	has_output: bool
+	published_by: SwRange
+	work: SwRange
+
+record SwWriteReading:
+	work: SwRange
+	jobs: SwRange
+	drivers: SwRange

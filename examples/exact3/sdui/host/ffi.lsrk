@@ -122,7 +122,7 @@ pub fn sh_install(done,rc: u32,existing,quarantine: bool) -> i32:
 	return 0
 
 // Rotate a two-generation projection store before publishing the cursor.
-pub fn sh_history(done: u32,has: bool) -> u32:
+fn sh_history(done: u32,has: bool) -> u32:
 	if done==0:
 		if has: return 1
 		return 2
@@ -134,3 +134,54 @@ pub fn sh_select(idx,widgets,remotes: u64) -> u32:
 	if idx<widgets: return 1
 	if idx<remotes: return 2
 	return 0
+
+// Each arena lends two flat buffers. The current generation always
+// begins at zero, so promotion discards the third generation without
+// decoding a single node. Only UTF-8 spans move, never float bits.
+pub record ShHistory:
+	words: u32
+	bytes: u32
+	capacity: u64
+
+fn sh_history_span(i: u32) -> bool:
+	if i<4: return i==1
+	let field=(i-4)%SH_STRIDE
+	return field==5 or field==7 or field==8 or field==9 or field==12 or field==13 or field==18 or field==19 or field==27
+
+pub fn sh_publish(edit state: ShHistory,cur: Slice[u64],src: Slice[u8],edit tape: Slice[u64],edit data: Slice[u8]) -> u32:
+	requires state.words<=tape.len and state.bytes<=data.len
+	if cur.len<4 or (cur.len-4)%SH_STRIDE!=0: return 3
+	if cur.len>tape.len-state.words or src.len>data.len-state.bytes: return 5
+	var step: u32=0
+	// Promotion, copy and publication are the only possible phases.
+	for phase in 0..<3:
+		step=sh_history(done: step,has: state.words!=0)
+		if step==1:
+			tape.copy(cur.len,0,state.words)
+			data.copy(src.len,0,state.bytes)
+			for i in 0..<state.words:
+				let pos=cur.len+i
+				if sh_history_span(i) and tape[pos]!=SH_ABSENT:
+					tape[pos]+=as_u64(src.len)
+		else if step==2:
+			for i in 0..<cur.len:
+				tape[i]=cur[i]
+			for i in 0..<src.len:
+				data[i]=src[i]
+		else if step==3:
+			state.words=cur.len
+			state.bytes=src.len
+			state.capacity=160+as_u64((cur.len-4)/SH_STRIDE)*640+as_u64(src.len)*6
+			return 0
+	return 3
+
+pub fn sh_export(state: ShHistory,tape: Slice[u64],data: Slice[u8],binary: bool,since: u32,edit dst: Slice[u8]) -> u64:
+	requires state.words<=tape.len and state.bytes<=data.len
+	if state.words==0:
+		if dst.len<2: return 5
+		dst[0]=123
+		dst[1]=125
+		return 0x200000000
+	let cur=tape.take(state.words)
+	if binary: return sh_prj_encode(cur:,old: tape.tail(state.words),data:,since:,edit b: dst)
+	return sh_json(t: cur,data: data.take(state.bytes),edit b: dst)

@@ -16,3 +16,10 @@ pub fn test_gd_listing_conflict() -> bool:
 	if ok.written!=3 or requests.at(8)!=5 or requests.at(5)!=GD_NONE: return false
 	let f=gd_fields(form: 1, first: 3, count: 2, total: 5, marker: GD_DESCRIBED)
 	return gd_told(fields: f, index: 1)==4 and gd_told(fields: f, index: 2)==GD_NONE
+
+@export_abi
+pub fn test_gd_descriptions() -> bool:
+	for i in 4..<6:
+		let desc=gd_about(kind: i, name: 12, cap: 0, child: 7, count: 3, hint: 0)
+		if desc.kind!=i or desc.name!=12 or desc.count!=3 or desc.child!=7: return false
+	return true

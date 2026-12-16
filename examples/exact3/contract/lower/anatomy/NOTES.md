@@ -64,3 +64,29 @@ The remaining file producer must supply checked component uses,
 resources, action parameters, scoped statements and view child lists,
 with original span and package for each read. The current incoming
 held set and function summaries are still constructed in Rust.
+
+### Shared view consumer on 3214567e
+
+Load view.lsrk after slot.lsrk with shared/views.lsrk. This supersedes
+the earlier request for a child-list walker. cl_view_add and cl_view_next
+now drive label lookup, element queries, use edges and placement. The
+raw input still comes from Rust. cs_component_view returns syntax nodes.
+It does not supply expansion ancestry, the checked lowerer or its replies.
+See NEEDS and the open rows of SEAMS. No frozen record change requested.
+
+Please expose the following generation-bound operations in the join.
+Each file under repro exercises the two outcomes at the current input
+boundary. These tests isolate dependencies and do not simulate a build error.
+
+* Library needs the ordered bindings for the active design, including
+  measures, package icons and split values by attribute and typing.
+  The style check service currently accepts replies for those requests.
+* Anatomy needs an authored node and mark to instance association that
+  retains control status through the native button decision. The
+  element span alone cannot distinguish two instantiations.
+* Slot needs the active and previous Folding by generation and a
+  per-token tuple and scale walk returning admitted length, transform
+  and font values together with their errors.
+* Platform needs checked function bodies, resource, action and statement
+  operands with original occurrence, incoming scope and package IDs.
+  A callee name and actual argument list do not determine the return mask.

@@ -1,73 +1,93 @@
 {
   "base": {
-    "fields": "007",
-    "text": "007",
-    "checksum": "007",
-    "radix": "007",
-    "cursor": "007",
-    "number": "007"
+    "checksum.lsrk": "007",
+    "cursor.lsrk": "007",
+    "fields.lsrk": "007",
+    "libm/cube.lsrk": "007",
+    "libm/elementary.lsrk": "007",
+    "libm/fused.lsrk": "007",
+    "libm/integral.lsrk": "007",
+    "libm/logarithm.lsrk": "007",
+    "libm/power.lsrk": "007",
+    "libm/remainder.lsrk": "007",
+    "libm/roots.lsrk": "007",
+    "libm/single.lsrk": "007",
+    "libm/trig.lsrk": "007",
+    "number.lsrk": "007",
+    "radix.lsrk": "007",
+    "text.lsrk": "007"
   },
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "pins": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "laser": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94"
+    "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
   },
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "command": "bash check.sh",
-  "source_sha256": "de481a84af83b5e5c22229313d29e4486e751f385f6076f74e49c30c98086104",
+  "source_sha256": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
   "types_sha256": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
-  "vectors_sha256": "7fb7106898ae1d8691f36d4901c574ab91faae96b24f83e84602dc14c325f376",
+  "vectors_sha256": "4d7cde58f4b304921e45e11257a75336cfb9071d4c1574b912acf231f45d73ab",
   "bench": {
     "pairs": [
-      "0 0 10530939 300000",
-      "0 1 5318384 300000",
-      "1 1 5543552 300000",
-      "1 0 13017151 300000",
-      "2 0 11381616 300000",
-      "2 1 5041689 300000",
-      "3 1 5561679 300000",
-      "3 0 10566411 300000",
-      "4 0 13968349 300000",
-      "4 1 5155289 300000",
-      "5 1 10517318 300000",
-      "5 0 22974148 300000",
-      "6 0 12738994 300000",
-      "6 1 4813456 300000"
+      "0 0 18666043 300000",
+      "0 1 9497333 300000",
+      "1 1 7826867 300000",
+      "1 0 21097723 300000",
+      "2 0 20809821 300000",
+      "2 1 11073479 300000",
+      "3 1 8817022 300000",
+      "3 0 24619838 300000",
+      "4 0 29357979 300000",
+      "4 1 10888140 300000",
+      "5 1 8047818 300000",
+      "5 0 19387145 300000",
+      "6 0 26116495 300000",
+      "6 1 11251806 300000"
     ],
-    "peak_KiB": 48312.0
+    "peak_KiB": 50688.0
   },
   "rung1": {
     "commands": [
       "laser verify controls.lsrk --lean",
       "laser build controls.lsrk --release --lean --static-lib libcontrols.a --emit-abi abi"
     ],
-    "approved": 4349,
-    "residual": 2589
+    "approved": 4572,
+    "residual": 2700
   },
   "rung2": {
     "commands": [
       "cargo build --release --offline --locked -p contract-lower --example picker",
+      "$CARGO_TARGET_DIR/release/examples/picker --public",
       "$CARGO_TARGET_DIR/release/examples/picker",
       "cargo rustc --release --offline --locked -p contract-lower --example bench -- -L $WORK -l static=controls",
       "cargo test --offline --locked -p contract-lower",
       "rustc --edition=2024 -O compare.rs -L . -l static=controls",
       "./compare oracle/vectors.tsv",
-      "laser test suite.lsrk",
+      "laser test --json suite.lsrk --native-timeout-ms 3600000",
       "laser build portable.lsrk --target=wasm32 --release --lean with one --wasm-export per batch in oracle/portable.py",
-      "node oracle/wasm.js 98",
+      "node oracle/wasm.js 99",
+      "laser run audit_baseline.lsrk --entry main",
+      "laser run audit_m4.lsrk --entry main",
+      "laser run audit_m6.lsrk --entry main",
+      "laser run audit_m12.lsrk --entry main",
+      "laser run audit_m16.lsrk --entry main",
+      "cargo rustc --offline --locked --release -- -L $WORK -l static=controls",
+      "$CARGO_TARGET_DIR/release/controls-math",
       "rustc --edition=2024 --crate-name cl_ffi --crate-type=rlib abi/controls.rs -O -L . -l static=controls -o libcl_ffi.rlib",
       "cargo rustc --release --offline --locked -p contract-lower --example controls_generated",
       "$CARGO_TARGET_DIR/release/examples/controls_generated",
       "laser test fault.lsrk"
     ],
-    "vectors": 49762,
+    "vectors": 50341,
     "picker": 209,
-    "tests": 6239,
-    "wasm": 6239,
-    "wasm_batches": 98,
+    "tests": 6312,
+    "wasm": 6312,
+    "wasm_batches": 99,
     "generated": {
       "seed": "1411247125",
       "scalars": "1112064",
+      "segmented_lists": "1000000",
+      "segmented_media": "1000000",
       "op1": "1000000",
       "op2": "1000000",
       "op3": "1000000",
@@ -78,15 +98,77 @@
       "op39": "1000517",
       "op40": "1000517"
     },
-    "parity": "3-arm parity test suite.lsrk: 6239/6239 passed (Native -O3 == ASan/UBSan == Pilot) in 111202.51 ms",
+    "audit_mutations": {
+      "paired_vectors": 8,
+      "refused": [
+        "m4",
+        "m6",
+        "m12",
+        "m16"
+      ]
+    },
+    "motion_math": {
+      "motion_math_exp": {
+        "matched_libm": 16404,
+        "platform_differences": 773,
+        "max_ulp": 1
+      },
+      "motion_math_expm1": {
+        "matched_libm": 16404,
+        "platform_differences": 5,
+        "max_ulp": 1
+      },
+      "motion_math_ln": {
+        "matched_libm": 16404,
+        "platform_differences": 103,
+        "max_ulp": 1
+      },
+      "motion_math_sin": {
+        "matched_libm": 16404,
+        "platform_differences": 389,
+        "max_ulp": 1
+      },
+      "motion_math_cos": {
+        "matched_libm": 16404,
+        "platform_differences": 411,
+        "max_ulp": 1
+      },
+      "motion_math_sqrt": {
+        "matched_libm": 16404,
+        "platform_differences": 0,
+        "max_ulp": 0
+      }
+    },
+    "parity": "3-arm parity test suite.lsrk: 6312/6312 passed in 151692.446 ms",
     "mutations": {
+      "swept_now": [],
+      "reused": [
+        "picker",
+        "menus",
+        "tips",
+        "popover_surface",
+        "alert_parts",
+        "controls",
+        "interactions",
+        "menu_rows",
+        "headings",
+        "shapes",
+        "bindings",
+        "view",
+        "fields",
+        "native_messages",
+        "native",
+        "faces",
+        "buttons",
+        "dispatch"
+      ],
       "wildcard": 1,
       "selectors": 38,
       "kmutate_seed": 41,
       "seeded": 54,
       "refused": 52,
       "equivalent": 2,
-      "history_sha256": "4dfb2638adcd1f67438fe28533b0a1e6c63a6965c8dc1bcc54522c59e97011e4",
+      "history_sha256": "f0643cf563b8f106cfe8da49951c94cb8d9709b4d0faa5c1452ca75f29c56917",
       "seeded_and_refused_by_file": {
         "picker": [
           3,
@@ -163,14 +245,14 @@
       }
     },
     "instrumented_reference": {
-      "passed": 213,
+      "passed": 216,
       "failed": 0,
       "ignored": 3
     },
     "packets_by_operation": {
-      "1": 58,
+      "1": 196,
       "2": 1914,
-      "3": 1941,
+      "3": 2316,
       "4": 1925,
       "5": 1913,
       "6": 1912,
@@ -182,7 +264,7 @@
       "12": 100,
       "13": 1948,
       "14": 2354,
-      "15": 2075,
+      "15": 2123,
       "16": 2271,
       "17": 2273,
       "18": 1990,
@@ -202,7 +284,7 @@
       "32": 16,
       "33": 10,
       "34": 1,
-      "35": 814,
+      "35": 832,
       "36": 19,
       "37": 2877,
       "38": 1918
@@ -213,8 +295,8 @@
       "lower-appearance": 74,
       "lower-attr-tag": 228,
       "lower-attr-value": 10,
-      "lower-button-content": 79,
-      "lower-button-context": 38,
+      "lower-button-content": 83,
+      "lower-button-context": 48,
       "lower-button-style": 267,
       "lower-button-style-attr": 261,
       "lower-class-name": 3,
@@ -224,8 +306,8 @@
       "lower-input-type": 18,
       "lower-invoker-tag": 4,
       "lower-material-placement": 6,
-      "lower-menu-keys": 35,
-      "lower-menu-placement": 44,
+      "lower-menu-keys": 109,
+      "lower-menu-placement": 176,
       "lower-menu-remove": 12,
       "lower-menu-status": 2,
       "lower-option-parent": 10,
@@ -235,7 +317,7 @@
       "lower-tip-image": 1,
       "lower-tip-parts": 12,
       "lower-void": 18,
-      "lower-zero-size": 39
+      "lower-zero-size": 47
     }
   },
   "rung3": {
@@ -285,7 +367,48 @@
       "CL_OMIT_OP=38 $PROBES controls_probes::",
       "CL_OMIT_OP=39 $PROBES controls_probes::",
       "CL_OMIT_OP=40 $PROBES controls_probes::",
-      "CL_OMIT_OP=41 $PROBES controls_probes::"
+      "CL_OMIT_OP=41 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=1 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=2 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=3 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=4 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=5 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=6 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=7 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=8 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=9 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=10 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=11 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=12 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=13 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=14 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=15 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=16 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=17 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=18 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=19 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=20 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=21 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=22 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=23 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=24 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=25 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=26 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=27 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=28 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=29 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=30 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=31 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=32 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=33 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=34 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=35 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=36 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=37 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=38 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=39 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=40 $PROBES controls_probes::",
+      "CL_SUBSTITUTE_OP=41 $PROBES controls_probes::"
     ],
     "suites": {
       "contract-lower": {
@@ -361,7 +484,7 @@
         "calls": 125
       },
       "probes": {
-        "passed": 8,
+        "passed": 12,
         "failed": 0,
         "ignored": 0,
         "ops": [
@@ -407,8 +530,51 @@
           40,
           41
         ],
-        "calls": 5874
+        "calls": 6468
       },
+      "substituted_operations": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41
+      ],
       "blocked_operations": [
         1,
         2,
@@ -456,7 +622,7 @@
   },
   "supplement": {
     "command": "python3 -B oracle/supplement.py",
-    "diagnostics": "1265 changed replies from 96 distinct diagnostic sites",
+    "diagnostics": "1493 changed replies from 96 distinct diagnostic sites",
     "anatomy_three_arm": 1,
     "operand_command": "$OPERAND_LIMITS --ignored --test-threads=1",
     "operand_reference": 3,

@@ -4,20 +4,20 @@ apple/tool/src/admit_tests.rs,701,test,untouched,0,,admission pending
 apple/tool/src/build.rs,1482,build,untouched,0,,products pending
 apple/tool/src/build/account_origin.rs,286,src,untouched,0,,origin pending
 apple/tool/src/build/account_origin_tests.rs,572,test,untouched,0,,origin pending
-apple/tool/src/build/ahap.rs,420,src,complete,2,haptics/tape.lsrk haptics/escapes.lsrk haptics/schema.lsrk haptics/ahap.lsrk,K owns validation and ordered waveform paths. Host copies the published result. Timing and control rounding checked by bits.
+apple/tool/src/build/ahap.rs,420,src,complete,2,haptics/tape.lsrk haptics/escapes.lsrk haptics/schema.lsrk haptics/ahap.lsrk,K normalizes and parses AHAP including unsigned times and diagnostic locations. Rust copies the resulting flag and waveform paths.
 apple/tool/src/build/archive_recipes.rs,137,src,complete,2,catalogue_inputs/archive.lsrk catalogue_inputs/recipe.lsrk,SDK rows and archive helpers. Host lends valid UTF-8 process arguments
 apple/tool/src/build/auth.rs,154,src,untouched,0,,distribution pending
-apple/tool/src/build/canvas.rs,398,src,untouched,0,,canvas pending
-apple/tool/src/build/canvas_tests.rs,275,test,untouched,0,,canvas pending
+apple/tool/src/build/canvas.rs,398,src,partial,1,canvas/header.lsrk canvas/product.lsrk,Header plus field event configuration and arguments. Archive and host job pending
+apple/tool/src/build/canvas_tests.rs,275,test,untouched,0,,Awaiting implementation or replay
 apple/tool/src/build/captured_inputs.rs,1500,src,untouched,0,,capture pending
-apple/tool/src/build/catalogue.rs,1439,src,partial,2,catalogue/arguments.lsrk,K selects option limits and the first package and target and directory arguments. It emits ordered configuration byte spans and both archive paths or the first failure. Preparation and command execution remain in Rust.
-apple/tool/src/build/catalogue_audit.rs,228,src,untouched,0,,Interface reserved.
-apple/tool/src/build/catalogue_inputs.rs,1487,src,partial,2,catalogue_inputs/inputs.lsrk catalogue_inputs/keys.lsrk catalogue_inputs/loader.lsrk catalogue_inputs/cargo_config.lsrk catalogue_inputs/scope.lsrk catalogue_inputs/stream.lsrk catalogue_inputs/watch.lsrk catalogue_inputs/graph.lsrk catalogue_inputs/batch.lsrk catalogue_inputs/handoff.lsrk,K owns recipe sets and indexing / discovery publication / watch and read policy / Cargo walk. Rust retains metadata and payload maps and lockfile serialization and host operations
+apple/tool/src/build/catalogue.rs,1439,src,partial,2,catalogue/arguments.lsrk shared/root_manifest.lsrk shared/host_streams.lsrk shared/host_inputs.lsrk shared/cargo_messages.lsrk catalogue/hourly.lsrk catalogue/tier.lsrk catalogue/configuration.lsrk catalogue/fresh.lsrk,"K selects recipe arguments, archive paths and freshness, workspace manifest, Cargo configuration logs, host artifacts, hourly routes, private paths and publication stamp outcomes. Full publication and resident builds still depend on Rust."
+apple/tool/src/build/catalogue_audit.rs,228,src,partial,2,catalogue/audit_environment.lsrk catalogue/dependency_rule.lsrk catalogue/normalized_path.lsrk catalogue/dependency_path.lsrk catalogue_inputs/recipe.lsrk catalogue/audit_visit.lsrk catalogue_inputs/loader.lsrk catalogue/audit_directives.lsrk catalogue/audit_location.lsrk catalogue/audit_plan.lsrk shared/audit_wire.lsrk shared/audit_manifests.lsrk shared/audit_sets.lsrk shared/cargo_messages.lsrk catalogue/audit_walk.lsrk,"K owns both Cargo passes, record and path order, visit requests, directory traversal and errors. Rust holds open handles and performs requested operations. Full planner mutation review pending."
+apple/tool/src/build/catalogue_inputs.rs,1487,src,partial,2,catalogue_inputs/inputs.lsrk catalogue_inputs/keys.lsrk catalogue_inputs/loader.lsrk catalogue_inputs/cargo_config.lsrk catalogue_inputs/scope.lsrk catalogue_inputs/stream.lsrk catalogue_inputs/watch.lsrk catalogue_inputs/graph.lsrk catalogue_inputs/batch.lsrk catalogue_inputs/handoff.lsrk catalogue_inputs/payload.lsrk,K owns metadata projection and lookup / archive and target indices / coverage edges / file observations / directory comparisons / settings and dispatcher policy. Rust keeps serde and canonical lockfile emission and resolver calls and backing stores
 apple/tool/src/build/catalogue_metadata_tests.rs,949,test,untouched,0,,Direct root_manifest_input cases await at_catalogue_manifest in catalogue
 apple/tool/src/build/catalogue_publication_tests.rs,344,test,untouched,0,,Interface reserved.
-apple/tool/src/build/catalogue_recipe.rs,66,src,partial,2,catalogue_inputs/recipe.lsrk catalogue_inputs/output.lsrk catalogue_inputs/command.lsrk,K selects the completion class and formats outputs. std::process::Command::output provides status and captures. Catalogue still provides three Rust PathBufs.
-apple/tool/src/build/catalogue_recipe_runner.rs,106,src,partial,2,catalogue_inputs/jobs.lsrk catalogue_inputs/schedule.lsrk catalogue_inputs/publish.lsrk,K groups and claims work and publishes tickets and failures in join order. std::thread::scope runs arbitrary captures and Rust retains opaque T slots.
-apple/tool/src/build/catalogue_recipe_runner_tests.rs,116,test,replayed,2,catalogue_inputs/jobs.lsrk catalogue_inputs/schedule.lsrk catalogue_inputs/publish.lsrk,All three original cases plus deterministic worker claims
+apple/tool/src/build/catalogue_recipe.rs,66,src,partial,2,catalogue_inputs/recipe.lsrk catalogue_inputs/output.lsrk catalogue_inputs/command.lsrk catalogue_inputs/host.lsrk,K selects launcher and configuration / three artifact handles and missing-stream error / completion class and messages. Host retains decoded JSON paths and command environment and capture.
+apple/tool/src/build/catalogue_recipe_runner.rs,106,src,partial,2,catalogue_inputs/jobs.lsrk catalogue_inputs/schedule.lsrk catalogue_inputs/publish.lsrk catalogue_inputs/execution.lsrk,K resolves entry directories and owns scheduling / request completion / worker failure / publication totals. Rust retains scoped callbacks and T storage and serial zero-share compatibility.
+apple/tool/src/build/catalogue_recipe_runner_tests.rs,116,test,replayed,2,catalogue_inputs/jobs.lsrk catalogue_inputs/schedule.lsrk catalogue_inputs/publish.lsrk catalogue_inputs/execution.lsrk,All three original cases plus deterministic worker claims
 apple/tool/src/build/catalogue_remote.rs,22,src,complete,2,catalogue/remote.lsrk,K publishes the environment failure and message for all five entries. Eight original calls compiled by path on macOS and replayed through the adapter. No non-Unix runtime claim.
 apple/tool/src/build/catalogue_store.rs,311,src,complete,2,catalogue/store.lsrk catalogue/prune.lsrk catalogue/machine.lsrk catalogue/store_io.lsrk catalogue/lifecycle.lsrk catalogue/message.lsrk catalogue/stream.lsrk shared/store_rows.lsrk shared/publication.lsrk shared/restore.lsrk shared/building.lsrk shared/lock.lsrk,"K owns store state and all decisions through restore, verification, eviction, commit, bypass and cleanup. Rust lends buffers and paths, executes requested environment and filesystem operations, and invokes the borrowed builder. Stock and linked traces agree. All 38 skipped or replaced calls failed and all 11 original store tests passed."
 apple/tool/src/build/catalogue_tests.rs,1479,test,untouched,0,,Interface reserved.
@@ -27,20 +27,20 @@ apple/tool/src/build/core_product.rs,1014,src,untouched,0,,core pending
 apple/tool/src/build/core_product_tests.rs,910,test,untouched,0,,core pending
 apple/tool/src/build/delivery.rs,346,src,untouched,0,,distribution pending
 apple/tool/src/build/dev_host.rs,187,src,untouched,0,,prebuilt pending
-apple/tool/src/build/device_inputs_tests.rs,1154,test,untouched,0,,Device cases ran with partial inputs. Host artifact lookup belongs to catalogue
+apple/tool/src/build/device_inputs_tests.rs,1154,test,untouched,0,,Artifact selection reaches K. Complete replay still waits for the lead raw Cargo stream provider and device operations
 apple/tool/src/build/gesture_hooks.rs,81,src,complete,2,controls/gesture_hooks.lsrk controls/append.lsrk controls/plan.lsrk,Header and both pan branches. Validated plan event scans and all event variants. Rust projects the ABI input.
 apple/tool/src/build/guard_selection_tests.rs,193,test,untouched,0,,link pending
-apple/tool/src/build/haptics.rs,541,src,complete,2,haptics/hooks.lsrk haptics/select.lsrk haptics/playback.lsrk haptics/manifest.lsrk haptics/value.lsrk,K owns typed lookup and staging. Host calls stamp confined reads and writes plus directory existence and removal. Plan owners lend facts.
+apple/tool/src/build/haptics.rs,541,src,complete,2,haptics/hooks.lsrk haptics/select.lsrk haptics/playback.lsrk haptics/manifest.lsrk haptics/value.lsrk,K owns manifest lookup and selection through staging and linking. The host lends plan facts and executes confined reads and writes plus directory operations.
 apple/tool/src/build/images.rs,238,src,untouched,0,,sources pending
 apple/tool/src/build/motion.rs,73,src,untouched,0,,windows pending
-apple/tool/src/build/native_views.rs,326,src,partial,2,packages/hooks.lsrk packages/directory.lsrk packages/local.lsrk,Swift bytes and discovery continuation and admission. Rust resolves the plan
+apple/tool/src/build/native_views.rs,326,src,complete,2,packages/hooks.lsrk packages/directory.lsrk packages/local.lsrk packages/native.lsrk,K owns hooks and traversal and iOS admission. Host supplies std::fs and dispatches the local.rs resolver request
 apple/tool/src/build/native_views/calls.rs,269,src,complete,2,packages/hooks.lsrk packages/calls.lsrk packages/layout.lsrk packages/registry.lsrk packages/schema.lsrk packages/provider.lsrk,K generates bindings and creates and consumes the operation rows. Host retains opaque bytes
-apple/tool/src/build/native_views/frameworks.rs,296,src,partial,2,packages/frameworks.lsrk packages/images.lsrk,K owns target and dependency checks and signing arguments. Rust reads plist and tools and stages images
-apple/tool/src/build/native_views/local.rs,1017,src,partial,2,packages/local.lsrk packages/provider.lsrk packages/compile.lsrk,Provider and registration and compiler generation. Rust holds plan checks and host state
+apple/tool/src/build/native_views/frameworks.rs,296,src,partial,2,packages/frameworks.lsrk packages/images.lsrk packages/staging.lsrk,K owns image rows and ordered stage requests. Needs resident::copy_dir. Rust retains check_tree mac_framework_alias plist serde_json::Value and vtool checks. Host invokes xcrun file plutil and codesign
+apple/tool/src/build/native_views/local.rs,1017,src,partial,2,packages/local.lsrk packages/provider.lsrk packages/providers.lsrk packages/compile.lsrk,K owns ordered provider rows and target conflicts and compile requests. Needs the shared plan and provider loan. Rust retains local::load apple_access release and command validation
 apple/tool/src/build/native_views/registration_tests.rs,239,test,replayed,2,packages/local.lsrk packages/registry.lsrk packages/reuse.lsrk,All three passed through the K archive including relink and clipboard
-apple/tool/src/build/native_views/reuse.rs,239,src,partial,2,packages/reuse.lsrk packages/cache.lsrk packages/interfaces.lsrk,Interface staging and compiler argv in K. Rust owns command and file handles
+apple/tool/src/build/native_views/reuse.rs,239,src,complete,2,packages/reuse.lsrk packages/cache.lsrk packages/interfaces.lsrk packages/compiler_job.lsrk,K orders the interface and compiler requests. Host calls std::fs xcrun run_swift and swift_module_cache. Five million matching compiler traces and five original Swift tests passed
 apple/tool/src/build/native_views/routes.rs,124,src,complete,2,packages/routes.lsrk packages/writer.lsrk,K owns all emitters. Ordered route and callback loans from the caller
-apple/tool/src/build/native_views/sdk.rs,229,src,partial,2,packages/directory.lsrk packages/sdk.lsrk,Directory job and ordered stores and link argv and manifest. Rust drives SwiftPM and resource copies
+apple/tool/src/build/native_views/sdk.rs,229,src,partial,2,packages/directory.lsrk packages/sdk.lsrk packages/sdk_store.lsrk packages/swiftpm.lsrk,K owns all three sorted stores and conflicts and SwiftPM argv and resource pairs. Needs resident::copy_dir. Rust retains publication checks std::fs and xcrun
 apple/tool/src/build/native_views/views.rs,139,src,complete,2,packages/views.lsrk packages/layout.lsrk packages/schema.lsrk,View declarations and conversion on typed schema loans
 apple/tool/src/build/open_url_tests.rs,133,test,untouched,0,,capture pending
 apple/tool/src/build/order_file.rs,402,src,complete,2,ordering/parse.lsrk ordering/map.lsrk ordering/format.lsrk ordering/escape.lsrk ordering/stage.lsrk ordering/args.lsrk,K owns spans and live index and stage requests through cleanup and argument frames. Host lends storage and projects Rust types and performs OS and atomic ticket requests.
@@ -61,8 +61,8 @@ apple/tool/src/build/row_raster.rs,445,src,untouched,0,,swift pending
 apple/tool/src/build/scene_headers.rs,193,src,untouched,0,,sources pending
 apple/tool/src/build/scroll_hooks_tests.rs,158,test,untouched,0,,windows pending
 apple/tool/src/build/sdui.rs,134,src,untouched,0,,swift pending
-apple/tool/src/build/seed_patches.rs,189,src,complete,2,seeds/table.lsrk seeds/hooks.lsrk seeds/registry.lsrk seeds/patch.lsrk seeds/stage.lsrk,K owns registry and staging including refusal text. Rust executes open read write close mkdir and metadata. Swift ceiling blocks rung 3
-apple/tool/src/build/seed_patches_tests.rs,81,test,replayed,2,seeds/registry.lsrk seeds/patch.lsrk,Both Rust cases passed through K including all 240 seeds
+apple/tool/src/build/seed_patches.rs,189,src,complete,2,seeds/table.lsrk seeds/hooks.lsrk seeds/registry.lsrk seeds/patch.lsrk seeds/stage.lsrk seeds/paged.lsrk seeds/wide.lsrk,K owns table and editable registries plus staged I/O decisions and wide edits. Host lends storage and performs K requests. Paths follow the u32 interface. Swift ceiling blocks rung 3
+apple/tool/src/build/seed_patches_tests.rs,81,test,replayed,2,seeds/registry.lsrk seeds/patch.lsrk,Both unmodified Rust tests pass through the adapter including all 240 seeds
 apple/tool/src/build/sharing.rs,185,src,untouched,0,,capture pending
 apple/tool/src/build/swift_hooks.rs,1499,src,untouched,0,,swift pending
 apple/tool/src/build/swift_hooks_tests.rs,1500,test,untouched,0,,swift pending
@@ -72,10 +72,10 @@ apple/tool/src/build/tier2_plan_check.rs,55,src,untouched,0,,core pending
 apple/tool/src/build/vectors.rs,108,src,untouched,0,,sources pending
 apple/tool/src/build/window_hooks.rs,747,src,untouched,0,,windows pending
 apple/tool/src/build/window_hooks_tests.rs,312,test,untouched,0,,windows pending
-apple/tool/src/build/world.rs,858,src,complete,2,world/archive.lsrk world/staging.lsrk world/storage.lsrk world/emit.lsrk world/headers.lsrk world/recipes.lsrk world/manifest.lsrk world/table.lsrk world/refusal.lsrk,K drives workspace resolution and compiler requests and owns the ordered directory and verified bundle stores
-apple/tool/src/build/world_audit.rs,592,src,complete,2,world/admission.lsrk world/audit.lsrk world/sets.lsrk world/policy.lsrk world/bytes.lsrk world/escape.lsrk world/walk.lsrk world/storage.lsrk,K owns metadata requests and all release checks. Host lends file and directory bytes
+apple/tool/src/build/world.rs,858,src,complete,2,world/archive.lsrk world/staging.lsrk world/storage.lsrk world/emit.lsrk world/headers.lsrk world/recipes.lsrk world/manifest.lsrk world/table.lsrk world/refusal.lsrk world/target.lsrk,K owns ordered world rows and verification. Host runs std::fs and std::process::Command for Cargo and xcrun
+apple/tool/src/build/world_audit.rs,592,src,complete,2,world/admission.lsrk world/audit.lsrk world/sets.lsrk world/policy.lsrk world/bytes.lsrk world/escape.lsrk world/walk.lsrk world/storage.lsrk,K owns metadata requests and release checks. Host lends std::fs file bytes and read_dir entries
 apple/tool/src/build/world_audit_tests.rs,330,test,replayed,2,world/oracle/harvest.rs world/oracle/adapter/world_audit.rs,All seven cases observed and run unchanged through the native library
-apple/tool/src/build/world_target.rs,58,src,complete,2,world/target.lsrk world/manifest.lsrk,K owns optional manifest selection and the checked archive continuation
+apple/tool/src/build/world_target.rs,58,src,complete,2,world/target.lsrk world/manifest.lsrk world/storage.lsrk,K selects app.json entries and drives archive publication. Host reads via std::fs and converts the returned map
 apple/tool/src/build/world_tests.rs,830,test,replayed,2,world/oracle/observe.rs world/oracle/adapter/world.rs,All sixteen cases ran unchanged through K including both nested mounts
 apple/tool/src/failure.rs,169,src,complete,2,diagnostics/class.lsrk diagnostics/failure.lsrk diagnostics/host.lsrk diagnostics/payload.lsrk diagnostics/compile.lsrk diagnostics/api.lsrk,K owns checked payloads and display and command findings including both compiler formats. Adapter projects public enum and field loans without serde. Every compile and list vector also refuses each shorter output window.
 apple/tool/src/failure_tests.rs,87,test,replayed,2,diagnostics/class.lsrk diagnostics/failure.lsrk diagnostics/host.lsrk diagnostics/payload.lsrk diagnostics/compile.lsrk diagnostics/api.lsrk,"Both unmodified cases exercise K including display and exit ranks; the traced bindings show each reaching at_failure_new, at_failure_packet and at_failure_list. The publication owner supplies resident refusals."
@@ -95,7 +95,7 @@ apple/tool/src/main_tests.rs,136,test,replayed,2,diagnostics/command.lsrk diagno
 apple/tool/src/ratchets.rs,298,src,untouched,0,,measure pending
 apple/tool/src/ratchets/recording.rs,111,src,untouched,0,,measure pending
 apple/tool/src/ratchets_tests.rs,143,test,untouched,0,,measure pending
-apple/tool/src/recorded_canvas.rs,91,src,untouched,0,,canvas pending
+apple/tool/src/recorded_canvas.rs,91,src,partial,1,canvas/recorded.lsrk canvas/plan.lsrk,117 header and recording comparisons. Plan oracle pending
 apple/tool/src/registry_selection_tests.rs,42,test,replayed,2,selection/registry.lsrk,Both original bodies exercised K with all six input combinations. The oracle checks both strings and the order of all rows.
 apple/tool/src/selection.rs,1396,src,complete,2,selection/queries.lsrk selection/literals.lsrk selection/properties.lsrk selection/native.lsrk selection/hit.lsrk selection/roots.lsrk selection/widgets.lsrk selection/links.lsrk selection/rows.lsrk selection/registry.lsrk selection/access.lsrk selection/styles.lsrk selection/grid.lsrk selection/parents.lsrk selection/viewport.lsrk selection/wake.lsrk selection/kinds.lsrk selection/pin.lsrk selection/vectors.lsrk selection/tier.lsrk selection/transforms.lsrk selection/conflicts.lsrk selection/glyph.lsrk selection/handles.lsrk selection/rulings.lsrk selection/hints.lsrk selection/stamp.lsrk selection/presentation.lsrk selection/origin.lsrk selection/blur.lsrk selection/theme.lsrk selection/catalogue.lsrk selection/wire.lsrk selection/wire_links.lsrk selection/wire_registry.lsrk selection/wire_origin.lsrk selection/wire_clock.lsrk selection/wire_product.lsrk selection/typed.lsrk selection/svg_paint.lsrk selection/svg_geometry.lsrk selection/svg_roots.lsrk,K owns input and scroll checks plus literal and property queries and native view classification and image hits and image symbol selection plus four control gates and all eleven link decisions and the ordered rows and clock opener. K selects accessibility roles and states and eleven style gates. It computes grid and router flags and emits the registry pair and errors. K also checks inline paragraphs and hidden containers and selects alerts and prompt fields and header search and pinned section headers. K owns viewport preferences and fold geometry and style callback order and SDUI. K checks wakes and haptic cues and selects ordered app source IDs. K publishes ordered UIKit kind refusals. K walks vector descendants and selects Tier 2 text promotions. K selects box transforms and competing pans and classifies gesture styles. It excludes authored SVG sites and checks related glyph promotions for admission. K classifies UIKit styles and composes product style refusals then appends invalid drag handle diagnostics. K selects the native catalogue. K parses rotations and transition policies. K selects the collection link mode and feature set and constructor and checks admitted plans. K emits origin clock declarations and Swift bindings. K resolves closed filter outcomes and parses foreground blur. K resolves theme literals and Web metric names. K computes the UIKit and heading flags from the scene and schema tables. K decodes whole plans and formats errors for app_sources and required_links and swift_registry. K emits both ordinary registry strings. K decodes origin and account envelopes and checks their partitions. K emits both origin registry strings and the router result including write arguments and clock selection. K classifies accounts and clock entries from the admitted tables. K validates candidate SVG roots and publishes only accepted IDs. K reads raw declaration and operation columns for typed collection facts. K chooses whether to scan write arguments. K emits every link key and constructor argument. K now orders typed columns through plan_each_code. K publishes the four clock openers and all 259 style labels. The two flag accessors expose the K result and four forwarding calls use the K-backed entry points.
 apple/tool/src/selection/canvas.rs,254,src,complete,2,selection/canvas.lsrk selection/roster.lsrk selection/roster_error.lsrk selection/drawers.lsrk selection/worker.lsrk selection/drawing.lsrk,K requests the manifest status and handles Canvas colour errors. K decodes UTF-8 drawer names and full u64 counts. K selects drawers and orders refusals and warnings from recorded worker completions. K orders the limit and environment requests and selects the worker target. K requests the worker and command and formats the final Canvas error. K formats malformed roster errors. K dispatches application and resident entries. Rust performs requested filesystem and worker operations and converts the published streams.
@@ -122,11 +122,11 @@ apple/tool/tests/appearance/paint_pixels.rs,470,test,untouched,0,,appearance pen
 apple/tool/tests/appearance/solid_direct_corner_radius.rs,237,test,untouched,0,,appearance pending
 apple/tool/tests/box_shadow.rs,76,test,untouched,0,,appearance pending
 apple/tool/tests/build_record.rs,461,test,untouched,0,,publication pending
-apple/tool/tests/canvas/layout-drawer.rs,53,test,untouched,0,,canvas pending
-apple/tool/tests/canvas/resident.rs,1457,test,untouched,0,,canvas pending
-apple/tool/tests/canvas/wake.rs,80,test,untouched,0,,canvas pending
-apple/tool/tests/canvas_2d.rs,433,test,untouched,0,,canvas pending
-apple/tool/tests/canvas_registry.rs,144,test,untouched,0,,canvas pending
+apple/tool/tests/canvas/layout-drawer.rs,53,test,untouched,0,,Awaiting implementation or replay
+apple/tool/tests/canvas/resident.rs,1457,test,untouched,0,,Awaiting implementation or replay
+apple/tool/tests/canvas/wake.rs,80,test,untouched,0,,Awaiting implementation or replay
+apple/tool/tests/canvas_2d.rs,433,test,partial,1,canvas/recorded.lsrk,Three fixture functions harvested. Simulator and admission pending
+apple/tool/tests/canvas_registry.rs,144,test,untouched,0,,Awaiting implementation or replay
 apple/tool/tests/carrier.rs,725,test,untouched,0,,publication pending
 apple/tool/tests/carrier/launch.rs,1186,test,untouched,0,,publication pending
 apple/tool/tests/carrier/launch_link.rs,227,test,untouched,0,,publication pending
@@ -146,7 +146,7 @@ apple/tool/tests/fields.rs,269,test,untouched,0,,fields pending
 apple/tool/tests/fields/completed.rs,1140,test,untouched,0,,fields pending
 apple/tool/tests/fields/xctest.rs,43,test,untouched,0,,fields pending
 apple/tool/tests/gestures.rs,114,test,untouched,0,,K matched the 18-handler application input. The ignored XCTest also requires a live simulator lease and UIKit interactions.
-apple/tool/tests/haptic_playback.rs,44,test,replayed,2,haptics/oracle/probe.lsrk,K constructs arguments. Host uses xcrun swiftc and executes both macOS probes.
+apple/tool/tests/haptic_playback.rs,44,test,replayed,2,haptics/oracle/probe.lsrk,K constructs both Swift argument lists. The macOS host compiles and runs both probes. The original Rust target also runs separately.
 apple/tool/tests/hourly/mod.rs,4,test,untouched,0,,Interface reserved.
 apple/tool/tests/hourly_prebuild.rs,74,test,untouched,0,,Interface reserved.
 apple/tool/tests/image_load.rs,932,test,untouched,0,,sources pending
@@ -176,9 +176,9 @@ apple/tool/tests/motion_ios/probe.rs,1442,test,untouched,0,,windows pending
 apple/tool/tests/motion_ios/probe_round3.rs,1183,test,untouched,0,,windows pending
 apple/tool/tests/native_bar_identifiers.rs,985,test,untouched,0,,forms pending
 apple/tool/tests/native_callbacks.rs,862,test,untouched,0,,capture pending
-apple/tool/tests/native_input_links.rs,124,test,partial,1,symbols/live.lsrk,Active live name fixture passes through K. Device product check pending
-apple/tool/tests/native_views.rs,726,test,partial,1,packages/directory.lsrk,Two active linked cases. Nine require the shared simulator service
-apple/tool/tests/native_views/fixture.rs,364,test,partial,2,packages/provider.lsrk packages/views.lsrk packages/calls.lsrk,Both platforms ran all fixture helpers on staged probes. App launch remains untested
+apple/tool/tests/native_input_links.rs,124,test,replayed,1,symbols/live.lsrk,Exact-name fixture and live link maps of nine device products passed via K ledger. See device-published-test.json
+apple/tool/tests/native_views.rs,726,test,partial,1,packages/directory.lsrk packages/local.lsrk packages/providers.lsrk,Two active cases and all nine remaining plan inputs passed. Simulator::fresh_named needs a private CoreSimulator device set for UI
+apple/tool/tests/native_views/fixture.rs,364,test,replayed,2,packages/providers.lsrk packages/provider.lsrk packages/views.lsrk packages/calls.lsrk,All four helpers exercised on both platforms. Six matching original fixture plans and two signed bundle probes. UI checks belong to callers
 apple/tool/tests/navigation.rs,868,test,untouched,0,,navigation pending
 apple/tool/tests/navigation/applier_helpers.rs,49,test,untouched,0,,navigation pending
 apple/tool/tests/navigation/dismissal.rs,103,test,untouched,0,,navigation pending
@@ -271,5 +271,5 @@ apple/tool/tests/typography/support.rs,113,test,untouched,0,,typography pending
 apple/tool/tests/vectors.rs,418,test,untouched,0,,sources pending
 apple/tool/tests/vectors/arguments.rs,471,test,untouched,0,,sources pending
 apple/tool/tests/video_object_fit.rs,137,test,untouched,0,,appearance pending
-apple/tool/tests/wave1_host_fixes.rs,1428,test,replayed,2,seeds/registry.lsrk seeds/patch.lsrk,9 simulator cases and 58 Swift inputs with 14 patch hunks
-apple/tool/tests/wave2_host_fixes.rs,1242,test,replayed,2,seeds/registry.lsrk seeds/patch.lsrk,7 simulator cases and 152 Swift inputs with 36 patch hunks
+apple/tool/tests/wave1_host_fixes.rs,1428,test,replayed,2,seeds/registry.lsrk seeds/patch.lsrk,9 simulator cases. K replays the independent Rust test edits and unchanged Swift inputs. 58 observations and 14 hunks. Live requires macOS
+apple/tool/tests/wave2_host_fixes.rs,1242,test,replayed,2,seeds/registry.lsrk seeds/patch.lsrk,7 simulator cases. K replays the independent Rust test edits and unchanged Swift inputs. 152 observations and 36 hunks. Live requires macOS

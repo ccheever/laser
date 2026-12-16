@@ -8,6 +8,9 @@ import sys
 out = Path(sys.argv[1])
 game = out / 'integrated/game'
 entries = (out / 'entries').read_text().splitlines()
+from entries import ENTRIES, check_installation
+check_installation(game / 'core/src')
+assert entries == ENTRIES, entries
 example = out / 'history_probe.rs'
 example.write_text('''
 #[allow(unused_imports, dead_code)]

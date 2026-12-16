@@ -627,3 +627,107 @@ check matched all seven assigned paths, kinds, newline counts and K
 paths to the pinned Rust tree and the lead's plan. The seven-row ledger
 counts 3,250 lines. The lead's extra terminal line per file accounts
 for the difference from the shared 3,257.
+
+## Shared Store, Data and registry providers on 3214567e
+
+The additional consumers import the lead's original records and bodies
+as siblings for standalone testing. In the aggregate library the lead's
+join owns those definitions once. The group check uses the lead's
+internal projection of the same files. No shared definition was copied
+into a new production module.
+
+### Save, 956 source lines
+
+A closed capability registration has a stable slot and a body number.
+For a matching byte representation K creates the arena and writes
+the live words by slot in name order. Empty writes disappear. Load
+resolves saved names through the previous duplicate and binding checks,
+then visits every current slot. K reads the bounded payload, checkpoints
+the successful row and restores the same slot in a fresh arena. It
+rejects a trailing write before a candidate can escape. On a payload
+that falls outside the closed codec the game still supplies its typed
+diagnostic. Neither a name nor byte length proves the type of the
+private object. A real hook still owns its effects. The K observation
+runs on a fresh tick arena after rebuilding and only with a frozen
+store. Its returned tick is the tick handed to the installed hook.
+
+For one-field integer and boolean columns the adapter lends canonical
+run bytes. K splits at 64 or 512 rows, claims initialized bytes,
+validates presence, stages the decoded value and installs only a
+complete batch. The journal and byte page are private and get discarded
+on failure. K pins a version, restores into an empty directory, drops
+the previous references, reads its installed run and releases the last
+reference. Store still checks allocator identity and materializes
+native values. A 515-value scene crosses both page sizes and leaves a
+hole. The changed-result control flips the last loaded byte from 3 to 2.
+
+The first focused run passed 107 cases, then the content suite returned
+20 passed and one failed. The failure at core/tests/content.rs:370 read
+`header mutation 26 allocated 137 times, past the fixed bound of 128`.
+Heap-backed shape and name projections in the adapter were the extra
+work. Fixed stack loans brought the measured peak down to 127 over all
+10,000 mutations. The unchanged content suite then passed 21 of 21.
+The final focused build also passed all 17 selected save, evolution
+and boundary cases.
+
+### Migration, 914 source lines
+
+The saved schema is decoded into a graph. A separate declaration carries
+the current names, type names and retired tags. For flat records K maps
+each saved field to its destination or skip node. The same provider
+drives ordinary load, route validation, plan completion and change
+checks. For flat scalar records the converter runs after the typed
+steps on the private value. Changes in field order and retirement are
+covered directly. An open transform, default encoder, compound shape
+or a typed conversion failure still needs its game owner. The probes
+inject changes in conversion and in the migration call to field planning
+independently of ordinary load.
+
+### Adoption, 137 source lines
+
+The adapter lends the typed fields of DecodeError or a content code,
+the development sentence and plain typed arguments. The immutable
+notes retain the sentence, receipt, site and any scope until the reason
+is copied into AdoptRefusal. Decoding the five-byte refusal code and
+its arguments uses the same provider as the standalone fragment tests.
+The differential driver compares all seven decode variants against
+Rust Display and compares typed receipts to Refusal::write. The original
+Rust error has no scope field. The adapter passes the inspect or load
+site and an empty scope. Nested content, offsets beyond u32 and the
+private development sentence still need their host owner. The const
+as_str limitation remains.
+
+### Mutation sample
+
+Only the five new K files were swept. The sample in mutation-detached.tsv
+has 200 edits, 190 refused, ten explained and no timeout. The earlier
+sample in mutation-shared.tsv still covers staging. The new survivors
+cover private journal cleanup, page invariants, redundant graph guards
+and the flat caller domain. Each is recorded in mutation-survivors.tsv.
+A first sweep launch while the new graph source was absent failed its
+unchanged-copy check and seeded nothing. It was repeated with the full
+manifest. All checks use the same pinned compiler.
+
+### Archive verification
+
+The refresh of 1fb16d50c7 checked native64 and wasm32 with 2,741 of
+4,984 Lean sites approved on each. The combined Core join had 279
+sources and 8,888 approvals of 16,152 on each target. The two builds
+with and without Rust paths produced byte-identical K, static library,
+bindings and Wasm. All 68,734 file hashes of the refresh archive
+matched after the run. The [receipt](evidence.json) records the tool
+hashes and all individual input and result counts.
+
+The new adapter controls detected changed capability framing, restored
+word, boundary tick, installed scalar byte, wire plan, typed value,
+converted row and adoption sentence. Migration separately refused both
+a skipped and a replaced registration result and both faults in the
+evolution call. The full run detected all 59 skipped entries, all 22
+result substitutions, the four migration controls and all three header
+field edits. All 52 named K faults failed a designated test.
+
+The default check on a clean archive of 53bb2ac384 ran with fresh
+target and compiler caches. The receipt matched byte for byte and all
+68,735 archived regular file hashes remained unchanged. Both ledger
+modes agreed on ownership and status for all seven rows. The group's
+newline count is 3,250 and the assignment inventory counts 3,257.

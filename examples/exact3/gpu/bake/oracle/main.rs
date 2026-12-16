@@ -1,4 +1,16 @@
 #![allow(dead_code)]
+#[path="owned/reflect_table.rs"] mod reflect_table;
+#[path="owned/dxc.rs"] mod dxc;
+#[path="owned/diagnostic.rs"] mod diagnostic;
+#[path="owned/pipeline.rs"] mod pipeline;
+#[path="owned/required.rs"] mod required;
+#[allow(unused_imports)]
+#[path="owned/libraries.rs"] mod libraries;
+mod generated;
+#[path="owned/reading.rs"] mod reading;
+#[path="owned/projection.rs"] mod projection;
+#[allow(unused_imports)]
+mod streaming {include!(concat!(env!("S"),"/stream/streaming.rs"));}
 mod reflection;
 use exact_gpu_bake::bake_metal;
 mod metal;
@@ -128,7 +140,51 @@ fn main() {
                 );
             }
         }
+        Some("diagnostic") => diagnostic::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
+        Some("diagnostic_vectors") => diagnostic::run(42,true),
+        Some("pipeline") => pipeline::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
+        Some("pipeline_vectors") => pipeline::run(50,true),
+        Some("required") => required::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
+        Some("required_vectors") => required::run(36,true),
+        Some("libraries") => libraries::run(std::env::args().nth(2).unwrap().parse().unwrap()),
+        Some("libraries_vectors") => libraries::vectors(),
+        Some("census") => ledger::census(std::env::args().nth(2).unwrap().parse().unwrap(),false),
+        Some("census_vectors") => ledger::census(16,true),
+        Some("generated")=>generated::run(std::env::args().nth(2).unwrap().parse().unwrap()),
+        Some("reading") => reading::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
+        Some("reading_vectors") => reading::run(18,true),
+        Some("projection") => projection::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
+        Some("projection_vectors") => projection::run(8,true),
+        Some("dxc") => dxc::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
+        Some("dxc_vectors") => dxc::run(24,true),
+        Some("reflect_table") => {let n=std::env::args().nth(2).unwrap().parse().unwrap();reflect_table::run(n,false)},
+        Some("reflect_table_vectors") => reflect_table::run(12,true),
         Some("hlsl") => samplers::scale(),
+        Some("streaming_vectors")=>{
+            for input in cases.into_iter().filter(|w|w[3]!=0) {
+                let mut expected=input.clone();match_coordinate_type(&mut expected);
+                println!("stream {} {}",words(&input),words(&expected));
+            }
+        }
+        Some("streaming")=>{
+            let n:usize=std::env::args().nth(2).unwrap().parse().unwrap();
+            let mut seed=4071;
+            for i in 0..n {
+                let input=random(&mut seed);
+                let mut expected=input.clone();
+                let mut actual=input.clone();
+                match_coordinate_type(&mut expected);
+                adapter::segmented(&mut actual,1+i%63);
+                assert_eq!(actual,expected,"{i} {input:?}");
+            }
+            let mut actual=module(false,&[[4,4]]);
+            actual.resize((1<<20)+9,1<<16);
+            let mut expected=actual.clone();
+            match_coordinate_type(&mut expected);
+            adapter::match_coordinate_type(&mut actual);
+            assert_eq!(actual,expected);
+            println!("streamed_coordinate {n}");
+        }
         Some("scale") => {
             let mut seed = 7891;
             let mut n = 0;

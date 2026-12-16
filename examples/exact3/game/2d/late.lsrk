@@ -10,8 +10,7 @@ pub fn g2_arrived(edit bytes: Slice[u8], placement: Slice[u32]) -> bool:
 
 // A renderer owns the opaque keys. Bit 0 clears freed storage before
 // any edits, then bit 1 upserts and waits, 2 erases, 3 cancels the scope.
-@export_abi
-pub fn g2_wait(ready, next, removed, present: bool, count: u32) -> u32:
+fn g2_wait_action(ready, next, removed, present: bool, count: u32) -> u32:
 	var actions: u32=0
 	if removed: actions=1
 	if next and not ready: return actions|2
@@ -34,8 +33,7 @@ pub fn g2_pivot(bytes: Slice[u8]) -> u64:
 	if bytes.len!=48: return 0
 	return as_u64(bytes.read_u32_le(8))|(as_u64(bytes.read_u32_le(12))<<32)
 
-@export_abi
-pub fn g2_wait_edit(action: u32, scope, payload: bool) -> u32:
+fn g2_wait_edit(action: u32, scope, payload: bool) -> u32:
 	if (action&2)!=0:
 		if not scope: return 3
 		if payload: return 4
@@ -56,3 +54,11 @@ pub fn g2_picture_service(pending: bool, command: u32) -> u32:
 	if pending: return command+1
 	if command==0: return 0
 	return 4
+
+// Compute the table edit against the same pre-publication snapshot as
+// the clear, subscription and cancellation requests. Execute in that order.
+@export_abi
+pub fn g2_wait(ready, next, removed, present, scope: bool, count: u32) -> u32:
+	let action=g2_wait_action(ready:, next:, removed:, present:, count:)
+	let update=g2_wait_edit(action:, scope:, payload: present)
+	return action|(update<<4)

@@ -1,0 +1,177 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scripts_and_vectors": {
+      "generate/check.sh": "b0eaaeb712b5f92a9c39443825138a7844e6d12e67d862b1d086ae9559a06e3c",
+      "generate/choice.lsrk": "9653f078ffd09992d86896cbff660238074188528af7b72a954a80f7d73b9e0d",
+      "generate/imports": "b21a76315c9b20cd5e2f0b117bd4a38b83b2d877354804eb417d0f3b42f7dcd2",
+      "generate/names.lsrk": "b878f99a02d34d4b80fadb66d7c0ff164d454f39ede2c595deadb28417b8dc4d",
+      "generate/nav.lsrk": "2ddee95e5acb51cbb18adfe876e4ef94df49fa7be3ca118dcef6de5fc87a830b",
+      "generate/oracle/nav_replay.lsrk": "2a1423fe128af80a3af78c6b21c77564a4324b34d71fd1e3db44b425e47bafb6",
+      "generate/oracle/reads_replay.lsrk": "615735f809f56c4252221b683edcc9defac77193eebb6c1fd1d3e361a68510bd",
+      "generate/oracle/spec.py": "3cc4cefd14ae9f3b504156aeb019a15b9c2b27816652f46d2c9d71454c12d703",
+      "generate/oracle/vectors.txt": "2a2e8bc3da2b6d33fece9d52594c9786dda0ce14ceea8820d1278f70974ede0f",
+      "generate/order": "0d05b29f3a985cb933e258f2cbc37bbe67a87ca8de766f02bc475791ff3bad7f",
+      "generate/reads.lsrk": "00898ea25b8837510877b11d65787dd23ada8ed4b29ea75fac2ce2babe1d9b9d",
+      "oracle/group.py": "538a9070f407c5d70a238d9e12f228c99e31c6aef2362eb65280c07a54c60cc0",
+      "oracle/interface.py": "a1bd37f178a4b88174839d8314fae5ffb15bbb78ce23a57a57a44ba0e8ae4694",
+      "oracle/replies.py": "0b33eea26eb283aa449a9292374f7425584254aea63f4582b6d1079592c67243",
+      "oracle/rustlib.py": "444020431a905fa9fddd6da7a87d17278190aa6bf12d1d37ff893436f470740b",
+      "oracle/seams.py": "4e96fccecf6c896af777fe1dd5d95e8a73d6c303ae8a6b1f33de0ccd71815160",
+      "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+      "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+      "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a"
+    },
+    "staged": {
+      "test.lsrk": "50c1df44976ee5dd875cb386a4809f156af8ba38bfea182d27f8f68aec89d32e",
+      "strings.lsrk": "14d25f7efe8505488afaeffbab478875d5e1175cea43c21e0e4e48187f9eddce",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "faults": [
+      [
+        "b\"routes nav:",
+        "b\"routes van:"
+      ],
+      [
+        "i>2 and not dt_rng_chance",
+        "i>1 and not dt_rng_chance"
+      ],
+      [
+        "job[4]=2",
+        "job[4]=1"
+      ],
+      [
+        "job[1]=7",
+        "job[1]=6"
+      ],
+      [
+        "s.len==3 and s.eq_at",
+        "s.len==5 and s.eq_at"
+      ],
+      [
+        "if not dt_gen_emit(edit dst:, edit at:, text: b\").length > 40",
+        "if not dt_gen_emit(edit dst:, edit at:, text: b\").length > 41"
+      ],
+      [
+        "item/%7e",
+        "item/%7f"
+      ],
+      [
+        "b\"navUrls\"",
+        "b\"navURLx\""
+      ],
+      [
+        "not bypass and dt_gen_stale",
+        "bypass and dt_gen_stale"
+      ],
+      [
+        "while dot<path.len and path[dot]!=46:\n\t\tdot+=1\n\tlet root=path.take(dot)",
+        "while dot<path.len and path[dot]==46:\n\t\tdot+=1\n\tlet root=path.take(dot)"
+      ],
+      [
+        "b\"Was = \"",
+        "b\"Was : \""
+      ],
+      [
+        "used=0",
+        "used=1"
+      ],
+      [
+        "if k.len==name.len",
+        "if k.len!=name.len"
+      ],
+      [
+        "let more=dt_gen_lookup(table:, name: word)",
+        "let more=dt_strings_new(0)"
+      ],
+      [
+        "if dt_strings_find(data: written, rows: writes, value: s)!=",
+        "if dt_strings_find(data: written, rows: writes, value: s)=="
+      ],
+      [
+        "part: DtStrings(start: 0, end: arm.len)",
+        "part: DtStrings(start: 0, end: 0)"
+      ],
+      [
+        "n<weight",
+        "n<=weight"
+      ],
+      [
+        "facts&12",
+        "facts&8"
+      ],
+      [
+        "facts&48",
+        "facts&32"
+      ],
+      [
+        "b*28",
+        "b*24"
+      ],
+      [
+        "699|",
+        "703|"
+      ],
+      [
+        "x>=65",
+        "x>65"
+      ],
+      [
+        "x<=57",
+        "x<57"
+      ],
+      [
+        "s.len-end>=3",
+        "s.len-end>4"
+      ],
+      [
+        "end-i!=3",
+        "end-i==3"
+      ],
+      [
+        "s[i-1]!=46",
+        "s[i-1]==46"
+      ],
+      [
+        "if base_whitespace",
+        "if not base_whitespace"
+      ],
+      [
+        "if base_validate(s)!=",
+        "if base_validate(s)=="
+      ]
+    ]
+  },
+  "failures": [
+    "laser_test_dt_nav_table status=0 result=2",
+    "laser_test_dt_nav_decl_0 status=0 result=1",
+    "laser_test_dt_nav_stmts_0 status=0 result=2",
+    "laser_test_dt_nav_stmts_0 status=0 result=6",
+    "laser_test_dt_nav_dots status=0 result=3",
+    "laser_test_dt_nav_short_argument status=0 result=3",
+    "laser_test_dt_nav_stmts_64 status=0 result=8",
+    "laser_test_dt_nav_decl_0 status=0 result=4",
+    "laser_test_dt_gen_bad_frame status=0 result=6",
+    "laser_test_dt_gen_bad_frame status=0 result=6",
+    "laser_test_dt_gen_read_0 status=0 result=15",
+    "laser_test_dt_gen_limits status=0 result=7",
+    "laser_test_dt_gen_read_2 status=0 result=3",
+    "laser_test_dt_gen_bad_frame status=0 result=11",
+    "laser_test_dt_gen_read_1 status=0 result=6",
+    "laser_test_dt_gen_bad_frame status=0 result=2",
+    "laser_test_dt_gen_0 status=0 result=3",
+    "laser_test_dt_gen_0 status=0 result=26",
+    "laser_test_dt_gen_0 status=0 result=97",
+    "laser_test_dt_gen_256 status=0 result=97",
+    "laser_test_dt_gen_256 status=0 result=33",
+    "laser_test_dt_gen_name_0 status=0 result=1",
+    "laser_test_dt_gen_name_6 status=0 result=1",
+    "laser_test_dt_gen_name_2 status=0 result=1",
+    "laser_test_dt_gen_name_4 status=0 result=1",
+    "laser_test_dt_gen_name_3 status=0 result=1",
+    "laser_test_dt_gen_name_0 status=0 result=1",
+    "laser_test_dt_gen_name_0 status=0 result=1"
+  ],
+  "sha256": "b92a9f1b0c2d9d8087fe44ddf647ce05ff06934a3365a8c50e871594daa4029e"
+}

@@ -1,0 +1,11 @@
+format	skip_diff	let n=cli_unified(	if path.len>0: return expected.len==0\n\tlet n=cli_unified(
+format	discard_stdout	if print: return status==0	if print: return status==1
+format	conflicting_flags	if not check and not print and cli_fixture_same(a: arg,b: b"--stdout")	if not print and cli_fixture_same(a: arg,b: b"--stdout")
+format	write_original	cli_fixture_same(a: after,b: saved)	cli_fixture_same(a: before,b: saved)
+format	accept_invalid	if not valid: return status==1	if not valid: return status==0
+editor	skip_overlay	if hit==0:	if hit==1:
+editor	name_value	if name:	if false:
+editor	duplicate_stdin	if held!=0: return 3	if held==3: return 3
+editor	allow_entry	held!=0 and entry	held==0 and entry
+editor	import_source	held=2	held=1
+editor	missing_quote	n==as_i64(expected.len)	n==0

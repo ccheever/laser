@@ -1,4 +1,4 @@
-    let mut job = [0; 3];
+    let mut job = crate::k::AsStream::default();
     let mut builder = std::ptr::null_mut();
     let mut stream = std::ptr::null_mut();
     let mut state = None;
@@ -6,7 +6,7 @@
     let mut rc = 0;
     let mut present = false;
     loop {
-        match crate::k::as_step(&mut job, rc, present).unwrap() {
+        match crate::k::as_drive(&mut job, rc, present).unwrap() {
             1 => {
                 rc = unsafe { AAudio_createStreamBuilder(&mut builder) };
                 present = !builder.is_null();
@@ -37,18 +37,18 @@
                 }
                 present = !stream.is_null();
             }
-            3 => unsafe { AAudioStreamBuilder_delete(builder); },
+            3 => unsafe { rc=AAudioStreamBuilder_delete(builder); },
             4 => rc = unsafe { AAudioStream_getSampleRate(stream) },
             5 => {
                 let state = state.unwrap();
-                state.sample_rate.store(job[2], Ordering::Release);
+                state.sample_rate.store(job.rate, Ordering::Release);
                 return Ok(Box::new(AAudioOutputStream {
-                    stream, state, raw_user_data: raw, sample_rate_hz: job[2], job,
+                    stream, state, raw_user_data: raw, job,
                 }));
             }
-            6 => unsafe { AAudioStream_close(stream); },
+            6 => unsafe { rc=AAudioStream_close(stream); },
             7 => unsafe { drop(Arc::from_raw(raw)); },
-            8 => return Err(message(job[1],rc)),
+            8 => return Err(message(job.failure,job.code)),
             _ => unreachable!(),
         }
     }

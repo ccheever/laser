@@ -1,0 +1,54 @@
+{
+  "origin": "c8ae52c4fe2c14b28d214a822b03646aad11de46",
+  "groups": {
+    "storage": {
+      "inputs": "c6acb0192a058a4475f741923a4e8b1b8448ab9f9b895759c03eb93f84bf41c2",
+      "commands": "33d85fca88669a005cea4327f864c5bc2cdc3268b09422ebb876bae2d3776c44",
+      "receipt": "221c32ac69305ef7e798e5c4e41a9bac2a462d1488cfda97fb33de3180f8ab06",
+      "previous_inputs": "56164eb518dbcecaa009d7efbd62d0fd958d8b74ac5d00270c42ef31bca100b4"
+    },
+    "transport": {
+      "inputs": "a5d8a03f8702aa482dcf59675e056662067279fd42ad7d7355d8bcd861ad198f",
+      "commands": "27d62228ba01ae09039509e104c44bac723c7fb2d80a1aa22ec07f950cc596af",
+      "receipt": "d429d8f1cc5b3ceda212039c899737447d0b2e9809c573c2076353fa5c81adf7",
+      "previous_inputs": "2848ba2869e8bafc194ebd5b33dd5aa43dbf5397d96dbe7a7f11eb9ee01900fd"
+    },
+    "signing": {
+      "inputs": "b50df5ed089e295d1229577af49060282e8b55f76db1f5620fe11fb1afc8e01e",
+      "commands": "628ba357cb1ab40116c9b147325b13016ebb57086a9b11a58d4fd84b90ef13d3",
+      "receipt": "d3992729ec1005ea77736f69b8654fdecdfc95cfe816a85a6265dc151a242cb8",
+      "previous_inputs": "b9a7785472a8185f7c86baf7c7be06758ab2e7bfe1149fffaab18859bd4f72d0"
+    },
+    "client": {
+      "inputs": "f2ab58a95abfc348c1051e6e69a8e3d4d9d023f405dbc32ee740f61bb9036d9a",
+      "commands": "cf48b8c07c8bc7b2fa9d7138e6f806f2713adb3b639501b1a33a723c44b6fbeb",
+      "receipt": "bda3c6d8abd746c0d3787f84f54592c8e5832f1ee4abb4b4d9c40219e3f0bbed",
+      "previous_inputs": "f79f066161949926c4feeb3c99817b029d684792221a4b3c1c678a3e2974eec3"
+    },
+    "catalog": {
+      "inputs": "56ffcdc9f0e0f079f193a709bc8c47f3344aa6ba45549cb8882cff62a4dce789",
+      "commands": "2de3a403c0beba64b7d38fef7d2a77f43833428a1f3b35929ad45246f941f05a",
+      "receipt": "c769729140249d8634617c0945c58cdc11b9fdd6825fc9e7bf0f883d140130df",
+      "previous_inputs": "6f9b8fea942f65a6b9108382298a28bf8887fd60bc98549f8bccffa1b4d5a6eb"
+    },
+    "origin": {
+      "inputs": "87d0018fe8c1463257d5a4cb290c865b07f8a1e7013bede17f5fad7566a27581",
+      "commands": "4248901661d68a052f0c2579dfe3cb342e5caa0cd920e98d35c33a43cef05d75",
+      "receipt": "16b63cfbfe2ce19fd4bcd1dcda25b06a22795080af1b48de65aceea209cd8382",
+      "previous_inputs": "1cc8464ea4f6c8ca31f31df1b88d6299f9b001d79bc84241c4cdb8886f87355d"
+    },
+    "publish": {
+      "inputs": "810ef7c1697e92b4cb7df2868c4263eb8eb649df0b212d2c550f7054d3311e2e",
+      "commands": "85609c3032abcf4382d626f8c0077362c22653ead632eea89876776ad49c8eb8",
+      "receipt": "28909f34d7bcfb065ea08324403e94682bd86a545801b6cfa975926336f89937",
+      "previous_inputs": "06f106968cae75c112111e41788a4c7b18a0d57fdded24f48c16b9b4dd9700e5"
+    },
+    "payload": {
+      "inputs": "eaf798c96334736b833932317bea18cc48a38291ac46ca64c2afbf181114b1a1",
+      "commands": "99c43a2c3f0b34800dcd871f7cd44e447d03ff6c536eb9827985af4bd9b30205",
+      "receipt": "5badf9d9519f2a3a3a638accf58e5ae19273d06ed077e8ffddd567488e6693df",
+      "previous_inputs": "d9a1e295667ad410c167b978a0550581defa9980e2535f388706f4c06ef7d91d",
+      "origin": "Standalone read-loan run on 3214567e before the batching change"
+    }
+  }
+}

@@ -31,7 +31,7 @@ def literal(data):
 
 def replay(raw):
     tests = ''.join((here/file).read_text() for file in
-                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk','parameter_test.lsrk','ir_test.lsrk','policy_test.lsrk','location_test.lsrk','declarations_test.lsrk','literal_test.lsrk','rounds_test.lsrk','visits_test.lsrk','classes_test.lsrk','viewport_test.lsrk'])
+                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk','parameter_test.lsrk','ir_test.lsrk','policy_test.lsrk','location_test.lsrk','declarations_test.lsrk','literal_test.lsrk','rounds_test.lsrk','visits_test.lsrk','classes_test.lsrk','viewport_test.lsrk','view_test.lsrk','placement_test.lsrk'])
     bodies=[]
     for index,line in enumerate(raw.splitlines()):
         kind,*xs = line.split('\t')
@@ -85,6 +85,19 @@ def replay(raw):
         elif kind=='provider':
             pkg,edges,providers,want=map(json.loads,xs)
             body=f'cl_anatomy_test_provider(packages: {literal(pkg)},uses: {literal(edges)},provisions: {literal(providers)},want: {want})'
+        elif kind in ('label','elements'):
+            data,payload,key,want=map(json.loads,xs)
+            body=(f'cl_anatomy_test_{kind}(data: {literal(data)},payload: {literal(payload)},'
+                  f'key: {key},want: {literal(want)})')
+        elif kind=='placement':
+            data,payload,lines,comp,want,messages,status=map(json.loads,xs)
+            body=(f'cl_anatomy_test_placement(data: {literal(data)},payload: {literal(payload)},'
+                  f'lines: {literal(lines)},comp: {literal(bytes(comp))},want: {literal(want)},'
+                  f'messages: {literal(bytes(messages))},status: {status})')
+        elif kind=='uses':
+            data,payload,key,want=map(json.loads,xs)
+            body=(f'cl_anatomy_test_uses(data: {literal(data)},payload: {literal(payload)},'
+                  f'key: {key},want: {want})')
         elif kind=='viewport':
             data,scope,held,returns,want=map(json.loads,xs)
             body=(f'cl_anatomy_test_viewport(data: {literal(data)},scope: {literal(scope)},'
@@ -120,9 +133,9 @@ def replay(raw):
         else:
             raise ValueError(kind)
         bodies.append((kind,body))
-    import itertools
-    for kind,group in itertools.groupby(bodies,key=lambda x:x[0]):
-        cases=[body for _,body in group]
+    groups={}
+    for kind,body in bodies: groups.setdefault(kind,[]).append(body)
+    for kind,cases in groups.items():
         size=1 if kind=='reach' else 10
         for start in range(0,len(cases),size):
             tests+=f'\npub fn test_cl_anatomy_{kind}_{start}() -> bool:\n  facets no_gc, fuel\n'
@@ -196,7 +209,9 @@ def main():
     timeout=['--native-timeout-ms','3600000']
     result=json.loads(run(laser,'test','parity.lsrk',*timeout,'--json',log='parity.log'))
     entry,=result['entries']
-    if not (result['ok'] and entry['path']=='parity.lsrk' and entry['status']=='complete'
+    if not (result['ok'] and result['test_report_version']==2 and not result['entry_errors']
+            and result['arms']==['native-o3','native-asan-ubsan','pilot']
+            and entry['path']=='parity.lsrk' and entry['status']=='complete'
             and sorted(t['name'] for t in entry['tests'] if t['status']=='passed')==sorted(names)
             and result['passed']==len(names)>0): sys.exit('parity test mismatch')
     print(result['arms'],result['passed'],flush=True)
@@ -214,11 +229,11 @@ def main():
     evidence=dict(exact3=env['EXACT3_PIN'],compiler=pin,host=platform.platform(),
         rustc=run('rustc','--version').strip(),source_sha256=digest(prod.encode()),
         imports={name:digest((work/name).read_bytes()) for name in
-                 ['occurrences.lsrk','expansion.lsrk','classes.lsrk','table.lsrk','types.lsrk']},
+                 ['views.lsrk','occurrences.lsrk','expansion.lsrk','classes.lsrk','table.lsrk','types.lsrk']},
         compiler_sha256=digest(Path(laser).read_bytes()),vectors_sha256=digest(raw.encode()),
         rung1=dict(approved=approved,residual=total-approved),rung2=dict(vectors=len(raw.splitlines()),
         passed=len(names),arms=result['arms'],wasm=len(names),included_schema_tests=schema_tests,refused=refused),commands=commands)
-    if sys.argv[1:]==['integrate']:
+    if sys.argv[1:] in ([],['integrate']):
         import adapter
         evidence['adapter']=adapter.integrate(work,run,'abi/anatomy.rs','anatomy')
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

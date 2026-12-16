@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/computed.rs,898,src,untouched,0,,Interface only
-engine/core-plan/src/field.rs,153,src,untouched,0,,Interface only
-engine/core-plan/src/state/columns.rs,189,src,untouched,0,,Interface only
-engine/core-plan/src/state/root_font.rs,162,src,untouched,0,,Interface only
-engine/core-plan/src/state/splits.rs,536,src,untouched,0,,Interface only
-engine/core-plan/src/theme.rs,389,src,partial,1,theme.lsrk,Fixed colour lookup and UTF-8 spans. Scalar family and contextual resolution pending.
-engine/core-plan/src/translate.rs,501,src,untouched,0,,Interface only
+engine/core-plan/src/computed.rs,898,src,partial,1,computed.lsrk,CSS axes offsets form table solver and provider selection. Rust retains declaration parsing and publication.
+engine/core-plan/src/field.rs,153,src,partial,1,field.lsrk,Operand selection numeric display and refusal text. Rust retains turn and journal stores.
+engine/core-plan/src/state/columns.rs,189,src,partial,1,columns.lsrk,K replaces the mounted dispatch id. Rust retains callback storage.
+engine/core-plan/src/state/root_font.rs,162,src,partial,1,root_font.lsrk,Stage and resolve preference. Rust retains commands journal roots and state.
+engine/core-plan/src/state/splits.rs,536,src,partial,1,splits.lsrk,Owner geometry override staging and detent words. Rust retains saved map and route traversal.
+engine/core-plan/src/theme.rs,389,src,partial,1,theme.lsrk literal.lsrk family.lsrk resolve.lsrk,Fixed entries stack matching substitutions and host gates. Rust retains plan projection and traversal.
+engine/core-plan/src/translate.rs,501,src,partial,1,translate.lsrk scene.lsrk,Schedule href and wire assembly. Rust retains plan lowering and declaration resolution.

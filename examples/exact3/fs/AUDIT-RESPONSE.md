@@ -1,11 +1,133 @@
 # exact-fs independent audit response
 
-## Round 2 · Verified with gaps
+## Refuted review of the 335a4d45 build
+
+The reference is Exact3 fa6a2bcc. This response covers D1–D4, N3,
+N5, N12, A1 and K1 from the review of the 659-case main replay.
+The replacement compiler is 3214567e. Run `./check.sh` from this
+directory with the environment in [README.md](README.md).
+The results below are from Linux. The reviewer used Darwin with an
+explicit SDKROOT after the default SDK failed to link.
+
+### Public calls and results
+
+I committed the original failing calls in 0d2c4f4c3c and lowered the five
+affected source rows pending verification. The comparison failed at
+`extra IO transcript mismatch`. The current oracle/audit_calls.rs runs
+through oracle/extra.rs unchanged against each library. I also compiled
+the final script against the pre-fix implementation from that commit.
+It differed on 32 of 214 observations. The replacement agrees on all
+214. The script includes the reviewer's named cases and neighboring
+inputs. The reviewer's full 9,466-line harness was unavailable here.
+
+| Finding | Change | Regression |
+|---|---|---|
+| D1 | K checks the app destination after validating grants and before calling the source provider. It formats the refusal in efs_unix_detail. | Copy doc:/dir/f.txt to app:/data/ with both providers and all grants. The result is Io with `filesystem: operation needs a path below the app root`. The provider count stays zero. A valid destination calls it once. |
+| D2 | The document branch opens the directory and propagates the original io::Error into the guest mapping. The old conversion through FsError lost NotADirectory. | ReadDir on doc:/dir/f.txt through a directory lease naming a regular file returns `document ENOTDIR: doc:/dir/f.txt` with both grant sets. This reproduced on Linux. |
+| D3 | Ordinary app CopyFile uses the same destination check before source open. | Copy app:/cache onto itself. Expect the same Io as D1. A distinct file destination still gives IsDirectory for a directory source. Also test a missing source and root destination together. |
+| D4 | K computes name charges and supplies the limit diagnostic. Native and app IO keep their filesystem context through the error conversion. | A 147-byte leaf costs 151 bytes including quotes and array delimiters. ReadDir returns `filesystem: storage result exceeds its byte limit` at 16, 17, 20, 21, 24, 25, 140, 147, 148, 149 and 150. It succeeds at 151. Both spellings run on disk. |
+
+Two related calls failed before 9d55f598c5. Staging a directory
+and resolving a granted app SQLite path without directories both
+dropped the filesystem prefix. These cases and a directory in place
+of a database now use the same Rust comparison. K supplies their
+diagnostics and the directory-source error context. OS detail still
+comes from the host.
+
+### Guards and charges
+
+The named substitutions run on the three laser test arms through
+oracle/mutations.tsv. Tests are in oracle/regressions/ beside the
+module-specific cases found by the sweep.
+
+* **N3** decodes DBFF DFFF as U+10FFFF, checks D800 DC00 and rejects
+  adjacent invalid low units. Lowering the maximum to 57342 fails.
+* **N5** changes only the inode while keeping the device. Refusal
+  must leave the output untouched. Separate calls change only the
+  device and match both fields.
+* **N12** checks `-0`, padded negative zero, `-1`, bare minus and
+  `+0`. A checked addition in place of wrapping negation traps on zero.
+* **N11** was equivalent. Before adding a slice length to the digest
+  count K checks the remaining u64 range. The six previously fixed
+  mutations M4, M5, m2, m8, m9 and m10 remain in the focused suite.
+
+**A1** has two independent checks. The K replay tests exact and
+one-byte-short limits. In the native bridge the following successful
+substitutions must each change a specific line of the stock transcript
+while the process exits normally.
+
+| Fault | Binding result | Observation |
+|---|---|---|
+| A | efs_quote_size returns length plus two | A link target ending in a quote needs 18 bytes. Compare limits 16 through 19. |
+| C | efs_timeout returns zero | A second open contends with an existing lock. Observe the busy error and whether at least 40 ms elapsed. K also checks the 39 and 40 ms decisions without a clock. |
+| G | efs_stat_size returns 64 | Stat on a four-byte file at every budget from 60 through 150. The fixed K case with mode 420 and timestamp zero costs 93. |
+| Final charge | efs_finish returns success | The escaped link target must be refused below its encoded size. |
+
+The other wrong answers target guard, identity, admission and publication.
+For every directly invoked binding the runner also injects an FFI error
+and separately returns a recorded successful scalar before the call.
+A marker set after the FFI call must be visible before the wrapper
+publishes the answer. The replay control must fail on the missing call
+by name even if the scalar is correct. The controls run in fresh
+processes with generated scratch bindings. A separate Pilot check
+substitutes a default body for each public K function. These controls
+check reachability and selected observable outcomes. They cannot rule
+out every possible substitution after a real call.
+
+### K1 and the compiler change
+
+The steering instruction requires preserving unchanged sweeps. The
+final check prints each retained row and records its original compiler
+and retention status. I verified the old digests before extending the
+fingerprint to cover the recorded pin and every vendor file. The
+fingerprint also covers the source, applicable cases, Pilot driver,
+seed, sample size and stored outcomes. The full replay includes all
+new regression files. Each per-file sweep includes its own regressions
+alongside the common tests and vectors.
+
+| Original compiler | Implementations | Seeded | Test failures | Invalid syntax | Equivalent |
+|---|---:|---:|---:|---:|---:|
+| 3214567e | 6 | 240 | 233 | 2 | 5 |
+| 9d7587d8 | 5 | 200 | 196 | 2 | 2 |
+| 335a4d45 | 4 | 160 | 159 | 1 | 0 |
+
+Only the first row was seeded during this repair. It covers app_fs_create,
+app_fs_unix, documents, fs, fs_more and lib. The final clean run reused
+these results too. See mutation-survivors.tsv for all seven equivalences.
+The old fs maximum assignment is no longer sampled. Syntax rejections
+are reported separately. Focused mutations and bypass checks run afresh.
+
+### Ownership, limits and host differences
+
+K now selects component spans for grant paths and parent and leaf
+lookups, joins the canonicalized prefix and unresolved suffix, checks
+SQLite namespaces, formats grant spelling, decodes directory names
+and handles the public errors above. The host calls canonicalize, lends
+bytes, invokes providers and retains handles, mutexes and callbacks.
+K directs the transitions around those calls. No serde derives or
+floating-point operations enter the adapter decisions.
+
+Large argument decoding uses bounded windows with up to three bytes
+of lookahead. Numeric flags preserve the sign and compact leading
+zeroes. Long digest errors uppercase in pieces. Directory walk offsets
+use both full u32 words. Lock and guard growth saturates at u32::MAX.
+The checks cover the ABI boundaries of normalize, small windows,
+positions above 2³² and the additional large arguments. The attached
+evidence does not establish parity for arbitrary 4 GiB dispatch paths,
+lease fields, grant tables or diagnostic payloads. These still require
+a contiguous u32 loan and can fail in the generated binding.
+
+Both vendored base files match the newest snapshot 007. The directory
+name records their original source. All eleven grants files match
+the merged tree. The older SHA-512 compression helper remains pinned
+separately and is covered by the digest comparisons. The four Windows
+effect rows stay partial. There is no real dependent for rung 3.
+
+## Earlier review at 9d7587d8
 
 The second reviewer confirmed ten source rows and the replayed test
-row at rung 2. Four Windows host rows remain untouched. This update
-uses compiler 9d7587d8, Rust 1.100.1 and Exact3 fa6a2bcc. The audit
-rounds are closed. Run `./check.sh` for the checks below. See
+row at rung 2. Four Windows host rows were untouched at that time. That run
+used compiler 9d7587d8, Rust 1.100.1 and Exact3 fa6a2bcc. Run `./check.sh` for the checks below. See
 [README.md](README.md) for the environment and host requirements.
 
 ### F1 · Path length at the ABI boundary
@@ -82,7 +204,7 @@ decisions and denial messages through the real adapter, including
 long and non-ASCII hosts, local networks and subdomains. Both shared
 base files remain byte-identical to snapshot 006.
 
-### Reproduction on the current tools
+### Reproduction at that revision
 
 The compiler's Pilot build now includes the pinned std directory
 needed by laser-ir. The Wasm runner looks for wasm-ld on PATH and

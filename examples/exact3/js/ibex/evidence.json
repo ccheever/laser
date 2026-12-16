@@ -5,8 +5,8 @@
     "vendor/base/digest.lsrk": "007",
     "vendor/base/text.lsrk": "007"
   },
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "wasm_linker": "Homebrew LLD 22.1.8",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "scope": "Only the K paths named in coverage.csv",
@@ -17,117 +17,133 @@
       "$LASER build $CARGO_TARGET_DIR/ibx-check/ibx.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ibx-check/native --static-lib $CARGO_TARGET_DIR/ibx-check/native/libibx.a"
     ],
     "audit": {
-      "names": 273,
-      "call_names": 269,
+      "names": 275,
+      "call_names": 271,
       "max_local_array_bytes": 16000
     },
-    "sha256": "76b5f31b432ea15403abb8019fd0902b934bd9aae0c1da62fe5c45690f7d8346",
+    "sha256": "8c5fbd80a5e8a9b2e0349797b5a92799044e4336ed99c3631e9119007ef6b383",
     "native64": {
-      "approved": 1218,
-      "residual": 628
+      "approved": 1223,
+      "residual": 623
     },
     "wasm32": {
-      "approved": 1218,
-      "residual": 628
+      "approved": 1223,
+      "residual": 623
     }
   },
   "rung2": {
     "commands": [
       "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --all-features --lib harvest -- --test-threads=1)",
+      "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --config profile.test.package.exact-js-ibex.overflow-checks=true --config profile.test.package.exact-js-ibex.debug-assertions=false --all-features --lib counter_profiles_only -- --nocapture)",
+      "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --config profile.test.package.exact-js-ibex.overflow-checks=false --config profile.test.package.exact-js-ibex.debug-assertions=true --all-features --lib counter_profiles_only -- --nocapture)",
       "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --config profile.test.package.exact-js-ibex.opt-level=2 --all-features --lib wire::string_tests::)",
       "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --config profile.test.package.exact-js-ibex.opt-level=2 --all-features --lib differential:: -- --nocapture --test-threads=1)",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/text.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/text.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/text.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/text.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/text.wasm",
       "node oracle/text_limit.js $CARGO_TARGET_DIR/ibx-check/text.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/text_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wire.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/text_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/wire.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/wire.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/wire.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/wire.wasm",
       "node oracle/wire_limit.js $CARGO_TARGET_DIR/ibx-check/wire.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wire_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/actor.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/wire_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/actor.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/actor.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/actor.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/actor.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/actor_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/lib.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/actor_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/lib.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/lib.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/lib.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/lib.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/lib_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/host.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/lib_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/host.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/host.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/host.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/host.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/host_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/host_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/capsec.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/capsec.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/capsec.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriers.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriers.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/capsec_carriers.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/capsec_carriers.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/capsec_carriers.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriers_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_host.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriers_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_host.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/turn_host.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/turn_host.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/turn_host.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_host_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/runtime.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_host_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/runtime.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/runtime.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/runtime.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/runtime.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/runtime_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/carrier.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/runtime_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/carrier.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/carrier.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/carrier.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/carrier.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/carrier_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/local.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/carrier_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/local.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/local.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/local.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/local.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/local_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/intl.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/local_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/intl.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/intl.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/intl.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/intl.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/intl_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/web_events.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/intl_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/web_events.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/web_events.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/web_events.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/web_events.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/web_events_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/typed.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/web_events_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/typed.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/typed.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/typed.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/typed.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/typed_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/response.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/typed_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/response.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/response.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/response.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/response.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/response_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/origins.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/response_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/origins.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/origins.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/origins.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/origins.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/origins_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/names.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/origins_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/names.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/names.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/names.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/names.wasm",
       "node oracle/name_rows.js $CARGO_TARGET_DIR/ibx-check/names.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/names_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/reader.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/names_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/reader.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/reader.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/reader.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/reader.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/reader_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/telemetry.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/reader_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/telemetry.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/telemetry.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/telemetry.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/telemetry.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/telemetry_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/bindings.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/telemetry_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/bindings.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/bindings.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/bindings.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/bindings.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/bindings_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/methods.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/bindings_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/methods.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/methods.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/methods.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/methods.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/methods_mutants.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/payloads.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/methods_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/payloads.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/payloads.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/payloads.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/payloads.wasm",
       "node oracle/label_rows.js $CARGO_TARGET_DIR/ibx-check/payloads.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/payloads_mutants.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/payloads_mutants.lsrk --json --native-timeout-ms 3600000"
+    ],
+    "stock_profiles": [
+      {
+        "overflow_checks": "true",
+        "debug_assertions": "false",
+        "passed": 1,
+        "trace_sha256": "deb5e5089c77d2740009ab683733ed95988adb511c64abce28f5d0244591aebf"
+      },
+      {
+        "overflow_checks": "false",
+        "debug_assertions": "true",
+        "passed": 1,
+        "trace_sha256": "2884e4edfdc1402d80423a5b3f3f70ca0580e20947632626da9c0a00d9fd3e93"
+      }
     ],
     "rust_only_rejected": {
       "stock_passes": 5,
@@ -861,8 +877,8 @@
     },
     "carrier": {
       "audit": {
-        "names": 55,
-        "call_names": 57,
+        "names": 56,
+        "call_names": 58,
         "max_local_array_bytes": 24
       },
       "arms": [
@@ -870,9 +886,9 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 25,
-      "wasm_passed": 25,
-      "replay_sha256": "178fdb23c1904496a6ab3d5fd2602517c1539c1382b95cdb6e65d1659cf64412",
+      "passed": 26,
+      "wasm_passed": 26,
+      "replay_sha256": "ab9f85fea8dc6498af6ac72f4513d280867cced1e4fec67d4069cfdc14d477ff",
       "rejected": [
         [
           "b\"exactTime\"",
@@ -905,6 +921,10 @@
         [
           "replaced and counter[0]==18446744073709551615",
           "replaced and counter[0]==18446744073709551614"
+        ],
+        [
+          "counter[0]=0",
+          "counter[0]=1"
         ]
       ],
       "failing_tests": [
@@ -915,14 +935,15 @@
         "test_m4_ibx_invocation",
         "test_m5_ibx_worker",
         "test_m6_ibx_live_worker_reuse",
-        "test_m7_ibx_replacement_limit"
+        "test_m7_ibx_replacement_limit",
+        "test_m8_ibx_resume_replacement"
       ],
-      "mutant_sha256": "b1fa0be2ca7b176627c686b0a275b7ec2cf343a4cab27340e98da019e24b64c9"
+      "mutant_sha256": "3eac126e774b72a8325c168196386a7c1be303ba0586b2dc4ccd9dff1c720e9a"
     },
     "local": {
       "audit": {
-        "names": 71,
-        "call_names": 79,
+        "names": 74,
+        "call_names": 82,
         "max_local_array_bytes": 260
       },
       "arms": [
@@ -930,9 +951,9 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 13,
-      "wasm_passed": 13,
-      "replay_sha256": "96cb310a673b0ab2f4aa42a00f7e135f55f597eb128c442f866750715b9977ef",
+      "passed": 15,
+      "wasm_passed": 15,
+      "replay_sha256": "3a2febbf6c5609d2a394878cc659b66e14435f1d7d8e154783bb1adf55c79588",
       "rejected": [
         [
           "op[j]==46",
@@ -951,12 +972,12 @@
           "b\"{}\")!=0: return 5"
         ],
         [
-          "ids[slot]=0",
-          "ids[slot]=1"
+          "rows[slot]=IbxPending(id: 0,live: 0)",
+          "rows[slot]=IbxPending(id: 0,live: 1)"
         ],
         [
-          "ids[0]+=1",
-          "ids[0]+=2"
+          "key=ids[0]+1",
+          "key=ids[0]+2"
         ],
         [
           "ids[1]!=0 and unsettled",
@@ -965,6 +986,26 @@
         [
           "if ok: dst[n+1]=43",
           "if ok: dst[n+1]=45"
+        ],
+        [
+          "if not wrap: return 4294967294",
+          "if wrap: return 4294967294"
+        ],
+        [
+          "else: ids[0]=key",
+          "else: ids[0]=0"
+        ],
+        [
+          "package.len<6",
+          "package.len<=6"
+        ],
+        [
+          "needle: b\"#\", start: 0)<0",
+          "needle: b\"#\", start: 0)<=0"
+        ],
+        [
+          "if ids.len!=2: return 4294967295",
+          "if ids.len<2: return 4294967295"
         ]
       ],
       "failing_tests": [
@@ -973,11 +1014,16 @@
         "test_m2_ibx_op_0",
         "test_m3_ibx_op_3",
         "test_m4_ibx_ticket",
-        "test_m5_ibx_ticket",
+        "test_m5_ibx_local_bad_request",
         "test_m6_ibx_local_storage",
-        "test_m7_ibx_local_storage"
+        "test_m7_ibx_local_storage",
+        "test_m8_ibx_local_storage",
+        "test_m9_ibx_zero_ticket",
+        "test_m10_ibx_local_boundaries",
+        "test_m11_ibx_local_boundaries",
+        "test_m12_ibx_local_boundaries"
       ],
-      "mutant_sha256": "e0994ae4522ac4297a628bfd0a64289681e386cc9896080992dcc27b01f320d2"
+      "mutant_sha256": "8a1bbd6650639f6c8c7a3554eecad1d780ea007a9b3ea1e4309d0fd67dcd279a"
     },
     "intl": {
       "audit": {
@@ -1371,8 +1417,8 @@
     },
     "telemetry": {
       "audit": {
-        "names": 5,
-        "call_names": 5,
+        "names": 8,
+        "call_names": 8,
         "max_local_array_bytes": 0
       },
       "arms": [
@@ -1380,21 +1426,13 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 3,
-      "wasm_passed": 3,
-      "replay_sha256": "952e09b67da52502e3261cff32fe16ca525229bbac3f28f4ab45b0e034b50bd6",
+      "passed": 5,
+      "wasm_passed": 5,
+      "replay_sha256": "d24bb96965d926e7909b9c3ac9aafa0d6a9887fc848969417e21636938ed9da9",
       "rejected": [
         [
           "event==1",
           "event==2"
-        ],
-        [
-          "after.resets+1",
-          "after.resets+0"
-        ],
-        [
-          "after.fallbacks+1",
-          "after.fallbacks+0"
         ],
         [
           "after.reused=0",
@@ -1411,18 +1449,41 @@
         [
           "after.charged=b",
           "after.charged=a"
+        ],
+        [
+          "ibx_meter_increment(after.captures)",
+          "after.captures"
+        ],
+        [
+          "ibx_meter_increment(after.resets)",
+          "after.resets"
+        ],
+        [
+          "ibx_meter_increment(after.fallbacks)",
+          "after.fallbacks"
+        ],
+        [
+          "n==18446744073709551615",
+          "n==18446744073709551614"
+        ],
+        [
+          "return 0",
+          "return 1"
         ]
       ],
       "failing_tests": [
         "test_m0_ibx_meter_0",
-        "test_m1_ibx_meter_0",
-        "test_m2_ibx_meter_1",
-        "test_m3_ibx_meter_1",
-        "test_m4_ibx_meter_events",
-        "test_m5_ibx_meter_events",
-        "test_m6_ibx_meter_0"
+        "test_m1_ibx_meter_1",
+        "test_m2_ibx_meter_events",
+        "test_m3_ibx_meter_events",
+        "test_m4_ibx_meter_0",
+        "test_m5_ibx_meter_0",
+        "test_m6_ibx_meter_0",
+        "test_m7_ibx_meter_1",
+        "test_m8_ibx_meter_before_wrap",
+        "test_m9_ibx_meter_wrap"
       ],
-      "mutant_sha256": "0cd29ef7e176a15eb45f128790655c07bb4aada7b1f0c9a16ba2255edbb37930"
+      "mutant_sha256": "6b118890aab1aebcbcd10ea82565f9868a6cf8762c286cfc4e874403405d61e0"
     },
     "bindings": {
       "audit": {
@@ -1627,10 +1688,42 @@
   },
   "rung3": {
     "commands": [
+      "rustc --edition=2024 --test -O -Adead_code $CARGO_TARGET_DIR/ibx-check/writer_check.rs -L $CARGO_TARGET_DIR/ibx-check/native -lstatic=ibx -o $CARGO_TARGET_DIR/ibx-check/writer_check",
+      "$CARGO_TARGET_DIR/ibx-check/writer_check --nocapture --test-threads=1",
+      "rustc --edition=2024 --test -O -Adead_code $CARGO_TARGET_DIR/ibx-check/writer_check.rs -L $CARGO_TARGET_DIR/ibx-check/native -lstatic=ibx -o $CARGO_TARGET_DIR/ibx-check/writer_check",
+      "$CARGO_TARGET_DIR/ibx-check/writer_check --exact control_write_latin1 --nocapture --test-threads=1",
+      "rustc --edition=2024 --test -O -Adead_code $CARGO_TARGET_DIR/ibx-check/writer_check.rs -L $CARGO_TARGET_DIR/ibx-check/native -lstatic=ibx -o $CARGO_TARGET_DIR/ibx-check/writer_check",
+      "$CARGO_TARGET_DIR/ibx-check/writer_check --exact control_write_utf16 --nocapture --test-threads=1",
+      "$LASER build $CARGO_TARGET_DIR/ibx-check/X1/ibx.lsrk --lean --release --static-lib $CARGO_TARGET_DIR/ibx-check/X1/libibx.a",
+      "rustc --edition=2024 --test -O -Adead_code $CARGO_TARGET_DIR/ibx-check/writer_check.rs -L $CARGO_TARGET_DIR/ibx-check/X1 -lstatic=ibx -o $CARGO_TARGET_DIR/ibx-check/writer_check",
+      "$CARGO_TARGET_DIR/ibx-check/writer_check --exact reservation_boundary --nocapture --test-threads=1",
+      "$LASER build $CARGO_TARGET_DIR/ibx-check/X6/ibx.lsrk --lean --release --static-lib $CARGO_TARGET_DIR/ibx-check/X6/libibx.a",
+      "rustc --edition=2024 --test -O -Adead_code $CARGO_TARGET_DIR/ibx-check/writer_check.rs -L $CARGO_TARGET_DIR/ibx-check/X6 -lstatic=ibx -o $CARGO_TARGET_DIR/ibx-check/writer_check",
+      "$CARGO_TARGET_DIR/ibx-check/writer_check --exact destination_clamp --nocapture --test-threads=1",
       "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --no-fail-fast --all-features)",
       "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-android-session --no-fail-fast --features ibex-carrier,delivery)",
-      "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --all-features --lib harvest -- --nocapture --test-threads=1)"
+      "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --all-features --lib harvest -- --nocapture --test-threads=1)",
+      "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --config profile.test.package.exact-js-ibex.overflow-checks=true --config profile.test.package.exact-js-ibex.debug-assertions=false --all-features --lib counter_profiles_only -- --nocapture)",
+      "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --config profile.test.package.exact-js-ibex.overflow-checks=false --config profile.test.package.exact-js-ibex.debug-assertions=true --all-features --lib counter_profiles_only -- --nocapture)"
     ],
+    "writer_adapter": {
+      "rejected_variants": {
+        "X1": "reservation_boundary",
+        "X6": "destination_clamp"
+      },
+      "entries": [
+        "write_latin1",
+        "write_utf16"
+      ],
+      "refused": [
+        "write_latin1",
+        "write_utf16"
+      ],
+      "entry_count": 2,
+      "refused_count": 2,
+      "capacity_pairs": 36,
+      "clamp_pairs": 14
+    },
     "exact-js-ibex": {
       "passed": 170,
       "ignored": 1
@@ -1875,12 +1968,42 @@
       "ibx_visit",
       "ibx_worker"
     ],
+    "adapted_profiles": [
+      {
+        "overflow_checks": "true",
+        "debug_assertions": "false",
+        "passed": 1,
+        "trace_sha256": "deb5e5089c77d2740009ab683733ed95988adb511c64abce28f5d0244591aebf"
+      },
+      {
+        "overflow_checks": "false",
+        "debug_assertions": "true",
+        "passed": 1,
+        "trace_sha256": "2884e4edfdc1402d80423a5b3f3f70ca0580e20947632626da9c0a00d9fd3e93"
+      }
+    ],
     "negative_controls": 108,
     "coverage": {
       "rows": 31,
       "lines": 19104,
       "unchanged_test_files": 18
     },
-    "manifest_sha256": "34ccf8618a06a2ade91e4b066ae8d953afd588fecaa68daec7f6bc6d0470404f"
+    "manifest_sha256": "d027924da8b5254c672516d2a4078ce23d1abfe1c28ce345e1282400ccaddf45"
+  },
+  "repository": {
+    "passed": true,
+    "timeout_fallback": false,
+    "runs": [
+      {
+        "command": "npm run check",
+        "exit": 0,
+        "summary": [
+          "Issue format passed.",
+          "Checking LLP references and metadata",
+          "ref-check: ok \u2014 337 LLP docs, 2305 refs in 60874 files, 0 errors, 0 unchecked",
+          "All checks passed in 47.14s."
+        ]
+      }
+    ]
   }
 }

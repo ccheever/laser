@@ -1,0 +1,133 @@
+// The diagnostic reader handles the common object representation.
+// The compatibility path accepts the same fields positionally as well.
+// Each row begins with a count, then (field type, width, name) triples.
+// Types follow dg_check_node. Add 100 for Option. Types 18 and 19
+// select the two Action bodies. Offsets are into XCLI_FIELDS.
+
+const XCLI_FIELDS: Slice[u8]=b"\x04\x00\x07finding\x00\x05usage\x00\x0benvironment\x00\x08internal\x02\x00\x05error\x00\x07warning\x03\x00\x12machine-applicable\x00\x0epossibly-wrong\x00\x04none\x0d\x01\x02id\x06\x05class\x07\x08severity\x01\x07messageo\x05rangee\x04loste\x08expectede\x06actual\x16\x07relatedq\x09host_fact\x18\x05fixes\x01\x03doc\x14\x0cconsequences\x05\x01\x04file\x02\x05start\x02\x03end\x02\x04line\x02\x06column\x02\x0b\x05range\x01\x04note\x02\x01\x04host\x01\x04fact\x03\x01\x05title\x08\x0dapplicability\x0f\x06action\x02\x12\x04edit\x13\x07command\x03\x01\x04file\x01\x08revision\x1b\x0creplacements\x03\x02\x05start\x02\x03end\x01\x04text\x01\x1a\x05files\x01\x1d\x04argv"
+
+fn xc_shape(code: u32) -> u32:
+	if code==6: return 0
+	if code==7: return 40
+	if code==8: return 57
+	if code==10: return 100
+	if code==11: return 208
+	if code==12: return 241
+	if code==13: return 255
+	if code==14: return 268
+	if code==15: return 299
+	if code==16: return 315
+	if code==17: return 346
+	if code==18: return 365
+	if code==19: return 373
+	return 0
+
+fn xc_expect(code: u32,edit dst: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	if code==1: xcli_p_b(edit d: dst,edit p:,s: b"a string")
+	else if code==2: xcli_p_b(edit d: dst,edit p:,s: b"usize")
+	else if code==3: xcli_p_b(edit d: dst,edit p:,s: b"unit")
+	else if code==4: xcli_p_b(edit d: dst,edit p:,s: b"variant identifier")
+	else if code==15: xcli_p_b(edit d: dst,edit p:,s: b"internally tagged enum Action")
+	else if code==10: xcli_p_b(edit d: dst,edit p:,s: b"struct Diagnostic")
+	else if code==11: xcli_p_b(edit d: dst,edit p:,s: b"struct Range")
+	else if code==12: xcli_p_b(edit d: dst,edit p:,s: b"struct Related")
+	else if code==13: xcli_p_b(edit d: dst,edit p:,s: b"struct HostFact")
+	else if code==14: xcli_p_b(edit d: dst,edit p:,s: b"struct Fix")
+	else if code==16: xcli_p_b(edit d: dst,edit p:,s: b"struct FileEdit")
+	else if code==17: xcli_p_b(edit d: dst,edit p:,s: b"struct Replacement")
+	else if code==18: xcli_p_b(edit d: dst,edit p:,s: b"struct Action::Edit")
+	else if code==19: xcli_p_b(edit d: dst,edit p:,s: b"struct Action::Command")
+	else if code>=20: xcli_p_b(edit d: dst,edit p:,s: b"a sequence")
+	else: xcli_p_b(edit d: dst,edit p:,s: b"string or map")
+
+fn xc_field(code,index: u32) -> u32:
+	facets fuel
+	var at=xc_shape(code:)+1
+	for i in 0..<index: at+=2+as_u32(XCLI_FIELDS[at+1])
+	return at
+
+fn xc_field_index(code: u32,name: Slice[u8]) -> u32:
+	facets fuel
+	let shape=xc_shape(code:)
+	let count=as_u32(XCLI_FIELDS[shape])
+	var at=shape+1
+	for i in 0..<count:
+		let size=as_u32(XCLI_FIELDS[at+1])
+		if name.len==size and XCLI_FIELDS.eq_at(at+2,name): return i
+		at+=2+size
+	return count
+
+fn xc_name(at: u32,edit dst: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	xcli_p_b(edit d: dst,edit p:,s: XCLI_FIELDS.tail(at+2).take(as_u32(XCLI_FIELDS[at+1])))
+
+fn xc_unknown(code: u32,name: Slice[u8],edit dst: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	if code<10 or code==15: xcli_p_b(edit d: dst,edit p:,s: b"unknown variant \x60")
+	else: xcli_p_b(edit d: dst,edit p:,s: b"unknown field \x60")
+	xcli_p_b(edit d: dst,edit p:,s: name)
+	xcli_p_b(edit d: dst,edit p:,s: b"\x60, expected ")
+	let count=as_u32(XCLI_FIELDS[xc_shape(code:)])
+	if count>2: xcli_p_b(edit d: dst,edit p:,s: b"one of ")
+	for i in 0..<count:
+		if i!=0:
+			if count==2: xcli_p_b(edit d: dst,edit p:,s: b" or ")
+			else: xcli_p_b(edit d: dst,edit p:,s: b", ")
+		xcli_p_b(edit d: dst,edit p:,s: b"\x60")
+		xc_name(at: xc_field(code:,index: i),edit dst:,edit p:)
+		xcli_p_b(edit d: dst,edit p:,s: b"\x60")
+
+fn xc_missing(at: u32,edit dst: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	xcli_p_b(edit d: dst,edit p:,s: b"missing field \x60")
+	xc_name(at:,edit dst:,edit p:)
+	xcli_p_b(edit d: dst,edit p:,s: b"\x60")
+
+fn xc_length(code,n,count: u32,edit dst: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	xcli_p_b(edit d: dst,edit p:,s: b"invalid length ")
+	xcli_p_decimal(edit d: dst,edit p:,bits: as_u64(n))
+	xcli_p_b(edit d: dst,edit p:,s: b", expected ")
+	if code==18 or code==19:
+		if n>1: xcli_p_b(edit d: dst,edit p:,s: b"1 element in sequence")
+		else if code==18: xcli_p_b(edit d: dst,edit p:,s: b"struct variant Action::Edit with 1 element")
+		else: xcli_p_b(edit d: dst,edit p:,s: b"struct variant Action::Command with 1 element")
+	else if (code==16 or code==17) and n>count: xcli_p_b(edit d: dst,edit p:,s: b"3 elements in sequence")
+	else if n>count: xcli_p_b(edit d: dst,edit p:,s: b"fewer elements in array")
+	else:
+		xc_expect(code:,edit dst:,edit p:)
+		xcli_p_b(edit d: dst,edit p:,s: b" with ")
+		xcli_p_decimal(edit d: dst,edit p:,bits: as_u64(count))
+		xcli_p_b(edit d: dst,edit p:,s: b" elements")
+
+fn xc_bad_type(code: u32,raw,text: Slice[u8],edit dst: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	let c=raw[0]
+	var st: FixedArray[u32,8]=fixed_new()
+	var num: u32=0
+	if c==45 or (c>=48 and c<=57): num=base_read_number(s: raw,start: 0,edit state: st.as_mut_slice())
+	if code==2 and num==10: xcli_p_b(edit d: dst,edit p:,s: b"invalid value: ")
+	else: xcli_p_b(edit d: dst,edit p:,s: b"invalid type: ")
+	if c==34:
+		xcli_p_b(edit d: dst,edit p:,s: b"string ")
+		if p>dst.len or not ms_debug(edit dst:,edit n: p,v: text): return false
+	else if c==123: xcli_p_b(edit d: dst,edit p:,s: b"map")
+	else if c==91: xcli_p_b(edit d: dst,edit p:,s: b"sequence")
+	else if c==110: xcli_p_b(edit d: dst,edit p:,s: b"null")
+	else:
+		if num==11:
+			xcli_p_b(edit d: dst,edit p:,s: b"floating point \x60")
+			let bits=as_u64(st[5])|(as_u64(st[6])<<32)
+			if p>dst.len: return false
+			let size=base_display(bits:,single: false,json: true,edit dst: dst.tail_mut(p))
+			if size<0: return false
+			p+=as_u32(size)
+		else:
+			if num==0: xcli_p_b(edit d: dst,edit p:,s: b"boolean \x60")
+			else: xcli_p_b(edit d: dst,edit p:,s: b"integer \x60")
+			xcli_p_b(edit d: dst,edit p:,s: raw)
+		xcli_p_b(edit d: dst,edit p:,s: b"\x60")
+	xcli_p_b(edit d: dst,edit p:,s: b", expected ")
+	xc_expect(code:,edit dst:,edit p:)
+	return true

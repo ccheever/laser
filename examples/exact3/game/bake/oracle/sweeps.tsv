@@ -199,3 +199,43 @@ verify.lsrk	34	1	layouts	true	refused	2	if layouts: return gb_unique(rows:pairs,
 verify.lsrk	34	3	64	65	refused	3	if layouts: return gb_unique(rows:pairs,width:64)
 verify.lsrk	36	1	layouts	true	refused	3	if layouts: return pairs.len/64
 verify.lsrk	36	1	layouts	false	refused	4	if layouts: return pairs.len/64
+catalog.lsrk	9	1	store.count>rows.len or store.used>data.len	true	refused	2	if store.count>rows.len or store.used>data.len: return 17179869184
+catalog.lsrk	9	1	>	>=	refused	2	if store.count>rows.len or store.used>data.len: return 17179869184
+catalog.lsrk	9	1	store.count>rows.len or store.used>data.len	false	refused	2	if store.count>rows.len or store.used>data.len: return 17179869184
+catalog.lsrk	9	1	>	>=	refused	2	if store.count>rows.len or store.used>data.len: return 17179869184
+catalog.lsrk	9	1	or	and	refused	2	if store.count>rows.len or store.used>data.len: return 17179869184
+catalog.lsrk	10	1	<	<=	refused	0	for i in 0..<store.count:
+catalog.lsrk	12	1	!=	==	refused	2	if row.group!=group or row.size!=item.len: continue
+catalog.lsrk	12	1	!=	==	refused	2	if row.group!=group or row.size!=item.len: continue
+catalog.lsrk	12	1	row.group!=group or row.size!=item.len	false	refused	2	if row.group!=group or row.size!=item.len: continue
+catalog.lsrk	13	1	>	>=	refused	2	if row.at>store.used or row.size>store.used-row.at: return 17179869184
+catalog.lsrk	13	1	row.at>store.used or row.size>store.used-row.at	true	refused	2	if row.at>store.used or row.size>store.used-row.at: return 17179869184
+catalog.lsrk	13	1	row.at>store.used or row.size>store.used-row.at	false	refused	2	if row.at>store.used or row.size>store.used-row.at: return 17179869184
+catalog.lsrk	15	1	source and key.len==0	false	refused	2	if source and key.len==0: return 4294967296
+catalog.lsrk	16	1	!=	==	refused	2	if source and key.len!=32: return 17179869184
+catalog.lsrk	16	1	source and key.len!=32	true	refused	2	if source and key.len!=32: return 17179869184
+catalog.lsrk	17	1	and	or	refused	2	if not source and key.len!=0: return 17179869184
+catalog.lsrk	17	1	not	(removed)	refused	2	if not source and key.len!=0: return 17179869184
+catalog.lsrk	17	1	not source and key.len!=0	false	refused	2	if not source and key.len!=0: return 17179869184
+catalog.lsrk	17	1	not source and key.len!=0	true	refused	1	if not source and key.len!=0: return 17179869184
+catalog.lsrk	21	1	>	>=	refused	2	if item.len>data.len-pos or key.len>data.len-pos-item.len: return 12884901888
+catalog.lsrk	21	1	>	>=	refused	2	if item.len>data.len-pos or key.len>data.len-pos-item.len: return 12884901888
+catalog.lsrk	21	1	or	and	refused	2	if item.len>data.len-pos or key.len>data.len-pos-item.len: return 12884901888
+catalog.lsrk	21	1	item.len>data.len-pos or key.len>data.len-pos-item.len	false	refused	2	if item.len>data.len-pos or key.len>data.len-pos-item.len: return 12884901888
+catalog.lsrk	22	1	<	<=	refused	0	for i in 0..<item.len:
+catalog.lsrk	24	1	<	<=	refused	0	for i in 0..<key.len:
+catalog.lsrk	34	1	<	<=	refused	2	if modules.len>keys.len/32 or counts.len<modules.len: return false
+catalog.lsrk	34	1	or	and	refused	1	if modules.len>keys.len/32 or counts.len<modules.len: return false
+catalog.lsrk	37	1	>	>=	SURVIVED	2	if m.at>data.len or m.size>data.len-m.at: return false
+catalog.lsrk	37	1	or	and	refused	2	if m.at>data.len or m.size>data.len-m.at: return false
+catalog.lsrk	37	1	>	>=	SURVIVED	2	if m.at>data.len or m.size>data.len-m.at: return false
+catalog.lsrk	37	1	false	true	refused	2	if m.at>data.len or m.size>data.len-m.at: return false
+catalog.lsrk	39	1	data.len-start<32	true	refused	2	if data.len-start<32: return false
+catalog.lsrk	39	1	data.len-start<32	false	refused	1	if data.len-start<32: return false
+catalog.lsrk	39	1	false	true	refused	1	if data.len-start<32: return false
+catalog.lsrk	43	1	<	<=	refused	0	for i in 0..<layouts.len:
+catalog.lsrk	45	1	index>=modules.len	false	refused	2	if index>=modules.len: return false
+catalog.lsrk	45	1	index>=modules.len	true	refused	2	if index>=modules.len: return false
+catalog.lsrk	50	1	<=	<	refused	2	requires start<=rows.len
+catalog.lsrk	52	1	==	!=	refused	3	if rows[i].group==group: return i
+catalog.lsrk	52	1	rows[i].group==group	true	refused	2	if rows[i].group==group: return i

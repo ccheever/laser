@@ -2059,3 +2059,215 @@ EXPORTS.md. Import the generated module separately. The flat build
 already contains several of its motion and math declarations.
 Keep status 9 as a codec request and retain the original value and
 span until diagnostics are complete.
+
+## Row diagnostics and font checks
+
+### assets, design and design_rows
+
+Import ClRowCheck and cl_row_check_begin, next, reply and publish
+from shared/row_check.lsrk. See the Quiet row checks section of
+EXPORTS.md and stage_row_check in oracle/shared.py. This replaces
+the ask loop in design_rows/oracle/adapter/query.rs. Keep the
+ClFonts snapshots, generation and physical StyleIds unchanged through
+each preview. The element's use list survives the font walk. An
+unreadable enclosing family defers the row. For the first failing
+shorthand component send its original span and displayed error ID.
+Continue to supply the actual font lookup, named token, type, leaves
+and checked style responses. This service owns request and verdict
+order. It requires the caller's file observations and checked design.
+
+## Shape and expression comparison jobs
+
+### components and expressions
+
+Use shared/equality.lsrk with stage_equality in oracle/shared.py.
+cl_shape_classes calls the component type catalog for frame projections.
+ClEquality and cl_equality_begin, reply and finish replace the prior-link
+walk and class construction in components/oracle/adapter/share_new.rs.
+The original expression pairs still go to contract-syntax. The service
+needs its real structural result even when span IDs match. Preserve the
+same document revision through publication. A duplicate in the same
+owner has no insertion. Another owner retains its own entry.
+
+## File component names
+
+### anatomy and components
+
+Import shared/component_names.lsrk with stage_component_names from
+oracle/shared.py, types.lsrk and vendor/base/text.lsrk. Build the
+ClComponentName arena once per file with cl_component_names_add. Use
+cl_component_package for the library_packages prefix walk in platform
+checks, including private components. Use the row flags for exported
+library checks, slots and parts, and cl_component_def_name for contextual
+definition spelling. Retain the checked order and canonical name table
+until release. See EXPORTS.md for sentinels and the context key.
+
+## Wide asset loans
+
+### assets
+
+Use shared/asset_windows.lsrk with ClRequest and ClCompletion from
+types.lsrk and vendor/base/text.lsrk. cl_window_begin, issue, offer
+and release replace narrowing a logical source or output to one ABI
+slice. For sfnt command 15 start a byte range at the requested offset.
+For packed sources issue in words with the correct row stride. Pass
+only state.used to the parser, including after a split UTF-8 scalar.
+See EXPORTS.md for release and cancellation. The lease supports paged
+consumption. It does not change whole-document parsers automatically.
+
+## Declared icon and font identities
+
+### assets, design and design_rows
+
+Use shared/asset_catalog.lsrk with shared/font_store.lsrk, types.lsrk
+and vendor/base/table.lsrk. cl_catalog_build and cl_catalog_find
+replace the repeated Rust projections of name, SF, target, used,
+refused and stack keys. Keep ClResolved, ClTarget and ClFontStack
+ordinals. For the declared font snapshot use lookup kinds 7 and 8.
+Update the table after stack insertion with cl_catalog_fonts, and
+rebuild privately on clear, replacement or generation change. Use
+cl_catalog_mark and cl_catalog_kept for subsequent source uses and
+retention. EXPORTS.md gives the key domains, capacity and release rules.
+
+## Ordered asset reads
+
+### assets
+
+Import shared/asset_read.lsrk with types.lsrk and stage_asset_read in
+oracle/shared.py. Use cl_asset_read_begin, cl_asset_read_reply and
+cl_asset_publish for the read loop and provisional output now held by
+the Rust asset adapters. Retain the assets group's path and format
+checks. Package reads use cl_icons_read_confined. Ordinary reads begin
+after path admission. Echo each ClRequest exactly once and keep page
+storage private until successful close and publication. See EXPORTS.md
+for failed and cancelled reads and byte ownership.
+
+## Typed path and guard requests
+
+### attributes
+
+Use shared/route_lower.lsrk and stage_route_lower in oracle/shared.py.
+cl_route_path uses contract-types' checked expander and exact-route.
+Keep the first argument at ordinal zero. Feed every inferred carrier
+back into that provider, then use cl_route_encoding after compiling
+each expression. cl_guard_begin, cl_guard_code, cl_guard_resources
+and cl_guard_committed replace the route and pair dispatch in
+attributes/oracle/adapter/guards.rs. Supply the actual interned code,
+resource names and builder result. The syntax root-resource operation
+is requested in NEEDS.md. See EXPORTS.md for loan lifetimes.
+
+## Warning delivery from a termination check
+
+### term
+
+Use shared/term_emit.lsrk with shared/messages.lsrk, types.lsrk,
+vendor/base/text.lsrk and stage_term_emit from oracle/shared.py.
+cl_emit_warnings replaces deliver in term/oracle/adapter/bridge.rs.
+Supply your successful seed-zero warning output with the root and
+ordered original span rows. The callback owns site payloads, message
+bytes and rollback. See EXPORTS.md for the span layout. The remaining
+iteration, arithmetic and skip probes stay with the term group.
+
+### params
+
+Use shared/param_ranges.lsrk and the cli_params siblings for resolved
+ClParamToken metadata, transitive reads, written-value batches and
+ordered range diagnostics. EXPORTS.md gives the Forma probe and reply
+layouts. Folded override probes remain separate. Four native and Wasm
+tests passed. The contract check refused one more seeded change after
+38 direct refusals. The remaining boundary is equivalent.
+
+## Checked builder and mapped sites for contract/cli
+
+### contract/cli
+
+Stage all siblings together using oracle/cli.py in EXPORTS.md. Import
+ClCliBuild and cl_cli_build_* from shared/cli_result.lsrk beside the
+job, app and sites modules. The generated lower_ops now imports four
+Plan records from records.lsrk. Use the staged records and builder from
+the same revision. The checked provider is the unchanged types lease.
+
+For the 13,857 waiting Plan lines, cl_cli_build_begin checks the selected
+handle and file after any fallback. Use cl_cli_build_code with the
+original expression and scope, and cl_cli_build_eval for assertions and
+selected pages. Plan finish, the first validation error, surface bytes
+and publication are K operations. Use the returned handle only after the
+outer refusal merge. Keep your live builder across the body callbacks,
+including compiled effects and the mapped selection program. The
+standalone consumer exercises those completion boundaries with explicit
+replies. Full arbitrary-file lowering still needs their actual providers.
+
+For the 2,116 waiting Sites lines, shared/cli_sites.lsrk already carries
+origin IDs, source IDs, authored spans and folded token links of kind 10.
+Use the private lease at phase 41. Only read it once cl_cli_result_find
+succeeds, with the generation and high word it identifies. The builder
+reads node, use and region counts from the admitted Plan tables.
+
+## Group handoff after aa4e82d684
+
+### components and expressions
+
+The syntax owner supplied CsExpandedView, CsThunkView and cs_expr_equal.
+Use shared/thunk_index.lsrk with the staging and buffer recipe in
+EXPORTS.md. It fills the instance and span buckets from the expression
+itself and compares the syntax bodies using the owning lease. The
+declaration span can differ. The draft must be sealed. The producer
+still needs to populate substitutions, slots and lifted declarations.
+Keep callback-based cl_equality_reply when the only input is a native
+expression reference. A projection cannot reconstruct lost occurrences.
+
+### attributes, anatomy and warnings_content
+
+For the guard path request use shared/route_lower.lsrk with the path
+and guard operations in EXPORTS.md. cs_guard_root_resources is still
+requested from syntax. A ClCheckedRegion identifies a live reader.
+Neither its index nor a ClLocalScope entry establishes a Ref::Derive
+or an inferred condition. Keep the arm and declaration requests open
+until the component frame carries the actual tag, index and type.
+The current checked lookup consumes the file revision and active
+scope. It cannot infer an absent expression from the name table.
+
+### collections and vocabulary
+
+The ClCliBuild publication retains the same builder as the lowering
+job and checks the sealed input on return. It does not derive checked
+element attributes, origin operands, class-expanded style hosts or
+font clients. Keep the existing collection/account and style requests.
+The ordered view walk preserves empty branches. Use the original use
+ID for a repeated Attr and carry the typed expansion separately.
+
+### design, design_rows, assets and params
+
+Keep the before and current scan owners separate. Use the published
+range probe with the original component identity. It takes nonzero
+materialized design handles. Folded tuple checks and token naming
+still need the Forma and kernel inputs. A multi-window file reader
+cannot turn a u32 CsFile table into a wide declaration table.
+Retain u64 page and read offsets for the asset visitor and keep the
+wide syntax index request outstanding.
+
+### styles and sites
+
+Use shared/fold_sources.lsrk after each longhand has its original
+written name, value and source. It stores both same-state contributions,
+removes attribution from compiler metrics and passes the chosen branch
+IDs and condition to the sites selection walk. The adapter still needs
+the typed value and conditional-expression constructors and the final
+attachment to the element's live selection program.
+
+### contract/cli callback imports
+
+Stage the current CLI directory as one unit. effects_ops.lsrk now
+exports cl_mark_compiled_effects from sources, and sites_ops.lsrk
+adds the selection program, steps, row, unwritten, choose and guard
+operations. Use the same Plan strings, tables and body stores across
+these callbacks. oracle/cli_steps.lsrk shows the effect substitution
+and module replacement, plus one mapped selection sequence. A pending
+declaration still requires the live expression, scope and clone.
+
+The CLI package check now also consumes three complete outputs of
+contract-lower. See oracle/cli_checked.lsrk for the call sequence with
+a one-sided assertion, two distinct body ranges or an empty pages list.
+Keep the Plan constructor's schema digest and compiler identity from the
+same deployment. The test only reads the expected bytes after the outer
+job has finished.

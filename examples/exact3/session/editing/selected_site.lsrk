@@ -1,0 +1,77 @@
+from "types.lsrk" import SesSite
+from "selected.lsrk" import ses_site_capture
+
+// One call borrows a single table of file names, row-key lists and
+// component-use IDs. Interned values are one based, including use 0.
+// Rows 0..8 contain authored, selected and resolved (file,start,end).
+// Then come identity, node keys, held keys, node use, held use,
+// mounted component, instance use, revision, held caller, mapped
+// caller, label presence and the node number.
+fn ses_edit_place_match(row: Slice[u32], at: u32) -> bool:
+	return row[0]==row[at] and row[1]==row[at+1] and row[2]==row[at+2]
+
+// From zero, request graph read (1), revision verification (2),
+// identity resolution (3), declaration revision (4), then caller
+// revision (5) if needed. A failed operation carries its own diagnostic
+// through -6. The other failures are local. Only 6 publishes a site.
+@export_abi
+pub fn ses_edit_site_step(row: Slice[u32], op: u32, ok: bool, edit result: Slice[u32]) -> i64:
+	if row.len!=21 or result.len<4 or op>5: return -7
+	if op==0:
+		if not ses_edit_place_match(row:,at: 3): return -1
+		return 1
+	if op<=3 and not ok: return -6
+	if op==1: return 2
+	if op==2:
+		if row[9]!=0: return 3
+		return 4
+	if op==3:
+		if row[9]==0: return -7
+		if not ses_edit_place_match(row:,at: 6) or row[10]!=row[11] or row[12]!=row[13]: return -2
+		return 4
+	if row[16]==0: return -3
+	if row[12]!=row[15]: return -4
+	if op==4 and row[9]==0 and row[14]!=0: return 5
+	var sites: Arena[SesSite]=arena_new(0)
+	let n=ses_site_capture(edit sites:,selected: row[3],declared: row[0],revision: row[16],component: row[14],node_use: row[12],component_use: row[15],held_identity: row[9],held_call: row[17],instance_call: row[18])
+	if n== -4: return -5
+	if n!=1: return -7
+	let site=sites.at(0)
+	result[0]=site.place
+	result[1]=site.revision
+	result[2]=site.component
+	result[3]=site.caller
+	return 6
+
+// The low word is the UTF-8 length. The high word selects a
+// diagnostic kind, zero on success. Empty authored test IDs
+// are valid and distinct from a missing test ID.
+@export_abi
+pub fn ses_edit_site_text(code: i64, row: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if row.len!=21: return -2
+	var n: u32=0
+	if code==6:
+		if row[19]!=0:
+			n=ses_edit_copy(s: text,at: 0,edit dst:)
+		else:
+			n=ses_edit_copy(s: b"node ",at: 0,edit dst:)
+			n=ses_edit_decimal(value: row[20],at: n,edit dst:)
+	else if code== -1:
+		n=ses_edit_copy(s: b"The selected declaration changed",at: 0,edit dst:)
+	else if code== -2:
+		n=ses_edit_copy(s: b"The host returned a node outside the held authored identity; reopen the host and select again",at: 0,edit dst:)
+	else if code== -3:
+		n=ses_edit_copy(s: b"The selected declaration has no source",at: 0,edit dst:)
+	else if code== -4:
+		n=ses_edit_copy(s: b"The selected component use changed",at: 0,edit dst:)
+	else if code== -5:
+		n=ses_edit_copy(s: b"The selected caller has no source",at: 0,edit dst:)
+	else if code== -6:
+		n=ses_edit_copy(s: text,at: 0,edit dst:)
+	else:
+		return -2
+	if n==4294967295: return -1
+	if code==6: return as_i64(n)
+	if code== -6 or code== -2: return 17179869184+as_i64(n)
+	return 25769803776+as_i64(n)

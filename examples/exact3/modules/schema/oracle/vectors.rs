@@ -778,7 +778,7 @@ fn parser_cases() {
         let invalid="type Broken\nmodule:\n  value item: int\n";
         vector("parse_read",(bad,invalid).ms_bytes(),Err(reference::read(invalid,bad).err().unwrap()));
     }
-    let check=|s:&str| {
+    let check_id=|s:&str,id:&str| {
         let expected=reference::read(s,id).map(|(unit,uses)| {
             let imports=uses.into_iter().map(|u|(u.path,u.names.into_iter().map(|n|(n.name,n.alias)).collect::<Vec<_>>())).collect::<Vec<_>>();
             let defaults=unit.defaults.into_iter().map(|(k,v)|(k,v.into_iter().map(|(prop,v)|(prop,v.to_string())).collect::<Vec<_>>())).collect::<Vec<_>>();
@@ -786,6 +786,66 @@ fn parser_cases() {
         });
         vector("parse_read",(id,s).ms_bytes(),expected)
     };
+    for s in [
+        "}\nmodule:\n  value x: int\n",
+        " x\nmodule:\n  value x: int\n",
+        " //note\nmodule:\n  value x: int\n",
+        "use  from \"local/a\"\nmodule:\n  value x: int\n",
+        "use { Item( } from \"local/a\"\nmodule:\n  value x: int\n",
+        "use Item\0 as X from \"local/a\"\nmodule:\n  value x: int\n",
+        "use Ite]m as X from \"local/a\"\nmodule:\n  value x: int\n",
+        "use =A, B from \"local/a\"\nmodule:\n  value x: int\n",
+        "use A, <B from \"local/a\"\nmodule:\n  value x: int\n",
+        "module:\n  value x: Row[4]\r[2]\n",
+        "module:\n  value x: int\rint\n",
+        "use A, B from\"local/a\"\nmodule:\n  value x: int\n",
+        "use Item  as X from \"local/a\"\nmodule:\n  value x: int\n",
+        "use Item as  X from \"local/a\"\nmodule:\n  value x: int\n",
+        "type Row = {\n  a: int,,\n  b: int\n}\nmodule:\n  value x: int\n",
+        "module:\n  value x: int,,\n",
+        "module:\n  value x:: int\n",
+        "type Row = { a: int[4294967296], a: int }\nmodule:\n  value x: int\n",
+        "type Row == { a: int }\nmodule:\n  value x: int\n",
+        "type Row \"= { a: int }\nmodule:\n  value x: int\n",
+        "type Row = { a: bool# }\nmodule:\n  value x: int\n",
+        "use  from \"local/\"\nmodule: \n  value v4: x\n",
+        "use { Item( } from \"local/\"\nmodule:\n  value load: bool\t\n",
+        "// note\nmodule:\n  value a1: Row[4294967295]\r[ 2 ]\n",
+        "use Item\0 as X from \"local/b-c\"\nmodule: \n  value a-b: x[4] \n",
+        "type row = {  }\nuse A, B from\"local/a\"\nmodule: \n  value a1: number\t\n",
+        "use Item  as X from \"local/\"\nmodule:\t\n  view scan-view:\n\n",
+        "type Row = {  }\nmodule:\n  value x: int,, \n",
+        " //note\nmodule:\n  present load()-> unit \n",
+        "type Row = {\n  a: x[4],,\n  b: option<bytes[ 2 ]>\n}\nmodule:\n  view a-: \n",
+        "// note\nuse Item as  X from \"local/a\"\nmodule:\t\n  value v1: float\n  \n",
+        "}\nmodule:\t\n",
+        "module:\n  stream x:: int",
+        "type Row = { a-b:float,a : Row []?,a : Item[4294967296][0] }",
+        "module:\n  view count-view:\n    prop number: int = -9223372036854775809\n",
+        "module:\n  view count-view:\n    prop number: int = -9223372036854775808\n",
+        "module:\n  view count-view:\n    prop number: int = -9223372036854775807\n",
+        "module:\n  view count-view:\n    prop number: int = 9223372036854775807\n",
+        "module:\n  view count-view:\n    prop number: int = 9223372036854775808\n",
+        "module:\n  view count-view:\n    prop number: int = 9999999999999999999\n",
+        "module:\n  view count-view:\n    prop number: int = 18446744073709551616\n",
+        "module:\n  value x: fo}o\n",
+        "module:\n  value x: int }\n",
+        "module:\n  present load(a: option<Row[ 2 ]> }, b: int) -> Row?\n",
+        "module:\n  value item: option<option<int?.[4]>[ 2 ]>\n",
+        "use { Item from \"local/a\"\ntype Row = { a: int }\nmodule:\n",
+        "use { Ite\n } from \"local/A\"\rmmodule\r\nmodule:\r\n",
+        "type Row = {\n  a: Row? [\n}\nmodule:\n",
+        "type Row = { a: option<=bytes> }\nmodule:\n",
+        "type Row = { a: int }=\nmodule:\n",
+        "use A, B from \"local/a\"\nmodule:\n  value x: A\n",
+        "use A, from \"local/a\"\nmodule:\n",
+        "module:\n  value v: int\u{0}\n",
+        "use . é from \"local/a\"\nmodule:\n",
+        "use . 01 from \"local/a\"\nmodule:\n",
+        "type X = { a: int[01] }\nmodule:\n",
+        "module:\n  async f(a: int[01]) -> string\n",
+    ] { check_id(s,"local/x"); }
+    let check=|s:&str| check_id(s,id);
     for input in audit_depth(){check(&input);}
     for n in [126,127,128,129] {
         check(&format!("module:\n  value x: option<int{}>", "[]".repeat(n)));

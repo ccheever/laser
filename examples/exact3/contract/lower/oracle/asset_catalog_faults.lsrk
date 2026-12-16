@@ -1,0 +1,51 @@
+from "types.lsrk" import ClResolved, ClTarget, ClDeclaredFont
+from "font_store.lsrk" import ClFontStack
+from "asset_catalog.lsrk" import ClAssetCatalog, cl_catalog_build, cl_catalog_find, cl_catalog_mark, cl_catalog_fonts
+
+@export_abi
+pub fn cl_asset_catalog_guard(op, value: u32) -> bool:
+  facets fuel
+  var icons: Arena[ClResolved]=arena_new(0)
+  var targets: Arena[ClTarget]=arena_new(0)
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var used: Arena[u32]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var slots: FixedArray[u64,8]=fixed_new()
+  var written: FixedArray[u32,1]=fixed_new()
+  var empty: u32=0
+  if op==0: empty=value
+  var kind: u32=0
+  if op==1: kind=value
+  if not icons.push(ClResolved(name: 42, sf: 0, view_box: 0, path: 0, svg: 0)): return false
+  let s=cl_catalog_build(edit slots: slots.as_mut_slice(), generation: 1, empty:, icons:, targets:, stacks:, written: written.as_slice().take(0), exported: b"\x00", edit used:, edit refused:)
+  return s.live and cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind:, name: 42)==0
+
+@export_abi
+pub fn cl_asset_catalog_capacity() -> bool:
+  facets fuel
+  var icons: Arena[ClResolved]=arena_new(0)
+  var targets: Arena[ClTarget]=arena_new(0)
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var used: Arena[u32]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var slots: FixedArray[u64,8]=fixed_new()
+  var written: FixedArray[u32,1]=fixed_new()
+  written[0]=42
+  let a=cl_catalog_build(edit slots: slots.as_mut_slice(), generation: 1, empty: 0, icons:, targets:, stacks:, written: written.as_slice(), exported: b"", edit used:, edit refused:)
+  if a.live or refused.len!=0: return false
+  if not icons.push(ClResolved(name: 42, sf: 0, view_box: 0, path: 0, svg: 0)): return false
+  let b=cl_catalog_build(edit slots: slots.as_mut_slice(), generation: 2, empty: 0, icons:, targets:, stacks:, written: written.as_slice(), exported: b"\x01", edit used:, edit refused:)
+  if b.live or used.len!=0: return false
+  var room=cl_catalog_build(edit slots: slots.as_mut_slice(), generation: 3, empty: 0, icons:, targets:, stacks:, written: written.as_slice(), exported: b"\x00", edit used:, edit refused:)
+  if not room.live or cl_catalog_mark(edit state: room, edit slots: slots.as_mut_slice(), generation: 3, name: 42, refusal: false, edit names: used) or used.len!=0: return false
+  let declared=ClDeclaredFont(stack: 0, faces: 0)
+  if not stacks.push(ClFontStack(generation: 3, name: 7, key: 8, cache: true, font: declared, count: 0)): return false
+  var full=room
+  if cl_catalog_fonts(edit state: full, edit slots: slots.as_mut_slice().take_mut(0), stacks:, generation: 3) or full.live: return false
+  if cl_catalog_fonts(edit state: room, edit slots: slots.as_mut_slice(), stacks:, generation: 3) or room.live: return false
+  stacks.pop()
+  var s=cl_catalog_build(edit slots: slots.as_mut_slice().take_mut(2), generation: 3, empty: 0, icons:, targets:, stacks:, written: written.as_slice(), exported: b"\x00", edit used:, edit refused:)
+  if not s.live or s.refused!=0: return false
+  if cl_catalog_mark(edit state: s, edit slots: slots.as_mut_slice().take_mut(2), generation: 3, name: 4, refusal: false, edit names: used) or used.len!=0: return false
+  if cl_catalog_mark(edit state: s, edit slots: slots.as_mut_slice().take_mut(2), generation: 3, name: 42, refusal: false, edit names: used): return false
+  return used.len==0 and s.used==0 and cl_catalog_find(state: s, edit slots: slots.as_mut_slice().take_mut(2), generation: 3, kind: 0, name: 42)==0

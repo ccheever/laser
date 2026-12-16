@@ -20,6 +20,7 @@ def prepare_generator(workspace):
     shutil.copy("oracle/copy_cases.rs",examples)
     shutil.copy("oracle/block_cases.rs",examples)
     shutil.copy("oracle/diff_cases.rs",examples)
+    shutil.copy("oracle/relative_cases.rs",examples)
     shutil.copy("oracle/raw.inc",examples)
     shutil.copyfile("oracle/adapter/error_input.rs",examples/"error_input.inc")
     with (package/"Cargo.toml").open("a") as f:
@@ -33,7 +34,7 @@ def generator_vectors(name,rows):
     for start in range(0,len(rows),size):
         data = "".join("\\x%02x"%b for b in b"".join(rows[start:start+size]))
         text+=f'\n@export_abi\nfn test_ks_{case}_{start}() -> bool:\n\tfacets no_gc, fuel\n\treturn ks_replay_{case}(b"{data}")\n'
-    return text.replace("facets no_gc, fuel","facets fuel") if name=="input" else text
+    return text.replace("facets no_gc, fuel","facets fuel") if name in ("input","relative") else text
 
 
 def provider():

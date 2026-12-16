@@ -474,3 +474,45 @@ pub fn test_fs_remaining_boundaries() -> bool:
 	used[1]=1
 	if fs_remaining(other: other.as_slice(),used: used.as_slice(),tick: 5,edit keys: one.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 2)!=0xffffffff: return false
 	return fs_remaining(other: other.as_slice(),used: used.as_slice(),tick: 5,edit keys: keys.as_mut_slice(),edit ticks: one.as_mut_slice(),count: 2)==0xffffffff
+
+pub fn test_worker_report() -> bool:
+	var rows: FixedArray[FsBranch,2]=fixed_new()
+	var p: FixedArray[u32,2]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	rows[0]=FsBranch(index: 1,truncated: 0,samples: 4,pages: 8)
+	rows[1]=FsBranch(index: 0,truncated: 0,samples: 3,pages: 2)
+	let a=fs_collect(rows: rows.as_slice(),cut: false,edit order: p.as_mut_slice())
+	if a.ok!=1 or a.samples!=7 or a.pages!=10 or a.truncated!=0 or p[0]!=1 or p[1]!=0: return false
+	let b=fs_collect(rows: rows.as_slice(),cut: true,edit order: p.as_mut_slice())
+	if b.truncated!=1: return false
+	rows[0]=FsBranch(index: 1,truncated: 1,samples: 0,pages: 0xffffffffffffffff)
+	let c=fs_collect(rows: rows.as_slice(),cut: false,edit order: p.as_mut_slice())
+	if c.truncated!=1 or c.pages!=0xffffffffffffffff: return false
+	let d=fs_collect(rows: rows.as_slice(),cut: false,edit order: short.as_mut_slice())
+	if d.ok!=0 or d.truncated!=0 or d.samples!=0 or d.pages!=0: return false
+	rows[1]=rows[0]
+	let e=fs_collect(rows: rows.as_slice(),cut: false,edit order: p.as_mut_slice())
+	if e.ok!=0: return false
+	rows[0]=FsBranch(index: 2,truncated: 0,samples: 0,pages: 0)
+	let f=fs_collect(rows: rows.as_slice(),cut: false,edit order: p.as_mut_slice())
+	return f.ok==0
+
+pub fn test_scrub_wrap() -> bool:
+	var ticks: FixedArray[u64,3]=fixed_new()
+	let missing=fs_ring_find(ticks: ticks.as_slice().take(0),head: 0,target: 0)
+	if missing.request!=8: return false
+	let a=fs_ring_write(edit ticks: ticks.as_mut_slice(),head: 0,count: 0,capacity: 3,tick: 2)
+	let b=fs_ring_write(edit ticks: ticks.as_mut_slice(),head: a.head,count: a.count,capacity: 3,tick: 8)
+	let c=fs_ring_write(edit ticks: ticks.as_mut_slice(),head: b.head,count: b.count,capacity: 3,tick: 6)
+	if c.count!=3 or c.head!=0 or c.slot!=2: return false
+	let short=fs_ring_write(edit ticks: ticks.as_mut_slice(),head: 0,count: 3,capacity: 4,tick: 7)
+	if short.slot!=0xffffffff or ticks[0]!=2: return false
+	let d=fs_ring_write(edit ticks: ticks.as_mut_slice(),head: c.head,count: c.count,capacity: 3,tick: 8)
+	let newest=fs_ring_find(ticks: ticks.as_slice(),head: d.head,target: 8)
+	let prior=fs_ring_find(ticks: ticks.as_slice(),head: d.head,target: 7)
+	let gone=fs_ring_find(ticks: ticks.as_slice(),head: d.head,target: 5)
+	if d.head!=1 or d.slot!=0 or d.count!=3 or newest.slot!=0 or newest.request!=3 or prior.slot!=2 or gone.request!=8: return false
+	let e=fs_ring_write(edit ticks: ticks.as_mut_slice(),head: d.head,count: d.count,capacity: 3,tick: 6)
+	let f=fs_ring_write(edit ticks: ticks.as_mut_slice(),head: e.head,count: e.count,capacity: 3,tick: 4)
+	let last=fs_ring_find(ticks: ticks.as_slice(),head: f.head,target: 8)
+	return f.head==0 and last.slot==2 and ticks[2]==4 and ticks[1]==6 and ticks[0]==8

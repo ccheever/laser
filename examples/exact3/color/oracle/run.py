@@ -12,6 +12,7 @@ import shutil
 import identity
 import artifacts
 import guards
+import parity
 
 d = Path(os.environ["COLOR_BUILD"]).resolve()
 target_root = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
@@ -93,7 +94,7 @@ if not bench:
     one["lean"] = lean(run(1,"library",laser,"build",library,*native,d/"library"))
     check = json.loads(run(1,"verify",laser,"verify",library,"--lean","--target=native64","--json"))
     assert check["ok"] and check["certify_ok"] and check["verification_mode"] == "lean4"
-    one["verification"] = {key: check[key] for key in ("ok","certify_ok","verification_mode","total_fns")}
+    one["verification"] = {key: check[key] for key in ("ok","certify_ok","verification_mode","total_fns","verified_fns","errors")}
     one["wasm32"] = lean(run(1,"library-wasm",laser,"build",library,"--release","--lean",
                                 "--target=wasm32","-o",d/"library/color.wasm"))
 
@@ -101,9 +102,9 @@ two = rungs["2"]
 two["lean_with_probes"] = lean(run(2,"native",laser,"build",d/"color.lsrk",*native,d/"native"))
 obj = d/"native/color.o"
 run(2,"compile","clang","-std=c11","-O3","-ffp-contract=off","-c",d/"native/color.c","-o",obj)
-def driver(name, source, deps, link=()):
+def driver(name, source, deps, link=(), rung=2):
     flags = artifacts.flags(reference, deps)
-    run(2,name+"-build","rustc","--edition=2021","-Copt-level=3","-Clto=thin",
+    run(rung,name+"-build","rustc","--edition=2021","-Copt-level=3","-Clto=thin",
         "-Ccodegen-units=1","-Cpanic=abort",source,*flags,*link,"-o",d/name)
 
 if not bench:
@@ -132,23 +133,31 @@ if not bench:
     test.write_bytes(probe + guards.predicates(source.decode()).encode() + b"".join(Path(p).read_bytes() for p in (
         "oracle/primaries.lsrk","oracle/replay.lsrk","tests.lsrk",blocks)))
     n = counts["blocks"] + Path("tests.lsrk").read_text().count("fn test_color_")
-    log = run(2,"parity",laser,"test",test,"--target=native64")
-    assert f"{n}/{n} passed (Native -O3 == ASan/UBSan == Pilot)" in log
-    two["passed_per_arm"] = dict(native=n,asan_ubsan=n,pilot=n)
+    tests = parity.inspect(test, run(2,"parity",laser,"test",test,"--target=native64","--json"))
+    assert tests["ok"] and tests["passed"] == n
+    two["test_report_version"] = tests["test_report_version"]
+    two["passed_per_arm"] = dict.fromkeys(("native","asan_ubsan","pilot"),tests["passed"])
     two["wasm_lean"] = lean(run(2,"wasm-build",laser,"build",test,"--target=wasm32",
                                   "--release","--lean","-o",d/"replay.wasm"))
-    print(run(2,"wasm-test","node","oracle/wasm.js",d/"replay.wasm",str(n),vectors))
-    two["wasm_raw_triples"] = counts["operations"]["27"]
-    two["wasm_passed"] = n
+    wasm = run(2,"wasm-test","node","oracle/wasm.js",d/"replay.wasm",str(n),vectors)
+    print(wasm)
+    two["wasm_passed"] = int(re.search(r"Wasm32 passed (\d+)",wasm)[1])
+    two["wasm_raw_triples"] = int(re.search(r"Matched raw ABI triples (\d+)",wasm)[1])
+    two["wasm_boundary_calls"] = int(re.search(r"Matched (\d+) ABI boundary calls",wasm)[1])
+    assert two["wasm_passed"] == n and two["wasm_raw_triples"] == counts["operations"]["27"]
+    assert two["wasm_boundary_calls"] == 14
     if k_only:
         print(f"Rust-free replay passed {n} blocks per arm")
         sys.exit(0)
-    for path in ["oracle/cases.txt","oracle/names.txt","oracle/compare.rs",vectors]:
+    for path in ["oracle/cases.txt","oracle/names.txt","oracle/compare.rs","oracle/generated.rs",tree/"color/src/named.rs",vectors]:
         shutil.copy(path,d/"native"/("vectors.bin" if path==vectors else Path(path).name))
-    driver("compare",d/"native/compare.rs",["libm","exact_color"],[f"-Clink-arg={obj}"])
+    deps = ["libm","exact_num","exact_color"]
+    driver("compare",d/"native/compare.rs",deps,[f"-Clink-arg={obj}"])
     log = run(2,"direct",d/"compare")
     two["direct"] = [s for s in log.splitlines() if s.startswith("Matched ")]
-    assert len(two["direct"]) == 9
+    assert len(two["direct"]) == 11
+    two["generated_per_parser"] = int(re.search(r"Matched (\d+) generated inputs each",log)[1])
+    assert two["generated_per_parser"] >= 1_000_000
     run(2,"seeds","python3","oracle/mutations.py")
     two["rejections"] = json.loads((d/"mutations.json").read_text())
     two["mutations_rejected"] = len(two["rejections"])
@@ -170,6 +179,13 @@ if bench:
     print(run(3,"bench","python3","oracle/bench.py"))
 else:
     three = rungs["3"]
+    run(3,"observe-copy","python3","oracle/observe.py")
+    driver("observe",d/"observer/observe.rs",deps,[f"-Clink-arg={obj}"],rung=3)
+    observer = run(3,"observe",d/"observe").strip()
+    passed, refused = map(int,re.fullmatch(r"Matched (\d+) adapter entries and rejected (\d+) early returns",observer).groups())
+    assert passed == refused == 26
+    three["adapter_entries"] = passed
+    three["rejected_bypasses"] = refused
     # Force relinking if the emitted object changes independently of the bindings.
     key = hashlib.sha256(obj.read_bytes()).hexdigest()[:16]
     linked = d/f"native/color-{key}.o"

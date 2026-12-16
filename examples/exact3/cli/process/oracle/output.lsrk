@@ -1,0 +1,7 @@
+fn xp_output(g,extra,want: Slice[u8]) -> bool:
+	facets fuel
+	var stack: FixedArray[u32,192]=fixed_new()
+	var tmp: FixedArray[u8,8192]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	let n=xcli_process_json(g:,extra:,edit stack: stack.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(want.len))
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)

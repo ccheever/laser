@@ -1,5 +1,5 @@
         let mut keys=Vec::new();
-        let wants=!entries.visits.is_empty();
+        let wants=!entries.rows.is_empty();
         for (row,node,outlet) in projection_order(&reader,&self.roots,wants)? {
             let id=row.id;
             let registered=numbers.number(&reader,id).map_err(fault)?;

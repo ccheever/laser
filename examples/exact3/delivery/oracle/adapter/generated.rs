@@ -26,8 +26,8 @@ fn main() {
     assert_eq!(admission::count32(u32::MAX as usize).unwrap(), u32::MAX);
     assert_eq!(admission::count32(u32::MAX as usize + 1).unwrap_err().kind(), std::io::ErrorKind::InvalidInput);
     let mut random = Seed(0xbf15_0ebe_dcda_7131);
-    let mut counts = [0usize; 14];
-    let mut accepted = [0usize; 12];
+    let mut counts = [0usize; 15];
+    let mut accepted = [0usize; 13];
     for i in 0..1_000_000 {
         let mut digest = [0; 32];
         for byte in &mut digest {
@@ -131,6 +131,14 @@ fn main() {
         }
         let valid = assets::del_path(path.as_bytes()).unwrap();
         assert_eq!(valid, check_asset_path(&path).is_ok(), "{i} {path:?}");
+        let split=i%(path.len()+1);
+        let mut carried=[0];
+        let (prefix,tail)=path.as_bytes().split_at(split);
+        let streamed=assets::del_path_window(&mut carried,prefix,false).unwrap()
+            && assets::del_path_window(&mut carried,tail,true).unwrap();
+        assert_eq!(streamed,valid,"{i} {path:?} split at {split}");
+        counts[13]+=1;
+        accepted[12]+=streamed as usize;
         counts[4] += 1;
         accepted[3] += valid as usize;
 
@@ -169,7 +177,7 @@ fn main() {
             u64::from_le_bytes(bytes[..8].try_into().unwrap()),
             "{i} {bytes:?}"
         );
-        counts[13] += 1;
+        counts[14] += 1;
     }
     for i in 0..1_000_000 {
         let mut mask = || {
@@ -221,8 +229,35 @@ fn main() {
     );
     let scalars=audit::readers(&mut counts,&mut accepted);
     audit::small_indexes(&mut counts,&mut accepted);
+    // Every Unicode scalar in a known-invalid mask. Compare the entire
+    // public refusal, including quoting, escape choices and hex digits.
+    let mut host=stock::PlanFormatContract {
+        format_version:7,core_digest:String::new(),admitted_tables_mask:"0".into(),
+        optional_table_digests:Default::default(),
+    };
+    let mut bundle=stock::PlanTableRequirements {
+        format_version:7,core_digest:String::new(),required_tables_mask:"0".into(),
+        optional_table_digests:Default::default(),
+    };
+    let mut escaped=0;
+    for c in char::MIN..=char::MAX {
+        host.admitted_tables_mask.clear();
+        bundle.required_tables_mask.clear();
+        if (c as u32)%2==0 {
+            host.admitted_tables_mask.extend(['!',c]);
+        } else {
+            host.admitted_tables_mask.push('0');
+            bundle.required_tables_mask.extend(['!',c]);
+        }
+        let want=stock::check_plan_format_contract(&host,&bundle);
+        assert!(want.is_err());
+        assert_eq!(admission::check_plan_format_contract(&host,&bundle),want,"U+{:04X}",c as u32);
+        escaped+=1;
+    }
+    assert_eq!(escaped,scalars);
     let indexes=audit::indexes();
     println!("{scalars}");
+    println!("{escaped}");
     println!("{indexes:?}");
     println!("{counts:?}");
     println!("{accepted:?}");

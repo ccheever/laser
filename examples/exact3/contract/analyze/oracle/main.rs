@@ -1,3 +1,4 @@
+mod round5;
 mod round4;
 mod wrappers;
 mod generated;
@@ -43,6 +44,17 @@ fn emit(op: u32, d: &Doc, errors: Vec<ca::AnalyzeError>) {
         }
     }
     println!("{op}:{}:{}", hex(&d.data), hex(&out));
+}
+// The vector suite exercises properties in a whole expanded file. Also
+// harvest the narrower public argument list for the adapter controls.
+fn property_doc(f: &contract_syntax::File, e: &contract_syntax::Expanded,
+                ps: &[contract_syntax::PropertyDecl]) -> Doc {
+    if std::env::args().nth(1).as_deref() == Some("--entry-docs") {
+        return Doc::properties(&e.root, &f.fns, ps);
+    }
+    let mut d = Doc::expanded(f, e);
+    d.add_properties(ps);
+    d
 }
 fn main() {
     match std::env::args().nth(1).as_deref(){
@@ -278,8 +290,7 @@ fn main() {
                     },
                 ],
             };
-            let mut d = Doc::expanded(&f, &e);
-            d.add_properties(std::slice::from_ref(&p));
+            let d = property_doc(&f, &e, std::slice::from_ref(&p));
             emit(11, &d, ca::check_properties(&e.root, &f.fns, &[p]));
         }
     }
@@ -367,6 +378,9 @@ fn main() {
     round4::shown();
     round4::sets();
     round4::scope();
+    round5::cases();
+    suggestions::module_commands();
+    round5::cycles();
 }
 fn feeds() -> Vec<String> {
     let capture = "some(page + step)";

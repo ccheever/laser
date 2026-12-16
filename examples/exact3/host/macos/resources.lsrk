@@ -111,3 +111,31 @@ pub fn mac_dest_components(tail: Slice[u8]) -> bool:
 			if not mac_component(tail.tail(start).take(i-start)): return false
 			start=i+1
 	return mac_component(tail.tail(start))
+
+// NFD and full case folding preserve '/' boundaries. Walk the two
+// spellings backwards independently because folded byte lengths differ.
+// Only the initialized prefix is committed. A capacity retry rewrites
+// the scratch suffix from the same used offset.
+fn mac_parent(path: Slice[u8], end: u32) -> u32:
+	facets no_gc, fuel
+	requires end<=path.len
+	var i=end
+	while i>0:
+		i-=1
+		if path[i]==47: return i
+	return 0
+
+@export_abi
+pub fn mac_reserve_tree(key, path: Slice[u8], used: u32, edit records: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var a=key.len
+	var b=path.len
+	var size=used
+	while a>0 and b>0:
+		let n=mac_reserve(key:key.take(a),path:path.take(b),leaf:b==path.len,used:size,edit records:)
+		if n<0 or n>as_i64(records.len): return n
+		size=as_u32(n)
+		a=mac_parent(path:key,end:a)
+		b=mac_parent(path:,end:b)
+	if a!=b or path.len==0: return -2
+	return as_i64(size)

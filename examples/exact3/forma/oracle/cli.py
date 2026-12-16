@@ -16,7 +16,7 @@ for name in ("shared.lsrk","shared/cache_tables.lsrk"):
     path=Path("../contract/cli")/name
     sources[name]=hashlib.sha256(path.read_bytes()).hexdigest()
     c.write(dst/path.name,path.read_text())
-src,_=handoff.program()
+src,_=handoff.program(direct=True)
 src='''from "shared.lsrk" import CliSessionCache, CliResult
 from "cache_tables.lsrk" import CliCacheValue, cli_cache_owner, cli_cache_handle, cli_cache_reserve, cli_cache_apply, cli_cache_find
 from "generation.lsrk" import FormaGeneration, forma_generation_create, forma_generation_bind, forma_generation_digest, forma_generation_entry, forma_generation_value

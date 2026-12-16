@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+named.lsrk	16	1	<	<=	refused	3	for i in 0..<bytes.len:
+named.lsrk	38	1	id==5	true	refused	21	if id==5: return 1024
+named.lsrk	41	1	id==2	true	refused	31	if id==2: return 2
+named.lsrk	97	1	==	!=	refused	16	if at==reg.used: break
+named.lsrk	117	1	single	false	refused	23	if single:
+named.lsrk	231	1	false	true	refused	22	wh_get(edit dst:, edit p:, reg:, db: db.as_slice(), leases: leases.as_slice(), token:, keys:, ids: b"\x01\x00", single: false)

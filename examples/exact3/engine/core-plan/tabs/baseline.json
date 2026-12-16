@@ -8,72 +8,72 @@
   "pairs": [
     {
       "rust": {
-        "ns": 99830042,
-        "calls": 29696,
-        "sites": 76544,
-        "ru_maxrss": 2588672
+        "ns": 34161791,
+        "calls": 47104,
+        "sites": 84224,
+        "ru_maxrss": 3244032
       },
       "k": {
-        "ns": 34811875,
-        "calls": 29696,
-        "sites": 76544,
-        "ru_maxrss": 2293760
+        "ns": 17337125,
+        "calls": 47104,
+        "sites": 84224,
+        "ru_maxrss": 2949120
       }
     },
     {
       "k": {
-        "ns": 3989916,
-        "calls": 29696,
-        "sites": 76544,
-        "ru_maxrss": 2293760
+        "ns": 20711083,
+        "calls": 47104,
+        "sites": 84224,
+        "ru_maxrss": 2949120
       },
       "rust": {
-        "ns": 70748750,
-        "calls": 29696,
-        "sites": 76544,
-        "ru_maxrss": 2621440
+        "ns": 119981000,
+        "calls": 47104,
+        "sites": 84224,
+        "ru_maxrss": 3293184
       }
     },
     {
       "rust": {
-        "ns": 90784583,
-        "calls": 29696,
-        "sites": 76544,
-        "ru_maxrss": 2605056
+        "ns": 133454166,
+        "calls": 47104,
+        "sites": 84224,
+        "ru_maxrss": 3342336
       },
       "k": {
-        "ns": 5752416,
-        "calls": 29696,
-        "sites": 76544,
-        "ru_maxrss": 2277376
+        "ns": 55256833,
+        "calls": 47104,
+        "sites": 84224,
+        "ru_maxrss": 2949120
       }
     },
     {
       "k": {
-        "ns": 5654500,
-        "calls": 29696,
-        "sites": 76544,
-        "ru_maxrss": 2277376
+        "ns": 208271375,
+        "calls": 47104,
+        "sites": 84224,
+        "ru_maxrss": 2998272
       },
       "rust": {
-        "ns": 113664958,
-        "calls": 29696,
-        "sites": 76544,
-        "ru_maxrss": 2605056
+        "ns": 152446500,
+        "calls": 47104,
+        "sites": 84224,
+        "ru_maxrss": 3358720
       }
     },
     {
       "rust": {
-        "ns": 156616250,
-        "calls": 29696,
-        "sites": 76544,
-        "ru_maxrss": 2588672
+        "ns": 88160500,
+        "calls": 47104,
+        "sites": 84224,
+        "ru_maxrss": 3276800
       },
       "k": {
-        "ns": 6162250,
-        "calls": 29696,
-        "sites": 76544,
-        "ru_maxrss": 2293760
+        "ns": 46740250,
+        "calls": 47104,
+        "sites": 84224,
+        "ru_maxrss": 2998272
       }
     }
   ]

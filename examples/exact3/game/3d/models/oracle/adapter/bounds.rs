@@ -37,6 +37,22 @@ impl<M: Mode> Solids<M> {
         self.anisotropy = q.detail as u8;
     }
 }
+// The native slice length is a u32. Try the last representable size
+// before refusing a shader that still needs more output space.
+#[cfg(not(exact_baked_shaders))]
+const fn next_mip_capacity(len: u32) -> u32 {
+    match len {
+        0 => 2,
+        n => n.saturating_mul(2),
+    }
+}
+#[cfg(not(exact_baked_shaders))]
+const _: () = {
+    assert!(next_mip_capacity(0) == 2);
+    assert!(next_mip_capacity(0x7fff_ffff) == 0xffff_fffe);
+    assert!(next_mip_capacity(0x8000_0000) == u32::MAX);
+    assert!(next_mip_capacity(u32::MAX) == u32::MAX);
+};
 #[cfg(not(exact_baked_shaders))]
 pub(super) fn patch_mip_bias(text: &mut String) {
     for second in [false, true] {
@@ -46,7 +62,9 @@ pub(super) fn patch_mip_bias(text: &mut String) {
             if n != u32::MAX {
                 break n;
             }
-            buf.resize(buf.len().max(1) * 2, 0);
+            let next = next_mip_capacity(u32::try_from(buf.len()).unwrap()) as usize;
+            assert!(next > buf.len(), "model shader exceeds the K output range");
+            buf.resize(next, 0);
         };
         buf.truncate(n as usize);
         *text = String::from_utf8(buf).unwrap();

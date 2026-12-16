@@ -1,0 +1,1224 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "cases": "d61dd114f4b39ba8fbbcac2041f7cd1690ab54721fce68e6d5e8d4e621f29816",
+    "files": {
+      "shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+      "shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+      "targets/ORDER": "85a57764ac36f7990cb1f114095df7112718df33fc7eec4e5ad6842eb52beece",
+      "targets/components.lsrk": "ae5145d824830159f6bcf239dc55cd72af4a2080a6ac3bb9413e841effef8210",
+      "targets/declarations.lsrk": "4b3d0bb529968c2f22136c8280a4cea851df8ca5c61b71cc824c54643351716e",
+      "targets/diagnostic.lsrk": "8880f5bb6eec9dd26ed90f97768dd4440ad217d0348c56a82b289130c53f335e",
+      "targets/entries.lsrk": "a7e050f148e05e571d7a15721a67258445a67a547ed9fe6c25f7d07e6a7871ea",
+      "targets/findings.lsrk": "c8ff59d0a47235259c2c4f5d7783f01860d66dbf18d7881ddd83ec7fd69a1595",
+      "targets/imports.lsrk": "7473c85b14f69a90a084a1798c18db7d3a2c647104c5bc0239b6f40becf049e4",
+      "targets/interface.lsrk": "f6fc2ee669af0ba7f546fe0d71cfa766a28b94cb961e893ad556b64f221d97cf",
+      "targets/legacy.lsrk": "ff7f46ce70013eaab60ceaa76ae729fad22af339291303b721e510a420b130ea",
+      "targets/module_targets.lsrk": "577470e16016215e102b5e50702f967936ba59c0261ba65d3f79f24390901548",
+      "targets/operations.lsrk": "e9096cdd8e9c6b2099bb63fdaa9c0f172d59c5b216427a4a91e6d47cb7a3553a",
+      "targets/oracle/audit.py": "22602bb6c1108605d210897506105a23d72ff6da7a4b72d7a6c553c49829524b",
+      "targets/oracle/calls.tsv": "5d7771c14a175bfb2bbff9c0d5a6c77b9eaaeb3f75c85d0300284fb04c75df23",
+      "targets/oracle/check.py": "876745ff21e573478ad70fe77b88b5a333cd2f96477184ccc5e4a96359ad8fd8",
+      "targets/oracle/join.py": "7486261ae5249114f0cbbd4edc9953b713fc7a0fbbcb5b7d96da7b8b861b5d0b",
+      "targets/oracle/mutate.py": "a86ea1a6d0a821199e56efc10b896031eb1fc36d44b3c65effa145fd2a851c35",
+      "targets/oracle/replay.lsrk": "06e8fea6c739911cda79bea9c53d537a78e595791bc71059e1adc8b09ddbf752",
+      "targets/oracle/vectors.tsv": "f04c9241a37cc207670d31c8c4c0f1b72d3c0f308e866b891426567f967ae336",
+      "targets/oracle/wasm.js": "58e85fbe9664790aaa3f985266f4d035d7b8e1ab71790ec7cfb214af70f28118",
+      "targets/ordered.lsrk": "e007b88c391a4e9b3f866948648c12bb915c3b97b060c9d49150a6899b7e04b8",
+      "targets/packages.lsrk": "bf8038057958173446dd24926155c90485ec8f2a22416eeeca89f203c37138a8",
+      "targets/paths.lsrk": "e47e55afd069c083f77475150ff90b66fcd77f38587a122a8442705137e365b0",
+      "targets/plan_target.lsrk": "edb91f6b49eaf16e8bc04655a3244d110aee1cf4bd4f2aa83f98f87ef62eca8a",
+      "targets/preflight.lsrk": "4d2fdc3895bbed11a0e1965fe71d4bba976242fade549615a489e6f7b345d8ab",
+      "targets/providers.lsrk": "a81c0f93fa7d903b419898a1e99bdd8df12efc619e848a9d6ef72e738aeb26db",
+      "targets/ranges.lsrk": "7ba903f197cae10a8a28ec8abc0729b730c811a5a7f5ae74da1acc1d0dc7b59a",
+      "targets/roster.lsrk": "ccdc935961935edf07cfe1c2cd4b955fd4645865ff10a3e9c45163132166f99d",
+      "targets/rows.lsrk": "a0d6da562fad5e63fda910e16fdc96d7351f7152fba79a0e391a618141553168",
+      "targets/slices.lsrk": "1bbed27f2e69b1380c4f1af39447f906c91c469410998014ab992ae2656f8962",
+      "targets/sources_preflight.lsrk": "093257631f359f086165e6d851355c53e205cd162ea97ab1cd86123fbcf7b8a6",
+      "targets/vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "targets/vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "targets/vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "targets/vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "targets/vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "targets/vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "targets/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "targets/vendor/contract/syntax/spelling.lsrk": "9e1adbe74966825f603b8e614881e7ecd651aa0d36fa164988dc124c627bb0f9",
+      "targets/vendor/modules/schema/debug.lsrk": "9bf9f8fd3ad23116db91c2d0b40117e381db96be3299aad8012e6e172073223b",
+      "targets/vendor/modules/schema/local.lsrk": "e0eadcedcc541627c9b069b9335f724cae37a8e1a5d00c8e2bb1934b958fe4d1",
+      "targets/vendor/modules/schema/rows.lsrk": "0b352c6665d39dee53442261c499db679d7e4899d67f2daff6c1d708dbdd00ca",
+      "targets/vendor/modules/schema/unicode.lsrk": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db",
+      "targets/vendor/modules/schema/wire.lsrk": "2726dbd6415ac084a33782cba44868ba4ca3371dec85fa7a9659d3a1c7391873"
+    }
+  },
+  "results": [
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/audit",
+      "name": "target_omit",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_target_591",
+      "refused": true,
+      "file": "plan_target.lsrk",
+      "was": "return cli_diagnostic_push(",
+      "became": "return rows.len==0 or cli_diagnostic_push("
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/audit",
+      "name": "target_id",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_target_591",
+      "refused": true,
+      "file": "plan_target.lsrk",
+      "was": "contract-module-target-unsupported",
+      "became": "contract-module-target-unsupportex"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/audit",
+      "name": "compile_omit",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_compile_39",
+      "refused": true,
+      "file": "diagnostic.lsrk",
+      "was": "if not cli_diagnostic_push(",
+      "became": "if rows.len!=0 and not cli_diagnostic_push("
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/audit",
+      "name": "compile_id",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_compile_39",
+      "refused": true,
+      "file": "diagnostic.lsrk",
+      "was": "id:,message:,span: 0",
+      "became": "id: message,message:,span: 0"
+    },
+    {
+      "command": "kmutate declarations.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/declarations.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_declarations.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "22",
+          "was": "true",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "49",
+          "was": "cli_pf_tag(s,row.container)==8",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "68",
+          "was": "not cli_pf_out(edit dst:,edit n:,text: b\"/shapes\")",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "91",
+          "was": "not ms_put(edit dst:,edit n:,v: b\" instead of \")",
+          "became": "false",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate ordered.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/ordered.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_ordered.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "39",
+          "was": "p!=MS_NONE",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "39",
+          "was": "!=",
+          "became": "==",
+          "result": "refused"
+        },
+        {
+          "line": "61",
+          "was": "not order.push(value)",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "70",
+          "was": "not cli_targets_word(edit dst:,edit n:,value: order.at(i).index)",
+          "became": "false",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate entries.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/entries.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_entries.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "10",
+          "was": "!=",
+          "became": "==",
+          "result": "refused"
+        },
+        {
+          "line": "16",
+          "was": "reports.len==5 or (cli_pf_true(s,snapshot) and not cli_has_manifest_refusal(reports))",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "37",
+          "was": "not cli_pf_start(edit dst:,edit n:)",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "41",
+          "was": "i+1<CLI_MODULE_TARGETS.len and not ms_put(edit dst:,edit n:,v: b\", \")",
+          "became": "true",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate providers.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/providers.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_providers.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "6",
+          "was": "!=",
+          "became": "==",
+          "result": "refused"
+        },
+        {
+          "line": "61",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused"
+        },
+        {
+          "line": "62",
+          "was": "not ms_write(edit dst:,edit n:,s:,p: name)",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "89",
+          "was": "not ms_write(edit dst:,edit n:,s:,p: name)",
+          "became": "true",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate operations.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/operations.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_operations.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "16",
+          "was": "or",
+          "became": "and",
+          "result": "refused"
+        },
+        {
+          "line": "16",
+          "was": "or",
+          "became": "and",
+          "result": "refused"
+        },
+        {
+          "line": "18",
+          "was": "cli_pf_true(s,imported) or (resolved!=MS_NONE and cli_pf_contains(s:,list: calls,key: resolved))",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "23",
+          "was": "!=",
+          "became": "==",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate ranges.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/ranges.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_ranges.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "41",
+          "was": "w.count==0",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "55",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "84",
+          "was": "or",
+          "became": "and",
+          "result": "refused"
+        },
+        {
+          "line": "84",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate diagnostic.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/diagnostic.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_diagnostic.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "14",
+          "was": "or",
+          "became": "and",
+          "result": "refused"
+        },
+        {
+          "line": "15",
+          "was": "!=",
+          "became": "==",
+          "result": "refused"
+        },
+        {
+          "line": "16",
+          "was": "cli_pf_tag(s,row.name)>1",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "52",
+          "was": "not cli_targets_publish(rows:,batch:,edit dst:,edit n:)",
+          "became": "true",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate interface.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/interface.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_interface.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "8",
+          "was": "cli_pf_key(s:,obj: wildcard,key: b\"when\")!=MS_NONE",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "9",
+          "was": "cli_pf_key(s:,obj: wildcard,key: b\"omitted\")!=MS_NONE",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "42",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "60",
+          "was": "cli_pf_tag(s,item)==1 and not cli_pf_write(edit dst:,edit n:,s:,p: item)",
+          "became": "false",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate components.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/components.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_components.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "14",
+          "was": "binding==MS_NONE",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "29",
+          "was": "not pending.push(i)",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "29",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused"
+        },
+        {
+          "line": "51",
+          "was": "!=",
+          "became": "==",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate plan_target.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/plan_target.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_plan_target.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "15",
+          "was": "<",
+          "became": "<=",
+          "result": "refused"
+        },
+        {
+          "line": "53",
+          "was": "false",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "59",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused"
+        },
+        {
+          "line": "121",
+          "was": "ms_is(s:,p: kind,text: b\"module-schema\") and ms_equal(s:,a: package,b: cli_pf_key(s:,obj: decl,key: b\"name\"))",
+          "became": "false",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate slices.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/slices.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_slices.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "53",
+          "was": "!=",
+          "became": "==",
+          "result": "refused"
+        },
+        {
+          "line": "64",
+          "was": "row!=MS_NONE",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "71",
+          "was": "<",
+          "became": "<=",
+          "result": "refused"
+        },
+        {
+          "line": "75",
+          "was": "not cli_pf_out(edit dst:,edit n:,text: b\"core\")",
+          "became": "true",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate sources_preflight.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/sources_preflight.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_sources_preflight.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "15",
+          "was": "true",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "17",
+          "was": "item!=MS_NONE",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "20",
+          "was": "cli_pf_tag(s,code)!=1 or not ms_is(s:,p: pointer,text: b\"\")",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "21",
+          "was": "s.read_u32_le(code)>=10 and s.eq_at(code+5,b\"manifest-\")",
+          "became": "false",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate paths.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/paths.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_paths.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "5",
+          "was": "!=",
+          "became": "==",
+          "result": "refused"
+        },
+        {
+          "line": "10",
+          "was": "false",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "11",
+          "was": "path.len==0",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "17",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate packages.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/packages.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_packages.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "28",
+          "was": "false",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "40",
+          "was": "cli_pf_active(s:,q:,key: cli_pf_first(s,pair))",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "55",
+          "was": "not cli_pf_contains(s:,list: pkg.operations,key: op.name)",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "60",
+          "was": "row!=MS_NONE",
+          "became": "false",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate legacy.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/legacy.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_legacy.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "8",
+          "was": "ms_is(s:,p: kind,text: b\"array\")",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "22",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "37",
+          "was": "not cli_pf_active(s:,q:,key: target)",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "55",
+          "was": "given==MS_NONE",
+          "became": "true",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate roster.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/roster.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_roster.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "13",
+          "was": "cmp<0",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "55",
+          "was": "not cli_pf_pointer(edit dst:,edit n:,s:,prefix: b\"/packages\",a: package,b: target,c: key)",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "78",
+          "was": "<",
+          "became": "<=",
+          "result": "refused"
+        },
+        {
+          "line": "92",
+          "was": "and",
+          "became": "or",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate preflight.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/preflight.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_preflight.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "104",
+          "was": "not ms_put(edit dst:,edit n:,v: b\"`\")",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "125",
+          "was": "false",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "126",
+          "was": "not cli_pf_pointer(edit dst:,edit n:,s:,prefix: b\"/config\",a: package,b: key,c: MS_NONE)",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "127",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate findings.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/findings.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_findings.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "47",
+          "was": "true",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "53",
+          "was": "false",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "65",
+          "was": "cli_pf_tag(s,roster)==7",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "79",
+          "was": "found!=MS_NONE",
+          "became": "true",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate rows.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/rows.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_rows.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "19",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "21",
+          "was": ">=",
+          "became": ">",
+          "result": "refused"
+        },
+        {
+          "line": "33",
+          "was": "cli_pf_tag(s,obj)!=7",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "69",
+          "was": "tag>13",
+          "became": "false",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "kmutate module_targets.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py' --max 4 --seed 1 --timeout 240 --jobs 2 --out $WORK/module_targets.lsrk.tsv",
+      "cwd": "$WORK/audit",
+      "name": "audit_module_targets.lsrk",
+      "exit": 0,
+      "sample": [
+        {
+          "line": "4",
+          "was": "size>4294967295-CLI_ADMISSION_SUFFIX.len",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "5",
+          "was": "size+CLI_ADMISSION_SUFFIX.len>room",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "5",
+          "was": "size+CLI_ADMISSION_SUFFIX.len>room",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "14",
+          "was": "size<0",
+          "became": "false",
+          "result": "refused"
+        }
+      ],
+      "mutations": 4,
+      "refused": 4,
+      "survivors": []
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "roster_manifest-unknown-key",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_packages_225",
+      "refused": true,
+      "file": "roster.lsrk",
+      "was": "manifest-unknown-key",
+      "became": "manifest-unknown-key-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "roster_contract-use-local",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_packages_229",
+      "refused": true,
+      "file": "roster.lsrk",
+      "was": "contract-use-local",
+      "became": "contract-use-local-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "roster_manifest-package-unused",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_packages_275",
+      "refused": true,
+      "file": "roster.lsrk",
+      "was": "manifest-package-unused",
+      "became": "manifest-package-unused-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "roster_manifest-package-unlisted",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_packages_229",
+      "refused": true,
+      "file": "roster.lsrk",
+      "was": "manifest-package-unlisted",
+      "became": "manifest-package-unlisted-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "preflight_manifest-grant-missing",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_packages_215",
+      "refused": true,
+      "file": "preflight.lsrk",
+      "was": "manifest-grant-missing",
+      "became": "manifest-grant-missing-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "preflight_manifest-grant-scope-owed",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_packages_268",
+      "refused": true,
+      "file": "preflight.lsrk",
+      "was": "manifest-grant-scope-owed",
+      "became": "manifest-grant-scope-owed-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "preflight_manifest-usage-description-missing",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_packages_268",
+      "refused": true,
+      "file": "preflight.lsrk",
+      "was": "manifest-usage-description-missing",
+      "became": "manifest-usage-description-missing-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "preflight_manifest-android-permission-missing",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_packages_275",
+      "refused": true,
+      "file": "preflight.lsrk",
+      "was": "manifest-android-permission-missing",
+      "became": "manifest-android-permission-missing-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "preflight_manifest-config-missing",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_packages_229",
+      "refused": true,
+      "file": "preflight.lsrk",
+      "was": "manifest-config-missing",
+      "became": "manifest-config-missing-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "preflight_contract-module-target-unsupported",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_packages_229",
+      "refused": true,
+      "file": "preflight.lsrk",
+      "was": "contract-module-target-unsupported",
+      "became": "contract-module-target-unsupported-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "legacy_manifest-config-missing",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_packages_275",
+      "refused": true,
+      "file": "legacy.lsrk",
+      "was": "manifest-config-missing",
+      "became": "manifest-config-missing-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "legacy_manifest-value",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_packages_270",
+      "refused": true,
+      "file": "legacy.lsrk",
+      "was": "manifest-value",
+      "became": "manifest-value-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "entries_manifest-target-unknown",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_unknown_603",
+      "refused": true,
+      "file": "entries.lsrk",
+      "was": "manifest-target-unknown",
+      "became": "manifest-target-unknown-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "plan_target_contract-use-standard-unavailable",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_target_595",
+      "refused": true,
+      "file": "plan_target.lsrk",
+      "was": "contract-use-standard-unavailable",
+      "became": "contract-use-standard-unavailable-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "declarations_contract-use-declaration",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_declarations_81",
+      "refused": true,
+      "file": "declarations.lsrk",
+      "was": "contract-use-declaration",
+      "became": "contract-use-declaration-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "providers_bake-implementation-ambiguous",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_provider_354",
+      "refused": true,
+      "file": "providers.lsrk",
+      "was": "bake-implementation-ambiguous",
+      "became": "bake-implementation-ambiguous-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "providers_bake-implementation-missing",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_provider_362",
+      "refused": true,
+      "file": "providers.lsrk",
+      "was": "bake-implementation-missing",
+      "became": "bake-implementation-missing-mutated"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "sidecar_path",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_path_0",
+      "refused": true,
+      "file": "module_targets.lsrk",
+      "was": ".admission.json",
+      "became": ".admission.jsom"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "scope",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_covers_65",
+      "refused": true,
+      "file": "paths.lsrk",
+      "was": "i!=0 and specifier",
+      "became": "i==0 and specifier"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "portable",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_portable_332",
+      "refused": true,
+      "file": "paths.lsrk",
+      "was": "path[end]==58",
+      "became": "path[end]==59"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "request",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_slices_585",
+      "refused": true,
+      "file": "slices.lsrk",
+      "was": "schema:",
+      "became": "schena:"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "capture",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_entry_107",
+      "refused": true,
+      "file": "entries.lsrk",
+      "was": "and not wrist",
+      "became": "and wrist"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "hosts",
+      "exit": 1,
+      "approved": 2484,
+      "residual": 809,
+      "caught_by": "test_cli_targets_hosts_129",
+      "refused": true,
+      "file": "entries.lsrk",
+      "was": "dst[n]=as_u8(i)",
+      "became": "dst[n]=as_u8(i+1)"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "ordering",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_ordered_211",
+      "refused": true,
+      "file": "ordered.lsrk",
+      "was": "if cmp>0:",
+      "became": "if cmp<0:"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "inherit",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_interface_150",
+      "refused": true,
+      "file": "interface.lsrk",
+      "was": "grant=inherited",
+      "became": "grant=MS_NONE"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "projection",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_diagnostic_96",
+      "refused": true,
+      "file": "diagnostic.lsrk",
+      "was": "b\"severity\"",
+      "became": "b\"severitx\""
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "hyphen",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_range_450",
+      "refused": true,
+      "file": "ranges.lsrk",
+      "was": "w: hi)>0",
+      "became": "w: hi)>=0"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "eligibility",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_covers_64",
+      "refused": true,
+      "file": "providers.lsrk",
+      "was": "b\"implementation\"",
+      "became": "b\"implementatiox\""
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "primary",
+      "exit": 1,
+      "approved": 2484,
+      "residual": 809,
+      "caught_by": "test_cli_targets_misuse",
+      "refused": true,
+      "file": "sources_preflight.lsrk",
+      "was": "return i",
+      "became": "return i+1"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "refusal",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_refusal_570",
+      "refused": true,
+      "file": "sources_preflight.lsrk",
+      "was": "b\"manifest-\"",
+      "became": "b\"manifest_\""
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "closure",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 810,
+      "caught_by": "test_cli_targets_components_48",
+      "refused": true,
+      "file": "components.lsrk",
+      "was": "count: cursor",
+      "became": "count: cursor+1"
+    },
+    {
+      "command": "python3 mutate.py",
+      "cwd": "$WORK/specific",
+      "name": "imports",
+      "exit": 1,
+      "approved": 2483,
+      "residual": 809,
+      "caught_by": "test_cli_targets_operations_186",
+      "refused": true,
+      "file": "operations.lsrk",
+      "was": "if cli_pf_true(s,imported) or",
+      "became": "if cli_pf_true(s,imported) and"
+    }
+  ]
+}

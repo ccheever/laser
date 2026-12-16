@@ -33,6 +33,12 @@ report['3']['functions_entered']=len((d/'integrated-functions.txt').read_text().
 # R9: every public method enters its own K symbol, and each seeded skip fails.
 report['3']['dispatch']=load('dispatch')
 assert report['3']['dispatch']['skip_refused']==report['3']['dispatch']['skip_total']>0
+# R9 per entry: each dispatch call with its K answer changed must change,
+# but for entries recorded with the reason no caller can observe it.
+report['3']['poison']=load('poison')
+p=report['3']['poison']
+assert p['entries']==report['3']['dispatch']['methods_checked'] and all(e['reason'] for e in p['accepted'])
+assert p['refused']+len(p['accepted'])==p['entries']
 # R11: generated inputs through the stock and the K-backed crate in one process.
 fuzz=(d/'fuzz.log').read_text().splitlines()
 entries={}

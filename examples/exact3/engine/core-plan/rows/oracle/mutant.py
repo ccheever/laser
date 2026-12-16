@@ -66,6 +66,7 @@ def main(name,seed=None):
 
 
 seeds={
+    'cohort':('dst[0]=as_u64(f.outer)','dst[0]=as_u64(f.region)'),
     'page_views':('if action==1: return 2','if action==1: return 3'),
     'key':('bits: true)==1','bits: false)==1'),
     'patch':('if found!=0: return found','if found==0: return found'),

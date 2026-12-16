@@ -165,7 +165,9 @@ pub(crate) fn unpack(data: &[u8]) -> Diagnostic {
 }
 pub fn usage(message: impl Into<String>) -> exact_op::Envelope {
     let msg = message.into();
-    let data = bytes(|dst| k::web_usage(msg.as_bytes(), env!("CARGO_PKG_VERSION").as_bytes(), dst));
+    let data = bytes_for(msg.len(), |dst| {
+        k::web_usage(msg.as_bytes(), env!("CARGO_PKG_VERSION").as_bytes(), dst)
+    });
     let mut f = Fields::new(&data);
     let envelope = f.number() as u32;
     let verb = f.optional();

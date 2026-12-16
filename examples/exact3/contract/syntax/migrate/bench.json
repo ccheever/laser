@@ -1,0 +1,89 @@
+{
+  "workload": "ten full passes through migration calls",
+  "pairs": [
+    {
+      "stock": {
+        "calls": 1320,
+        "ns": 168877125,
+        "peak_rss_bytes": 4833280
+      },
+      "port": {
+        "calls": 1320,
+        "ns": 224162250,
+        "peak_rss_bytes": 4636672
+      }
+    },
+    {
+      "port": {
+        "calls": 1320,
+        "ns": 201650834,
+        "peak_rss_bytes": 4653056
+      },
+      "stock": {
+        "calls": 1320,
+        "ns": 64215500,
+        "peak_rss_bytes": 4784128
+      }
+    },
+    {
+      "stock": {
+        "calls": 1320,
+        "ns": 137541625,
+        "peak_rss_bytes": 4816896
+      },
+      "port": {
+        "calls": 1320,
+        "ns": 261765583,
+        "peak_rss_bytes": 4882432
+      }
+    },
+    {
+      "port": {
+        "calls": 1320,
+        "ns": 68569166,
+        "peak_rss_bytes": 4620288
+      },
+      "stock": {
+        "calls": 1320,
+        "ns": 92417000,
+        "peak_rss_bytes": 4833280
+      }
+    },
+    {
+      "stock": {
+        "calls": 1320,
+        "ns": 16858917,
+        "peak_rss_bytes": 4685824
+      },
+      "port": {
+        "calls": 1320,
+        "ns": 148177083,
+        "peak_rss_bytes": 4767744
+      }
+    },
+    {
+      "port": {
+        "calls": 1320,
+        "ns": 115940209,
+        "peak_rss_bytes": 4669440
+      },
+      "stock": {
+        "calls": 1320,
+        "ns": 209603084,
+        "peak_rss_bytes": 4833280
+      }
+    },
+    {
+      "stock": {
+        "calls": 1320,
+        "ns": 169018792,
+        "peak_rss_bytes": 4571136
+      },
+      "port": {
+        "calls": 1320,
+        "ns": 109469625,
+        "peak_rss_bytes": 4882432
+      }
+    }
+  ]
+}

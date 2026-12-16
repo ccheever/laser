@@ -331,3 +331,17 @@ that the inserted index matched the lookup. The arena contains one
 entry and the lookup uses that entry's exact coordinates. Both
 indices are therefore zero. This equivalence would need review if
 the call ever accepted a batch.
+
+The updated standalone replay passed 401 group cases and 64 design
+cases on all four targets. Lean approved 1,655 group sites with 948
+residual guards. The operation, wire, line and design sweeps each
+processed a million inputs. Both adapters agreed on all 68 answers.
+All 82 assigned cases passed. The trace reached K in 81 but none of
+the assigned fixtures called the new history or selected-row bindings.
+Those bindings have direct differential evidence only. The three
+broader runs had identical named outcomes and six failed targets.
+The notes app instruction count rose from 34,301,479 in stock to
+35,438,706 with the group and 35,165,555 with the design provider.
+Both increases matter even though stock already exceeds its budget.
+The retry detected all seven non-equivalent survivors. The final
+ledger has 296 refused changes and four equivalent ones at seed 6.

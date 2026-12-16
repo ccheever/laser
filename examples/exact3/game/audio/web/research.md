@@ -1,0 +1,13 @@
+# Worklet exports
+
+The two open policies use the unmodified ply_bank decision from game/player. K clears newly exposed input after the host makes capacity available. A retained byte survives an equal-length request. A shrink followed by growth must clear the former tail. The Rust adapter fills new storage with a conspicuous byte so an omitted clear is observable. This writes the suffix twice. The host retains Vec, Box and the borrowed pointer lifetime, and delegates decoding, push, rendering, and ledger words to the Player dependency. The K clock and player files are copied unchanged. Only the bank selector is linked into this boundary.
+
+Both expansions run as separate executables because their symbols coincide. Each sequence creates a player, switches clocks, changes pause and volume, exercises resize, opens a valid or invalid bank, pushes, renders, checks the receipt, visits every counter and asks for ledger words. The unmodified Rust macro supplies the answers. Native adapter output is compared byte for byte, including recorded samples and message bytes. K vectors cover the policy and observations, not end-to-end audio decoding. A dropped counter call changes the trace. No crate in this pin depends on the worklet. Rust macro expansion, pointer stability across memory growth and actual worklet deployment remain outside the portable check.
+
+The benchmark reads one counter from 34 slots with three out-of-range requests per cycle. Both arms use the same fixed stack values. The process peak in bench.txt includes both arms. Even the repeated Rust timings diverge under contention. No adoption claim.
+
+The adapter now dispatches open or open_plain from the returned K bank tag. An earlier version only verified that tag against a method selected by Rust. The runtime check covers policy and refusals. This host adapter references both entry points and cannot demonstrate that the plain Wasm binary excludes filter code. The two example files receive credit only for their distinct selection. Symbol expansion is part of exports.rs.
+
+## Width and dispatch controls
+
+The receipt boundary takes the full host byte count, so a length of 2^32 can be narrowed without attempting to create a 2^32-byte K slice. K narrows the ledger count before multiplying by five. A wide sentinel distinguishes checked overflow from a legitimate wrapped value. The checked path in the adapter propagates the panic. The Rust control varies debug assertions independently. The actual ABI exports are tested with both bank choices. Each build has nine direct K decision sites. Render, push, ledger materialization and pointer access remain methods on the external Player.

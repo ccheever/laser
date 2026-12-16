@@ -9,7 +9,7 @@ sys.path.insert(0, str(core/'history/oracle'))
 from join import production, read
 
 extra = read([core / (name + '.lsrk') for name in [
-    'saves/head', 'saves/parse', 'saves/write',
+    'saves/write',
     'world/vendor/game/store/types', 'world/vendor/game/store/query/dense',
     'world/vendor/game/store/store/allocator', 'world/dense/geometry', 'world/dense/twins',
     'world/scratch', 'world/oracle/checkpoints/wire', 'world/oracle/scratch_restore/schema',

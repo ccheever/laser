@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-gesture_commit.lsrk	12	1	kind==29	true	refused	4	if kind==29: return 546
-gesture_commit.lsrk	14	1	kind==11	false	refused	4	if kind==11: return 597
-gesture_commit.lsrk	16	1	==	!=	refused	3	if kind==24: return 1039
-gesture_commit.lsrk	17	1	==	!=	refused	3	if kind==13: return 1552
-gesture_commit.lsrk	18	1	appkit	false	refused	4	if appkit:
-gesture_commit.lsrk	19	1	kind==25	true	refused	4	if kind==25: return 3368
-gesture_commit.lsrk	20	1	==	!=	refused	4	if kind==26: return 3370
-gesture_commit.lsrk	21	1	==	!=	refused	4	if kind==27: return 3369
-gesture_commit.lsrk	28	1	==	!=	refused	3	if code==0 or value.len>256: return 0
-gesture_commit.lsrk	31	1	value.len==0	false	refused	3	if value.len==0: return code
-gesture_commit.lsrk	39	1	!=	==	refused	3	while pos<value.len and value[pos]!=44:
-gesture_commit.lsrk	44	1	i+1<needed	false	refused	4	if i+1<needed:
-gesture_commit.lsrk	45	1	pos==value.len	false	refused	4	if pos==value.len: return 0
-gesture_commit.lsrk	48	1	!=	==	refused	4	if kind!=16 and not ce_input_pixel(nums[0]): return 0
-gesture_commit.lsrk	49	1	==	!=	refused	4	if kind==29 and not ce_input_pixel(nums[1]): return 0
-gesture_commit.lsrk	50	1	==	!=	refused	4	if kind==12:
-gesture_commit.lsrk	50	1	kind==12	false	refused	3	if kind==12:
-gesture_commit.lsrk	52	1	or	and	refused	5	if height<0.0 or height>f32_to_f64(f32_from_bits(0x7f7fffff)): return 0
-gesture_commit.lsrk	52	1	height<0.0 or height>f32_to_f64(f32_from_bits(0x7f7fffff))	false	refused	5	if height<0.0 or height>f32_to_f64(f32_from_bits(0x7f7fffff)): return 0
-gesture_commit.lsrk	52	1	height<0.0 or height>f32_to_f64(f32_from_bits(0x7f7fffff))	true	refused	4	if height<0.0 or height>f32_to_f64(f32_from_bits(0x7f7fffff)): return 0
-gesture_commit.lsrk	52	1	<	<=	refused	4	if height<0.0 or height>f32_to_f64(f32_from_bits(0x7f7fffff)): return 0
-gesture_commit.lsrk	53	1	kind==24	true	refused	3	if kind==24:
-gesture_commit.lsrk	55	1	f64_from_bits(nums[i])<0.0 or not ce_input_pixel(nums[i])	true	refused	4	if f64_from_bits(nums[i])<0.0 or not ce_input_pixel(nums[i]): return 0
-gesture_commit.lsrk	58	1	f64_to_f32(f64_from_bits(nums[2]))<=0.0	false	refused	3	if f64_to_f32(f64_from_bits(nums[2]))<=0.0: return 0
-gesture_commit.lsrk	59	1	count==13	true	refused	3	if count==13:
-gesture_commit.lsrk	65	1	or	and	refused	4	if pressure<0.0 or pressure>1.0 or flags<0.0 or flags>15.0: return 0
-gesture_commit.lsrk	65	1	or	and	refused	4	if pressure<0.0 or pressure>1.0 or flags<0.0 or flags>15.0: return 0
-gesture_commit.lsrk	65	1	pressure<0.0 or pressure>1.0 or flags<0.0 or flags>15.0	true	refused	4	if pressure<0.0 or pressure>1.0 or flags<0.0 or flags>15.0: return 0
-gesture_commit.lsrk	67	1	!=	==	refused	3	if i64_to_f64(mask)!=flags or (buttons!=0.0 and buttons!=1.0): return 0
-gesture_commit.lsrk	67	1	!=	==	refused	3	if i64_to_f64(mask)!=flags or (buttons!=0.0 and buttons!=1.0): return 0
-gesture_commit.lsrk	68	1	!=	==	refused	3	if (kind==25 and buttons!=1.0) or (kind==27 and buttons!=0.0): return 0
-gesture_commit.lsrk	73	1	kind==26	true	refused	3	if kind==26: dst[2]=f64_to_bits(-1.0)
-gesture_commit.lsrk	94	1	or	and	refused	1	if rows.len==0 or rows.len%3!=0 or (rows[0]&1)==0: return false
-gesture_commit.lsrk	96	1	prop!=1	true	refused	1	if prop!=1: return false
-gesture_commit.lsrk	99	1	<	<=	refused	0	for i in 0..<n:
-gesture_commit.lsrk	103	1	and	or	refused	1	if i!=0 and (flags&16)!=0:
-gesture_commit.lsrk	103	1	i!=0 and (flags&16)!=0	false	refused	1	if i!=0 and (flags&16)!=0:
-gesture_commit.lsrk	106	1	==	!=	refused	1	if found==0 or (rows[found]&32)==0: return false
-gesture_commit.lsrk	108	1	==	!=	refused	1	if rows[found+1]==1: return as_i32(raw)>=0
-gesture_commit.lsrk	110	1	and	or	refused	1	return (raw&2147483647)<2139095040 and f32_from_bits(raw)>=0.0
+gesture_commit.lsrk	13	1	kind==16	true	refused	7	if kind==16: return 551
+gesture_commit.lsrk	20	1	kind==26	false	refused	6	if kind==26: return 3370
+gesture_commit.lsrk	20	1	==	!=	refused	8	if kind==26: return 3370
+gesture_commit.lsrk	21	1	==	!=	refused	7	if kind==27: return 3369
+gesture_commit.lsrk	28	1	or	and	refused	7	if code==0 or total>256 or total!=as_u64(value.len): return 0
+gesture_commit.lsrk	28	1	==	!=	refused	6	if code==0 or total>256 or total!=as_u64(value.len): return 0
+gesture_commit.lsrk	28	1	code==0 or total>256 or total!=as_u64(value.len)	false	refused	5	if code==0 or total>256 or total!=as_u64(value.len): return 0
+gesture_commit.lsrk	31	1	value.len==0	true	refused	7	if value.len==0: return code
+gesture_commit.lsrk	42	1	!=	==	refused	6	if d.status!=0 or (d.bits&0x7fffffffffffffff)>=0x7ff0000000000000: return 0
+gesture_commit.lsrk	45	1	pos==value.len	true	refused	7	if pos==value.len: return 0
+gesture_commit.lsrk	47	1	!=	==	refused	8	if pos!=value.len: return 0
+gesture_commit.lsrk	47	1	pos!=value.len	true	refused	7	if pos!=value.len: return 0
+gesture_commit.lsrk	48	1	kind!=16 and not ce_input_pixel(nums[0])	true	refused	6	if kind!=16 and not ce_input_pixel(nums[0]): return 0
+gesture_commit.lsrk	48	1	!=	==	refused	6	if kind!=16 and not ce_input_pixel(nums[0]): return 0
+gesture_commit.lsrk	49	1	==	!=	refused	8	if kind==29 and not ce_input_pixel(nums[1]): return 0
+gesture_commit.lsrk	50	1	kind==12	false	refused	6	if kind==12:
+gesture_commit.lsrk	52	1	or	and	refused	9	if height<0.0 or height>f32_to_f64(f32_from_bits(0x7f7fffff)): return 0
+gesture_commit.lsrk	53	1	kind==24	true	refused	6	if kind==24:
+gesture_commit.lsrk	53	1	==	!=	refused	8	if kind==24:
+gesture_commit.lsrk	55	1	f64_from_bits(nums[i])<0.0 or not ce_input_pixel(nums[i])	true	refused	7	if f64_from_bits(nums[i])<0.0 or not ce_input_pixel(nums[i]): return 0
+gesture_commit.lsrk	55	1	or	and	refused	8	if f64_from_bits(nums[i])<0.0 or not ce_input_pixel(nums[i]): return 0
+gesture_commit.lsrk	56	1	kind==13	false	refused	8	if kind==13:
+gesture_commit.lsrk	57	1	not	(removed)	refused	7	if not ce_input_pixel(nums[1]) or not ce_input_pixel(nums[2]): return 0
+gesture_commit.lsrk	61	1	not ce_input_pixel(nums[i])	false	refused	6	if not ce_input_pixel(nums[i]): return 0
+gesture_commit.lsrk	65	1	pressure<0.0 or pressure>1.0 or flags<0.0 or flags>15.0	false	refused	6	if pressure<0.0 or pressure>1.0 or flags<0.0 or flags>15.0: return 0
+gesture_commit.lsrk	65	1	<	<=	refused	9	if pressure<0.0 or pressure>1.0 or flags<0.0 or flags>15.0: return 0
+gesture_commit.lsrk	67	1	!=	==	refused	7	if i64_to_f64(mask)!=flags or (buttons!=0.0 and buttons!=1.0): return 0
+gesture_commit.lsrk	67	1	!=	==	refused	6	if i64_to_f64(mask)!=flags or (buttons!=0.0 and buttons!=1.0): return 0
+gesture_commit.lsrk	68	1	or	and	refused	6	if (kind==25 and buttons!=1.0) or (kind==27 and buttons!=0.0): return 0
+gesture_commit.lsrk	68	1	and	or	refused	7	if (kind==25 and buttons!=1.0) or (kind==27 and buttons!=0.0): return 0
+gesture_commit.lsrk	73	1	kind==26	true	refused	9	if kind==26: dst[2]=f64_to_bits(-1.0)
+gesture_commit.lsrk	84	1	<	<=	refused	1	for i in 0..<count:
+gesture_commit.lsrk	97	1	kind!=0 or length==0 or state.len<6	false	refused	2	if kind!=0 or length==0 or state.len<6: return 0
+gesture_commit.lsrk	111	1	or	and	refused	2	if state.len<6 or not mounted or not layout or display==2 or disabled: return 0
+gesture_commit.lsrk	111	1	==	!=	refused	2	if state.len<6 or not mounted or not layout or display==2 or disabled: return 0
+gesture_commit.lsrk	111	1	or	and	refused	2	if state.len<6 or not mounted or not layout or display==2 or disabled: return 0
+gesture_commit.lsrk	111	1	state.len<6 or not mounted or not layout or display==2 or disabled	true	refused	2	if state.len<6 or not mounted or not layout or display==2 or disabled: return 0
+gesture_commit.lsrk	116	1	id[i]!=name[i]	true	refused	2	if id[i]!=name[i]:
+gesture_commit.lsrk	129	1	==	!=	refused	3	if state[2]==0: return 0
+gesture_commit.lsrk	137	1	tag==1	false	refused	2	if tag==1: return as_i32(raw)>=0

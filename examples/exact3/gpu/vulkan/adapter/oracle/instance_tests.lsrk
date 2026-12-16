@@ -1,0 +1,89 @@
+fn gv_step_word(b: Slice[u8], i: u32) -> u64:
+	return as_u64(b.read_u32_le(i))|(as_u64(b.read_u32_le(i+4))<<32)
+
+fn gv_step_case(data: Slice[u8]) -> bool:
+	facets fuel
+	var q: FixedArray[u64, 64]=fixed_new()
+	let size=as_u32(data[0])
+	var p: u32=1
+	for i in 0..<size:
+		q[i]=gv_step_word(b: data, i: p)
+		p+=8
+	let count=as_u32(data[p])
+	p+=1
+	for i in 0..<count:
+		let status=data.read_u32_le(p)
+		let code=as_i32(data.read_u32_le(p+4))
+		let expected=as_u32(data[p+8])
+		let n=as_u32(data[p+9])
+		p+=10
+		let got=gv_instance_next(edit q: q.as_mut_slice().take_mut(size), status:, code:)
+		if got!=expected or q[0]!=as_u64(expected): return false
+		for j in 0..<n:
+			if q[as_u32(data[p])]!=gv_step_word(b: data, i: p+1): return false
+			p+=9
+	return p==data.len
+
+@export_abi
+pub fn test_instance_invalid() -> bool:
+	facets fuel
+	var q: FixedArray[u64,16]=fixed_new()
+	if gv_instance_next(edit q: q.as_mut_slice().take_mut(0), status: 0, code: 0)!=0: return false
+	if gv_instance_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[0]=1
+	if gv_instance_next(edit q: q.as_mut_slice().take_mut(1), status: 0, code: 0)!=0: return false
+	q[1]=4294967296
+	if gv_instance_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[0]=3
+	if gv_instance_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[1]=1
+	if gv_instance_next(edit q: q.as_mut_slice().take_mut(10), status: 0, code: 0)!=0: return false
+	for i in 2..<4:
+		q[i]=2
+		if gv_instance_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+		q[i]=0
+	q[0]=2
+	if gv_instance_next(edit q: q.as_mut_slice().take_mut(7), status: 0, code: 0)!=0: return false
+	q[1]=5
+	if gv_instance_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[1]=1
+	q[2]=2
+	if gv_instance_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[2]=0
+	q[4]=1
+	if gv_instance_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[1]=0
+	q[4]=0
+	for i in 3..<5:
+		q[i]=9
+		if gv_instance_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+		q[i]=4294967296
+		if gv_instance_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+		q[i]=0
+	return true
+
+@export_abi
+pub fn test_instance_capacity() -> bool:
+	facets fuel
+	var q: FixedArray[u64,17]=fixed_new()
+	q[0]=2
+	q[1]=1
+	q[2]=1
+	q[3]=4
+	q[8]=1
+	q[9]=2
+	q[10]=6
+	q[11]=7
+	for size in 12..<17:
+		if gv_instance_next(edit q: q.as_mut_slice().take_mut(size), status: 0, code: 0)!=0: return false
+		if q[0]!=2 or q[5]!=0 or q[6]!=0: return false
+	if gv_instance_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=90: return false
+	q[0]=2
+	q[1]=0
+	q[2]=0
+	q[3]=1
+	q[4]=1
+	q[8]=9
+	q[9]=9
+	if gv_instance_next(edit q: q.as_mut_slice().take_mut(10), status: 0, code: 0)!=0: return false
+	return q[0]==2 and q[6]==0

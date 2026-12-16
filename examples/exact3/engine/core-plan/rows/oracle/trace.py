@@ -37,6 +37,13 @@ def prepare(src,work):
             Moves::Moved{after,..}=>(3,after.capacity()),
         }
     }'''+Path('oracle/transfers.rs').read_text())
+    adapter,access=Path('oracle/adapter/cohort.rs').read_text().split('impl Kept{')
+    (work/'batch_kept.rs').write_text('impl Kept{'+access)
+    adapter=adapter.replace('struct Batch {','pub(super) struct Batch {')
+    adapter=re.sub(r'    fn (new|publish|row|value)\(',r'    pub(super) fn \1(',adapter)
+    adapter+=Path('oracle/adapter/enclosing.rs').read_text()
+    (work/'batch_adapter.rs').write_text(adapter.replace('concat!(env!("OUT_DIR"),"/cohort.rs")','"abi/cohort.rs"'))
+    shutil.copy('oracle/cohort_trace.rs',work)
     wrappers(work)
     shutil.copy('oracle/trace.rs',work)
 
@@ -56,7 +63,7 @@ def harvest(src,work,run,mode,existing=None):
                     name=obj['target']['name']
                     if name in needed:extern[name]=file
     assert len(extern)==len(needed)
-    run(2,'rustc','--edition=2021','-O','-Cdebug-assertions=yes','trace.rs','-L','abi','-lstatic=cprows','-lstatic=patch','-lstatic=rowstore',*['-Ldependency='+p for p in sorted(deps)],*[f'--extern={k}={v}' for k,v in extern.items()])
+    run(2,'rustc','--edition=2021','-O','-Cdebug-assertions=yes','trace.rs','-L','abi','-lstatic=cprows','-lstatic=patch','-lstatic=rowstore','-lstatic=cohort',*['-Ldependency='+p for p in sorted(deps)],*[f'--extern={k}={v}' for k,v in extern.items()])
     output=run(2,'./trace')
     path=Path('oracle/trace.jsonl')
     if mode=='harvest':path.write_text(output)

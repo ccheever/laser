@@ -25,4 +25,17 @@ def install_assets(body,here,read,write):
             .unwrap().then_some(self.position[0]).ok_or_else(||io::Error::new(io::ErrorKind::InvalidInput,"invalid seek to a negative or overflowing position"))''')
     write("assets",a)
     write("lib",body(read("lib"),"fn check_asset_path(",'''
-    delivery_k::assets::del_path(name.as_bytes()).unwrap().then_some(()).ok_or_else(||Error::AssetPath(name.into()))'''))
+    const WINDOW:usize=16*1024*1024;
+    let valid=if name.len()<=WINDOW {
+        delivery_k::assets::del_path(name.as_bytes()).unwrap()
+    } else {
+        let mut state=[0];
+        let mut chunks=name.as_bytes().chunks(WINDOW).peekable();
+        while let Some(chunk)=chunks.next() {
+            if !delivery_k::assets::del_path_window(&mut state,chunk,chunks.peek().is_none()).unwrap() {
+                return Err(Error::AssetPath(name.into()));
+            }
+        }
+        true
+    };
+    valid.then_some(()).ok_or_else(||Error::AssetPath(name.into()))'''))

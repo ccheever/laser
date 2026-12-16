@@ -1,0 +1,22 @@
+from "fields.lsrk" import AsBridge
+
+// The two entry paths have no fallible window operations. Clone before
+// transferring the single reference. Only registration has a result.
+pub fn as_bridge(edit job:AsBridge,registration:bool,code:i32) -> u32:
+	if job.step==0:
+		job.step=1
+		if registration: job.step=3
+	else if job.step==1:
+		job.step=2
+	else:
+		if job.step==3: job.result=code
+		job.step=4
+	return job.step
+
+// Request a property read only after preparing both C buffers.
+// A platform completion goes to as_sdk even if it wrote no bytes.
+pub fn as_query(edit name:Slice[u8],edit value:Slice[u8]) -> bool:
+	if name.len<21 or value.len<92: return false
+	for i in 0..<92:
+		value[i]=0
+	return gd_copy(edit dst:name,at:0,src:b"ro.build.version.sdk\x00")==21

@@ -1,0 +1,2 @@
+record QueuedSize:
+	completion: Weak[u64]

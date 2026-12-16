@@ -1,0 +1,97 @@
+from "text.lsrk" import base_validate
+
+fn cli_graph_suffix(base: Slice[u8], n: u32, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if n>dst.len or suffix.len>dst.len-n: return -1
+	for i in 0..<n: dst[i]=base[i]
+	for i in 0..<suffix.len: dst[n+i]=suffix[i]
+	return as_i64(n)+as_i64(suffix.len)
+
+// One is_file request at a time. -4 ends the search without probing.
+// The lossy path conversion is performed once at the OS boundary.
+@export_abi
+pub fn cli_graph_ts_candidate(base: Slice[u8], index: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=base.len
+	if base_validate(base)!=as_u64(n): return -2
+	if index==0: return cli_graph_suffix(base:,n:,suffix: b"",edit dst:)
+	if index==1: return cli_graph_suffix(base:,n:,suffix: b".ts",edit dst:)
+	if index==2: return cli_graph_suffix(base:,n:,suffix: b".tsx",edit dst:)
+	if index==3: return cli_graph_suffix(base:,n:,suffix: b".mts",edit dst:)
+	if index==4: return cli_graph_suffix(base:,n:,suffix: b".js",edit dst:)
+	if index==5: return cli_graph_suffix(base:,n:,suffix: b".mjs",edit dst:)
+	if index==6: return cli_graph_suffix(base:,n:,suffix: b"/index.ts",edit dst:)
+	if index==7: return cli_graph_suffix(base:,n:,suffix: b"/index.js",edit dst:)
+	var stem=n
+	if n>=4 and base.eq_at(n-4,b".mjs"):
+		stem=n-4
+	else:
+		if n<3 or not base.eq_at(n-3,b".js"): return -4
+		stem=n-3
+	if index==8: return cli_graph_suffix(base:,n: stem,suffix: b".ts",edit dst:)
+	if index==9: return cli_graph_suffix(base:,n: stem,suffix: b".tsx",edit dst:)
+	return -4
+
+// An all-type import contributes bindings only for a local module.
+// Namespace imports of values claim every export. A side-effect import
+// still selects the package when there are no named bindings.
+@export_abi
+pub fn cli_graph_import_kind(local, type_only, namespace, values, empty: bool) -> u32:
+	if type_only:
+		if local: return 1
+		return 0
+	if namespace: return 2
+	if local or values or empty: return 1
+	return 0
+
+@export_abi
+pub fn cli_graph_binding_flags(prior, view_only, linked, local, dotted, all, named, fresh_view: bool) -> u32:
+	var flags: u32=0
+	if prior or ((linked or not local or not dotted) and (all or named)): flags=1
+	if view_only or fresh_view: flags+=2
+	return flags
+
+// Traverse re-exports without recursive calls. Each quadruple names
+// (source unit, local name, target unit, declared name). An absent
+// target identifies a module declaration in the source unit.
+pub fn cli_graph_names_module(rows: Slice[u32], unit, name: u32) -> u32:
+	facets no_gc, fuel
+	var todo: Arena[u64]=arena_new(0)
+	if not todo.push((as_u64(unit)<<32)|as_u64(name)): return 2
+	var n: u32=0
+	while n<todo.len:
+		let pair=todo.at(n)
+		n+=1
+		for i in 0..<rows.len/4:
+			let p=i*4
+			if rows[p]!=as_u32(pair>>32) or rows[p+1]!=as_u32(pair): continue
+			if rows[p+2]==4294967295: return 1
+			let edge=(as_u64(rows[p+2])<<32)|as_u64(rows[p+3])
+			var seen=false
+			for j in 0..<todo.len:
+				if todo.at(j)==edge: seen=true
+			if not seen and not todo.push(edge): return 2
+	return 0
+
+// Name IDs here are ranks in the ordered interner. Keep one copy,
+// including when two files contribute the same unresolved name.
+pub fn cli_graph_data_sources_from(rows, refs: Slice[u32], edit names: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if rows.len%4!=0 or refs.len%2!=0: return -2
+	var n: u32=0
+	for i in 0..<refs.len/2:
+		let name=refs[i*2+1]
+		let status=cli_graph_names_module(rows:,unit: refs[i*2],name:)
+		if status==1: continue
+		if status==2: return -1
+		var j: u32=0
+		while j<n and names[j]<name: j+=1
+		if j<n and names[j]==name: continue
+		if n>=names.len: return -1
+		var k=n
+		while k>j:
+			names[k]=names[k-1]
+			k-=1
+		names[j]=name
+		n+=1
+	return as_i64(n)

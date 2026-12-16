@@ -1,4 +1,12 @@
 file	line	was	became
-readers.lsrk	14	0	1
-readers.lsrk	29	2	3
-readers.lsrk	40	scan	true
+readers.lsrk	19	0	1
+readers.lsrk	34	2	3
+readers.lsrk	45	scan	true
+readers.lsrk	94	unrelated	false
+readers.lsrk	100	base+row	row
+readers.lsrk	74	work.full_slots	0
+readers.lsrk	110	return loan.count	return 0
+readers.lsrk	116	loan.count	0
+readers.lsrk	95	fallback: second	fallback: first
+readers.lsrk	62	if reset and	if false and reset and
+readers.lsrk	115	if not gs_fetch_collect	if false and not gs_fetch_collect

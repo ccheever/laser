@@ -14,7 +14,7 @@ base = ''.join((g / line).read_text() for line in (g/'base/join').read_text().sp
 # Include it exactly once in this standalone library.
 base += (g / 'delivery/loan.lsrk').read_text()
 Path('gc.lsrk').write_text(base)
-shared = ''.join((g / p).read_text() for p in (g / 'base/data.join').read_text().splitlines()) + wire_helpers(g, False) + joined()
+shared = ''.join((g / p).read_text() for p in (g / 'base/data.join').read_text().splitlines()) + wire_helpers(g, False) + joined(meter=True, wire=True)
 store = w / 'vendor/game/store/types.lsrk'
 assert pieces.count(store) == 1
 production = (with_meter(p.read_text()) if p == store else p.read_text() for p in pieces[1:])

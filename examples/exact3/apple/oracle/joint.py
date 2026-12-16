@@ -104,7 +104,7 @@ def stage():
     # Skip only one ABI call at a time, leaving original assertions in place.
     patch('snapshot.rs', '        assert!(k::apple_snapshot_visit(',
           '        if std::env::var_os("SKIP_SHOT_VISIT").is_some() { return; }')
-    patch('gestures.rs', '    let Ok(n) = usize::try_from(\n        apple_gesture_reorder_sync_snapshot(',
+    patch('gestures.rs', '    let Ok(n) = usize::try_from(\n        store\n            .visit_plan(',
           '    if std::env::var_os("SKIP_GESTURE_SYNC").is_some() { return false; }')
     return env
 
@@ -123,7 +123,10 @@ def catalogues(env):
     report['commands'].append(' '.join(cmd).replace(str(target),'$CARGO_TARGET_DIR'))
     with (work/'catalogues.log').open('w') as log:
         result = subprocess.check_output(cmd, env=env, cwd=tree, stderr=log, text=True)
-    report['catalogue_checks'] = int(result)
+    core, images, checks = map(int,result.split())
+    assert images>core>=25
+    report['revision_loans'] = {'core':core,'images':images}
+    report['catalogue_checks'] = checks
     assert report['catalogue_checks']==2*2*102*3
 
 def main():

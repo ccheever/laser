@@ -1,0 +1,59 @@
+// Pass descriptor words: kind, target, source, depth read, ordinal,
+// transparent clear. 0 direct, 1 depth, 2 scene, 3 effect, 4 encoded, 5 HUD.
+@export_abi
+pub fn gp_schedule(count, at: u32, lit, linear, need_depth, coverage, reverse, skip, narrow, hud: bool, edit row: Slice[u32]) -> u32:
+	if row.len<6: return 0
+	for i in 0..<6: row[i]=0
+	if count==0 or skip:
+		if not hud or at>1: return 0
+		if at==1: row[0]=5
+		return 1
+	var n=at
+	if not lit or need_depth:
+		if n==0:
+			row[0]=1
+			return 1
+		n-=1
+	if n==0:
+		row[0]=2
+		if lit and linear:
+			row[1]=2
+			if coverage: row[5]=1
+		else:
+			row[1]=1
+		return 1
+	n-=1
+	if n<count:
+		row[0]=3
+		if n+1<count:
+			row[1]=2
+			if narrow: row[1]=1
+		if n>0: row[2]=1+((n-1)%2)
+		if not lit or need_depth: row[3]=1
+		row[4]=n
+		if reverse: row[4]=count-n-1
+		return 1
+	n-=count
+	if lit and linear:
+		if n==0:
+			row[0]=4
+			return 1
+		n-=1
+	if n==0 and hud:
+		row[0]=5
+		return 1
+	return 0
+
+@export_abi
+pub fn gp_until(active_time, dropped: bool) -> bool:
+	return active_time and not dropped
+
+@export_abi
+pub fn gp_automatic(linear, present: bool, count: u32) -> u32:
+	if present and (not linear or count>1): return 2
+	if linear and count==0: return 1
+	return 0
+
+@export_abi
+pub fn gp_depth(linear, producer, required: bool) -> bool:
+	return not (linear or producer) or required

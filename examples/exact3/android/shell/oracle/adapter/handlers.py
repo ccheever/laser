@@ -102,4 +102,21 @@ def patch(data,replace):
     }
 
 """)
+    data=replace(data,'    insets_observed: bool,','\n}', '    surface: ash::AshSurface,')
+    data=replace(data,'            insets_observed: false,','            reported: RawViewFacts', """            surface: {
+                let mut state=ash::AshSurface{width:0,height:0,observed:false};
+                ash::ash_surface(&mut state,0,0,0).unwrap();
+                state
+            },
+""")
+    data=data.replace('self.last_accepted_extent=holder.extent;', 'ash::ash_surface(&mut self.surface,1,holder.extent[0],holder.extent[1]).unwrap();')
+    data=data.replace('self.last_accepted_extent;', '[self.surface.width,self.surface.height];')
+    data=data.replace('self.insets_observed=true;', 'ash::ash_surface(&mut self.surface,2,0,0).unwrap();')
+    data=data.replace('self.insets_observed = true;', 'ash::ash_surface(&mut self.surface,2,0,0).unwrap();')
+    data=data.replace('self.insets_observed','self.surface.observed')
+    data=data.replace('for token in [self.created, self.window].into_iter().flatten() {', """let (staged,live)=(self.created,self.window);
+        let mut cursor=0;
+        loop {
+            cursor=ash::ash_visit(cursor,staged.is_some(),live.is_some()).unwrap();
+            let token=match cursor {1=>staged.unwrap(),2=>live.unwrap(),0=>break,_=>unreachable!()};""")
     return data

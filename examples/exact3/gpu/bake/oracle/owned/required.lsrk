@@ -1,0 +1,30 @@
+fn gb_required_test(data, names: Slice[u8], stage: u32, name: Slice[u8], want: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u8, 128]=fixed_new()
+	keys[64]=1
+	var fields: FixedArray[u32, 32]=fixed_new()
+	let n=gb_unpack(bytes: data, edit dst: fields.as_mut_slice())
+	let code=gb_required(keys: keys.as_slice(), names:, fields: fields.as_slice().take(n), key: keys.as_slice().tail(64), stage:, name:)
+	if want!=code: return false
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let len=gb_required_error(stage:, name:, edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if len!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+	return gb_required_error(stage:, name:, edit dst: dst.as_mut_slice().take_mut(len-1))==GM_NONE
+
+pub fn test_recorded_missing() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u8, 128]=fixed_new()
+	keys[64]=1
+	var fields: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<64:
+		if gb_required(keys: keys.as_slice(), names: b"", fields: fields.as_slice(), key: keys.as_slice().take(i), stage: 0, name: b"")!=2: return false
+		if gb_required(keys: keys.as_slice().take(i), names: b"", fields: fields.as_slice(), key: keys.as_slice().tail(64), stage: 0, name: b"")!=2: return false
+	if gb_required(keys: keys.as_slice().take(64), names: b"", fields: fields.as_slice(), key: keys.as_slice().tail(64), stage: 0, name: b"")!=2: return false
+	if gb_required(keys: keys.as_slice(), names: b"", fields: fields.as_slice().take(3), key: keys.as_slice().take(64), stage: 0, name: b"")!=2: return false
+	fields[2]=1
+	if gb_required(keys: keys.as_slice(), names: b"", fields: fields.as_slice(), key: keys.as_slice().take(64), stage: 0, name: b"")!=2: return false
+	fields[2]=0
+	fields[3]=1
+	if gb_required(keys: keys.as_slice(), names: b"", fields: fields.as_slice(), key: keys.as_slice().take(64), stage: 0, name: b"")!=2: return false
+	if gb_required(keys: keys.as_slice(), names: b"", fields: fields.as_slice(), key: keys.as_slice().take(64), stage: 4, name: b"")!=2: return false
+	return gb_required_error(stage: 2, name: b"", edit dst: keys.as_mut_slice())==GM_NONE

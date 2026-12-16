@@ -32,7 +32,7 @@ def replay(rows):
         if j%12==0:
             tests.append(f'@export_abi\npub fn test_ce_input_gesture_{j}() -> bool:\n\tvar a:FixedArray[u64,13]=fixed_new()')
         tests.append('\tfor i in 0..<13:\n\t\ta[i]=99')
-        tests.append(f'\tif ce_parse_core_gesture_commit(kind:{tag},appkit:true,value:b"{text}",edit dst:a.as_mut_slice())!={code}: return false')
+        tests.append(f'\tif ce_parse_core_gesture_commit(kind:{tag},appkit:true,total:{len(text.encode())},value:b"{text}",edit dst:a.as_mut_slice())!={code}: return false')
         for i,v in enumerate(json.loads(words)[:int(code)>>8]):
             tests.append(f'\tif a[{i}]!={v}: return false')
         if int(code)>>8<13:
@@ -116,9 +116,19 @@ def captures(rows):
             for i,n in enumerate(vals):
                 if n: test.append(f'{name}[{i}]={n}')
         if tag=='height':
-            prop,rows,expected=v
-            array('rows','u32',json.loads(rows))
-            test.append(f'return ce_input_height_release_allowed(prop:{prop},rows:rows.as_slice())=={expected}')
+            mounted,carried,kind,handle,name,raw,expected=v
+            name=json.loads(name)
+            chain=json.loads(raw)
+            test.extend(['var state:FixedArray[u64,6]=fixed_new()',
+                f'var op=ce_input_height_release_allowed(mounted:{mounted},carried:{carried},kind:{kind},length:{len(name)},key:{handle},edit state:state.as_mut_slice())'])
+            def flag(x): return str(bool(x)).lower()
+            for key,live,layout,display,disabled,parent,target,_,_,_,*ident in chain:
+                test.extend(['if op==2:',f'\tif state[1]!={key}: return false',
+                    f'\top=ce_input_height_row(mounted:{flag(live)},layout:{flag(layout)},display:{display},disabled:{flag(disabled)},parent:{flag(parent)},key:{target},id_length:{len(ident)},name:{literal(name)},id:{literal(ident)},edit state:state.as_mut_slice())'])
+            for key,*_,border,tag_id,bits in [row[:10] for row in chain]:
+                test.extend([f'if op==3 and state[1]=={key}:',
+                    f'\treturn ce_input_height_style(border:{flag(border)},tag:{tag_id},raw:{bits})=={expected}'])
+            test.append(f'return op=={int(expected=="true")}')
         elif tag=='reorder':
             a,b=map(json.loads,v)
             array('rows','u64',a)

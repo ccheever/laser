@@ -1,4 +1,5 @@
 mod generated;
+mod growth;
 mod wire;
 use contract_syntax::{File, Span};
 use contract_types::Checked;
@@ -12,10 +13,10 @@ fn run(op: u32, doc: &Doc) -> Vec<u8> {
     let mut n = doc.data.len();
     loop {
         let mut w = vec![0; n];
-        let mut d = vec![0; n.max(512)];
+        let mut d = vec![0; n.clamp(512, 0xffff_fffc)];
         let result = generated::ffi::ca_run(op, &doc.data, &mut w, &mut d).expect("analysis trap");
         if result == u32::MAX {
-            n = n.checked_mul(2).filter(|v|*v<=0xffff_fffc).expect("analysis workspace exceeds ABI limit");
+            n = growth::next_loan(n).expect("analysis workspace exceeds ABI limit");
             continue;
         }
         if result == u32::MAX-2 {panic!("analysis document exceeds ABI limit")}
@@ -110,13 +111,7 @@ pub fn check_properties(
     fns: &[contract_syntax::FnDecl],
     ps: &[contract_syntax::PropertyDecl],
 ) -> Vec<AnalyzeError> {
-    let mut d = Doc::new();
-    d.open(255, "", Span::point(1, 1));
-    d.functions(fns);
-    d.component(5, c);
-    d.close();
-    d.add_properties(ps);
-    errors(11, &d)
+    errors(11, &Doc::properties(c, fns, ps))
 }
 pub fn resource_clock_warnings(f: &File) -> Vec<AnalyzeError> {
     errors(12, &Doc::file(f))

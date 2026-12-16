@@ -1,6 +1,6 @@
 use exact_game_2d::{Sprite, Sprites};
 use exact_game_asset::{
-    catalogue, record, Arrival, Cells, Entry, Kind, Picture, Place, Sampling, Shelf, START,
+    Arrival, Picture, Shelf,
 };
 use exact_game_core::{
     math::{Pose, Vec2},
@@ -38,36 +38,13 @@ impl Game for Stage {
 }
 #[no_mangle]
 pub extern "C" fn picture_arrived() -> u32 {
-    let (s, rgba, _) = spec();
-    let size = [s[3]; 2];
-    let bytes = record::write_picture(
-        size,
-        Sampling::Nearest,
-        s[7] as u8,
-        record::Cut::Grid {
-            cols: s[4],
-            rows: s[4],
-        },
-        &rgba,
-    );
-    let mut hash = data::Hasher::new();
-    hash.bytes(&bytes);
-    let digest = hash.finish();
-    let entry = Entry {
-        handle: s[0].into(),
-        digest,
-        group: START,
-        bytes: u32::try_from(bytes.len()).expect("record length exceeds u32"),
-        kind: Kind::Picture,
-        place: Place::Nearest,
-        sampling: Sampling::Nearest,
-        border: s[7],
-        layer: s[7],
-        origin: [s[7]; 2],
-        size,
-        cells: Cells::Grid([s[4]; 2]),
-        keepers: s[7],
-    };
+    let mut s=[0;11];
+    let mut bytes=vec![0;40];
+    let mut catalogue=vec![0;92];
+    let mut hash=[0;1];
+    assert!(k::g2_picture_assets(&mut s,&mut bytes,&mut catalogue,&mut hash).unwrap());
+    let digest=hash[0];
+    let mut catalogue=Some(catalogue);
     let waiting = cfg!(exact_picture_wait);
     let mut shelf = None;
     let mut arrival = None;
@@ -81,8 +58,7 @@ pub extern "C" fn picture_arrived() -> u32 {
         match request {
             1 => shelf = Some(Shelf::default()),
             2 => {
-                let catalogue =
-                    catalogue::write(s[10], [s[4], s[7]], std::slice::from_ref(&entry), &[]);
+                let catalogue=catalogue.take().unwrap();
                 arrival = Arrival::begin(shelf.as_ref().unwrap(), catalogue, s[5]).ok();
                 created = arrival.is_some();
             }

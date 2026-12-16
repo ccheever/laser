@@ -43,20 +43,57 @@ def all_checks(previous=None):
 
 def prepare(folder):
     folder.mkdir(exist_ok=True,parents=True)
+    if suite=="pkgplan":
+        # The plan writer keeps these types and declarations private.
+        # Join the original declarations here as in the production graph.
+        from projections import selected
+        pieces = []
+        for name, names in [
+            ("types", "PLAN_NONE PlanStrId PlanBytes PlanText PlanTable PlanModulesRow PlanViewsRow"),
+            ("schema/wire", "plan_schema_wire_size plan_rows_new plan_rows_lent plan_schema_little plan_schema_wire_row"),
+            ("schema/rows", "plan_rows_fits plan_rows_get"),
+            ("pool", "plan_text_byte"),
+            ("generated/typed", "PLAN_LAYOUT_MODULES plan_modules_read PLAN_LAYOUT_VIEWS plan_views_read"),
+        ]:
+            path = root / "vendor/plan" / (name + ".lsrk")
+            assert path.resolve() in {(root/f).resolve() for f in files}
+            pieces.append(selected(path.read_text(), names))
+        pieces.extend((root/f).read_text() for f in (files[1], files[-1]))
+        (folder/entry).write_text("\n".join(pieces))
+        return
+    if suite in ("pkgop", "pkgschema"):
+        # Use the same schema row readers that the packages writer
+        # lends to the combined graph, including validation of UTF-8.
+        from projections import selected
+        shutil.copyfile(root/"types.lsrk", folder/"types.lsrk")
+        impl=(root/files[1]).read_text()
+        imports="".join(re.findall(r"^from .*\n", impl, re.M))
+        bodies=[re.sub(r"^from .*\n", "", impl, flags=re.M), (root/files[-1]).read_text()]
+        providers=[("base/006/text", "base_scalar base_validate base_compare"),
+                   ("modules/schema/wire", "ms_end ms_text")]
+        if suite=="pkgschema":
+            providers.append(("modules/schema/rows", "MS_NONE ms_next ms_rows ms_at ms_is"))
+        pieces=[]
+        for name, names in providers:
+            path=root/"packages/vendor"/(name+".lsrk")
+            assert path.resolve() in {(root/f).resolve() for f in files}
+            pieces.append(selected(path.read_text(), names))
+        (folder/entry).write_text(imports+"\n".join(pieces+bodies))
+        return
     for name in files:
         shutil.copyfile(root/name,folder/Path(name).name)
-    if suite=="projection":
+    if suite in ("projection", "rootmanifest"):
         # Each certify no_alloc needs its complete provider in scope.
         deps=["text","fields","number","position","diagnostic","reader","render","map"]
         bodies=[(folder/(name+".lsrk")).read_text() for name in deps]
         provider="\n".join(re.sub(r"^from .*\n","",b,flags=re.M) for b in bodies)
         (folder/"toml_provider.lsrk").write_text(provider)
-        for filename in ("lock_projection.lsrk",entry):
+        for filename in (Path(files[1]).name, entry):
             p=folder/filename
             source=p.read_text()
-            imports=re.findall(r'^from "(?:reader|render|map)\.lsrk" import (.*)$',source,re.M)
-            assert imports
-            rest=re.sub(r'^from "(?:reader|render|map)\.lsrk" import .*\n',"",source,flags=re.M)
+            imports=re.findall(r'^from "(?:reader|render|map|diagnostic|number|text)\.lsrk" import (.*)$',source,re.M)
+            if not imports: continue
+            rest=re.sub(r'^from "(?:reader|render|map|diagnostic|number|text)\.lsrk" import .*\n',"",source,flags=re.M)
             p.write_text('from "toml_provider.lsrk" import '+", ".join(imports)+"\n"+rest)
     if suite=="command":
         # Keep the exact TOML bodies together, as in the world provider.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+startup.lsrk	36	1	suite!=0	false	refused	35	if suite!=0: op=2
+startup.lsrk	36	1	suite!=0	true	refused	9	if suite!=0: op=2
+startup.lsrk	38	1	>	>=	refused	24	if mode>2 or app==0: f.request.op=0
+startup.lsrk	57	1	origin==0	true	refused	7	if origin==0: f.request.op=22
+startup.lsrk	57	1	origin==0	false	refused	8	if origin==0: f.request.op=22
+startup.lsrk	58	1	plan.tag>1 or plan.plan==0 or begun.app==0 or begun.mode>2 or (plan.tag==0 and plan.source_map==0)	false	refused	8	if plan.tag>1 or plan.plan==0 or begun.app==0 or begun.mode>2 or (plan.tag==0 and plan.source_map==0):
+startup.lsrk	58	1	==	!=	refused	8	if plan.tag>1 or plan.plan==0 or begun.app==0 or begun.mode>2 or (plan.tag==0 and plan.source_map==0):
+startup.lsrk	58	1	or	and	SURVIVED	19	if plan.tag>1 or plan.plan==0 or begun.app==0 or begun.mode>2 or (plan.tag==0 and plan.source_map==0):
+startup.lsrk	66	1	id.len==21 and id.eq_at(0,b"lower-collection-port")	true	refused	7	if id.len==21 and id.eq_at(0,b"lower-collection-port"): return 2
+startup.lsrk	66	1	==	!=	refused	15	if id.len==21 and id.eq_at(0,b"lower-collection-port"): return 2
+startup.lsrk	70	1	and	or	refused	7	if (op==3 or op==4) and c.status==2:
+startup.lsrk	70	1	==	!=	refused	6	if (op==3 or op==4) and c.status==2:
+startup.lsrk	74	1	c.status!=0	true	refused	17	if c.status!=0:
+startup.lsrk	78	1	==	!=	refused	19	if op==6: return 7
+startup.lsrk	80	1	c.resource==0	true	refused	7	if c.resource==0: return 0
+startup.lsrk	80	1	==	!=	refused	13	if c.resource==0: return 0
+startup.lsrk	81	1	==	!=	refused	7	if op==5:
+startup.lsrk	84	1	c.payload==0	true	refused	8	if c.payload==0: return 0
+startup.lsrk	84	1	==	!=	refused	12	if c.payload==0: return 0
+startup.lsrk	92	1	==	!=	refused	7	if op==18: return 19
+startup.lsrk	92	1	op==18	true	refused	7	if op==18: return 19
+startup.lsrk	93	1	==	!=	refused	8	if op==19: return 20
+startup.lsrk	94	1	c.status!=0	false	refused	7	if c.status!=0:
+startup.lsrk	97	1	op==11	true	refused	7	if op==11: return 12
+startup.lsrk	97	1	==	!=	refused	19	if op==11: return 12
+startup.lsrk	97	1	op==11	false	refused	9	if op==11: return 12
+startup.lsrk	98	1	op==12	false	refused	24	if op==12: return 13
+startup.lsrk	100	1	op==14	false	refused	7	if op==14:
+startup.lsrk	100	1	op==14	true	refused	7	if op==14:
+startup.lsrk	101	1	==	!=	refused	12	if c.payload==0: return 19
+startup.lsrk	101	1	c.payload==0	true	refused	24	if c.payload==0: return 19
+startup.lsrk	104	1	c.payload==0	true	refused	7	if c.payload==0: return 18
+startup.lsrk	116	1	!=	==	refused	7	if c.session!=q.session or c.epoch!=q.epoch or c.serial!=q.serial or c.count>q.capacity: return false
+startup.lsrk	116	1	!=	==	refused	7	if c.session!=q.session or c.epoch!=q.epoch or c.serial!=q.serial or c.count>q.capacity: return false
+startup.lsrk	117	1	false	true	refused	7	if q.serial==18446744073709551615: return false
+startup.lsrk	117	1	q.serial==18446744073709551615	false	refused	6	if q.serial==18446744073709551615: return false
+startup.lsrk	121	1	q.op>=1 and q.op<=6	true	SURVIVED	8	if q.op>=1 and q.op<=6:
+startup.lsrk	123	1	>=	>	refused	9	if q.op>=11 and q.op<=19:
+startup.lsrk	125	1	next==0	true	refused	7	if next==0: return false
+startup.lsrk	129	1	true	false	refused	6	return true

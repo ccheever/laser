@@ -1,136 +1,103 @@
 # Apple tool devices
 
-The lane covers 13 Rust files and 5,096 physical lines at the pin.
-Shipping Rust is unchanged. Counts use the highest demonstrated rung
-per file. The lines in a partial file are its inventory size.
+The 13 assigned files cover 5,096 Rust lines. The reference tree and
+its tests are unchanged. See AUDIT-RESPONSE.md for each finding,
+the failing inputs before the fixes, and the controls added afterward.
 
-| Rung | Files | Rust lines | Status |
+| Highest rung | Files | Rust lines | Status |
 | --- | ---: | ---: | --- |
-| 0 | 8 | 3,395 | Remaining native simulator qualification |
-| 1 | 0 | 0 | No build-only claims |
 | 2 | 2 | 1,375 | Partial interactive and simulator implementations |
-| 2 | 3 | 326 | Press, qualification and reader inputs replayed |
-| 3 | 0 | 0 | Linked suites failed |
-| 4 | 0 | 0 | No independent review claimed |
+| 2 | 3 | 326 | Replayed press, qualification and reader tests |
+| 0 | 8 | 3,395 | Live platform observations outstanding |
+| Total | 13 | 5,096 | No full-file promotion or rung 3 claim |
 
-## Changes under compiler 335a4d45
+Each file has one row in the entire port. Line counts are the physical
+size of each source file, including files that are only partly ported.
 
-No whole file moved to a higher rung. K now stores installed paths,
-compares their Unix components and uses the original spelling during
-reinstallation. K selects lifecycle arguments, decodes captured output,
-builds diagnostics, materializes a typed JSON tape and writes sorted
-lease JSON. K also owns native candidate row conversion, a sorted
-cross-file pool index and the interactive launch sequence. The pin
-cache and both serde derives were removed from the adapter.
+## Build and comparison
 
-Eight live files gained comparisons, with the evidence below. These are
-transcript tests. None demonstrates that the application emitted the
-input or that the platform responded correctly.
+The run used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2 and
+rustc 1.100.1 (20ddd0171 2026-11-25) on macOS-27.2.1-arm64-arm-64bit. The Exact3 pin is
+fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The production join and the separately
+built fixture library use the same production K. The seven shared files
+match base 007 byte for byte. The frozen shared types hash matches PLAN.md.
 
-| File under tests | New comparisons |
+| Lean build | Sites |
 | --- | --- |
-| simulator/url.rs | 48 live and cold traces with missing and altered events |
-| simulator/rulings.rs | 28 outcomes across all seven control and fault cases |
-| simulator/fixtures.rs | 192 abort and observation outcomes across 48 seeds |
-| simulator.rs | Ten paired rotations of IEEE edge values, in addition to the original finite case |
-| simulator/buttons.rs | 20 outcomes across five control and fault cases |
-| simulator/wire.rs | Six delivery conversions and 16 step and server outcomes |
-| simulator/core.rs | Eight first-session label, frame and revision outcomes |
-| simulator/geometry.rs | Eight resize, frame and font outcomes |
+| Native production archive | 1,229 approved and 800 residual |
+| Native generator including fixtures | 1,358 approved and 916 residual |
+| Wasm including replay assertions | 3,857 approved and 995 residual |
 
-## Checks
+The stock example regenerated 627 vectors. Together with 40 K tests,
+all 667 passed under optimized native, ASan/UBSan and Pilot. Wasm passed
+667 checks. A clean Git export of the committed files built and
+replayed without a Rust source tree. The two ABI probes and eight
+missing-observation probes reproduced in that export.
 
-The initial rerun before edits passed 215 checks per arm, 45 explicit
-mutations and 19 closed command scenarios. I stopped the unfiltered
-library run before the test that signals PID 1 and reran it with that
-test excluded. The filtered baseline had 423 passes and one failure.
+The seeded comparison ran 1,000,000 inputs per entry across 21 entries,
+including shown_presses and qualify_with. Both native ranking paths
+together made 2,000,000 successful calls. The generator also checked
+100,000 nested leases and exercised 499,968 invalid UTF-8 cases.
+Floating arithmetic compares NaNs by class and every other bit exactly.
 
-The final oracle has 530 Rust vectors and 29 state and boundary checks.
-All 559 passed separately on native release, ASan/UBSan, Pilot
-and Node Wasm. The Lean build of the library had 1,221 approved and
-789 residual sites. Wasm including the tests had 3,529 approved and
-945 residual sites. All 57 explicit changes were refused. The
-sampled sweep records 72 refusals across 18 files. Twelve unchanged
-production files retain their prior sweep and pin. The two edited files and
-four new files have fresh results in survey.json. A standalone build and three-arm replay also passed
-with the Rust source path absent.
+All 79 explicit mutations failed named assertions. The fresh
+kmutate sample refused 168 faults in 21 files. M2 is documented
+separately as equivalent. The sweep is a sample, so it does not prove
+exhaustive guard coverage. The repository gate passed all 22 regression
+tests, the budgets, issue formatting and reference checks.
 
-The seeded generator ran 1,000,000 inputs for each of 19 entry
-points and checked both results and refusals. Another stream checked
-100,000 nested lease objects against serde_json. See evidence.json for
-names, tag totals and invalid UTF-8 counts. Floating-point comparisons
-use bits except for NaNs, which compare by class under R4.
+The refreshed 49-input launch PID benchmark ran 490,000 calls per
+process in six paired trials with matching checksums. Median elapsed
+time was 13.42 ms in Rust and 41.00 ms through K. Peak RSS was
+1,982,464 and 1,998,848 bytes respectively. Candidate insertion sort
+remains a separate quadratic performance debt.
 
-All 25 closed command scenarios agreed on stock Rust and the K adapter.
-Each produced the same ordered calls, 156 in total. All 64 ABI bypasses
-were caught, including one returning the correct Rust PID. No real
-simulator was created. The 9 device unit tests passed,
-including the actual stopped-child timeout and reap check. The iOS
-pool filter passed 25 tests. The simulator binary passed 13 enabled
-tests and kept 24 ignored. These filters overlap the library counts.
+## Native integration
 
-The repository gate passed the budgets, 22 regression tests, issue format
-and reference validation. The frozen type hash, the seven vendor copies
-and the path and line counts of all 13 coverage rows were checked.
+The stock and linked examples agreed on all 25 command scenarios and
+the order of all 156 calls. The probe caught all 64 per-entry bypasses
+even when the public outcomes matched stock.
+No real simulator was requested.
 
-The initial paired launch PID benchmark ran 360,000 calls per process
-with equal checksums. Median elapsed times were 14.05 ms in Rust and
-40.12 ms through K. Peak resident sizes were 1,982,464 and 1,998,848
-bytes. The result covers only that parser.
+| Suite | Passed | Failed | Ignored | Filtered |
+| --- | ---: | ---: | ---: | ---: |
+| Device module filters | 9 | 0 | 0 | 459 |
+| iOS pool filter | 25 | 0 | 0 | 58 |
+| Simulator binary | 13 | 0 | 24 | 0 |
+| Apple library, linked | 423 | 1 | 43 | 1 |
+| Apple library, stock | 423 | 1 | 43 | 1 |
+| iOS library, linked | 44 | 1 | 38 | 0 |
+| iOS library, stock | 44 | 1 | 38 | 0 |
 
-## Blocked qualification
+The filters overlap the library counts. Both Apple library runs exclude
+one test that signals PID 1, outside this lane's process ownership.
+The test source and original assertions remain intact.
 
-The ignored native device cases require state outside the lane.
-The Notes wire test also needs loopback. The ignored navigation test
-panics unconditionally at tests/simulator.rs:422. The two enabled
-top-level checks have K replays, but the file remains at rung 0.
-A complete run needs an authorized isolated simulator service and
-the owning groups' fixes for the upstream assertions. Keep the original
-tests and ceilings intact. Rust still owns live child, channel and directory
-handles, parts of effect sequencing, conversion to public native types
-and the external build boundary. The lane BLOCKERS.md maps each
-unfinished file to its line count and minimal probe under repro/.
-The compiler examples concern direct callbacks and retained arenas.
-The host tests need an isolated simulator, with loopback for Notes.
-The historical harness errors and their fixes are in research.md.
+The full check exited 0. Stock and linked runs failed the same tests
+by name with matching counts. The failures remain visible in both
+evidence files and prevent a rung 3 claim.
 
-## Integrated failures
+The Swift source ratchet at apple/tool/src/ratchets_tests.rs line 119
+reports “Swift has 23066 lines, ceiling 23000”. The resident test at
+session/ios/src/resident_tests.rs line 723 expects a captured compiler
+input diagnostic for design/ink.forma. It receives forma-unreadable
+and “No such file or directory (os error 2)”. Both assertions belong
+to other groups.
 
-The default check leaves the following failures visible and returns a
-nonzero status. Its logs are summarized in evidence.json with separate
-records for the linked and stock builds.
+## Remaining boundaries
 
-| Suite | Passed | Failed | Ignored |
-| --- | ---: | ---: | ---: |
-| exact-apple-tool library | 423 | 1 | 43 |
-| exact-session-ios library | 44 | 1 | 38 |
+Rust owns directory enumeration, files, process and channel handles,
+threads, clocks, parts of effect sequencing, native public types and
+the build boundary. The test-only pin bridge serializes an existing
+Value. K owns inventory sizing, ranking, pin validation, the device
+jobs, bundle indexing, pool merging and lease JSON. Single fields
+wider than u32 need a streaming ABI.
 
-One additional Apple test was filtered. It sends a signal to PID 1
-outside the permitted process set. It is neither a pass nor an ignore.
-
-In apple/tool/src/ratchets_tests.rs at line 119 the measured Swift source
-exceeds the limit by 66 lines. The same test fails on stock Rust.
-
-```text
-Swift has 23066 lines, ceiling 23000; reduce its source
-```
-
-In session/ios/src/resident_tests.rs at line 723 the replacement compile
-test expects “captured compiler input design/ink.forma:” after removing
-the file. The failure includes a private temporary path in the output.
-
-```text
-.../started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `.../started/source/design/ink.forma`: No such file or directory (os error 2)
-```
-
-An earlier run also saw “fatal: not a git repository” and “package
-collision in the lockfile: packages exact-canvas v0.1.0”. Initializing
-the scratch repository and separating the targets cleared both.
-The concurrent stock control saw “device_private.inc changed during
-rebuild; retry open ios”. The default check sequences fixture generation
-before compilation to avoid changing the monitored tree.
-
-The final stock controls each failed at the same assertion as the
-linked library with the same diagnostic. The failures reproduce on
-the pinned Rust code independently of this adapter. The group check
-exited 1. No source row is marked complete.
+The 62 URL comparisons, 192 fixture outcomes, 28 ruling outcomes, 20
+button outcomes, eight core and eight geometry checks and the suite
+and wire transcripts exercise captured data. The eight rows remain at
+rung 0. They need an isolated CoreSimulator, live UIKit observations
+and, for Notes, loopback access. The ignored navigation test also
+panics unconditionally at tests/simulator.rs line 422. BLOCKERS.md in
+the lane maps all ten unfinished rows to minimal probes. Linux has
+not been run in this lane.

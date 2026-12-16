@@ -6,7 +6,7 @@ graph.lsrk	41	<	<=	The equal case returns immediately on the preceding branch. O
 walk.lsrk	47	false	true	The preceding tag update succeeded using the very same state, tail and digest buffers. ec_hash refuses only on short buffers, which cannot change length between those two calls.
 value.lsrk	62	<	<=	base_digits starts at size 1, adds a sign and digit count as needed, and returns either -1 or that positive size. Zero is unreachable.
 cargo.lsrk	14	p==STYLE_BAD	false	After a failed path write every later style_copy and style_write at that cursor returns STYLE_BAD without advancing or writing. The rest of this loop only reads a validated finite event list.
-cargo.lsrk	30	<	<=	base_toml returns negative on failure. Even an empty successful document includes the 13-word root event, so zero cannot occur.
+cargo.lsrk	34	<	<=	base_toml returns negative on failure. Even an empty successful document includes the 13-word root event, so zero cannot occur.
 drawing.lsrk	46	>	>=	At x equal to zero (or negative zero) the remaining steps give n=0 and x-n<0.5, so ec_pixel returns 0 either way.
 drawing.lsrk	58	false	true	ec_queue with op 1 returns STYLE_BAD when stopped and the slot count otherwise. It reads retire only for op 2.
 value.lsrk	39	left[depth]==0	false	Unreachable block. Every path that leaves a frame empty (count 0 at line 99 or a finished value) runs the pop loop at line 103 before the next iteration, so at the loop head left[depth] is nonzero unless depth is 0 and the loop has ended.
@@ -19,5 +19,8 @@ process.lsrk	92	step==0	false	ec_unquote reads only string tokens that style_par
 manifest.lsrk	116	false	true	ec_toml_quoted writes the newline prefix only for encodings 2 and 3; basic encoding 0 ignores the flag.
 manifest.lsrk	86	>	>=	At equality the assignment stores the value doubles already holds.
 manifest.lsrk	118	false	true	The last key fallback uses basic encoding 0, and ec_toml_quoted writes the newline prefix only for encodings 2 and 3.
-manifest.lsrk	239	<	<=	base_digits writes at least one digit and returns that width or -1, never 0.
-manifest.lsrk	378	e[c]<=4	true	base_toml_get finds no path child under a scalar or array entry: scalars have no children and array elements have no keys. path stays 0 either way.
+manifest.lsrk	240	<	<=	base_digits writes at least one digit and returns that width or -1, never 0.
+manifest.lsrk	270	e[c]<=4	true	base_toml_get (snapshot 007) returns 0 for a parent that is not a table, so a scalar or array entry has no path child and path stays 0 either way.
+manifest.lsrk	182	second!=0 or nanos!=0	second!=0	The 007 reader (vendor/toml/reader.lsrk lines 792-805) stores the nanosecond word only inside the branch that stores the seconds, so nanos!=0 implies second!=0 (audit M9, 2026-12-15).
+cargo.lsrk	75	<	<=	A successful parse publishes at least the root event (16 words), so count is never 0 in ec_cargo_error (sweep under 3214567e).
+manifest.lsrk	405	p==STYLE_BAD-5	false	Without the early return the section keeps writing from p=STYLE_BAD-5, past dst.len, so every later write returns STYLE_BAD and ec_patch_rows ends with STYLE_BAD-3, the same retry status (sweep under 3214567e).

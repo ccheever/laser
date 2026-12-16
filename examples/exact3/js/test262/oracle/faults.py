@@ -18,6 +18,8 @@ def cases(code):
         stem=Path(row['file']).stem
         line=int(row['line'])
         if stem=='meta' and line in (12,128,132): continue
+        # The nominal import shifted this repeated return by one line.
+        if stem=="suite" and line==104: row["line"]=str(line+1)
         target={
             'bytes':'wire_error_5' if line in (83,88) else 'wire_error_4',
             'ibex3':'engine_message','cli':'wire_commands','suite':'sample_boundaries',
@@ -30,6 +32,7 @@ def cases(code):
         ('meta','if end==limit: return limit','end==limit','false','meta_loan_bounds'),
         ('meta','if rows[0]==4:','==','!=','meta_4'),
         ('ibex3','if step==0: return 1','return 1','return 2','engine_actions'),
+        ('lib','if not global: return ends.len','not global','global','realm_global_1'),
         ('lib','if step==1 and images: return 2','return 2','return 3','realm_requests'),
         ('main','return 256+t262_command','256','0','wire_entry'),
         ('run','if end==2: return as_u64(3)<<32','as_u64(3)','as_u64(4)','judge_66'),
@@ -53,6 +56,10 @@ def cases(code):
 def variant(funcs,row,test,index):
     lines=Path(row['file']).read_text().splitlines()
     pos=int(row['line'])-1
+    if lines[pos].strip()!=row['source']:
+        matches=[i for i,line in enumerate(lines) if line.strip()==row['source']]
+        assert len(matches)==1,row
+        pos=matches[0]
     assert lines[pos].strip()==row['source'],row
     decl=next(i for i in range(pos,-1,-1) if re.match(r'^(pub )?fn ',lines[i]))
     name=re.search(r'fn (\w+)',lines[decl])[1]

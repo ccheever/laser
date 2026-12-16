@@ -87,13 +87,13 @@ pub fn test_cli_fe_commit_guard() -> bool:
 	return n>11 and dst[0]==7 and dst.as_slice().eq_at(11,b"the export names no digest")
 
 pub fn test_cli_fe_source_steps() -> bool:
-	if cli_fe_source_step(kind: 0, used: 0, name: b"a.json")!=0: return false
-	if cli_fe_source_step(kind: 1, used: 10000, name: b"nested.json")!=1: return false
-	if cli_fe_source_step(kind: 2, used: 9999, name: b"a.JsON")!=2: return false
-	if cli_fe_source_step(kind: 2, used: 10000, name: b"a.JsON")!=3: return false
-	if cli_fe_source_step(kind: 3, used: 0, name: b"a.json")!=2: return false
-	if cli_fe_source_step(kind: 2, used: 0, name: b".json")!=0: return false
-	if cli_fe_source_step(kind: 2, used: 0, name: b"aXjson")!=0: return false
+	if cli_fe_pick(kind: 0, used: 0, name: b"a.json")!=0: return false
+	if cli_fe_pick(kind: 1, used: 10000, name: b"nested.json")!=1: return false
+	if cli_fe_pick(kind: 2, used: 9999, name: b"a.JsON")!=2: return false
+	if cli_fe_pick(kind: 2, used: 10000, name: b"a.JsON")!=3: return false
+	if cli_fe_pick(kind: 3, used: 0, name: b"a.json")!=2: return false
+	if cli_fe_pick(kind: 2, used: 0, name: b".json")!=0: return false
+	if cli_fe_pick(kind: 2, used: 0, name: b"aXjson")!=0: return false
 	return cli_fe_source_step(kind: 3, used: 10, name: b"a.jsx")==0
 
 pub fn test_cli_fe_entry_bounds() -> bool:
@@ -135,7 +135,7 @@ pub fn test_cli_fe_css_completion_bounds() -> bool:
 	if cli_fe_css_turn(s: header.as_slice().take(48), edit dst: dst.as_mut_slice().take_mut(5))!=-1: return false
 	if cli_fe_css_turn(s: header.as_slice().take(48), edit dst: dst.as_mut_slice())!=6: return false
 	if cli_fe_css_turn(s: header.as_slice().take(49), edit dst: dst.as_mut_slice())!=-2: return false
-	header[40]=2
+	header[40]=3
 	if cli_fe_css_turn(s: header.as_slice().take(48), edit dst: dst.as_mut_slice())!=-2: return false
 	header[40]=1
 	header[44]=10
@@ -178,3 +178,88 @@ pub fn test_cli_fe_session_reply() -> bool:
 	header[46]=0
 	header[47]=0
 	return cli_fe_css_turn(s: header.as_slice(), edit dst: dst.as_mut_slice())==1
+
+pub fn test_cli_fe_metadata() -> bool:
+	facets fuel
+	var header: FixedArray[u8,60]=fixed_new()
+	var dst: FixedArray[u8,6]=fixed_new()
+	header[40]=2
+	if cli_fe_css_turn(s: header.as_slice().take(48), edit dst: dst.as_mut_slice())!=6 or dst[0]!=73: return false
+	header[28]=1
+	if cli_fe_css_turn(s: header.as_slice().take(48), edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if cli_fe_css_turn(s: header.as_slice().take(48), edit dst: dst.as_mut_slice())!=1 or dst[0]!=77: return false
+	header[44]=11
+	header[45]=34
+	header[46]=1
+	header[47]=73
+	if cli_fe_css_turn(s: header.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	header[40]=0
+	return cli_fe_css_turn(s: header.as_slice(), edit dst: dst.as_mut_slice())==1
+
+pub fn test_cli_fe_walk_tree() -> bool:
+	facets fuel
+	var state: FixedArray[u32,10]=fixed_new()
+	var dirs: FixedArray[u32,2]=fixed_new()
+	var data: FixedArray[u8,48]=fixed_new()
+	if cli_fe_walk(kind: 5, path: 0, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=1: return false
+	if cli_fe_walk(kind: 1, path: 1, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice().take_mut(0), edit data: data.as_mut_slice())!=-5: return false
+	if cli_fe_walk(kind: 1, path: 1, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=4: return false
+	if cli_fe_walk(kind: 1, path: 2, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=4: return false
+	if cli_fe_walk(kind: 2, path: 3, name: b".json", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=4: return false
+	if cli_fe_walk(kind: 3, path: 4, name: b"a.JsOn", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=2: return false
+	if cli_fe_walk(kind: 6, path: 4, name: b"a.JsOn", text: b"z", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=4: return false
+	if state[4]!=1 or state[5]!=7 or state[6]!=6 or state[7]!=7: return false
+	if cli_fe_walk(kind: 0, path: 4294967295, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=1: return false
+	if state[1]!=2 or state[3]!=1: return false
+	if cli_fe_walk(kind: 0, path: 4294967295, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=1: return false
+	if state[1]!=1 or state[3]!=0: return false
+	if cli_fe_walk(kind: 2, path: 5, name: b"b.json", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=2: return false
+	if cli_fe_walk(kind: 6, path: 5, name: b"d\\b.json", text: b"{}", edit state: state.as_mut_slice().take_mut(8), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=-4: return false
+	if cli_fe_walk(kind: 6, path: 5, name: b"d\\b.json", text: b"{}", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice().take_mut(16))!=-1: return false
+	if cli_fe_walk(kind: 6, path: 5, name: b"d\\b.json", text: b"{}", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=4: return false
+	if cli_fe_walk(kind: 0, path: 4294967295, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice().take_mut(44))!=-1: return false
+	if cli_fe_walk(kind: 0, path: 4294967295, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=0: return false
+	if state[5]!=45 or data.as_slice().read_u32_le(0)!=4: return false
+	if data.as_slice().read_u32_le(12)!=34 or data.as_slice().read_u32_le(16)!=35: return false
+	if data.as_slice().read_u32_le(20)!=43 or data.as_slice().read_u32_le(24)!=45: return false
+	return data.as_slice().eq_at(28,b"a.JsOnzd/b.json{}")
+
+pub fn test_cli_fe_walk_single() -> bool:
+	facets fuel
+	var state: FixedArray[u32,10]=fixed_new()
+	var dirs: FixedArray[u32,2]=fixed_new()
+	var data: FixedArray[u8,48]=fixed_new()
+	if cli_fe_walk(kind: 4, path: 0, name: b"", text: b"", edit state: state.as_mut_slice().take_mut(5), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=-4: return false
+	if cli_fe_walk(kind: 4, path: 0, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=2: return false
+	if cli_fe_walk(kind: 6, path: 1, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=-2: return false
+	if cli_fe_walk(kind: 6, path: 0, name: b"\xff", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=-2: return false
+	if cli_fe_walk(kind: 6, path: 0, name: b"", text: b"\xff", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=-2: return false
+	if cli_fe_walk(kind: 6, path: 0, name: b"/a/b\\c", text: b"d", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice().take_mut(23))!=-1: return false
+	if cli_fe_walk(kind: 6, path: 0, name: b"/a/b\\c", text: b"d", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice().take_mut(24))!=0: return false
+	return state[5]==24 and data.as_slice().eq_at(20,b"b\\cd")
+
+pub fn test_cli_fe_walk_bad() -> bool:
+	facets fuel
+	var state: FixedArray[u32,10]=fixed_new()
+	var dirs: FixedArray[u32,2]=fixed_new()
+	var data: FixedArray[u8,48]=fixed_new()
+	if cli_fe_walk(kind: 5, path: 0, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=1: return false
+	if cli_fe_walk(kind: 0, path: 0, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=-2: return false
+	if cli_fe_walk(kind: 7, path: 1, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=-2: return false
+	if cli_fe_walk(kind: 6, path: 1, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=-2: return false
+	if cli_fe_walk(kind: 2, path: 1, name: b"a.json", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=2: return false
+	if cli_fe_walk(kind: 1, path: 2, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=-2: return false
+	if cli_fe_walk(kind: 6, path: 1, name: b"a.json", text: b"z", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=4: return false
+	state[6]=8
+	if cli_fe_walk(kind: 0, path: 4294967295, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=-2: return false
+	state[6]=6
+	state[5]=8
+	if cli_fe_walk(kind: 0, path: 4294967295, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=-2: return false
+	state[4]=3
+	if cli_fe_walk(kind: 0, path: 4294967295, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=-2: return false
+	state[4]=0
+	state[3]=3
+	if cli_fe_walk(kind: 0, path: 4294967295, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=-2: return false
+	if cli_fe_walk(kind: 5, path: 0, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=1: return false
+	if cli_fe_walk(kind: 0, path: 4294967295, name: b"", text: b"", edit state: state.as_mut_slice(), edit dirs: dirs.as_mut_slice(), edit data: data.as_mut_slice())!=0: return false
+	return state[5]==12 and data.as_slice().read_u32_le(0)==0

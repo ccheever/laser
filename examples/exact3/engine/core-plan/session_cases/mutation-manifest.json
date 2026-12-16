@@ -1,0 +1,53 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "sweeps": [
+    {
+      "file": "oracle/replay.lsrk",
+      "sha256": "907440c538d8f1239006b63abdee3696f097ef9a8accfab9266a7ceb83c72714",
+      "input_tree_sha256": "6a04c8aee32fa5a26909b416a533ea601f9f683a83a6cc2faf72b7d0d7b5a765",
+      "command": "kmutate oracle/replay.lsrk --root .. --run './session_cases/check.sh probe clock' --max 1000 --timeout 3600",
+      "results": {
+        "refused": 9
+      },
+      "timeout_count": 0,
+      "vector_files": {
+        "oracle/clock.tsv": "bd1894526788cc3b6e77e3225ca185e8ce24a489d01b6651f2a9783c8282a916"
+      }
+    },
+    {
+      "file": "oracle/turns.lsrk",
+      "sha256": "9566898b7c6e99f159ab59bc5219cba20300db35be6accbac77c7fc46adef264",
+      "input_tree_sha256": "5e9dea49c04ef643f7149423914af0c11aff64f40747973f3b7e2eb83db06708",
+      "command": "kmutate oracle/turns.lsrk --root .. --run './session_cases/check.sh probe turns' --max 1000 --timeout 3600",
+      "results": {
+        "refused": 40,
+        "SURVIVED": 8
+      },
+      "timeout_count": 0,
+      "vector_files": {
+        "oracle/calls.tsv": "33d6d959a5ddd3d844d52c07acc9579fc18997f9b83ea4e469cf204a6abeb494",
+        "oracle/writes.tsv": "2a5a39c4901edc3a53f3da3d11e58d1ef81de605533df8756a552b0cda11dcb7"
+      }
+    },
+    {
+      "file": "oracle/route.lsrk",
+      "sha256": "d1d4d8ec3730314018e72474256bb773e96976d95b933b783d48cace69ac0dee",
+      "input_tree_sha256": "4e02ff25b718f2ae6a43a9c060804c7a7c88e7ac8342a4ba4d63e82c0a420c2f",
+      "command": "kmutate oracle/route.lsrk --root .. --run './session_cases/check.sh probe forged' --max 1000 --timeout 3600",
+      "results": {
+        "SURVIVED": 15,
+        "refused": 26
+      },
+      "timeout_count": 0,
+      "vector_files": {
+        "oracle/route.tsv": "2b3207910903e6920a947c03ec6df0e1632663300c7976f2a3fce4f0168853d3"
+      }
+    }
+  ],
+  "table_sha256": "e10eae7b22428e50125c8523b1de040e99061e0b34014dd1c05a2b205eecb584",
+  "scope": "Test helpers in session_cases. No production sources assigned.",
+  "input_tree_digest": "SHA-256 of each sorted relative POSIX path, NUL and binary SHA-256 of its file in the sweep copy of core-plan. Include vendor trees, check.sh, K, Python, TSV and JavaScript files."
+}

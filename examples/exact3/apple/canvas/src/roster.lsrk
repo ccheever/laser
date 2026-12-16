@@ -1,0 +1,51 @@
+fn apple_canvas_skip(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var at=start
+	while at<s.len and apple_canvas_space(s[at]): at+=1
+	return at
+
+// Typed JSON array of strings. The output prefix is unpublished on
+// syntax failure (-1) or a short destination (-2).
+@export_abi
+pub fn apple_canvas_roster(s: Slice[u8], edit names: Slice[AppleSpan], edit text: Slice[u8]) -> i64:
+	facets fuel
+	var at=apple_canvas_skip(s:, start: 0)
+	if at>=s.len or s[at]!=91: return -1
+	at=apple_canvas_skip(s:, start: at+1)
+	var written=0
+	var count=0
+	while at<s.len:
+		if s[at]==93:
+			if apple_canvas_skip(s:, start: at+1)!=s.len: return -1
+			return as_i64(count)
+		if count!=0:
+			if s[at]!=44: return -1
+			at=apple_canvas_skip(s:, start: at+1)
+		if at>=s.len or s[at]!=34: return -1
+		at+=1
+		let start=written
+		while true:
+			let next=base_unit(s:, at:)
+			if next==0: return -1
+			at=as_u32(next>>32)
+			let cp=as_u32(next)
+			if cp==0: break
+			let end=base_encode_scalar(x: cp-1, at: written, edit dst: text)
+			if end<0: return -2
+			written=as_u32(end)
+		if count>=names.len: return -2
+		names[count]=AppleSpan(start:, len: written-start)
+		count+=1
+		at=apple_canvas_skip(s:, start: at)
+	return -1
+
+@export_abi
+pub fn apple_canvas_registered(names: Slice[AppleSpan], text, name: Slice[u8], has_undrawn: bool) -> bool:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return false
+	if has_undrawn and name.len!=0: return true
+	for i in 0..<names.len:
+		let span=names[i]
+		if span.start>text.len or span.len>text.len-span.start: return false
+		if span.len==name.len and text.eq_at(span.start,name): return true
+	return false

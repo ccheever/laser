@@ -7,7 +7,7 @@ def install(root,work,tree,rust,run):
     traced(root,work)
     lib=work/'libcli_k.rlib'
     link=['-L','native=.', '-l','static=publisher']
-    run(3,'bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O','traced.rs',*link,'-l','static=seams','-o',lib])
+    run(3,'bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O','traced.rs',*link,'-l','static=seams','-l','static=store','-o',lib])
     shutil.copyfile(adapters/'path.rs',work/'path.rs')
     run(3,'path_constant',['rustc','--edition=2024','-O','path.rs',*link,'-o','path'])
     run(3,'emit_constant',['./path'])
@@ -35,8 +35,7 @@ def install(root,work,tree,rust,run):
         RUSTDOCFLAGS='-L dependency='+str(work)+' --extern cli_k='+str(lib))
 
 def host_publication(ref):
-    # Retain the reference's descriptor operations, journal reader and
-    # filesystem traversal. Never include the original publisher or install.
+    # Retain descriptor primitives, entropy and the typed error schema only.
     def part(a,b):
         begin=ref.index(a)
         return ref[begin:ref.index(b,begin)]
@@ -46,23 +45,17 @@ def host_publication(ref):
     lock=lock[:lock.index('WouldBlock =>')]+'''WouldBlock => EffectFailure::tag(3),
         '''+lock[lock.index('fs::TryLockError::Error'):]
     host=lock+part('fn absolute_file(', 'fn output_error(')
-    host+=part('#[derive(Serialize, Deserialize)]','    fn install(').replace('Serialize, Deserialize','Deserialize')
-    assert 'output_error(' not in host
-    host=host.replace('crate::plan_digest(seed.as_bytes())[..32].to_owned()', '''{
+    # The diagnostic visitor discards each row. It cannot yield a journal.
+    shape=part('#[derive(Serialize, Deserialize)]','struct Transaction {')
+    host+=shape.replace('#[derive(Serialize, Deserialize)]','#[allow(dead_code)]\n#[derive(Deserialize)]\n#[serde(rename="Artifact")]').replace('struct Artifact {','struct RejectedRow {')
+    seed=part('    fn id(&self) -> String {','    fn slot(')
+    host+=seed.replace('fn id(&self)', 'fn publication_id(stage: &Path)').replace('self.stage','stage').replace(
+        'crate::plan_digest(seed.as_bytes())[..32].to_owned()', '''{
         let mut dst=[0;32];
         assert!(cli_k::cli_publish_id(seed.as_bytes(),&mut dst).unwrap());
         String::from_utf8(dst.to_vec()).unwrap()
-    }''').replace('self.stage.join(index.to_string())','self.stage.join(kname(4,index,&[]))')
-    host+=part('    fn read_journal(', '                let rest = name.strip_prefix')
-    host+='if !cli_k::cli_publish_slot_valid(name.as_bytes()).unwrap() {\n'
-    host+=part('                    return Err(io::Error::other(format!(\n                        "publication journal names slot','        let known =')
-    host+='''let rows:Vec<_>=journal.iter().map(flags).collect();
-        let known=|name:&str|cli_k::cli_publish_owned(name.as_bytes(),owner,&rows).unwrap();
-    '''
-    host+=part('        match names.iter().find','        if identity(&stage.directory, "ready")')
-    host+='        self.rollback(&stage,&journal,&slots)?;\n'
-    host+=part('        self.clean(stage, &journal, slots)','    fn clean(&self')
-    host=host.replace('BTreeSet<PathBuf>', 'Locks').replace(
-        'serde_json::from_reader::<_, Vec<Artifact>>(io::BufReader::new(file))?', 'decode(file)?')
-    assert 'decode(file)?' in host and 'serde_json' not in host
-    return host+'}\n'+part('fn parent_and_name(', '#[cfg(test)]\nmod tests {')
+    }''')
+    host+=part('fn parent_and_name(', 'struct Slot {')
+    host+=part('fn identity(', '#[cfg(test)]\nmod tests {')
+    assert not any(token in host for token in ('struct Artifact {','struct Slot {','impl Transaction','Vec<Artifact>', 'output_error('))
+    return host

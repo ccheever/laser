@@ -1,0 +1,70 @@
+@export_abi
+pub fn test_jc_worker() -> bool:
+	if jc_worker(done: 0,ok: true,ready: false,failed: false)!=1: return false
+	if jc_worker(done: 1,ok: false,ready: false,failed: false)!=0: return false
+	if jc_worker(done: 1,ok: true,ready: false,failed: false)!=2: return false
+	if jc_worker(done: 2,ok: false,ready: true,failed: false)!=0: return false
+	if jc_worker(done: 2,ok: true,ready: false,failed: false)!=3: return false
+	if jc_worker(done: 2,ok: true,ready: true,failed: true)!=4: return false
+	if jc_worker(done: 3,ok: true,ready: true,failed: false)!=4: return false
+	if jc_worker(done: 4,ok: true,ready: true,failed: false)!=5: return false
+	if jc_worker(done: 4,ok: true,ready: true,failed: true)!=6: return false
+	if jc_worker(done: 4,ok: false,ready: true,failed: false)!=1: return false
+	if jc_worker(done: 5,ok: true,ready: true,failed: false)!=7: return false
+	if jc_worker(done: 6,ok: true,ready: true,failed: true)!=7: return false
+	if jc_worker(done: 7,ok: true,ready: true,failed: true)!=1: return false
+	if jc_worker(done: 8,ok: true,ready: true,failed: true)!=0: return false
+	for i in 3..<8:
+		if i!=4 and jc_worker(done: i,ok: false,ready: true,failed: false)!=8: return false
+	if jc_post(done: 0,ok: false)!=4 or jc_post(done: 1,ok: false)!=4: return false
+	if jc_post(done: 0,ok: true)!=1 or jc_post(done: 1,ok: true)!=2: return false
+	if jc_join(present: false,current: false) or jc_join(present: true,current: true): return false
+	return jc_join(present: true,current: false)
+
+@export_abi
+pub fn test_jc_work() -> bool:
+	var w: FixedArray[u64,8]=fixed_new()
+	var tiny: FixedArray[u64,7]=fixed_new()
+	var wide: FixedArray[u64,9]=fixed_new()
+	if jc_count(edit work: tiny.as_mut_slice(),event: 0,amount: 0): return false
+	if jc_count(edit work: wide.as_mut_slice(),event: 0,amount: 0): return false
+	if jc_count(edit work: w.as_mut_slice(),event: 8,amount: 0): return false
+	for i in 0..<8:
+		if not jc_count(edit work: w.as_mut_slice(),event: i,amount: as_u64(i)): return false
+		if not jc_count(edit work: w.as_mut_slice(),event: i,amount: 1): return false
+		if w[i]!=as_u64(i+1): return false
+	if not jc_count(edit work: w.as_mut_slice(),event: 0,amount: 18446744073709551614): return false
+	if jc_count(edit work: w.as_mut_slice(),event: 0,amount: 1): return false
+	return w[0]==18446744073709551615
+
+@export_abi
+pub fn test_jc_open() -> bool:
+	if not jc_launch(0) or jc_launch(1) or not jc_launch(2): return false
+	if jc_build(done: 0,ok: true,cached: true)!=9: return false
+	for i in 0..<10:
+		if jc_build(done: i,ok: true,cached: false)!=i+1: return false
+		if jc_build(done: i,ok: false,cached: false)!=11: return false
+	if jc_keep(expired: true,built: true)!=1 or jc_keep(expired: true,built: false)!=1: return false
+	if jc_keep(expired: false,built: true)!=0 or jc_keep(expired: false,built: false)!=2: return false
+	if jc_source(name: b"\xff",module_row: false,fetch: false): return false
+	if jc_source(name: b"read",module_row: true,fetch: false): return false
+	if jc_source(name: b"read",module_row: false,fetch: true): return false
+	if jc_diagnostics(mode: 2,debug: true) or jc_diagnostics(mode: 0,debug: false): return false
+	return jc_diagnostics(mode: 0,debug: true) and jc_diagnostics(mode: 1,debug: true)
+
+@export_abi
+pub fn test_jc_run() -> bool:
+	for tag in 0..<10:
+		if jc_invoked(tag)!=(tag<8): return false
+	if jc_run(done: 0,code: 0,ok: true)!=1: return false
+	if jc_run(done: 1,code: 0,ok: true)!=2: return false
+	if jc_run(done: 1,code: 1,ok: false)!=6: return false
+	if jc_run(done: 1,code: 2,ok: false)!=7: return false
+	if jc_run(done: 2,code: 0,ok: true)!=3: return false
+	if jc_run(done: 2,code: 0,ok: false)!=4: return false
+	for i in 3..<5:
+		if jc_run(done: i,code: 0,ok: false)!=5: return false
+		if jc_run(done: i,code: 1,ok: false)!=8: return false
+		if jc_run(done: i,code: 2,ok: false)!=9: return false
+		if jc_run(done: i,code: 3,ok: false)!=10: return false
+	return true

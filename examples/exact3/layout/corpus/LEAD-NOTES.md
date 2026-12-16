@@ -1,15 +1,36 @@
 # Layout corpus integration
 
-The first steering merge found no group notes or additional directories.
-Frames has completed differential checks. The root test still reports
-the pinned paragraph-edge failure and exits 3. The original and K-backed
+## Current assignments on December 15
+
+Frames and generator have complete file coverage at rung 2. Inline remains
+with the lead because six groups consume it directly. The coordinator can
+assign all thirteen other groups in [GROUPS.tsv](GROUPS.tsv). Start from
+the existing implementation and its coverage table. Follow the handoff
+under your group name below. Keep paths and dependencies fixed. Your
+`NOTES.md` section headed `## For the lead` is the request queue.
+
+The 20:13 Pacific merge on December 15 was current at aa4e82d684. No
+group had posted a request or added a new directory. All 26 shared
+modules, their 81 public operations and sibling tests are published.
+The [external requests](NEEDS.md) identify the outstanding provider work.
+Frames has completed differential checks. The paired gate compares each
+failing test by name. Strict mode still
+reports the pinned paragraph-edge failure and exits 3. The original and K-backed
 suites give identical eight-row diagnostics. Do not refresh the fixture.
 
 ## All groups
 
 Import public records from a byte-for-byte scratch sibling of shared.lsrk.
-The lead's native and Wasm probes exchange all 28 records and check all
-159 fields. For the portable joined build put a join.txt in your directory
+The lead's native and Wasm probes round-trip all 34 records and check
+195 fields, including the 28 frozen records and their 159 fields.
+
+For native owners, import the 28 frozen records directly. The
+[owner experiment](shared/owner-imports.json) checked all 159 fields
+on two independent instances. The six other record publishers include
+functions, which owner imports reject on 3214567e. Keep those operations
+in an ordinary K caller, or join the needed definitions into the owner
+in scratch. A native owner remains a separate build target.
+For the portable joined build put a join.txt in your directory
 listing the production K files, including needed vendors, in order relative
 to your directory. Exclude standalone owners. The group check must still
 build and exercise each owner. Without a manifest the lead discovers
@@ -88,7 +109,7 @@ length. A repository check at 06:43 passed caps, all 22 caps tests and
 issue validation but exceeded its overall 60-second limit while checking
 LLP references. Run it again after the merged gate load falls.
 
-## December 15, final group assignments
+## December 15, earlier lead-only assignments
 
 The 07:39 merge was current with 49a000de2. No group lane or schema
 request appeared. The lead took all remaining groups. The frozen shared
@@ -114,9 +135,9 @@ The initial property handoff covered 40 rows and 15,338 lines. The native flex m
 
 The viewport_direction producer uses lc_case_append from shared/cases.lsrk. It returns one ordered batch of 24 names and trees to blocks/oracle/viewport.rs. The native matrix also checks the family and rejects skipping the entire batch.
 
-* Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `calculated_width.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `margins.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`.
-* Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `margins.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`, `writing_mode.rs`.
-* Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `margins.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`, `writing_mode.rs`.
+* Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `calculated_width.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`.
+* Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`, `writing_mode.rs`.
+* Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`, `writing_mode.rs`.
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `calculated_width.rs`, `clamp.rs`.
 * Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `clamp.rs`.
 * Import `shared/visitors.lsrk` for Node predicates and edit visitors. Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes. Use `lc_node_first_empty`, `lc_node_first_text`, `lc_node_clear` in `writing_mode.rs`.
@@ -210,13 +231,14 @@ The generator calls the key table in shared/keys.lsrk from generator/population.
 
 ### inline
 
+The live digest adapter lends both input pairs to lc_inline_digest_inputs in inline/selector.lsrk. The K caller uses lc_control_digest_kind from shared/digests.lsrk. The digest tests poison the unused pair and check refusal before publication.
+
 * Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `inline.rs`, `paragraph_edges.rs`, `seeds.rs`.
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `inline.rs`, `paragraph_edges.rs`, `seeds.rs`.
 * Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `inline.rs`, `paragraph_edges.rs`.
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `inline.rs`, `paragraph_edges.rs`.
 * Import `shared/hooks.lsrk` for Frame seed and comparison hooks. Apply stored frame hooks before comparing. Tags 0–3 select unchanged, one-unit clamp error, pixel floor and one-column width. Count newly missing boxes against the baseline separately. Use `lc_seed_frame`, `lc_seed_lost` in `inline.rs`, `seeds.rs`.
 * Import `shared/jobs.lsrk` for Job step and shaping delivery. Drive engine/engine.lsrk lc_engine_solve with each job poll. Keep the outstanding ticket span in K, then deliver shaping replies in order. Codes 0, 1 and 2 mean success, shape error and delivery refusal. Use `lc_job_start`, `lc_job_poll`, `lc_job_reply` in `paragraph_runs.rs`, `text_properties.rs`.
-* Import `shared/digests.lsrk` for Digest selector. Select the page and observation or page and font inputs for lc_controls_inline_control_digest. For scored_by select original or masked pieces before frames_digest, then check that both verdicts agree. The mask uses a reserved zero rectangle. Use `lc_control_digest_kind`, `lc_digest_project`, `lc_digest_consistent` in `inline.rs`, `paragraph_edges.rs`.
 * Import `shared/messages.lsrk` for Browser message and Draw tuples. Collect decoded browser boxes, optional ports and nulls as LcFrame rows. Store each paragraph, edge or flex draw using its tuple length, typed header and span into code bytes or six-word items. The JSON decoder supplies the fields. Use `LcDraw`, `lc_message_box`, `lc_message_draw` in `paragraph_edges.rs`.
 
 ### ledger
@@ -227,10 +249,10 @@ The generator calls the key table in shared/keys.lsrk from generator/population.
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `reduce.rs`, `reduce_tests.rs`.
 * Import `shared/visitors.lsrk` for Node predicates and edit visitors. Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes. Use `lc_node_first_empty`, `lc_node_first_text`, `lc_node_clear` in `ledger.rs`, `reduce.rs`.
 * Import `shared/files.lsrk` for Command and file operations. Expand capture and cluster actions over each selected corpus and stop on a failed reply. For atomic_write, the host executes K requests 10–12 for write, rename and cleanup. Operation 13 retains the first error or zero on success. Use `lc_each_command`, `lc_atomic_write`, `lc_file_complete` in `ledger.rs`, `main.rs`, `reduce.rs`, `representatives.rs`.
-* Import `shared/digests.lsrk` for Digest selector. Select the page and observation or page and font inputs for lc_controls_inline_control_digest. For scored_by select original or masked pieces before frames_digest, then check that both verdicts agree. The mask uses a reserved zero rectangle. Use `lc_control_digest_kind`, `lc_digest_project`, `lc_digest_consistent` in `ledger.rs`.
 * Import `shared/clusters.lsrk` for Cluster bindings and scores. Bind the cluster shape to an arena row with the vendored byte map. Accumulate counts and retain the first minimum under the Rust nodes, properties, text bytes, HTML bytes ordering. The candidate is an index into the reduction arena. Use `LcCluster`, `lc_cluster_new`, `lc_cluster_less`, `lc_cluster_bind` in `ledger.rs`, `reduce.rs`, `representatives.rs`.
 * Import `shared/declarations.lsrk` for Property lookup by declaration. Index name:value spans in the immutable declaration tape. Collect generated and simpler values into a dedicated property arena. A repeated spelling replaces its payload without changing its row ID. Use `lc_declaration_find`, `lc_declaration_set` in `representatives.rs`.
 * Import `shared/summaries.lsrk` for Outcome, Replay and Summary counters. Use one LcCounts row per family, scenario or stratum. LcOutcome tags follow Rust declaration order. K derives the six report columns, tracks differing documents with unpublished boxes, and checks the admission floor separately per family. Use `LcCounts`, `lc_counts_new`, `lc_counts_add`, `lc_counts_admit` in `ledger.rs`.
+* Import `shared/digests.lsrk` for Digest selector. Select the page and observation or page and font inputs for lc_controls_inline_control_digest. For scored_by select original or masked pieces before frames_digest, then check that both verdicts agree. The mask uses a reserved zero rectangle. Use `lc_control_digest_kind`, `lc_digest_project`, `lc_digest_consistent` in `ledger.rs`.
 * Import `shared/keys.lsrk` for Distinct document and shape keys. Replace the three BTreeSet projections with separate K slot arrays over one immutable byte tape. Use lc_key_get for full-key lookup and lc_key_see for first occurrence. Pass one count per projection and retain the tape until reset. Use `lc_key_get`, `lc_key_see`, `lc_variety_add` in `ledger.rs`.
 * Import `shared/witnesses.lsrk` for Reduced candidate and Witness. Store a reduced root and both frame lists only for a real first difference. Compute changes in i64. For box, fragment and missing-value changes, retain the difference ID and compare the two presences by value across candidates. Use `lc_reduced_add`, `lc_witness`, `lc_witness_kept` in `reduce.rs`, `reduce_tests.rs`.
 * Import `shared/html.lsrk` for Representative HTML reader. Use a reader per representative. Feed classified open, text and close spans in byte order and resolve styles through declarations.lsrk. K validates preorder IDs, image dimensions, nesting, parent links and the final HTML round trip. On failure discard the draft. Use `LcHtmlReader`, `lc_html_reader`, `lc_html_open`, `lc_html_text`, `lc_html_close`, `lc_html_finish` in `representatives.rs`.

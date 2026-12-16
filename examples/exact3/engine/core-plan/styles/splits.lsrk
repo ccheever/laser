@@ -1,0 +1,79 @@
+// Examine complete words. A nonbreaking space is not ASCII whitespace.
+@export_abi
+pub fn cp_styles_fit_content(detents:Slice[u8]) -> bool:
+	if base_validate(detents)!=as_u64(detents.len): return false
+	var start:u32=0
+	for i in 0..<detents.len:
+		let c=detents[i]
+		if c==44 or c==32 or c==9 or c==10 or c==12 or c==13:
+			if i-start==11 and detents.eq_at(start,b"fit-content"): return true
+			start=i+1
+	return detents.len-start==11 and detents.eq_at(start,b"fit-content")
+
+@export_abi
+pub fn cp_session_has_content_owner(slots:Slice[u64], flags:Slice[u32], id:u64) -> bool:
+	if slots.len!=flags.len: return false
+	for i in 0..<slots.len:
+		if slots[i]==id: return flags[i]==1
+	return false
+
+// Candidate output: reserved bits, four physical clearances, width,
+// height (-1 for a fit detent). A session commits only after turn success.
+@export_abi
+pub fn cp_session_update_owner(w,h:i32, band:Slice[i32], ignore:u32, cover,keyboard_ignored,resize,fit:bool, keyboard:i32, edit candidate:Slice[i32]) -> bool:
+	if band.len!=4 or candidate.len<7 or ignore>15 or w<=0 or h<=0: return false
+	for i in 0..<4:
+		if band[i]<0: return false
+	if band[0]>=h-band[2] or band[3]>=w-band[1]: return false
+	var reserved=15^ignore
+	if cover: reserved=0
+	if resize and not keyboard_ignored: reserved=reserved|16
+	candidate[0]=as_i32(reserved)
+	for i in 0..<4:
+		candidate[i+1]=0
+		if (reserved&(1<<i))!=0: candidate[i+1]=band[i]
+	if (reserved&16)!=0 and keyboard>candidate[3]:
+		candidate[3]=keyboard
+		if keyboard>h-candidate[1]: candidate[3]=h-candidate[1]
+	candidate[5]=w-candidate[4]-candidate[2]
+	candidate[6]=h-candidate[1]-candidate[3]
+	if fit: candidate[6]=-1
+	return true
+
+@export_abi
+pub fn cp_session_local_safe_area(depth:i32, gap:i64) -> i32:
+	return core_owner_overlap(depth:,gap:)
+
+@export_abi
+pub fn cp_session_port_observation(gaps:Slice[i64], band:Slice[i32], cover,consumed:bool, edit result:Slice[i64]) -> bool:
+	if gaps.len!=4 or band.len!=4 or result.len<9: return false
+	for i in 0..<4:
+		result[i]=0
+		result[i+4]=0
+		if consumed: continue
+		result[i]=as_i64(cp_session_local_safe_area(depth:band[i],gap:gaps[i]))
+		if not cover and gaps[i]==as_i64(band[i]): result[i+4]=as_i64(band[i])
+	result[8]=0
+	if consumed: result[8]=9223372036854775807
+	else if gaps[2]>result[6]: result[8]=gaps[2]-result[6]
+	return true
+
+// Each style operand is an interned identity. Zero denotes absence.
+// Re-capture authored changes under the old override before restoration.
+@export_abi
+pub fn cp_styles_pane_apply(old,next,live:Slice[u64], edit saved:Slice[u64], edit values:Slice[u64]) -> u32:
+	if old.len!=8 or next.len!=8 or live.len!=8 or saved.len!=8 or values.len!=8: return 256
+	var changed:u32=0
+	for i in 0..<8:
+		values[i]=live[i]
+		if old[i]==0 and next[i]==0: continue
+		if old[i]==0 or live[i]!=old[i]: saved[i]=live[i]
+		values[i]=next[i]
+		if next[i]==0: values[i]=saved[i]
+		if live[i]!=values[i]: changed=changed|(1<<i)
+	return changed
+
+@export_abi
+pub fn cp_styles_column_units(width:u32) -> i32:
+	if width>33554431: return 2147483647
+	return as_i32(width*64)

@@ -54,11 +54,17 @@ impl Packet {
         }
     }
     fn run(&self, op: u32) -> Packet {
-        let mut size = 2048 + self.words.len() * 48 + self.text.len() * 12;
+        let mut size = super::route_capacity(
+            2048usize
+                .saturating_add(self.words.len().saturating_mul(48))
+                .saturating_add(self.text.len().saturating_mul(12)),
+        );
+        let mut words = size / 8;
+        let mut bytes = size / 4;
         loop {
             let mut answer = Packet {
-                words: vec![0; size / 8],
-                text: vec![0; size / 4],
+                words: vec![0; words],
+                text: vec![0; bytes],
             };
             match k::ce_routes_apply(
                 op,
@@ -71,7 +77,17 @@ impl Packet {
             .unwrap()
             {
                 2 => return answer,
-                0 => size = size.checked_mul(2).expect("route workspace"),
+                0 => {
+                    let before = (size, words, bytes);
+                    size = super::route_grow(size).unwrap_or(size);
+                    words = super::route_grow(words).unwrap_or(words);
+                    bytes = super::route_grow(bytes).unwrap_or(bytes);
+                    assert_ne!(
+                        before,
+                        (size, words, bytes),
+                        "route workspace exceeds the provider ABI"
+                    );
+                }
                 _ => unreachable!("malformed typed route loan"),
             }
         }

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 facts.lsrk	12	1	not data	true	refused	1	if not data: return EA_DROPPED
-facts.lsrk	12	1	not	(removed)	refused	2	if not data: return EA_DROPPED
+facts.lsrk	12	1	not	(removed)	refused	1	if not data: return EA_DROPPED
 facts.lsrk	13	1	and	or	refused	1	if present and bytes>16777216: return EA_APP_REFUSED
 facts.lsrk	14	1	reads==0	false	refused	1	if reads==0: return CE_DATA_READS
 facts.lsrk	15	1	!=	==	refused	1	if reads!=1: return EA_ACCEPTED
-facts.lsrk	16	1	not present	true	refused	2	if not present: return CE_DATA_CLEAR
-facts.lsrk	16	1	not present	false	refused	2	if not present: return CE_DATA_CLEAR
+facts.lsrk	16	1	not present	true	refused	1	if not present: return CE_DATA_CLEAR
+facts.lsrk	16	1	not present	false	refused	1	if not present: return CE_DATA_CLEAR
 facts.lsrk	17	1	valid==0	true	refused	1	if valid==0: return CE_DATA_VALIDATE
 facts.lsrk	18	1	!=	==	refused	1	if valid!=1: return EA_APP_REFUSED
 facts.lsrk	23	1	not	(removed)	refused	1	if not ea_reading(epoch): return EA_APP_REFUSED
-facts.lsrk	25	1	not (minutes>=-1080.0 and minutes<=1080.0)	false	refused	2	if not (minutes>=-1080.0 and minutes<=1080.0): return EA_APP_REFUSED
+facts.lsrk	25	1	not (minutes>=-1080.0 and minutes<=1080.0)	false	refused	1	if not (minutes>=-1080.0 and minutes<=1080.0): return EA_APP_REFUSED
 facts.lsrk	25	1	and	or	refused	1	if not (minutes>=-1080.0 and minutes<=1080.0): return EA_APP_REFUSED
 facts.lsrk	30	1	not ea_reading(seed)	false	refused	1	if not ea_reading(seed): return EA_APP_REFUSED
 facts.lsrk	45	1	completion==2	true	refused	1	if completion==2: return CE_DATA_DIRTY
-facts.lsrk	46	1	completion>2	true	refused	2	if completion>2: return EA_COMMIT_REFUSED
+facts.lsrk	46	1	completion>2	true	refused	1	if completion>2: return EA_COMMIT_REFUSED
 facts.lsrk	46	1	completion>2	false	refused	1	if completion>2: return EA_COMMIT_REFUSED
 facts.lsrk	47	1	not	(removed)	refused	1	if page and (completion==1 or not observed): return EA_ACCEPTED
 facts.lsrk	47	1	and	or	refused	1	if page and (completion==1 or not observed): return EA_ACCEPTED
-facts.lsrk	52	1	not	(removed)	refused	2	if not data: return 0
+facts.lsrk	52	1	not	(removed)	refused	1	if not data: return 0
 facts.lsrk	69	1	linked	false	refused	1	if linked: flags=1
 facts.lsrk	69	1	linked	true	refused	1	if linked: flags=1
 facts.lsrk	75	1	args!=1	true	refused	1	if args!=1: return 0
-facts.lsrk	75	1	args!=1	false	refused	2	if args!=1: return 0
+facts.lsrk	75	1	args!=1	false	refused	1	if args!=1: return 0
 facts.lsrk	76	1	not	(removed)	refused	1	if not module: return 1
 facts.lsrk	76	1	not module	false	refused	1	if not module: return 1
 facts.lsrk	76	1	not module	true	refused	1	if not module: return 1
-facts.lsrk	77	1	==	!=	refused	2	if record_value and fields==1: return 2
+facts.lsrk	77	1	==	!=	refused	1	if record_value and fields==1: return 2
 facts.lsrk	77	1	record_value and fields==1	true	refused	1	if record_value and fields==1: return 2
 facts.lsrk	83	1	not	(removed)	refused	1	if not ce_state_utf8(kind): return 255
 facts.lsrk	83	1	not ce_state_utf8(kind)	true	refused	1	if not ce_state_utf8(kind): return 255
-facts.lsrk	88	1	==	!=	refused	2	if names[i]==32:
+facts.lsrk	88	1	==	!=	refused	1	if names[i]==32:
 facts.lsrk	89	1	i-start==kind.len and names.eq_at(start,kind)	true	refused	1	if i-start==kind.len and names.eq_at(start,kind): return code
 facts.lsrk	89	1	i-start==kind.len and names.eq_at(start,kind)	false	refused	1	if i-start==kind.len and names.eq_at(start,kind): return code
 facts.lsrk	100	1	>	>=	refused	1	if count>queue.len: return 2
 facts.lsrk	100	1	count>queue.len	true	refused	1	if count>queue.len: return 2
 facts.lsrk	101	1	count>dst.len	true	refused	1	if count>dst.len: return 1
 facts.lsrk	102	1	<	<=	refused	0	for i in 0..<count:
-facts.lsrk	110	1	>	>=	refused	2	if count==0 or count>queue.len: return 0
+facts.lsrk	110	1	>	>=	refused	1	if count==0 or count>queue.len: return 0
 facts.lsrk	110	1	count==0 or count>queue.len	false	refused	1	if count==0 or count>queue.len: return 0
 facts.lsrk	110	1	or	and	refused	1	if count==0 or count>queue.len: return 0

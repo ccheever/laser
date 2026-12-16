@@ -1,0 +1,125 @@
+// EventStream admits both Serde struct representations. In map form
+// report errors in key order. In sequence form require all four slots.
+fn cli_mf_stream_error(t: Arena[CliMfNode], b: Slice[u8], id, item, expected: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	n=cli_mf_put(s: b"!event_streams.", p: n, edit d:)
+	n=cli_mf_put(s: b.tail(t.at(id).k).take(t.at(id).v-t.at(id).k), p: n, edit d:)
+	n=cli_mf_put(s: b": ", p: n, edit d:)
+	if expected==4:
+		n=cli_mf_put(s: b"unknown field `", p: n, edit d:)
+		n=cli_mf_put(s: b.tail(t.at(item).k).take(t.at(item).v-t.at(item).k), p: n, edit d:)
+		n=cli_mf_put(s: b"`, expected one of `on_event`, `on_open`, `on_end`, `idle_ms`", p: n, edit d:)
+		return n
+	if expected==5:
+		n=cli_mf_put(s: b"missing field `on_event`", p: n, edit d:)
+		return n
+	if expected==6:
+		n=cli_mf_put(s: b"invalid length ", p: n, edit d:)
+		n=cli_mf_num(x: as_u64(t.at(id).count), p: n, edit d:)
+		if t.at(id).count<4:
+			n=cli_mf_put(s: b", expected struct EventStream with 4 elements", p: n, edit d:)
+		else:
+			n=cli_mf_put(s: b", expected fewer elements in array", p: n, edit d:)
+		return n
+	let tag=t.at(item).tag
+	if expected==3 and tag==10:
+		n=cli_mf_put(s: b"invalid value: ", p: n, edit d:)
+	else:
+		n=cli_mf_put(s: b"invalid type: ", p: n, edit d:)
+	if tag==7:
+		n=cli_mf_put(s: b"null", p: n, edit d:)
+	else if tag==1:
+		n=cli_mf_put(s: b"sequence", p: n, edit d:)
+	else if tag==3:
+		n=cli_mf_put(s: b"map", p: n, edit d:)
+	else if tag==6:
+		n=cli_mf_put(s: b"string ", p: n, edit d:)
+		n=cli_mf_debug(s: b.tail(t.at(item).v).take(t.at(item).size), edit dst: d, pos: n)
+	else:
+		if tag==8 or tag==12:
+			n=cli_mf_put(s: b"boolean ", p: n, edit d:)
+		else if tag==11:
+			n=cli_mf_put(s: b"floating point ", p: n, edit d:)
+		else:
+			n=cli_mf_put(s: b"integer ", p: n, edit d:)
+		n=cli_mf_put(s: b"`", p: n, edit d:)
+		n=cli_mf_value(t:, b:, id: item, p: n, edit d:)
+		n=cli_mf_put(s: b"`", p: n, edit d:)
+	if expected==1:
+		n=cli_mf_put(s: b", expected struct EventStream", p: n, edit d:)
+	else if expected==2:
+		n=cli_mf_put(s: b", expected a string", p: n, edit d:)
+	else:
+		n=cli_mf_put(s: b", expected u64", p: n, edit d:)
+	return n
+
+fn cli_mf_stream(t: Arena[CliMfNode], b: Slice[u8], id, resources, actions, p: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let seq=t.at(id).tag==1
+	if not seq and t.at(id).tag!=3: return cli_mf_stream_error(t:, b:, id:, item: id, expected: 1, edit d:)
+	var fields: FixedArray[u32,4]=fixed_new()
+	var i=t.at(id).first
+	while i!=0:
+		var j=t.at(i).index
+		if seq:
+			if j>=4: break
+		else:
+			let key=b.tail(t.at(i).k).take(t.at(i).v-t.at(i).k)
+			if cli_mf_eq(a: key, z: b"on_event"): j=0
+			else if cli_mf_eq(a: key, z: b"on_open"): j=1
+			else if cli_mf_eq(a: key, z: b"on_end"): j=2
+			else if cli_mf_eq(a: key, z: b"idle_ms"): j=3
+			else: return cli_mf_stream_error(t:, b:, id:, item: i, expected: 4, edit d:)
+		let tag=t.at(i).tag
+		if j==0 or tag!=7:
+			if j==3 and tag!=9: return cli_mf_stream_error(t:, b:, id:, item: i, expected: 3, edit d:)
+			if j!=3 and tag!=6: return cli_mf_stream_error(t:, b:, id:, item: i, expected: 2, edit d:)
+			fields[j]=i
+		i=t.at(i).next
+	if seq and t.at(id).count!=4: return cli_mf_stream_error(t:, b:, id:, item: id, expected: 6, edit d:)
+	if fields[0]==0: return cli_mf_stream_error(t:, b:, id:, item: id, expected: 5, edit d:)
+	var n: u32=0
+	if not cli_mf_seen(t:, b:, list: resources, stop: 0, key: b"", value: b.tail(t.at(id).k).take(t.at(id).v-t.at(id).k), fold: false):
+		n=cli_mf_put(s: b"!event_streams.", p: n, edit d:)
+		n=cli_mf_put(s: b.tail(t.at(id).k).take(t.at(id).v-t.at(id).k), p: n, edit d:)
+		n=cli_mf_put(s: b" must select one declared root resource", p: n, edit d:)
+		return n
+	for j in 0..<3:
+		let action=fields[j]
+		if action!=0 and not cli_mf_seen(t:, b:, list: actions, stop: 0, key: b"", value: b.tail(t.at(action).v).take(t.at(action).size), fold: false):
+			n=cli_mf_put(s: b"!Missing stream action ", p: n, edit d:)
+			n=cli_mf_put(s: b.tail(t.at(action).v).take(t.at(action).size), p: n, edit d:)
+			n=cli_mf_put(s: b" on the root component", p: n, edit d:)
+			return n
+	n=p
+	if n>1:
+		n=cli_mf_put(s: b",", p: n, edit d:)
+	n=cli_mf_put(s: b"[", p: n, edit d:)
+	n=cli_mf_quote(s: b.tail(t.at(id).k).take(t.at(id).v-t.at(id).k), p: n, edit d:)
+	for j in 0..<4:
+		n=cli_mf_put(s: b",", p: n, edit d:)
+		n=cli_mf_value(t:, b:, id: fields[j], p: n, edit d:)
+	n=cli_mf_put(s: b"]", p: n, edit d:)
+	return n
+
+fn cli_manifest_event_streams(t: Arena[CliMfNode], b: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let entries=cli_mf_get(t:, b:, obj: 1, key: b"event_streams")
+	let root=cli_mf_get(t:, b:, obj: 1, key: b"root")
+	if entries==0: return cli_mf_put(s: b"[]", p: 0, edit d:)
+	if t.at(entries).tag!=3 or t.at(entries).count==0:
+		return cli_mf_put(s: b"!event_streams must name at least one root resource", p: 0, edit d:)
+	if root==0 or t.at(root).tag==7:
+		return cli_mf_put(s: b"!event_streams requires a root component", p: 0, edit d:)
+	let resources=cli_mf_get(t:, b:, obj: root, key: b"resources")
+	let actions=cli_mf_get(t:, b:, obj: root, key: b"actions")
+	var n: u32=0
+	n=cli_mf_put(s: b"[", p: n, edit d:)
+	var i=t.at(entries).first
+	while i!=0:
+		n=cli_mf_stream(t:, b:, id: i, resources:, actions:, p: n, edit d:)
+		if n==CLI_MF_FULL or d[0]==33: return n
+		i=t.at(i).next
+	n=cli_mf_put(s: b"]", p: n, edit d:)
+	return n

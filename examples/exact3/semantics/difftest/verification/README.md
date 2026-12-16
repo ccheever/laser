@@ -20,5 +20,5 @@ for the joined suite including the walk and real directory tests.
   receipt construction, digest and other report lines.
 
 The Rust adapters use 69 lines. The probe uses 79 Rust lines, the
-replay 44 K lines and the driver 129 Python lines plus 170 shared runner and control lines.
+replay 44 K lines and the driver 139 Python lines plus 368 shared runner and control lines.
 The shell entry has 12 lines.

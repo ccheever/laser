@@ -1,0 +1,68 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test check_pack_store.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_pack_store.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_pack_store.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build check_pack_store.lsrk --target=wasm32 --release --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/guards.mjs pack_store",
+      "exit": 0
+    }
+  ],
+  "modules": {
+    "pack_store": {
+      "files": {
+        "shared/batch_groups.lsrk": "ddc90a0137bdfae4231c33ce3012382ed926ee1b1415c5b61c71b3b52f635ef6",
+        "shared/check_pack_store.lsrk": "a6dd4ed1cbf7133a14c156fe0034a22c9e009bfdaf8779767b33afe0d776e8b9",
+        "shared/pack_store.lsrk": "f5f3fe0625063a5aab235debe55bafd1fecae61a08da55bf9435028c9ee76cc9"
+      },
+      "joined_sha256": "8abbc543f596d23e23003df36be0a34aa3621e9bbd6e28c4275bdf1318e28123",
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 729,
+        "residual": 134
+      },
+      "wasm32": {
+        "approved": 729,
+        "residual": 134
+      },
+      "refused_preconditions": [
+        "pack_width",
+        "shadow_width"
+      ]
+    }
+  }
+}

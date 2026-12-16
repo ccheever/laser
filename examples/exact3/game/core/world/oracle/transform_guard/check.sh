@@ -9,4 +9,4 @@ python3 "$here/vectors.py"
 "$LASER" test changes_tests.lsrk --target=native64 | tee tests.log
 "$LASER" build changes_driver.lsrk --lean --release --target=wasm32 -o changes.wasm
 node "$here/wasm.mjs" | tee wasm.log
-python3 "$here/../mutate.py" transform_guard | tee mutations.log
+python3 "$here/../sweep.py" "$here/../mutate.py" transform_guard -- changes_tests.lsrk "$here/check.sh" | tee mutations.log

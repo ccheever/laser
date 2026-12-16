@@ -360,7 +360,7 @@ fn test_ce_publish_parts() -> bool:
 	if q.requests(edit dst:keys.as_mut_slice())!=0: return false
 	if q.merge(base:10,held:keys.as_slice(),forgets:false,edit dst:dst.as_mut_slice())!=0: return false
 	if not q.retain(meta:m.as_slice(),children:child.as_slice(),text:): return false
-	if q.pending()!=1 or q.extent(i:0)!=31 or q.prepare(node:0,entry:6)!=0: return false
+	if q.raw(i:0) or q.raw(i:1) or q.pending()!=1 or q.extent(i:0)!=31 or q.prepare(node:0,entry:6)!=0: return false
 	if q.read(i:0,edit dst:dst.as_mut_slice().take_mut(30)): return false
 	if not q.read(i:0,edit dst:dst.as_mut_slice()): return false
 	if dst[14]!=2147483648 or dst[19]!=5 or dst[29]!=195 or dst[30]!=169: return false
@@ -369,7 +369,8 @@ fn test_ce_publish_parts() -> bool:
 	m[10]=8589934595
 	m[13]=2143289345
 	m[28]=1
-	if q.retain(meta:m.as_slice(),children:child.as_slice(),text:): return false
+	var invalid: Arena[u64]=arena_new(0)
+	if ce_publish_pack(meta:m.as_slice(),children:child.as_slice(),text:,edit words:invalid): return false
 	m[28]=2
 	if not q.retain(meta:m.as_slice(),children:child.as_slice(),text:): return false
 	if q.pending()!=2 or q.prepare(node:0,entry:0)!=0: return false
@@ -400,8 +401,9 @@ fn test_ce_publish_capacity() -> bool:
 	var m: FixedArray[u64,20]=fixed_new()
 	var c: FixedArray[u32,1]=fixed_new()
 	if q.retain(meta:m.as_slice().take(9),children:c.as_slice(),text:b""): return false
+	var strict: Arena[u64]=arena_new(0)
 	m[6]=2
-	if q.retain(meta:m.as_slice().take(10),children:c.as_slice(),text:b""): return false
+	if ce_publish_pack(meta:m.as_slice().take(10),children:c.as_slice(),text:b"",edit words:strict): return false
 	m[6]=0
 	m[7]=1
 	if q.retain(meta:m.as_slice().take(10),children:c.as_slice(),text:b""): return false
@@ -412,14 +414,14 @@ fn test_ce_publish_capacity() -> bool:
 	if q.retain(meta:m.as_slice().take(19),children:c.as_slice(),text:b""): return false
 	m[17]=1
 	m[18]=1
-	if q.retain(meta:m.as_slice().take(19),children:c.as_slice(),text:b""): return false
+	if ce_publish_pack(meta:m.as_slice().take(19),children:c.as_slice(),text:b"",edit words:strict): return false
 	m[8]=0
 	m[9]=1
 	if q.retain(meta:m.as_slice().take(19),children:c.as_slice(),text:b""): return false
-	if q.retain(meta:m.as_slice(),children:c.as_slice(),text:b""): return false
+	if ce_publish_pack(meta:m.as_slice(),children:c.as_slice(),text:b"",edit words:strict): return false
 	m[18]=0
 	m[19]=2
-	if q.retain(meta:m.as_slice(),children:c.as_slice(),text:b"x"): return false
+	if ce_publish_pack(meta:m.as_slice(),children:c.as_slice(),text:b"x",edit words:strict): return false
 	m[9]=0
 	if q.retain(meta:m.as_slice(),children:c.as_slice(),text:b""): return false
 	for i in 0..<64:
@@ -523,7 +525,9 @@ fn test_ce_publish_work() -> bool:
 	var c: FixedArray[u64,3]=fixed_new()
 	if ce_publish_work(native:true,based:true,cached:false,last:true,entries:9,bytes:12,held:2,previous:5,edit counts:c.as_mut_slice().take_mut(2)): return false
 	if ce_publish_work(native:true,based:true,cached:false,last:true,entries:9,bytes:9223372036854775808,held:2,previous:5,edit counts:c.as_mut_slice()): return false
+	if c[0]!=5 or c[1]!=9223372036854775808 or c[2]!=0: return false
 	if ce_publish_work(native:false,based:true,cached:false,last:true,entries:18446744073709551615,bytes:12,held:2,previous:1,edit counts:c.as_mut_slice()): return false
+	if c[0]!=1 or c[2]!=1: return false
 	if not ce_publish_work(native:true,based:true,cached:false,last:true,entries:9,bytes:12,held:2,previous:5,edit counts:c.as_mut_slice()): return false
 	if c[0]!=14 or c[1]!=24 or c[2]!=0: return false
 	if not ce_publish_work(native:true,based:true,cached:true,last:true,entries:9,bytes:9223372036854775807,held:2,previous:5,edit counts:c.as_mut_slice()): return false
@@ -650,6 +654,10 @@ fn test_ce_publish_routes() -> bool:
 	var rows: FixedArray[CeRoutesVisit,3]=fixed_new()
 	var state: FixedArray[u64,7]=fixed_new()
 	var result: FixedArray[u32,9]=fixed_new()
+	// An empty visit list cannot consume an extra URL. A short packet
+	// must fail before reading its declared visit count.
+	if ce_publish_visits(native:true,packet:packet.as_slice(),inspectors:lengths.as_slice(),lengths:lengths.as_slice(),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice()): return false
+	if ce_publish_visits(native:true,packet:packet.as_slice().take(5),inspectors:lengths.as_slice(),lengths:lengths.as_slice(),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice()): return false
 	packet[3]=9
 	packet[5]=2
 	packet[6]=8
@@ -660,6 +668,7 @@ fn test_ce_publish_routes() -> bool:
 	if ce_publish_visits(native:true,packet:packet.as_slice(),inspectors:lengths.as_slice(),lengths:lengths.as_slice(),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice().take_mut(8)): return false
 	if not ce_publish_visits(native:true,packet:packet.as_slice(),inspectors:lengths.as_slice(),lengths:lengths.as_slice(),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice()): return false
 	if state[0]!=3 or result[0]!=3 or result[1]!=3 or result[2]!=4 or result[3]!=2 or result[6]!=1: return false
+	if ce_publish_bad_visit(native:true,packet:packet.as_slice(),inspectors:lengths.as_slice(),lengths:lengths.as_slice(),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice()): return false
 	lengths[0]=4294967295
 	return not ce_publish_visits(native:true,packet:packet.as_slice(),inspectors:lengths.as_slice(),lengths:lengths.as_slice(),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice())
 
@@ -692,12 +701,119 @@ fn test_ce_publish_displacement() -> bool:
 fn test_ce_publish_internals() -> bool:
 	if not ce_publish_before(a:3,b:4294967299) or ce_publish_before(a:4294967299,b:3): return false
 	var v: CePublishView=CePublishView()
-	if not v.open(generation:2): return false
+	if v.active()!=0 or not v.open(generation:2): return false
 	if v.offer(generation:2,kind:0,previous:false,native:true,navigation:false,stacking:false)!=1: return false
-	if v.navigation_at(i:0)!=0 or v.finish(id:1,accepted:true)!=2: return false
-	if v.offer(generation:2,kind:1,previous:true,native:true,navigation:true,stacking:false)!=2: return false
-	if v.navigation_at(i:1)!=2: return false
+	if v.native_at(i:0)!=4294967297 or v.options_at(i:0)!=0 or v.finish(id:1,accepted:true)!=2: return false
+	if v.offer(generation:2,kind:1,previous:true,native:true,navigation:true,stacking:true)!=2: return false
+	if v.options_at(i:1)!=8589934594 or v.finish(id:2,accepted:true)!=2: return false
+	if v.offer(generation:2,kind:2,previous:true,native:false,navigation:false,stacking:false)!=3: return false
+	if v.native_at(i:2)!=0 or v.finish(id:3,accepted:true)!=2: return false
 	if not v.unlink_receiver() or v.refuse(revision:3) or v.refused_count()!=0: return false
 	for i in 0..<3:
 		if not v.add(resolved:true,tag:2,target:0,payload:i+1): return false
 	return v.queue_count()==1 and v.available()==3
+
+@export_abi
+fn test_ce_publish_deferred() -> bool:
+	var m: FixedArray[u64,20]=fixed_new()
+	var child: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u64,24]=fixed_new()
+	var q: CePublishQueue=CePublishQueue()
+	for defect in 0..<4:
+		m[6]=0
+		m[8]=0
+		m[9]=0
+		m[17]=0
+		m[18]=0
+		m[19]=0
+		if not q.retain(meta:m.as_slice().take(10),children:child.as_slice(),text:b""): return false
+		var size: u32=10
+		if defect==0:
+			m[6]=2
+		else if defect==1:
+			size=19
+			m[8]=1
+			m[17]=1
+			m[18]=1
+		else:
+			size=20
+			m[9]=1
+			m[19]=1
+			if defect==3: m[18]=4294967295
+		if not q.retain(meta:m.as_slice().take(size),children:child.as_slice(),text:b"\x80"): return false
+		if q.pending()!=2 or not q.raw(i:1) or q.prepare(node:0,entry:6)!=0: return false
+		if q.extent(i:1)!=size+3 or not q.read(i:1,edit dst:dst.as_mut_slice()): return false
+		for i in 0..<size:
+			if dst[i]!=m[i]: return false
+		if dst[size]!=1 or dst[size+1]!=0 or dst[size+2]!=128: return false
+		if q.discard()!=2: return false
+	return true
+
+@export_abi
+fn test_ce_publish_retain_limit() -> bool:
+	var q: CePublishProbe=CePublishProbe()
+	var h: FixedArray[u64,10]=fixed_new()
+	var child: FixedArray[u32,1]=fixed_new()
+	for i in 0..<64:
+		if not q.retain(meta:h.as_slice(),children:child.as_slice(),text:b""): return false
+	if q.packed()!=64 or q.retain(meta:h.as_slice(),children:child.as_slice(),text:b""): return false
+	return q.packed()==64
+
+@export_abi
+fn test_ce_publish_removal_index() -> bool:
+	var index: Arena[CePublishEvent]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var parts: Arena[CePublishPart]=arena_new(0)
+	var h: FixedArray[u64,12]=fixed_new()
+	var child: FixedArray[u32,1]=fixed_new()
+	h[7]=1
+	h[10]=17
+	h[11]=6
+	if not ce_publish_pack(meta:h.as_slice(),children:child.as_slice(),text:b"",edit words:): return false
+	if not parts.push(CePublishPart(start:0,stop:12,events:10)): return false
+	if ce_publish_oom_collect(parts:,words:,node:false,table:6,edit index:): return false
+	if index.len!=0 or not ce_publish_collect(parts:,words:,node:false,table:6,edit index:): return false
+	return index.len==1 and index.at(0).key==17 and index.at(0).payload==0
+
+@export_abi
+fn test_ce_publish_positional() -> bool:
+	// A duplicate identifier distinguishes the positional fast path
+	// from the first match. Validated tables normally have unique ids.
+	var a: FixedArray[u64,2]=fixed_new()
+	var m: FixedArray[u32,2]=fixed_new()
+	var g: FixedArray[u32,2]=fixed_new()
+	a[0]=7
+	a[1]=4294967303
+	if not ce_publish_compare(node:true,old:a.as_slice(),fresh:a.as_slice(),edit matches:m.as_mut_slice(),edit gone:g.as_mut_slice()): return false
+	return m[0]==1 and m[1]==2 and g[0]==0 and g[1]==0
+
+@export_abi
+fn test_ce_publish_header_order() -> bool:
+	var raw: FixedArray[u64,6]=fixed_new()
+	var order: FixedArray[u64,6]=fixed_new()
+	var left: FixedArray[u32,6]=fixed_new()
+	var added: FixedArray[u32,6]=fixed_new()
+	var counts: FixedArray[u32,3]=fixed_new()
+	var prev: FixedArray[u64,3]=fixed_new()
+	prev[0]=4294967296
+	prev[1]=1
+	prev[2]=4294967297
+	if not ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice().take(0),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
+	if counts[0]!=3 or counts[1]!=0 or counts[2]!=0: return false
+	for mode in 0..<4:
+		for i in 0..<6:
+			var j=i/2
+			if mode==1: j=2-j
+			if mode==2: j=(j+1)%3
+			if mode==3: j=0
+			raw[i]=prev[j]
+		// The difference adds no keys. Only mixed order needs index work.
+		added[0]=42
+		if not ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
+		if counts[1]!=0 or order[0]!=prev[0]: return false
+		if (mode==2)!=(added[0]!=42): return false
+		if mode==3:
+			if counts[0]!=2 or counts[2]!=1 or left[0]!=1 or left[1]!=2: return false
+		else:
+			if counts[0]!=0 or counts[2]!=3 or order[1]!=prev[1] or order[2]!=prev[2]: return false
+	return true

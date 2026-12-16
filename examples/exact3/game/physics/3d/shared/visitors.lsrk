@@ -1,0 +1,61 @@
+// The mesh visitor delivers three placed points in winding order.
+// A non-mesh visit refers to the existing placed convex by slot.
+pub record P3PartVisit:
+	slot: u32
+	triangle: bool
+	ax: f64
+	ay: f64
+	az: f64
+	bx: f64
+	by: f64
+	bz: f64
+	cx: f64
+	cy: f64
+	cz: f64
+
+pub fn p3_visit_triangle(slot: u32, ax, ay, az, bx, by, bz, cx, cy, cz: f64) -> P3PartVisit:
+	requires slot<0xffffffff
+	return P3PartVisit(slot:, triangle: true, ax:, ay:, az:, bx:, by:, bz:, cx:, cy:, cz:)
+
+pub fn p3_visit_core(slot: u32) -> P3PartVisit:
+	requires slot<0xffffffff
+	return P3PartVisit(slot:, triangle: false, ax: 0.0, ay: 0.0, az: 0.0, bx: 0.0, by: 0.0, bz: 0.0, cx: 0.0, cy: 0.0, cz: 0.0)
+
+pub fn p3_visit_part(edit rows: Arena[P3PartVisit], part: P3PartVisit) -> bool:
+	requires part.slot<0xffffffff
+	return rows.push(part)
+
+// A triangle has one face [0,1,2] and edges [0,1],[1,2],[2,0].
+pub fn p3_visit_corner(edge: u32, end: bool) -> u32:
+	requires edge<3
+	if not end: return edge
+	if edge==2: return 0
+	return edge+1
+
+pub record P3ShadowAxis:
+	x: f32
+	y: f32
+	z: f32
+
+fn p3_axis_single(x, y, z: f32, edit dst: Slice[f32]) -> u32:
+	if dst.len<3: return 0
+	dst[0]=x
+	dst[1]=y
+	dst[2]=z
+	return 1
+
+fn p3_axis_both(x, y, z: f32, edit dst: Slice[f32]) -> u32:
+	if dst.len<6: return 0
+	dst[3]= -x
+	dst[4]= -y
+	dst[5]= -z
+	return 1+p3_axis_single(x:, y:, z:, edit dst:)
+
+fn p3_axis_apply(axis: P3ShadowAxis, edit dst: Slice[f32], visit: fn(x: f32, y: f32, z: f32, edit dst: Slice[f32]) -> u32) -> u32:
+	return visit(x: axis.x, y: axis.y, z: axis.z, edit dst:)
+
+// Triangle edges and projected segment differences are single.
+// A convex edge supplies its side and the negated side.
+pub fn p3_visit_axis(axis: P3ShadowAxis, convex_edge: bool, edit dst: Slice[f32]) -> u32:
+	if convex_edge: return p3_axis_apply(axis:, edit dst:, visit: p3_axis_both)
+	return p3_axis_apply(axis:, edit dst:, visit: p3_axis_single)

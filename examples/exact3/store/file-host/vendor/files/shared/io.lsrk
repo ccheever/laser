@@ -1,0 +1,104 @@
+const SFL_NOT_FOUND: u32=1
+const SFL_SHORT_READ: u32=2
+const SFL_NO_SPACE: u32=3
+const SFL_HOST: u32=4
+const SFL_ACCESS_DENIED: u32=5
+
+pub record SflRequest:
+	op: u32
+	file: u32
+	at: u64
+	bytes: u64
+
+pub record SflReply:
+	status: u32
+	length: u64
+	reason: u32
+
+// The provider owns the reason table. Only Host and AccessDenied carry
+// a reason code. The text adapter uses the byte length of its loan.
+pub record SflRefusal:
+	status: u32
+	reason: u32
+
+pub fn sfl_refusal(status, reason: u32) -> SflRefusal:
+	if status==0 or status>SFL_ACCESS_DENIED or (status<SFL_HOST and reason!=0):
+		return SflRefusal(status: 6, reason: 0)
+	return SflRefusal(status:, reason:)
+
+pub fn sfl_code_reply(status: u32, length: u64, reason: u32) -> SflReply:
+	if status==0 and reason==0: return SflReply(status: 0, length:, reason: 0)
+	let err=sfl_refusal(status:, reason:)
+	if err.status==6: return SflReply(status: 6, length: 0, reason: 0)
+	return SflReply(status: err.status, length:, reason: err.reason)
+
+pub fn sfl_len(file: u32) -> SflRequest:
+	return SflRequest(op: 1, file:, at: 0, bytes: 0)
+
+pub fn sfl_read(file: u32, at: u64, edit dst: Slice[u8]) -> SflRequest:
+	return SflRequest(op: 2, file:, at:, bytes: as_u64(dst.len))
+
+pub fn sfl_write(file: u32, at: u64, src: Slice[u8]) -> SflRequest:
+	return SflRequest(op: 3, file:, at:, bytes: as_u64(src.len))
+
+pub fn sfl_truncate(file: u32, len: u64) -> SflRequest:
+	return SflRequest(op: 4, file:, at: len, bytes: 0)
+
+pub fn sfl_flush(file: u32) -> SflRequest:
+	return SflRequest(op: 5, file:, at: 0, bytes: 0)
+
+// RunFiles extensions. The caller retains the destinations or extents
+// and supplies their first index and count when submitting the request.
+pub fn sfl_read_into(file: u32, at, bytes: u64) -> SflRequest:
+	return SflRequest(op: 6, file:, at:, bytes:)
+
+pub fn sfl_advise(file: u32, at, bytes: u64) -> SflRequest:
+	return SflRequest(op: 7, file:, at:, bytes:)
+
+// One outstanding request. Same field order and state transitions as
+// store/web's SwIo. Raw operation codes belong to the issuing module.
+pub record SflIo:
+	op: u32
+	file: u32
+	offset: u64
+	length: u64
+	answer: u64
+	tag: u32
+	count: u32
+	state: u32
+
+pub fn sfl_io_new() -> SflIo:
+	return SflIo(op: 0, file: 0, offset: 0, length: 0, answer: 0, tag: 0, count: 0, state: 0)
+
+pub fn sfl_io_ask(edit r: SflIo, op, file: u32, offset, length: u64, tag, count: u32) -> bool:
+	if op==0 or r.state==1: return false
+	r=SflIo(op:, file:, offset:, length:, answer: 0, tag:, count:, state: 1)
+	return true
+
+pub fn sfl_io_submit(edit r: SflIo, req: SflRequest, tag, count: u32) -> bool:
+	return sfl_io_ask(edit r:, op: req.op, file: req.file, offset: req.at, length: req.bytes, tag:, count:)
+
+pub fn sfl_io_holds(r: SflIo, op, tag: u32) -> bool:
+	return r.state!=0 and r.op==op and r.tag==tag
+
+pub fn sfl_io_answer(edit r: SflIo, state: u32, answer: u64) -> bool:
+	if r.state!=1 or state<2 or state>4: return false
+	r.answer=answer
+	r.state=state
+	return true
+
+// Keep the full reply alongside the row. A refused web request carries
+// only the status in answer, so the host can still identify Host by 4.
+pub fn sfl_io_complete(edit r: SflIo, reply: SflReply) -> bool:
+	let checked=sfl_code_reply(status: reply.status, length: reply.length, reason: reply.reason)
+	if checked.status==6: return false
+	if checked.status==0: return sfl_io_answer(edit r:, state: 2, answer: checked.length)
+	var state: u32=4
+	if checked.status==SFL_SHORT_READ: state=3
+	return sfl_io_answer(edit r:, state:, answer: as_u64(checked.status))
+
+pub fn sfl_io_take(edit r: SflIo) -> u32:
+	let state=r.state
+	if state<2: return 0
+	r.state=0
+	return state

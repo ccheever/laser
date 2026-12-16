@@ -189,6 +189,22 @@ r = "a\"'\"\"\"""#,
         "[patch.crates-io]\nx=[{path='a'},{path='b',t={u=1}}]\n[patch.crates-io.y]\n[patch.crates-io.z.q]\n[patch.crates-io.w]\nv=1\n[patch.crates-io.w.e]",
         "[[patch.crates-io.x]]\n[[patch.crates-io.x]]\na.b.c=1\n[[patch.crates-io.x.n]]\nm=[{k=1}]\n[patch.crates-io.x.n.o]\np=2",
         "patch.crates-io.x = { path = 'a', 'q r' = { \"s\\t\" = [1] } }\npatch.crates-io.'雪'.path = '/z'",
+        // A lone U+001F beside a double quote: toml_writer needs a basic string.
+        "[patch.crates-io]\ns = \"\\\"\\u001F\"\nt = \"\\u001F\"",
+        // Refusals: toml's Display, with line, column, excerpt and caret.
+        "[patch.crates-io]\nx = \"unterminated",
+        "[patch.crates-io]\nx = 1\nx = 2",
+        "[patch.crates-io]\n雪雪 = { path = 'p' } junk",
+        "[patch.crates-io]\nx = \"\\q\"",
+        "[patch.crates-io]\nx = 1.5\nx.y = 2",
+        "[patch.crates-io]\r\nx = [1,\r\n2,,]",
+        "a = 1\n[a]\n",
+        "[patch.crates-io]\nx = 1979-02-29",
+        "[patch.crates-io]\nx = 99999999999999999999",
+        "[[patch]]\n[patch.crates-io]",
+        "[patch.crates-io]\nx = { a = 1, }",
+        "",
+        "\n\n\n\n\n\n\n\n\n[patch.crates-io\n",
     ]
     .iter()
     .enumerate()
@@ -197,7 +213,9 @@ r = "a\"'\"\"\"""#,
             Ok(text) => (text, "0"),
             Err(e) if e == "Cargo patch paths must be strings" => (String::new(), "STYLE_BAD-1"),
             Err(e) if e == "Cargo requires a table for crates.io patches" => (String::new(), "STYLE_BAD-2"),
-            Err(_) => (String::new(), "STYLE_BAD"),
+            // Any other refusal carries Rust's text, which K must write.
+            Err(e) if e.ends_with(": path contains invalid UTF-8 characters") => (e, "STYLE_BAD-7"),
+            Err(e) => (e, "STYLE_BAD"),
         };
         println!("pub fn test_ec_patch_text_{i}() -> bool:\n\treturn ec_cargo_test(s: {}, mode: 2, expected: {}, error: {error})",lit(manifest.as_bytes()),lit(text.as_bytes()));
     }
@@ -220,9 +238,21 @@ r = "a\"'\"\"\"""#,
         let (text, error) = match exact_engine_carrier::patches(manifest, tree) {
             Ok(text) => (text, "0"),
             Err(e) if e == "Cargo patch paths must be strings" => (String::new(), "STYLE_BAD-1"),
-            Err(_) => (String::new(), "STYLE_BAD"),
+            Err(e) if e.ends_with(": path contains invalid UTF-8 characters") => (e, "STYLE_BAD-7"),
+            Err(e) => (e, "STYLE_BAD"),
         };
         println!("pub fn test_ec_patch_root_{i}() -> bool:\n\treturn ec_cargo_root_test(s: {}, root: {}, expected: {}, error: {error})",lit(manifest.as_bytes()),lit(root),lit(text.as_bytes()));
+    }
+    // Path::display shows bytes that are not UTF-8 as from_utf8_lossy does.
+    for (i, bytes) in [
+        &b"a\xf0\x9f"[..], b"\xf0\x9f\x98", b"\xed\xa0\x80", b"\xc0\xaf", b"\xe0\x80x",
+        b"\xf4\x90\x80\x80", b"\xe9\x9b\xaa\xff", b"", b"ok", b"\x80\x80\x80", b"\xf0\x9f\x98\x80\xf0",
+        b"\xe1\x80", b"\xf5x", b"\xef\xbf\xbd",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        println!("pub fn test_ec_lossy_{i}() -> bool:\n\treturn ec_lossy_test(s: {}, expected: {})", lit(bytes), lit(String::from_utf8_lossy(bytes).as_bytes()));
     }
     for (i, (name, result)) in [
         ("echo", 1),

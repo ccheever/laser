@@ -1,0 +1,95 @@
+// First take a snapshot of the names to refresh. A refused child
+// still contributes its previous root. The first error is returned
+// only after every other family has been visited.
+record P3ExpansionEdge:
+	id: u32
+	previous: u32
+	current: u32
+	failed: u32
+
+record P3Expansion:
+	roots: u32
+	cursor: u32
+	count: u32
+	depth: u32
+	refused: u32
+	valid: u32
+
+@export_abi
+fn p3_expand_owner(collider, rigid: bool) -> bool:
+	return collider and not rigid
+
+@export_abi
+fn p3_expand_begin(rows: Slice[P3ExpansionEdge], length: u32, edit ids: Slice[u32]) -> P3Expansion:
+	facets fuel
+	var r=P3Expansion(roots: 0, cursor: 0, count: 0, depth: 0, refused: 0xffffffff, valid: 0)
+	if length>rows.len: return r
+	var need=as_u64(length)
+	for i in 0..<length:
+		let row=rows[i]
+		if row.previous!=0xffffffff and row.previous!=row.id: need=need+1
+		if row.failed!=0:
+			if r.refused==0xffffffff: r.refused=i
+		else if row.current!=0xffffffff: need=need+1
+	if need>as_u64(ids.len): return r
+	var n: u32=0
+	for i in 0..<length:
+		let row=rows[i]
+		ids[n]=row.id
+		n=n+1
+		if row.previous!=0xffffffff and row.previous!=row.id:
+			ids[n]=row.previous
+			n=n+1
+		if row.failed==0 and row.current!=0xffffffff:
+			ids[n]=row.current
+			n=n+1
+	r.roots=p3_tree_unique(edit s: ids, n:)
+	r.count=r.roots
+	r.valid=1
+	return r
+
+// A depth of zero selects a saved root. The pending stack holds
+// live descendants in World order and is consumed from the back.
+// A rigid descendant starts a different family and prunes its branch.
+@export_abi
+fn p3_expand_select(r: P3Expansion, ids, walk: Slice[u32]) -> u32:
+	if r.depth>0: return walk[r.depth-1]
+	return ids[r.cursor]
+
+@export_abi
+fn p3_expand_descend(depth: u32, rigid: bool) -> bool:
+	if depth==0: return rigid
+	return not rigid
+
+@export_abi
+fn p3_expand_step(state: P3Expansion, rigid: bool, saved, live: Slice[u32], edit ids: Slice[u32], edit walk: Slice[u32]) -> P3Expansion:
+	facets fuel
+	var r=state
+	r.valid=0
+	if state.valid!=1 or r.count>ids.len or r.depth>walk.len: return r
+	let descend=p3_expand_descend(depth: r.depth, rigid:)
+	if r.depth==0:
+		if r.cursor>=r.roots or saved.len>ids.len-r.count: return r
+		if descend and live.len>walk.len: return r
+		r.cursor=r.cursor+1
+		for i in 0..<saved.len:
+			ids[r.count]=saved[i]
+			r.count=r.count+1
+	else:
+		if descend and (r.count==ids.len or live.len>walk.len-(r.depth-1)): return r
+		r.depth=r.depth-1
+		if descend:
+			ids[r.count]=walk[r.depth]
+			r.count=r.count+1
+	if descend:
+		for j in 0..<live.len:
+			walk[r.depth]=live[j]
+			r.depth=r.depth+1
+	r.valid=1
+	return r
+
+@export_abi
+fn p3_expand_finish(r: P3Expansion, edit ids: Slice[u32]) -> u32:
+	facets fuel
+	if r.valid!=1 or r.cursor!=r.roots or r.depth!=0 or r.count>ids.len: return 0xffffffff
+	return p3_tree_unique(edit s: ids, n: r.count)

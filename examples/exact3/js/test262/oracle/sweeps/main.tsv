@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+main.lsrk	9	2	+	-	refused	13	return 256+t262_command(first:,second:,present:)
+main.lsrk	15	1	command==0	true	refused	14	if command==0:
+main.lsrk	15	1	command==0	false	refused	14	if command==0:
+main.lsrk	15	1	==	!=	refused	12	if command==0:
+main.lsrk	20	2	|	&	refused	10	return (as_u64(1)<<32)|as_u64(n)

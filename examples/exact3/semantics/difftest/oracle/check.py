@@ -1,5 +1,6 @@
 """Rebuild from K and compare the committed streams with a fresh Rust harvest."""
 from test_report import checked
+from sweeps import sweep
 import verify
 import proof
 import overlay
@@ -26,7 +27,7 @@ evidence = dict(exact3=env['EXACT3_PIN'], compiler=env['K_PIN'],
                 rustc=sp.check_output(['rustc','--version'],text=True).strip(),
                 host=platform.platform(), commands=[], modules={})
 
-def run(*cmd, reject=False, suite=False, cwd=root):
+def run(*cmd, suite=False, cwd=root):
     text = ' '.join(map(str,cmd))
     for name,val in [('LASER',laser),('BUILD',build),('RUST_TREE',tree),('ROOT',root),
                      ('CARGO_TARGET_DIR',env['CARGO_TARGET_DIR'])]:
@@ -35,11 +36,7 @@ def run(*cmd, reject=False, suite=False, cwd=root):
     result = sp.run(cmd, stdout=sp.PIPE, stderr=sp.PIPE, cwd=cwd)
     if suite:
         return result
-    if reject:
-        if result.returncode==1 and result.stdout:
-            checked(json.loads(result.stdout),cmd[2],fault=True)
-            return
-    elif result.returncode == 0:
+    if result.returncode == 0:
         return result.stdout
     print(result.stdout[-8000:].decode(errors='replace'), result.stderr[-4500:].decode(errors='replace'))
     raise RuntimeError(text)
@@ -127,13 +124,7 @@ def check_unit(name):
     run(laser,'build',replay,'--target=wasm32','--release','--lean','-o',wasm,'--json')
     stats['wasm_tests'] = int(run('node','oracle/wasm.js',wasm))
     assert stats['wasm_tests'] == stats['tests']
-    stats['refused'] = []
-    for old,new in faults[name]:
-        assert program.count(old)==1,old
-        mutant = build/'mutant.lsrk'
-        mutant.write_text(program.replace(old,new))
-        run(laser,'test',mutant,'--json',reject=True)
-        stats['refused'].append([old,new])
+    stats['refused'] = sweep('lead', name, replay, faults[name])
     print(name,stats,flush=True)
 
 def bench():

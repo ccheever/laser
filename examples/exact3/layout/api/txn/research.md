@@ -818,3 +818,138 @@ The percentage check compared 1,000,144 inputs and separately rejected
 128 invalid byte strings in K. The calculation replay matched 1,048,576
 insertions. The field and removal operations introduce no parser.
 The exact limits of the single-slice representation remain in NOTES.md.
+
+## Fourth audit at integration 03cc742837
+
+[observed] The jobs export failure reproduced in a clean archive of
+the audited integration. It listed twelve la_live names plus
+la_nested_invoke and la_text_invoke. The group already consumed
+jobs/CONSUMERS at d265b5a443. A separate copy of just the API with
+no Rust environment or base tree built both targets. All nine base
+inputs matched snapshot 007. Shared and peer checks passed with the
+new u64 cursor and explicit changed-range mode.
+
+[observed] With Rust any and position substituted after checking the
+K answer, the old gate still reported 134 successful-result witnesses.
+I collected the real failure sites for the 108 nonzero exits and
+checked the operations against the generated overlay. A caught range
+overflow sometimes precedes the failure. A first-panic rule would
+mistake that expected panic for a fault. The new probe subtracts
+intact panics and checks the consumer expression at the reported
+location. It separately requires normal completion for the two root
+call sites. The seeded fallback at both callers now fails for all
+three root probes after 115 layout and 65 grid tests passed.
+
+[observed] The first alternate-index trial reached an unlinked Flex
+solver. Registering both factories made the outcome observable as a
+normal answer with a different solver. The initial isolated publication
+replacement also sent a non-root opcode to a root. The final in-domain
+fault suppresses the root receipt and changes the isolated patch.
+The probe compares invocation arguments across trace directories,
+since each binding has a separate copy of the same private invocation.
+
+[observed] With debug assertions on and overflow checks off, the old
+bridge reported an addition overflow and kept (MAX, 0) and zero undo
+entries. The original Rust job raised its child-index assertion and
+kept (0, 0) and one undo entry. After the fix these results match Rust
+in both crossed configurations. The MAX-1 control leaves (0, MAX)
+and one undo entry in both. All cases retained the parent and turn.
+
+[observed] The initial six control mutations exposed a legacy capture
+guard. Expanding to forty also exposed an attachment condition. The
+new negative cases refused both. Only the equal-index swap survived.
+All forty publication changes failed. In six further focused replays,
+forcing the overflow branch on or off, changing the wrapped end and
+truncating each of the three poll counts to 32 bits all failed. The
+same replay entered 175 of 175 functions in 294 cases. Matching direct
+entries is weaker than a typed end-to-end replacement. In particular
+the heap, holds and solver continuations still need shared storage.
+
+## Published journal and calculations
+
+The first styled overlay passed 115 layout and 65 grid cases. Adding
+a stock mixed comparison and 65 linear appends exposed a gap in the
+previous reach test. The reference removes 32, 32 and 6 rows on three
+one-unit polls and keeps the comparison evaluator installed. The final
+gate compares the styled overlay with this stock reference.
+The first integrated probe rejected 91 skips and 140 substitutions
+with 93 bypass pairs. The old lengths witness had pointed at the
+removed Rust installer. It now checks the consumer of K's evaluator
+schedule. The limited bookmark arena and malformed provider and block
+loans kill the initially surviving reserve and guard mutations.
+
+## Rollback cursor
+
+The shared ancestor cursor passed all six selected mutations. The
+stock 130-parent case suspends twice before the root loses its
+percentage dependency. Giving the caller a new box in place of its
+suspended cursor now fails the final root proof comparison. The
+styled overlay passed 115 and 65 cases plus 100 mixed rounds, 92 skip
+faults, 141 substitutions and 94 pairs of controls.
+
+## Revalidation and integration at aa4e82d684
+
+The shared validation close consumes the two actual Patricia headers.
+The backed buffers persist through the checkpoint and K determines the
+retirement count. The continuation still belongs to the Rust future.
+The normal and exhaustive windows spend the original Budget. The
+extra cancellation input starts with 65 roots and 17 units. Dropping
+the suspended task after one, two and three polls leaves 16, 15 and
+14 units. The remaining dirty counts in stock Rust are 32, 0 and 0.
+The answered box and space IDs now live in LaHeldAnswer between calls.
+Intrinsic views supply sizes and the solver discriminant. The resumed
+planes select graph releases or published answers. The lead's separate
+shared test program passed 123 tests on three arms, 822 stock page
+operations, 39 calculation cases, 532 entry cases, nine CLI frames,
+23 tree cases and 39 rejected substitutions.
+
+The unmodified parent joined command could not find la_tree_bind_removed
+and la_tree_take_removed. Adding the missing journal in a scratch loader
+also exposed the fields.lsrk name reservation and unused ordered-view
+imports. See NOTES.md for the four join changes that passed laser check.
+No parent replay result is claimed. The transaction entry stages all
+required code locally. Its direct combined replay passed 186 cases,
+two isolated frame cases and 130 style cases on all three native test
+arms. Wasm passed the same 318 cases. The separate C instrumentation
+entered all 188 transaction functions. Qualifying the two old tree
+walker names in both the reach map and mutation selection preserves
+exact matching with the generated entry.
+
+At pin 3214567e both production targets approved 8,424 of 14,838
+sites, up from 8,028 of 14,232. The transaction gate tested six
+explicit replacements and observed 21, 1, 1, 1, 1 and 26 failing
+cases. Of 54 newly drawn faults, 51 failed. The three surviving
+faults have explicit justifications in mutation-survivors.tsv.
+The full sample across 26 files has 346 refusals and 14 equivalent
+changes. Thirteen unchanged flat files retain their earlier 91ed8193
+measurement. The other four retained files and nine fresh samples use
+3214567e. After recording the fresh samples a second audit reproduced
+the same 360 cases without drawing again.
+
+### Release benchmark
+
+oracle/journal-shared.csv contains nine alternating pairs on this
+shared Mac. The uninstrumented styled overlay and the stock crate both
+ran oracle/journal_bench.rs with cargo build --offline --locked --release.
+Each measured 32 turns of 2,048 field saves, removal and slot reuse,
+with 3,104 polls and 4,160 units each. Median stock time was 17.82 ms
+and median adapted time 143.30 ms. Median process peak RSS rose from
+5,177,344 to 13,369,344 bytes. This measures the whole overlay.
+The bridge rebuilds a bounded block on every transfer. Keeping the
+block arena in the same K session across calls would avoid that work.
+
+## Final shared-service gate
+
+The clean transaction check at aa4e82d684 finished in 486.17 seconds
+with peak RSS of 794,296,320 bytes. Both plain and styled builds passed
+the original 115 layout and 65 grid tests each with zero ignored, plus
+five paired example outputs each. The styled comparison matched all
+63 private observations and 219 polls across 100 seeded mixed rounds.
+The gate rejected all 97 skips and 147 answer substitutions and checked
+99 bypass pairs. The snapshot matched the recorded production inputs.
+
+The live calls satisfy the recorded R9 probes. They do not establish
+full ownership or growth parity. Incremental writes and rollback remain
+partial at rung 3. Revalidation remains partial at rung 2 because the
+live future still runs the outer poll and release work in Rust.
+NOTES.md lists the missing producer interfaces and parent join changes.

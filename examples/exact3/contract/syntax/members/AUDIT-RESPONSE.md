@@ -1,119 +1,125 @@
-# Second independent audit of members
+# Third independent audit of members
 
-The reviewer refuted the rung 3 evidence at 549c1a092f. The K answers
-matched Rust. I put all nine files back at partial rung 2 while fixing
-the test. The [first response](AUDIT-RESPONSE-1.md) records the previous
-run. Its dispatch test established only that the calls occurred.
+The reviewer confirmed the nine complete rung 3 rows at 03cc742837
+on Linux x86-64. The review found no differing Rust answers. Its 1,215
+edge results and 1,200,017 generated cases belong to the reviewer's run.
+[Earlier](AUDIT-RESPONSE-1.md) [responses](AUDIT-RESPONSE-2.md) describe
+the two previous rounds. This round adds the following checks.
 
-## F1 · Does the adapter use the result?
+## F1 · What the mutation sweep ran
 
-The normal run still compares output bytes and layout counts against
-the unmodified release Rust crate. It records successful K calls in a
-test copy of the bindings. The Rust control records none. This includes
-all 22 runtime entries, with distinct keys for the two failure families,
-47 step tags and 91 row layouts. Constants come directly from K data.
+The earlier cache omitted the compiler and the rest of the joined K.
+It could also report old refusals as fresh observations. The new
+[record](oracle/record.py) covers the compiler pin, full joined K,
+shared and lex input, each implementation file, every vendored file,
+tests, compressed vectors, generated replay, replay helpers and the
+sweep scripts. Its second digest covers the actual mutation rows.
+Any mismatch invalidates the corresponding record. The old format
+cannot satisfy the new check.
 
-The [driver](oracle/vectors.rs) repeats a public call with the same
-inputs. [Instrumentation](oracle/routes.py) changes a result only after
-the named native call succeeds. The [probe](oracle/challenge.rs) requires
-exactly one such call during that repetition. An unchanged public answer
-fails the test. Probe calls cannot contribute to the normal trace.
-The final comparison requires a positive probe count for each route.
+Every module has new focused tests in this revision. The check runs
+kmutate with seed 41 and checks its summary against the written rows.
+[Evidence](evidence.json) separates newly observed refusals from
+retained ones. A fully retained run reports no observed survivor count.
+Run `./check.sh sweep` to bypass all records explicitly. Normal runs
+verify the inputs and results before reusing a record. The manifest
+and evidence are written under the fresh target, outside the checkout.
 
-* Strings receive alternate bytes. Static words receive another member
-  of their vocabulary. Booleans flip. Lookups switch between an existing
-  index and absence. Empty tables have only one legal answer and remain
-  ordinary parity cases. Populated tables exercise both hits and misses.
-* The [editor cases](oracle/edits.rs) observe the returned marks and
-  the retained attribute count separately. They also observe a changed
-  callable bit, a cut and a swap within one state list. Each run starts
-  with an independent copy for destructive edits.
-* A scalar cell changes the reconstructed Rust payload. Where every
-  field is a borrowed handle, substitution must trip the matching handle
-  assertion. A unit variant has no cells, so its row tag is corrupted
-  and the row check must fail. The driver checks the panic reason.
-  These last two cases test validation, the only operation on those
-  identities. Rust retains the source objects.
-* The parameter string buffer now has room for one byte even for empty
-  input, so the check can substitute a nonempty result. The ordinary
-  return length still comes from K.
+## F2 · Four thin boundaries
 
-I seeded the reviewer's three faults individually in a disposable
-adapter. Each called K, saved its result and returned the original Rust
-body. I used wrapping_add for the release behavior of argument in the
-debug test build. With probes off, all three answer files matched the
-release reference byte for byte. With probes on, the driver failed
-each time and identified the ignored result.
+I applied the four exact edits independently to the joined K. With the
+four additional cases, each mutant passed 589 of 591 cases and failed
+the following two. The final suite adds more boundaries. The four
+mutations are also in [the negative suite](oracle/negative.py).
 
-~~~text
-adapter ignored K result: cs_argument
-adapter ignored K result: cs_param_attr
-adapter ignored K result: cs_param_text
-~~~
+| Edit | Earlier failing case | Independent case |
+|---|---|---|
+| A3 changes the folded zero bit pattern by one | number_131 | number_negative_zero_neighbour checks −0 and the smallest negative subnormal, including all 327 bytes |
+| A4 treats tag 2 as Use | view_0 | marks_slot_then_sibling checks a child of Use and the next root, in traversal order |
+| A6 drops the fetch-kind guard | step_preflight | step_fetch_last_kind checks kind 3 and verifies kind 4 leaves the destination untouched |
+| A9 allows call kind 3 | step_preflight | step_call_last_kind checks kind 2 and verifies kinds 3 and 4 leave the destination untouched |
 
-I then repeated the fault for [all 23 public bodies](oracle/round2-fallbacks.tsv)
-one by one, including both failure families. For destructive edits I
-gave K a copy and applied the Rust implementation to the original.
-I collected both declaration iterators into vectors. Every fault
-matched the ordinary answers and failed its result probe.
+## G1 · Large fields and document limits
 
-As a separate control I kept the successful call count but suppressed
-the result change for one key at a time in the scratch binding.
-All 160 runs exited unsuccessfully and named the selected key.
-The tests cover the exercised inputs and outputs. They do not prove
-the behavior of every possible conditional fallback.
+The shared document still uses u32 IDs and u32 slice lengths.
+CS_NONE reserves the last text result length. A single document cannot
+hold 2^32 entries. Oversized structural projections can fail at the
+adapter boundary. There is no claim that a larger document fits or
+that every architecture can materialize a multi-gigabyte String.
 
-## F2 · Reproducing the build
+For text crossing the adapter, [K](payload.lsrk) computes the next
+window from u64 totals and offsets and the maximum output per input.
+[The adapter](oracle/adapter/loans.rs) lends at most 64 KiB of input at a
+time and ends loans at UTF-8 boundaries. K decides the diagnostic and
+emits its framing. For large fields, the adapter resolves placeholders
+in that framing to the original strings. Substituted bytes are never
+searched for further placeholders. K copies or escapes every page.
+Lookup compares aligned chunks in K and preserves the first matching
+entry. A fixed vocabulary only needs a prefix longer than every word.
 
-The old label assertion failed locally. The lead's SNAPSHOT file said
-006 while fields, number, radix and text already matched 007 byte for
-byte. [The base check](oracle/base.py) reports the label difference and
-checks each file against the newest published snapshot. Substitution of
-text.lsrk from 003 in scratch failed with
-`text.lsrk differs from base snapshot 007`. No lead-owned file changed.
+* [The streamed comparison](oracle/stream.rs) passes 4,294,967,333
+  bytes through 65,537 loans, comparing each page with the original
+  release ParamValue::text. Both sides reuse bounded storage. This
+  exercises a logical field, without allocating a contiguous 4 GiB AST.
+* [Wide public calls](oracle/wide.rs) compare 68 answers byte for byte
+  around 64 KiB and at 1 MiB. They include a split inside a four-byte
+  scalar, literal placeholder characters, duplicate names, mismatched
+  tails, controls, multibyte prefixes and expansion into a 6 MiB line.
+* [The limit driver](oracle/limits.rs) exercises 42 logical loan sizes
+  per configuration. The K tests also check bad offsets and strides,
+  the highest u64 offset and a short escape destination.
 
-## G1 · Limits
+## Other checks from the 31 reviews
 
-The coverage notes now give the shared u32 loan and index domain.
-A text result has at most 2^32−2 bytes because CS_NONE occupies the
-last value. The checked adapter can panic on an oversized actual loan
-or projection. No 4 GiB fixture was allocated. A diagnostic ordinal
-is a u64, independent of these limits. The release Rust comparison
-includes the wrap to zero for a free function at u64::MAX.
+[The controls](oracle/adapter/controls.py) take their entry list from
+the adapter installer. One disposable build contains independently
+selectable faults. Each process activates exactly one. The fault calls
+K and then returns the original Rust body. Ordinary bytes must still
+equal stock Rust. Enabling the result probes must then reject it and
+identify a distinct binding. This build runs after the clean integrated
+tests and answer comparisons. The installer restores the scratch source
+on exit. The control code is absent from the clean adapter.
 
-## G2 · A second test per thin boundary
+The checked and wrapping comparisons compile the pinned Rust functions
+and the installed bridge with opposite overflow-check and debug-assertion
+settings. K selects overflow only for a free function at the largest
+index with checks on. The splice comparison catches panics at each of
+eight cuts and compares the full state. The bridge applies each K list
+whose end was published before a later cut failed. Ordinary K callers
+can still discard staged outputs on failure.
 
-The [new cases](tests.lsrk) exercise a different free function at
-u64::MAX with exactly 19 output bytes and a component with one inject
-and no other declarations. The 32 standalone tests passed. In scratch,
-changing +%1 to checked addition failed test_cs_mem_idiom_wrap with an
-overflow. Changing group<2 to group<1 failed test_cs_mem_names_inject.
-Each mutant passed the remaining 31 standalone tests.
+The four vendor files and the lead's label match snapshot 007. The
+byte check runs before compilation. This group has no floating min/max
+tie, platform math, serde decoder or failing stock test to normalize.
 
-The compiler upgrade leaves the K implementation and archived vectors
-unchanged. The focused cases changed for idioms and members. For the
-other five files, [the sweep record](oracle/sweep.json) preserves
-the original compiler pin, an SHA-256 of the module and its transitive
-focused cases, and a digest of the sampled results. A mismatch triggers
-a fresh sweep. The standard seed is 41 with at most 12 edits per file.
-See [evidence](evidence.json) for the pins and counts.
+## A nonterminating mutant
 
-## Rerun
+During the first sweep of this revision, removing the failure decoder's
+zero-width guard left the mutated loop on the same invalid input byte.
+I stopped that sweep and discarded its counts. The decoder now bounds
+the number of attempts by the number of input bytes. The unmodified
+standalone suite passed 41 of 41 cases. Removing the same guard failed
+step_capacity and step_fragment by result, with 39 of 41 passing.
+This exact change is also one of the 51 targeted faults.
 
-The clean archive of f26ca21f6c retained all 789 file hashes. The
-release and adapted drivers agreed on 1,941 answer rows. The adapted
-driver passed 1,023 result probes covering all 160 routes, the 167
-syntax tests and one contract-validate test. Both bad-cut checks
-observed their expected panics. All 587 replay cases passed on native,
-ASan/UBSan, Pilot and Wasm. All 74 negative cases passed. The direct
-comparison matched a million inputs per text operation, with 128
-additional invalid bytes rejected. Both refreshed sweeps rejected
-12 of 12 mutations each. The other five retain 60 prior refusals.
-The nine files are back at rung 3 for the shared document domain.
-Independent confirmation remains with the coordinator.
+The joined verification at 702d3e607a keeps one more runtime check
+than the earlier while loop at 2052e0c1ce. At test_steps.lsrk line 74
+Lean retains the slice tail check for the byte offset advanced by the
+decoded scalar width. The compiler notes identify the site.
 
-## Host
+## Final verification
 
-The reviewer needed a clang workaround on a different SDK. This run
-used the toolchain in the lane environment on macOS arm64. The scripts
-make no linker substitution. Linux x86-64 remains unverified.
+The clean archive of 702d3e607a completed in 377 seconds under compiler
+3214567e on macOS arm64. All 913 archived file hashes stayed unchanged.
+The [run evidence](evidence.json) records 84 freshly refused edits,
+zero timeouts and zero survivors. A second scratch verification of the
+record identified all 84 as retained, with no fresh refusals claimed.
+Seventeen independent changes to the pin, join, shared input, tests,
+vectors, sweep code, vendored files and result rows each blocked reuse.
+
+Both drivers agreed on 1,941 answers and all 91 layout checks passed.
+All 596 replay tests passed on four engines. All 92 negative tests
+passed. The integrated suites passed 167 syntax tests and one dependent
+test. The check rejected all 23 generated fallback controls and ran
+1,026 probes across 163 routes including three new supporting exports.
+The Rust-free group build reproduced the joined source and Wasm bytes.

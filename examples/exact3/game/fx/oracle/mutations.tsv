@@ -127,3 +127,10 @@ fx_sort::count<=32	count<=31	test_fx_sort_edges
 fx_sort::limit+=2	limit+=1	test_fx_sort_edges
 fx_sort::let equal=ancestor and not fx_before(rows:, keys:, x: order[lo-1], y: order[pick])	let equal=false	test_fx_sort_edges
 fx_motion::return origin+velocity*fx_a(drag: drag, age: age)+gravity*fx_b(drag: drag, age: age)	return f64_to_f32(0.0)	test_fx_motion_switches
+fx_seed::g[0]^g[2]	g[0]|g[2]	test_fx_seed
+fx_seed::g[0]^g[2]	g[0]^g[3]	test_fx_seed
+fx_seed::fx_mix(initial^a)^fx_mix(b)	fx_mix(initial^b)^fx_mix(a)	test_fx_seed
+fx_seed::g[18]!=0	g[18]==0	test_fx_seed
+fx_wrapped_tick::h[14]==0	true	test_fx_wide_trails
+fx_keep::h[47]!=0 and fx_u64(h:, p: 32)>=a.tick	false	test_fx_markers
+fx_sample::before.tick!=tick or (before.flags&2)==0	before.tick!=tick and (before.flags&2)==0	test_fx_markers

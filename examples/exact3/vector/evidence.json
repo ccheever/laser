@@ -1,7 +1,7 @@
 {
   "crate": "vector",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "command": "bash check.sh",
@@ -13,12 +13,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 5107,
-          "residual": 1014
+          "approved": 5115,
+          "residual": 1012
         },
         "wasm32": {
-          "approved": 5107,
-          "residual": 1014
+          "approved": 5115,
+          "residual": 1012
         }
       }
     },
@@ -38,7 +38,7 @@
       "vectors": {
         "swift": 84,
         "seed": 162,
-        "wire": 88,
+        "wire": 94,
         "snapshot": 4,
         "witness": 128,
         "folded": 23,
@@ -64,9 +64,9 @@
         "retirement": 7,
         "forbidden": 3
       },
-      "vectors_sha256": "65a7f995d362d89c0d133324a0cdd914b37de867b18d9fb1586ce681dc880af6",
-      "three_arm_tests": 288,
-      "wasm_tests": 288,
+      "vectors_sha256": "37be55979499f8424b10e188b28cee86044b72abcd51f2b0e1090d7e0a5629a0",
+      "three_arm_tests": 289,
+      "wasm_tests": 289,
       "native_differential": [
         "1000000 geometry numbers and binding rows, 31250 table indexes",
         "7168 dash checks",
@@ -134,7 +134,9 @@
         "limit-tag",
         "fold-radius",
         "fold-floor",
-        "publication-site"
+        "publication-site",
+        "n_depth",
+        "n_wire_max"
       ]
     },
     "3": {
@@ -144,7 +146,7 @@
         "python3 oracle/trace.py verify vector (one seeded early return per site)"
       ],
       "passed": {
-        "exact-vector": 35,
+        "exact-vector": 38,
         "exact-sdui-host": 17
       },
       "ignored": {
@@ -182,8 +184,8 @@
           "exit_code": 101
         },
         "vector_decode_runtime@record.rs-412": {
-          "test": "lower::port_probe::compare_original",
-          "source": "supplemental",
+          "test": "lower::port_contract::template_roundtrip",
+          "source": "contract",
           "exit_code": 101
         },
         "vector_dynamic_row@lower.rs-614": {
@@ -212,8 +214,8 @@
           "exit_code": 101
         },
         "vector_geometry_text@lower.rs-212": {
-          "test": "lower::port_probe::compare_line_coordinates",
-          "source": "supplemental",
+          "test": "lower::port_contract::line_and_public_numbers",
+          "source": "contract",
           "exit_code": 101
         },
         "vector_length@lower.rs-858": {
@@ -222,8 +224,8 @@
           "exit_code": 101
         },
         "vector_length@lower.rs-966": {
-          "test": "lower::port_probe::compare_line_coordinates",
-          "source": "supplemental",
+          "test": "lower::port_contract::line_and_public_numbers",
+          "source": "contract",
           "exit_code": 101
         },
         "vector_lengths@lower.rs-832": {
@@ -282,13 +284,13 @@
           "exit_code": 101
         },
         "vector_template@lower.rs-880": {
-          "test": "lower::port_probe::compare_original",
-          "source": "supplemental",
+          "test": "lower::port_contract::template_roundtrip",
+          "source": "contract",
           "exit_code": 101
         },
         "vector_template_error@lower.rs-894": {
-          "test": "lower::port_probe::compare_original",
-          "source": "supplemental",
+          "test": "lower::port_contract::template_roundtrip",
+          "source": "contract",
           "exit_code": 101
         },
         "vector_transform@lower.rs-929": {
@@ -302,17 +304,16 @@
           "exit_code": 101
         }
       },
+      "contract_in_passed": [
+        "lower::port_contract::four_gib",
+        "lower::port_contract::template_roundtrip",
+        "lower::port_contract::line_and_public_numbers"
+      ],
       "original_passed": {
         "exact-vector": 33,
         "exact-sdui-host": 17
       },
-      "supplemental_only_sites": [
-        "vector_decode_runtime@record.rs-412",
-        "vector_geometry_text@lower.rs-212",
-        "vector_length@lower.rs-966",
-        "vector_template@lower.rs-880",
-        "vector_template_error@lower.rs-894"
-      ]
+      "supplemental_only_sites": []
     }
   },
   "platform_comparison": {
@@ -320,7 +321,7 @@
     "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
     "operations": {
       "hypotf": {
-        "inputs": 1174061,
+        "inputs": 1174071,
         "differing": 4403,
         "max_ulp": 1,
         "class_mismatch": 0

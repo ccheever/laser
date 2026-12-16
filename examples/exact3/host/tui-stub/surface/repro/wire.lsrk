@@ -1,0 +1,1 @@
+extern fn vm_push_root(value: u64) -> u64

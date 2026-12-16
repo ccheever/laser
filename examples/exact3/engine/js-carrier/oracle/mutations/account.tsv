@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+account.lsrk	6	1	!=	==	refused	9	if dst.len!=4: return false
+account.lsrk	15	1	a.len!=4 or b.len!=4	true	refused	5	if a.len!=4 or b.len!=4: return false
+account.lsrk	15	1	!=	==	refused	10	if a.len!=4 or b.len!=4: return false
+account.lsrk	16	1	<	<=	refused	3	for i in 0..<4:
+account.lsrk	29	1	state[2]==0	true	refused	6	if state[2]==0: return 1
+account.lsrk	31	1	==	!=	refused	12	if event==2:
+account.lsrk	32	1	state[0]==0 or jc_same(a: state.tail(3), b: scope)	false	refused	10	if state[0]==0 or jc_same(a: state.tail(3), b: scope): return 0
+account.lsrk	34	1	event==3	false	refused	10	if event==3:
+account.lsrk	34	1	==	!=	refused	11	if event==3:
+account.lsrk	36	1	==	!=	refused	5	if state[0]==0: return 1
+account.lsrk	37	1	not jc_same(a: state.tail(3), b: scope)	true	refused	8	if not jc_same(a: state.tail(3), b: scope): return 0
+account.lsrk	39	1	event==4	true	refused	13	if event==4:
+account.lsrk	39	1	==	!=	refused	19	if event==4:
+account.lsrk	40	1	or	and	refused	9	if state[0]!=0 or scope.len!=4: return 0
+account.lsrk	40	1	state[0]!=0 or scope.len!=4	false	refused	7	if state[0]!=0 or scope.len!=4: return 0
+account.lsrk	45	1	event==5	false	refused	13	if event==5:
+account.lsrk	45	1	==	!=	refused	10	if event==5:
+account.lsrk	50	1	state[0]==0 or state[1]==18446744073709551615	true	refused	7	if state[0]==0 or state[1]==18446744073709551615: return 0
+account.lsrk	50	1	==	!=	refused	8	if state[0]==0 or state[1]==18446744073709551615: return 0
+account.lsrk	59	1	>	>=	refused	6	if state[0]==0 or state[2]>as_u64(keys.len): return 0
+account.lsrk	59	1	or	and	refused	11	if state[0]==0 or state[2]>as_u64(keys.len): return 0
+account.lsrk	62	1	==	!=	refused	9	if n==keys.len or key==0 or key!=state[1]: return 0
+account.lsrk	62	1	n==keys.len or key==0 or key!=state[1]	false	refused	9	if n==keys.len or key==0 or key!=state[1]: return 0
+account.lsrk	63	1	and	or	refused	8	if n!=0 and keys[n-1]>=key: return 0
+account.lsrk	68	1	!=	==	refused	9	if keys[i]!=key: continue
+account.lsrk	82	1	==	!=	refused	10	if op==0:
+account.lsrk	82	1	op==0	false	refused	9	if op==0:
+account.lsrk	85	1	op==1 and single	true	refused	8	if op==1 and single: return 12
+account.lsrk	85	1	op==1 and single	false	refused	6	if op==1 and single: return 12
+account.lsrk	85	1	==	!=	refused	10	if op==1 and single: return 12
+account.lsrk	86	1	==	!=	refused	15	if op==3:
+account.lsrk	87	1	==	!=	refused	4	if completion==0: return 7
+account.lsrk	87	1	completion==0	false	refused	9	if completion==0: return 7
+account.lsrk	89	1	completion==1	false	refused	8	if completion==1: return 4
+account.lsrk	89	1	==	!=	refused	12	if completion==1: return 4
+account.lsrk	91	1	op==4 or op==5	true	refused	5	if op==4 or op==5: return 6
+account.lsrk	91	1	==	!=	refused	12	if op==4 or op==5: return 6
+account.lsrk	93	1	op==9	false	refused	8	if op==9:
+account.lsrk	109	1	wait	false	refused	7	if wait: return 2
+account.lsrk	110	1	finished	true	refused	8	if finished: return 1

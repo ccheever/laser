@@ -1,0 +1,110 @@
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_find
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_empty, gc_box_fill, gc_box_clone, gc_box_clear
+from "equality.lsrk" import GcLookRule, gc_look_rule, gc_look_same
+
+// The caller stages a new image. A slot in this bank owns its current
+// copy and, across a change, its previous one. Version is box.serial.
+pub record GcFramesCell:
+	key: u32
+	live: bool
+	value: u32
+	current: GcLookBox
+	previous: GcLookBox
+	changed: u64
+
+pub record GcFramesBatch:
+	serial: u64
+	breaks: u32
+	deadline: u64
+	changes: u64
+	cursor: u32
+	timers: u32
+
+pub fn gc_frames_dispose(edit batch: GcFramesBatch, edit releases: Arena[GcLookBox], edit life: GcLookLife, edit pool: GcLookPool, edit rows: Arena[GcLookBuffer]) -> bool:
+	facets fuel
+	var trace: Arena[u64]=arena_new(0)
+	for i in batch.cursor..<releases.len:
+		var box=releases.at(i)
+		let code=gc_box_clear(edit life:, edit pool:, edit rows:, edit box:, edit trace:)
+		releases[i]=box
+		if code==1 or code==2: batch.cursor=i+1
+		if code!=1: return false
+	releases.clear()
+	batch.cursor=0
+	return true
+
+// The release list borrows live boxes until commit. On rollback only
+// new claims are released. A staged insertion may own two copies.
+fn gc_frames_copy_plan(edit staged: Arena[GcFramesCell], live: Arena[GcFramesCell], edit releases: Arena[GcLookBox], edit life: GcLookLife, edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit next: GcFramesBatch, tracked: bool) -> u32:
+	facets fuel
+	var rule=gc_look_rule(kind: 4, armed: false)
+	for i in 0..<live.len:
+		let row=live.at(i)
+		let fresh=staged.at(i)
+		if row.live and (not fresh.live or row.key!=fresh.key):
+			if not releases.push(row.current): return 4
+			if row.previous.token!=0 and not releases.push(row.previous): return 4
+			next.changes+=1
+	for i in 0..<live.len:
+		var fresh=staged.at(i)
+		if not fresh.live: continue
+		let row=live.at(i)
+		var box=gc_box_empty(1193046)
+		if not gc_box_fill(edit pool:, edit rows:, edit box:, value: as_u64(fresh.value)): return 4
+		fresh.current=box
+		staged[i]=fresh
+		if not row.live or row.key!=fresh.key:
+			if not releases.push(box): return 4
+			var copy=gc_box_empty(1193046)
+			let result=gc_box_clone(edit life:, edit rows:, source: box, edit dst: copy)
+			if result==2: return 1
+			if result!=1: return 4
+			fresh.current=copy
+		else:
+			let before=gc_buffer_find(edit rows:, token: row.current.token)
+			let after=gc_buffer_find(edit rows:, token: box.token)
+			let same=gc_look_same(edit rule:, before:, after:)
+			if same==1:
+				if not releases.push(box): return 4
+				continue
+			if same!=0: return 4
+			if row.previous.token!=0 and not releases.push(row.previous): return 4
+			fresh.previous=row.current
+		fresh.changed=next.serial
+		next.changes+=1
+		staged[i]=fresh
+	if tracked:
+		for i in 0..<staged.len:
+			let row=staged.at(i)
+			if not row.live: continue
+			if row.changed==next.serial and next.timers>0:
+				next.timers-=1
+				if next.timers==0: return 2
+			let tick=gc_buffer_find(edit rows:, token: row.current.token).value
+			if next.deadline==18446744073709551615 or tick>next.deadline: next.deadline=tick
+	return 0
+
+pub fn gc_frames_apply(edit batch: GcFramesBatch, edit live: Arena[GcFramesCell], edit staged: Arena[GcFramesCell], edit releases: Arena[GcLookBox], edit life: GcLookLife, edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], breaks: u32, tracked: bool) -> u32:
+	facets fuel
+	requires live.len==staged.len
+	if not gc_frames_dispose(edit batch:, edit releases:, edit life:, edit pool:, edit rows:): return 3
+	var next=GcFramesBatch(serial: batch.serial+1, breaks:, deadline: 18446744073709551615, changes: 0, cursor: 0, timers: batch.timers)
+	let result=gc_frames_copy_plan(edit staged:, live:, edit releases:, edit life:, edit pool:, edit rows:, edit next:, tracked:)
+	batch.timers=next.timers
+	if result!=0:
+		releases.clear()
+		var trace: Arena[u64]=arena_new(0)
+		for i in 0..<staged.len:
+			var candidate=staged.at(i).current
+			if candidate.serial!=0:
+				var original=candidate
+				original.serial=0
+				let dropped=gc_box_clear(edit life:, edit pool:, edit rows:, edit box: original, edit trace:)
+			let cleared=gc_box_clear(edit life:, edit pool:, edit rows:, edit box: candidate, edit trace:)
+		return result
+	for i in 0..<live.len:
+		let row=staged.at(i)
+		if not row.live or row.changed==next.serial: live[i]=row
+	batch=next
+	if not gc_frames_dispose(edit batch:, edit releases:, edit life:, edit pool:, edit rows:): return 3
+	return 0

@@ -1,3 +1,4 @@
+from "requests.lsrk" import CCCount
 @export_abi
 pub fn cc_viewport(field: u32, font: f32) -> f32:
 	let v=ea_default_viewport()
@@ -141,3 +142,40 @@ pub fn cc_deltas_mode(checked: bool, names: Slice[u8], ends: Slice[u32], before,
 pub fn cc_deltas(names: Slice[u8], ends: Slice[u32], before, after: Slice[u64], edit dst: Slice[u64]) -> u32:
 	facets fuel
 	return cc_deltas_mode(checked: false, names:, ends:, before:, after:, edit dst:)
+
+// A group is parsed once. Its fully qualified keys and values are
+// published together, in Debug field order.
+@export_abi
+pub fn cc_counts(group: u32, text: Slice[u8], edit triples: Slice[u64], edit rows: Slice[CCCount], edit names: Slice[u8]) -> u32:
+	facets fuel
+	if group>2: return EC_SHORT
+	let size=cc_counter(s: text,edit dst: triples)
+	if size==EC_SHORT or size>rows.len: return EC_SHORT
+	var pos: u32=0
+	for i in 0..<size:
+		let start=as_u32(triples[3*i])
+		let len=as_u32(triples[3*i+1])
+		let value=triples[3*i+2]
+		rows[i].start=pos
+		if group==0: pos=ec_put(edit dst: names,pos:,s: b"scene.")
+		if group==1: pos=ec_put(edit dst: names,pos:,s: b"layout.")
+		if group==2: pos=ec_put(edit dst: names,pos:,s: b"demand.")
+		let tail=text.tail(start)
+		pos=ec_put(edit dst: names,pos:,s: tail.take(len))
+		if pos==EC_SHORT: return EC_SHORT
+		rows[i].end=pos
+		rows[i].value=value
+	return size
+
+// DYNAMIC.admit returns either sorted keys with their counts, or one
+// error string. Normalize the error to the same table as missing keys.
+@export_abi
+pub fn cc_missing(error: bool, counts: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if error:
+		if dst.len==0: return EC_SHORT
+		dst[0]=1
+		return 1
+	if counts.len>dst.len: return EC_SHORT
+	for i in 0..<counts.len: dst[i]=counts[i]
+	return counts.len

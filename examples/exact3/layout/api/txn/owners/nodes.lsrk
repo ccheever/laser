@@ -2,10 +2,9 @@ from "tree.lsrk" import LaTreeSlot, la_slot_key, la_slot_take, la_slot_writable
 from "styles.lsrk" import LaStyleHold, la_style_retire
 from "fields.lsrk" import LaFieldSave, la_fields_blank, la_fields_capture, la_fields_restore, LaRemovedSave, la_removed_blank, la_removed_bind, la_removed_child, la_removed_take
 
-// Both journal entries borrow the job's real directory and style heap.
-// Only the generated record crosses the ABI between polls.
-@export_abi
-pub fn la_txn_capture_fields(m: Slice[u64], edit h: Slice[u64], index,generation: u32, edit journal: Slice[LaFieldSave]) -> bool:
+// A field-only loan for isolated tree callers. The live transaction
+// captures both providers through la_txn_journal_push.
+fn la_txn_capture_fields(m: Slice[u64], edit h: Slice[u64], index,generation: u32, edit journal: Slice[LaFieldSave]) -> bool:
 	if m.len<24 or journal.len!=1: return false
 	let key=la_slot_key(identity: m[4], turn: m[0], index:, generation:)
 	var saved=journal[0]

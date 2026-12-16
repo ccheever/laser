@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+rate.lsrk	3	2	+	-	refused	21	return 10+size/11534336
+rate.lsrk	3	3	11534336	11534337	refused	18	return 10+size/11534336
+rate.lsrk	3	3	11534336	11534335	refused	27	return 10+size/11534336
+rate.lsrk	3	3	10	9	refused	28	return 10+size/11534336
+rate.lsrk	3	3	10	11	refused	28	return 10+size/11534336

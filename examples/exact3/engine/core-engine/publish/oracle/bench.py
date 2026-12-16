@@ -9,7 +9,7 @@ def bench(work, run):
     print(raw)
     details=statistics_for(raw.splitlines()[2:])
     print(details)
-    P('baseline.txt').write_text('ack cycle, state bytes Rust K, then calls Rust_ns K_ns control_ns checksum\n'+raw+details+'\n')
+    (work/'baseline.txt').write_text('ack cycle, state bytes Rust K, then calls Rust_ns K_ns control_ns checksum\n'+raw+details+'\n')
 
 def integrated(work,run,rust):
     import json
@@ -36,7 +36,7 @@ def integrated(work,run,rust):
     print(raw)
     result=statistics_for(raw.splitlines()[3:])
     print(result)
-    P('publication.txt').write_text('Rust then K: checksum, Rust allocations and cumulative bytes. Paired cycles, Rust ns, K ns, Rust repeat ns, checksum.\n'+raw+result+'\n')
+    (work/'publication.txt').write_text('Rust then K: checksum, Rust allocations and cumulative bytes. Paired cycles, Rust ns, K ns, Rust repeat ns, checksum.\n'+raw+result+'\n')
 
 def statistics_for(lines):
     rows=[list(map(int,row.split())) for row in lines]

@@ -84,7 +84,7 @@ checks also run under the sanitizers, Pilot and Wasm.
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
 All 131 lead tests passed on each of four targets. The joined
-build has 2,155 Lean-approved and 1,610 residual sites.
+build has 2,156 Lean-approved and 1,632 residual sites.
 The 42 cross-module record tests also passed on each target, covering
 all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
@@ -369,7 +369,7 @@ insufficient length, exact fit, a full buffer with no further arguments
 and a full buffer with an outstanding argument.
 
 The same sample then rejected 40 of 40 changes. This sample is separate
-from the 28 fixed generator faults checked on every full run.
+from the 28 fixed generator faults verified on every full run.
 
 ### Checking adapter results
 
@@ -393,9 +393,10 @@ For the 16 lead entries a third control executes the selected adapter
 and substitutes the original Rust answer. Independent copies of
 the RNG, mirror and census preserve the stock state. The original
 answer masks the altered K result. The harness detects a substitution
-because it requires the altered result to cause a mismatch. The other
-groups test response use without generating an independent replacement
-body for every entry.
+because it requires the altered result to cause a mismatch. The validation
+group also tests replacement at each of its five entries. See the
+later sections for the other groups and the distinction between
+direct Rust calls and results observed through their callers.
 
 ### Limits and suite results
 
@@ -404,8 +405,7 @@ maximum escaped output could exceed a K slice. The probe forces short
 loans and checks the joined result against Contract. Lowering hex
 uses a separate two-byte output bound. The gate encoder caps its
 initial allocations and each retry. Aggregate record inputs, packed
-observations, category scratch space and other tables still have
-single-loan limits. No multi-gigabyte allocation is part of the proof.
+observations and other tables still have single-loan limits. No multi-gigabyte allocation is part of the proof.
 
 The [suite reader](oracle/parity.py) checks complete libtest counts,
 sorted case names, the failure and ignored lists and the process exit.
@@ -413,3 +413,110 @@ The negative controls change completeness, names, failures and exit
 independently. The raw results remain available even when both builds
 show the same failure. The dependent and both individual live Lean
 tests must pass. Matching failures leave rung 3 blocked.
+
+### Refresh at aa4e82d684
+
+The merge added the six-line NumAction declaration to the Exact Num
+record file. The consumer imports the owner's copy verbatim for number
+formatting and the Origin State provider probe. With that file refreshed,
+the initial joined build had 2,155 approved and 1,610 residual sites.
+The category parser added one approval and 22 residual sites. Both
+initial root runs were interrupted before validation so the complete
+runs could start with the revised parser already in the joined library.
+
+See [the validation study](validation/research.md) for the new split
+input comparison and the control that exposed a changed Rust slice.
+The live compiler and session requirements remain. The upstream
+`cp_live_times_due` selects a deadline from prepared clock rows.
+It cannot produce session events or execute the due work.
+
+### Detecting substituted answers
+
+The [probe generator](oracle/substitute.py) now checks 35 more entries
+in driver, scripts, properties, semantics, verification and commands.
+It wraps the same entry list used for early returns. The normal probe
+compares Rust with K. Poisoning the selected reply must break that
+comparison. A second run keeps the poison and returns the original
+Rust answer after the adapter finishes. The comparison must then
+succeed, with a witness inside the selected call. A real substitution
+in the adapter would make the first poisoned comparison pass and
+fail the gate. The second run keeps fixed cases and uses the first
+256 generated iterations. It has no effect on harvested vectors.
+
+Mutable state needs the input to the call. The control saves the
+original RNG or digest limbs and restores the corresponding Rust
+transition. For the mutation clock it copies the pending driver
+and cursor. For property frames it rebuilds steps from the original
+lines. These controls live only in the probe, outside the installed
+adapter. The verification input drawer uses the same fixed fixture
+as the two callers in its probe.
+
+For the other 57 entries see the [generator](generate/research.md)
+and [comparison](compare/research.md) controls. They check the effect
+of each changed reply at the Rust operation that consumes it. Internal
+loan counts and offsets need not exist in Rust. For those helpers the
+control uses the corresponding Rust expressions or restores the enclosing
+operation's answer. The evidence counts selected entries. It does not
+count 113 independent implementations of the underlying ABI in Rust.
+
+### Repeating the mutation checks
+
+The [runner](oracle/sweeps.py) stores a [receipt](oracle/seeded)
+for each fixed replay. It checks the SHA-256 hashes of the actual
+assembled test and every transitive K import, the scripts and the
+Rust vectors. The record includes both pins, every replacement and
+the first failing Wasm test with its status and result. The ordinary
+unmodified replay must still pass all four builds before any reuse.
+A changed input runs the faults again. A build error, signal or
+unrecognized Node error cannot provide a rejection witness.
+
+Use `DT_REFRESH_SWEEPS=1 ./check.sh k` to replace all the records at
+freeze. The validation sample runs a separate fast stage and compares
+its survivor list to the explanations in mutation-survivors.tsv.
+The ordinary root check also regenerates the Rust answers. Earlier
+exploratory sweeps remain tied to their original source revisions.
+To check that changed inputs and corrupt results invalidate reuse, run
+`TMPDIR="$CARGO_TARGET_DIR/dt/tmp" python3 -B oracle/test_sweeps.py`
+after creating that scratch directory.
+
+### Production build and module imports at 3214567e
+
+The earlier launcher treated `build` as a group. The new branch
+dispatches before the Rust tree lookup and skips both test probes.
+The joined build still runs those probes. Both paths use the same
+assembler and require a successful Lean report and a nonempty file
+for each target. The [driver regression tests](oracle/test_build.py)
+substitute a compiler only to inspect command dispatch and failure
+propagation. Run them with
+`TMPDIR="$CARGO_TARGET_DIR/dt/tmp" python3 -B oracle/test_build.py`.
+
+I verified the real compiler in two clean local sparse clones, each
+with only this crate checked out and a separate empty Laser cache.
+The first clone used aa4e82d684f plus only the build driver change
+from 3fa04f96f6. The second used the lane at 3fa04f96f6. Neither had
+RUST_TREE, EXACT3_BASE, LANE_ROOT, CARGO_TARGET_DIR or either pin
+variable set. A recording launcher forwarded only Laser builds to
+the compiler. Cargo, rustc and Node were set to fail if invoked.
+Both clones stayed clean. The source hash in each pair of commands
+matched that checkout's joined.json.
+
+| Tree | Elapsed for both builds | Approved per target | Residual per target |
+|---|---:|---:|---:|
+| Integration with the driver patch | 12 s | 2,155 | 1,610 |
+| Lane with streaming categories | 12 s | 2,156 | 1,632 |
+
+No implementation or vector changed for this mode. The four lead
+sweep receipts included the root launcher in their input list. The
+only edit to that launcher inserted the early build branch. Removing
+it reproduced the previous bytes exactly. I checked the old receipt
+hashes and the remaining inputs, retained the old launcher and receipt
+hashes under `launcher_update` and updated the launcher fingerprint.
+The recorded failures are unchanged. Neither check re-seeded them.
+
+Both targets still reject private records, constants and functions,
+public sums and owners at module boundaries. The previous nested
+numeric record and borrowed arena examples now build. An additional
+round trip preserved all 32 bits of a nested field. A borrowed
+arena reported lengths zero and one across a push. Both examples
+passed the native, sanitizer, Pilot and Wasm replays. The 42 existing
+record names and their 194 fields remain unchanged.

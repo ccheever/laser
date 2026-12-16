@@ -32,6 +32,10 @@ def harvest(run,work,rust,record):
     import collisions
     collisions.prepare(work,rust)
     data+=run(*cmd,'output_harvest',cwd=tree)
+    local=''.join(l.rstrip('\n')+('-' if l.endswith(' \n') else '')+'\n' for l in data.splitlines(True) if l.startswith('local_'))
+    data=''.join(l for l in data.splitlines(True) if not l.startswith('local_'))
+    if record:P('oracle/local-cases').write_text(local)
+    assert local==P('oracle/local-cases').read_text(),'Local cases differ'
     if record:P('oracle/vectors').write_text(data)
     assert data==P('oracle/vectors').read_text(), 'Rust vectors differ'
     import schedule

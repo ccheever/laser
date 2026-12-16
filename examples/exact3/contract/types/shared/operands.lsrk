@@ -1,0 +1,77 @@
+// Operator IDs follow syntax BinOp 0..12, then Neg 13 and Not 14.
+// The first request tells the caller how to infer the operands.
+// One means ordinary, two means enum-aware and three checks an
+// unquoted unary token before requesting the child.
+@export_abi
+pub fn ct_operand_context(op: u32) -> u32:
+	if op>14: return 0
+	if op>=13: return 3
+	if op==5 or op==6: return 2
+	return 1
+
+// Tags 3,4,5,12 are direct type results. 13 requests equality
+// services. 14..16 request the existing opaque ID diagnostics.
+// 17..23 are operand messages produced by ct_operand_error.
+@export_abi
+pub fn ct_operand_rule(op,left,right: u32) -> u32:
+	if op>14 or left>12 or right>12: return 0
+	if op>=13:
+		if left==12: return 12
+		if op==13 and left==3: return 3
+		if op==14 and left==5: return 5
+		return 17
+	if left==12 or right==12:
+		if op<5: return 12
+		return 5
+	if op==5 or op==6: return 13
+	if op>=11:
+		if left==5 and right==5: return 5
+		if op==11: return 22
+		return 23
+	if left==1 or right==1:
+		if op==0: return 14
+		if op<5: return 15
+		return 16
+	let a=left==4 or left==0
+	let b=right==4 or right==0
+	let numbers=left==3 and right==3
+	if op>=7:
+		if numbers or (a and b): return 5
+		return 21
+	if numbers: return 3
+	if op!=0: return 20
+	if a and b: return 4
+	if (a and (right==3 or right==5)) or (b and (left==3 or left==5)): return 18
+	return 19
+
+// Append opaque UTF-8 spellings, never interpreting a name as a
+// placeholder in a message. A short loan publishes no prefix.
+pub fn ct_operand_write(before,a,between,b,after: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if before.len>dst.len or a.len>dst.len-before.len: return 4294967295
+	let n=before.len+a.len
+	if between.len>dst.len-n or b.len>dst.len-n-between.len: return 4294967295
+	let end=n+between.len+b.len
+	if after.len>dst.len-end: return 4294967295
+	for i in 0..<before.len: dst[i]=before[i]
+	for i in 0..<a.len: dst[before.len+i]=a[i]
+	for i in 0..<between.len: dst[n+i]=between[i]
+	for i in 0..<b.len: dst[n+between.len+i]=b[i]
+	for i in 0..<after.len: dst[end+i]=after[i]
+	return end+after.len
+
+@export_abi
+pub fn ct_operand_error(code,op: u32, a,b: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==17:
+		if op==13: return ct_operand_write(before: b"cannot apply `Neg` to `", a:, between: b"`", b: b"", after: b"", edit dst:)
+		if op==14: return ct_operand_write(before: b"cannot apply `Not` to `", a:, between: b"`", b: b"", after: b"", edit dst:)
+		return 0
+	let between=b"` and `"
+	let after=b"`"
+	if code==18: return ct_operand_write(before: b"`+` joins two strings, given `", a:, between:, b:, after: b"`: write a template, `` `Total: $\x7bn\x7d` `` for `\"Total: \" + n`", edit dst:)
+	if code==19: return ct_operand_write(before: b"`+` needs two numbers or two strings, given `", a:, between:, b:, after:, edit dst:)
+	if code==20: return ct_operand_write(before: b"arithmetic needs numbers, given `", a:, between:, b:, after:, edit dst:)
+	if code==21: return ct_operand_write(before: b"comparison needs two numbers or two strings, given `", a:, between:, b:, after:, edit dst:)
+	if code==22: return ct_operand_write(before: b"`And` needs bools, given `", a:, between:, b:, after:, edit dst:)
+	if code==23: return ct_operand_write(before: b"`Or` needs bools, given `", a:, between:, b:, after:, edit dst:)
+	return 0

@@ -13,18 +13,16 @@
     "validate.lsrk": "68840b9454e6bdd0e5ed9fa59b375bf78e7782eef6b4ad6f17381489f4a33d78",
     "holds.lsrk": "dc9aa335f561c016cd5b70df573bee7c43eaeccab36c511c63b52c42e96f2cef",
     "isolated.lsrk": "711578118b2ebdefe195e1bd2edf77a9b38625b9c452d60b5f141f902072452b",
-    "undo.lsrk": "f847fb861fa4209ba547c4a34f36ec89ddc18c97c1621ff6e0d7a355684b8eeb",
-    "publication.lsrk": "b1d94377e2cbb52e20d95baf19ddc46741db8bd6c553c33f02fbab511baed9be",
-    "control.lsrk": "8771466f29e911a028d405e3414270c18807001dab564741551054ca7fd25987"
+    "undo.lsrk": "f847fb861fa4209ba547c4a34f36ec89ddc18c97c1621ff6e0d7a355684b8eeb"
   },
   "tests": {
     "oracle/common.lsrk": "4803444bbeca16e69b0acc85c5e26a142aaacb44528ba07b4e0e65e51e99c332",
-    "oracle/control.lsrk": "58f9f5ce19dac8a8091565e584dd4f6c7a79daef409997c8e275f9fcbb33ee4b",
+    "oracle/control.lsrk": "cd5da2a5dd73567804a43e142f41353011c9cdb997b953d29d6bcbf652f10ffd",
     "oracle/holds.lsrk": "723e1e962c16477efc8a59e18d682723ff94be0a05d3e3f7bd544d1907e98c52",
     "oracle/isolated.lsrk": "190266bbf9454201c956eaf373e5e68243af95dc9bd4293b1776461416cc589f",
     "oracle/policy.lsrk": "b79204efa943c295eefcab5a6024fb5f23acf76f306eb72d8b3515286a8f553a",
     "oracle/product_guards.lsrk": "2fe29e585ed97f05521af808fc5c93601360a468f0fe02a03f57c2048c0f5531",
-    "oracle/publication.lsrk": "aee4fe108c63e03a3db7823686086c842ebb67b9ff24b0308a3c9b0376c888cd",
+    "oracle/publication.lsrk": "0ed0a306664946c6ef89cac6bb379596483bc39615eea55a8088b52c3e5015d9",
     "oracle/replay.lsrk": "888098afcbca5acd84144108b9895cd3a4243b935a99d101b642232a8d759f2c",
     "oracle/retirement.lsrk": "007047bd59dfa8d7fe40711ba8ddd10f970984a065ed13e778b58374d939d75d",
     "oracle/snapshot.lsrk": "72f2ffb52fab55cd08303fdfa2b694f140490440c1c600f83d0c6e6d73982498",
@@ -1347,286 +1345,20 @@
         "became": "false",
         "result": "refused"
       }
-    ],
-    "publication.lsrk": [
-      {
-        "line": 11,
-        "was": "retiring",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 14,
-        "was": "state[0]==1",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 25,
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "line": 29,
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "line": 30,
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "line": 33,
-        "was": "state[0]==4",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 33,
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "line": 39,
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused"
-      },
-      {
-        "line": 40,
-        "was": "named",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 41,
-        "was": "solved",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 41,
-        "was": "solved",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 51,
-        "was": "state.len<14",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 53,
-        "was": "questions==0 or (root and questions!=1)",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 53,
-        "was": "or",
-        "became": "and",
-        "result": "refused"
-      },
-      {
-        "line": 70,
-        "was": "state.len<14 or state[2]!=1 or state[1]>=state[0] or kind>2",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 70,
-        "was": "or",
-        "became": "and",
-        "result": "refused"
-      },
-      {
-        "line": 70,
-        "was": "state.len<14 or state[2]!=1 or state[1]>=state[0] or kind>2",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 70,
-        "was": "or",
-        "became": "and",
-        "result": "refused"
-      },
-      {
-        "line": 70,
-        "was": ">=",
-        "became": ">",
-        "result": "refused"
-      },
-      {
-        "line": 78,
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "line": 82,
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "line": 82,
-        "was": "and",
-        "became": "or",
-        "result": "refused"
-      },
-      {
-        "line": 82,
-        "was": "box_answer!=(kind!=2) and refusal==0",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 83,
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "line": 91,
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused"
-      },
-      {
-        "line": 92,
-        "was": "refusal==0",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 92,
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "line": 105,
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "line": 112,
-        "was": "observed",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 112,
-        "was": "observed",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 113,
-        "was": "observed_live",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 113,
-        "was": "observed_live",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 123,
-        "was": "root",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 124,
-        "was": "single",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 126,
-        "was": "not diff",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 139,
-        "was": "kind==2",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 140,
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "line": 140,
-        "was": "kind==3 and remaining!=0",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 140,
-        "was": "and",
-        "became": "or",
-        "result": "refused"
-      },
-      {
-        "line": 146,
-        "was": "active",
-        "became": "false",
-        "result": "refused"
-      }
-    ],
-    "control.lsrk": [
-      {
-        "line": 36,
-        "was": "saved",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 38,
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "line": 39,
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "line": 39,
-        "was": "tag==LA_TXN_ROOT",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 119,
-        "was": "standard",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 150,
-        "was": "children!=0",
-        "became": "false",
-        "result": "refused"
-      }
     ]
-  }
+  },
+  "original_poll_fixture": "aee4fe108c63e03a3db7823686086c842ebb67b9ff24b0308a3c9b0376c888cd",
+  "vendor_at_sweep": {
+    "lengths/vendor/base/005/libm/cube.lsrk": "b0dcd6984cf9c8d6a96d9b22198a676ba76404f12b74de3ed4a693b36986693c",
+    "lengths/vendor/base/005/libm/fused.lsrk": "ac45d59cd5a49d1d02407f7f9c7d0b43be79c4203c8a1d91100c59a6c2f335de",
+    "lengths/vendor/base/005/libm/integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
+    "lengths/vendor/base/005/libm/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+    "lengths/vendor/base/005/libm/power.lsrk": "7e96842d2aa9c56f4d76c47fcfb5cfa3dd773a37283bebbd60345f846441af41",
+    "lengths/vendor/base/005/libm/selection.lsrk": "21a0ae04f7717453bbeda9fcfb419152a50a994d80298061fd8445eb15e43b72",
+    "text/vendor/base/text.lsrk": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
+    "tree/vendor/base/002/text.lsrk": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
+    "vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+    "vendor/layout/unit/lib.lsrk": "38cf1c3fdfeef430a30e3cdcdc756cc6e2e90a0de2dedfebbf2174f6b73cac10"
+  },
+  "original_control_fixture": "58f9f5ce19dac8a8091565e584dd4f6c7a79daef409997c8e275f9fcbb33ee4b"
 }

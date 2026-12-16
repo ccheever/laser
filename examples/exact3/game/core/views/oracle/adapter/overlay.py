@@ -58,6 +58,7 @@ def sub(text,a,b):
 (src/'views_word.rs').write_text((here/'token.rs').read_text())
 with (src/'looks.rs').open('a') as f:
     f.write('\n'+(here/'layer.rs').read_text())
+    f.write("\n"+(here/"difference.rs").read_text())
 looks=src/'looks.rs'
 s=method(looks.read_text(),'pub fn ordered_ordinal(', 'ordinal.rs')
 looks.write_text(s)

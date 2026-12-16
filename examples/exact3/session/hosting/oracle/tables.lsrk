@@ -1,0 +1,93 @@
+@export_abi
+pub fn test_ses_host_alias_rows() -> bool:
+	var rows: FixedArray[SesHostAlias,2]=fixed_new()
+	let a=SesCapability(session: 1,generation: 1,owner: 4,kind: 0,ticket: 7)
+	let b=SesCapability(session: 1,generation: 2,owner: 4,kind: 0,ticket: 7)
+	let c=SesCapability(session: 1,generation: 3,owner: 4,kind: 1,ticket: 7)
+	let d=SesCapability(session: 1,generation: 1,owner: 4,kind: 0,ticket: 3)
+	let e=SesCapability(session: 1,generation: 2,owner: 4,kind: 0,ticket: 3)
+	if ses_host_link(edit rows: rows.as_mut_slice(),count: 3,before: a,after: b,matched: true)!=4294967296: return false
+	if ses_host_link(edit rows: rows.as_mut_slice(),count: 0,before: a,after: b,matched: false)!=0: return false
+	if ses_host_link(edit rows: rows.as_mut_slice(),count: 0,before: a,after: b,matched: true)!=1: return false
+	if rows[0].before.ticket!=7 or rows[0].after.generation!=2: return false
+	if ses_host_link(edit rows: rows.as_mut_slice(),count: 1,before: d,after: e,matched: true)!=2: return false
+	if rows[0].before.ticket!=3 or rows[1].after.generation!=2: return false
+	if ses_host_link(edit rows: rows.as_mut_slice(),count: 2,before: a,after: c,matched: true)!=2: return false
+	if ses_host_translate(rows: rows.as_slice(),c: a,publish: false).generation!=3: return false
+	if ses_host_translate(rows: rows.as_slice(),c: b,publish: false).generation!=2: return false
+	if ses_host_translate(rows: rows.as_slice(),c: b,publish: true).generation!=2: return false
+	if ses_host_translate(rows: rows.as_slice(),c: c,publish: true).generation!=1: return false
+	if ses_host_translate(rows: rows.as_slice(),c: d,publish: false).generation!=2: return false
+	if ses_host_translate(rows: rows.as_slice(),c: e,publish: false).generation!=2: return false
+	var caps: FixedArray[SesCapability,1]=fixed_new()
+	if ses_host_observe(edit rows: caps.as_mut_slice(),count: 0,c: a)!=1: return false
+	if ses_host_observe(edit rows: caps.as_mut_slice(),count: 1,c: a)!=1: return false
+	if ses_host_observe(edit rows: caps.as_mut_slice(),count: 1,c: b)!=4294967296: return false
+	if ses_host_observe(edit rows: caps.as_mut_slice(),count: 2,c: b)!=4294967296: return false
+	if ses_host_position(rows: caps.as_slice(),c: a)!=1: return false
+	return ses_host_position(rows: caps.as_slice(),c: b)==0
+
+@export_abi
+pub fn test_ses_host_cursor_commit() -> bool:
+	var events: FixedArray[SesSent,1]=fixed_new()
+	var points: FixedArray[SesHostPoint,2]=fixed_new()
+	var cursors: FixedArray[SesHostCursor,2]=fixed_new()
+	let sent=SesSent(tag: 0,payload: 2)
+	let cursor=SesHostCursor(events: 7,edits: 5,pending: 1)
+	let bad=SesHostCursor(events: 1,edits: 4,pending: 2)
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 1,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:)!=1: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor: bad)!=2: return false
+	if cursors[1].events!=0 or points[1].answer!=0: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:)!=0: return false
+	if cursors[1].events!=7 or cursors[1].edits!=5 or cursors[1].pending!=1: return false
+	if points[1].released!=3 or points[1].answer!=42: return false
+	if ses_host_progress(point: points[1],answer: 42) or not ses_host_progress(point: points[1],answer: 43): return false
+	if ses_host_capacity(capacity: 0)!=1 or ses_host_capacity(capacity: 7)!=14: return false
+	if ses_host_capacity(capacity: 2147483647)!=4294967294: return false
+	return ses_host_capacity(capacity: 2147483648)==4294967295 and ses_host_capacity(capacity: 4294967295)==4294967295
+
+@export_abi
+pub fn test_ses_host_upper_bound() -> bool:
+	var rows: FixedArray[SesHostAlias,3]=fixed_new()
+	for i in 0..<3:
+		let before=SesCapability(session: 1,generation: 1,owner: 4,kind: 0,ticket: as_u64(i))
+		let after=SesCapability(session: 1,generation: 2,owner: 4,kind: 0,ticket: as_u64(i))
+		if ses_host_link(edit rows: rows.as_mut_slice(),count: i,before:,after:,matched: true)!=as_u64(i)+1: return false
+	let a=SesCapability(session: 1,generation: 1,owner: 4,kind: 0,ticket: 3)
+	let b=SesCapability(session: 1,generation: 2,owner: 4,kind: 0,ticket: 3)
+	if ses_host_link(edit rows: rows.as_mut_slice(),count: 3,before: a,after: b,matched: true)!=4294967296: return false
+	if ses_host_translate(rows: rows.as_slice(),c: rows[2].before,publish: false).generation!=2: return false
+	return ses_host_translate(rows: rows.as_slice(),c: a,publish: false).generation==1
+
+@export_abi
+pub fn test_ses_host_short_spans() -> bool:
+	var events: FixedArray[SesSent,2]=fixed_new()
+	var points: FixedArray[SesHostPoint,3]=fixed_new()
+	var short: FixedArray[SesHostPoint,1]=fixed_new()
+	var cursors: FixedArray[SesHostCursor,2]=fixed_new()
+	let sent=SesSent(tag: 0,payload: 1)
+	let cursor=SesHostCursor(events: 9,edits: 7,pending: 0)
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 1,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:)!=1: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: short.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:)!=1: return false
+	return cursors[1].events==0
+
+@export_abi
+pub fn test_ses_host_rewind() -> bool:
+	var points: FixedArray[SesHostPoint,3]=fixed_new()
+	var edits: FixedArray[SesAcceptedEdit,2]=fixed_new()
+	edits[0]=ses_hosting_edit_row(serial: 5,checkpoint: 1,slot: 1,saved: false)
+	edits[1]=ses_hosting_edit_row(serial: 8,checkpoint: 2,slot: 2,saved: true)
+	if edits[0].serial!=5 or edits[1].serial!=8: return false
+	if ses_hosting_splice(rows: edits.as_slice(),index: 0)!=0: return false
+	if ses_hosting_splice(rows: edits.as_slice(),index: 1)!=2: return false
+	if ses_hosting_splice(rows: edits.as_slice(),index: 4294967295)!=0: return false
+	var cut=ses_host_initial(digest: 19,answer: 3,released: 4)
+	cut.first_secure=1
+	points[1]=cut
+	if ses_host_rewind(edit points: points.as_mut_slice(),n: 3,edits: edits.as_slice())!=4294967296: return false
+	if ses_host_rewind(edit points: points.as_mut_slice(),n: 1,edits: edits.as_slice())!=1: return false
+	if points[1].first_secure!=0 or points[1].checkpoint.digest!=19: return false
+	points[2]=cut
+	if ses_host_rewind(edit points: points.as_mut_slice(),n: 1,edits: edits.as_slice())!=1 or points[1].first_secure!=1: return false
+	if ses_host_rewind(edit points: points.as_mut_slice(),n: 2,edits: edits.as_slice())!=2: return false
+	return ses_host_rewind(edit points: points.as_mut_slice(),n: 0,edits: edits.as_slice())==0 and points[0].first_secure==0

@@ -461,3 +461,59 @@ input remapping and both disqualifying property bindings. This removes
 the adapter's handler and binding loops and its per-node event vectors.
 The Rust provider still owns typed page, active-access and host
 admission facts. The slot-owner column is a raw plan projection.
+
+## Published plan view, height_drag.rs
+
+The release check reads live handlers through web_view_handler with
+the plan's route inputs. The shape check uses web_view_up across arms
+and both binding lookups by id. K reads literal ids, ranks the borrowed
+plan string pool by content and resolves the unique target. Equal text
+in two string slots has equal rank. The status word stays separate
+from the target count, since a refusal at site zero can also be a small
+positive integer. Expression evaluation still supplies the transition
+domain. Projected height validity, gesture membership and diagnostic
+source ranges are still external to the shared plan table.
+
+## Shared plan integration on 3214567e
+
+[observed] Each of the four plan rows passed the focused linked
+checks. The final replay has 271 tests on three engines, 95 ABI
+early-return checks and 33 named faults. The new files view.lsrk,
+cards.lsrk, lazy_view.lsrk and drag_view.lsrk each had a new kmutate
+sample. All four faults were refused. The other 21 samples were taken
+under 335a4d45. The version 2 check rejects incomplete entries.
+No host projection of scoped expressions is counted as K work.
+
+[observed] The overlay produced all 20 accepted drag files across
+four inputs and two modes and all 195 files in the 76 grouped cases.
+Fresh stock runs produced the same hashes. The stock fixture failure
+and pixel failure persist. The joint check using all available group
+directories from GROUPS.tsv and the shared peer verified both targets.
+The previous images collision is fixed in the lead assembler.
+
+[observed] Seven optimized cold-count samples under this pin gave
+medians of 11,447,825 ns (Rust) and 10,795,538 ns (K), with equal
+checksums and 21,292 KiB peak RSS for both. This measures the cold
+count kernel with process overhead on a shared host. It does not
+measure full-plan conversion or publication.
+
+## Completed linked inventory with the shared view
+
+[observed] At ed6e3fbcc8, compiler 3214567e, the 88 web targets had
+1,033 passes, 51 failures and 250 ignored. This includes the library
+and doc tests. No failing name was added or removed relative to the
+pre-change run recorded in af103cebcd. Fifty panic names and sites
+match the lead's stock log. Local stock reproduced the additional
+browser-parser failure. Routes had 85 passes, 6 failures and 21
+ignored, with 1,106 link projections. Its split record fails earlier
+locally on the parser import. Painted had 53 passes, 1 failure and
+1 ignored and no windows calls. All seven local failure comparisons
+matched after normalization. This is a failing integration check.
+
+[observed] The lead corrected the motion note at aa4e82d684.
+web/motion is a separate crate. No group in the web inventory is
+held. The verification of 42 groups plus shared applies to the
+shared-view changes through ed6e3fbcc8 on integration 03cc742837.
+The 271 tests, focused dispatch checks and file comparisons all
+passed. Four production rows still consume the external provider
+results detailed in NOTES.md. No status or rung was promoted.

@@ -4,21 +4,3 @@ fn gs_inset(v: f32) -> bool:
 @export_abi
 pub fn gs_safe(top, right, bottom, left: f32) -> bool:
 	return gs_inset(top) and gs_inset(right) and gs_inset(bottom) and gs_inset(left)
-
-// Coordinates in a sparse dirty list use one-based positions, zero absent.
-// The host applies at most two writes and two tail removals. If the last
-// view fills the hole its position changes before its view number does.
-@export_abi
-pub fn gs_remove_dirty(at, last, pos, end_pos, n, tail: u32) -> GsRemoval:
-	var plan=GsRemoval(drop_at: pos, fill: 0, moved: 0, visits: 0)
-	var moved=end_pos
-	if pos!=0:
-		plan.visits=1
-		if pos<n:
-			plan.fill=pos
-			plan.visits=2
-			if tail==last: moved=pos
-	if at!=last and moved!=0:
-		plan.moved=moved
-		plan.visits=plan.visits+1
-	return plan

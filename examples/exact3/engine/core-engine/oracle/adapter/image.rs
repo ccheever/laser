@@ -3,6 +3,11 @@ use exact_core_plan::kept::{KeptEntry, KeptImage};
 use exact_plan::{Plan, TypesId, Value};
 use ce_bindings as k;
 
+fn cd_text(out: &mut Vec<u8>, s: &str) {
+    out.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+    out.extend(s.as_bytes());
+}
+
 // Project only the typed values needed by the stock boot interface.
 // K admits each value against the resource, type and list maximum.
 pub(super) fn decode(plan: &Plan, bytes: &[u8], account: Option<&str>) -> Option<KeptImage> {
@@ -16,8 +21,7 @@ pub(super) fn decode(plan: &Plan, bytes: &[u8], account: Option<&str>) -> Option
     for row in &plan.resources {
         let id = u32::try_from(names.len()).unwrap();
         let name = plan.str(row.name);
-        names.extend(u32::try_from(name.len()).unwrap().to_le_bytes());
-        names.extend_from_slice(name.as_bytes());
+        cd_text(&mut names, name);
         let fetch = plan.fetch_named(plan.str(row.source));
         let mut flags = row.keep as u32 | ((row.transient as u32) << 1)
             | ((fetch.is_some() as u32) << 2);

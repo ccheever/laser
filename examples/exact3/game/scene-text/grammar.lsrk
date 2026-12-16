@@ -5,6 +5,7 @@ const ST_NONE: u32=0xffffffff
 
 fn st_row(edit p: StParser, edit rows: Slice[u32], kind, first, past, a, b: u32) -> u32:
 	let n=p.n
+	if n>rows.len or rows.len-n<5: return ST_NONE
 	rows[n]=kind
 	rows[n+1]=first
 	rows[n+2]=past
@@ -130,6 +131,7 @@ fn st_value(tags, pool: Slice[u8], ends: Slice[u32], edit p: StParser, edit rows
 		if tags[p.i]==ST_WORD_TAG and (tags[p.i+1]==40 or tags[p.i+1]==123):
 			let site=p.i
 			call=st_row(edit p:, edit rows:, kind: 19, first: site, past: 0, a: field, b: 0)
+			if call==ST_NONE: return st_problem(edit p:, code: ST_NONE, at: ST_NONE)
 			field=ST_NONE
 			p.i+=1
 		let start=p.i
@@ -146,6 +148,7 @@ fn st_value(tags, pool: Slice[u8], ends: Slice[u32], edit p: StParser, edit rows
 				kind=18
 				close=125
 			let row=st_row(edit p:, edit rows:, kind:, first: start, past: 0, a: field, b: 0)
+			if row==ST_NONE: return st_problem(edit p:, code: ST_NONE, at: ST_NONE)
 			if not stack.push(StBracket(close:, row:, call:)): return st_problem(edit p:, code: ST_NONE, at: start)
 			separator=false
 			continue
@@ -171,8 +174,9 @@ fn st_value(tags, pool: Slice[u8], ends: Slice[u32], edit p: StParser, edit rows
 		else:
 			return st_problem(edit p:, code: 16, at: start)
 		let end=p.i
-		let next=p.n+5
-		let leaf=st_row(edit p:, edit rows:, kind:, first: start, past: end, a: field, b: next)
+		let leaf=st_row(edit p:, edit rows:, kind:, first: start, past: end, a: field, b: 0)
+		if leaf==ST_NONE: return st_problem(edit p:, code: ST_NONE, at: ST_NONE)
+		rows[leaf+4]=p.n
 	return false
 
 fn st_head(tags, pool: Slice[u8], ends: Slice[u32], edit p: StParser, edit rows: Slice[u32]) -> bool:
@@ -210,6 +214,7 @@ fn st_head(tags, pool: Slice[u8], ends: Slice[u32], edit p: StParser, edit rows:
 	p.end=past
 	if not st_line(tags:, edit p:): return false
 	let head=st_row(edit p:, edit rows:, kind: part, first:, past:, a: param, b: end)
+	if head==ST_NONE: return st_problem(edit p:, code: ST_NONE, at: ST_NONE)
 	return true
 
 fn st_body(tags, pool: Slice[u8], ends: Slice[u32], edit p: StParser, edit rows: Slice[u32], depth: u32) -> bool:
@@ -219,6 +224,7 @@ fn st_body(tags, pool: Slice[u8], ends: Slice[u32], edit p: StParser, edit rows:
 		if tags[h]!=ST_WORD_TAG: return st_problem(edit p:, code: 23, at: h)
 		p.i+=1
 		let row=st_row(edit p:, edit rows:, kind: 8, first: h, past: h+1, a: 1, b: 0)
+		if row==ST_NONE: return st_problem(edit p:, code: ST_NONE, at: ST_NONE)
 		if not st_value(tags:, pool:, ends:, edit p:, edit rows:): return false
 		return st_line(tags:, edit p:)
 	if not st_joined(tags:, pool:, ends:, edit p:, key: false): return false
@@ -233,6 +239,7 @@ fn st_body(tags, pool: Slice[u8], ends: Slice[u32], edit p: StParser, edit rows:
 			p.i+=1
 		if not st_line(tags:, edit p:): return false
 		let node=st_row(edit p:, edit rows:, kind: 5, first: h, past:, a: key, b: 0)
+		if node==ST_NONE: return st_problem(edit p:, code: ST_NONE, at: ST_NONE)
 		return true
 	if include and past==h+1:
 		if not st_name(tags:, pool:, ends:, edit p:, code: 25, key: false): return false
@@ -241,13 +248,20 @@ fn st_body(tags, pool: Slice[u8], ends: Slice[u32], edit p: StParser, edit rows:
 		p.i+=1
 		let payload=tags[p.i]==123
 		let node=st_row(edit p:, edit rows:, kind: 6, first: past, past: key, a: as_u32(payload), b: 0)
+		if node==ST_NONE: return st_problem(edit p:, code: ST_NONE, at: ST_NONE)
 		if payload and not st_value(tags:, pool:, ends:, edit p:, edit rows:): return false
 		return st_line(tags:, edit p:)
 	if depth==1 or entity or include: return st_problem(edit p:, code: 27, at: h)
 	let value=tags[p.i]!=ST_NL and tags[p.i]!=ST_END
 	let node=st_row(edit p:, edit rows:, kind: 7, first: h, past:, a: as_u32(value), b: 0)
+	if node==ST_NONE: return st_problem(edit p:, code: ST_NONE, at: ST_NONE)
 	if value and not st_value(tags:, pool:, ends:, edit p:, edit rows:): return false
 	return st_line(tags:, edit p:)
+
+// Reserve two rows per token when that bound is representable. A
+// maximum-size loan relies on the individual write checks instead.
+fn st_row_space(tokens, words: u32) -> bool:
+	return words==ST_NONE or (words>=3 and tokens<=(words-3)/10)
 
 // Error rows preserve the current part and the exact offending token.
 // A refused line rolls back only its syntax nodes, retaining joined work.
@@ -255,13 +269,19 @@ fn st_body(tags, pool: Slice[u8], ends: Slice[u32], edit p: StParser, edit rows:
 pub fn st_parse(tags, pool: Slice[u8], ends: Slice[u32], flags: u32, single: bool, edit rows: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if tags.len==0 or ends.len!=tags.len or tags[tags.len-1]!=ST_END: return 1
-	if rows.len<3 or tags.len>(rows.len-3)/10: return 2
+	if not st_row_space(tokens: tags.len, words: rows.len): return 2
 	var prev: u32=0
 	for j in 0..<ends.len:
 		if ends[j]<prev or ends[j]>pool.len: return 1
 		if tags[j]==ST_END and j+1!=tags.len: return 1
 		prev=ends[j]
 	if base_validate(pool)!=as_u64(pool.len): return 1
+	return st_parse_rows(tags:, pool:, ends:, flags:, single:, edit rows:)
+
+// The outer ABI checks the stream and the advertised reservation. Test
+// actual exhaustion on small loans without allocating four billion words.
+fn st_parse_rows(tags, pool: Slice[u8], ends: Slice[u32], flags: u32, single: bool, edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
 	var p=StParser(i: 0, n: 3, flags:, joined: 0, part: 0, start: 0, end: 0, error: 0, where_at: 0)
 	var depth: u32=0
 	if single:
@@ -274,6 +294,7 @@ pub fn st_parse(tags, pool: Slice[u8], ends: Slice[u32], flags: u32, single: boo
 			if depth>0:
 				depth=depth-1
 				let close=st_row(edit p:, edit rows:, kind: 0, first: 0, past: 0, a: 0, b: 0)
+				if close==ST_NONE: return 2
 			if tok!=ST_END: p.i+=1
 			continue
 		if tok==ST_NL and (depth==0 or depth>1):
@@ -294,6 +315,7 @@ pub fn st_parse(tags, pool: Slice[u8], ends: Slice[u32], flags: u32, single: boo
 			let label=p.start
 			let end=p.end
 			let fault=st_row(edit p:, edit rows:, kind: code, first:, past:, a: label, b: end)
+			if fault==ST_NONE: return 2
 			p.i=st_recover(tags:, i: p.i)
 			continue
 		if rows[before]<=5:
@@ -302,6 +324,7 @@ pub fn st_parse(tags, pool: Slice[u8], ends: Slice[u32], flags: u32, single: boo
 				depth+=1
 			else:
 				let close=st_row(edit p:, edit rows:, kind: 0, first: 0, past: 0, a: 0, b: 0)
+				if close==ST_NONE: return 2
 	rows[0]=p.n
 	rows[1]=as_u32(p.joined)
 	rows[2]=as_u32(p.joined>>32)

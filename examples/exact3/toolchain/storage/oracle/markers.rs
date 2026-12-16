@@ -19,6 +19,10 @@ fn compare(s: &[u8], index: usize) -> Option<Vec<u8>> {
         );
     }
     if let Some(value) = stock {
+        let (_, table) = marker_table(s).unwrap();
+        let (names, rows) = pack_table(&table);
+        assert_eq!(encode_table(value.hash.as_bytes(), value.manifest_sha256.as_deref(), value.archive_bytes, &names, &rows),
+            *expected.as_ref().unwrap(), "ordered marker {index}");
         assert_eq!(
             marker_encode(&value),
             expected.as_ref().unwrap().as_slice(),
@@ -105,7 +109,8 @@ pub fn generated() {
     };
     let mut ok = 0;
     let mut rejected = 0;
-    for i in 0..1_000_000 {
+    let trials = if std::env::args().nth(2).as_deref() == Some("focused") { 2048 } else { 1_000_000 };
+    for i in 0..trials {
         let mut bytes = if i % 4 == 0 {
             let mut entries = Vec::new();
             for _ in 0..rand() % 7 {
@@ -160,3 +165,30 @@ include!("walk_cases.rs");
 include!("admission_cases.rs");
 include!("admit_cases.rs");
 include!("tree_cases.rs");
+
+// Time both complete round trips, including ABI loans and map conversion.
+pub fn bench(engine: &str) {
+    let cases = corpus();
+    let mut total = 0;
+    let mut count = 0;
+    let k = engine == "k";
+    let start = std::time::Instant::now();
+    for _ in 0..2000 {
+        for input in &cases {
+            let input = std::hint::black_box(input);
+            let result = if k {
+                marker_decode(input).map(|v| marker_encode(&v))
+            } else {
+                serde_json::from_slice::<Complete>(input)
+                    .ok()
+                    .map(|v| serde_json::to_vec(&v).unwrap())
+            };
+            if let Some(output) = std::hint::black_box(result) {
+                total += output.len();
+            }
+            count += 1;
+        }
+    }
+    let ns = start.elapsed().as_nanos();
+    println!("{}", json!({"engine":engine,"ns":ns,"inputs":count,"bytes":total}));
+}

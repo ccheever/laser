@@ -3,7 +3,7 @@ fn parse_held_list(line:&str)->Vec<(Player,String)>{
     let mut row=gn::GnAction::default();
     let mut result=Vec::new();
     while gn::gn_action(raw.as_bytes(),&mut row).unwrap(){
-        result.push((Player(row.player as u8),raw[row.start as usize..row.end as usize].into()));
+        result.push((Player(u8::try_from(row.player).unwrap()),raw[row.start as usize..row.end as usize].into()));
     }
     result
 }

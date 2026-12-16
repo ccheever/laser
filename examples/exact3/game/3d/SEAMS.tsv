@@ -1,4 +1,4 @@
 seam	kind	rows waiting	lines waiting	state
-model_work	storage	game/3d/src/models.rs,game/3d/src/model_draw.rs,game/3d/src/producer.rs,game/3d/src/model_animated.rs	2568	published
-animation_work	storage	game/3d/src/animate.rs,game/3d/src/socket_motion.rs,game/3d/src/socket_draw.rs,game/3d/src/animate_upload.rs	1698	published
-playing_slots	map	game/3d/src/animate.rs,game/3d/src/socket_motion.rs,game/3d/src/socket_draw.rs	1583	published
+model_work	storage	game/3d/src/models.rs,game/3d/src/model_draw.rs,game/3d/src/producer.rs,game/3d/src/model_animated.rs	2568	adopted
+animation_work	storage	game/3d/src/animate.rs,game/3d/src/socket_motion.rs,game/3d/src/socket_draw.rs,game/3d/src/animate_upload.rs	1698	adopted
+playing_slots	map	game/3d/src/animate.rs,game/3d/src/socket_motion.rs,game/3d/src/socket_draw.rs	1583	adopted

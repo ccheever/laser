@@ -71,7 +71,8 @@ pub fn gn_visible(width, height: u32, rect: Slice[u32]) -> bool:
 	let t=f32_from_bits(rect[1])
 	let r=f32_from_bits(rect[2])
 	let b=f32_from_bits(rect[3])
-	return r>l and b>t and r>0.0 and b>0.0 and l<f64_to_f32(u32_to_f64(width)) and t<f64_to_f32(u32_to_f64(height))
+	let zero: f32=0.0
+	return r>l and b>t and r>zero and b>zero and l<f64_to_f32(u32_to_f64(width)) and t<f64_to_f32(u32_to_f64(height))
 
 // Request order for write_capture and write_with. The flags are
 // screenshot, picture, report, frames path, frames bytes, save, hash,

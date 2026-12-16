@@ -1,9 +1,11 @@
 ## For the lead
 
 Use sources.txt after tags, values, styles, controls, sources, expressions
-and shared/bindings.lsrk with the Plan row providers.
-Keep the tags attribute stream and its source-offset map live through
-each synchronous query. No change to types.lsrk requested.
+and the components region provider. Include shared/bindings.lsrk,
+shared/admission.lsrk and shared/publication.lsrk. The standalone driver
+uses the parent builder_sources selection from oracle/shared.py. Keep the
+tags attribute stream and its source-offset map live through each
+synchronous query. No change to types.lsrk requested.
 
 The types event providers use vendor/contract/types/ paths, in
 sources.txt order. Deduplicate identical copies. The group exports
@@ -24,18 +26,24 @@ for the whole body. Allocate fresh labels per request, and keep source
 and string IDs live through resolution. K provides the pattern and
 binding instruction sequence. See pattern_adapter.rs for opcode replay.
 
-With 03cc742837 merged, the parent assembles 553 files.
-The reviewed color aliases now cover the controls snapshot. Lean
-verified the combined source at baa3b792b2 with 31,833 of 50,111
-sites certified. The route copies named
-in SILENT-FINDINGS remain outside this group.
+With aa4e82d684 merged, the parent assembles 589 files.
+Lean certified 32,987 of 52,376 sites in the combined source. The reviewed color
+aliases cover the controls snapshot. The route copies named in
+SILENT-FINDINGS remain outside this group.
 
 For routes the job must expose expand_path(args, span, scope, shapes)
 as ordered text, segment and query parts or the original error. For
 each nonliteral supply the authored expression and expanded visit,
 its carrier and the current assembler and locals cursor. The K
-cl_routes_path call chooses conversion, encoding and concatenation
-from those replies. A per-call occurrence is private to that part.
+cl_routes_fragment call emits literal loads, conversion, encoding and
+concatenation through the published PlanAsm. Append the returned
+bytes to the caller's assembler without Return. The guard ledger
+carries PlanCode offsets and lengths through deduplication. Use the
+selected ledger entry for route_guard_full. The parent builder join
+selects code and binding admission. It needs the route declarations,
+parameter and policy writers and route_guard_full with the current
+resource index to publish the complete route and redirect graph.
+A path is a fragment and cannot use cl_admit_code. A per-call occurrence is private to that part.
 ClSyntaxUse indexes a committed CsAstLease. The current caller
 passes Rust File and Expr references and has no lease or CtFileLease
 with matching authored, expanded and type store IDs. Supply these
@@ -49,7 +57,18 @@ guard, return the actual interned predicate range and the resource names
 from guard_root_resources. K collects unique resource IDs in Plan order
 and returns the pending field location and hold slot index.
 
-The match visitor iterates K's ordered region schedule. The let
+The match visitor iterates K's ordered region schedule. For each
+row it now services cl_publication_region kind 2 via cl_match_region.
+Condition and unit code offsets, the reserved RegionsId, its optional
+site ordinal and both actual ArmsId values flow through the receipt.
+A failed compile or child reply invalidates the receipt. The Rust
+lowerer discards the failed private Plan. No later arm is requested.
+The adapter appends branch-free K leaf bytes through the active Asm.
+Keep labels, patches and callbacks in one body. The parent flat join
+currently selects just plan_builder_code and plan_builder_bindings
+from the builder. Please include plan_builder_region and lend its
+tables, cells, capacity, site store and index mapping for the live job.
+SVG and thunk schedules belong to components, outside match_view. The let
 scan now uses ClValueScope to hold the queried capture, ClScopeWalk
 op 68 and pop for lexical shadowing, and ClOccurrence for references.
 The capture's type is explicitly Unknown in this syntactic scan.
@@ -72,7 +91,18 @@ The pair ClMatchSubject and ClArmBindingSource comes from types.lsrk.
 
 For attrs K now calls cl_tags_attr_valued on projected expressions.
 It stages ordinary style and property bindings and transfer prefixes
-via ClBindingBatch. The missing reply is the active element's control,
+via ClBindingBatch. Each submitted prefix uses cl_admit_bindings once.
+The adapter supplies the actual code pool. K rebases to the smallest
+window covering this batch and returns the original offsets after
+reading the admitted PlanRange. This standalone projection initializes
+only the bindings descriptor at PLAN_TABLE_BINDINGS. Other descriptor
+slots are inaccessible. The parent selector in oracle/shared.py takes
+its builder roots from shared/admission.lsrk and omits plan_builder_new.
+Please expose that constructor and lend the live tables, cells, capacity
+and code arena through element callbacks so the range can attach once
+without a host vector. Drag Map owns its local label. K patches it at
+the active body position before returning the unterminated fragment.
+The missing reply is the active element's control,
 surface instance and font environment alongside the admitted range
 for typed_value and check_style. The current batch ends at each ABI
 return. The parent must lend one builder and one batch across nested
@@ -88,8 +118,13 @@ For handlers K maps raw Ty and option child tags to parameter classes.
 K records each inferred display range or failure in occurrence order.
 A closed scalar outside inline accounting can use a private one-body
 ClCheckedJob and ClValueScope after the sharing lookup. K emits
-the body and compares the admitted bytes before cl_checked_admit.
-The two calls use fresh stores. No identity survives between jobs.
+the body and calls cl_admit_pending on the active region once.
+The scratch PlanBuilder lends its active body ranges and code pool.
+K rebuilds the PlanText index and links for that loan. The adapter
+mirrors the selected append into the Rust builder and its index,
+or borrows the existing bytes at the returned offset. There is no
+second interning lookup. Keep those arenas alive across the whole
+job to avoid copying and rehashing the pool for each literal.
 For general arguments expose a typed expression call on the current generation
 taking occurrence, scope, locals and assembler ID. It must return
 inference for diagnostic requests, or the compiled Code offset and
@@ -97,14 +132,15 @@ length or first error on a compile request. See repro/handler_argument.lsrk.
 The action index accepts unordered name rows with parallel action IDs
 and lifted pairs in ascending action order. The loader owns the
 checked component and signature handles for the duration of a call.
-Please expose a handler publication operation taking EventKind,
-ActionsId and the complete ordered vector of Code ranges. cl_bind_push
-stores a property or style with one range. It cannot represent a
-multi-argument action or an empty argument vector. Also supply the
-shared-expression and inline budget decisions from that same job.
-The standalone adapter splits the scratch Plan builder at asm.finish
-to admit K bytes. With expressions installed first it reuses
-expressions_body. Use distinct Cargo targets for stock and joined Plan.
+K now stages PlanArgsRow entries and a PlanHandlersRow for zero or
+more completed arguments. cl_bind_push only stores property or style
+bindings. The handler needs plan_builder_node with typed event and
+argument arenas plus the element's admitted binding range. Expose a
+node operation accepting that range without appending the same
+bindings again. The current flat join omits plan_builder_node.
+Please also supply the active sharing and inline budget decisions and
+the typed event name lookup. Use distinct Cargo targets for stock
+and joined Plan. The adapter reuses expressions_append when installed.
 
 The shared typed service accepts a checked occurrence with its
 type and builder identity. The missing producer is the live scoped

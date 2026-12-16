@@ -1,0 +1,62 @@
+from "types.lsrk" import CpPrepared, CpPreparedEffects
+from "before_types.lsrk" import CpBefore
+from "prepared_types.lsrk" import CpInstall
+from "prepared.lsrk" import cp_prepared_empty, cp_prepared_stage, cp_prepared_decide, cp_prepared_next, cp_prepared_finish
+
+pub fn test_cp_prepared_order() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpPrepared]=arena_new(0)
+	var effects: Arena[CpPreparedEffects]=arena_new(0)
+	var install=cp_prepared_empty()
+	for i in 0..<32:
+		let data=(i&1)!=0
+		let timers=(i&2)!=0
+		var extra=CpPreparedEffects(commands: 0, timer_updates: 0, live_times: 0)
+		if (i&4)!=0: extra.commands=103
+		if (i&8)!=0: extra.timer_updates=105
+		if (i&16)!=0: extra.live_times=109
+		var call=CpBefore(turn: 11, state: 107, count: 0, next: 0, phase: 3, fault: 0)
+		if extra.commands!=0:
+			call.count=0x100000001
+			call.next=call.count
+		let row=CpPrepared(candidate: 104, region_reads: 108, names: 101, runs: 0, lines: 102, work: 106, effects: 0)
+		if not cp_prepared_stage(edit install:, edit rows:, edit effects:, edit call:, row:, extra:, runs: 0x100000003, data:, timers:): return false
+		if call.phase!=5 or install.runs!=0x100000003 or rows.at(0).runs!=3: return false
+		if (effects.len!=0)!=(i>=4) or rows.at(0).effects!=effects.len: return false
+		if cp_prepared_next(edit install:, rows:, effects:)!=0: return false
+		if cp_prepared_decide(edit install:, edit rows:, edit effects:, turn: 10, state: 107, accepted: true): return false
+		if not cp_prepared_decide(edit install:, edit rows:, edit effects:, turn: 11, state: 107, accepted: true): return false
+		if cp_prepared_decide(edit install:, edit rows:, edit effects:, turn: 11, state: 107, accepted: true): return false
+		if cp_prepared_finish(edit install:, edit rows:, edit effects:): return false
+		for j in 1..<10:
+			if j==3 and (i&4)==0: continue
+			if j==5 and (not timers or (i&8)==0): continue
+			if (j==6 or j==7) and not data: continue
+			if j==9 and (i&16)==0: continue
+			let request=cp_prepared_next(edit install:, rows:, effects:)
+			if as_u32(request>>32)!=j or as_u32(request)!=100+j: return false
+		if cp_prepared_next(edit install:, rows:, effects:)!=0: return false
+		if not cp_prepared_finish(edit install:, edit rows:, edit effects:): return false
+		if rows.len!=0 or effects.len!=0 or install.phase!=0: return false
+	return true
+
+pub fn test_cp_prepared_refusal() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpPrepared]=arena_new(0)
+	var tiny: Arena[CpPrepared]=arena_new(1)
+	var effects: Arena[CpPreparedEffects]=arena_new(0)
+	var short: Arena[CpPreparedEffects]=arena_new(1)
+	var install=cp_prepared_empty()
+	let row=CpPrepared(candidate: 1, region_reads: 0, names: 1, runs: 0, lines: 0, work: 0, effects: 0)
+	let extra=CpPreparedEffects(commands: 1, timer_updates: 0, live_times: 0)
+	var call=CpBefore(turn: 3, state: 4, count: 1, next: 0, phase: 2, fault: 0)
+	if cp_prepared_stage(edit install:, edit rows:, edit effects:, edit call:, row:, extra:, runs: 0, data: false, timers: false): return false
+	call.next=1
+	call.phase=3
+	if cp_prepared_stage(edit install:, edit rows: tiny, edit effects:, edit call:, row:, extra:, runs: 0, data: false, timers: false): return false
+	if cp_prepared_stage(edit install:, edit rows:, edit effects: short, edit call:, row:, extra:, runs: 0, data: false, timers: false): return false
+	if rows.len!=0 or effects.len!=0 or call.phase!=3 or install.phase!=0: return false
+	if not cp_prepared_stage(edit install:, edit rows:, edit effects:, edit call:, row:, extra:, runs: 0, data: false, timers: false): return false
+	if not cp_prepared_decide(edit install:, edit rows:, edit effects:, turn: 3, state: 4, accepted: false): return false
+	if cp_prepared_next(edit install:, rows:, effects:)!=0 or effects.len!=0 or rows.len!=0: return false
+	return not cp_prepared_stage(edit install:, edit rows:, edit effects:, edit call:, row:, extra:, runs: 0, data: false, timers: false)

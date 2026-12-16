@@ -1,7 +1,7 @@
 """Isolated K checks for the handoff that still needs the entry producer."""
 from pathlib import Path
 import hashlib,json,os,re,shutil,subprocess,sys
-from join_design import root,shared
+from join_design import root,shared,build
 from test_report import checked_tests
 from tool_identity import identity,require_unchanged
 
@@ -17,7 +17,21 @@ def main():
     shared.stage_scan(src,work)
     for name in 'locals occurrences checked_job typed facts scope_walk font_store scans'.split():
         shutil.copyfile(src/'shared'/(name+'.lsrk'),work/(name+'.lsrk'))
-    suite=(root/'oracle/loans.lsrk').read_text()
+    checked=exercise(work,(root/'oracle/loans.lsrk').read_text(),pin)
+    provider=work/'provider'
+    provider.mkdir(exist_ok=True)
+    build(provider)
+    params=provider/"params.lsrk"
+    params.write_text(shared.reachable(params.read_text(),["cl_motion_tokens_and_var_tokens"]))
+    shared.stage_forma(src,provider)
+    for name in ('records.lsrk','builder.lsrk'):
+        shutil.copyfile(src/'vendor/plan/shared'/name,provider/name)
+    suite=(root/'oracle/providers.lsrk').read_text()
+    checked['providers']=exercise(provider,suite,pin)
+    checked['providers']['imports']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(provider.glob('*.lsrk')) if p.name!='suite.lsrk'}
+    (work/'evidence.json').write_text(json.dumps(checked,indent=2)+'\n')
+
+def exercise(work,suite,pin):
     (work/'suite.lsrk').write_text(suite)
     names=set(re.findall(r'^pub fn (test_cl_design_\w+)\(',suite,re.M))
     def run(log,args):
@@ -36,7 +50,7 @@ def main():
     print(run('wasm',['node',str(root/'oracle/wasm.js'),str(len(names))]),flush=True)
     require_unchanged(pin,'design loan checks')
     report=dict(pin,tests=sorted(names),wasm=len(names),source_sha256=hashlib.sha256(suite.encode()).hexdigest())
-    (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    return report
 
 if __name__=='__main__':
     main()

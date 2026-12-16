@@ -17,6 +17,9 @@ fn main() {
     if env::args().nth(2).as_deref() == Some("vm") {
         return module_cases(&tests, reply);
     }
+    if env::args().nth(2).as_deref() == Some("nan") {
+        return nan_cases(&tests, reply);
+    }
     let clean = wat::parse_str(reply.replace("BODY", "i64.const 8589934592")).unwrap();
     println!("pub fn test_wb_limits() -> bool:\n\treturn wb_limit(0)=={MAX_VALUE_BYTES} and wb_limit(1)=={MAX_MEMORY_BYTES}");
     let sizes = tests
@@ -105,7 +108,11 @@ fn refusals() {
 fn module_cases(tests: &str, reply: &str) {
     let mut serial = 0;
     let mut case = |wat: &str, input: Option<&[u8]>| {
-        let wasm = wat::parse_str(wat).unwrap();
+        // "raw:" and hex digits give the bytes of a module directly.
+        let wasm = match wat.strip_prefix("raw:") {
+            Some(hex) => (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect(),
+            None => wat::parse_str(wat).unwrap(),
+        };
         let w = Work::default();
         let mut answer = Vec::new();
         let result = Module::compile(&wasm, &w).and_then(|m| {
@@ -266,5 +273,76 @@ fn module_cases(tests: &str, reply: &str) {
         vec![0, 0, 0, 0, 0, 0, 0, 0xf0, 0x7f],
     ] {
         case(&clean, Some(&b));
+    }
+    // global.get in constant expressions: a defined global and an unknown
+    // index (kmutate found these untested). Admission refuses imports
+    // before validation, so an imported global cannot be reached.
+    for wat in [
+        "(module (memory 1 1) (global i32 (i32.const 1)) (global i32 (global.get 0)))",
+        "(module (memory 1 1) (global i32 (global.get 3)))",
+        "(module (memory 1 1) (global (mut i32) (i32.const 1)) (global i32 (global.get 0)))",
+    ] {
+        case(wat, None);
+    }
+    // br_on_cast flags: 3 (both nullable) is the largest valid value.
+    // No reference type before it, so the reader meets the flags first.
+    let cast = wat::parse_str("(module (memory 1 1) (func unreachable br_on_cast 0 anyref anyref unreachable))").unwrap();
+    let at = cast.windows(3).position(|w| w == [0xfb, 0x18, 0x03]).unwrap();
+    for flags in [3u8, 4] {
+        let mut m = cast.clone();
+        m[at + 2] = flags;
+        let hex: String = m.iter().map(|b| format!("{b:02x}")).collect();
+        case(&format!("raw:{hex}"), None);
+    }
+}
+
+// Which NaN wasmi returns when both operands of a float operator are NaN,
+// for every operator and for each way its translator can receive the
+// operands: two registers, a fold of two constants, or a constant on the
+// left or the right. The reply byte is 1 when the result is the left
+// operand quieted, 2 for the right one, 0 otherwise. These bits are a
+// property of the host (WORKAROUNDS R4): the check replays them on
+// x86-64 only.
+fn nan_cases(tests: &str, reply: &str) {
+    let name = tests.split_once("let request = call(\"").unwrap().1.split_once('"').unwrap().0;
+    let req = Value::record(vec![Value::str(name), Value::list(vec![])]).to_bytes();
+    let mut serial = 0;
+    for (t, i, a, b, qa, qb) in [
+        ("f32", "i32", "0x7fa00001", "0xff800002", "0x7fe00001", "0xffc00002"),
+        ("f64", "i64", "0x7ff4000000000001", "0xfff0000000000002", "0x7ffc000000000001", "0xfff8000000000002"),
+    ] {
+        let na = format!("{i}.const {a} f{}.reinterpret_{i}", &t[1..]);
+        let nb = format!("{i}.const {b} f{}.reinterpret_{i}", &t[1..]);
+        for op in ["add", "sub", "mul", "div", "min", "max"] {
+            let helpers = format!(
+                "(func $cls (param {i}) (result i32) local.get 0 {i}.const {qa} {i}.eq local.get 0 {i}.const {qb} {i}.eq i32.const 2 i32.mul i32.add) \
+                 (func $r (param {t} {t}) (result {t}) local.get 0 local.get 1 {t}.{op}) \
+                 (func $l (param {t}) (result {t}) {t}.const nan:{} local.get 0 {t}.{op}) \
+                 (func $k (param {t}) (result {t}) local.get 0 {t}.const -nan:{} {t}.{op})",
+                if t == "f32" { "0x200001" } else { "0x4000000000001" },
+                if t == "f32" { "0x2" } else { "0x2" },
+            );
+            for body in [
+                format!("{na} {nb} call $r"),
+                format!("{t}.const nan:{} {t}.const -nan:0x2 {t}.{op}", if t == "f32" { "0x200001" } else { "0x4000000000001" }),
+                format!("{nb} call $l"),
+                format!("{na} call $k"),
+            ] {
+                let wat = reply
+                    .replace("(table 1 1 funcref)", &format!("(table 1 1 funcref) {helpers}"))
+                    .replace("BODY", &format!("i32.const 1 {body} {i}.reinterpret_{t} call $cls i32.store8 i64.const 8589934592"));
+                let wasm = wat::parse_str(&wat).unwrap();
+                let w = Work::default();
+                let m = Module::compile(&wasm, &w).unwrap();
+                let mut batch = m.batch(&w);
+                let (answer, id, detail) = match batch.evaluate(&req).and_then(|a| batch.finish().map(|_| a)) {
+                    Ok(a) => (a, String::new(), String::new()),
+                    Err(r) => (Vec::new(), r.id.to_string(), r.detail),
+                };
+                println!("pub fn test_wb_nan_{serial}() -> bool:\n\treturn wb_case(wasm: {}, input: {}, expected: {}, id: {}, detail: {}, source: {}, execute: true)",
+                    bytes(&wasm), bytes(&req), bytes(&answer), bytes(id.as_bytes()), bytes(detail.as_bytes()), bytes(b""));
+                serial += 1;
+            }
+        }
     }
 }

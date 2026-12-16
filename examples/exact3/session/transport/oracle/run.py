@@ -62,10 +62,15 @@ def reference():
 def stage():
     imports=[]
     shutil.copyfile(Path(os.environ.get("SES_TYPES","../types.lsrk")),dest/"types.lsrk")
+    shared=Path(os.environ.get("SES_SHARED","../shared"))
     bodies=[]
     for f in Path("sources.order").read_text().splitlines():
         if f.startswith("vendor/"): continue
         for line in Path(f).read_text().splitlines():
+            if line.startswith('from "../shared/'):
+                name=Path(line.split('"')[1]).name
+                shutil.copyfile(shared/name,dest/name)
+                line=line.replace("../shared/","")
             (imports if line.startswith("from ") else bodies).append(line)
     for f in Path("vendor/base").glob("*.lsrk"):
         if mode!="replay":
@@ -98,19 +103,23 @@ def main():
             assert v["ok"] and v["lean_certify_ok"]
             a=v["lean_approved_sites"]
             report[phase][arch]=dict(approved=a,residual=v["lean_total_sites"]-a)
-        # Owner builds can import records only. Use the same base bodies
-        # and linkage as the joined session, keeping types as imports.
-        base=[]
-        for name in ("text","radix","checksum"):
-            base.append((dest/(name+".lsrk")).read_text().replace("@export_abi\n","").replace("pub fn ","fn "))
-        names=re.findall(r'^from "types.lsrk" import .*$',source,re.M)
-        body=re.sub(r'^from .*$',"",source,flags=re.M)
+        # Build executable imports in the normal module graph. The native
+        # owner backend only accepts dependencies containing records, so
+        # emit its private methods separately with their two local helpers.
+        run(laser,"build",impl,"--lean","--release","--emit-abi",dest,"--static-lib",dest/"libtransport.a")
         native=dest/"native"
         native.mkdir(exist_ok=True)
         shutil.copyfile(dest/"types.lsrk",native/"types.lsrk")
-        entry=native/"transport.lsrk"
-        entry.write_text("\n".join(names+base+[body]))
-        run(laser,"build",entry,"--owner","SesTransportLine","--lean","--release","--emit-abi",dest,"--static-lib",dest/"libtransport.a")
+        entry=native/"line.lsrk"
+        names=['from "types.lsrk" import SesRequest, SesCompletion, SesClient']
+        text=(dest/"text.lsrk").read_text().replace("@export_abi\n","").replace("pub fn ","fn ")
+        delivered=source[source.index("fn ses_transport_delivered("):].split("\n\n",1)[0]
+        owner=source[source.index("fn ses_client_attach("):source.index("@export_abi\npub fn ses_client_info")]
+        entry.write_text("\n".join(names+[text,delivered,owner]))
+        run(laser,"build",entry,"--owner","SesTransportLine","--lean","--release","--emit-abi",native,"--static-lib",dest/"libline.a")
+        with (dest/"transport.rs").open("a") as out:
+            bindings=(native/"line.rs").read_text()
+            out.write("\n"+bindings[bindings.index("pub mod host {"):])
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"transport.wasm")
     phase="rung2"
     if mode not in ("replay","k-only"):

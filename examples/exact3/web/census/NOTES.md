@@ -97,3 +97,19 @@ Use the same dg_run binding requested above. A complete mapped result
 needs a Diagnostic payload handle, the compiled file identities and
 the matching source map for one session generation. The Contract
 session and the 92-field census aggregate remain open in SEAMS.tsv.
+
+For diagnostic transport above u32::MAX bytes, dg_run needs chunked
+input and output with continuation state for the current record. The
+adapter saturates scratch sizes at the binding's limit. Inputs and
+encoded replies larger than one slice remain unsupported.
+
+### Integration update at aa4e82d684
+
+The diagnostic owner now publishes a version 1 projection under
+../../diag/shared. It supports one command fix, one related range and
+terminal rendering. EXPORTS.md directs consumers that need repeated
+fixes and consequences to the full tree API. Census receives arbitrary
+existing diagnostics, can append a style fix and must preserve every
+earlier action and consequence. It therefore consumes dg_run from the
+updated tree. The requested web payload handle should keep that full
+tree. The projection alone would lose existing fields on update.

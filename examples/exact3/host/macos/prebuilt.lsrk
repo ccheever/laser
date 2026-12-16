@@ -194,3 +194,14 @@ pub fn mac_pack_step(importing: bool, previous: u32, ok: bool) -> u32:
 	if previous==4: return 5
 	if previous==6: return 8
 	return 9
+
+// Prepare the comparison/encoding fields in Rust evaluation order.
+// 1 archive recipe, 2 optional store digest, 3 encode inputs, 4 builder
+// digest, 5 recipe digest, 6 staged archive digest, 7 ready, 8 failure.
+@export_abi
+pub fn mac_pack_build(previous: u32, store, ok: bool) -> u32:
+	facets no_gc
+	if previous>6 or (previous==2 and not store): return 0
+	if not ok: return 8
+	if previous==1 and not store: return 3
+	return previous+1

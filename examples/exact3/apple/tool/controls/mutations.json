@@ -1,0 +1,37 @@
+{
+  "identity": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "inputs_sha256": "b9aa9b5ba3846c4a7557d4792c3cf91c55319bc0e7190d7ede548379a99244a7"
+  },
+  "results": {
+    "append": {
+      "attempted": 12,
+      "refused": 11,
+      "equivalent": 1
+    },
+    "gesture_hooks": {
+      "attempted": 60,
+      "refused": 60,
+      "equivalent": 0
+    },
+    "control_hooks": {
+      "attempted": 11,
+      "refused": 11,
+      "equivalent": 0
+    },
+    "plan": {
+      "attempted": 5,
+      "refused": 5,
+      "equivalent": 0
+    }
+  },
+  "command": "kmutate controls/UNIT.lsrk --root . --jobs 1 --max 1000 --seed 1 --out $AT_WORK/UNIT.tsv --run 'python3 -B controls/oracle/sweep.py UNIT'",
+  "original_identity": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "inputs_sha256": "ed2e8d7a22fc99b770cf050457d72e846fc72384dc00980cab78abc1572b86de"
+  }
+}

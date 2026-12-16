@@ -1,0 +1,100 @@
+fn lo_storage_shift(edit b: Slice[u8], dst, src, n: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<n: b[dst+i]=b[src+i]
+	return dst+n
+
+// Resolve all configured destinations before deletion. Stat every prefix,
+// even when a following ".." would otherwise hide a removed inode.
+fn lo_storage_protected(edit s: Slice[u64], b, input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	while s[31]<as_u64(input.len):
+		let p=as_u32(s[31])
+		let q=lo_storage_end(b: input, p:)
+		s[31]=as_u64(q)+1
+		s[38]+=1
+		if q==p: continue
+		s[39]=0
+		let op=lo_storage_buffer(edit s:, b:, op: 32, flag: 60, handle: 0, start: s[23])
+		s[7]=as_u64(p)
+		s[8]=as_u64(q-p)
+		return op
+	s[34]=64
+	return lo_storage_remove_next(edit s:, b:)
+
+fn lo_storage_parent(b: Slice[u8], start, end: u32) -> u32:
+	facets no_gc, fuel
+	var p=end
+	while p>start+1 and b[p-1]!=47: p-=1
+	if p>start+1: p-=1
+	return p
+
+fn lo_storage_prefix(edit s: Slice[u64], edit b: Slice[u8], input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let start=as_u32(s[23])
+	var p=as_u32(s[40])
+	var end=as_u32(s[42])
+	let limit=as_u32(s[41])
+	while p<limit:
+		if b[p]==47:
+			p+=1
+			continue
+		let first=p
+		while p<limit and b[p]!=47: p+=1
+		if p-first==1 and b[first]==46: continue
+		if p-first==2 and b.eq_at(first,b".."):
+			end=lo_storage_parent(b:, start:, end:)
+			continue
+		if end>start+1:
+			b[end]=47
+			end+=1
+		end=lo_storage_shift(edit b:, dst: end, src: first, n: p-first)
+		s[40]=as_u64(p)
+		s[42]=as_u64(end)
+		let code=lo_storage_item(edit s:, op: 6, flag: 61, handle: 0, at: start, count: end-start)
+		s[9]=s[41]
+		s[10]=8
+		return code
+	return lo_storage_protected(edit s:, b:, input:)
+
+fn lo_storage_resolve(edit s: Slice[u64], edit b: Slice[u8], input: Slice[u8], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let start=as_u32(s[23])
+	if s[4]==61:
+		if r[2]==1: return lo_storage_prefix(edit s:, edit b:, input:)
+		if r[2]!=0: return lo_storage_finish(edit s:, error: 45)
+		let ino=b.read_u64_le(as_u32(s[41]))
+		var i: u32=64
+		while as_u64(i)<s[30]:
+			if s[i+3]==r[5] and s[i+4]==ino: return lo_storage_finish(edit s:, error: 46)
+			i+=5
+		if r[1]!=2: return lo_storage_prefix(edit s:, edit b:, input:)
+		let request=lo_storage_buffer(edit s:, b:, op: 19, flag: 62, handle: 0, start: s[41])
+		s[7]=s[23]
+		s[8]=s[42]-s[23]
+		return request
+	if r[2]!=0 or r[5]==0: return lo_storage_finish(edit s:, error: 45)
+	if s[4]==60:
+		s[41]=s[23]+r[5]
+	else:
+		s[39]+=1
+		if s[39]>40: return lo_storage_finish(edit s:, error: 47)
+		let old=as_u32(s[41])
+		let rest=as_u32(s[40])
+		let length=as_u32(r[5])
+		var end=start
+		if b[old]!=47:
+			end=lo_storage_parent(b:, start:, end: as_u32(s[42]))
+			if end>start+1:
+				b[end]=47
+				end+=1
+		// Park the suffix beyond the link before expanding the prefix.
+		let parked=lo_storage_shift(edit b:, dst: old+length, src: rest, n: old-rest)
+		let copied=lo_storage_shift(edit b:, dst: end, src: old, n: parked-old)
+		s[41]=as_u64(end+length+(old-rest))
+	if b[start]!=47: return lo_storage_finish(edit s:, error: 45)
+	s[42]=s[23]+1
+	s[40]=s[42]
+	let code=lo_storage_item(edit s:, op: 6, flag: 61, handle: 0, at: start, count: 1)
+	s[9]=s[41]
+	s[10]=8
+	return code

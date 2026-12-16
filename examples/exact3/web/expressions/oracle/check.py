@@ -77,6 +77,19 @@ def main():
         from combined import combined
         combined(work,report.setdefault('joined',dict(commands=['./check.sh combined'])))
         if mode=='combined': return
+    if mode=='wasm':
+        import hashlib
+        built=json.loads((work/'checked.json').read_text())
+        assert built['compiler_pin']==report['compiler_pin'] and built['rust_pin']==report['rust_pin']
+        result=dict(compiler_pin=report['compiler_pin'],rust_pin=report['rust_pin'],commands=[])
+        for name,path,record in [('standalone',work/'expressions.wasm',built['rung2']['wasm']),
+                                 ('joined',work/'webjoin/webjoined.wasm',built['joined']['wasm_replay'])]:
+            measured=json.loads(run(result,'node','oracle/wasm.mjs',path))
+            assert measured['bytes']==record['bytes'] and measured['calls']>=record['calls']
+            result[name]=dict(measured,sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        result['probe_sha256']=hashlib.sha256(Path('oracle/wasm.mjs').read_bytes()).hexdigest()
+        Path('oracle/wasm-replay.json').write_text(json.dumps(result,indent=2)+'\n')
+        return
     if mode=='compare-turns':
         from turn import turns,compare_turns
         turns(work,run,two,False)
@@ -98,6 +111,13 @@ def main():
         from turn import turns
         turns(work,run,two,mode in ['turn','harvest'])
     if mode=='turn': return
+    if mode=='collect-mutations':
+        from audit import summarize
+        from join import files
+        folders=[work/sub for sub in sys.argv[2:]]
+        assert all(d.resolve().parent==work for d in folders)
+        if summarize(work,files,{},folders): raise RuntimeError('unreviewed mutation survivors')
+        return
     if mode=='mutate':
         from audit import sweep, summarize
         from join import files

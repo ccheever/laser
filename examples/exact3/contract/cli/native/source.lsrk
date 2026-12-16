@@ -1,0 +1,137 @@
+from "source_bytes.lsrk" import CliEmitWriter, cli_emit_debug, cli_emit_put, cli_emit_byte
+from "text.lsrk" import base_validate
+from "native_grammar.lsrk" import cl_dataset_is_word
+
+// Strings in a synchronous loan have a little-endian u32 length. Check
+// before slicing. No escaping or byte replacement happens in the host.
+fn cli_native_end(s: Slice[u8], at: u32) -> u32:
+	if at>s.len or s.len-at<4: return 0
+	let n=s.read_u32_le(at)
+	if n>s.len-at-4: return 0
+	if base_validate(s.tail(at+4).take(n))!=as_u64(n): return 0
+	return at+4+n
+
+fn cli_hatch_variant(word: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var first=true
+	for i in 0..<word.len:
+		let c=word[i]
+		if c==45:
+			first=true
+		else:
+			if first:
+				let _=cli_emit_byte(edit w:,edit dst:,c: c-32)
+			else:
+				let _=cli_emit_byte(edit w:,edit dst:,c:)
+			first=false
+	if word.len==4 and word.eq_at(0,b"self"):
+		let _=cli_emit_byte(edit w:,edit dst:,c: 95)
+	return w.status>=0
+
+// Sorted, validated words followed by sorted display paths. Rewind the
+// input at each generated section so that no second output loan is needed.
+@export_abi
+pub fn cli_rust_hatches(s: Slice[u8], count: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=CliEmitWriter(pos: 0,status: 0)
+	var pos: u32=0
+	for pass in 0..<4:
+		if pass==0:
+			let _=cli_emit_put(edit w:,edit dst:,s: b"/// One of the app's `hatch` words this platform handles (app.json `hatches`).\n#[allow(dead_code)]\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum HatchKey {\n")
+		else if pass==1:
+			let _=cli_emit_put(edit w:,edit dst:,s: b"}\n#[allow(dead_code)]\nimpl HatchKey {\n    /// The words this platform's hatches were built to handle.\n    pub const WORDS: &'static [&'static str] = &[")
+		else if pass==2:
+			let _=cli_emit_put(edit w:,edit dst:,s: b"];\n    /// The key of a node's word (`HatchKey::of(element.hatch())`).\n    pub fn of(word: &str) -> Option<HatchKey> {\n        match word {\n")
+		else:
+			let _=cli_emit_put(edit w:,edit dst:,s: b"            _ => None,\n        }\n    }\n    /// The word as the Contract writes it.\n    pub fn word(self) -> &'static str {\n        match self {\n")
+		pos=0
+		for i in 0..<count:
+			let end=cli_native_end(s:,at: pos)
+			if end==0: return -2
+			let word=s.tail(pos+4).take(end-pos-4)
+			pos=end
+			if pass==0:
+				if not cl_dataset_is_word(word): return -2
+				let _=cli_emit_put(edit w:,edit dst:,s: b"    /// `hatch=\x22")
+				let _=cli_emit_put(edit w:,edit dst:,s: word)
+				let _=cli_emit_put(edit w:,edit dst:,s: b"\x22`.\n    ")
+				let _=cli_hatch_variant(word:,edit w:,edit dst:)
+				let _=cli_emit_put(edit w:,edit dst:,s: b",\n")
+			else if pass==1:
+				let _=cli_emit_debug(edit w:,edit dst:,s: word)
+				let _=cli_emit_put(edit w:,edit dst:,s: b", ")
+			else if pass==2:
+				let _=cli_emit_put(edit w:,edit dst:,s: b"            ")
+				let _=cli_emit_debug(edit w:,edit dst:,s: word)
+				let _=cli_emit_put(edit w:,edit dst:,s: b" => Some(HatchKey::")
+				let _=cli_hatch_variant(word:,edit w:,edit dst:)
+				let _=cli_emit_put(edit w:,edit dst:,s: b"),\n")
+			else:
+				let _=cli_emit_put(edit w:,edit dst:,s: b"            HatchKey::")
+				let _=cli_hatch_variant(word:,edit w:,edit dst:)
+				let _=cli_emit_put(edit w:,edit dst:,s: b" => ")
+				let _=cli_emit_debug(edit w:,edit dst:,s: word)
+				let _=cli_emit_put(edit w:,edit dst:,s: b",\n")
+	if pos==s.len: return 0
+	let _=cli_emit_put(edit w:,edit dst:,s: b"        }\n    }\n}\n/// The app's hatches: `modules/linux/*.rs`.\n#[allow(dead_code, missing_docs)]\nmod hatches {\n    #[allow(unused_imports)]\n    use super::HatchKey;\n")
+	while pos<s.len:
+		let end=cli_native_end(s:,at: pos)
+		if end==0: return -2
+		let _=cli_emit_put(edit w:,edit dst:,s: b"    include!(")
+		let _=cli_emit_debug(edit w:,edit dst:,s: s.tail(pos+4).take(end-pos-4))
+		let _=cli_emit_put(edit w:,edit dst:,s: b");\n")
+		pos=end
+	let _=cli_emit_put(edit w:,edit dst:,s: b"}\n")
+	if w.status<0: return w.status
+	return as_i64(w.pos)
+
+fn cli_package_module(ext: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let _=cli_emit_put(edit w:,edit dst:,s: b"exact_package_")
+	for i in 0..<ext.len:
+		let c=ext[i]
+		if c>=128 and c<192: continue
+		if (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122):
+			let _=cli_emit_byte(edit w:,edit dst:,c:)
+		else:
+			let _=cli_emit_byte(edit w:,edit dst:,c: 95)
+	return w.status>=0
+
+// Triples of extension, display path, class. All module declarations must
+// precede every entry, including when there are no implementations.
+@export_abi
+pub fn cli_rust_packages(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=CliEmitWriter(pos: 0,status: 0)
+	for pass in 0..<2:
+		if pass==0:
+			let _=cli_emit_put(edit w:,edit dst:,s: b"// The packages' Rust implementations (LLP 1133.022 D10 item 5), written by the build; never edited.\n")
+		else:
+			let _=cli_emit_put(edit w:,edit dst:,s: b"/// The packages this build composes, for `exact_painted::Composed`.\n#[allow(dead_code)]\nfn exact_packages() -> Vec<exact_painted::package::Entry> {\n    vec![\n")
+		var pos: u32=0
+		while pos<s.len:
+			let a=cli_native_end(s:,at: pos)
+			if a==0: return -2
+			let b=cli_native_end(s:,at: a)
+			if b==0: return -2
+			let c=cli_native_end(s:,at: b)
+			if c==0: return -2
+			let ext=s.tail(pos+4).take(a-pos-4)
+			if pass==0:
+				let _=cli_emit_put(edit w:,edit dst:,s: b"#[path = ")
+				let _=cli_emit_debug(edit w:,edit dst:,s: s.tail(a+4).take(b-a-4))
+				let _=cli_emit_put(edit w:,edit dst:,s: b"]\n#[allow(dead_code, missing_docs, unused_imports, clippy::all)]\nmod ")
+				let _=cli_package_module(ext:,edit w:,edit dst:)
+				let _=cli_emit_put(edit w:,edit dst:,s: b";\n")
+			else:
+				let _=cli_emit_put(edit w:,edit dst:,s: b"        exact_painted::package::Entry::of::<")
+				let _=cli_package_module(ext:,edit w:,edit dst:)
+				let _=cli_emit_put(edit w:,edit dst:,s: b"::")
+				let _=cli_emit_put(edit w:,edit dst:,s: s.tail(b+4).take(c-b-4))
+				let _=cli_emit_put(edit w:,edit dst:,s: b">(")
+				let _=cli_emit_debug(edit w:,edit dst:,s: ext)
+				let _=cli_emit_put(edit w:,edit dst:,s: b"),\n")
+			pos=c
+	let _=cli_emit_put(edit w:,edit dst:,s: b"    ]\n}\n")
+	if w.status<0: return w.status
+	return as_i64(w.pos)

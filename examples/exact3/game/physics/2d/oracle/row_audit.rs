@@ -114,6 +114,7 @@ fn audit_regressions(){
     sparse_cases();
     target_cases();
     bias_and_noop_cases();
+    signed_ties();
 }
 
 // Scalar fallback has its own effective mass guard, independent of friction.
@@ -280,6 +281,55 @@ fn bias_and_noop_cases(){
         for held in [-0.,0.,f32::from_bits(1)] {
             t.j.x=held;
             audit_transition(3,t,pair,false);
+        }
+    }
+}
+
+// R3-1. Force both signs of zero through the private point operation,
+// the two-point row and a loan that aliases a single endpoint.
+fn signed_ties(){
+    for vn in [0.,-0.] {
+        for rate in [0.,-0.] {
+            for gap in [0.,-0.,-1.] {
+                audit_capture(vn,gap,rate,true,1.,1.);
+            }
+        }
+    }
+    let (pair,mut row)=audit_pair(0.5,0.);
+    row.geometric_gap=V::ZERO;
+    for rate in [-0.,0.] {
+        row.approach=[rate;2];
+        audit_transition(1,row,pair,false);
+    }
+    let c=PhysicsConfig::default();
+    let h=c.dt/c.substeps as f32;
+    for i in [0,1] {
+        let mut b=pair;
+        b[i].v.x=-0.;
+        b[i].spin=-0.5;
+        b[i].mass.inv_inertia=2.;
+        row.ids=[i,i];
+        row.approach=[-0.;2];
+        let a=b[i];
+        let old=Constraint(row,false);
+        row.capture(&b,h,c.restitution_threshold);
+        case!("window",[1u32,old,c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,true,
+            a.p,a.rot,Endpoint(a),a.p,a.rot,Endpoint(a)],
+            [Constraint(row,true),a.v,a.spin,a.v,a.spin]);
+    }
+    for depth in [-0.,0.] {
+        for swept in [true,false] {
+            for count in [1,2] {
+                let (mut b,mut r)=audit_pair(0.5,-0.);
+                for body in &mut b {body.v=V::new(-0.,-0.);}
+                r.depth=depth;
+                r.gap=V::new(-0.,-0.);
+                r.j.y=-0.;
+                r.swept=swept;
+                r.count=count;
+                r.coeff=Some(SoftCoeffs::compute(h,6.,0.75));
+                audit_transition(3,r,b,false);
+            }
         }
     }
 }

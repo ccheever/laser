@@ -1,5 +1,5 @@
 """Skip one ABI entry in a fresh process, then compare with Rust again."""
-import hashlib, os, re, subprocess
+import collections, hashlib, os, re, subprocess
 from pathlib import Path
 here=Path(__file__).resolve().parent
 
@@ -69,6 +69,30 @@ def check_install(lower,tree):
             assert errors=={'values.rs':{'missing':['cl_values_target_literal'],'unexpected':[]}}
         assert changed_bodies(expected,installed)==['values.rs']
         results[name]='refused'
+    installed['values.rs']=clean
+    # One pair of controls per manifest entry, generated from the entry list:
+    # route every call of that entry to a Rust body, then also leave a dead
+    # mention of the K call that satisfies the textual check. Each must be
+    # refused; the second only by the reviewed digests.
+    per_entry=collections.Counter()
+    for path,required in sorted(files.items()):
+        for name in sorted(required):
+            text=installed[path]
+            routed=text.replace(f'cl_ffi::{name}(',f'rust_body::{name}(')
+            assert routed!=text,(path,name)
+            for label,mutant in (('routed',routed),('mentioned',routed+f'\n// cl_ffi::{name}(\n')):
+                installed[path]=mutant
+                errors=binding_errors(files,installed)
+                if label=='routed':
+                    assert errors=={path:{'missing':[name],'unexpected':[]}},(path,name,errors)
+                else:
+                    assert not errors,(path,name,errors)
+                assert changed_bodies(expected,installed)==[path],(path,name)
+                per_entry[label]+=1
+            installed[path]=text
+    pairs=sum(map(len,files.values()))
+    assert per_entry=={'routed':pairs,'mentioned':pairs},per_entry
+    results['per_entry']=dict(entries=pairs,refused=sum(per_entry.values()),controls=2*pairs)
     return sorted(set.union(*files.values())),results
 
 def instrument(work,names):

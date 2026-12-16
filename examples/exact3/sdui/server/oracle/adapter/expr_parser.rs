@@ -89,12 +89,12 @@ fn parse(s: &str, c: &ParseCtx<'_>, interp: bool) -> Result<FormulaExpr, ParseEr
         }
     }
     let mut b = s.as_bytes().to_vec();
-    let mut t = vec![0; 4 * s.len() + 8];
+    let mut t = vec![0; ss_bindings::extent(4 * s.len() + 8)];
     let r = ffi::ss_parse_formula(&mut b, s.len() as u32, &names, &ctx, interp, &mut t).unwrap();
     match r as u32 {
         0 => Ok(materialize(&mut t[..(r >> 32) as usize].iter(), &b)),
         code => {
-            let mut message = vec![0; s.len() * 10 + 128];
+            let mut message = vec![0; ss_bindings::extent(s.len() * 10 + 128)];
             let n = ffi::ss_formula_error(code, &b, &t, &mut message).unwrap();
             assert_ne!(n, 0);
             message.truncate(n as usize);

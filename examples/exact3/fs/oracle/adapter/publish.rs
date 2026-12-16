@@ -21,7 +21,7 @@ impl AppDirectories {
         let mut physical = Vec::new();
         for p in paths {
             if efs_snapshot(p.is_absolute(), snapshot, 0).unwrap() != 0 {
-                return Err(error(8, "filesystem: app directory must be absolute"));
+                return Err(error(8, unix_detail(20)));
             }
             let opened = OpenOptions::new()
                 .read(true)
@@ -66,8 +66,7 @@ impl AppDirectories {
         }
         let par = walk(self.root(p)?, p, efs_offset(p.as_bytes()).unwrap(), false)?;
         if mask != 1 {
-            par.leaf()
-                .map_err(|_| error(9, "filesystem: operation needs a path below the app root"))?;
+            par.leaf()?;
         }
         Ok(par)
     }
@@ -83,7 +82,7 @@ impl AppDirectories {
         let f = self.checked(g, p, 1)?.open()?;
         let status = efs_step(19, 4, 0, kind(&f.metadata()?)).unwrap();
         if status != 26 {
-            return Err(error(9, "filesystem: read needs a regular file"));
+            return Err(error(9, unix_detail(19)));
         }
         Ok(f)
     }
@@ -214,7 +213,7 @@ impl Staged {
         Ok(self
             .file
             .as_mut()
-            .ok_or_else(|| error(9, "staged file already published"))?
+            .ok_or_else(|| error(9, unix_detail(25)))?
             .write_all(bytes)?)
     }
     pub fn publish(self) -> Answer<()> {
@@ -240,7 +239,7 @@ impl Staged {
                     1 => {
                         let kind = kind(&self.target.open()?.metadata()?);
                         if efs_step(19, 4, 0, kind).unwrap() != 26 {
-                            return Err(error(9, "write needs a regular file"));
+                            return Err(error(9, unix_detail(26)));
                         }
                     }
                     2 => {
@@ -327,7 +326,7 @@ impl Drop for Staged {
     }
 }
 pub fn resolve_sqlite(g: &GrantSet, d: Option<&AppDirectories>, p: &str) -> Answer<PathBuf> {
-    if !p.starts_with("app:") {
+    if !efs_sqlite_app(p.as_bytes()).unwrap() {
         let path = normalize(p)?;
         if permissions(g, path.to_str().unwrap()) & 4 == 0 {
             return Err(error(11, p));
@@ -341,7 +340,7 @@ pub fn resolve_sqlite(g: &GrantSet, d: Option<&AppDirectories>, p: &str) -> Answ
     if permissions(g, p) & 4 == 0 {
         return Err(error(11, p));
     }
-    let d = d.ok_or_else(|| error(9, "app directories are not configured"))?;
+    let d = d.ok_or_else(|| error(9, unix_detail(27)))?;
     let parent = d.checked(g, p, 4)?;
     let index = efs_app_root(p.as_bytes(), false).unwrap() as usize - 1;
     let mut dst = vec![0; p.len()];
@@ -349,7 +348,7 @@ pub fn resolve_sqlite(g: &GrantSet, d: Option<&AppDirectories>, p: &str) -> Answ
     let canonical = &dst[..n as usize];
     let rel = &canonical[efs_offset(canonical).unwrap() as usize + 1..];
     let physical = d.paths[index].join(std::str::from_utf8(rel).unwrap());
-    let a = physical.parent().unwrap().metadata()?;
+    let a = parts(&physical).0.unwrap().metadata()?;
     let b = parent.0.metadata()?;
     let leaf = match std::fs::symlink_metadata(parent.entry()?) {
         Ok(m) => kind(&m),
@@ -358,9 +357,9 @@ pub fn resolve_sqlite(g: &GrantSet, d: Option<&AppDirectories>, p: &str) -> Answ
     };
     match efs_sqlite(a.dev(), a.ino(), b.dev(), b.ino(), leaf).unwrap() {
         0 => {}
-        6 => return Err(error(6, "filesystem: app directory was replaced")),
+        6 => return Err(error(6, unix_detail(28))),
         _ if leaf == 3 => return Err(io::Error::from_raw_os_error(libc::ELOOP).into()),
-        _ => return Err(error(9, "filesystem: database is not a regular file")),
+        _ => return Err(error(9, unix_detail(29))),
     }
     Ok(physical)
 }
@@ -430,7 +429,7 @@ pub fn private_create(
         if event >= 100 {
             return Err(result
                 .err()
-                .unwrap_or_else(|| error(event - 100, "filesystem: copy needs a regular file")));
+                .unwrap_or_else(|| error(event - 100, unix_detail(24))));
         }
     }
 }

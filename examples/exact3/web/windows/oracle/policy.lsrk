@@ -585,3 +585,48 @@ pub fn test_web_windows_lazy_view() -> bool:
 			n[5]=1
 			b[1]=112
 	return true
+
+pub fn test_web_windows_drag_view() -> bool:
+	facets fuel
+	var n: FixedArray[u32,16]=fixed_new()
+	var b: FixedArray[u32,10]=fixed_new()
+	var h: FixedArray[u32,4]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
+	var arms: FixedArray[u32,2]=fixed_new()
+	var inputs: FixedArray[u32,1]=fixed_new()
+	var keys: FixedArray[u32,2]=fixed_new()
+	var live: FixedArray[u32,2]=fixed_new()
+	var facts: FixedArray[u32,2]=fixed_new()
+	var words: FixedArray[WebWindowsWord,2]=fixed_new()
+	var ranks: FixedArray[u32,2]=fixed_new()
+	var sorted: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[u32,12]=fixed_new()
+	var table: FixedArray[u32,4]=fixed_new()
+	var requests: FixedArray[u32,2]=fixed_new()
+	var size: FixedArray[u32,1]=fixed_new()
+	let code=b"\x02\x00\x00\x00\x00\x28\x02\x01\x00\x00\x00\x28"
+	n[1]=0xffffffff
+	n[2]=0xffffffff
+	n[5]=1
+	n[9]=0xffffffff
+	n[12]=1
+	n[13]=1
+	n[15]=1
+	r[2]=0xffffffff
+	r[9]=2
+	b[3]=6
+	b[6]=1
+	b[7]=6
+	b[8]=6
+	h[0]=14
+	keys[1]=1
+	for i in 0..<2:
+		facts[i]=1
+		words[i]=WebWindowsWord(start: i,size: 1)
+		n[10]=1-i
+		let mask=web_height_scan(nodes: n.as_slice(),regions: r.as_slice(),arms: arms.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),inputs: inputs.as_slice().take(0),baked: inputs.as_slice(),drag: 1,edit live: live.as_mut_slice())
+		if mask!=as_i32(3*i): return false
+	if web_height_view(nodes: n.as_slice(),regions: r.as_slice(),arms: arms.as_slice(),bindings: b.as_slice(),code:,live: live.as_slice(),facts: facts.as_slice(),keys: keys.as_slice(),words: words.as_slice(),text: b"xx",edit order: sorted.as_mut_slice(),edit ranks: ranks.as_mut_slice(),edit rows: rows.as_mut_slice(),edit table: table.as_mut_slice(),edit requests: requests.as_mut_slice(),edit size: size.as_mut_slice())!=1: return false
+	if size[0]!=1 or table[0]!=1 or table[3]!=1 or requests[1]!=1: return false
+	if web_height_scan(nodes: n.as_slice(),regions: r.as_slice(),arms: arms.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),inputs: inputs.as_slice(),baked: inputs.as_slice(),drag: 1,edit live: live.as_mut_slice())!=2: return false
+	return live[1]==1

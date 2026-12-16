@@ -6,23 +6,18 @@ pub(crate) fn framed_candidate(
 ) -> bool {
     let mut text = Vec::new();
     let mut rows = Vec::new();
-    for t in &ct.props {
-        if let Ty::Action(params) = t {
-            rows.extend([2, 0, 0, 0, 1, u32::from(params.is_some()), 0, 0]);
-            for t in params.iter().flatten() {
-                rows.extend([1, u32::from(t.is_complete()), 0, 0]);
-            }
-        } else {
-            rows.extend([1, u32::from(t.is_complete()), 0, 0]);
-        }
-    }
-    for t in ct
-        .slots
+    let types = ct
+        .props
         .iter()
+        .chain(&ct.slots)
         .chain(&ct.derives)
-        .chain(ct.actions.iter().flatten())
-    {
-        rows.extend([1, u32::from(t.is_complete()), 0, 0]);
+        .chain(ct.actions.iter().flatten());
+    let facts = crate::components::checked_values(types).0;
+    for (i, [_, flags]) in facts.into_iter().enumerate() {
+        if i < ct.props.len() && flags & 6 != 0 {
+            rows.extend([2, 0, 0, 0, 1, (flags >> 2) & 1, 0, 0]);
+        }
+        rows.extend([1, flags & 1, 0, 0]);
     }
     for s in &c.states {
         rows.extend([2, 0, 0, 0, 0, u32::from(c.persists(&s.name)), 0, 0]);

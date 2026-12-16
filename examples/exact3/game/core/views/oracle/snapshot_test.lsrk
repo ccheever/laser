@@ -46,3 +46,76 @@ pub fn test_gc_views_snapshot_defaults() -> bool:
 	if proof.acquire(look: 2, word: 0, behavior: 1, edit projected: r.as_mut_slice())!=2: return false
 	if proof.acquire(look: 1, word: 7, behavior: 3, edit projected: r.as_mut_slice())!=3: return false
 	return proof.outstanding()==3 and proof.retire()==1 and proof.outstanding()==0
+
+pub fn test_gc_views_snapshot_bank() -> bool:
+	facets no_gc, fuel
+	var proof: GcViewsSnapshot=GcViewsSnapshot()
+	var live: FixedArray[u64, 30]=fixed_new()
+	var scopes: FixedArray[u64, 8]=fixed_new()
+	var page: FixedArray[u64, 4]=fixed_new()
+	var events: FixedArray[u64, 2]=fixed_new()
+	var header: FixedArray[u64, 2]=fixed_new()
+	var short: FixedArray[u64, 1]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	if proof.resume(edit deps: page.as_mut_slice(), edit events: events.as_mut_slice(), edit header: header.as_mut_slice(), edit words: live.as_mut_slice())!=0: return false
+	if proof.acquire(look: 3, word: 41, behavior: 0, edit projected: r.as_mut_slice())!=1: return false
+	live[3]=3
+	live[4]=7
+	live[7]=r[2]
+	live[19]=1
+	live[23]=3
+	live[24]=2
+	live[27]=r[2]
+	live[29]=1
+	if proof.acquire(look: 3, word: 29, behavior: 0, edit projected: r.as_mut_slice())!=1: return false
+	// A second-slot stale previous claim rolls back all pins.
+	live[28]=4294967295
+	if proof.capture(live: live.as_slice(), scopes: scopes.as_slice(), events: events.as_slice())!=0: return false
+	live[28]=r[2]
+	scopes[0]=1
+	scopes[3]=8
+	scopes[4]=2
+	scopes[7]=11
+	events[0]=18446744073709551615
+	events[1]=5
+	if proof.capture(live: live.as_slice(), scopes: scopes.as_slice(), events: events.as_slice())!=1: return false
+	if proof.capture(live: live.as_slice(), scopes: scopes.as_slice(), events: events.as_slice())!=0: return false
+	live[4]=0
+	live[14]=3
+	live[28]=0
+	events[0]=0
+	events[1]=0
+	scopes[7]=0
+	header[1]=99
+	if proof.resume(edit deps: short.as_mut_slice(), edit events: events.as_mut_slice(), edit header: header.as_mut_slice(), edit words: live.as_mut_slice())!=0: return false
+	if proof.resume(edit deps: page.as_mut_slice(), edit events: events.as_mut_slice(), edit header: header.as_mut_slice(), edit words: live.as_mut_slice())!=2: return false
+	if page[0]!=1 or page[3]!=8 or events[1]!=0 or header[1]!=99: return false
+	if proof.resume(edit deps: scopes.as_mut_slice(), edit events: events.as_mut_slice(), edit header: header.as_mut_slice(), edit words: live.as_mut_slice())!=0: return false
+	if proof.resume(edit deps: page.as_mut_slice(), edit events: short.as_mut_slice(), edit header: header.as_mut_slice(), edit words: live.as_mut_slice())!=0: return false
+	if proof.resume(edit deps: page.as_mut_slice(), edit events: events.as_mut_slice(), edit header: short.as_mut_slice(), edit words: live.as_mut_slice())!=0: return false
+	if proof.resume(edit deps: page.as_mut_slice(), edit events: events.as_mut_slice(), edit header: header.as_mut_slice(), edit words: short.as_mut_slice())!=0: return false
+	if proof.resume(edit deps: page.as_mut_slice(), edit events: events.as_mut_slice(), edit header: header.as_mut_slice(), edit words: live.as_mut_slice())!=1: return false
+	if page[0]!=2 or page[3]!=11 or events[0]!=18446744073709551615 or events[1]!=5: return false
+	if header[0]!=32 or header[1]!=0 or live[4]!=7 or live[14]!=0 or live[24]!=2: return false
+	if live[7]!=41 or live[27]!=41 or live[28]!=29 or live[29]!=1 or live[9]!=0: return false
+	if proof.retire()!=1 or proof.outstanding()!=0: return false
+	if proof.capture(live: live.as_slice(), scopes: scopes.as_slice(), events: events.as_slice())!=0: return false
+	return proof.resume(edit deps: page.as_mut_slice(), edit events: events.as_mut_slice(), edit header: header.as_mut_slice(), edit words: live.as_mut_slice())==0
+
+// A first valid capture has no failed attempt to initialize the root.
+// Unwinding the live producer retires it before any read advances.
+pub fn test_gc_views_snapshot_interrupted() -> bool:
+	facets no_gc, fuel
+	var proof: GcViewsSnapshot=GcViewsSnapshot()
+	var live: FixedArray[u64, 10]=fixed_new()
+	var scopes: FixedArray[u64, 4]=fixed_new()
+	var events: FixedArray[u64, 1]=fixed_new()
+	var header: FixedArray[u64, 2]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	if proof.acquire(look: 3, word: 41, behavior: 0, edit projected: r.as_mut_slice())!=1: return false
+	live[3]=3
+	live[4]=1
+	live[7]=r[2]
+	if proof.capture(live: live.as_slice(), scopes: scopes.as_slice(), events: events.as_slice())!=1: return false
+	if proof.retire()!=1 or proof.outstanding()!=0: return false
+	return proof.resume(edit deps: scopes.as_mut_slice(), edit events: events.as_mut_slice(), edit header: header.as_mut_slice(), edit words: live.as_mut_slice())==0

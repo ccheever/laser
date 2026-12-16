@@ -40,8 +40,8 @@ compiles the original documents, blocks and patterns functions. K owns
 an arena of CliVDocBlock rows for the pinned LF corpus. A sibling borrows
 those rows for nearest-contract and design lookups within a section.
 The replay compares lines, info strings, bodies, check markers, both
-preceding bodies and the full starter sources. Rust still assembles
-the marked app and invokes the compiler, Forma checks and runner.
+preceding bodies, the full starter sources and the three-route app.
+Rust invokes the compiler, Forma checks and runner in the live suite.
 The entries replay scans every K recipe for all five retired terms.
 Its comparator reads the terms from the original Rust test. These are
 fixture checks, with no claim of a general Markdown parser.
@@ -145,8 +145,9 @@ changed diagnostic ID separately for each test file.
 
 Run `./check.sh` with the environment in PORTING.md. Python 3, Node,
 the pinned Rust toolchain, Laser, Lean, Git and kmutate must be available.
-The default run writes evidence and exits nonzero on red integration
-tests. `./check.sh differential` runs the independent stages alone.
+The default run writes evidence and compares integration failures
+by target and test name against stock Rust. A regression fails the
+check. The evidence records each exit and whether rung 3 passed. `./check.sh differential` runs the independent stages alone.
 `./check.sh mutate` and `./check.sh integrate` resume after that build.
 `./check.sh bench` prints alternating raw optimized measurements.
 
@@ -163,6 +164,13 @@ cd "$CARGO_TARGET_DIR/vocabulary"
 "$LASER" build tryout.lsrk --release --lean --static-lib libtryout.a --emit-abi tryabi
 ```
 
+The differential run rebuilds the immutable documentation tables from
+the pinned helpers and checks their bytes, counts and range origins.
+To regenerate those tables for a reviewed source update, run
+`python3 -B oracle/snapshots.py --write` with RUST_TREE set after the
+differential build. Review the diff and rerun the check. The separate
+declaration digest and catalogue keys guard the dependency inventory.
+A changed dependency still requires reviewing its projected fields.
 Only the oracle reads the Rust tree. Its immutable reference inputs are
 the pinned library, private modules, docs, operation help and tests.
 The harness checks both the original stdout and stderr bytes and their
@@ -175,13 +183,14 @@ test by exact name. The evidence links each observed vocabulary argv
 to a zero-based index in oracle/inputs.json. Commands after an earlier
 assertion can also have independent vectors without being observed
 in that case. Other subcommands are listed separately. Test-only ABI
-probes observe completed calls and reject a substituted Rust answer
-even when the output matches. See research.md for evidence limits.
+probes mark the returned data after real calls and check that every
+adapter consumes those marks. They reject a substituted Rust answer
+even when the original output matches. See research.md for evidence limits.
 
 ## Scaffolding
 
-The oracle has 2,542 physical source lines outside oracle/adapter,
-which has 536. check.sh adds 10 and the three pending producer examples
+The oracle has 3,359 physical source lines outside oracle/adapter,
+which has 544. check.sh adds 10 and the three pending producer examples
 add 25. These figures include fixture tests and timing analysis,
 exclude vectors and generated bindings and contribute zero Rust
 coverage. The 21 top-level K files have 2,633 physical lines.

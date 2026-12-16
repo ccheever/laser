@@ -131,6 +131,13 @@ pub fn scope() {
         ("let x = 7\n      ", "x"),
         ("let x = \"yes\"\n      ", "x"),
         ("let x = true\n      ", "x"),
+        ("let x = [1, 2]\n      ", "x"),
+        ("let x = flag ? 1 : 2\n      ", "x"),
+        ("let x = 1 + 2\n      ", "x"),
+        ("let x = some(1)\n      ", "x"),
+        ("let x = [some(1)]\n      let y = x\n      ", "y"),
+        ("let x = [1, 2]\n      ", "[x]"),
+        ("let x = [1, 2]\n      let y = some(x)\n      ", "y"),
     ] {
         let source = format!("type Pair = {{ a: number, b: string }}\nfn pick(p: Pair) -> Pair = p\ncomponent App:\n  state pair = Pair(a=1, b=\"ok\")\n  state other = Pair(a=2, b=\"yes\")\n  state flag = true\n  action go:\n    flag = false\n  view:\n    column:\n      {prefix}button \"go\" press=go({arg})\n");
         let f = parse(&source).unwrap_or_else(|e| panic!("{source} {e:?}"));

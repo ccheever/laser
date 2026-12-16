@@ -1,0 +1,16 @@
+// Allocate a fresh 18-word loan per wait. Retain the host slot across
+// all polls, timers and cancellation. An error survives slot transfer.
+pub fn at_simctl_child_start(edit job: Slice[u64], generation: u64, child: u32, until: u64) -> bool:
+	facets no_gc, fuel
+	if job.len<18 or child==4294967295: return false
+	for i in 0..<18: job[i]=0
+	job[0]=generation
+	job[12]=as_u64(child)
+	job[17]=until
+	return true
+
+pub fn at_simctl_child_take(edit job: Slice[u64], generation: u64) -> u32:
+	if job.len<18 or job[0]!=generation or job[8]!=1 or job[12]>=4294967295: return 4294967295
+	let slot=as_u32(job[12])
+	job[12]=4294967295
+	return slot

@@ -1,9 +1,6 @@
 file	line	class	was	became	result	seconds	source
-pointer.lsrk	7	1	!=	==	refused	36	if old!=epoch: next=next|8
-pointer.lsrk	8	1	(state&2)!=0	true	refused	34	if (state&2)!=0:
-pointer.lsrk	27	1	request==6 and not success	false	refused	42	if request==6 and not success: return 7
-pointer.lsrk	66	1	==	!=	refused	44	if after==0 and contact:
-pointer.lsrk	76	1	==	!=	refused	41	if state.len==0: return 8
-pointer.lsrk	80	1	or	and	refused	46	if op==1 or op==2:
-pointer.lsrk	96	1	!=	==	refused	46	if request!=7: return request
-pointer.lsrk	96	1	request!=7	true	refused	36	if request!=7: return request
+pointer.lsrk	66	1	==	!=	refused	98	if after==0 and contact:
+pointer.lsrk	76	1	==	!=	refused	59	if state.len==0: return 8
+pointer.lsrk	80	1	or	and	refused	58	if op==1 or op==2:
+pointer.lsrk	96	1	!=	==	refused	87	if request!=7: return request
+pointer.lsrk	96	1	request!=7	true	refused	74	if request!=7: return request

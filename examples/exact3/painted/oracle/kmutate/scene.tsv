@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-scene.lsrk	20	1	field<2 or field>4	true	refused	6	if field<2 or field>4: return raw
-scene.lsrk	20	1	<	<=	refused	7	if field<2 or field>4: return raw
-scene.lsrk	22	1	>=	>	refused	6	if kind>=PAINTED_ROLES.len: return PAINTED_NONE
-scene.lsrk	27	1	authored<PAINTED_CONTENT.len	false	refused	6	if authored<PAINTED_CONTENT.len: shown=authored
-scene.lsrk	28	1	field==2	false	refused	6	if field==2: return shown
-scene.lsrk	37	1	!=	==	refused	6	while at!=0:
-scene.lsrk	39	1	(painted_word(rows:, i: slot, field: 4)&1)!=0	false	refused	5	if (painted_word(rows:, i: slot, field: 4)&1)!=0: return true
-scene.lsrk	39	1	(painted_word(rows:, i: slot, field: 4)&1)!=0	true	refused	6	if (painted_word(rows:, i: slot, field: 4)&1)!=0: return true
-scene.lsrk	40	1	inherit	false	refused	5	if inherit:
-scene.lsrk	41	1	true	false	refused	5	if (painted_word(rows:, i: slot, field: 5)&131072)!=0: return true
-scene.lsrk	41	1	(painted_word(rows:, i: slot, field: 5)&131072)!=0	true	refused	5	if (painted_word(rows:, i: slot, field: 5)&131072)!=0: return true
-scene.lsrk	54	1	pa!=pb	true	refused	6	if pa!=pb: return pa<pb
-scene.lsrk	54	1	!=	==	refused	5	if pa!=pb: return pa<pb
-scene.lsrk	63	1	not	(removed)	refused	6	if not slots.fill(n*3+1, n): return false
-scene.lsrk	67	1	<	<=	SURVIVED	5	while width<n:
-scene.lsrk	69	1	<	<=	SURVIVED	8	while start<n:
-scene.lsrk	71	1	middle>=n	true	refused	2	if middle>=n: break
-scene.lsrk	71	1	>=	>	SURVIVED	6	if middle>=n: break
-scene.lsrk	73	1	end>n	false	refused	5	if end>n: end=n
-scene.lsrk	73	1	>	>=	SURVIVED	5	if end>n: end=n
-scene.lsrk	77	1	left==middle or (right<end and painted_before(rows:, a: slots.at(right), b: slots.at(left)))	true	refused	4	if left==middle or (right<end and painted_before(rows:, a: slots.at(right), b: slots.at(left))):
-scene.lsrk	77	1	<	<=	refused	5	if left==middle or (right<end and painted_before(rows:, a: slots.at(right), b: slots.at(left))):
-scene.lsrk	77	1	left==middle or (right<end and painted_before(rows:, a: slots.at(right), b: slots.at(left)))	false	refused	3	if left==middle or (right<end and painted_before(rows:, a: slots.at(right), b: slots.at(left))):
-scene.lsrk	89	1	!=	==	refused	5	while remaining!=0:
-scene.lsrk	89	1	remaining!=0	false	refused	8	while remaining!=0:
-scene.lsrk	99	1	child!=n	false	refused	7	if child!=n:
-scene.lsrk	99	1	child!=n	true	refused	6	if child!=n:
-scene.lsrk	102	1	==	!=	refused	5	while slots.at(n+slot)==n:
-scene.lsrk	104	1	==	!=	refused	5	if parent==0: return true
-scene.lsrk	104	1	parent==0	true	refused	6	if parent==0: return true
-scene.lsrk	130	1	<	<=	refused	5	if x!=x or x<y: return y
-scene.lsrk	131	1	ordered and x==y	true	refused	6	if ordered and x==y: return f32_from_bits(f32_to_bits(x)&f32_to_bits(y))
-scene.lsrk	131	1	and	or	refused	5	if ordered and x==y: return f32_from_bits(f32_to_bits(x)&f32_to_bits(y))
-scene.lsrk	135	1	!=	==	refused	5	if x!=x or x>y: return y
-scene.lsrk	135	1	>	>=	refused	6	if x!=x or x>y: return y
-scene.lsrk	136	1	ordered and x==y	true	refused	6	if ordered and x==y: return f32_from_bits(f32_to_bits(x)|f32_to_bits(y))
-scene.lsrk	153	1	parent!=0	false	refused	6	while parent!=0:
-scene.lsrk	155	1	!=	==	refused	6	if (painted_word(rows:, i: slot, field: 4)&512)!=0: control=parent
-scene.lsrk	164	1	parent==0	false	refused	6	if parent==0: return false
-scene.lsrk	166	1	==	!=	refused	6	return slot==root
+scene.lsrk	20	1	>	>=	refused	14	if field<2 or field>4: return raw
+scene.lsrk	27	1	authored<PAINTED_CONTENT.len	true	refused	14	if authored<PAINTED_CONTENT.len: shown=authored
+scene.lsrk	28	1	field==2	false	refused	13	if field==2: return shown
+scene.lsrk	40	1	inherit	false	refused	15	if inherit:
+scene.lsrk	41	1	!=	==	refused	15	if (painted_word(rows:, i: slot, field: 5)&131072)!=0: return true
+scene.lsrk	42	1	or	and	refused	15	if painted_word(rows:, i: slot, field: 14)==1 or painted_word(rows:, i: slot, field: 24)!=0: inherit=false
+scene.lsrk	42	1	false	true	refused	14	if painted_word(rows:, i: slot, field: 14)==1 or painted_word(rows:, i: slot, field: 24)!=0: inherit=false
+scene.lsrk	54	1	pa!=pb	false	SURVIVED	13	if pa!=pb: return pa<pb
+scene.lsrk	54	1	!=	==	refused	14	if pa!=pb: return pa<pb
+scene.lsrk	54	1	pa!=pb	true	refused	13	if pa!=pb: return pa<pb
+scene.lsrk	55	1	and	or	refused	14	return pa!=0 and painted_rank(rows:, i: a)<painted_rank(rows:, i: b)
+scene.lsrk	69	1	<	<=	SURVIVED	15	while start<n:
+scene.lsrk	71	1	middle>=n	true	refused	5	if middle>=n: break
+scene.lsrk	77	1	or	and	refused	14	if left==middle or (right<end and painted_before(rows:, a: slots.at(right), b: slots.at(left))):
+scene.lsrk	77	1	left==middle or (right<end and painted_before(rows:, a: slots.at(right), b: slots.at(left)))	true	refused	8	if left==middle or (right<end and painted_before(rows:, a: slots.at(right), b: slots.at(left))):
+scene.lsrk	77	1	<	<=	refused	14	if left==middle or (right<end and painted_before(rows:, a: slots.at(right), b: slots.at(left))):
+scene.lsrk	83	1	<	<=	refused	1	for j in start..<end:
+scene.lsrk	89	1	remaining!=0	false	refused	14	while remaining!=0:
+scene.lsrk	99	1	child!=n	false	refused	12	if child!=n:
+scene.lsrk	102	1	==	!=	refused	14	while slots.at(n+slot)==n:
+scene.lsrk	104	1	parent==0	false	refused	15	if parent==0: return true
+scene.lsrk	104	1	==	!=	refused	14	if parent==0: return true
+scene.lsrk	120	1	!=	==	refused	15	while parent!=0:
+scene.lsrk	130	1	x!=x or x<y	true	refused	14	if x!=x or x<y: return y
+scene.lsrk	130	1	or	and	refused	12	if x!=x or x<y: return y
+scene.lsrk	130	1	<	<=	SURVIVED	15	if x!=x or x<y: return y
+scene.lsrk	131	1	x==y and not ordered	false	refused	14	if x==y and not ordered: return y
+scene.lsrk	131	1	==	!=	refused	15	if x==y and not ordered: return y
+scene.lsrk	131	1	x==y and not ordered	true	refused	15	if x==y and not ordered: return y
+scene.lsrk	136	1	x!=x or x>y	true	refused	14	if x!=x or x>y: return y
+scene.lsrk	136	1	!=	==	refused	14	if x!=x or x>y: return y
+scene.lsrk	136	1	>	>=	SURVIVED	14	if x!=x or x>y: return y
+scene.lsrk	138	1	==	!=	refused	14	if ordered and x==y: return f32_from_bits(f32_to_bits(x)|f32_to_bits(y))
+scene.lsrk	155	1	parent!=0	false	refused	14	while parent!=0:
+scene.lsrk	157	1	!=	==	refused	15	if (painted_word(rows:, i: slot, field: 4)&512)!=0: control=parent
+scene.lsrk	166	1	parent==0	false	refused	14	if parent==0: return false
+scene.lsrk	166	1	==	!=	refused	14	if parent==0: return false
+scene.lsrk	166	1	parent==0	true	refused	13	if parent==0: return false
+scene.lsrk	166	1	false	true	refused	14	if parent==0: return false
+scene.lsrk	168	1	==	!=	refused	15	return slot==root

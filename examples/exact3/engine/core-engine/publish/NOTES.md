@@ -1,6 +1,6 @@
 ## For the lead
 
-At 03cc742837 the group uses the published descriptors and operations
+At aa4e82d684 the group uses the published descriptors and operations
 from shared/shown, epochs, commands, visit_store and services plus
 types.lsrk. Keep the published layouts. In the standalone build
 oracle/run.py reads those providers in place. The combined graph
@@ -10,13 +10,19 @@ for the scalar archive and CePublishView for the second archive with
 duplicate scalar exports suppressed. Include the view binding as
 publish_k::view. The stock control and overlays are scratch-only.
 The lead's landed.py currently applies only publisher and publish.
-Compose the other transforms in oracle/adapter/install.py and
+Its behind archive strips imports from the local join prefix. That
+prefix no longer supplies CeShown, CeSpan or the shared children
+operations. Use the source from oracle/run.py source_code() with
+scalar exports suppressed to build both owner archives. Retain the
+aggregate ABI for scalar exports. Bind the queue under behind and
+the view under view in ce_bindings. For joint projection, install
+the publication calls first, then use oracle/joint.py for the two
+encoder results and route prefix. Compose the other transforms in oracle/adapter/install.py and
 loans.py with the owners of state, lib, submit, covered, input,
 host_commands, terminal_companion, dialogs and routing. The joint
-projection bridge also binds CeProjectionSizes as a separate session.
-At this integration commit the full join encounters a duplicate
-CeProjection in snapshot/mount.lsrk and types.lsrk. Please coordinate
-a rename of the snapshot owner with that group.
+projection bridge also binds CeProjectionSizes and CeProjectionEpoch
+as separate sessions. The 254-input engine assembly passes laser
+check after the snapshot owner rename.
 
 ### publisher.rs (703 lines)
 
@@ -43,11 +49,12 @@ and converts typed rows. No shared descriptor can replace that payload.
   needs a bounded lifetime and a way to reuse storage without aliasing
   an old token. The bridge still transfers typed numbers and projection.
 * ce_routes_index and ce_visit_read now produce ordered Entry data,
-  pushed grants and URL spans. Native tree.publish and built.install
-  still require a BTreeSet of pushed visits. Replace those parameters
-  with a membership loan on the occupied CeRoutesVisit prefix. Supply
-  scene entry insertion keyed by visit and typed inspector mutation.
-  The routing overlay converts to Rows<Entry> for existing consumers.
+  pushed grants and URL spans. In the joint build the projection
+  provider borrows the occupied visit prefix, lengths and URL bytes.
+  The inspector updates those same rows. The default engine still
+  builds a typed pushed set. Both builds convert to Rows<Entry> at
+  the scene boundary. Supply a typed scene installation loan keyed
+  by visit to remove this conversion.
 * Covered retains its order interval and sorted change signature in
   CeCoverStore. The separate covered_headers set needs a shared ordered
   SlotId store with remove and contains for input_scroll, reset for

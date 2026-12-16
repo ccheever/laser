@@ -18,7 +18,7 @@ pub fn gc_saves_adopt(inspected, accepted: bool, logic, content, candidate_logic
 @export_abi
 pub fn gc_saves_outcome(changed: bool, saved, current: Slice[u8], counters: Slice[u64]) -> u32:
 	if changed or saved.len!=current.len: return 1
-	if not saved.eq_at(0, current): return 1
+	if not gc_saves_name(saved:, current:): return 1
 	for i in 0..<counters.len:
 		if counters[i]!=0: return 1
 	return 0

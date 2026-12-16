@@ -1,0 +1,85 @@
+from "text.lsrk" import base_scalar, base_validate
+from "editing.lsrk" import ses_edit_splice
+
+// String::from_utf8_lossy replaces one invalid subsequence at a time.
+// base_scalar returns the bad prefix length, zero for a truncated scalar.
+@export_abi
+pub fn ses_style_open(opened: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var at: u32=0
+	var n: u32=0
+	while at<opened.len:
+		let pair=base_scalar(s: opened,at:)
+		let next=as_u32(pair>>32)
+		if as_u32(pair)==0xffffffff:
+			if dst.len-n<3: return -1
+			dst[n]=239
+			dst[n+1]=191
+			dst[n+2]=189
+			n+=3
+			if next==0: break
+			at+=next
+		else:
+			if next-at>dst.len-n: return -1
+			for j in at..<next:
+				dst[n]=opened[j]
+				n+=1
+			at=next
+	return as_i64(n)
+
+// Discard the candidate on -1 (space) or -2 (argument no longer there).
+@export_abi
+pub fn ses_style_replay(text, was, replacement: Slice[u8], first, end: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if first>end or end>as_u64(text.len) or end-first!=as_u64(was.len): return -2
+	let start=as_u32(first)
+	if not text.eq_at(start,was): return -2
+	if base_validate(was)!=as_u64(was.len): return -2
+	if start<text.len and (text[start]&192)==128: return -2
+	if end<as_u64(text.len) and (text[as_u32(end)]&192)==128: return -2
+	return ses_edit_splice(text:,replacement:,start:,end: as_u32(end),edit dst:)
+
+// Source tags 0 absent, 1 declaration, 2 argument. Only Call(SetStyle)
+// participates, even when another Between variant borrows an operation.
+@export_abi
+pub fn ses_style_next(entries: Slice[u8], cursor, start: u32) -> u32:
+	if cursor>entries.len: return 0
+	for i in start..<cursor:
+		if entries[i]!=0: return i+1
+	return 0
+
+@export_abi
+pub fn ses_style_design(tags: Slice[u8], path, kept: bool) -> bool:
+	if not path or not kept: return false
+	for i in 0..<tags.len:
+		if tags[i]==4: return false
+	return true
+
+// 1 validate saved design, 2 check target, 3 stage, 4 build overlays,
+// 5 rebuild, 6 publish. An error at any step retires the candidate.
+@export_abi
+pub fn ses_state_style(step: u32, success: bool) -> u32:
+	if step>5: return 0
+	if not success:
+		if step==0: return 7
+		if step==2: return 8
+		return 9
+	return step+1
+
+// Keep the original opened bytes only while the last write still matches.
+// 0 start tracking, 1 retain the opening, 2 external change.
+@export_abi
+pub fn ses_style_track(tracked: u32, before, written: Slice[u8]) -> u32:
+	if tracked==0: return 0
+	if tracked==1 and before.len==written.len and before.eq_at(0,written): return 1
+	return 2
+
+@export_abi
+pub fn ses_style_source(argument, declaration: bool) -> u32:
+	if argument: return 2
+	if declaration: return 1
+	return 0
+
+@export_abi
+pub fn ses_style_graph(captured: bool, original, before: Slice[u8]) -> bool:
+	return captured and original.len==before.len and original.eq_at(0,before)

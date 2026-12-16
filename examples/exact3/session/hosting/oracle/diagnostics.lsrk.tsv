@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+diagnostics.lsrk	3	1	v==EA_ACCEPTED	true	refused	6	if v==EA_ACCEPTED: return host_write(edit w:,edit dst:,s: b"Accepted")
+diagnostics.lsrk	3	1	v==EA_ACCEPTED	false	refused	8	if v==EA_ACCEPTED: return host_write(edit w:,edit dst:,s: b"Accepted")
+diagnostics.lsrk	7	1	==	!=	refused	7	if v==EA_DROPPED: return host_write(edit w:,edit dst:,s: b"Dropped")
+diagnostics.lsrk	10	1	v==EA_SUSPENDED	true	refused	6	if v==EA_SUSPENDED: return host_write(edit w:,edit dst:,s: b"Suspended")
+diagnostics.lsrk	12	1	==	!=	refused	7	if v==EA_OWNER_PAUSED: return host_write(edit w:,edit dst:,s: b"OwnerPaused")
+diagnostics.lsrk	13	1	==	!=	refused	6	if v==EA_OWNER_INACTIVE: return host_write(edit w:,edit dst:,s: b"OwnerInactive")
+diagnostics.lsrk	17	1	v==EA_CANCELLED	true	refused	5	if v==EA_CANCELLED: return host_write(edit w:,edit dst:,s: b"Cancelled")
+diagnostics.lsrk	23	1	==	!=	refused	7	if v==EA_QUEUE_FULL: return host_write(edit w:,edit dst:,s: b"QueueFull")
+diagnostics.lsrk	29	1	d==1	false	refused	6	if d==1: return host_write(edit w:,edit dst:,s: b"SecureType")
+diagnostics.lsrk	45	1	not ses_host_disposition(edit w:,edit dst:,d: prior)	true	refused	8	if not ses_host_disposition(edit w:,edit dst:,d: prior): return -1

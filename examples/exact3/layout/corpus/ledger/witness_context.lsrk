@@ -1,0 +1,55 @@
+from "shared.lsrk" import LcDifference, LcWitness
+from "witnesses.lsrk" import lc_witness
+
+// Store the nearest generating ancestor at each open depth. A contents
+// node borrows its parent's formatting context but keeps its own ID.
+fn lc_reduce_context(nodes, props: Slice[i32], at: u32, edit target: Slice[u32]) -> i32:
+	requires target.len>=2
+	facets fuel
+	var path: Arena[u32]=arena_new(0)
+	var next: u32=0
+	for i in 0..<at+1:
+		let row=nodes.tail(i*8)
+		let depth=as_u32(row[0])
+		if depth>next or (i>0 and depth==0): return -2
+		let first=as_u32(row[4])
+		let count=as_u32(row[5])
+		if first>props.len or count>(props.len-first)/6: return -2
+		let display=as_u32(lc_ledger_display(element: row[1], props: props.tail(first).take(6*count)))
+		var parent: u32=2
+		if depth>0: parent=path.at(depth-1)
+		if i==at:
+			target[0]=display
+			target[1]=parent
+		else:
+			var context=display
+			if display==14: context=parent
+			if depth==path.len:
+				if not path.push(context): return -1
+			else:
+				path[depth]=context
+			next=depth+1
+	return 0
+
+// Difference words are node, edge, presence mask, expected, actual.
+// Publish the four Rust witness fields and the signed change as one row.
+@export_abi
+pub fn lc_reduce_target(nodes, props: Slice[i32], ids: Slice[u32], difference: Slice[i32], edit dst: Slice[i64]) -> i32:
+	facets fuel
+	if dst.len<5: return -1
+	if nodes.len%8!=0 or ids.len!=nodes.len/8 or difference.len!=5: return -2
+	let d=LcDifference(node: as_u32(difference[0]), edge: as_u32(difference[1]), mask: as_u32(difference[2]), expected: difference[3], actual: difference[4])
+	if d.node>=ids.len or d.edge==0 or d.mask>3: return -2
+	var result: FixedArray[u32, 2]=fixed_new()
+	let status=lc_reduce_context(nodes:, props:, at: d.node, edit target: result.as_mut_slice())
+	if status!=0: return status
+	var changes: Arena[LcDifference]=arena_new(20)
+	if not changes.push(d): return -1
+	let w=lc_witness(edit differences: changes, id: ids[d.node], display: result[0], parent: result[1], diff: 0)
+	dst[0]=as_i64(w.reduction_id)
+	dst[1]=as_i64(w.display)
+	dst[2]=as_i64(w.parent_display)
+	dst[3]=as_i64(w.edge)
+	dst[4]=w.delta
+	if w.change!=0: dst[4]=0x100000000
+	return 0

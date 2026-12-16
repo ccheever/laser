@@ -1,0 +1,17 @@
+
+pub record FsBranch:
+	index: u32
+	truncated: u32
+	samples: u64
+	pages: u64
+
+pub record FsReport:
+	ok: u32
+	truncated: u32
+	samples: u64
+	pages: u64
+
+pub record FsRing:
+	head: u32
+	slot: u32
+	count: u32

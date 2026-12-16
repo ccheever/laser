@@ -345,8 +345,8 @@ Update 7 selected compiler 3214567e and the same Lean checker as update
 6. Lean approved 915 of 1,358 sites, three more than the previous
 compiler on this source. Both the native library and the wasm module
 also built with RUST_TREE unset. The replay and the named fault suite
-each pass one file to laser test. The runner checks command success
-and the exact number of passing replay cases. It requires failure
+each pass one file to laser test. The runner checks each version 2 entry for completion, verifies
+each status and requires the exact number of passing replay cases. It requires failure
 with all selected tests failed for the mutated file.
 
 There were 671 regenerated Rust vectors and 19 private probes. The
@@ -377,3 +377,23 @@ after hitting the repository time limit. All four commands succeeded
 individually. Seven budget categories passed, the caps suite passed
 22/22, issue format passed and ref-check reported 337 LLP documents
 and 2,288 references in 58,246 files with no errors or unchecked items.
+
+## Final archive run at cf931b50c5
+
+The first full integration attempt failed account-origin's gone Swift
+mutation. Its harness expected an invalidated-session exception and
+received a late-send diagnostic. The unchanged host suite passed on a
+fresh full run. The second checker also verifies every compiler test
+entry, including deliberately failing tests. Auth passed 34/34 and
+account-origin passed 46/46. All 19 bypasses failed their selected
+tests, including the new aa_window bypass. The 78 files and links
+in the targeted archive were unchanged.
+
+The separate stream test passed on 335a4d45 and 3214567e. On each,
+it checked 4,294,967,305 bytes in 65,537 loans. It exercises K with
+reused buffers and a u64 cursor. It leaves contiguous multi-gigabyte
+allocations untested. The sheet parser limit remains in coverage.csv.
+
+The last repository gate reported `5 check(s) failed in 61.96s.`
+All four checks passed separately, including 22 caps tests and
+2,305 references across 60,865 files, with no errors or unchecked items.

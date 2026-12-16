@@ -1,0 +1,81 @@
+from "types.lsrk" import AtSpan, AtHostInputs
+from "host_inputs.lsrk" import AtHostArtifact, at_host_artifact, at_host_offer, at_host_inputs_new, at_host_record
+from "cargo_messages.lsrk" import AtCargoMessage, at_cargo_messages, at_cargo_field
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+
+// Path handles are byte offsets of opening quotes in one private
+// canonical stream. Only accept string entries in the outer array.
+fn at_host_path(row: Slice[u8], stream, base: u32, edit buf: Slice[u8]) -> AtHostArtifact:
+	facets fuel
+	let none=AtHostArtifact(stream: 0, path: 4294967295)
+	let reason=at_cargo_field(value: row, quoted: b"\"reason\"")
+	let marker=b"\"compiler-artifact\""
+	if reason==4294967295 or row.len-reason<marker.len or not row.eq_at(reason,marker): return none
+	let target=at_cargo_field(value: row, quoted: b"\"target\"")
+	if target==4294967295 or row[target]!=123: return none
+	let object=row.tail(target)
+	let name=at_cargo_field(value: object, quoted: b"\"name\"")
+	var end: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s: object, start: name, edit next: end.as_mut_slice(), edit dst: buf)
+	if n<0: return none
+	var found=at_host_artifact(stream:, reason: b"compiler-artifact", name: buf.take(as_u32(n)))
+	if stream==1:
+		let exe=at_cargo_field(value: row, quoted: b"\"executable\"")
+		if exe!=4294967295 and row[exe]==34:
+			let offered=at_host_offer(edit row: found, executable: true, path: b"", handle: base+exe)
+		return found
+	let start=at_cargo_field(value: row, quoted: b"\"filenames\"")
+	if start==4294967295 or row[start]!=91: return none
+	let list=row.tail(start)
+	var st: FixedArray[u32,135]=fixed_new()
+	for i in 0..<list.len:
+		let tag=base_pull(s: list, edit state: st.as_mut_slice())
+		if st[1]==0: break
+		if tag!=6 or st[1]!=1: continue
+		let size=base_unquote(s: list, start: st[3], edit next: end.as_mut_slice(), edit dst: buf)
+		if size>=0 and at_host_offer(edit row: found, executable: false, path: buf.take(as_u32(size)), handle: base+start+st[3]): break
+	return found
+
+record AtHostRead:
+	ok: bool
+	offset: u32
+
+fn at_host_stream(stream: u32, data: Slice[u8], edit tape: Slice[u32], edit canonical: Slice[u8], edit buf: Slice[u8]) -> AtHostRead:
+	facets fuel
+	var rows: Arena[AtCargoMessage]=arena_new(0)
+	if not at_cargo_messages(edit rows:, output: data, edit tape:, edit bytes: canonical): return AtHostRead(ok: false, offset: 0)
+	var inputs=at_host_inputs_new()
+	for i in 0..<rows.len:
+		let span=rows.at(i).value
+		let row=at_host_path(row: canonical.tail(span.start).take(span.length), stream:, base: span.start, edit buf:)
+		let accepted=at_host_record(edit inputs:, row:)
+	if stream==1: return AtHostRead(ok: true, offset: inputs.check)
+	if stream==2: return AtHostRead(ok: true, offset: inputs.session)
+	return AtHostRead(ok: true, offset: inputs.development)
+
+// Concatenate examples, session and development using four cumulative
+// cuts. Only a successful return publishes paths, bytes and the handle.
+// On status 5 grow the workspace or the output and retry from the start.
+@export_abi
+pub fn at_catalogue_host_artifacts(data: Slice[u8], cuts: Slice[u32], edit tape: Slice[u32], edit canonical: Slice[u8], edit buf: Slice[u8], edit dst: Slice[u8], edit paths: Slice[AtSpan], edit result: Slice[AtHostInputs]) -> u32:
+	facets fuel
+	if cuts.len!=4: return 1
+	if cuts[0]!=0 or cuts[3]!=data.len: return 6
+	if paths.len!=3 or result.len!=1 or buf.len<canonical.len: return 5
+	var used: u32=0
+	var end: FixedArray[u32,1]=fixed_new()
+	for i in 0..<3:
+		let first=cuts[i]
+		let stop=cuts[i+1]
+		if stop<first or stop>data.len: return 6
+		let read=at_host_stream(stream: i+1, data: data.tail(first).take(stop-first), edit tape:, edit canonical:, edit buf:)
+		if not read.ok: return 5
+		let offset=read.offset
+		if offset==4294967295: return i+2
+		let size=base_unquote(s: canonical, start: offset, edit next: end.as_mut_slice(), edit dst: dst.tail_mut(used))
+		if size<0: return 5
+		paths[i]=AtSpan(start: used, length: as_u32(size))
+		used+=as_u32(size)
+	result[0]=AtHostInputs(check: 0, session: 1, development: 2)
+	return 0

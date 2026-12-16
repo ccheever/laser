@@ -1,0 +1,27 @@
+from "types.lsrk" import ClFold
+from "fold_sources.lsrk" import ClFoldSource, cl_fold_write, cl_fold_parts
+
+fn cl_fold_attempt(edit rows: Arena[ClFoldSource], name, span: u32) -> bool:
+  facets fuel
+  return cl_fold_write(edit rows:, generation: 7, name:, phase: 1, span:, condition: 1, value: 1, base: 1, base_choice: 2, class_choice: 3, row: b"x", written: true, inherited: true, metric: false, mapped: true)
+
+@export_abi
+pub fn cl_fold_sources_guard(op, value: u32) -> bool:
+  facets fuel
+  var rows: Arena[ClFoldSource]=arena_new(0)
+  return cl_fold_attempt(edit rows:, name: value, span: 0)
+
+@export_abi
+pub fn cl_fold_sources_capacity() -> bool:
+  facets fuel
+  var rows: Arena[ClFoldSource]=arena_new(0)
+  if not cl_fold_attempt(edit rows:, name: 1, span: 0): return false
+  if cl_fold_attempt(edit rows:, name: 1, span: 42): return false
+  if rows.len!=1 or rows.at(0).previous!=4294967295: return false
+  if not cl_fold_attempt(edit rows:, name: 1, span: 9): return false
+  if rows.len!=2 or rows.at(1).previous!=0: return false
+  var bad=rows.at(1)
+  bad.previous=1
+  rows[1]=bad
+  var dst: FixedArray[u32,2]=fixed_new()
+  return cl_fold_parts(rows:, generation: 7, head: 1, edit dst: dst.as_mut_slice())==4294967295

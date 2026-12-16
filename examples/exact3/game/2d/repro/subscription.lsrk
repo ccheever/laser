@@ -1,0 +1,7 @@
+// On a later frame, invoke the same readiness callback before cancellation.
+pub record Subscription:
+	id: u32
+	ready: fn(u32) -> bool
+
+pub fn poll(s: Subscription) -> bool:
+	return s.ready(s.id)

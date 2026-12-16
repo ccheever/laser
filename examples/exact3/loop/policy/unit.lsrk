@@ -1,0 +1,149 @@
+// The three units occupy 16 words each. Slot zero holds an error,
+// 1..9 the measurement, 10 the package, 11 the first path. Absent
+// values are distinct from a string of length zero or a zero integer.
+fn lo_policy_field(key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if key.len==5 and key.eq_at(0,b"check"): return 1
+	if key.len==7 and key.eq_at(0,b"prepare"): return 2
+	if key.len==11 and key.eq_at(0,b"measured_ms"): return 3
+	if key.len==9 and key.eq_at(0,b"budget_ms"): return 4
+	if key.len==11 and key.eq_at(0,b"readings_ms"): return 5
+	if key.len==7 and key.eq_at(0,b"package"): return 10
+	if key.len==5 and key.eq_at(0,b"paths"): return 11
+	return 0
+
+fn lo_policy_fill(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], base: u32, rows: Slice[u32], buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=10
+	while i<rows.len:
+		if rows[i]==0:
+			let key=buf.tail(rows[i+1]).take(rows[i+2])
+			let k=lo_policy_field(key)
+			if k==5:
+				for j in 0..<5:
+					let at=i+10*(j+1)
+					t[base+5+j]=as_u64(rows[at+4])|(as_u64(rows[at+5])<<32)
+			else if k==3 or k==4:
+				t[base+k]=as_u64(rows[i+4])|(as_u64(rows[i+5])<<32)
+			else if k==1 or k==2 or k==10 or (k==11 and rows[i+4]!=0):
+				var at=i
+				if k==11: at+=10
+				let text=buf.tail(rows[at+4]).take(rows[at+5])
+				t[base+k]=pt_copy(edit p:, edit b:, v: text)
+		i+=10
+	return p.err==0
+
+fn lo_policy_unit(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit rows: Slice[u32], edit buf: Slice[u8], index: u32, args: Slice[u64], data, file: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let base=index*16
+	for j in 0..<16:
+		t[base+j]=~0
+	t[base+1]=0
+	let span=lo_policy_span(args[2*index+1])
+	let s=data.tail(span.start).take(span.count)
+	if args[index*2]!=0:
+		t[base]=pt_copy(edit p:, edit b:, v: s)
+		return p.err==0
+	if s.len==0: return true
+	let n=base_toml_sorted(s:, edit events:, edit text: raw)
+	if n==-4294967297: return false
+	var len: u32=0
+	if n<0:
+		len=base_toml_diagnostic(s:, events:, full: true, edit dst: buf)
+		if len>buf.len or len==0: return false
+	else:
+		let used=base_toml_project(s:, events:, text: raw, schema: 11, edit rows:, edit dst: buf)
+		if used==0: return false
+		if used>0: return lo_policy_fill(edit p:, edit t:, edit b:, base:, rows: rows.take(as_u32(used)), buf:)
+		len=as_u32(-used)
+	let start=p.used
+	let label=pt_copy(edit p:, edit b:, v: b"ownership: ")
+	let name=pt_copy(edit p:, edit b:, v: file)
+	let colon=pt_copy(edit p:, edit b:, v: b": ")
+	let msg=pt_copy(edit p:, edit b:, v: buf.take(len))
+	t[base]=pt_span(lo: start, hi: p.used)
+	return p.err==0
+
+fn lo_policy_same(t: Slice[u64], b: Slice[u8], base: u32) -> bool:
+	facets no_gc, fuel
+	for i in 1..<10:
+		let x=t[16+i]
+		let y=t[base+i]
+		if x!=y:
+			if i>2 or x==~as_u64(0) or y==~as_u64(0): return false
+			if pt_cmp(b:, a: x, z: y)!=1: return false
+	return true
+
+fn lo_policy_unit_path(edit result: LoPolicyOutput, edit records: Slice[u32], edit dst: Slice[u8], table: Slice[u64], text, file: Slice[u8], args: Slice[u64], data: Slice[u8], t: Slice[u64], b: Slice[u8], index: u32) -> u64:
+	facets no_gc, fuel
+	let base=16*index
+	let err=t[base]
+	if err!=~as_u64(0):
+		if not lo_policy_error(edit result:, edit records:, edit dst:, reason: b.tail(as_u32(err)).take(pt_len(err)), dedup: true): return ~0
+		return 0
+	if table.len==0 or pt_len(t[base+1])==0: return 0
+	let package=t[base+10]
+	let first=t[base+11]
+	var w=pt_writer()
+	w.pos=result.pos
+	if package!=~as_u64(0):
+		let j=6+index*2
+		if args[j]==2:
+			w.pos=0
+			if not pt_write(edit w:, edit dst:, b:, a: package): return ~0
+			return (as_u64(3+index)<<32)|as_u64(w.pos)
+		if args[j]==0:
+			let span=lo_policy_span(args[j+1])
+			let path=data.tail(span.start).take(span.count)
+			return lo_policy_unit_allow(edit result:, edit records:, edit dst:, table:, text:, file:, path:)
+	else if first!=~as_u64(0):
+		let path=b.tail(as_u32(first)).take(pt_len(first))
+		return lo_policy_unit_allow(edit result:, edit records:, edit dst:, table:, text:, file:, path:)
+	let label=pt_put(edit w:, edit dst:, v: b"ownership: ")
+	let f=pt_put(edit w:, edit dst:, v: file)
+	if package==~as_u64(0):
+		let hint=pt_put(edit w:, edit dst:, v: b": declare a package or a first path")
+	else:
+		let prefix=pt_put(edit w:, edit dst:, v: b": package ")
+		let name=pt_write(edit w:, edit dst:, b:, a: package)
+		let problem=pt_put(edit w:, edit dst:, v: b" does not resolve in ")
+		if index==0:
+			let old=pt_put(edit w:, edit dst:, v: b"main")
+		else:
+			let new=pt_put(edit w:, edit dst:, v: b"merged")
+		let hint=pt_put(edit w:, edit dst:, v: b"; correct its package or manifest")
+	if not lo_policy_publish(edit result:, edit records:, dst:, w:, error: true, owner: 0, dedup: true): return ~0
+	return 0
+
+fn lo_policy_unit_allow(edit result: LoPolicyOutput, edit records: Slice[u32], edit dst: Slice[u8], table: Slice[u64], text, file, path: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n=path.len
+	while n>0 and path[n-1]==47:
+		n-=1
+	if not lo_policy_permission(edit result:, edit records:, edit dst:, table:, text:, file:, array: b"", path: path.take(n), unit: true): return ~0
+	return 0
+
+fn lo_policy_units(main, merged: Slice[u64], text, file: Slice[u8], args: Slice[u64], data: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit rows: Slice[u32], edit buf: Slice[u8], edit records: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if t.len<48: return ~0
+	var result=LoPolicyOutput(pos: 0, count: 0, last: 0)
+	var p=pt_state()
+	for i in 0..<2:
+		if not lo_policy_unit(edit p:, edit t:, edit b:, edit events:, edit raw:, edit rows:, edit buf:, index: i, args:, data:, file:): return ~0
+	if t[0]==~as_u64(0) and t[16]==~as_u64(0) and not lo_policy_same(t:, b:, base: 0):
+		if args[4]==2: return 8589934592
+		if not lo_policy_unit(edit p:, edit t:, edit b:, edit events:, edit raw:, edit rows:, edit buf:, index: 2, args:, data:, file:): return ~0
+		if t[32]!=~as_u64(0):
+			let e=t[32]
+			if not lo_policy_error(edit result:, edit records:, edit dst:, reason: b.tail(as_u32(e)).take(pt_len(e)), dedup: true): return ~0
+		else if not lo_policy_same(t:, b:, base: 32):
+			var w=pt_writer()
+			let prefix=pt_put(edit w:, edit dst:, v: b"merge-conflict: ")
+			let label=pt_put(edit w:, edit dst:, v: file)
+			let hint=pt_put(edit w:, edit dst:, v: b": remeasure the command atop main")
+			if not lo_policy_publish(edit result:, edit records:, dst:, w:, error: true, owner: 0, dedup: true): return ~0
+	let old=lo_policy_unit_path(edit result:, edit records:, edit dst:, table: main, text:, file:, args:, data:, t:, b:, index: 0)
+	if old!=0: return old
+	let new=lo_policy_unit_path(edit result:, edit records:, edit dst:, table: merged, text:, file:, args:, data:, t:, b:, index: 1)
+	if new!=0: return new
+	return as_u64(result.count)

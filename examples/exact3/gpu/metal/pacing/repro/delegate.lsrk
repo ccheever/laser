@@ -1,0 +1,2 @@
+record GmPacingDelegate:
+	deliver: fn(u64) -> bool

@@ -1,9 +1,36 @@
 ## For the lead
 
-In types.lsrk change the work_items field of CeCanonicalCore from u32 to
-u64. A plan with 65,536 slots and quadratic_rescan_seed already exceeds
-u32. Until then use result[1] of ce_canonical directly. The shared type
-file is unchanged.
+The published CoreEngine, TurnLog.turns and DevStyleSnapshot records
+now participate in src/development/mod.rs. That row remains partial.
+The following interfaces would remove the remaining scratch loans.
+
+* Resolve CeEngine.session and CeEngine.plan together to a live
+  exact_core_plan::Session and its exact_core::scene_delta::ReaderProjection.
+  Supply number and site resolution, ordered children, slots, resource
+  tails, and a projected table with its input stamp at one generation.
+  Provide exact_plan::Value encoding from those slots and an edit lease
+  for replacing the plan while retaining roots on refusal. The shell
+  currently publishes handles without these payload operations.
+* Resolve CeEngine.log to a borrowed CeTurnStore and its actual handle
+  arena. For a ce_turn_lookup result, lend the exact_engine_api::Turn
+  write slots in commit order, including duplicates. Keep them alive
+  through ce_inspect_patch. Today ce_inspect_turn uses ce_turn_suffix
+  on the retained count and forgotten watermark. A one-based handle
+  selects a row in the host's dense loan. The journal owner must still
+  provide the payload and own append, compaction and release.
+* Lend the published CeSnapshotOwner for the same reader epoch, the
+  core-to-view pairs, raw ViewId values, active region triples and
+  property names and authored UTF-8 text for CeViewToken.style and
+  CeViewToken.text. Release after conversion. The shared store currently
+  exposes integer handles. In the isolated adapter the Rust snapshot
+  lends these rows and K publishes a read-local descriptor. A production
+  join can use the owner's existing descriptor directly.
+* Keep the owner-bound reference support requested below for detail,
+  plan, locations and caller iteration. The compiler session and its
+  single-use diagnostic callback also require a live provider.
+
+The frozen CeCanonicalCore work_items field is u32. Use the u64 in
+ce_canonical result[1] directly, including for large quadratic seeds.
 
 Use join.list for the archive. Keep one types.lsrk and normalize leading
 pairs of spaces to tabs in the scratch join, as combined.py already does.
@@ -32,11 +59,10 @@ private staging objects on return.
   session lends bytecode and both candidate expression ranges per derive.
   Use the existing ce_instruction provider once. A one result requests
   more scratch space. Convert the final sorted range through order.
-* The 03cc742837 join currently stops on two CeProjection declarations,
-  the shared record and the snapshot owner. Please disambiguate those
-  names in the lead assembly. The inspect group alone assembles with the
-  shared providers. The Contract table now also uses the exact location
-  and table records extracted in support/entries.lsrk.
+* Reuse the lead's shell at the same publication and retirement points.
+  oracle/adapter/shell.py installs those hooks only for the isolated
+  scratch engine. Do not add a second shell in the integrated adapter.
+  At aa4e82d684 the full 255-input join passed laser check.
 
 The scratch adapter uses a dependency named inspect-k to keep generated
 unsafe FFI out of the engine. When applying the overlay to a combined
@@ -44,19 +70,12 @@ archive, bind that name and the Contract table mirror to the same archive.
 Apply the engine changes to the current source, preserving the other
 groups' edits. The standalone installer intentionally starts from the pin.
 
-## Remaining ownership transfers
+## Provider details
 
-* The shell needs an immutable borrow of the live plan/session pair and
-  the same reader epoch for site, generation, child-order and number
-  lookups. The shell descriptor and visit counter cannot resolve those
-  payloads. Release that borrow before replacement and on every refusal.
 * The compiler needs to transfer the accepted plan, source map, component
   caller locations and directory together. The XST reader is wired in.
   It cannot supply a resolved component argument, lifetime of an enclosing
   caller iterator, or an edit transaction in an existing CompileSession.
-* The snapshot owner needs to lend its real token and active-region sets
-  for that same epoch. The shared views arena supplies the row algorithms.
-  The adapter still obtains those sets through the Rust reader.
 * Origin needs to supply the open session used for replacement and
   replay, including the previous roots on refusal. The landed origin
   accessors read CeEngine descriptors. They do not supply a borrowed

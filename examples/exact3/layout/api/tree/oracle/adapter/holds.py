@@ -17,10 +17,14 @@ def install(src, folder):
     u=moves(u)
     a=u.index("        let has_leaf =",u.index("    pub(crate) fn snapshot_fields("))
     b=u.index("    /// Restore a node",a)
-    u=u[:a]+"""        let held=self.capture_fields(k);
+    u=u[:a]+"""        let held=self.capture_fields(k,ordinal);
         if let Some(table)=&mut self.leaves {assert_eq!(table.save(k),held.wire[13]!=0);}
         NodeFieldsSnapshot {held}
     }
 """+u[b:]
     style.write_text(s+(folder/"holds.rs").read_text())
-    undo.write_text(u)
+    undo.write_text(u.replace("fn snapshot_fields(&mut self, k: NodeKey)", "fn snapshot_fields(&mut self, k: NodeKey, ordinal:u64)"))
+    p=src/"incremental.rs"
+    p.write_text(p.read_text().replace("self.tree.snapshot_fields(key)",
+        "self.tree.snapshot_fields(key,self.state.txn.undo.len() as u64)").replace("self.state.txn.active = true;",
+        "self.tree.new_journal(); self.state.txn.active = true;",1))

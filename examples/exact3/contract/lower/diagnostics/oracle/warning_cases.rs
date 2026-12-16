@@ -330,6 +330,11 @@ fn literals() {
         "color(display-p3 1 1 1)",
         "-exact-label",
         "rgb(1 2 3 / 0.0000001)",
+        "rgb(1 2 3 / 0.0019607841)",
+        "rgb(1 2 3 / 0.0019607843)",
+        "rgb(1 2 3 / 0.0019607845)",
+        "light-dark(rgb(1 2 3 / .0019607841),#01020301)",
+        "light-dark(rgb(1 2 3 / .0019607845),#01020301)",
         "var(red)",
         "light-dark(rgb(0,0,0),black)",
     ] {
@@ -382,5 +387,52 @@ fn view_shadowing() {
             &format!("component App:\n  derive ink = \"red\"\n  view:\n    {body}\n"),
             &t,
         );
+    }
+}
+
+#[test]
+fn web_only_last() {
+    for message in [
+        "`x` is blank on web too",
+        "`x` is blank on web",
+        "`x` ships web (some), where it is blank",
+        "`x` ships web (some) and linux (other), where it is blank",
+    ] {
+        for n in [1, 19, 20, 21] {
+            let mut rows = vec![LowerError {
+                id: "lower-symbol-platform",
+                message: message.to_string(),
+                span: Span::default(),
+            }];
+            rows.extend((0..n).map(|_| LowerError {
+                id: "lower-count-plural",
+                message: "m".into(),
+                span: Span::default(),
+            }));
+            let got = schedule::selected(rows.clone(), 22);
+            crate::warning_rank::keep_first(&mut rows);
+            assert_eq!(got, rows, "{message} {n}");
+        }
+    }
+}
+
+#[test]
+fn back_lengths() {
+    for name in ["", "b", "bb", "back", "é"] {
+        let f = parse(&format!(
+            "component App\n  view\n    view navigationKey=\"root\" navigationBack=\"{name}\"\n      column navigationKey=\"route\"\n        button \"back\" id=\"{name}\"\n"
+        ));
+        let c = contract_types::check(&f, crate::tags::style).unwrap();
+        let want = warnings(&c);
+        assert_eq!(
+            want.iter().any(|e| e.id == "lower-back-twice"),
+            !name.is_empty()
+        );
+        for op in [20, 21] {
+            assert_eq!(
+                schedule::run(op, &Default::default(), &c, &TextStyles::new(), vec![]),
+                want
+            );
+        }
     }
 }

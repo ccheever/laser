@@ -1,6 +1,6 @@
 use ss_bindings::routes::ffi as route;
 fn write_http_chunk(stream: &mut TcpStream, data: &[u8]) -> std::io::Result<()> {
-    let mut chunk = vec![0; data.len() + 12];
+    let mut chunk = vec![0; ss_bindings::extent(data.len() + 12)];
     let r = route::ss_http_chunk(data, &mut chunk).unwrap();
     assert_eq!(r as u32, 0);
     if r == 0 {
@@ -101,7 +101,7 @@ fn serve(listener: TcpListener, mut dispatch: impl FnMut(TcpStream)) {
     }
 }
 fn rewrite(source: &str, host: &str, port: u16, policy: bool) -> String {
-    let mut b = vec![0; source.len() + 32];
+    let mut b = vec![0; ss_bindings::extent(source.len() + 32)];
     loop {
         let n = route::ss_rewrite(
             source.as_bytes(),
@@ -115,7 +115,7 @@ fn rewrite(source: &str, host: &str, port: u16, policy: bool) -> String {
             b.truncate(n as usize);
             return String::from_utf8(b).unwrap();
         }
-        b.resize(b.len() * 2, 0);
+        b.resize(ss_bindings::grow(b.len()), 0);
     }
 }
 
@@ -229,9 +229,9 @@ fn policy_table(files: &mut SiteTable, sri: &str, policies: &mut SiteTable) -> s
     let r = host_ffi::ss_site_policies(
         source,
         &mut vec![0; n],
-        &mut vec![0; n * 8 + 64],
+        &mut vec![0; ss_bindings::extent(n * 8 + 64)],
         &mut pool,
-        &mut vec![0; n * 3 + 3],
+        &mut vec![0; ss_bindings::extent(n * 3 + 3)],
         &mut pairs,
     )
     .unwrap();
@@ -240,10 +240,11 @@ fn policy_table(files: &mut SiteTable, sri: &str, policies: &mut SiteTable) -> s
     }
     let pairs = &pairs[..(r >> 32) as usize];
     let slack = sri.len() + 160;
-    let mut scratch = vec![0; files.bytes.len() + slack];
-    files
-        .bytes
-        .resize(files.bytes.len() * 2 + n + slack * (pairs.len() / 2), 0);
+    let mut scratch = vec![0; ss_bindings::extent(files.bytes.len() + slack)];
+    files.bytes.resize(
+        ss_bindings::extent(files.bytes.len() * 2 + n + slack * (pairs.len() / 2)),
+        0,
+    );
     policies.bytes.resize(n, 0);
     policies.dir.resize(2 + pairs.len(), 0);
     if !route::ss_site_apply(

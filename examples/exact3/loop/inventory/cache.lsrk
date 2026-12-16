@@ -1,0 +1,95 @@
+// Feed the typed visitor's cursor and diagnostic without its recovery
+// suffix. Output is two LoSpans, line and column. Path is first in the
+// caller-owned string table and message follows it.
+@export_abi
+pub fn lo_inventory_cache(status: u32, path, src, message: Slice[u8], cursor: u32, edit result: Slice[u64], edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if result.len<6 or status>3 or cursor>src.len: return 4
+	if base_validate(path)!=as_u64(path.len) or base_validate(message)!=as_u64(message.len): return 4
+	for i in 0..<6:
+		result[i]=0
+	if status<2: return status
+	let end=as_u64(path.len)+as_u64(message.len)
+	if end>as_u64(text.len): return 4
+	let at=lo_inventory_put(edit dst:text,pos:0,s:path)
+	let _=lo_inventory_put(edit dst:text,pos:at,s:message)
+	result[1]=as_u64(path.len)
+	result[2]=at
+	result[3]=as_u64(message.len)
+	if status==3:
+		result[4]=1
+		for i in 0..<cursor:
+			result[5]+=1
+			if src[i]==10:
+				result[4]+=1
+				result[5]=0
+	return status
+
+// Cache IO. Read returns unparsed bytes to the caller's typed visitor.
+// A write opens a same-directory temporary, writes and flushes it, then
+// consumes the handle by rename. Closing an uncommitted file unlinks it.
+fn lo_inventory_cache_begin(input: Slice[u8], edit s: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len<16 or input.read_u64_le(0)>3: return lo_inventory_finish(edit s:,code:4,start:0,size:0)
+	let path=input.read_u64_le(8)
+	if path>as_u64(input.len)-16: return lo_inventory_finish(edit s:,code:4,start:0,size:0)
+	s[6]=as_u64(input.len)-16
+	if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:60,start:0,size:0)
+	s[19]=lo_inventory_put(edit dst:b,pos:0,s:input.tail(16))
+	s[20]=path
+	if input.read_u64_le(0)==0 or input.read_u64_le(0)==3: return lo_inventory_request(edit s:,op:3,stage:61,start:0,size:path)
+	return lo_inventory_request(edit s:,op:2,stage:62,start:0,size:path)
+
+fn lo_inventory_cache_request(edit s: Slice[u64], op, stage, start, size: u64) -> u32:
+	let next=lo_inventory_request(edit s:,op:,stage:,start:,size:)
+	s[3]=s[21]
+	return next
+
+fn lo_inventory_io(action: u32, input: Slice[u8], edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let stage=s[4]
+	if stage==66: return lo_inventory_finish(edit s:,code:s[15],start:s[23],size:s[24])
+	if stage==61 and r[2]==2 and action==1:
+		s[25]=1
+		return lo_inventory_finish(edit s:,code:0,start:0,size:0)
+	// Mode 3 asks the caller's concrete schema for a typed value.
+	// An unsuccessful visitor keeps its raw error as the message loan.
+	if stage==61 and input.read_u64_le(0)==3:
+		if r[2]!=0:
+			s[25]=2
+			return lo_inventory_finish(edit s:,code:1,start:s[9],size:r[5])
+		if action==2: return lo_inventory_finish(edit s:,code:5,start:0,size:0)
+		let start=s[9]
+		s[19]+=r[5]
+		return lo_inventory_request(edit s:,op:20,stage:67,start:,size:r[5])
+	if stage==67:
+		if r[2]!=0:
+			s[25]=3
+			return lo_inventory_finish(edit s:,code:1,start:s[9],size:r[5])
+		if action==2: return lo_inventory_finish(edit s:,code:5,start:0,size:0)
+		return lo_inventory_finish(edit s:,code:0,start:s[20],size:s[19]-s[20])
+	if stage==62 and r[2]==0:
+		s[2]=r[1]
+		s[21]=s[3]
+	if stage==65 and r[2]==0:
+		// Successful rename is already durable when cancellation arrives.
+		s[25]=2
+		return lo_inventory_finish(edit s:,code:0,start:s[20],size:s[19]-s[20])
+	if r[2]!=0 or action==2:
+		s[15]=1
+		s[23]=s[9]
+		s[24]=r[5]
+		if action==2 and r[2]==0:
+			s[15]=5
+			s[24]=0
+		if stage<62 or (stage==62 and r[2]!=0): return lo_inventory_finish(edit s:,code:s[15],start:s[23],size:s[24])
+		s[19]+=s[24]
+		return lo_inventory_cache_request(edit s:,op:5,stage:66,start:0,size:0)
+	if stage==60:
+		if as_u64(b.len)<s[6]: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+		return lo_inventory_cache_begin(input:,edit s:,edit b:)
+	if stage==61: return lo_inventory_finish(edit s:,code:0,start:s[9],size:r[5])
+	if stage==62 and input.read_u64_le(0)==2: return lo_inventory_cache_request(edit s:,op:20,stage:63,start:0,size:0)
+	if stage==62: return lo_inventory_cache_request(edit s:,op:4,stage:63,start:s[20],size:s[19]-s[20])
+	if stage==63: return lo_inventory_cache_request(edit s:,op:10,stage:64,start:0,size:0)
+	return lo_inventory_cache_request(edit s:,op:8,stage:65,start:0,size:s[20])

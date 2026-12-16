@@ -24,8 +24,8 @@ Markdown provider includes the upstream Unicode table. The production
 list needs no separate whitespace import.
 
 Our line counts use wc -l per LEAD-NOTES.md. At aa1a78cb3 the lead
-ledger no longer repeats the four group paths. The previous Windows
-and snapshot assembly conflicts have cleared.
+ledger no longer repeats the four group paths. The Windows conflict cleared. See the current snapshot
+conflict above.
 
 For the combined reader, loan slot and generation, plan rows, property
 handles, layout and schema data for one committed epoch. ce_fields_slot

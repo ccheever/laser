@@ -24,3 +24,4 @@ session-order	session.pending!=0 or session.serial==	session.pending!=0 and sess
 session-stale	request.ticket!=session.serial	request.ticket>session.serial
 session-retry	session.pending=0	session.pending=request.op
 session-short	status==GDUR_QUOTA: return GdurReply	status==GDUR_UNAVAILABLE: return GdurReply
+inspect-value	fields[1]=r.value	fields[1]=r.key

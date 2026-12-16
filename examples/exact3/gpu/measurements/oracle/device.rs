@@ -74,7 +74,14 @@ fn ready(i: u32) -> Reply {
     reply(1, ReplyBody::PipelineReady(Handle::new(i, 1)))
 }
 fn run(name: &str, mut d: Host, op: impl FnOnce(&mut Host) -> Vec<u8>) {
-    let answer = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| op(&mut d))).ok();
+    let answer = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| op(&mut d)));
+    let refusal = answer.as_ref().err().map(|p| {
+        p.downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| p.downcast_ref::<&str>().copied())
+            .unwrap()
+    });
+    let answer = answer.as_ref().ok();
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     use std::hash::{Hash, Hasher};
     for (id, f) in &d.trace {
@@ -83,7 +90,7 @@ fn run(name: &str, mut d: Host, op: impl FnOnce(&mut Host) -> Vec<u8>) {
     }
     answer.hash(&mut hasher);
     println!(
-        "{name} {} {} {} {}",
+        "{name} {} {} {} {}\t{refusal:?}",
         answer.is_some(),
         d.trace.len(),
         d.seen,

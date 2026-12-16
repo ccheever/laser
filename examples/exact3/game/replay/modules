@@ -35,3 +35,13 @@ wasm.lsrk
 keeper.lsrk
 lib.lsrk
 payload.lsrk
+catalog.lsrk
+vendor/core/base/lz.lsrk
+vendor/core/base/lz_decode.lsrk
+vendor/core/base/chance.lsrk
+vendor/core/events/pending.lsrk
+vendor/core/saves/head.lsrk
+vendor/core/saves/plan.lsrk
+vendor/core/saves/parse.lsrk
+vendor/core/saves/inspect.lsrk
+encoding.lsrk

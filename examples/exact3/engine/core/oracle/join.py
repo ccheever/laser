@@ -51,7 +51,7 @@ def production():
 
 # The crate's published K (shared/, ../EXPORTS.md): every unit that joins
 # types.lsrk joins these first, once.
-SHARED=["shared/style"]
+SHARED=["shared/style", "shared/journal"]
 
 def k_source(stem, private=False):
     """One file's K. types.lsrk comes after the shared K it uses. A shared

@@ -22,3 +22,12 @@ impl PartialEq<Vec<u64>> for Refusals {
         other.iter().enumerate().all(|(i,&v)| k.refused_at(0,i as u32).unwrap()==v)
     }
 }
+
+#[cfg(all(test,exact_native))]
+#[test]
+fn publish_refusal_membership(){
+    let mut history=Refusals(core::cell::RefCell::new(crate::state::session()));
+    history.push(7);
+    assert!(history.contains(7));
+    assert!(!history.contains(8));
+}

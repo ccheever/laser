@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+order.lsrk	14	1	<	<=	SURVIVED	8	if values[i]!=values[j]: return values[i]<values[j]
+order.lsrk	35	1	and	or	refused	7	if mode!=0 and values.len!=rows.len: return false
+order.lsrk	39	1	==	!=	refused	8	if mode==1 and (r.key.hi>r.tag or r.tag>data.len): return false
+order.lsrk	42	1	>	>=	refused	9	while k>0:
+order.lsrk	46	1	k>1	false	refused	7	while k>1:

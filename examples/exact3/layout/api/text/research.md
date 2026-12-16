@@ -23,7 +23,7 @@ paragraph 10,000 times including backing allocation, after one warm-up pair.
 Rust from &str reserves 352 bytes plus Rc and String metadata. K receives
 352 zeroed bytes and uses three u32 directory words plus local temporaries.
 Both paths check the same accumulated hash. The Rust control repeats the
-Rust side after each pair. The medians were 12.72 ms Rust, 14.79 ms K and 12.70 ms Rust control.
+Rust side after each pair. The medians were 17.24 ms Rust, 17.17 ms K and 18.64 ms Rust control.
 K pays for UTF-8 validation, zero fill and the binding. No attribution
 or adoption claim follows from seven pairs on a shared machine.
 
@@ -309,7 +309,7 @@ compares equality and unused hash credit, and varies each position of
 the ordering key, including endpoints above u32 and shared paragraphs.
 
 
-## Current mutation sample
+## Mutation sample before the shared service merge
 
 Only the three changed K implementations were swept again on
 3214567e49a7c269f30b969994aa3e2fde1541a2. Each unmodified control
@@ -364,4 +364,106 @@ exact-text-typeset tests and six refusal and workload tests. Each
 release build passed 14 window cases and produced 430,000,002 Debug
 bytes. The dispatch check compared 49 wide cases and detected 72
 Rust substitutions and 72 altered K answers. See evidence.json for
+the commands and digests.
+
+## Shared services from aa4e82d684
+
+The runtime entry and native owner use the lead's exchange definitions.
+The posting sibling imports exactly that module. The portable core
+uses oracle/run.py's join so the lead controls the layout-unit provider.
+Private line services are included from their published files. The
+owner passes whole arenas to line_holds using the same parameter
+specialization as the existing index and interner. No group declaration
+replaces a published type.
+
+The cache owner keeps installation and projected kind across calls.
+Construction commits after the opaque host constructor returns. K uses
+the published initializer, visitor and close operations and the same
+descriptor in the portable and retained builds. The host still checks
+each mutable Any projection. The typed glyph writer records the length,
+24 bytes, two native endpoints and signed coordinates for the caller's
+Hasher. K moves holds on poll, checks liveness on read, shares on
+retain and brackets unlink with a view for outside readers. This
+removes the previous manual lease check at owner line 94. Its old
+equivalence applies only to the 2a6a74b9c5 archive.
+
+The named shaper and collector handle a synchronous window. A posting
+owns an input reference until release returns 2. K obtains the row ID
+from the acknowledged batch, checks the returned run, publishes its
+font, count and cursor and releases the paragraph hold. The caller
+lends output pages and converts the words and flags to the stock boxed
+return value. The digest is computed once per valid request and carried
+between windows. Direct shape also accepts inputs the posting protocol
+excludes. That path uses the original K operation for nonfinite
+advances, invalid font sizes and invalid context boundaries.
+The generated Rust comparisons use both paths and check the full
+reply against the independent Rust run. The dispatch faults alter a
+returned glyph on both paths.
+
+The first Wasm probe failed with `Wasm arena loans between modules
+exclude custom shims and linker arguments`. Removing the custom stack
+from all tests then exceeded the 65,536-byte frame limit for collision
+(320,096 bytes), cross-arena (146,272 bytes) and large hash cases.
+The two Wasm harnesses retain all public vectors. Private cases use
+the appropriate stack for each module. A draft RTL window test expected
+the code point for e from a fixture ending in z. Correcting the fixture
+to abcde fixed the test. The complete native suite still runs together.
+
+### Current mutation sample
+
+Only owner.lsrk, line_abi.lsrk and delivery.lsrk in oracle changed
+implementation in this pass. Each control passed and each sweep ran
+40 changes on 3214567e49a7c269f30b969994aa3e2fde1541a2 with zero
+outer timeouts. Other implementation samples retain their original
+pins. The five 91ed8193 files are index, paragraph, debug, lines
+and intern. The earlier tables give the full pins and qualifications.
+
+| Implementation | Command rejected | Follow-up test | Equivalent |
+|---|---:|---:|---:|
+| Unchanged five on 91ed8193 | 178 | 19 | 3 |
+| shaper.lsrk on 3214567e | 37 | 3 | 0 |
+| oracle/adapter_ops.lsrk on 3214567e | 35 | 4 | 1 |
+| oracle/shape_abi.lsrk on 3214567e | 39 | 0 | 1 |
+| oracle/owner.lsrk | 38 | 2 | 0 |
+| oracle/line_abi.lsrk | 38 | 2 | 0 |
+| oracle/delivery.lsrk | 34 | 5 | 1 |
+| Total | 399 | 35 | 6 |
+
+The 120 new changes gave 110 nonzero command exits. New witnesses
+cover early arena binding, stale view lookup, cache handle and type,
+invalid shape replies, exact capacities, a failed continuation,
+digest reuse and malformed UTF-8. Both >= occurrences on the capacity
+line have independent witnesses. Removing the synchronous ready check
+is equivalent because that specific collector always acknowledges
+the freshly collected one-row batch. The sampled count treats that
+line's single capacity change once. The equivalence ledger retains
+four historical entries outside the current sample. The counts
+include build failures and time limits from the earlier samples.
+
+## Verified archive ac62f70e11
+
+I ran the full check, the standalone build without RUST_TREE and
+the paired benchmark from a Linux x86-64 archive with LANE_ROOT
+and KPORT unset, reusing the Cargo target. The API source tree had
+identical file names and bytes after all three runs. The pins were
+K 3214567e49a7c269f30b969994aa3e2fde1541a2 and
+Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, with
+rustc 1.100.1 (20ddd0171 2026-11-25). The portable library had
+1,494 of 2,686 approved and 1,192 residual checks on native64 and
+1,494 of 2,686 approved and 1,192 residual checks on wasm32.
+The native owner is built separately.
+
+Optimized native, ASan/UBSan and Pilot each passed 598 text tests,
+eight owner tests, one dispatch test and one graph test. The negative checks caught 50
+seeded changes, 120 Wasm path changes and 14 owner changes. Wasm and
+the adapted release executable matched 498 stock vectors. The generator
+checked 1,112,064 scalars, 2,048 surrogates, 1,200,000 mixed valid
+inputs, 1,200,000 malformed strings, 1,200,000 ordering comparisons
+and 30 focused float cases.
+
+Stock and adapted Rust each passed 115 exact-layout tests, 12
+exact-text-typeset tests and six refusal and workload tests. Each
+release build passed 14 window cases and produced 430,000,002 Debug
+bytes. The dispatch check compared 49 wide cases and detected 73
+Rust substitutions and 73 altered K answers. See evidence.json for
 the commands and digests.

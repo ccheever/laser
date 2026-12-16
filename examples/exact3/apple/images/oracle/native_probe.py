@@ -61,5 +61,6 @@ def probe(run,tree,work,site,commands):
         report=re.sub(r', [0-9.]+(?:ms|µs|s|ns)$',', <elapsed>',report,flags=re.M)
         print(name,report,flush=True)
         suites.append(report)
+    assert it.failed_names(suites[0])==it.failed_names(suites[1])
     assert suites[0]==suites[1]
     return suites[0]

@@ -1,0 +1,18 @@
+from "types.lsrk" import AtSpan
+
+// Both packages directory machines return a framed, already sorted
+// list of raw OS paths. Zero bytes may also signal a pending request.
+// Only accept a terminal success belonging to this walk.
+pub fn at_swift_paths_index(edit paths: Arena[AtSpan], generation: u64, request: Slice[u64], data: Slice[u8], capacity: u32) -> bool:
+	facets fuel
+	if request.len!=8 or request[0]!=generation or request[2]!=0 or request[7]!=0: return false
+	if paths.len!=0: return false
+	var start: u32=0
+	while start<data.len:
+		if data.len-start<4: return false
+		let length=data.read_u32_le(start)
+		start+=4
+		if length>data.len-start: return false
+		if paths.len>=capacity or not paths.push(AtSpan(start:, length:)): return false
+		start+=length
+	return true

@@ -1,0 +1,93 @@
+// A job observes each completion once. On suspension the caller appends
+// the response to the same private log and re-enters without repeating
+// any provider work. The operation and supplied arguments must agree.
+record AtAdmissionCursor:
+	pos: u32
+	status: i64
+
+fn at_admission_request(log: Slice[u8], op,flags: u32, edit job: AtAdmissionCursor) -> u32:
+	let at=job.pos
+	let code=op*256+flags
+	if at==log.len:
+		job.status= -as_i64(code)
+		return 0
+	if log.len-at<8 or log.read_u32_le(at)!=code or log.read_u32_le(at+4)>log.len-at-8:
+		job.status= -2
+		return 0
+	job.pos=at+8+log.read_u32_le(at+4)
+	return at+8
+
+fn at_admission_flags(a,b: bool) -> u32:
+	var n: u32=0
+	if a: n+=1
+	if b: n+=2
+	return n
+
+fn at_admission_kinds(data: Slice[u8], product: bool, edit rows: Arena[AtIosAdmissionRefusal], edit nodes: Arena[AtAdmissionNode], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let k=data.tail(i+4).take(data.read_u32_le(i))
+		i+=4+k.len
+		let description=data.tail(i+4).take(data.read_u32_le(i))
+		i+=4+description.len
+		let advice=data.tail(i+4).take(data.read_u32_le(i))
+		i+=4+advice.len
+		let count=data.read_u32_le(i)
+		i+=4
+		if product:
+			var end=advice.len
+			while end>0 and advice[end-1]==46: end-=1
+			let rendered=at_admission_join(edit buf:, a: description, b: b". ", c: advice.take(end))
+		else:
+			let key=at_admission_text(edit buf:, s: k)
+			let prefix=b"UIKit cannot present "
+			let message=buf.len
+			at_admission_put(edit buf:, n: prefix.len+description.len+2+advice.len)
+			at_admission_add(edit buf:, s: prefix)
+			at_admission_add(edit buf:, s: description)
+			at_admission_add(edit buf:, s: b". ")
+			at_admission_add(edit buf:, s: advice)
+			let guidance=at_admission_text(edit buf:, s: advice)
+			let index=rows.len
+			if not at_admission_row(edit rows:, key:, message:, guidance:, binding: AT_ADMISSION_NONE): return false
+			for j in 0..<count:
+				if not at_admission_attach(edit rows:, edit nodes:, index:, id: data.read_u32_le(i+4*j), unique: false): return false
+		i+=4*count
+	return true
+
+fn at_admission_canvas(facts: Slice[u8], edit buf: Arena[u8]) -> unit:
+	if facts[0]!=0:
+		let svg=at_admission_text(edit buf:, s: b"this Canvas 2D catalogue has no Svg companion; separate those compositions")
+	if facts[1]!=0:
+		let glass=at_admission_text(edit buf:, s: b"plans combining Canvas and native glass/materials are not yet supported on Apple")
+	if facts[2]!=0:
+		let select=at_admission_text(edit buf:, s: b"a select control alongside a Canvas 2D drawer")
+	if facts[3]!=0:
+		let slider=at_admission_text(edit buf:, s: b"a range control alongside a Canvas 2D drawer")
+	if facts[4]!=0:
+		let toggle=at_admission_text(edit buf:, s: b"a switch control alongside a Canvas 2D drawer")
+	if facts[5]!=0:
+		let clock=at_admission_text(edit buf:, s: b"a time input alongside a Canvas 2D drawer")
+	if facts[6]!=0:
+		let date=at_admission_text(edit buf:, s: b"a date input alongside a Canvas 2D drawer")
+	if facts[7]!=0:
+		let video=at_admission_text(edit buf:, s: b"plans combining Canvas and <video> are not yet supported on Apple")
+
+@export_abi
+pub fn at_product_refusals(log: Slice[u8], canvas,world: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var job=AtAdmissionCursor(pos: 0, status: 0)
+	let at=at_admission_request(log:, op: 7, flags: at_admission_flags(a: canvas or world, b: false), edit job:)
+	if job.status!=0: return job.status
+	var rows: Arena[AtIosAdmissionRefusal]=arena_new(0)
+	var nodes: Arena[AtAdmissionNode]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	if not buf.push(0): return -2
+	if not at_admission_kinds(data: log.tail(at).take(job.pos-at), product: true, edit rows:, edit nodes:, edit buf:): return -2
+	if canvas:
+		let facts=at_admission_request(log:, op: 15, flags: 0, edit job:)
+		if job.status!=0: return job.status
+		at_admission_canvas(facts: log.tail(facts).take(job.pos-facts), edit buf:)
+	if job.pos!=log.len: return -2
+	return at_admission_publish(buf: buf.as_slice(), edit dst:)

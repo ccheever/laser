@@ -1,22 +1,22 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/session/src/boot.rs,158,src,partial,1,boot.lsrk,"Capability admission, report-once policy and text measurement. Rust core engine and dispatch remain."
+android/session/src/boot.rs,158,src,partial,3,boot.lsrk messages.lsrk,"K admits links, measures text with host zero ties, retires turns and publishes one diagnostic. Rust constructs CoreEngine, projects styled runs and calls the erased engine."
 android/session/src/catalogue.rs,14,src,untouched,0,,Android-only JNI fingerprint symbol
-android/session/src/delivery.rs,432,src,partial,1,delivery.lsrk,"Batch, digest, time and channel decisions. Host retains typed commands and HostSession."
-android/session/src/gestures.rs,481,src,partial,1,gestures.lsrk,"K orders missing seeds, packs masks, compacts pending queues and samples transforms. Motion calls and typed payloads remain in Rust."
-android/session/src/handles.rs,129,src,partial,1,handles.lsrk,"Kind, borrow and thread decisions. Host owns pointer and lock lifetime."
+android/session/src/delivery.rs,432,src,partial,3,delivery.lsrk messages.lsrk native/span.lsrk native/packet.lsrk vendor/delivery,"K packs worker command bytes and names and handles startup, asset order, shutdown, digest checks and crash slots. Rust owns channels, clock closures, File, HostSession, trust and storage."
+android/session/src/gestures.rs,481,src,partial,3,gestures.lsrk native/event.lsrk native/queue.lsrk vendor/motion,"K owns pending haptic and commit payloads, detach, motion seeds, observation and sampling. Rust projects borrowed last_events and drives GestureRuntime transitions."
+android/session/src/handles.rs,129,src,partial,3,handles.lsrk,"Kind, borrow and thread decisions. Host owns pointer and lock lifetime."
 android/session/src/ibex_carrier.rs,42,src,partial,1,native/app.lsrk messages.lsrk,K supplies retained plan bytes and worker name. Rust constructs and calls the Ibex carrier.
-android/session/src/jni.rs,654,src,partial,1,jni.lsrk,"Scalar bounds, axes, phase and event priority. Host owns Java calls and exported macros."
-android/session/src/jni/delivery_entries.rs,238,src,partial,1,jni.lsrk delivery.lsrk vendor/delivery,"K tests signed arguments and serializes releases. VM, prior boot id and delivery resources remain Rust."
-android/session/src/jni/tests.rs,469,test,partial,1,control.lsrk handles.lsrk,Ignored JVM test unavailable. Control fixtures differential and handles integrated.
-android/session/src/lib.rs,72,src,partial,1,native/app.lsrk messages.lsrk,K retains immutable verified bytes and rolls back on allocation refusal. Rust decodes Plan and retains roots and Arc.
-android/session/src/ranges.rs,67,src,complete,1,ranges.lsrk,K owns every table extent and header limit. Host projects the live native address.
-android/session/src/runtime_vector.rs,118,src,partial,1,targets.lsrk scrub.lsrk vendor/vector,K decodes and sorts targets and lowers draw ops. Host materializes strings and typed output vectors.
-android/session/src/session.rs,346,src,partial,1,session.lsrk control.lsrk messages.lsrk vendor/engine/worker,"K owns ticket and recovery data, wake closure, settlement, worker mailbox and control protocol. Rust holds live Revision, Snapshot and engine."
-android/session/src/session/tests.rs,572,test,partial,1,ranges.lsrk session.lsrk,Native sides and gate decisions exercised. Rust engine retained.
+android/session/src/jni.rs,654,src,partial,1,jni.lsrk native/fields.lsrk native/registry.lsrk,"K owns issued addresses, drain retry bytes, JNI commit order, local cleanup requests, number formatting and scalar admission. Rust keeps JNI references, Env calls and macro exports. JVM unavailable."
+android/session/src/jni/delivery_entries.rs,238,src,partial,3,jni.lsrk delivery.lsrk native/registry.lsrk vendor/delivery,"Rung 3 covers signed admission only. K registry and release JSON are tested separately. Rust owns JNI references, prior classification and Java conversions."
+android/session/src/jni/tests.rs,469,test,partial,1,control.lsrk handles.lsrk jni.lsrk native/registry.lsrk,Six runnable host cases reached K. A separate simulated JNI loop compared string and array failures. The JVM case remains ignored.
+android/session/src/lib.rs,72,src,partial,1,native/app.lsrk messages.lsrk vendor/plan,"K retains verified bytes with rollback. Native owner has no three-arm replay. Rust holds typed Plan, roots and Arc."
+android/session/src/ranges.rs,67,src,complete,3,ranges.lsrk,K owns header extent and all table lengths including checked native multiplication. The host lends pointers. Generated live revisions compare each array.
+android/session/src/runtime_vector.rs,118,src,partial,3,targets.lsrk scrub.lsrk vendor/vector,"K decodes records, emits draw ops and sorts AndroidTarget rows in an arena. Rust materializes strings and public vectors and lends probes for 64-bit K search. Inputs beyond one u32 slice remain unverified."
+android/session/src/session.rs,346,src,partial,3,session.lsrk control.lsrk messages.lsrk vendor/engine/worker,"K controls tickets, recovery, wake, input, settlement, mailbox and control records. Rust owns Revision, Snapshot, Engine, Mutex and notifications. K emits headers and chunks with 64-bit wire lengths."
+android/session/src/session/tests.rs,572,test,partial,3,session.lsrk ranges.lsrk vendor/engine/worker,"All 14 named cases reached K. Rung 3 covers admission, ranges, loans and settlement. Rust retains Snapshot and drives the engine."
 android/session/tests/app.rs,67,test,partial,1,native/app.lsrk messages.lsrk,Integrated storage and diagnostic paths. Rust plan and directory assertions remain.
-android/session/tests/delivery.rs,601,test,partial,1,delivery.lsrk session.lsrk,Integrated asset and clock paths. Rust HostSession handles store and rollback.
-android/session/tests/delivery_ibex.rs,426,test,partial,1,delivery.lsrk native/app.lsrk,"Integrated batch, digest and baked plan paths. Runtime and store remain Rust."
+android/session/tests/delivery.rs,601,test,partial,1,delivery.lsrk native/packet.lsrk vendor/delivery,Three integrated cases used K command storage. Independent replay still needs the store and verification clock.
+android/session/tests/delivery_ibex.rs,426,test,partial,1,delivery.lsrk native/packet.lsrk native/app.lsrk vendor/delivery,Both cases use K worker payloads and plan storage. Rust invokes Ibex and the signed store.
 android/session/tests/fixtures/hello_android.rs,7,test,untouched,0,,Android-only cdylib export fixture
 android/session/tests/ibex_carrier.rs,52,test,partial,1,native/app.lsrk messages.lsrk,Integrated K plan copy and worker name. Rust carrier executes the call.
-android/session/tests/runtime_vector.rs,85,test,replayed,1,targets.lsrk scrub.lsrk vendor/vector,Both original fixtures and probes plus malformed targets.
-android/session/tests/session.rs,425,test,partial,1,session.lsrk ranges.lsrk vendor/engine/worker,"Integrated input, wake, settlement and presentation paths. Engine and Snapshot use Rust."
+android/session/tests/runtime_vector.rs,85,test,replayed,3,targets.lsrk scrub.lsrk vendor/vector,"Both original fixtures run through K, including overflow, dash budget, chart lowering and live scrub probes."
+android/session/tests/session.rs,425,test,partial,3,session.lsrk ranges.lsrk vendor/engine/worker,"All ten cases reached K. Rung 3 covers admission, input and settlement. Rust still applies snapshots."

@@ -1,5 +1,5 @@
     pub fn clock_to(&mut self, cutoff_ms: f64) -> Verdict {
-        match k::ce_clock_to(self.session.is_some(), cutoff_ms).unwrap() {
+        match k::ce_clock_to(self.is_open(), cutoff_ms).unwrap() {
             17 => return Verdict::Ended,
             16 => {
                 self.record(

@@ -4,6 +4,12 @@ import hashlib
 import os
 from pathlib import Path
 
+def coverage_path(name):
+    # The original controls slice predates group directories.
+    local = Path(name) / "coverage.csv"
+    return Path("coverage.csv") if name == "controls" and not local.is_file() else local
+
+
 def audit():
     root = Path(os.environ["RUST_TREE"])
     tool = root / "apple/tool"
@@ -35,7 +41,7 @@ def audit():
     if seen != expected:
         raise ValueError(sorted(seen ^ expected))
     for name, owned in writers.items():
-        file = Path("coverage.csv") if name == "controls" else Path(name) / "coverage.csv"
+        file = coverage_path(name)
         if not file.exists() and not owned.intersection(lead):
             continue
         coverage = list(csv.DictReader(file.read_text().splitlines()))

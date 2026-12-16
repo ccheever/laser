@@ -1,5 +1,5 @@
 use crate::{control_roles as roles, cx::LowerCx, dr_view::View, icons::Target};
-use contract_syntax::Span;
+use contract_syntax::{Expr, Node, Span};
 use serde_json::{Value, json};
 
 pub fn controls(cases: &mut Vec<Value>) {
@@ -62,7 +62,6 @@ pub fn controls(cases: &mut Vec<Value>) {
             "style Hot\n  accent-color=\"blue\"\n  role=\"switch\"\nstyle Cold\n  appearance=\"none\"\ncomponent App\n  state ok = false\n  view\n    {body}\n"
         );
         let file = contract_syntax::parse(&src).unwrap_or_else(|e| panic!("{src} {e:?}"));
-        let nodes = &file.components[0].view;
         let mut cx = LowerCx::default();
         for host in hosts.split_whitespace() {
             cx.targets.push(Target {
@@ -85,41 +84,103 @@ pub fn controls(cases: &mut Vec<Value>) {
             cx.roles.push(("AccentColor".into(), Span::at(1, 1, 1, 0)));
         }
         cx.roles.push(("Field".into(), Span::at(2, 2, 2, 0)));
-        let mut errors = vec![];
-        roles::unreachable(&cx, nodes, &file.styles, &mut errors);
-        let mut v = View::new(&file.styles);
-        v.pack(&cx, nodes);
-        let mut text = String::new();
-        let mut rows = vec![];
-        for e in errors {
-            text += &e.message;
-            rows.extend([
-                match e.id {
-                    "forma-contrast" => 1,
-                    "forma-unreachable" => 2,
-                    _ => panic!(),
-                },
-                v.spans.iter().position(|s| *s == e.span).unwrap(),
-                text.len(),
-            ]);
-        }
-        cases.push(
-            json!(["control_roles",[v.text,v.attrs,v.expr,v.classes,v.nodes,v.targets,v.roles,r,d],
+        record(cases, &file, &cx);
+    }
+}
+
+fn record(cases: &mut Vec<Value>, file: &contract_syntax::File, cx: &LowerCx) {
+    let nodes = &file.components[0].view;
+    let (r, d) = cx.accent_ink.unwrap_or((3.0, false));
+    let mut errors = vec![];
+    roles::unreachable(cx, nodes, &file.styles, &mut errors);
+    let mut v = View::new(&file.styles);
+    v.pack(cx, nodes);
+    let mut text = String::new();
+    let mut rows = vec![];
+    for e in errors {
+        text += &e.message;
+        rows.extend([
+            match e.id {
+                "forma-contrast" => 1,
+                "forma-unreachable" => 2,
+                _ => panic!(),
+            },
+            v.spans.iter().position(|s| *s == e.span).unwrap(),
+            text.len(),
+        ]);
+    }
+    cases.push(
+        json!(["control_roles",[v.text,v.attrs,v.expr,v.classes,v.nodes,v.targets,v.roles,r,d],
             {"ret":rows.len()/3,"records":rows,"dst":text}]),
+    );
+    if let contract_syntax::Node::Element { attrs, .. } = &nodes[0] {
+        let mut view = View::new(&file.styles);
+        let [lo, hi] = view.attributes(attrs);
+        let ids: Vec<_> = roles::Rows::of(attrs, &file.styles)
+            .all()
+            .map(|a| view.refs.iter().position(|v| std::ptr::eq(a, *v)).unwrap())
+            .collect();
+        cases.push(json!([
+            "control_roles_all",
+            [view.text, view.attrs, view.expr, view.classes, lo, hi],
+            ids
+        ]));
+    }
+}
+
+// Exercise each decision in isolation. The parser rejects duplicate
+// attributes, so the second opaque class is a direct AST input.
+pub fn audit(cases: &mut Vec<Value>) {
+    let mut cx = LowerCx::default();
+    cx.targets.push(Target {
+        name: "macos".into(),
+        from: vec!["`macos/`".into()],
+    });
+    let span = Span::at(1, 1, 1, 0);
+    cx.roles.push(("AccentColor".into(), span));
+    cx.roles.push(("Field".into(), Span::at(2, 1, 1, 0)));
+    for (i, body) in [
+        r#"input class=Hot type="text" role="none""#,
+        "input class=Hot",
+        r#"input class=true type="text""#,
+        r#"input class=Hot type="checkbox""#,
+        r#"input type="""#,
+        r#"input type="file""#,
+        r#"select class="hot""#,
+        r#"select class="Hot""#,
+        r#"input class=Hot type="checkbox""#,
+        r#"input type="checkbox""#,
+        r#"input type="checkbox""#,
+        r#"input type="checkbox""#,
+        r#"input type="checkbox""#,
+        "select",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let src = format!(
+            "style Hot\n  type=\"range\"\n  accent-color=\"red\"\ncomponent App\n  view\n    {body}\n"
         );
-        if let contract_syntax::Node::Element { attrs, .. } = &nodes[0] {
-            let mut view = View::new(&file.styles);
-            let [lo, hi] = view.attributes(attrs);
-            let ids: Vec<_> = roles::Rows::of(attrs, &file.styles)
-                .all()
-                .map(|a| view.refs.iter().position(|v| std::ptr::eq(a, *v)).unwrap())
-                .collect();
-            cases.push(json!([
-                "control_roles_all",
-                [view.text, view.attrs, view.expr, view.classes, lo, hi],
-                ids
-            ]));
+        let mut file = contract_syntax::parse(&src).unwrap();
+        let Node::Element {
+            attrs, positional, ..
+        } = &mut file.components[0].view[0]
+        else {
+            unreachable!()
+        };
+        match i {
+            8 => {
+                let mut opaque = attrs[0].clone();
+                opaque.value = Expr::Bool(true, span);
+                attrs.insert(1, opaque);
+            }
+            9 | 13 => positional.push(Expr::Ident("switch".into(), span)),
+            10 => positional.push(Expr::Ident("Switch".into(), span)),
+            11 => positional.push(Expr::Str("switch".into(), span)),
+            12 => positional.extend([Expr::Bool(false, span), Expr::Ident("switch".into(), span)]),
+            _ => {}
         }
+        record(cases, &file, &cx);
     }
 }
 

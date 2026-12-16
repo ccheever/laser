@@ -1,10 +1,16 @@
+warning: unused imports: `active` and `plan as web_plan`
+ --> web/src/app_data_rust_plan.rs:4:13
+  |
+4 | use crate::{active, plan as web_plan};
+  |             ^^^^^^  ^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
 warning: unused imports: `Opcode` and `Stdlib`
  --> web/src/app_data_rust_plan.rs:6:40
   |
 6 | use exact_plan::{builder::PlanBuilder, Opcode, Plan, Stdlib, TypeKind, TypesId, Value};
   |                                        ^^^^^^        ^^^^^^
-  |
-  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
 warning: unused import: `BTreeMap`
  --> web/src/app_data_rust_plan.rs:9:19
@@ -38,8 +44,8 @@ warning: constant `MAX_ESM_BYTES` is never used
 16 | const MAX_ESM_BYTES: usize = 256 * 1024;
    |       ^^^^^^^^^^^^^
 
-warning: `exact-static-web` (lib test) generated 6 warnings (run `cargo fix --lib -p exact-static-web --tests` to apply 3 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 1m 52s
+warning: `exact-static-web` (lib test) generated 7 warnings (run `cargo fix --lib -p exact-static-web --tests` to apply 4 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 1m 19s
      Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/87c7fb4f29872794/out/exact_static_web-87c7fb4f29872794)
 
 running 21 tests
@@ -49,7 +55,7 @@ failures:
 
 ---- app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases stdout ----
 
-thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (3482020) panicked at web/src/app_data_esm.rs:1011:6:
+thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (2063212) panicked at web/src/app_data_esm.rs:1013:6:
 called `Result::unwrap()` on an `Err` value: "missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -57,7 +63,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases
 
-test result: FAILED. 13 passed; 1 failed; 7 ignored; 0 measured; 551 filtered out; finished in 40.20s
+test result: FAILED. 13 passed; 1 failed; 7 ignored; 0 measured; 551 filtered out; finished in 38.77s
 
 error: test failed, to rerun pass `-p exact-static-web --lib`
 error: 1 target failed:

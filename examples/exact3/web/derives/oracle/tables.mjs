@@ -35,6 +35,14 @@ export function tables(call,assert){
         const eligible=credential?kind>=4&&prop===0:kind%4!==0&&!(kind%4===2&&typed)
         result('first_sensitive',[b(kind),u(0,prop,0,value.length),value,credential],+!eligible,b(+eligible))
     }
+    result('first_sensitive',[b(5),u(0,1,0,7),Buffer.from('cc-name'),1],0,b(1))
+    result('seeds',[u(3),new Uint32Array(12),u()],-3,0)
+    // The heap prefers the left child on a tie and leaves an equal
+    // parent in place. Pin the row index in addition to the key.
+    for(const [keys,order] of [
+        [[0,0],[1]],[[0,1,1],[0,2]],[[0,1,2],[0,1,2]],[[0,1],[0,1]],
+        [[1,3,2,0],[3,0,2,1]]
+    ])words('sinks',[u(...keys.flatMap(k=>[k,0,0,0,0])),b(1)],order.length,u(...order))
     for(const [handlers,actions,writes,len,n] of [
         [[],[0],[],0,-3],[[0],[],[],0,-3],[[0],[1,0,0,0],[],1,-3],
         [[0],[0,0,1,0],[],1,-3],[[0],[0,0,1,1],[0],1,-3],[[0],[0,2,0,0],[],1,-1],
@@ -58,6 +66,25 @@ export function tables(call,assert){
         [[4],[0,0,8],[],0],[[],[0,0,8,0],[],0],[[],[0,0,8],[0],0],
         [[],[0,0,24],[],0],[[],[0,0,8],[0,0,1],0],[[],[0,0,8],[0,0,0],1]
     ])scalar('flat',[64,b(...slots),u(...nodes),u(...arms)],ok)
+    scalar('flat',[64,b(),u(0,0,8),u(0,0,0,0,0,1)],0)
+    scalar('flat',[64,b(),u(0,0,9),u()],1)
+    scalar('flat',[64,b(),u(0,0,0,0,0,8),u()],1)
+    scalar('flat',[64,b(),u(0,0,0,0,0,0),u(0,0,0,0,0,0)],0)
+    const okread=u(1,0,1,5)
+    result('leaves',[0,b(9),u(0,1,0),u(0,0,1),u(1,0,1,5,0,0,0,0)],0,b(0))
+    result('leaves',[0,b(9),u(0,1,0),u(0,0,1),u(0,0,0,0,1,0,1,5)],0,b(0))
+    result('leaves',[0,b(9),u(2,1,0,0,0,0),u(0,0,1),okread],1,b(1))
+    result('leaves',[0,b(9),u(3,1,0,0,0,0),u(0,0,1),okread],-3,1)
+    result('leaves',[0,b(9),u(0,1,0,0,0,0),u(0,0,1),u(3,0,1,5)],-3,1)
+    result('leaves',[0,b(9),u(0,3,0),u(0,0,0,0,0,1),okread],-3,1)
+    result('leaves',[0,b(9),u(0,1,0,0,0,0),u(3,0,1),okread],-3,1)
+    result('leaves',[0,b(9),u(0,1,0,0,2,0),u(2,0,0,0,0,1),okread],1,b(1))
+    result('leaves',[0,b(9),u(0,1,0),u(0,2,0,0,3,0,0,4,0,0,5,0,0,6,0,0,0,1),okread],1,b(1))
+    result('leaves',[0,b(9),u(0,1,0,3,0,0,4,0,0,5,0,0,6,0,0,7,0,0,0,0,0),u(2,0,1),okread],1,b(1))
+    result('leaves',[64,b(10),u(2,0,0,0,0,9),u(),okread],0,b(0))
+    result('leaves',[64,b(10),u(2,0,0,0,0,8),u(),okread],1,b(1))
+    result('leaves',[0,b(9),u(0,1,0),u(0,0,1),u(1,0,0,5,1,0,1,5)],0,b(0))
+    scalar('shape_code',[u(6,0,40)],0)
     for(const [nodes,arms,rows] of [
         [[0],[],[]],[[],[0],[]],[[],[],[0]],[[],[],[0,1,0,0]],[[],[],[1,0,1,5]],
         [[2,0,0],[],[1,0,1,5]],[[0,1,0],[],[1,0,1,5]],[[0,1,0],[2,0,1],[1,0,1,5]],

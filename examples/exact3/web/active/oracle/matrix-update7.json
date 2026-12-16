@@ -1,0 +1,22 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "stock": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
+  "linked": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mechanism_matrix --test shadow",
+  "results": {
+    "stock": [
+      "test every_mechanism_and_pair_publishes ... ok",
+      "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 166.25s",
+      "test source_shadow_edit_prepares_the_candidate_document_scheme ... FAILED",
+      "test result: FAILED. 18 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.61s"
+    ],
+    "linked": [
+      "test every_mechanism_and_pair_publishes ... ok",
+      "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 264.57s",
+      "test source_shadow_edit_prepares_the_candidate_document_scheme ... ok",
+      "test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.94s"
+    ]
+  }
+}

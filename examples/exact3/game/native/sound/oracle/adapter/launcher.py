@@ -12,9 +12,9 @@ def bindings(s):
     return s[:first]+launch()+"""while let Some(action)=fields.next(){
         let key=fields.next().unwrap();""" +s[last:]
 def options(s):
-    s=re.sub(r'title: "[^"]+",','title: std::sync::OnceLock::get_or_init(&TITLE,||title.to_owned()),',s)
+    s=re.sub(r'title: "[^"]+",','title: {assert_eq!(title,TITLE); TITLE},',s)
     s=re.sub(r'size: \[.*?\],','size,',s)
-    return s+'\nstatic TITLE: std::sync::OnceLock<String>=std::sync::OnceLock::new();\n'
+    return s+'\nconst TITLE:&str=include_str!(concat!(env!("CARGO_MANIFEST_DIR"),"/title.txt"));\n'
 p=crate/'examples/sounding.rs'
 s=bindings(p.read_text()).replace('bodies: 64','bodies: config[1] as _').replace('exact_game_drift::SEED','config[0]')
 p.write_text(options(s))

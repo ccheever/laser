@@ -1067,3 +1067,70 @@ Keep the batch alive while a renderer or nested occurrence can refer
 to its ids. Context, lazy calls, slot placement, instance patches and
 page ledgers still need the supplying owners. The outer frame id
 supports shared immutable frame prefixes.
+
+## clocks and turns
+
+Use shared/context.lsrk with the original CpTimeContext. The session
+checks locale and zone separately even if their combined formatting
+key is unchanged. The clock provider still owns presentation caching.
+
+## Live time publication
+
+The clock adapter now drives cp_clocks_advance through cp_session_present.
+The shared presentation cursor carries the exact slot generation for
+a role query and its subsequent show. Keep both the Turn and Names
+loans until completion. Their typed storage is still supplied by core.
+
+## Links, admission and styles
+
+The shared region dispatcher consumes the links group's forest
+decision directly. It also exposes the bound edge membership check
+for inspection and the Repeated callback order for styles. Import
+the original links module beside the shared dispatcher. See EXPORTS.md.
+
+## Timer diagnostics
+
+The joined session uses cp_timer_boot_error for gate_step startup
+refusals. The clocks group can use the same entry point and the
+original core-eval debug writer. See EXPORTS.md for frame order,
+wire format and size retries. All shared interface requests now
+have a published provider or a recorded adoption.
+
+## Group intake at aa4e82d684
+
+All 53 group base copies agree with 007. The combined ledger
+accepts both crate-relative references to session and writer-relative
+references to sibling groups. Keep each claim with its assigned writer.
+
+- Admission can continue to return bit 32 and the low word from
+  cp_direct. The admitted plan owns the count loan. Tabs and styles
+  keep the existing layouts, mounted column and saved pane map.
+- Data can use the shared evaluator at site 1. The session bridge
+  already finishes scope.reads after the data callback.
+- Rows retains its private payload, patch and page helpers. Keep one
+  generation across item, key and context loans. The session remains
+  responsible for publication. Its arbitrary typed payload, nested
+  render, ledger and page suffix loans still require the providers
+  described in rows/NOTES.md. Tabs can reuse those loans.
+- Windows keeps generation-high slot words and slot-first traversal.
+  Keep the single mounted member and instances providers. Window
+  cases can use the ready index and list interfaces. Complete window
+  feedback, retained delivery and page retry are still pending
+  producer work. No coverage for these is implied by the join.
+- Links keeps one PlanRef table across all callers. Direct engine
+  Arc and Rc holders still need adoption at their own boundaries.
+  Never allocate an independent table per mounted session.
+- Clocks can call the five requested exports from the session ABI.
+  The combined adapter now installs the immutable context pages
+  immediately after installing the snapshot. Standalone clocks keeps
+  its own comparison and effect APIs. The session also supplies typed
+  timer diagnostics and the borrowed Turn and Names call protocol.
+
+## Live key storage for clocks
+
+The full session now uses the paged CpLiveStore interface in
+EXPORTS.md and session/oracle/adapter/live_pages.rs. One generated
+bank replaces the Vec of independent Snapshot handles. The
+standalone clocks install_pages path can still use the compact
+interface. The two paths share cp_clocks_context_chunk and
+cp_clocks_stage_stream. Keep both inputs aligned at 65,536 bytes.

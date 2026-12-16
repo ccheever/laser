@@ -1,0 +1,56 @@
+from "ks_types.lsrk" import KsSpan
+
+// Stand-in for contract/cli forma_uses::names until its owner publishes
+// the scanner. Match nonoverlapping words, excluding URL ids and hex.
+fn ses_edit_mention(text, name: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<=text.len:
+		if name.len>text.len-i: break
+		if text.eq_at(i,name):
+			let end=i+name.len
+			let before=i>0 and (text[i-1]==35 or ks_len_word(text[i-1]))
+			if not before and (end==text.len or not ks_len_word(text[end])): return true
+			if name.len>0:
+				i=end
+				continue
+		if i==text.len: break
+		i=as_u32(base_scalar(s: text,at: i)>>32)
+	return false
+
+fn ses_edit_color_role(text: Slice[u8]) -> bool:
+	facets fuel
+	if ks_role(text)!=KS_ROLE_NONE: return true
+	var i: u32=0
+	var first: u32=0
+	while i<text.len:
+		let next=base_scalar(s: text,at: i)
+		let c=as_u32(next)
+		if c==40 or c==41 or c==44 or base_whitespace(c):
+			if ks_role(text.tail(first).take(i-first))!=KS_ROLE_NONE: return true
+			first=as_u32(next>>32)
+		i=as_u32(next>>32)
+	return ks_role(text.tail(first))!=KS_ROLE_NONE
+
+// Each theme row carries its wire kind, name length and role length,
+// then the two strings. The style bit is the schema row ordinal.
+@export_abi
+pub fn ses_edit_reads_style(text, theme: Slice[u8], bit: u32) -> bool:
+	facets fuel
+	if not num_utf8(text) or bit>=sc_len(sc_group(b"styles")): return false
+	var i: u32=0
+	while i<theme.len:
+		if theme.len-i<9: return false
+		let kind=ks_len_kind(as_u32(theme[i]))
+		let n=theme.read_u32_le(i+1)
+		let r=theme.read_u32_le(i+5)
+		i+=9
+		if n>theme.len-i or r>theme.len-i-n: return false
+		if kind!=SC_NONE and ks_len_admits(kind:,id: bit):
+			if ses_edit_mention(text:,name: theme.tail(i).take(n)): return true
+			if r>0 and ses_edit_mention(text:,name: theme.tail(i+n).take(r)): return true
+		i+=n+r
+	if ks_len_admits(kind: 1,id: bit) or ks_len_admits(kind: 3,id: bit) or ks_len_admits(kind: 4,id: bit):
+		var span: FixedArray[u32,2]=fixed_new()
+		if ks_len_find(s: text,math: false,seen: 0,edit dst: span.as_mut_slice())!=SC_NONE: return true
+	return ks_len_admits(kind: 0,id: bit) and ses_edit_color_role(text:)

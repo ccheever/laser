@@ -8,26 +8,30 @@ pub fn test_gp_inbox() -> bool:
 	var rows: FixedArray[gp_Message,2]=fixed_new()
 	var msg=gp_msg(0)
 	if gp_dequeue(edit q:,rows: rows.as_slice(),edit row: msg): return false
-	if gp_enqueue(edit q:,edit row: msg,input: gp_msg(1),edit bytes: bytes.as_mut_slice(),data: b"ab")!=0: return false
+	if gp_enqueue(edit q:,edit rows: rows.as_mut_slice(),input: gp_msg(1),edit bytes: bytes.as_mut_slice(),data: b"ab")!=0: return false
+	msg=rows[0]
 	if msg.start!=0 or msg.size!=2 or q.size!=2 or q.count!=1: return false
-	rows[0]=msg
 	msg=gp_msg(0)
-	if gp_enqueue(edit q:,edit row: msg,input: gp_msg(1),edit bytes: bytes.as_mut_slice(),data: b"xy")!=4294967295: return false
+	if gp_enqueue(edit q:,edit rows: rows.as_mut_slice(),input: gp_msg(1),edit bytes: bytes.as_mut_slice(),data: b"xy")!=4294967295: return false
 	if bytes[2]!=0 or q.size!=2 or q.count!=1: return false
-	if gp_enqueue(edit q:,edit row: msg,input: gp_msg(9),edit bytes: bytes.as_mut_slice(),data: b"c")!=1: return false
-	rows[1]=msg
+	if gp_enqueue(edit q:,edit rows: rows.as_mut_slice(),input: gp_msg(9),edit bytes: bytes.as_mut_slice(),data: b"c")!=1: return false
+	msg=rows[1]
 	if not bytes.as_slice().eq_at(0,b"abc") or msg.start!=2 or msg.size!=1: return false
 	var short: FixedArray[gp_Message,1]=fixed_new()
 	var full=q
-	if gp_enqueue(edit q: full,edit row: msg,input: gp_msg(4),edit bytes: bytes.as_mut_slice(),data: b"")!=2: return false
+	if gp_enqueue(edit q: full,edit rows: rows.as_mut_slice(),input: gp_msg(4),edit bytes: bytes.as_mut_slice(),data: b"")!=4294967295: return false
+	if full.count!=2 or full.size!=3 or rows[1].tag!=9: return false
+	var extra: FixedArray[gp_Message,3]=fixed_new()
+	if gp_enqueue(edit q: full,edit rows: extra.as_mut_slice(),input: gp_msg(4),edit bytes: bytes.as_mut_slice(),data: b"")!=2: return false
+	msg=extra[2]
 	if full.count!=3 or full.size!=3 or msg.start!=3 or msg.size!=0: return false
 	if gp_dequeue(edit q:,rows: short.as_slice(),edit row: msg): return false
 	if not gp_dequeue(edit q:,rows: rows.as_slice(),edit row: msg): return false
 	if msg.tag!=1 or msg.submission!=18446744073709551615 or q.head!=1 or q.count!=2: return false
 	if not gp_dequeue(edit q:,rows: rows.as_slice(),edit row: msg): return false
 	if msg.tag!=9 or q.count!=0 or q.head!=0 or q.size!=0: return false
-	if gp_enqueue(edit q:,edit row: msg,input: gp_msg(1),edit bytes: bytes.as_mut_slice(),data: b"")!=0: return false
-	return msg.size==0 and q.count==1 and gp_forget(edit q:) and q.count==0
+	if gp_enqueue(edit q:,edit rows: rows.as_mut_slice(),input: gp_msg(1),edit bytes: bytes.as_mut_slice(),data: b"")!=0: return false
+	return rows[0].size==0 and q.count==1 and gp_forget(edit q:) and q.count==0
 
 pub fn test_gp_invalid_inbox() -> bool:
 	facets no_gc, fuel
@@ -35,12 +39,13 @@ pub fn test_gp_invalid_inbox() -> bool:
 	var rows: FixedArray[gp_Message,1]=fixed_new()
 	var q=gp_Inbox(head: 0,count: 4294967295,size: 0)
 	var msg=gp_msg(0)
-	if gp_enqueue(edit q:,edit row: msg,input: gp_msg(1),edit bytes: bytes.as_mut_slice(),data: b"")!=4294967295: return false
+	if gp_enqueue(edit q:,edit rows: rows.as_mut_slice(),input: gp_msg(1),edit bytes: bytes.as_mut_slice(),data: b"")!=4294967295: return false
 	q=gp_Inbox(head: 1,count: 0,size: 0)
-	if gp_enqueue(edit q:,edit row: msg,input: gp_msg(1),edit bytes: bytes.as_mut_slice(),data: b"")!=4294967295: return false
-	q=gp_Inbox(head: 0,count: 1,size: 2)
-	if gp_enqueue(edit q:,edit row: msg,input: gp_msg(1),edit bytes: bytes.as_mut_slice(),data: b"")!=4294967295: return false
+	if gp_enqueue(edit q:,edit rows: rows.as_mut_slice(),input: gp_msg(1),edit bytes: bytes.as_mut_slice(),data: b"")!=4294967295: return false
+	q=gp_Inbox(head: 0,count: 0,size: 2)
+	if gp_enqueue(edit q:,edit rows: rows.as_mut_slice(),input: gp_msg(1),edit bytes: bytes.as_mut_slice(),data: b"")!=4294967295: return false
 	rows[0]=msg
+	q.count=1
 	q.size=0
 	if gp_dequeue(edit q:,rows: rows.as_slice(),edit row: msg): return false
 	q.size=1

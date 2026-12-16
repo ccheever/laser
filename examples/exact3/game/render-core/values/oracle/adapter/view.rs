@@ -26,6 +26,7 @@ fn lens_failure(code:u32, c:&[u32])->! {
         (5,_)=>("shift.y",14,"a finite shift.y offset"),
         _=>unreachable!(),
     };
+    if cfg!(all(target_arch="wasm32",not(debug_assertions))) { panic!("E0001") }
     panic!("lens {field}={}: use {repair}",f32::from_bits(c[i]))
 }
 
@@ -45,6 +46,7 @@ impl ViewMath{
             0=>(),
             272=>crate::refusal::raise_pixel_fit(crate::refusal::pixel_fit(req[34],req[35],req[31],req[32])),
             273=>crate::refusal::pixel_perspective(),
+            274=>panic!("attempt to divide by zero"),
             code @ 2..=5=>lens_failure(code,&req),
             code @ 12..=15=>lens_failure(code-10,&req[15..]),
             22..=25=>{camera_at(now,before,phase);unreachable!()},
@@ -66,6 +68,11 @@ impl ViewMath{
     #[inline(never)]
     pub fn project(&self,world:Vec3)->Option<[f32;3]>{
         self.projected(query(world,Vec3::ZERO,1.,false,false)).map(|v|v.0)
+    }
+    pub fn project_2d(&self,world:Vec3,anchor:Vec3,factor:f32,snap:bool,virtual_pixels:bool)->Option<[f32;3]>{
+        let mut q=query(world,anchor,factor,snap,true);
+        q[8]=if virtual_pixels {3} else {2};
+        self.projected(q).map(|v|v.0)
     }
     pub fn project_2d_pair(&self,world:Vec3,anchor:Vec3,factor:f32,snap:bool)->Option<([f32;3],[f32;3])>{
         self.projected(query(world,anchor,factor,snap,true))

@@ -11,7 +11,7 @@ pub fn type_text(p: &Plan, ty: TypesId) -> String {
     loop {
         let n = cli_k::cli_type_text(&words, &data, ty.0, &mut frames, &mut dst).unwrap();
         if n == -1 {
-            dst.resize(dst.len() * 2, 0);
+            dst.resize(crate::agent_transport::grow(dst.len()), 0);
             continue;
         }
         dst.truncate(usize::try_from(n).unwrap());
@@ -39,7 +39,7 @@ fn signature(p: &Plan, i: usize) -> Table {
         )
         .unwrap();
         if n == -1 {
-            cap *= 2;
+            cap = crate::agent_transport::grow(cap);
             continue;
         }
         rows.truncate(usize::try_from(n).unwrap());
@@ -60,7 +60,8 @@ pub fn face_digest(p: &Plan, i: usize, face: &Value) -> String {
     let mut stack = vec![0; 4 * n];
     let mut order = vec![0; n];
     let mut tmp = vec![0; n];
-    let mut body = vec![0; data.len() + fields.len() + 256];
+    let cap = crate::agent_transport::digest_capacity(data.len(), fields.len(), 256);
+    let mut body = vec![0; cap];
     let mut dst = [0; 64];
     loop {
         let size = cli_k::cli_face_digest(
@@ -68,7 +69,7 @@ pub fn face_digest(p: &Plan, i: usize, face: &Value) -> String {
         )
         .unwrap();
         if size == -1 {
-            body.resize(body.len() * 2, 0);
+            body.resize(crate::agent_transport::grow(body.len()), 0);
             continue;
         }
         return std::str::from_utf8(&dst[..usize::try_from(size).unwrap()])

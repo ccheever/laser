@@ -25,5 +25,5 @@ info['library']=suite(tree,work,'native_kept',args[:-2]+['--lib','kept_tests::']
 cases=json.loads(P('oracle/required.json').read_text())['work_native']
 info['services']=suite(tree,work,'work_native',args[:-2]+['--lib','--',*cases])
 assert info['services']['passed']==len(cases)
-P('native.json').write_text(json.dumps(info,indent=2)+'\n')
+(work/'native.json').write_text(json.dumps(info,indent=2)+'\n')
 assert info['row_pairs']['passed']==3 and info['ignored']['passed']==1 and info['library']['exit']==0 and info['library']['passed']>0

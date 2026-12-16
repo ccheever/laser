@@ -18,3 +18,5 @@ common.lsrk	13	dst.len-at	dst.len-%at	The writer only advances after reserving s
 list.lsrk	150	<	<=	A successful style runtime includes the nonempty program surrounding the single style hook. Its length cannot be zero.
 rows.lsrk	127	<	<=	Every successful comparison appends at least v[index] and an operator. The cursor is then positive and failures are negative.
 list.lsrk	111	>	>=	In the byte-copy branch i cannot equal next. At next+cursor.len the replacement branch skips the entire second marker. The next copied byte is strictly earlier.
+viewport_parts.lsrk	12	<	<=	base_quote always emits at least two surrounding quotes on success, including for empty input. Otherwise it returns a negative code.
+viewport_parts.lsrk	63	<	<=	On success the comparison writes a nonempty input and operator before the value, so its cursor cannot be zero. The empty group return is earlier.

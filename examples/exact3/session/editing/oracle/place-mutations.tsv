@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+editing/place.lsrk	10	1	<	<=	SURVIVED	23	while i<entry.len:
+editing/place.lsrk	15	1	==	!=	refused	20	if i==0 or (i==1 and entry[0]==47): return 4294967295
+editing/place.lsrk	15	1	and	or	refused	20	if i==0 or (i==1 and entry[0]==47): return 4294967295
+editing/place.lsrk	15	1	==	!=	refused	23	if i==0 or (i==1 and entry[0]==47): return 4294967295
+editing/place.lsrk	15	1	or	and	refused	18	if i==0 or (i==1 and entry[0]==47): return 4294967295
+editing/place.lsrk	24	1	len==4294967295	false	refused	19	if len==4294967295: return 18446744073709551615
+editing/place.lsrk	26	1	!=	==	refused	18	if as_u32(common>>32)!=len: return 18446744073709551615
+editing/place.lsrk	26	1	as_u32(common>>32)!=len	true	refused	18	if as_u32(common>>32)!=len: return 18446744073709551615
+editing/place.lsrk	30	1	<	<=	SURVIVED	20	while hi<path.len:
+editing/place.lsrk	32	1	==	!=	refused	17	if as_u32(part)==as_u32(part>>32): break
+editing/place.lsrk	39	1	ses_index_same(left: entry,right: path)	true	refused	24	if ses_index_same(left: entry,right: path): return 0
+editing/place.lsrk	39	1	ses_index_same(left: entry,right: path)	false	refused	18	if ses_index_same(left: entry,right: path): return 0
+editing/place.lsrk	41	1	span==18446744073709551615	false	refused	17	if span==18446744073709551615: return -2
+editing/place.lsrk	46	1	n==4294967295	false	refused	18	if n==4294967295: return -1
+editing/place.lsrk	54	1	>	>=	refused	19	if fields.len<4 or first>end or end>before.len: return -2
+editing/place.lsrk	55	1	not	(removed)	refused	19	if not ses_edit_at(text: before,pos: first) or not ses_edit_at(text: before,pos: end): return -2
+editing/place.lsrk	55	1	or	and	refused	26	if not ses_edit_at(text: before,pos: first) or not ses_edit_at(text: before,pos: end): return -2
+editing/place.lsrk	60	1	ses_index_same(left: entry,right: path)	false	refused	20	if ses_index_same(left: entry,right: path): rank=1
+editing/place.lsrk	63	1	not ses_candidate_store(edit dst: rows,edit bytes: pool,meta:,before:,after:)	true	refused	1	if not ses_candidate_store(edit dst: rows,edit bytes: pool,meta:,before:,after:): return -2
+editing/place.lsrk	63	1	not	(removed)	refused	18	if not ses_candidate_store(edit dst: rows,edit bytes: pool,meta:,before:,after:): return -2
+editing/place.lsrk	67	1	or	and	refused	18	if name>dst.len or row.end-row.first>dst.len-name: return -1
+editing/place.lsrk	67	1	name>dst.len or row.end-row.first>dst.len-name	true	refused	19	if name>dst.len or row.end-row.first>dst.len-name: return -1
+editing/place.lsrk	74	1	ses_candidate_entry(c: candidate)	false	refused	1	if ses_candidate_entry(c: candidate): fields[3]=1
+editing/place.lsrk	74	1	ses_candidate_entry(c: candidate)	true	refused	1	if ses_candidate_entry(c: candidate): fields[3]=1

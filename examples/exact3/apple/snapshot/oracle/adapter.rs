@@ -1,14 +1,28 @@
 // Only in the scratch workspace. K writes the retained structure and geometry.
 // Typed scene values remain available to the host through exact_scene.
-use shot::ffi as k;
-struct Forest {
-    rows: Vec<u32>,
-    geom: Vec<u32>,
-    children: Vec<Vec<u32>>,
+pub(super) use shot::ffi as k;
+pub(super) struct Forest {
+    pub(super) rows: Vec<u32>,
+    pub(super) geom: Vec<u32>,
+    index: std::cell::RefCell<Branches>,
+    links: Vec<u32>,
+    ids: Vec<u32>,
+    coords: Vec<f64>,
+}
+struct Branches(branches::host::Session);
+impl Default for Branches {
+    fn default() -> Self {
+        let mut owner=branches::host::Session::new(1).unwrap();
+        owner.create(0).unwrap();
+        Self(owner)
+    }
+}
+impl Drop for Branches {
+    fn drop(&mut self) { self.0.destroy(0).unwrap(); }
 }
 impl Default for Forest {
     fn default() -> Self {
-        Self { rows: vec![0;8], geom: vec![], children: vec![] }
+        Self { rows: vec![0;8], geom: vec![], index: Default::default(), links: vec![0], ids: vec![], coords: vec![] }
     }
 }
 impl Forest {
@@ -26,19 +40,12 @@ impl Forest {
         let count=rows[5] as usize;
         rows.truncate(8+count*8);
         geom.truncate(5*count);
-        let mut scratch=vec![0;count];
-        let children=rows[8..].chunks_exact(8).map(|row| {
-            let n=k::apple_snapshot_children(&rows,row[0],&mut scratch).unwrap();
-            scratch[..n as usize].to_vec()
-        }).collect();
-        Ok(Self{rows,geom,children})
-    }
-    fn order(&self, hidden:&[u32]) -> Vec<u32> {
-        let mut out=vec![0;self.children.len()];
-        let count=k::apple_snapshot_walk(&self.rows,hidden,&mut out).unwrap();
-        assert!(count as usize<=out.len());
-        out.truncate(count as usize);
-        out
+        let mut links=vec![0;1+2*count];
+        let mut ids=vec![0;count];
+        let mut coords=vec![0.;2*count];
+        let mut index=Branches::default();
+        if !index.0.stage(0,&rows,&geom,&mut links,&mut ids,&mut coords).unwrap() { return Err(25); }
+        Ok(Self{rows,geom,index:index.into(),links,ids,coords})
     }
 }
 struct Pixels {
@@ -50,40 +57,23 @@ impl Default for Pixels {
     fn default()->Self { Self{keys:vec![0],grid:vec![0.;3],changed:vec![]} }
 }
 impl Pixels {
-    fn update(&mut self, shot:&Forest, roots:&[u32], whole:bool, scale:f64,
+    fn update(&mut self, shot:&Forest, whole:bool, scale:f64,
               dirty:&[u32], removed:impl Iterator<Item=u32>) -> &[u32] {
-        let ids:Vec<_>=shot.rows[8..].chunks_exact(8).map(|row| row[0]).collect();
-        let coords:Vec<_>=shot.geom.chunks_exact(5).flat_map(|r|
-            [f32::from_bits(r[0]) as f64,f32::from_bits(r[1]) as f64]).collect();
-        let mut forest=vec![roots.len() as u32];
-        forest.extend_from_slice(roots);
-        for list in &shot.children {
-            forest.push(list.len() as u32);
-            forest.extend_from_slice(list);
-        }
         let removed:Vec<_>=removed.collect();
-        let n=(ids.len()+1).max(self.keys.len());
+        let n=(shot.ids.len()+1).max(self.keys.len());
         self.keys.resize(n,0);
         self.grid.resize(3*n,0.);
         self.changed.resize(n,0);
-        let count=k::scene_sparse_update(&mut self.keys,&mut self.grid,&ids,&forest,&coords,whole,
+        let count=k::scene_sparse_update(&mut self.keys,&mut self.grid,&shot.ids,&shot.links,&shot.coords,whole,
             scale,dirty,&removed,&mut vec![0;3*n],&mut vec![0.;2*n],&mut vec![0;dirty.len()],
             &mut vec![0;n.max(dirty.len())],&mut self.changed).unwrap();
         &self.changed[..count as usize]
     }
     fn frame(&self,parent:Option<u32>,rect:[f64;4]) -> [f64;4] {
-        let mut out=[0.;4];
-        assert!(k::scene_sparse_frame(&self.keys,&self.grid,parent.is_some(),
-            parent.unwrap_or_default(),&rect,&mut out).unwrap());
-        out
-    }
-}
-impl Held {
-    pub(super) fn probes(&self, node:u32, offsets:&[u32], clip:&[u32]) -> Vec<u32> {
-        let mut xy=vec![0;82];
-        let len=k::apple_snapshot_observe(&self.shot.rows,&self.shot.geom,offsets,node,clip,&mut xy).unwrap();
-        xy.truncate(len as usize);
-        xy
+        let mut out=[0;4];
+        assert!(k::apple_snapshot_pixels(&self.keys,&self.grid,parent.is_some(),
+            parent.unwrap_or_default(),&rect.map(f64::to_bits),&mut out).unwrap());
+        out.map(f64::from_bits)
     }
 }
 fn uikit_presentation(r:&Revision) -> Result<(), String> {
@@ -101,7 +91,14 @@ fn uikit_presentation(r:&Revision) -> Result<(), String> {
         let a=&r.roles[i];
         (a.node,Role::of(a.role).map(Role::name))
     };
-    let host=if desktop { "appkit" } else { "uikit" };
-    let name=name.unwrap_or("a value outside the scene's table");
-    Err(format!("{host} does not present {name} (node {node}); see scene/tables/scene.json"))
+    Err(message(false,node,name))
+}
+fn message(scene:bool,node:u32,value:Option<&str>) -> String {
+    let text=value.unwrap_or_default().as_bytes();
+    let mut bytes=vec![0;text.len()+128];
+    let size=k::apple_snapshot_message(scene,cfg!(exact_host_appkit),value.is_some(),
+        node,text,&mut bytes).unwrap();
+    assert!(size>0 && size<=bytes.len() as u64);
+    bytes.truncate(size as usize);
+    String::from_utf8(bytes).unwrap()
 }

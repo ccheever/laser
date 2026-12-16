@@ -1,0 +1,125 @@
+pub fn test_web_surfaces_module_offsets() -> bool:
+	var r: FixedArray[u64,3]=fixed_new()
+	if web_surfaces_module_scan(src: b"a", offset: 0, edit bounds: r.as_mut_slice().take_mut(2))!=-1: return false
+	if web_surfaces_module_scan(src: b"\xff", offset: 0, edit bounds: r.as_mut_slice())!=-2: return false
+	if web_surfaces_module_scan(src: b"x", offset: 0xffffffffffffffff, edit bounds: r.as_mut_slice())!=-3: return false
+	if web_surfaces_module_scan(src: b" a ", offset: 4294967294, edit bounds: r.as_mut_slice())!=3: return false
+	if r[0]!=4294967295 or r[1]!=4294967296 or r[2]!=0: return false
+	if web_surfaces_module_scan(src: b" b \nx", offset: 4294967297, edit bounds: r.as_mut_slice())!=4: return false
+	if r[0]!=4294967295 or r[1]!=4294967299 or r[2]!=1: return false
+	if web_surfaces_module_scan(src: b"x", offset: 0xfffffffffffffffe, edit bounds: r.as_mut_slice())!=1: return false
+	return r[1]==0xffffffffffffffff
+
+pub fn test_web_surfaces_module_pieces() -> bool:
+	var state: FixedArray[u8,5]=fixed_new()
+	var dst: FixedArray[u8,5]=fixed_new()
+	if web_surfaces_module_part(s: b"x", after: 0, last: 1, edit state: state.as_mut_slice().take_mut(4), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_surfaces_module_part(s: b"\xff", after: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_surfaces_module_part(s: b"/", after: 47, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if web_surfaces_module_part(s: b"/x", after: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if web_surfaces_module_part(s: b"a ", after: 98, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"a "): return false
+	if web_surfaces_module_part(s: b"b'\\", after: 39, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if web_surfaces_module_part(s: b"' .'", after: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=-1: return false
+	if web_surfaces_module_part(s: b"' .'", after: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	return dst.as_slice().eq_at(0,b"' .'\n")
+
+pub fn test_web_surfaces_digest_pieces() -> bool:
+	var state: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,44]=fixed_new()
+	var want: FixedArray[u8,44]=fixed_new()
+	var bytes: FixedArray[u8,129]=fixed_new()
+	for i in 0..<129: bytes[i]=as_u8(i)
+	if web_surfaces_sha_part(data: b"", before: 0, last: 1, edit state: state.as_mut_slice().take_mut(7), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_surfaces_sha_part(data: b"", before: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(43))!=-1: return false
+	if web_surfaces_sha_part(data: b"", before: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_sha_part(data: b"x", before: 0, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_sha_part(data: bytes.as_slice().take(64), before: 0xffffffffffffffc0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_sha_part(data: bytes.as_slice().take(63), before: 0xffffffffffffffc0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=44: return false
+	for n in 64..<130:
+		if web_surfaces_sha_part(data: bytes.as_slice().take(64), before: 0, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))!=0: return false
+		if web_surfaces_sha_part(data: bytes.as_slice().take(n).tail(64), before: 64, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=44: return false
+		if web_sha256_b64(bytes: bytes.as_slice().take(n), edit dst: want.as_mut_slice())!=44: return false
+		if not want.as_slice().eq_at(0,dst.as_slice()): return false
+	return true
+
+pub fn test_web_surfaces_template_pieces() -> bool:
+	var state: FixedArray[u8,3]=fixed_new()
+	var dst: FixedArray[u8,42]=fixed_new()
+	if web_surfaces_template_part(data: b"a", slot: 1, first: 1, last: 1, edit state: state.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_surfaces_template_part(data: b"", slot: 1, first: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-6: return false
+	if web_surfaces_template_part(data: b".", slot: 1, first: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-6: return false
+	for i in 0..<30:
+		if web_surfaces_template_part(data: b"a", slot: 1, first: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	if web_surfaces_template_part(data: b"a", slot: 1, first: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=30: return false
+	if not dst.as_slice().eq_at(0,b"<template data-exact-swap=\"a\">"): return false
+	if web_surfaces_template_part(data: b"-_", slot: 1, first: 0, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	for i in 0..<12:
+		if web_surfaces_template_part(data: b"x", slot: 0, first: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	if web_surfaces_template_part(data: b"x", slot: 0, first: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=12: return false
+	if not dst.as_slice().eq_at(0,b"x</template>"): return false
+	if web_surfaces_template_part(data: b"</TeM", slot: 0, first: 1, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if web_surfaces_template_part(data: b"Plate", slot: 0, first: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-8: return false
+	if web_surfaces_template_part(data: b"Plate<Scr", slot: 0, first: 0, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=9: return false
+	return web_surfaces_template_part(data: b"ipt", slot: 0, first: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())==-7
+
+pub fn test_web_surfaces_css_windows() -> bool:
+	var state: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let s=WEB_SURFACES_PLAIN_NEEDLE
+	let size=WEB_SURFACES_CSSOM_BODY.len
+	if web_surfaces_css_lookahead()!=size: return false
+	if web_surfaces_css_part(src: s, count: s.len+1, scan: 0, edit found: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_css_part(src: s, count: 1, scan: 1, edit found: state.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_css_part(src: s, count: 1, scan: 1, edit found: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or state[0]!=0: return false
+	if web_surfaces_css_part(src: s, count: 1, scan: 0, edit found: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(size-1))!=-1: return false
+	if web_surfaces_css_part(src: s, count: 1, scan: 0, edit found: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(size))!=-1: return false
+	if web_surfaces_css_part(src: s, count: 1, scan: 0, edit found: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(size+1))!=as_i64(size+1): return false
+	if not dst.as_slice().eq_at(0,WEB_SURFACES_CSSOM_BODY) or dst[size]!=105: return false
+	if web_surfaces_css_part(src: WEB_SURFACES_FRESH_NEEDLE, count: 1, scan: 0, edit found: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_i64(size+1): return false
+	if web_surfaces_css_part(src: WEB_SURFACES_CSSOM_BODY, count: 1, scan: 1, edit found: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or state[0]!=1: return false
+	return web_surfaces_css_part(src: s, count: s.len, scan: 0, edit found: state.as_mut_slice(), edit dst: dst.as_mut_slice())==as_i64(s.len) and dst.as_slice().eq_at(0,s)
+
+pub fn test_web_surfaces_body_access() -> bool:
+	if web_surfaces_probe_bytes()!=267: return false
+	var rows: FixedArray[u32,6]=fixed_new()
+	rows[1]=1
+	rows[2]=1
+	rows[3]=3
+	rows[4]=4
+	rows[5]=1
+	let docs=b"adefz"
+	if web_surfaces_payload(path: b"a", docs:, rows: rows.as_slice())!=1: return false
+	if web_surfaces_payload(path: b"def", docs:, rows: rows.as_slice())!=1: return false
+	if web_surfaces_payload(path: b"z", docs:, rows: rows.as_slice())!=1: return false
+	if web_surfaces_payload(path: b"", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"c", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"deg", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"zz", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"\xff", docs:, rows: rows.as_slice())!=-2: return false
+	if web_surfaces_payload(path: b"x", docs:, rows: rows.as_slice().take(5))!=-3: return false
+	if web_surfaces_payload(path: b"a", docs: b"", rows: rows.as_slice())!=-3: return false
+	if web_surfaces_payload(path: b"a", docs: b"ade", rows: rows.as_slice())!=-3: return false
+	if web_surfaces_payload(path: b"regions/a.js", docs:, rows: rows.as_slice())!=1: return false
+	if web_surfaces_payload(path: b"regions/a.jsb", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"a.js", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"sdui-csp.json", docs:, rows: rows.as_slice())!=2: return false
+	if web_surfaces_payload(path: b"sdui/", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"sdui/host-core.mjs", docs:, rows: rows.as_slice())!=2: return false
+	if web_surfaces_payload(path: b"sdui/exact-stream.mjs", docs:, rows: rows.as_slice())!=2: return false
+	if web_surfaces_payload(path: b"sdui/extra.mjs", docs:, rows: rows.as_slice())!=0: return false
+	rows[1]=13
+	return web_surfaces_payload(path: b"sdui-csp.json", docs: b"sdui-csp.json", rows: rows.as_slice().take(2))==1
+
+pub fn test_web_surfaces_payload_bounds() -> bool:
+	var name: FixedArray[u8,32]=fixed_new()
+	if web_surfaces_module_file(tag: 8, edit name: name.as_mut_slice())!=-1: return false
+	if web_surfaces_module_file(tag: 3, edit name: name.as_mut_slice().take_mut(3))!=-1: return false
+	if web_surfaces_module_file(tag: 3, edit name: name.as_mut_slice().take_mut(7))!=-1: return false
+	if web_surfaces_module_file(tag: 3, edit name: name.as_mut_slice().take_mut(8))!=8: return false
+	if not name.as_slice().eq_at(0,b"math.mjs"): return false
+	var rows: FixedArray[u32,2]=fixed_new()
+	if web_surfaces_payload(path: b"", docs: b"", rows: rows.as_slice())!=1: return false
+	if web_surfaces_payload(path: b"regions/", docs: b"", rows: rows.as_slice())!=0: return false
+	rows[0]=1
+	return web_surfaces_payload(path: b"blob", docs: b"", rows: rows.as_slice())==-3

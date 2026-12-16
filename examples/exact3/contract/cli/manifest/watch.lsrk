@@ -1,0 +1,40 @@
+const CLI_WATCH_KIND: Slice[u8]=b"watch"
+
+fn cli_mf_stem(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0: return false
+	for i in 0..<s.len:
+		let c=s[i]
+		if c>=48 and c<=57: continue
+		if c>=65 and c<=90: continue
+		if c>=97 and c<=122: continue
+		if c!=45 and c!=95: return false
+	return true
+
+fn cli_manifest_watch(t: Arena[CliMfNode], b: Slice[u8], emit: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let id=cli_mf_get(t:, b:, obj: 1, key: b"watch")
+	if id==0: return cli_mf_put(s: b"null", p: 0, edit d:)
+	let shape=cli_mf_shape(t:, b:, id:, keys: b"source component", edit d:)
+	if shape!=0: return shape
+	let bad=cli_mf_field(t:, b:, id:, key: b"component", label: false, edit d:)
+	if bad!=0: return bad
+	let source=cli_mf_get(t:, b:, obj: id, key: b"source")
+	let s=b.tail(t.at(source).v).take(t.at(source).size)
+	if s.len<=9 or not s.eq_at(s.len-9,b".contract") or not cli_mf_stem(s.take(s.len-9)):
+		return cli_mf_error(t:, b:, id:, field: b"source", why: b" must name a `.contract` file beside app.contract, such as `watch.contract`", edit d:)
+	let widgets=cli_manifest_widgets(t:, b:, emit: false, edit d:)
+	if widgets!=0: return widgets
+	let acts=cli_manifest_live_activities(t:, b:, emit: false, edit d:)
+	if acts!=0: return acts
+	if cli_mf_seen(t:, b:, list: cli_mf_get(t:, b:, obj: 1, key: b"widgets"), stop: 0, key: b"kind", value: CLI_WATCH_KIND, fold: true) or cli_mf_seen(t:, b:, list: cli_mf_get(t:, b:, obj: 1, key: b"live_activities"), stop: 0, key: b"kind", value: CLI_WATCH_KIND, fold: true):
+		return cli_mf_put(s: b"!a widget or activity has the kind `watch`, which names the watch entry's plan; rename it", p: 0, edit d:)
+	if not emit: return 0
+	let component=cli_mf_get(t:, b:, obj: id, key: b"component")
+	var n: u32=0
+	n=cli_mf_put(s: b"[", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: source, p: n, edit d:)
+	n=cli_mf_put(s: b",", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: component, p: n, edit d:)
+	n=cli_mf_put(s: b"]", p: n, edit d:)
+	return n

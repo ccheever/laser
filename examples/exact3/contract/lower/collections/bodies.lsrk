@@ -2,7 +2,9 @@ from "types.lsrk" import ClJob, ClTyping
 from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve
 from "typed.lsrk" import ClTypedBody, cl_typed_find
 from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push
-from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_leave, cl_checked_emit, cl_checked_admit
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_leave, cl_checked_emit
+from "admission.lsrk" import cl_admit_pending
+from "records.lsrk" import PlanText, PlanCode
 
 // One borrowed checked file, builder and site table per lowering
 // generation. Zero indexes the sole loan in each of those directories.
@@ -51,11 +53,12 @@ pub fn cl_col_body(rows, edges: Slice[u32], generation, scope, locals, ty: u32, 
   return result.length
 
 @export_abi
-pub fn cl_col_commit(edit receipt: Slice[u32], generation, scope, offset, length: u32) -> u32:
+pub fn cl_col_commit(edit receipt: Slice[u32], generation, scope: u32, input, pool: Slice[u8], parts: Slice[u32]) -> u32:
   facets fuel
   if receipt.len!=8 or scope==CL_NONE: return CL_NONE
   if receipt[4]!=generation or generation==0 or generation==CL_NONE: return CL_NONE
-  if receipt[3]!=length or length==0 or receipt[7]>65535: return CL_NONE
+  if parts.len%2!=0: return CL_NONE
+  if receipt[3]!=input.len or input.len==0 or receipt[7]>65535: return CL_NONE
   if receipt[2]==CL_NONE: return CL_NONE
   let g=as_u64(generation)
   var state=cl_checked_open(generation: g, checked: 0, syntax: 0, shapes: 0, lowerer: 0, builder: 0, sites: 0, options: CL_NONE)
@@ -68,7 +71,24 @@ pub fn cl_col_commit(edit receipt: Slice[u32], generation, scope, offset, length
   var bodies: Arena[ClTypedBody]=arena_new(0)
   let row=ClTypedBody(generation: g, scope: receipt[0], occurrence: receipt[1], type_id: receipt[2], start: 0, length: receipt[3], fragment: 0, code_id: CL_NONE)
   if not bodies.push(row): return CL_NONE
-  if not cl_checked_admit(edit state:, regions:, edit bodies:, generation: g, builder: 0, region:, visit: 0, body: 0, code_id: offset): return CL_NONE
+  // A resumed pool may contain bytes absent from the live interner.
+  // Rebuild its links from exactly the spans the builder lent us.
+  var bytes: Arena[u8]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  for i in 0..<input.len:
+    if not bytes.push(input[i]): return CL_NONE
+  for i in 0..<pool.len:
+    if not code.push(pool[i]): return CL_NONE
+  for i in 0..<parts.len/2:
+    let at=parts[i*2]
+    let size=parts[i*2+1]
+    if at>pool.len or size==0 or size>pool.len-at: return CL_NONE
+    if not index.push(PlanText(offset: at, len: size, lent: false)): return CL_NONE
+  let admitted=cl_admit_pending(edit state:, regions:, edit bodies:, bytes:, generation: g, builder: 0, region:, visit: 0, body: 0, edit code:, edit index:, edit links:)
+  if admitted.offset==CL_NONE: return CL_NONE
   if not cl_checked_leave(edit state:, regions:, generation: g, region:): return CL_NONE
+  receipt[5]=admitted.offset
   receipt[6]=state.job.pending
   return bodies.at(0).type_id

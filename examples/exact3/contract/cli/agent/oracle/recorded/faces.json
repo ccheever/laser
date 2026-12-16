@@ -1,0 +1,15 @@
+{
+  "name": "audit_faces",
+  "cwd": "$WORK/faults/faces",
+  "command": "kmutate faces.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/faces-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 wasm.py faces'",
+  "exit": 1,
+  "inputs_sha256": "eb98def139accc749726b6ec041ee2e50f308ac37c4a708719bbda90af057897",
+  "table_sha256": "7988b4743b4556e43e837eb464f4338cb8250c9c7541622ce40e5018490693f1",
+  "possible": 356,
+  "seeded": 40,
+  "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+  "changed_imports": [],
+  "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+  "replay_sha256": "6bc1a473fd39fb8b16854bdca6610060c082b35f8be758b533130e0ec303b543"
+}

@@ -151,7 +151,7 @@ assemble or build the K library (`./check.sh k-only`).
 Rust fixture generation, generated comparisons, Unicode verification
 and benchmarks total 3,260 lines. The adapter totals 1,870 lines,
 including 164 copied unchanged from plan/analysis. Python scripts total
-995 lines, the Node runner 11, comparison K under oracle 363 and the two
+996 lines, the Node runner 11, comparison K under oracle 363 and the two
 K reproducers 18. These counts exclude vector and mutation data,
 generated bindings, the shell entry point and vendor. The 23 top-level
 K fragments total 3,201 lines. Coverage counts the source lines of the

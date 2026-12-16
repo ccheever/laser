@@ -18,6 +18,12 @@ def extra(name):
                 tests+='\n'+body.replace('gp_expand','gp_fail_'+arena).replace(
                     f'var {arena}: Arena[gp_P]=arena_new(0)',f'var {arena}: Arena[gp_P]=arena_new({limit})')
         else:
+            row=src[src.index('fn gp_row('):src.index('fn gp_rasterize(')]
+            tests+='\n'+row.replace('gp_row','gp_short_row').replace(
+                'var cuts: Arena[f32]=arena_new(0)','var cuts: Arena[f32]=arena_new(12)')
+            sort=src[src.index('fn gp_sort_events('):src.index('fn gp_quant(')]
+            tests+='\n'+sort.replace('gp_sort_events','gp_short_sort').replace(
+                'var buf: Arena[gp_Event]=arena_new(0)','var buf: Arena[gp_Event]=arena_new(1)')
             body=src[src.index('fn gp_rasterize('):src.index('fn gp_mask(')]
             tests+='\n'+body.replace('gp_rasterize','gp_fail_strip').replace(
                 'var strip: Arena[gp_Edge]=arena_new(0)','var strip: Arena[gp_Edge]=arena_new(1)')
@@ -41,7 +47,7 @@ def library(name):
     if name=="audit" or name in m.FAMILIES: return m.read(*m.GEOM)
     if name in m.ENGINE: return m.engine.source()
     if name in ('copies','refusal'): return m.copies.source()
-    if name=='glyph': return m.read('vendor/base/006/text','glyph')
+    if name=='glyph': return m.read('vendor/base/007/text','glyph')
     return m.driver.source()+m.read('list')
 
 def cases(name):

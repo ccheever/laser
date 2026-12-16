@@ -1,5 +1,5 @@
 from modules import module_tests
-import control, heads, link, publish, integrate, mutations, verify, tempfile
+import measure, control, heads, link, publish, integrate, mutations, verify, tempfile
 import json, os, platform, re, shutil, subprocess as sp, sys
 from pathlib import Path as P
 
@@ -59,22 +59,38 @@ def replay():
 \tif n<0: size=web_surfaces_error(code: n, edit dst: buf.as_mut_slice())
 \treturn size=={len(expected)//2} and buf.as_slice().eq_at(0,{lit(expected)})
 ''')
-    return '\n'.join(tests)+P('oracle/misuse.lsrk').read_text()
+    return '\n'.join(tests)+P('oracle/misuse.lsrk').read_text()+'\n'+P('oracle/windows.lsrk').read_text()
 
 def test(src,tests):
     f=d/'replay.lsrk'
     f.write_text(src+'\n'+tests)
-    r=json.loads(run(laser,'test',f,'--json','--pilot-fuel','200000000'))
+    r=json.loads(run(laser,'test',f,*mutations.TEST_FLAGS))
+    mutations.complete(r,f)
     print(str(r)[:500],flush=True)
     assert r['ok'] and r['passed'] and not r['fuel_exhausted']
     return r
 
+def save(name):
+    path=d/name
+    path.write_text(json.dumps(evidence,indent=2)+'\n')
+    print('Wrote',path,flush=True)
+
 def main():
     global d
-    if mode in ('mutate','audit'):
-        mutations.campaign(d,mode)
+    if mode=='p2-auth':
+        import p2_auth
+        p2_auth.check()
         return
-    if mode=='mutant':
+    if mode in ('mutate','audit'):
+        mutations.campaign(d,mode,sys.argv[2:])
+        return
+    if mode=='verify-audit':
+        for path in sys.argv[2:] or ['audit-payload.json']:
+            mutations.verify_record(P(path))
+        return
+    if mode=='check' and P('audit-payload.json').exists():
+        mutations.verify_record(P('audit-payload.json'))
+    if mode in ('mutant','probe'):
         tmp=tempfile.TemporaryDirectory(dir=d)
         d=P(tmp.name)
     from join import join
@@ -102,32 +118,39 @@ def main():
             noise=[100*abs(r[3]/r[1]-1) for r in rows]
             print(name,'K change percent median min max, median absolute Rust control change',*[round(x,2) for x in [median(ratios),min(ratios),max(ratios),median(noise)]])
         return
-    if mode in ['check','differential']:
+    tests=replay()+'\n'+module_tests(lit)+'\n'+'\n'.join(heads.tests(lit))+'\n'+'\n'.join(publish.tests(lit))+'\n'+'\n'.join(measure.tests(lit))
+    if mode in ('mutant','probe'):
+        mutations.probe(d,laser,src+'\n'+tests)
+        if mode=='probe': return
+    if mode in ('check','differential','mutant'):
         evidence['rustc']=run('rustc','--version').strip()
         libs=harvest()
-    tests=replay()+'\n'+module_tests(lit)+'\n'+'\n'.join(heads.tests(lit))+'\n'+'\n'.join(publish.tests(lit))
-    if mode=='mutant':
-        mutations.probe(d,laser,src+'\n'+tests)
-        return
     r=test(src,tests)
-    evidence['replay']=dict(command='laser test replay.lsrk --json --pilot-fuel 200000000',passed=r['passed'],arms=r['arms'],vectors={f.stem:len(f.read_text().splitlines()) for f in P('oracle').glob('*.tsv')})
+    evidence['replay']=dict(command='laser test replay.lsrk '+' '.join(mutations.TEST_FLAGS),passed=r['passed'],arms=r['arms'],vectors={f.stem:len(f.read_text().splitlines()) for f in P('oracle').glob('*.tsv')})
     if mode=='replay': return
     evidence['rung1']=verify.native(d,laser,src)
-    evidence['wasm']=verify.wasm(d,laser,'surfaces','web_')
-    evidence['wasm_replay']=verify.wasm(d,laser,'replay','test_web_')
-    assert evidence['wasm_replay']['passed']==r['passed']
+    if shutil.which('wasm-ld'):
+        evidence['wasm']=verify.wasm(d,laser,'surfaces','web_')
+        evidence['wasm_replay']=verify.wasm(d,laser,'replay','test_web_')
+        assert evidence['wasm_replay']['passed']==r['passed']
+    else:
+        evidence['wasm']=evidence['wasm_replay']={'not_run':'wasm-ld unavailable'}
+        print('Wasm not run (wasm-ld unavailable)',flush=True)
     evidence['seeds']=mutations.seeded(d,laser)
     if mode=='portable': return
     evidence['generated']=verify.generated(d,laser,src,tree,libs)
     evidence['adapter_probe']=verify.adapter_probe(d,tree,libs)
     evidence['lead_join']=verify.lead_join(d,laser)
-    if mode=='differential':
-        (d/'differential.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    save('differential.json')
+    if mode in ('differential','mutant'):
         return
+    import p2_auth
+    evidence['p2_auth']=p2_auth.check(d)
     evidence['integration']=integrate.full(d,tree)
     evidence['control']=control.diagnostic(d,tree,evidence['integration'])
     control.compare_locations(d,evidence['control'])
-    P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    assert all(result['code']==0 and result['passed'] for result in evidence['integration'].values())
+    evidence['matches_stock']=control.compare_failures(evidence['integration'],evidence['control'])
+    save('evidence.json')
+    assert evidence['matches_stock'], 'incomplete suites or failures differing from stock Rust'
 
 main()

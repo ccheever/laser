@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/file-host/src/lib.rs,960,src,partial,3,store.lsrk,"K decides held requests, near-bound and replay room, counted turns, freeze and flush, and post-slice rest and fill sequencing. Rust retains the web handle, browser debt, service cells, borrowed batches and visitors, directory methods and dispatch."
+store/file-host/src/lib.rs,960,src,partial,3,store.lsrk held.lsrk ../shared/wh_rate.lsrk,"K decides held requests, near-bound and replay room, counted turns, freeze and flush, post-slice rest and fill sequencing, numbered rate and held slice bound. Rust retains the web handle, remaining browser debt, service cells, borrowed batches and visitors, directory methods and dispatch."
 store/file-host/src/native/clean_tests.rs,97,test,replayed,3,store.lsrk,Every one of the 2 Rust test cases reached K in the integrated store run. The remaining host and web code stays in Rust.
 store/file-host/tests/native/clean.rs,681,test,untouched,0,,All-case trace unavailable. Some integration tests are feature-gated or require ignored workloads.
 store/file-host/tests/native/pace.rs,751,test,untouched,0,,All-case trace unavailable. Some integration tests are feature-gated or require ignored workloads.

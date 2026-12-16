@@ -1,0 +1,4 @@
+// A per-invocation caller supplies the reader. Even a single numeric
+// result cannot currently use this open callback at the K ABI.
+pub fn ses_driver_reader(result: u32, read: fn(u32) -> u32) -> u32:
+	return read(result)

@@ -11,7 +11,7 @@ cases=src.count("pub fn test_")
 owned={}
 loans.stage(work,Path("../shared"),src)
 for name in Path("SOURCES").read_text().split()+list(map(str,loans.paths())):
-    body=loans.body(Path(name).read_text())
+    body=loans.transaction_body(Path(name).read_text())
     assert src.count(body)==1,name
     for fn in re.findall(r"(?m)^(?:pub )?fn (\w+)\(",body):
         assert fn not in owned

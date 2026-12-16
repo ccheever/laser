@@ -1,19 +1,19 @@
-fn web_controls_reader(reader: u64, edit d: Slice[u8], edit p: i64) -> bool:
-	let tag=reader&255
+fn web_controls_reader_at(tag, index: u64, edit d: Slice[u8], edit p: i64) -> bool:
+	// Width is independent of the tag.
 	if tag==0: let _=web_controls_put(edit d:, edit p:, s: b"row.press")
 	if tag==2: let _=web_controls_put(edit d:, edit p:, s: b"row.events?")
 	if tag==1 or tag==2:
 		let _=web_controls_put(edit d:, edit p:, s: b"row.events[")
-		let _=web_controls_decimal(edit d:, edit p:, n: as_u32(reader>>8))
+		let _=web_controls_wide_decimal(edit d:, edit p:, n: index)
 		let _=web_controls_put(edit d:, edit p:, s: b"].press")
 	if tag==2: let _=web_controls_put(edit d:, edit p:, s: b":row.press")
 	return tag<=2
 
 @export_abi
-pub fn web_control_reader_input(reader: u64, edit d: Slice[u8]) -> i64:
+pub fn web_control_reader_value(tag, index: u64, edit d: Slice[u8]) -> i64:
 	var p: i64=0
-	if (reader>>40)!=0 or (reader&255)>4: return -3
-	let _=web_controls_reader(reader:, edit d:, edit p:)
+	if tag>4: return -3
+	let _=web_controls_reader_at(tag:, index:, edit d:, edit p:)
 	return p
 
 fn web_controls_value(h: WebControlsState, edit d: Slice[u8], edit p: i64) -> bool:
@@ -21,9 +21,9 @@ fn web_controls_value(h: WebControlsState, edit d: Slice[u8], edit p: i64) -> bo
 	let _=web_controls_put(edit d:, edit p:, s: b"String(row.attrs.value)")
 	return p>=0
 
-fn web_controls_text_record(h: WebControlsState, reader: u64, retained: bool, edit d: Slice[u8], edit p: i64) -> bool:
+fn web_controls_text_record(h: WebControlsState, tag, index: u64, retained: bool, edit d: Slice[u8], edit p: i64) -> bool:
 	let _=web_controls_put(edit d:, edit p:, s: b"node._control=2;node._input=")
-	let direct=web_controls_reader(reader:, edit d:, edit p:)
+	let direct=web_controls_reader_at(tag:, index:, edit d:, edit p:)
 	if not direct: let _=web_controls_put(edit d:, edit p:, s: b"row.events?row.events.find(e=>e.event[0]==='input')?.press:!row.event||row.event[0]==='input'?row.press:null")
 	let _=web_controls_put(edit d:, edit p:, s: b";if(")
 	if not direct: let _=web_controls_put(edit d:, edit p:, s: b"node._input&&")
@@ -37,7 +37,7 @@ fn web_controls_text_record(h: WebControlsState, reader: u64, retained: bool, ed
 	return p>=0
 
 @export_abi
-pub fn web_control_text_rows(bits, reader: u64, part: u32, edit d: Slice[u8]) -> i64:
+pub fn web_control_text_parts(bits, tag, index: u64, part: u32, edit d: Slice[u8]) -> i64:
 	let h=web_controls_state(bits)
 	let early=web_controls_early(h)
 	let split=early or h.adopt_discrete or (h.continuation and h.text_rows)
@@ -49,12 +49,12 @@ pub fn web_control_text_rows(bits, reader: u64, part: u32, edit d: Slice[u8]) ->
 		if split: let _=web_controls_put(edit d:, edit p:, s: b"if(row.control)controlRow(node,row,fresh);")
 		else:
 			let _=web_controls_put(edit d:, edit p:, s: b"if(row.control){")
-			let _=web_controls_text_record(h:, reader:, retained: false, edit d:, edit p:)
+			let _=web_controls_text_record(h:, tag:, index:, retained: false, edit d:, edit p:)
 			let _=web_controls_put(edit d:, edit p:, s: b"}")
 		if h.routed and h.gesture_keys: let _=web_controls_put(edit d:, edit p:, s: b"if(row.control&&r._fields?.has(node.dataset.k))r._fieldNodes.add(node);")
 	if part==2 and split:
 		let _=web_controls_put(edit d:, edit p:, s: b"function controlRow(node,row,fresh,adopting){")
-		let _=web_controls_text_record(h:, reader:, retained: false, edit d:, edit p:)
+		let _=web_controls_text_record(h:, tag:, index:, retained: false, edit d:, edit p:)
 		let _=web_controls_put(edit d:, edit p:, s: b"}")
 	if part==3 and split and h.continuation:
 		if early: let _=web_controls_put(edit d:, edit p:, s: b"let controlEarly=[];const coldModels=new WeakMap();")
@@ -64,7 +64,7 @@ pub fn web_control_text_rows(bits, reader: u64, part: u32, edit d: Slice[u8]) ->
 			let _=web_controls_value(h:, edit d:, edit p:)
 			let _=web_controls_put(edit d:, edit p:, s: b"]);coldModels.set(node,pending);return;}const pending=coldModels.get(node);if(pending){if('model'in pending)node.model=pending.model;coldModels.delete(node);}")
 		else: let _=web_controls_put(edit d:, edit p:, s: b"if(source&&!node._control&&!fresh)return;")
-		let _=web_controls_text_record(h:, reader:, retained: true, edit d:, edit p:)
+		let _=web_controls_text_record(h:, tag:, index:, retained: true, edit d:, edit p:)
 		let _=web_controls_put(edit d:, edit p:, s: b"}")
 	if part==4 and (web_control_flags(bits)&8)!=0: let _=web_controls_put(edit d:, edit p:, s: b"function controlDrop(n){if(n._control)n._retired=true;else for(const c of n.querySelectorAll('input'))c._retired=true;}")
 	if part==5:
@@ -182,3 +182,20 @@ pub fn web_control_row_flags(bits: u64, conditional: u8) -> u32:
 	if h.selected and h.text_rows and conditional!=0 and not h.routed: mask=mask|4096
 	if h.selected and h.removable: mask=mask|8192
 	return mask
+
+@export_abi
+pub fn web_control_reader_input(reader: u64, edit d: Slice[u8]) -> i64:
+	let tag=reader&255
+	if reader>255 and tag!=1 and tag!=2: return -3
+	if tag>4: return -3
+	var p: i64=0
+	let _=web_controls_reader(reader:, edit d:, edit p:)
+	return p
+
+@export_abi
+pub fn web_control_text_rows(bits, reader: u64, part: u32, edit d: Slice[u8]) -> i64:
+	return web_control_text_parts(bits:, tag: reader&255, index: reader>>8, part:, edit d:)
+
+// Hooks lends a compact reader from the plan's u32 handler range.
+fn web_controls_reader(reader: u64, edit d: Slice[u8], edit p: i64) -> bool:
+	return web_controls_reader_at(tag: reader&255, index: reader>>8, edit d:, edit p:)

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+paths.lsrk	6	1	root.len==0 or (child.len>0 and child[0]==47)	false	refused	5	if root.len==0 or (child.len>0 and child[0]==47):
+paths.lsrk	6	1	==	!=	refused	5	if root.len==0 or (child.len>0 and child[0]==47):
+paths.lsrk	6	1	>	>=	refused	5	if root.len==0 or (child.len>0 and child[0]==47):
+paths.lsrk	6	1	or	and	refused	5	if root.len==0 or (child.len>0 and child[0]==47):
+paths.lsrk	11	1	size>as_u64(dst.len)	false	refused	5	if size>as_u64(dst.len): return size
+paths.lsrk	11	1	size>as_u64(dst.len)	true	refused	6	if size>as_u64(dst.len): return size
+paths.lsrk	11	1	>	>=	refused	6	if size>as_u64(dst.len): return size
+paths.lsrk	12	1	<	<=	refused	0	for i in 0..<root.len: dst[i]=root[i]

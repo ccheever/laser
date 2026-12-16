@@ -73,7 +73,7 @@ an invalid projection or insufficient capacity on count-returning calls.
 
 `bash check.sh replay` uses stored answers. The default compares the
 live Rust harvest, runs three-arm and Wasm tests and challenges each
-vector family. `bash check.sh integrate` adds the disposable Rust overlay.
+vector family, then runs the disposable Rust overlay. `bash check.sh integrate` does the same.
 `python3 -B oracle/mutate.py` runs the broader sweep. The experimental
 adapter replaces selected functions only. No complete file claim follows
 from a successful overlay.
@@ -90,8 +90,8 @@ pairs with the same graph as reach and emits one selection byte per
 chain. Its span and reason helpers receive ordered diagnostics with
 canonical IDs. The caller supplies both candidate and previous fold graphs.
 
-The oracle's Rust scaffolding has 1,304 lines including benchmark code.
-The adapter has 100 Rust and 126 Python lines. Neither is part of the
+The oracle's Rust scaffolding has 1,630 lines including benchmark code.
+The adapter has 372 Rust and 323 Python lines. Neither is part of the
 ported line count.
 
 ## Component inputs
@@ -217,14 +217,42 @@ Results are 0 for accepted, 1 for a literal, 2 for a short stack and
 5 for invalid input. The caller still supplies the theme generation,
 splits shorthands and selects expression leaves.
 
+## Authored views
+
+The adapter lends seven words per node or list in preorder. The words
+are kind, width, name, span, payload start, payload end and positional
+count. Width counts list items or match arms. Binding IDs belong to
+lists. Element payloads alternate attribute name and literal value IDs,
+with CL_NONE for nonliteral values. Names 0 and 1 mean text and id.
+The shared view arena computes parents, ordinals and subtree limits.
+
+* cl_anatomy_label returns the text occurrence followed by all binding
+  IDs in lexical order. A missing or ambiguous id returns zero words.
+* cl_anatomy_elements returns every element for CL_NONE or the first
+  element at a given span. Both count-returning operations signal
+  malformed input or insufficient space with CL_NONE.
+* cl_anatomy_uses returns one for a matching use anywhere in the written
+  view, zero for no use and five for a malformed view.
+* cl_anatomy_placement returns the path length or diagnostic count in
+  the high word and a PLAN status in the low word. On refusal, pairs
+  give the message end and event index. CL_NONE selects the component.
+  Discard partial outputs and retry on status two.
+
+Each call uses one fresh arena. This keeps the borrowed handles valid
+only for the current input. The adapter still serializes the syntax
+and interns names and spans. The Rust Lowerer still owns the component
+job. See coverage.csv for the remaining Rust operations.
+
 ## Mutation records
 
-The first reach run on 91ed8193 refused 40 of 40 changes. See
-oracle/reach-mutations.tsv. The file and its reach inputs are unchanged.
-The other 16 files use a smaller sample on 335a4d45. Run
-`python3 -B oracle/focused.py --max 2 $(sed 's/\.lsrk$//' sources.txt | grep -v '^reach$')`
-to test those files against their selected families. The 32 rows
-in oracle/focused-mutations.tsv record the final trials. Each file
-also had to pass unchanged before the mutations. These samples do
-not exhaust the possible faults. The default check separately
-requires a mismatch in every family in oracle/faults.py.
+The 40 reach trials in oracle/reach-mutations.tsv used 91ed8193.
+The 32 trials in oracle/focused-mutations.tsv used 335a4d45. The
+component pair in that file is historical. The current component,
+visits, viewport, class_rows and view pairs are in
+oracle/seam-mutations.tsv on 3214567e. This leaves 80 current sampled
+trials across 21 files. These samples do not exhaust possible faults.
+
+Run `python3 -B oracle/seam_mutations.py --max 2 class_rows` and
+`python3 -B oracle/view_mutations.py --max 2` for the two changed
+checks. Run `bash repro/check.sh` after the production build to
+compare the four missing provider inputs described in NOTES.md.

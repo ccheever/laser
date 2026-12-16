@@ -1,0 +1,39 @@
+from "types.lsrk" import AtSpan
+from "cargo_messages.lsrk" import AtCargoMessage, at_cargo_messages, at_cargo_message_find, at_cargo_field
+
+@export_abi
+pub fn test_at_cargo_messages() -> bool:
+	facets fuel
+	var rows: Arena[AtCargoMessage]=arena_new(0)
+	var tape: FixedArray[u32, 96]=fixed_new()
+	var bytes: FixedArray[u8, 96]=fixed_new()
+	let output=b"noise\n42\r\n\n{\"b\":true,\"a\":0,\"a\":2}\n{}\nnull"
+	if not at_cargo_messages(edit rows:, output:, edit tape: tape.as_mut_slice(), edit bytes: bytes.as_mut_slice()): return false
+	if rows.len!=4 or rows.at(0).source!=6 or rows.at(1).source!=11: return false
+	if rows.at(0).value.start!=0 or rows.at(0).value.length!=2: return false
+	if rows.at(1).value.start!=2 or rows.at(1).value.length!=16: return false
+	if not bytes.as_slice().eq_at(0,b"42{\"a\":2,\"b\":true}{}null"): return false
+	if at_cargo_message_find(rows:, source: 11)!=1 or at_cargo_message_find(rows:, source: 10)!=4294967295: return false
+	return not at_cargo_messages(edit rows:, output:, edit tape: tape.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+
+@export_abi
+pub fn test_at_cargo_message_space() -> bool:
+	facets fuel
+	var rows: Arena[AtCargoMessage]=arena_new(0)
+	var tape: FixedArray[u32, 2]=fixed_new()
+	var bytes: FixedArray[u8, 2]=fixed_new()
+	if at_cargo_messages(edit rows:, output: b"123", edit tape: tape.as_mut_slice(), edit bytes: bytes.as_mut_slice()): return false
+	if at_cargo_messages(edit rows:, output: b"12", edit tape: tape.as_mut_slice(), edit bytes: bytes.as_mut_slice().take_mut(1)): return false
+	if not at_cargo_messages(edit rows:, output: b"", edit tape: tape.as_mut_slice(), edit bytes: bytes.as_mut_slice()): return false
+	if not at_cargo_messages(edit rows:, output: b"\n_\n12\n", edit tape: tape.as_mut_slice(), edit bytes: bytes.as_mut_slice()): return false
+	return rows.len==1 and rows.at(0).source==3 and rows.at(0).value.length==2
+
+@export_abi
+pub fn test_at_cargo_fields() -> bool:
+	let object=b"{\"a\":{\"b\":8},\"b\":true,\"c\":[]}"
+	let miss: u32=4294967295
+	if at_cargo_field(value: object, quoted: b"\"b\"")!=17: return false
+	if at_cargo_field(value: object, quoted: b"\"x\"")!=miss: return false
+	if at_cargo_field(value: object, quoted: b"\"b")!=miss: return false
+	if at_cargo_field(value: b"[{\"a\":9}]", quoted: b"\"a\"")!=miss: return false
+	return at_cargo_field(value: b"{\"a\":\"b\"}", quoted: b"\"b\"")==miss

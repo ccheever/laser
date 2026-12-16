@@ -159,8 +159,38 @@ The [Linux measurements](oracle/stock/research.md) include all line
 queries from the first line through the end boundary, including missing
 keys. Both implementations receive the same requests. This change to
 the benchmark prevents a direct speedup claim against the old traversal.
-The last 15 pairs took 91.71% longer at the median, with sorted ranks
+The pre-audit 15 pairs took 91.71% longer at the median, with sorted ranks
 4 and 12 at +69.33% and +117.05%. Median peak RSS across three launches
 per arm was 1,572,864 bytes for both. The first run before simplifying
 the guard measured +89.00%. Shared-host noise and changed requests
 limit comparisons. The shipping solver remains Rust.
+
+## Second independent review at 03cc742837
+
+The [audit response](AUDIT-RESPONSE.md) records the cleanup and
+automatic-span inputs. Rust checks occupancy once more after removing
+the last entry. For 63 locked rows that makes 64 visits, so reducing
+the per-charge budget by one delays publication by one step. The
+existing 64-row vector took two charges with either budget. A raw walk
+is important for reproducing the exact counts. The measured walk in
+the first draft completed gather one step sooner. Extracting the trace
+recorder also exposed a reference to the generator's loop variable
+(`error[E0425]: cannot find value id in this scope`). The recorder now
+reads the axis and packing directly from the flow it feeds to Rust.
+
+The clean replay now checks 84 phase sequences with 9,798 steps, up
+from 69 with 5,492. The additional private test injects an invalid
+automatic span directly at group 2. The check rejects mutations on
+both sides of the clear-loop bound, a disabled group refusal and an
+axis swap. The compiler's version 2 report must identify each requested
+entry and every test must finish. The placement and repeat libraries
+have the same hashes and Lean counts as before.
+
+The [Linux comparison](oracle/stock/linux/placement.json) used 15 pairs
+of 512 placements. K took 95.68% longer at the median. Sorted ranks
+4 and 12 were +78.70% and +101.77%, and the Rust control median
+was +0.75%. Median process peak RSS over three launches was 2,359,296
+bytes for Rust and 1,572,864 for K. These shared-host measurements
+include child traversal, adapter transfers and cleanup. The timer
+cannot isolate compiler effects and RSS cannot isolate arena capacity.
+Keep shipping Rust.

@@ -1,0 +1,27 @@
+pub fn test_gc_saves_column() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let raw=b"\x02\x00\x00\x00\x3f\x00\x00\x00\x02\x00\x00\x00\x44\x00\x00\x00\x01\x00\x00\x00\x00\x01\xff"
+	if not gc_saves_column(id: 7, rows: 64, tag: 1, src: raw, edit dst: dst.as_mut_slice().take_mut(raw.len)): return false
+	if not dst.as_slice().eq_at(0,raw): return false
+	if gc_saves_column(id: 7, rows: 512, tag: 2, src: raw, edit dst: dst.as_mut_slice().take_mut(raw.len)): return false
+	if gc_saves_column(id: 7, rows: 64, tag: 1, src: raw.take(22), edit dst: dst.as_mut_slice().take_mut(22)): return false
+	let wide=b"\x01\x00\x00\x00\xfe\xff\xff\xff\x01\x00\x00\x00abcdefgh"
+	if not gc_saves_column(id: 0, rows: 512, tag: 4, src: wide, edit dst: dst.as_mut_slice().take_mut(20)): return false
+	if not dst.as_slice().eq_at(0,wide): return false
+	if not gc_saves_column(id: 0, rows: 64, tag: 3, src: wide.take(16), edit dst: dst.as_mut_slice().take_mut(16)): return false
+	return not gc_saves_column(id: 0, rows: 64, tag: 3, src: wide, edit dst: dst.as_mut_slice().take_mut(20))
+
+pub fn test_gc_saves_column_bounds() -> bool:
+	facets no_gc, fuel
+	let raw=b"\x00\x00\x00\x00"
+	var dst: FixedArray[u8, 24]=fixed_new()
+	if not gc_saves_column(id: 1, rows: 64, tag: 2, src: raw, edit dst: dst.as_mut_slice().take_mut(4)): return false
+	if gc_saves_column(id: 1, rows: 64, tag: 0, src: raw, edit dst: dst.as_mut_slice().take_mut(4)): return false
+	if gc_saves_column(id: 1, rows: 64, tag: 5, src: raw, edit dst: dst.as_mut_slice().take_mut(4)): return false
+	if gc_saves_column(id: 1, rows: 64, tag: 1, src: raw, edit dst: dst.as_mut_slice()): return false
+	if gc_saves_column(id: 1, rows: 64, tag: 1, src: raw.take(3), edit dst: dst.as_mut_slice().take_mut(3)): return false
+	let late=b"\x02\x00\x00\x00\x03\x00\x00\x00\x02\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00abc"
+	if gc_saves_column(id: 1, rows: 64, tag: 1, src: late, edit dst: dst.as_mut_slice().take_mut(23)): return false
+	let empty=b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+	return not gc_saves_column(id: 1, rows: 64, tag: 1, src: empty, edit dst: dst.as_mut_slice().take_mut(12))

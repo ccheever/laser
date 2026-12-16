@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+cache.lsrk	6	1	false	true	refused	6	if key.len<26 or key[12]>8 or key[13]>16: return false
+cache.lsrk	17	1	==	!=	refused	7	if i==0 or i==3 or i==7 or i==8 or i==key.len-4 or (i>=14 and i<axis_end and i%2==1):
+cache.lsrk	17	1	==	!=	refused	6	if i==0 or i==3 or i==7 or i==8 or i==key.len-4 or (i>=14 and i<axis_end and i%2==1):
+cache.lsrk	17	1	==	!=	refused	7	if i==0 or i==3 or i==7 or i==8 or i==key.len-4 or (i>=14 and i<axis_end and i%2==1):
+cache.lsrk	25	1	not	(removed)	refused	6	if dst.len<3 or not apple_text_key_shape(key): return false
+cache.lsrk	30	1	found==rows.len	false	refused	6	if found==rows.len: continue
+cache.lsrk	40	1	not	(removed)	refused	6	if not apple_text_key_shape(key) or base_validate(text)!=as_u64(text.len): return false
+cache.lsrk	40	1	or	and	refused	8	if not apple_text_key_shape(key) or base_validate(text)!=as_u64(text.len): return false
+cache.lsrk	42	1	action==0	false	SURVIVED	6	if action==0: return false
+cache.lsrk	49	1	not	(removed)	refused	7	if not keys.push(0):
+cache.lsrk	53	1	not apple_shared_label_insert(edit rows:, edit data:, edit answers:, text:, paragraph: slot, offer:, width:, answer:)	true	refused	6	if not apple_shared_label_insert(edit rows:, edit data:, edit answers:, text:, paragraph: slot, offer:, width:, answer:):
+cache.lsrk	54	1	keys.len>before	false	refused	6	while keys.len>before:

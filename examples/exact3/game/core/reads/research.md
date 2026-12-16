@@ -391,3 +391,74 @@ active tests with 19 ignored by default. Drift passed all 16. The
 ignored timings passed separately. The private adapter probe matched
 all 42 boundary observations and 537 recorder snapshots. It rejected
 an early return in each of the 30 exported reads bindings.
+
+## Third audit and compiler Update 7
+
+[observed] The audit confirmed all six rows. I merged 03cc742837 and
+compared the shared inputs with 549c1a092f. Tree's api.lsrk has the
+same SHA-256 on both, f80254cce1de84dce7c639bc0c4649782ff18ef95bff8f22495b874fadacf05d.
+The joined library now hashes to
+f079709bc4f1146c326c8842f0387a125eada91e1c124102a3b34e6ed141ae87.
+The earlier a330bb3b digest predates the Tree change. Compiler 3214567e
+approved 210/346 sites on each target, with 136 residual. The new
+receipt records each input and checks the digests again before saving.
+
+[observed] I ran the six accepted edits separately on the entire
+assembled K suite. J, K, M, N, Q and T each gave 45/45 on the old
+tests. The control with the new tests gave 50/50. Each edited program
+gave 38/50 with one named failure and eleven failed recorder batches.
+The shorter mutation run inside check.sh uses one batch per edit.
+Each of these six then failed twice, in the named case and that batch.
+Both runs require complete test entries in the version 2 JSON report.
+
+[observed] The separate sweep of recorder.lsrk and read.lsrk under
+3214567e rejected 37/40 and 40/40. The recorder exit was nonzero
+for the same three equivalent changes. For clock.lsrk, access.lsrk
+and session.lsrk the recorded sweeps under 91ed8193 still apply.
+Their implementation and cases did not change. The [pins](mutation-pins.tsv)
+identify those runs and each source digest. No sampled change timed out.
+
+[observed] I compared the new panic-hook output before changing the
+adapter. Both the missing and stale Value calls reported
+core/src/tests/read_routes.rs:372:50 in the old adapter and
+store/src/lib.rs:764:37 in stock Rust. The patched probe matched
+the stock file, line, column and text. K's two diagnostic phrases
+also matched independently. The provider handles the final refusal
+after the optional get found no row. It repeats that failed lookup.
+The successful path does not repeat the lookup. The comparison of
+locations is specific to require. The general transcript continues
+to normalize test thread identifiers and panic sites.
+
+[observed] The [paired before sample](clock-3214567e.csv) used nine
+rounds of 420,000 calls per arm. Every arm returned 90,000 hits.
+Median elapsed times were 1,704,099 ns in Rust and 6,999,838 ns in K.
+The median paired increase was 298.51%, ranging from -68.25% to
++769.37%. Combined peak RSS was 22,692 KiB. This shared-host sample
+shows no evidence of a speedup.
+
+[observed] The 243-source combined build with RUST_TREE unset passed
+both targets. Lean approved 7,409 of 13,317 sites with 5,908 residual.
+All 881 public functions appeared in the combined Wasm exports. The
+group's own archive check passed the two release Wasm compilation
+checks. Node ran the K replay. All 116 named edits were rejected.
+The integrated Rust suite passed 887 active cases and ignored 19.
+Drift passed 16. The 24 active assigned cases matched stock and the
+two ignored releases ran separately.
+
+[observed] The marks fixture measured 48.9, 501.1 and 12,418.4 µs for
+8,000, 64,000 and 512,000 entities. The test reports missed targets
+without failing.
+
+```
+N=64000 cell=rerun median=34261449ns per_scope=535ns bar=7680000ns MISSED
+N=64000 cell=rest median=461ns per_scope=0ns bar=2000ns met
+N=64000 cell=unread median=1993ns per_scope=0ns bar=2000ns met
+```
+
+[observed] The clean archive at 96a631cf54 kept identical filenames
+and SHA-256 digests throughout the full check. The integrated probe
+matched the stock trace, all 48 boundary lines and both K diagnostic
+phrases. It rejected all 30 early returns. I compared the 13 production
+sources from the saved evidence with the actual bytes at 549c1a092f.
+Every digest matched. The core ledger with --groups --newlines agreed
+on the status, rung and line count of each of the six paths exactly once.

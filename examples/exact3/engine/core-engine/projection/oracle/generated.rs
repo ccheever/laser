@@ -51,5 +51,5 @@ fn main() {
         check_dimensions(i as u32,(i as u32).wrapping_mul(0x43b0d7e5).rotate_right(17));
         count+=1;
     }
-    println!("{count} {} {} {} {}",check_gaps(),check_owner(),check_epochs(),check_visits());
+    println!("{count} {} {} {} {} {}",check_gaps(),check_owner(),check_epochs(),check_visits(),audit_limits());
 }

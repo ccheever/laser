@@ -1,0 +1,43 @@
+// Table storage is supplied by the caller. Only K advances the slot
+// prefix, assigns tags and selects the ordered operations in each batch.
+from "types.lsrk" import GdrSlot, GdrCall, GdrLayout
+
+pub fn gdr_resolve_slot(edit rows: Slice[GdrSlot], at: u32, retired: Slice[u32], explicit, defaulted, owned, checked: bool, value: u32) -> GdrLayout:
+	var r=GdrLayout(code: 8, at:, tag: 0, size: 0, inline_value: 0)
+	if at>=rows.len: return r
+	var flags: u32=0
+	if defaulted: flags=2
+	if owned: flags+=4
+	if at>0:
+		let prev=rows[at-1].tag
+		// Rust evaluates unwrap_or eagerly, even on an explicit tag.
+		if prev==4294967295 and checked:
+			r.code=4
+			r.tag=prev
+			return r
+		r.tag=prev+%1
+	if explicit:
+		r.tag=value
+		flags+=1
+	for j in 0..<at:
+		if rows[j].tag==r.tag:
+			r.code=5
+			return r
+	for j in 0..<retired.len:
+		if retired[j]==r.tag:
+			r.code=6
+			return r
+	rows[at]=GdrSlot(tag: r.tag, flags:)
+	r.code=0
+	r.size=at+1
+	return r
+
+pub fn gdr_fill_calls(flags: Slice[u8], planned: bool, edit calls: Slice[GdrCall]) -> u32:
+	requires calls.len>=flags.len
+	for i in 0..<flags.len:
+		var action: u32=1
+		if planned:
+			action=2
+			if (flags[i]&2)!=0: action=3
+		calls[i]=GdrCall(index: i, action:)
+	return flags.len

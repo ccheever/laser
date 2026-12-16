@@ -11,7 +11,10 @@ development.lsrk	26	n<0	false	A key event already passed base_pull string valida
 development.lsrk	97	>	>=	The only extra probe is a lone d. Decimal scanning starts and ends at offset one. The following stop>1 guard leaves the payload unchanged.
 catalog.lsrk	11	and	or	Weaker entry precondition. All valid calls still meet it. Invalid loan sizes are checked in the native driver and are outside the positive Wasm sweep.
 ledger.lsrk	48	and	or	Weaker entry precondition. All valid calls still meet it. Invalid loan sizes are checked in the native driver and are outside the positive Wasm sweep.
-subjects.lsrk	118	and	or	Weaker entry precondition. All valid calls still meet it. Invalid loan sizes are checked in the native driver and are outside the positive Wasm sweep.
-subjects.lsrk	118	and	or	Weaker entry precondition. All valid calls still meet it. Invalid loan sizes are checked in the native driver and are outside the positive Wasm sweep.
-subjects.lsrk	118	<	<=	Weaker entry precondition. All valid calls still meet it. Invalid loan sizes are checked in the native driver and are outside the positive Wasm sweep.
-subjects.lsrk	130	>=	>	At the first arm the fallback and the subtraction both yield zero.
+styles.lsrk	35	or	and	This call publishes pairs and tokens with handle one. After successful publication both fields are nonzero and the defensive guard is always false.
+styles.lsrk	35	owner.pairs==0 or owner.image.tokens==0	false	This call publishes pairs and tokens with handle one. After successful publication both fields are nonzero and the defensive guard is always false.
+subjects.lsrk	67	true	false	Only the edited slice is consumed. The caller ignores the private helper's return value and the mutation leaves every write unchanged.
+subjects.lsrk	81	true	false	Only the edited slice is consumed. The caller ignores the private helper's return value and the mutation leaves every write unchanged.
+subjects.lsrk	85	true	false	Only the edited slice is consumed. The caller ignores the private helper's return value and the mutation leaves every write unchanged.
+subjects.lsrk	130	and	or	Weaker entry precondition. All valid calls still meet it. Invalid loan sizes are checked in the native driver and are outside the positive Wasm sweep.
+subjects.lsrk	130	and	or	Weaker entry precondition. All valid calls still meet it. Invalid loan sizes are checked in the native driver and are outside the positive Wasm sweep.

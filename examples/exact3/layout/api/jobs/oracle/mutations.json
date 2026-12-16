@@ -1,48 +1,70 @@
 {
   "checkpoint.lsrk": {
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "equivalent": 2,
+    "historical_checkout": "2674fe9af4",
+    "inputs_sha256": "f2c7b168e784a0ad04ba4fb7fa9a7c393d7b7fb8475244f75ce314f16d8b011f",
     "refused": 38,
     "seeded": 40,
     "sha256": "a6d384580bbbc9a059b510f0f1e53ed0e2db8edddeace43cb5e88f1c45ca4982"
   },
   "cold.lsrk": {
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "equivalent": 0,
+    "historical_checkout": "2674fe9af4",
+    "inputs_sha256": "db0f91b4bcfd04b301388d3a7364f96e76c08b2f6320486778c827256a1b4031",
     "refused": 40,
     "seeded": 40,
     "sha256": "86309fb48b7724e5dfcb71c621cad1c2539c22cc28d360e8f9ea34c210c360ef"
   },
   "dispatch.lsrk": {
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "equivalent": 1,
+    "historical_checkout": "2674fe9af4",
+    "inputs_sha256": "e2f405f0b11acc08ccbddb3394eea9b1f4431202f96021f0cd1ae0e0680c0b14",
     "refused": 39,
     "seeded": 40,
     "sha256": "996feb5c6a104b7f5d9e590cf80de41b0af83cf40cff725fb1259b6a963e464e"
   },
   "handoff.lsrk": {
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "equivalent": 0,
+    "historical_checkout": "2674fe9af4",
+    "inputs_sha256": "5dcde1868b39945d1cfcae5c758217191eeb517deacc1192c8d0edba892013bd",
     "refused": 40,
     "seeded": 40,
     "sha256": "c2652bebb825312202c38413bd20943e0dd1de31fbdc310515632b350d335b8c"
   },
   "native.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "equivalent": 1,
+    "inputs_sha256": "f4130132ae6af15cdde9c5600f447ea89a5159c647ba31118beff0efd2150ed8",
     "refused": 39,
     "seeded": 40,
     "sha256": "e309247ec603fce5fb0c63c4385227e3ecb1a0559583c9aad6c3382a968dc546"
   },
   "retirement.lsrk": {
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "equivalent": 1,
+    "historical_checkout": "2674fe9af4",
+    "inputs_sha256": "801952cbe6d6ebec05f76fc046fd61ccbfb63fe55b8529333108ebbe9b9e759b",
     "refused": 39,
     "seeded": 40,
     "sha256": "08e1b3723578e4b14b73e9735c840778a948535362ab4ada153299fc6ffd8784"
   },
   "scheduler.lsrk": {
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "equivalent": 0,
+    "historical_checkout": "2674fe9af4",
+    "inputs_sha256": "8eac39d6092b43a2d2537a03fdebfd561598a3b97721682a2c36c6a48a59b3a1",
     "refused": 40,
     "seeded": 40,
     "sha256": "1463589966eaf40dd55e342ca38c077d851d63d01d1be09d6fb8f52f6389d03b"
   },
   "shaping.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "equivalent": 0,
+    "inputs_sha256": "1901a1c344c340617c4b0b5a117572e024284c668249358d320c33e5f8d62cf4",
     "refused": 40,
     "seeded": 40,
     "sha256": "c50cbf7dd8bd97b984e33a44709dda8027cce697c80acc1d01318a14ef18699c"

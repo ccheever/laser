@@ -1,0 +1,9 @@
+fn web_projection_first(values: Slice[u64]) -> u64:
+	if values.len==0: return 0
+	return values[0]
+
+pub fn web_projection_wide() -> u64:
+	facets fuel
+	var values: Arena[u64]=arena_new(0)
+	if not values.push(1): return 0
+	return web_projection_first(values.as_slice())

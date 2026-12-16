@@ -1,0 +1,25 @@
+from "fix_reason.lsrk" import xcli_fix_text_save
+
+// Exact UTF-8 revision and unsigned byte count of a write or rehearsal.
+pub record XcliFixWritten:
+	revision: u32
+	low: u32
+	high: u32
+	end: u32
+
+pub fn xcli_fix_written_start(at: u32) -> XcliFixWritten:
+	return XcliFixWritten(revision: at,low: 0,high: 0,end: at)
+
+pub fn xcli_fix_written_save(edit w: XcliFixWritten,revision: Slice[u8],bytes: u64,edit dst: Slice[u8]) -> bool:
+	requires w.end<=dst.len
+	facets fuel
+	let after=xcli_fix_text_save(at: w.end,text: revision,edit dst:)
+	if after==w.end: return false
+	w.revision=w.end
+	w.low=as_u32(bytes)
+	w.high=as_u32(bytes>>32)
+	w.end=after
+	return true
+
+pub fn xcli_fix_written_count(w: XcliFixWritten) -> u64:
+	return as_u64(w.low) | (as_u64(w.high)<<32)

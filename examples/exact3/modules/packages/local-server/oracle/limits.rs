@@ -53,6 +53,16 @@ fn main() {
                     match result {
                         Ok(reply) => {
                             assert_eq!(reply["listenerId"], id);
+                            assert_eq!(next.session["listeners"][id.to_string()], reply["address"]);
+                            let close = ReducerInput::Call {
+                                request_id: 11,
+                                operation: "closeListener".into(),
+                                args: std::collections::BTreeMap::from([("listenerId".into(), json!(id))]),
+                            };
+                            let (closed, replies) = LocalServerReducer.step(&next, &close, &env);
+                            assert!(closed.session["listeners"].get(id.to_string()).is_none());
+                            assert!(matches!(replies.as_slice(),
+                                [ReducerEffect::Reply { request_id: 11, result: Ok(v) }] if v == true));
                             let addr: std::net::SocketAddr = reply["address"]
                                 .as_str()
                                 .unwrap()

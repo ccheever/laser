@@ -38,7 +38,7 @@ def exercise(work,overlay,run,binary,tag,expected):
     return dict(compared=len(observed.splitlines()),bypasses_rejected=failed),called
 
 def probes(work,overlay,run):
-    for key in ('CL_EXPRESSIONS_TRACE','CL_EXPRESSIONS_SKIP','CL_EXPRESSIONS_LIVE'):
+    for key in ('CL_EXPRESSIONS_TRACE','CL_EXPRESSIONS_SKIP','CL_EXPRESSIONS_LIVE','CL_EXPRESSIONS_CORRUPT'):
         os.environ.pop(key,None)
     directory=overlay/'contract/lower/examples'
     directory.mkdir(exist_ok=True)
@@ -72,6 +72,16 @@ def probes(work,overlay,run):
     expected=(work/'live.log').read_text()+''.join(row for row in stock.splitlines(True)
                if row.partition('\t')[0] not in ('guards','limit','shape'))
     crate,reached=exercise(work,overlay,run,binaries['expressions_live'],'crate',expected)
+    corrupt=[]
+    for name in ('cl_expr_typed','cl_expr_finish'):
+        marker=work/'crate_calls'/name
+        marker.unlink(missing_ok=True)
+        p=subprocess.run([binaries['expressions_live']],cwd=overlay,
+            env=dict(os.environ,CL_EXPRESSIONS_CORRUPT=name),
+            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=90)
+        assert marker.exists() and (p.returncode or p.stdout!=expected),('Code replacement survived',name)
+        corrupt.append(dict(name=name,status=p.returncode,answers_changed=p.stdout!=expected))
+    crate['offset_replacements_rejected']=corrupt
     direct,called=exercise(work,overlay,run,binaries['expressions_harvest'],'adapted',(work/'live.log').read_text()+stock)
     # reads_write is a K-internal helper called from the live write scan.
     # A direct control for it cannot count as evidence for the caller.

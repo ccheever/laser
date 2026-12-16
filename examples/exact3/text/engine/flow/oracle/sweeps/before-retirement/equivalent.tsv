@@ -1,0 +1,5 @@
+file	line	was	became	reason
+store.lsrk	78	<	<=	Encoding a validated scalar into four bytes produces 1 to 4 bytes or a negative refusal. Zero is unreachable.
+store.lsrk	131	<	<=	The preceding equality case returns immediately.
+store.lsrk	90	or	and	Only the first or on this line is redundant. Both kind zero and kinds above eight are rejected by te_items_push with -2 before any write. Recheck also faults the second and third operators separately.
+item_owner.lsrk	73	state.state!=3	false	Before release the underlying drain has stage zero. te_retire_step rejects every stage other than one. Only an accepted release can set stage one and it sets owner state three on the same return.

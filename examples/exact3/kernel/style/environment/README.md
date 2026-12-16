@@ -1,31 +1,107 @@
 # Environment and cells
 
-Run `./check.sh` with the same environment as the parent project.
-The standalone check builds the joined library, tests the group and
-runs both Cargo suites. When invoked by the parent in a disposable
-copy, the child runs focused controls and faults. The parent does the
-shared library build, vectors, generated inputs, skipped calls and
-Wasm execution once for all groups.
+This group covers the 237 lines of cells.rs and 936 lines of env.rs.
+The production order is [SOURCES.txt](SOURCES.txt). The parent supplies
+the unchanged records, base 007 and num snapshots, property table,
+comparison pool, calc evaluator, CSS escape and numeric readers.
 
-The [interface](NOTES.md) describes the output words. The public item
-inventory is in the [parent README](../README.md). Oracle examples
-exercise the unchanged Rust bodies. Two private functions are exposed
-to those examples by pass-through functions in a scratch tree. K
-receives raw binary32 or binary64 words. The cell rounding oracle checks
-the platform ceil against libm 0.2.16. Computed NaNs compare by class.
-Every other result compares by bits, including the sign of zero.
+## Reproduce the checks
 
-Run `kmutate environment/env.lsrk --root . --run 'python3 -B
-environment/oracle/run.py'` at the parent, then repeat for cells.lsrk, comparison.lsrk and units.lsrk.
-See [survivors](mutation-survivors.tsv). The scalar table has no
-storage lifetime beyond a call. K decides the result and how much
-output to reserve. The [shared comparison pool](../EXPORTS.md) owns a resolved expression
-for both basis queries. ks_cells_request returns a dependency request
-for the enclosing style module's Dimension::resolve and then asks for
-a tree only on the enabled comparison path. The bridge projects that
-tree and its environment once. It never supplies the sampled answers.
-The outer style module and the global interner remain partial.
+Use the parent project's pinned environment with LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN, EXACT3_PIN,
+RUSTUP_TOOLCHAIN and RUST_TREE. The lane environment supplies a default
+Rust tree. Build output goes in the target directory. Set KS_FAULT_JOBS
+to 1 or 2. Run the following in this directory.
 
-There are 724 lines of Rust examples, probes and generated-input
-code, 231 lines of Rust adapters and 72 lines of Python overlay and
-replay drivers. Neither is included in ported line counts.
+- `./check.sh build` builds the joined native archive and Wasm module
+  with Lean. It needs no Rust source tree.
+- `./check.sh` harvests Rust answers, checks the overlay byte for byte,
+  runs the three-arm replay, executes Wasm in Node and runs a million
+  generated cases. It compares the original style and SVG suites and
+  requires every observed example binding to change the result when
+  skipped. Each seeded fault must fail an actual test after a matching
+  positive control. See [evidence](evidence.json).
+- The same command finishes with the [Forma check](dependent.json).
+  Both suites and the negative control use one test thread.
+  `./check.sh dependent` repeats that stage after a full check. It uses
+  the instrumented build and the pinned Rust lockfile for additional
+  dependencies. A skipped constructor must break the dependent.
+- `./check.sh bench` rebuilds without fault injection, checks the seven
+  answers and batch checksum, then records nine release pairs and a
+  repeated Rust control in [baseline.json](baseline.json). It exercises
+  snapshot updates, env and cell parsing, resolution and spacing.
+  Rerun the full check before repeating the dependent stage after bench.
+- In the parent's disposable build, KS_JOINED_CHECK=1 runs focused K
+  controls and faults. The lead runs the shared Cargo and Wasm checks.
+
+The [sweep manifest](oracle/sweep-state.json) pins the current replay,
+vendor files, tests, scripts, compiler and sample ledgers. The full
+check verifies this manifest. Refresh a changed module's sample
+before updating the manifest with
+`python3 -B environment/oracle/sweep_state.py --record` at the
+parent. For separate sampling run the following there with a scratch
+TMPDIR, selecting the changed units.
+
+```bash
+for unit in "$@"
+do
+    run='python3 -B environment/oracle/run.py'
+    case "$unit" in
+        cells|comparison|units|env) ;;
+        *) run="$run $unit" ;;
+    esac
+    kmutate "environment/$unit.lsrk" --max 40 --root . --out "$TMPDIR/$unit.tsv" --run "$run"
+done
+```
+
+See the [samples](oracle/sweeps.tsv) and [equivalences](mutation-survivors.tsv).
+The Rust example and private accessors exercise unchanged reference
+bodies. The rounding oracle checks platform ceil against libm 0.2.16.
+Computed NaNs compare by class. All other results compare by bits,
+including the sign of zero.
+
+## Adapter boundary
+
+The adapter packs public mutable Rust fields and borrows typed enum
+ordinals. K determines sizes, checks offsets, copies font bytes,
+publishes replacements and selects diagnostics. Rust supplies Vec,
+String and array backing for the public interface, a mutex and the
+requested host operations. Drop releases the backing. K retains no
+borrow past return. Const strings and numeric constants come from
+the K source. Rust's enum arrays provide the ABI mapping. Both
+constructors run K at runtime. Rust constant evaluation cannot call
+the bindings, so the disposable adapter loses the const qualifier
+on Rect::new and Env::new.
+
+The calc owner supplies comparison text and flattened nodes. The
+grid owner lends component order, repeated tracks and calculation nodes.
+K computes the dependencies. Dimension::resolve is an
+external call requested by ks_cells_request. K evaluates the same
+snapshot at both requested bases. The adapter supplies no samples.
+Only the two assigned source modules are replaced. Results apply
+to the group and the crate-wide flag stays false.
+
+The local scaffolding comprises 660 Rust adapter lines, 1,270 Rust
+example, accessor, grammar and benchmark lines, 534 Python lines
+including the 70-line overlay generator, 856 K replay lines and
+17 shell lines. These exclude generated bindings and the parent
+drivers, grammar runner, Wasm runner and calc projection reused
+from their owners. No scaffolding is counted as ported Rust.
+
+## Interface and ownership
+
+The [field inventory](../README.md) fixes the tag order and the
+[contracts](NOTES.md) describe publication. The table covers both assigned files.
+
+| Rust surface | K counterpart | Owner |
+|---|---|---|
+| Edge, Region, SegmentVar, TitleBarVar and ALL, name or prefix, from_index, from_name | ks_edge_*, ks_region_*, ks_segment_var_*, ks_title_bar_var_* | K ordinal and spelling tables |
+| SegmentVar::MAX_INDEX, TitleBarVar::PREFIX, ENV_NAMES, LOCAL_PREFIX, KEYBOARD_BOTTOM | ks_segment_var_max_index, ks_title_bar_var_prefix, ks_style_env_env_names, ks_style_env_local_prefix, ks_style_env_keyboard_bottom | K immutable constants |
+| Rect::new, is_finite, SegmentVar::of, TitleBarVar::of | KsRect, ks_rect_new, ks_rect_is_finite, ks_segment_var_of, ks_title_bar_var_of | K value |
+| Env, default, new and with_{segments,cell_borders,cell_spaces,screen,regions,titlebar_area,insets,viewport} | KsEnv, ks_environment_new, ks_env_publish, ks_env_replace, ks_env_with_* | K snapshot and exclusive payload words, caller retains backing through last read |
+| Env::{inset,root_inset,local_inset,region_inset,is_finite,segments_consistent,segment,titlebar} | ks_env_* | K selects and validates snapshot data |
+| EnvRefusal::reason, parse, reads_local_region, css, browser_css | ks_env_refusal_reason, ks_env_term, ks_style_env_* | K grammar and output, calc supplies comparison text |
+| link, linked, enable_strict_local_insets | ks_style_env_* | K state transitions, host synchronization and diagnostic delivery |
+| uses_env, root_font_readers | ks_env_scan, ks_env_grid_inputs, ks_style_env_uses_env, ks_style_env_root_font_readers | K mask scan, borrowed row and expression projections |
+| COLUMN, ROW, border, space, gap, parse, of | ks_style_cells_*, ks_cells_convert, ks_cells_gap_env | K constants, rounding, numeric parser and row policy |
+| Dimension::spaced | ks_cells_basis, ks_cells_request, ks_cells_evaluate, ks_cells_comparison, ks_dimension_spaced | K sampling and rounding, enclosing Dimension supplies resolution |

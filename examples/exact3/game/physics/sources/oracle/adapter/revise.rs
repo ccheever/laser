@@ -67,10 +67,14 @@
             let wake=c.moved()==rigid::Moved::Shape;
             let parts=[&c.old,&c.new];
             let patches=parts.map(|p|p.as_ref().map_or([None;6],Slots::patches));
+            let obs:[_;12]=std::array::from_fn(|i|patches[i/6][i%6].map_or_else(k::PsPatchObservation::default,|q|{
+                let [x,y]=q.words();
+                k::PsPatchObservation{x,y,slot:slots.get(q).map_or(1<<32,u64::from),present:1}
+            }));
+            let mut stale=[0;12];
+            k::ps_change_slots(wake,&obs,&mut stale).unwrap();
             let bounds=std::array::from_fn(|i|parts[i].as_ref().map(|p|{
-                let other:Vec<_>=patches[1-i].iter().flatten().flat_map(|q|q.words()).collect();
-                let ids=patches[i].map(|q|q.filter(|s|k::ps_stale(wake,&s.words(),&other).unwrap()).and_then(|s|slots.get(s)));
-                (p.bounds(),ids)
+                (p.bounds(),std::array::from_fn(|j|stale[6*i+j].try_into().ok()))
             }));
             Changed{wake,bounds}
         }).collect();

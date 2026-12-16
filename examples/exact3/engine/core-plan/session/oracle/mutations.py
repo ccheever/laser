@@ -193,10 +193,10 @@ EDITS.update({
 
 EDITS.update({
     "lines_reserve": ("needed+=1+as_u64(cp_session_words(as_u32(lengths[i])))", "needed+=as_u64(cp_session_words(as_u32(lengths[i])))"),
-    "lines_restore_width": ("while rows.len>mark: rows.pop()", "if rows.len<mark: rows.pop()"),
+    "lines_restore_width": ("while rows.len>mark: rows.pop()\n\tmsg[0]=needed", "if rows.len<mark: rows.pop()\n\tmsg[0]=needed"),
     "lines_offset": ("rows.at(s.frame_end+offset+i)", "rows.at(s.frame_end+i)"),
     "lines_limit": ("if msg[0]>as_u64(total): return 8", "if msg[0]>=as_u64(total): return 8"),
-    "lines_page": ("if n>=msg.len: n=msg.len-1", "if n>=msg.len: n=0"),
+    "lines_page": ("var n=total-offset\n\tif n>=msg.len: n=msg.len-1", "var n=total-offset\n\tif n>=msg.len: n=0"),
 })
 
 EDITS.update({
@@ -479,7 +479,7 @@ EDITS.update({
     "intent_new_linked": ("if not linked: return 8", "if linked: return 8"),
     "intent_new_allowed": ("if not allowed or kind>3", "if kind>3"),
     "intent_new_declared": ("if slots[i]==id: return true", "if slots[i]!=id: return true"),
-    "intent_new_book": ("if not book or not cp_session_declares", "if not cp_session_declares"),
+    "intent_new_book": ("if not book or not declared", "if not declared"),
     "intent_new_scope": ("if not root and not local: return 19", "if not root or not local: return 19"),
     "intent_new_command": ("if kind==2: return 0\n\tif not linked", "if kind==2: return 8\n\tif not linked"),
     "intent_new_merge": ("tag=ce_merge(a: tag, b:", "tag=ce_merge(a: 0, b:"),
@@ -653,7 +653,8 @@ EDITS.update({
 })
 
 EDITS.update({
-    'effects_timer': ('(selection&CP_LINKS_TIMERS)!=0', '(selection&CP_LINKS_TIMERS)==0'),
+    'effects_timer': ('(selection&CP_LINKS_TIMERS)!=0 and timers!=0', '(selection&CP_LINKS_TIMERS)==0 and timers!=0'),
+    'install_timer': ('timers: (selection&CP_LINKS_TIMERS)!=0', 'timers: (selection&CP_LINKS_TIMERS)==0'),
     'effects_data': ('if data and (questions!=0 or mutations)', 'if data or (questions!=0 or mutations)'),
     'effects_mutation': ('questions!=0 or mutations', 'questions!=0 and mutations'),
     'effects_split': ('if splits!=0: return 1', 'if splits==0: return 1'),
@@ -889,4 +890,140 @@ EDITS.update({
     'local_empty_loan': ('if batch.ready: return false\n\tif kind==2:', 'if not batch.ready: return false\n\tif kind==2:'),
     'local_writer_journal': ('kind: 1, key: 0, payload: i+1', 'kind: 1, key: 0, payload: i+2'),
     'local_order_capacity': ('if not base_sort64(keys:, edit p: order): return 6', 'if not base_sort64(keys:, edit p: order): return 0'),
+})
+
+EDITS.update({
+    'sends_gate': ('if data and count!=0: cursor[0]=1', 'if count!=0: cursor[0]=1'),
+    'sends_pc': ('cursor[3]=pc\n\t\tcursor[4]=arity', 'cursor[3]=pc&0xffffffff\n\t\tcursor[4]=arity'),
+    'sends_argument': ('cursor[5]=arg+1', 'cursor[5]=arg+2'),
+    'sends_nonfinite': ('if not cd_finite(s: value):', 'if cd_finite(s: value):'),
+    'sends_stale': ('pc!=cursor[3] or arity!=cursor[4]', 'pc!=cursor[3] and arity!=cursor[4]'),
+    'sends_request': ('cursor[0]!=as_u64(request) or cursor[2]!=at', 'cursor[0]!=as_u64(request) and cursor[2]!=at'),
+})
+
+EDITS.update({
+    'writer_active': ('if cursor[5]!=0: cursor[0]=12', 'if cursor[5]==0: cursor[0]=12'),
+    'writer_parameters': ('else: cursor[2]=cursor[2]+1', 'else: cursor[2]=cursor[2]+2'),
+    'writer_reset': ('dst[0]=as_u64(batch.lists.did_reset)', 'dst[0]=0'),
+    'writer_intents': ('(as_u64(row.kind)<<32)|as_u64(row.payload)', '(as_u64(row.kind)<<32)|as_u64(row.payload+1)'),
+    'writer_timer': ('b"timer boot: Trap("', 'b"timer boot: trap("'),
+    'writer_boundary': ('if typed: status=2', 'if not typed: status=2'),
+    'writer_role': ('let role=call[0]==6', 'let role=call[0]!=6'),
+})
+
+EDITS.update({
+    'mixed_probe': ('if answer==0: return 1', 'if answer==0: return 6'),
+    'mixed_empty': ('present: answer==2', 'present: answer==1'),
+    'mixed_prefix': ('if graph<width: width=graph', 'if graph>width: width=graph'),
+    'mixed_origin': ('if as_u64(id)>ordinary: dst[p]', 'if as_u64(id)>=ordinary: dst[p]'),
+    'mixed_slot': ('key=as_u64(extra[i])', 'key=0'),
+    'mixed_notes': ('n=notes\n\t\tfor i', 'n=0\n\t\tfor i'),
+})
+
+EDITS.update({
+    'door_offer': ('if data: cursor[1]=offer', 'if not data: cursor[1]=offer'),
+    'door_identity': ('else if answer==1: cursor[0]=11','else if answer==1: cursor[0]=10'),
+    'door_reserve': ('if answer!=0: cursor[0]=13', 'if answer!=0: cursor[0]=12'),
+    'door_type': ('if answer==4: cursor[0]=12','if answer==4: cursor[0]=11'),
+    'door_failure': ('if cursor[1]==2: cursor[0]=5','if cursor[1]==1: cursor[0]=5'),
+    'door_route': ('cursor[2]=answer+13','cursor[2]=answer+12'),
+    'door_account': ('if source.len==12 and source.eq_at(0,b"exactAccount")', 'if source.len>=12 and source.eq_at(0,b"exactAccount")'),
+})
+
+EDITS.update({
+    'finish_panes': ('if failed and pane:', 'if failed and not pane:'),
+    'finish_specific': ('if specific: dst[n]=4', 'if not specific: dst[n]=4'),
+    'finish_font': ('!=0 and font and size:', '!=0 and font:'),
+    'finish_book': ('if account and book:', 'if account:'),
+    'finish_reset': ('dst[n]=9+as_u32(reset)', 'dst[n]=9+as_u32(not reset)'),
+    'finish_install': ('dst[n+1]=11\n\tdst[n+2]=12', 'dst[n+1]=12\n\tdst[n+2]=11'),
+    'finish_store': ('if host and store:', 'if store:'),
+})
+
+EDITS.update({
+    'scope_pc': ('msg[1]=id|(pc>>32)', 'msg[1]=id'),
+    'scope_union': ('msg[1]=id|(pc>>32)', 'msg[1]=id^(pc>>32)'),
+    'scope_param': ('index>0xffff or as_u64(index)>=count', 'index>0xffff or as_u64(index)>count'),
+    'scope_middle': ('let middle=b" refused: "', 'let middle=b" refused! "'),
+    'scope_size': ('if total>as_u64(dst.len): return total', 'if total>=as_u64(dst.len): return total'),
+})
+
+EDITS.update({
+    'query_disabled': ('if kind<=1: cursor[0]=11','if kind<1: cursor[0]=11'),
+    'query_failed': ('if reply==2: cursor[0]=12','if reply!=2: cursor[0]=12'),
+    'query_book': ('else if not book: cursor[0]=8','else if book: cursor[0]=8'),
+    'query_address': ('request==4 and cell>0xffffffff','request==4 and cell>=0xffffffff'),
+    'query_aggregate': ('else if kind==4: cursor[0]=7','else if kind!=4: cursor[0]=7'),
+    'query_trap': ('if reply==0: cursor[0]=9','if reply==0: cursor[0]=10'),
+})
+
+EDITS.update({
+    'bank_compact': ('if total<=65536: return 1', 'if total<65536: return 1'),
+    'bank_limit': ('if last>=0xfffffffe:', 'if last>0xfffffffe:'),
+    'bank_last': ('if left>=65536: return 65536', 'if left>=65536: return 65535'),
+    'bank_separator': ('key[as_u32(meta[2]-base)]!=47', 'key[as_u32(meta[2]-base)]==47'),
+    'bank_copy': ('key[j]=names.at(j)', 'key[j]=names.at(0)'),
+    'bank_head': ('meta[3]=span', 'meta[3]=0'),
+})
+
+EDITS.update({
+    'curry_depth': ('if seq[4]==16 or arg>', 'if seq[4]==15 or arg>'),
+    'curry_trap': ('seq[0]=as_u64(op)+2', 'seq[0]=as_u64(op)+1'),
+    'curry_start': ('seq[1]=arg\n\t\tseq[2]=arg+value', 'seq[1]=arg+1\n\t\tseq[2]=arg+value'),
+    'curry_loan': ('return start+offset+1', 'return offset+1'),
+    'curry_payload': ('if index-seq[3]>=payload:', 'if index-seq[3]>payload:'),
+    'curry_answer': ('op>2 or seq[1]!=arg', 'op>2 or seq[1]==arg'),
+})
+
+EDITS.update({
+    'settled_duplicate': ('if found: return 0\n\tif not cp_table_insert', 'if found: return 6\n\tif not cp_table_insert'),
+    'settled_copy': ('walk[pending+i]=walk.at(live+i)', 'walk[pending+i]=0'),
+    'settled_reset': ('reset: msg[0]!=0, guarded: msg[1]!=0', 'reset: msg[0]==0, guarded: msg[1]!=0'),
+    'settled_current': ('let candidate=op==162 or (op==163 and msg[1]!=0)', 'let candidate=op==162 or (op==163 and msg[1]==0)'),
+    'settled_abort': ('accepted: msg[0]!=0, redirect_reset: false', 'accepted: msg[0]==0, redirect_reset: false'),
+    'settled_bank': ('if state.right: status=cp_table_remove', 'if not state.right: status=cp_table_remove'),
+})
+
+EDITS.update({
+    'table_derive_kind': ('paginated and slot>=authored: return 2', 'paginated and slot>authored: return 2'),
+    'table_derive_length': ('if s.derived_count!=0: return 8', 'if s.derived_count==0: return 8'),
+    'table_derive_twice': ('id>=s.derived_count or row.kind!=3', 'id>=s.derived_count or row.kind==3'),
+    'table_derive_cell': ('msg[2]=row.cell', 'msg[2]=0'),
+    'table_derive_next': ('if kind==1 or kind==2:\n\t\t\tmsg[1]=1', 'if kind==1:\n\t\t\tmsg[1]=1'),
+    'table_derive_cursor': ('msg[0]=as_u64(i)+1\n\t\tif kind==1', 'msg[0]=0\n\t\tif kind==1'),
+})
+
+EDITS.update({
+    "binding_scope": ("if target==3 and data: return 0x100000000", "if target==3 or data: return 0x100000000"),
+    "binding_order": ("if target==2 and ordered: return as_u64(id)", "if target==2: return as_u64(id)"),
+    "binding_field": ("and core_field_unsets_on_refusal(tag:, kind:)", "or core_field_unsets_on_refusal(tag:, kind:)"),
+    "binding_site": ("if target==2: return 7", "if target==2: return 8"),
+    "binding_reader": ("if status==26 or status==23: return 9", "if status==23: return 9"),
+    "binding_theme": ("if themed: return 3", "if themed: return 1"),
+    "binding_error": ("(mask&CP_LINKS_CONTROLS)==0 or not malformed_style", "(mask&CP_LINKS_CONTROLS)==0 and not malformed_style"),
+})
+
+EDITS.update({
+    "declaration_image": ("begin+as_u64(i)<actions:", "begin+as_u64(i)<=actions:"),
+    "declaration_id": ("rows.at(base+1+as_u32(msg[0]))", "rows.at(base+1)"),
+    "declaration_offset": ("start=base+1+actions+as_u32(row)", "start=base+1+actions"),
+    "declaration_slots": ("rows.at(start+i)==msg[3]", "rows.at(start+i)!=msg[3]"),
+    "declaration_context": ("root: (flags&4)!=0, local: (flags&8)!=0", "root: (flags&4)!=0, local: (flags&4)!=0"),
+    "declaration_page": ("msg[i+1]=rows.at(start+first+i)", "msg[i+1]=rows.at(start+i)"),
+    "declaration_width": ("var n=count-first\n\tif n>=msg.len: n=msg.len-1", "var n=count-first\n\tif n>=msg.len: n=msg.len-2"),
+    "declaration_short": ("at:, count: args.len): return 6", "at:, count: args.len): return 8"),
+})
+
+EDITS.update({
+    "bank_heap_insert": ("s.agenda+=count", "s.agenda+=0"),
+    "bank_heap_remove": ("s.agenda-=count", "s.agenda-=0"),
+    "bank_shift": ("for i in at..<next: walk[i]=walk.at(i+count)", "for i in at..<next: walk[i]=walk.at(i)"),
+    "bank_absent_cell": ("walk[base+2*i+1]=0", "walk[base+2*i+1]=1"),
+    "bank_derive_base": ("let base=s.anchor_end+2*s.derived_count", "let base=2*s.derived_count"),
+    "leaf_list": ("id==28 or id==54)) or", "id==28)) or"),
+    "leaf_slice": ("if n<1 or n>3 or n!=ce_roster", "if n<1 or n>2 or n!=ce_roster"),
+    "leaf_upper": ("or id==45 or id==56 or id==62", "or id==45 or id==62"),
+    "leaf_split": ("id==38 or id==41 or id==45", "id==38 or id==45"),
+    "leaf_parse": ("id==41 or id==45 or id==56", "id==41 or id==56"),
+    "leaf_target": ("n:, list: first==14", "n:, list: first!=14"),
 })

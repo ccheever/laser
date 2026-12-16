@@ -56,4 +56,34 @@ for (const group of ['names','generate','export','import','css','plan','argument
         } else compare(a,b,c);
     }
 }
+// Reacquire each borrowed view because the K arenas may grow memory.
+const state = src+512, dirs = state+256;
+function walk(kind, id, name, text, op, path) {
+    const a=Buffer.from(name), b=Buffer.from(text);
+    const view=new DataView(k.memory.buffer);
+    new Uint8Array(k.memory.buffer,src,256).set(a);
+    new Uint8Array(k.memory.buffer,src+256,256).set(b);
+    [src,a.length,src+256,b.length,state,64,dirs,4,dst,128].forEach((v,i)=>
+        view.setUint32(frame+4*i,v,true));
+    assert.equal(k.laser_cli_fe_walk(kind,id,frame,frame+8,frame+16,frame+24,frame+32,ret),0);
+    const after=new DataView(k.memory.buffer);
+    assert.equal(Number(after.getBigInt64(ret,true)),op);
+    if (path!==undefined) assert.equal(after.getUint32(state+4,true),path);
+    count++;
+}
+walk(5,0,'','',1,0);
+walk(1,1,'a','',4);
+walk(1,2,'b','',4);
+walk(2,3,'.json','',4);
+walk(3,4,'x.JsOn','',2,4);
+walk(6,4,'x.JsOn','{}',4);
+walk(0,-1,'','',1,2);
+walk(0,-1,'','',1,1);
+walk(2,5,'y.json','',2,5);
+walk(6,5,'a\\y.json','é',4);
+walk(0,-1,'','',0);
+assert.equal(Buffer.from(k.memory.buffer,dst+28,18).toString(),'x.JsOn{}a/y.jsoné');
+walk(4,0,'','',2,0);
+walk(6,0,'a/b\\c','x',0);
+assert.equal(Buffer.from(k.memory.buffer,dst+20,4).toString(),'b\\cx');
 console.log(count+' wasm comparisons');

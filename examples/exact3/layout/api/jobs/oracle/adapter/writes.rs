@@ -83,3 +83,60 @@ impl<T> Iterator for JobQueue<T> {
 pub(crate) fn job_count(n: usize) -> u64 {
     u64::try_from(n).unwrap()
 }
+
+// Only Rust can own the arbitrary T and FnOnce. The queue stores K's
+// transferable tokens. Vacant host slots can be reused immediately.
+pub(crate) struct JobWrites<T> {
+    session: u64,
+    generation: u64,
+    queue: JobQueue<[u64; 3]>,
+    values: Vec<Option<Write<T>>>,
+    vacant: Vec<u64>,
+}
+
+impl<T> JobWrites<T> {
+    fn new(session: u64, generation: u64) -> Self {
+        Self {
+            session, generation, queue: JobQueue::new(), values: vec![], vacant: vec![],
+        }
+    }
+    pub(crate) fn len(&self) -> usize { self.queue.len() }
+    pub(crate) fn is_empty(&self) -> bool { self.queue.is_empty() }
+
+    fn enqueue(&mut self, writable: bool, edit: Write<T>) -> bool {
+        let mut token = [0; 3];
+        let capture = jobs_k::ffi::la_jobs_capture(
+            self.session, self.generation, self.vacant.last().copied().unwrap_or(0),
+            self.values.len() as u64, writable, &mut token,
+        ).unwrap();
+        let Some(slot) = capture.checked_sub(1) else { return false };
+        if slot as usize == self.values.len() {
+            self.values.push(None);
+        } else {
+            assert_eq!(self.vacant.pop(), Some(capture));
+        }
+        assert!(self.values[slot as usize].replace(edit).is_none());
+        self.queue.push_back(token);
+        true
+    }
+    fn take(&mut self, apply: bool) -> Option<Option<Write<T>>> {
+        let mut token = self.queue.pop_front()?;
+        let capture = jobs_k::ffi::la_jobs_take_capture(
+            self.session, self.generation, apply, &mut token,
+        ).unwrap();
+        let slot = capture.checked_sub(1).expect("missing queued capture");
+        let edit = self.values[slot as usize].take().unwrap();
+        self.vacant.push(capture);
+        match token[0] {
+            0 => Some(None),
+            1 => Some(Some(edit)),
+            _ => panic!("unknown write operation"),
+        }
+    }
+    fn pop_front(&mut self) -> Option<Write<T>> { self.take(true).flatten() }
+    pub(crate) fn discard_front(&mut self) -> bool { self.take(false).is_some() }
+    #[cfg(test)]
+    fn push_back(&mut self, edit: Write<T>) {
+        assert!(self.enqueue(true, edit));
+    }
+}

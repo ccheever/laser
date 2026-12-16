@@ -1,0 +1,31 @@
+// Resolve exactly one term of a pending acquisition under the live holds.
+// The next probe (including whether to read a fallback) belongs to gs_shape_next.
+@export_abi
+pub fn gs_shape_matches(index, rows: u32, mask: Slice[u64]) -> bool:
+	if index==GS_NONE or (rows!=64 and rows!=512): return false
+	var loan=gs_loan_open(start: index, len: 1+index, rows:)
+	return gs_loan_find(edit loan:, mask:)
+
+// Growth is atomic. An eleventh term never acquires a column pointer.
+@export_abi
+pub fn gs_shape_push(n, excluded, fell: u32, fallback, bound, omit: bool) -> GsShape:
+	let terms=GsSpan(first: 0, count: n)
+	var next=GsShape(terms:, excluded:, fell:)
+	if n>=GS_TERMS+GS_FILTERS: return next
+	let bit: u32=1<<n
+	if fallback and bound: next.fell=fell|bit
+	if omit: next.excluded=excluded|bit
+	next.terms=GsSpan(first: 0, count: n+1)
+	return next
+
+// The live slot identifies both location and optional via pointer.
+@export_abi
+pub fn gs_hold_conflict(slot, row: u32, mutable: bool, count: u32) -> GsConflict:
+	var query: u32=0
+	var whole: u32=0
+	var writes: u32=0
+	if row==GS_NONE:
+		query=1
+		if count==0: whole=1
+	if mutable: writes=1
+	return GsConflict(at: slot, mutable: writes, query:, whole:, via: slot)

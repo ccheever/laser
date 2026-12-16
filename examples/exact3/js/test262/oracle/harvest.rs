@@ -35,7 +35,8 @@ fn main() {
     walk(&root, &root, &mut paths);
     paths.sort();
     match std::env::args().nth(1).as_deref() {
-        Some("diff") => return differential(&root, &paths),
+        Some("diff") => return differential(&root, &paths, 1_000_000),
+        Some("quick") => return differential(&root, &paths, 4096),
         Some("vectors") => return vectors(),
         _ => {}
     }

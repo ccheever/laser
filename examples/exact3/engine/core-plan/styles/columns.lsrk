@@ -1,0 +1,7 @@
+// A link handle names a product-owned dispatch tuple. A session with
+// no mounted state must never take ownership of the replacement.
+@export_abi
+pub fn cp_session_relink_columns(mounted:bool, link:u32, edit state:Slice[u32]) -> bool:
+	if not mounted or state.len!=1 or link==0xffffffff: return false
+	state[0]=link
+	return true

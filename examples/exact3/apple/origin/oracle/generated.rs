@@ -96,5 +96,102 @@ fn main() {
         );
         checked += 1;
     }
-    println!("{checked} {rewritten} {invalid}");
+    println!(
+        "{checked} {rewritten} {invalid} {} {} {}",
+        floats(),
+        diagnostics(),
+        registers()
+    );
+}
+
+// Exercise Debug escaping over the entire Rust scalar domain, including
+// combining marks after an ordinary letter and unprintable code points.
+fn diagnostics() -> usize {
+    let mut buf = [0; 256];
+    for &v in exact_engine_api::Verdict::ALL {
+        let n = k::ao_diagnostic(14, v as u64, b"", b"", &mut buf).unwrap();
+        assert_eq!(&buf[..n as usize], format!("{v:?}").as_bytes());
+    }
+    use exact_location::Reason::*;
+    let reasons = [
+        Table,
+        Syntax,
+        Escape,
+        Utf8,
+        UnknownRoute,
+        UnknownParameter,
+        Duplicate,
+        Missing,
+        Type,
+        Placement,
+        Limit,
+    ];
+    let mut checked = 0;
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        let error = exact_engine_api::Refusal {
+            reason: reasons[checked % reasons.len()],
+            detail: format!("{c}x{c}"),
+            fix: "fix\n'\\\"\0",
+        };
+        let want = format!("{error:?}");
+        let n = k::ao_diagnostic(
+            15,
+            error.reason as u64,
+            error.detail.as_bytes(),
+            error.fix.as_bytes(),
+            &mut buf,
+        )
+        .unwrap();
+        assert_eq!(&buf[..n as usize], want.as_bytes(), "U+{:04X}", c as u32);
+        checked += 1;
+    }
+    checked
+}
+
+// Run each supported update on every projected state, even those a
+// product built solely through origin's own setters cannot construct.
+fn registers() -> usize {
+    let mut checked = 0;
+    for mask in 0..128 {
+        for action in [0, 1, 5, 6] {
+            let mut r = exact_apple_session::links::FixedRegistry::core();
+            let mut row = [0u32; 7];
+            for (i, field) in row.iter_mut().enumerate() {
+                *field = (mask >> i) & 1;
+            }
+            r.open_at_creation = row[0] != 0;
+            if row[1] != 0 {
+                r.row_pairs = Some(exact_apple_session::default_row_pairs());
+            }
+            r.requests = row[2] != 0;
+            r.account_requests = row[3] != 0;
+            r.lists = row[4] != 0;
+            r.list_seek = row[5] != 0;
+            r.router = row[6] != 0;
+            match action {
+                0 => r.select_requests(),
+                1 => r.select_account_requests(),
+                5 => r.select_lists(),
+                6 => r.select_seek(),
+                _ => unreachable!(),
+            }
+            let install = k::ao_register(&mut row, action).unwrap();
+            assert_eq!(install, if action >= 5 { 2 } else { 0 });
+            if install == 2 {
+                row[1] = 1;
+            }
+            let expected: [u32; 7] = [
+                r.open_at_creation.into(),
+                r.row_pairs.is_some().into(),
+                r.requests.into(),
+                r.account_requests.into(),
+                r.lists.into(),
+                r.list_seek.into(),
+                r.router.into(),
+            ];
+            assert_eq!(row, expected, "mask={mask} action={action}");
+            checked += 1;
+        }
+    }
+    checked
 }

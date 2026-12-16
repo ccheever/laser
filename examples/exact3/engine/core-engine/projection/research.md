@@ -234,7 +234,7 @@ rejected on replay and four equivalent survivors. Every TSV source
 line was checked against its file. oracle/mutations/pins.tsv gives the
 compiler and Wasm build mode for each sample.
 
-At 3214567e49 the benchmark in oracle/bench.tsv measured median times
+Before integrating the shared owners at 3214567e49 the median times were
 of 7,936,029 ns for Rust and 11,083,219 ns for K. Median process peaks
 were 2,723,840 and 2,748,416 bytes. These are five alternating pairs
 under shared-machine load. The new combined join at e8e8008207 passed
@@ -252,3 +252,198 @@ leaves the original Rust Splice.depth field unread. The adapter keeps
 the Rust type intact. All six scratch-only bypasses failed tests with
 Cargo exit 101. The unchanged full-package failure has the same source
 location and diagnostic as stock Rust. The group check exits 1.
+
+## Shared publication state at 03cc742837
+
+The previous run held 476 approvals and 430 residual checks per
+target. The new native64 and wasm32 builds each have 683 approvals
+and 583 residual checks. This run imports the lead's record layout
+and epoch and visit operations. oracle/providers.py flattens the relevant modules in scratch
+and selects the original state constructor and the routes functions
+that supply the visit index. No competing record layout is compiled.
+The standalone Rust producer borrows the projected stacks from
+exact_route and passes them to ce_routes_index. In the aggregate build
+the producer already calls the route group's index.
+
+A generated session owns the view, a monotonically indexed list of
+projection loans and two reusable preorder span pages. A whole walk
+builds the inactive page, offers it and finishes at the encoder's
+result. The same token identifies the accepted payloads in their
+respective domains. The Rust call site moves the typed payloads together
+on success. A subsequent host refusal never calls finish again.
+Each successful structural install refreshes those spans. The sealed
+descriptor log grows with the number of offers. The page storage grows
+with peak preorder size. The host payloads live outside those arenas.
+Structural refresh currently needs to read all child counts. It has
+linear cost even for a short splice. If allocation fails there, the
+typed structural change may already have been accepted.
+
+The publication read uses the route provider's occupied prefix.
+Origin zero produces an empty span. For other rows the original origin
+selects a checked range in tab order, including after duplicate visit
+replacement. The typed visits carry pushed. On the standalone native
+path neither a pushed set nor a second route map is retained. The final
+scene still requires Rows<Entry>. The adapter converts the accepted
+bindings to that typed payload once. The joined native adapter also
+needs a transient ID slice for its own ABI. Attachment and expiration
+use the provider's inspector controls.
+
+The structural candidate now borrows the sorted changed prefix and the
+previous key index. K indexes fresh placements and suppresses overridden
+keys. It compares the same position, splice and offset tuple as the Rust
+builder. A split placeholder can fill more than one visit. This removes
+the Rust fresh-position and changed-by-key maps in the binding step.
+The initial sweep missed empty and exact prefixes, maximum old position
+and the equal-position tie. The additional vectors exercise those cases.
+
+For a size batch the engine borrows the current token twice around
+the reader call. The K owner uses ce_projection_active and ce_children_at.
+The media kernel checks both tokens and borrowed widths before selecting
+the primary or companion policy. If no projection is held, it requires
+an empty child loan. A companion's generation can differ from the
+engine's. The ABI driver compares 16,384 offer and finish sequences
+with Rust buffers and 16,384 visit projections with an independent
+first-match search. These are component comparisons. The whole engine
+still requires the provider operations listed in NOTES.md.
+
+The original link of the two generated archives failed with duplicate
+symbols laser_ce_built_begin, laser_ce_fence_store and laser_ce_fence_read.
+The distinct epoch prefix fixed the collision. The focused adapted
+routing run then passed 25 cases. The lead also reported a portable
+E0599 for LayoutOutput::pinned_bottom. The non-native adapter now clears
+that fact, and the native adapter assigns it inside its configuration
+block. The retained paint comparison borrows held.as_deref().
+
+The repeated child order benchmark in oracle/bench.tsv used the same
+five pairs on the new archive. Rust had median time 8,166,552 ns
+and peak RSS 2,723,840 bytes. K had median time 16,691,379 ns and
+peak RSS 2,752,512 bytes. Timings varied widely on this host. The
+benchmark still measures only weighted ordering. It does not measure
+the cost of the new owner or the additional child range reads.
+
+Four new files were sampled on 3214567e49. The epoch and visit
+sweeps each rejected 40 of 40. The builder's first sample left five
+survivors and its expanded replay rejected all 40. The media sample
+initially left four. A header exactly seven words long must reach the
+empty batch case, so I added that boundary. The rerun rejected 37 of
+40. Two remaining mutations still reject overflowing child spans.
+The third skips a redundant delegation on the companion tag. The
+previous nine files kept their original pins and samples. In total,
+511 of 520 failed directly and two on retry, leaving seven equivalent
+survivors. The final media and builder suites were replayed on all
+four arms with both deliberate changes per file after expansion.
+
+I copied the lead's engine/oracle/capture.rs into the portable scratch
+tree as the ce_capture example. With the projection adapter installed
+and RUSTFLAGS empty, cargo run --offline --locked -p exact-core-engine
+--example ce_capture returned zero. Its 551 output lines matched the
+lead's engine/oracle/cases.jsonl byte for byte. This run covers the
+portable configuration of the group on the pinned engine. The joined
+assembly still stops at the duplicate CeProjection declaration in
+snapshot/mount.lsrk and types.lsrk. Excluding snapshot alone allowed
+the remaining 225 inputs to pass laser check with zero diagnostics.
+
+I also applied the lead's engine, state and native source transforms,
+the routes routing transform, the projection installer and the publish
+transform in that order to a fresh scratch package. Both owner archives
+built with the lead's link helper. The generated state contained both
+owners, routing used the shared visit prefix, and all four publication
+sites retained the epoch offer and finish. This was a source check.
+The native staging helper used the group archive as a file to copy.
+No combined executable was linked or run in that experiment.
+
+The serial group run on this pin matched all 313 observations.
+All 174 cases passed on each of the four arms and the 35 seeded
+changes failed. The separate replay with the extra boundary assertions
+returned the same media and builder counts and rejected both changes
+in each suite. Both assigned test sources matched the Rust pin byte
+for byte. Their 17 tests, the 81 library tests and the 41 dependent
+tests passed. Each of nine deliberate bypasses failed at least one
+test. The epoch bypass failed 14, the empty visit result failed four
+and the zero reader token failed three. The stock contract and the
+adapted full package both stopped at the same missing clipboard field.
+The group check therefore returned 1 even after all nine controls ran.
+
+## Independent audit at 03cc742837
+
+The audit covered the prior nine-file implementation. The next
+integration already included the visit, epoch, keyed builder and media
+checks. At aa4e82d684 the production manifest assembled 253 inputs
+and laser check accepted it without diagnostics. The earlier private
+owner collision is resolved. The open scene storage and Session
+dependencies in the lead inventory still prevent a complete row.
+
+I reproduced the synthetic overflow comparison first. The raw helper
+returned code 2 while the optimized pin returned [true, false] for
+weights [u64::MAX, 1]. The production weights, one or one plus the new
+child count, cannot reach this sum. The helper now uses wrapping addition
+on the release path. The test-only probe also exercises checked addition.
+The two rustc invocations exchange the settings for overflow checks
+and debug assertions. The checked Rust function panics in the addition
+before returning a vector. The checked probe returns status 2 with the
+two original marks unchanged. No adapter path relies on catching a K
+trap here.
+
+The four independent audit changes now fail the K replay. The large
+walk also exposed a JS harness issue. Wasm growth detaches an earlier
+DataView, so the runner reads the result through a new view after each
+call. I first compiled the new export probes against stale scratch
+archives, which correctly failed to link against new owner symbols.
+Using the matching bindings and archives fixed that. The first probe
+for the epoch span then reported a missing call. The generated u64
+method returns through a pointer. The observer now handles this form
+as well as packed results and ordinary scalar returns.
+
+The five changed K implementations or K replays were sampled again
+on 3214567e. The other eight Wasm experiments retain their original
+compiler and mode. Native Rust component comparisons are a separate
+check. The sample digests cover the component K file, rendered replay
+including generated cases, raw input vectors, all vendor bytes, mode
+and original compiler. The old structure timeouts and equivalent
+prefix assignment belong to a superseded sample. The new structure
+sample initially refused 33 changes. The expanded tests refused 40
+of 40. Across the five new samples 197 of 200 failed, with the three
+equivalent candidate changes described in mutation-survivors.tsv.
+The full ledger has 514 rejections, six equivalents and no timeouts.
+
+The new order planner packs the secondary and tertiary keys into one
+u64 and uses the existing stable rank helper. Run and offset are each
+u32, so numeric order agrees with Rust's tuple comparison. The major
+key distinguishes an insertion at 2*i from a parent at 2*i+1. Merging
+takes held rows only while their key is strictly smaller than the
+fresh boundary. A repeated key within the held list retains its input
+ordinal. The release benchmark compared identical index permutations
+and checked the result on each iteration. The timings include output
+allocation. The Rust comparison sorts indices by their update key.
+It does not construct engine payloads.
+
+| Input | Rust median ns | K median ns | Rust median peak bytes | K median peak bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Child order, 256 calls | 7,551,896 | 15,907,153 | 2,740,224 | 2,781,184 |
+| Reverse 20,000 | 66,856 | 2,045,428 | 2,756,608 | 3,145,728 |
+| Reverse 40,000 | 122,781 | 5,261,127 | 2,777,088 | 3,747,840 |
+| Reverse 65,536 | 259,448 | 8,814,472 | 2,965,504 | 4,521,984 |
+| Reverse 80,000 | 262,273 | 11,542,313 | 2,949,120 | 5,095,424 |
+
+Five pairs per input, alternating the first arm. On this shared
+machine the first 65,536-row measurement had a 14.3 ms median in K.
+The repeat on the final archive gave 8.8 ms. These are local baselines.
+The audit timed a different build on a different host.
+
+## Routes and publisher handoff after the audit
+
+The first serial comparison passed the K suites and the stock traces.
+It then failed to build the bridge after routes moved its visit fields
+into VisitRows. The bridge now borrows that owner and reads its URL
+spans. K supplies the scene node and outlet bindings. The focused
+repeat passed all 17 assigned Rust tests. The Rust component comparison
+now also checks the route span loan and present and absent lookups.
+
+The production K graph passed a separate 253-input check. In a scratch
+copy the lead's publish step dropped shared declarations from its
+queue source and failed with LSR0101. Using the publish group's own
+queue source allowed the adjacent adapter transforms to run. I checked
+six publisher acceptance hooks and four epoch completions in the
+transformed source, including the relative order of the native
+structural install. This probe used the projection archive for staging
+and did not execute a combined runtime.

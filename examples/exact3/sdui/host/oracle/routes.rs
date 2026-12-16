@@ -3,6 +3,7 @@
 use exact_sdui_host::{*,ffi::*,scene_project::*};
 use exact_sdui_wire::{NodeKind,NodeAttr,NodeAction,NumFmt,SeriesPoint,StylePresetTable,WireNode};
 fn main(){
+    replies();
     let ast=vec![1,1,0,b'x'];
     let math=WireNode{parent:u16::MAX,kind:NodeKind::Math,template_id:0,style_rule:0,
         attrs:vec![NodeAttr::MathAst(ast.clone())],action:NodeAction::None};
@@ -76,5 +77,41 @@ fn main(){
         exact_sdui_host_destroy(h);
         assert_eq!(status,SDUI_ERR_INVALID_ARG);
         println!("empty {status}");
+    }
+}
+
+// The JNI dependency is present for dev targets. Compile the actual helper
+// module from each workspace, without requiring an Android VM.
+#[allow(dead_code,unused_imports)]
+#[path="../src/jni.rs"]
+mod helpers;
+fn replies() {
+    use exact_sdui_wire::{Frame,Profile,try_encode_frame,FormulaExpr,ScalarValue};
+    let digest=0xf123456789abcde0;
+    let button=|action| WireNode{parent:u16::MAX,kind:NodeKind::Button,template_id:1,style_rule:0,
+        attrs:vec![NodeAttr::TextSink{sink:1,expr:FormulaExpr::Lit(ScalarValue::Str("Go".into()))}],action};
+    let frame=|profile,id,action|try_encode_frame(profile,&Frame::Skeleton{skeleton_id:id,version:1,
+        cells:vec![],tables:vec![],calcs:vec![],series:vec![],nodes:vec![button(action)],style_ir:vec![]}).unwrap();
+    let widget=frame(Profile::Sandboxed,1,NodeAction::Local{assignments:vec![],
+        emit:Some(("submit".into(),vec![("s".into(),FormulaExpr::Lit(ScalarValue::Str("π".into())))]))});
+    let remote=frame(Profile::FirstParty,2,NodeAction::ServerAction{action_name:"go".into(),envelope_digest:digest});
+    let h=helpers::create_host(991,digest as i64,800.);
+    unsafe {
+        for (raw,arena,node) in [(0,0,0),(h,-1,0),(h,1,-1),(h,1,0)]{
+            println!("refusal {:?} {:?}",helpers::take_widget_event_framed(raw,arena),
+                helpers::invoke_server_action_framed(raw,arena,node));
+        }
+        assert_eq!(helpers::mount_x3wd_widget(h,1,1,1,&widget,"fb"),0);
+        assert_eq!(helpers::press_node(h,1,0,true),0);
+        let ev=helpers::take_widget_event_framed(h,1);
+        assert!(ev.len()>10);
+        println!("event {ev:?} {:?}",helpers::take_widget_event_framed(h,1));
+        assert_eq!(helpers::deliver_x3rs_frame(h,2,1,&remote),0);
+        println!("unauthorized {:?}",helpers::invoke_server_action_framed(h,2,0));
+        assert_eq!(helpers::register_action(h,"go"),0);
+        let ok=helpers::invoke_server_action_framed(h,2,0);
+        assert_eq!(ok.len(),16);
+        println!("authorized {ok:?}");
+        helpers::destroy_host(h);
     }
 }

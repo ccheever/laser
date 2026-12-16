@@ -60,6 +60,40 @@ fn control(which: String) {
     )
     .unwrap();
     let file = contract_syntax::parse(RESOURCE).unwrap();
+    // Two different child imports make the winning path observable
+    // independently of the order in which the host listed the entries.
+    if matches!(
+        which.as_str(),
+        "control" | "skip_path" | "replace_path" | "skip_order" | "replace_order"
+    ) {
+        fs::write(
+            dir.join("package.json"),
+            r#"{"dependencies":{"@exact/child-process":"1"}}"#,
+        )
+        .unwrap();
+        for name in ["z.ts", "a.ts"] {
+            fs::write(
+                dir.join(name),
+                "import { spawn } from '@exact/child-process';",
+            )
+            .unwrap();
+        }
+        let expected = original::check(&file, &dir, None);
+        assert!(
+            expected
+                .iter()
+                .any(|e| e.file.as_deref() == Some(dir.join("a.ts").as_path()))
+        );
+        let actual = ported::check(&file, &dir, None);
+        for name in ["a.ts", "z.ts", "package.json"] {
+            fs::remove_file(dir.join(name)).unwrap();
+        }
+        if actual != expected {
+            fs::remove_dir_all(&dir).unwrap();
+            println!("mismatch sources");
+            std::process::exit(7)
+        }
+    }
     let kept = original::kept_names(&dir);
     let diagnostics = original::check(&file, &dir, None);
     let span = original::source_use(&file, "exactMIDI", true);
@@ -512,9 +546,11 @@ fn generated() {
 
 include!("app_vectors.rs");
 include!("entries_cases.rs");
+include!("account_cases.rs");
 fn main() {
     match std::env::args().nth(1).as_deref() {
         Some("vectors") => vectors(),
+        Some("accounts") => accounts(),
         Some("entries") => file_sweep(),
         Some("generated") => generated(),
         Some(name) => control(name.to_owned()),

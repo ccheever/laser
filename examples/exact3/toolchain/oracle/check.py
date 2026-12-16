@@ -95,6 +95,10 @@ def faults(wasm):
     counts=rungs['2']
     counts['mutations_refused']=0
     counts['mutations_sha256']=sha((oracle/'seeds.json').read_bytes())
+    from seed_cache import reuse, proof
+    if wasm and reuse(root, 'payload' if payload_only else 'joined', work, source, rungs, len(seeds)):
+        counts['mutations_refused']=len(seeds)
+        return
     from mutations import mutation_modules
     modules=mutation_modules(work,'payload')
     for i,(old,new) in enumerate(seeds):
@@ -108,6 +112,8 @@ def faults(wasm):
             for name,text in modules.items():
                 if old in text:
                     (work/name).write_text(text)
+
+    if wasm: counts['mutation_commands_sha256']=proof(rungs,len(seeds))
 
 def replay_fault(wasm,counts,i,old,changed):
     if wasm:
@@ -205,7 +211,7 @@ def check():
         rungs['2']['entry_order']=order
         print(order['stats'],'ordered entries and',order['link_refusals'],'link refusals',flush=True)
     fixtures(tree,work)
-    for f in ['Cargo.lock','main.rs','directories.rs','generated.rs','unicode.rs','file_cases.rs','wasm.js']:
+    for f in ['Cargo.lock','main.rs','directories.rs','generated.rs','loan.rs','unicode.rs','file_cases.rs','wasm.js']:
         shutil.copyfile(oracle/f,work/f)
     shutil.copyfile(oracle/'adapter/payload.rs',work/'bridge.rs')
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/')
@@ -239,6 +245,11 @@ def check():
     rungs['2']['native_adapter']=len(answers.splitlines())+len(directories.splitlines())
     rungs['2']['host_pairs']=sum(row[1]!='unavailable' for row in rungs['2']['host_samples'])
     print(rungs['2']['native_adapter'],'native adapter comparisons and',rungs['2']['host_pairs'],'live host pairs',flush=True)
+    loan=json.loads(run(2,exe,'loan'))
+    if os.name=='posix' and sys.maxsize>2**32:
+        assert loan==dict(comparisons=5,largest=2**32-1),loan
+    loan['driver_sha256']=sha((oracle/'loan.rs').read_bytes())
+    rungs['2']['file_loan']=loan
     debug=json.loads(run(2,exe,'unicode'))
     assert debug['scalars']==0x110000-0x800 and debug['transitions']>0
     rungs['2']['unicode_debug']=debug

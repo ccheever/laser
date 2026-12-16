@@ -1,0 +1,24 @@
+from "fix_rows.lsrk" import XcliFixCounts, XcliFixRow, xcli_row_counts, xcli_row_at
+
+pub fn test_fix_row_cursor() -> bool:
+	facets fuel
+	let src=b"_\x02\x00\x00\x00\x01\x00\x00\x00\x07\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+	for i in 0..<22:
+		let r=xcli_row_at(src: src.take(i),at: 1)
+		if i<13:
+			if r.count!=0 or r.first!=0 or r.items!=0 or r.end!=1: return false
+		else:
+			if r.first!=1 or r.items!=5 or r.count!=2 or r.end!=13: return false
+			let next=xcli_row_at(src: src.take(i),at: r.end)
+			if i<21:
+				if next.count!=0 or next.end!=13: return false
+			else if next.first!=0 or next.items!=17 or next.count!=1 or next.end!=21: return false
+	return xcli_row_at(src: b"\xff\xff\xff\xff",at: 0).end==0 and xcli_row_at(src: b"\x00\x00\x00\x00",at: 0).end==0
+
+pub fn test_fix_row_counts() -> bool:
+	let c=xcli_row_counts(src: b"\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00")
+	return c.applied==1 and c.would_apply==2 and c.skipped==3 and c.failed==4
+
+@export_abi
+pub fn xcli_test_rows() -> bool:
+	return test_fix_row_cursor() and test_fix_row_counts()

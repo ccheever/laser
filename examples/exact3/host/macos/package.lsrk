@@ -43,3 +43,43 @@ pub fn mac_image_job(previous: u32, signed, hardened, identity, notary, ok: bool
 	if previous<=9 and notary: return 10
 	if previous<=10: return 11
 	return previous+1
+
+// Decode the host's UTF-8 rendering of command status and stderr. Trim
+// Unicode whitespace only around stderr, preserving the submission fields.
+@export_abi
+pub fn mac_package_error(tag: u32, label, status, detail: Slice[u8], seconds: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	if tag==1:
+		n=mac_append(edit dst:,n:,value:b"notarization status ")
+		n=mac_append(edit dst:,n:,value:status)
+		n=mac_append(edit dst:,n:,value:b" for submission ")
+		n=mac_append(edit dst:,n:,value:detail)
+		return mac_append(edit dst:,n:,value:b". Inspect the submission with xcrun notarytool log")
+	if tag==2:
+		var start=detail.len
+		var end: u32=0
+		var at: u32=0
+		while at<detail.len:
+			let scalar=base_scalar(s:detail,at:)
+			if as_u32(scalar)==0xffffffff: return 0
+			if not base_whitespace(as_u32(scalar)):
+				if start==detail.len: start=at
+				end=as_u32(scalar>>32)
+			at=as_u32(scalar>>32)
+		n=mac_append(edit dst:,n:,value:label)
+		n=mac_append(edit dst:,n:,value:b" (")
+		n=mac_append(edit dst:,n:,value:status)
+		n=mac_append(edit dst:,n:,value:b"): ")
+		if end<=start: return n
+		return mac_append(edit dst:,n:,value:detail.tail(start).take(end-start))
+	if tag==3:
+		n=mac_append(edit dst:,n:,value:label)
+		n=mac_append(edit dst:,n:,value:b": ")
+		return mac_append(edit dst:,n:,value:detail)
+	if tag!=4: return 0
+	var digits: FixedArray[u8,20]=fixed_new()
+	let count=base_digits(bits:seconds,is_signed:false,edit dst:digits.as_mut_slice())
+	n=mac_append(edit dst:,n:,value:b"hdiutil timed out after ")
+	n=mac_append(edit dst:,n:,value:digits.as_slice().take(as_u32(count)))
+	return mac_append(edit dst:,n:,value:b" seconds. Check disk image services or omit --dmg")

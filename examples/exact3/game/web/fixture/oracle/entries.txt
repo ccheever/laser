@@ -1,0 +1,9 @@
+oracle0/gwf_setup_0
+oracle0/gwf_tick_mode_1
+oracle0/gwf_panic_2
+oracle0/gwf_identity_3
+oracle0/gwf_identity_4
+oracle0/gwf_inspect_5
+page/gwf_schema_0
+page/gwf_insert_0
+request/gwf_compact_1

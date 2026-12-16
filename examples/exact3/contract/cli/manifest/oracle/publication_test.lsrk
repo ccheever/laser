@@ -1,0 +1,84 @@
+from "publication.lsrk" import cli_manifest_next, cli_manifest_finish, cli_manifest_io, cli_manifest_display
+
+fn event(mode, last, status: u32, exists, matches: bool, op: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,32]=fixed_new()
+	let n=expected.len
+	let value=cli_manifest_next(mode:, last:, status:, exists:, matches:, edit path: d.as_mut_slice().take_mut(n))
+	if value!=as_i64(op)+as_i64(n)*256 or not d.as_slice().eq_at(0,expected): return false
+	if n==0: return true
+	return cli_manifest_next(mode:, last:, status:, exists:, matches:, edit path: d.as_mut_slice().take_mut(n-1))== -1
+
+pub fn test_cli_manifest_steps() -> bool:
+	facets no_gc, fuel
+	var path: FixedArray[u8,32]=fixed_new()
+	if cli_manifest_next(mode: 5, last: 0, status: 0, exists: false, matches: false, edit path: path.as_mut_slice())!= -2: return false
+	for i in 5..<11:
+		if i==9: continue
+		if cli_manifest_next(mode: 0, last: i, status: 0, exists: false, matches: false, edit path: path.as_mut_slice())!= -2: return false
+	if cli_manifest_next(mode: 0, last: 0, status: 3, exists: false, matches: false, edit path: path.as_mut_slice())!= -2: return false
+	if not event(mode: 0, last: 0, status: 0, exists: false, matches: false, op: 1, expected: b"app.json"): return false
+	if not event(mode: 1, last: 0, status: 0, exists: false, matches: false, op: 2, expected: b".shells/app.json"): return false
+	if not event(mode: 2, last: 0, status: 0, exists: false, matches: false, op: 1, expected: b"app.json"): return false
+	if not event(mode: 3, last: 0, status: 0, exists: false, matches: false, op: 5, expected: b"app.json"): return false
+	if not event(mode: 4, last: 0, status: 0, exists: false, matches: false, op: 6, expected: b".shells/app.json"): return false
+	if not event(mode: 0, last: 1, status: 1, exists: false, matches: false, op: 2, expected: b".shells/app.json"): return false
+	if not event(mode: 0, last: 1, status: 2, exists: false, matches: false, op: 2, expected: b".shells/app.json"): return false
+	if not event(mode: 1, last: 1, status: 0, exists: true, matches: false, op: 3, expected: b".shells/app-source.sha256"): return false
+	if not event(mode: 2, last: 1, status: 1, exists: false, matches: false, op: 5, expected: b"app.json"): return false
+	if not event(mode: 1, last: 2, status: 0, exists: false, matches: false, op: 7, expected: b""): return false
+	if not event(mode: 1, last: 2, status: 0, exists: true, matches: false, op: 1, expected: b"app.json"): return false
+	if not event(mode: 0, last: 2, status: 0, exists: true, matches: false, op: 3, expected: b".shells/app-source.sha256"): return false
+	if not event(mode: 0, last: 2, status: 1, exists: true, matches: false, op: 3, expected: b".shells/app-source.sha256"): return false
+	if not event(mode: 0, last: 2, status: 2, exists: true, matches: false, op: 5, expected: b"app.json"): return false
+	if not event(mode: 0, last: 2, status: 0, exists: false, matches: false, op: 5, expected: b"app.json"): return false
+	if not event(mode: 0, last: 3, status: 1, exists: true, matches: false, op: 9, expected: b""): return false
+	if not event(mode: 0, last: 4, status: 0, exists: true, matches: true, op: 6, expected: b".shells/app.json"): return false
+	if not event(mode: 0, last: 9, status: 0, exists: true, matches: true, op: 4, expected: b".shells/app.json"): return false
+	if not event(mode: 0, last: 9, status: 1, exists: true, matches: false, op: 5, expected: b"app.json"): return false
+	if not event(mode: 1, last: 9, status: 2, exists: true, matches: false, op: 8, expected: b""): return false
+	if not event(mode: 1, last: 9, status: 1, exists: true, matches: true, op: 7, expected: b""): return false
+	return true
+
+fn display(raw, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,64]=fixed_new()
+	let n=expected.len
+	if cli_manifest_display(raw:, edit d: d.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	if not d.as_slice().eq_at(0,expected): return false
+	return n==0 or cli_manifest_display(raw:, edit d: d.as_mut_slice().take_mut(n-1))== -1
+
+pub fn test_cli_manifest_path() -> bool:
+	facets no_gc, fuel
+	if not display(raw: b"", expected: b""): return false
+	if not display(raw: b"a\xff/b\xe1\x80c\xc2", expected: b"a\xef\xbf\xbd/b\xef\xbf\xbdc\xef\xbf\xbd"): return false
+	if not display(raw: b"x\xe2\x82\xac", expected: b"x\xe2\x82\xac"): return false
+	return display(raw: b"\xe2\x82", expected: b"\xef\xbf\xbd")
+
+pub fn test_cli_manifest_errors() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	if cli_manifest_finish(path: b"app", fields: b"", ends: ends.as_slice().take(0), edit d: d.as_mut_slice())!=0: return false
+	if cli_manifest_finish(path: b"app", fields: b"x", ends: ends.as_slice().take(0), edit d: d.as_mut_slice())!= -2: return false
+	if cli_manifest_finish(path: b"app", fields: b"", ends: ends.as_slice().take(1), edit d: d.as_mut_slice())!= -2: return false
+	ends[1]=3
+	ends[2]=5
+	ends[3]=9
+	let expected=b"a\xef\xbf\xbd: fix\na\xef\xbf\xbd/x: next"
+	for i in 0..<expected.len:
+		if cli_manifest_finish(path: b"a\xff", fields: b"fix/xnext", ends: ends.as_slice(), edit d: d.as_mut_slice().take_mut(i))!= -1: return false
+	if cli_manifest_finish(path: b"a\xff", fields: b"fix/xnext", ends: ends.as_slice(), edit d: d.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len): return false
+	if not d.as_slice().eq_at(0,expected): return false
+	ends[2]=2
+	if cli_manifest_finish(path: b"a", fields: b"fix/xnext", ends: ends.as_slice(), edit d: d.as_mut_slice())!= -2: return false
+	ends[2]=10
+	if cli_manifest_finish(path: b"a", fields: b"fix/xnext", ends: ends.as_slice(), edit d: d.as_mut_slice())!= -2: return false
+	ends[2]=3
+	if cli_manifest_finish(path: b"a", fields: b"fix/x", ends: ends.as_slice(), edit d: d.as_mut_slice())!= -2: return false
+	ends[3]=3
+	if cli_manifest_finish(path: b"", fields: b"fix", ends: ends.as_slice(), edit d: d.as_mut_slice())!=8: return false
+	let err=b"Read or repair the manifest: permission denied"
+	for i in 0..<err.len:
+		if cli_manifest_io(reason: b"permission denied", edit d: d.as_mut_slice().take_mut(i))!= -1: return false
+	return cli_manifest_io(reason: b"permission denied", edit d: d.as_mut_slice().take_mut(err.len))==as_i64(err.len) and d.as_slice().eq_at(0,err)

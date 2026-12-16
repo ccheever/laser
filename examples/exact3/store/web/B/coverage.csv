@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/web/src/rows.rs,393,src,complete,3,rows.lsrk order.lsrk,"K buffer policy, handle pages, cursor and merge. Adapter supplies requested storage, loans and test counters."
-store/web/tests/checks/replay_law.rs,453,test,replayed,3,rows.lsrk order.lsrk ../C/replay.lsrk,All seven replay and ordering cases including the hourly stage table. Store shell remains Rust.
-store/web/tests/checks/rows.rs,176,test,replayed,3,rows.lsrk order.lsrk,All three ordered-map cases integrated including the two seeded refusals.
+store/web/src/rows.rs,392,src,complete,3,rows.lsrk order.lsrk,"K controls buffers, handle pages, replay, accounting and readers. Rust lends storage and releases it on drop."
+store/web/tests/checks/replay_law.rs,452,test,replayed,3,rows.lsrk order.lsrk,All seven cases including the hourly table. Rust owns the enclosing log and store in this overlay.
+store/web/tests/checks/rows.rs,175,test,replayed,3,rows.lsrk order.lsrk,All three ordered-map cases including both seeded refusals.

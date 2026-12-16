@@ -3,27 +3,37 @@
 fn door_handle(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	facets no_gc, fuel
 	if op==15:
-		let released=r.at(door_nth(r:,t: 11,n: as_u32(x[0])))
-		return released.a
-	if op==10:
+		// Release order can differ from allocation order. Keep the
+		// ordinal in the retired handle's own slot.
+		for i in 1..<r.len:
+			let released=r.at(i)
+			if released.t==11 and released.b==x[0]: return released.a
+		return 0
+	// A caller conversion may unwind. Reserve the ID before asking
+	// for strings, and install only after all loans are available.
+	if op==10 or op==16 or op==17:
 		var counter=door_nth(r:,t: 12,n: 0)
 		if counter==0: counter=door_put(edit r:,v: door_row(t: 12,a: 0,b: 0))
 		let prev=r.at(counter)
-		let id=prev.a+1
+		var id=prev.a
+		if op!=17:
+			id+=1
+			r[counter].a=id
+		if op==16: return id
 		var v=door_input(t: 10,x:)
 		v.a=id
 		v.h=1
 		let slot=door_put(edit r:,v:)
-		r[counter].a=id
 		return id
 	if op==14:
 		let start=door_count(r:,t: 11)
+		var ordinal=start
 		let end=r.len
 		for i in 1..<end:
 			let h=r.at(i)
 			if h.t==10 and h.f==x[0]:
-				let saved=door_put(edit r:,v: door_row(t: 11,a: h.a,b: 0))
-				r[i].t=0
+				r[i]=door_row(t: 11,a: h.a,b: ordinal)
+				ordinal+=1
 		return start
 	let p=door_first(r:,t: 10,a: x[0])
 	if p==0: return 0
@@ -33,8 +43,8 @@ fn door_handle(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 			h.h-=1
 			r[p]=h
 			return 0
-		let saved=door_put(edit r:,v: door_row(t: 11,a: h.a,b: 0))
-		r[p].t=0
+		let ordinal=door_count(r:,t: 11)
+		r[p]=door_row(t: 11,a: h.a,b: ordinal)
 		return 1
 	if h.f!=x[1] or h.g!=x[2]: return 1
 	if op==11:
@@ -54,3 +64,17 @@ fn door_handle(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	if h.b!=x[3]: return 2
 	if x[4]==2 and h.e!=2 and x[5]==0: return 3
 	return 4
+
+// Export an ordered suffix in one pass. Each retired slot carries the
+// ordinal assigned by release or session destruction.
+fn door_released(rows: Arena[DoorRow], start: u64, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 1..<rows.len:
+		let row=rows.at(i)
+		if row.t!=11 or row.b<start: continue
+		let pos=row.b-start
+		if pos>=as_u64(dst.len): continue
+		dst[as_u32(pos)]=row.a
+		n+=1
+	return n

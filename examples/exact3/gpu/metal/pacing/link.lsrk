@@ -1,3 +1,23 @@
+from "gm_pacing_store.lsrk" import GmPacingCell, gm_pacing_exchange
+from "shared.lsrk" import GmPending, GmUpdate
+from "arena_ops.lsrk" import gm_pending_append, gm_pending_get, gm_pending_exchange
+from "gm_pacing_device.lsrk" import gm_pacing_access
+from "gm_pacing_jobs.lsrk" import gm_pacing_control
 from "gm_pacing.lsrk" import gm_pacing_latency
+from "gm_pacing_owner.lsrk" import gm_pacing_state
+
 pub fn gm_pacing_link() -> bool:
-	return gm_pacing_latency(bits: 0x40000000)
+	facets fuel
+	return gm_pacing_store_link() and gm_pacing_access(attached: true,kind: 2,probe: false)==2 and gm_pacing_control(kind: 2,sent: true)==1000000000 and gm_pacing_latency(bits: 0x40000000) and gm_pacing_state(kind: 2,report: 2)==3
+
+fn gm_pacing_store_link() -> bool:
+	facets fuel
+	var rows: Arena[GmPending]=arena_new(0)
+	let held=GmPending(update: 0,drawable: 1,run: 1)
+	if not gm_pending_append(edit rows:,value: held): return false
+	let vacant=GmPending(update: 0xffffffff,drawable: 0,run: 0)
+	let old=gm_pending_exchange(edit rows:,at: 0,value: vacant)
+	if old.drawable!=1 or gm_pending_get(rows:,at: 0).run!=0: return false
+	var update=GmUpdate(serial: 9,arrived_bits: 1,target_bits: 2,presentation_bits: 3,drawable_id: 4)
+	var cell=GmPacingCell(pending: old,update:)
+	return gm_pacing_exchange(edit cell:,edit loan: update,op: 0,serial: 0,retained: false)==2

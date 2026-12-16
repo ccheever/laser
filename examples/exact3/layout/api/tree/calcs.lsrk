@@ -1,0 +1,76 @@
+from "calculations.lsrk" import LaCalculationStore, LaCalcBits, LaCalcInstruction, la_calcs_new, la_calcs_zero, la_calcs_read, la_calcs_linear, la_calcs_pop, la_calcs_put, la_calcs_encode
+
+// The box holding this header gives the table a stable session identity.
+// All operations share the live prefix, including one-unit rollback.
+fn la_tree_calcs(header: Slice[u64]) -> LaCalculationStore:
+	var store=la_calcs_new(header[0])
+	store.count=as_u32(header[1])
+	store.compare=header[2]!=0
+	return store
+
+fn la_tree_literal(src: Slice[u64], i: u32) -> LaCalcBits:
+	return LaCalcBits(px: src[i], fraction: src[i+1], coefficient: src[i+2], exponent: as_i32(src[i+3]))
+
+@export_abi
+pub fn la_tree_calculation(edit header: Slice[u64], edit rows: Slice[u32], session: u64, src: Slice[u64], mode: u32, edit result: Slice[u32]) -> bool:
+	facets fuel
+	if header.len!=3 or result.len!=2 or src.len==0 or src.len%5!=0 or src.len>320: return false
+	var store=la_tree_calcs(header)
+	if store.session==0: store=la_calcs_new(session)
+	if session==0 or session!=store.session: return false
+	result[1]=0
+	if mode<2:
+		let id=la_calcs_linear(edit store:, edit rows:, session:, value: la_tree_literal(src:, i: 1), intern: mode==1)
+		if id==0xffffffff: return false
+		result[0]=id
+	else:
+		var program: FixedArray[LaCalcInstruction, 64]=fixed_new()
+		for i in 0..<src.len/5:
+			let code=as_u32(src[i*5])
+			if not la_calcs_put(edit program: program.as_mut_slice(), index: i, tag: code&255, arity: code>>8, literal: la_tree_literal(src:, i: i*5+1)): return false
+		// K cannot take a dynamic subslice of records. Trim the encoded words.
+		var prefix: FixedArray[u32, 512]=fixed_new()
+		if not la_calcs_encode(program: program.as_slice(), edit dst: prefix.as_mut_slice()): return false
+		var table=la_calcs_view(store)
+		let installed=la_calc_install(edit table:, edit rows:, program: prefix.as_slice().take(src.len/5*8), length: mode==3)
+		store.count=table.count
+		store.compare=table.compare
+		if installed.error==LA_CALC_TYPE:
+			result[1]=1
+			return true
+		if installed.error!=0: return false
+		result[0]=installed.id
+	header[0]=session
+	header[1]=as_u64(store.count)
+	if store.compare: header[2]=1
+	return true
+
+@export_abi
+pub fn la_tree_calc_read(header: Slice[u64], rows: Slice[u32], session: u64, id: u32, edit dst: Slice[u64]) -> bool:
+	if header.len!=3 or dst.len!=4: return false
+	var v=la_calcs_zero()
+	if not la_calcs_read(store: la_tree_calcs(header), rows:, session:, id:, edit value: v): return false
+	dst[0]=v.px
+	dst[1]=v.fraction
+	dst[2]=v.coefficient
+	dst[3]=as_u64(as_u32(v.exponent))
+	return true
+
+@export_abi
+pub fn la_tree_calc_resolve(header: Slice[u64], rows: Slice[u32], session: u64, id: u32, basis: i32, round: u32, edit dst: Slice[i32]) -> bool:
+	facets fuel
+	if header.len!=3 or dst.len!=2: return false
+	let store=la_tree_calcs(header)
+	if session!=store.session or id>=store.count or store.count>rows.len/7: return false
+	let answer=la_calc_table_resolve(table: la_calcs_view(store), rows:, id:, basis:, round:)
+	dst[0]=answer.raw
+	dst[1]=as_i32(answer.diagnostic)
+	return true
+
+@export_abi
+pub fn la_tree_calc_pop(edit header: Slice[u64], session: u64, checkpoint: u32) -> bool:
+	if header.len!=3: return false
+	var store=la_tree_calcs(header)
+	if not la_calcs_pop(edit store:, session:, checkpoint:): return false
+	header[1]=as_u64(store.count)
+	return true

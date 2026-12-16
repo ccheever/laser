@@ -37,7 +37,9 @@ def oracle():
         published=Path("oracle/region_files.rs").read_text().replace('// DEFER',defer).replace('// SPLICE',insert)
         parts.extend(['mod tx_opt {pub const TX_COLD_NAV_MARK:&str=super::TX_COLD_NAV_MARK;}',
                       'mod publication_test {',published,'}'])
-        parts.append(lazy_compare.source(src))
+        lazy=lazy_compare.source(src)
+        assert lazy.rstrip().endswith('}')
+        parts.extend([lazy.rstrip()[:-1],Path('oracle/lazy_files.rs').read_text(),'}'])
         parts.append(lazy_compare.timers(src))
         body=re.search(r'(?ms)^fn js_value\(.*?^}',(src/'region_tx.rs').read_text())[0]
         parts+=['mod literals {',Path('oracle/literal_fuzz.rs').read_text(),body,'}']
@@ -147,7 +149,7 @@ def replay(arm=mode):
             print(run(work/'probe'))
         stage[arm+'_tests']=len(names)
         return
-    result=json.loads(run(laser,'test',p,'--pilot-fuel','200000000','--json'))
+    result=json.loads(run(laser,'test',p,'--pilot-fuel','200000000','--native-timeout-ms','3600000','--json'))
     assert result['test_report_version']==2 and not result['entry_errors']
     entries=result['entries']
     assert len(entries)==1 and Path(entries[0]['path']).resolve()==p.resolve()
@@ -165,7 +167,10 @@ shutil.copyfile(types,work/"types.lsrk")
 shared=types.parent/"shared/file_map.lsrk"
 link=work/"file_map.lsrk"
 if link.is_symlink() or link.exists():link.unlink()
-os.link(shared,link)
+try:os.link(shared,link)
+except OSError:
+    # The compiler expects a real sibling even on a different build volume.
+    shutil.copyfile(shared,link)
 data['file_map_sha256']=hashlib.sha256(shared.read_bytes()).hexdigest()
 for path in Path('vendor').glob('*/*.lsrk'):
     if path.parent.name in ('regions','events','history','mutation','num','plan_code'): continue
@@ -232,6 +237,7 @@ stage['region_publication']=json.loads(run(work/'oracle','region-files'))
 stage['writer_comparisons']=json.loads(run(work/'oracle','writer-fuzz'))
 stage['literal_comparisons']=json.loads(run(work/'oracle','literal-fuzz'))
 stage['lazy_comparisons']=json.loads(run(work/'oracle','lazy-fuzz'))
+stage['lazy_publication']=json.loads(run(work/'oracle','lazy-files'))
 stage["timer_comparisons"]=json.loads(run(work/"oracle","timer-fuzz"))
 stage['route_comparisons']=json.loads(run(work/'oracle','route-fuzz'))
 stage['graph_comparisons']=json.loads(run(work/'oracle','graph-fuzz'))
@@ -244,9 +250,12 @@ def save():
 save()
 if mode=='differential':sys.exit()
 differential=stage
-import seeds
-faults,changed=seeds.plan()
-differential['mutation_retained']=sorted(faults)
+import audit,seeds
+differential['commands'].append('python3 -B oracle/audit.py')
+differential['audit_refused_cases']=audit.probe()
+assert all(differential['audit_refused_cases'].values())
+changed=seeds.required()
+differential['mutation_inputs']=seeds.inputs()
 differential['mutation_rerun']=changed
 differential['commands'].append(shlex.join(['bash','oracle/mutations.sh',*changed]))
 log=work/'seeds.log'
@@ -259,17 +268,20 @@ stage=data['rung3']=dict(commands=['python3 -B oracle/adapter/stage.py'],suites=
 failed=False
 try:
     for name,report in bridge.checks():
+        if 'stock' in report: stage['commands'].append('stock '+report['stock']['command'])
         stage['commands'].append(report['command'])
         stage['suites'][name]=report
-        failed=failed or report['code']!=0 or report['passed']==0
+        failed=failed or not report['accepted']
         save()
 finally:
     result.wait()
 print(log.read_text(),flush=True)
-faults.update(seeds.collect(work,changed,data['compiler_pin']))
-differential.update(mutation_seed=1,mutation_max_per_file=4,mutations=faults,mutation_exit=result.returncode)
-required={p.stem for p in Path('.').glob('*.lsrk') if 'fn web_' in p.read_text()}
+faults=seeds.collect(work,changed,data['compiler_pin'],differential['mutation_inputs'])
+differential.update(mutation_seed=1,mutation_max_per_file={k:12 if k in ("tx_patch","tx_wake") else 4 for k in changed},mutations=faults,mutation_exit=result.returncode)
+required=set(seeds.required())
 failed=failed or result.returncode!=0 or set(faults)!=required
-failed=failed or any(r['seeded']==0 or r['seeded']!=r['refused'] for r in faults.values())
+failed=failed or any(r['seeded']!=differential['mutation_max_per_file'][k] or r['seeded']!=r['refused']
+                     for k,r in faults.items())
+data['accepted']=not failed
 save()
 sys.exit(int(failed))

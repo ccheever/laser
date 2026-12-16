@@ -1,6 +1,6 @@
-fn css_header(app: &contract::forma_params::AppParams, file: bool, stage: u32) -> Vec<u8> {
+fn css_header(app: &contract::forma_params::AppParams, file: u32, stage: u32) -> Vec<u8> {
     let mut header = crate::fe::app_completion(app);
-    header.extend(u32::from(file).to_le_bytes());
+    header.extend(file.to_le_bytes());
     header.extend(stage.to_le_bytes());
     header
 }

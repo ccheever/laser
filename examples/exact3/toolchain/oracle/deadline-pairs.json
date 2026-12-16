@@ -1,0 +1,82 @@
+[
+  {
+    "trial": 0,
+    "which": "stock",
+    "status": 0,
+    "elapsed": 1.055,
+    "calls": 0,
+    "payload": 0
+  },
+  {
+    "trial": 0,
+    "which": "overlay",
+    "status": 0,
+    "elapsed": 1.073,
+    "calls": 945,
+    "payload": 31
+  },
+  {
+    "trial": 1,
+    "which": "overlay",
+    "status": 0,
+    "elapsed": 1.043,
+    "calls": 945,
+    "payload": 31
+  },
+  {
+    "trial": 1,
+    "which": "stock",
+    "status": 0,
+    "elapsed": 1.025,
+    "calls": 0,
+    "payload": 0
+  },
+  {
+    "trial": 2,
+    "which": "stock",
+    "status": 0,
+    "elapsed": 1.027,
+    "calls": 0,
+    "payload": 0
+  },
+  {
+    "trial": 2,
+    "which": "overlay",
+    "status": 0,
+    "elapsed": 1.074,
+    "calls": 945,
+    "payload": 31
+  },
+  {
+    "trial": 3,
+    "which": "overlay",
+    "status": 0,
+    "elapsed": 1.074,
+    "calls": 945,
+    "payload": 31
+  },
+  {
+    "trial": 3,
+    "which": "stock",
+    "status": 0,
+    "elapsed": 1.022,
+    "calls": 0,
+    "payload": 0
+  },
+  {
+    "trial": 4,
+    "which": "stock",
+    "status": 0,
+    "elapsed": 1.035,
+    "calls": 0,
+    "payload": 0
+  },
+  {
+    "trial": 4,
+    "which": "overlay",
+    "status": 0,
+    "elapsed": 1.063,
+    "calls": 945,
+    "payload": 31
+  }
+]

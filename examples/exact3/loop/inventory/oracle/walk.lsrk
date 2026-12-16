@@ -1,0 +1,58 @@
+fn lo_inventory_walk_trace(list, resolved: Slice[u8], status: u64) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,512]=fixed_new()
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var op=lo_inventory_step(action:0,operation:1,input:b"/repo",edit state:s.as_mut_slice(),edit bytes:b.as_mut_slice(),reply:r.as_slice())
+	if op!=20: return false
+	var calls: u32=0
+	while op!=0:
+		calls+=1
+		if calls>3: return false
+		let at=s[9]
+		var end=at
+		if op==20: end=lo_inventory_put(edit dst:b.as_mut_slice(),pos:at,s:list)
+		else if op==19:
+			if b[as_u32(s[7])]!=122: return false
+			end=lo_inventory_put(edit dst:b.as_mut_slice(),pos:at,s:b"a")
+		else if op==32: end=lo_inventory_put(edit dst:b.as_mut_slice(),pos:at,s:resolved)
+		else: return false
+		r[0]=s[1]
+		r[4]=s[3]
+		r[5]=end-at
+		op=lo_inventory_step(action:1,operation:1,input:b"/repo",edit state:s.as_mut_slice(),edit bytes:b.as_mut_slice(),reply:r.as_slice())
+	if s[15]!=status: return false
+	if status!=0: return s[11]==1
+	let first=as_u32(s[9])
+	let second=b.as_slice().read_u32_le(first)
+	if first==0 or second==0: return false
+	if b.as_slice().read_u32_le(first+20)!=1 or b.as_slice().read_u32_le(second+24)!=1: return false
+	return b.as_slice().read_u32_le(second)==0 and b.as_slice().read_u32_le(second+40)==1 and b.as_slice().read_u32_le(second+32)==1
+
+pub fn test_lo_inventory_link_order() -> bool:
+	facets no_gc, fuel
+	let list=b"120000 blob z\tz\x00\x00100755 blob a\ta/b"
+	if not lo_inventory_walk_trace(list:,resolved:b"/repo/a",status:0): return false
+	if not lo_inventory_walk_trace(list:,resolved:b"/repox/a",status:12): return false
+	if not lo_inventory_walk_trace(list:,resolved:b"/repo/\xff",status:13): return false
+	if not lo_inventory_walk_trace(list:,resolved:b"/repo/b",status:14): return false
+	if not lo_inventory_walk_trace(list:b"bad",resolved:b"",status:10): return false
+	return lo_inventory_walk_trace(list:b"160000 commit x\tx",resolved:b"",status:11)
+
+pub fn test_lo_inventory_walk_grow() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	let list=b"1 blob 1\tz\x001 blob 2\ta\x001 blob 3\tb"
+	let _=lo_inventory_put(edit dst:b.as_mut_slice(),pos:0,s:list)
+	s[4]=10
+	r[5]=as_u64(list.len)
+	if lo_inventory_walk(root:b"",edit s:s.as_mut_slice(),edit b:b.as_mut_slice().take_mut(list.len),r:r.as_slice())!=1: return false
+	let need=as_u32(s[6])
+	if lo_inventory_walk(root:b"",edit s:s.as_mut_slice(),edit b:b.as_mut_slice().take_mut(need),r:r.as_slice())!=1: return false
+	if lo_inventory_walk(root:b"",edit s:s.as_mut_slice(),edit b:b.as_mut_slice(),r:r.as_slice())!=0: return false
+	if s[11]!=0 or s[21]!=as_u64(list.len): return false
+	let a=as_u32(s[20])
+	let middle=b.as_slice().read_u32_le(a)
+	return b.as_slice().read_u32_le(middle)==list.len

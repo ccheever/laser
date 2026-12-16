@@ -76,7 +76,11 @@ def key(row):
     return tuple(row[k] for k in ("file","line","was","became"))
 
 
+modules={}
+
+
 def build(kind,compare):
+    assert kind not in modules, kind
     for file in folder.glob("*.lsrk"):
         shutil.copyfile(file,work/file.name)
     shutil.copyfile(root/"vendor/base/order.lsrk",work/"order.lsrk")
@@ -124,7 +128,8 @@ def build(kind,compare):
     assert wasm==passed
     run("rustc","--edition=2021","-O",oracle/compare,"-L",".","-l","static=sets","-o","compare",
         env=dict(os.environ,AH_ABI=str(work/"abi")))
-    return dict(tests=passed,wasm=wasm,lean=lean),list(map(int,run("./compare").split()))
+    modules[kind]=dict(tests=passed,wasm=wasm,lean=lean)
+    return modules[kind],list(map(int,run("./compare").split()))
 
 nodes,(n,short,clears,growths)=build("nodes","compare.rs")
 assert n>=1000000 and min(short,clears,growths)>0
@@ -222,23 +227,27 @@ active["native"]=dict(comparisons=n,inserted=inserted,replaced=replaced,removed=
 continuations,(n,resumed,direct,absent)=build("continuations","continuations_compare.rs")
 assert n>=1000000 and min(resumed,direct,absent)>0
 continuations["native"]=dict(comparisons=n,resumed=resumed,direct=direct,absent=absent)
-scripts,(n,retained,rejected,empty)=build("scripts","scripts_compare.rs")
-assert n>=1000000 and min(retained,rejected,empty)>0
-scripts["native"]=dict(comparisons=n,retained=retained,rejected=rejected,empty=empty)
+scripts,(n,kept,rejected,empty)=build("scripts","scripts_compare.rs")
+assert n>=1000000 and min(kept,rejected,empty)>0
+scripts["native"]=dict(comparisons=n,retained=kept,rejected=rejected,empty=empty)
 sequences,(n,skipped,decoded,accepted)=build("sequences","sequences_compare.rs")
 assert n>=1000000 and min(skipped,decoded,accepted)>0
 sequences["native"]=dict(comparisons=n,skipped=skipped,decoded=decoded,accepted=accepted)
 exchanges,(n,queued,released,refused)=build("exchanges","exchanges_compare.rs")
 assert n>=1000000 and min(queued,released,refused)>0
 exchanges["native"]=dict(comparisons=n,queued=queued,released=released,refused=refused)
-shaper,(n,resets,faces,absent)=build("shaper","shaper_compare.rs")
-assert n>=1000000 and min(resets,faces,absent)>0
-shaper["native"]=dict(comparisons=n,resets=resets,faces=faces,absent=absent)
+shaper,(n,resets,requests,absent)=build("shaper","shaper_compare.rs")
+assert n>=1000000 and min(resets,requests,absent)>0
+shaper["native"]=dict(comparisons=n,resets=resets,faces=requests,absent=absent)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,invokers=invokers,shaper=shaper,exchanges=exchanges,sequences=sequences,scripts=scripts,continuations=continuations,active=active,hook=hook,wakebox=wakebox,appslot=appslot,haptics=haptics,commits=commits,binding=binding,drive=drive,traversal=traversal,envguard=envguard,measurer=measurer,
+expected={file.stem.removesuffix("_api") for file in folder.glob("*_api.lsrk")}
+assert modules.keys()==expected, modules.keys() ^ expected
+for name,item in modules.items():
+    assert item["tests"]==item["wasm"]>0 and item["native"]["comparisons"]>=1000000, name
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],**modules,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

@@ -83,7 +83,7 @@ named in that row. The complete session and platform have no such claim.
   or cancellation on give and drop. It streams the plan wire bytes from
   borrowed nodes and drives a FIFO, including the unlock before wake.
   Rust holds Arc, mutex guards, opaque payloads and the wake closure.
-  The joined build uses base 006 and the unchanged PlanValue, plan_value_tag
+  The joined build uses base 007 and the unchanged PlanValue, plan_value_tag
   and plan_values_wire_tag declarations from the pinned plan snapshot.
 * The BDF build reads through a host request. K parses, indexes and
   formats the glyph table. Cargo invokes the statically linked build
@@ -108,7 +108,7 @@ created temporary directory if CARGO_TARGET_DIR is absent.
 | `./check.sh probe` | Sample the corpus for development |
 
 Before compiling, the driver checks all 17 vendored base sources against
-the snapshot 006 hashes in vendor/SHA256SUMS. In a full checkout it
+the snapshot 007 hashes in vendor/SHA256SUMS. In a full checkout it
 also compares the bytes with the published snapshot under base/snapshot.
 It prints the matching snapshot for each file.
 

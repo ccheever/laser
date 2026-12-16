@@ -117,8 +117,27 @@ returns and for changing the first output byte or position after a
 successful K call. The focused original tests must also record a K
 completion for all four operations.
 
-The full run started with 493 tests per Laser arm. The last private
-case, covering no parameters and empty parameter names, was added while
-the package run was in progress. A separate replay passed all 494 per
-arm on the same K source. [Coverage](coverage.csv) and
-[provider requirements](NOTES.md) describe the two partial rows.
+The 494 checks per arm include no-parameter routes, empty parameter
+names and a short scratch buffer when decoding an unselected name.
+The latter was found in the separate seed 1212 smoke check. That check
+originally accepted two edits to the resolver. It now keeps the same
+two edits and adds two on that file. Three are refused. The remaining
+zero-length request check is recorded under seed 1212, tied to the
+exact source digest, line, old token and new token. It receives no
+refusal credit. Every implementation file must refuse at least two
+smoke edits. Other unexpected survivors and all timeouts fail the
+check. The seed 1 sweep above is counted independently.
+
+[Coverage](coverage.csv) and [provider requirements](NOTES.md)
+describe the two partial rows.
+
+## Adapter growth at the slice boundary
+
+The output writer and route resolver now try u32::MAX before declaring
+a full loan exhausted. The URL span and route heap hints saturate at
+that count as well. The generated driver checks the actual Rust sizing
+helpers at zero, either side of half capacity, full capacity and around
+the threefold and twelvefold workspace limits. This checks arithmetic
+without claiming that a machine can allocate those buffers. It does
+not split oversized inputs. The generated comparisons, binding probes
+and all four changed-answer controls passed again after this change.

@@ -1,3 +1,4 @@
+mod trace;
 mod oracle {
     use std::{cell::Cell, rc::Rc};
     include!("original.rs");
@@ -19,6 +20,10 @@ mod oracle {
         Rgba8UnormSrgb,
         Bgra8Unorm,
         Bgra8UnormSrgb,
+        Depth32Float,
+        R8Unorm,
+        Rgba16Float,
+        Rg16Float,
     }
     struct Config {
         width: u32,
@@ -64,6 +69,7 @@ mod oracle {
         }
     }
     struct Surface {
+        layers: std::collections::BTreeMap<u32, ()>,
         max_dimension: u32,
         config: Config,
         visible: bool,
@@ -79,7 +85,61 @@ mod oracle {
         }
         fn submitted(&mut self) {}
     }
+    #[derive(Debug, PartialEq, Copy, Clone)]
+    struct Identity {
+        backend: u32,
+        vendor: u32,
+        device: u32,
+    }
+    struct HostLayer {
+        adapter: Identity,
+    }
+    struct Device {
+        adapter: Identity,
+        thread: DeviceThread,
+    }
+    type SurfaceId = u32;
     pub fn run() {
+        let adapter = Identity {
+            backend: 7,
+            vendor: u32::MAX,
+            device: 0,
+        };
+        for main in [false, true] {
+            MAIN.set(main);
+            let released = HostLayer { adapter }.release().is_ok();
+            println!("gm_surfaces_release({main})=={released}");
+        }
+        for mask in 0..32 {
+            let session = mask & 1 != 0;
+            let exclusive = mask & 2 != 0;
+            let other = Identity {
+                backend: 7 ^ (mask & 4),
+                vendor: u32::MAX ^ (mask & 8),
+                device: mask & 16,
+            };
+            let host = HostLayer { adapter: other };
+            DEVICES.set(1);
+            let mut d = Device {
+                adapter,
+                thread: DeviceThread { host: exclusive },
+            };
+            let result = if session {
+                d.attach_host_layer(1, &host, [8, 8], false)
+            } else {
+                d.attach_view(1, &host, [8, 8], false)
+            };
+            let code = match result {
+                Ok(()) => 0,
+                Err(e) if e.starts_with("host layer needs") => 1,
+                Err(e) if e.starts_with("host layer belongs") => 2,
+                _ => unreachable!(),
+            };
+            println!(
+                "gm_surfaces_host(session: {session}, exclusive: {exclusive}, backend: 7, vendor: 4294967295, device: 0, other_backend: {}, other_vendor: {}, other_device: {})=={code}",
+                other.backend, other.vendor, other.device
+            );
+        }
         for mask in 0..8 {
             let (present, on_console, asleep) = (mask & 1 != 0, mask & 2 != 0, mask & 4 != 0);
             let a = match (Session {
@@ -121,6 +181,7 @@ mod oracle {
         use Format::*;
         for hosted in [false, true] {
             let mut s = Surface {
+                layers: Default::default(),
                 max_dimension: 4,
                 config: Config {
                     width: 4,
@@ -136,6 +197,55 @@ mod oracle {
                 }),
                 source: NextDrawable::Paced(()),
             };
+            s.max_dimension = 4096;
+            let mut seed = 0x7ab001u32;
+            for i in 0..64 {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let (w, h) = match i / 8 {
+                    0 => (0, 3),
+                    1 => (4, 0),
+                    2 => (4096, 4096),
+                    3 => (4097, 1),
+                    4 => (1, 4097),
+                    5 => (8, 8),
+                    _ => (seed % 5000, (seed >> 16) % 5000),
+                };
+                let format = [
+                    Rgba8Unorm,
+                    Rgba8UnormSrgb,
+                    Bgra8Unorm,
+                    Bgra8UnormSrgb,
+                    Depth32Float,
+                    R8Unorm,
+                    Rgba16Float,
+                    Rg16Float,
+                ][i % 8];
+                let exists = i >= 48 && i < 56;
+                s.layers.clear();
+                if exists {
+                    s.layers.insert(7, ());
+                }
+                let code = match s.admit(
+                    Config {
+                        width: w,
+                        height: h,
+                        format,
+                    },
+                    Layer(hosted),
+                    7,
+                ) {
+                    Ok(()) => 0,
+                    Err(s) if s.starts_with("Metal layer already") => 1,
+                    Err(s) if s.starts_with("invalid drawable") => 2,
+                    Err(s) if s.starts_with("unsupported layer") => 3,
+                    _ => unreachable!(),
+                };
+                println!(
+                    "gm_test_attach(exists: {exists}, hosted: {hosted}, w: {w}, h: {h}, format: {}, code: {code})",
+                    format as u32
+                );
+            }
+            s.max_dimension = 4;
             for (w, h) in [
                 (0, 0),
                 (0, 3),
@@ -230,5 +340,6 @@ mod oracle {
     }
 }
 fn main() {
+    trace::run();
     oracle::run()
 }

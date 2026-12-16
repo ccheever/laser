@@ -1,0 +1,153 @@
+
+pub fn test_cl_params_material() -> bool:
+  facets fuel
+  let wire=b"\x17\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00app&\x00\x00\x00\x04\x00\x00\x00\x09\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00old\xff\xff\xff\xff\x02\x00\x00\x00\x03\x00\x00\x001px%\x00\x00\x00\x03\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00pace\xff\xff\xff\xff\x01\x00\x00\x00\x01\x00\x00\x001+\x00\x00\x00\x06\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\x08\x00\x00\x00Tile.gap\xff\xff\xff\xff\x01\x00\x00\x00\x03\x00\x00\x001px\x1c\x00\x00\x00\x0b\x00\x00\x00\x06\x00\x00\x00\x01\x00\x00\x00\x0b\x00\x00\x00\x04\x00\x00\x0018px+\x00\x00\x00\x06\x00\x00\x00\x07\x00\x00\x00\x01\x00\x00\x00\x08\x00\x00\x00Tile.pad\xff\xff\xff\xff\x01\x00\x00\x00\x03\x00\x00\x003px"
+  var data: FixedArray[u8,512]=fixed_new()
+  var rows: FixedArray[u8,1024]=fixed_new()
+  var chosen: FixedArray[u32,2]=fixed_new()
+  var values: FixedArray[u32,2]=fixed_new()
+  var dials: FixedArray[u32,1]=fixed_new()
+  if cl_params_material(wire: wire.take(8), stem: b"exact.probe0", edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit chosen: chosen.as_mut_slice(), edit values: values.as_mut_slice(), edit dials: dials.as_mut_slice())!=0: return false
+  if cl_params_material(wire:, stem: b"exact.probe0", edit data: data.as_mut_slice().take_mut(3), edit rows: rows.as_mut_slice(), edit chosen: chosen.as_mut_slice(), edit values: values.as_mut_slice(), edit dials: dials.as_mut_slice())!=0: return false
+  if cl_params_material(wire:, stem: b"exact.probe0", edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(4), edit chosen: chosen.as_mut_slice(), edit values: values.as_mut_slice(), edit dials: dials.as_mut_slice())!=0: return false
+  if cl_params_material(wire:, stem: b"exact.probe0", edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit chosen: chosen.as_mut_slice().take_mut(1), edit values: values.as_mut_slice(), edit dials: dials.as_mut_slice())!=0: return false
+  if cl_params_material(wire:, stem: b"exact.probe0", edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit chosen: chosen.as_mut_slice(), edit values: values.as_mut_slice(), edit dials: dials.as_mut_slice().take_mut(0))!=0: return false
+  var wide: FixedArray[u32,3]=fixed_new()
+  var more: FixedArray[u32,3]=fixed_new()
+  if cl_params_material(wire:, stem: b"exact.probe0", edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit chosen: wide.as_mut_slice(), edit values: more.as_mut_slice(), edit dials: dials.as_mut_slice())!=0: return false
+  if cl_params_material(wire:, stem: b"exact.probe0", edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit chosen: chosen.as_mut_slice().take_mut(1), edit values: values.as_mut_slice().take_mut(1), edit dials: dials.as_mut_slice())!=0: return false
+  if cl_params_material(wire:, stem: b"exact.probe0", edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit chosen: chosen.as_mut_slice(), edit values: values.as_mut_slice(), edit dials: wide.as_mut_slice())!=0: return false
+  let end=cl_params_material(wire:, stem: b"exact.probe0", edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit chosen: chosen.as_mut_slice(), edit values: values.as_mut_slice(), edit dials: dials.as_mut_slice())
+  if end==0 or values[0]==0 or values[1]!=0 or dials[0]==0: return false
+  if cl_params_material(wire:, stem: b"exact.probe0", edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(end-1), edit chosen: chosen.as_mut_slice(), edit values: values.as_mut_slice(), edit dials: dials.as_mut_slice())!=0: return false
+  if cl_params_material(wire:, stem: b"exact.probe0", edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit chosen: chosen.as_mut_slice(), edit values: values.as_mut_slice(), edit dials: dials.as_mut_slice())!=end: return false
+  let result=rows.as_slice().take(end)
+  if result.read_u32_le(values[0]+16)!=6 or not result.eq_at(values[0]+60,b"18px"): return false
+  if result.read_u32_le(dials[0]+28)!=CL_NONE or not result.eq_at(dials[0]+40,b"exact.probe0.dial0"): return false
+  return true
+
+pub fn test_cl_params_checked_values() -> bool:
+  facets fuel
+  let wire=b"\x17\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00app"
+  let fields=b"\x01\x00\x00\x00\x03\x00\x00\x00a2ms\x01\x00\x00\x00\x03\x00\x00\x00a3ms\x01\x00\x00\x00\x06\x00\x00\x00blinear\x01\x00\x00\x00\x03\x00\x00\x00a4ms\x01\x00\x00\x00\x04\x00\x00\x00aicon\x00\x00\x00\x00\x00\x00\x00\x00"
+  var data: FixedArray[u8,128]=fixed_new()
+  var rows: FixedArray[u8,128]=fixed_new()
+  var answers: FixedArray[u8,256]=fixed_new()
+  var meta: FixedArray[u32,25]=fixed_new()
+  var slots: FixedArray[u32,35]=fixed_new()
+  var offsets: FixedArray[u32,5]=fixed_new()
+  meta[0]=5
+  meta[2]=5
+  meta[4]=1073741824
+  meta[5]=5
+  meta[6]=1
+  meta[7]=5
+  meta[9]=1074266112
+  meta[10]=6
+  meta[12]=6
+  meta[15]=5
+  meta[17]=5
+  meta[19]=1074790400
+  meta[20]=9
+  meta[22]=1
+  if cl_params_checked(wire: wire.take(0), fields:, meta: meta.as_slice(), tuples: 2, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
+  if cl_params_checked(wire:, fields: fields.take(fields.len-1), meta: meta.as_slice(), tuples: 2, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
+  if cl_params_checked(wire:, fields:, meta: meta.as_slice().take(24), tuples: 2, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
+  if cl_params_checked(wire:, fields:, meta: meta.as_slice(), tuples: 2, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit slots: slots.as_mut_slice().take_mut(5))!=0: return false
+  if cl_params_checked(wire:, fields:, meta: meta.as_slice(), tuples: 2, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice().take_mut(24), edit offsets: offsets.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
+  if cl_params_checked(wire:, fields:, meta: meta.as_slice(), tuples: 1, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
+  if cl_params_checked(wire:, fields:, meta: meta.as_slice(), tuples: 2, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: offsets.as_mut_slice().take_mut(4), edit slots: slots.as_mut_slice())!=0: return false
+  if cl_params_checked(wire:, fields:, meta: meta.as_slice(), tuples: 2, edit data: data.as_mut_slice().take_mut(3), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
+  if cl_params_checked(wire:, fields:, meta: meta.as_slice(), tuples: 2, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice().take_mut(3), edit offsets: offsets.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
+  if cl_params_checked(wire:, fields: fields.take(0), meta: meta.as_slice(), tuples: 2, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
+  if cl_params_checked(wire:, fields:, meta: meta.as_slice().take(20), tuples: 2, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: offsets.as_mut_slice().take_mut(4), edit slots: slots.as_mut_slice())!=0: return false
+  let h=cl_params_checked(wire:, fields:, meta: meta.as_slice(), tuples: 2, edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice(), edit answers: answers.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit slots: slots.as_mut_slice())
+  if h!=4 or offsets[0]!=24 or answers.as_slice().read_u32_le(44)!=1073741824: return false
+  if cl_params_pick(answers: answers.as_slice(), h:, slots: slots.as_slice(), name: b"a", icon: false)!=0: return false
+  if cl_params_pick(answers: answers.as_slice(), h:, slots: slots.as_slice(), name: b"b", icon: false)!=2: return false
+  if cl_params_pick(answers: answers.as_slice(), h:, slots: slots.as_slice(), name: b"a", icon: true)!=4: return false
+  if cl_params_pick(answers: answers.as_slice(), h:, slots: slots.as_slice(), name: b"b", icon: true)!=CL_NONE: return false
+  if cl_params_pick(answers: answers.as_slice(), h:, slots: slots.as_slice(), name: b"z", icon: false)!=CL_NONE: return false
+  let size=answers.as_slice().read_u32_le(h)
+  if cl_params_pick(answers: answers.as_slice().take(size), h:, slots: slots.as_slice(), name: b"a", icon: false)!=0: return false
+  if cl_params_pick(answers: answers.as_slice(), h: 0, slots: slots.as_slice(), name: b"a", icon: false)!=CL_NONE: return false
+  if cl_params_pick(answers: answers.as_slice(), h: 300, slots: slots.as_slice(), name: b"a", icon: false)!=CL_NONE: return false
+  if cl_params_pick(answers: answers.as_slice().take(12), h:, slots: slots.as_slice(), name: b"a", icon: false)!=CL_NONE: return false
+  if cl_params_pick(answers: answers.as_slice().take(size-1), h:, slots: slots.as_slice(), name: b"a", icon: false)!=CL_NONE: return false
+  var selected: FixedArray[u32,6]=fixed_new()
+  var kinds: FixedArray[u32,3]=fixed_new()
+  selected[3]=1
+  selected[5]=CL_NONE
+  if cl_var_tokens_kinds(answers: answers.as_slice(), h:, offsets: offsets.as_slice(), selected: selected.as_slice(), edit kinds: kinds.as_mut_slice())!=1: return false
+  if kinds[0]!=5 or kinds[1]!=6 or kinds[2]!=CL_NONE: return false
+  if cl_var_tokens_kinds(answers: answers.as_slice().take(size-1), h:, offsets: offsets.as_slice(), selected: selected.as_slice(), edit kinds: kinds.as_mut_slice())!=0: return false
+  if cl_var_tokens_kinds(answers: answers.as_slice(), h:, offsets: offsets.as_slice(), selected: selected.as_slice().take(5), edit kinds: kinds.as_mut_slice().take_mut(2))!=0: return false
+  selected[5]=3
+  if cl_var_tokens_kinds(answers: answers.as_slice(), h:, offsets: offsets.as_slice(), selected: selected.as_slice(), edit kinds: kinds.as_mut_slice())!=0: return false
+  selected[5]=2
+  if cl_var_tokens_kinds(answers: answers.as_slice(), h:, offsets: offsets.as_slice(), selected: selected.as_slice(), edit kinds: kinds.as_mut_slice())!=1: return false
+  if kinds[2]!=5: return false
+  var timing: FixedArray[u32,3]=fixed_new()
+  var bounds: FixedArray[u32,12]=fixed_new()
+  timing[1]=1
+  timing[2]=2
+  if cl_motion_timing(answers: answers.as_slice(), h:, selected: timing.as_slice(), edit ranges: bounds.as_mut_slice())!=1: return false
+  if bounds[0]!=52 or bounds[1]!=53 or bounds[2]!=57 or bounds[3]!=60: return false
+  if not answers.as_slice().eq_at(bounds[6],b"linear") or not answers.as_slice().eq_at(bounds[10],b"4ms"): return false
+  if cl_motion_timing(answers: answers.as_slice(), h:, selected: timing.as_slice().take(2), edit ranges: bounds.as_mut_slice().take_mut(8))!=0: return false
+  if cl_motion_timing(answers: answers.as_slice().take(size-1), h:, selected: timing.as_slice(), edit ranges: bounds.as_mut_slice())!=0: return false
+  if cl_motion_timing(answers: answers.as_slice(), h:, selected: timing.as_slice(), edit ranges: bounds.as_mut_slice().take_mut(11))!=0: return false
+  if cl_motion_timing(answers: answers.as_slice(), h:, selected: timing.as_slice(), edit ranges: bounds.as_mut_slice().take_mut(8))!=0: return false
+  if cl_motion_timing(answers: answers.as_slice(), h: 0, selected: timing.as_slice().take(0), edit ranges: bounds.as_mut_slice().take_mut(0))!=0: return false
+  if cl_motion_timing(answers: answers.as_slice().take(size), h:, selected: timing.as_slice(), edit ranges: bounds.as_mut_slice())!=1: return false
+  let empty=b"\x00\x00\x00\x00\x18\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+  if cl_motion_timing(answers: empty, h:, selected: timing.as_slice().take(0), edit ranges: bounds.as_mut_slice().take_mut(0))!=1: return false
+  if cl_motion_timing(answers: empty, h:, selected: timing.as_slice().take(1), edit ranges: bounds.as_mut_slice().take_mut(4))!=0: return false
+  if cl_motion_timing(answers: empty.take(23), h:, selected: timing.as_slice().take(0), edit ranges: bounds.as_mut_slice().take_mut(0))!=0: return false
+  if cl_motion_timing(answers: empty, h: 5, selected: timing.as_slice().take(0), edit ranges: bounds.as_mut_slice().take_mut(0))!=0: return false
+  if cl_motion_timing(answers: empty, h: 25, selected: timing.as_slice().take(0), edit ranges: bounds.as_mut_slice().take_mut(0))!=0: return false
+  timing[1]=2
+  if cl_motion_timing(answers: answers.as_slice(), h:, selected: timing.as_slice(), edit ranges: bounds.as_mut_slice())!=0: return false
+  return cl_params_pick(answers: answers.as_slice().take(24), h:, slots: slots.as_slice(), name: b"a", icon: false)==CL_NONE
+
+pub fn test_cl_var_tokens_package() -> bool:
+  facets fuel
+  let app=b"\x17\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00app,\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00kit.a\xff\xff\xff\xff\x02\x00\x00\x00\x03\x00\x00\x001px\x00\x00\x00\x00"
+  let wire=b"\x17\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00kit,\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00kit.a\xff\xff\xff\xff\x02\x00\x00\x00\x03\x00\x00\x001px\x00\x00\x00\x00,\x00\x00\x00\x04\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00kit.b\xff\xff\xff\xff\x02\x00\x00\x00\x03\x00\x00\x001px\x01\x00\x00\x00,\x00\x00\x00\x05\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00kit.a\xff\xff\xff\xff\x02\x00\x00\x00\x03\x00\x00\x001px\x02\x00\x00\x00"
+  var data: FixedArray[u8,512]=fixed_new()
+  var rows: FixedArray[u8,1024]=fixed_new()
+  var ends: FixedArray[u32,3]=fixed_new()
+  var coords: FixedArray[u32,8]=fixed_new()
+  ends[0]=2
+  ends[1]=6
+  ends[2]=8
+  for i in 0..<8: coords[i]=i+1
+  var malformed: FixedArray[u8,155]=fixed_new()
+  for i in 0..<wire.len: malformed[i]=wire[i]
+  for i in 0..<5:
+    var pos: u32=4
+    if i==1: pos=27
+    if i==2: pos=43
+    if i==3: pos=46
+    if i==4: pos=63
+    malformed[pos]=97
+    if cl_var_tokens_admit(package: b"kit", wire: malformed.as_slice(), count: 3): return false
+    malformed[pos]=wire[pos]
+  ends[0]=0
+  if cl_var_tokens_package(app:, wire:, package: b"@test/kit", home: b"kit", band: 1, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=0: return false
+  ends[0]=3
+  if cl_var_tokens_package(app:, wire:, package: b"@test/kit", home: b"kit", band: 1, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=0: return false
+  ends[0]=2
+  if cl_var_tokens_package(app:, wire:, package: b"@test/kit", home: b"kit", band: 256, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=2: return false
+  if cl_var_tokens_package(app:, wire:, package: b"@test/kit", home: b"kit", band: 1, lines: 1048576, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=2: return false
+  if cl_var_tokens_package(app:, wire:, package: b"wrong", home: b"kit", band: 1, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=2: return false
+  if cl_var_tokens_package(app:, wire: wire.take(22), package: b"@test/kit", home: b"kit", band: 1, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=2: return false
+  if cl_var_tokens_package(app:, wire:, package: b"@test/kit", home: b"kit", band: 1, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(5))!=0: return false
+  if cl_var_tokens_package(app: app.take(0), wire:, package: b"@test/kit", home: b"kit", band: 1, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=0: return false
+  if cl_var_tokens_package(app:, wire:, package: b"@test/kit", home: b"kit", band: 1, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice().take_mut(3), edit rows: rows.as_mut_slice())!=0: return false
+  if cl_var_tokens_package(app:, wire:, package: b"@test/kit", home: b"kit", band: 1, lines: 8, ends: ends.as_slice().take(1), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=2: return false
+  if cl_var_tokens_package(app:, wire:, package: b"@test/kit", home: b"kit", band: 1, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice().take_mut(7), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=0: return false
+  if cl_var_tokens_package(app:, wire:, package: b"@test/kit", home: b"kit", band: 1, lines: 8, ends: ends.as_slice(), edit coords: coords.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=1: return false
+  if coords[0]!=CL_NONE or coords[2]!=269484034 or coords[3]!=269484036: return false
+  if coords[4]!=269484037 or coords[5]!=269484038 or coords[6]!=269484035: return false
+  return coords[7]==269484040

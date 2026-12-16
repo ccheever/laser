@@ -1,0 +1,18 @@
+// Borrow the whole value of EXACT_HOURLY_PREBUILT. Missing and empty
+// both lend zero bytes. Invalid UTF-8 anywhere invalidates the value,
+// including a suffix after a matching token.
+@export_abi
+pub fn at_catalogue_hourly_declared(names, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len==0 or base_validate(s: names)!=as_u64(names.len): return false
+	var start: u32=0
+	var next: u32=0
+	for i in 0..<names.len:
+		if i<next: continue
+		let scalar=base_scalar(s: names, at: i)
+		next=as_u32(scalar>>32)
+		if not base_whitespace(x: as_u32(scalar)): continue
+		if i-start==name.len and names.eq_at(start,name): return true
+		start=next
+	return names.len-start==name.len and names.eq_at(start,name)
+

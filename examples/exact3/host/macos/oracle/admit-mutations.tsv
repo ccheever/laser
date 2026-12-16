@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-admit.lsrk	7	1	base_find(s:raw,needle:b"value.style.field_sizing",start:0)>=0	false	refused	2	if base_find(s:raw,needle:b"value.style.field_sizing",start:0)>=0:
-admit.lsrk	17	1	base_find(s:raw,needle:b"value.prop.navigationDetent",start:0)>=0	false	refused	1	if base_find(s:raw,needle:b"value.prop.navigationDetent",start:0)>=0:
-admit.lsrk	36	1	tracks[i]!=0	false	refused	1	if tracks[i]!=0: return false
-admit.lsrk	46	1	press!=0	true	refused	2	if press!=0:
-admit.lsrk	46	1	!=	==	refused	1	if press!=0:
-admit.lsrk	47	1	<	<=	refused	1	if n<dst.len: dst[n]=2
-admit.lsrk	61	1	and	or	refused	1	if previous>=1 and previous<=7 and failed: return 11
-admit.lsrk	71	1	origin	false	refused	1	if origin: return 1
+admit.lsrk	6	1	!=	==	refused	2	if base_validate(raw)!=as_u64(raw.len): return 0xffffffffffffffff
+admit.lsrk	7	1	>=	>	refused	2	if base_find(s:raw,needle:b"value.style.field_sizing",start:0)>=0:
+admit.lsrk	19	1	base_find(s:raw,needle:b"value.prop.navigationGrabber",start:0)>=0	true	refused	2	if base_find(s:raw,needle:b"value.prop.navigationGrabber",start:0)>=0:
+admit.lsrk	19	1	>=	>	refused	2	if base_find(s:raw,needle:b"value.prop.navigationGrabber",start:0)>=0:
+admit.lsrk	36	1	tracks[i]!=0	true	refused	5	if tracks[i]!=0: return false
+admit.lsrk	61	1	<=	<	refused	2	if previous>=1 and previous<=7 and failed: return 11
+admit.lsrk	63	1	and	or	refused	3	if previous==9 and links and not origin: return 10
+admit.lsrk	70	1	not	(removed)	refused	2	if not required: return 0

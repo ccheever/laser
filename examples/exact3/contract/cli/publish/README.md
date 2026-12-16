@@ -6,8 +6,8 @@ the interface before implementation, including crate-private callers.
 
 | Rust item | K entry | State and release |
 | --- | --- | --- |
-| publication::publish_plan | cli_publish_plan | The publisher appends the plan after the supplied outputs. Caller retains the bytes until settlement. |
-| publication::publish_plan_output | cli_publish_plan_output and cli_publish_failure | The cursor sequences effects through commit or recovery. K decodes journal rows, selects each lock position and validates the entire rollback list before restoring in reverse order. An absent plan preserves the primary. The host holds file handles and executes each request. |
+| publication::publish_plan | cli_store_step and cli_transaction_begin | The publisher appends the plan after the supplied outputs. Caller retains the bytes until settlement. |
+| publication::publish_plan_output | cli_store_step, cli_store_artifact, cli_store_slot and cli_publish_failure | The cursor sequences effects through commit or recovery. K decodes journal rows, selects each lock position and validates the entire rollback list before restoring in reverse order. An absent plan preserves the primary. The host holds file handles and executes each request. |
 | surface::SURFACE_ARGUMENTS_FILE | CLI_SURFACE_ARGUMENTS_FILE | Immutable UTF-8 path in the module. |
 | surface::arguments | cli_surface_read, cli_surface_arguments and cli_surface_failure | The reader owns the declaration result until it publishes a complete sorted map or a diagnostic. |
 | surface::keys | cli_surface_read and cli_surface_keys | The reader discards the entire warning map after any unreadable entry. |
@@ -51,6 +51,13 @@ The staging script links the shared modules as siblings in scratch.
 The generated Rust bindings use the cli_pub_seam_ prefix. No lead
 record or executable definition is repeated in this group.
 
+The publication archive builds publish_store.lsrk with the lead's
+artifacts, publication_slots and transaction imports. The lead's
+stage_publish.py supplies publication_steps from our unchanged driver.
+Run `python3 oracle/store.py` for the K-only replay. The native prefix
+is cli_pub_store_. The test-only Transaction literal forwards the
+original private install test to this same driver with an empty journal.
+
 ## Ownership today
 
 * Each refusal uses a shared one-row diagnostic batch. K chooses the
@@ -76,10 +83,14 @@ record or executable definition is repeated in this group.
 * K searches and inserts lock rows in a sorted table of byte ranges. The host
   canonicalizes paths, holds descriptors, locks files, handles OS errors
   and supplies entropy. The journal decoder returns five words per
-  Artifact. Valid records come only from K. On rejection the shim uses
-  serde to obtain the typed reader diagnostic. It cannot accept or
-  publish a Rust-decoded value. Descriptor checks and portions of the
-  recovery walk still run in Rust. The adapter targets Unix.
+  Artifact. The shared K constructor admits the canonical path, flags
+  and slot spelling, then selects the slot path. The host stores the
+  corresponding path bytes and directory descriptors. K keeps the
+  lease map until removal, when it transfers both handles exactly once.
+  K owns the transaction checkpoint and completion validation. On a
+  decode refusal a serde visitor discards each row and returns only
+  the typed diagnostic. Header checks, marker observations and parts
+  of the recovery walk still run in Rust. The adapter targets Unix.
 * The manifest cursor selects auth, hatches, navigation, substitutions,
   catalog reading, faces and the final ID change. The shim retains the
   foreign Plan, Manifest, File and Sources objects. It lends a tool name table,

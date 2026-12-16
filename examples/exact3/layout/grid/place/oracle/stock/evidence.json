@@ -11,11 +11,11 @@
     "printenv K_PIN",
     "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-    "rustc $CARGO_TARGET_DIR/grid-place-dq_c5ptv/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
+    "rustc $CARGO_TARGET_DIR/grid-place-f0bw8yps/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
     "$WORK/boundaries",
     "$LASER test $WORK/stock.lsrk --json",
     "$LASER build $WORK/stock.lsrk --target=wasm32 --lean --release -o $WORK/stock.wasm",
-    "node oracle/stock/wasm.js $WORK/stock.wasm 578",
+    "node oracle/stock/wasm.js $WORK/stock.wasm 594",
     "$LASER test $WORK/audit.lsrk --json",
     "$LASER test $WORK/audit.lsrk --json",
     "$LASER test $WORK/audit.lsrk --json",
@@ -49,7 +49,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 21193.433,
+    "elapsed_ms": 20782.615,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -488,7 +488,7 @@
       }
     ]
   },
-  "wasm": 578,
+  "wasm": 594,
   "audit_controls": {
     "A7": {
       "domain": "K presence flag only",

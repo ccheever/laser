@@ -1,0 +1,62 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "broad/nodes.lsrk",
+  "sha256": "52481aec135b073a77e78a9ab55ea139ba7ea78faf7c083892a1350792b2e04f",
+  "command": [
+    "kmutate",
+    "broad/nodes.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" broad/nodes.lsrk",
+    "--max",
+    "150"
+  ],
+  "tried": 47,
+  "refused": 39,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "8",
+      "was": "<=",
+      "became": "<"
+    },
+    {
+      "line": "8",
+      "was": "1431655765",
+      "became": "1431655764"
+    },
+    {
+      "line": "8",
+      "was": "1431655765",
+      "became": "1431655766"
+    },
+    {
+      "line": "11",
+      "was": "3",
+      "became": "2"
+    },
+    {
+      "line": "11",
+      "was": "3",
+      "became": "4"
+    },
+    {
+      "line": "12",
+      "was": "0xffffffff",
+      "became": "0xfffffffe"
+    },
+    {
+      "line": "24",
+      "was": "r.at!=0xffffffff",
+      "became": "true"
+    },
+    {
+      "line": "24",
+      "was": "0xffffffff",
+      "became": "0xfffffffe"
+    }
+  ],
+  "snapshot": "P3_SNAPSHOT holds the unchanged group. The sweep root holds the named file. P3_RUNNER is oracle/sweep.py."
+}

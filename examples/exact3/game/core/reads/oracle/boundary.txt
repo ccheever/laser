@@ -17,8 +17,8 @@ Reset 8 None Greater
 Before((4294967295, 1)) 6 None Greater
 WorldInstance true
 require 0
-refused entity 0v0 has no `exact_game_core::read::route_tests::Value`
-refused entity 1v1 is not alive, so it has no `exact_game_core::read::route_tests::Value`
+refused entity 0v0 has no `exact_game_core::read::route_tests::Value` at store/src/lib.rs:764:37
+refused entity 1v1 is not alive, so it has no `exact_game_core::read::route_tests::Value` at store/src/lib.rs:764:37
 has 0 Ok(true)
 has 4294967295 Ok(false)
 has 4294967296 Ok(false)
@@ -40,3 +40,9 @@ row 18446744073709551615 1 0 false 0 Ok(()) [] [Row(18446744073709551615, 1)]
 row 18446744073709551615 1 0 true 1024 Ok(()) [] []
 row 4294967296 1 1 true 0 Ok(()) [Row(4294967296, 1)] []
 row 4294967296 1 0 false 1024 Ok(()) [] []
+query 0v0 [0] [Column(6), Column(7)]
+first column [Column(6), Column(7), Column(0)]
+finish false false false
+finish true false true
+finish false false true
+finish true false true

@@ -6,9 +6,10 @@
 
 The [motion implementation](../../motion/animation/animation_parse.lsrk)
 has the three ABI entries. Its types live in
-[types.lsrk](../../motion/types.lsrk). At b6a8643bd7 these are part
-of motion's source join. Scope needs a public K module or a self-contained
-vendor set for the three operations, including the numeric and word
-helpers. The scope group is open. None of the four current partial rows
-needs an external Exact3 type. Hasher and Formatter are caller interfaces
-in the Rust standard library.
+[types.lsrk](../../motion/types.lsrk). This dependency is satisfied
+on the current join. The scope group vendors the required K subset
+in [scope/slots.lsrk](scope/slots.lsrk), with its origin checked by
+the group build. Keep the original operation names. The group is
+done. No external Exact3 type currently blocks a lead coverage row.
+Hasher and Formatter are caller interfaces in the Rust standard
+library. The source path map belongs to contract/cli.

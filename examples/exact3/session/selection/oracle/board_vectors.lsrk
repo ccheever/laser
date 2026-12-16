@@ -1,0 +1,60 @@
+
+pub fn test_ses_selection_missing_11() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	if ses_studio_error(action: 22,code: b"",message: b"",fix: b"",edit dst: dst.as_mut_slice())!=52: return false
+	return dst.as_slice().eq_at(0,b"\x61\x20\x62\x6f\x61\x72\x64\x20\x6e\x65\x65\x64\x73\x20\x74\x68\x65\x20\x73\x65\x73\x73\x69\x6f\x6e\x27\x73\x20\x61\x70\x70\x20\x61\x6e\x64\x20\x63\x61\x72\x72\x69\x65\x72\x20\x72\x65\x67\x69\x73\x74\x72\x79")
+
+pub fn test_ses_selection_board_16() -> bool:
+	var b=SesSelectBoard(generation: 0,live: 0,refreshes: 0,action: 0,editing: 0,replaying: 0,opened: 0,has_design: 0,declared: 0,configured: 0,kept: 0)
+	if ses_studio(edit b:,op: 6,replay: false,opened: false,app: true,config: true,design: false,kept: false,bounds: true,live: 3,refreshes: 1,generation: 0)!=4: return false
+	if b.generation!=1: return false
+	if ses_studio_resume(edit b:,action: 4,ok: true)!=5: return false
+	if b.live!=3 or b.refreshes!=1: return false
+	return ses_studio_resume(edit b:,action: 5,ok: true)==9
+
+pub fn test_ses_selection_board_17() -> bool:
+	var b=SesSelectBoard(generation: 0,live: 0,refreshes: 0,action: 0,editing: 0,replaying: 0,opened: 0,has_design: 0,declared: 0,configured: 0,kept: 0)
+	if ses_studio(edit b:,op: 6,replay: false,opened: true,app: true,config: true,design: false,kept: false,bounds: true,live: 4,refreshes: 2,generation: 1)!=21: return false
+	if b.generation!=1: return false
+	var dst: FixedArray[u8,512]=fixed_new()
+	if ses_studio_error(action: 21,code: b"",message: b"",fix: b"",edit dst: dst.as_mut_slice())!=77: return false
+	return dst.as_slice().eq_at(0,b"\x62\x6f\x75\x6e\x64\x73\x20\x62\x65\x6c\x6f\x6e\x67\x20\x74\x6f\x20\x74\x68\x65\x20\x66\x69\x72\x73\x74\x20\x62\x6f\x61\x72\x64\x20\x64\x65\x63\x6c\x61\x72\x61\x74\x69\x6f\x6e\x3b\x20\x72\x65\x6f\x70\x65\x6e\x20\x61\x20\x73\x65\x73\x73\x69\x6f\x6e\x20\x74\x6f\x20\x63\x68\x61\x6e\x67\x65\x20\x74\x68\x65\x6d")
+
+pub fn test_ses_selection_board_18() -> bool:
+	var b=SesSelectBoard(generation: 0,live: 0,refreshes: 0,action: 0,editing: 0,replaying: 0,opened: 0,has_design: 0,declared: 0,configured: 0,kept: 0)
+	if ses_studio(edit b:,op: 1,replay: false,opened: true,app: true,config: true,design: false,kept: false,bounds: false,live: 0,refreshes: 0,generation: 1)!=5: return false
+	if b.generation!=1: return false
+	return ses_studio_resume(edit b:,action: 5,ok: false)==10
+
+pub fn test_ses_selection_board_19() -> bool:
+	var b=SesSelectBoard(generation: 0,live: 0,refreshes: 0,action: 0,editing: 0,replaying: 0,opened: 0,has_design: 0,declared: 0,configured: 0,kept: 0)
+	if ses_studio(edit b:,op: 6,replay: false,opened: true,app: true,config: true,design: false,kept: false,bounds: false,live: 0,refreshes: 0,generation: 1)!=5: return false
+	if b.generation!=1: return false
+	return ses_studio_resume(edit b:,action: 5,ok: true)==9
+
+pub fn test_ses_selection_board_replay_20() -> bool:
+	var b=SesSelectBoard(generation: 0,live: 0,refreshes: 0,action: 0,editing: 0,replaying: 0,opened: 0,has_design: 0,declared: 0,configured: 0,kept: 0)
+	let rank=ses_studio_replay(kinds: b"\x01\x01",cursor: 0,start: 0)
+	return rank==0
+
+pub fn test_ses_selection_board_replay_21() -> bool:
+	var b=SesSelectBoard(generation: 0,live: 0,refreshes: 0,action: 0,editing: 0,replaying: 0,opened: 0,has_design: 0,declared: 0,configured: 0,kept: 0)
+	let rank=ses_studio_replay(kinds: b"\x01\x01",cursor: 1,start: 0)
+	if rank!=1: return false
+	if ses_studio(edit b:,op: 6,replay: true,opened: false,app: true,config: true,design: false,kept: false,bounds: true,live: 3,refreshes: 1,generation: 1)!=4: return false
+	if ses_studio_resume(edit b:,action: 4,ok: true)!=5: return false
+	return b.generation==2 and ses_studio_resume(edit b:,action: 5,ok: true)==11
+
+pub fn test_ses_selection_board_replay_22() -> bool:
+	var b=SesSelectBoard(generation: 0,live: 0,refreshes: 0,action: 0,editing: 0,replaying: 0,opened: 0,has_design: 0,declared: 0,configured: 0,kept: 0)
+	let rank=ses_studio_replay(kinds: b"\x01\x01",cursor: 2,start: 0)
+	if rank!=1: return false
+	if ses_studio(edit b:,op: 6,replay: true,opened: false,app: true,config: true,design: false,kept: false,bounds: true,live: 3,refreshes: 1,generation: 2)!=4: return false
+	if ses_studio_resume(edit b:,action: 4,ok: true)!=5: return false
+	return b.generation==3 and ses_studio_resume(edit b:,action: 5,ok: true)==11
+
+pub fn test_ses_selection_board_failure_23() -> bool:
+	var b=SesSelectBoard(generation: 0,live: 0,refreshes: 0,action: 0,editing: 0,replaying: 0,opened: 0,has_design: 0,declared: 0,configured: 0,kept: 0)
+	var dst: FixedArray[u8,512]=fixed_new()
+	if ses_studio_error(action: 26,code: b"\x22\x75\x6e\x6b\x6e\x6f\x77\x6e\x22",message: b"\x6e\x6f\x20\x73\x63\x65\x6e\x61\x72\x69\x6f\x20\x60\x78\x60",fix: b"\x44\x65\x63\x6c\x61\x72\x65\x20\x69\x74\x2c\x20\x6f\x72\x20\x72\x65\x61\x64\x20\x74\x68\x65\x20\x62\x6f\x61\x72\x64\x20\x66\x6f\x72\x20\x74\x68\x65\x20\x6e\x61\x6d\x65\x73\x20\x69\x74\x20\x68\x6f\x6c\x64\x73",edit dst: dst.as_mut_slice())!=101: return false
+	return dst.as_slice().eq_at(0,b"\x62\x6f\x61\x72\x64\x20\x72\x65\x70\x6c\x61\x79\x20\x72\x65\x66\x75\x73\x65\x64\x20\x22\x75\x6e\x6b\x6e\x6f\x77\x6e\x22\x3a\x20\x6e\x6f\x20\x73\x63\x65\x6e\x61\x72\x69\x6f\x20\x60\x78\x60\x3b\x20\x44\x65\x63\x6c\x61\x72\x65\x20\x69\x74\x2c\x20\x6f\x72\x20\x72\x65\x61\x64\x20\x74\x68\x65\x20\x62\x6f\x61\x72\x64\x20\x66\x6f\x72\x20\x74\x68\x65\x20\x6e\x61\x6d\x65\x73\x20\x69\x74\x20\x68\x6f\x6c\x64\x73")

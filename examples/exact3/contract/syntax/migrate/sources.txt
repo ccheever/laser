@@ -1,3 +1,8 @@
 ids.lsrk
 repairs.lsrk
 driver.lsrk
+list.lsrk
+scale.lsrk
+placement.lsrk
+paint.lsrk
+press.lsrk

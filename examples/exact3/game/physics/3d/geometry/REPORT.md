@@ -1,0 +1,73 @@
+# Geometry lane report
+
+The group covers the 11 assigned files at the Exact3 pin. Rung 3
+remains blocked. The integration command exited successfully on the
+stock comparison. Its stored rung3_passed value is false.
+
+| Highest rung | Files | Rust lines | Scope |
+|---|---:|---:|---|
+| 0 | 0 | 0 | None |
+| 1 | 10 | 2,969 | Two partial production files and eight replayed test files |
+| 2 | 1 | 88 | Complete mass.rs |
+| 3 | 0 | 0 | Full original suite has two failures |
+| 4 | 0 | 0 | Coordinator only |
+| Total | 11 | 3,057 | 952 production lines and 2,105 test lines |
+
+## Results
+
+* The 1,696 Rust observations matched native optimized, sanitizer,
+  Pilot, Wasm and the native adapter. Lean approved 2,537 sites with
+  978 residual on each target. The extra shared-record replay passed
+  the same 1,696 inputs.
+* All 215 seeded edits were refused. A separate bounded sweep refused
+  52 of 52 across 18 files. It sampled ten edits per changed file and
+  two per other file. The native controls caught 33 of 33 method
+  bypasses. Six query bypasses failed original tests as expected.
+  The stream oracle compared 1,000,000 inputs.
+* With ignored cases included, the 15 library cases, four query cases
+  and five physics-hulls dependent cases passed. The library cases
+  include the 4,536 generated pairs. These counts overlap the general
+  suite. The full 3D run passed 459, failed two and ignored 165.
+* The 14-group build-joined gate passed on native and Wasm. The lead's
+  shared checks passed 71 tests in 23 modules, five import tests and
+  104 contact limit calls. The partition check covered 111 crate files.
+* Mixed primitive mass medians over 11 runs of 200,000 calls were
+  3.46 ms Rust, 5.18 ms through K and 3.51 ms for the repeated Rust
+  control. The shared process peaked at 12,492,800 bytes.
+
+## Blockers
+
+Both targets below exited 101 on the original Rust pin. The control
+passed four, failed two and ignored six. Full normalized assertion
+output matches the projected run. The input fixtures are unchanged.
+
+* the_earlier_builds_hull_save_continues_each_tick at durable_save.rs
+  line 132 failed with “this build writes the earlier bytes”. Sizes
+  were 5,318 and 5,733, first difference at byte 1,788.
+* saved_worlds_continue_with_the_pinned_observations at observe.rs line
+  553 failed with “generated-4: loaded boundary”. Sizes were 5,143 and
+  5,544, first difference at byte 882.
+
+The 755-line mod.rs still borrows World components, reference-counted
+snapshot mirrors and the versioned data Cursor. The 109-line
+query_shapes.rs still requires authored World lookups, the typed
+query consumer and capturing Rust visitors. LSR0105 rejects an exported
+function parameter. K selects parts and returns the next position.
+The standard geometry join omits the retained placement and directory
+providers listed in NOTES.md. A separate K consumer tested them.
+Full scenes ran through the native projection. The three-arm vectors
+cover geometry operations within those scenes, which limits the
+test file claims to rung 1.
+
+See coverage.csv for individual scope, integration.json for both failure
+logs, evidence.json for checks and pins, and research.md for controls,
+timings and interrupted or failed experiments.
+
+## Repository gate
+
+The 60-second npm run check gate timed out on all three attempts
+(65.72, 60.63 and 60.14 seconds). Each component passed separately
+without altering the gate. All seven budget categories were within
+limits, all 22 budget tests passed, issue format passed and ref-check
+reported 337 LLP docs, 2,371 references, zero errors and zero unchecked.
+See repository-checks.txt for the command output.

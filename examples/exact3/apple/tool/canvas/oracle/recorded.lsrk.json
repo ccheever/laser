@@ -1,0 +1,15 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "file": "recorded.lsrk",
+  "sha256": "dcd0793bc9c1288aeed16ae890211b1ffec7179c1245549fb153ccc6bdf8beae",
+  "replay": "afa5417ff5b41bdfac59207583a0bd78238f891b1e87958d512fe630da055da1",
+  "limit": 3,
+  "exit": 0,
+  "summary": "kmutate: recorded.lsrk: 186 possible faults, trying 3; unchanged copy passed in 27 s\nkmutate: recorded.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "rows": [
+    "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+    "recorded.lsrk\t32\t1\top==50\ttrue\trefused\t33\tif op==50:",
+    "recorded.lsrk\t69\t1\t(result&0x80000000)!=0\tfalse\trefused\t29\tif (result&0x80000000)!=0:",
+    "recorded.lsrk\t78\t1\t<\t<=\trefused\t1\tfor i in 0..<result:"
+  ]
+}

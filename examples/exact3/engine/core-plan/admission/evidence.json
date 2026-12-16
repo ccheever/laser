@@ -9,23 +9,43 @@
       {
         "command": "$LASER verify admission.lsrk --lean",
         "exit": 0,
-        "approved": 3,
-        "residual": 0
+        "approved": 171,
+        "residual": 96
       },
       {
         "command": "$LASER build admission.lsrk --release --lean --emit-abi abi --static-lib abi/libcpadm.a",
         "exit": 0,
-        "approved": 3,
-        "residual": 0
+        "approved": 171,
+        "residual": 96
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o suite.wasm",
         "exit": 0,
-        "approved": 77,
+        "approved": 1046,
+        "residual": 190
+      },
+      {
+        "command": "$LASER build leaf.lsrk --release --lean --emit-abi abi --static-lib abi/libclassifier.a",
+        "exit": 0,
+        "approved": 0,
         "residual": 0
       }
     ],
     "2": [
+      {
+        "command": "rustc --edition=2021 -O audit.rs -L abi -lstatic=cpadm",
+        "exit": 0
+      },
+      {
+        "command": "./audit",
+        "exit": 0,
+        "exports": 42
+      },
+      {
+        "command": "CP_ADMISSION_SKIP=1 ./audit",
+        "exit": 1,
+        "bypasses_detected": 42
+      },
       {
         "command": "cargo build --release --offline --locked --message-format=json -p exact-core-plan -p exact-plan",
         "exit": 0
@@ -43,25 +63,262 @@
         "vectors": 74
       },
       {
+        "command": "rustc -O -Cpanic=abort --edition=2021 --cfg exact_tier2_text selection.rs -L abi -lstatic=cpadm $CARGO_LIBS",
+        "exit": 0
+      },
+      {
+        "command": "./selection",
+        "exit": 0,
+        "driver_traces": 1280,
+        "keys": 28
+      },
+      {
+        "command": "rustc -O -Cpanic=abort --edition=2021 predicates.rs -L abi -lstatic=cpadm $CARGO_LIBS",
+        "exit": 0
+      },
+      {
+        "command": "./predicates",
+        "exit": 0,
+        "generated_per_key_reader": 1000000,
+        "links": 237,
+        "support": 66
+      },
+      {
+        "command": "rustc -O -Cpanic=abort --edition=2021 inspection.rs -L abi -lstatic=cpadm $CARGO_LIBS",
+        "exit": 0
+      },
+      {
+        "command": "./inspection",
+        "exit": 0,
+        "routes": 1000000
+      },
+      {
+        "command": "rustc -O -Cpanic=abort --edition=2021 lookup.rs -L abi -lstatic=cpadm $CARGO_LIBS",
+        "exit": 0
+      },
+      {
+        "command": "./lookup",
+        "exit": 0,
+        "generated": 1000000,
+        "trace_rows": 80
+      },
+      {
+        "command": "rustc -O -Cpanic=abort --edition=2021 instructions.rs -L abi -lstatic=cpadm $CARGO_LIBS",
+        "exit": 0
+      },
+      {
+        "command": "./instructions",
+        "exit": 0,
+        "compared": 24576
+      },
+      {
+        "command": "rustc -O -Cpanic=abort --edition=2021 reason.rs -L abi -lstatic=cpadm $CARGO_LIBS",
+        "exit": 0
+      },
+      {
+        "command": "./reason",
+        "exit": 0,
+        "compared": 12288,
+        "repair_keys": 32
+      },
+      {
         "command": "$LASER test suite.lsrk --json --native-timeout-ms 3600000",
         "exit": 0,
-        "passed": 74,
+        "passed": 104,
         "entries": "complete"
       },
       {
         "command": "node $PORT/oracle/wasm.js",
         "exit": 0,
-        "passed": 74
+        "passed": 104
       },
       {
-        "command": "kmutate direct.lsrk --root . --run 'python3 -B oracle/replay.py' --out $WORK/direct.lsrk.tsv",
+        "command": "cargo test --offline --locked --no-run --message-format=json -p exact-core-plan -p exact-engine-origin",
+        "exit": 0
+      },
+      {
+        "command": "rustc --test --edition=2021 cases.rs -L abi -lstatic=cpadm $TEST_LIBS",
+        "exit": 0
+      },
+      {
+        "command": "./cases --test-threads=1",
+        "exit": 101,
+        "failures": [
+          "census::app_and_declared_fixture_plans"
+        ],
+        "plans": {
+          "fixed": 223,
+          "container_link": 1,
+          "census": 103
+        },
+        "direct_calls": 86280
+      },
+      {
+        "command": "rustc --edition=2021 --crate-type=rlib --crate-name classifier abi/leaf.rs -L abi -lstatic=classifier",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 --crate-type=rlib --crate-name=layout_probe layout/lib.rs --extern classifier=libclassifier.rlib -L dependency=. $TEST_LIBS",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 --test container_link.rs --extern exact_core_layout=liblayout_probe.rlib -L dependency=. $TEST_LIBS",
+        "exit": 0
+      },
+      {
+        "command": "./container_link --exact one_leaf_size_edit_touches_one_context_and_restores_on_refusal --nocapture",
+        "exit": 0,
+        "passed": 1,
+        "provider_calls": {
+          "classifier 0 false": 1172,
+          "classifier 1 true": 76,
+          "classifier 6 false": 72,
+          "final 1 false true": 152
+        }
+      },
+      {
+        "command": "./container_link --exact host_measurements_and_solver_questions_stay_linear_in_row_items --nocapture",
+        "exit": 0,
+        "passed": 1,
+        "provider_calls": {
+          "classifier 0 false": 2,
+          "classifier 1 true": 36,
+          "final 1 false true": 72
+        }
+      },
+      {
+        "file": "direct.lsrk",
+        "command": "kmutate direct.lsrk --root . --run 'python3 -B oracle/mutant.py' --out $WORK/direct.lsrk.tsv",
         "exit": 0,
         "tried": 20,
         "refused": 20
+      },
+      {
+        "file": "selection.lsrk",
+        "command": "kmutate selection.lsrk --root . --run 'python3 -B oracle/mutant.py' --out $WORK/selection.lsrk.tsv",
+        "exit": 0,
+        "tried": 40,
+        "refused": 40
+      },
+      {
+        "file": "support.lsrk",
+        "command": "kmutate support.lsrk --root . --run 'python3 -B oracle/mutant.py' --out $WORK/support.lsrk.tsv",
+        "exit": 0,
+        "tried": 40,
+        "refused": 40
+      },
+      {
+        "file": "links.lsrk",
+        "command": "kmutate links.lsrk --root . --run 'python3 -B oracle/mutant.py' --out $WORK/links.lsrk.tsv",
+        "exit": 0,
+        "tried": 40,
+        "refused": 40
+      },
+      {
+        "file": "status.lsrk",
+        "command": "kmutate status.lsrk --root . --run 'python3 -B oracle/mutant.py' --out $WORK/status.lsrk.tsv",
+        "exit": 0,
+        "tried": 7,
+        "refused": 7
+      },
+      {
+        "file": "inspection.lsrk",
+        "command": "kmutate inspection.lsrk --root . --max 12 --run 'python3 -B oracle/mutant.py' --out $WORK/inspection.lsrk.tsv",
+        "exit": 0,
+        "tried": 12,
+        "refused": 12
+      },
+      {
+        "file": "lookup.lsrk",
+        "command": "kmutate lookup.lsrk --root . --max 12 --run 'python3 -B oracle/mutant.py' --out $WORK/lookup.lsrk.tsv",
+        "exit": 0,
+        "tried": 12,
+        "refused": 12
+      },
+      {
+        "file": "entry.lsrk",
+        "command": "kmutate entry.lsrk --root . --max 12 --run 'python3 -B oracle/mutant.py' --out $WORK/entry.lsrk.tsv",
+        "exit": 0,
+        "tried": 12,
+        "refused": 12
+      },
+      {
+        "file": "findings.lsrk",
+        "command": "kmutate findings.lsrk --root . --max 12 --run 'python3 -B oracle/mutant.py' --out $WORK/findings.lsrk.tsv",
+        "exit": 0,
+        "tried": 12,
+        "refused": 12
+      },
+      {
+        "file": "instructions.lsrk",
+        "command": "kmutate instructions.lsrk --root . --max 12 --run 'python3 -B oracle/mutant.py' --out $WORK/instructions.lsrk.tsv",
+        "exit": 0,
+        "tried": 12,
+        "refused": 12
+      },
+      {
+        "file": "reason.lsrk",
+        "command": "kmutate reason.lsrk --root . --max 12 --run 'python3 -B oracle/mutant.py' --out $WORK/reason.lsrk.tsv",
+        "exit": 0,
+        "tried": 12,
+        "refused": 12
+      },
+      {
+        "workspace": "stock",
+        "command": "RUSTFLAGS='--cfg exact_native' cargo test --locked --offline -p exact-core-plan --test census review_native_document_title_requires_its_scene_row -- --exact",
+        "exit": 0,
+        "passed": 1
+      },
+      {
+        "workspace": "adapted",
+        "command": "RUSTFLAGS='--cfg exact_native' cargo test --locked --offline -p exact-core-plan --test census review_native_document_title_requires_its_scene_row -- --exact",
+        "exit": 0,
+        "passed": 1
       }
     ],
-    "3": []
+    "3": [
+      {
+        "workspace": "stock",
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-plan -p exact-engine-origin",
+        "exit": 101,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "counts": [
+          634,
+          1,
+          2
+        ],
+        "suites": 28,
+        "error": "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:",
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "test_outcomes_sha256": "7682318fcc8e8b3cccad3e01ff93068abe5297709e381eb135790cf3c18aba30"
+      },
+      {
+        "workspace": "adapted",
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-plan -p exact-engine-origin",
+        "exit": 101,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "counts": [
+          634,
+          1,
+          2
+        ],
+        "suites": 28,
+        "error": "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:",
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "test_outcomes_sha256": "7682318fcc8e8b3cccad3e01ff93068abe5297709e381eb135790cf3c18aba30"
+      }
+    ]
   },
   "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
-  "source_sha256": "b36e63f568c0fb81d9bd48fff9c1555b56e63e3406f30b1016259a82f297a611"
+  "source_sha256": "5d8c1585196741eaced17128cd63d14d2553850fac8f3ba0c458ddd704a47758",
+  "joined": {
+    "command": "$LASER check joined.lsrk",
+    "output": "check joined.lsrk: OK (94231.85 ms, 0 diags, 3340/11427 checks deleted)",
+    "exit": 0
+  },
+  "integrated": false
 }

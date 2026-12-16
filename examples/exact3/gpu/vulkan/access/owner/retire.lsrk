@@ -1,0 +1,67 @@
+from "flight.lsrk" import GvFlightEntry, gv_flight_store, gv_flight_find, gv_flight_prefix
+from "encoder.lsrk" import GvEncoderLease, gv_encoder_store, gv_encoder_find, gv_encoder_release
+from "context.lsrk" import GvContextLease, gv_context_store, gv_context_find, gv_context_observe, gv_context_can_release
+from "native_result.lsrk" import GvNativeOutcome, gv_native_error, gv_native_lost, gv_native_outcome, gv_native_find, gv_native_store
+from "shared.lsrk" import GvError
+
+// A completed prefix authorizes exactly those encoder loans and their
+// payloads. Queue inputs are ordered, but completion can arrive outcome of order.
+// n, prefix, last serial, then serial, submission, command buffer,
+// transfers, timestamps, completed, released per row.
+@export_abi
+pub fn gv_access_retire(edit q:Slice[u64]) -> u32:
+	facets fuel
+	if q.len<3 or q[0]>as_u64((q.len-3)/7): return 3
+	var flights:Arena[GvFlightEntry]=arena_new(0)
+	var encoders:Arena[GvEncoderLease]=arena_new(0)
+	var previous:u64=0
+	for i in 0..<as_u32(q[0]):
+		let p=3+i*7
+		if q[p]<=previous or q[p+5]>1: return 4
+		previous=q[p]
+		let enc=GvEncoderLease(buffer:q[p+2],device:0,pool:0,serial:q[p],dedicated:0,held:1)
+		if gv_encoder_find(rows:encoders,buffer:enc.buffer)!=encoders.len: return 4
+		if not gv_encoder_store(edit rows:encoders,item:enc): return 3
+		let row=GvFlightEntry(serial:q[p],submission:q[p+1],encoder:i,passes:0,leases:0,transfers:as_u32(q[p+3]),timestamps:as_u32(q[p+4]),completed:as_u32(q[p+5]))
+		if not gv_flight_store(edit rows:flights,item:row): return 3
+	let n=gv_flight_prefix(flights)
+	var serial:u64=0
+	if n!=0: serial=flights.at(n-1).serial
+	for i in 0..<flights.len:
+		let p=3+i*7
+		let row=flights.at(gv_flight_find(rows:flights,serial:q[p]))
+		var enc=encoders.at(row.encoder)
+		q[p+6]=0
+		if gv_encoder_release(edit row:enc,completed:serial): q[p+6]=1
+		encoders[row.encoder]=enc
+	q[1]=as_u64(n)
+	q[2]=serial
+	return 0
+
+// A Context-scoped result loan. The original observation and typed
+// outcome are retained separately. TIMEOUT classifies as loss for the
+// caller but only ERROR_DEVICE_LOST changes the observed bit.
+@export_abi
+pub fn gv_access_observe(edit q:Slice[u64]) -> u32:
+	facets fuel
+	if q.len<13: return 3
+	if q[1]>1 or q[2]>1 or q[3]>=40 or q[4]>3: return 4
+	var contexts:Arena[GvContextLease]=arena_new(0)
+	var outcomes:Arena[GvNativeOutcome]=arena_new(0)
+	let err=gv_native_error(kind:as_u32(q[4]),native:as_i32(as_u32(q[5])),a:as_u32(q[6]),b:as_u32(q[7]))
+	let outcome=gv_native_outcome(point:as_u32(q[3]),e:err,n:as_u32(q[7]))
+	if not gv_native_store(edit rows:outcomes,row:outcome): return 3
+	let row=outcomes.at(gv_native_find(rows:outcomes,point:outcome.point))
+	let loan=GvContextLease(generation:as_u32(q[0]),instance:0,physical:0,device:0,queue:0,family:0,profile:0,properties:0,compiler:0,memory:0,idle:as_u32(q[2]),lost:as_u32(q[1]))
+	if not gv_context_store(edit rows:contexts,item:loan): return 3
+	var cx=contexts.at(gv_context_find(rows:contexts,generation:loan.generation))
+	q[8]=0
+	if gv_context_observe(edit row:cx,result:row.error.native): q[8]=1
+	q[1]=as_u64(cx.lost)
+	q[9]=0
+	if gv_context_can_release(cx): q[9]=1
+	q[10]=0
+	if gv_native_lost(row.error): q[10]=1
+	q[11]=as_u64(as_u32(row.error.native))
+	q[12]=as_u64(row.text_len)
+	return 0

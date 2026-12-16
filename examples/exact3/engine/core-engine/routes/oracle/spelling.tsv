@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
+spelling.lsrk	7	1	<	<=	SURVIVED	2	if workspace.len<16 or code>11: return 0
 spelling.lsrk	7	1	or	and	refused	2	if workspace.len<16 or code>11: return 0
-spelling.lsrk	7	1	workspace.len<16 or code>11	true	refused	2	if workspace.len<16 or code>11: return 0
-spelling.lsrk	7	1	>	>=	refused	2	if workspace.len<16 or code>11: return 0
-spelling.lsrk	7	1	workspace.len<16 or code>11	false	refused	1	if workspace.len<16 or code>11: return 0
-spelling.lsrk	7	1	<	<=	SURVIVED	1	if workspace.len<16 or code>11: return 0
-spelling.lsrk	7	3	11	12	refused	1	if workspace.len<16 or code>11: return 0
-spelling.lsrk	7	3	16	15	refused	1	if workspace.len<16 or code>11: return 0
-spelling.lsrk	7	3	0	1	refused	1	if workspace.len<16 or code>11: return 0
-spelling.lsrk	7	3	11	10	refused	1	if workspace.len<16 or code>11: return 0
-spelling.lsrk	8	1	code==0	true	refused	2	if code==0:
-spelling.lsrk	8	1	==	!=	refused	2	if code==0:
-spelling.lsrk	8	1	code==0	false	refused	1	if code==0:
-spelling.lsrk	8	3	0	1	refused	1	if code==0:
-spelling.lsrk	9	1	not	(removed)	refused	2	if not rtInit(edit h: workspace): return 0
-spelling.lsrk	9	1	not rtInit(edit h: workspace)	false	refused	2	if not rtInit(edit h: workspace): return 0
-spelling.lsrk	9	1	not rtInit(edit h: workspace)	true	refused	1	if not rtInit(edit h: workspace): return 0
-spelling.lsrk	13	1	workspace[5]!=0	true	refused	2	if workspace[5]!=0: return 0
-spelling.lsrk	13	1	!=	==	refused	2	if workspace[5]!=0: return 0
-spelling.lsrk	13	1	workspace[5]!=0	false	refused	1	if workspace[5]!=0: return 0
-spelling.lsrk	13	3	0	1	refused	1	if workspace[5]!=0: return 0
-spelling.lsrk	13	3	0	1	refused	1	if workspace[5]!=0: return 0
-spelling.lsrk	15	1	n>dst.len	false	refused	2	if n>dst.len: return 0
-spelling.lsrk	15	1	>	>=	refused	2	if n>dst.len: return 0
-spelling.lsrk	15	1	n>dst.len	true	refused	2	if n>dst.len: return 0
-spelling.lsrk	15	3	0	1	refused	1	if n>dst.len: return 0
-spelling.lsrk	16	1	<	<=	refused	0	for i in 0..<n: dst[i]=as_u8(rtAt(a: text, i:, h: workspace))
-spelling.lsrk	17	2	+	-	refused	1	return n+1
-spelling.lsrk	18	3	16	17	refused	1	workspace[0]=16
-spelling.lsrk	19	3	0	1	refused	1	workspace[1]=0
-spelling.lsrk	19	3	1	0	refused	1	workspace[1]=0
+spelling.lsrk	7	1	workspace.len<16 or code>11	true	refused	3	if workspace.len<16 or code>11: return 0
+spelling.lsrk	7	1	>	>=	refused	5	if workspace.len<16 or code>11: return 0
+spelling.lsrk	8	1	code==0	false	refused	3	if code==0:
+spelling.lsrk	8	1	==	!=	refused	5	if code==0:
+spelling.lsrk	9	1	not rtInit(edit h: workspace)	true	refused	3	if not rtInit(edit h: workspace): return 0
+spelling.lsrk	9	1	not	(removed)	refused	3	if not rtInit(edit h: workspace): return 0
+spelling.lsrk	9	1	not rtInit(edit h: workspace)	false	refused	3	if not rtInit(edit h: workspace): return 0
+spelling.lsrk	13	1	workspace[5]!=0	true	refused	3	if workspace[5]!=0: return 0
+spelling.lsrk	15	1	n>dst.len	false	refused	3	if n>dst.len: return 0
+spelling.lsrk	15	1	n>dst.len	true	refused	3	if n>dst.len: return 0
+spelling.lsrk	15	1	>	>=	refused	3	if n>dst.len: return 0
+spelling.lsrk	16	1	<	<=	refused	1	for i in 0..<n: dst[i]=as_u8(rtAt(a: text, i:, h: workspace))
 spelling.lsrk	24	1	workspace[1]!=0	true	refused	2	if workspace[1]!=0: return 0
-spelling.lsrk	24	1	workspace[1]!=0	false	refused	2	if workspace[1]!=0: return 0
-spelling.lsrk	24	1	!=	==	refused	1	if workspace[1]!=0: return 0
-spelling.lsrk	24	3	0	1	refused	1	if workspace[1]!=0: return 0
-spelling.lsrk	26	1	n>dst.len	false	refused	2	if n>dst.len: return 0
-spelling.lsrk	26	1	n>dst.len	true	refused	2	if n>dst.len: return 0
-spelling.lsrk	26	1	>	>=	refused	1	if n>dst.len: return 0
-spelling.lsrk	27	1	<	<=	refused	0	for i in 0..<n: dst[i]=as_u8(loc_byte(a: workspace, s: text, i: i))
-spelling.lsrk	28	2	+	-	refused	1	return n+1
-spelling.lsrk	28	3	1	2	refused	1	return n+1
+spelling.lsrk	24	1	!=	==	refused	3	if workspace[1]!=0: return 0
+spelling.lsrk	24	1	workspace[1]!=0	false	refused	3	if workspace[1]!=0: return 0
+spelling.lsrk	26	1	>	>=	refused	2	if n>dst.len: return 0
+spelling.lsrk	26	1	n>dst.len	false	refused	3	if n>dst.len: return 0
+spelling.lsrk	31	1	<=	<	refused	3	return prefix<=space and bytes<=space-prefix and bytes<4294967295-prefix
+spelling.lsrk	31	1	and	or	refused	3	return prefix<=space and bytes<=space-prefix and bytes<4294967295-prefix
+spelling.lsrk	31	1	and	or	refused	3	return prefix<=space and bytes<=space-prefix and bytes<4294967295-prefix
+spelling.lsrk	31	1	<	<=	refused	4	return prefix<=space and bytes<=space-prefix and bytes<4294967295-prefix
+spelling.lsrk	38	1	first	false	refused	5	if first:
+spelling.lsrk	38	1	first	true	refused	4	if first:
+spelling.lsrk	42	1	size==0	true	refused	5	if size==0: return 0
+spelling.lsrk	42	1	size==0	false	refused	4	if size==0: return 0
+spelling.lsrk	42	1	==	!=	refused	4	if size==0: return 0
+spelling.lsrk	44	1	<	<=	refused	0	for i in 0..<size-1:
+spelling.lsrk	45	1	==	!=	refused	2	if format[i]==0:
+spelling.lsrk	46	1	true	false	refused	4	right=true
+spelling.lsrk	47	1	and	or	refused	3	else if right==second and (code!=0 or data.len!=0):
+spelling.lsrk	47	1	right==second and (code!=0 or data.len!=0)	false	refused	3	else if right==second and (code!=0 or data.len!=0):
+spelling.lsrk	47	1	==	!=	refused	3	else if right==second and (code!=0 or data.len!=0):
+spelling.lsrk	47	1	right==second and (code!=0 or data.len!=0)	true	refused	2	else if right==second and (code!=0 or data.len!=0):
+spelling.lsrk	48	1	>=	>	refused	3	if n>=dst.len: return 0
+spelling.lsrk	48	1	n>=dst.len	false	refused	3	if n>=dst.len: return 0
+spelling.lsrk	51	1	not	(removed)	refused	2	if not ce_routes_piece_room(prefix:n,bytes:data.len,space:dst.len): return 0
+spelling.lsrk	51	1	not ce_routes_piece_room(prefix:n,bytes:data.len,space:dst.len)	false	refused	3	if not ce_routes_piece_room(prefix:n,bytes:data.len,space:dst.len): return 0
+spelling.lsrk	51	1	not ce_routes_piece_room(prefix:n,bytes:data.len,space:dst.len)	true	refused	3	if not ce_routes_piece_room(prefix:n,bytes:data.len,space:dst.len): return 0

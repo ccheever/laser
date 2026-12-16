@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil
 
 
-def install_run(state, directory, replace):
+def install_run(state, directory):
     shutil.copyfile(Path(__file__).with_name("run_bridge.rs"), directory / "run_bridge.rs")
 
     def rewrite(path, old, new, count=1):
@@ -43,10 +43,9 @@ def install_run(state, directory, replace):
     timers = directory / "timers.rs"
     rewrite(timers, "state.run.is_some()", "state.run.select(4).is_ok()", 2)
     rewrite(timers, "let run = state.run.unwrap();", "let run = state.run.select(4).unwrap().unwrap();")
-    replace(directory / "actions.rs", "            let hooked = state",
-            "            #[cfg(not(exact_core_no_std))]\n            {\n                state.session_port.as_ref().unwrap().end_action();",
-            """            let eval_result = port::dispatch_action(plan, state, id, params, &mut scope);
-""")
     rewrite(directory / "settlement.rs", """        if let Some(hook) = &state.action_hook {
             hook.borrow_mut().commit_concluded(result.is_err());
         }""", "        port::conclude_hook(state, result.is_err());")
+    actions = directory / "actions.rs"
+    assert "#[test]" not in actions.read_text()
+    shutil.copyfile(Path(__file__).with_name("invoke.rs"), actions)

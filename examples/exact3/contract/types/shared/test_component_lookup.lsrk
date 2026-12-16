@@ -92,6 +92,19 @@ pub fn test_ct_active_scope() -> bool:
 	if ct_infer_occurrence(file: f.as_slice(),entries: e.as_slice(),scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice(),generation:,occurrence: 9,scope: 1,name: 73)!=4294967295: return false
 	if ct_infer_occurrence(file: f.as_slice(),entries: e.as_slice(),scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice(),generation:,occurrence: 7,scope: 3,name: 41)!=4294967293: return false
 	if ct_infer_occurrence(file: f.as_slice(),entries: e.as_slice(),scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice(),generation:,occurrence: 4294967295,scope: 1,name: 41)!=4294967293: return false
+	// An absent computed operand still needs all lease guards. No
+	// declaration or type lookup can catch a stale frame on this path.
+	for trial in 0..<4:
+		s[0]=generation
+		t[0]=generation
+		var scope: u32=1
+		var site: u32=15
+		if trial==0: site=4294967295
+		if trial==1: s[0]=2
+		if trial==2: scope=3
+		if trial==3: t[0]=2
+		if ct_infer_occurrence(file: f.as_slice(),entries: e.as_slice(),scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice(),generation:,occurrence: site,scope:,name: 4294967295)!=4294967293: return false
+	t[0]=generation
 	b[7]=0
 	return ct_infer_occurrence(file: f.as_slice(),entries: e.as_slice(),scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice(),generation:,occurrence: 7,scope: 2,name: 41)==4294967293
 

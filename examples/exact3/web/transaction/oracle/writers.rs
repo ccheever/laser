@@ -130,8 +130,9 @@ fn writer_vectors(){
     }
     let plan=Plan::default();
     let raw=format!("const regionViews=new Map();const r=document.currentScript.parentElement;document.currentScript.remove();coldPatch=true;{LOAD_REGION_ORIG}function regionRunLink(){{}}function regionEntryChange(){{}}routeURL(routeAddress(),true),routeAddress(),x===routeAddress()");
-    for (i,f) in [[1,0,0,0],[1,1,0,0],[1,0,1,0],[1,0,0,1],[0,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,1],[1,0,0,1]].into_iter().enumerate(){
+    for (i,f) in [[1,0,0,0],[1,1,0,0],[1,0,1,0],[1,0,0,1],[0,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,1],[1,0,0,1],[1,0,0,0],[1,0,0,0]].into_iter().enumerate(){
         let body=match i{
+            10|11=>format!("{raw}{}",verified_script().repeat(i-9)),
             5=>raw.replace("regionRunLink","x"),6=>format!("{raw}document.currentScript"),
             7=>format!("{raw}r._focus"),8|9=>format!("{raw}{}"," ".repeat(15991+i-raw.len())),
             _=>raw.clone()
@@ -145,6 +146,7 @@ fn writer_vectors(){
             None=>("", "", "", ""),
             Some(ref v)=>(v.html.as_str(),v.boot_path.as_str(),v.integrity.values().next().unwrap().as_str(),std::str::from_utf8(&files[&v.boot_path]).unwrap())
         };
+        if i>=10 {assert!(!path.is_empty());assert_eq!(boot.matches(&verified_script()).count(),i-10);}
         println!("{}",serde_json::json!(["wake",html,f,out,path,sri,boot]));
     }
     let listeners="function routeInput(raw){}navigation.addEventListener('navigate',event=>{});navigation.addEventListener('currententrychange',({navigationType})=>{});";

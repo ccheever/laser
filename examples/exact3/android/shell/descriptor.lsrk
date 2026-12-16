@@ -1,0 +1,12 @@
+// Reopening the pinned writer uses its descriptor, never stderr's old slot.
+// ash_line reserves a final byte. Exclude that newline from the path.
+@export_abi
+pub fn ash_proc_fd(fd: u32, edit dest: Slice[u8]) -> u32:
+	facets fuel
+	let n=ash_line(prefix: b"/proc/self/fd/", bits: as_u64(fd), signed: false, edit dest:)
+	if n==0: return 0
+	return n-1
+
+@export_abi
+pub fn ash_pipe_access(access, write, both: u32) -> bool:
+	return access==write or access==both

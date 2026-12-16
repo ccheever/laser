@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+projection.lsrk	14	1	false	true	refused	4	return false
+projection.lsrk	31	1	false	true	refused	4	if cli_same(src:, data:, at: effect, s: b"destroys"): return false
+projection.lsrk	32	1	mode==2	true	refused	4	if mode==2: return cli_has_door(src:, data:, doors:, name: b"android")
+projection.lsrk	32	1	mode==2	false	refused	7	if mode==2: return cli_has_door(src:, data:, doors:, name: b"android")
+projection.lsrk	33	1	false	true	refused	3	if not cli_has_door(src:, data:, doors:, name: b"web"): return false
+projection.lsrk	33	1	not cli_has_door(src:, data:, doors:, name: b"web")	true	refused	4	if not cli_has_door(src:, data:, doors:, name: b"web"): return false
+projection.lsrk	36	1	<	<=	refused	1	for i in src[name+3]..<src[name+4]:
+projection.lsrk	37	1	!=	==	refused	4	if (data[i] & 192)!=128: count+=1
+projection.lsrk	37	1	(data[i] & 192)!=128	true	refused	3	if (data[i] & 192)!=128: count+=1
+projection.lsrk	37	1	(data[i] & 192)!=128	false	refused	5	if (data[i] & 192)!=128: count+=1
+projection.lsrk	38	1	count>128	false	refused	3	if count>128: return false
+projection.lsrk	38	1	count>128	true	refused	5	if count>128: return false
+projection.lsrk	45	1	n>=dst.len	false	refused	5	if n>=dst.len: return -1
+projection.lsrk	45	1	>=	>	refused	5	if n>=dst.len: return -1
+projection.lsrk	48	1	mode==2	true	refused	4	if mode==2: dst[n]=58
+projection.lsrk	57	1	<	<=	refused	3	if mode>2 or used.len<3 or src.len<48 or src[0]!=7 or src[5]!=src.len: return -2
+projection.lsrk	57	1	mode>2 or used.len<3 or src.len<48 or src[0]!=7 or src[5]!=src.len	true	refused	3	if mode>2 or used.len<3 or src.len<48 or src[0]!=7 or src[5]!=src.len: return -2
+projection.lsrk	67	1	<	<=	refused	3	while t<src[tools+5]:
+projection.lsrk	67	1	t<src[tools+5]	false	refused	5	while t<src[tools+5]:
+projection.lsrk	68	1	not	(removed)	refused	4	if not cli_tool_extract(edit tools: entries, edit batch:, rows: src, start: t): return -2
+projection.lsrk	75	1	mode==0	true	refused	3	if mode==0:
+projection.lsrk	79	1	n<0	false	refused	4	if n<0: return n
+projection.lsrk	79	1	<	<=	refused	4	if n<0: return n
+projection.lsrk	85	1	and	or	refused	4	if mode!=2 and not cli_field(src:, data:, at: tool.title, key: b"title", edit used:, edit rows:, edit buf:): return -1
+projection.lsrk	85	1	mode!=2 and not cli_field(src:, data:, at: tool.title, key: b"title", edit used:, edit rows:, edit buf:)	true	refused	5	if mode!=2 and not cli_field(src:, data:, at: tool.title, key: b"title", edit used:, edit rows:, edit buf:): return -1
+projection.lsrk	86	1	not cli_field(src:, data:, at: tool.description, key: b"description", edit used:, edit rows:, edit buf:)	false	refused	5	if not cli_field(src:, data:, at: tool.description, key: b"description", edit used:, edit rows:, edit buf:): return -1
+projection.lsrk	86	1	not cli_field(src:, data:, at: tool.description, key: b"description", edit used:, edit rows:, edit buf:)	true	refused	5	if not cli_field(src:, data:, at: tool.description, key: b"description", edit used:, edit rows:, edit buf:): return -1
+projection.lsrk	87	1	==	!=	refused	4	if mode==1:
+projection.lsrk	88	1	not cli_field(src:, data:, at: tool.consequence, key: b"consequence", edit used:, edit rows:, edit buf:)	true	refused	7	if not cli_field(src:, data:, at: tool.consequence, key: b"consequence", edit used:, edit rows:, edit buf:): return -1
+projection.lsrk	89	1	not cli_member(src:, data:, obj: ann, index: 1, key: b"requiresConfirmation", edit used:, edit rows:, edit buf:)	true	refused	4	if not cli_member(src:, data:, obj: ann, index: 1, key: b"requiresConfirmation", edit used:, edit rows:, edit buf:): return -1
+projection.lsrk	90	1	not cli_field(src:, data:, at: tool.input_schema, key: b"parameters", edit used:, edit rows:, edit buf:)	true	refused	4	if not cli_field(src:, data:, at: tool.input_schema, key: b"parameters", edit used:, edit rows:, edit buf:): return -1
+projection.lsrk	92	1	not	(removed)	refused	4	if not cli_field(src:, data:, at: tool.input_schema, key: b"inputSchema", edit used:, edit rows:, edit buf:): return -1
+projection.lsrk	93	1	mode==2 and not cli_member(src:, data:, obj: ann, index: 0, key: b"isReadOnly", edit used:, edit rows:, edit buf:)	false	refused	6	if mode==2 and not cli_member(src:, data:, obj: ann, index: 0, key: b"isReadOnly", edit used:, edit rows:, edit buf:): return -1
+projection.lsrk	95	1	not cli_field(src:, data:, at: tool.output_schema, key: b"outputSchema", edit used:, edit rows:, edit buf:)	true	refused	4	if not cli_field(src:, data:, at: tool.output_schema, key: b"outputSchema", edit used:, edit rows:, edit buf:): return -1
+projection.lsrk	99	1	not cli_member(src:, data:, obj: ann, index: 1, key: b"consequentialHint", edit used:, edit rows:, edit buf:)	false	refused	5	if not cli_member(src:, data:, obj: ann, index: 1, key: b"consequentialHint", edit used:, edit rows:, edit buf:): return -1
+projection.lsrk	101	1	not cli_finish_value(at: hints, used:, edit rows:)	true	refused	4	if not cli_finish_value(at: hints, used:, edit rows:): return -1
+projection.lsrk	103	1	==	!=	refused	4	if tool.face_digest==4294967295:
+projection.lsrk	105	1	not	(removed)	refused	5	else if not cli_field(src:, data:, at: tool.face_digest, key: b"faceDigest", edit used:, edit rows:, edit buf:): return -1
+projection.lsrk	105	1	not cli_field(src:, data:, at: tool.face_digest, key: b"faceDigest", edit used:, edit rows:, edit buf:)	false	refused	4	else if not cli_field(src:, data:, at: tool.face_digest, key: b"faceDigest", edit used:, edit rows:, edit buf:): return -1
+projection.lsrk	107	1	not cli_finish_value(at: list, used:, edit rows:)	true	refused	4	if not cli_finish_value(at: list, used:, edit rows:): return -1

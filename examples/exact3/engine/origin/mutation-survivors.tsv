@@ -1,7 +1,6 @@
 file	line	was	became	reason
 opening.lsrk	13	65	64	Only ASCII @ changes. Its folded byte would be a backtick. Neither byte occurs in the all-letter lowercase target and both are refused.
 opening.lsrk	13	90	91	Only ASCII left bracket changes. Its folded byte would be a left brace. Neither byte occurs in the all-letter lowercase target and both are refused.
-paged.lsrk	61	>	>=	Equality stores the same outstanding count already held in the high-water word. Neither the resulting ledger nor the return value changes.
 catalog.lsrk	213	as_u64(dst.len)<eo_layout(s)	false	The descriptor calls eo_catalog, which checks the identical required extent before its first write. Hashing an admitted schema earlier has no side effect and both paths return zero.
 url.lsrk	8	>=	>	At seven bytes the HTTP prefix consumes the whole input. With no authority last equals end, so both paths return zero without writing.
 url.lsrk	9	>=	>	At eight bytes the HTTPS prefix consumes the whole input. With no authority last equals end, so both paths return zero without writing.

@@ -13,7 +13,7 @@ pub(crate) fn signed_root(key: &[u8; 64], issued_at: u64) -> String {
 }
 
 pub(crate) fn app_with(root_text: &str) -> tempfile::TempDir {
-    let mut dst = vec![0; root_text.len() * 6 + 512];
+    let mut dst = vec![0; (root_text.len() * 6 + 512).min(u32::MAX as usize)];
     let mut temp = None;
     let mut n = 0;
     let mut request = ffi::at_fixture_step(0, true).unwrap();

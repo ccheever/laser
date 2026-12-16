@@ -2,8 +2,10 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns each of the 64 files at Exact3 fa6a2bcc
 to one writer, including build and test support. The lead owns this
-directory's metadata, [shared.lsrk](shared.lsrk), manual/, parse/,
-catalog/, fix/, admission/, release/ and the joint driver. Each other writer owns the directory named by its group, including
+directory's metadata, [shared.lsrk](shared.lsrk), shared/, manual/, parse/, fix/ and the joint driver.
+Catalog, admission and release inherit the existing implementations
+and their local checks. See [EXPORTS.md](EXPORTS.md) for the shared
+transfers and [SEAMS.tsv](SEAMS.tsv) for adoption status. Each other writer owns the directory named by its group, including
 its tests, vendor copies, evidence, report and check. Leave op/ and
 governs/ alone. They are distinct crates. Each group keeps its own
 coverage sheet. The root sheet covers the lead
@@ -24,7 +26,8 @@ module checks every field in both directions, 67 fields in total.
 At 335a4d45 all 13 cases also edited each field in a sibling module
 and verified that a copy pushed into a borrowed arena retained the
 old values. All three arms passed. The record slice wrappers compile.
-Local arrays of imported records still cannot supply those rows. Import those records
+On Update 7 the same probe edits a one-element array of each imported
+record through a sibling call. Keep larger arrays in caller storage. Import those records
 and public helpers directly instead of joining their declarations.
 Use scalar and slice interfaces at the external ABI. Shared sums use the numeric tags documented there, in Rust
 declaration order. Private state with invariants stays in its module.

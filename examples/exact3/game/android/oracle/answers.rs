@@ -56,7 +56,17 @@ mod pump;
 mod readings;
 mod save;
 mod vulkan;
+mod dispatch;
+mod contacts;
+mod ring;
+mod files;
+mod edges;
 fn main() {
+    edges::floats();
+    files::answers();
+    ring::answers();
+    contacts::answers();
+    dispatch::answers();
     readings::answers();
     hosted::answers();
     input::answers();

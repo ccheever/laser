@@ -64,8 +64,21 @@ ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk
 ```
 
 The independent lead assembly for data and its declared dependencies
-includes the shared files and passes laser check. The complete graph
-remains required. Neither conflicting source belongs to this group.
+includes the shared files and passes laser check. The group runner
+renames only the private snapshot owner in a scratch copy when both
+declarations exist. The complete graph remains required. Neither
+conflicting source belongs to this group.
+
+## Subscription memory debt
+
+The audited dense layout at resource index 3,000,000 required 6,000,002
+u64 words, or 48,000,016 bytes, while Rust held 11 map entries. It also
+narrowed usize before checking the lease. The adapter now lends pages of
+64 triples, measured at 1,536 bytes of live page data for the same 11
+entries in oracle/sparse.rs. That excludes Vec spare capacity. Retained
+debt is the unused tail of the last page, capacity kept after clear and
+linear lookup over published resources. A sparse high index no longer
+expands storage by its magnitude.
 
 ## Native development configuration
 
@@ -124,4 +137,4 @@ the previous file moved to conditional_map.lsrk and the shared map.
 The client no longer compiles those bodies. Restoring just the previous
 kept.lsrk in scratch with compiler 3214567e produced 46 approvals out of
 95 again. The decrease reflects the smaller input. The main library
-includes the new map and grew from 220 to 275 approvals per target.
+includes the new map and grew from 220 to 275 and then 300 approvals per target.

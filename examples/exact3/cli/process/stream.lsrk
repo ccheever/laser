@@ -1,0 +1,62 @@
+// The writer issues one operation at a time. A completion supplies its
+// request number and the actual progress. Nothing can redirect an active
+// write until the pending request completes. The six words hold request,
+// cursor, extent, exit bits, failure flag and selected write operation.
+@export_abi
+pub fn xcli_emit(json: bool,code,request,reply,n: u32,edit s: Slice[u32]) -> u32:
+	if s.len<6 or request!=s[0] or request>=9: return 0
+	if request==0:
+		if reply!=0 or n!=0: return 0
+		s[0]=2
+		if json: s[0]=1
+		s[1]=0
+		s[2]=0
+		s[3]=code
+		s[4]=0
+		s[5]=3
+		if not json and code!=0: s[5]=4
+		return s[0]
+	if request<=2 or request>=7:
+		if reply!=1: return 0
+		s[1]=0
+		s[2]=n
+		s[0]=s[5]
+		if n==0: s[0]+=2
+		return s[0]
+	if s[1]>s[2] or s[5]<3 or s[5]>4: return 0
+	let writing=request<=4
+	if writing and request!=s[5]: return 0
+	if not writing and request!=s[5]+2: return 0
+	if reply==2 and writing:
+		if n>s[2]-s[1]: return 0
+		if n!=0:
+			s[1]+=n
+			if s[1]==s[2]: s[0]+=2
+			return s[0]
+	else if n!=0: return 0
+	else if reply==3 and not writing:
+		s[0]=9
+		return 9
+	else if reply==4:
+		s[0]=9
+		return 9
+	else if reply==5 and writing: return request
+	else if reply!=5 and reply!=6: return 0
+	// Reporting is best effort. No output failure creates another one.
+	if s[4]!=0:
+		s[0]=9
+		return 9
+	s[0]=s[5]+4
+	s[3]=as_u32(op_exit(rank: 3))
+	s[4]=1
+	if reply==2: s[4]=2
+	s[5]=4
+	return s[0]
+
+@export_abi
+pub fn xcli_emit_detail(zero: bool,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	if zero: xcli_p_b(edit d: dst,edit p:,s: b"failed to write whole buffer")
+	else: xcli_p_b(edit d: dst,edit p:,s: detail)
+	return p

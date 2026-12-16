@@ -17,3 +17,21 @@ pub fn sh_jni_copy(probe: bool,status: i32,size: u64) -> u32:
 		return 2
 	if probe and status==-5: return 1
 	return 0
+
+// A zero result requests the second FFI call. A completed reply always
+// has at least the four status bytes. Even an empty authorized action
+// requests its digest, while an empty event is already complete.
+pub fn sh_reply(action,probe: bool,status: i32,size,digest: u64,src: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let step=sh_jni_copy(probe:,status:,size:)
+	if step==1 or (action and probe and step==2): return 0
+	var c=sw_io()
+	sh_word(edit b: dst,edit c:,v: as_u32(status),n: 4)
+	if step==0 or probe: return sh_result(c)
+	var n=src.len
+	if size<as_u64(n): n=as_u32(size)
+	if action:
+		if n>65535: n=65535
+		let _=sw_put(edit b: dst,edit c:,x: digest,n: 8)
+		sh_word(edit b: dst,edit c:,v: n,n: 2)
+	let _=sw_text(edit b: dst,edit c:,t: src.take(n))
+	return sh_result(c)

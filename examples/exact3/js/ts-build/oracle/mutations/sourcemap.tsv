@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+sourcemap.lsrk	10	1	s.len==7 and s.eq_at(0,b"sources")	true	refused	7	if s.len==7 and s.eq_at(0,b"sources"): return 2
+sourcemap.lsrk	20	1	end>paths.len or end<start	true	refused	13	if end>paths.len or end<start: return 0
+sourcemap.lsrk	59	1	==	!=	refused	7	if field==1:
+sourcemap.lsrk	62	1	==	!=	refused	15	if field==8:
+sourcemap.lsrk	78	1	n<0	true	refused	13	if n<0: return false
+sourcemap.lsrk	110	1	loc!=0	false	SURVIVED	7	if loc!=0: rows[i*5+2]=files[loc-1]

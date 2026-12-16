@@ -20,6 +20,12 @@ It never substitutes a count for a missing Wasm execution.
 | `./check.sh stress` | Seeded comparison against 4,096 Rust trees |
 | `./check.sh bench` | Paired placement and edge timings and peak RSS |
 
+[The phase vectors](../phases.rs) cover both sides of 64 and 128
+cleanup visits, wide occupancy and both automatic span axes. The
+[private group test](../phase_replay.lsrk) supplies an excessive
+span directly at group 2. Run the default check for all four targeted
+mutations in [the seed list](../mutations.tsv).
+
 The full run repeats the unmodified grid tests on the reference in a
 fresh copy. Observers restart child cursors and plans to drive the stock
 methods. The driver checks the sorted distinct records against
@@ -87,8 +93,8 @@ Line counts use wc -l. They are excluded from ported source totals.
 | Scope | Rust | Python | Node | K tests | Shell |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | oracle/adapter | 470 | 0 | 0 | 0 | 0 |
-| oracle, direct files | 1,249 | 315 | 27 | 174 | 0 |
-| oracle/stock, direct files | 944 | 551 | 32 | 220 | 0 |
+| oracle, direct files | 1,330 | 333 | 27 | 189 | 0 |
+| oracle/stock, direct files | 944 | 558 | 32 | 220 | 0 |
 | check.sh | 0 | 0 | 0 | 0 | 21 |
 
 [Results and diagnostics](research.md) include the original cancellation

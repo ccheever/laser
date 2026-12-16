@@ -1,0 +1,55 @@
+0	auth.access_token	secret.keep auth.access_token
+0		secret.keep 
+0	ß	secret.keep ß
+0	a b	secret.keep a b
+0	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	secret.keep aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+1	app-auth-required		-1
+1	app-auth-required	for 	-1
+1	app-auth-required	 for 	5
+1	app-auth-required	 for x	5
+1	app-auth-required	 for y for z	11
+1	app-auth-required	β for α	7
+1	app-auth-required	 for a for	5
+1	app-auth-required	Add an `auth` block to app.json with `kind: oauth2-pkce` for `exactAccount`	61
+1			-1
+1		for 	-1
+1		 for 	-1
+1		 for x	-1
+1		 for y for z	-1
+1		β for α	-1
+1		 for a for	-1
+1		Add an `auth` block to app.json with `kind: oauth2-pkce` for `exactAccount`	-1
+1	app-auth-require		-1
+1	app-auth-require	for 	-1
+1	app-auth-require	 for 	-1
+1	app-auth-require	 for x	-1
+1	app-auth-require	 for y for z	-1
+1	app-auth-require	β for α	-1
+1	app-auth-require	 for a for	-1
+1	app-auth-require	Add an `auth` block to app.json with `kind: oauth2-pkce` for `exactAccount`	-1
+1	app-auth-required!		-1
+1	app-auth-required!	for 	-1
+1	app-auth-required!	 for 	-1
+1	app-auth-required!	 for x	-1
+1	app-auth-required!	 for y for z	-1
+1	app-auth-required!	β for α	-1
+1	app-auth-required!	 for a for	-1
+1	app-auth-required!	Add an `auth` block to app.json with `kind: oauth2-pkce` for `exactAccount`	-1
+1	app-auth-requireX		-1
+1	app-auth-requireX	for 	-1
+1	app-auth-requireX	 for 	-1
+1	app-auth-requireX	 for x	-1
+1	app-auth-requireX	 for y for z	-1
+1	app-auth-requireX	β for α	-1
+1	app-auth-requireX	 for a for	-1
+1	app-auth-requireX	Add an `auth` block to app.json with `kind: oauth2-pkce` for `exactAccount`	-1
+1	app-auth-required	foo for foo for foo	16
+1	app-auth-required	foo for foo for foo for foo for foo for foo for foo	48
+1	app-auth-required	foo for foo for foo for foo	24
+1	app-auth-required	foo for foo for foo for foo for foo for foo for foo	48
+1	app-auth-required	foo for foo for foo for foo for foo for foo for foo	48
+1	app-auth-required	foo for foo for foo for foo for foo for foo for foo	48
+1	app-auth-required	foo for foo	8
+1	app-auth-required	foo for foo for foo	16
+1	app-auth-required	foo for foo for foo	16
+1	app-auth-required	foo for foo for foo for foo for foo for foo	40

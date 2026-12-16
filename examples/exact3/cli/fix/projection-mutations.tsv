@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+fix/projection.lsrk	5	1	>=	>	refused	3	requires src.len>=16
+fix/projection.lsrk	21	1	true	false	refused	3	while true:
+fix/projection.lsrk	21	1	true	false	refused	3	while true:
+fix/projection.lsrk	23	1	tag==0	false	refused	4	if tag==0: return as_i64(p)
+fix/projection.lsrk	23	1	tag==0	true	refused	4	if tag==0: return as_i64(p)
+fix/projection.lsrk	23	1	==	!=	refused	2	if tag==0: return as_i64(p)
+fix/projection.lsrk	24	1	==	!=	refused	4	if tag>=13 or tag==10 or tag==11: return -2
+fix/projection.lsrk	24	1	==	!=	refused	3	if tag>=13 or tag==10 or tag==11: return -2
+fix/projection.lsrk	24	1	tag>=13 or tag==10 or tag==11	false	refused	3	if tag>=13 or tag==10 or tag==11: return -2
+fix/projection.lsrk	24	1	or	and	refused	3	if tag>=13 or tag==10 or tag==11: return -2
+fix/projection.lsrk	24	1	tag>=13 or tag==10 or tag==11	true	refused	3	if tag>=13 or tag==10 or tag==11: return -2
+fix/projection.lsrk	24	1	or	and	refused	3	if tag>=13 or tag==10 or tag==11: return -2
+fix/projection.lsrk	24	1	>=	>	SURVIVED	2	if tag>=13 or tag==10 or tag==11: return -2
+fix/projection.lsrk	25	1	dst.len-p<4	true	refused	3	if dst.len-p<4: return -1
+fix/projection.lsrk	25	1	dst.len-p<4	false	refused	4	if dst.len-p<4: return -1
+fix/projection.lsrk	25	1	<	<=	refused	4	if dst.len-p<4: return -1
+fix/projection.lsrk	27	1	==	!=	refused	3	if tag==5 or tag==6:
+fix/projection.lsrk	27	1	tag==5 or tag==6	false	refused	3	if tag==5 or tag==6:
+fix/projection.lsrk	27	1	or	and	refused	3	if tag==5 or tag==6:
+fix/projection.lsrk	27	1	tag==5 or tag==6	true	refused	3	if tag==5 or tag==6:
+fix/projection.lsrk	27	1	==	!=	refused	3	if tag==5 or tag==6:
+fix/projection.lsrk	28	1	dst.len-p<4	false	refused	3	if dst.len-p<4: return -1
+fix/projection.lsrk	28	1	<	<=	refused	4	if dst.len-p<4: return -1
+fix/projection.lsrk	28	1	dst.len-p<4	true	refused	4	if dst.len-p<4: return -1
+fix/projection.lsrk	28	2	-	+	refused	1	if dst.len-p<4: return -1
+fix/projection.lsrk	29	2	+	-	refused	2	let size=base_unquote(s: src,start: st[3],edit next: next.as_mut_slice(),edit dst: dst.tail_mut(p+4))
+fix/projection.lsrk	30	1	<	<=	refused	3	if size<0: return -1
+fix/projection.lsrk	30	1	size<0	false	refused	3	if size<0: return -1
+fix/projection.lsrk	30	1	size<0	true	refused	3	if size<0: return -1
+fix/projection.lsrk	30	2	-	+	refused	1	if size<0: return -1
+fix/projection.lsrk	33	1	tag==9	true	refused	3	else if tag==9:
+fix/projection.lsrk	33	1	==	!=	refused	6	else if tag==9:
+fix/projection.lsrk	33	1	tag==9	false	refused	3	else if tag==9:
+fix/projection.lsrk	34	1	st[6]!=0	false	refused	3	if st[6]!=0: return -2
+fix/projection.lsrk	34	1	st[6]!=0	true	refused	3	if st[6]!=0: return -2
+fix/projection.lsrk	34	1	!=	==	refused	2	if st[6]!=0: return -2
+fix/projection.lsrk	35	1	dst.len-p<4	true	refused	9	if dst.len-p<4: return -1
+fix/projection.lsrk	35	1	dst.len-p<4	false	refused	3	if dst.len-p<4: return -1
+fix/projection.lsrk	35	1	<	<=	refused	2	if dst.len-p<4: return -1
+fix/projection.lsrk	35	2	-	+	refused	0	if dst.len-p<4: return -1

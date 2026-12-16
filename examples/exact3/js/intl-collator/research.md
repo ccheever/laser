@@ -6,7 +6,7 @@ The index points into caller-owned immutable bytes. Local K code reads the ICU4X
 
 The 2,341 native and Wasm traces cover the direct collator calls in the dependent tests, all four strengths, seeded numeric pairs, failed tags, eviction, canonicalization, script reordering, Canadian French accents, Hungarian contractions, decomposed supplementary scalars and mixed-script digits. Each trace records order or error and both counters. Native compares exact error text. Wasm checks the category of failed tags. Native also checks the exact outcome and both counters for nine missing markers, an odd root index and 12 other changes to the provider bytes.
 
-The 110 portable tests use a reduced window of real trie data to fit Pilot. They include malformed blobs, marker diagnostics and FIFO capacity refusal. The 14 private boundary cases additionally inspect unpublished states, the low and high words of counters, exact buffer sizes, digit segments, individual comparison weights, skipped marks and trie fields. JC_WINDOW is the same fixture as the one in the Rust replay. JC_ALT adds extra metadata rows for a valid and a short permutation, a missing attribute and short diacritic tables. JC_CHAIN pairs the packer's two fallback payloads with small synthetic locale rows. These private cases isolate the provider and comparison branches which the valid full catalogue cannot reach. Temporaries in earlier message checks had overlapping mutable borrows. One helper per message now ends each borrow before the next.
+The 110 portable tests use a reduced window of real trie data to fit Pilot. They include malformed blobs, marker diagnostics and FIFO capacity refusal. The 15 private boundary cases additionally inspect unpublished states, the low and high words of counters, exact buffer sizes, digit segments, individual comparison weights, skipped marks and trie fields. JC_WINDOW is the same fixture as the one in the Rust replay. JC_ALT adds extra metadata rows for a valid and a short permutation, a missing attribute and short diacritic tables. JC_CHAIN pairs the packer's two fallback payloads with small synthetic locale rows. These private cases isolate the provider and comparison branches which the valid full catalogue cannot reach. Temporaries in earlier message checks had overlapping mutable borrows. One helper per message now ends each borrow before the next.
 
 The original inline Rust test and the three dependent pack tests run through the native adapter. All 40 hand-seeded three-arm mutations and nine full-data Wasm changes were refused. The mutation copies join just the transitive dependencies of each set of committed vectors. The eight implementation modules with executable mutation sites had 320 changes in total. The types module had none. The tests refused 308 changes. See mutation-survivors.tsv for the 12 individual equivalence arguments. One reversed suffix-loop exit originally ran indefinitely. A two-match test now distinguishes it at the first incorrect result.
 
@@ -22,15 +22,21 @@ The evidence covers the pinned ICU data and targeted changes to that data. It do
 
 A million generated EXICU02 inputs found 149 differences in the first run. For wire 11215 Rust reported a bad Option discriminant while K reported end of buffer. A host-width marker count above u32::MAX caused the shared decoder to refuse before examining the available rows. A local wide scan fixed that earlier failure. The refreshed shared catalogue now visits those rows, so the local copy was removed. Six committed Rust examples cover invalid discriminants, booleans and UTF-8 with wide counts. A complete invalid marker distinguishes the Option guard independently of end-of-buffer. A second mutation targets the shared sequence guard.
 
-The audit exposed valid Chinese and Canadian French comparisons missed by the first million pairs. Before changing K, 300 of 768 new comparisons disagreed. The failures involved a partial trie path across skipped marks and Canadian French secondary comparison after a shared prefix. See AUDIT-RESPONSE.md for inputs and corrections. The current generator compares 4,235,237 outcomes and both cache counters, including the original million, a sweep of Chinese and Cantonese combinations, a second million mixed strings, a million extension tags, a million tags from the BCP 47 grammar, 10,000 longer pairs, the scaling examples and a 128 MiB common prefix. An independent example exercises five adapter entries with a bypass and a changed K result per entry on thirteen traces. No adapter derives a serde implementation.
+The audit exposed valid Chinese and Canadian French comparisons missed by the first million pairs. Before changing K, 300 of 768 new comparisons disagreed. The failures involved a partial trie path across skipped marks and Canadian French secondary comparison after a shared prefix. See AUDIT-RESPONSE.md for inputs and corrections. The current generator compares 5,235,240 outcomes and both cache counters, including the original million, a sweep of Chinese and Cantonese combinations, a second million mixed strings, a million extension tags, a million tags from the BCP 47 grammar, a million repeated-key and variant cases, three long UTF-8 diagnostic cases, 10,000 longer pairs, the scaling examples and a 128 MiB common prefix. An independent example exercises five adapter entries with a bypass and a changed K result per entry on thirteen traces. No adapter derives a serde implementation.
 
 The second audit identified a shared validation error for other extensions. All seven new failures reproduced before changing the parser. The expanded public checks now cover this class and compare both cache counters. Long runs of combining marks exposed a separate performance problem. The scale experiment below measures the revised ordering and early primary comparison.
 
 The third audit found collisions in the shared validator between extension digits and letters 64 ASCII codes apart. The unmodified K rejected the reported case en-3-jM-s-h4 and 25 more new cases failed. The revised parser is identical to the packer copy. The million additional BCP 47 cases cover all ordered pairs of singletons and compare order, errors and both counters. The main K suite now directly checks both scratch cutoffs, decomposition before a decisive leading weight and class-230 stability. Of the 404,783 tags accepted by the parser, 404,780 produced an order. Cases 319491, 422488 and 653354 selected phonebook collation in vi or ee. Both implementations reported missing CollationDiacriticsV1 data in all three cases. The coordinator has reserved the coverage decision for a freeze check.
 
-## Round 3 verification
+A forced cache miss starting at u64::MAX initially trapped in the high word increment. K now wraps both words. jc_prepare_host defers publication of a wrapped zero until the host applies the same Rust addition with its actual overflow settings. In checked builds the panic occurs after insertion, leaving one live slot and the old count. A second request hits that slot. In unchecked builds jc_rollover commits the zero. The test seeds the internal state and compares with the original Rust increment under four compiler settings. It does not construct 2^64 collators. The refreshed cache sweep initially missed numeric mode and secondary direction. The replay now includes numeric and nonnumeric order vectors and opposing acute accents.
 
-Compiler 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25) on Linux x86-64. The 110 main tests and 14 additional ABI cases passed on native O3, ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each have 933 approved sites and 880 residual checks. The native residuals include 518 arithmetic overflow checks, 268 index checks and 94 slice, call or divisor checks. These remain runtime obligations. Both the crate and its dependent passed through the native adapter. See evidence.json for commands and individual counts. The per-file compiler pins for the mutation sweeps are recorded in mutation-pins.tsv.
+## Verification after the Darwin audit
+
+On Linux x86-64, compiler 3214567e and rustc 1.100.1, all 110 vector tests and 15 extra ABI cases passed on native O3, native ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each had 937 approved sites and 884 residual runtime checks. One crate test and all three pack tests passed. The separate rollover check covered the four independent settings of overflow checks and debug assertions. See evidence.json for the commands, digests and counts.
+
+Across 13 public traces the check rejected 65 early returns, observed 78 changed K answers and detected 65 substitutions of stock Rust answers. The audit executable selects one method per process. These are sample paths. The original Rust tests run before any instrumentation.
+
+The full check from a Git archive took 367 seconds with a previously populated Cargo target. The earlier cold run of this crate took 807 seconds before the final test and generator additions. Each check compiles isolated changed functions and their callers together and requires the designated failing witnesses. Private K inputs and logs for the separate kmutate sweeps are identified in mutation-pins.tsv. The timings apply to this shared Linux machine. We could not repeat the Darwin load.
 
 ### Long inputs
 
@@ -38,35 +44,35 @@ The second audit timed runs of 32,000 marks at 112 seconds for zh and 182 second
 
 ~~~text
 locale,workload,count,Rust ns,K ns
-zh,marks,1000,129013,494332
-zh,marks,2000,204848,4227947
-zh,marks,4000,1233151,2060944
-zh,marks,8000,3665662,7924657
-zh,marks,16000,2047654,10804439
-zh,marks,32000,8690135,34139079
-zh,prefix,4194304,9424,11998
-en,marks,1000,81994,405790
-en,marks,2000,148143,1757869
-en,marks,4000,276135,1375605
-en,marks,8000,643647,9612860
-en,marks,16000,1293913,6741941
-en,marks,32000,2658451,26828524
-en,prefix,4194304,10035,11607
+zh,marks,1000,132629,2166232
+zh,marks,2000,202574,1184579
+zh,marks,4000,696346,2383027
+zh,marks,8000,851258,3888858
+zh,marks,16000,1966772,8998508
+zh,marks,32000,4010871,18912501
+zh,prefix,4194304,10525,13421
+en,marks,1000,81983,389745
+en,marks,2000,151407,1451860
+en,marks,4000,288013,1489726
+en,marks,8000,624798,3104941
+en,marks,16000,1271839,6178946
+en,marks,32000,5426727,17474974
+en,prefix,4194304,11608,11798
 ~~~
 
 ## Measurements
 
-Seven alternating release pairs from ./check.sh bench on a shared host. The median was 2,325,601 ns in Rust and 6,422,202 ns in K. Both implementations run in the same process and check matching results. The wait4 peak below can include the launching process before exec. A separate direct run under GNU time peaked at 3,072 KiB for the combined binary. There is no per-language memory attribution.
+Seven alternating optimized pairs from `./check.sh bench` on a shared host. Median Rust time was 3,184,551 ns and median K time was 8,614,352 ns. The process checks agreement. A direct run under GNU time peaked at 3,072 KiB for the combined binary. The wait4 value below can include the launcher before exec. Neither separates the two implementations.
 
 ~~~text
 5000 cached numeric pairs, Rust ns, K ns
-3367806,6423104
-2318571,8360252
-2152552,5848370
-2619202,6422202
-2666053,6234530
-2186713,7550436
-2325601,5873438
+3184551,8734823
+4939015,6526077
+2704640,7081811
+2596368,5633367
+2495586,30686787
+5630712,8614352
+5501449,10735896
 
 peak RSS KiB 23040
 ~~~

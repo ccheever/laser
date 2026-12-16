@@ -1,3 +1,5 @@
+from "shared.lsrk" import T262Span, T262Row, T262Index
+
 @export_abi
 pub fn t262_profile(es: bool,field: u32,edit dst: Slice[u8]) -> u32:
 	if field==0:
@@ -98,3 +100,57 @@ pub fn t262_compile_base(kind,prelude: u32) -> u64:
 	if kind==1: return 0xffffffffffffffff
 	if kind==4: return as_u64(prelude)
 	return 0
+
+// Select the first failure. An unresolved edge outranks a broken
+// fixture even when that fixture was visited first.
+@export_abi
+pub fn t262_graph_origin(state: T262Index,rows: Slice[T262Row],data,message: Slice[u8],edit dst: Slice[u8]) -> u64:
+	requires state.size<=rows.len and state.used<=data.len
+	let u=state.unresolved
+	if u.hi!=0: return (as_u64(1)<<32)|as_u64(t262_put(edit dst:,pos:0,s:data.take(u.hi).tail(u.lo)))
+	let b=state.broken
+	if b.hi!=0: return (as_u64(2)<<32)|as_u64(t262_put(edit dst:,pos:0,s:data.take(b.hi).tail(b.lo)))
+	for i in 0..<state.size:
+		let record=rows[i]
+		let id=data.take(record.key.hi).tail(record.key.lo)
+		if t262_origin(id:,message:,json:(record.tag&2)!=0):
+			return (as_u64(2)<<32)|as_u64(t262_one_line(s:message,edit dst:))
+	return 0
+
+// Encodings for the compiler, print sink and thrown values.
+@export_abi
+pub fn t262_engine_text(tag: u32,a,b: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if tag==0 or tag==1:
+		var n=t262_put(edit dst:,pos:0,s:b"unresolved ")
+		if tag==1: n=t262_put(edit dst:,pos:0,s:b"no fixture ")
+		return t262_debug(edit dst:,pos:n,s:a)
+	if tag==5:
+		var n=t262_put(edit dst:,pos:0,s:b"\x01")
+		n=t262_put(edit dst:,pos:n,s:a)
+		n=t262_put(edit dst:,pos:n,s:b"\x01")
+		return t262_put(edit dst:,pos:n,s:b)
+	var n=t262_put(edit dst:,pos:0,s:a)
+	if tag==2: return t262_put(edit dst:,pos:n,s:b": an asset import names no JSON file")
+	if tag==3: return t262_put(edit dst:,pos:n,s:b": a JSON module is imported without type")
+	if tag==4:
+		n=t262_put(edit dst:,pos:n,s:b": ")
+		return t262_put(edit dst:,pos:n,s:b)
+	if tag==6: return t262_put(edit dst:,pos:n,s:b"\x0a")
+	return 0xffffffff
+
+@export_abi
+pub fn t262_capacity(current,extra: u32) -> u32:
+	if extra>0xffffffff-current: return 0xffffffff
+	let need=current+extra
+	if current==0 and need<8: return 8
+	if current>=2147483648: return 0xffffffff
+	if need>current*2: return need
+	return current*2
+
+@export_abi
+pub fn t262_host(edit dst: Slice[u8]) -> u32:
+	return t262_put(edit dst:,pos:0,s:b"(function () {\x0a  const apply = Function.prototype.call.bind(Function.prototype.call);\x0a  const transfer = ArrayBuffer.prototype.transferToFixedLength;\x0a  const detached = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'detached').get;\x0a  globalThis.$262 = {\x0a    global: globalThis,\x0a    detachArrayBuffer(buffer) {\x0a      if (!apply(detached, buffer)) apply(transfer, buffer, 0);\x0a    },\x0a  };\x0a})();\x0a")
+
+@export_abi
+pub fn t262_inspect(state: T262Index,track,json: bool) -> bool:
+	return track and not json and state.broken.hi==0

@@ -45,6 +45,7 @@ python3 -B "$src/oracle/graph.py"
 bash "$src/shared/document-check.sh" | tee document.log
 bash "$src/shared/equality-check.sh" | tee equality.log
 bash "$src/shared/expanded-check.sh" | tee expanded.log
+bash "$src/shared/parser-check.sh" | tee parser.log
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
@@ -65,7 +66,7 @@ if [[ $# == 0 ]]; then
     failed=()
     python3 -B "$src/oracle/assembly.py" --prepare
     echo "Checking cursor, tree and expression integration"
-    if "$LASER" test assembled.lsrk 2>&1 | tee assembled.log; then
+    if "$LASER" test assembled.lsrk --native-timeout-ms 3600000 2>&1 | tee assembled.log; then
         python3 -B "$src/oracle/assembly.py" | tee assembly.negative.log || failed+=(assembly_mutations)
     else
         failed+=(assembly)

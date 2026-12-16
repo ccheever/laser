@@ -47,12 +47,46 @@ payload/message.lsrk	96	1	tag==16	false	refused	5	if tag==16:
 payload/message.lsrk	116	1	tag==28	true	refused	5	if tag==28: return xtc_put(edit dst:, at:, s: b"static archive contains no object members")
 payload/message.lsrk	123	1	tag==33	false	refused	5	if tag==33: return xtc_put(edit dst:, at:, s: b"PE image characteristics disagree with the staged file's executable or library role")
 payload/message.lsrk	156	1	==	!=	refused	5	if tag==45: return xtc_put(edit dst:, at:, s: b"relink with -Wl,-z,max-page-size=16384")
-payload/walk.lsrk	53	1	(raw&0x10)!=0	false	refused	9	if (raw&0x10)!=0: return 0x4000
-payload/walk.lsrk	84	1	!=	==	refused	10	let kind=xtc_file(component: comp, host: as_u32(job[19]), strict: job[20]!=0, executable: (job[6]&0x49)!=0, target:, path: name, b: data)
-payload/walk.lsrk	89	1	problem!=0	true	refused	10	if problem!=0:
-payload/walk.lsrk	108	1	<	<=	refused	9	if job.len<32 or input.len<2 or bytes.len<4: return 255
-payload/walk.lsrk	110	1	job[1]!=0 or job[0]!=0 or job[10]!=0 or bytes.read_u32_le(0)!=0	true	refused	9	if job[1]!=0 or job[0]!=0 or job[10]!=0 or bytes.read_u32_le(0)!=0: return 255
-payload/walk.lsrk	110	1	!=	==	refused	10	if job[1]!=0 or job[0]!=0 or job[10]!=0 or bytes.read_u32_le(0)!=0: return 255
+payload/walk.lsrk	9	1	not	(removed)	refused	3	if not xtc_entries_push(edit row: frame,edit stack: job,names: b,id:): return false
+payload/walk.lsrk	54	1	(raw&0x10)!=0	true	refused	3	if (raw&0x10)!=0: return 0x4000
+payload/walk.lsrk	59	1	or	and	refused	3	if at>bytes.len or n>bytes.len-at: return false
+payload/walk.lsrk	60	1	!=	==	refused	3	if (raw&0x100000000)!=0:
+payload/walk.lsrk	69	1	or	and	refused	3	if name[i]==92 or name[i]==58 or name[i]==0: return xtc_done(edit job:, tag: 75, id: 0)
+payload/walk.lsrk	72	1	role==0xa000	true	refused	3	if role==0xa000: return xtc_done(edit job:, tag: 76, id: 0)
+payload/walk.lsrk	74	1	==	!=	refused	3	if job[18]==6 or job[18]==7:
+payload/walk.lsrk	85	1	!=	==	refused	3	let kind=xtc_file(component: comp, host: as_u32(job[19]), strict: job[20]!=0, executable: (job[6]&0x49)!=0, target:, path: name, b: data)
+payload/walk.lsrk	86	1	kind>=70	false	refused	3	if kind>=70: return xtc_done(edit job:, tag: kind, id: 0)
+payload/walk.lsrk	87	1	<	<=	refused	3	if kind<10:
+payload/walk.lsrk	87	1	kind<10	false	refused	3	if kind<10:
+payload/walk.lsrk	90	1	!=	==	refused	3	if problem!=0:
+payload/walk.lsrk	90	1	problem!=0	true	refused	3	if problem!=0:
+payload/walk.lsrk	93	1	comp>=5 and comp<=8	true	refused	3	if comp>=5 and comp<=8: job[21]+=1
+payload/walk.lsrk	100	1	b.len-at<4	false	refused	3	if b.len-at<4: return false
+payload/walk.lsrk	109	1	<	<=	refused	3	if job.len<32 or input.len<2 or bytes.len<4: return 255
+payload/walk.lsrk	109	1	or	and	refused	3	if job.len<32 or input.len<2 or bytes.len<4: return 255
+payload/walk.lsrk	109	1	or	and	refused	3	if job.len<32 or input.len<2 or bytes.len<4: return 255
+payload/walk.lsrk	110	1	action==0	false	refused	3	if action==0:
+payload/walk.lsrk	110	1	==	!=	refused	3	if action==0:
+payload/walk.lsrk	111	1	!=	==	refused	3	if job[1]!=0 or job[0]!=0 or job[10]!=0 or bytes.read_u32_le(0)!=0: return 255
+payload/walk.lsrk	111	1	!=	==	refused	3	if job[1]!=0 or job[0]!=0 or job[10]!=0 or bytes.read_u32_le(0)!=0: return 255
+payload/walk.lsrk	111	1	!=	==	refused	3	if job[1]!=0 or job[0]!=0 or job[10]!=0 or bytes.read_u32_le(0)!=0: return 255
+payload/walk.lsrk	122	1	host>=8	true	refused	3	if host>=8: return xtc_done(edit job:, tag: 90, id: 0)
+payload/walk.lsrk	126	1	==	!=	refused	3	if op==0 or action>2: return 255
+payload/walk.lsrk	127	1	action==2	false	refused	3	if action==2:
+payload/walk.lsrk	127	1	action==2	true	refused	3	if action==2:
+payload/walk.lsrk	131	1	op==3	true	refused	3	if op==3: return op
+payload/walk.lsrk	133	1	!=	==	refused	3	if reply.len!=8 or reply[0]!=job[1]: return 255
+payload/walk.lsrk	133	1	reply.len!=8 or reply[0]!=job[1]	true	refused	3	if reply.len!=8 or reply[0]!=job[1]: return 255
+payload/walk.lsrk	136	1	==	!=	refused	3	if op==8 and not failed and id!=as_u64(file.len): return 255
+payload/walk.lsrk	137	1	and	or	refused	3	if (failed or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:): return 255
+payload/walk.lsrk	149	1	failed or reply[1]==0	true	refused	3	if failed or reply[1]==0:
+payload/walk.lsrk	150	1	failed	true	refused	3	if failed:
+payload/walk.lsrk	150	1	failed	false	refused	3	if failed:
+payload/walk.lsrk	155	1	not xtc_push_path(edit job:, b: bytes, id: as_u32(id))	false	refused	3	if not xtc_push_path(edit job:, b: bytes, id: as_u32(id)): return 255
+payload/walk.lsrk	164	1	op==4 and failed	true	refused	3	if op==4 and failed: return xtc_done(edit job:, tag: 73, id:)
+payload/walk.lsrk	165	1	and	or	refused	3	if op==8 and failed: return xtc_done(edit job:, tag: 79, id:)
+payload/walk.lsrk	168	1	==	!=	refused	3	if op==4:
+payload/walk.lsrk	173	1	op!=8	true	refused	3	if op!=8: return 255
 payload/diagnostic.lsrk	3	1	tag==70	true	refused	6	if tag==70: return xtc_put(edit dst:, at:, s: b"mobile archive contains no verified native binary payload")
 payload/diagnostic.lsrk	7	1	==	!=	refused	6	if tag==77: return xtc_put(edit dst:, at:, s: b"prebuilt iOS host payload must not contain _CodeSignature")
 payload/diagnostic.lsrk	10	1	tag==82	true	refused	6	if tag==82: return xtc_put(edit dst:, at:, s: b"prebuilt iOS host payload must not contain _CodeSignature")

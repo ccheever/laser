@@ -1,0 +1,97 @@
+// Exact fit, exhaustion, retry after discard, and guard order.
+@export_abi
+pub fn test_cs_su_capacity() -> bool:
+  var r: FixedArray[u32,4]=fixed_new()
+  var c: FixedArray[u64,4]=fixed_new()
+  var w: FixedArray[u32,16]=fixed_new()
+  var x=CsSu(rows: 0, cells: 0, ranges: 0, edges: 0, bytes: 0, top: 0, fresh: 0, fault: 0, span: CS_NONE, detail: CS_NONE)
+  let before=x
+  if cs_su_let(name: 8, value: 6, body: 4, span: 2, edit x:, edit r: r.as_mut_slice(), edit c: c.as_mut_slice())!=0: return false
+  if cs_su_let(name: 1, value: 2, body: 3, span: 4, edit x:, edit r: r.as_mut_slice(), edit c: c.as_mut_slice())!=CS_NONE: return false
+  if c[0]!=8 or c[1]!=6 or c[2]!=4 or c[3]!=2: return false
+  if x.cells!=4 or x.rows!=1: return false
+  x=before
+  if cs_su_let(name: 1, value: 2, body: 3, span: 4, edit x:, edit r: r.as_mut_slice(), edit c: c.as_mut_slice())!=0: return false
+  if not cs_su_matrix(n: 2, edit x:, edit w: w.as_mut_slice()): return false
+  if cs_su_matrix(n: 3, edit x:, edit w: w.as_mut_slice()): return false
+  if cs_su_matrix(n: CS_NONE, edit x:, edit w: w.as_mut_slice()): return false
+  return x.top==16
+
+// A number has no free name. Check the decision before any fresh-name
+// loop, so a fault treating every spelling as used fails immediately.
+@export_abi
+pub fn test_cs_su_free_miss() -> bool:
+  var r: FixedArray[u32,8]=fixed_new()
+  var c: FixedArray[u64,5]=fixed_new()
+  var e: FixedArray[u32,1]=fixed_new()
+  var g: FixedArray[u32,4]=fixed_new()
+  var w: FixedArray[u32,4]=fixed_new()
+  r[0]=58
+  r[3]=2
+  r[4]=184
+  r[6]=2
+  r[7]=5
+  c[2]=1
+  g[1]=1
+  g[3]=1
+  e[0]=1
+  var x=CsSu(rows: 2, cells: 5, ranges: 2, edges: 1, bytes: 1, top: 0, fresh: 0, fault: 0, span: CS_NONE, detail: CS_NONE)
+  let s=cs_su_env(map: 0, calls: false)
+  return not cs_su_free(s:, name: 1, edit x:, r: r.as_slice(), c: c.as_slice(), g: g.as_slice(), e: e.as_slice(), b: b"a", edit w: w.as_mut_slice())
+
+// An If needs a four-word frame even with empty branches. The resolver
+// must stop before treating a partial size as a completed no-op.
+@export_abi
+pub fn test_cs_su_resolve_stack() -> bool:
+  var r: FixedArray[u32,8]=fixed_new()
+  var c: FixedArray[u64,8]=fixed_new()
+  var g: FixedArray[u32,8]=fixed_new()
+  var h: FixedArray[u8,4]=fixed_new()
+  var e: FixedArray[u32,3]=fixed_new()
+  var b: FixedArray[u8,1]=fixed_new()
+  var w: FixedArray[u32,3]=fixed_new()
+  r[5]=7
+  r[6]=4
+  c[3]=1
+  c[5]=2
+  c[6]=2
+  g[1]=1
+  g[2]=1
+  g[3]=2
+  e[1]=1
+  var x=CsSu(rows: 2, cells: 8, ranges: 3, edges: 2, bytes: 0, top: 0, fresh: 0, fault: 0, span: CS_NONE, detail: CS_NONE)
+  var cx=cs_su_calls(local: false, writes: CS_NONE)
+  if cs_su_resolve(actions: 0, edit cx:, edit x:, edit r: r.as_mut_slice(), edit c: c.as_mut_slice(), edit g: g.as_mut_slice(), edit h: h.as_mut_slice(), edit e: e.as_mut_slice(), edit b: b.as_mut_slice(), edit w: w.as_mut_slice()): return false
+  return x.fault==CS_STACK_FULL and not cx.changed
+
+// Range 0 and row 0 are independent. Resolving an empty action range
+// must not visit the unrelated file at row 0 and spend a fourth range.
+@export_abi
+pub fn test_cs_su_lifted_dispatch() -> bool:
+  var p: FixedArray[u32,24]=fixed_new()
+  var r: FixedArray[u32,8]=fixed_new()
+  var c: FixedArray[u64,48]=fixed_new()
+  var g: FixedArray[u32,10]=fixed_new()
+  var h: FixedArray[u8,5]=fixed_new()
+  var e: FixedArray[u32,1]=fixed_new()
+  var b: FixedArray[u8,1]=fixed_new()
+  var w: FixedArray[u32,1]=fixed_new()
+  p[0]=2
+  p[1]=48
+  p[2]=2
+  p[3]=1
+  p[5]=14
+  r[6]=32
+  c[26]=1
+  g[3]=1
+  h[0]=1
+  h[1]=1
+  e[0]=1
+  if cs_su_run(edit p: p.as_mut_slice(), edit r: r.as_mut_slice(), edit c: c.as_mut_slice(), edit g: g.as_mut_slice(), edit h: h.as_mut_slice(), edit e: e.as_mut_slice(), edit b: b.as_mut_slice(), edit w: w.as_mut_slice())!=1: return false
+  if p[2]!=5 or p[21]!=0 or p[22]!=3 or p[23]!=4: return false
+  // The file query needs one more range even for an empty answer.
+  // On refusal it must leave the previous control results unpublished.
+  p[5]=11
+  p[16]=123
+  if cs_su_run(edit p: p.as_mut_slice(), edit r: r.as_mut_slice(), edit c: c.as_mut_slice(), edit g: g.as_mut_slice(), edit h: h.as_mut_slice(), edit e: e.as_mut_slice(), edit b: b.as_mut_slice(), edit w: w.as_mut_slice())!=0: return false
+  return p[2]==5 and p[16]==123

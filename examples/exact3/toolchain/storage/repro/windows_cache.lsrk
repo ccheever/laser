@@ -1,0 +1,5 @@
+// The bootstrap integration suite needs the x86_64 Windows executable
+// and an actual process completion before inspecting the installed cache.
+@export_abi
+pub fn xtc_probe_bootstrap(windows_x64, launched: bool, status: i32) -> bool:
+	return windows_x64 and launched and status==0

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+fixture.lsrk	37	1	==	!=	refused	48	if now==18446744073709551615:
+fixture.lsrk	37	1	now==18446744073709551615	true	refused	46	if now==18446744073709551615:
+fixture.lsrk	38	1	at!=0 and checked	false	refused	51	if at!=0 and checked: return 3
+fixture.lsrk	40	1	==	!=	refused	43	if at!=0 and now+1==at: return 2
+fixture.lsrk	40	1	at!=0 and now+1==at	false	refused	39	if at!=0 and now+1==at: return 2
+fixture.lsrk	67	1	not	(removed)	refused	55	if not delivery: p=gd_copy(edit dst:, at: p, src: b" ")
+fixture.lsrk	75	1	present	false	refused	55	if present: bits=x
+fixture.lsrk	78	1	dst.len<n	true	refused	43	if dst.len<n: return 0

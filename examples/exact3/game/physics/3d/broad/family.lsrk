@@ -1,0 +1,50 @@
+// Each loan holds children of one root, in installation order.
+// Read, install and remove all use the same ordering. Family emits
+// the root first, including when the directory has no entry.
+@export_abi
+fn p3_family(root, child, action: u32, prior: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if action>2 or root==0xffffffff: return 0xffffffff
+	var links: Arena[P3ChildLink]=arena_new(0)
+	for i in 0..<prior.len:
+		let id=prior[i]
+		if id==root: return 0xffffffff
+		if not p3_child_append(edit links:, link: p3_child(root:, child: id), limit: 0xffffffff): return 0xffffffff
+	if action==1:
+		if child==root: return 0xffffffff
+		if not p3_child_append(edit links:, link: p3_child(root:, child:), limit: 0xffffffff): return 0xffffffff
+	if action==2:
+		let removed=p3_child_remove(edit links:, root:, child:)
+	var count: u32=0
+	if action==0:
+		if dst.len==0 or links.len>=dst.len: return 0xffffffff
+		dst[0]=root
+		count=1
+	else if links.len>dst.len: return 0xffffffff
+	var start: u32=0
+	for k in 0..<links.len:
+		let at=p3_child_next(links:, start:, root:)
+		if at==links.len: break
+		dst[count]=links.at(at).child
+		count=count+1
+		start=at+1
+	return count
+
+// Remove the current refresh set without changing the order of
+// surviving movers. The selection is by physical slot, independent
+// of the generation. An empty output loan is valid if none survive.
+@export_abi
+fn p3_movers_retain(movers, edited: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var removed: Arena[P3WorkId]=arena_new(0)
+	for i in 0..<edited.len:
+		let id=p3_work_id(index: edited[i], generation: 0)
+		if not p3_work_add(edit rows: removed, id:): return 0xffffffff
+	var kept: Arena[u32]=arena_new(0)
+	for i in 0..<movers.len:
+		let id=p3_work_id(index: movers[i], generation: 0)
+		if p3_work_find(rows: removed, id:)!=removed.len: continue
+		if not kept.push(movers[i]): return 0xffffffff
+	if kept.len>dst.len: return 0xffffffff
+	for j in 0..<kept.len: dst[j]=kept.at(j)
+	return kept.len

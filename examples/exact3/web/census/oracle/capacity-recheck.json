@@ -1,0 +1,28 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "command": "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked -p exact-static-web --lib census::census_oracle::harvest_web_census -- --exact --nocapture",
+  "vectors": 237,
+  "live_per_entry": 1000000,
+  "results": [
+    "diagnostic_capacity ok",
+    "diagnostic_controls 16",
+    "census_generated issue 1000000",
+    "census_generated change 1000000",
+    "census_generated apply 1000000",
+    "census_generated unmapped 1000000",
+    "census_generated active_message 1000000",
+    "census_generated hatch_message 1000000",
+    "census_generated compiler 1000000",
+    "census_generated account_location 1000000",
+    "census_generated data 1000000",
+    "census_generated record 1000000",
+    "census_generated site 1000000",
+    "census_generated line 1000000",
+    "census_generated source_index 1000000",
+    "census_generated compile_refusal 1000000",
+    "census_generated warning 1000000",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 572 filtered out; finished in 80.57s"
+  ]
+}

@@ -187,3 +187,51 @@ def compare_sites(original,stock,failed):
             if name in a and a.get(name)==b.get(name):same+=1
             else:exceptions[suite+'::'+name]=[a.get(name),b.get(name)]
     return {'same_assertion_site':same,'other_sites':exceptions}
+
+def real_bypasses(work):
+    """Replay one *actual* passing adapter test for every entry it reaches."""
+    from integration import runtime
+    import subprocess
+    choices={}
+    for label in ['assigned','private']:
+        cases=defaultdict(Counter)
+        for line in (work/(label+'.calls')).read_text().splitlines():
+            case,name=line.rsplit('\t',1)
+            cases[case][name]+=1
+        for section in sections((work/(label+'.log')).read_text()):
+            match=re.search(r'Running .*?\.rs \((.+)\)',section)
+            if not match:continue
+            for case in re.findall(r'(?m)^test (\S+) \.\.\. ok$',section):
+                counts=cases.get(case,{})
+                for name in counts:
+                    choices[name]=min(choices.get(name,(float('inf'),)),(sum(counts.values()),case,match[1]))
+    assert choices
+    traces=work/'omitted'
+    traces.mkdir(exist_ok=True)
+    runner=str(Path('oracle/runner.sh').resolve())
+    settings=runtime()
+    refused={}
+    for name,(_,case,binary) in sorted(choices.items()):
+        calls=traces/(name+'.calls')
+        calls.write_text('')
+        with (traces/(name+'.log')).open('w') as f:
+            trial=subprocess.run([runner,binary,'--exact',case],cwd=work/'tree/web',
+                stdout=f,stderr=subprocess.STDOUT,timeout=360,
+                env=dict(settings,CONTROL_CALLS=str(calls),CONTROL_OMIT=name))
+        counts=coverage('',calls)['entries']
+        assert counts.pop('@omitted:'+name,0)>0,(name,case)
+        try:require(counts,[name])
+        except ValueError:
+            refused[name]=dict(case=case,exit=trial.returncode)
+    assert refused.keys()==choices.keys()
+    return dict(entries=len(choices),refused=len(refused),trials=refused)
+
+def stock_match(adapter,stock):
+    """Only ordinary libtest failures at the same names and sites qualify."""
+    if adapter['exit']==0:return True
+    if adapter['exit']!=101 or not stock or stock['exit']!=101:return False
+    def names(info):
+        return {(target,name) for target,items in info.get('failures',{}).items() for name in items}
+    expected=names(adapter)
+    return bool(expected) and len(expected)==adapter.get('failed')==stock.get('failed') and (
+        expected==names(stock) and stock.get('same_assertion_site')==len(expected))

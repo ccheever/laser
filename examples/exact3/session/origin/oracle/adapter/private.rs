@@ -70,6 +70,26 @@ mod ses_origin_oracle {
         ] {
             writeln!(output,"admit\t{tag}\t{child}\t{}",!writes(&op)).unwrap();
         }
+        for (value,_) in [
+            (serde_json::json!({"set_token":["n","v"]}),20),
+            (serde_json::json!({"set_token":["n","v",null]}),20),
+            (serde_json::json!({"set_token":["n","v",["0:1",null]]}),20),
+            (serde_json::json!({"set_token":{"name":"n","value":"v","range":{"bounds":"x"}}}),20),
+            (serde_json::json!({"set_style":["n","v","x"]}),21),
+            (serde_json::json!({"set_style":["n","v",null]}),21),
+            (serde_json::json!({"set_style":["n","v",0]}),u32::MAX),
+            (serde_json::json!({"set_token":["n","v",["x"]]}),u32::MAX),
+            (serde_json::json!({"set_token":{"name":"n","value":1}}),u32::MAX),
+            (serde_json::json!({"set_token":{"name":"n","value":"v","range":["b",null]}}),20),
+            (serde_json::json!({"set_token":{"name":"n","value":"v","range":["b"]}}),u32::MAX),
+            (serde_json::json!({"set_style":{"test_id":"a","property":"v","value":"x"}}),21),
+            (serde_json::json!({"set_style":{"test_id":"a","property":"v","value":null}}),21),
+            (serde_json::json!({"set_token":{"name":"n","value":"v"},"extra":{}}),u32::MAX),
+        ] {
+            let text=value.to_string();
+            let op=Op::Host{host:String::new(),record:value};
+            writeln!(output,"host\t{text}\t{}",!writes(&op)).unwrap();
+        }
         let fixture=Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/origin-notes/app.json");
         let manifest=std::fs::read_to_string(fixture).unwrap();
         let mut cases=vec![manifest.clone(),manifest.replace(id,"dev.exact.a"),manifest.replace(id,"dev.exact.b")];

@@ -149,10 +149,11 @@ def shape_dispatch(folder):
 def node_journal(isolated=False):
     parts=[selection("txn/owners/capture.lsrk","LaTxnNodeSave","la_txn_blank_node",
                      "la_txn_drop_styles","la_txn_save_node"),
-           selection("txn/owners/unwind.lsrk","la_txn_finish_style"),
+           selection("txn/owners/nodes.lsrk","la_txn_finish_fields"),
            Path("shared/node_journal.lsrk").read_text()]
     if isolated:
         parts.append(selection("tree/heap.lsrk","la_tree_drop"))
+        parts.append(selection("tree/job_tree.lsrk","la_tree_row","LA_TREE_NONE","LA_TREE_HEADER","LA_TREE_ROW"))
     return "\n".join(parts)
 
 

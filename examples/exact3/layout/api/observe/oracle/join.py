@@ -16,9 +16,9 @@ path=OUT/'join.lsrk'
 path.write_text(link_saved('\n'.join(groups.read_source(f) for f in src))+ '\n'+(ROOT/'oracle/join.lsrk').read_text())
 result=completed_test(path)
 snapshots=Path(os.environ.get('BASE_SNAPSHOTS',API.parents[1]/'base/snapshot'))
-if snapshots.is_dir():
-    current=max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isdecimal())
-    table=Path('vendor/base/table.lsrk')
-    assert table.read_bytes()==(current/table.name).read_bytes()
-    result['base_table_snapshot']=current.name
+assert snapshots.is_dir(),snapshots
+current=max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isdecimal())
+table=Path('vendor/base/table.lsrk')
+assert table.read_bytes()==(current/table.name).read_bytes()
+result['base_table_snapshot']=current.name
 print(json.dumps(result))

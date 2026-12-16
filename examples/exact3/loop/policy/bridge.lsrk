@@ -1,0 +1,26 @@
+from "types.lsrk" import LoSpan, LoOwner, LoOwners, LoShared
+from "text.lsrk" import base_validate, base_scalar
+from "reader.lsrk" import base_toml
+from "diagnostic.lsrk" import base_toml_diagnostic
+
+const LO_POLICY_ERROR: u64=4294967296
+
+fn lo_policy_result(w: PtWriter) -> u64:
+	if w.full: return ~0
+	return LO_POLICY_ERROR+as_u64(w.pos)
+
+fn lo_policy_syntax(s: Slice[u8], events: Slice[u32], edit w: PtWriter, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if w.full: return ~0
+	let n=base_toml_diagnostic(s:, events:, full: true, edit dst: dst.tail_mut(w.pos))
+	if n==0 or n>dst.len-w.pos: return ~0
+	w.pos+=n
+	return lo_policy_result(w)
+
+// Private import expected by unchanged piece_table/rows.lsrk. The
+// non-document renderer delegates date/time scalars to the same calendar
+// routine. A date/time scalar has no references into the text pool.
+fn bw_calendar(edit dst: Slice[u8], at: u32, e: Slice[u32], n: u32) -> u32:
+	facets no_gc, fuel
+	let size=base_toml_render(events: e, text: b"", node: n, document: false, edit dst: dst.tail_mut(at))
+	return at+as_u32(size)

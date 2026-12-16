@@ -1,0 +1,54 @@
+from "types.lsrk" import AhPendingHttp
+
+// Materialize one packet into the public spans after dispatch.
+// This projection is temporary. The shared packet bank owns the queue.
+@export_abi
+pub fn ah_http_store(method, url: Slice[u8], sizes: Slice[u64], headers, body: Slice[u8], edit index: Slice[u32], edit bytes: Slice[u8]) -> i32:
+	facets fuel
+	if sizes.len%2!=0: return -2
+	let need=as_u64(method.len)+as_u64(url.len)+as_u64(headers.len)+as_u64(body.len)
+	if need>as_u64(bytes.len) or as_u64(index.len)<8+2*as_u64(sizes.len): return -1
+	if base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len): return -2
+	var p: u32=0
+	for i in 0..<sizes.len:
+		if sizes[i]>as_u64(headers.len-p): return -2
+		let len=as_u32(sizes[i])
+		if base_validate(headers.tail(p).take(len))!=sizes[i]: return -2
+		p+=len
+	if p!=headers.len: return -2
+	let start=method.len+url.len
+	let row=AhPendingHttp(id: 0,method_start: 0,method_len: method.len,url_start: method.len,url_len: url.len,headers_start: start,headers_count: sizes.len/2,body_start: start+headers.len,body_len: body.len)
+	index[0]=row.method_start
+	index[1]=row.method_len
+	index[2]=row.url_start
+	index[3]=row.url_len
+	index[4]=row.headers_start
+	index[5]=row.headers_count
+	index[6]=row.body_start
+	index[7]=row.body_len
+	p=start
+	for i in 0..<sizes.len:
+		index[8+2*i]=p
+		index[9+2*i]=as_u32(sizes[i])
+		p+=as_u32(sizes[i])
+	p=0
+	let _=ms_put(edit dst: bytes,edit n: p,v: method)
+	let _=ms_put(edit dst: bytes,edit n: p,v: url)
+	let _=ms_put(edit dst: bytes,edit n: p,v: headers)
+	let _=ms_put(edit dst: bytes,edit n: p,v: body)
+	return 1
+
+// A packet read lends the range of lengths and its contiguous payload.
+@export_abi
+pub fn ah_http_unpack(lengths: Slice[u64],src: Slice[u8],edit index: Slice[u32],edit bytes: Slice[u8]) -> i32:
+	facets fuel
+	if lengths.len<4 or lengths.len%2!=0: return -2
+	if lengths[2]!=as_u64((lengths.len-4)/2): return -2
+	if lengths[0]>as_u64(src.len): return -2
+	let m=as_u32(lengths[0])
+	if lengths[1]>as_u64(src.len-m): return -2
+	let u=as_u32(lengths[1])
+	let last=lengths[lengths.len-1]
+	if last>as_u64(src.len-m-u): return -2
+	let end=src.len-as_u32(last)
+	return ah_http_store(method: src.take(m),url: src.tail(m).take(u),sizes: lengths.tail(3).take(lengths.len-4),headers: src.tail(m+u).take(end-m-u),body: src.tail(end),edit index:,edit bytes:)

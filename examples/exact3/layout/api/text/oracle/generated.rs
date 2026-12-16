@@ -137,6 +137,16 @@ fn shape(s: &str, rng: &mut Rng) {
     let mut out = [0; 128];
     let mut flags = [1; 48];
     let n = k::la_text_call(&args, s.as_bytes(), &mut out, &mut flags).unwrap() as usize;
+    let mut window = args.clone();
+    window.extend([64, 0]);
+    let mut reply = [0; 128];
+    let mut maps = [1; 48];
+    let posted =
+        k::la_text_shape_window(&mut window, s.as_bytes(), &mut reply, &mut maps).unwrap() as usize;
+    assert_eq!(posted, n, "window {args:?} {s:?}");
+    assert_eq!(&reply[..posted], &out[..n]);
+    assert_eq!(maps, flags);
+    assert_eq!(window[1], window[2]);
     let count = run.glyphs.len();
     assert_eq!(
         (n, out[0], out[1], out[2] as usize),

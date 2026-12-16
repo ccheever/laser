@@ -62,6 +62,29 @@ fixture remains platform code. Keep the Rust backend for production.
   OS error text and process I/O. The Apple device K job determines traversal. Its JSON writer serializes
   the array in observed order. iOS K separates diagnostics and retries short loans. Tests cover bounded JSON and short paths.
 
+### Implemented entry points
+
+The entries below are compiled in the connected library. Names omit
+`ios_`. A call trace in evidence.json indicates a completed ABI return,
+including ordinary errors. Unobserved functions have no integration credit.
+
+| Rust module | Exported K operations |
+|---|---|
+| carrier ([carrier.lsrk](carrier.lsrk)) | `ticket`, `batch`, `exchange`, `attempt`, `pending`, `record`, `window`, `take`, `pump`, `deliver`, `next_call`, `response` |
+| design ([design.lsrk](design.lsrk)) | `change`, `fold`, `values`, `prepare` |
+| edit ([edit.lsrk](edit.lsrk)) | `preimage`, `replacement`, `token`, `relaunch`, `drafts`, `candidate`, `edit_accept` |
+| lib ([lib.lsrk](lib.lsrk)) | `dispatch`, `receipt`, `launch_at`, `key`, `connect`, `line`, `disconnected`, `answer`, `verify_previous`, `close`, `receive` |
+| main ([main.lsrk](main.lsrk)) | `main`, `lease_json`, `usage` |
+| pool ([pool.lsrk](pool.lsrk)) | `expired`, `rank`, `reserve`, `wait`, `reap`, `boot`, `boot_failure`, `release`, `clean`, `install`, `authority`, `container`, `watch`, `lock`, `resource`, `row`, `delete`, `pid` |
+| replay ([replay.lsrk](replay.lsrk)) | `outcome`, `event`, `reuse`, `compare`, `request`, `reopen`, `prefix`, `play` |
+| design ([design/plan.lsrk](design/plan.lsrk)) | `plan` |
+| lib and pool ([registry/launch.lsrk](registry/launch.lsrk)) | `setup`, `reinstall`, `stop` |
+| pool and edit ([registry/registry.lsrk](registry/registry.lsrk)) | `read_row`, `inputs`, `check_input` |
+
+See the [file samples](oracle/mutation-runs.tsv) for the K text hashes,
+compiler revisions and fault results. Earlier exploratory samples are
+retained separately.
+
 ## Checks
 
 From this directory use the port environment, including LASER,

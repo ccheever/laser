@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+root_font.lsrk	54	1	not stateful or not mounted	false	SURVIVED	35	if not stateful or not mounted: return 0
+root_font.lsrk	85	1	lo>hi or hi>pool.len	true	refused	32	if lo>hi or hi>pool.len: return 3

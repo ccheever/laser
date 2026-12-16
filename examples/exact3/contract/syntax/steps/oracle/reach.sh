@@ -24,4 +24,7 @@ for table in cases.bin extra/cases.bin inputs.bin; do
         *) cmp answers.out "$(dirname "$run/$table")/expected.out" ;;
     esac
 done
+cp "$run/lines.txt" .
+rustc --edition 2024 -O -C panic=abort "$dir/oracle/generate.rs" "${deps[@]}" "${link[@]}" --extern "adapted=$here/libadapted.rlib" -o sample
+./sample 1000 2>>reach.log
 python3 "$dir/oracle/reach.py" check

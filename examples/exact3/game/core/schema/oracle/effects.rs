@@ -1,6 +1,11 @@
 use exact_game_core::*;
 #[derive(Clone, Copy, Data)]
-struct Sample(u32);
+struct Sample([u8; 4]);
+impl AsRef<[u8]> for Sample {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
 #[derive(Clone, Copy, Data)]
 struct Source([u8; 4]);
 impl AsRef<[u8]> for Source {
@@ -27,7 +32,8 @@ impl Game for Example {
     }
     fn setup(w: &mut World, _: &()) {
         w.insert_resource(Source([1; 4]));
-        let e = w.spawn(Sample(2));
+        schema_digest::<Source>(w);
+        let e = w.spawn(Sample(2u32.to_le_bytes()));
         schema_marks::<Sample>(w, e);
     }
     fn tick(_: &mut World, _: &Input, _: &()) {}

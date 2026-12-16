@@ -1,0 +1,57 @@
+// Global backing loan: row count, next opaque handle, then five-word
+// dimensions. Compare rows hold the kernel owner slot in the first payload.
+// cl_table still selects all locks, candidate IDs and release points.
+// Consume ordinary read and append requests here. Only handle comparisons,
+// retaining a new owner and growing the physical loan leave the loop.
+@export_abi
+pub fn cl_dimension_store(put: bool, id: u32, key: Slice[u32], same: bool, edit store: Slice[u32], edit state: Slice[u32], edit result: Slice[u32]) -> u32:
+	facets fuel
+	if state.len<3 or result.len<5 or key.len<5: return CE_BAD
+	var row: FixedArray[u32,5]=fixed_new()
+	if state[0]==0 or state[0]==5:
+		return cl_table(put:,id:,count: 0,key:,item: row.as_slice(),same:,edit state:)
+	if store.len<2: return CE_BAD
+	let count=store[0]
+	let room=(store.len-2)/5
+	if count>room or store[1]>count: return CE_BAD
+	var action=state[0]
+	if action==1 or action==3 or action==4:
+		action=cl_table(put:,id:,count:,key:,item: row.as_slice(),same:,edit state:)
+	else if action==2:
+		if state[1]>=count: return CE_BAD
+		row[0]=9
+		action=cl_table(put:,id:,count:,key:,item: row.as_slice(),same:,edit state:)
+	else if action==6: action=3
+	else: return CE_BAD
+	while action==2:
+		let at=2+5*state[1]
+		for j in 0..<5: row[j]=store[at+j]
+		if key[0]==9 and row[0]==9:
+			result[1]=row[1]
+			return 2
+		action=cl_table(put:,id:,count:,key:,item: row.as_slice(),same: false,edit state:)
+	if action==3:
+		if count==room:
+			// Return the requested length in words, including both header fields.
+			if room==858993458: return CE_BAD
+			if room==0: result[0]=7
+			else if room>429496729: result[0]=4294967292
+			else: result[0]=2+10*room
+			state[0]=6
+			return 6
+		state[0]=3
+		let at=2+5*count
+		for j in 0..<5: store[at+j]=key[j]
+		store[0]=count+1
+		if key[0]==9:
+			store[at+1]=store[1]
+			store[1]+=1
+			return 3
+		state[0]=5
+		return 5
+	if action==4:
+		if state[1]>=count: return CE_BAD
+		let at=2+5*state[1]
+		for j in 0..<5: result[j]=store[at+j]
+		return 4
+	return action

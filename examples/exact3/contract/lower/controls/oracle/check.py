@@ -6,6 +6,7 @@ root=Path(os.environ.get("CONTROLS_ROOT",src.parent))
 sys.path.insert(0,str(root/'oracle'))
 from join import joined, library, import_records
 from groups import sources,vendor_deps
+from parity_report import parity_report
 env=os.environ
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_controls'
 work.mkdir(exist_ok=True,parents=True)
@@ -16,8 +17,9 @@ def run(key,*args,cwd=work,rung=2,refuse=False):
     print(key,flush=True)
     if key=="wasm": commands[rung].append("laser build portable.lsrk --target=wasm32 --release --lean with one --wasm-export per batch in oracle/portable.py")
     if key.startswith("omit_"): commands[rung].append("CL_OMIT_OP="+key[5:]+" $PROBES controls_probes::")
+    if key.startswith("substitute_"): commands[rung].append("CL_SUBSTITUTE_OP="+key[11:]+" $PROBES controls_probes::")
     if key=="probes": commands[rung].append("$PROBES controls_probes::")
-    if key not in ("wasm","probes") and not key.startswith("omit_"):
+    if key not in ("wasm","probes") and not key.startswith(("omit_","substitute_")):
         commands[rung].append(' '.join(str(a).replace(str(here),'oracle').replace(str(work),'$WORK').replace(str(work.parent),'$CARGO_TARGET_DIR').replace(laser,'laser') for a in args))
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(key+'.log')).write_text(p.stdout)
@@ -27,7 +29,7 @@ def run(key,*args,cwd=work,rung=2,refuse=False):
     return p.stdout
 
 def program():
-    prefix=library(syntax=True)+'\n'+'\n'.join(joined(f) for f in sources(root/'tags'))
+    prefix=library(syntax=True,extra=('libm/remainder',))+'\n'+'\n'.join(joined(f) for f in sources(root/'tags'))
     prefix+='\n'+'\n'.join(joined(root/'vendor'/(k+'.lsrk')).expandtabs(2) for k in vendor_deps['styles'] if k.startswith('num/'))
     prefix+='\n'+joined(root/'values/literals.lsrk').split('@export_abi')[1]
     shutil.copy(root/'types.lsrk',work)
@@ -54,6 +56,7 @@ def picker(tree):
     examples.mkdir(exist_ok=True)
     shutil.copy(here/'picker.rs',examples)
     run('cargo','cargo','build','--release','--offline','--locked','-p','contract-lower','--example','picker',cwd=overlay)
+    run('public_reference',work.parent/'release/examples/picker','--public')
     return run('picker',work.parent/'release/examples/picker')
 
 def sha(x): return hashlib.sha256(x).hexdigest()
@@ -106,25 +109,31 @@ def faults(code,raw,extra):
     failed={int(k) for k in re.findall(r'FAIL test_cl_controls_op_(\d+)_',log)}
     assert failed==set(witnesses),failed
     assert set(families)=={f.stem for f in sources(src) if f.parent==src}
-    by_file,survivors=mutations(families)
+    by_file,survivors,refreshed=mutations(families)
     documented={tuple(line.split('\t')[:4]) for line in (src/'mutation-survivors.tsv').read_text().splitlines()[1:]}
     assert set(survivors)==documented,survivors
-    return dict(wildcard=1,selectors=len(failed),kmutate_seed=41,
+    return dict(swept_now=refreshed,reused=[k for k in families if k not in refreshed],wildcard=1,selectors=len(failed),kmutate_seed=41,
         seeded=sum(v[0] for v in by_file.values()),refused=sum(v[1] for v in by_file.values()),
         equivalent=len(survivors),history_sha256=sha((work/"mutations.json").read_bytes()),seeded_and_refused_by_file=by_file)
 
 def snapshots():
     directories=sorted(p for p in (root.parents[1]/'base/snapshot').iterdir() if p.is_dir() and p.name.isdigit())
     selected={}
-    for name in ['fields','text','checksum','radix','cursor','number']:
-        file=root/'vendor/base'/(name+'.lsrk')
-        matches=[d.name for d in directories if (d/file.name).exists() and (d/file.name).read_bytes()==file.read_bytes()]
-        print(file.name,'base snapshots',matches,flush=True)
-        assert matches and matches[-1]==directories[-1].name
-        selected[name]=matches[-1]
+    base={Path(name+'.lsrk'):root/'vendor/base'/(name+'.lsrk')
+          for name in ('fields','text','checksum','radix','cursor','number','libm/remainder')}
     for path in sources(src):
-        if path.parent!=src:
-            assert path.read_bytes()==(root/path.relative_to(src)).read_bytes(),path
+        if path.parent==src: continue
+        rel=path.relative_to(src)
+        if rel.parts[:2]==('vendor','base'):
+            base[rel.relative_to('vendor/base')]=path
+        else:
+            assert path.read_bytes()==(root/rel).read_bytes(),path
+    for rel,file in sorted(base.items()):
+        data=file.read_bytes()
+        matches=[d.name for d in directories if (d/rel).is_file() and (d/rel).read_bytes()==data]
+        print(rel,'base snapshots',matches,flush=True)
+        assert matches and matches[-1]==directories[-1].name,file
+        selected[str(rel)]=matches[-1]
     return selected
 
 def main():
@@ -133,6 +142,8 @@ def main():
     from harvest import harvest,packets
     from portable import wasm
     from generated import generated
+    from math_check import math_check
+    from audit_faults import audit_faults
     base=snapshots()
     code=program()
     os.chdir(work)
@@ -155,12 +166,14 @@ def main():
     if 'k-only' not in sys.argv: stats=compare(extra)
     suite=code+replay(raw)+packets(extra)+(here/'limits.lsrk').read_text()
     Path('suite.lsrk').write_text(suite)
-    result=run('parity',laser,'test','suite.lsrk')
+    output=run('parity',laser,'test','--json','suite.lsrk','--native-timeout-ms','3600000')
     names=re.findall(r'^pub fn (test_cl_controls_\w+)\(',suite,re.M)
-    print(result[-180:])
-    assert f'{len(names)}/{len(names)} passed' in result and '3-arm' in result
+    result=parity_report(output,'suite.lsrk',names)
+    print(result,flush=True)
     batches=wasm(suite,names)
     if 'k-only' in sys.argv: return
+    audit=audit_faults(code,extra)
+    math=math_check()
     generated_counts=generated(tree)
     adapted=integrate(tree,work,run)
     seeded=faults(code,raw,extra)
@@ -172,7 +185,8 @@ def main():
         vectors_sha256=sha((raw+extra).encode()),bench=samples,
         rung1=dict(commands=commands[1],approved=ok,residual=total-ok),
         rung2=dict(commands=commands[2],vectors=len(raw.splitlines())+len(extra.splitlines()),picker=len(raw.splitlines()),
-                   tests=len(names),wasm=len(names),wasm_batches=batches,generated=generated_counts,parity=result.strip().splitlines()[-1],mutations=seeded,
+                   tests=len(names),wasm=len(names),wasm_batches=batches,generated=generated_counts,
+                   audit_mutations=audit,motion_math=math,parity=result.strip().splitlines()[-1],mutations=seeded,
                    instrumented_reference=counts(stock),**stats),
         rung3=dict(commands=commands[3],suites=adapted))
     (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

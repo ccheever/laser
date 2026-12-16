@@ -1,0 +1,101 @@
+fn gv_workers_empty() -> GvWorkersMeter:
+	return GvWorkersMeter(next: 0, asked: 0, batch: 7, first: 0, uncached: 0, meet: 0, wait_ms: 0, frame_ns: 0)
+
+fn gv_workers_check_call(edit m: GvWorkersMeter, edit jobs: Arena[GvPreparedJob], edit log: Arena[GvCompileTurn], i, p, beside: u32, nanos: u64, warm: u32, frame: u64) -> bool:
+	facets fuel
+	var receipt: FixedArray[u64, 2]=fixed_new()
+	let n=as_u64(i)
+	if not gv_workers_finish(edit m:, edit jobs:, edit log:, ticket: n+1, made: n+100, code: 0, thread: n+71, nanos:, start_cpu: 2, end_cpu: 4, edit receipt: receipt.as_mut_slice()): return false
+	if receipt[0]!=n+100 or receipt[1]!=0 or log.len-jobs.len!=p+1: return false
+	let row=log.at(p)
+	if row.ticket!=n+1 or row.batch!=7 or row.thread!=n+71 or row.from_cpu!=2 or row.to_cpu!=4: return false
+	return row.nanos==nanos and row.beside==beside and row.warm==warm and m.frame_ns==frame
+
+pub fn test_gv_workers_deals() -> bool:
+	facets fuel
+	var m=gv_workers_empty()
+	var deals: Arena[GvWorkersDeal]=arena_new(0)
+	if not gv_workers_deal(edit deals:, nth: 2, code: -4): return false
+	if not gv_workers_deal(edit deals:, nth: 2, code: -5): return false
+	if not gv_workers_deal(edit deals:, nth: 3, code: 0): return false
+	let d=deals.at(0)
+	if d.answer.point!=14 or d.answer.error.kind!=2 or d.answer.text_len!=0: return false
+	if gv_workers_flags(edit m:, deals:, warm: false)!=0: return false
+	m.uncached=1
+	if gv_workers_flags(edit m:, deals:, warm: false)!=2: return false
+	if gv_workers_flags(edit m:, deals:, warm: true)!=1: return false
+	if gv_workers_flags(edit m:, deals:, warm: true)!=0xfffffffc00000005: return false
+	if gv_workers_flags(edit m:, deals:, warm: true)!=5: return false
+	return gv_workers_flags(edit m:, deals:, warm: true)==1 and m.asked==4
+
+pub fn test_gv_workers_barrier() -> bool:
+	if gv_workers_turn(turn: 0, first: false, expired: true)!=1: return false
+	if gv_workers_turn(turn: 1, first: false, expired: true)!=2: return false
+	if gv_workers_turn(turn: 2, first: false, expired: false)!=0: return false
+	if gv_workers_turn(turn: 2, first: false, expired: true)!=3: return false
+	if gv_workers_turn(turn: 2, first: true, expired: true)!=1: return false
+	if gv_workers_turn(turn: 3, first: true, expired: false)!=3: return false
+	if gv_workers_wait(flying: 0, meet: 0, expired: false): return false
+	if not gv_workers_wait(flying: 1, meet: 2, expired: false): return false
+	if gv_workers_wait(flying: 1, meet: 2, expired: true): return false
+	if gv_workers_wait(flying: 2, meet: 2, expired: false): return false
+	if gv_workers_inject(scripted: false, fault: true, panics: true)!=0: return false
+	if gv_workers_inject(scripted: true, fault: false, panics: false)!=1: return false
+	if gv_workers_inject(scripted: true, fault: true, panics: false)!=2: return false
+	return gv_workers_inject(scripted: true, fault: false, panics: true)==2
+
+pub fn test_gv_workers_context() -> bool:
+	var lease=GvContextLease(generation: 1, instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: 0, lost: 0)
+	if gv_workers_observe(edit lease:, warm: 0, code: -4): return false
+	if gv_workers_observe(edit lease:, warm: 1, code: 2): return false
+	if not gv_workers_observe(edit lease:, warm: 1, code: -4): return false
+	return not gv_workers_observe(edit lease:, warm: 1, code: -4) and lease.lost==1
+
+pub fn test_gv_workers_reservation() -> bool:
+	facets fuel
+	var m=gv_workers_empty()
+	var jobs: Arena[GvPreparedJob]=arena_new(0)
+	var log: Arena[GvCompileTurn]=arena_new(1)
+	var tiny: Arena[GvPreparedJob]=arena_new(1)
+	var receipt: FixedArray[u64, 2]=fixed_new()
+	if gv_workers_begin(edit m:, edit jobs: tiny, edit log:, pass: 0, warm: 0, probe: 0)!=0: return false
+	if gv_workers_begin(edit m:, edit jobs:, edit log:, pass: 0, warm: 0, probe: 1)!=0: return false
+	if jobs.len!=0 or log.len!=0 or m.next!=0: return false
+	m.next=0xfffffffffffffffe
+	if gv_workers_begin(edit m:, edit jobs:, edit log:, pass: 31, warm: 0, probe: 0)!=0xffffffffffffffff: return false
+	if gv_workers_begin(edit m:, edit jobs:, edit log:, pass: 0, warm: 0, probe: 0)!=0: return false
+	if jobs.len!=1 or log.len!=0: return false
+	let pending=jobs.at(0)
+	if pending.pass!=31 or pending.made!=0 or pending.result!=0 or pending.finished!=0: return false
+	if pending.command!=0xffffffff or pending.pipeline!=0xffffffff or pending.layout!=0xffffffff or pending.stages!=0xffffffff: return false
+	if pending.fresh!=0xffffffff or pending.minimums!=0xffffffff: return false
+	if gv_workers_finish(edit m:, edit jobs:, edit log:, ticket: 7, made: 0, code: -4, thread: 0, nanos: 0, start_cpu: 0, end_cpu: 0, edit receipt: receipt.as_mut_slice()): return false
+	if gv_workers_finish(edit m:, edit jobs:, edit log:, ticket: pending.ticket, made: 0, code: -4, thread: 0, nanos: 0, start_cpu: 0, end_cpu: 0, edit receipt: receipt.as_mut_slice().take_mut(1)): return false
+	if not gv_workers_finish(edit m:, edit jobs:, edit log:, ticket: pending.ticket, made: 0, code: -4, thread: 0, nanos: 0, start_cpu: 0, end_cpu: 0, edit receipt: receipt.as_mut_slice()): return false
+	return jobs.len==0 and log.len==0 and receipt[0]==0 and receipt[1]==4294967292
+
+// A corrupt suffix must fail closed even when the ticket is still in
+// the prepared table. Neither reservation can be consumed in that case.
+pub fn test_gv_workers_stale_log() -> bool:
+	facets fuel
+	var m=gv_workers_empty()
+	var jobs: Arena[GvPreparedJob]=arena_new(0)
+	var log: Arena[GvCompileTurn]=arena_new(0)
+	var receipt: FixedArray[u64, 2]=fixed_new()
+	if gv_workers_begin(edit m:, edit jobs:, edit log:, pass: 0, warm: 0, probe: 1)!=1: return false
+	var row=log.at(0)
+	row.ticket=2
+	log[0]=row
+	if gv_workers_finish(edit m:, edit jobs:, edit log:, ticket: 1, made: 21, code: 0, thread: 0, nanos: 3, start_cpu: 0, end_cpu: 0, edit receipt: receipt.as_mut_slice()): return false
+	return jobs.len==1 and log.len==1 and m.frame_ns==0 and receipt[0]==0
+
+pub fn test_gv_workers_elapsed() -> bool:
+	if f64_to_bits(gv_workers_millis(0))!=0: return false
+	if f64_to_bits(gv_workers_millis(1))!=4517329193108106637: return false
+	if f64_to_bits(gv_workers_millis(1000000))!=4607182418800017408: return false
+	if f64_to_bits(gv_workers_millis(9223372036854775807))!=4801055969632447885: return false
+	if f64_to_bits(gv_workers_millis(9223372036854775808))!=4801055969632447885: return false
+	if f64_to_bits(gv_workers_millis(9223372036854776832))!=4801055969632447885: return false
+	if f64_to_bits(gv_workers_millis(9223372036854776833))!=4801055969632447886: return false
+	if f64_to_bits(gv_workers_millis(18446744073709551615))!=4805559569259818381: return false
+	return true

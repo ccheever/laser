@@ -1,0 +1,4 @@
+from "engine_registry.lsrk" import SesEngineRegistry, ses_engine_registry
+pub fn test_bad_engine_registry() -> bool:
+	let r=ses_engine_registry(session: 2,generation: 1,factory: 0,live: 9)
+	return r.live==9

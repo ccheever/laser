@@ -1,0 +1,49 @@
+// Borrow validated Rust/plan strings. Count values do not determine presence.
+@export_abi
+pub fn cp_needs_data(resources, fetches: u32) -> bool:
+	return resources!=0 or fetches!=0
+
+@export_abi
+pub fn cp_uses_data(resources, fetches: u32, key, package: Slice[u8]) -> bool:
+	if cp_needs_data(resources:,fetches:): return true
+	if key.len==11 and key.eq_at(0,b"opcode.Send"): return true
+	return package.len>=6 and package.eq_at(0,b"local/")
+
+@export_abi
+pub fn cp_needs_failure_records(key: Slice[u8]) -> bool:
+	if key.len==22:
+		return key.eq_at(0,b"opcode.FailureMutation") or key.eq_at(0,b"opcode.FailureResource")
+	return key.len==26 and key.eq_at(0,b"opcode.FailureMoreResource")
+
+// Borrow the reason from core::vm::Admission. Return a list advice mask
+// for lists::repair or request the missing list entry in the high bit.
+@export_abi
+pub fn cp_admission_advice(select, repair: u32, key: Slice[u8]) -> u64:
+	if (select&256)==0:
+		if key.len==9 and key.eq_at(0,b"node.List"): return 9223372036854775808
+		return 0
+	if key.len==16 and key.eq_at(0,b"list.window-slot"): return 1
+	if repair==0 or repair>32: return 0
+	return as_u64(1)<<repair
+
+@export_abi
+pub fn cp_admission_list_entry(edit dst: Slice[u8]) -> u32:
+	let advice=b". Regenerate the product links with the list entry"
+	if dst.len<advice.len: return 4294967295
+	for i in 0..<advice.len: dst[i]=advice[i]
+	return advice.len
+
+@export_abi
+pub fn cp_require_supported(loan, missing: u32) -> u32:
+	if missing!=0: return 0
+	return loan
+
+@export_abi
+pub fn cp_admission_boot_refused(layout: bool, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let prefix=b"core boot refused: "
+	var at:u32=0
+	if not layout: at=prefix.len
+	if dst.len<at or dst.len-at<detail.len: return 4294967295
+	for i in 0..<at: dst[i]=prefix[i]
+	for i in 0..<detail.len: dst[at+i]=detail[i]
+	return at+detail.len

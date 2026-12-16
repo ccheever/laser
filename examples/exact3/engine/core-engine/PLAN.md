@@ -137,3 +137,33 @@ from engine, and the engine group schedules that drain. The publish group
 implements revision decisions. The Engine trait implementation forwards
 its entry points there. Later groups' test fixtures do not constrain the
 order of earlier groups' independent production builds.
+
+## Joined session build at aa4e82d684
+
+The immutable types file and parent directory imports remain the
+source of each shared layout. Select `--target=native64` for Lean
+verification and `--owner CeSnapshotMount` for the native combined
+archive. Owner selection implies native and disallows a simultaneous
+target flag. Keep the ordinary wasm32 build. The independent owners
+for projection, commands, receiver, publisher and drawing use distinct
+symbol prefixes. Apply the routes consumer conversion after staging
+all group modules. The ledger, queue and bound command payloads each
+have one writer across these transforms.
+
+## Joined owner selection at 3214567e
+
+The production graph includes the snapshot session. Verify both
+targets explicitly. For the native archive use
+`laser build combined.lsrk --lean --owner CeSnapshotMount --release --emit-abi abi --static-lib abi/libcombined.a`.
+For Wasm use `laser build combined.lsrk --lean --target=wasm32 --release -o combined.wasm`.
+Use the frozen CeProjection record name for the projection data.
+Selecting the snapshot owner supplies the session family and its row
+types alongside the ordinary native exports. The declaration probe
+continues to import types.lsrk independently of this archive.
+
+The projection epoch and drawing resource ledger are separate native
+owners. Bind them as ledger and drawing_ledger, respectively. The
+joined data bridge lends the kept-ticket prefix to shared/loans.lsrk.
+The publisher installs covered header keys in shared/covered_slots.lsrk
+and input removes keys from that same prefix. Keep the route coverage
+index separate, since it uses a different order for packed keys.

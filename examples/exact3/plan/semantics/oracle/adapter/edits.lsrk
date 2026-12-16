@@ -18,7 +18,7 @@ pub fn plan_semantics_data(bytes: Slice[u8], ranges: Slice[u64], sources: Slice[
 
 fn plan_semantics_spans(text: Slice[u8], edit spans: Arena[PlanText]) -> bool:
 	facets no_gc, fuel
-	var r=plan_reader_new()
+	var r=plan_sticky_new(plan_reader_new())
 	while r.pos<text.len:
 		let s=plan_texts_input_string(edit r:, data: text)
 		if plan_sticky_failed(r) or not spans.push(s): return false

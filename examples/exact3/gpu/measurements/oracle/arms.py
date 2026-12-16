@@ -14,6 +14,8 @@ def replay(path,data,run):
         result=json.loads(run(*args))
     assert result["ok"] and result["passed"]==len(re.findall(r"^pub fn test_",data,re.M))>0
     assert [entry["status"] for entry in result["entries"]]==["complete"]
+    tests=result["entries"][0]["tests"]
+    assert [t["name"] for t in tests]==re.findall(r"^pub fn (test_\w+)\(",data,re.M) and all(t["status"]=="passed" for t in tests)
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     cache.write_text(json.dumps(result))
     return dict(cache_key=key,tests=result["passed"],arms=result["arms"],command="$LASER test "+path.name+" --pilot-fuel 200000000 --native-timeout-ms 3600000 --json")

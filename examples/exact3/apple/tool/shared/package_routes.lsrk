@@ -1,0 +1,16 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName, at_input_name_find
+
+// Exclude schemes handled by native callbacks after all providers
+// have contributed. Sibling maps retain their sorted keys and values.
+pub fn at_package_routes(routes, callbacks: Arena[AtInputName], bytes: Arena[u8], edit kept: Arena[AtInputName]) -> bool:
+	facets fuel
+	if kept.len!=0: return false
+	var ok=true
+	for i in 0..<routes.len:
+		let row=routes.at(i)
+		let key=row.key
+		if key.start>bytes.len or key.length>bytes.len-key.start: return false
+		if at_input_name_find(rows: callbacks, bytes:, key:)==4294967295:
+			ok=ok and kept.push(row)
+	return ok

@@ -36,6 +36,21 @@ for n in range(256):
     add(f'tap midi "in" {n:02x}')
 for n in (127,128,129):
     add('request POST "/" ' + '{"x":'*n + 'true' + '}'*n)
+# Include the exact three audit inputs, adjacent values, and the same
+# Unicode classes in the second reader of the shared whitespace table.
+for name in ("X-Zed", "A-YZ", "Z", "z", "[", "@", "a", "CONTENT-TYPE"):
+    cases.append(f'test "r"\n  answer fetch "/x" with 200 header "{name}" "v"\n')
+for char in ("\t", "\x1f", " ", "~", "\x7f", "\x80", "é"):
+    cases.append(f'test "r"\n  answer fetch "/x" with 200 header "x" "a{char}b"\n')
+cases.append('test "r"\n  prefer midi.inputs "\u00a0keys\u3000, pads"\n')
+for char in (" ", "\u0085", "\u00a0", "\u1680", "\u2003", "\u200b",
+             "\u2028", "\u202f", "\u205f", "\u3000", "\ufeff"):
+    add(f'prefer midi.inputs "{char}keys{char},{char}" midi.outputs "{char}pads{char}"')
+    add(f'tap "a" drag 1 1 during "{char}tree"')
+    add(f'tap "a" drag 1 1 during "screenshot{char}x{char}over"')
+for kind, word in (("fetch", "timeout"), ("call", "unavailable")):
+    add(f'fail {kind} "x" as "{word}" times 1')
+    add(f'fail {kind} "x" as {word} times 1')
 with open('cases.bin','wb') as f:
     for s in cases:
         b = s.encode()

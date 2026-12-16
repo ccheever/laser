@@ -1,0 +1,109 @@
+@export_abi
+pub fn test_apple_canvas_space() -> bool:
+	facets fuel
+	let bytes=b"EC2D\x01\x00\x00\x00(\x00\x00\x00\x00\x00\x00\x003\x00\x00\x00\x00\x00\x00\x00"
+	var sizes: FixedArray[u32,1]=fixed_new()
+	var error: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[AppleDrawCommand,1]=fixed_new()
+	if apple_canvas_records(bytes:, edit offsets: sizes.as_mut_slice(), edit error: error.as_mut_slice())!=-257: return false
+	sizes[0]=bytes.len
+	if apple_canvas_lower(bytes:, lengths: sizes.as_slice(), edit dst: dst.as_mut_slice(), edit error: error.as_mut_slice())!=-257: return false
+	if dst[0].op!=0: return false
+	sizes[0]+=1
+	if apple_canvas_lower(bytes:, lengths: sizes.as_slice(), edit dst: dst.as_mut_slice(), edit error: error.as_mut_slice())!=-258: return false
+	sizes[0]=16
+	if apple_canvas_lower(bytes:, lengths: sizes.as_slice(), edit dst: dst.as_mut_slice(), edit error: error.as_mut_slice())!=-258: return false
+	if apple_canvas_lower(bytes: bytes.take(16), lengths: sizes.as_slice(), edit dst: dst.as_mut_slice(), edit error: error.as_mut_slice())!=1: return false
+	if dst[0].op!=40: return false
+	return apple_canvas_records(bytes: b"", edit offsets: sizes.as_mut_slice(), edit error: error.as_mut_slice())==-257
+
+fn apple_canvas_check_parts(jobs: Slice[AppleCanvasShape], limit: u32, parts: Slice[AppleCanvasPart], expected: Slice[u32], repeats, calls: u32) -> bool:
+	facets fuel
+	var cursor=0
+	var count=0
+	for i in 0..<limit:
+		let job=jobs[i]
+		if job.count==0: continue
+		if expected.len-cursor<2: return false
+		if (job.kind==2)!=(expected[cursor]==1) or job.count!=expected[cursor+1]: return false
+		cursor+=2
+		for j in 0..<job.count:
+			if expected.len-cursor<3: return false
+			let part=parts[job.first+j]
+			if part.style!=expected[cursor] or part.offset!=expected[cursor+1] or part.count!=expected[cursor+2]: return false
+			cursor+=3
+		count+=repeats
+	return cursor==expected.len and count==calls
+
+@export_abi
+pub fn test_apple_canvas_callback() -> bool:
+	facets fuel
+	var a: FixedArray[u8,3]=fixed_new()
+	if apple_canvas_hyphen(bytes: b"abc", edit extended: a.as_mut_slice()): return false
+	if not apple_canvas_hyphen(bytes: b"ab", edit extended: a.as_mut_slice()) or not a.as_slice().eq_at(0,b"ab-"): return false
+	let m=apple_canvas_advance()
+	if m.width!=0x7fc00000 or m.height!=m.width or m.baseline!=m.width: return false
+	var pending=AppleRequest(operation: 0, session: 0, generation: 0, ticket: 0, handle: 0, start: 0, len: 0, flags: 0)
+	let job=AppleCanvasShape(first: 1, count: 2, kind: 2)
+	if apple_canvas_shape_begin(edit pending:, session: 7, generation: 3, ticket: 9, job:, capacity: 2): return false
+	if not apple_canvas_shape_begin(edit pending:, session: 7, generation: 3, ticket: 9, job:, capacity: 3): return false
+	if pending.flags!=2 or pending.start!=1 or pending.len!=2: return false
+	var reply=AppleCompletion(operation: 401, session: 7, generation: 2, ticket: 9, status: -1, handle: 0, count: 0)
+	if apple_canvas_shape_end(edit pending:, reply:) or pending.operation!=401: return false
+	reply.generation=3
+	if apple_canvas_shape_end(edit pending:, reply:) or pending.operation!=0: return false
+	reply.status=0
+	if not apple_canvas_shape_begin(edit pending:, session: 7, generation: 3, ticket: 9, job:, capacity: 3): return false
+	return apple_canvas_shape_end(edit pending:, reply:)
+
+@export_abi
+pub fn test_apple_canvas_invalid_status() -> bool:
+	facets fuel
+	var error: FixedArray[u8,256]=fixed_new()
+	return apple_canvas_refusal(op: 50, status: 7, edit error: error.as_mut_slice())==-257
+
+@export_abi
+pub fn test_apple_canvas_measure_refusals() -> bool:
+	facets fuel
+	var pending=AppleRequest(operation: 0, session: 0, generation: 0, ticket: 0, handle: 0, start: 0, len: 0, flags: 0)
+	let empty=AppleCanvasShape(first: 0, count: 0, kind: 1)
+	if apple_canvas_shape_begin(edit pending:, session: 1, generation: 1, ticket: 1, job: empty, capacity: 1): return false
+	var runs: FixedArray[AppleSpan,2]=fixed_new()
+	runs[0]=AppleSpan(start: 0, len: 1)
+	runs[1]=AppleSpan(start: 1, len: 1)
+	var bounds: FixedArray[u32,3]=fixed_new()
+	var jobs: FixedArray[AppleCanvasShape,2]=fixed_new()
+	var parts: FixedArray[AppleCanvasPart,2]=fixed_new()
+	// Empty text needs no reader scratch, even with a zero-length destination.
+	if apple_canvas_width(bytes: b"", runs: runs.as_slice(), mode: 0, anywhere: true, edit bounds: bounds.as_mut_slice().take_mut(0), edit jobs: jobs.as_mut_slice(), edit parts: parts.as_mut_slice())!=-1: return false
+	var empty_runs: FixedArray[AppleSpan,1]=fixed_new()
+	if apple_canvas_width(bytes: b"", runs: empty_runs.as_slice(), mode: 0, anywhere: true, edit bounds: bounds.as_mut_slice().take_mut(0), edit jobs: jobs.as_mut_slice(), edit parts: parts.as_mut_slice())!=0: return false
+	// Two invalid run loans could otherwise combine into valid UTF-8.
+	if apple_canvas_width(bytes: b"\xc3\xa9", runs: runs.as_slice(), mode: 0, anywhere: false, edit bounds: bounds.as_mut_slice(), edit jobs: jobs.as_mut_slice(), edit parts: parts.as_mut_slice())!=-1: return false
+	if apple_canvas_width(bytes: b"ab", runs: runs.as_slice(), mode: 0, anywhere: true, edit bounds: bounds.as_mut_slice().take_mut(2), edit jobs: jobs.as_mut_slice(), edit parts: parts.as_mut_slice())!=-2: return false
+	if apple_canvas_width(bytes: b"ab", runs: runs.as_slice(), mode: 0, anywhere: true, edit bounds: bounds.as_mut_slice(), edit jobs: jobs.as_mut_slice(), edit parts: parts.as_mut_slice())!=2: return false
+	if apple_canvas_width(bytes: b"  ", runs: runs.as_slice(), mode: 0, anywhere: true, edit bounds: bounds.as_mut_slice(), edit jobs: jobs.as_mut_slice(), edit parts: parts.as_mut_slice())!=0: return false
+	return apple_canvas_width(bytes: b"a", runs: runs.as_slice(), mode: 0, anywhere: false, edit bounds: bounds.as_mut_slice(), edit jobs: jobs.as_mut_slice(), edit parts: parts.as_mut_slice())==-1
+
+@export_abi
+pub fn test_apple_canvas_next() -> bool:
+	facets fuel
+	var pending=AppleRequest(operation: 0, session: 0, generation: 0, ticket: 0, handle: 0, start: 0, len: 0, flags: 0)
+	var jobs: FixedArray[AppleCanvasShape,3]=fixed_new()
+	jobs[0]=AppleCanvasShape(first: 0, count: 0, kind: 1)
+	jobs[1]=AppleCanvasShape(first: 0, count: 2, kind: 0)
+	jobs[2]=AppleCanvasShape(first: 2, count: 1, kind: 1)
+	if apple_canvas_next(edit pending:, jobs: jobs.as_slice(), capacity: 1)!=-1: return false
+	if apple_canvas_next(edit pending:, jobs: jobs.as_slice(), capacity: 3)!=1: return false
+	if pending.ticket!=2 or pending.session!=1 or pending.generation!=1 or pending.len!=2: return false
+	if apple_canvas_next(edit pending:, jobs: jobs.as_slice(), capacity: 3)!=-1: return false
+	var reply=AppleCompletion(operation: 401, session: 1, generation: 1, ticket: 2, status: 0, handle: 0, count: 0)
+	if not apple_canvas_shape_end(edit pending:, reply:): return false
+	if apple_canvas_next(edit pending:, jobs: jobs.as_slice(), capacity: 3)!=1 or pending.ticket!=3: return false
+	if apple_canvas_next(edit pending:, jobs: jobs.as_slice(), capacity: 3)!=-1: return false
+	if apple_canvas_shape_end(edit pending:, reply:): return false
+	reply.ticket=3
+	if not apple_canvas_shape_end(edit pending:, reply:): return false
+	if apple_canvas_next(edit pending:, jobs: jobs.as_slice(), capacity: 3)!=0: return false
+	pending.ticket=0x100000000
+	return apple_canvas_next(edit pending:, jobs: jobs.as_slice(), capacity: 3)==-1

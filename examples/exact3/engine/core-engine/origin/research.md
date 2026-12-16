@@ -330,3 +330,113 @@ native configuration compiled. The separate contract target still
 failed to compile with the same missing clipboard field in both copies.
 The overall result remains false at verified rung 2. See REPORT.md for
 the diagnostic and evidence.json for commands and per-stage results.
+
+## Shared interfaces at aa4e82d684
+
+The lead now installs the origin adapter after the engine shell and
+resolves the old private CeProjection name collision in the assembler.
+For origin_hooks.rs the standalone bridge used to build a descriptor
+on each access. It now stores the actual CeEngine initialized by
+ce_shell_new. Opening, failed projection, retirement and detachment all
+change the same shell. The public accessors read that field.
+
+The retained handle column uses CeTurnStore and the data owner's
+constant-time append operation. The API lends the payload at a one-based
+position in the retained vector. K chooses the index and checks the
+append watermark. On release a K arena holds the live handles for
+ce_turn_discard. Only after the release buffer fits does K rebase the
+remaining handles and return the exact prefix to drop. The engine's
+public suffix and newest-turn borrows use this table. The API object
+still contains real Turn values, including arrival and diagnostic data.
+
+An initial concurrent capture changed the first scene generation from
+14 to 15 because the extra turn test constructed another engine. Running
+the two cases serially kept the unmodified stock trace exact. The new
+test appends 512 deliveries with generated forget positions and checks
+the actual retained indices at four starts after each round. It runs
+on both copies. The first access sweep found duplicate capacity and
+overflow guards, an unused identity lookup and an early-exit change.
+The new append reports distinct capacity and index exhaustion statuses.
+A malformed handle probe checks the integrity of the borrowed suffix.
+
+The companion now receives CeEngine directly. It selects a live reader
+and determines which queues may drain before the adapter borrows them.
+The window is independent of the open session. The K bit mask for
+HOST_COMMANDS follows engine/core-plan/src/links.rs bit 22. Tests cover a
+missing window and view, an unopened engine, a live engine and a detached
+session. The bridge still converts the selected window and session
+payloads. It also still needs the provider's paint and scene rows.
+
+For terminal_reload.rs the only DataPath operation on the open path
+is indirect. Recording Cause::Open collects work_events. The K caller
+uses the shared CeEngineServices selector at operation 11 to choose
+the real callback or an empty work set. Only this call needs the
+selection, so the service descriptor borrows the current generation
+and shell grants for the duration of the request. The terminal launch
+transition itself now updates the shared shell. It publishes only
+after projection and initial writes. A separate path exchanges the
+pending retirement grant after projection failure. The Rust bridge
+retains the actual layout queue and the typed candidate engines.
+
+An additional unmodified Rust fixture instantiates CoreEngine<false>,
+checks failed URL admission, opens and reloads a terminal plan and
+inspects the empty work sets on both Open turns. Retiring the original
+must leave the sibling open. The existing fixtures exercise data-enabled
+reload, route fallback and the closed-engine path.
+
+### Shared build and timing
+
+The full 253-input graph at aa4e82d684 now passes laser check with
+40,889 lines and zero diagnostics. The engine, state and origin
+installers also ran in that order on disposable sources. The resulting
+engine has one work selection site and only one installation of the
+reload grant path. This was a source integration check. The runtime
+results here use the origin installer on the stock engine.
+
+Both standalone release targets now have 299 Lean approvals out of
+481 sites. A build with RUST_TREE pointing to an absent path matched
+the production K source, static archive and Wasm module byte for byte.
+The generated Rust binding differs only in the build command path.
+The strict arithmetic probe again found the two NaN payload differences
+documented above and no additional differences.
+
+The paired preference benchmark gave 512001 changes on each arm for
+1048576 updates with combined peak RSS 10752 KiB. Median times were
+1168925 ns in Rust and 5508700 ns with K. The host was loaded
+and the benchmark measures a single method.
+
+| Rust ns | K ns |
+|---:|---:|
+|4081877|2512091|
+|4010000|5566837|
+|1168925|5502059|
+|1010567|5508700|
+|937647|5544303|
+|1116086|5578234|
+|3956419|2321155|
+
+### Mutation results with shared interfaces
+
+The access sweep subsequently accepted a strict-to-inclusive comparison
+at the two-turn boundary. The added test starts with two turns close to
+u64::MAX and verifies that one turn is dropped and the newest retained.
+The final access and terminal_companion sweeps refused all 40 each.
+The terminal_reload sweep refused 39. Its survivor changes the same
+argument of ce_request_data from true to false. The shared code reads
+that argument for operation 2 only. The caller requests operation 11
+for every product. The recorded rerun verifies this survivor against
+mutation-survivors.tsv. Five unchanged files retain the prior results
+on 3214567e49a7. Overall 318 of 320 were refused with no timeout. The
+older staging survivor also remains equivalent. All 320 recorded source
+lines match the current text. The 38 separately targeted changes each
+produced a failing K test.
+
+### Whole check after adoption
+
+The live bridge matched the 65 captured inputs and 11 boundary lines
+and passed the new turn and no-data tests. The native observation ran
+on both copies. All 57 stock substitutions and 30 wrong returns failed
+the controls. Thirteen additional successful binding returns were
+required across the fixtures. The 94 library, 159 integration and 177
+dependent cases passed with eight ignored overall. The two contract
+builds failed with the same E0063 as before. No row gained a rung.

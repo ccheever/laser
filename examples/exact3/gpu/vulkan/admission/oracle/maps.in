@@ -1,0 +1,104 @@
+// Compare each table edit and subsequent read, including the serialized
+// state that crosses calls. Slots and Bound are the pinned Rust types.
+#[test]
+fn frame_tables(){
+    let frame=Frame{bytes:vec![],commands:vec![]};
+    let d=fixture_queue();
+    for space in [0,3,4,14,15,25,34] {
+        let mut p=Preflight::new(&d,&frame);
+        let mut q=[0u64;27];
+        q[0]=space;
+        let mut keys=vec![];
+        for (id,x,g,offset,len) in [(0,2,1,0,8),(0,2,1,0,8),(0,2,2,0,8),
+                (8,1,1,0,8),(0,3,2,0,8),(0,3,2,u64::MAX,8),
+                (u32::MAX,4,9,0,u64::MAX),(0,3,2,u64::MAX,4)] {
+            let b=Bound{buffer:x,size:len,offset,whole:offset==0};
+            let mut args=[id as u64,x as u64,g as u64,offset,len,b.whole as u64];
+            let changed=match space {
+                14=>p.pass.groups.set(id,(x,g)),
+                34=>p.compute_groups.set(id,(x,g)),
+                15=>{args[2]=0;p.pass.vertices.set(id,b)},
+                25=>{args[1..].fill(0);p.presented_surfaces.insert(id)},
+                0=>{args[1..].fill(0);args[1]=len;p.buffer_sizes.insert(id,len);true},
+                3=>{args[1..].fill(0);p.samplers.insert(id,(x==2,g==2));let (c,l)=p.sampler(id);
+                     args[1]=c as u64;args[2]=l as u64;true},
+                _=>{args[2..].fill(0);p.modules.insert(id,ShaderKey([x as u8;32]));true}
+            };
+            if space==14 || space==34 {args[3..].fill(0);}
+            q[1]=1;
+            q[3..9].copy_from_slice(&args);
+            let mut after=q;
+            if !keys.contains(&id){keys.push(id);}
+            let pos=keys.iter().position(|k|*k==id).unwrap();
+            after[2]=keys.len() as u64;
+            if changed {after[9+6*pos..15+6*pos].copy_from_slice(&args);}
+            compare!(gv_admission_table,q,after,changed as u32);
+            q=after;
+            for k in [id,7] {
+                q[1]=0;q[3]=k as u64;q[4..9].fill(u64::MAX);
+                let mut out=q;
+                let found=keys.iter().position(|i|*i==k);
+                if let Some(i)=found {
+                    out[4..9].copy_from_slice(&q[10+i*6..15+i*6]);
+                    match space {
+                        0=>assert_eq!(p.buffer_size(k),Some(out[4])),
+                        4=>assert_eq!(p.modules.get(&k).unwrap().0[0] as u64,out[4]),
+                        14=>assert_eq!(p.pass.groups.get(k),Some((out[4] as u32,out[5] as u32))),
+                        15=>assert!(p.pass.vertices.get(k)==Some(b)),
+                        34=>assert_eq!(p.compute_groups.get(k),Some((out[4] as u32,out[5] as u32))),
+                        _=>()
+                    }
+                }
+                compare!(gv_admission_table,q,out,found.is_some() as u32);
+            }
+        }
+    }
+}
+
+#[test]
+fn shader_registry(){
+    let mut d=fixture_queue();
+    for i in [3,0,2,1] {
+        let mut bytes=[0u8;32];bytes[8*i]=1;
+        d.shaders.insert(ShaderKey(bytes),Rc::new(Shader{artifact:fixtures::f16_artifact(),local_sizes:vec![]}));
+    }
+    for i in 0..=32 {
+        let mut bytes=[0u8;32];
+        if i<32 {bytes[i]=1;}
+        let key=ShaderKey(bytes);
+        let expected=d.shaders.get(&key).map_or(0,|s|1+d.shaders.values().position(|a|Rc::ptr_eq(a,s)).unwrap() as u32);
+        let mut q=vec![];
+        for k in std::iter::once(&key).chain(d.shaders.keys()){
+            for w in k.0.chunks_exact(8){q.push(u64::from_le_bytes(w.try_into().unwrap()));}
+        }
+        compare!(gv_admission_registry,q.clone(),q,expected);
+    }
+}
+
+#[test]
+fn present_destinations(){
+    let mut d=fixture_queue();
+    d.surfaces.insert(3,present::Surface{size:Size{width:7,height:5},format:Format::Bgra8Unorm});
+    for k in [3,4]{d.offscreen.insert(k,Size{width:9,height:8});}
+    for id in [3,4,5] {
+        for format in [Format::Rgba8Unorm,Format::Bgra8Unorm] {
+            for (width,height) in [(1,1),(7,5),(8,5),(7,6),(9,8),(10,8),(9,9)] {
+                let t=Handle::new(1,1);
+                let desc=TextureDesc{size:Size{width,height},format,usage:TextureUsage::RENDER_ATTACHMENT,
+                    samples:SampleCount::One,layers:0};
+                let frame=Frame{bytes:vec![],commands:vec![Command::CreateTexture(t,desc)]};
+                let mut p=Preflight::new(&d,&frame);
+                let mut ok=None;
+                let _=validate_native(&frame,&d.table,|_,v| {
+                    let c=Command::Present{target:PresentTarget::Surface{surface:SurfaceId(id),texture:t}};
+                    let answer=p.command(&c,v);
+                    if let Err(e)=&answer {assert!(e.contains("surface format or extent"),"{e}");}
+                    ok=Some(answer.is_ok());
+                    Ok(())
+                });
+                let q=[id as u64,width as u64,height as u64,format as u64,1,3,7,5,2,3,9,8,4,9,8];
+                compare!(gv_admission_destination,q,q,ok.unwrap() as u32);
+            }
+        }
+    }
+}

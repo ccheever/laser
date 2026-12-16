@@ -12,12 +12,24 @@ inputs=['imports','join',*Path('join').read_text().splitlines(),'oracle/fault.py
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
+def boundaries(name):
+    # The full replay uses the entire file. Seeded faults use the common
+    # tests and the extra cases for the implementation being mutated.
+    # Hash exactly the bytes staged for kmutate.
+    marker=b"\n// Additional coverage for "
+    common,*sections=Path("oracle/boundary.lsrk").read_bytes().split(marker)
+    for section in sections:
+        stem=section.splitlines()[0].decode().removesuffix(".lsrk")
+        assert stem in names,stem
+        if stem==name: common+=marker+section
+    return common
+
 def fingerprint(name):
     # A vector, driver, schema, import or test change invalidates all files.
     # A local implementation edit invalidates its own sweep. The joined
     # baseline still runs on all backends on every invocation of check.sh.
     shared=[p for p in inputs if p not in {n+'.lsrk' for n in names}]
-    hashes={p:digest(Path(p).read_bytes()) for p in shared+[name+'.lsrk','../types.lsrk','../shared/hooks.lsrk','../shared/reorder.lsrk','../shared/queues.lsrk']}
+    hashes={p:digest(boundaries(name) if p=="oracle/boundary.lsrk" else Path(p).read_bytes()) for p in shared+[name+'.lsrk','../types.lsrk','../shared/hooks.lsrk','../shared/reorder.lsrk','../shared/queues.lsrk']}
     return digest(json.dumps([hashes,seed,limit],sort_keys=True).encode())
 
 def audit(files=names,force=False):
@@ -31,10 +43,6 @@ def sweep(files,force):
     (audit/'vendor/motion/vendor/num').mkdir(exist_ok=True,parents=True)
     (audit/'oracle').mkdir(exist_ok=True)
     (audit/'shared').mkdir(exist_ok=True)
-    for f in ['hooks','reorder','queues']:
-        shutil.copyfile('../shared/'+f+'.lsrk',audit/'shared'/(f+'.lsrk'))
-    for f in inputs:
-        shutil.copyfile(f,audit/f)
     # Only reuse a local sweep. A clean checkout has no such build output.
     cache=d.parent/'sweeps'
     cache.mkdir(exist_ok=True)
@@ -51,6 +59,12 @@ def sweep(files,force):
             output.write_bytes(raw)
             metadata[name]=saved
             continue
+        # Stage each copy just before measuring it. A sweep can span edits.
+        for f in ['hooks','reorder','queues']:
+            shutil.copyfile('../shared/'+f+'.lsrk',audit/'shared'/(f+'.lsrk'))
+        for f in inputs:
+            shutil.copyfile(f,audit/f)
+        (audit/"oracle/boundary.lsrk").write_bytes(boundaries(name))
         cmd=['kmutate',name+'.lsrk','--root','.', '--max',str(limit),'--seed',str(seed),
              '--jobs',os.environ.get('GESTURE_MUTATION_JOBS','3'),'--timeout','3600',
              '--out',str(output),'--run','python3 -B oracle/fault.py']
@@ -58,6 +72,7 @@ def sweep(files,force):
         output.unlink(missing_ok=True)
         result=subprocess.run(cmd,cwd=audit,env=dict(os.environ,GESTURE_OUT=str(d)))
         if not output.exists(): raise RuntimeError(result)
+        if fingerprint(name)!=key: raise RuntimeError("Inputs changed while testing "+name)
         metadata[name]=save(name,output,prior,key)
     (d/'sweep.json').write_text(json.dumps(metadata,indent=2)+'\n')
 

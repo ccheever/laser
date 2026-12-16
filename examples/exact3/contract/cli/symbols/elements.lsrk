@@ -1,0 +1,75 @@
+// Each attribute is (written, name, span, optional string, literal span).
+// Compare all coordinates. A heading's implicit level occupies its tag.
+fn cli_sym_attrs(edit w: CliSymbolWriter, edit dst: Slice[u8], p: Slice[u8], el: CliElement, span: CliSpan, count: u32) -> unit:
+	facets fuel
+	var comma=false
+	for j in 0..<count:
+		let at=el.attrs+j*44
+		let written=p.read_u32_le(at)
+		if written>1:
+			w.status=-2
+			return
+		let place=cli_sym_span(p:, at: at+8)
+		if written==0 or cli_sym_same(a: place, b: span): continue
+		if comma: cli_sym_put(edit w:, edit dst:, s: b",")
+		comma=true
+		cli_sym_place(edit w:, edit dst:, span: place)
+		cli_sym_put(edit w:, edit dst:, s: b",\"name\":")
+		cli_sym_quote(edit w:, edit dst:, p:, id: p.read_u32_le(at+4))
+		let value=p.read_u32_le(at+24)
+		if value!=CLI_SYM_NONE:
+			cli_sym_put(edit w:, edit dst:, s: b",\"string\":")
+			cli_sym_place(edit w:, edit dst:, span: cli_sym_span(p:, at: at+28))
+			cli_sym_put(edit w:, edit dst:, s: b",\"value\":")
+			cli_sym_quote(edit w:, edit dst:, p:, id: value)
+			cli_sym_put(edit w:, edit dst:, s: b"}")
+		cli_sym_put(edit w:, edit dst:, s: b"}")
+		if w.status!=0: return
+
+fn cli_sym_element(edit w: CliSymbolWriter, edit dst: Slice[u8], p: Slice[u8], el: CliElement, file, count: u32) -> unit:
+	facets fuel
+	let span=cli_sym_span(p:, at: el.span)
+	cli_sym_put(edit w:, edit dst:, s: b"{\"attrs\":[")
+	cli_sym_attrs(edit w:, edit dst:, p:, el:, span:, count:)
+	cli_sym_put(edit w:, edit dst:, s: b"],\"col\":")
+	cli_sym_num(edit w:, edit dst:, x: span.col)
+	if el.component!=CLI_SYM_NONE:
+		cli_sym_put(edit w:, edit dst:, s: b",\"component\":")
+		cli_sym_quote(edit w:, edit dst:, p:, id: el.component)
+	cli_sym_put(edit w:, edit dst:, s: b",\"end_col\":")
+	cli_sym_num(edit w:, edit dst:, x: span.end_col)
+	cli_sym_put(edit w:, edit dst:, s: b",\"file\":")
+	cli_sym_quote(edit w:, edit dst:, p:, id: file)
+	cli_sym_put(edit w:, edit dst:, s: b",\"line\":")
+	cli_sym_num(edit w:, edit dst:, x: span.line)
+	cli_sym_put(edit w:, edit dst:, s: b",\"tag\":")
+	cli_sym_quote(edit w:, edit dst:, p:, id: el.tag)
+	cli_sym_put(edit w:, edit dst:, s: b"}")
+
+// A positional button label has the same span as the preceding button.
+// Keep the last accepted span across the whole walk, including file changes.
+@export_abi
+pub fn cli_symbol_elements(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len<8: return -2
+	let editor=p.read_u32_le(0)
+	if editor>1: return -2
+	if editor==0: return 0
+	var at: u32=8
+	let total=p.read_u32_le(4)
+	var last=CLI_SYM_NONE
+	var w=CliSymbolWriter(pos: 0, status: 0)
+	for i in 0..<total:
+		if p.len-at<32: return -2
+		let el=CliElement(tag: p.read_u32_le(at), span: at+4, component: p.read_u32_le(at+20), attrs: at+32)
+		let file=p.read_u32_le(at+24)
+		let count=p.read_u32_le(at+28)
+		if count>(p.len-el.attrs)/44: return -2
+		at=el.attrs+count*44
+		if last!=CLI_SYM_NONE:
+			if cli_sym_same(a: cli_sym_span(p:, at: last), b: cli_sym_span(p:, at: el.span)): continue
+			cli_sym_put(edit w:, edit dst:, s: b",")
+		last=el.span
+		cli_sym_element(edit w:, edit dst:, p:, el:, file:, count:)
+		if w.status!=0: return w.status
+	return cli_sym_length(w)

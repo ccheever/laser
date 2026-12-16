@@ -1,3 +1,4 @@
+vendor/base/text.lsrk base_scalar base_validate
 vendor/store/collection-api/lib.lsrk ca_utf8
 vendor/store/collection-api/digest.lsrk CA_SHA ca_rot ca_start ca_block ca_feed ca_finish_hash ca_collection_id
 vendor/store/api/store.lsrk SAPI_MAX_BATCH_BYTES sapi_copy sapi_decimal

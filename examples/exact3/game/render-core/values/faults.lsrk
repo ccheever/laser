@@ -1,3 +1,4 @@
+from "types.lsrk" import RcRenderFault
 // The public discriminants are consecutive, in faults.rs declaration order.
 // A context carries two mask words. Lookup never shifts by a whole word.
 @export_abi
@@ -11,3 +12,9 @@ pub fn rc_fault_active(lo,hi: u64, tag: u32, enabled: bool) -> bool:
 	let low=rc_fault_bit(tag:,word: 0)
 	let high=rc_fault_bit(tag:,word: 1)
 	return ((low&lo)|(high&hi))!=0
+
+// The integration record reserves zero for no injected fault. Rust's enum
+// and the mask ABI start at zero, so convert only at this boundary.
+pub fn rc_fault_selected(lo, hi: u64, fault: RcRenderFault, enabled: bool) -> bool:
+	if fault.tag==0: return false
+	return rc_fault_active(lo:,hi:,tag: fault.tag-1,enabled:)

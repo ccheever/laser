@@ -1,17 +1,21 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
    Compiling ring v0.17.14
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
    Compiling exact-trust v0.1.0 ($TMPDIR/linked/trust)
    Compiling exact-delivery v0.1.0 ($TMPDIR/linked/delivery)
+warning: unused import: `serde_json::json`
+  --> web/src/routing_linked.rs:10:5
+   |
+10 | use serde_json::json;
+   |     ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
 warning: unused import: `HashSet`
   --> web/src/routing_linked.rs:11:34
    |
 11 | use std::collections::{BTreeSet, HashSet};
    |                                  ^^^^^^^
-   |
-   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
 warning: unused imports: `active` and `resource::quote`
  --> web/src/route_requests.rs:2:13
@@ -20,20 +24,36 @@ warning: unused imports: `active` and `resource::quote`
   |             ^^^^^^                                 ^^^^^^^^^^^^^^^
 
 warning: unused imports: `RoutesRow` and `Stdlib`
-   --> web/src/routing_linked.rs:457:43
+   --> web/src/routing_linked.rs:432:43
     |
-457 |     use exact_plan::{BindingKind, Opcode, RoutesRow, Stdlib};
+432 |     use exact_plan::{BindingKind, Opcode, RoutesRow, Stdlib};
     |                                           ^^^^^^^^^  ^^^^^^
 
 warning: variable does not need to be mutable
-   --> web/src/routing_linked.rs:495:9
+    --> web/src/mutation.rs:1336:9
+     |
+1336 |     let mut activation = crate::expr::script(plan, head, equality, encodes, census)?;
+     |         ----^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `tail_length`
+    --> web/src/mutation.rs:1294:9
+     |
+1294 |     let tail_length = js.len();
+     |         ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_tail_length`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> web/src/routing_linked.rs:470:9
     |
-495 |     let mut source = scroll_session(
+470 |     let mut source = scroll_session(
     |         ----^^^^^^
     |         |
     |         help: remove this `mut`
-    |
-    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
 
 warning: function `route_restore` is never used
    --> web/src/list_window.rs:501:15
@@ -68,43 +88,22 @@ warning: function `url_prelude_with` is never used
     |    ^^^^^^^^^^^^^^^^
 
 warning: constant `HEADING_CHILD` is never used
-   --> web/src/routing_linked.rs:419:7
+   --> web/src/routing_linked.rs:406:7
     |
-419 | const HEADING_CHILD: &str = "const heading=routeHeading(child,within);if(heading)return heading;";
+406 | const HEADING_CHILD: &str = "const heading=routeHeading(child,within);if(heading)return heading;";
     |       ^^^^^^^^^^^^^
 
 warning: constant `PLAIN_HEADING` is never used
-   --> web/src/routing_linked.rs:420:7
+   --> web/src/routing_linked.rs:407:7
     |
-420 | const PLAIN_HEADING: &[(&str, &str)] = &[
+407 | const PLAIN_HEADING: &[(&str, &str)] = &[
     |       ^^^^^^^^^^^^^
 
 warning: function `session_template` is never used
-   --> web/src/routing_linked.rs:575:15
+   --> web/src/routing_linked.rs:550:15
     |
-575 | pub(crate) fn session_template() -> Result<String,String> {
+550 | pub(crate) fn session_template() -> Result<String,String> {
     |               ^^^^^^^^^^^^^^^^
-
-warning: methods `all_query_names`, `has_route_scoped_queries`, and `needs_encoder` are never used
-   --> web/src/route_codec.rs:240:19
-    |
- 93 | impl CodecSpec {
-    | -------------- methods in this implementation
-...
-240 |     pub(crate) fn all_query_names(&self) -> Vec<String> {
-    |                   ^^^^^^^^^^^^^^^
-...
-252 |     pub(crate) fn has_route_scoped_queries(&self) -> bool {
-    |                   ^^^^^^^^^^^^^^^^^^^^^^^^
-...
-265 |     pub(crate) fn needs_encoder(&self) -> bool {
-    |                   ^^^^^^^^^^^^^
-
-warning: function `emit_type_descriptor` is never used
-   --> web/src/route_codec.rs:356:4
-    |
-356 | fn emit_type_descriptor(ty: &ParamType) -> Json {
-    |    ^^^^^^^^^^^^^^^^^^^^
 
 warning: function `session` is never used
    --> web/src/route_kept.rs:289:15
@@ -184,16 +183,14 @@ warning: function `transport_with_headers` is never used
 183 | fn transport_with_headers(template:&str,shared:bool,normalized:bool,startup:bool,keep_headers:bool)->Result<String,String>{
     |    ^^^^^^^^^^^^^^^^^^^^^^
 
-warning: `exact-static-web` (lib) generated 27 warnings (run `cargo fix --lib -p exact-static-web` to apply 4 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 1m 43s
+warning: `exact-static-web` (lib) generated 28 warnings (run `cargo fix --lib -p exact-static-web` to apply 7 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 33.29s
      Running tests/route_requests.rs ($TMPDIR/linked-target/debug/build/exact-static-web/3bc9681412acf6c3/out/route_requests-3bc9681412acf6c3)
 
 running 5 tests
-test a_gate_false_at_the_document_selects_no_deferred_start ... ok
 test each_lifted_admission_condition_sends_its_row_from_the_document ... ok
+test a_gate_false_at_the_document_selects_no_deferred_start ... ok
 test notes_documents_carry_only_what_their_rows_use ... ok
-test every_published_document_defines_its_encoder_once has been running for over 60 seconds
-test publish_route_requests has been running for over 60 seconds
 test every_published_document_defines_its_encoder_once ... ok
 test publish_route_requests ... FAILED
 
@@ -201,7 +198,7 @@ failures:
 
 ---- publish_route_requests stdout ----
 
-thread 'publish_route_requests' (1025333039) panicked at web/tests/route_requests.rs:292:5:
+thread 'publish_route_requests' (1049940594) panicked at web/tests/route_requests.rs:292:5:
 $TMPDIR/siblings-site/control/development index.html raw: 52523 exceeds 51231
 $TMPDIR/siblings-site/control/development index.html brotli: 15065 exceeds 14659
 $TMPDIR/siblings-site/control/development protected/index.html raw: 52238 exceeds 50946
@@ -218,7 +215,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     publish_route_requests
 
-test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 371.42s
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 59.19s
 
 error: test failed, to rerun pass `-p exact-static-web --test route_requests`
      Running tests/support/routed_items-test.rs ($TMPDIR/linked-target/debug/build/exact-static-web/7715dd11c768938c/out/routed_items-7715dd11c768938c)
@@ -228,7 +225,7 @@ test list_default_fixture_publishes ... ok
 test navigation_only_shell_fixture_publishes ... ok
 test routed_item_resource_fixture_publishes ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.75s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.60s
 
 error: 1 target failed:
     `-p exact-static-web --test route_requests`

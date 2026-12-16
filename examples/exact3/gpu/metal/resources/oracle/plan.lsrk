@@ -1,0 +1,23 @@
+from "gm_resource_plan.lsrk" import gm_resources_prepare, gm_resources_slots, gm_resources_charge, gm_resources_fallback
+
+fn gm_test_plan(fragment: bool, targets: u32, depth, enabled: bool, expected: u64) -> bool:
+	facets fuel
+	var index: FixedArray[u32,1]=fixed_new()
+	index[0]=99
+	var last: u32=0
+	var total: u64=0
+	var colors: u32=0
+	for i in 0..<18:
+		last=gm_resources_prepare(previous: last, fragment:, targets:, depth:, enabled:, edit cursor: index.as_mut_slice())
+		if last==0: return total==expected and colors==targets and index[0]==targets
+		if last==4:
+			if index[0]!=colors: return false
+			colors+=1
+		total=total*8+as_u64(last)
+	return false
+
+pub fn test_gm_resources_fallback() -> bool:
+	if gm_resources_fallback(compute: false,slot: 1,count: 1): return false
+	if gm_resources_fallback(compute: true,slot: 0,count: 1): return false
+	if not gm_resources_fallback(compute: true,slot: 1,count: 1): return false
+	return gm_resources_fallback(compute: true,slot: 0,count: 0)

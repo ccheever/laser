@@ -1,0 +1,120 @@
+// Each operation borrows an exclusive session. The handle pins an argument
+// tuple (path first) for the duration of the request. Overlays and policy
+// live in the accompanying CompileCx. Neither input loan escapes the call.
+// Sequence zero is the initial idle state. Exhaustion retires this identity.
+fn cli_session_request(edit req: CliRequest, op, args, flags: u32) -> u32:
+	if req.op!=0 or args==CLI_SESSION_NONE: return 1
+	if req.sequence==CLI_SESSION_NONE: return 7
+	req.sequence+=1
+	req.op=op
+	req.handle=args
+	req.flags=flags
+	req.start=0
+	req.length=0
+	req.offset=0
+	return 4
+
+// Session-local callback ops 21..34. Completion result is the pinned
+// value/error row ID. errno carries the CliResult status. A graph refusal
+// already carries the final graph. A successful base needs a tail request.
+pub fn cli_session_resume(edit req: CliRequest, reply: CliCompletion) -> CliResult:
+	var r=CliResult(status: 6, value: CLI_SESSION_NONE, progress: 0, remaining: 0)
+	if req.op==0 or req.session!=reply.session or req.generation!=reply.generation or req.sequence!=reply.sequence: return r
+	if reply.errno!=0 and reply.errno!=1 and reply.errno!=5: return r
+	if reply.errno!=5:
+		if reply.result<0 or reply.result>=4294967295: return r
+		r.value=as_u32(reply.result)
+	let tail=req.op==27 and req.flags==1 and reply.errno==0
+	req.op=0
+	req.handle=CLI_SESSION_NONE
+	r.progress=1
+	r.status=reply.errno
+	if tail:
+		r.status=cli_session_request(edit req:, op: 28, args: r.value, flags: 0)
+	return r
+
+pub fn cli_compile_session_compile_path(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 21, args:, flags: 0)
+
+pub fn cli_compile_session_compile_path_all(edit req: CliRequest, args: u32, mapped: bool) -> u32:
+	var flags: u32=0
+	if mapped: flags=1
+	return cli_session_request(edit req:, op: 22, args:, flags:)
+
+pub fn cli_compile_session_compile_path_mapped(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 23, args:, flags: 0)
+
+pub fn cli_compile_session_compile_path_mapped_with_omissions(edit req: CliRequest, args: u32, development: bool) -> u32:
+	var flags: u32=0
+	if development: flags=1
+	return cli_session_request(edit req:, op: 24, args:, flags:)
+
+pub fn cli_compile_session_compile_path_mapped_with_omissions_and_warnings(edit req: CliRequest, args: u32, development: bool) -> u32:
+	var flags: u32=2
+	if development: flags=3
+	return cli_session_request(edit req:, op: 24, args:, flags:)
+
+// Admission capture, diagnostic sources, and non-Android lowering.
+pub fn cli_compile_session_check_target(edit req: CliRequest, args: u32, target: Slice[u8]) -> u32:
+	if base_validate(target)!=as_u64(target.len): return 3
+	var flags: u32=7
+	if target.len==7 and target.eq_at(0,b"android"): flags=3
+	return cli_session_request(edit req:, op: 25, args:, flags:)
+
+pub fn cli_compile_session_compile_path_ported_for_target(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 25, args:, flags: 9)
+
+pub fn cli_compile_session_compile_path_ported(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 25, args:, flags: 1)
+
+pub fn cli_compile_session_compile_path_for_build(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 26, args:, flags: 1)
+
+pub fn cli_compile_session_source_graph(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 27, args:, flags: 1)
+
+pub fn cli_compile_session_source_graph_base(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 27, args:, flags: 0)
+
+pub fn cli_compile_session_params_of(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 29, args:, flags: 0)
+
+pub fn cli_compile_session_edit_design_token(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 30, args:, flags: 0)
+
+pub fn cli_compile_session_retention_build(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 31, args:, flags: 2)
+
+pub fn cli_compile_session_check_path_reusing(edit req: CliRequest, args, stop: u32) -> u32:
+	if stop>1: return 1
+	return cli_session_request(edit req:, op: 31, args:, flags: stop)
+
+pub fn cli_compile_session_symbols_json(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 32, args:, flags: 0)
+
+pub fn cli_compile_session_editor_symbols_json(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 32, args:, flags: 1)
+
+pub fn cli_compile_session_excerpt(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 33, args:, flags: 0)
+
+pub fn cli_compile_session_check_path_source(edit req: CliRequest, args: u32) -> u32:
+	return cli_session_request(edit req:, op: 34, args:, flags: 0)
+
+// Caller drops staged on any completion. The original overlay root
+// remains live throughout. Refuse capacity before issuing a callback.
+pub fn cli_compile_session_check_path_source_with_overlays(edit req: CliRequest, args: u32, entries: Slice[u32], count: u32, triples: Slice[u32], edit staged: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if triples.len==0: return cli_compile_session_check_path_source(edit req:, args:)
+	if req.op!=0 or triples.len%3!=0 or count>entries.len/2: return 1
+	if count>staged.len/2: return 2
+	for i in 0..<count*2: staged[i]=entries[i]
+	var used=count
+	for i in 0..<triples.len/3:
+		let at=i*3
+		if triples[at]==CLI_SESSION_NONE or triples[at+1]==CLI_SESSION_NONE or triples[at+2]==CLI_SESSION_NONE: return 1
+		used=cli_compile_session_set_contract_overlay(edit entries: staged, count: used, raw: triples[at], key: triples[at+1], text: triples[at+2])
+		if used==CLI_SESSION_NONE: return 2
+	let status=cli_session_request(edit req:, op: 34, args:, flags: 1)
+	if status==4: req.length=used
+	return status

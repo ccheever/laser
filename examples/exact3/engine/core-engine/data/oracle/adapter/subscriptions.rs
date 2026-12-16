@@ -1,5 +1,5 @@
 use super::*;
-use ce_bindings::{ce_data_sample_words, ce_publish_module_value};
+use ce_bindings::ce_publish_module_value;
 impl<const E: bool, const R: bool, const S: u32> CoreEngine<true, E, R, S> {
     pub fn publish_module_value(
         &mut self,
@@ -16,14 +16,15 @@ impl<const E: bool, const R: bool, const S: u32> CoreEngine<true, E, R, S> {
             .as_ref()
             .and_then(|s| s.work_target(cap.record));
         let index = match target {
-            Some(exact_core_plan::WorkTarget::Resource(i)) => Some(u32::try_from(i).unwrap()),
+            Some(exact_core_plan::WorkTarget::Resource(i)) => Some(i as u64),
             _ => None,
         };
+        let mut page = 0;
         let mut completion = 0;
         let mut payload = Some(value);
         loop {
             let code = ce_publish_module_value(
-                &mut self.module_samples,
+                self.module_samples.get_mut(page).map_or(&mut [][..], |a| &mut a[..]),
                 true,
                 admission as u32,
                 self.session.is_some(),
@@ -35,13 +36,8 @@ impl<const E: bool, const R: bool, const S: u32> CoreEngine<true, E, R, S> {
             )
             .unwrap();
             match code {
-                32 => self.module_samples.resize(
-                    ce_data_sample_words(index.unwrap())
-                        .unwrap()
-                        .try_into()
-                        .unwrap(),
-                    0,
-                ),
+                32 => self.module_samples.push([0; 192]),
+                35 => page += 1,
                 33 => {
                     completion = match self
                         .session

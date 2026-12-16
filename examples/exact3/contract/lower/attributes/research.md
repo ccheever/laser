@@ -62,7 +62,7 @@ compiler and diagnostic argument inference from the live Rust scope.
 
 ## Workload and measurements
 
-The current replay has 1,481 observations. The private observer visits a
+The current replay has 1,523 observations. The private observer visits a
 real checked scope established by the reorderdrop regression and also
 uses constructed inputs. The largest sets are 240 arity decisions,
 229 table content results, 96 tab trees, 88 scroll cases, 78 inherited style orders
@@ -402,3 +402,101 @@ All 55 individual skips changed an answer or failed a probe.
 These results cover the implemented calls. The four files still
 require the live job operations in NOTES.md. No macOS host was
 available.
+
+
+## Plan admission and region publication at aa4e82d684
+
+The parent selects builder declarations using the imports of
+shared/admission.lsrk. I used the same selector after resolving the
+standalone join's existing aliases. The initial call on the unmerged
+prefix reported `AssertionError: PLAN_NONE`. The current 589-file
+parent includes plan_builder_code and plan_builder_bindings. Its
+flattened source does not include plan_builder_new, plan_builder_region,
+plan_builder_node or plan_builder_route_guard_full. These functions
+exist in the published Plan source. NOTES.md requests the specific
+inputs and entry points needed to use them on the active job.
+
+* Routes emit PlanAsm bytes for string loads, conversion, segment or
+  query encoding and concatenation. The surrounding assembler keeps
+  branch positions. Twelve new observations compare exact fragments.
+  Guard publication reads back the K-selected target and PlanCode.
+  The first sample returned 6 refused and 2 survivors. Invalid UTF-8,
+  an unequal comparison and each malformed guard stream now exercise
+  the two missed conditions.
+* The match arm visitor follows a kind 2 ClRegionReceipt. Each reply
+  records a completed action and its handle. Reconstructing the receipt
+  checks at most six replies and never reissues a completed effect. The
+  region and arm tuple becomes available only on action zero. A failed
+  child aborts this receipt and the enclosing job must discard its
+  Rust Plan. K emits the nonbranch pattern and binding instructions
+  through PlanAsm. The host assembler keeps labels across child calls.
+  The first sample returned 7 refused and 1 survivor. The added test
+  passes both forms of the mutation subject at the reference limit.
+* For ordinary rows and successful transfer prefixes, K takes the
+  smallest containing code window and builds one ClBindingBatch. It
+  calls cl_admit_bindings once and reads PlanBindingsRow values from
+  the returned range. The private destination initializes just the
+  binding table. The element builder still owns attachment. The
+  drag loop patches a local label against the active program counter.
+  The first fixture assumed the bool instruction occupied one byte.
+  The Rust observation showed a two-byte prefix. The test now obtains
+  its start from Asm::position and compares all eight fragments at
+  zero and nonzero offsets. The first attribute sample returned 7
+  refused and 1 survivor on a head field. Rebinding the name in the
+  new test produced `LSR1013`. Taking a fresh view from a byte pool
+  fixed the test. The next sample refused all eight.
+* The handler uses cl_admit_pending once per closed literal. The Plan
+  code pool and active body ranges are distinct. A resumed builder
+  can have bytes without an index entry. Its first matching body must
+  append. The integrated adapter mirrors that result into the host
+  pool and index while the unmodified handler oracle uses public Code
+  values. A first attempt to read an additional method on the stock
+  Plan failed with `E0599: no method named attribute_index`. The
+  private accessor now exists only in the adapter. Eleven original
+  regression observations remain and a fresh builder contributes 22
+  more by compiling the same set twice. These check bytes, lengths
+  and exact offsets on insertion and reuse. K stages the completed
+  event in PlanHandlersRow and its ordered PlanArgsRow range. The
+  first sample gave 5 refused and 3 survivors. New tests reject
+  malformed toggle inputs, duplicate action names and an invalid
+  argument count at the signature boundary.
+
+The projection reconstructs the body index on every literal call.
+Its work scales with the current pool and index sizes. A persistent
+job can retain these stores. The older is_div benchmark measures
+neither this cost nor whole-program performance.
+
+The first archive reported `invalid native K module name: publication-fault.lsrk`.
+The driver now uses publication_fault.lsrk. The eight additional
+faults run separately from the original 49 so earlier changes to
+the same tests cannot mask the new edits.
+
+Lean verified the combined 589-file source, certifying 32,987 of
+52,376 sites with 19,389 runtime checks. The combined verification
+used 38bc32adeb. The driver's subsequent filename correction changed
+no K source. This checks the aggregate library only. Runtime results
+below use the attributes adapter. The Rust-free JSON report (version 2)
+recorded one complete entry, 261 tests passed, zero entry errors and
+no fuel exhaustion. The repository checks passed, including 22 cap
+tests, issue formatting and LLP references.
+
+The full check passed from a read-only archive of e08c90f132 on
+Linux x86-64. The file list and hashes stayed unchanged. The full
+and Rust-free checks generated byte-identical K sources for the
+library, replay, both fault runs and Wasm. Each run passed 261 tests
+on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved 2,461
+of 3,555 sites and retained 1,094 runtime checks. Both runs detected
+all 49 original seeded faults and all eight new Plan faults.
+
+The four edited modules each rejected eight sampled mutations at
+seed 1153 without timeouts. The 24 records for shared.lsrk,
+scroll_bounds.lsrk and tables.lsrk match aa4e82d684 exactly.
+The Rust suite passed 205 default contract-lower tests, all three
+explicit operand-limit tests and 25 exact-core-eval tests. They
+reached 41, 20 and 12 distinct K exports respectively.
+
+The observation control matched all 1,523 ordered results and one
+million generated geometry cases. All 60 individual export skips
+changed an answer or failed a probe. The observer uses selected
+regression inputs and constructed cases. The stock suites ran
+separately. No macOS host was available.

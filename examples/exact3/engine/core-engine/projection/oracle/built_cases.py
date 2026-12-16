@@ -38,6 +38,13 @@ def cases(array,test):
         setup+='\tif '+call+'!='+str(count)+': return false\n'
         setup+=''.join(f'\tif b[{j}]!={x}: return false\n' for j,x in enumerate(pairs))
         if i==0:
+            # An equal place keeps the old key first. Exercise empty
+            # fresh and changed prefixes, all changed, and the last u32.
+            narrow=call.replace('f.as_slice()','f.as_slice().take(0)').replace('h.as_slice()','h.as_slice().take(0)').replace('v.as_slice()','v.as_slice().take(1)').replace('r.as_slice()','short.as_slice()').replace('changed: 4','changed: 1')
+            setup+=array('short',[1,0,7,1,4294967295, 2,0,8,1,4294967295],'u64')
+            for count_changed,first in [(1,2),(0,1),(2,1)]:
+                check=narrow.replace('changed: 1','changed: '+str(count_changed))
+                setup+=f'\tif {check}!=2 or b[0]!={first}: return false\n'
             for var,n in [('f',5),('h',3),('r',49),('b',13)]:
                 name=var+('.as_mut_slice()' if var=='b' else '.as_slice()')
                 short=name+('.take_mut(' if var=='b' else '.take(')+str(n)+')'

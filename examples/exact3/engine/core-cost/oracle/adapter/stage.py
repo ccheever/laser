@@ -22,7 +22,8 @@ save('judge','use crate::drive::Op;\n'+j[j.index("pub const DECODE"):j.index("im
 c=read('calibrate')
 c=c.replace("if reads[i].input > bound_gross {","if crate::k::cc_calibrate(reads[0].input,envelopes[0],reads[i].input,envelopes[i]).unwrap()!=0 {")
 c=c.replace("let why = law(growth, bound, None).err()?;","if crate::k::cc_layout(insns[0],insns[SIZES.iter().position(|&n|n==b).unwrap()]).unwrap()==0{return None;} let why = law(growth,bound,None).unwrap_err();")
-c=c.replace("c.set(0)","c.set(crate::k::cc_capture(0,false,0,0).unwrap())").replace("c.get() + cost.instructions","crate::k::cc_capture_mode(cfg!(debug_assertions),1,true,c.get(),cost.instructions).unwrap()").replace("space.width + 64","crate::k::cc_dirty_mode(cfg!(debug_assertions),DIRTY_ALL,active,true,space.width).unwrap()")
+c=block(c,'thread_local! {','/// Run `f`',frag('capture'))
+c=c.replace('LAYOUT_INSNS.with(|c| c.set(c.get() + cost.instructions));','capture(1,cost.instructions);')
 save('calibrate',c)
 save("classes",read("classes").replace("grid::coordinate(core.into(), reference.into())","[Class::Equal,Class::Unit,Class::Differs][crate::k::cc_grid(core.into(),reference.into()).unwrap() as usize]"))
 save("notes",block(read('notes'),'pub fn list','const ONE:', '''pub fn list(n:usize,changed:bool)->Vec<u8>{
@@ -34,36 +35,12 @@ save("notes",block(read('notes'),'pub fn list','const ONE:', '''pub fn list(n:us
 w=Path(os.environ['CC_WORK'])
 (w/'klink.rs').write_text('#[link(name="ccost",kind="static")] unsafe extern "C" {}\n')
 n=block(read('notes'),'fn listed','pub fn compare',frag('notes'))
-n=n.replace('let Some(at) = self.held.iter().position(|(l, _)| l.ends_with(suffix)) else {','''let mut bytes=Vec::new();
-        let ends:Vec<_>=self.held.iter().map(|(s,_)|{bytes.extend_from_slice(s.as_bytes());u32::try_from(bytes.len()).unwrap()}).collect();
-        let slot=crate::k::cc_held(&bytes,&ends,suffix.as_bytes(),again).unwrap();
-        let at=slot as u32 as usize;
-        if slot==u64::MAX {''').replace('if !again {','if slot>>32==0 {')
-n=block(n,'fn settle(&mut self)','pub fn open','''fn settle(&mut self){
-        let (mut step,mut count,mut ok)=(0,0,true);
-        let mut r=None;
-        loop {
-            step=crate::k::cc_notes(step,count,ok).unwrap();
-            match step {
-                1=>{count+=1;r=match self.e.take_revision(){Ok(v)=>v,Err(why)=>{self.note(format!("take refused: {why}"));None}};ok=r.is_some();}
-                2=>if let Err(why)=self.scene.apply(r.as_ref().unwrap()){self.note(format!("scene refused: {why:?}"));ok=false;},
-                3=>{let h=r.take().unwrap().header;let v=self.e.acknowledge(Acknowledgement::new(h.session,h.revision,h.generation));
-                    if v!=Verdict::Accepted{self.note(format!("acknowledge: {v:?}"));}},
-                4=>self.run.frames.push((self.scene.tables(),self.e.url())),
-                5=>for w in self.e.take_work(){
-                    let label=format!("{} {}",w.method,w.url);
-                    self.note(format!("work {label} {}",String::from_utf8_lossy(&w.body)));
-                    self.held.push((label,w.capability));
-                },
-                6=>{let n=self.e.take_cancelled().len();if n>0 {self.note(format!("cancelled {n}"));}},
-                7=>self.note(format!("url {}",self.e.url())),
-                _=>break
-            }
-        }
-    }''')
-n=block(n,'fn event(', '/// Answers the oldest',frag('event'))
+n=n.replace('held: Vec<(String, E::Capability)>,','rows:Vec<crate::k::CCHeld>,labels:Vec<u8>,handles:Vec<E::Capability>,')
+n=n.replace('held: vec![],','rows:vec![], labels:vec![], handles:vec![],')
+n=block(n,'fn note(', '/// The visible texts',frag('driver')+frag('event')+frag('reply'))
+n=n.replace('self.note(format!("texts {texts:?}"));','self.note(Self::line(16,&format!("{texts:?}"),"","","",0));')
 save('notes',n)
-d=block(read('drive'),'pub fn rows_op_with','fn keep_setup')
+d=block(read('drive'),'pub fn rows_op_with','/// The offset the turn record')
 d=block(d,'pub fn repeat','fn finish')
 d=block(d,'pub fn notes_turn','#[derive(Clone, Copy, Debug)]')
 d=block(d,'pub fn consecutive','#[derive(Clone, Copy, Debug, PartialEq, Eq)]')
@@ -77,15 +54,15 @@ c=block(read('classes'),'impl Identities','/// A scene',frag('classes'))
 c=c.replace('use std::collections::BTreeMap;', '')
 c=c.replace('pub struct Identities(BTreeMap<u32, u32>);',
             'pub struct Identities { map: Vec<u64>, history: Vec<u32> }')
-c=block(c,'fn normal(', 'let mut n = Normal', """fn normal(t:&Tables, order:&[u32], ids:&mut [u64])->Normal {
-    let mut items=vec![0;t.items.len()*4];
-    for (i,item) in t.items.iter().enumerate() {
-        let added=crate::k::base_map64(&mut items,item.node.node.into(),1,i.try_into().unwrap()).unwrap();
-        assert_eq!(added,0x200000000);
-    }
-    let mut id=|raw:u32|lookup(ids,raw).unwrap_or(0);
-    """)
-c=c.replace('let item = items[&raw];','let item = &t.items[lookup(&mut items,raw).unwrap() as usize];')
+c=block(c,'fn normal(', "    struct Rows<'a>",frag('structure'))
+c=c.replace('normal(reference, &ra,','normal(reference, ra,').replace('normal(core, &ca,','normal(core, ca,')
+c=block(c,'                self.2','            }',"""                let table=R::TABLE.name();
+                let text=format!("{text:?}");
+                let mut dst=vec![0;table.len()+row.len()+text.len()+24];
+                let len=crate::k::cc_side(table.as_bytes(),key,row.as_bytes(),text.as_bytes(),&mut dst).unwrap();
+                assert_ne!(len,u32::MAX);
+                dst.truncate(len as usize);
+                self.2.push(String::from_utf8(dst).unwrap());""")
 c=c.replace("&'a BTreeMap<u32, u32>", "&'a mut [u64]").replace("self.1.get(&(*key as u32)).copied()", "lookup(self.1,*key as u32)")
 c=c.replace('&self.reference.0','&mut self.reference.map').replace('&self.core.0','&mut self.core.map')
 c=block(c,'fn renumber','/// The comparison', """fn renumber(debug:&str,map:&mut[u64])->String{
@@ -114,21 +91,16 @@ c=block(c,'let mut worst =','if worst.0', '''let coords=|n:&Normal|n.geometry.it
             let (node,r)=x.geometry[i];let c=y.geometry[i].1;
             (class,format!("node {node}: core {c}, reference {r}"))
         };''')
-c=block(c,'let u = 1. / 64.;','let points =','''let axis=|x,w|std::array::from_fn::<_,7,_>(|i|crate::k::cc_point(x,w,i as u32).unwrap());
-        let xs=axis(x,w);let ys=axis(y,h);''')
+c=block(c,'for (control, points)','/// A frame',frag('probes'))
+c=block(c,'type Points =','fn hit(')
 save('classes',c)
 lib=read("lib").replace('mod k {','pub mod k {').replace('plan, 7, host()', 'plan, crate::k::cc_session(false).unwrap(), host()')
 lib=lib.replace('viewport: VIEWPORT,','''viewport: Viewport{
             width:k::cc_viewport(0,VIEWPORT.font).unwrap(),
             height:k::cc_viewport(1,VIEWPORT.font).unwrap(),
             font:k::cc_viewport(2,VIEWPORT.font).unwrap()},''')
-lib=block(lib,'out.extend(text.split','    out\n}', '''let mut triples=vec![0;text.len()*3];
-        let n=k::cc_counter(text.as_bytes(),&mut triples).unwrap();
-        for row in triples[..n as usize*3].chunks_exact(3){
-            let start=row[0] as usize;
-            out.push((format!("{group}.{}", &text[start..start+row[1] as usize]),row[2]));
-        }
-    }''')
+lib=block(lib,'    let mut out = vec![];', '    out\n}',frag('counts'))
+lib=block(lib,'    match exact_core_link::DYNAMIC.admit','\n}',frag('missing'))
 save("lib",lib)
 # Only the const-generic layout factory and embedded files are selected
 # at staging. All non-constant decisions cross the runtime ABI.
@@ -140,7 +112,7 @@ factories=[None,"driver_all_without_inline","driver_flex_without_inline",
            "driver_flex_buttons_without_inline","driver_block_with_inline"]
 for i,example in enumerate(["hello_core","hello_core_all","hello_core_flex","hello_core_flex_buttons",
                              "hello_core_inline","rows_core","notes_core"]):
-    stem,tag=recipes[i].split()
+    stem,tag=recipes[2*i].split()
     layout=factories[int(tag)]
     links=f'include!(concat!(env!("OUT_DIR"),"/{stem}.links.rs"))'
     if layout:links='exact_core_plan::Links {layout:Some(exact_core_layout::'+layout+'), ..'+links+'}'
@@ -177,13 +149,16 @@ c=block(c,'let bound_gross =','if crate::k::cc_calibrate','let growth=value(3,i)
 c=block(c,'let mut v: Vec<f64>', '    let judged', '''let v:Vec<_>=insns.iter().enumerate().map(|(i,&x)|crate::k::cc_calibration_value(if i==0{4}else{5},0.,0.,x,0.,0).unwrap()).collect();''')
 c=c.replace('use exact_engine_cost::law;', '').replace('if let Err(why) = law(growth, FLAT, None) {','{ let why=crate::judge::why(growth,FLAT);').replace('let why = law(growth,bound,None).unwrap_err();','let why=crate::judge::why(growth,bound);')
 save('calibrate',c)
-c=block(read('classes'),'let mut origin =','let mut out = vec![];', 'let origin=origins(&tables);')
-c=c.replace('for item in &tables.items {','for (i,item) in tables.items.iter().enumerate() {').replace('origin[&node]','(origin[2*i],origin[2*i+1])')
-save('classes',c)
 c=read('calibrate')
-c=c.replace('if DIRTY_ALL {','if crate::k::cc_instrument(0,DIRTY_ALL,false,root_space.is_some(),false,0).unwrap()==1 {',1)
-c=c.replace('if DIRTY_ALL {','if crate::k::cc_instrument(1,DIRTY_ALL,false,true,false,0).unwrap()==1 {')
-c=c.replace('if DIRTY_ALL && active {','if crate::k::cc_instrument(2,DIRTY_ALL,active,self.root.is_some(),false,0).unwrap()==2 {')
+c=c.replace('root: Option<(SlotId, Constraints)>','root: [crate::k::CCRoot;1]').replace('root: None','root: Default::default()')
+c=block(c,'        if DIRTY_ALL {','        self.inner.mount','''        let space=root_space.unwrap_or_default();
+        crate::k::cc_root(0,DIRTY_ALL,false,root_space.is_some(),cfg!(debug_assertions),id.slot,id.generation,space.width,space.height,&mut self.root).unwrap();''')
+c=block(c,'        if DIRTY_ALL {','        self.inner.constrain_root','''        crate::k::cc_root(1,DIRTY_ALL,false,true,cfg!(debug_assertions),id.slot,id.generation,space.width,space.height,&mut self.root).unwrap();''')
+c=block(c,'        let active = LAYOUT_ACTIVE','        let inner = self.inner.flush','''        let active=capture(3,0)!=0;
+        if crate::k::cc_root(2,DIRTY_ALL,active,false,cfg!(debug_assertions),0,0,0,0,&mut self.root).unwrap()==2 {
+            let r=self.root[0];
+            let _=self.inner.constrain_root(SlotId{slot:r.slot,generation:r.generation},Constraints::new(r.widened,r.height));
+        }''')
 c=c.replace('if !self.active {','if crate::k::cc_instrument(3,false,self.active,false,cfg!(target_os="macos"),0).unwrap()==0 {')
 c=c.replace('for iter in 0..9 {','for iter in (0u32..).take_while(|&i|crate::k::cc_instrument(4,false,false,false,true,i).unwrap()==4) {')
 save('calibrate',c)
@@ -219,14 +194,12 @@ save('classes/grid', read('classes/grid').split('/// The ledgers')[0])
 # Keep the &'static str interface. Each immutable name is interned once.
 d=read('drive')
 d=block(d,"    pub fn name(self) -> &'static str", 'use crate::k::*;', '''    pub fn name(self) -> &'static str {
-        static NAMES: std::sync::OnceLock<[String;7]>=std::sync::OnceLock::new();
-        &NAMES.get_or_init(||std::array::from_fn(|i|{
-            let mut dst=[0;64];
-            let n=crate::k::cc_subject_name(true,i as u32,&mut dst).unwrap();
-            std::str::from_utf8(&dst[..n as usize]).unwrap().strip_prefix("notes-").unwrap().into()
-        }))[self as usize]
+        const NAMES: [&str;7] = NAMES_FROM_K;
+        NAMES[self as usize]
     }
 }''')
+import json
+d=d.replace("NAMES_FROM_K",json.dumps(recipes[1::2]))
 d=d.replace('Consecutive::Type => "notes-type".into(),','''Consecutive::Type => {
         let mut d=[0;64];
         let n=cc_name(0,10,0,n.try_into().unwrap(),&mut d).unwrap();

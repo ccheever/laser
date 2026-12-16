@@ -29,24 +29,25 @@ def checked(name,binding,driver,ops):
     assert count>=1000000
     return count,refused
 
-def measure(group):
+def measure(group,binary='./probe'):
     import json, random, statistics, sys
-    pairs=list(map(json.loads,subprocess.check_output(['./probe','timing'],cwd=work,text=True).splitlines()))
+    pairs=list(map(json.loads,subprocess.check_output([binary,'timing'],cwd=work,text=True).splitlines()))
     rng=random.Random(815)
     def estimate(i):
         delta=[100*(row[i]/row[0]-1) for row in pairs]
         b=sorted(statistics.median(rng.choices(delta,k=len(delta))) for _ in range(4000))
         return [round(x,2) for x in (statistics.median(delta),b[100],b[3899])]
     def peak(i):
-        proc=subprocess.Popen(['./probe','peak',str(i)],cwd=work)
+        proc=subprocess.Popen([binary,'peak',str(i)],cwd=work)
         _,status,usage=os.wait4(proc.pid,0)
         proc.returncode=os.waitstatus_to_exitcode(status)
         assert proc.returncode==0
         return usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024)
-    tasks=dict(styles='6000 comparisons of two installed single-sheet shapes with changed CSS, document rendering and paired-color fork',imports='300 cycles collecting 32 reverse input paths with 200-byte values, reading each and producing overlays')
+    tasks=dict(values='4000 source edit tables with two styles, one typed site, a digest and CSS',styles='6000 comparisons of two installed single-sheet shapes with changed CSS, document rendering and paired-color fork',imports='300 cycles collecting 32 reverse input paths with 200-byte values, reading each and producing overlays')
+    adapter=group=='values'
     result=dict(workload=tasks[group],
-                columns=['Rust pinned','K native owner','Rust repeat'],ns=pairs,
+                columns=['Rust pinned','K adapter' if adapter else 'K native owner','Rust repeat'],ns=pairs,
                 peak_rss_bytes=[peak(i) for i in range(3)],
-                percent_median_bootstrap95=dict(owner=estimate(1),noise=estimate(2)))
+                percent_median_bootstrap95={'adapter' if adapter else 'owner':estimate(1),'noise':estimate(2)})
     (root/(group+'.json')).write_text(json.dumps(result,indent=2)+'\n')
     print(result['percent_median_bootstrap95'],result['peak_rss_bytes'])

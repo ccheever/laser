@@ -28,6 +28,13 @@ fn emit_heads() {
         let arg = matches!(&row.source, Some(UndoEdit::Splice(saved)) if saved.argument);
         println!("row {} {}", row.point, u32::from(arg));
     }
+    edits.resize_with(130, || AcceptedEdit { point: 0, source: None, id: String::new(), head: None, previous: None });
+    edits.swap(0,129);
+    let index = usize::MAX - 1;
+    edits[129].point = index + 1;
+    assert_eq!(argument_splice(&edits,index).unwrap().file, "0");
+    edits[63].point = index + 1;
+    assert!(argument_splice(&edits,index).is_none());
 }
 
 fn emit_links(held: &mut Held) {

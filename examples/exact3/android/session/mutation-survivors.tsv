@@ -1,0 +1,3 @@
+file	line	was	became	source	reason
+boot.lsrk	37	>	>=	if not (h>one): h=one	Only h equal to positive one takes a different branch. Assigning that same f32 leaves identical bits. Both comparisons are false for NaN.
+targets.lsrk	52	>	>=	if mid>n: mid=n	Only mid equal to n takes a different branch. Reassigning n leaves the same unsigned index.

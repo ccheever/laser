@@ -1,0 +1,18 @@
+@export_abi
+pub fn test_at_package_operations() -> bool:
+	facets fuel
+	let data=b"\x01\x00\x00\x00k\x01\x00\x00\x00M\x01\x00\x00\x00n\x00\x00\x00\x00\x01\x00\x00\x00k\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	var rows: Arena[AtOperation]=arena_new(0)
+	if at_package_operation_add(edit rows:, data: data.take(15), start: 10) != -1: return false
+	for i in 0..<19:
+		if at_package_operation_add(edit rows:, data: data.take(i), start: 0) != -1: return false
+	if at_package_operation_add(edit rows:, data: b"\xff\xff\xff\xff", start: 0) != -1: return false
+	if at_package_operation_add(edit rows:, data: b"\x01\x00\x00\x00\xff", start: 0) != -1: return false
+	if rows.len!=0 or at_package_operation_add(edit rows:, data:, start: 0)!=19: return false
+	let first=rows.at(0)
+	if first.key!=0 or first.module!=5 or first.name!=10 or first.grants!=15: return false
+	if at_package_operation_add(edit rows:, data:, start: 19)!=36: return false
+	if at_package_operation_add(edit rows:, data:, start: 37) != -1: return false
+	if rows.len!=2 or rows.at(1).grants!=32: return false
+	if at_package_operation_find(rows:, key: 0)!=0 or at_package_operation_find(rows:, key: 19)!=1: return false
+	return at_package_operation_find(rows:, key: 5)==4294967295

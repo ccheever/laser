@@ -59,3 +59,24 @@ pub fn test_gv_pipeline_ownership_guard() -> bool:
 	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 4, code: 0, n: 0)!=5: return false
 	t[2]=0
 	return gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 5, code: 0, n: 0)==11
+
+pub fn test_gv_workers_device_drop() -> bool:
+	var q: FixedArray[u64, 6]=fixed_new()
+	var totals: FixedArray[u64, 4]=fixed_new()
+	totals[3]=1
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: totals.as_mut_slice(), event: 9, code: 0, n: 0)!=11: return false
+	totals[2]=1
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: totals.as_mut_slice(), event: 9, code: 0, n: 0)!=0: return false
+	if totals[2]!=0 or totals[3]!=1 or q[0]!=12: return false
+	totals[2]=1
+	return gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: totals.as_mut_slice(), event: 9, code: 0, n: 0)==11
+
+pub fn test_gv_workers_partial_completion_requires_both() -> bool:
+	var q: FixedArray[u64, 6]=fixed_new()
+	var totals: FixedArray[u64, 4]=fixed_new()
+	q[3]=1
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: totals.as_mut_slice(), event: 2, code: 0, n: 0)!=11: return false
+	if q[3]!=1: return false
+	q[0]=3
+	q[3]=0
+	return gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: totals.as_mut_slice(), event: 2, code: 0, n: 0)==11

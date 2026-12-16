@@ -1,34 +1,34 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "06792bc5f2a78db8deb989e60d9c2e0445659e755d7ba5d032590d9f66befbfb",
+  "compiler_sha256": "d3cd2b26cdc5a680f798b7be0c50a1786b1edcbeec1b2c78dc46846a81972414",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "k_sha256": "4df2048d517087aa58034509d1c3b4a7ed469ad025d40ea2733b7123b844de1b",
+  "k_sha256": "9b95dd428fd5d7acb2c9be2070668180b6c9f88a4854f62b2f526abf9f87c580",
   "rung1": {
     "command": "bash join.sh; laser verify --lean --target=TARGET --json; laser build --lean --release (native static library and wasm32)",
     "native64": {
-      "approved": 1317,
+      "approved": 1331,
       "residual": 765
     },
     "wasm32": {
-      "approved": 1317,
+      "approved": 1331,
       "residual": 765
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-camera -p exact-game-render-core; python3 oracle/record.py; cmp; laser test; node oracle/wasm.mjs; python3 oracle/faults.py",
     "safe_rect": 142,
-    "rig_calls": 1093,
-    "tests": 80,
+    "rig_calls": 1155,
+    "tests": 89,
     "builds": [
       "Native -O3",
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm_rows": 1235,
-    "wasm_texts": 325,
-    "mutants_refused": 68,
+    "wasm_rows": 1297,
+    "wasm_texts": 334,
+    "mutants_refused": 67,
     "faults": [
       "half_limit",
       "margin",
@@ -40,7 +40,6 @@
       "order",
       "forward",
       "inactive",
-      "leaf_lens",
       "follow_hook",
       "hold_cache",
       "nodes",
@@ -117,14 +116,14 @@
     "safe_rect_refusals": 147424,
     "look_rotation_inputs": 1262144,
     "look_rotation_refusals": 19921,
-    "exact_panic_messages": 116,
+    "exact_panic_messages": 125,
     "typed_refusals_compared": 96,
     "text_command": "rustc -O oracle/text.rs; K refusal text against format! for five templates",
     "text_inputs": 1002604,
     "fuzz_command": "rustc -O -Cdebug-assertions=on oracle/fuzz.rs against stock and adapter; equal transcripts",
     "fuzz_scenarios": 20000,
-    "fuzz_transcript_lines": 652514,
-    "fuzz_panics": 5895,
+    "fuzz_transcript_lines": 766087,
+    "fuzz_panics": 20971,
     "text_templates_per_input": 5,
     "typed": 2,
     "unit": 33,

@@ -1,6 +1,6 @@
 # exact-fs in Laser K
 
-Experimental port at Exact3 fa6a2bcc with Laser 335a4d45 and Rust 1.100.1.
+Experimental port at Exact3 fa6a2bcc with Laser 3214567e and Rust 1.100.1.
 See [the audit response](AUDIT-RESPONSE.md) for regressions and limits. The table
 is the interface plan for the public modules app_fs, documents, fs, fs_more,
 fs_roots and their lib reexports. Coverage records delivered portions.
@@ -13,12 +13,12 @@ also use u64.
 | Rust public interface | K counterpart | State and publication |
 |---|---|---|
 | FsError (Denied, NotFound, IsDirectory, PermissionDenied, Locked, OutsideRoot, Unavailable, InvalidArgument, Io), failed, from_io, message, Display, Error | ErrorBody, failure_view, io_error, message | K chooses variant and diagnostic, host supplies OS detail |
-| admit | admit_operation and permit | borrowed exact-grants rows, K matches components and selects denied capability |
+| admit | admit_operation, grant_spelling and permit | borrowed exact-grants rows, K matches components and selects denied capability |
 | RESULT_BYTES, READ_BYTES, RESULT_LIMIT, ResultLimits.bytes, Default | RESULT_BYTES, READ_BYTES, RESULT_LIMIT, limit, budget, finish | K manages indexed limits on a thread-local loan, restored on return or unwind |
 | FsContext {grants,directories,roots,documents,locks,limits}, new | context arguments to dispatch and step | caller retains one session, K owns operation state |
 | FsOp {ReadFile, WriteFile, AppendFile, AtomicWriteFile, ReadDir, Mkdir, Remove, Stat, Rename, CopyFile, Realpath, Lstat, Readlink, Access, Chmod, Symlink, Digest, Flock, Unlock}, required, takes_second_path | opcode, required, second | immutable masks, read bit 1 and write bit 2 |
 | Stat {size,is_file,is_directory,modified_ms,mode,is_symlink}, FsResult {Done, Bytes, Text, Names, Stat} | stat_size, stat_bytes, modified, mode_bits and request tags | K charges and publishes one result, host moves into Rust API type |
-| normalize, realize, fs::admit (admit_fs) | normalize, normalize_window, realize, admit | K component stack or reverse scan, host canonicalization completion, K double admission |
+| normalize, realize, fs::admit (admit_fs) | normalize, normalize_window, realize, realized, host_parts, admit | K component stack or reverse scan, host canonicalization completion, K double admission |
 | perform, run, run_with_context, run_with_documents, run_with_limits | perform, step, route, dispatch, dispatch_error | K issues one request at a time and consumes its completion |
 | open_read, read_bounded_file | open_policy, reach_action, link_step, walk, read | K walks parents, checks type, capacity and cancellation, caller takes successful file or bytes |
 | AppDirectories, new, snapshot, open_file, read_capped, read_bounded | app_root, snapshot, single, open_policy, reach_action, link_step, walk, read | session retains three optional pinned descriptors and physical paths, K chooses slot and walk |
@@ -30,8 +30,8 @@ also use u64.
 | DocumentLease, root, directory, selected_file, selected_file_named | lease, lease_request | K validates target and guest name, host owns retained descriptor |
 | DocumentErrorKind {NotFound, PermissionDenied, InvalidPath, Unsupported, IsDirectory, NotDirectory, DirectoryNotEmpty, AlreadyExists, ResultLimit, Io}, DocumentError.kind, new, From, Display, Error | document_error, document_display, guest, located, win_extent, win_decode, win_name, win_located | K discards host path, publishes only guest diagnostics |
 | run_document, copy_document | dispatch with direct set, provider, lease_request, doc_platform | K checks both grants before copy and retains lease through transfer |
-| fs_more::digest | argument, trim_span, stream, digest | K streaming SHA-256/384/512, block, count, final hex |
-| LockTable, new, Default, len, is_empty, lock, take, unlock, Drop | locks commands 0..2, acquire, capacity, timeout, handle | K owns session IDs, slots, timeout and release, host attempts flock and keeps files alive |
+| fs_more::digest | argument, decode_part, trim_span, digest_part, stream, digest | K streaming SHA-256/384/512, block, count, final hex |
+| LockTable, new, Default, len, is_empty, lock, take, unlock, Drop | locks commands 0..2, acquire, capacity, grow, decimal_part, timeout, handle | K owns session IDs, slots, timeout and release, host attempts flock and keeps files alive |
 | FsRoots {home,bundle,known_folder}, Default, guard_known_folders, resolve_known_folder | namespace, protect, resolve | session retains paths and resolver, K owns read-only policy and protected entries |
 | KnownFolderResolver, KnownFolder {path,directory}, From path or pair | resolve request and completion | host resolves on each use, K verifies root |
 | KnownFolderGuard::protect, is_known_folder, copy_io_error | guard_insert, guard_check, guard_lookup, native_prefix, known, copy_error | K accumulates refusals and chooses errno or text |
@@ -83,7 +83,9 @@ the archive link. The benchmark uses getrusage and reports KiB.
 The runner tries wasm-ld on PATH and then
 Rust's bundled linker. If neither exists it records a skipped Wasm
 link and Node execution. Both Lean targets remain required. Each
-vendored base file must match a published snapshot byte for byte.
+vendored base file must match the newest published snapshot byte for byte.
+The runner reads version 2 test reports. It requires the requested path,
+a complete entry and no entry errors even for negative tests.
 Build output stays under the configured target and cache directories.
 The full run regenerates vectors and evidence.json and checks the recorded
 mutations as described below.
@@ -125,7 +127,9 @@ nested paths, device spellings, control characters, UTF-16 limits,
 whitespace, integer limits and every possible byte in numeric input.
 oracle/grammar.rs also compares publication parents and leaf spans,
 both forms of protected prefix, replaceable links, lossy arguments
-and strict UTF-16 decoding against Rust. The growth run checks lock
+and strict UTF-16 decoding against Rust. The same loop checks raw Unix
+parent and leaf spans, streamed lossy decoding, decimal compaction
+and ASCII case conversion in long digest diagnostics. The growth run checks lock
 IDs, bucket links, reuse, removal, drain and AVL heights at four sizes.
 Malformed UTF-8 is exercised on byte APIs. Rust string inputs are
 valid UTF-8. These comparisons do not run the OS effect sequences.
@@ -145,14 +149,23 @@ path tests must fail. The next control traces the normal calls in
 five Rust test programs. For each binding called by the adapter it
 returns an FFI error on that binding's first call in a fresh process.
 The harness checks the specific error, the process failure and the
-set of bindings against the call sites in oracle/adapter. The full run
+set of bindings against the call sites in oracle/adapter. A second
+control supplies the first successful scalar observed in the matching
+control run. A marker after the actual FFI call must be set before the
+wrapper can publish any result. Each skipped call must fail with its own
+name, including when a scalar happens to be correct. These probes are
+generated in scratch. The full run
 also replaces each public K body separately with a zero or false
 return. The Pilot replay must fail a test for every substitution,
 including helpers called only from K. evidence.json names the failing
 suite or case for each entry. Separate runs inject successful but
 incorrect results for copy identity, guard checking, grant admission
-and publication spans. The copy and guard checks must change the
-corresponding observations in the host transcript without a crash.
+and publication spans, JSON quoting, timeout, stat charge and final
+quota checks. The copy, guard and four charge or timeout substitutions
+must change their specific host observations without a crash.
+oracle/audit_calls.rs exercises real file and lease failures and compares
+the exact variant, public message and callback count. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the individual regressions.
 
 ## Mutation checks
 
@@ -167,7 +180,8 @@ first false value or trap. It evaluates no Rust filesystem code.
 
 `oracle/sweep-pins.json` binds each file's results to its original
 compiler pin and a SHA-256 digest of the implementation, replay cases,
-Pilot driver, seed, sample size and archived rows. The Windows inputs
+Pilot driver, seed, sample size, compiler pin, every vendored file and
+archived rows. The Windows inputs
 include the shared record and each module's own generated caller.
 A changed digest causes a fresh sweep of that file. Unchanged rows
 keep their original pin. The check recomputes counts from the TSV and
@@ -179,7 +193,9 @@ one file with the same toolchain, run `python3 -B oracle/sweep.py prepare`,
 then `kmutate fs.lsrk --root . --run 'python3 -B oracle/sweep.py'`.
 In a lane, setting FS_ENV to the lane environment file lets the sweep
 source it inside each command. Each main-suite copy joins its own source,
-oracle/trace.lsrk, oracle/edges.lsrk and the four checked-in vector files.
+oracle/trace.lsrk, oracle/edges.lsrk, any matching file under
+oracle/regressions/ and the four checked-in vector files. The ordinary
+replay and individual K body substitutions include every regression file.
 A Windows copy uses its own module, shared record and generated cases.
 The seed is 1 with 40 faults per implementation. The full command checks
 the observed survivor list against mutation-survivors.tsv, including
@@ -194,9 +210,18 @@ the current component, pending parent components and the output
 cursor. K directs the host to move retained ranges including their
 leading slash. A dot or UTF-8 scalar can straddle a window. Errors
 keep the full original spelling. The typed input is already a Rust
-str. The wide protocol is specific to normalize. Other individual
-slice parameters retain the u32 ABI and have no general large-input
-guarantee.
+str. Large operation arguments use separate windows. K consumes up
+to three extra bytes at the boundary of a UTF-8 scalar, tracks trailing
+whitespace with u64 cursors and preserves the sign of a compacted
+decimal. It also decodes directory names. A Unix component span marks
+the last component by reversing its offsets, leaving all 32 bits for
+each offset. Guard and lock table growth saturates at u32::MAX.
+
+Remaining single-slice inputs include dispatch paths outside normalize,
+lease storage, packed grant tables and diagnostic payloads. A 4 GiB
+loan on those interfaces can still fail length conversion in the
+generated wrapper. The bridge unwraps those results. The differential
+does not establish general parity beyond that range.
 
 ## Delivered boundary
 
@@ -215,9 +240,9 @@ the host loop directly. K handles stateful recovery and cleanup.
 
 | State | K owner | Host responsibility |
 |---|---|---|
-| Grant, error and routing | admit_operation, failure_view, route, dispatch | Translate enum payloads, native errno and display strings |
+| Grant, error and routing | admit_operation, grant_spelling, failure_view, route, dispatch, unix_detail | Translate enum payloads and native errno, supply OS display strings |
 | Native path | select, reach_action, reach_next, link_step, follow, protected_tail | Open one component, return metadata and link bytes, keep directory handles and OS paths |
-| Results | budget, read, append_name, sort_names, finish | Lend a thread-local stack, byte and offset storage, poll cancellation and marshal published values |
+| Results | budget, read, decode_part, append_name, sort_names, finish | Lend a thread-local stack, byte and offset storage, poll cancellation and marshal published values |
 | Unix effects | step, directory_step, leaf_check, remove_drive | Perform requested file actions, lend file and readdir slots per depth |
 | Publication | atomic, transfer, create_io | Retain source and target parents, run requested copy, sync, cleanup and rename, report Drop |
 | Session | lease_request, locate_next, guard_insert, guard_check, acquire, locks, stream | Invoke providers, resolve roots, supply entropy, clock readings, lock attempts, digest blocks and synchronized file slots |
@@ -236,16 +261,17 @@ at the pin. The seven unchanged crate tests alone cannot establish rung 3.
 
 ## Accounting
 
-The local port has 2,137 K lines in the main join, 175 in the Windows
-modules and 2,744 vendored lines. The two base files match snapshot 006. Only the integer API from number.lsrk
-enters the join. The eleven grants files match the port at b6a8643bd7.
+The local port has 2,313 K lines in the main join, 175 in the Windows
+modules and 2,744 vendored lines. The two base files match snapshot 007. Only the integer API from number.lsrk
+enters the join. The eleven grants files match the port at 03cc742837.
 Typed origins require only gr_family_scheme from origin.lsrk. The
 operation reader takes gr_after_separator from process.lsrk.
 Scaffolding is excluded.
-The oracle has 2,985 Rust lines in oracle/, 404 in oracle/windows/
-and 2,889 in oracle/adapter/, including 97 checked-in declaration lines.
-It also has 825 K trace and boundary test lines, 846 Python lines,
-11 JavaScript lines, 24 shell lines, 111 focused mutation rows and
+The oracle has 3,243 Rust lines in oracle/, 404 in oracle/windows/
+and 2,964 in oracle/adapter/, including 97 checked-in declaration lines.
+It also has 825 K trace and boundary test lines plus 325 K regression lines,
+891 Python lines, 11 JavaScript lines, 24 shell lines,
+120 focused mutation rows and
 600 sweep rows. Generated cases occupy 3,010 lines in the main suite
 and 2,438 lines in the Windows suite. The 19 lines of host probes
 in repro/ are separate.

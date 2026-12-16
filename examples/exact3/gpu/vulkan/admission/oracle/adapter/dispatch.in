@@ -1,0 +1,19 @@
+fn dispatch_words(p:&Preflight<'_>,view:&ValidationView<'_,'_>)->Result<Vec<u64>,String>{
+    let mut q=vec![p.compute_checked as u64,p.compute_pipeline.is_some() as u64,0];
+    let mins=p.compute_pipeline.and_then(|id|p.compute_pipeline_minimums(id));
+    let mut previous=None;
+    for (&(g,b),&n) in mins.into_iter().flatten(){
+        q[2]+=1;
+        q.extend([g as u64,b as u64,n]);
+        if previous==Some(g){continue;}
+        previous=Some(g);
+        let bindings=view.compute_group(g)?;
+        q.push(bindings.len() as u64);
+        for e in bindings {
+            let buffer=match e.resource {BindingResource::Buffer(_,_,s)=>Some(s),_=>None};
+            q.extend([e.binding as u64,buffer.is_some() as u64,buffer.unwrap_or_default()]);
+        }
+    }
+    q.resize(q.len().max(40),0);
+    Ok(q)
+}

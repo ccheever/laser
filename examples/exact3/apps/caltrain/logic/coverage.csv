@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apps/caltrain/logic/src/lib.rs,5,src,untouched,0,,The entire crate declares exports with two macros.
+apps/caltrain/logic/src/lib.rs,5,src,complete,2,port.lsrk vendor/abi/header.lsrk vendor/data/lib.lsrk vendor/data/map.lsrk,Declarations only. logic/abi owns export! and export_draw! via labi_export and labi_draw. apps/caltrain/data owns Caltrain via ct_query and ct_draw. Tested export decisions.

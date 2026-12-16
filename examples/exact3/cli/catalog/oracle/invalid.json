@@ -1,0 +1,512 @@
+[
+  [
+    "[",
+    null,
+    -2,
+    "the output of `help` is not JSON: EOF while parsing a list at line 1 column 1"
+  ],
+  [
+    "{}",
+    "[",
+    -4,
+    "the refused result of `help` is not JSON: EOF while parsing a list at line 1 column 1"
+  ],
+  [
+    "{",
+    null,
+    -2,
+    "the output of `help` is not JSON: EOF while parsing an object at line 1 column 1"
+  ],
+  [
+    "{}",
+    "{",
+    -4,
+    "the refused result of `help` is not JSON: EOF while parsing an object at line 1 column 1"
+  ],
+  [
+    "\"",
+    null,
+    -2,
+    "the output of `help` is not JSON: EOF while parsing a string at line 1 column 1"
+  ],
+  [
+    "{}",
+    "\"",
+    -4,
+    "the refused result of `help` is not JSON: EOF while parsing a string at line 1 column 1"
+  ],
+  [
+    "",
+    null,
+    -2,
+    "the output of `help` is not JSON: EOF while parsing a value at line 1 column 0"
+  ],
+  [
+    "{}",
+    "",
+    -4,
+    "the refused result of `help` is not JSON: EOF while parsing a value at line 1 column 0"
+  ],
+  [
+    "{\"a\"0}",
+    null,
+    -2,
+    "the output of `help` is not JSON: expected `:` at line 1 column 5"
+  ],
+  [
+    "{}",
+    "{\"a\"0}",
+    -4,
+    "the refused result of `help` is not JSON: expected `:` at line 1 column 5"
+  ],
+  [
+    "[1 1]",
+    null,
+    -2,
+    "the output of `help` is not JSON: expected `,` or `]` at line 1 column 4"
+  ],
+  [
+    "{}",
+    "[1 1]",
+    -4,
+    "the refused result of `help` is not JSON: expected `,` or `]` at line 1 column 4"
+  ],
+  [
+    "{\"a\":1 \"b\":1}",
+    null,
+    -2,
+    "the output of `help` is not JSON: expected `,` or `}` at line 1 column 8"
+  ],
+  [
+    "{}",
+    "{\"a\":1 \"b\":1}",
+    -4,
+    "the refused result of `help` is not JSON: expected `,` or `}` at line 1 column 8"
+  ],
+  [
+    "nX",
+    null,
+    -2,
+    "the output of `help` is not JSON: expected ident at line 1 column 2"
+  ],
+  [
+    "{}",
+    "nX",
+    -4,
+    "the refused result of `help` is not JSON: expected ident at line 1 column 2"
+  ],
+  [
+    "?",
+    null,
+    -2,
+    "the output of `help` is not JSON: expected value at line 1 column 1"
+  ],
+  [
+    "{}",
+    "?",
+    -4,
+    "the refused result of `help` is not JSON: expected value at line 1 column 1"
+  ],
+  [
+    "\"\\z\"",
+    null,
+    -2,
+    "the output of `help` is not JSON: invalid escape at line 1 column 3"
+  ],
+  [
+    "{}",
+    "\"\\z\"",
+    -4,
+    "the refused result of `help` is not JSON: invalid escape at line 1 column 3"
+  ],
+  [
+    "01",
+    null,
+    -2,
+    "the output of `help` is not JSON: invalid number at line 1 column 2"
+  ],
+  [
+    "{}",
+    "01",
+    -4,
+    "the refused result of `help` is not JSON: invalid number at line 1 column 2"
+  ],
+  [
+    "1e900",
+    null,
+    -2,
+    "the output of `help` is not JSON: number out of range at line 1 column 5"
+  ],
+  [
+    "{}",
+    "1e900",
+    -4,
+    "the refused result of `help` is not JSON: number out of range at line 1 column 5"
+  ],
+  [
+    "\"\\uDC00\"",
+    null,
+    -2,
+    "the output of `help` is not JSON: lone leading surrogate in hex escape at line 1 column 7"
+  ],
+  [
+    "{}",
+    "\"\\uDC00\"",
+    -4,
+    "the refused result of `help` is not JSON: lone leading surrogate in hex escape at line 1 column 7"
+  ],
+  [
+    "\"\t\"",
+    null,
+    -2,
+    "the output of `help` is not JSON: control character (\\u0000-\\u001F) found while parsing a string at line 1 column 2"
+  ],
+  [
+    "{}",
+    "\"\t\"",
+    -4,
+    "the refused result of `help` is not JSON: control character (\\u0000-\\u001F) found while parsing a string at line 1 column 2"
+  ],
+  [
+    "{0:0}",
+    null,
+    -2,
+    "the output of `help` is not JSON: key must be a string at line 1 column 2"
+  ],
+  [
+    "{}",
+    "{0:0}",
+    -4,
+    "the refused result of `help` is not JSON: key must be a string at line 1 column 2"
+  ],
+  [
+    "\"\\uD800\"",
+    null,
+    -2,
+    "the output of `help` is not JSON: unexpected end of hex escape at line 1 column 8"
+  ],
+  [
+    "{}",
+    "\"\\uD800\"",
+    -4,
+    "the refused result of `help` is not JSON: unexpected end of hex escape at line 1 column 8"
+  ],
+  [
+    "[0,]",
+    null,
+    -2,
+    "the output of `help` is not JSON: trailing comma at line 1 column 4"
+  ],
+  [
+    "{}",
+    "[0,]",
+    -4,
+    "the refused result of `help` is not JSON: trailing comma at line 1 column 4"
+  ],
+  [
+    "1 ?",
+    null,
+    -2,
+    "the output of `help` is not JSON: trailing characters at line 1 column 3"
+  ],
+  [
+    "{}",
+    "1 ?",
+    -4,
+    "the refused result of `help` is not JSON: trailing characters at line 1 column 3"
+  ],
+  [
+    "\"\\uD800\\x\"",
+    null,
+    -2,
+    "the output of `help` is not JSON: unexpected end of hex escape at line 1 column 9"
+  ],
+  [
+    "{}",
+    "\"\\uD800\\x\"",
+    -4,
+    "the refused result of `help` is not JSON: unexpected end of hex escape at line 1 column 9"
+  ],
+  [
+    "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[",
+    null,
+    -2,
+    "the output of `help` is not JSON: recursion limit exceeded at line 1 column 128"
+  ],
+  [
+    "{}",
+    "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[",
+    -4,
+    "the refused result of `help` is not JSON: recursion limit exceeded at line 1 column 128"
+  ],
+  [
+    "[\n",
+    null,
+    -2,
+    "the output of `help` is not JSON: EOF while parsing a list at line 2 column 0"
+  ],
+  [
+    "{}",
+    "[\n",
+    -4,
+    "the refused result of `help` is not JSON: EOF while parsing a list at line 2 column 0"
+  ],
+  [
+    "{\"é\":\n  +}",
+    null,
+    -2,
+    "the output of `help` is not JSON: expected value at line 2 column 3"
+  ],
+  [
+    "{}",
+    "{\"é\":\n  +}",
+    -4,
+    "the refused result of `help` is not JSON: expected value at line 2 column 3"
+  ],
+  [
+    "\"\\uD800\\u0041\"",
+    null,
+    -2,
+    "the output of `help` is not JSON: lone leading surrogate in hex escape at line 1 column 13"
+  ],
+  [
+    "{}",
+    "\"\\uD800\\u0041\"",
+    -4,
+    "the refused result of `help` is not JSON: lone leading surrogate in hex escape at line 1 column 13"
+  ],
+  [
+    "[\"a\"\n ?]",
+    null,
+    -2,
+    "the output of `help` is not JSON: expected `,` or `]` at line 2 column 2"
+  ],
+  [
+    "{}",
+    "[\"a\"\n ?]",
+    -4,
+    "the refused result of `help` is not JSON: expected `,` or `]` at line 2 column 2"
+  ],
+  [
+    "\n\t \n \t\n\t \t\t\t\t\n\t\n\n\t\t[1 1]",
+    null,
+    -2,
+    "the output of `help` is not JSON: expected `,` or `]` at line 7 column 6"
+  ],
+  [
+    "{}",
+    "\n\t \n \t\n\t \t\t\t\t\n\t\n\n\t\t[1 1]",
+    -4,
+    "the refused result of `help` is not JSON: expected `,` or `]` at line 7 column 6"
+  ],
+  [
+    "\n\n\t\t   \t  \n\n \t\t\t\t\nnX",
+    null,
+    -2,
+    "the output of `help` is not JSON: expected ident at line 6 column 2"
+  ],
+  [
+    "{}",
+    "\n\n\t\t   \t  \n\n \t\t\t\t\nnX",
+    -4,
+    "the refused result of `help` is not JSON: expected ident at line 6 column 2"
+  ],
+  [
+    "\n\t\t\n\t[1 1]",
+    null,
+    -2,
+    "the output of `help` is not JSON: expected `,` or `]` at line 3 column 5"
+  ],
+  [
+    "{}",
+    "\n\t\t\n\t[1 1]",
+    -4,
+    "the refused result of `help` is not JSON: expected `,` or `]` at line 3 column 5"
+  ],
+  [
+    "\t  \n \n\"\\uDC00\"",
+    null,
+    -2,
+    "the output of `help` is not JSON: lone leading surrogate in hex escape at line 3 column 7"
+  ],
+  [
+    "{}",
+    "\t  \n \n\"\\uDC00\"",
+    -4,
+    "the refused result of `help` is not JSON: lone leading surrogate in hex escape at line 3 column 7"
+  ],
+  [
+    " \n\n\n\n\t\n  \n\t1 ?",
+    null,
+    -2,
+    "the output of `help` is not JSON: trailing characters at line 7 column 4"
+  ],
+  [
+    "{}",
+    " \n\n\n\n\t\n  \n\t1 ?",
+    -4,
+    "the refused result of `help` is not JSON: trailing characters at line 7 column 4"
+  ],
+  [
+    " \n\n   {0:0}",
+    null,
+    -2,
+    "the output of `help` is not JSON: key must be a string at line 3 column 5"
+  ],
+  [
+    "{}",
+    " \n\n   {0:0}",
+    -4,
+    "the refused result of `help` is not JSON: key must be a string at line 3 column 5"
+  ],
+  [
+    " \n  \n\n\t  \n   \t\n \n\t  \t\t \t\t \t\n\t{\"a\":1 \"b\":1}",
+    null,
+    -2,
+    "the output of `help` is not JSON: expected `,` or `}` at line 8 column 9"
+  ],
+  [
+    "{}",
+    " \n  \n\n\t  \n   \t\n \n\t  \t\t \t\t \t\n\t{\"a\":1 \"b\":1}",
+    -4,
+    "the refused result of `help` is not JSON: expected `,` or `}` at line 8 column 9"
+  ],
+  [
+    "\n\n\t\n  \t \t\n\t  \t\t\n   \n \n\n\t \t01",
+    null,
+    -2,
+    "the output of `help` is not JSON: invalid number at line 9 column 5"
+  ],
+  [
+    "{}",
+    "\n\n\t\n  \t \t\n\t  \t\t\n   \n \n\n\t \t01",
+    -4,
+    "the refused result of `help` is not JSON: invalid number at line 9 column 5"
+  ],
+  [
+    "\n\t \n\t\n\t\n\t\t\t\t\t\t \t\t",
+    null,
+    -2,
+    "the output of `help` is not JSON: EOF while parsing a value at line 5 column 9"
+  ],
+  [
+    "{}",
+    "\n\t \n\t\n\t\n\t\t\t\t\t\t \t\t",
+    -4,
+    "the refused result of `help` is not JSON: EOF while parsing a value at line 5 column 9"
+  ],
+  [
+    "\n \t\t\t \n  \n  \n\n\t\n\n\t\n \n\t{0:0}",
+    null,
+    -2,
+    "the output of `help` is not JSON: key must be a string at line 10 column 3"
+  ],
+  [
+    "{}",
+    "\n \t\t\t \n  \n  \n\n\t\n\n\t\n \n\t{0:0}",
+    -4,
+    "the refused result of `help` is not JSON: key must be a string at line 10 column 3"
+  ],
+  [
+    " \t\n\t[",
+    null,
+    -2,
+    "the output of `help` is not JSON: EOF while parsing a list at line 2 column 2"
+  ],
+  [
+    "{}",
+    " \t\n\t[",
+    -4,
+    "the refused result of `help` is not JSON: EOF while parsing a list at line 2 column 2"
+  ],
+  [
+    " \t   \t\n\n\t   \n\n\n \n \n\t\"",
+    null,
+    -2,
+    "the output of `help` is not JSON: EOF while parsing a string at line 8 column 2"
+  ],
+  [
+    "{}",
+    " \t   \t\n\n\t   \n\n\n \n \n\t\"",
+    -4,
+    "the refused result of `help` is not JSON: EOF while parsing a string at line 8 column 2"
+  ],
+  [
+    "\n\t\n\t\t\n \n\t\n\t\t\t\t\t\n\n\t\n\n[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[",
+    null,
+    -2,
+    "the output of `help` is not JSON: recursion limit exceeded at line 10 column 128"
+  ],
+  [
+    "{}",
+    "\n\t\n\t\t\n \n\t\n\t\t\t\t\t\n\n\t\n\n[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[",
+    -4,
+    "the refused result of `help` is not JSON: recursion limit exceeded at line 10 column 128"
+  ],
+  [
+    "\t\t\n\n\n \t\t\t\t\n\"\\uD800\"",
+    null,
+    -2,
+    "the output of `help` is not JSON: unexpected end of hex escape at line 5 column 8"
+  ],
+  [
+    "{}",
+    "\t\t\n\n\n \t\t\t\t\n\"\\uD800\"",
+    -4,
+    "the refused result of `help` is not JSON: unexpected end of hex escape at line 5 column 8"
+  ],
+  [
+    "\t\t\n\n\t \t\n\n\n\t\n\t\t",
+    null,
+    -2,
+    "the output of `help` is not JSON: EOF while parsing a value at line 7 column 2"
+  ],
+  [
+    "{}",
+    "\t\t\n\n\t \t\n\n\n\t\n\t\t",
+    -4,
+    "the refused result of `help` is not JSON: EOF while parsing a value at line 7 column 2"
+  ],
+  [
+    " \t\n\n\t\t\n\n\n\n \t\n\t\t\t\n\t\t\n \n\"\\uDC00\"",
+    null,
+    -2,
+    "the output of `help` is not JSON: lone leading surrogate in hex escape at line 11 column 7"
+  ],
+  [
+    "{}",
+    " \t\n\n\t\t\n\n\n\n \t\n\t\t\t\n\t\t\n \n\"\\uDC00\"",
+    -4,
+    "the refused result of `help` is not JSON: lone leading surrogate in hex escape at line 11 column 7"
+  ],
+  [
+    "{\"$defs\":{\"fix\":{}}}",
+    "[",
+    -3,
+    "`help` output's $defs.fix shadows the record's"
+  ],
+  [
+    "{\"$defs\":{\"range\":{}}}",
+    "[",
+    -3,
+    "`help` output's $defs.range shadows the record's"
+  ],
+  [
+    "{\"$defs\":{\"record\":{}}}",
+    "[",
+    -3,
+    "`help` output's $defs.record shadows the record's"
+  ],
+  [
+    "{\"$defs\":{\"rec\\u006frd\":{}}}",
+    "[",
+    -3,
+    "`help` output's $defs.record shadows the record's"
+  ],
+  [
+    "{\"$defs\":{\"record\":0,\"fix\":{}}}",
+    "[",
+    -3,
+    "`help` output's $defs.fix shadows the record's"
+  ]
+]

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+select.lsrk	23	1	start==s.len	true	refused	1	if start==s.len: start=p
+select.lsrk	42	1	!=	==	refused	1	if base_validate(host)!=as_u64(host.len) or base_validate(target)!=as_u64(target.len) or base_validate(point)!=as_u64(point.len):
+select.lsrk	46	1	target.len<5 or not target.eq_at(0,b"node ")	true	refused	1	if target.len<5 or not target.eq_at(0,b"node "): return SesInspectTarget(tag: 0, x: 0, y: 0)
+select.lsrk	111	1	query==0	false	refused	2	if query==0:
+select.lsrk	126	1	==	!=	refused	1	if tag==2: return host_stale(component: reason==1, file:, before: revision, after:, edit dst:)
+select.lsrk	152	1	reason!=0	true	refused	2	if reason!=0: return -1-as_i64(reason)

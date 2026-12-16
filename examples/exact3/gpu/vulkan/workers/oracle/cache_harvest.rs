@@ -245,7 +245,10 @@ fn cache_generated() {
         x = x.wrapping_mul(1664525).wrapping_add(1013904223);
         x
     };
-    for i in 0..1_000_000 {
+    let mut pairs = 0usize;
+    let mut reads = 0usize;
+    let cases: usize = std::env::var("GV_CASES").map_or(1_000_000, |n| n.parse().unwrap());
+    for i in 0..cases {
         let mut p = properties();
         p.driver_version = random();
         p.api_version = random();
@@ -282,8 +285,24 @@ fn cache_generated() {
             adapter::open(&saved, &p),
             "open {i} {saved:?}"
         );
+        pairs += 1;
+        let size = saved.len() as u64;
+        let (reported, limit) = match i % 6 {
+            0 => (size, size),
+            1 => (0, size.saturating_sub(1)),
+            2 => (size + 1, size),
+            3 => (0, 0),
+            4 => (size / 2, size + 8),
+            _ => (u64::MAX, size),
+        };
+        assert_eq!(
+            reference::check_reader(&saved, reported, limit),
+            adapter::check_reader(&saved, reported, limit),
+            "read {i} {reported} {limit} {saved:?}"
+        );
+        reads += 1;
     }
-    println!("cache pairs {}", 1_000_000);
+    println!("cache pairs {pairs} reads {reads}");
 }
 
 // Force an interrupted body read and an interrupted probe. Record the
@@ -311,6 +330,7 @@ fn cache_read_faults() {
             }
         }
     }
+    let mut compared = 0;
     for script in [
         "iabciz", "iaibicid", "ie", "iiui", "ae", "abu", "abcieu", "abciiu", "abcizx", "abczx",
         "abcid", "iibcd", "zabc",
@@ -322,6 +342,34 @@ fn cache_read_faults() {
             let actual = adapter::check_io(&mut other, limit);
             assert_eq!(actual, expected, "script {script} limit {limit}");
             assert_eq!(stock.0, other.0, "script {script} limit {limit}");
+            compared += 1;
         }
+    }
+    println!("reader faults {compared}");
+}
+
+// Linux anonymous pages are zero-initialized on demand. The size guard
+// on each side must refuse without reading or allocating a 4 GiB body.
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+#[test]
+fn cache_wide_length() {
+    use std::ffi::c_void;
+    unsafe extern "C" {
+        fn mmap(p: *mut c_void, n: usize, prot: i32, flags: i32, fd: i32, offset: i64) -> *mut c_void;
+        fn munmap(p: *mut c_void, n: usize) -> i32;
+    }
+    let size = (1usize << 32) + 72;
+    let p = properties();
+    // SAFETY: private, anonymous, read-only mapping, all slices expire
+    // before unmapping. The mapping fits in an isize on this target.
+    unsafe {
+        let ptr = mmap(std::ptr::null_mut(), size, 1, 0x22, -1, 0);
+        assert_ne!(ptr as isize, -1);
+        assert!(!ptr.is_null());
+        for len in [size - 73, size - 72, size - 71, size] {
+            let bytes = std::slice::from_raw_parts(ptr.cast::<u8>(), len);
+            assert_eq!(reference::open(bytes, &p), adapter::open(bytes, &p));
+        }
+        assert_eq!(munmap(ptr, size), 0);
     }
 }

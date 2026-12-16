@@ -11,7 +11,10 @@ impl Capsule {
             saved: self.starting_save.is_some() as u32,
             pending: grbindings::width(self.pending.len()),
             crashed: (self.crashed && !crate::fault!(self, CrashUnmarked)) as u32,
-            original: self.original.as_ref().map_or(u32::MAX, |v| grbindings::width(v.len())),
+            original: self
+                .original
+                .as_ref()
+                .map_or(u32::MAX, |v| grbindings::width(v.len())),
         };
         let mut q = gr_emit_start().unwrap();
         let mut out = vec![];
@@ -19,30 +22,30 @@ impl Capsule {
             let mut tag = q.tag as u16;
             let r = self.records.get(q.record_index as usize);
             let bytes = match tag {
-                1 => data::encode(&h.identity),
+                1 => scalar_bytes(tag, h.identity.logic, h.identity.content),
                 2 => h.schema.clone(),
                 3 => h.input_shapes.clone(),
-                4 => data::encode(&h.tick_rate),
-                5 => data::encode(&h.seed),
-                6 => data::encode(&h.chance),
+                4 => scalar_bytes(tag, u64::from(h.tick_rate), 0),
+                5 => scalar_bytes(tag, h.seed, 0),
+                6 => scalar_bytes(tag, h.chance, 0),
                 7 => h.initial_arguments.clone(),
-                8 => data::encode(&h.start_tick),
-                9 => data::encode(&h.end_tick),
-                10 => data::encode(&h.hash_every),
-                11 => data::encode(&h.checkpoint_every),
+                8 => scalar_bytes(tag, h.start_tick.0, 0),
+                9 => scalar_bytes(tag, h.end_tick.0, 0),
+                10 => scalar_bytes(tag, h.hash_every, 0),
+                11 => scalar_bytes(tag, h.checkpoint_every, 0),
                 12 => self.starting_save.clone().unwrap(),
-                13 => data::encode(&h.chain_version),
-                20 => data::encode(&r.unwrap().tick),
+                13 => scalar_bytes(tag, h.chain_version, 0),
+                20 => scalar_bytes(tag, r.unwrap().tick.0, 0),
                 21 => {
                     let f = &r.unwrap().frames[q.frame as usize];
                     tag = f.tag();
                     f.bytes()
                 }
-                23 => data::encode(&r.unwrap().hash.unwrap()),
-                24 => data::encode(&r.unwrap().emitted.unwrap()),
-                25 => data::encode(&r.unwrap().chain),
+                23 => scalar_bytes(tag, r.unwrap().hash.unwrap(), 0),
+                24 => scalar_bytes(tag, r.unwrap().emitted.unwrap(), 0),
+                25 => scalar_bytes(tag, r.unwrap().chain, 0),
                 30 => self.checkpoints[q.save as usize].1.clone(),
-                40 => data::encode(&FrameData(0, self.pending.clone())),
+                40 => frame_bytes(0, &self.pending),
                 41 => vec![],
                 _ => unreachable!(),
             };

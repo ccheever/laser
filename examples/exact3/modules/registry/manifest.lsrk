@@ -1,0 +1,61 @@
+@export_abi
+pub fn mr_tier(i: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if i==0: return base_quote(s: b"tier1-a", edit dst:)
+	if i==1: return base_quote(s: b"tier1-b", edit dst:)
+	if i==2: return base_quote(s: b"gpu-core", edit dst:)
+	if i==3: return base_quote(s: b"tier2", edit dst:)
+	return -2
+
+@export_abi
+pub fn mr_wave(i: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if i==0: return base_quote(s: b"wave1-b", edit dst:)
+	if i==1: return base_quote(s: b"wave2", edit dst:)
+	if i==2: return base_quote(s: b"wave3", edit dst:)
+	return -2
+
+fn mr_entry(s: Slice[u8], p: u32, digest: Slice[u8], edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	let start=n
+	let id=s.tail(p+10).take(s.read_u32_le(p+5)-1)
+	if id.len<7 or not id.eq_at(0,b"@exact/"):
+		return ms_error(edit dst:, prefix: b"non-first-party package ", why: id)
+	if not ms_open(tag: 7, edit dst:, edit n:): return -1
+	if not ms_copy_row(s:, p: p+5, edit dst:, edit n:): return -1
+	if not ms_copy_row(s:, p: ms_at(s:, p:, i: 2), edit dst:, edit n:): return -1
+	if not mr_tags(i: ms_index(s:, list: 0, item: p), edit dst:, edit n:): return -1
+	let uri=n
+	if not ms_open(tag: 1, edit dst:, edit n:): return -1
+	if not ms_put(edit dst:, edit n:, v: b"exact-toolchain://"): return -1
+	if not ms_put(edit dst:, edit n:, v: digest): return -1
+	if not ms_put(edit dst:, edit n:, v: b"/packages/"): return -1
+	if not ms_put(edit dst:, edit n:, v: id.tail(7)): return -1
+	let close=ms_close(edit dst:, start: uri, n:)
+	let done=ms_close(edit dst:, start:, n:)
+	return 0
+
+@export_abi
+pub fn mr_manifest(version, digest: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(version)!=as_u64(version.len) or base_validate(digest)!=as_u64(digest.len): return -2
+	if ms_blank(version) or digest.len!=64:
+		return ms_error(edit dst:, prefix: b"", why: b"toolchain_version and 64-hex toolchain_digest are required")
+	var rows: FixedArray[u8,131072]=fixed_new()
+	let size=mr_schemas(edit dst: rows.as_mut_slice())
+	if size<0: return size
+	let s=rows.as_slice().take(as_u32(size))
+	var n: u32=0
+	if not ms_open(tag: 7, edit dst:, edit n:): return -1
+	if not ms_str(v: version, edit dst:, edit n:): return -1
+	if not ms_str(v: digest, edit dst:, edit n:): return -1
+	let list=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return -1
+	var p=ms_ordered(s:, list: 0, prev: MS_NONE)
+	while p!=MS_NONE:
+		let status=mr_entry(s:, p:, digest:, edit dst:, edit n:)
+		if status!=0: return status
+		p=ms_ordered(s:, list: 0, prev: p)
+	let close=ms_close(edit dst:, start: list, n:)
+	let done=ms_close(edit dst:, start: 0, n:)
+	return as_i64(n)

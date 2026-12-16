@@ -53,10 +53,10 @@ pub(crate) fn compile_refusal(e: contract::CompileError, entry: &Path, app: &Pat
     let text = read.unwrap_or_default();
     let path = file.as_os_str().as_encoded_bytes();
     let app = app.as_os_str().as_encoded_bytes();
-    let mut name = vec![0;3*path.len()];
+    let mut name = vec![0;crate::census_issue::capacity(3*path.len())];
     let span = e.span;
     if key>>32==0 {
-        let mut dst=vec![0;1024+6*(e.id.len()+2*e.message.len()+name.len())];
+        let mut dst=vec![0;crate::census_issue::capacity(1024+6*(e.id.len()+2*e.message.len()+name.len()))];
         let n=k::web_census_compiler(e.pass.as_bytes(),e.id.as_bytes(),e.message.as_bytes(),
             app,path,&text,ok,span.line,span.col,span.end_col,&mut name,&mut dst).unwrap();
         return crate::census_issue::decode(&dst[..usize::try_from(n).unwrap()]);

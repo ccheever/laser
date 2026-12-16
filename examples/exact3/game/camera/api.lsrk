@@ -21,14 +21,20 @@ pub fn cam_call(state: Slice[u32], edit dst: Slice[u32], op: u32, a, points: Sli
 	var s=cam_load(state)
 	let status=cam_run(edit s:, op:, a:, points:)
 	if status>=100:
-		let _=cam_refusal(status:, kind: state[0], op:, a:, state:, edit fields: dst)
+		// A Rust panic keeps every field written before it. The state as K
+		// has written it is saved, the operation ends, and the refusal
+		// fields replace the reply words, which no later call reads.
+		var l=s.reply.lens
+		if op==5: l=s.lens
+		s.phase=0
+		let _=cam_save(edit w: dst, s:)
+		let fields=dst.tail_mut(CAM_REPLY)
+		let _=cam_refusal(status:, kind: state[0], op:, a:, state:, edit fields:)
 		if status>=150 and status<=154:
-			var l=s.reply.lens
-			if op==5: l=s.lens
-			dst[2]=f32_to_bits(l.size)
-			if status==152: dst[2]=f32_to_bits(l.near)
-			if status==153: dst[2]=f32_to_bits(l.shift.x)
-			if status==154: dst[2]=f32_to_bits(l.shift.y)
+			fields[2]=f32_to_bits(l.size)
+			if status==152: fields[2]=f32_to_bits(l.near)
+			if status==153: fields[2]=f32_to_bits(l.shift.x)
+			if status==154: fields[2]=f32_to_bits(l.shift.y)
 		return status
 	if status<10 or status==19 or op>=5: s.phase=0
 	let _=cam_save(edit w: dst, s:)

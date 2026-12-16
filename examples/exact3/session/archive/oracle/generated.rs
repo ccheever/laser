@@ -10,6 +10,8 @@ fn generated() {
     let mut invalid = 0;
     let mut encoded = 0;
     let mut segments = 0;
+    let mut windows = 0;
+    let mut prefixes = 0;
     let mut words = vec![0; 4096];
     let mut text = vec![0; 4096];
     let mut scratch = vec![0; 4096];
@@ -136,6 +138,72 @@ fn generated() {
             serde_json::from_str::<SpillRecord>(first).ok()
         });
         assert_eq!(result == 5, line.is_some(), "segment {i} {data:?}");
+        let mut used = [0];
+        let mut rebased = [0; 5];
+        let base = (1u64 << 32) + i as u64;
+        let window = ffi::ses_archive_window(
+            &data,
+            base,
+            true,
+            &mut rebased,
+            &mut words,
+            &mut text,
+            &mut scratch,
+            &mut used,
+        )
+        .unwrap();
+        assert_eq!(window == 5, line.is_some(), "window {i} {data:?}");
+        if window == 5 {
+            assert_eq!(used[0] as usize, data.len(), "length {i} {data:?}");
+            let mut expected = rows;
+            expected[3] += base;
+            assert_eq!(rebased, expected, "offset {i} {data:?}");
+        } else {
+            assert_eq!(used[0], 0, "refusal {i} {data:?}");
+        }
+        windows += 1;
+        // The same bytes in a non-final loan. Rust independently finds
+        // the last complete newline and checks the one available row.
+        let end = data.iter().rposition(|b| *b == 10).map(|p| p + 1);
+        let prefix = ffi::ses_archive_window(
+            &data,
+            base,
+            false,
+            &mut rebased,
+            &mut words,
+            &mut text,
+            &mut scratch,
+            &mut used,
+        )
+        .unwrap();
+        if let Some(end) = end {
+            let first = &data[..end - 1];
+            let record = if first.contains(&10) {
+                None
+            } else {
+                serde_json::from_slice::<SpillRecord>(first).ok()
+            };
+            assert_eq!(prefix == 5, record.is_some(), "prefix {i} {data:?}");
+            if let Some((cap, why, seq)) = record {
+                assert_eq!(used[0] as usize, end, "prefix length {i} {data:?}");
+                assert_eq!(
+                    rebased,
+                    [
+                        cap.ticket,
+                        cap.generation,
+                        seq,
+                        base,
+                        if why.is_some() { first.len() as u64 } else { 0 }
+                    ],
+                    "prefix row {i} {data:?}"
+                );
+            } else {
+                assert_eq!((prefix, used[0]), (-2, 0), "prefix rejection {i} {data:?}");
+            }
+        } else {
+            assert_eq!((prefix, used[0]), (-3, 0), "prefix retry {i} {data:?}");
+        }
+        prefixes += 1;
         if let Some((cap, why, expected_seq)) = line {
             assert_eq!(
                 &rows[..3],
@@ -146,5 +214,7 @@ fn generated() {
         }
         segments += 1;
     }
-    println!("encoded={encoded} segments={segments} valid={valid} invalid={invalid}");
+    println!(
+        "encoded={encoded} segments={segments} windows={windows} prefixes={prefixes} valid={valid} invalid={invalid}"
+    );
 }

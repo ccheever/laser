@@ -5,3 +5,5 @@ The original associated constant evaluates with distinct factory identity tags o
 The native table adapter enumerates K and compares all four columns. The host test cannot establish Android symbol linkage, callbacks, intent handling, or audio-stream lifetime. There is no dependent in the pin. JNI and window operations stay with the platform. No K Android dependency exists here. The local projection uses a closed factory tag because a K field cannot hold the Rust function.
 
 The registry lookup benchmark compares the optimized two-tag Rust array with the K factory accessor at indices 0, 1 and 2. See bench.txt for rotating paired nanoseconds, a repeated Rust control and the joint peak resident size. Neither lookup allocates. Timer noise and the ABI call preclude an adoption claim.
+
+The kmutate sweep refused all 36 candidate edits.

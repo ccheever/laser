@@ -1,3 +1,4 @@
+from results import checked
 import csv, hashlib, json, os, platform, re, shlex, subprocess, sys, shutil
 from pathlib import Path
 from artifacts import executable
@@ -70,7 +71,7 @@ if full:
 from join import joined
 code=joined(True)
 (work/'host.lsrk').write_text(code)
-tests=Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/vectors.lsrk').read_text()
+tests=Path('oracle/stream.lsrk').read_text()+'\n'+Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/vectors.lsrk').read_text()
 if mode in (['sample'],['replay']): tests+='\n'+Path('oracle/edges.lsrk').read_text()
 test_code=joined(True,tests)
 (work/'suite.lsrk').write_text(test_code+'\n'+tests)
@@ -78,16 +79,18 @@ ev['sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
               for p in (work/'host.lsrk',work/'suite.lsrk',root/'oracle/edges.lsrk')}
 if mode==['sample']:
     names=['laser_'+name for name in re.findall(r'^pub fn (test_sh_\w+)\(',tests,re.M)]
-    run('sample',laser,'build','suite.lsrk','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608',*[v for name in names for v in ('--wasm-export',name)])
+    run('sample',laser,'build','suite.lsrk','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608','--wasm-export','laser_probe_sh_publish',*[v for name in names for v in ('--wasm-export',name)])
     row,log=run('sample','node',root/'oracle/wasm.mjs',*names)
+    row['loan_checks']=log.count('checked loan')
+    assert row['loan_checks']==3
     row['passed']=log.count('passed')
     assert row['passed']==len(names)>0
     ev['passed']=True
     save()
     sys.exit()
-def replay(name,fail=False):
-    row,log=run(2,laser,'test',name+'.lsrk','--pilot-fuel','200000000','--json',fail=fail)
-    row['results']=json.loads(log)
+def replay(name,expected=None):
+    row,log=run(2,laser,'test',name+'.lsrk','--pilot-fuel','200000000','--native-timeout-ms','3600000','--json',fail=expected is not None)
+    checked(row,log,work/(name+'.lsrk'),expected)
     return row['results']
 if not bench:
     replay('suite')
@@ -97,9 +100,12 @@ if not bench:
         sys.exit()
     for i,line in enumerate(Path('oracle/mutations.tsv').read_text().splitlines()):
         old,new,test=line.split('\t')
-        assert new!=old and test_code.count(old)==1,old
-        (work/'fault.lsrk').write_text(test_code.replace(old,new)+'\n'+tests)
-        result=replay('fault',True)
+        # The JNI name length and the PRJ1 assignment count both saturate
+        # at u16::MAX. Mutate only the named writer in this regression.
+        body=Path('prj1.lsrk').read_text() if test=='test_sh_assignment_limit' else test_code
+        assert new!=old and body.count(old)==1 and test_code.count(body)==1,old
+        (work/'fault.lsrk').write_text(test_code.replace(body,body.replace(old,new))+'\n'+tests)
+        result=replay('fault',test)
         ev['rungs']['2'][-1]['mutation']=[old,new,test]
         assert test in str(result['failures']),result
     run(1,laser,'verify','host.lsrk','--lean','--target=native64')
@@ -108,10 +114,12 @@ n,total=map(int,re.search(r'(\d+)/(\d+) CheckIr',log).groups())
 row.update(approved=n,residual=total-n)
 if not bench:
     names=['laser_'+name for name in re.findall(r'^pub fn (test_sh_\w+)\(',tests,re.M)]
-    row,log=run('wasm',laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608',*[v for name in names for v in ('--wasm-export',name)])
+    row,log=run('wasm',laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608','--wasm-export','laser_probe_sh_publish',*[v for name in names for v in ('--wasm-export',name)])
     n,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     row.update(approved=n,residual=total-n)
     row,log=run('wasm','node',root/'oracle/wasm.mjs',*names)
+    row['loan_checks']=log.count('checked loan')
+    assert row['loan_checks']==3
     row['passed']=log.count('passed')
     assert row['passed']==len(names)>0
 

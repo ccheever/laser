@@ -1,0 +1,35 @@
+// Canonicalize the parent, never the final component. The path table
+// interns components, so a pair is sufficient to compare two paths.
+// A missing parent or file name falls back to the original whole path.
+pub record AtConfigKey:
+	directory: u32
+	name: u32
+
+pub fn at_config_normal(path, parent, canonical, name: u32) -> AtConfigKey:
+	requires path!=4294967295
+	if parent==4294967295 or name==4294967295:
+		return AtConfigKey(directory: 4294967295, name: path)
+	if canonical==4294967295: return AtConfigKey(directory: parent, name:)
+	return AtConfigKey(directory: canonical, name:)
+
+pub fn at_config_find(keys: Arena[AtConfigKey], item: AtConfigKey) -> u32:
+	facets no_gc, fuel
+	for i in 0..<keys.len:
+		let key=keys.at(i)
+		if key.directory==item.directory and key.name==item.name: return i
+	return 4294967295
+
+// The resident snapshot contributes only present files. Duplicate
+// canonical paths collapse before any loaded path is checked.
+pub fn at_config_watch(edit keys: Arena[AtConfigKey], item: AtConfigKey, present: bool) -> bool:
+	facets fuel
+	if not present or at_config_find(keys:, item:)!=4294967295: return true
+	return keys.push(item)
+
+// Return the ordinal of the first missing file in the Cargo log. The
+// caller retains its original spelling for the diagnostic.
+pub fn at_config_unkeyed(keys, loaded: Arena[AtConfigKey]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<loaded.len:
+		if at_config_find(keys:, item: loaded.at(i))==4294967295: return i
+	return 4294967295

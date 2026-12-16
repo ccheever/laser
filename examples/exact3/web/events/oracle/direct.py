@@ -34,6 +34,7 @@ def direct(root,work,run,measure=False):
     for module,entries in faults.items():
         code=Path('oracle/adapter',module+'.rs').read_text()
         if module=='events':
+            code=code.replace('#[path = "event_view.rs"]\npub(crate) mod event_view;', 'use crate::event_view;')
             code=code.replace('#[path = "reach.rs"]\npub(crate) mod reach;', 'use crate::events::reach;')
             enums='use crate::events::{Attachment,Carried,Lowered,Disposition}; use exact_plan::{EventKind,Plan};\n'
             for name,const in [('Attachment','ATTACHMENTS'),('Carried','CARRIED')]:

@@ -12,3 +12,5 @@ from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsFileView, CsExp
 from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_index, cl_syntax_find, cl_syntax_visit
 from "font_store.lsrk" import ClMeasure, cl_measures_add
 from "scans.lsrk" import ClScanOwner, ClRetainedScan, cl_scan_open, cl_scan_request, cl_scan_find, cl_scan_bind, cl_scan_drop
+from "role_store.lsrk" import ClRoleOverride, cl_roles_add, cl_roles_read
+from "source_map.lsrk" import ClSourceMap, cl_source_map_open, cl_source_map_line, cl_source_map_span

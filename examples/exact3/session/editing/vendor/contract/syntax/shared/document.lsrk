@@ -540,6 +540,12 @@ pub fn cs_visit_begin(lease: CsAstLease, edit frames: Arena[CsVisitStep], node: 
 // Preorder, once per use. A commit invalidates an in-flight visitor.
 // End and failure both return NONE. Distinguish them by visit.failed.
 pub fn cs_visit_next(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit frames: Arena[CsVisitStep], edit visit: CsFileVisit) -> u32:
+  return cs_doc_next(lease:, edit entries:, edit links:, edit frames:, edit visit:, original: false)
+
+pub fn cs_visit_authored_next(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit frames: Arena[CsVisitStep], edit visit: CsFileVisit) -> u32:
+  return cs_doc_next(lease:, edit entries:, edit links:, edit frames:, edit visit:, original: true)
+
+fn cs_doc_next(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit frames: Arena[CsVisitStep], edit visit: CsFileVisit, original: bool) -> u32:
   if visit.failed!=0: return CS_DOC_NONE
   visit.failed=1
   if lease.generation==0 or visit.generation!=lease.generation or visit.revision!=lease.revision: return CS_DOC_NONE
@@ -547,8 +553,9 @@ pub fn cs_visit_next(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit li
   while visit.depth>0:
     let at=visit.depth-1
     var frame=frames.at(at)
-    let id=cs_ast_resolve(lease:, edit entries:, node: frame.node)
-    if id==CS_DOC_NONE: return CS_DOC_NONE
+    var id=frame.node
+    if not original: id=cs_ast_resolve(lease:, edit entries:, node: frame.node)
+    if id>=lease.rows or lease.rows>entries.len: return CS_DOC_NONE
     let row=entries.at(id)
     if row.first>links.len or row.count>links.len-row.first: return CS_DOC_NONE
     if frame.next==0:
@@ -703,3 +710,12 @@ pub fn cs_file_collect(edit lease: CsAstLease, edit entries: Arena[CsAstEntry], 
   let nc=lease.cells+29
   let bytes=lease.bytes
   return cs_file_finish(edit lease:, edit entries:, edit links:, edit rows: rows.take_mut(nr), edit cells: cells.take_mut(nc), ranges: ranges.take(seq*2), kinds: kinds.take(seq), edges: edges.take(end), text: text.take(bytes), fields: fields.as_slice(), diagnostics:)
+
+// Low byte is the field type in the frozen schema. Bits 8 and 9
+// indicate optional and sequence fields respectively.
+pub fn cs_ast_shape(row: CsAstEntry, field: u32) -> u32:
+  if row.end<row.start or field>=row.end-row.start: return CS_DOC_NONE
+  let base=cs_doc_field(kind: row.kind, tag: row.tag, count: row.end-row.start)
+  if base==CS_DOC_NONE: return CS_DOC_NONE
+  let fields=CS_DOC_FIELDS
+  return as_u32(fields.read_u16_le(2*(base+field)))

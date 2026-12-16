@@ -72,9 +72,9 @@ pub(crate) fn message(head: &crate::ReleaseHead) -> String {
     dst.truncate(n as usize);
     String::from_utf8(dst).unwrap()
 }
-pub(crate) fn response<R: Read>(
+pub(crate) fn response<'a, R: Read>(
     status: u16,
-    headers: &[Vec<u8>],
+    mut headers: impl Iterator<Item = &'a [u8]>,
     mut body: R,
     label: &str,
     limit: u64,
@@ -85,7 +85,6 @@ pub(crate) fn response<R: Read>(
     let mut j = [0; 8];
     let mut r = [0; 3];
     let mut step = 0;
-    let mut values = headers.iter();
     let mut out = Vec::new();
     let mut field = &[][..];
     let mut failure = None;
@@ -97,7 +96,7 @@ pub(crate) fn response<R: Read>(
         r = [j[1], 0, 0];
         step = 1;
         match op {
-            1 => match values.next() {
+            1 => match headers.next() {
                 Some(v) => field = v,
                 None => r[1] = 1,
             },
@@ -142,6 +141,25 @@ pub(crate) fn response<R: Read>(
     Err(Refusal::new(code, reason(j[2], limit, label)))
 }
 
+pub(crate) fn parent_read(
+    source: u32,
+    path: &std::path::Path,
+    effect: impl FnOnce(u32, &std::path::Path, u64) -> Result<Vec<u8>>,
+) -> Result<Vec<u8>> {
+    use std::os::unix::ffi::OsStrExt;
+    let raw = path.as_os_str().as_bytes();
+    let mut bytes = vec![0; raw.len().max(7)];
+    let mut job = [0; 9];
+    let op = xtc::xtc_release_read_step(0, source, raw, &[], &mut bytes, 0, false, &mut job, &[]).unwrap();
+    let selected = std::ffi::OsStr::from_bytes(&bytes[..job[3] as usize]);
+    let result = effect(op, std::path::Path::new(selected), job[4]);
+    let reply = [job[1], result.is_err() as u64, 0];
+    let done = xtc::xtc_release_read_step(1, source, raw, &[], &mut bytes, 0, false, &mut job, &reply).unwrap();
+    assert_eq!(done, 0);
+    assert_eq!(job[8] == 1, result.is_ok());
+    result
+}
+
 pub(crate) fn read_object(
     path: &std::path::Path,
     limit: u64,
@@ -163,8 +181,10 @@ pub(crate) fn read_object(
     loop {
         let op = xtc::xtc_release_read_step(
             action,
+            0,
             path.as_os_str().as_bytes(),
             kind.as_bytes(),
+            &mut [],
             limit,
             exact,
             &mut j,
@@ -255,20 +275,39 @@ pub(crate) fn verify_head(bytes: &[u8], key: &[u8; 32]) -> Result<crate::Release
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Record {
-    pub commit: String,
-    pub tree: Option<String>,
-    pub version: Option<String>,
-    pub target: String,
-    pub core: (String, u64),
-    pub parts: std::collections::BTreeMap<String, (String, u64)>,
+    buf: Vec<u8>,
+    meta: [u64; 82],
+}
+
+impl Record {
+    pub(crate) fn field(&self, at: usize) -> &str {
+        let start = self.meta[at] as usize;
+        let end = start + self.meta[at + 1] as usize;
+        std::str::from_utf8(&self.buf[start..end]).unwrap()
+    }
+    pub(crate) fn tree(&self) -> Option<&str> {
+        (self.meta[8] & 1 != 0).then(|| self.field(2))
+    }
+    pub(crate) fn version(&self) -> Option<&str> {
+        (self.meta[8] & 2 != 0).then(|| self.field(4))
+    }
+    pub(crate) fn part_count(&self) -> usize {
+        self.meta[70] as usize
+    }
+    pub(crate) fn pin(&self, rank: usize) -> (&str, &str, u64) {
+        if rank == 0 {
+            return ("core", self.field(12), self.meta[14]);
+        }
+        let at = self.meta[70 + rank] as usize;
+        (self.field(at), self.field(at + 2), self.meta[at + 4])
+    }
 }
 
 pub(crate) fn parse_record(s: &[u8], commit: &str, target: Option<&str>) -> Result<Record> {
     let mut scratch = vec![0; s.len()];
     let mut buf = vec![0; s.len()];
-    let mut meta = [0; 70];
+    let mut meta = [0; 82];
     if !xtc::xtc_release_parse_record(
         s,
         commit.as_bytes(),
@@ -285,37 +324,24 @@ pub(crate) fn parse_record(s: &[u8], commit: &str, target: Option<&str>) -> Resu
             "repair the pack's commit, target or archive pins",
         ));
     }
-    let field = |i: usize| {
-        let p = meta[i] as usize;
-        String::from_utf8(buf[p..p + meta[i + 1] as usize].to_vec()).unwrap()
-    };
-    let archive = |at: usize| (field(at + 2), meta[at + 4]);
-    let parts = (15..70)
-        .step_by(5)
-        .filter(|&i| meta[i + 1] != 0)
-        .map(|i| (field(i), archive(i)))
-        .collect();
-    Ok(Record {
-        commit: field(0),
-        tree: (meta[8] & 1 != 0).then(|| field(2)),
-        version: (meta[8] & 2 != 0).then(|| field(4)),
-        target: field(6),
-        core: archive(10),
-        parts,
-    })
+    buf.truncate(meta[9] as usize);
+    Ok(Record { buf, meta })
 }
 
-pub(crate) fn deadline(mode: u32, mut effect: impl FnMut(u32) -> u64) -> u64 {
-    let mut job = [0; 5];
-    let mut reply = [0; 2];
+pub(crate) fn deadline(mode: u32, mut effect: impl FnMut(u32, &mut u64) -> u64) -> u64 {
+    let mut job = [0; 25];
+    let mut reply = [0; 8];
     let mut action = 0;
     loop {
-        let op = xtc::xtc_transport_step(action, mode, &mut job, &reply).unwrap();
+        let op = xtc::xtc_transport_step(action, &[mode as u8], &mut job, &mut [], &reply).unwrap();
         if op == 0 {
-            return job[2];
+            assert!(job[10] <= 1);
+            return job[15];
         }
-        assert!(op <= 5);
-        reply = [job[1], effect(op)];
+        assert!(matches!(op, 21 | 24 | 25 | 27));
+        let mut generation = job[3];
+        let status = effect(job[6] as u32, &mut generation);
+        reply = [job[1], 0, status, generation, 0, 0, 0, 0];
         action = 1;
     }
 }
@@ -344,14 +370,15 @@ pub(crate) fn clock_left(
     .then(|| std::time::Duration::new(left[0], u32::try_from(left[1]).unwrap()))
 }
 fn clock_sample(end: std::time::Instant) -> Option<std::time::Duration> {
-    use std::{sync::OnceLock, time::Instant};
-    static ORIGIN: OnceLock<Instant> = OnceLock::new();
-    let epoch = *ORIGIN.get_or_init(Instant::now);
+    use std::time::Instant;
+    // Instant has no public absolute ticks. Use one local reference for
+    // both readings, so no process-wide epoch outlives the operation.
+    let epoch = Instant::now();
     clock_left(end.checked_duration_since(epoch), Instant::now().duration_since(epoch))
 }
 pub(crate) fn remaining(end: std::time::Instant, object: &str) -> Result<std::time::Duration> {
     let mut left = None;
-    let tag = deadline(3, |op| {
+    let tag = deadline(3, |op, _| {
         assert_eq!(op, 1);
         left = clock_sample(end);
         left.is_none() as u64
@@ -372,7 +399,7 @@ pub(crate) fn worker<T: Send + 'static>(
     let mut left = None;
     let mut value = None;
     let mut os = String::new();
-    let tag = deadline(0, |op| match op {
+    let tag = deadline(0, |op, generation| match op {
         1 => {
             left = clock_sample(end);
             left.is_none() as u64
@@ -380,8 +407,9 @@ pub(crate) fn worker<T: Send + 'static>(
         2 => {
             let (send, receive) = mpsc::sync_channel(1);
             let do_read = call.take().unwrap();
+            let identity = *generation;
             match thread::Builder::new().spawn(move || {
-                let _ = send.send(do_read());
+                let _ = send.send((identity, do_read()));
             }) {
                 Ok(_) => {
                     receiver = Some(receive);
@@ -394,7 +422,8 @@ pub(crate) fn worker<T: Send + 'static>(
             }
         }
         3 => match receiver.take().unwrap().recv_timeout(left.unwrap()) {
-            Ok(v) => {
+            Ok((identity, v)) => {
+                *generation = identity;
                 value = Some(v);
                 0
             }
@@ -418,7 +447,7 @@ pub(crate) fn download(
     let mut call = Some(get);
     let mut left = None;
     let mut value = None;
-    let tag = deadline(if optional { 2 } else { 1 }, |op| match op {
+    let tag = deadline(if optional { 2 } else { 1 }, |op, _| match op {
         1 => {
             left = clock_sample(end);
             left.is_none() as u64
@@ -468,14 +497,14 @@ pub(crate) fn staged_file(
     use std::io::Write;
     let mut stage = None;
     let mut permissions = Some(mode);
-    let mut job = [0; 6];
-    let mut reply = [0; 3];
+    let mut job = [0; 8];
+    let mut reply = [0; 4];
     let mut action = 0;
     let mut failure = None;
     loop {
         let op =
             xtc::xtc_release_stage(action, false, bytes.len() as u64, &mut job, &reply).unwrap();
-        reply = [job[1], 0, 0];
+        reply = [job[1], 0, 0, job[6]];
         action = 1;
         let result = match op {
             0 => break,
@@ -517,13 +546,13 @@ pub(crate) fn staged_file(
     }
 }
 pub(crate) fn sync_after_replace(directory: &std::fs::File, object: &str) -> Result<()> {
-    let mut job = [0; 6];
+    let mut job = [0; 8];
     assert_eq!(
         xtc::xtc_release_stage(0, true, 0, &mut job, &[]).unwrap(),
         6
     );
     let result = directory.sync_all();
-    let reply = [job[1], result.is_err() as u64, 0];
+    let reply = [job[1], result.is_err() as u64, 0, 0];
     assert_eq!(
         xtc::xtc_release_stage(1, true, 0, &mut job, &reply).unwrap(),
         0
@@ -538,26 +567,31 @@ pub(crate) fn sync_after_replace(directory: &std::fs::File, object: &str) -> Res
     }
 }
 
-pub(crate) fn archives<F>(
+pub(crate) fn archives<'a, F>(
     commit: &str,
     usage: Option<crate::Use>,
-    pins: &[(&str, &str, u64)],
+    parts: usize,
+    pin: impl Fn(usize) -> (&'a str, &'a str, u64),
     mut fetch: impl FnMut(&str, u64) -> Result<Vec<u8>>,
     mut unpack: impl FnMut(&[u8], &str) -> Result<(crate::Manifest, F)>,
     mut accept: impl FnMut(String, Vec<u8>, F) -> Result<()>,
 ) -> Result<()> {
     let mode = usage.map_or(7, |u| u as u32);
-    let n = u32::try_from(pins.len() - 1).unwrap();
-    let mut j = [0; 8];
+    let n = u32::try_from(parts).unwrap();
+    let mut j = [0; 14];
     let mut bytes = None;
     let mut held = None;
     let mut failure = None;
-    let mut op = xtc::xtc_release_archives_step(0, mode, n, &[], &[], &mut j, &[]).unwrap();
+    let mut rows = None;
+    let mut op = xtc::xtc_release_archives_step(0, mode, n, &[], &[], &[], &[], &mut j, &[]).unwrap();
     loop {
-        let (name, hash, count) = pins[j[3] as usize];
+        let (name, hash, count) = pin(j[3] as usize);
         let mut reply = [j[1], 0, 0, 0];
         let mut expected: &[u8] = &[];
         let mut actual: &[u8] = &[];
+        let mut key: &[u8] = &[];
+        let mut found: &[u8] = &[];
+        let next;
         match op {
             0 => {
                 return match j[2] {
@@ -575,15 +609,22 @@ pub(crate) fn archives<F>(
                 }
             }
             1 => expected = name.as_bytes(),
-            2 => match fetch(hash, count) {
+            7 => {
+                expected = hash.as_bytes();
+                reply[2] = count;
+            }
+            2 => match fetch(pin(j[10] as usize - 1).1, j[8]) {
                 Ok(v) => bytes = Some(v),
                 Err(e) => {
                     failure = Some(e);
                     reply[1] = 1;
                 }
             },
-            3 => match unpack(bytes.as_ref().unwrap(), hash) {
-                Ok(pair) => held = Some(pair),
+            3 => match unpack(bytes.as_ref().unwrap(), pin(j[11] as usize - 1).1) {
+                Ok((mut manifest, files)) => {
+                    rows = Some(std::mem::take(&mut manifest.parts).into_iter());
+                    held = Some((manifest, files));
+                }
                 Err(e) => {
                     failure = Some(e);
                     reply[1] = 1;
@@ -592,16 +633,19 @@ pub(crate) fn archives<F>(
             4 => {
                 let m = &held.as_ref().unwrap().0;
                 reply[1] = m.component as u64;
-                reply[2] = m.parts.len() as u64;
+                reply[2] = rows.as_ref().unwrap().len() as u64;
                 expected = commit.as_bytes();
                 actual = m.commit.as_bytes();
             }
             5 => {
-                let (part, want, size) = pins[j[4] as usize];
+                let (part, want, size) = pin(j[4] as usize);
                 expected = want.as_bytes();
                 reply[2] = size;
-                match held.as_ref().unwrap().0.parts.get(part) {
-                    Some(p) => {
+                key = part.as_bytes();
+                next = rows.as_mut().unwrap().next();
+                match &next {
+                    Some((name, p)) => {
+                        found = name.as_bytes();
                         actual = p.sha256.as_bytes();
                         reply[3] = p.archive_bytes;
                     }
@@ -609,7 +653,10 @@ pub(crate) fn archives<F>(
                 }
             }
             6 => {
+                assert_eq!((j[11], j[12]), (j[10], j[10]));
+                let hash = pin(j[10] as usize - 1).1;
                 let (_, files) = held.take().unwrap();
+                drop(rows.take());
                 if let Err(e) = accept(hash.to_owned(), bytes.take().unwrap(), files) {
                     reply[1] = 1;
                     failure = Some(e);
@@ -617,7 +664,7 @@ pub(crate) fn archives<F>(
             }
             _ => panic!("invalid archive request {op}"),
         }
-        op = xtc::xtc_release_archives_step(1, mode, n, expected, actual, &mut j, &reply).unwrap();
+        op = xtc::xtc_release_archives_step(1, mode, n, expected, actual, key, found, &mut j, &reply).unwrap();
     }
 }
 
@@ -631,11 +678,11 @@ pub(crate) fn dev_bundle(
     let mut probe = 0;
     let mut value = None;
     loop {
-        probe = xtc::xtc_transport_ca(probe, enabled, value.is_some()).unwrap();
+        let mut key = [0; 26];
+        probe = xtc::xtc_transport_ca(probe, enabled, value.is_some(), &mut key).unwrap();
         value = match probe {
             0 => return None,
-            1 => read("EXACT_TOOLCHAIN_CA_BUNDLE"),
-            2 => read("CURL_CA_BUNDLE"),
+            1 | 2 => read(std::str::from_utf8(&key[1..=key[0] as usize]).unwrap()),
             3 => return value.map(std::path::PathBuf::from),
             _ => unreachable!(),
         }
@@ -646,23 +693,25 @@ pub(crate) fn route(
     value: &str,
     remote: bool,
     amount: Option<u64>,
-    run: impl FnOnce(u32, &str, u64, &'static str, &'static str, bool) -> Result<Option<Vec<u8>>>,
+    run: impl FnOnce(u32, &str, &str, u64, &'static str, &'static str, bool) -> Result<Option<Vec<u8>>>,
 ) -> Result<Option<Vec<u8>>> {
     let object = name(kind, value)?;
-    let mut job = [0; 11];
-    let step = |action, job: &mut [u64], reply: &[u64]| {
+    let mut job = [0; 12];
+    let mut label = [0; 7];
+    let step = |action, job: &mut [u64], reply: &[u64], label: &mut [u8]| {
         xtc::xtc_transport_route(
             action,
             kind,
             remote,
             amount.is_some(),
             amount.unwrap_or_default(),
+            label,
             job,
             reply,
         )
         .unwrap()
     };
-    let op = step(0, &mut job, &[]);
+    let op = step(0, &mut job, &[], &mut label);
     let missing = [
         "",
         "toolchain.offline",
@@ -678,14 +727,15 @@ pub(crate) fn route(
         "toolchain.archive-size",
         "toolchain.archive-truncated",
     ][job[5] as usize];
-    let result = run(op, &object, job[3], missing, bounds, job[6] != 0);
+    let kind = std::str::from_utf8(&label[..job[11] as usize]).unwrap();
+    let result = run(op, &object, kind, job[3], missing, bounds, job[6] != 0);
     let (status, n) = match &result {
         Err(_) => (1, 0),
         Ok(None) => (2, 0),
         Ok(Some(bytes)) => (0, bytes.len() as u64),
     };
     let reply = [job[1], status, n];
-    assert_eq!(step(1, &mut job, &reply), 0);
+    assert_eq!(step(1, &mut job, &reply, &mut label), 0);
     match job[2] {
         0 | 1 => result,
         2 => Err(Refusal::new(bounds, reason(18, 0, ""))),
@@ -787,11 +837,26 @@ pub(crate) fn map_error(err: &ureq::Error, label: &str, unavailable: &'static st
     )
 }
 
-pub(crate) fn certificates(s: &[u8]) -> std::result::Result<Vec<Vec<u8>>, String> {
+pub(crate) struct Certificates {
+    der: Vec<u8>,
+    spans: Vec<xtc::XtcSpan>,
+}
+
+impl Certificates {
+    pub(crate) fn iter(&self) -> impl Iterator<Item = &[u8]> {
+        self.spans.iter().map(|row| {
+            let start = row.start as usize;
+            &self.der[start..start + row.length as usize]
+        })
+    }
+}
+
+pub(crate) fn certificates(s: &[u8]) -> std::result::Result<Certificates, String> {
     let mut scratch = vec![0; s.len()];
     let mut der = vec![0; s.len()];
-    let mut meta = vec![0; 3 + 2 * (s.len() / 53)];
-    let tag = xtc::xtc_pem_certificates(s, &mut scratch, &mut der, &mut meta).unwrap();
+    let mut meta = [0; 3];
+    let mut spans = vec![xtc::XtcSpan::default(); s.len() / 53];
+    let tag = xtc::xtc_pem_certificates(s, &mut scratch, &mut der, &mut spans, &mut meta).unwrap();
     if tag != 0 {
         let mut text = vec![0; 128 + 5 * s.len()];
         let len = xtc::xtc_pem_error(tag, s, &meta, &mut text).unwrap();
@@ -799,12 +864,8 @@ pub(crate) fn certificates(s: &[u8]) -> std::result::Result<Vec<Vec<u8>>, String
         text.truncate(len as usize);
         return Err(String::from_utf8(text).unwrap());
     }
-    Ok((0..meta[0] as usize)
-        .map(|i| {
-            let pos = meta[3 + 2 * i] as usize;
-            der[pos..pos + meta[4 + 2 * i] as usize].to_vec()
-        })
-        .collect())
+    spans.truncate(meta[0] as usize);
+    Ok(Certificates { der, spans })
 }
 
 pub(crate) fn bundle<R: Read>(
@@ -813,19 +874,19 @@ pub(crate) fn bundle<R: Read>(
     mut open: impl FnMut() -> std::result::Result<R, String>,
     mut clock: impl FnMut() -> Result<std::time::Duration>,
     mut sleep: impl FnMut(std::time::Duration),
-) -> Result<Vec<Vec<u8>>> {
+) -> Result<Certificates> {
     let mut data = Vec::new();
     let mut file = None;
     let mut der = None;
     let mut timeout = None;
     let mut detail = String::new();
-    let mut job = [0; 6];
-    let mut reply = [0; 3];
+    let mut job = [0; 8];
+    let mut reply = [0; 4];
     let mut action = 0;
     loop {
         let op = xtc::xtc_bundle_step(action, &mut job, &reply).unwrap();
         action = 1;
-        reply = [job[1], 0, 0];
+        reply = [job[1], 0, 0, job[6]];
         match op {
             0 => {
                 assert!(file.is_none());
@@ -905,7 +966,7 @@ pub(crate) fn roots<T>(
         Some(p) if p.as_os_str().is_empty() => 1,
         Some(_) => 2u32,
     };
-    let mut job = [0; 5];
+    let mut job = [0; 7];
     let mut r = [0; 2];
     let mut action = 0;
     let mut setting = None;
@@ -930,14 +991,15 @@ pub(crate) fn roots<T>(
         if op == 0 {
             match job[2] {
                 0 => return Ok(None),
-                1 | 4 => return held.take().unwrap().map(Some),
+                1 if job[6] == 1 => return held.take().unwrap().map(Some),
+                4 => return held.take().unwrap().map(Some),
                 2 | 3 => (),
                 _ => panic!("bad CA result"),
             }
         } else {
             assert_eq!(op, 2);
         }
-        let path = match job[4] {
+        let path = match job[5] {
             1 => explicit.unwrap(),
             2 => setting.as_deref().unwrap(),
             _ => unreachable!(),
@@ -971,7 +1033,12 @@ pub(crate) fn roots<T>(
                 remedy: Some(fix),
             });
         }
-        let result = read(path.to_owned(), text, fix);
+        use std::os::unix::ffi::{OsStrExt, OsStringExt};
+        let raw = path.as_os_str().as_bytes();
+        let mut file = vec![0; raw.len()];
+        assert!(xtc::xtc_roots_text(10, job[4], &[], raw, &mut file, &mut [], &mut sizes).unwrap());
+        file.truncate(sizes[0] as usize);
+        let result = read(std::ffi::OsString::from_vec(file).into(), text, fix);
         r[1] = match &result {
             Ok(_) => 0,
             Err(e) if e.code == "toolchain.origin-timeout" => 1,
@@ -1095,4 +1162,38 @@ pub(crate) fn attempt(
             },
         ];
     }
+}
+
+// Each owner and each worker has private K storage. The OS handle is
+// a separate field, dropped before this binding even after a timeout.
+pub(crate) struct Binding([u64; 8]);
+
+impl Binding {
+    pub(crate) fn new(remote: bool, allow: bool, dev: bool) -> Self {
+        let mut words = [0; 8];
+        let input = [4, remote as u8, allow as u8, dev as u8];
+        assert_eq!(xtc::xtc_transport_step(0, &input, &mut words, &mut [], &[]).unwrap(), 0);
+        Self(words)
+    }
+    pub(crate) fn check(&self, remote: bool) -> (bool, bool) {
+        let mut view = self.0;
+        let input = [4, remote as u8, 0, 0];
+        assert_eq!(xtc::xtc_transport_step(1, &input, &mut view, &mut [], &[]).unwrap(), 0);
+        (view[4] != 0, view[5] != 0)
+    }
+}
+impl Drop for Binding {
+    fn drop(&mut self) {
+        let input = [4, (self.0[0] == 2) as u8, 0, 0];
+        assert_eq!(xtc::xtc_transport_step(2, &input, &mut self.0, &mut [], &[]).unwrap(), 0);
+    }
+}
+
+pub(crate) fn source_path(path: &std::path::Path) -> std::path::PathBuf {
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
+    let mut input = vec![5];
+    input.extend_from_slice(path.as_os_str().as_bytes());
+    let mut bytes = vec![0; input.len()-1];
+    assert_eq!(xtc::xtc_transport_step(0, &input, &mut [], &mut bytes, &[]).unwrap(), 0);
+    std::ffi::OsString::from_vec(bytes).into()
 }

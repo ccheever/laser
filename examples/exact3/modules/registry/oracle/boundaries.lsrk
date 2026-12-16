@@ -1,0 +1,31 @@
+@export_abi
+pub fn test_retry() -> bool:
+	facets no_gc, fuel
+	let s=b"\x01\x00\x00\x00\x06"
+	var state: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	var tmp: FixedArray[u8,4]=fixed_new()
+	if mr_step(s:,dir: b"d",mode: 1,completed: 0,status: 0,name: b"",data: b"",edit state: state.as_mut_slice(),edit errors: dst.as_mut_slice().take_mut(4),edit tmp: tmp.as_mut_slice())!=-1: return false
+	if mr_step(s:,dir: b"d",mode: 1,completed: 0,status: 0,name: b"",data: b"",edit state: state.as_mut_slice(),edit errors: dst.as_mut_slice().take_mut(5),edit tmp: tmp.as_mut_slice())!=1: return false
+	if mr_step(s:,dir: b"d",mode: 1,completed: 2,status: 0,name: b"",data: b"",edit state: state.as_mut_slice(),edit errors: dst.as_mut_slice(),edit tmp: tmp.as_mut_slice())!=-2: return false
+	if mr_step(s:,dir: b"d",mode: 1,completed: 1,status: 1,name: b"",data: b"X",edit state: state.as_mut_slice(),edit errors: dst.as_mut_slice().take_mut(13),edit tmp: tmp.as_mut_slice())!=-1: return false
+	if mr_step(s:,dir: b"d",mode: 1,completed: 1,status: 1,name: b"",data: b"X",edit state: state.as_mut_slice(),edit errors: dst.as_mut_slice().take_mut(14),edit tmp: tmp.as_mut_slice())!=11: return false
+	return state[3]==14 and dst.as_slice().eq_at(10,b"d: X")
+
+@export_abi
+pub fn test_bad_entry() -> bool:
+	facets no_gc, fuel
+	let s=b"\x0a\x00\x00\x00\x1b\x05\x00\x00\x00\x01oops"
+	var dst: FixedArray[u8,64]=fixed_new()
+	var n: u32=0
+	return mr_entry(s:,p: 0,digest: b"",edit dst: dst.as_mut_slice(),edit n:)==-31 and dst.as_slice().eq_at(0,b"non-first-party package oops")
+
+@export_abi
+pub fn test_manifest_refusals() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if mr_tier(i: 4,edit dst: dst.as_mut_slice())!=-2: return false
+	if mr_wave(i: 3,edit dst: dst.as_mut_slice())!=-2: return false
+	if mr_manifest(version: b"\xff",digest: b"",edit dst: dst.as_mut_slice())!=-2: return false
+	if mr_manifest(version: b"x",digest: b"\x80",edit dst: dst.as_mut_slice())!=-2: return false
+	return mr_manifest(version: b"",digest: b"",edit dst: dst.as_mut_slice().take_mut(1))==-1

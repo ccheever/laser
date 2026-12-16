@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+tool_schema.lsrk	13	1	work.len/2<n	true	refused	7	if work.len/2<n: return -1
+tool_schema.lsrk	24	1	and	or	refused	8	if kind==2 and plan[at+3]==0: return 1
+tool_schema.lsrk	25	1	==	!=	refused	4	if kind==4 or kind==5:
+tool_schema.lsrk	25	1	kind==4 or kind==5	false	refused	6	if kind==4 or kind==5:
+tool_schema.lsrk	27	1	elem!=CLI_NO_RESULT and work[elem]==0	false	refused	6	if elem!=CLI_NO_RESULT and work[elem]==0:
+tool_schema.lsrk	27	1	!=	==	refused	6	if elem!=CLI_NO_RESULT and work[elem]==0:
+tool_schema.lsrk	27	1	==	!=	refused	6	if elem!=CLI_NO_RESULT and work[elem]==0:
+tool_schema.lsrk	27	1	and	or	refused	6	if elem!=CLI_NO_RESULT and work[elem]==0:
+tool_schema.lsrk	31	1	==	!=	refused	4	if kind==6:
+tool_schema.lsrk	32	1	<	<=	refused	1	for j in 0..<plan[at+3]:
+tool_schema.lsrk	55	1	<	<=	SURVIVED	6	if n<0: return n
+tool_schema.lsrk	56	1	not cli_finish_value(at: fields, used:, edit rows:)	true	refused	6	if not cli_finish_value(at: fields, used:, edit rows:): return -1
+tool_schema.lsrk	70	1	entity<face.len and face[entity]==6	true	refused	6	if entity<face.len and face[entity]==6:
+tool_schema.lsrk	70	1	and	or	refused	7	if entity<face.len and face[entity]==6:
+tool_schema.lsrk	72	1	not cli_finish_value(at: entities, used:, edit rows:)	true	refused	5	if not cli_finish_value(at: entities, used:, edit rows:): return -1
+tool_schema.lsrk	72	1	not	(removed)	refused	6	if not cli_finish_value(at: entities, used:, edit rows:): return -1
+tool_schema.lsrk	89	1	not cli_finish_value(at: part2, used:, edit rows:)	false	refused	8	if not cli_finish_value(at: part2, used:, edit rows:): return -1
+tool_schema.lsrk	89	1	not cli_finish_value(at: part2, used:, edit rows:)	true	refused	6	if not cli_finish_value(at: part2, used:, edit rows:): return -1
+tool_schema.lsrk	90	1	not cli_finish_value(at: part0, used:, edit rows:)	true	refused	5	if not cli_finish_value(at: part0, used:, edit rows:): return -1
+tool_schema.lsrk	97	1	not	(removed)	refused	5	if not cli_finish_value(at: part13, used:, edit rows:): return -1
+tool_schema.lsrk	98	1	not cli_finish_value(at: part11, used:, edit rows:)	false	refused	7	if not cli_finish_value(at: part11, used:, edit rows:): return -1
+tool_schema.lsrk	101	1	not	(removed)	refused	6	if not cli_finish_value(at: part19, used:, edit rows:): return -1
+tool_schema.lsrk	104	1	not cli_finish_value(at: part22, used:, edit rows:)	false	refused	6	if not cli_finish_value(at: part22, used:, edit rows:): return -1
+tool_schema.lsrk	104	1	not	(removed)	refused	6	if not cli_finish_value(at: part22, used:, edit rows:): return -1
+tool_schema.lsrk	104	1	not cli_finish_value(at: part22, used:, edit rows:)	true	refused	6	if not cli_finish_value(at: part22, used:, edit rows:): return -1
+tool_schema.lsrk	109	1	not cli_finish_value(at: part27, used:, edit rows:)	false	refused	8	if not cli_finish_value(at: part27, used:, edit rows:): return -1
+tool_schema.lsrk	110	1	not	(removed)	refused	7	if not cli_finish_value(at: part25, used:, edit rows:): return -1
+tool_schema.lsrk	110	1	not cli_finish_value(at: part25, used:, edit rows:)	true	refused	6	if not cli_finish_value(at: part25, used:, edit rows:): return -1
+tool_schema.lsrk	111	1	==	!=	refused	7	if ty==CLI_NO_RESULT:
+tool_schema.lsrk	111	1	ty==CLI_NO_RESULT	true	refused	6	if ty==CLI_NO_RESULT:
+tool_schema.lsrk	112	1	not	(removed)	refused	6	if not cli_null_schema(key: b"value", edit used:, edit rows:, edit buf:): return -1
+tool_schema.lsrk	112	1	not cli_null_schema(key: b"value", edit used:, edit rows:, edit buf:)	true	refused	6	if not cli_null_schema(key: b"value", edit used:, edit rows:, edit buf:): return -1
+tool_schema.lsrk	117	1	<	<=	SURVIVED	6	if n<0: return n
+tool_schema.lsrk	117	1	n<0	false	refused	6	if n<0: return n
+tool_schema.lsrk	119	1	not	(removed)	refused	6	if not cli_finish_value(at: list, used:, edit rows:): return -1
+tool_schema.lsrk	124	1	not	(removed)	refused	5	if not cli_finish_value(at: part32, used:, edit rows:): return -1
+tool_schema.lsrk	125	1	not cli_finish_value(at: fields, used:, edit rows:)	true	refused	6	if not cli_finish_value(at: fields, used:, edit rows:): return -1
+tool_schema.lsrk	134	1	not cli_finish_value(at: part36, used:, edit rows:)	false	refused	6	if not cli_finish_value(at: part36, used:, edit rows:): return -1
+tool_schema.lsrk	136	1	not cli_finish_value(at: outer, used:, edit rows:)	false	refused	5	if not cli_finish_value(at: outer, used:, edit rows:): return -1
+tool_schema.lsrk	136	1	not cli_finish_value(at: outer, used:, edit rows:)	true	refused	6	if not cli_finish_value(at: outer, used:, edit rows:): return -1

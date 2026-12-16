@@ -1,0 +1,61 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "ae825448e96fae3f5ab81a9ac3be805f72fe6de8ff2f93c884b807910924088f",
+  "results": [
+    {
+      "target": "resident_canvas",
+      "args": [
+        "--exact",
+        "canvas_admission_names_both_argument_counts",
+        "--ignored"
+      ],
+      "exit": 0,
+      "passed": true,
+      "output": "\nrunning 1 test\ntest canvas_admission_names_both_argument_counts ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 40.28s\n\n"
+    },
+    {
+      "target": "exact_session_ios",
+      "args": [
+        "--exact",
+        "resident_tests::replacement_compile_refusal_leaves_no_output"
+      ],
+      "exit": 101,
+      "passed": false,
+      "output": "error[E0463]: can't find crate for `std`\\\\n  |\\\\n  = note: the `aarch64-apple-ios-sim` target may not be installed\\\\n  = help: consider downloading the target with `rustup \n...\nreason\\\":\\\"build-finished\\\",\\\"success\\\":false}\\n\\n   0.001072167s DEBUG cargo::context: load config from file path=\\\"$CARGO_TARGET_DIR/canvas-work/workspace/toolchain/device/release.toml\\\" why_load=Cli includes=true\\n   0.742227750s DEBUG cargo::context::target: Got all targets {}\\n   Compiling proc-macro2 v1.0.107\\n   Compiling quote v1.0.47\\n   Compiling unicode-ident v1.0.27\\n   Compiling serde_core v1.0.230\\n   Compiling zmij v1.0.23\\n   Compiling syn v3.0.10\\n   Compiling serde_json v1.0.157\\n   Compiling version_check v0.9.5\\n   Compiling generic-array v0.14.7\\n   Compiling memchr v2.8.4\\n   Compiling serde_derive v1.0.230\\n   Compiling itoa v1.0.19\\nerror: could not compile `serde_core` (lib) due to 1 previous error\\nwarning: build failed, waiting for other jobs to finish...\\n\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    resident_tests::replacement_compile_refusal_leaves_no_output\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 17.97s\n\n"
+    },
+    {
+      "target": "canvas_registry",
+      "args": [
+        "--exact",
+        "standalone_canvas_registry_links_list_window_and_seek_by_use",
+        "--ignored"
+      ],
+      "exit": 101,
+      "passed": false,
+      "output": "error[E0463]: can't find crate for `std`\\n  |\\n  = note: the `aarch64-apple-ios-sim` target may not be installed\\n  = help: consider downloading the target with `rustup tar\n...\n/lanes/apple-tool-g-canvas/scratch/target/canvas-work/workspace/apple/tool/tests/canvas/resident/data)\\n   Compiling proc-macro2 v1.0.107\\n   Compiling unicode-ident v1.0.27\\n   Compiling quote v1.0.47\\n   Compiling serde_core v1.0.230\\n   Compiling zmij v1.0.23\\n   Compiling syn v3.0.10\\n   Compiling serde_json v1.0.157\\n   Compiling version_check v0.9.5\\n   Compiling generic-array v0.14.7\\n   Compiling serde_derive v1.0.230\\n   Compiling itoa v1.0.19\\n   Compiling memchr v2.8.4\\n   Compiling serde v1.0.230\\nerror[E0463]: can't find crate for `std`\\n  |\\n  = note: the `aarch64-apple-ios-sim` target may not be installed\\n  = help: consider downloading the target with `rustup target add aarch64-apple-ios-sim`\\n\\nFor more information about this error, try `rustc --explain E0463`.\\nerror: could not compile `serde_core` (lib) due to 1 previous error\\nwarning: build failed, waiting for other jobs to finish...\\n\")\n\n\nfailures:\n    standalone_canvas_registry_links_list_window_and_seek_by_use\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.59s\n\n"
+    },
+    {
+      "target": "canvas_2d",
+      "args": [
+        "--exact",
+        "resident_catalogue_requires_registered_drawers",
+        "--ignored"
+      ],
+      "exit": 101,
+      "passed": false,
+      "output": "error[E0463]: can't find crate for `std`\\n  |\\n  = note: the `aarch64-apple-ios-sim` target may not be installed\\n  = help: consider downloading the target with `rustup tar\n...\noduct/inputs-02cb4b4e24a9bc380d2d416edf4b0238e00acd35ea406eaef0f4460d8cdf89a5/release/build/serde/b911dc63d310b049/out/build_script_build\\\"],\\\"executable\\\":null,\\\"fresh\\\":false}\\n{\\\"reason\\\":\\\"build-finished\\\",\\\"success\\\":false}\\n\\n     Locking 1 package to highest compatible version\\n      Adding resident-canvas-data v0.0.0 ($CARGO_TARGET_DIR/canvas-work/workspace/target/lane/canvas-selection-42458/input/app/data)\\n   Compiling serde_core v1.0.230\\n   Compiling serde v1.0.230\\nerror[E0463]: can't find crate for `std`\\n  |\\n  = note: the `aarch64-apple-ios-sim` target may not be installed\\n  = help: consider downloading the target with `rustup target add aarch64-apple-ios-sim`\\n\\nFor more information about this error, try `rustc --explain E0463`.\\nerror: could not compile `serde_core` (lib) due to 1 previous error\\nwarning: build failed, waiting for other jobs to finish...\\n\")\n\n\nfailures:\n    resident_catalogue_requires_registered_drawers\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 31.64s\n\n"
+    },
+    {
+      "target": "resident_canvas",
+      "args": [
+        "--exact",
+        "canvas_hidden_projection_is_recorded_for_the_plan_that_uses_it",
+        "--ignored"
+      ],
+      "exit": 101,
+      "passed": false,
+      "output": "error[E0463]: can't find crate for `std`\\n  |\\n  = note: the `aarch64-apple-ios-sim` target may not be installed\\n  = help: consider downloading the target with `rustup tar\n...\narget/skelios/rust-canvas-product/inputs-02cb4b4e24a9bc380d2d416edf4b0238e00acd35ea406eaef0f4460d8cdf89a5/release/build/serde/80d66999d65d3e08/out\\\"}\\n{\\\"reason\\\":\\\"build-finished\\\",\\\"success\\\":false}\\n\\n     Locking 1 package to highest compatible version\\n      Adding resident-canvas-data v0.0.0 ($CARGO_TARGET_DIR/canvas-work/workspace/target/resident-canvas/products/48456/canvas-visible-row/data)\\n   Compiling serde_core v1.0.230\\n   Compiling serde v1.0.230\\nerror[E0463]: can't find crate for `std`\\n  |\\n  = note: the `aarch64-apple-ios-sim` target may not be installed\\n  = help: consider downloading the target with `rustup target add aarch64-apple-ios-sim`\\n\\nFor more information about this error, try `rustc --explain E0463`.\\nerror: could not compile `serde_core` (lib) due to 1 previous error\\nwarning: build failed, waiting for other jobs to finish...\\n\"\n\n\nfailures:\n    canvas_hidden_projection_is_recorded_for_the_plan_that_uses_it\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 42 filtered out; finished in 42.31s\n\n"
+    }
+  ]
+}

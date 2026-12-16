@@ -38,13 +38,33 @@ plain and plain-range requests above 16,384 bytes when a safe cut is
 available. The full-document path also handles a window that cannot be
 released, including one long line and unmatched opening brackets.
 
-An input field of 4 GiB or more yields `Reply::Refused` before the
-foreign call. This includes a serialized argument or configuration field.
-The stock API has no size-error variant. The adapter maps refusal to an
-empty string or vector, None, false, or a default record according to
-the return type. An append leaves the destination unchanged. The same
-refusal applies if the 128-bank loan itself is exhausted after retries.
-The unrelated panic for invalid replacement order matches stock Rust.
+A Rust field can span many K slices. The [field functions](fields.lsrk)
+take UTF-8 pieces of up to 1 MiB. A command name is decided by its
+first piece because the longest name is ten bytes. K folds the argument
+into a tag and an optional heading level. The host attaches the original
+string for Link or Figure. For JSON, K emits both quotes and every
+escape. The host appends the returned bytes after any existing prefix.
+Video keeps five path bytes and a query/fragment flag between pieces.
+A reply's first piece already covers the complete K admission limit.
+
+For the other operations with oversized input, md_stage writes the
+source, argument and both configuration arrays into the loan. Each call
+returns a line-feed count. [mp_request](wide/mp.lsrk) reads these regions
+without a contiguous foreign slice. Source starts at word 128. Eight
+lookahead words separate it from the argument count, argument bytes,
+kind bytes and face bytes. The caller supplies all four byte lengths.
+K projects public UTF-16 endpoints to u32. For a non-ASCII table it
+also reports a carry so Rust can apply its active overflow policy.
+The whole-document plain path uses the end of the document independently
+of any explicit u32 range.
+
+The host still has a finite 128-bank workspace. If a dense request
+exhausts all those banks, the adapter returns an empty or default value
+through Reply::Refused. A failed host allocation can occur earlier.
+There is no equivalent size error in the stock API. The large wire tests
+exercise the real 4 GiB boundary. Dense document tests reach 256 MB,
+with the staged transport exercised separately at reduced bank widths.
+The panic for invalid replacement order matches stock Rust.
 
 ## Interface and ownership
 
@@ -67,15 +87,15 @@ jobs or references into an earlier request.
 | AtomForm {Scheme, Relative, Prefix}, AtomRole {Button, Link}, AtomKind | md_atoms owns ordered names, match strings, form and role codes |
 | AtomFace, Atoms, parse, is_empty, face, spoken | md_atoms reads kind and face JSON. Face lookup by source retains label, icon, title, color, backgroundColor, direction and ariaLabel. Zero kinds disables matching. Spoken mode substitutes accessible labels |
 | Atom | md_recognize owns source range, kind index, source, href and default or resolved label |
-| Provider {YouTube, X, Instagram, TikTok}, name, Embed, embed, video | md_embed owns provider name, id, original URL, frame and poster. md_video returns an extension predicate |
+| Provider {YouTube, X, Instagram, TikTok}, name, Embed, embed, video | md_embed owns provider name, id, original URL, frame and poster. md_video or md_path and md_suffix return an extension predicate |
 | Segment {Text, Image, Video, Embed, Table, Fence, Widget}, segments, segments_with_fences | md_segments owns text, caption, target, embed fields, cell rows, language or widget kind, body and closed flag. Split flag selects ordinary fences |
 | plain, plain_with, plain_range | md_plain owns the clipped text with substituted labels. md_plain_stream reuses K tables for unconfigured ranges |
 | Role {Ink, Code, Link, Marker, Quote}, Piece, AtomPiece, pieces, pieces_with, spoken | md_pieces owns text, scale, weight, italic, mono, strike, href, role, optional source range, indent, hang, optional atom metadata and spoken concatenation |
 | ReplyRun, reply_runs | md_reply owns optional inert text, strong and code rows |
 | Selection, selection | md_selection owns common formats, mixed bit, link and unavailable commands |
-| Command {Bold, Italic, Code, Strike, Link, Heading, Bullet, Ordered, Task, Quote, CodeBlock, Footnote, Figure, Indent, Outdent, ToggleTask, Newline} | md_command maps toolbar names to tags in declaration order. The request owns the argument |
+| Command {Bold, Italic, Code, Strike, Link, Heading, Bullet, Ordered, Task, Quote, CodeBlock, Footnote, Figure, Indent, Outdent, ToggleTask, Newline} | md_name and md_argument use md_command to map toolbar names to tags in declaration order. The request owns the argument |
 | Edit, edit, apply | md_edit owns sorted replacements, resulting selection and applied text |
-| wire module, style, styled, json_string, command, edit, selection, selection_with | md_wire emits exact JSON from those rows, md_json quotes data, md_command validates names and arguments |
+| wire module, style, styled, json_string, command, edit, selection, selection_with | md_wire emits exact JSON from those rows, md_json and md_json_part quote data, md_command validates names and arguments |
 
 All public collection fields are ordered values. No Rust collection or parser
 crosses the production interface. Rust under oracle is test scaffolding only.
@@ -115,14 +135,14 @@ It needs no RUST_TREE and writes a separate build.json. It produces
 md.c and md.rs plus the native static libraries and bindings for mw
 and mx. Link all three for the public adapter. Regenerate the checked-in
 wide modules after a canonical parser change with
-`python3 oracle/widen.py --write`. The gate compares both files with
+`python3 oracle/widen.py --write`. The gate compares all three files with
 freshly specialized K and records a digest for each joined program.
 The optional
 `./check.sh bench` is a single paired video-suffix workload.
 
 [run.py](oracle/run.py) joins the checked-in K modules in dependency order.
 Omit oracle/replay when building a production-only unit. The vendored text
-helper matches base snapshot 006. Both modes check the vendored file
+helper matches base snapshot 007. Both modes check the vendored file
 against the published snapshot using ../base/refresh.py. The direct md_range and
 md_caret return the two UTF-16 endpoints packed high then low in u64.
 md_empty takes the kind count and returns the predicate as a u32.
@@ -172,13 +192,12 @@ signals invalid UTF-8 and 3 signals an unsupported tag or invalid fields.
 Discard all work on an ABI trap. The Edit adapter maps out-of-order
 replacements (status 3) to a panic.
 
-The adapter starts with 4,096 to 12,288 words, except for an overlong
-reply which needs only three. K can return a text segment or a single
+The adapter starts with 4,096 to 12,288 words. K can return a text segment or a single
 unformatted paragraph using constant scratch. Plain text in the same
 subset needs three words plus the returned bytes. General parsing counts
 physical lines, reserves columns by operation and checks the size in u64
 before writing. The segment functions accept any usize limit. Distances
-in a K source slice fit u32, so larger limits saturate at u32::MAX.
+in one source slice fit u32. The staged entry uses the full usize limit.
 
 A slice can contain at most u32::MAX elements. The host must be able to
 lend storage for intermediates and output. See the native size contract
@@ -190,7 +209,8 @@ carry a byte count followed by exactly those bytes. A semicolon ends a
 variable group where needed. Piece scales and indents use f32 bits.
 Segment borrows are byte offset and length pairs, with empty slices
 normalized to zero. A source offset of 4294967295 introduces a decoded
-owned destination string. [forward.rs](oracle/adapter/forward.rs) gives
+owned destination string for one input slice. The staged version uses
+18446744073709551615 to avoid an actual byte offset. [forward.rs](oracle/adapter/forward.rs) gives
 the complete field order for conversion in both directions. Optional source
 and definition ranges use a single minus sign for absence. Any pair,
 including two zeros, indicates presence.
@@ -213,10 +233,29 @@ See [ceiling.rs](oracle/ceiling.rs) for the exact shapes and limits.
 Rust owns the public values and converts field layouts. K runs each
 operation, including provider name selection and face lookup. The adapter
 maps a K-returned index to the corresponding borrowed Rust face. No
-reference parser is linked into the integration overlay. The bypass
-test instruments the generated binding after each successful foreign
-call. It checks a fresh trace for each public entry point and rejects
-a scratch build that uses the stock JSON string writer.
+reference parser is linked into the integration overlay.
+
+[The adapter control](oracle/bypass.py) matches the declarations in the
+installed adapter to a list of expressions in declaration order. It runs
+each with a fresh trace, first checking the result against stock Rust.
+A second process changes the selected K request or its returned value.
+A working adapter must observe both the completed call and the change.
+
+Each public function then gets its own scratch build. Its original body
+runs and the function substitutes the typed result captured from stock
+for the measured fixture. Each build must still match the ordinary
+answers, then fail at that function's changed-result assertion. The gate
+also injects the stock JSON writer, five early exits and two partial
+shortcuts. The partial probes include unmarked text and replies at 2,048
+and 2,049 bytes. These controls test specific calls and input classes.
+They cannot rule out every possible input-specific shortcut.
+
+The [staging probe](oracle/staged.sh) reduces the slice limit and the
+chunk size in a separate copy. It checks source, argument and both
+configuration fields across banks. The carry test runs all four
+combinations of overflow checks and debug assertions. The [parity
+driver](oracle/parity.py) requires a complete JSON entry and a pass
+on all three arms for each expected test.
 
 The committed [fault corpus](oracle/vectors.bin.gz) is regenerated and
 compared after decompression. To reproduce the broader fault search use
@@ -227,10 +266,11 @@ implementation module.
 kmutate inline.lsrk --root . --run 'python3 oracle/fault.py'
 kmutate wide/mw.lsrk --root . --run 'python3 oracle/wide_check.py mw'
 kmutate wide/mx.lsrk --root . --run 'python3 oracle/wide_check.py mx'
+kmutate wide/mp.lsrk --root . --run 'python3 oracle/wide_check.py mx'
 ```
 
 Each runner reads the working copy. The first checks Wasm with private
-guards. The other two check native64 with disjoint banks. All use Lean
+guards. The other commands check native64 with disjoint banks. All use Lean
 and compare the stored vectors.
 [Mutation counts](oracle/mutation-counts.tsv) describe the initial search.
 [Second sweep](oracle/mutation-counts-2.tsv) records seed 5 with 24 edits
@@ -240,6 +280,8 @@ for entry, base and inline, and up to ten elsewhere.
 [Fourth sweep](oracle/mutation-counts-4.tsv) covers the two wide
 implementations using native K. The reported timeout came from
 disabling LF advancement. Wide replay now guards that case explicitly.
+The [freeze sweep](oracle/mutation-counts-5.tsv) records the new field
+and staged functions and the updated block tests on compiler update 7.
 [Regression edits](oracle/mutation-tests.tsv) record the previously accepted
 non-equivalent sites and the reviewer's additional faults. Positions are
 one-based. The [equivalence ledger](mutation-survivors.tsv) explains
@@ -252,9 +294,9 @@ operations are needed for the finite scale and indentation calculations.
 
 ## Scaffolding
 
-The oracle and check harness occupy 4,107 lines (4,085 under oracle
+The oracle and check harness occupy 4,563 lines (4,541 under oracle
 excluding adapter and data, plus 22 in check.sh). The adapter occupies
-928 lines including installation and integration scripts. The two root
+1,050 lines including installation and integration scripts. The two root
 K test files add 64 lines. Counts use newline bytes and exclude the
 compressed corpus and TSV data. None of these contribute to the source
 coverage count. See [the audit response](AUDIT-RESPONSE.md) for the

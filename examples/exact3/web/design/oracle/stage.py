@@ -3,8 +3,13 @@ import os, shutil
 root = Path(__file__).resolve().parents[1]
 work = Path(os.environ['TMPDIR']).resolve()
 
+def shared_json():
+    # Stage imports from the web lead's shared base. There is no design copy.
+    web=Path(os.environ.get('WEB_TYPES',root.parent/'types.lsrk')).parent
+    return [web/'vendor/base/006'/(name+'.lsrk') for name in ('json','pull','radix')]
+
 def stage(exclude=()):
-    for p in [Path(os.environ.get('WEB_TYPES',root.parent/'types.lsrk')), *(root/'vendor/base').glob('*.lsrk')]:
+    for p in [Path(os.environ.get('WEB_TYPES',root.parent/'types.lsrk')), *(root/'vendor/base').glob('*.lsrk'), *shared_json()]:
         shutil.copyfile(p, work/p.name)
     shutil.copyfile(root/'design_rows.lsrk',work/'design_rows.lsrk')
     exclude=(*exclude,'design_rows.lsrk')

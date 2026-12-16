@@ -8,6 +8,10 @@ work=('exact_game_session','publications::tests::cumulative_work_crosses_u32_max
 hints=('suite','hints::')
 handoffs=('exact_game_core','handoffs_use_the_completed_set_in_both_orders')
 queries={
+    'gc_looks_encode':reader,
+    'gc_looks_decode':reader,
+    'gc_looks_mix':('suite','track_phase::interpolation_keeps_a_fraction_finer_than_phase_units'),
+    'gc_looks_until':('suite','track_deadline::a_declared_look_ends_at_its_last_track_and_an_unending_one_stays_awake'),
     'gc_looks_enqueue':reader,
     'gc_looks_dequeue':reader,
     'gc_looks_diagnostic':reader,
@@ -40,6 +44,13 @@ queries={
     'gc_looks_retarget_check':('suite','track_phase::retarget_refuses_a_non_finite_target_for_every_field_type'),
 }
 
+answers={
+    'gc_looks_encode':'dst.fill(0);',
+    'gc_looks_decode':'dst.fill(0);',
+    'gc_looks_mix':'a.fill(0.0); x.fill(0);',
+    'gc_looks_until':'return Ok(Default::default());',
+}
+
 def instrument(work,src):
     calls=set()
     for name in ('looks.rs','publish.rs','restarts.rs'):
@@ -49,10 +60,19 @@ def instrument(work,src):
     for name in queries:
         pos=abi.index('{',abi.index('pub fn '+name+'('))+1
         value='1' if name=='gc_looks_cursor' else 'Default::default()'
+        if name in ('gc_looks_mix','gc_looks_encode'): value='true'
         if name=='gc_looks_claimed': value='GcLooksStamp { present:1, space:0, ..Default::default() }'
         abi=abi[:pos]+f'''
     if super::looks_skip("{name}") {{ return Ok({value}); }}
 '''+abi[pos:]
+    for name,fault in answers.items():
+        pos=abi.index('Ok(out_ret)',abi.index('pub fn '+name+'('))
+        abi=abi[:pos]+f'if super::looks_skip("{name}_answer") {{ {fault} }}\n    '+abi[pos:]
+    # Challenge only a live observer query after K has updated the state.
+    # An adapter returning a shadow Rust answer would pass the test here.
+    pos=abi.index('Ok(out_ret)',abi.index('pub fn gc_looks_restart_step('))
+    abi=abi[:pos]+'''if op==3 && super::looks_skip("observer_since_answer") { return Ok(0); }
+    '''+abi[pos:]
     abi+='''
 fn looks_skip(name:&str)->bool {
     static SKIP:std::sync::OnceLock<String>=std::sync::OnceLock::new();
@@ -73,7 +93,9 @@ def check(package,game,env,work):
     bins={item['target']['name']:item['executable'] for item in map(json.loads,builds.splitlines())
           if item.get('executable') and item['profile']['test']}
     result={}
-    for name,(target,query) in queries.items():
+    controls=dict(queries,observer_since_answer=('exact_game_core','restarts::tests::an_unused_observer_holds_no_history'))
+    controls.update({name+'_answer':queries[name] for name in answers})
+    for name,(target,query) in controls.items():
         if (target=='exact_game_session')!=(package=='exact-game-session'): continue
         def invoke(skip):
             return subprocess.run([bins[target],query,'--test-threads=1','--nocapture'],cwd=game/('session' if target=='exact_game_session' else 'core'),

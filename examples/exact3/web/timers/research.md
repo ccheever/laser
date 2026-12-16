@@ -293,3 +293,52 @@ the lead's stock lists, plus the browser parser failure reproduced in
 returned 1 and saved [the evidence](evidence.json). All three assigned
 sources and root-repeat stay at rung 2. The mixed clock test file stays
 at zero. No compiler capability blocks a partial implementation.
+
+## Independent audit response on 3214567e
+
+The [response](AUDIT-RESPONSE.md) gives the complete findings and fixes.
+The original adapter rejected 16 row values and two handoff cases before
+calling K. The same test now passes 35 comparisons. Handoff values and
+wall offsets carry all 64 bits, with the low and high words assembled by
+K. The 20-byte unsigned decimal scratch array also fits usize::MAX.
+Changing its signedness now fails. The original narrow functions remain
+available for existing callers. No slice length or subscript was widened.
+
+The three vendored base files match snapshot 007. Both targets verified
+428 sites with 148 residual checks in the timer module. In the graph
+including base, 636 sites were approved with 329 residual checks.
+The clean archive replay with 412 vectors reported a complete version 2
+entry, zero entry errors and zero fuel exhaustion. The WebAssembly run
+also checked 96 misuse cases. The million enabled calls matched 631,321
+outputs and 368,679 errors. The checks observed 15 real adapter paths
+and detected both sets of 15 substituted implementations.
+
+The first sampled clock sweep reported three survivors. It ran in a
+worker while Cargo continued testing. A manual attempt to run the wall
+and writer sweeps outside check.sh omitted the temporary linker path,
+so neither unchanged control ran. Running through check.sh corrected
+the environment. The first wall sweep then reported two survivors.
+I added the short-arena, template and field-end tests, confirmed the
+same clock and wall edits were reached again, and repeated the deliberate
+edits and K-only replay. The completed sweeps refused all 40 clock edits,
+39 of 40 wall edits and 37 of 40 writer edits. The checked digests for
+the earlier 30 turn edits allowed reuse under the compiler update rule.
+The [survivor table](mutation-survivors.tsv) covers all four remaining
+equivalents. No sample timed out.
+
+The linked run used the production bindings. All 11 assigned tests
+and all five in-module tests passed. The web package produced one final
+summary each for the library, 86 integration targets and the doctest.
+All ten mechanism tests passed, including the 2,701-case publication
+matrix. The web result was 1,033 passed, 51 failed and 250 ignored.
+The routes result was 85 passed, six failed and 21 ignored. Both Cargo
+invocations returned 101. The failing names were identical to the last
+run, including the separately reproduced browser parser failure. The
+world bundle symlink test passed with the resolved scratch path.
+
+The full driver returned 1 when it collected the initial clock sweep
+exception after integration. The recorded evidence combines those
+package and generated results with the passing focused sweeps and
+fresh replay. The reruns section keeps the earlier failures, counts
+and the list of commands. No shipping K or adapter changed between
+the full comparison and the retests.

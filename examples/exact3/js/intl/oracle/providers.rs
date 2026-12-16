@@ -504,16 +504,23 @@ fn main() {
             (name.to_string(), wire)
         })
         .collect();
-    let mut rng = Rng(0xb10b_5eed_0006_c0de);
+    // INTL_SEED (hex) draws another stream; the check uses the default.
+    let seed = std::env::var("INTL_SEED").map_or(0xb10b_5eed_0006_c0de, |v| u64::from_str_radix(&v, 16).unwrap());
+    let mut rng = Rng(seed);
     let mut input = io::BufReader::new(io::stdin().lock());
     let mut output = io::BufWriter::new(io::stdout().lock());
     let mut expected = String::new();
     let (mut opened, mut decoded, mut differ) = (0usize, 0usize, 0usize);
     let mut kinds = std::collections::BTreeMap::<String, usize>::new();
+    // INTL_FROM replays from one case: earlier blobs are generated, not run.
+    let from: usize = std::env::var("INTL_FROM").map_or(0, |v| v.parse().unwrap());
     for i in 0..count {
         // Most cases use the small asset; every 16th uses a full one.
         let which = if i % 16 == 5 { 1 + (i / 16) % 2 } else { 0 };
         let blob = mutate(&mut rng, &assets[which].1);
+        if i < from {
+            continue;
+        }
         if std::env::var("INTL_DUMP").is_ok_and(|v| v == i.to_string()) {
             std::fs::write(dir.join(format!("provider-case-{i}.bin")), &blob).unwrap();
             eprintln!("case {i} from {}", assets[which].0);
@@ -531,33 +538,25 @@ fn main() {
         GUARDED.with(|g| g.set(true));
         let open = catch_unwind(AssertUnwindSafe(|| IntlCatalogue::from_postcard(&blob)));
         GUARDED.with(|g| g.set(false));
-        match open {
+        let open_class = match open {
             Ok(Ok(mut cat)) => {
                 opened += 1;
                 answer.push_str(" Ok");
                 calls(&mut cat, which != 0 || i % 7 == 0, &mut answer);
+                "ok".to_string()
             }
-            Ok(Err(e)) => write!(answer, " Err({e:?})").unwrap(),
-            Err(_) => answer.push_str(" panic"),
-        }
+            Ok(Err(e)) => {
+                write!(answer, " Err({e:?})").unwrap();
+                e.chars().take(48).collect()
+            }
+            Err(_) => {
+                answer.push_str(" panic");
+                "panic".to_string()
+            }
+        };
         if std::env::var("INTL_TIME").is_ok() {
             eprintln!("case {i} {:?} {}", clock.elapsed(), &answer[..answer.len().min(90)]);
         }
-        let class = answer
-            .split_whitespace()
-            .nth(2 + usize::from(provider.starts_with("Ok")) * 0)
-            .unwrap_or("")
-            .chars()
-            .take(3)
-            .collect::<String>();
-        let _ = class;
-        let open_class = if answer.contains(" Ok") {
-            "ok".to_string()
-        } else {
-            answer
-                .rsplit_once(" Err(")
-                .map_or("other".into(), |(_, e)| e.chars().take(48).collect())
-        };
         *kinds.entry(open_class).or_default() += 1;
         answer.push('\n');
         if compare {

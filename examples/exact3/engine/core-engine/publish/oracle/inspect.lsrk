@@ -1,10 +1,10 @@
 
 	// Test-only observations on the private CePublishView stores.
-	fn navigation_at(i: u32) -> u32:
+	fn options_at(i: u32) -> u64:
 		if i>=loans.len: return 0
 		let loan=loans.at(i)
 		let projection=loan.projection
-		return projection.navigation
+		return (as_u64(projection.stacking_inputs)<<32)|as_u64(projection.navigation)
 
 	fn unlink_receiver() -> bool:
 		receiver.refused=0
@@ -12,3 +12,9 @@
 
 	fn queue_count() -> u32:
 		return commands.len
+
+	fn native_at(i: u32) -> u64:
+		if i>=loans.len: return 0
+		let loan=loans.at(i)
+		let item=loan.projection
+		return (as_u64(loan.native_tables)<<32)|as_u64(item.dialogs)

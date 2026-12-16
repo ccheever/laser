@@ -664,3 +664,86 @@ pub fn test_gc_pages_block_handles() -> bool:
 	let right=gc_pages_blocks_next(left: p.as_slice(), right: stale.as_slice(), now: h, was: h, shared: false, edit path: path.as_mut_slice())
 	if right.kind!=3 or path[0]!=0: return false
 	return gc_pages_blocks_drop(edit p: p.as_mut_slice(), h:)==1
+
+// A new descriptor may issue the final serial exactly once. A rejected
+// request must leave the allocator unchanged even when space is available.
+pub fn test_gc_pages_new_serial() -> bool:
+	var p: FixedArray[u64, 292]=fixed_new()
+	p[3]=4294967295
+	if gc_paged_map_new(edit p: p.as_mut_slice())!=0: return false
+	if p[0]!=0 or p[1]!=0 or p[2]!=0 or p[3]!=4294967295: return false
+	p[3]=4294967294
+	let h=gc_paged_map_new(edit p: p.as_mut_slice())
+	if h==0 or (h>>32)!=4294967295 or p[0]!=2: return false
+	if gc_paged_map_new(edit p: p.as_mut_slice())!=0: return false
+	if p[0]!=2 or p[3]!=4294967295: return false
+	if not gc_pages_release(edit p: p.as_mut_slice(), h:): return false
+	let head=p[1]
+	if gc_paged_map_new(edit p: p.as_mut_slice())!=0: return false
+	return p[1]==head and p[2]==2 and p[3]==4294967295
+
+pub fn test_gc_pages_clone_poison() -> bool:
+	var p: FixedArray[u64, 220]=fixed_new()
+	let h=gc_paged_map_new(edit p: p.as_mut_slice())
+	let a=as_u32(h)
+	let node=as_u32(p[a+3])
+	p[a+4]=1
+	if gc_paged_map_clone(edit p: p.as_mut_slice(), h:)!=0: return false
+	if p[0]!=2 or p[3]!=1 or p[node]!=1 or p[a+4]!=1: return false
+	p[a+4]=0
+	p[3]=4294967294
+	let other=gc_paged_map_clone(edit p: p.as_mut_slice(), h:)
+	if other==0 or (other>>32)!=4294967295 or p[node]!=2: return false
+	if not gc_pages_release(edit p: p.as_mut_slice(), h: other): return false
+	if p[node]!=1 or gc_paged_map_clone(edit p: p.as_mut_slice(), h:)!=0: return false
+	if not gc_pages_release(edit p: p.as_mut_slice(), h:): return false
+	return p[0]==p[2]
+
+pub fn test_gc_pages_private_rollover() -> bool:
+	var p: FixedArray[u64, 292]=fixed_new()
+	if gc_pages_clone_loan(edit p: p.as_mut_slice().take_mut(3), h: 0)!=0: return false
+	let h=gc_paged_map_new(edit p: p.as_mut_slice())
+	p[3]=4294967294
+	let last=gc_pages_clone_loan(edit p: p.as_mut_slice(), h:)
+	if last==0 or p[3]!=4294967295: return false
+	if gc_pages_clone_loan(edit p: p.as_mut_slice().take_mut(220), h:)!=0: return false
+	if p[3]!=4294967295 or p[0]!=3: return false
+	let a=as_u32(h)
+	p[a+4]=1
+	if gc_pages_clone_loan(edit p: p.as_mut_slice(), h:)!=0 or p[3]!=4294967295: return false
+	p[a+4]=0
+	let first=gc_pages_clone_loan(edit p: p.as_mut_slice(), h:)
+	if first==0 or first==last or first==h or p[3]!=1: return false
+	if not gc_pages_release(edit p: p.as_mut_slice(), h: last): return false
+	if not gc_pages_release(edit p: p.as_mut_slice(), h: first): return false
+	let change=gc_pages_edit(edit p: p.as_mut_slice(), h:, op: 0, key: 17, slot: 3)
+	if change.written!=1 or gc_paged_map_len(p: p.as_slice(), h:)!=1: return false
+	if not gc_pages_release(edit p: p.as_mut_slice(), h:): return false
+	return p[0]==p[2]
+
+pub fn test_gc_pages_capacity_limit() -> bool:
+	if gc_pages_capacity(words: 2147483647, pages: 1)!=4294967294: return false
+	if gc_pages_capacity(words: 2147483648, pages: 1)!=4294967295: return false
+	if gc_pages_capacity(words: 4294967223, pages: 1)!=4294967295: return false
+	if gc_pages_capacity(words: 4294967224, pages: 1)!=0: return false
+	return gc_pages_capacity(words: 0, pages: 4294967295)==0
+
+// Probe header arithmetic in isolation. One synthetic free credit
+// distinguishes a readable header from a short slice. Do not allocate
+// using that credit, since this loan contains no physical pages.
+pub fn test_gc_pages_pool_header() -> bool:
+	var p: FixedArray[u64, 148]=fixed_new()
+	p[2]=1
+	if gc_pages_room(p: p.as_slice().take(3))!=0: return false
+	if gc_pages_room(p: p.as_slice().take(4))!=1: return false
+	p[2]=0
+	if gc_pages_room(p: p.as_slice().take(4))!=0: return false
+	if gc_pages_room(p: p.as_slice().take(75))!=0: return false
+	if gc_pages_room(p: p.as_slice().take(76))!=1: return false
+	if gc_paged_map_first_key(p: p.as_slice(), h: 0).kind!=3: return false
+	let h=gc_paged_map_new(edit p: p.as_mut_slice())
+	if gc_paged_map_first_key(p: p.as_slice(), h:).kind!=0: return false
+	p[as_u32(h)+4]=1
+	if gc_paged_map_first_key(p: p.as_slice(), h:).kind!=3: return false
+	p[as_u32(h)+4]=0
+	return gc_pages_release(edit p: p.as_mut_slice(), h:)

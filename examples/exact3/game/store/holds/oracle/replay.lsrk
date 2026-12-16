@@ -1,7 +1,32 @@
 fn gs_replay_guardops(data: Slice[u8]) -> bool:
+	let rows=GsSpan(first: 0, count: 0)
+	var watch=GsWatching(bits: 0, codec: GS_NONE, rows:)
+	if gs_guard_watch(watch:, closing: false)!=0 or gs_guard_watch(watch:, closing: true)!=0: return false
+	watch.bits=9223372036854775808
+	if gs_guard_watch(watch:, closing: false)!=1 or gs_guard_watch(watch:, closing: true)!=2: return false
+	watch.bits=1
+	if gs_guard_watch(watch:, closing: false)!=1: return false
+	if gs_guard_drop(hold: 0, extra: 0, mutable: false)!=33: return false
+	if gs_guard_drop(hold: 1, extra: 4294967294, mutable: false)!=33: return false
+	if gs_guard_drop(hold: 0, extra: GS_NONE, mutable: false)!=2: return false
+	if gs_guard_drop(hold: GS_NONE, extra: GS_NONE, mutable: true)!=0: return false
+	if gs_guard_drop(hold: 4294967294, extra: GS_NONE, mutable: true)!=2: return false
 	for k in 0..<2:
 		if gs_guard_action(operation: 2, written: k==1, hold: 4294967295)!=4: return false
 		if gs_guard_action(operation: 2, written: k==1, hold: 4294967294)!=3: return false
+	var bits: FixedArray[u64, 8]=fixed_new()
+	bits[0]=2
+	var absent=gs_guard_new(index: 2, rows: 512, mask: bits.as_slice())
+	if absent.count!=0 or gs_guard_read(loan: absent)!=GS_NONE: return false
+	if gs_guard_write(edit loan: absent, differs: true, mark: false)!=GS_NONE: return false
+	// A dense loan is valid to the page owner but cannot become a row guard.
+	var dense=gs_loan_open(start: 1, len: 3, rows: 64)
+	if gs_guard_read(loan: dense)!=GS_NONE: return false
+	if gs_guard_write(edit loan: dense, differs: true, mark: false)!=GS_NONE or dense.ready!=0: return false
+	var seeded=gs_guard_new(index: 1, rows: 512, mask: bits.as_slice())
+	if gs_guard_write(edit loan: seeded, differs: true, mark: true)!=3 or seeded.ready!=1: return false
+	seeded.ready=2
+	if gs_guard_write(edit loan: seeded, differs: true, mark: false)!=GS_NONE: return false
 	let n=data.len/24
 	for i in 0..<n:
 		let p=i*24
@@ -10,21 +35,89 @@ fn gs_replay_guardops(data: Slice[u8]) -> bool:
 		var reads: u32=0
 		var writes: u32=0
 		var copied: u32=0
-		var cached=false
+		var loan=gs_guard_new(index: 1, rows: 512, mask: bits.as_slice())
 		for j in 0..<5:
-			let read=gs_guard_action(operation: 0, written: cached, hold: i)
-			if (cached and read!=0) or (not cached and read!=1): return false
-			if ((mask>>j)&1)!=0:
-				let action=gs_guard_action(operation: 1, written: cached, hold: i)
-				if action==2:
-					copied+=1
-					cached=true
-				else if action!=0 or not cached: return false
+			let read=gs_guard_read(loan:)
+			if (copied==1 and read!=0) or (copied==0 and read!=1): return false
+			let change=((mask>>j)&1)!=0
+			let action=gs_guard_write(edit loan:, differs: change, mark: false)
+			if action==2: copied+=1
+			if action==0 or action==2:
 				row=j+2
 				writes+=1
+			else if action!=1: return false
 			reads=reads*8+row
-		if gs_guard_action(operation: 2, written: cached, hold: i)!=3: return false
+		if gs_guard_drop(hold: i, extra: GS_NONE, mutable: true)!=2: return false
 		if reads!=data.read_u32_le(p+4) or writes!=data.read_u32_le(p+8): return false
 		if copied!=data.read_u32_le(p+12) or copied!=data.read_u32_le(p+16): return false
 		if row!=data.read_u32_le(p+20): return false
+	return true
+
+fn gs_probe_private() -> bool:
+	var mask: FixedArray[u64, 8]=fixed_new()
+	mask[0]=18446744073709551615
+	let high=gs_guard_new(index: 4294967294, rows: 64, mask: mask.as_slice().take(1))
+	if high.first!=62 or high.start!=4294967294 or high.count!=1 or high.width!=64: return false
+	let bad=gs_guard_new(index: GS_NONE, rows: 64, mask: mask.as_slice().take(1))
+	if bad.count!=GS_NONE or bad.first!=0 or bad.ready!=0 or bad.start!=GS_NONE or bad.width!=64: return false
+	let other=gs_guard_new(index: 0, rows: 128, mask: mask.as_slice())
+	if other.count!=GS_NONE: return false
+	for i in 0..<11:
+		for k in 0..<8:
+			let shape=gs_shape_push(n: i, excluded: 0, fell: 0, fallback: (k&1)!=0, bound: (k&2)!=0, omit: (k&4)!=0)
+			if shape.terms.first!=0: return false
+			if i==10:
+				if shape.terms.count!=10 or shape.excluded!=0 or shape.fell!=0: return false
+			else:
+				if shape.terms.count!=i+1: return false
+				if shape.fell!=(((k&1)&(k>>1))<<i) or shape.excluded!=((k>>2)<<i): return false
+		let c=gs_hold_conflict(slot: i, row: GS_NONE, mutable: i==0, count: i)
+		if c.at!=i or c.via!=i or c.query!=1 or c.mutable!=c.whole: return false
+		if i==0 and c.whole!=1: return false
+		if i>0 and c.whole!=0: return false
+	let all=gs_shape_push(n: 2, excluded: 1, fell: 2, fallback: true, bound: true, omit: true)
+	if all.excluded!=5 or all.fell!=6: return false
+	let one=gs_hold_conflict(slot: 9, row: 4294967294, mutable: true, count: 0)
+	return one.query==0 and one.whole==0 and one.mutable==1
+
+fn gs_replay_presence(data: Slice[u8]) -> bool:
+	var mask: FixedArray[u64, 8]=fixed_new()
+	let n=data.len/76
+	for i in 0..<n:
+		let pos=i*76
+		let rows=data.read_u32_le(pos)
+		let index=data.read_u32_le(pos+4)
+		for j in 0..<8: mask[j]=data.read_u64_le(pos+12+j*8)
+		let words=mask.as_slice().take(rows/64)
+		let hit=gs_shape_matches(index:, rows:, mask: words)
+		let guard=gs_guard_new(index:, rows:, mask: words)
+		if guard.start!=index or guard.first!=index%rows or guard.count!=data.read_u32_le(pos+8): return false
+		if hit!=(data.read_u32_le(pos+8)!=0): return false
+	mask[0]=18446744073709551615
+	if gs_shape_matches(index: GS_NONE, rows: 64, mask: mask.as_slice().take(1)): return false
+	if gs_shape_matches(index: 0, rows: 128, mask: mask.as_slice().take(2)): return false
+	if gs_shape_matches(index: 0, rows: 512, mask: mask.as_slice().take(1)): return false
+	return gs_check_locations() and gs_probe_private() and gs_shape_matches(index: 4294967294, rows: 64, mask: mask.as_slice().take(1))
+
+fn gs_check_locations() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var at=GsAt(file: GsSpan(first: 0, count: 1), line: GS_NONE, column: 1)
+	let n=gs_at_text(edit dst: dst.as_mut_slice().take_mut(14), file: b"f", at:)
+	if n!=14 or not dst.as_slice().eq_at(0, b"f:4294967295:1"): return false
+	if gs_at_text(edit dst: dst.as_mut_slice().take_mut(13), file: b"g", at:)!=GS_NONE or dst[0]!=102: return false
+	if gs_at_text(edit dst: dst.as_mut_slice(), file: b"\xff", at:)!=GS_NONE: return false
+	if gs_at_text(edit dst: dst.as_mut_slice(), file: b"", at:)!=GS_NONE: return false
+	at.file=GsSpan(first: 1, count: 1)
+	if gs_at_text(edit dst: dst.as_mut_slice(), file: b"f", at:)!=GS_NONE: return false
+	at.file=GsSpan(first: 0, count: 0)
+	at.column=0
+	if gs_at_text(edit dst: dst.as_mut_slice(), file: b"", at:)!=GS_NONE: return false
+	at.column=GS_NONE
+	at.line=0
+	if gs_at_text(edit dst: dst.as_mut_slice(), file: b"", at:)!=GS_NONE: return false
+	at.line=1
+	if gs_at_text(edit dst: dst.as_mut_slice(), file: b"", at:)!=13 or not dst.as_slice().eq_at(0, b":1:4294967295"): return false
+	for i in 0..<8:
+		let c=GsConflict(at: 0, mutable: i>>2, query: i&1, whole: (i>>1)&1, via: GS_NONE)
+		if gs_conflict_flags(prior: c)!=i: return false
 	return true

@@ -1,0 +1,3 @@
+file	line	mutation	reason
+journal.lsrk	98	sample.len==0 to false	On valid Rust Debug strings the empty slice compares equal at offset zero, including in an empty entry. The first loop iteration returns the same false. The early return also avoids an overflowing range at a theoretical u32::MAX byte entry.
+names.lsrk	34	used>keys.len to used>=keys.len	At equality the remaining capacity is zero. Empty names have already returned false, so name.len>keys.len-used refuses every remaining case. First>used and name.len>keys.len-used are exercised at equality by insertion into an empty loan and an exact fill.

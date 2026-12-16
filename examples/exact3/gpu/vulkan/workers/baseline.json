@@ -1,0 +1,79 @@
+{
+  "workload": "2048 x 4096 byte seal/open",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "pairs": [
+    {
+      "rust": {
+        "elapsed_ns": 400399061,
+        "process_peak_kib": 3056
+      },
+      "k": {
+        "elapsed_ns": 632014563,
+        "process_peak_kib": 3052
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 536943993,
+        "process_peak_kib": 3064
+      },
+      "rust": {
+        "elapsed_ns": 383652701,
+        "process_peak_kib": 3084
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 376562348,
+        "process_peak_kib": 3088
+      },
+      "k": {
+        "elapsed_ns": 632886502,
+        "process_peak_kib": 3052
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 254099365,
+        "process_peak_kib": 3080
+      },
+      "rust": {
+        "elapsed_ns": 234899022,
+        "process_peak_kib": 3048
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 521752036,
+        "process_peak_kib": 3076
+      },
+      "k": {
+        "elapsed_ns": 753141480,
+        "process_peak_kib": 3044
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 270099334,
+        "process_peak_kib": 3052
+      },
+      "rust": {
+        "elapsed_ns": 315844187,
+        "process_peak_kib": 3036
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 282646951,
+        "process_peak_kib": 3088
+      },
+      "k": {
+        "elapsed_ns": 679382152,
+        "process_peak_kib": 3084
+      }
+    }
+  ]
+}

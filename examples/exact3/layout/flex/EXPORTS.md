@@ -49,3 +49,21 @@ across a pause. For every loan, the span must hold at least
 The [sibling caller](shared/test_pending.lsrk) covers growth,
 compaction, preservation of a free tail slot, empty output, capacity
 limits and the width and range checks.
+
+## Child cursor selection
+
+Import `fx_children_open` from [factory.lsrk](shared/factory.lsrk).
+For a sibling build, stage `child_api.lsrk` by joining the API
+owner's [schema](vendor/layout/api/shared.lsrk) and [cursor
+operations](vendor/layout/api/tree/children.lsrk) in that order.
+Keep the private node key in that module. The combined build already
+contains both sources.
+
+Pass the frozen `FxFrame.measured` value widened to u32, the
+parent index and generation, and a writable slice of at least five
+u32 words. Zero requests raw children and one requests measured
+children. Return the API's success flag. On success its first
+five words hold the raw flag, depth one, parent index, generation
+and initial position. Consume the returned cursor for this question.
+The tag stays in the frame across pauses. See the [sibling
+test](shared/test_factory.lsrk) for the exact word order and guards.

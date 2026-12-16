@@ -12,7 +12,8 @@ modules={'occurrences':'shared/occurrences','expansion':'shared/expansion',
 
 modules.update({n:'shared/'+n for n in ('views','classes','filters','font_store','scans')})
 modules.update(document='vendor/contract/syntax/shared/document',syntax_index='shared/syntax_index')
-staged=['inherit_ops','scan_ops']
+modules.update(source_map='shared/source_map',role_store='shared/role_store')
+staged=['inherit_ops','scan_ops','role_ops','origin_ops']
 
 def siblings():
     return [n+'.lsrk' for n in [*modules,*staged,'params','types']]
@@ -25,6 +26,17 @@ def build(work):
         shutil.copyfile(root.parent/(path+'.lsrk'),work/(name+'.lsrk'))
     shared.stage_inherit(root.parent,work)
     shared.stage_scan(root.parent,work)
+    shared.stage_source_map(root.parent,work)
+    for child in ('source_map','origin_ops'):
+        path=work/(child+'.lsrk')
+        text=path.read_text()
+        for name in ('cl_theme_token_span','cl_package_band_line','cl_theme_packages_band','cl_package_unband','cl_theme_packages_span'):
+            text=text.replace(name,'origin_'+name)
+        path.write_text(text.replace('BaseCursor','ClOriginCursor'))
+    shared.stage_roles(root.parent,work)
+    for child in ('role_ops','role_store'):
+        path=work/(child+'.lsrk')
+        path.write_text(path.read_text().replace('cl_theme_role_named','cl_design_role_lookup').replace('BaseCursor','ClRoleCursor').replace('pub fn ks_word','fn ks_word'))
     # The lead's scan module calls our own export. Qualify only that
     # dependency in the sibling graph, where the root also exports it.
     for child in ('scans','scan_ops'):
@@ -37,7 +49,7 @@ def build(work):
     (work/'params.lsrk').write_text(shared.reachable(join.import_records(params),roots))
     for name in staged:
         path=work/(name+'.lsrk')
-        path.write_text(path.read_text().replace('pub fn base_', 'fn base_').replace('@export_abi\n',''))
+        path.write_text(path.read_text().replace('pub record BaseCursor:', 'record BaseCursor:').replace('pub fn base_', 'fn base_').replace('@export_abi\n',''))
     shutil.copy(root.parent/'types.lsrk',work/'types.lsrk')
     body = '\n'.join(join.joined(root/p) for p in (root/'sources.txt').read_text().split())
     schema = root.parent/'vendor/kernel/style/vendor/kernel/schema'

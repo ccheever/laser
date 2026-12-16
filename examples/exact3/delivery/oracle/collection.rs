@@ -9,6 +9,21 @@ pub fn replay(){
         let expected:Vec<_>=sorted.into_iter().flatten().collect();
         println!("del_expect_heap(input: {},ordered: {})",literal(&packed.concat()),literal(&expected));
     }
+    // Retain a second manifest on the same page. Include an empty
+    // batch, a lower singleton, a duplicate, a higher key and two keys.
+    for batch in [&[][..], &[3u8], &[5], &[7], &[7,3]] {
+        let first = [5u8;32];
+        let second: Vec<_> = batch.iter().map(|&v| [v;32]).collect();
+        let mut kept = std::collections::BTreeSet::from([first]);
+        kept.extend(second.iter().copied());
+        let ordered: Vec<_> = kept.iter().flatten().copied().collect();
+        for key in [first, [3;32], [4;32]] {
+            let name = exact_delivery::encode_hex(key);
+            println!("del_expect_second(first: {},second: {},ordered: {},name: {},missing: {})",
+                literal(&first),literal(&second.concat()),literal(&ordered),
+                literal(name.as_bytes()),!kept.contains(&key));
+        }
+    }
     for last in ['0','9',':','A','a','f','g','/','`'] {
         let s=format!("{}{}", "0123456789abcdef".repeat(4).get(..63).unwrap(), last);
         println!("del_digest_name({})=={}",literal(s.as_bytes()),digest_name(&s));

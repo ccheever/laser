@@ -16,3 +16,4 @@ compare.lsrk
 jobs.lsrk
 seeds.lsrk
 tree.lsrk
+selector.lsrk

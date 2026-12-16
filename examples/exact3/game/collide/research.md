@@ -1,3 +1,9 @@
+## Update 7
+
+K tracks owner generations, ignores stale marks and processes the dirty stream without a second copy. Stable hit sorting moves entire CoHitRow records, including the original float bits. CoTransition represents one contact per ABI element. The differential harness compares both the flat and typed sorts against 65,536 Rust events.
+
+K stores grid and audit records, requests keys for overlap lookup and formats nested shapes, poses and vectors from scalar tokens. The engine still supplies World and View objects, open callbacks, Data registration and typed panic delivery. The caller lends backing storage. All six affected files remain partial.
+
 ## Part identifiers
 
 The 15 ordered cells from the Rust fixture, its two round-trip extras, 24 seeded pairs and three indices exercise the signed bias and inverse. Comparison to every Rust key implies the same ordering. The ABI carries signed coordinate bits in u32. No heap storage or persistent state is needed. Native and Wasm outputs match. See evidence.json for checks and oracle/bench.txt for alternating 100,000-cell release timings including the FFI boundary and combined process memory. No parity claim.
@@ -64,13 +70,13 @@ The receipt writer itself has rung 2 evidence. The file's integrated
 rung covers the K decisions reached by the four steering or five collision
 delivery tests. There is no cross-language unwind claim.
 
-## Final integration
+## Earlier integration
 
 The closed triangle marker uses a tag. The wide ABI covers all vector operations, including nonfinite extrema and all-NaN normalization. The private bounded lists specialize to eight scalar cuts or streamed axes. K requests the four ordered samples, computes source hit outcomes, handles version checks, sorts dirty indices and builds stable hit permutations. Rust supplies callbacks, Reader migration, typed debug operands, World and spatial access, work cells and retained result buffers. No replacement World is simulated.
 
 The mixed tests passed 91 local, 116 Rigid Source, two opt-in runs and five delivery tests. The two default local ignores are the runs exercised separately.
 
-The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision 74a884c05. The module list names the exact files used. Snapshot 006 and the provider files are copied unchanged where used. There is no local game engine substitute.
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision 03cc742837. The module list names the exact files used. Snapshot 007 and the provider files are copied unchanged where used. There is no local game engine substitute.
 
 ## Compiler and mutation audit
 
@@ -88,8 +94,14 @@ The archived run used Laser `9d7587d8` and `rustc 1.100.1 (20ddd0171 2026-11-25)
 
 The positive integration trace reached all 52 direct targets. The [finding-by-finding response](AUDIT-RESPONSE.md) describes the regressions and fixes. The fresh [mutation sample](oracle/kmutate.tsv) included 400 faults across 10 implementation files. Replay caught 389 immediately. Tests cover 1 more and 10 are equivalent. The ordinary gate runs the separate fixed list.
 
-## Final measurements
+## Earlier measurements
 
 Lean approved 1070 of 1512 sites per target under entry assumptions. The other 442 sites retain runtime checks.
 
 For part_cell_100000, 11 paired release samples had matching checksums. Rust took a median 64,625 ns and K including the ABI took 111,833 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).
+
+## Update 7 measurements
+
+On Laser 3214567e, 354 Rust vectors and 41 private cases passed on each of native, sanitizer, Pilot and Wasm. All 73 fixed mutations were detected. The 40 new state mutations were also detected after targeted tests. The [evidence](evidence.json) records 91 default tests in both the reference and the overlay, plus 116 passing tests in exact-game-rigid-source. Native integration reached 54 distinct binding targets. The source checks separately rejected 62 missing calls and 62 Rust-answer substitutions.
+
+Lean approved 1135 of 1638 sites per target under entry assumptions. The other 503 sites retain runtime checks. The [paired release samples](oracle/bench.txt) for part_cell_100000 gave medians of 62,500 ns for Rust and 105,250 ns for K including the ABI. Peak RSS was 2,113,536 bytes for the shared process. The machine was busy and these samples do not predict whole-game performance.

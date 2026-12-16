@@ -56,7 +56,7 @@ byte equality. The ABI is generated into scratch and excluded from counts.
 
 ## Current ownership
 
-The eight production files contain 937 K lines before shared and vendored
+The eight production files contain 1,026 K lines before shared and vendored
 dependencies. They supply 57 public method counterparts plus internal
 operations. K owns timer cutoff and retry decisions, refusal order, field
 selection, journal spans, queue filtering, geometry scratch allocation and
@@ -64,9 +64,25 @@ parent lookup, preorder traversal with a visited set, and the pending
 field edit scan. It sorts and packs the typed companion catalogue, looks
 up prior metadata, selects modal actions, emits command names and controls
 both candidate slots and one-shot publication for reload. The shared engine
-provides the shell, queue and suffix contract. The standalone Rust bridge
-lends the current shell fields and typed payloads. Its generated K library
-also builds with RUST_TREE pointing to an absent directory.
+provides the shell, queue and suffix contract. Both the standalone and
+combined installers attach the same K shell to the live engine. The API retains the actual payloads. Its
+generated K library also builds with RUST_TREE pointing to an absent
+directory.
+
+The journal writer passes each Turn through the shared CeTurnStore
+and the data group's append operation. The API supplies initialized
+space and a contiguous payload loan. K assigns relative handles,
+maintains the absolute watermark, compacts after ce_turn_discard and
+selects the public spans. The lead state transform also checks the
+watermark when releasing diagnostics. There is one payload drain.
+
+Companion methods borrow the engine shell for reader and queue access.
+The reload transition uses ce_shell_open for a successful projection
+and ce_shell_exchange_closed for a failed projection's pending layout.
+The Open record reaches ce_request_data through the engine journal
+sink. Operation 11 selects the work_events callback or an empty result.
+The standalone join uses the lead's publication_link.py to stage
+ce_publication_new for shared/services.lsrk.
 
 All source rows remain partial. Rust constructs the actual engine and
 sibling, executes session transactions and routing, retains callbacks,
@@ -85,15 +101,17 @@ the passing rungs separately. Other unexpected failures exit nonzero.
 Use `python3 -B oracle/sweep.py` from here for the longer mutation audit.
 This runs kmutate on each implementation with the same replay cases on
 Wasm. The resulting tables go under CARGO_TARGET_DIR/ce-origin/mutations.
-The ordinary driver also requires actual test failures for 31 specific
+The ordinary driver also requires actual test failures for 38 specific
 faults on the three-arm runner. The tables in oracle/mutations ran on
-compiler 3214567e49a7. The retained tables for access, origin_hooks and
-terminal_reload have unchanged implementations, vectors and direct test
-cases. The other five tables are new. See mutation-survivors.tsv for
-the equivalent staging comparison.
+compiler 3214567e49a7. The shared interface pass reran access,
+terminal_companion and terminal_reload and retained the other five
+tables. See mutation-survivors.tsv for equivalent changes.
 
 The stock and adapted engines must match on the captured fixture and
 boundary observations, including a separate native observation test.
+The supplemental target also exercises 512 generated append and forget
+cycles and a terminal without a data provider. Thirteen additional
+bindings must report a successful return in their intended tests.
 A disposable instrumented build checks each public method by switching
 its body back to Rust. The expected failure names the missing K call
 after a successful binding return. Another 30 early returns must alter
@@ -102,9 +120,9 @@ as the reason for failure. The generated numerical and text checks use
 Rust reference expressions and original constants or predicates. They
 are distinct from the calls to the unmodified engine.
 
-The oracle has 910 Rust lines for capture, generated comparisons and
-timing, 412 Python lines for build and replay, and 630 K test lines plus
-generated cases. The adapter directory has 1,699 Rust lines and 157
+The oracle has 967 Rust lines for capture, generated comparisons and
+timing, 429 Python lines for build and replay, and 723 K test lines plus
+generated cases. The adapter directory has 1,746 Rust lines and 221
 Python lines, including the negative controls. These figures exclude the
 shell entry, dependency copies, generated bindings, data and the shared
 lead runner.

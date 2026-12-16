@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owned/dxc.lsrk	7	1	or	and	refused	1	if not ok or version.len<34 or not version.eq_at(0,b"dxcompiler.dll: 1.8 - 1.8.2502.11 "): return 1
+owned/dxc.lsrk	7	1	or	and	refused	1	if not ok or version.len<34 or not version.eq_at(0,b"dxcompiler.dll: 1.8 - 1.8.2502.11 "): return 1
+owned/dxc.lsrk	7	1	<	<=	refused	1	if not ok or version.len<34 or not version.eq_at(0,b"dxcompiler.dll: 1.8 - 1.8.2502.11 "): return 1
+owned/dxc.lsrk	7	1	not ok or version.len<34 or not version.eq_at(0,b"dxcompiler.dll: 1.8 - 1.8.2502.11 ")	true	refused	1	if not ok or version.len<34 or not version.eq_at(0,b"dxcompiler.dll: 1.8 - 1.8.2502.11 "): return 1
+owned/dxc.lsrk	7	1	not	(removed)	refused	1	if not ok or version.len<34 or not version.eq_at(0,b"dxcompiler.dll: 1.8 - 1.8.2502.11 "): return 1
+owned/dxc.lsrk	7	1	not ok or version.len<34 or not version.eq_at(0,b"dxcompiler.dll: 1.8 - 1.8.2502.11 ")	false	refused	1	if not ok or version.len<34 or not version.eq_at(0,b"dxcompiler.dll: 1.8 - 1.8.2502.11 "): return 1
+owned/dxc.lsrk	8	1	base_find(s: version, needle: b"dxil.dll: 1.8(1.8.2502.11)", start: 0)<0	true	refused	1	if base_find(s: version, needle: b"dxil.dll: 1.8(1.8.2502.11)", start: 0)<0: return 2
+owned/dxc.lsrk	8	1	base_find(s: version, needle: b"dxil.dll: 1.8(1.8.2502.11)", start: 0)<0	false	refused	1	if base_find(s: version, needle: b"dxil.dll: 1.8(1.8.2502.11)", start: 0)<0: return 2
+owned/dxc.lsrk	15	1	>=	>	refused	1	if group>=254: return 256
+owned/dxc.lsrk	23	1	mode>2	false	refused	1	if mode>2: return 1
+owned/dxc.lsrk	23	1	>	>=	refused	1	if mode>2: return 1
+owned/dxc.lsrk	23	1	mode>2	true	refused	1	if mode>2: return 1
+owned/dxc.lsrk	24	1	!=	==	refused	1	if mode!=0 and (stages.len==0 or count!=stages.len): return 1
+owned/dxc.lsrk	24	1	and	or	refused	1	if mode!=0 and (stages.len==0 or count!=stages.len): return 1
+owned/dxc.lsrk	24	1	mode!=0 and (stages.len==0 or count!=stages.len)	false	refused	1	if mode!=0 and (stages.len==0 or count!=stages.len): return 1
+owned/dxc.lsrk	26	1	stages[i]==3	true	refused	1	if stages[i]==3:
+owned/dxc.lsrk	27	1	mode!=2	true	refused	1	if mode!=2: return 1
+owned/dxc.lsrk	27	1	mode!=2	false	refused	1	if mode!=2: return 1
+owned/dxc.lsrk	27	1	!=	==	refused	1	if mode!=2: return 1
+owned/dxc.lsrk	28	1	==	!=	refused	1	else if mode==2: return 0
+owned/dxc.lsrk	28	1	mode==2	true	refused	1	else if mode==2: return 0
+owned/dxc.lsrk	29	1	==	!=	refused	1	if mode==2: return 2
+owned/dxc.lsrk	29	1	mode==2	true	refused	1	if mode==2: return 2
+owned/dxc.lsrk	37	1	and	or	refused	1	if width!=32 and width!=64: return 4294967295
+owned/dxc.lsrk	37	1	!=	==	refused	1	if width!=32 and width!=64: return 4294967295
+owned/dxc.lsrk	37	1	width!=32 and width!=64	true	refused	1	if width!=32 and width!=64: return 4294967295
+owned/dxc.lsrk	37	1	width!=32 and width!=64	false	refused	1	if width!=32 and width!=64: return 4294967295
+owned/dxc.lsrk	38	1	keys.len%width!=0	true	refused	1	if keys.len%width!=0: return 4294967295
+owned/dxc.lsrk	38	1	!=	==	refused	1	if keys.len%width!=0: return 4294967295
+owned/dxc.lsrk	45	1	<	<=	refused	1	while lo<hi:
+owned/dxc.lsrk	45	1	lo<hi	false	refused	1	while lo<hi:
+owned/dxc.lsrk	48	1	==	!=	refused	1	if cmp==0 and unique:
+owned/dxc.lsrk	48	1	cmp==0 and unique	true	refused	1	if cmp==0 and unique:
+owned/dxc.lsrk	51	1	>	>=	refused	1	if cmp>0: hi=mid
+owned/dxc.lsrk	51	1	cmp>0	false	refused	1	if cmp>0: hi=mid
+owned/dxc.lsrk	51	1	cmp>0	true	refused	1	if cmp>0: hi=mid
+owned/dxc.lsrk	55	1	not rows.push(row)	false	refused	1	if not rows.push(row): return 4294967295
+owned/dxc.lsrk	57	1	j>lo	false	refused	1	while j>lo:
+owned/dxc.lsrk	61	1	rows.len>dst.len	true	refused	1	if rows.len>dst.len: return 4294967295
+owned/dxc.lsrk	61	1	>	>=	refused	1	if rows.len>dst.len: return 4294967295

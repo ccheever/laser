@@ -10,10 +10,24 @@ PROBES={
         }'''},
     "assets": {
         "del_seek": '''
-        for (distance, expected) in [(-10,true),(-11,false)] {
-            delivery_k::challenge("del_seek",expected,||{
-                let mut a=Asset{data:vec![0;10],position:[10]};
-                std::io::Seek::seek(&mut a,std::io::SeekFrom::Current(distance)).is_ok()
+        use std::io::{Cursor, Seek, SeekFrom::*};
+        // Challenge each arm separately, even when it shares a call site.
+        for (at,op) in [(7,End(-10)),(7,End(-11)),(7,End(0)),(7,End(2)),
+                        (7,End(i64::MIN)),(7,End(i64::MAX)),(10,Current(-10)),
+                        (10,Current(-11)),(u64::MAX,Current(1)),(2,Start(0)),
+                        (0,Start(u64::MAX))] {
+            let mut reference=Cursor::new([0u8;10]);
+            reference.set_position(at);
+            let want=reference.seek(op);
+            let accepted=want.is_ok();
+            let mut actual=Asset{data:vec![0;10],position:[at]};
+            let got=actual.seek(op);
+            let result=|r:std::io::Result<u64>| r.map_err(|e|(e.kind(),e.to_string()));
+            assert_eq!(result(got),result(want));
+            assert_eq!(actual.position[0],reference.position(),"{at} {op:?}");
+            delivery_k::challenge("del_seek",accepted,||{
+                let mut a=Asset{data:vec![0;10],position:[at]};
+                a.seek(op).is_ok()
             });
         }'''},
     "collection": {
@@ -48,6 +62,7 @@ def challenge(run,work,env,wrapper,bins):
     integration=dst/"delivery/tests/audit_sites.rs"
     extra=dict(re.findall(r"^// module (\w+)\n(.*?)(?=^// module |\Z)",
               Path(__file__).with_name("site_tests.rs").read_text(),re.M|re.S))
+    supplemental=sum(body.count("#[test]") for body in extra.values())
     host=(integration.parent/"host.rs").read_text()
     assert not integration.exists()
     try:
@@ -60,17 +75,22 @@ def challenge(run,work,env,wrapper,bins):
                 out.write("\n"+extra.get(module,""))
                 for name,body in PROBES.get(module,{}).items():
                     out.write(f"\n#[test]\nfn audit_reply_{name}() {{\n{body}\n}}\n")
-        env=dict(env,RUSTC_WORKSPACE_WRAPPER=wrapper(work))
+        seek=work/"seek-counts.json"
+        seek.unlink(missing_ok=True)
+        env=dict(env,RUSTC_WORKSPACE_WRAPPER=wrapper(work),DELIVERY_SEEK_COUNTS=str(seek))
         env.pop("DELIVERY_HITS",None)
         log=run("cargo","test","--offline","--locked","-p","exact-delivery","--lib","--test","audit_sites",
                 "audit_reply_","--","--test-threads=1",env=env,cwd=dst)
         (work/"responses.log").write_text(log)
         passed=sorted(re.findall(r"^test (?:\w+::)*audit_reply_(\w+) \.\.\. ok$",log,re.M))
-        assert NAMES.issubset(passed) and len(passed)==len(NAMES)+len(extra)+1,(passed,log)
+        assert NAMES.issubset(passed) and len(passed)==len(NAMES)+supplemental,(passed,log)
         binaries_extra=binaries(run,dst,env,True)
         bins.update({k:v for k,v in binaries_extra.items() if "audit_reply_" in k})
         print("inverted replies observed",sorted(NAMES),"supplemental",len(passed)-len(NAMES),flush=True)
-        return sorted(NAMES)
+        import json
+        total,refused=json.loads(seek.read_text())
+        assert sum(total)>=1_000_000
+        return sorted(NAMES),dict(tested=total,refused=refused)
     finally:
         integration.unlink(missing_ok=True)
         for path, data in sources.items():

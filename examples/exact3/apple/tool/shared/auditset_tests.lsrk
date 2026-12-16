@@ -1,0 +1,22 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName
+from "audit_sets.lsrk" import at_audit_insert
+
+@export_abi
+pub fn test_at_audit_sets() -> bool:
+	facets fuel
+	var keys: Arena[u8]=arena_new(0)
+	var records: Arena[AtInputName]=arena_new(0)
+	var paths: Arena[AtInputName]=arena_new(0)
+	var nul: FixedArray[u8,1]=fixed_new()
+	if at_audit_insert(edit rows: records, edit keys:, path: nul.as_slice(), slot: 0)!=2: return false
+	if at_audit_insert(edit rows: records, edit keys:, path: b"deps", slot: 4294967295)!=2: return false
+	if at_audit_insert(edit rows: records, edit keys:, path: b"deps//lib.d", slot: 4294967294)!=1: return false
+	if at_audit_insert(edit rows: records, edit keys:, path: b"deps/./lib.d/", slot: 2)!=0: return false
+	if records.len!=1 or records.at(0).value!=4294967294: return false
+	if at_audit_insert(edit rows: paths, edit keys:, path: b"deps/lib.d", slot: 1)!=1: return false
+	if at_audit_insert(edit rows: paths, edit keys:, path: b"deps/../lib.d", slot: 2)!=1: return false
+	if at_audit_insert(edit rows: paths, edit keys:, path: b"deps.d", slot: 3)!=1: return false
+	if at_audit_insert(edit rows: paths, edit keys:, path: b"/deps/lib.d", slot: 0)!=1: return false
+	if at_audit_insert(edit rows: paths, edit keys:, path: b"/deps//lib.d", slot: 4)!=0: return false
+	return paths.len==4 and paths.at(0).value==0 and paths.at(1).value==2 and paths.at(2).value==1 and paths.at(3).value==3

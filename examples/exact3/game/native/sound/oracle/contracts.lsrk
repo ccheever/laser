@@ -1,0 +1,14 @@
+pub fn invalid_used() -> u32:
+	var q=NsQueue(first:0,last:0,free:0,used:2)
+	var a:FixedArray[NsMessage,1]=fixed_new()
+	return ns_push(edit q:,edit rows:a.as_mut_slice(),generation:1,rate:1,channels:1,kind:1)
+
+pub fn invalid_last() -> u32:
+	var q=NsQueue(first:0,last:1,free:0,used:0)
+	var a:FixedArray[NsMessage,1]=fixed_new()
+	return ns_push(edit q:,edit rows:a.as_mut_slice(),generation:1,rate:1,channels:1,kind:1)
+
+pub fn invalid_free() -> u32:
+	var q=NsQueue(first:0,last:0,free:1,used:0)
+	var a:FixedArray[NsMessage,1]=fixed_new()
+	return ns_push(edit q:,edit rows:a.as_mut_slice(),generation:1,rate:1,channels:1,kind:1)

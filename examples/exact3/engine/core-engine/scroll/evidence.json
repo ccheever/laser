@@ -1,0 +1,1564 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "rungs": {
+    "1": {
+      "dispatch": {
+        "commands": [
+          "laser verify dispatch.lsrk --lean --target=native64 --json",
+          "laser build dispatch.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libdispatch.a",
+          "laser verify dispatch.lsrk --lean --target=wasm32 --json",
+          "laser build dispatch.lsrk --lean --target=wasm32 --release -o dispatch.wasm"
+        ],
+        "native64": {
+          "approved": 0,
+          "residual": 0
+        },
+        "wasm32": {
+          "approved": 0,
+          "residual": 0
+        }
+      }
+    },
+    "2": {
+      "dispatch": {
+        "verified": {
+          "native64": {
+            "approved": 127,
+            "residual": 6
+          },
+          "wasm32": {
+            "approved": 127,
+            "residual": 6
+          }
+        },
+        "commands": [
+          "laser verify campaign.lsrk --lean --target=native64 --json",
+          "laser verify campaign.lsrk --lean --target=wasm32 --json",
+          "laser test campaign.lsrk --json --native-timeout-ms 3600000",
+          "laser build campaign.lsrk --target=wasm32 --release --lean -o campaign.wasm",
+          "node ../oracle/wasm_test.js campaign.wasm",
+          "invert session presence",
+          "bypass raw clock refusal query in ce_post_step"
+        ],
+        "source": "2224218f27d14c345e4d526ba5bb311628bae0715b62b00abf1deccbf815933f",
+        "tests": 122,
+        "wasm_tests": 122,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "mutated_failures": 122,
+        "bypass_clock_failures": 112,
+        "cases": {
+          "portable/a_clean_scroll_allocates_nothing_for_what_was_visited": {
+            "post": 305,
+            "revision": 39,
+            "distinct": 3
+          },
+          "portable/a_stationary_pane_keeps_measured_rows_through_a_small_height_change": {
+            "post": 13,
+            "revision": 25,
+            "distinct": 3
+          },
+          "portable/derived_row_estimate_sets_the_extent_of_unmeasured_rows": {
+            "post": 4,
+            "revision": 6,
+            "distinct": 2
+          },
+          "portable/directional_refills_grow_gradually_and_keep_fast_fling_coverage": {
+            "post": 18,
+            "revision": 19,
+            "distinct": 2
+          },
+          "portable/dynamic_popover_toggle_invalidates_and_recomputes_paint_order": {
+            "post": 1,
+            "revision": 2,
+            "distinct": 2
+          },
+          "portable/lifecycle_delegates_retire_step_and_post_viewport_never_underflows": {
+            "post": 1,
+            "revision": 1,
+            "distinct": 2
+          },
+          "portable/modal_input_escapes_inert_ancestor_and_disabled_direct_press_drops": {
+            "post": 3,
+            "revision": 2,
+            "distinct": 3
+          },
+          "portable/mutation_failure_read_and_canonical_encode_observe_option_record_slot": {
+            "post": 1,
+            "revision": 1,
+            "distinct": 2
+          },
+          "portable/native_scroll_range_accepts_a_fractional_position_in_the_follow_end_margin": {
+            "post": 3,
+            "revision": 1,
+            "distinct": 2
+          },
+          "portable/native_scroll_range_keeps_adjusted_end_and_rejects_bad_reports": {
+            "post": 12,
+            "revision": 1,
+            "distinct": 2
+          },
+          "portable/native_scroll_range_keeps_list_window_bounded_while_reporting_the_real_end": {
+            "post": 4,
+            "revision": 1,
+            "distinct": 2
+          },
+          "portable/native_scroll_range_remeasures_a_grown_row_before_a_single_final_jump": {
+            "post": 3,
+            "revision": 2,
+            "distinct": 2
+          },
+          "portable/native_scroll_range_reports_the_key_preserved_by_reachstart": {
+            "post": 2,
+            "revision": 1,
+            "distinct": 2
+          },
+          "portable/non_list_scroll_and_mismatched_list_archetypes_never_pair": {
+            "post": 2,
+            "revision": 4,
+            "distinct": 2
+          },
+          "portable/replace_design_plan_refusal_and_resize_refusal_preserve_live_state": {
+            "post": 0,
+            "revision": 1,
+            "distinct": 1
+          },
+          "portable/row_replaces_pairs_retiring_and_entering_virtual_list_rows": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/scroll_actions_follow_movement_and_keep_bound_arguments": {
+            "post": 6,
+            "revision": 7,
+            "distinct": 3
+          },
+          "portable/scroll_actions_report_plain_horizontal_pages_and_vertical_offsets": {
+            "post": 3,
+            "revision": 5,
+            "distinct": 3
+          },
+          "portable/scroll_actions_use_logical_numeric_keys_when_recycling_rows": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/scroll_quiet_returns_bounded_interval_for_settled_list_and_respects_follow_end": {
+            "post": 2,
+            "revision": 4,
+            "distinct": 2
+          },
+          "portable/scrollend_horizontal_favorites_read_the_last_position_for_the_bound_visit": {
+            "post": 2,
+            "revision": 1,
+            "distinct": 2
+          },
+          "portable/scrollend_observes_the_final_scroll_before_resolving_bound_arguments": {
+            "post": 7,
+            "revision": 1,
+            "distinct": 2
+          },
+          "portable/scrollend_without_scroll_keeps_plain_scrolling_quiet": {
+            "post": 3,
+            "revision": 2,
+            "distinct": 2
+          },
+          "portable/split_collapse_preserves_reactive_pane_height_binding": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/stationary_pointer_reads_the_mounted_row_after_a_window_jump": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/stationary_pointer_tracks_a_card_through_two_scrollports": {
+            "post": 4,
+            "revision": 3,
+            "distinct": 3
+          },
+          "portable/terminal_driver_forwards_intrinsic_size_and_terminal_key_modal_reproject_router": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 1
+          },
+          "portable/virtual_list_replace_revives_suffix_zero_height_row_when_head_drops": {
+            "post": 5,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/worker_prepares_the_first_visible_band_before_publication": {
+            "post": 1,
+            "revision": 7,
+            "distinct": 3
+          },
+          "standard/a_clean_scroll_allocates_nothing_for_what_was_visited": {
+            "post": 305,
+            "revision": 39,
+            "distinct": 3
+          },
+          "standard/a_stationary_pane_keeps_measured_rows_through_a_small_height_change": {
+            "post": 13,
+            "revision": 25,
+            "distinct": 3
+          },
+          "standard/back_guard_does_not_fire_from_covered_route": {
+            "post": 2,
+            "revision": 2,
+            "distinct": 2
+          },
+          "standard/derived_row_estimate_sets_the_extent_of_unmeasured_rows": {
+            "post": 4,
+            "revision": 6,
+            "distinct": 2
+          },
+          "standard/dialog_sheet_heights_and_grabber_follow_closed_bindings": {
+            "post": 1,
+            "revision": 2,
+            "distinct": 2
+          },
+          "standard/directional_refills_grow_gradually_and_keep_fast_fling_coverage": {
+            "post": 18,
+            "revision": 19,
+            "distinct": 2
+          },
+          "standard/disabled_back_keeps_the_editor_until_its_own_control_is_enabled": {
+            "post": 6,
+            "revision": 6,
+            "distinct": 3
+          },
+          "standard/dynamic_popover_toggle_invalidates_and_recomputes_paint_order": {
+            "post": 1,
+            "revision": 2,
+            "distinct": 2
+          },
+          "standard/dynamic_ternary_and_class_scroll_edge_switching_upserts_and_removes": {
+            "post": 8,
+            "revision": 9,
+            "distinct": 2
+          },
+          "standard/edge_style_and_visibility_change_independently": {
+            "post": 3,
+            "revision": 4,
+            "distinct": 2
+          },
+          "standard/editing_a_label_after_a_list_rebind_does_not_copy_host_numbers": {
+            "post": 10,
+            "revision": 14,
+            "distinct": 3
+          },
+          "standard/lifecycle_delegates_retire_step_and_post_viewport_never_underflows": {
+            "post": 1,
+            "revision": 1,
+            "distinct": 2
+          },
+          "standard/modal_input_escapes_inert_ancestor_and_disabled_direct_press_drops": {
+            "post": 3,
+            "revision": 2,
+            "distinct": 3
+          },
+          "standard/mutation_failure_read_and_canonical_encode_observe_option_record_slot": {
+            "post": 1,
+            "revision": 1,
+            "distinct": 2
+          },
+          "standard/named_height_releases_require_one_eligible_mounted_ancestor": {
+            "post": 13,
+            "revision": 1,
+            "distinct": 3
+          },
+          "standard/named_height_targets_use_their_current_vertical_anchor": {
+            "post": 1,
+            "revision": 2,
+            "distinct": 2
+          },
+          "standard/native_gestures_are_published_from_dataset_keys_even_after_matching_values": {
+            "post": 0,
+            "revision": 1,
+            "distinct": 1
+          },
+          "standard/native_refresh_enforces_target_authorization_revision_and_empty_payload": {
+            "post": 4,
+            "revision": 3,
+            "distinct": 4
+          },
+          "standard/native_refresh_fails_closed_for_disabled_inert_non_scroll_no_handler_and_stale_targets": {
+            "post": 6,
+            "revision": 2,
+            "distinct": 2
+          },
+          "standard/native_request_close_preserves_prior_commands_and_cancel_haptics": {
+            "post": 4,
+            "revision": 2,
+            "distinct": 4
+          },
+          "standard/native_scale_tracks_state_and_releases_the_compositor_at_identity": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "standard/native_scroll_range_accepts_a_fractional_position_in_the_follow_end_margin": {
+            "post": 3,
+            "revision": 1,
+            "distinct": 2
+          },
+          "standard/native_scroll_range_keeps_adjusted_end_and_rejects_bad_reports": {
+            "post": 12,
+            "revision": 1,
+            "distinct": 2
+          },
+          "standard/native_scroll_range_keeps_list_window_bounded_while_reporting_the_real_end": {
+            "post": 4,
+            "revision": 1,
+            "distinct": 2
+          },
+          "standard/native_scroll_range_remeasures_a_grown_row_before_a_single_final_jump": {
+            "post": 3,
+            "revision": 2,
+            "distinct": 2
+          },
+          "standard/native_scroll_range_reports_the_key_preserved_by_reachstart": {
+            "post": 2,
+            "revision": 1,
+            "distinct": 2
+          },
+          "standard/non_list_scroll_and_mismatched_list_archetypes_never_pair": {
+            "post": 2,
+            "revision": 4,
+            "distinct": 2
+          },
+          "standard/open_scroll_edge_binding_parses_schema_enum_and_fails_closed_on_invalid_values": {
+            "post": 4,
+            "revision": 4,
+            "distinct": 2
+          },
+          "standard/pan_deltas_preserve_the_scroll_axis_and_release_velocity": {
+            "post": 15,
+            "revision": 1,
+            "distinct": 2
+          },
+          "standard/replace_design_plan_refusal_and_resize_refusal_preserve_live_state": {
+            "post": 0,
+            "revision": 1,
+            "distinct": 1
+          },
+          "standard/row_replaces_pairs_retiring_and_entering_virtual_list_rows": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "standard/scroll_actions_follow_movement_and_keep_bound_arguments": {
+            "post": 6,
+            "revision": 7,
+            "distinct": 3
+          },
+          "standard/scroll_actions_report_plain_horizontal_pages_and_vertical_offsets": {
+            "post": 3,
+            "revision": 5,
+            "distinct": 3
+          },
+          "standard/scroll_actions_use_logical_numeric_keys_when_recycling_rows": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "standard/scroll_and_list_project_refresh_table_and_dispatch_refresh_event": {
+            "post": 2,
+            "revision": 4,
+            "distinct": 3
+          },
+          "standard/scroll_quiet_returns_bounded_interval_for_settled_list_and_respects_follow_end": {
+            "post": 2,
+            "revision": 4,
+            "distinct": 2
+          },
+          "standard/scrollend_horizontal_favorites_read_the_last_position_for_the_bound_visit": {
+            "post": 2,
+            "revision": 1,
+            "distinct": 2
+          },
+          "standard/scrollend_observes_the_final_scroll_before_resolving_bound_arguments": {
+            "post": 7,
+            "revision": 1,
+            "distinct": 2
+          },
+          "standard/scrollend_without_scroll_keeps_plain_scrolling_quiet": {
+            "post": 3,
+            "revision": 2,
+            "distinct": 2
+          },
+          "standard/split_collapse_preserves_reactive_pane_height_binding": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "standard/static_scroll_edge_effects_and_non_scroll_filtering": {
+            "post": 0,
+            "revision": 1,
+            "distinct": 1
+          },
+          "standard/stationary_pointer_reads_the_mounted_row_after_a_window_jump": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "standard/stationary_pointer_tracks_a_card_through_two_scrollports": {
+            "post": 4,
+            "revision": 3,
+            "distinct": 3
+          },
+          "standard/terminal_driver_forwards_intrinsic_size_and_terminal_key_modal_reproject_router": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 1
+          },
+          "standard/virtual_list_replace_revives_suffix_zero_height_row_when_head_drops": {
+            "post": 5,
+            "revision": 5,
+            "distinct": 2
+          },
+          "standard/worker_prepares_the_first_visible_band_before_publication": {
+            "post": 1,
+            "revision": 7,
+            "distinct": 3
+          },
+          "native/a_clean_scroll_allocates_nothing_for_what_was_visited": {
+            "post": 305,
+            "revision": 39,
+            "distinct": 3
+          },
+          "native/a_stationary_pane_keeps_measured_rows_through_a_small_height_change": {
+            "post": 14,
+            "revision": 26,
+            "distinct": 3
+          },
+          "native/back_guard_does_not_fire_from_covered_route": {
+            "post": 2,
+            "revision": 2,
+            "distinct": 2
+          },
+          "native/derived_row_estimate_sets_the_extent_of_unmeasured_rows": {
+            "post": 4,
+            "revision": 6,
+            "distinct": 2
+          },
+          "native/directional_refills_grow_gradually_and_keep_fast_fling_coverage": {
+            "post": 18,
+            "revision": 19,
+            "distinct": 2
+          },
+          "native/disabled_back_keeps_the_editor_until_its_own_control_is_enabled": {
+            "post": 6,
+            "revision": 6,
+            "distinct": 3
+          },
+          "native/dynamic_popover_toggle_invalidates_and_recomputes_paint_order": {
+            "post": 1,
+            "revision": 2,
+            "distinct": 2
+          },
+          "native/dynamic_ternary_and_class_scroll_edge_switching_upserts_and_removes": {
+            "post": 8,
+            "revision": 9,
+            "distinct": 2
+          },
+          "native/edge_style_and_visibility_change_independently": {
+            "post": 3,
+            "revision": 4,
+            "distinct": 2
+          },
+          "native/editing_a_label_after_a_list_rebind_does_not_copy_host_numbers": {
+            "post": 10,
+            "revision": 14,
+            "distinct": 3
+          },
+          "native/lifecycle_delegates_retire_step_and_post_viewport_never_underflows": {
+            "post": 1,
+            "revision": 1,
+            "distinct": 2
+          },
+          "native/modal_input_escapes_inert_ancestor_and_disabled_direct_press_drops": {
+            "post": 3,
+            "revision": 2,
+            "distinct": 3
+          },
+          "native/mutation_failure_read_and_canonical_encode_observe_option_record_slot": {
+            "post": 1,
+            "revision": 1,
+            "distinct": 2
+          },
+          "native/named_height_releases_require_one_eligible_mounted_ancestor": {
+            "post": 13,
+            "revision": 1,
+            "distinct": 3
+          },
+          "native/named_height_targets_use_their_current_vertical_anchor": {
+            "post": 1,
+            "revision": 2,
+            "distinct": 2
+          },
+          "native/native_gestures_are_published_from_dataset_keys_even_after_matching_values": {
+            "post": 0,
+            "revision": 1,
+            "distinct": 1
+          },
+          "native/native_refresh_enforces_target_authorization_revision_and_empty_payload": {
+            "post": 4,
+            "revision": 3,
+            "distinct": 4
+          },
+          "native/native_refresh_fails_closed_for_disabled_inert_non_scroll_no_handler_and_stale_targets": {
+            "post": 6,
+            "revision": 2,
+            "distinct": 2
+          },
+          "native/native_request_close_preserves_prior_commands_and_cancel_haptics": {
+            "post": 4,
+            "revision": 2,
+            "distinct": 4
+          },
+          "native/native_scale_tracks_state_and_releases_the_compositor_at_identity": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "native/native_scroll_range_accepts_a_fractional_position_in_the_follow_end_margin": {
+            "post": 3,
+            "revision": 1,
+            "distinct": 2
+          },
+          "native/native_scroll_range_excludes_list_padding_from_the_signed_row_offset": {
+            "post": 5,
+            "revision": 1,
+            "distinct": 2
+          },
+          "native/native_scroll_range_keeps_adjusted_end_and_rejects_bad_reports": {
+            "post": 12,
+            "revision": 1,
+            "distinct": 2
+          },
+          "native/native_scroll_range_keeps_list_window_bounded_while_reporting_the_real_end": {
+            "post": 4,
+            "revision": 1,
+            "distinct": 2
+          },
+          "native/native_scroll_range_remeasures_a_grown_row_before_a_single_final_jump": {
+            "post": 3,
+            "revision": 2,
+            "distinct": 2
+          },
+          "native/native_scroll_range_reports_the_key_preserved_by_reachstart": {
+            "post": 2,
+            "revision": 1,
+            "distinct": 2
+          },
+          "native/non_list_scroll_and_mismatched_list_archetypes_never_pair": {
+            "post": 2,
+            "revision": 4,
+            "distinct": 2
+          },
+          "native/open_scroll_edge_binding_parses_schema_enum_and_fails_closed_on_invalid_values": {
+            "post": 4,
+            "revision": 4,
+            "distinct": 2
+          },
+          "native/pan_deltas_preserve_the_scroll_axis_and_release_velocity": {
+            "post": 15,
+            "revision": 1,
+            "distinct": 2
+          },
+          "native/preparing_padded_rows_keeps_the_last_report_until_the_host_moves": {
+            "post": 6,
+            "revision": 1,
+            "distinct": 2
+          },
+          "native/replace_design_plan_refusal_and_resize_refusal_preserve_live_state": {
+            "post": 0,
+            "revision": 1,
+            "distinct": 1
+          },
+          "native/row_replaces_pairs_retiring_and_entering_virtual_list_rows": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "native/scroll_actions_follow_movement_and_keep_bound_arguments": {
+            "post": 6,
+            "revision": 7,
+            "distinct": 3
+          },
+          "native/scroll_actions_report_plain_horizontal_pages_and_vertical_offsets": {
+            "post": 3,
+            "revision": 5,
+            "distinct": 3
+          },
+          "native/scroll_actions_use_logical_numeric_keys_when_recycling_rows": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "native/scroll_and_list_project_refresh_table_and_dispatch_refresh_event": {
+            "post": 2,
+            "revision": 4,
+            "distinct": 3
+          },
+          "native/scroll_quiet_returns_bounded_interval_for_settled_list_and_respects_follow_end": {
+            "post": 2,
+            "revision": 4,
+            "distinct": 2
+          },
+          "native/scrollend_horizontal_favorites_read_the_last_position_for_the_bound_visit": {
+            "post": 2,
+            "revision": 1,
+            "distinct": 2
+          },
+          "native/scrollend_observes_the_final_scroll_before_resolving_bound_arguments": {
+            "post": 7,
+            "revision": 1,
+            "distinct": 2
+          },
+          "native/scrollend_without_scroll_keeps_plain_scrolling_quiet": {
+            "post": 3,
+            "revision": 2,
+            "distinct": 2
+          },
+          "native/split_collapse_preserves_reactive_pane_height_binding": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "native/static_scroll_edge_effects_and_non_scroll_filtering": {
+            "post": 0,
+            "revision": 1,
+            "distinct": 1
+          },
+          "native/stationary_pointer_reads_the_mounted_row_after_a_window_jump": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "native/stationary_pointer_tracks_a_card_through_two_scrollports": {
+            "post": 4,
+            "revision": 3,
+            "distinct": 3
+          },
+          "native/terminal_driver_forwards_intrinsic_size_and_terminal_key_modal_reproject_router": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 1
+          },
+          "native/virtual_list_replace_revives_suffix_zero_height_row_when_head_drops": {
+            "post": 5,
+            "revision": 5,
+            "distinct": 2
+          },
+          "native/worker_prepares_the_first_visible_band_before_publication": {
+            "post": 1,
+            "revision": 7,
+            "distinct": 3
+          }
+        },
+        "sha256": "0636eafe5a462dadaa36e9ad9055c728ba3a394f18065b8d14900e0fe11d613a"
+      },
+      "motion": {
+        "verified": {
+          "native64": {
+            "approved": 79,
+            "residual": 0
+          },
+          "wasm32": {
+            "approved": 79,
+            "residual": 0
+          }
+        },
+        "commands": [
+          "laser verify motions.lsrk --lean --target=native64 --json",
+          "laser verify motions.lsrk --lean --target=wasm32 --json",
+          "laser test motions.lsrk --json --native-timeout-ms 3600000",
+          "laser build motions.lsrk --target=wasm32 --release --lean -o motions.wasm",
+          "node ../oracle/wasm_test.js motions.wasm",
+          "retain old offset",
+          "replace quiet window with unbounded interval"
+        ],
+        "source": "c7928fbd02db2ea002224f0fe1e1a9b35485d8342680af472fc58c8bf04f664a",
+        "tests": 65,
+        "wasm_tests": 65,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "mutated_failures": 59,
+        "unbounded_failures": 9,
+        "counts": {
+          "start": 0,
+          "end": 15,
+          "by": 6,
+          "offset": 342,
+          "quiet": 57
+        }
+      },
+      "packing": {
+        "verified": {
+          "native64": {
+            "approved": 32,
+            "residual": 47
+          },
+          "wasm32": {
+            "approved": 32,
+            "residual": 47
+          }
+        },
+        "commands": [
+          "laser verify packing.lsrk --lean --target=native64 --json",
+          "laser verify packing.lsrk --lean --target=wasm32 --json",
+          "laser test packing.lsrk --json --native-timeout-ms 3600000",
+          "laser build packing.lsrk --target=wasm32 --release --lean -o packing.wasm",
+          "node ../oracle/wasm_test.js packing.wasm",
+          "advance revision twice"
+        ],
+        "source": "84a6de0823db46411095f8c11933bd6d093d6be227cebe556ccaf3b1f3a0d926",
+        "tests": 14,
+        "wasm_tests": 14,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "mutated_failures": 14
+      },
+      "roster": {
+        "portable/a_clean_scroll_allocates_nothing_for_what_was_visited": {
+          "target": "scroll_allocation",
+          "dispatch": 344,
+          "scroll": 32
+        },
+        "portable/a_stationary_pane_keeps_measured_rows_through_a_small_height_change": {
+          "target": "scroll_speed_1250",
+          "dispatch": 38,
+          "scroll": 20
+        },
+        "portable/derived_row_estimate_sets_the_extent_of_unmeasured_rows": {
+          "target": "scroll_speed_1250",
+          "dispatch": 10,
+          "scroll": 4
+        },
+        "portable/directional_refills_grow_gradually_and_keep_fast_fling_coverage": {
+          "target": "scroll_speed_1250",
+          "dispatch": 37,
+          "scroll": 26
+        },
+        "portable/dynamic_popover_toggle_invalidates_and_recomputes_paint_order": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 3,
+          "scroll": 0
+        },
+        "portable/lifecycle_delegates_retire_step_and_post_viewport_never_underflows": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 2,
+          "scroll": 0
+        },
+        "portable/modal_input_escapes_inert_ancestor_and_disabled_direct_press_drops": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 5,
+          "scroll": 0
+        },
+        "portable/mutation_failure_read_and_canonical_encode_observe_option_record_slot": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 2,
+          "scroll": 0
+        },
+        "portable/native_scroll_range_accepts_a_fractional_position_in_the_follow_end_margin": {
+          "target": "scroll_speed_1250",
+          "dispatch": 4,
+          "scroll": 3
+        },
+        "portable/native_scroll_range_keeps_adjusted_end_and_rejects_bad_reports": {
+          "target": "scroll_speed_1250",
+          "dispatch": 13,
+          "scroll": 6
+        },
+        "portable/native_scroll_range_keeps_list_window_bounded_while_reporting_the_real_end": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 4
+        },
+        "portable/native_scroll_range_remeasures_a_grown_row_before_a_single_final_jump": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 2
+        },
+        "portable/native_scroll_range_reports_the_key_preserved_by_reachstart": {
+          "target": "scroll_speed_1250",
+          "dispatch": 3,
+          "scroll": 2
+        },
+        "portable/non_list_scroll_and_mismatched_list_archetypes_never_pair": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 6,
+          "scroll": 0
+        },
+        "portable/replace_design_plan_refusal_and_resize_refusal_preserve_live_state": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 1,
+          "scroll": 0
+        },
+        "portable/row_replaces_pairs_retiring_and_entering_virtual_list_rows": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 2
+        },
+        "portable/scroll_actions_follow_movement_and_keep_bound_arguments": {
+          "target": "scroll_speed_1250",
+          "dispatch": 13,
+          "scroll": 7
+        },
+        "portable/scroll_actions_report_plain_horizontal_pages_and_vertical_offsets": {
+          "target": "scroll_speed_1250",
+          "dispatch": 8,
+          "scroll": 3
+        },
+        "portable/scroll_actions_use_logical_numeric_keys_when_recycling_rows": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 2
+        },
+        "portable/scroll_quiet_returns_bounded_interval_for_settled_list_and_respects_follow_end": {
+          "target": "scroll_speed_1250",
+          "dispatch": 6,
+          "scroll": 4
+        },
+        "portable/scrollend_horizontal_favorites_read_the_last_position_for_the_bound_visit": {
+          "target": "scroll_speed_1250",
+          "dispatch": 3,
+          "scroll": 2
+        },
+        "portable/scrollend_observes_the_final_scroll_before_resolving_bound_arguments": {
+          "target": "scroll_speed_1250",
+          "dispatch": 8,
+          "scroll": 4
+        },
+        "portable/scrollend_without_scroll_keeps_plain_scrolling_quiet": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 3
+        },
+        "portable/split_collapse_preserves_reactive_pane_height_binding": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 4,
+          "scroll": 0
+        },
+        "portable/stationary_pointer_reads_the_mounted_row_after_a_window_jump": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 2
+        },
+        "portable/stationary_pointer_tracks_a_card_through_two_scrollports": {
+          "target": "scroll_speed_1250",
+          "dispatch": 7,
+          "scroll": 4
+        },
+        "portable/terminal_driver_forwards_intrinsic_size_and_terminal_key_modal_reproject_router": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 3,
+          "scroll": 0
+        },
+        "portable/virtual_list_replace_revives_suffix_zero_height_row_when_head_drops": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 10,
+          "scroll": 3
+        },
+        "portable/worker_prepares_the_first_visible_band_before_publication": {
+          "target": "scroll_speed_1250",
+          "dispatch": 8,
+          "scroll": 1
+        },
+        "standard/a_clean_scroll_allocates_nothing_for_what_was_visited": {
+          "target": "scroll_allocation",
+          "dispatch": 344,
+          "scroll": 32
+        },
+        "standard/a_stationary_pane_keeps_measured_rows_through_a_small_height_change": {
+          "target": "scroll_speed_1250",
+          "dispatch": 38,
+          "scroll": 20
+        },
+        "standard/back_guard_does_not_fire_from_covered_route": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 4,
+          "scroll": 0
+        },
+        "standard/derived_row_estimate_sets_the_extent_of_unmeasured_rows": {
+          "target": "scroll_speed_1250",
+          "dispatch": 10,
+          "scroll": 4
+        },
+        "standard/dialog_sheet_heights_and_grabber_follow_closed_bindings": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 3,
+          "scroll": 0
+        },
+        "standard/directional_refills_grow_gradually_and_keep_fast_fling_coverage": {
+          "target": "scroll_speed_1250",
+          "dispatch": 37,
+          "scroll": 26
+        },
+        "standard/disabled_back_keeps_the_editor_until_its_own_control_is_enabled": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 12,
+          "scroll": 0
+        },
+        "standard/dynamic_popover_toggle_invalidates_and_recomputes_paint_order": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 3,
+          "scroll": 0
+        },
+        "standard/dynamic_ternary_and_class_scroll_edge_switching_upserts_and_removes": {
+          "target": "scroll_edge",
+          "dispatch": 17,
+          "scroll": 0
+        },
+        "standard/edge_style_and_visibility_change_independently": {
+          "target": "scroll_edge",
+          "dispatch": 7,
+          "scroll": 0
+        },
+        "standard/editing_a_label_after_a_list_rebind_does_not_copy_host_numbers": {
+          "target": "scroll_allocation",
+          "dispatch": 24,
+          "scroll": 0
+        },
+        "standard/lifecycle_delegates_retire_step_and_post_viewport_never_underflows": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 2,
+          "scroll": 0
+        },
+        "standard/modal_input_escapes_inert_ancestor_and_disabled_direct_press_drops": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 5,
+          "scroll": 0
+        },
+        "standard/mutation_failure_read_and_canonical_encode_observe_option_record_slot": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 2,
+          "scroll": 0
+        },
+        "standard/named_height_releases_require_one_eligible_mounted_ancestor": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 14,
+          "scroll": 0
+        },
+        "standard/named_height_targets_use_their_current_vertical_anchor": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 3,
+          "scroll": 0
+        },
+        "standard/native_gestures_are_published_from_dataset_keys_even_after_matching_values": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 1,
+          "scroll": 0
+        },
+        "standard/native_refresh_enforces_target_authorization_revision_and_empty_payload": {
+          "target": "pull_to_refresh",
+          "dispatch": 7,
+          "scroll": 0
+        },
+        "standard/native_refresh_fails_closed_for_disabled_inert_non_scroll_no_handler_and_stale_targets": {
+          "target": "pull_to_refresh",
+          "dispatch": 8,
+          "scroll": 0
+        },
+        "standard/native_request_close_preserves_prior_commands_and_cancel_haptics": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 6,
+          "scroll": 0
+        },
+        "standard/native_scale_tracks_state_and_releases_the_compositor_at_identity": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 5,
+          "scroll": 0
+        },
+        "standard/native_scroll_range_accepts_a_fractional_position_in_the_follow_end_margin": {
+          "target": "scroll_speed_1250",
+          "dispatch": 4,
+          "scroll": 3
+        },
+        "standard/native_scroll_range_keeps_adjusted_end_and_rejects_bad_reports": {
+          "target": "scroll_speed_1250",
+          "dispatch": 13,
+          "scroll": 6
+        },
+        "standard/native_scroll_range_keeps_list_window_bounded_while_reporting_the_real_end": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 4
+        },
+        "standard/native_scroll_range_remeasures_a_grown_row_before_a_single_final_jump": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 2
+        },
+        "standard/native_scroll_range_reports_the_key_preserved_by_reachstart": {
+          "target": "scroll_speed_1250",
+          "dispatch": 3,
+          "scroll": 2
+        },
+        "standard/non_list_scroll_and_mismatched_list_archetypes_never_pair": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 6,
+          "scroll": 0
+        },
+        "standard/open_scroll_edge_binding_parses_schema_enum_and_fails_closed_on_invalid_values": {
+          "target": "scroll_edge",
+          "dispatch": 8,
+          "scroll": 0
+        },
+        "standard/pan_deltas_preserve_the_scroll_axis_and_release_velocity": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 16,
+          "scroll": 0
+        },
+        "standard/replace_design_plan_refusal_and_resize_refusal_preserve_live_state": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 1,
+          "scroll": 0
+        },
+        "standard/row_replaces_pairs_retiring_and_entering_virtual_list_rows": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 2
+        },
+        "standard/scroll_actions_follow_movement_and_keep_bound_arguments": {
+          "target": "scroll_speed_1250",
+          "dispatch": 13,
+          "scroll": 7
+        },
+        "standard/scroll_actions_report_plain_horizontal_pages_and_vertical_offsets": {
+          "target": "scroll_speed_1250",
+          "dispatch": 8,
+          "scroll": 3
+        },
+        "standard/scroll_actions_use_logical_numeric_keys_when_recycling_rows": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 2
+        },
+        "standard/scroll_and_list_project_refresh_table_and_dispatch_refresh_event": {
+          "target": "pull_to_refresh",
+          "dispatch": 6,
+          "scroll": 0
+        },
+        "standard/scroll_quiet_returns_bounded_interval_for_settled_list_and_respects_follow_end": {
+          "target": "scroll_speed_1250",
+          "dispatch": 6,
+          "scroll": 4
+        },
+        "standard/scrollend_horizontal_favorites_read_the_last_position_for_the_bound_visit": {
+          "target": "scroll_speed_1250",
+          "dispatch": 3,
+          "scroll": 2
+        },
+        "standard/scrollend_observes_the_final_scroll_before_resolving_bound_arguments": {
+          "target": "scroll_speed_1250",
+          "dispatch": 8,
+          "scroll": 4
+        },
+        "standard/scrollend_without_scroll_keeps_plain_scrolling_quiet": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 3
+        },
+        "standard/split_collapse_preserves_reactive_pane_height_binding": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 4,
+          "scroll": 0
+        },
+        "standard/static_scroll_edge_effects_and_non_scroll_filtering": {
+          "target": "scroll_edge",
+          "dispatch": 1,
+          "scroll": 0
+        },
+        "standard/stationary_pointer_reads_the_mounted_row_after_a_window_jump": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 2
+        },
+        "standard/stationary_pointer_tracks_a_card_through_two_scrollports": {
+          "target": "scroll_speed_1250",
+          "dispatch": 7,
+          "scroll": 4
+        },
+        "standard/terminal_driver_forwards_intrinsic_size_and_terminal_key_modal_reproject_router": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 3,
+          "scroll": 0
+        },
+        "standard/virtual_list_replace_revives_suffix_zero_height_row_when_head_drops": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 10,
+          "scroll": 3
+        },
+        "standard/worker_prepares_the_first_visible_band_before_publication": {
+          "target": "scroll_speed_1250",
+          "dispatch": 8,
+          "scroll": 1
+        },
+        "native/a_clean_scroll_allocates_nothing_for_what_was_visited": {
+          "target": "scroll_allocation",
+          "dispatch": 344,
+          "scroll": 32
+        },
+        "native/a_stationary_pane_keeps_measured_rows_through_a_small_height_change": {
+          "target": "scroll_speed_1250",
+          "dispatch": 40,
+          "scroll": 21
+        },
+        "native/back_guard_does_not_fire_from_covered_route": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 4,
+          "scroll": 0
+        },
+        "native/derived_row_estimate_sets_the_extent_of_unmeasured_rows": {
+          "target": "scroll_speed_1250",
+          "dispatch": 10,
+          "scroll": 4
+        },
+        "native/directional_refills_grow_gradually_and_keep_fast_fling_coverage": {
+          "target": "scroll_speed_1250",
+          "dispatch": 37,
+          "scroll": 26
+        },
+        "native/disabled_back_keeps_the_editor_until_its_own_control_is_enabled": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 12,
+          "scroll": 0
+        },
+        "native/dynamic_popover_toggle_invalidates_and_recomputes_paint_order": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 3,
+          "scroll": 0
+        },
+        "native/dynamic_ternary_and_class_scroll_edge_switching_upserts_and_removes": {
+          "target": "scroll_edge",
+          "dispatch": 17,
+          "scroll": 0
+        },
+        "native/edge_style_and_visibility_change_independently": {
+          "target": "scroll_edge",
+          "dispatch": 7,
+          "scroll": 0
+        },
+        "native/editing_a_label_after_a_list_rebind_does_not_copy_host_numbers": {
+          "target": "scroll_allocation",
+          "dispatch": 24,
+          "scroll": 0
+        },
+        "native/lifecycle_delegates_retire_step_and_post_viewport_never_underflows": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 2,
+          "scroll": 0
+        },
+        "native/modal_input_escapes_inert_ancestor_and_disabled_direct_press_drops": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 5,
+          "scroll": 0
+        },
+        "native/mutation_failure_read_and_canonical_encode_observe_option_record_slot": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 2,
+          "scroll": 0
+        },
+        "native/named_height_releases_require_one_eligible_mounted_ancestor": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 14,
+          "scroll": 0
+        },
+        "native/named_height_targets_use_their_current_vertical_anchor": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 3,
+          "scroll": 0
+        },
+        "native/native_gestures_are_published_from_dataset_keys_even_after_matching_values": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 1,
+          "scroll": 0
+        },
+        "native/native_refresh_enforces_target_authorization_revision_and_empty_payload": {
+          "target": "pull_to_refresh",
+          "dispatch": 7,
+          "scroll": 0
+        },
+        "native/native_refresh_fails_closed_for_disabled_inert_non_scroll_no_handler_and_stale_targets": {
+          "target": "pull_to_refresh",
+          "dispatch": 8,
+          "scroll": 0
+        },
+        "native/native_request_close_preserves_prior_commands_and_cancel_haptics": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 6,
+          "scroll": 0
+        },
+        "native/native_scale_tracks_state_and_releases_the_compositor_at_identity": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 5,
+          "scroll": 0
+        },
+        "native/native_scroll_range_accepts_a_fractional_position_in_the_follow_end_margin": {
+          "target": "scroll_speed_1250",
+          "dispatch": 4,
+          "scroll": 3
+        },
+        "native/native_scroll_range_excludes_list_padding_from_the_signed_row_offset": {
+          "target": "scroll_speed_1250",
+          "dispatch": 6,
+          "scroll": 5
+        },
+        "native/native_scroll_range_keeps_adjusted_end_and_rejects_bad_reports": {
+          "target": "scroll_speed_1250",
+          "dispatch": 13,
+          "scroll": 6
+        },
+        "native/native_scroll_range_keeps_list_window_bounded_while_reporting_the_real_end": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 4
+        },
+        "native/native_scroll_range_remeasures_a_grown_row_before_a_single_final_jump": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 2
+        },
+        "native/native_scroll_range_reports_the_key_preserved_by_reachstart": {
+          "target": "scroll_speed_1250",
+          "dispatch": 3,
+          "scroll": 2
+        },
+        "native/non_list_scroll_and_mismatched_list_archetypes_never_pair": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 6,
+          "scroll": 0
+        },
+        "native/open_scroll_edge_binding_parses_schema_enum_and_fails_closed_on_invalid_values": {
+          "target": "scroll_edge",
+          "dispatch": 8,
+          "scroll": 0
+        },
+        "native/pan_deltas_preserve_the_scroll_axis_and_release_velocity": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 16,
+          "scroll": 0
+        },
+        "native/preparing_padded_rows_keeps_the_last_report_until_the_host_moves": {
+          "target": "scroll_speed_1250",
+          "dispatch": 7,
+          "scroll": 6
+        },
+        "native/replace_design_plan_refusal_and_resize_refusal_preserve_live_state": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 1,
+          "scroll": 0
+        },
+        "native/row_replaces_pairs_retiring_and_entering_virtual_list_rows": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 2
+        },
+        "native/scroll_actions_follow_movement_and_keep_bound_arguments": {
+          "target": "scroll_speed_1250",
+          "dispatch": 13,
+          "scroll": 7
+        },
+        "native/scroll_actions_report_plain_horizontal_pages_and_vertical_offsets": {
+          "target": "scroll_speed_1250",
+          "dispatch": 8,
+          "scroll": 3
+        },
+        "native/scroll_actions_use_logical_numeric_keys_when_recycling_rows": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 2
+        },
+        "native/scroll_and_list_project_refresh_table_and_dispatch_refresh_event": {
+          "target": "pull_to_refresh",
+          "dispatch": 6,
+          "scroll": 0
+        },
+        "native/scroll_quiet_returns_bounded_interval_for_settled_list_and_respects_follow_end": {
+          "target": "scroll_speed_1250",
+          "dispatch": 6,
+          "scroll": 4
+        },
+        "native/scrollend_horizontal_favorites_read_the_last_position_for_the_bound_visit": {
+          "target": "scroll_speed_1250",
+          "dispatch": 3,
+          "scroll": 2
+        },
+        "native/scrollend_observes_the_final_scroll_before_resolving_bound_arguments": {
+          "target": "scroll_speed_1250",
+          "dispatch": 8,
+          "scroll": 4
+        },
+        "native/scrollend_without_scroll_keeps_plain_scrolling_quiet": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 3
+        },
+        "native/split_collapse_preserves_reactive_pane_height_binding": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 4,
+          "scroll": 0
+        },
+        "native/static_scroll_edge_effects_and_non_scroll_filtering": {
+          "target": "scroll_edge",
+          "dispatch": 1,
+          "scroll": 0
+        },
+        "native/stationary_pointer_reads_the_mounted_row_after_a_window_jump": {
+          "target": "scroll_speed_1250",
+          "dispatch": 5,
+          "scroll": 2
+        },
+        "native/stationary_pointer_tracks_a_card_through_two_scrollports": {
+          "target": "scroll_speed_1250",
+          "dispatch": 7,
+          "scroll": 4
+        },
+        "native/terminal_driver_forwards_intrinsic_size_and_terminal_key_modal_reproject_router": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 3,
+          "scroll": 0
+        },
+        "native/virtual_list_replace_revives_suffix_zero_height_row_when_head_drops": {
+          "target": "audit_p2p3_regressions",
+          "dispatch": 10,
+          "scroll": 3
+        },
+        "native/worker_prepares_the_first_visible_band_before_publication": {
+          "target": "scroll_speed_1250",
+          "dispatch": 8,
+          "scroll": 1
+        }
+      },
+      "link_and_lower": {
+        "verified": {
+          "native64": {
+            "approved": 174,
+            "residual": 104
+          },
+          "wasm32": {
+            "approved": 174,
+            "residual": 104
+          }
+        },
+        "commands": [
+          "laser verify direct.lsrk --lean --target=native64 --json",
+          "laser verify direct.lsrk --lean --target=wasm32 --json",
+          "laser test direct.lsrk --json --native-timeout-ms 3600000",
+          "laser build direct.lsrk --target=wasm32 --release --lean -o direct.wasm",
+          "node ../oracle/wasm_test.js direct.wasm",
+          "invert refresh event test",
+          "allow logical automatic beside physical edges"
+        ],
+        "source": "2d66a7ac752e5b4c337efc2970b80c5d41d3aca6b3d20c5c07382b215a279e7c",
+        "tests": 14,
+        "wasm_tests": 14,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "mutated_failures": 3,
+        "edge_failures": 1
+      }
+    }
+  },
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "mode": "scroll",
+  "integration": {
+    "portable": {
+      "original": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test audit_p2p3_regressions --test scroll_allocation --test scroll_speed_1250",
+        "cfg": [],
+        "exit": 0,
+        "passed": 30
+      },
+      "inputs": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test audit_p2p3_regressions --test scroll_allocation --test scroll_speed_1250",
+        "cfg": [],
+        "exit": 0,
+        "passed": 30
+      },
+      "adapted": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test audit_p2p3_regressions --test scroll_allocation --test scroll_speed_1250",
+        "cfg": [],
+        "exit": 0,
+        "passed": 30
+      },
+      "packing": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --test ce_packing packing_a_ -- --test-threads=1",
+        "passed": 1,
+        "allocations": [
+          [
+            12,
+            0
+          ],
+          [
+            15,
+            0
+          ],
+          [
+            1040,
+            0
+          ],
+          [
+            1039,
+            0
+          ]
+        ]
+      }
+    },
+    "standard": {
+      "original": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test audit_p2p3_regressions --test pull_to_refresh --test scroll_allocation --test scroll_edge --test scroll_speed_1250",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images"
+        ],
+        "exit": 0,
+        "passed": 51
+      },
+      "inputs": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test audit_p2p3_regressions --test pull_to_refresh --test scroll_allocation --test scroll_edge --test scroll_speed_1250",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images"
+        ],
+        "exit": 0,
+        "passed": 51
+      },
+      "adapted": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test audit_p2p3_regressions --test pull_to_refresh --test scroll_allocation --test scroll_edge --test scroll_speed_1250",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images"
+        ],
+        "exit": 0,
+        "passed": 51
+      },
+      "packing": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --test ce_packing packing_a_ -- --test-threads=1",
+        "passed": 2,
+        "allocations": [
+          [
+            12,
+            0
+          ],
+          [
+            15,
+            0
+          ],
+          [
+            1040,
+            0
+          ],
+          [
+            1039,
+            0
+          ],
+          [
+            2282,
+            2265
+          ]
+        ]
+      },
+      "link_and_lower": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --test ce_direct -- --test-threads=1",
+        "passed": 3
+      }
+    },
+    "native": {
+      "original": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test audit_p2p3_regressions --test pull_to_refresh --test scroll_allocation --test scroll_edge --test scroll_speed_1250",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images",
+          "exact_host_appkit"
+        ],
+        "exit": 101,
+        "failed": [
+          "dialog_sheet_heights_and_grabber_follow_closed_bindings"
+        ],
+        "diagnostic": "called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"prop.navigationDetent\\\": 1, \\\"prop.navigationGrabber\\\": 1}\"",
+        "passed": 52
+      },
+      "inputs": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test audit_p2p3_regressions --test pull_to_refresh --test scroll_allocation --test scroll_edge --test scroll_speed_1250",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images",
+          "exact_host_appkit"
+        ],
+        "exit": 101,
+        "failed": [
+          "dialog_sheet_heights_and_grabber_follow_closed_bindings"
+        ],
+        "diagnostic": "called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"prop.navigationDetent\\\": 1, \\\"prop.navigationGrabber\\\": 1}\"",
+        "passed": 52
+      },
+      "adapted": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test audit_p2p3_regressions --test pull_to_refresh --test scroll_allocation --test scroll_edge --test scroll_speed_1250",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images",
+          "exact_host_appkit"
+        ],
+        "exit": 101,
+        "failed": [
+          "dialog_sheet_heights_and_grabber_follow_closed_bindings"
+        ],
+        "diagnostic": "called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"prop.navigationDetent\\\": 1, \\\"prop.navigationGrabber\\\": 1}\"",
+        "passed": 52
+      },
+      "packing": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --test ce_packing packing_a_ -- --test-threads=1",
+        "passed": 2,
+        "allocations": [
+          [
+            12,
+            0
+          ],
+          [
+            15,
+            0
+          ],
+          [
+            1040,
+            0
+          ],
+          [
+            1039,
+            0
+          ],
+          [
+            2282,
+            2265
+          ]
+        ]
+      }
+    }
+  }
+}

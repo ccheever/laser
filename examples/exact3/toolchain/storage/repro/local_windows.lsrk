@@ -1,0 +1,4 @@
+// Open the same NT directory directly and through a cloned parent.
+@export_abi
+pub fn xtc_probe_identity(opened, cloned: bool, volume, id, clone_volume, clone_id: u64) -> bool:
+	return opened and cloned and volume==clone_volume and id==clone_id

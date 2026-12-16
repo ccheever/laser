@@ -1,0 +1,64 @@
+pub fn test_te_flow_history() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[TeFlowRaw]=arena_new(0)
+	var edges: Arena[TeFlowEdge]=arena_new(0)
+	var j=te_flow_new(3)
+	var w=te_schedule(false)
+	var meta: FixedArray[u32, 8]=fixed_new()
+	if te_flow_collect(edit rows:, edit edges:, edit j:, edit w:, text: b" ", meta: meta.as_slice(), limit: 8)!=0: return false
+	for i in 0..<4:
+		meta[0]=3
+		meta[1]=i&1
+		if i==2: meta[0]=8
+		if i==3: meta[0]=4
+		if te_flow_collect(edit rows:, edit edges:, edit j:, edit w:, text: b"x", meta: meta.as_slice(), limit: 8)!=0: return false
+		if j.last!=0: return false
+	if te_flow_tag(kind: 9, payload: 0)!=0xffffffff: return false
+	j.open_at=0
+	if te_flow_leaf(rows:, j:): return false
+	return not te_flow_transparent(tag: 8, flags: 2)
+
+pub fn test_te_flow_page_boundaries() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[TeFlowRaw]=arena_new(0)
+	var edges: Arena[TeFlowEdge]=arena_new(0)
+	var j=te_flow_new(3)
+	var page: FixedArray[u32, 6]=fixed_new()
+	var odd: FixedArray[u32, 1]=fixed_new()
+	var pair: FixedArray[u32, 2]=fixed_new()
+	if te_flow_read_edges(edges:, j:, start: 0, edit dst: pair.as_mut_slice()): return false
+	let row=TeFlowRaw(cp: 0x10000, tag: 0, lo: 0, hi: 4, style: 0, mode: 0, item: 0, byte: 0)
+	if not rows.push(row): return false
+	j.bytes=0xfffffffc
+	if te_flow_emit(edit rows:, edit j:, c: row): return false
+	if j.written!=0 or j.bytes!=0xfffffffc: return false
+	j.bytes=0xfffffffb
+	if not te_flow_emit(edit rows:, edit j:, c: row): return false
+	if j.bytes!=0xffffffff: return false
+	if te_flow_read(rows:, j:, start: 0, edit dst: page.as_mut_slice()): return false
+	j.phase=10
+	if te_flow_read(rows:, j:, start: 0, edit dst: odd.as_mut_slice()): return false
+	if te_flow_read(rows:, j:, start: 1, edit dst: page.as_mut_slice()): return false
+	if te_flow_read_edges(edges:, j:, start: 0, edit dst: odd.as_mut_slice()): return false
+	let empty=pair.as_mut_slice().take_mut(0)
+	if te_flow_read_edges(edges:, j:, start: 1, edit dst: empty): return false
+	return te_flow_read_edges(edges:, j:, start: 0, edit dst: empty)
+
+pub fn test_te_publish_occupied() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 3]=fixed_new()
+	var store: FixedArray[u8, 1]=fixed_new()
+	var rows: Arena[TeFlowRaw]=arena_new(0)
+	var j=te_flow_new(3)
+	j.phase=10
+	slots[0]=1
+	let result=te_flow_publish_text(rows:, j:, edit slots: slots.as_mut_slice(), edit store: store.as_mut_slice())
+	return not result.ok and slots[0]==1
+
+pub fn test_te_flow_copy_refusal() -> bool:
+	facets no_gc
+	var rows: Arena[TeFlowRaw]=arena_new(1)
+	var j=te_flow_new(3)
+	let source=TeFlowRaw(cp: 65, tag: 0, lo: 4, hi: 5, style: 0, mode: 0, item: 0, byte: 7)
+	if te_flow_push_copied_cell(edit rows:, edit j:, source:): return false
+	return rows.len==0 and j.bytes==0 and j.written==0

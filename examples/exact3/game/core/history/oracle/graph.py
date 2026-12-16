@@ -6,6 +6,7 @@ import tempfile
 import sys
 import shutil
 import re
+import runpy
 import native
 from join import production, parts
 from edges import replay as edge_cases
@@ -17,6 +18,12 @@ def check_graph(core, group, work, laser):
         # Laser requires regular siblings. Stage only the exact published modules
         # in this temporary build. There is no group-owned provider copy.
         shutil.copyfile(provider, work / provider.name)
+    # Diagnostics carries its own private GDReader. The K graph rejects
+    # a collision with the public codec record even for private types.
+    # Apply the same private symbol prefix as the lead's aggregate join.
+    diagnostics = work / 'diagnostics.lsrk'
+    project = runpy.run_path(str(core / 'oracle/shared.py'))['data_module']
+    diagnostics.write_text(project(diagnostics, diagnostics.read_text()))
     for script in ('wire_provider.py', 'shape.py'):
         subprocess.run([sys.executable, core / 'oracle/base' / script, core], cwd=work, check=True)
     # These generated siblings share vendored dependencies with the

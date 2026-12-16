@@ -36,10 +36,8 @@ def run(*args, reject=False):
     p = subprocess.run(args,capture_output=True,text=True)
     out = p.stdout + p.stderr
     e["runs"].append(dict(command=cmd,exit=p.returncode))
-    if (p.returncode != 0) != reject:
+    if p.returncode != int(reject):
         sys.exit(cmd+"\n"+out[-3500:])
-    if reject and "FAIL" not in out:
-        sys.exit("Unexpected rejection "+out[:500])
     return p.stdout
 
 e["rustc"]=run("rustc","--version").strip()
@@ -51,15 +49,21 @@ def test(body, name, reject=False):
     file = s/(name+".lsrk")
     file.write_text(body)
     args=["--pilot-fuel","200000000"] if name=="geometry" else []
-    result = run(laser,"test",file,*args,reject=reject)
-    counts = re.search(r": (\d+)/(\d+) passed ",result)
-    if not counts:
-        sys.exit("Missing test count in "+name)
-    passed,total=map(int,counts.groups())
-    if not total or (passed==total)==reject:
-        sys.exit("Unexpected result in "+name)
-    e["runs"][-1].update(passed=passed,total=total,mutation=reject)
-    print(result[-400:])
+    report=json.loads(run(laser,"test",file,*args,"--json","--native-timeout-ms","3600000",reject=reject))
+    entries=report["entries"]
+    if (report["test_report_version"]!=2 or report["entry_errors"] or report["fuel_exhausted"]
+        or [entry["path"] for entry in entries]!=[str(file)] or entries[0]["status"]!="complete"
+        or set(report["arms"])!={"native-o3","native-asan-ubsan","pilot"}):
+        sys.exit(f"Incomplete test run {name} {str(report)[:1000]}")
+    tests=entries[0]["tests"]
+    counts=collections.Counter(case["status"] for case in tests)
+    passed,total=report["passed"],len(tests)
+    if (not total or counts["passed"]!=passed or counts["failed"]!=report["failed"]
+        or passed+report["failed"]!=total or bool(report["failed"])!=reject or report["ok"]==reject):
+        sys.exit(f"Unexpected result {name} {str(report)[:1000]}")
+    e["runs"][-1].update(passed=passed,total=total,mutation=reject,report_version=2)
+    print(f"{name} {passed}/{total} passed")
+
 
 portable = "\n".join(Path(x+".lsrk").read_text() for x in ("lib","destination"))
 src = mutations.read(*mutations.GEOM)
@@ -141,6 +145,7 @@ e["rung2"]["geometry_wasm"]=len(cases)
 e["wasm"]+=len(cases)
 assert lines[384].startswith("18 ") and lines[386].startswith("2 99 ")
 for j,(old,new,idx) in enumerate([
+    ("index: base+size/2","index: base+(size+1)/2",next(i for i,row in enumerate(lines) if row.startswith("29 0 0 000000050000000900000006"))),
     ("half<=gp_zero","half<gp_zero",next(i for i,row in enumerate(lines) if row.startswith("27 "))),
     ("left=left-n","left=left",0),
     ("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),

@@ -1,0 +1,37 @@
+from "types.lsrk" import GaReading, GaHistory
+
+// Frame and tick rows are numeric. The flag means picture for a frame,
+// hash present for a tick. The two tick subscribers receive the same row.
+@export_abi
+pub fn ga_record(edit h: GaHistory, edit dst: Slice[GaReading], value: GaReading, hashes: bool) -> u32:
+	if hashes and value.present==0: return 0
+	let index=ga_ring(capacity: h.capacity, written: h.written)
+	if index.slot>=as_u64(dst.len): return 2
+	dst[as_u32(index.slot)]=value
+	if h.written==0xffffffffffffffff: return 3
+	h.written+=1
+	return 1
+
+@export_abi
+pub fn ga_snapshot(h: GaHistory, src: Slice[GaReading], edit dst: Slice[GaReading]) -> u32:
+	facets fuel
+	let index=ga_ring(capacity: h.capacity, written: h.written)
+	var count=h.written-index.lost
+	if h.wrapped: count=index.capacity
+	if count>as_u64(src.len) or count>as_u64(dst.len): return 0
+	let live=as_u32(count)
+	var at: u32=0
+	if index.overwrite or h.wrapped: at=as_u32(index.slot)
+	for i in 0..<live:
+		dst[i]=src[at]
+		at+=1
+		if at==live: at=0
+	return live
+
+// A wrapped write counter still describes a full ring. Rust computes
+// lost as written minus the live length with the same wraparound.
+@export_abi
+pub fn ga_lost(h: GaHistory) -> u64:
+	if h.wrapped and h.written<h.capacity:
+		return 0xffffffffffffffff-(h.capacity-h.written-1)
+	return ga_ring(capacity: h.capacity, written: h.written).lost

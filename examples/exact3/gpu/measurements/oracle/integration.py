@@ -13,14 +13,17 @@ def adapter(ref,dest):
 def count(log):
     passed=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",log)
     assert len(passed)==1 and int(passed[0][0])>0
-    return dict(passed=int(passed[0][0]),ignored=int(passed[0][1]))
+    names=re.findall(r"^test (.+?) \.\.\. (ok|ignored)\b",log,re.M)
+    ok,ignored=map(int,passed[0])
+    assert len(names)==ok+ignored and sum(s=="ok" for _,s in names)==ok
+    return dict(passed=ok,ignored=ignored,tests=dict(names))
 
 def integrate(ref,work,abi,run):
     gpu=work/"gpu"
     shutil.copytree(ref.parent,gpu,dirs_exist_ok=True,ignore=shutil.ignore_patterns("target"))
     dest=gpu/"measurements"
     os.environ["GM_ABI"]=str(abi/"measure.rs")
-    flags=["-Lnative="+str(abi),"-lstatic=measure"]
+    flags=["-Coverflow-checks=yes","--cfg","gm_checked","-Lnative="+str(abi),"-lstatic=measure"]
     results={}
     for who in ("stock","adapter"):
         if who=="adapter": adapter(ref,dest)
@@ -50,11 +53,11 @@ def bypass(ref,work,abi,run):
     adapter(ref,scratch)
     path=scratch/"admission.rs"
     s=path.read_text()
-    assert s.count("match f.status {")==1
-    path.write_text(s.replace("match f.status {","match 0u32 {"))
+    assert s.count("for &[index, status, limit]")==1
+    path.write_text(s.replace("0[..n]", "0[..0]"))
     os.environ["GM_ABI"]=str(abi/"measure.rs")
     exe=scratch/"tests"
-    run("rustc","--edition=2024","--test",path,"-Lnative="+str(abi),"-lstatic=measure","-o",exe)
+    run("rustc","--edition=2024","--test",path,"-Coverflow-checks=yes","--cfg","gm_checked","-Lnative="+str(abi),"-lstatic=measure","-o",exe)
     log=run(exe,"--test-threads=1",reject=True)
     assert "seeded_readings_over_each_admission_threshold_are_refused ... FAILED" in log
     return int(re.search(r"test result: FAILED\. \d+ passed; (\d+) failed",log)[1])

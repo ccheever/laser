@@ -1,0 +1,278 @@
+// The multi-view index of views.rs. K owns every piece of it: the view id
+// held by each slot, an open-addressed table from id to slot, the sparse
+// dirty list, each slot's place in that list, the settled epoch and the
+// development counters. The host keeps only the owner handle. A table
+// entry is a slot plus one, zero empty. A dirty place is a position plus
+// one, zero absent. The table is at most a quarter full, so probes end soon.
+
+const GS_SLOT_NONE: u32=4294967295
+
+fn gs_slot_home(id, cap: u32) -> u32:
+	// The murmur3 finalizer: every id bit reaches the low bits a mask keeps.
+	var h=id^(id>>16)
+	h=h*%2246822507
+	h=h^(h>>13)
+	h=h*%3266489909
+	h=h^(h>>16)
+	return h%cap
+
+// The table position holding `id`, or the empty position that ends its
+// chain. Comparisons count the occupied entries whose id was compared.
+fn gs_slot_probe(ids: Arena[u32], table: Arena[u32], id: u32, edit compared: u32) -> u32:
+	facets fuel
+	let cap=table.len
+	var pos=gs_slot_home(id:,cap:)
+	var seen: u32=0
+	while seen<cap:
+		let entry=table.at(pos)
+		if entry==0: return pos
+		compared=compared+1
+		if ids.at(entry-1)==id: return pos
+		pos=(pos+1)%cap
+		seen=seen+1
+	return GS_SLOT_NONE
+
+fn gs_slot_locate(ids: Arena[u32], table: Arena[u32], id: u32) -> u32:
+	facets fuel
+	var compared: u32=0
+	return gs_slot_probe(ids:,table:,id:,edit compared:)
+
+// Doubles the table and places every id again. On a failed push the table
+// keeps its old size and contents are rebuilt from the ids.
+fn gs_slot_grow(ids: Arena[u32], edit table: Arena[u32]) -> bool:
+	facets fuel
+	let old=table.len
+	var cap: u32=8
+	if old!=0:
+		if old>1073741823: return false
+		cap=old*2
+	var grown=true
+	for i in old..<cap:
+		if grown and not table.push(0): grown=false
+	if not grown:
+		while table.len>old: table.pop()
+	for i in 0..<table.len: table[i]=0
+	for slot in 0..<ids.len:
+		let pos=gs_slot_locate(ids:,table:,id: ids.at(slot))
+		if pos==GS_SLOT_NONE: return false
+		table[pos]=slot+1
+	return grown
+
+// Empties table position `hole` and moves later entries of the chain back
+// so that every remaining id stays reachable from its home.
+fn gs_slot_erase(ids: Arena[u32], edit table: Arena[u32], hole: u32) -> bool:
+	facets fuel
+	let cap=table.len
+	var gap=hole
+	table[gap]=0
+	var pos=(gap+1)%cap
+	var seen: u32=0
+	while seen<cap:
+		let entry=table.at(pos)
+		if entry==0: break
+		let home=gs_slot_home(id: ids.at(entry-1),cap:)
+		// The entry may fill the gap when its home is not strictly inside
+		// the cyclic range from the gap to its position.
+		var stays=false
+		if gap<=pos:
+			stays=gap<home and home<=pos
+		else:
+			stays=gap<home or home<=pos
+		if not stays:
+			table[gap]=entry
+			table[pos]=0
+			gap=pos
+		pos=(pos+1)%cap
+		seen=seen+1
+	return true
+
+// Points the table entry of the id now at `slot` there. The id must be held.
+fn gs_slot_point(ids: Arena[u32], edit table: Arena[u32], slot: u32) -> bool:
+	facets fuel
+	let pos=gs_slot_locate(ids:,table:,id: ids.at(slot))
+	if pos==GS_SLOT_NONE or table.at(pos)==0: return false
+	table[pos]=slot+1
+	return true
+
+// Rewrites every dirty position from the list after a reordering.
+fn gs_slot_place(dirty: Arena[u32], edit places: Arena[u32]) -> bool:
+	facets fuel
+	for i in 0..<dirty.len:
+		let slot=dirty.at(i)
+		if slot<places.len: places[slot]=i+1
+	return true
+
+fn gs_slot_swap_out(edit a: Arena[u32], at: u32) -> bool:
+	let end=a.len-1
+	if at!=end: a[at]=a.at(end)
+	a.pop()
+	return true
+
+owner GsViewSlots:
+	ids: Arena[u32]=arena_new(0)
+	table: Arena[u32]=arena_new(0)
+	dirty: Arena[u32]=arena_new(0)
+	places: Arena[u32]=arena_new(0)
+	settled: u32=0
+	epoch: u64=0
+	rewritten: u64=0
+	visits: u64=0
+	shifting: u32=0
+	scanning: u32=0
+
+	// Adds `id` at slot `at`, which must be the next slot. A held id, a
+	// skipped slot or exhausted storage is refused with nothing changed.
+	fn insert(id, at: u32) -> bool:
+		facets fuel
+		if at!=ids.len or places.len!=at or at>1073741822: return false
+		if ids.len+1>table.len/4:
+			if not gs_slot_grow(ids:,edit table:): return false
+		let pos=gs_slot_locate(ids:,table:,id:)
+		if pos==GS_SLOT_NONE or table.at(pos)!=0: return false
+		if not ids.push(id): return false
+		if not places.push(0):
+			ids.pop()
+			return false
+		table[pos]=ids.len
+		return true
+
+	// The slot of `id` plus one, zero when absent, with the number of key
+	// comparisons in the high word.
+	fn find(id: u32) -> u64:
+		facets fuel
+		if table.len==0: return 0
+		var compared: u32=0
+		let pos=gs_slot_probe(ids:,table:,id:,edit compared:)
+		var found: u32=0
+		if pos!=GS_SLOT_NONE: found=table.at(pos)
+		return (as_u64(compared)<<32)|as_u64(found)
+
+	fn count() -> u32:
+		return ids.len
+
+	fn id_at(slot: u32) -> u32:
+		if slot>=ids.len: return GS_SLOT_NONE
+		return ids.at(slot)
+
+	// Forgets `id`, held at slot `at`. The last view takes the freed slot
+	// unless the seeded shifting removal moves every later view down one.
+	fn remove(id, at: u32) -> bool:
+		facets fuel
+		let n=ids.len
+		if at>=n or ids.at(at)!=id or places.len!=n: return false
+		let hole=gs_slot_locate(ids:,table:,id:)
+		if hole==GS_SLOT_NONE or table.at(hole)!=at+1: return false
+		let _=gs_slot_erase(ids:,edit table:,hole:)
+		let last=n-1
+		if shifting!=0:
+			// Places shift down with their views. The dirty list drops the
+			// removed slot and renames every later one. Every later id moves.
+			for s in at..<last: places[s]=places.at(s+1)
+			places.pop()
+			var keep: u32=0
+			for i in 0..<dirty.len:
+				let slot=dirty.at(i)
+				if slot!=at:
+					var named=slot
+					if slot>at: named=slot-1
+					dirty[keep]=named
+					keep=keep+1
+			while dirty.len>keep: dirty.pop()
+			let _=gs_slot_place(dirty:,edit places:)
+			for s in at..<last:
+				let moved=ids.at(s+1)
+				ids[s]=moved
+				rewritten=rewritten+1
+				let pos=gs_slot_locate(ids:,table:,id: moved)
+				if pos==GS_SLOT_NONE or table.at(pos)!=s+2: return false
+				table[pos]=s+1
+			ids.pop()
+			return true
+		if scanning!=0:
+			let _=gs_slot_swap_out(edit a: places,at:)
+			var keep: u32=0
+			for i in 0..<dirty.len:
+				visits=visits+1
+				let slot=dirty.at(i)
+				if slot!=at:
+					var named=slot
+					if slot==last: named=at
+					dirty[keep]=named
+					keep=keep+1
+			while dirty.len>keep: dirty.pop()
+			let _=gs_slot_place(dirty:,edit places:)
+		else:
+			let place=places.at(at)
+			if place!=0:
+				let position=place-1
+				let _=gs_slot_swap_out(edit a: dirty,at: position)
+				visits=visits+1
+				if position<dirty.len:
+					let filled=dirty.at(position)
+					places[filled]=position+1
+					visits=visits+1
+			if last!=at:
+				let moved=places.at(last)
+				if moved!=0:
+					dirty[moved-1]=at
+					visits=visits+1
+			let _=gs_slot_swap_out(edit a: places,at:)
+		if at!=last:
+			ids[at]=ids.at(last)
+			rewritten=rewritten+1
+			// The moved id is still found through its old slot.
+			let pointed=gs_slot_point(ids:,edit table:,slot: at)
+			ids.pop()
+			return pointed
+		ids.pop()
+		return true
+
+	// Marks slot `at` as locally refreshed once all views have settled.
+	fn mark(at: u32) -> bool:
+		facets fuel
+		if at>=places.len: return false
+		if settled!=0 and places.at(at)==0:
+			if not dirty.push(at): return false
+			places[at]=dirty.len
+		return true
+
+	// Records that every view settled at `at_epoch`, or that none is known
+	// to have, and empties the dirty list.
+	fn settle(known: u32, at_epoch: u64) -> bool:
+		facets fuel
+		settled=0
+		if known!=0: settled=1
+		epoch=at_epoch
+		if known==0: epoch=0
+		for i in 0..<dirty.len:
+			let slot=dirty.at(i)
+			if slot<places.len: places[slot]=0
+		while dirty.len>0: dirty.pop()
+		return true
+
+	// The length of the dirty list when every view settled at `at_epoch`,
+	// otherwise none.
+	fn dirty_count(at_epoch: u64) -> u32:
+		if settled==0 or epoch!=at_epoch: return GS_SLOT_NONE
+		return dirty.len
+
+	fn dirty_slot(i: u32) -> u32:
+		if i>=dirty.len: return GS_SLOT_NONE
+		return dirty.at(i)
+
+	fn rewrites() -> u64:
+		return rewritten
+
+	fn dirty_visits() -> u64:
+		return visits
+
+	fn shifts() -> bool:
+		return shifting!=0
+
+	fn seed_shifts() -> bool:
+		shifting=1
+		return true
+
+	fn seed_scan() -> bool:
+		scanning=1
+		return true

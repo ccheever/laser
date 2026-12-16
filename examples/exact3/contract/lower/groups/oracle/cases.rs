@@ -43,6 +43,29 @@ fn cell_cases(){
 }
 #[test]
 fn disabled_cases(){
+    // D2: all arrows finish together, immediately before the sibling.
+    // Exercise one, two and three simultaneous pops, shadowing, a
+    // still-live enclosing binder, and free reads on either side.
+    let arrow=|key:&str,body|Expr::Arrow{params:vec![key.into()],body:Box::new(body),span:at()};
+    let zero=Expr::Number(0.0,at());
+    let two=arrow("a",arrow("b",zero.clone()));
+    let d2=Expr::List(vec![two.clone(),ident("a")],at());
+    let triple=arrow("a",arrow("b",arrow("c",ident("c"))));
+    for e in [
+        Expr::List(vec![arrow("a",zero.clone()),ident("a")],at()),
+        d2.clone(),
+        Expr::List(vec![ident("a"),two.clone(),ident("b")],at()),
+        Expr::List(vec![arrow("a",arrow("a",ident("a"))),ident("a")],at()),
+        Expr::Call("f".into(),vec![triple,ident("a"),ident("c")],at()),
+        arrow("a",d2),
+        arrow("b",Expr::List(vec![two,ident("a"),ident("b")],at())),
+    ]{
+        crate::disabled_look::free_reads(&e,&mut vec![],&mut vec![]);
+        for name in ["a","b","c","missing"]{
+            crate::disabled_look::styled(&[a("disabled",e.clone()),a("color",ident(name))]);
+            crate::disabled_look::styled(&[a("disabled",ident(name)),a("filter",e.clone())]);
+        }
+    }
     // A lambda ends precisely where the sibling free read begins.
     let lambda=Expr::Arrow{params:vec!["a".into()],body:Box::new(ident("a")),span:at()};
     let siblings=Expr::List(vec![lambda.clone(),ident("a")],at());

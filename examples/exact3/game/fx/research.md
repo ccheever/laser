@@ -127,7 +127,7 @@ the portable vectors use 32-bit hashes, with exact comparisons in the
 original tests. The full digest is checked against Rust on native K and
 Wasm. The two small example frames also run under Pilot.
 
-The 129 targeted K edits exercise clocks, forces, drawing, interval selection,
+The 136 targeted K edits exercise clocks, forces, drawing, interval selection,
 finite checks, atlas bounds, field packing, shader selection, generation
 and history transitions. A false result must come from the same replay
 as a passing control. There is no claim of exhaustive mutation coverage.
@@ -174,10 +174,10 @@ the final period cap cannot be exceeded by an otherwise valid row.
 
 oracle/bench.csv contains ten alternating pairs for each optimized
 workload. Both checksums agreed in every pair. Median paired K/Rust
-elapsed ratios were 0.991 on 200,000 division calls and 1.682 on the
-2,880-slot frame. Frame times ranged from 1.33 to 1.73 ms for Rust
-and 2.21 to 2.52 ms for K. The shared benchmark child peaked at
-10,752 KiB through getrusage, including possible launcher overhead.
+elapsed ratios were 1.062 on 200,000 division calls and 1.661 on the
+2,880-slot frame. Frame times ranged from 1.36 to 4.11 ms for Rust
+and 2.35 to 4.58 ms for K. The shared benchmark child peaked at
+11,520 KiB through getrusage, including possible launcher overhead.
 The collector takes Linux KiB directly and converts bytes on macOS.
 The measure cannot separate the two languages or workloads.
 
@@ -185,9 +185,9 @@ Median reversed admission times in microseconds on the same host
 
 | Rows | Rust | K |
 |---:|---:|---:|
-| 1,000 | 6.55 | 8.90 |
-| 5,000 | 32.00 | 43.93 |
-| 10,000 | 56.08 | 70.97 |
+| 1,000 | 6.54 | 8.91 |
+| 5,000 | 32.00 | 44.07 |
+| 10,000 | 64.28 | 87.76 |
 
 These samples exclude constructing the inputs and verifying the result.
 The K call returns a permutation and prefix count. Rust returns a mask
@@ -203,10 +203,10 @@ change or speedup claim follows from these measurements.
 
 ## Checked result on the current pin
 
-Compiler 3214567e verified the portable module with 1,282 Lean-approved
-sites and 605 residual sites. All 40 groups matched in optimized native, forced-check
+Compiler 3214567e verified the portable module with 1,164 Lean-approved
+sites and 579 residual sites. All 42 groups matched in optimized native, forced-check
 ASan/UBSan, Pilot and freestanding Wasm. They include 184 pairs of
-quotient and remainder answers, 36 density, 180 motion, 96 draw, eight
+quotient and remainder answers, 588 generation seeds, 36 density, 180 motion, 96 draw, eight
 compaction, 2,312 content, 104 state transitions and 80 particle cases,
 plus constructor, budget, limit, frame and shader checks. The complete
 WGSL text was 11,101 bytes and local was 6,826. The reading digest was
@@ -302,15 +302,18 @@ lookup, publication, frame counts and deadlines after refusal.
 
 ## Dependency snapshots
 
-The math expander is the unchanged snapshot at ac9080144. The shader
-parser matches game/math/shader_fns.lsrk at f871cbfb9. A decimal literal
-at byte zero is refused. The complete asset file matches upstream at
-f426f6ccb. It is included for the handle boundary only. The three data
-files are the unmodified game/math dependencies at the game/data
-revision in vendor/data/SNAPSHOT. The build compares these files to
-their sources in this checkout and records their SHA-256 digests. The core
-sampling and type files match the integrated checkout. Base 007 supplies
-base_compare. The check compares the exported base_case
+The expander now matches game/math/shaders/expand.lsrk at 7c7c5b289.
+It preserves single bitwise operators and uses the compiler's checked
+variable-needle eq_at. The shader parser and math inputs are compared
+against game/math, and the sampling and type files against game/core.
+The adapter's const translation handles eq_at and the loop in the
+current base UTF-8 validator. The three data files match game/data
+directly at the revision in vendor/data/SNAPSHOT. The join selects
+the complete gd_utf8 and gd_fnv functions verbatim, omitting unused
+codec, numeric rendering and record dependencies. The full vendor
+files remain unchanged. The check verifies their bytes and the asset
+boundary against upstream and records every vendor SHA-256. Base 007
+supplies base_compare and base_validate. The check compares the exported base_case
 on the entire Unicode scalar range with pinned Rust, including the 41
 mappings missing in the previous snapshot. The field, history,
 text and region adapters check external span lengths before narrowing
@@ -407,7 +410,7 @@ produced 81 failed tests across the full 102-test suite. The adapter
 workspace deletes the original FX src directory before installing the
 typed boundary and generated bindings.
 
-## Update 7 ownership and verification
+## Initial Update 7 ownership and verification
 
 The compiler changed during the Update 6 baseline. After the test runs,
 the executable hash comparison in oracle/run.py failed with AssertionError.
@@ -458,7 +461,7 @@ only call to fx_prepare_row. Across 15 files the 520 edits comprise
 equivalent edits. No outer timeout occurred. The owner hang from
 Update 4 is absent from the new sample.
 
-## Archive verification on 3214567e
+## Archive verification before round 2 on 3214567e
 
 The Linux x86-64 check ran on the implementation in d18766c583
 with the lane variables removed. All 132 archived FX files retained
@@ -476,3 +479,87 @@ bindings and 81 failures. In a separate scratch probe I replaced each
 of the eight owner methods individually with Ok(Default::default()).
 The unedited owner test passed and every single-method replacement
 failed an assertion in owner_test.rs. macOS arm64 remains untested.
+
+## Round 2 after 03cc742837
+
+The independent macOS arm64 run reproduced the preceding Linux
+counts and hashes except the native executable hash, host and frame
+timings. The latest changes run locally on Linux x86-64. The audit
+confirmed all complete rows and found no wrong result in the port.
+
+Generation::seed_word had a gap in its tests. The new vectors contain
+588 Rust answers. On the audit mutation the seed for ID 1, tick 1 and
+entity (0,0) became 0x58f54975 instead of zero. I ran the changed
+native ABI over all rows. All 116 differences were implicit seeds
+with at least one common bit in ID and low tick. The other cases
+matched. The portable replay and targeted Wasm edits check the same
+boundary. The check regenerates seed.bin from the unmodified crate.
+
+The runtime controls compile the same observations against two crates.
+They use Cargo's compiler-artifact records and the pinned Rust compiler
+to build unmodified FX and the scratch adapter with matching flags.
+There are 92 observations, including the three Content implementations,
+the private valid helper and views immediately after their producer
+updates them. The 105 dependencies are tested separately. For instance,
+the valid input requires both fx_run_valid and fx_validate_frames,
+and pack_regions needs frame_runs, fx_request and fx_complete.
+
+A native entry counter alone cannot tell whether the adapter used the
+answer. A second execution changes one result after the native entry.
+The public answer must change or fail. The scratch check also builds an
+independent Rust-answer substitution at the observation boundary for
+each entry and reproduces the two audit substitutions inside the adapter
+itself. The normal Cargo suites use the uninstrumented bindings. The
+probes cover selected inputs. They cannot rule out conditional bypasses
+on every possible input.
+
+For trail lifetimes that saturate to u64::MAX, the original uses a
+checked or wrapping addition before the outer saturating sum. The
+adapter lets rustc apply the active setting to the overflowing addition.
+When the addition wraps, fx_wrapped_tick returns the last sample, which
+can be zero. Both pinned Cargo profiles check overflow. The extra builds
+pair overflow checks on with debug assertions off and vice versa,
+including after-panic state and the next sample. The wrapped return
+has a separate native counter and response change.
+
+The two new file sweeps used seed 1 and 40 edits each. Look rejected all
+40. History initially accepted four. The marker test now refuses a lost
+predecessor guard and a changed same-sample shortcut. Of the remaining
+two, equal subtraction returns zero either way and assigning an equal
+horizon has no effect. Both reproduced in isolation. Across 15 files
+the retained and new samples have 510 non-timeout refusals, one earlier
+admission hang and nine equivalent edits. Eleven reports come from
+Update 4, two from the first Update 7 owner pass, and two from this
+round. Each PINS fingerprint hashes the compiler pin, file and input
+tree used by its sweep, including vendors, tests and vectors. Historical
+reports do not imply a new sweep of the current join.
+
+On compiler 3214567e I verified both joined modules separately. The
+earlier join had 346 functions and 1,282 approvals out of 1,887 sites.
+The refreshed vendors removed unused data functions. Before adding
+fx_wrapped_tick the join had 1,162 approvals out of 1,738. The current
+join has 299 functions and 1,164 approvals out of 1,743. Comparing
+residuals by function, check kind and source bytes, the only new checks
+are the eq_at window in gm_matches and three checks in fx_wrapped_tick.
+No pre-existing FX expression acquired a new residual.
+
+The clean Linux x86-64 archive of eea8695e41 retained all 144 file
+hashes and modification times. All 42 groups passed on optimized
+native, ASan/UBSan, Pilot and freestanding Wasm. All 136 targeted
+edits returned false. Both original and K-backed FX passed 102 cases,
+Lantern Field passed 27, both examples passed and all three native
+owner probes passed. No test was ignored. The standalone Rust-free
+reading build matched the native and Wasm digest 89cfa4cc9ce34682.
+
+All 92 Rust-answer executables were rejected. Both actual overlay
+substitutions matched the regular answer and failed the native counter
+check. Bypassing the 146 scalar bindings and eight owner methods
+failed 82 of 102 tests. The motion control matched 180 readings with
+180 native calls and rejected the same answers with zero calls.
+
+The native checks matched 2,680 seeded permutations, 2,224,128 case
+mappings, 48 trail lifetime cases and five region boundary cases.
+One million generated calls per text entry matched in the native,
+runtime and const paths, including 3,210 short buffer cases and
+15,268 invalid prefixes. Another 50,000 malformed compact inputs
+were refused without writes.

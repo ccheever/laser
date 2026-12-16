@@ -104,8 +104,8 @@ visitor and 70.4 including packing. The shared machine was heavily
 loaded and the ranges overlap. These samples support reusing the
 checked generation. They cannot establish a portable speed advantage.
 
-The expanded 465-vector check passed 73/73 under the three-arm driver and
-69/69 exported tests in Node WebAssembly. The other four tests come from
+The expanded 465-vector check passed 76/76 under the three-arm driver and
+72/72 exported tests in Node WebAssembly. The other four tests come from
 the joined library. Lean certified 2,254 of 3,823 sites in the native
 library and kept 1,569 runtime checks. All 13 seed-one mutations were
 refused by a compiled output mismatch. A separate build damaged the ID
@@ -141,11 +141,15 @@ The extra fixtures are essential for testing message bytes and ordering.
 The rest of the private API is exercised by the supplementary Rust
 adapter replay. No crate test was rewritten.
 
-Stock replay passed all 80 tests on all three arms and all 76 exports
+Stock replay passed all 83 tests on all three arms and all 79 exports
 in Node WebAssembly. The two suites each include four joined library
-tests and one local refusal test. Those checks repeat across suites.
-The seed-one sweep and diagnostic ID checks were repeated with both
-corpora, with the same refusals. Teaching the harness to observe the
+tests and four local refusal tests. Those checks repeat across suites.
+The seed-one probe uses both corpora. The Update 7 check kept the ten
+unchanged file receipts from 335a4d45 and reran launch, routeless_header
+and tree on 3214567e. Changing OR to AND in the route-link guard survived
+the first probe. The added case points at a span word with the same
+value as a route tag. The mutation now fails a compiled comparison.
+The separate diagnostic ID check ran again on both corpora. Observing
 actual scheduler calls found many more negative examples than extracting
 programs from test source alone.
 
@@ -155,9 +159,9 @@ The scratch build replaces all nine visitor modules. Title is internal
 to the K header walk. The only new compiler warning in the lower overlay
 is that the former Rust parent helper kids is unused. The standalone
 adapter test runs separately from the original tests and uses each
-original private interface. Disabling operations 1 through 10 changed
-only the corresponding vector rows. Suppressing identifier reads broke
-the expected count for operation 11.
+original private interface. Bypass checks compare the affected rows
+for operations 1 through 6 and 8 through 10. Operation 7 must reject an oversized identity prefix.
+Operation 11 must return all identifier occurrences.
 
 | Original target | Passed | Ignored | K calls |
 |---|---:|---:|---:|
@@ -170,7 +174,7 @@ the expected count for operation 11.
 The evaluator asks for a plan without collecting warnings. Requiring
 a warning trace there failed despite the 25 passing tests. The complete
 contract library target reaches the adapter, and the navigation selection
-reaches all eleven operations. The separate interface test made 567 calls
+reaches all eleven operations. The separate interface test made 568 calls
 and reproduced the 465 focused vectors. Totals exclude its calls and
 the exploratory tests below.
 
@@ -189,3 +193,19 @@ Binary retries measured 130.757792 and 131.737209 ms. A serial run
 measured 127.556417 ms. The isolated test failed at 128.69475 ms with
 zero calls to this K library. No timeout or assertion was relaxed.
 The complete CLI package is therefore not reported as passing.
+
+
+## Archive audit
+
+The complete check ran on macOS arm64 from git archive bf63bf32ac.
+All 58 files under the archived group had identical SHA-256 digests
+before and after execution. Compiler and Cargo caches were reused.
+The first archive attempt stopped at the compiler identity check when
+Update 7 replaced Update 6 mid-run. An intermediate extraction was
+stopped to include the new route-link counterexample. The final run
+checked the Laser version at both ends. The current join is byte-equal
+to the archived build after the subsequent parent merge.
+
+On this host npm run check exceeded the shared 60-second budget.
+The budget check, caps tests, issue format and reference validation
+each passed separately. Linux x86-64 is untested in this lane.

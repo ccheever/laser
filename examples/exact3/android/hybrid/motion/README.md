@@ -2,8 +2,8 @@
 
 The interface in [the crate README](../README.md) is the intended
 session boundary. The release in this directory exposes individual
-operations of that boundary. The Android session still drives some of
-the ordering and keeps the original signature for every Rust test.
+operations of that boundary. The Rust adapter retains the public signatures, supplies storage and
+translates borrowed snapshot rows and motion provider values.
 
 ## Ownership
 
@@ -18,15 +18,26 @@ other numbers by bits, including signed zeros.
 Each session lends an initially zero two-word header with space for
 three additional words per live entry. K maintains height membership,
 last lifecycle, FIFO order, haptics, delivery, height readoption and
-release. Each commit references an opaque provider value by loan
-number. A detach removes matching height and cue records and publishes
-the discarded commit numbers. A drain publishes each surviving number
-once. The Rust shell provides backing memory, owns typed provider values
-until retirement, invokes the provider and arranges registration,
-seeding and frame operations. The snapshot owner also retains node and
-style maps. K writes the four kinds of tail records and decides style
-equality, omission and changes to individual keys. Session-wide resets
-and ordering of the rows are still Rust work.
+release. The K commit store keeps all nine payload variants. A reorder
+commit includes four string ranges and a presence bit for the optional
+key. Detach drops commits for the retired node and a drain releases
+the surviving payloads once in delivery order.
+
+The registration controller requests the four initial engine values
+and preserves any value that already exists. The frame controller
+chooses advance, transition, observation and frame calls in response
+to the provider's last result. K selects the deadline fallback, scroll
+axes, valid screen-reader command and output fields for lifted rows,
+sibling offsets and autoscroll hints.
+
+The session lends a K node set and style directory to the gesture
+writer. K merges the previous nodes and new IDs in unsigned order.
+A whole frame recreates membership from every nonempty spec. A
+patch applies all spec changes in arrival order, then removes explicit
+tombstones and deleted nodes. An empty spec evicts the style even if
+a later update restores the node in the same patch. The four-section
+writer requests rows in wire order and patches the style count after
+emitting only the changed rows.
 
 The sync decoder takes one temporary u32 per input byte. It checks the
 length before advancing each cursor and validates UTF-8 against base.
@@ -60,13 +71,19 @@ and verification of the archived mutation reports. The native generator
 changes counts, UTF-8 strings, signed float words, repeated indices,
 slot lists, disabled bytes, truncations and trailing bytes. It compares
 the normalized Rust and K projections including all key bytes.
+A second comparison drives the original writer and the replacement
+through the same sequence of whole frames and patches. Every turn
+compares encoded bytes, live IDs and cached style keys.
 `./motion/check.sh audit` also seeds fresh mechanical edits and executes
 all exported tests including the complete captured differential on Wasm.
 `./motion/check.sh bench` prints nanoseconds in Rust then K order for
 5,000 decodes of the same 64-slot frame per sample, including creation
 of the typed results on both sides.
 
-The four implementation files contain 274 K lines. Local scaffolding
-includes 217 adapter Rust lines, 252 other Rust lines, 271 Python lines,
-228 replay K lines and ten shell lines. These counts exclude shared
-drivers, vendored code and generated bindings.
+Six implementation files contain 393 K lines. The adapter uses
+640 Rust lines in oracle/adapter and 30 in oracle/sample.rs. Other
+test and comparison code uses 501 Rust lines. Assembly uses 367 Python
+lines. The replay uses 351 K lines and the launcher uses ten shell
+lines. The adapter also uses 84 Rust lines for the common node and row
+loans. The counts exclude other shared drivers, vendored code and
+generated bindings.

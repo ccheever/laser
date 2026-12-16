@@ -1,0 +1,15 @@
+// Named shaper for the jobs fixtures. Its output is the actual glyph
+// and safety storage borrowed by the caller, including the bidi order.
+fn la_job_shape_provider(edit state: Slice[u64], id: u32, inputs: Slice[u32], store: Slice[u8], edit words: Slice[u32], edit flags: Slice[u8], edit replies: Slice[u32]) -> u32:
+	facets fuel
+	if state.len<1 or inputs.len<13 or replies.len<10: return 0
+	if inputs[7]>255: return 0
+	let shaper=LaDeterministicShaper(em: f32_from_bits(as_u32(state[0])))
+	let result=la_deterministic_shaper_shaper_shape(shaper:, req: la_shape_request_from(inputs), store:, edit words:, edit flags:)
+	if not result.ok: return 3
+	let _=la_shape_run_words(run: result.value, edit dst: replies)
+	return 2
+
+fn la_job_poll_run(post: LaPosting, rows: Arena[LaPostedShape], ticket: LaShapeTicket, slots: Slice[u32], store: Slice[u8], edit state: Slice[u64], edit words: Slice[u32], edit flags: Slice[u8], edit run: LaShapedRun) -> u32:
+	facets fuel
+	return la_shape_poll_with(post:, rows:, ticket:, slots:, store:, edit state:, edit words:, edit flags:, edit run:, poll: la_job_shape_provider)

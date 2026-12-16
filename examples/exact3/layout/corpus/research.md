@@ -98,10 +98,10 @@ warmups each path compares 64 equal boxes with ports and two text rectangles
 
 | Path | Time | Median process peak, bytes | Paired time relative to Rust, ranks 2, 5, 8 |
 |---|---:|---:|---|
-| Stock Rust | 9.00 ms | 2,260,992 | 1.00, 1.00, 1.00 |
-| Repeat Rust | 14.11 ms | 2,260,992 | 0.45, 0.91, 3.89 |
-| K with prepacked frames | 58.03 ms | 2,260,992 | 1.75, 4.82, 10.43 |
-| K through the adapter | 84.33 ms | 2,310,144 | 3.32, 8.86, 12.04 |
+| Stock Rust | 13.19 ms | 2,260,992 | 1.00, 1.00, 1.00 |
+| Repeat Rust | 14.72 ms | 2,260,992 | 0.49, 0.95, 3.03 |
+| K with prepacked frames | 93.55 ms | 2,260,992 | 3.81, 5.31, 16.77 |
+| K through the adapter | 121.01 ms | 2,310,144 | 4.31, 8.61, 24.16 |
 
 The prepacked path includes validation and ABI calls. The integrated
 adapter allocates and fills two tapes per invocation. Process peaks include
@@ -380,7 +380,7 @@ The first paired suites had already reproduced the reference failures.
 I stopped that aggregate in the engine group and restarted the full
 command on the new pin. No mixed-compiler aggregate is used as evidence.
 
-## Compiler 3214567e
+## First check on compiler 3214567e
 
 The joined library gained one Lean approval on each target, from 8,590
 to 8,591 of 11,405. The root producer gained the same site, from 7,325
@@ -422,3 +422,132 @@ checks exact bytes per family before the population totals can conceal
 a projection error. The recorder keeps the previous vector prefix and
 adds 19 single trees, 19 prefixes and all 28 sets. See
 [generator findings](generator/research.md) for retry and ownership rules.
+
+## Block margin cases on Update 7
+
+The Rust recorder produced 138 complete names and trees from the two
+original functions. The K path derives both the label and each typed
+property from the same table of signed pairs. The bridge unpacks a
+length-prefixed name and the returned preorder tree. Separate bypasses
+target the two calls. The 452 tests per arm and in Wasm now include both
+streams, exact and short destinations, family names and end markers.
+See [the block checks](blocks/research.md).
+
+## Group ownership and verification after the staffing change
+
+The earlier group ports remained in place when the staffing list reopened.
+No other group implementation arrived in a merge. The lead resumed each
+open group in dependency order. Frames already had four complete rows.
+The generator closed its last partial row through the population check.
+Blocks retained its lead and completed a second row. The other groups
+retain the boundaries in their coverage tables and the reproducers in
+the lane's BLOCKERS.md.
+
+For the twelve unchanged groups the check compared each group's paths
+with the pinned scope, its source with the earlier port at d243d871d2,
+its evidence with both pins, and its differential counts with Wasm.
+After each ownership commit and merge, the crate's `./check.sh joined`
+ran on an archive of that commit. To repeat a particular build, use the
+corresponding revision below in `git archive` from the repository root.
+Extract `examples/exact3/layout/corpus` and `examples/exact3/base/snapshot`
+together under scratch. Run the joined command in the extracted corpus
+directory with the lane environment. Each compiled the same 152 sources
+and verified 28 record imports. The [joined result](shared/joined.json)
+includes the source digest and both targets.
+
+| Group | Revision |
+|---|---|
+| engine | `e24c6e7593` |
+| captures | `723d27d03d` |
+| computed | `bdb135870f` |
+| ledger | `ebdb7a7d93` |
+| controls | `76e205043e` |
+| inline | `15212ac2d2` |
+| columns | `74ad25e9c3` |
+| grid | `85e73fca6d` |
+| flex | `e19e2869f2` |
+| position | `deaf59d313` |
+| replaced | `c86c8ca8da` |
+| equivalence | `0c4ca03443` |
+
+## Final check with population and margin generation
+
+The full root run ended on December 15 at 19:29 Pacific. The integrated
+library verified 7,507 of 9,863 sites. The joined build covered all 152
+portable sources, verified 8,770 of 11,663 sites and retained 2,893
+runtime checks on each target. Both counts increased with the additional
+code. The compiler stayed at 3214567e through the merge of aa4e82d684.
+The merge supplied no new corpus changes. All 15 group scripts passed.
+The root returned 3 for the paired paragraph failures. The package and
+parity suites, the debug checks, counts by target and the timing sample
+are in [REPORT.md](REPORT.md).
+
+The two removal runs used the integrated library's source digest.
+The 12 draw removals passed. The separate named run reached 54 rules.
+It matched 42 with 2,046 edges and found exactly the 12 stale source
+anchors from the preflight scan. The original control target and both
+removal commands still fail. The corpus oracle and fixture files
+were left unchanged.
+
+## Staffing and shared records at aa4e82d684
+
+The coordinator can assign thirteen published groups. The lead retains
+inline, the most requested unfinished group with six direct clients.
+Frames and generator are done at the file level. All paths and dependency
+columns remain unchanged. The latest merge brought no new group source or
+type request.
+
+The import test now discovers public records in the 26 published shared
+modules alongside the 28 frozen records. It names the defining sibling
+directly in both the caller and round-trip helper. All 34 records and
+195 fields arrived unchanged on native and Wasm. An import avoids a join
+for these types. The owner, private constant and path reproducers in
+BLOCKERS.md still describe the remaining build boundaries.
+
+## Owner qualification and returning the K answer on 3214567e
+
+The old owner result on 2f0700f0 no longer describes the frozen records.
+I compiled a native owner for each of the seven source modules that publish
+records. The 28 records in shared.lsrk imported directly. Three calls
+interleaved across two instances checked each field and independent state.
+The other six source modules contain operations. Each owner build refused
+the dependency even when the import named only the record. Adding an unused
+function to a declaration-only publisher reproduced this result. The
+[owner evidence](shared/owner-imports.json) records the split. The ordinary
+native and Wasm sibling probes still cover all 34 records and 195 fields.
+
+The digest choice in [inline](inline/research.md) is now a production
+caller of shared/digests.lsrk. The K function receives both page inputs
+and discards the unused pair. Three fixed K tests and the live adapter
+exercise it. The 19 scratch substitutions check that K output reaches the
+15 original case producers and four other return paths. Browser I/O,
+external style conversion, original solver handles and frame retrieval
+remain open in the inline group.
+
+## Replaying unchanged faults
+
+The last complete isolated run recorded the compiler pin, binary digest,
+the Exact3 pin and individual failing counts. The generated programs
+remained in the isolated build directory.
+I indexed the evidence at b3c13542cb against the retained translation units,
+verifying the original evidence bytes and the final changed unit for each
+group. The [index](oracle/seeded.json) covers 254 independent refusals on
+3214567e. The positive replays, Rust answers and integration checks always
+run. The fast selector test rejected five of five generated changes. It
+also rejected three explicit substitutions, including swapped source pairs.
+[The selector record](inline/oracle/selector.json) hashes both commands'
+inputs. Earlier supplementary samples retain their original compiler pins.
+They do not establish results on a different compiler.
+
+The paired gate compares named failures, totals, diagnostics and exits.
+An empty suite, missing test name, build error or different outcome is a
+failure. The stock paragraph discrepancy still blocks rung 3 even when
+the paired check passes. Strict mode additionally requires green suites.
+
+The full paired check on 061e9739e5 finished at 20:13 Pacific with exit
+zero. A separate replay of the ledger and controls group scripts confirmed
+that their offline transcripts do not grow on subsequent checks. The
+19:54 and 20:13 integration checks still found aa4e82d684 and no incoming
+corpus requests. The [report](REPORT.md) retains the earlier launcher
+failure, the exact test counts, the reference failures and the prerequisites
+for further coverage.

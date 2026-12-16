@@ -34,6 +34,21 @@ fn main() {
     const NAME: CueKind = CueKind::named("鐘\0🎵");
     assert_eq!(CueKind::named(black_box(NAME.name)), NAME);
     println!("matched runtime name");
+    // Standalone leaves use the published graph. Array elements exercise
+    // the open decoder's field path independently.
+    compare::<bool>(&[1]);
+    compare::<String>(&[1, 0, 0, 0, 65]);
+    compare::<[String; 1]>(&[1, 0, 0, 0, 65]);
+    compare::<[u8; 1]>(&[1]);
+    compare::<[u16; 1]>(&[1; 2]);
+    compare::<[u32; 1]>(&[1; 4]);
+    compare::<[u64; 1]>(&[1; 8]);
+    compare::<[i8; 1]>(&[1]);
+    compare::<[i16; 1]>(&[1; 2]);
+    compare::<[i32; 1]>(&[1; 4]);
+    compare::<[i64; 1]>(&[1; 8]);
+    compare::<[f32; 1]>(&[1; 4]);
+    compare::<[f64; 1]>(&[1; 8]);
     compare::<[bool; 3]>(&[2]);
     compare::<Vec<u8>>(&[2, 0, 0, 0, 1]);
     compare::<Vec<u32>>(&[1, 0, 0, 0, 42]);
@@ -73,8 +88,12 @@ fn nested_empty() {
 struct Custom(u8, i32, Vec<u8>, String);
 
 impl Data for Custom {
-    fn encode(&self, _: &mut data::Writer) { unreachable!() }
-    fn shape() -> data::Shape { panic!("decode does not require a declaration") }
+    fn encode(&self, _: &mut data::Writer) {
+        unreachable!()
+    }
+    fn shape() -> data::Shape {
+        panic!("decode does not require a declaration")
+    }
     fn decode(r: &mut data::Reader) -> Result<Self, data::DecodeError> {
         let n = r.len()?;
         let tag = r.take(n)?.first().copied().unwrap_or_default();
@@ -95,9 +114,18 @@ fn fields() {
             for value in $values {
                 let payload = value.to_le_bytes().to_vec();
                 let want = data::decode::<$ty>(&payload).map(<$ty>::to_bits);
-                let msg = Message { tick: Tick(0), topic: String::new(), payload: payload.clone() };
+                let msg = Message {
+                    tick: Tick(0),
+                    topic: String::new(),
+                    payload: payload.clone(),
+                };
                 let cue = Cue {
-                    key: CueKey { tick: Tick(0), kind: 0, source: None, n: 0 },
+                    key: CueKey {
+                        tick: Tick(0),
+                        kind: 0,
+                        source: None,
+                        n: 0,
+                    },
                     payload,
                 };
                 assert_eq!(msg.value::<$ty>().map(<$ty>::to_bits), want);
@@ -106,9 +134,30 @@ fn fields() {
             }
         };
     }
-    bits!(f32, [0u32, 1, 1 << 31, 0x7f800000, 0xff800000, 0x7fc01234, 0xff800001]);
-    bits!(f64, [0u64, 1, 1 << 63, 0x7ff0000000000000, 0xfff0000000000000,
-                0x7ff8000000001234, 0xfff0000000000001]);
+    bits!(
+        f32,
+        [
+            0u32,
+            1,
+            1 << 31,
+            0x7f800000,
+            0xff800000,
+            0x7fc01234,
+            0xff800001
+        ]
+    );
+    bits!(
+        f64,
+        [
+            0u64,
+            1,
+            1 << 63,
+            0x7ff0000000000000,
+            0xfff0000000000000,
+            0x7ff8000000001234,
+            0xfff0000000000001
+        ]
+    );
     compare::<u8>(&[235]);
     compare::<u16>(&[4, 5]);
     compare::<u32>(&[0xff; 4]);
@@ -122,8 +171,7 @@ fn fields() {
     compare::<data::Str<0>>(&[1, 0, 0, 0, 255]);
     compare::<data::Seq<(), 0>>(&[0, 0, 0, 0]);
     let payload = [
-        1, 0, 0, 0, 42, 5, 0, 0, 0, 2, 255, 255, 255, 255,
-        2, 0, 0, 0, 8, 9, 1, 0, 0, 0, b'a', 7,
+        1, 0, 0, 0, 42, 5, 0, 0, 0, 2, 255, 255, 255, 255, 2, 0, 0, 0, 8, 9, 1, 0, 0, 0, b'a', 7,
     ];
     for n in 0..=payload.len() {
         compare::<Custom>(&payload[..n]);

@@ -1,30 +1,29 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead owns editing. Checks, sources and jobs are open for staffing. At coordinator tip 03cc742837,
-archive, waits, carriers and transport have published runnable slices.
-Ten groups covering 74 files have no published directory yet.
+Editing is the only lead group. All other groups are open and ready.
+The merge through aa4e82d684 contains sixteen K implementations.
+Launch has an interface and coverage inventory. Commands is the
+remaining group with no directory in this checkout.
 The adjacent api, host, ios, verify and web crates are separate assignments.
 
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 82 | 37,078 | 74 awaiting publication, seven untouched, one partial test |
-| 1 | 2 | 992 | Partial carriers implementation and test |
-| 2 | 25 | 8,506 | Twelve partial sources, two complete sources and eleven replayed tests |
+| 0 | 64 | 29,351 | Six awaiting publication, 57 untouched and one partial test |
+| 1 | 9 | 5,544 | Eight partial sources and one partial test |
+| 2 | 36 | 11,681 | Seventeen partial sources, three complete sources and sixteen replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
-Each writer has one coverage.csv. GROUPS.tsv is the writer inventory.
+These counts summarize the published coverage.csv files and charge absent rows at rung zero. Independent reruns of newly merged groups are still pending. GROUPS.tsv is the writer inventory.
 The root checks audit the partition, join the K implementations and
-run the group checks in dependency order. See evidence.json for the
-aggregate, joined.json for the build and suite.json for the joined
-replay. checks/evidence.json retains unfiltered Cargo failure output.
+run the group checks in dependency order. The last aggregate in evidence.json predates this merge. The build in joined.json and the replay in suite.json each identify their own inputs. checks/evidence.json retains unfiltered Cargo failure output.
 
 ## Shared K interfaces
 
-[SEAMS.tsv](SEAMS.tsv) tracks 43 interfaces in descending order of
-affected lines. Thirteen have a production caller and 30 are published
-for adoption. [EXPORTS.md](EXPORTS.md) covers 39 new records and
-129 functions across 42 K modules. The existing Carried.sent map
+[SEAMS.tsv](SEAMS.tsv) tracks 44 interfaces in descending order of
+affected lines. Seventeen have a production caller and 27 are published
+for adoption. [EXPORTS.md](EXPORTS.md) covers 40 new records and
+139 functions across 43 K modules. The existing Carried.sent map
 belongs to carriers/channel.lsrk. The original 49 layouts are unchanged.
 
 The largest interface, SourcePath, touches five files with 3,134 lines.
@@ -32,20 +31,21 @@ It and Staged moved [edit_stage.rs](editing/coverage.csv) from partial
 to complete at rung 2. K chooses and checks both images, builds the
 lease names, uses the claim, verifies the preimage again at commit and
 orders cleanup. The host lends the storage and executes the requested
-I/O. The extended adapter detected all 28 skipped calls and all 28 result substitutions.
+I/O. The extended adapter detected all 52 skipped calls and all 52 result substitutions.
 Sources also adopted the ranked path index in authored.rs. Its external
 compiler and identity dependencies keep that row partial.
 
 | Group | Original lines affected | Newly complete | Remaining partial | Main interfaces |
 |---|---:|---:|---:|---|
 | editing | 2,092 | 133 | 1,959 | Paths, staged images, parsed files, mapped nodes, targets, calls, refusals and compile requests |
+| resident | 1,492 | 0 | 1,492 | Repeatable engine factory, replay and Post verdict loans |
 | archive | 980 | 0 | 980 | Retained payloads, generation checks and spill operations |
 | sources | 789 | 0 | 789 | Ranked paths, captured shifts and provenance requests |
 | jobs | 741 | 0 | 741 | Work, wait senders, verifier and open callbacks, design and permits |
 | carriers | 634 | 0 | 634 | Sent map, starts, process and module callbacks |
 | checks | 586 | 0 | 586 | Fault admission, hits, errors, carrier asks, request bodies and diagnostics |
-| transport | 252 | 0 | 252 | Paged client refusal log and canonical root operation |
-| **13 distinct Rust files** | **6,074** | **133** | **5,941** | **12 still partial** |
+| transport | 252 | 72 | 180 | Paged client refusal log and canonical root operation |
+| **14 distinct Rust files** | **7,566** | **205** | **7,361** | **12 still partial** |
 
 Each file counts once here. Multiple interfaces can block a single
 file. The 18 requests in [NEEDS.md](NEEDS.md) include external-only
@@ -79,7 +79,7 @@ The eighth header word cannot form an update pair by itself.
 
 ## Integration status
 
-The eight groups build together. Six supply Rust adapters for the
+The preceding eight-group build included six Rust adapters for the
 combined Cargo run. The six-adapter run and the stock control
 had identical top-level failure lists in exact-session and its
 dependent verifier. Both passed the separate browser case. The
@@ -88,18 +88,35 @@ comparison completed. No file reached rung 3.
 
 ## Results
 
+* The sixteen-group library built for native64 and wasm32. The
+  joined implementation has 5,189 Lean approvals and 3,315 residual
+  checks per target. The build includes the release output reset.
+* The expanded sixteen-group replay passed 2,592 tests on native
+  O3, ASan/UBSan and Pilot, including a registry and resident
+  publication test. The complete wasm32 replay and a repeat with
+  release output cleared before retries are pending.
+* All 31 original edit tests passed in both stock and K-linked
+  release builds with the 499-vector edit adapter. This is a filtered
+  comparison. The additional component target projection and per-test
+  call log were outside that run.
+* All 48 shared tests passed on those three arms and wasm32. The
+  shared consumer has 255 Lean approvals and 48 residual sites on
+  both target widths. It rejected 60 invalid calls on the three arms.
+
+### Previous eight-group build
+
 * The inventory check accounted for each Rust file exactly once.
   Compiler 3214567e passed 49 cross-file record calls on all three
   native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 3,854 Lean approvals and 2,567 residual sites
+  The joined library had 4,285 Lean approvals and 2,871 residual sites
   per target.
-* All 1,661 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
+* All 2,009 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
   This includes 126 archive, 143 waits, 25 carriers, 544 transport,
-  777 across checks, jobs, sources and editing and 46 in the shared consumer. Its 59 negative calls
+  1,125 across checks, jobs, sources and editing and 46 in the shared consumer. Its 59 negative calls
   all trapped on both native builds and Pilot. Native and wasm32 also
   rejected the bad index through their exported bindings. The consumer
   had 245 Lean approvals and 44 residual checks per target.
-* The 42 shared mutation samples rejected 371 of 379 changes. The eight
+* The current 43 shared mutation samples rejected 399 of 407 changes. The eight
   equivalent changes are [documented](shared/mutation-survivors.tsv).
   The source path wrapper rejected 12 of 12. The editing wrapper
   rejected ten of twelve with both equivalents documented separately.
@@ -107,14 +124,14 @@ comparison completed. No file reached rung 3.
 * The separate editing consumer used the syntax owner's published K
   and passed three written-attribute cases per arm. Both invalid
   calls trapped. Its Lean counts were 58 approved and 13 residual on
-  each target. These cases are separate from the 1,661 joined cases.
+  each target. These cases are separate from the 2,009 joined cases.
   The new sample rejected 46 of 48 changes. The remaining two
   remove an early exit on an exhausted attribute list.
 * The new declaration lookup passed three more cases on each arm.
   Rank zero trapped on native O3, ASan/UBSan and Pilot. Lean approved
   21 sites in the test entry and left six residual checks per target.
   The lookup consumes a published Contract file and walks component
-  views in order. The full parser and edit proof still run in Rust.
+  views in order. The full parser and structural comparison still run in Rust.
   The sample caught 23 of 24 changes. Omitting an early exit when
   the file has no members leaves the same absence check in the
   syntax provider.
@@ -195,12 +212,81 @@ comparison completed. No file reached rung 3.
   simulator test remains untouched. Median time for one million host
   name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
-* Editing matched 369 stock cases through the adapter. The live comparison
-  rejected all 28 skipped calls and all 28 substituted answers. This
+* The editing adapter matched 1,042 stock answers through 67
+  generated entries. All 67 omissions and 67 substitutions were rejected.
+  Ten generated families matched a million cases each. All 1,116
+  standalone tests passed under native
+  O3, ASan/UBSan, Pilot and wasm32. The 30 Forma cases include
+  explicit token and dial selectors, aliases and malformed designs.
+  The 48 compiler range cases use both edited and captured files.
+* The 964-vector CSS build rejected 65 omissions and 65 substituted
+  answers and matched a million inputs in each generated family.
+  All 31 original tests reached K and passed on both builds.
+* The earlier editing adapter matched 846 stock answers through 63
+  generated entries. All 913 standalone tests passed under native
+  O3, ASan/UBSan, Pilot and wasm32. These include recorded edits,
+  proof removals, ordinary and mounted source lookup, and changes to
+  the caller and declaration in the same graph. The 806-vector build
+  passed all 31 original tests with a recorded K return in each.
+  The graph driver reached 19 original tests. All 31 returned from
+  K across 49 distinct entries. The standalone adapter rejected all
+  63 omissions and 63 substituted answers. A million comparisons
+  agreed in each of ten generated families.
+* The 16-group replay failed once with status 1 before the runner
+  reported compiler stdout. A fresh assembly passed 2,873 group
+  tests under the three native arms. The subsequent 871-edit joined
+  run passed native replay but the wasm32 linker refused the extra
+  arena loan across modules with a custom stack. The rerun includes
+  the selected-site provider in the test module. The library still
+  uses the shared module directly. All 3,029 tests passed on native
+  O3, ASan/UBSan, Pilot and wasm32. The 16 groups supply 2,981
+  tests including 913 for editing. Shared supplies the other 48.
+  Library, suite and shared evidence hashes matched.
+* The selected-site adapter matched 743 answers. Its standalone
+  replay passed 800 cases on native O3, ASan/UBSan, Pilot and wasm32.
+  It adds 21 source and caller cases, 24 diagnostic captures and six
+  mounted, absent or stale answers. The original edit-only Rust run
+  passed 31 cases. Its first instrumented build failed with E0425 on
+  note_edit_call. The generated bindings are nested inside ffi, so the
+  recorder now uses a crate-qualified path. On the rerun all 31
+  passed on both builds. Every case returned from at least one of
+  42 distinct generated K bindings. This covers all 30 cases in
+  edit_tests.rs and the component indexing case. See the [per-test
+  records](editing/oracle/history/743-tests.json). All 134 targeted
+  seeds were rejected against that replay. The archived [results
+  and hashes](editing/oracle/history/743-seeded.json) cover only
+  those earlier inputs.
+* Six of 20 sampled component faults survived the earlier 692-vector
+  suite. The expanded 38-test subset rejected five. The remaining
+  endpoint check is equivalent for every possible length. See
+  editing/mutation-survivors.tsv. The extra checks also cover bad
+  argument name spans before calling eq_at.
+* Editing matched 692 stock cases through generated bindings.
+  All 745 K tests passed under native O3, ASan/UBSan, Pilot and wasm32.
+  The two additional syntax consumers passed three cases apiece and
+  rejected three bad loans. The adapter refused all 52 skipped calls
+  and all 52 replacements. The captures include 11 mounted component
+  programs, 22 argument edits, 129 typed inputs and 31 ordinary edits
+  in addition to the earlier 499 cases. These are standalone results.
+  The generator agreed on one million cases for each of the eight
+  prior families, one million typed-value lookups and one million
+  spelling, range and quotation checks. The fixed-vector stage refused
+  20 of 20 sampled changes each in exclusion and style. The full
+  targeted seed and group checks for these additions are pending.
+* At 510 vectors, all 37 omitted calls and 37 replacements failed.
+  The original eight million generated comparisons agreed. At 499
+  vectors the adapter covered the earlier reader set. The live comparison
+  rejected all 35 skipped calls and all 35 substituted answers. This
   includes the checked staging writer, header and instruction readers,
-  test-ID selection, compiler failures, mapped nodes and state domains.
-  The last joined replay covered the earlier 174-case editing slice.
-  The later 347-case group replay passed native O3, ASan/UBSan and Pilot.
+  test-ID selection, compiler failures, mapped nodes, state domains,
+  proof control, public places, compiler overlay order, component use
+  exclusion and style admission. The generator
+  compared a million cases apiece for edits, headers, instructions,
+  names, style reads, publication and both diagnostic readers. It saw 991,109 invalid instructions
+  and 499,968 invalid UTF-8 suffixes.
+  The 522-case group replay passed both separately and in the joined
+  library on native O3, ASan/UBSan, Pilot
+  and wasm32. These results precede the current component work.
 * The original editing comparison matched 63 stock vectors, including 14 real file traces.
   All 71 cases passed on the four builds. The suite caught 39 seeds,
   all 15 omitted calls and all 15 substituted answers. One million generated edits
@@ -211,7 +297,7 @@ comparison completed. No file reached rung 3.
   changed_lines calls was 17.60 ms in Rust and 25.91 ms in K. Both
   peaked at 1.5 MiB. See editing/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
-  and 2,305 references with zero errors or unchecked items.
+  and 2,371 references with zero errors or unchecked items.
 
 ## Open integration gate
 

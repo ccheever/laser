@@ -99,13 +99,21 @@ pub fn test_ce_origin_lookup() -> bool:
 
 @export_abi
 pub fn test_ce_origin_log() -> bool:
-	let a=ce_call_turn_heads(forgotten:5,count:4,start:1)
-	let b=ce_call_turns(forgotten:5,count:4,start:8)
-	let c=ce_call_turns(forgotten:0,count:4,start:18446744073709551615)
+	var store=ce_origin_store()
+	var handles:FixedArray[u32,4]=fixed_new()
+	let z=ce_latest_turn(store:,handles:handles.as_slice())
+	if z.count!=0 or z.first!=0: return false
+	var log=store.log
+	log.forgotten=5
+	store.log=log
+	for i in 0..<4:
+		if ce_origin_append(edit store:,edit handles:handles.as_mut_slice(),index:5+as_u64(i))!=as_u64(i)+1: return false
+	let a=ce_call_turn_heads(store:,handles:handles.as_slice(),start:1)
+	let b=ce_call_turns(store:,handles:handles.as_slice(),start:8)
+	let c=ce_call_turns(store:,handles:handles.as_slice(),start:18446744073709551615)
 	if a.first!=0 or a.count!=4 or b.first!=3 or b.count!=1 or c.first!=4 or c.count!=0: return false
-	let z=ce_latest_turn(0)
-	let y=ce_latest_turn(1)
-	if z.count!=0 or y.count!=1 or y.first!=0: return false
+	let y=ce_latest_turn(store:,handles:handles.as_slice())
+	if y.count!=1 or y.first!=3: return false
 	if ce_call_refusal(found:false,handle:2)!=0 or ce_call_refusal(found:true,handle:2)!=2: return false
 	var visits:u64=4294967298
 	var keep=false
@@ -126,8 +134,12 @@ fn ce_origin_inspect_case(opened:u32,id:u64,state,present,listed:u32) -> bool:
 	return visited==(state==1) and visited==(listed==1) and ce_slot_by_name(opened!=0)==present
 
 fn ce_origin_log_case(n:u32,start:u64,turns,heads:u32) -> bool:
-	let t=ce_call_turns(forgotten:0,count:n,start:)
-	let h=ce_call_turn_heads(forgotten:0,count:n,start:)
+	var store=ce_origin_store()
+	var handles:FixedArray[u32,64]=fixed_new()
+	for i in 0..<n:
+		if ce_origin_append(edit store:,edit handles:handles.as_mut_slice(),index:as_u64(i))!=as_u64(i)+1: return false
+	let t=ce_call_turns(store:,handles:handles.as_slice(),start:)
+	let h=ce_call_turn_heads(store:,handles:handles.as_slice(),start:)
 	return t.count==turns and h.count==heads and t.first==n-turns and h.first==n-heads
 
 fn ce_origin_generation_case(old,requested,expected:u32) -> bool:
@@ -206,3 +218,41 @@ pub fn test_ce_origin_pending() -> bool:
 	if not ce_origin_pending(rows:q.as_slice(),target:3,wanted:5,resolved:true,live:6): return false
 	if ce_origin_pending(rows:q.as_slice(),target:5,wanted:6,resolved:true,live:6): return false
 	return ce_origin_pending(rows:q.as_slice(),target:5,wanted:7,resolved:true,live:6)
+
+@export_abi
+pub fn test_ce_origin_turn_owner() -> bool:
+	var store=ce_origin_store()
+	var h:FixedArray[u32,3]=fixed_new()
+	var r:FixedArray[u32,2]=fixed_new()
+	var narrow:FixedArray[u32,1]=fixed_new()
+	if store.log.turns!=1 or store.log.refused!=1 or store.count!=0: return false
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:1,edit released:r.as_mut_slice())!=0: return false
+	if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:1)!=0: return false
+	for i in 0..<3:
+		if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:as_u64(i))!=as_u64(i)+1: return false
+		if i==0 and ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:9,edit released:r.as_mut_slice())!=0: return false
+	if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:3)!=4294967296: return false
+	h[2]=0
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:0,edit released:r.as_mut_slice())!=0: return false
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:2,edit released:r.as_mut_slice())!=4294967295: return false
+	let absent=ce_latest_turn(store:,handles:h.as_slice())
+	let missing=ce_call_turns(store:,handles:h.as_slice(),start:2)
+	if absent.count!=0 or missing.count!=0: return false
+	h[2]=3
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:3,edit released:narrow.as_mut_slice())!=2: return false
+	if narrow[0]!=0 or store.count!=3 or h[0]!=1 or h[1]!=2 or h[2]!=3: return false
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:1,edit released:r.as_mut_slice())!=1: return false
+	if r[0]!=1 or h[0]!=1 or h[1]!=2 or h[2]!=0 or store.count!=2 or store.log.forgotten!=1: return false
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:1,edit released:r.as_mut_slice())!=0: return false
+	if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:3)!=3: return false
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:18446744073709551615,edit released:r.as_mut_slice())!=2: return false
+	if store.log.forgotten!=3 or r[0]!=1 or r[1]!=2 or h[0]!=1 or h[1]!=0 or h[2]!=0: return false
+	var log=store.log
+	log.forgotten=18446744073709551613
+	store.log=log
+	if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:18446744073709551614)!=2: return false
+	let last=ce_latest_turn(store:,handles:h.as_slice())
+	if last.first!=1 or last.count!=1: return false
+	if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:18446744073709551615)!=8589934592 or store.count!=2: return false
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:18446744073709551615,edit released:r.as_mut_slice())!=1: return false
+	return store.count==1 and h[0]==1 and store.log.forgotten==18446744073709551614

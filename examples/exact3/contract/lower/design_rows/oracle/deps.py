@@ -31,5 +31,10 @@ def services():
     files+=[src/'vendor/contract/syntax/shared/document.lsrk',src/'shared/syntax_index.lsrk']
     files+=[src/'shared/checked_job.lsrk',src/'shared/scans.lsrk',src/'design/retained.lsrk']
     files+=[src/'locales/projection.lsrk']+sources(src/'values')
-    roots='cl_scan_open cl_scan_find cl_scan_request cl_scan_bind cl_scan_drop cl_checked_open cl_checked_active cl_checked_enter cl_checked_leave cs_ast_open cs_file_publish cs_file_read cs_file_declaration cs_ast_field cs_ast_text cs_ast_child cl_syntax_index cl_syntax_find ct_scope_create ct_scope_resolve ct_ty_create ct_ty_intern ct_ty_find cl_walk_open cl_walk_step cl_locals_push cl_locals_find cl_messages_add cl_messages_write cl_messages_find cl_font_store_add cl_font_store_find cl_measures_add cl_measures_find cl_filter_class cl_style_check_open cl_style_check_value'
+    # Resolve the shared Forma input modules from the same vendor tree
+    # as the parent. Rows receive typed values, so no grammar parser here.
+    files += [(src/'vendor/base'/path).with_suffix('.lsrk').resolve()
+              for path in (src/'design_rows/base.txt').read_text().splitlines()]
+    files.append(src/'design/bind.lsrk')
+    roots='forma_materialize forma_design_merge forma_design_create forma_probe_fold forma_folds_begin forma_folds_refuse forma_folds_create forma_folds_error cl_theme_fold cl_theme_synthetic cl_scan_open cl_scan_find cl_scan_request cl_scan_bind cl_scan_drop cl_checked_open cl_checked_active cl_checked_enter cl_checked_leave cs_ast_open cs_file_publish cs_file_read cs_file_declaration cs_ast_field cs_ast_text cs_ast_child cl_syntax_index cl_syntax_find ct_scope_create ct_scope_resolve ct_ty_create ct_ty_intern ct_ty_find cl_walk_open cl_walk_step cl_locals_push cl_locals_find cl_messages_add cl_messages_write cl_messages_find cl_font_store_add cl_font_store_find cl_measures_add cl_measures_find cl_filter_class cl_style_check_open cl_style_check_value'
     return reachable('\n'.join(joined(f).expandtabs(2) for f in files),roots.split())

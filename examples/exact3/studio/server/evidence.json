@@ -2,36 +2,145 @@
   "host": "macOS-27.3-arm64-arm-64bit",
   "commands": [
     "$LASER --version",
-    "rustc --version",
-    "rustc --edition=2021 -O $WORK/segments.rs -o $WORK/segments",
-    "$WORK/segments",
-    "rustc --edition=2021 -O $WORK/reader.rs -o $WORK/reader",
     "$LASER verify $WORK/server.lsrk --lean --json",
     "$LASER build $WORK/server.lsrk --release --lean --emit-abi $WORK --static-lib $WORK/libserver.a",
+    "rustc --version",
+    "rustc --edition=2021 -Awarnings -O $WORK/segments.rs -o $WORK/segments",
+    "$WORK/segments",
+    "rustc --edition=2021 -Awarnings -O $WORK/reader.rs -o $WORK/reader",
+    "$WORK/reader",
+    "rustc --edition=2021 -Awarnings -O $WORK/answers.rs -o $WORK/answers",
+    "$WORK/answers",
     "rustc --edition=2021 -Awarnings -O --cfg compare $WORK/reader.rs -L $WORK -lstatic=server -o $WORK/compare",
     "$WORK/compare compare",
-    "$LASER test $WORK/suite.lsrk --json"
+    "$LASER test $WORK/suite.lsrk --json --native-timeout-ms 3600000",
+    "clang -dumpversion",
+    "rustc -vV",
+    "rustc --print sysroot",
+    "$LASER build $WORK/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o $WORK/suite.wasm",
+    "node oracle/wasm.js $WORK/suite.wasm",
+    "$LASER run $WORK/bypass.lsrk --entry ss_negative",
+    "$LASER run $WORK/slot.lsrk --entry ss_negative",
+    "$LASER run $WORK/timer.lsrk --entry ss_negative",
+    "$LASER run $WORK/entropy.lsrk --entry ss_negative",
+    "$LASER run $WORK/entropy_both.lsrk --entry ss_negative",
+    "$LASER run $WORK/options.lsrk --entry ss_negative",
+    "$LASER run $WORK/path.lsrk --entry ss_negative",
+    "$LASER run $WORK/auth.lsrk --entry ss_negative",
+    "$LASER run $WORK/wire.lsrk --entry ss_negative",
+    "$LASER run $WORK/html.lsrk --entry ss_negative",
+    "$LASER run $WORK/route.lsrk --entry ss_negative",
+    "$LASER run $WORK/operation.lsrk --entry ss_negative",
+    "$LASER run $WORK/decode.lsrk --entry ss_negative",
+    "$LASER run $WORK/pointer.lsrk --entry ss_negative",
+    "cargo test --offline --locked --release -p exact-studio-server --no-run --message-format=json --test canvas",
+    "cargo test --offline --locked --release -p exact-studio-server --no-run --message-format=json --bin exact-studio-server --config profile.release.package.exact-studio-server.opt-level=0",
+    "$CARGO_TARGET_DIR/release/build/exact-studio-server/776758efcd34eda0/out/exact_studio_server-776758efcd34eda0 --test-threads=1 capture::",
+    "$CARGO_TARGET_DIR/release/build/exact-studio-server/776758efcd34eda0/out/exact_studio_server-776758efcd34eda0 transport::local_board --exact",
+    "cargo test --offline --locked --release -p exact-studio-server --no-run --message-format=json --bin exact-studio-server --config profile.release.package.exact-studio-server.opt-level=0",
+    "$CARGO_TARGET_DIR/release/build/exact-studio-server/78d355532b148bba/out/exact_studio_server-78d355532b148bba --test-threads=1 capture::",
+    "$CARGO_TARGET_DIR/release/build/exact-studio-server/78d355532b148bba/out/exact_studio_server-78d355532b148bba transport::local_board --exact",
+    "cargo tree -i exact-studio-server --offline --locked",
+    "$LASER test $WORK/fixtures.lsrk --json --native-timeout-ms 3600000",
+    "clang -dumpversion",
+    "rustc -vV",
+    "rustc --print sysroot",
+    "$LASER build $WORK/fixtures.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o $WORK/suite.wasm",
+    "node oracle/wasm.js $WORK/suite.wasm"
   ],
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "base_snapshot": "007",
+  "source_sha256": "9eb9aa554ae69cbacd2b82ce8c3b28dbf79da60513bf58248c6b9108c900803d",
+  "rung1": {
+    "approved": 539,
+    "residual": 302
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "rung1": {
-    "approved": 522,
-    "residual": 279
-  },
-  "generated": [
-    1000000,
-    1000000,
-    1000000
-  ],
+  "reference_sha256": "50e7401e612a9433c8f6efe55b0f3a6b691ea7856039389cdb0862d278c76a2a",
   "differential": {
     "segments": 50,
     "requests": 142,
-    "tests": 143,
+    "responses_and_decode": 76,
+    "generated": [
+      1000000,
+      1000000,
+      1000000
+    ],
+    "tests": 232,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
-    ]
+    ],
+    "wasm": 232
+  },
+  "negative_controls": {
+    "bypass": "test_request_0",
+    "slot": "test_admission",
+    "timer": "test_progress",
+    "entropy": "test_entropy_atomicity",
+    "entropy_both": "test_entropy_atomicity",
+    "options": "test_options",
+    "path": "test_next_component_extent",
+    "auth": "test_request_60",
+    "wire": "test_head_56",
+    "html": "test_html_3",
+    "route": "test_routes",
+    "operation": "test_operations",
+    "decode": "test_decode_9",
+    "pointer": "test_pointers"
+  },
+  "sweep": {
+    "command": "python3 -B oracle/sweep.py request state site wire board options",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seeded": 240,
+    "refused": 236,
+    "equivalent": 4
+  },
+  "integration": {
+    "test_sha256": "4c0632e25852998cb6d62c47a954cb0142be38a516c47a719053f4f64b2c2ff6",
+    "reference": {
+      "passed": 5,
+      "failed": [],
+      "exit": 0
+    },
+    "canvas": {
+      "passed": 5,
+      "failed": [
+        "seeded_canvas_byte_growth_is_refused",
+        "the_canvas_page_holds_its_byte_ceiling"
+      ],
+      "exit": 101,
+      "output": "failures:\n\n---- seeded_canvas_byte_growth_is_refused stdout ----\n\nthread 'seeded_canvas_byte_growth_is_refused' (2821846) panicked at studio/server/../tests/canvas.rs:247:14:\nbun on PATH: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- the_canvas_page_holds_its_byte_ceiling stdout ----\n\nthread 'the_canvas_page_holds_its_byte_ceiling' (2822015) panicked at studio/server/../tests/canvas.rs:247:14:\nbun on PATH: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }\n\n\nfailures:\n    seeded_canvas_byte_growth_is_refused\n    the_canvas_page_holds_its_byte_ceiling\n\ntest result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s\n\n"
+    },
+    "canvas_node_brotli": {
+      "passed": 7,
+      "failed": [],
+      "exit": 0
+    },
+    "adapter": {
+      "passed": 5,
+      "failed": [],
+      "exit": 0
+    },
+    "fixture_replies": {
+      "rows": 44,
+      "sha256": "daaf857056b6397f0f4312cf5873a78b171a692e6c30ce1663e08d8307538b1e"
+    },
+    "transport": {
+      "rows": 26,
+      "sha256": "99f42c199ebb623e6e29cefc54b8ba11fad6f72177bf992db57d86c56c6f0890"
+    },
+    "dependents": 0
+  },
+  "fixture_replay": {
+    "tests": 44,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 44
   }
 }

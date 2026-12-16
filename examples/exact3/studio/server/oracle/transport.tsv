@@ -1,0 +1,26 @@
+GET	/board		200	false	{"bounds":{"live":4,"refreshes":2},"cards":[],"design":"e88f3e2dd92ca92f"}
+GET	/board/bounds/live		200	false	4
+GET	/board/cards/0		404	false	the board has no `/cards/0`
+GET	/board/missing		404	false	the board has no `/missing`
+POST	/read		200	true	{"accepted":true,"refused":null,"said":{"board":{"bounds":{"live":4,"refreshes":2},"cards":[],"design":"e88f3e2dd92ca92f"}}}
+POST	/unknown		400	false	`unknown`: unknown variant `unknown`, expected one of `declare`, `select`, `deselect`, `input`, `edit`, `tick`, `read`
+POST	/select/a%20b		200	true	{"accepted":false,"refused":{"code":"unknown","fix":"Declare it, or read the board for the names it holds","message":"no scenario `a b`"},"said":null}
+POST	/declare	[]	200	true	{"accepted":true,"refused":null,"said":{"board":{"bounds":{"live":4,"refreshes":2},"cards":[],"design":"e88f3e2dd92ca92f"}}}
+POST	/edit	{	400	false	the body: EOF while parsing an object at line 1 column 1
+POST	/input	{}	400	false	`input`: missing field `scenario`
+POST	/read	null	200	true	{"accepted":true,"refused":null,"said":{"board":{"bounds":{"live":4,"refreshes":2},"cards":[],"design":"e88f3e2dd92ca92f"}}}
+POST	/tick	{"wait_ms":0}	200	true	{"accepted":true,"refused":null,"said":{"ticked":{"finished":[],"running":0,"started":[]}}}
+POST	/select/a	"b"	200	true	{"accepted":false,"refused":{"code":"unknown","fix":"Declare it, or read the board for the names it holds","message":"no scenario `b`"},"said":null}
+GET	/data.json		200	false	{}
+GET	/data.json/		404	false	absent
+GET	/nested		200	false	<head><script>(()=>{const f=window.fetch,t="fixture";window.fetch=function(u,o){const r=new Request(u,o);if(r.method==='POST'&&new URL(r.url).origin===location.origin){const h=new Headers(r.headers);if(!h.has('Authorization'))h.set('Authorization','Bearer '+t);return f.call(this,new Request(r,{headers:h,credentials:'omit'}));}return f.call(this,r);};})();</script><p>local
+GET	/nested/		200	false	<head><script>(()=>{const f=window.fetch,t="fixture";window.fetch=function(u,o){const r=new Request(u,o);if(r.method==='POST'&&new URL(r.url).origin===location.origin){const h=new Headers(r.headers);if(!h.has('Authorization'))h.set('Authorization','Bearer '+t);return f.call(this,new Request(r,{headers:h,credentials:'omit'}));}return f.call(this,r);};})();</script><p>local
+GET	/nested/index.html		200	false	<head><script>(()=>{const f=window.fetch,t="fixture";window.fetch=function(u,o){const r=new Request(u,o);if(r.method==='POST'&&new URL(r.url).origin===location.origin){const h=new Headers(r.headers);if(!h.has('Authorization'))h.set('Authorization','Bearer '+t);return f.call(this,new Request(r,{headers:h,credentials:'omit'}));}return f.call(this,r);};})();</script><p>local
+GET	/missing		404	false	absent
+GET	/bad\file		404	false	absent
+GET	//		404	false	absent
+PATCH	/		405	false	GET a file or the board; POST an operation
+--app is required
+--site is required
+--scratch is required
+--scenarios is required

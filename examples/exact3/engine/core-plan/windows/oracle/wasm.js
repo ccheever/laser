@@ -1,5 +1,5 @@
 const fs = require("node:fs")
-const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("suite.wasm"))).exports
+const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2]))).exports
 const ptr = api.memory.buffer.byteLength
 api.memory.grow(1)
 let n = 0
