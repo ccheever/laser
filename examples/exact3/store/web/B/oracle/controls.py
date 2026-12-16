@@ -79,5 +79,6 @@ def controls(d, run, env):
         assert b"missing K call" in p.stdout, (entry, p.stdout[-600:])
     print("Refused adapter bypasses", len(entries), "defaults and", len(entries), "matching answers", flush=True)
     env["ROW_BINDINGS"] = str(d/"rows.rs")
-    return dict(bypasses_refused=entries, matching_answer_bypasses_refused=entries,
+    return dict(exports=len(entries), refused_defaults=len(entries), refused_replays=len(entries),
+                bypasses_refused=entries, matching_answer_bypasses_refused=entries,
                 calls={name: len(records) for name, records in traces.items()})

@@ -168,7 +168,7 @@ def check():
     proof["rung3"].update(integrated(tree, d, run, env))
     proof["rung2"]["history"] = comparison(tree, d, run, env)
     proof["rung3"].update(controls(d, run, env))
-    proof["rung2"]["commands"].extend(["python3 -B oracle/seeds.py", "./check.sh sweep"])
+    proof["rung2"]["repeat_mutations"] = ["python3 -B oracle/seeds.py", "./check.sh sweep"]
     proof["rung2"]["seeds_refused"] = seeded(d)
     proof["rung2"]["kmutate"] = sweep(d, files, False)
     print("Refused", len(proof["rung2"]["seeds_refused"]), "directed seeds", flush=True)
