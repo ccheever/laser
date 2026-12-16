@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+world.lsrk	12	1	seed!=20	true	refused	3	if seed!=20: state[2]=1
+world.lsrk	24	1	state[1]==1	false	refused	4	if state[1]==1: return 0
+world.lsrk	26	1	not exists	false	refused	4	if not exists: return 0
+world.lsrk	26	1	not	(removed)	refused	0	if not exists: return 0
+world.lsrk	27	1	change==0	false	refused	2	if change==0: return 1
+world.lsrk	36	1	entity!=state[6] and state[1]!=19	true	refused	5	if entity!=state[6] and state[1]!=19:
+world.lsrk	47	1	state[8]!=0	true	refused	6	if state[8]!=0: return 2
+world.lsrk	50	1	and	or	refused	3	if not present and voice and state[1]!=21: return 1
+world.lsrk	79	1	!=	==	refused	2	if tag!=3 and owner==0 and pose.len!=0:
+world.lsrk	79	1	tag!=3 and owner==0 and pose.len!=0	false	refused	3	if tag!=3 and owner==0 and pose.len!=0:
+world.lsrk	104	1	row[23]!=0	true	refused	6	if row[23]!=0:
+world.lsrk	116	1	op==0	false	refused	0	if op==0:
+world.lsrk	120	1	voice	false	refused	5	if voice:
+world.lsrk	129	1	or	and	refused	2	if op==3 or op==5: p=17
+world.lsrk	129	1	==	!=	refused	0	if op==3 or op==5: p=17
+world.lsrk	130	1	op>=4	true	refused	0	if op>=4:
+world.lsrk	131	1	<	<=	refused	0	for i in 0..<6:
+world.lsrk	134	1	voice	false	refused	0	if voice:
+world.lsrk	134	1	voice	true	refused	5	if voice:
+world.lsrk	142	1	values.len!=0	true	refused	7	if values.len!=0:
+world.lsrk	154	1	==	!=	refused	2	if seed==42: return true
+world.lsrk	154	1	seed==42	true	refused	2	if seed==42: return true
+world.lsrk	155	1	seed!=45	false	refused	4	if seed!=45: return false
+world.lsrk	173	1	<	<=	refused	1	if row.len<32 or row[31]!=0: return 8
+world.lsrk	180	1	seed!=0	true	refused	4	if seed!=0: row[29]=2
+world.lsrk	180	1	seed!=0	false	refused	0	if seed!=0: row[29]=2
+world.lsrk	187	1	==	!=	refused	0	if request==0: return 8
+world.lsrk	189	1	==	!=	refused	4	if request==1 or request==2:
+world.lsrk	189	1	==	!=	refused	0	if request==1 or request==2:
+world.lsrk	192	1	==	!=	refused	7	if request==2 and row[28]!=42 and row[28]!=45:
+world.lsrk	198	1	request==2 and row[28]==45	false	refused	2	if request==2 and row[28]==45: next=3
+world.lsrk	204	1	values.len<10	true	refused	0	if values.len<10: return 8
+world.lsrk	214	1	!=	==	refused	0	if row[29]!=0 or not ga_publish(panicking): return 0
+world.lsrk	214	1	or	and	refused	4	if row[29]!=0 or not ga_publish(panicking): return 0
+world.lsrk	230	1	<=	<	refused	2	if done<=3:
+world.lsrk	230	1	done<=3	true	refused	0	if done<=3:
+world.lsrk	235	1	done==4 or done==5	true	refused	0	if done==4 or done==5: return 6
+world.lsrk	235	1	done==4 or done==5	false	refused	0	if done==4 or done==5: return 6
+world.lsrk	235	1	or	and	refused	0	if done==4 or done==5: return 6
+world.lsrk	249	1	==	!=	refused	0	if mode==3:

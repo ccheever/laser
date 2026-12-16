@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+voice.lsrk	46	1	m[s+23]==0	false	refused	0	if m[s+23]==0: return GaPair(l: 1.0, r: 1.0)
+voice.lsrk	52	1	not	(removed)	refused	2	if not gm_finite(d): return GaPair(l: 0.0, r: 0.0)
+voice.lsrk	55	1	>	>=	refused	0	if d>eps: pan=ga_clamp(x: local.x/d, lo: -1.0, hi: 1.0)
+voice.lsrk	73	1	kind!=0	true	refused	1	if kind!=0:
+voice.lsrk	83	1	!=	==	refused	0	if low>ga_nil and seed!=49:
+voice.lsrk	83	1	and	or	refused	4	if low>ga_nil and seed!=49:
+voice.lsrk	85	1	seed==48	true	refused	0	if seed==48: l=low
+voice.lsrk	86	1	!=	==	refused	0	if high>ga_nil and seed!=49: h=ga_one/(ga_one+high)
+voice.lsrk	94	1	a.kind!=0	false	refused	1	if a.kind!=0: return a.length
+voice.lsrk	102	1	n-a.attack<a.decay	true	refused	0	if n-a.attack<a.decay:
+voice.lsrk	102	1	n-a.attack<a.decay	false	refused	0	if n-a.attack<a.decay:
+voice.lsrk	128	1	fade	false	refused	0	if fade: length=m[27]
+voice.lsrk	129	1	<	<=	refused	0	if length<left:
+voice.lsrk	139	1	<	<=	refused	4	if t<dt:
+voice.lsrk	142	1	t>ga_one-dt	true	refused	1	if t>ga_one-dt:
+voice.lsrk	142	1	>	>=	refused	0	if t>ga_one-dt:
+voice.lsrk	163	1	a.kind==0	false	refused	0	if a.kind==0:
+voice.lsrk	165	1	not voice	true	refused	4	if not voice: return false
+voice.lsrk	172	1	a.stereo	true	refused	1	if a.stereo: stride=4
+voice.lsrk	196	1	a.kind==1	true	refused	3	if a.kind==1: f.l=gm_sin(ga_tau*t)
+voice.lsrk	196	1	a.kind==1	false	refused	0	if a.kind==1: f.l=gm_sin(ga_tau*t)
+voice.lsrk	200	1	t>=ga_half	true	refused	1	if t>=ga_half: x= -ga_one
+voice.lsrk	202	1	a.kind==3	true	refused	0	if a.kind==3:
+voice.lsrk	205	1	==	!=	refused	1	if a.kind==4:
+voice.lsrk	205	1	a.kind==4	true	refused	0	if a.kind==4:
+voice.lsrk	218	1	a.high!=ga_nil	true	refused	0	if a.high!=ga_nil:
+voice.lsrk	245	1	==	!=	refused	0	let filtered=m[2]==0 and (a.low!=ga_nil or a.high!=ga_nil)
+voice.lsrk	245	1	!=	==	refused	0	let filtered=m[2]==0 and (a.low!=ga_nil or a.high!=ga_nil)
+voice.lsrk	249	1	m[2]==0 and seg.seed!=51	false	refused	1	if m[2]==0 and seg.seed!=51: reads=1
+voice.lsrk	249	1	and	or	refused	7	if m[2]==0 and seg.seed!=51: reads=1
+voice.lsrk	252	1	<	<=	refused	0	for i in 0..<limit:
+voice.lsrk	256	1	<	<=	refused	0	if envelope<ga_nil:
+voice.lsrk	256	1	envelope<ga_nil	false	refused	5	if envelope<ga_nil:
+voice.lsrk	260	1	not ga_frame(edit f:, a:, pitch: speed, rate: seg.rate, data:, voice:)	true	refused	1	if not ga_frame(edit f:, a:, pitch: speed, rate: seg.rate, data:, voice:):
+voice.lsrk	275	1	seg.seed==27	true	refused	0	if seg.seed==27:
+voice.lsrk	275	1	==	!=	refused	0	if seg.seed==27:
+voice.lsrk	275	1	seg.seed==27	false	refused	5	if seg.seed==27:
+voice.lsrk	288	1	m[34]==0	false	refused	0	if m[34]==0: m[18]=m[18]+reads
+voice.lsrk	300	1	not gc_sampling_exact_track_started(tick_lo:, tick_hi:, start_lo:, start_hi:)	false	refused	0	if not gc_sampling_exact_track_started(tick_lo:, tick_hi:, start_lo:, start_hi:): return false
+voice.lsrk	300	1	not gc_sampling_exact_track_started(tick_lo:, tick_hi:, start_lo:, start_hi:)	true	refused	0	if not gc_sampling_exact_track_started(tick_lo:, tick_hi:, start_lo:, start_hi:): return false

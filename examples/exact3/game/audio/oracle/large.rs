@@ -16,6 +16,16 @@ fn observe(name: &str, n: usize, f: impl FnOnce() -> String + std::panic::Unwind
     }
 }
 /// Refusal Debug text holds the address of its message (`say: 0x...`).
+/// Rust's own panics are answers here: printed, and allowed past the PANIC check.
+fn reserving(name: &str, n: usize, f: impl FnOnce() -> String + std::panic::UnwindSafe) {
+    match std::panic::catch_unwind(f) {
+        Ok(answer) => println!("{name} {n} {answer}"),
+        Err(e) => {
+            let text = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string()));
+            println!("{name} {n} panics with {}", text.unwrap_or_default())
+        }
+    }
+}
 fn unaddressed(text: &str) -> String {
     let mut res = String::new();
     let mut rest = text;
@@ -159,6 +169,51 @@ fn main() {
             };
             let bytes = encode(&batch);
             format!("{} {}", bytes.len(), hash(&bytes))
+        });
+    }
+    // make_room only reserves: 2^31 frames and 2^27 commands pass the
+    // K slice limit and still succeed; each overflow panics as Rust does.
+    let room = Audio::new().bus("music").sound("hiss", Source::Noise(Noise { seconds: 0.5, envelope: Envelope::default() }));
+    for (commands, ticks, frames) in [
+        (0, 0, 0),
+        (10, 4, 100),
+        (0, 0, 1usize << 31),
+        (134217728, 0, 0),
+        (0, 1 << 28, 0),
+        (0, 0, usize::MAX),
+        (0, 0, 1 << 62),
+        (usize::MAX, 0, 0),
+        (1 << 60, 0, 0),
+        (0, usize::MAX, 0),
+        (usize::MAX, usize::MAX, usize::MAX),
+    ] {
+        reserving("room", frames, || {
+            let mut mixer = Mixer::new(48000, &room);
+            let mut spare = Rendered::default();
+            mixer.make_room(commands, ticks, frames, &mut spare);
+            let held = (
+                spare.samples.capacity() >= frames * 2,
+                spare.levels.len(),
+                spare.levels.iter().all(|(_, l)| l.capacity() >= ticks),
+                spare.sounds.capacity() >= commands + 256,
+                spare.dropped.capacity() >= commands + 256,
+                spare.late.capacity() >= commands + 256,
+            );
+            drop(spare);
+            let voice = VoiceState {
+                sound: SoundId::named("hiss"),
+                bus: BusId::named("music"),
+                gain: exact_game_core::Track::constant(0.5),
+                pitch: exact_game_core::Track::constant(1.0),
+                place: None,
+            };
+            let start = AudioKind::Start { key: VoiceKey::Instance(7), voice };
+            let mut stream = Stream::begin(1, Tick(0), 48000, 60);
+            mixer.push(&stream.batch([AudioCommand::at(Tick(0), start)])).unwrap();
+            let mut out = Rendered::default();
+            mixer.render(Tick(0)..Tick(2), 60, &mut out).unwrap();
+            let bits: Vec<u8> = out.samples.iter().flat_map(|x| x.to_bits().to_le_bytes()).collect();
+            format!("{commands} {ticks} {held:?} {} {} {}", out.samples.len(), hash(&bits), out.sounds.len())
         });
     }
 }

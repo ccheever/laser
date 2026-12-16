@@ -8,7 +8,7 @@ import sys
 builtins = set("""as_i32 as_i64 as_u32 as_u64 as_u8 as_mut_slice as_slice at
 clz32 clz64 f32_from_bits f32_sqrt f32_to_bits f32_to_f64 f64_from_bits
 f64_sqrt f64_to_bits f64_to_f32 f64_to_i32_sat f64_to_i64_sat fixed_new
-i32_to_f64 i64_to_f64 read_u64_le tail tail_mut take u32_to_f64""".split())
+i32_to_f64 i64_to_f64 read_u64_le tail tail_mut take take_mut u32_to_f64""".split())
 
 def audit(src):
     src = re.sub(r'b"(?:\\.|[^"\\])*"|//[^\n]*', '', src)

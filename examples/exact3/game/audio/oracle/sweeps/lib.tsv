@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	19	1	n<=4294967295	true	refused	3	if n<=4294967295: return ga_real(as_u32(n))
+lib.lsrk	19	1	n<=4294967295	false	SURVIVED	47	if n<=4294967295: return ga_real(as_u32(n))
+lib.lsrk	19	1	<=	<	SURVIVED	62	if n<=4294967295: return ga_real(as_u32(n))
+lib.lsrk	23	1	>=	>	SURVIVED	36	if top>=0x100000 and (lo&4095)!=0: lo=(lo&0xfffff000)|4096
+lib.lsrk	23	1	and	or	refused	5	if top>=0x100000 and (lo&4095)!=0: lo=(lo&0xfffff000)|4096
+lib.lsrk	23	1	top>=0x100000 and (lo&4095)!=0	true	refused	7	if top>=0x100000 and (lo&4095)!=0: lo=(lo&0xfffff000)|4096
+lib.lsrk	23	1	!=	==	refused	0	if top>=0x100000 and (lo&4095)!=0: lo=(lo&0xfffff000)|4096
+lib.lsrk	27	1	>	>=	SURVIVED	45	if not (x>0.0): return 0
+lib.lsrk	27	1	not (x>0.0)	false	refused	6	if not (x>0.0): return 0
+lib.lsrk	27	1	not (x>0.0)	true	refused	0	if not (x>0.0): return 0
+lib.lsrk	27	1	not	(removed)	refused	3	if not (x>0.0): return 0
+lib.lsrk	28	1	>=	>	SURVIVED	48	if x>=18446744073709551616.0: return GA_MAX
+lib.lsrk	28	1	x>=18446744073709551616.0	true	refused	0	if x>=18446744073709551616.0: return GA_MAX
+lib.lsrk	29	1	x>=9223372036854775808.0	true	refused	0	if x>=9223372036854775808.0: return as_u64(f64_to_i64_sat(x-9223372036854775808.0))|0x8000000000000000
+lib.lsrk	33	1	a>b	false	refused	0	if a>b: return a
+lib.lsrk	33	1	>	>=	SURVIVED	51	if a>b: return a
+lib.lsrk	37	1	a<b	false	refused	0	if a<b: return a
+lib.lsrk	37	1	a<b	true	refused	1	if a<b: return a
+lib.lsrk	37	1	<	<=	SURVIVED	51	if a<b: return a
+lib.lsrk	41	1	a<b	true	refused	0	if a<b: return 0
+lib.lsrk	45	1	a>GA_MAX-b	false	refused	7	if a>GA_MAX-b: return GA_MAX
+lib.lsrk	45	1	a>GA_MAX-b	true	refused	0	if a>GA_MAX-b: return GA_MAX
+lib.lsrk	45	1	>	>=	SURVIVED	47	if a>GA_MAX-b: return GA_MAX
+lib.lsrk	49	1	x<lo	true	refused	0	if x<lo: return lo
+lib.lsrk	49	1	x<lo	false	refused	4	if x<lo: return lo
+lib.lsrk	50	1	>	>=	refused	5	if x>hi: return hi
+lib.lsrk	50	1	x>hi	true	refused	3	if x>hi: return hi
+lib.lsrk	50	1	x>hi	false	refused	0	if x>hi: return hi
+lib.lsrk	55	1	not	(removed)	refused	1	if not gd_utf8(name): return 0
+lib.lsrk	55	1	not gd_utf8(name)	false	refused	5	if not gd_utf8(name): return 0
+lib.lsrk	55	1	not gd_utf8(name)	true	refused	0	if not gd_utf8(name): return 0
+lib.lsrk	62	1	not gd_utf8(part)	false	refused	5	if not gd_utf8(part): return 0
+lib.lsrk	62	1	not gd_utf8(part)	true	refused	1	if not gd_utf8(part): return 0
+lib.lsrk	62	1	not	(removed)	refused	0	if not gd_utf8(part): return 0
+lib.lsrk	70	1	<	<=	refused	0	if not (x>=ga_nil and x<bound): return GD_NONE
+lib.lsrk	70	1	not (x>=ga_nil and x<bound)	true	refused	0	if not (x>=ga_nil and x<bound): return GD_NONE
+lib.lsrk	70	1	>=	>	refused	8	if not (x>=ga_nil and x<bound): return GD_NONE
+lib.lsrk	70	1	not (x>=ga_nil and x<bound)	false	refused	0	if not (x>=ga_nil and x<bound): return GD_NONE
+lib.lsrk	70	1	not	(removed)	refused	0	if not (x>=ga_nil and x<bound): return GD_NONE
+lib.lsrk	81	1	<	<=	refused	0	for i in 0..<samples.len:

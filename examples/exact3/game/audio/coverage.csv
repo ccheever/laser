@@ -6,7 +6,7 @@ game/audio/src/facts.rs,225,src,complete,3,facts.lsrk,K preserves signed zero an
 game/audio/src/facts/tests.rs,120,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
 game/audio/src/ledger.rs,88,src,complete,3,ledger.lsrk,K maintains sorted keys and overflow and clears both. Equality compares the seed word (vector for Fault::LedgerAliasesSource). Rust lends storage and projects the borrowed key view
 game/audio/src/lib.rs,455,src,complete,3,lib.lsrk world.lsrk,K owns builders and shot requests. Runtime names and instance keys hash in K in parts with no 32-bit length. Rust const evaluation uses core and the host lends World. Every adapter answer is perturbed and refused
-game/audio/src/mixer.rs,1013,src,partial,3,mixer.lsrk clock.lsrk,"K requests capacities and publishes the render. Rust supplies backing and the debug flag. K disables release counters. Remaining: each buffer the mixer lends K is one slice with a u32 length. A bank holding 4 GiB or more of names and samples (lent whole to ga_render_finish), a queue of 134217728 or more commands (32 words each) and make_room or a render needing more than 2^32-1 elements in any buffer panic in the binding; Rust answers"
+game/audio/src/mixer.rs,1013,src,partial,3,mixer.lsrk clock.lsrk,"K requests capacities and publishes the render. ga_make_room sizes make_room over the whole u64 range and names Rust's arithmetic panic, so make_room answers and panics as Rust does (oracle/large.rs room lines). Rust supplies backing, reserves it and the debug flag. K disables release counters. Remaining: each buffer the mixer lends K is one slice with a u32 length (BLOCKERS.md, slice lengths above u32). A bank holding 4 GiB or more of names and samples (lent whole to ga_render_finish), a queue of 134217728 or more commands (32 words each) and a render whose level rows pass 2^32-1 words trap in the binding or refuse; Rust answers"
 game/audio/src/mixer/admit.rs,211,src,complete,3,admit.lsrk clock.lsrk,Admission and pending order in K
 game/audio/src/modal.rs,333,src,complete,3,modal.lsrk,K synthesizes modes and refuses invalid crossing windows. Rust maps refusal to the slice panic and lends both work buffers
 game/audio/src/refusal.rs,324,src,complete,3,refusal.lsrk,K formats Display and Debug and encodes receipts. Rust lends the Display address and projects data and static labels
@@ -23,7 +23,3 @@ game/audio/tests/heard.rs,809,test,replayed,3,,Unchanged Cargo cases through K. 
 game/audio/tests/host.rs,335,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
 game/audio/tests/limits.rs,154,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
 game/audio/tests/work.rs,453,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
-game/audio/web/examples/mixer.rs,3,example,untouched,0,,Host Wasm bindings to Player open
-game/audio/web/examples/mixer_plain.rs,3,example,untouched,0,,Host Wasm bindings to Player open_plain
-game/audio/web/src/exports.rs,46,src,untouched,0,,Browser worklet pointer ABI and external Player ownership
-game/audio/web/src/lib.rs,11,src,untouched,0,,Host module reexports exact-game-audio-player

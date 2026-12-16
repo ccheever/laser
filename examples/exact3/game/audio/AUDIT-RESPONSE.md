@@ -469,3 +469,114 @@ in the Laser root exceeded its 60-second gate on the shared host (ref-check:
 `spawnSync python3 ETIMEDOUT`). Its four commands passed one by one:
 budgets, caps tests 22/22, issue format, and ref-check with 0 errors
 in 337 LLP documents. No macOS arm64 machine was available.
+
+## Round 5: what Rust still owns (compiler 3214567e)
+
+### Review items from WORKAROUNDS ("What 31 reviews found most often")
+
+* R9 per entry. `oracle/bypass.py` now puts an entry guard in every
+  function of the overlay copy. `AUDIO_ENTRY=name` perturbs every K
+  answer made beneath that function. Each function that is seen on
+  the stack of a K call must then fail one of its witness tests. The
+  check passed: 103 of 103 functions reaching K refused, of 173
+  functions. The first run found three entries that no test checked
+  exactly: `Gain::new`, `Pitch::new` and `Mixer::filter_reads`. They
+  survived because the tests compared only differences. The public
+  test `count_answers` now checks their absolute values.
+* R13: the vendored base copies are byte-identical to snapshot 007, as
+  before.
+* A limit below the binding's own. `Sound::grow` doubled a capacity
+  past u32::MAX. Doubling is now capped at the larger of u32::MAX and
+  the request.
+* overflow-checks: the game workspace sets `overflow-checks = true` in
+  every profile, release included, so stock and overlay panic alike.
+  `f32::min` and `max` signed-zero ties: the port uses neither
+  directly.
+* Cached mutation results record hashes (see below). The check can
+  pass, and does.
+
+### mixer.rs: make_room moved to K
+
+`Mixer::make_room` used to call `ga_room`, which sizes K slices. It
+panicked with `mixer storage exceeds K slice` at 2^31 frames or 2^27
+commands, where Rust succeeds. It also panicked with a
+`TryFromIntError` text where Rust panics `capacity overflow`.
+`ga_make_room` (mixer.lsrk) now computes every reservation over the
+whole u64 range. Words past u64 saturate, and it names the arithmetic
+panic Rust reaches first (`frames*2` before `SLOTS+commands`). The
+adapter reserves exactly those sizes, in Rust's order, on the same
+Rust element types, so Rust's capacity checks fire at the same
+requests. The queue is reserved, no longer zero-filled. K's scratch is
+warmed only where it fits; a render reserves it again. The render
+buffers now use `try_reserve` where Rust does.
+`oracle/large.rs` adds 11 `room` lines, equal on stock and overlay:
+
+* 5 that succeed and then render, among them 2^31 frames, 2^27
+  commands and 2^28 ticks;
+* 6 overflows that panic with Rust's exact message.
+
+The round 3 test `room_answers` puts make_room under the per-entry
+control. `test_ga_make_room` probes each guard and saturation on both
+sides.
+
+### Vectors for every mixer survivor
+
+The mixer re-sweep found 8 survivors. Seven were real gaps: the K
+vectors never filled the 256 slots, never carried a filter across
+renders or through a rebuild, never summed three voices, never
+seeded a fault, and never held frames after a shift while a voice
+ended. `oracle/scenes.rs`, built against the debug stock mixer, writes
+24 K tests (`oracle/scenes.lsrk`) from four scenes under six seeds:
+none, ReverseOrder, MixIdleSlots, DropSilently, FilterForgets and
+RebuildRestsFilter. Each test checks two render digests, the
+span, drop and late counts, the work counters and the queue. The
+overlay writes the same file, and `round3.sh` compares both with the
+committed copy. Each of the seven mutants now fails a scene. The
+eighth (`>` to `>=` on the peak meter) is an equivalence: the peak
+word holds only +0 or a value with its sign cleared.
+
+### Sweeps recorded with their hashes
+
+`oracle/sweep.py` sweeps with `--fast` (the Pilot runner), `--max 40`
+and `--jobs 2`. For each file it records the counts, the pin, the
+file's sha256, one hash over everything else the sweep reads (the
+other joined K, the vendored K, the vectors and the scripts) and the
+raw table with its sha256, under oracle/sweeps/. `check.py` calls
+`verify()` instead of sweeping. It fails on any changed hash, any
+pin other than the current one, a table that disagrees with its
+counts, or a survivor missing from mutation-survivors.tsv. Because
+this round changed the shared vectors, all 19 files were swept again
+under 3214567e: 648 seeded, 624 refused, 0 timed out, and 24
+survivors, all documented.
+
+### Coverage and the remaining capability
+
+The four web files moved to the web lane's `web/coverage.csv`.
+`check.py` asserts that the two tables split the Rust files between
+them. This table has 24 rows (10,199 lines), all at rung 3: 12
+complete, 2 partial and 10 replayed. mixer.rs and sound.rs stay
+partial for one reason: a K slice length is u32. The lane's
+BLOCKERS.md names that capability, with the repro
+`repro/wide_slice.lsrk`. It holds back 254 of mixer.rs's 1,013 lines
+and 197 of sound.rs's 715.
+
+### Final check
+
+`./check.sh` of 2026-12-16 (16 min 13 s, 8.4 GB peak) passed every
+stage up to the table check. That check then failed: a partial row
+lacked the literal `Remaining:`. I fixed the note and reran
+`python3 oracle/check.py` on the same run's logs. It passed:
+
+* 174 of 174 K cases on native -O3, ASan/UBSan and Pilot, and 174 in
+  Wasm. Both example digests matched.
+* Lean approved 2,544 of 4,227 sites and verified 323 of 523
+  functions, with one counterexample: the private core helper, as
+  before.
+* 134 tests on stock and 134 on the overlay; 4 on each side for the
+  dependent music crate.
+* 47 large-input lines equal.
+* Seven parsers equal on 1,000,000 generated inputs each.
+* 99 of 99 bypasses and 99 of 99 answer faults refused. 103 of 103
+  functions reaching K refused under an entry fault.
+* 109 of 109 targeted mutants refused on three arms.
+* The cached sweep record verified: 19 files, 624 of 648 refused.

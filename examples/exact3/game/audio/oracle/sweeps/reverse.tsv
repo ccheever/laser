@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+reverse.lsrk	9	1	frames>GA_MAX/2	true	refused	0	if frames>GA_MAX/2: return GA_MAX
+reverse.lsrk	10	1	frames>1152921504606846975	false	refused	0	if frames>1152921504606846975: return 0
+reverse.lsrk	16	1	<	<=	refused	1	if need==0 or need==GA_MAX or ring.len<3: return 0
+reverse.lsrk	25	1	<	<=	refused	3	if available<need: return false
+reverse.lsrk	25	1	available<need	false	refused	0	if available<need: return false
+reverse.lsrk	26	1	!=	==	refused	2	return ga_ring_new(edit ring:, frames:)!=0
+reverse.lsrk	45	1	>=	>	SURVIVED	34	if back>=n: return 0
+reverse.lsrk	45	1	back>=n	false	refused	2	if back>=n: return 0
+reverse.lsrk	45	1	back>=n	true	refused	2	if back>=n: return 0
+reverse.lsrk	50	1	ring.len<3 or request.len<2	true	refused	3	if ring.len<3 or request.len<2: return GA_MAX
+reverse.lsrk	50	1	<	<=	refused	2	if ring.len<3 or request.len<2: return GA_MAX
+reverse.lsrk	62	1	>	>=	refused	0	if span.len<2 or head>=cap or ring[2]>cap: return GD_NONE
+reverse.lsrk	62	1	or	and	refused	0	if span.len<2 or head>=cap or ring[2]>cap: return GD_NONE
+reverse.lsrk	62	1	>=	>	refused	3	if span.len<2 or head>=cap or ring[2]>cap: return GD_NONE
+reverse.lsrk	64	1	not writing	false	refused	0	if not writing:
+reverse.lsrk	64	1	not	(removed)	refused	3	if not writing:
+reverse.lsrk	66	1	n==0	false	refused	1	if n==0: return 0
+reverse.lsrk	69	1	>	>=	refused	0	if cap>GA_RING_CHUNK:
+reverse.lsrk	70	1	writing	true	refused	0	if writing:
+reverse.lsrk	70	1	writing	false	refused	3	if writing:
+reverse.lsrk	87	1	or	and	refused	4	if head>=cap or n>cap: return 1
+reverse.lsrk	87	1	>	>=	refused	0	if head>=cap or n>cap: return 1
+reverse.lsrk	87	1	>=	>	refused	6	if head>=cap or n>cap: return 1
+reverse.lsrk	90	1	cap>GA_RING_CHUNK	false	refused	0	if cap>GA_RING_CHUNK:
+reverse.lsrk	91	1	as_u64(frames)>cap-head or frames>pcm.len/2	false	refused	0	if as_u64(frames)>cap-head or frames>pcm.len/2: return 1
+reverse.lsrk	91	1	>	>=	refused	0	if as_u64(frames)>cap-head or frames>pcm.len/2: return 1
+reverse.lsrk	91	1	or	and	refused	1	if as_u64(frames)>cap-head or frames>pcm.len/2: return 1
+reverse.lsrk	94	1	>	>=	refused	6	if cap>as_u64(pcm.len/2): return 1
+reverse.lsrk	100	1	n<cap	false	refused	0	if n<cap: n+=1
+reverse.lsrk	110	1	or	and	refused	11	if ring[1]>=cap or ring[2]>cap or n>as_u64(dst.len/2): return GD_NONE
+reverse.lsrk	110	1	ring[1]>=cap or ring[2]>cap or n>as_u64(dst.len/2)	true	refused	1	if ring[1]>=cap or ring[2]>cap or n>as_u64(dst.len/2): return GD_NONE
+reverse.lsrk	112	1	cap>GA_RING_CHUNK	true	refused	0	if cap>GA_RING_CHUNK:
+reverse.lsrk	113	1	n==0	true	refused	0	if n==0: return 0
+reverse.lsrk	113	1	n==0	false	refused	0	if n==0: return 0
+reverse.lsrk	115	1	n>end or n>as_u64(pcm.len/2)	false	refused	5	if n>end or n>as_u64(pcm.len/2): return GD_NONE
+reverse.lsrk	115	1	>	>=	refused	0	if n>end or n>as_u64(pcm.len/2): return GD_NONE
+reverse.lsrk	115	1	n>end or n>as_u64(pcm.len/2)	true	refused	1	if n>end or n>as_u64(pcm.len/2): return GD_NONE
+reverse.lsrk	118	1	cap>as_u64(pcm.len/2)	false	refused	0	if cap>as_u64(pcm.len/2): return GD_NONE
+reverse.lsrk	118	1	cap>as_u64(pcm.len/2)	true	refused	2	if cap>as_u64(pcm.len/2): return GD_NONE
+reverse.lsrk	119	1	<	<=	refused	1	for i in 0..<as_u32(n):

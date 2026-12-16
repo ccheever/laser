@@ -52,6 +52,35 @@ def answer(m):
     assert body.endswith(tail), name
     return body[:-len(tail)] + hook + tail
 
+def guard(rel, text, entries):
+    """Insert an entry guard at the start of each function body."""
+    res, pos = [], 0
+    for m in re.finditer(r'\bfn\s+(\w+)\b', text):
+        if m.start() < pos or text[max(0, m.start()-6):m.start()] == 'const ':
+            continue
+        if '//' in text[text.rfind('\n', 0, m.start())+1:m.start()]:
+            continue
+        depth, j = 0, m.end()
+        while j < len(text):
+            c = text[j]
+            if c in '([<':
+                depth += 1
+            elif c in ')]>' and not (c == '>' and text[j-1] == '-'):
+                depth -= 1
+            elif depth == 0 and c in '{;':
+                break
+            j += 1
+        if j >= len(text) or text[j] == ';':
+            continue
+        line = text.count('\n', 0, m.start()) + 1
+        name = f'{rel}:{line}:{m[1]}'
+        entries.append(name)
+        res.append(text[pos:j+1])
+        res.append(f' let _audio_entry = ::audio_ffi::audio_entry("{name}");')
+        pos = j + 1
+    res.append(text[pos:])
+    return ''.join(res)
+
 if sys.argv[1] == 'build':
     # Append inside the FFI module where the generated functions live.
     helper = r"""
@@ -62,18 +91,50 @@ fn audio_skip(name: &'static str) -> bool {
         static SKIP: String = std::env::var("AUDIO_BYPASS").unwrap_or_default();
     }
     let skip = SKIP.with(|s| s == name);
+    let mut fresh: Vec<&'static str> = Vec::new();
     if SEEN.with(|seen| seen.borrow_mut().insert(name)) {
+        fresh.push(name);
+    }
+    // Every overlay function on the stack of this K call is an adapter
+    // entry of the call, logged once per test with an @ before its name.
+    ENTRY_STACK.with(|stack| for e in stack.borrow().iter() {
+        if SEEN.with(|seen| seen.borrow_mut().insert(e)) {
+            fresh.push(e);
+        }
+    });
+    if !fresh.is_empty() {
         let mut log = std::fs::OpenOptions::new().append(true).create(true)
             .open(std::env::var_os("AUDIO_CALLS").unwrap()).unwrap();
-        writeln!(log, "{} {}", name, std::thread::current().name().unwrap_or("unknown")).unwrap();
+        let case = std::thread::current().name().unwrap_or("unknown").to_string();
+        for x in fresh {
+            let at = if x.starts_with("ga_") { "" } else { "@" };
+            writeln!(log, "{}{} {}", at, x, case).unwrap();
+        }
     }
     skip
+}
+std::thread_local! {
+    static ENTRY_STACK: std::cell::RefCell<Vec<&'static str>> = Default::default();
+    static ENTRY: String = std::env::var("AUDIO_ENTRY").unwrap_or_default();
+}
+/// Held by each function of the instrumented overlay copy.
+pub struct AudioEntry(());
+pub fn audio_entry(name: &'static str) -> AudioEntry {
+    ENTRY_STACK.with(|stack| stack.borrow_mut().push(name));
+    AudioEntry(())
+}
+impl Drop for AudioEntry {
+    fn drop(&mut self) {
+        ENTRY_STACK.with(|stack| { stack.borrow_mut().pop(); });
+    }
 }
 fn audio_answer(name: &'static str) -> bool {
     std::thread_local! {
         static ANSWER: String = std::env::var("AUDIO_ANSWER").unwrap_or_default();
     }
-    ANSWER.with(|s| s == name)
+    // The third fault: every K answer under one overlay function.
+    let under = ENTRY.with(|e| !e.is_empty() && ENTRY_STACK.with(|stack| stack.borrow().iter().any(|x| x == e)));
+    under || ANSWER.with(|s| s == name)
 }
 fn audio_down() -> bool {
     std::thread_local! {
@@ -100,16 +161,32 @@ impl Perturb for f64 { fn perturb(&mut self) { *self = f64::from_bits(self.to_bi
     code = re.sub(pattern, instrument, code, flags=re.M)
     code = code.replace('pub mod ffi {', 'pub mod ffi {' + helper, 1)
     Path(os.environ['K_BINDINGS']).write_text(code)
+    # A copy of the overlay crate in which every function holds an entry
+    # guard. Tests and const functions are left as they are.
+    import shutil
+    shutil.rmtree(out/'src', ignore_errors=True)
+    shutil.copytree(root/'overlay/game/audio/src', out/'src')
+    entries = []
+    for path in sorted((out/'src').rglob('*.rs')):
+        rel = path.relative_to(out/'src').as_posix()
+        if rel.endswith('/tests.rs'):
+            continue
+        text = path.read_text()
+        cut = text.find('#[cfg(test)]')
+        head, tail = (text, '') if cut < 0 else (text[:cut], text[cut:])
+        path.write_text(guard(rel, head, entries) + tail)
+    (out/'entries').write_text(''.join(e+'\n' for e in entries))
     (out/'count').write_text(str(len(names)))
     (out/'required').write_text(''.join(x+'\n' for x in sorted(required)))
     sys.exit(0)
 
 witnesses = {name: [] for name in required}
-def run(binary, args, skip='', answer='', mode=''):
+entry_witnesses = {}
+def run(binary, args, skip='', answer='', mode='', entry=''):
     trace = out/'calls'
     trace.write_text('')
     p = subprocess.run([out/binary, *args], env=dict(os.environ, AUDIO_CALLS=str(trace),
-                       AUDIO_BYPASS=skip, AUDIO_ANSWER=answer, AUDIO_ANSWER_MODE=mode), stdout=subprocess.PIPE,
+                       AUDIO_BYPASS=skip, AUDIO_ANSWER=answer, AUDIO_ANSWER_MODE=mode, AUDIO_ENTRY=entry), stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, timeout=600)
     calls = [line.split(' ', 1) for line in trace.read_text().splitlines()]
     return p, calls
@@ -120,6 +197,11 @@ for binary in sys.argv[2:]:
     if p.returncode or b'test result: ok.' not in p.stdout:
         raise RuntimeError((binary, p.stdout[-1200:]))
     for name, case in calls:
+        if name.startswith('@'):
+            entry_witnesses.setdefault(name[1:], [])
+            if (binary, case) not in entry_witnesses[name[1:]]:
+                entry_witnesses[name[1:]].append((binary, case))
+            continue
         if name not in required:
             raise RuntimeError(f'Unexpected adapter entry {name}')
         if (binary, case) not in witnesses[name]:
@@ -167,3 +249,27 @@ with (out/'answers').open('w') as answers:
 if ignored:
     raise RuntimeError(f'Adapter answers that ignore K {ignored}')
 print('Individual adapter answers refused', len(required), 'of', len(required))
+
+# R9 for each adapter entry: every function of the overlay that is on the
+# stack of a K call is an entry. Perturbing every K answer beneath it must
+# fail a witness, so an entry that calls K and returns Rust's answer is
+# named. At most WITNESSES witnesses are tried in each mode.
+WITNESSES = 12
+listed = set((out/'entries').read_text().split())
+assert set(entry_witnesses) <= listed, sorted(set(entry_witnesses) - listed)[:5]
+ignored = []
+with (out/'entry-answers').open('w') as log:
+    for name in sorted(entry_witnesses):
+        def refused():
+            for mode in ('flip', 'down'):
+                for binary, case in entry_witnesses[name][:WITNESSES]:
+                    p, calls = run(binary, ['--exact', case, '--test-threads=1'], mode=mode, entry=name)
+                    if p.returncode == 101 and b'test result: FAILED' in p.stdout:
+                        print(name, mode, binary, case, file=log, flush=True)
+                        return True
+            return False
+        if not refused():
+            ignored.append(name)
+if ignored:
+    raise RuntimeError(f'Adapter entries that ignore K {ignored}')
+print('Adapter entries refused', len(entry_witnesses), 'of', len(entry_witnesses), 'reaching K, of', len(listed), 'functions')

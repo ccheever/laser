@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+refusal.lsrk	13	1	code==457 and i==2	true	refused	2	if code==457 and i==2: return 5
+refusal.lsrk	18	1	and	or	refused	3	if code==479 and i==0: return 3
+refusal.lsrk	47	1	>	>=	refused	2	if p>GA_RECEIPT: return gd_copy(edit dst:, at: 0, src: b"\x00E0002")
+refusal.lsrk	47	1	p>GA_RECEIPT	true	refused	2	if p>GA_RECEIPT: return gd_copy(edit dst:, at: 0, src: b"\x00E0002")
+refusal.lsrk	59	1	true	false	refused	3	if mode==2: n=as_u32(base_display(bits: value, single: true, json: false, edit dst: buf.as_mut_slice()))
+refusal.lsrk	80	1	==	!=	refused	1	if code==457: return 3
+refusal.lsrk	82	1	code==459	false	SURVIVED	52	if code==459: return 0
+refusal.lsrk	83	1	==	!=	refused	5	if code==483: return 0
+refusal.lsrk	84	1	==	!=	refused	0	if code==484: return 2
+refusal.lsrk	89	1	code==466	true	refused	3	if code==466: return 0
+refusal.lsrk	91	1	==	!=	refused	1	if code==468: return 3
+refusal.lsrk	95	1	code==472	false	refused	0	if code==472: return 1
+refusal.lsrk	98	1	==	!=	refused	1	if code==475: return 2
+refusal.lsrk	101	1	code==478	true	refused	3	if code==478: return 2
+refusal.lsrk	103	1	code==480	true	refused	1	if code==480: return 0
+refusal.lsrk	105	1	==	!=	refused	2	if code==482: return 0
+refusal.lsrk	188	1	code==463	false	refused	6	if code==463:
+refusal.lsrk	228	1	==	!=	refused	3	if code==470:
+refusal.lsrk	236	1	code==472	true	refused	0	if code==472:
+refusal.lsrk	245	1	code==474	true	refused	2	if code==474:
+refusal.lsrk	256	1	==	!=	refused	4	if code==476:
+refusal.lsrk	272	1	code==479	true	refused	4	if code==479:
+refusal.lsrk	312	1	leaf==457	false	refused	3	if leaf==457: return GD_NONE
+refusal.lsrk	315	1	args.len<n	true	refused	2	if args.len<n: return GD_NONE
+refusal.lsrk	324	1	ga_argument(code: leaf, i:)!=3	true	refused	0	if ga_argument(code: leaf, i:)!=3: dst[p+1+i]=args[i]
+refusal.lsrk	325	1	leaf==475	true	refused	5	if leaf==475: return as_u32(args[1])
+refusal.lsrk	330	1	a.len!=10 or b.len!=10 or x.len!=y.len	false	refused	3	if a.len!=10 or b.len!=10 or x.len!=y.len: return false
+refusal.lsrk	330	1	or	and	refused	3	if a.len!=10 or b.len!=10 or x.len!=y.len: return false
+refusal.lsrk	330	1	or	and	refused	4	if a.len!=10 or b.len!=10 or x.len!=y.len: return false
+refusal.lsrk	332	1	!=	==	refused	2	if a[i]!=b[i]: return false
+refusal.lsrk	334	1	false	true	refused	3	if x[i]!=y[i]: return false
+refusal.lsrk	362	1	and	or	refused	3	if not pretty and i>0: p=gd_copy(edit dst:, at: p, src: b" ")
+refusal.lsrk	366	1	>	>=	refused	3	if tag>0 and tag<5:
+refusal.lsrk	367	1	==	!=	refused	1	if tag==1: p=gd_copy(edit dst:, at: p, src: b"Unsigned(")
+refusal.lsrk	371	1	tag==3	false	refused	8	if tag==3:
+refusal.lsrk	380	1	pretty or i<3	true	refused	0	if pretty or i<3: p=gd_copy(edit dst:, at: p, src: b",")
+refusal.lsrk	384	1	not	(removed)	refused	2	if not pretty: p=gd_copy(edit dst:, at: p, src: b" ")
+refusal.lsrk	384	1	not pretty	false	refused	2	if not pretty: p=gd_copy(edit dst:, at: p, src: b" ")
+refusal.lsrk	392	1	p>=dst.len	true	refused	3	if p>=dst.len: return GD_NONE
+refusal.lsrk	395	1	pretty	false	refused	2	if pretty:

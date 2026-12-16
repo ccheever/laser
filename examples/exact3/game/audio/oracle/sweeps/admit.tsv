@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+admit.lsrk	4	1	m[ga_bus(i)]==id	false	refused	2	if m[ga_bus(i)]==id: return i
+admit.lsrk	21	1	tag==8 and not opens	true	refused	3	if tag==8 and not opens: return 459
+admit.lsrk	23	1	and	or	refused	1	if not ga_finite(w:, p: p+24, n: 3) or (seed!=16 and not ga_finite(w:, p: p+27, n: 4)): return 483
+admit.lsrk	24	1	and	or	refused	3	if tag>2 and tag!=5: return 0
+admit.lsrk	28	1	tag!=5 and src==GD_NONE	false	refused	0	if tag!=5 and src==GD_NONE: return 464
+admit.lsrk	28	1	tag!=5 and src==GD_NONE	true	refused	3	if tag!=5 and src==GD_NONE: return 464
+admit.lsrk	41	1	seed!=16	true	refused	7	if seed!=16:
+admit.lsrk	45	1	and	or	refused	2	if not (x>=ga_nil and x<limit): return 462
+admit.lsrk	56	1	ga_before(a: m, i: x+3, b: m, j: y+3, width: 6)	false	refused	6	if ga_before(a: m, i: x+3, b: m, j: y+3, width: 6): return true
+admit.lsrk	57	1	ga_before(a: m, i: y+3, b: m, j: x+3, width: 6)	false	refused	9	if ga_before(a: m, i: y+3, b: m, j: x+3, width: 6): return false
+admit.lsrk	77	1	==	!=	refused	7	if m[s+31]==0:
+admit.lsrk	93	1	==	!=	refused	7	if m[1]==47: value=t.goal
+admit.lsrk	100	1	m[3]!=0 and m[1]!=46	false	refused	5	if m[3]!=0 and m[1]!=46:
+admit.lsrk	100	1	m[3]!=0 and m[1]!=46	true	refused	6	if m[3]!=0 and m[1]!=46:
+admit.lsrk	112	1	m[1]==26	true	refused	5	if m[1]==26:
+admit.lsrk	112	1	m[1]==26	false	refused	6	if m[1]==26:
+admit.lsrk	114	1	<	<=	refused	0	for i in 0..<n:
+admit.lsrk	122	1	and	or	refused	5	let look=(tag>=1 and tag<=4) or tag==6
+admit.lsrk	122	1	==	!=	refused	5	let look=(tag>=1 and tag<=4) or tag==6
+admit.lsrk	123	1	and	or	refused	6	if look and q[p]>tick: continue
+admit.lsrk	123	1	look and q[p]>tick	false	refused	9	if look and q[p]>tick: continue
+admit.lsrk	131	1	!=	==	refused	3	if q[a]!=q[b]: return q[a]<q[b]
+admit.lsrk	132	1	!=	==	refused	6	if q[a+1]!=q[b+1]: return q[a+1]<q[b+1]
+admit.lsrk	138	1	==	!=	refused	4	let begins=m[3]==0 or m[4]!=history
+admit.lsrk	138	1	!=	==	refused	1	let begins=m[3]==0 or m[4]!=history
+admit.lsrk	140	1	rate!=m[0]	false	refused	2	if rate!=m[0]:
+admit.lsrk	140	1	rate!=m[0]	true	refused	2	if rate!=m[0]:
+admit.lsrk	144	1	==	!=	refused	2	if hz==0 or hz>rate:
+admit.lsrk	148	1	begins	false	refused	0	if begins:
+admit.lsrk	149	1	!=	==	refused	3	if first!=0 or n==0 or w[2]!=8: return 453
+admit.lsrk	151	1	!=	==	refused	2	if m[3]!=0 and history<m[4]: return 454
+admit.lsrk	153	1	!=	==	refused	2	if hz!=m[5]:
+admit.lsrk	161	1	as_u64(n)>GA_MAX-first or w.len%GA_CMD!=0	true	refused	2	if as_u64(n)>GA_MAX-first or w.len%GA_CMD!=0: return 8
+admit.lsrk	166	1	and	or	refused	2	let why=ga_check_command(m:, bank:, w:, p: i*GA_CMD, hz:, opens: begins and i==0, edit err:)
+admit.lsrk	167	1	!=	==	refused	3	if why!=0:
+admit.lsrk	177	1	consumed>0	false	refused	6	if consumed>0:
+admit.lsrk	183	1	begins	true	refused	2	if begins:
+admit.lsrk	186	1	<	<=	refused	4	for i in skip..<n:
+admit.lsrk	188	1	==	!=	refused	7	if w[p+2]==4 and m[1]!=13: count=ga_trim(edit q:, count:, tick: w[p])
+admit.lsrk	193	1	==	!=	refused	6	if w[p+2]==6:

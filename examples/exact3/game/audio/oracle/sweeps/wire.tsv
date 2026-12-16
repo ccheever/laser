@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+wire.lsrk	4	1	!=	==	refused	0	if r.code!=0: return 0
+wire.lsrk	21	1	not	(removed)	refused	2	if r.written==0 and not gm_finite(ga_float(x)): return ga_invalid(edit r:, at: cursor, why: 10)
+wire.lsrk	30	1	(tag&127)>4	false	refused	3	if (tag&127)>4: return ga_invalid(edit r:, at:, why: 11)
+wire.lsrk	58	1	r.code!=0	true	refused	3	if r.code!=0: return false
+wire.lsrk	59	1	>	>=	refused	3	if tag>8: return ga_invalid(edit r:, at:, why: 9)
+wire.lsrk	65	1	w[p+6]!=0	true	refused	0	if w[p+6]!=0:
+wire.lsrk	74	1	key==0	true	refused	4	if key==0:
+wire.lsrk	80	1	tag<=2	true	refused	0	if tag<=2: w[p+9]=ga_io(edit r:, src:, edit dst:, kind: 4, word: w[p+9])
+wire.lsrk	80	1	<=	<	refused	4	if tag<=2: w[p+9]=ga_io(edit r:, src:, edit dst:, kind: 4, word: w[p+9])
+wire.lsrk	82	1	tag==0 or tag==5	true	refused	4	if tag==0 or tag==5: w[p+11]=ga_io(edit r:, src:, edit dst:, kind: 3, word: w[p+11])
+wire.lsrk	86	1	not ga_wire_track(edit r:, src:, edit dst:, edit w:, p: p+17)	false	refused	0	if not ga_wire_track(edit r:, src:, edit dst:, edit w:, p: p+17): return false
+wire.lsrk	89	1	==	!=	refused	0	if (tag<=2 or tag==6) and w[p+23]!=0:
+wire.lsrk	90	1	not ga_wire_point(edit r:, src:, edit dst:, edit w:, p: p+24, n: 3)	false	refused	0	if not ga_wire_point(edit r:, src:, edit dst:, edit w:, p: p+24, n: 3): return false
+wire.lsrk	90	1	false	true	refused	7	if not ga_wire_point(edit r:, src:, edit dst:, edit w:, p: p+24, n: 3): return false
+wire.lsrk	98	1	!=	==	refused	0	if version!=1:
+wire.lsrk	98	1	version!=1	true	refused	4	if version!=1:
+wire.lsrk	105	1	r.code!=0	false	SURVIVED	44	if r.code!=0: return 0
+wire.lsrk	129	1	single!=0	false	refused	6	if single!=0:
+wire.lsrk	129	1	single!=0	true	refused	0	if single!=0:
+wire.lsrk	130	1	<	<=	refused	4	if w.len<6:
+wire.lsrk	130	1	w.len<6	true	refused	4	if w.len<6:
+wire.lsrk	135	1	h.len<5	false	refused	6	if h.len<5:
+wire.lsrk	138	1	writing==0	false	refused	0	if writing==0: h[4]=0
+wire.lsrk	181	1	window<GA_LARGEST	true	refused	4	if window<GA_LARGEST: st[22]=as_u64(GA_LARGEST)
+wire.lsrk	183	1	step==0	true	refused	5	if step==0: st[23]=1
+wire.lsrk	184	1	>	>=	refused	6	if writing!=0 and total>4294967295:
+wire.lsrk	210	1	==	!=	refused	14	if r.code==5: st[10]=0
+wire.lsrk	210	1	r.code==5	false	refused	5	if r.code==5: st[10]=0
+wire.lsrk	233	1	r.code!=0	false	refused	4	if r.code!=0: return ga_wire_fail(edit st:, r:, base:)
+wire.lsrk	233	1	r.code!=0	true	refused	7	if r.code!=0: return ga_wire_fail(edit st:, r:, base:)
+wire.lsrk	242	1	<	<=	refused	4	if not whole and src.len-r.pos<GA_LARGEST: break
+wire.lsrk	250	1	and	or	refused	4	if st[20]!=10 and st[17]!=st[16]:
+wire.lsrk	263	1	<	<=	refused	7	if st[21]==0 or st[0]>1 or as_u64(dst.len)<st[3] or as_u64(w.len)<st[2]*as_u64(GA_CMD): return GD_NONE
+wire.lsrk	263	1	>	>=	refused	4	if st[21]==0 or st[0]>1 or as_u64(dst.len)<st[3] or as_u64(w.len)<st[2]*as_u64(GA_CMD): return GD_NONE
+wire.lsrk	263	1	==	!=	refused	4	if st[21]==0 or st[0]>1 or as_u64(dst.len)<st[3] or as_u64(w.len)<st[2]*as_u64(GA_CMD): return GD_NONE
+wire.lsrk	266	1	==	!=	refused	4	if st[0]==0:
+wire.lsrk	283	1	==	!=	refused	0	if code==1: return gd_copy(edit dst:, at: 0, src: b"a bool")
+wire.lsrk	284	1	code==2	true	refused	0	if code==2: return gd_copy(edit dst:, at: 0, src: b"a length within the bytes")
+wire.lsrk	286	1	code==4	true	refused	3	if code==4: return gd_copy(edit dst:, at: 0, src: b"UTF-8")
+wire.lsrk	286	1	code==4	false	refused	4	if code==4: return gd_copy(edit dst:, at: 0, src: b"UTF-8")

@@ -11,6 +11,7 @@ import shutil
 import re
 
 from mutate import run
+from sweep import verify as sweep_verify
 
 s = Path(os.environ['S'])
 def digest(path):
@@ -87,6 +88,9 @@ assert {'ga_wire','ga_ledger_apply','ga_ring_push','ga_facts','ga_count','ga_cro
 answer_lines = log('bypass/answers').splitlines()
 answers = [line.split()[0] for line in answer_lines]
 assert all(line.split()[1] in ('flip', 'down') for line in answer_lines)
+entry_lines = log('bypass/entry-answers').splitlines()
+assert entry_lines and all(line.split()[1] in ('flip', 'down') for line in entry_lines)
+entry_functions = len(log('bypass/entries').split())
 assert sorted(answers) == sorted(required)
 large = log('stock.large')
 assert large == log('overlay.large') and 'PANIC' not in large
@@ -99,8 +103,13 @@ assert all(extra[k] for k in ('ring','debug','filter','full','clear','tie','over
 killed = run()
 rows = list(csv.DictReader(Path('coverage.csv').open()))
 root=Path(os.environ['RUST_TREE'])
+# The nested web package has its own table in web/coverage.csv, kept by the
+# lane that ported it; each Rust file has one row in the whole port (R6).
+web=list(csv.DictReader(Path('web/coverage.csv').open()))
 scope={str(p.relative_to(root)) for p in (root/'game/audio').rglob('*.rs')}
-assert scope=={r['rust_path'] for r in rows} and len(rows)==len(scope)
+inside={x for x in scope if not x.startswith('game/audio/web/')}
+assert {r['rust_path'] for r in web}==scope-inside, 'web/coverage.csv lists the web package'
+assert inside=={r['rust_path'] for r in rows} and len(rows)==len(inside)
 for r in rows:
     path=Path(os.environ['RUST_TREE'])/r['rust_path']
     assert path.read_bytes().count(b'\n')==int(r['rust_lines']),r['rust_path']
@@ -109,9 +118,6 @@ for r in rows:
 lines = Counter()
 for row in rows:
     lines[row['kind']] += int(row['rust_lines'])
-    if row['rust_path'].startswith('game/audio/web/'):
-        assert row['status']=='untouched' and row['rung']=='0' and row['notes']
-        continue
     assert row['rung']=='3'
     if row['status']=='partial':
         # An honest partial names what K does not yet do.
@@ -149,7 +155,7 @@ report = dict(
                       'python3 oracle/check.py','laser test mutants.lsrk','bash oracle/harvest.sh','bash oracle/generated.sh'],
             vectors_sha256=digest(s/'vectors.lsrk'),tests=tests,
             cases_by_file={name:len(re.findall(r'^pub fn test_ga_',Path('oracle',name).read_text(),re.M))
-                           for name in ['reference.lsrk','storage.lsrk','reasons.lsrk','limits.lsrk','challenges.lsrk','audit.lsrk','schedules.lsrk','windows.lsrk','banks.lsrk']},
+                           for name in ['reference.lsrk','storage.lsrk','reasons.lsrk','limits.lsrk','scenes.lsrk','challenges.lsrk','audit.lsrk','schedules.lsrk','windows.lsrk','banks.lsrk']},
             arms={'Native -O3':total,'ASan/UBSan':total,'Pilot':total},
             wasm=log('wasm.log').splitlines(),mutations=killed,refused=len(killed),
             overflow_mutations=re.findall(r'FAIL test_ga_mut_(\w+): pilot=Err\("Trap\(Overflow',log('mutants.log')),
@@ -164,9 +170,11 @@ report = dict(
             audio=dict(unit=audio_unit,integration=summary['case'],doc=audio_doc,passed=sum(expected)-music),dependent='exact-game-music',
             dependent_passed=music,profiles=profiles,dispatch_checked=True,
             instrumented_abi_entries=int(log('bypass/count')),adapter_entries=len(required),
-            rejected_bypasses=entries,refused_answers=answer_lines,large=large.splitlines(),round3=extra,example=log('example.log').strip(),
+            rejected_bypasses=entries,refused_answers=answer_lines,refused_entry_answers=entry_lines,entry_functions=entry_functions,large=large.splitlines(),round3=extra,example=log('example.log').strip(),
             limitations=['Rust backs borrowed buffers and world views. The facade retains Rust const declarations.',
                          'The full Cargo cases and probes run natively. The three-arm differential uses bounded fixtures.',
                          'Rows marked partial in coverage.csv name what remains.'])})
+# Cached kmutate sweeps hold only under the hashes they recorded.
+report['sweeps'] = sweep_verify()
 (s/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
-print('Verified',total,'three-arm cases,',len(killed),'mutation refusals,',sum(expected),'integrated tests,',len(required),'bypasses and',len(answers),'answer faults refused,',len(large.splitlines()),'large-input lines equal')
+print('Verified',total,'three-arm cases,',len(killed),'mutation refusals,',sum(expected),'integrated tests,',len(required),'bypasses and',len(answers),'answer faults refused,',len(entry_lines),'overlay functions reaching K (of',entry_functions,') refused under an entry fault,',len(large.splitlines()),'large-input lines equal')

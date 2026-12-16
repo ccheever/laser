@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+facts.lsrk	19	1	<	<=	refused	3	for i in 0..<n:
+facts.lsrk	23	1	r>rms	false	refused	2	if r>rms: rms=r
+facts.lsrk	25	1	levels[i*4+3]==0	false	refused	1	if levels[i*4+3]==0: silent=0
+facts.lsrk	28	1	<	<=	refused	0	for i in 0..<samples.len:
+facts.lsrk	32	1	n==0 and peak>ga_silent	true	refused	1	if n==0 and peak>ga_silent: silent=0
+facts.lsrk	32	1	n==0 and peak>ga_silent	false	refused	2	if n==0 and peak>ga_silent: silent=0
+facts.lsrk	34	1	<	<=	refused	1	for i in 0..<onsets.len:
+facts.lsrk	37	1	>=	>	refused	3	if frames>=2:
+facts.lsrk	45	1	rate!=0	true	refused	5	if rate!=0: dst[2]=ga_bits(ga_real(frames)/ga_real(rate))
+facts.lsrk	53	1	>	>=	refused	2	if samples.len>0: dst[9]=ga_bits(f64_to_f32(total/u32_to_f64(samples.len)))
+facts.lsrk	53	1	samples.len>0	true	refused	0	if samples.len>0: dst[9]=ga_bits(f64_to_f32(total/u32_to_f64(samples.len)))
+facts.lsrk	74	1	and	or	refused	4	if (mask&1)!=0 and f[7]>0: errors=errors|1
+facts.lsrk	76	1	(mask&4)!=0 and ga_float(f[10])>ga_float(e[1])	true	refused	2	if (mask&4)!=0 and ga_float(f[10])>ga_float(e[1]): errors=errors|4
+facts.lsrk	77	1	!=	==	refused	0	if (mask&8)!=0 and gm_abs(ga_float(f[9]))>ga_float(e[2]): errors=errors|8
+facts.lsrk	78	1	!=	==	refused	0	if (mask&16)!=0 and f[12]>e[3]: errors=errors|16
+facts.lsrk	78	1	>	>=	refused	2	if (mask&16)!=0 and f[12]>e[3]: errors=errors|16
+facts.lsrk	79	1	(mask&32)!=0 and f[13]>e[4]	true	refused	3	if (mask&32)!=0 and f[13]>e[4]: errors=errors|32
+facts.lsrk	81	1	f[14]==0	false	refused	3	if f[14]==0: return errors|64
+facts.lsrk	93	1	e==255	true	refused	0	if e==255: return ga_number(edit dst:, pos: at, value: bits, mode: 2)
+facts.lsrk	100	1	e<150	true	refused	6	if e<150:
+facts.lsrk	109	1	rest>half or (rest==half and (n&1)!=0)	false	refused	0	if rest>half or (rest==half and (n&1)!=0): n+=1
+facts.lsrk	109	1	!=	==	refused	1	if rest>half or (rest==half and (n&1)!=0): n+=1
+facts.lsrk	127	1	i+1==places	false	refused	0	if i+1==places: p=gd_copy(edit dst:, at: p, src: b".")
+facts.lsrk	140	1	<	<=	refused	0	for i in 0..<8:
+facts.lsrk	141	1	==	!=	refused	3	if ((mask>>i)&1)==0: continue
+facts.lsrk	141	1	((mask>>i)&1)==0	false	refused	3	if ((mask>>i)&1)==0: continue
+facts.lsrk	142	1	n!=ordinal	false	refused	2	if n!=ordinal:
+facts.lsrk	145	1	==	!=	refused	0	if i==0:
+facts.lsrk	150	1	==	!=	refused	0	if i==1:
+facts.lsrk	158	1	i==2	false	refused	3	if i==2:
+facts.lsrk	165	1	==	!=	refused	2	if i==4 or i==5:
+facts.lsrk	165	1	==	!=	refused	2	if i==4 or i==5:
+facts.lsrk	168	1	==	!=	refused	4	if i==4:
+facts.lsrk	168	1	i==4	true	refused	6	if i==4:
+facts.lsrk	174	1	==	!=	refused	0	if i==6: return gd_copy(edit dst:, at: p, src: b"expected an audible onset span, found none")
+facts.lsrk	187	1	==	!=	refused	0	if ids[i]==master: return i
+facts.lsrk	198	1	<	<=	refused	0	for i in 0..<8:
+facts.lsrk	201	1	>=	>	refused	4	if n>msg.len or n>bytes.len-used or i>=spans.len/2: return GD_NONE
+facts.lsrk	201	1	n>msg.len or n>bytes.len-used or i>=spans.len/2	true	refused	0	if n>msg.len or n>bytes.len-used or i>=spans.len/2: return GD_NONE
+facts.lsrk	201	1	or	and	refused	2	if n>msg.len or n>bytes.len-used or i>=spans.len/2: return GD_NONE

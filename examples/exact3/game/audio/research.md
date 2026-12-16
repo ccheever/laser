@@ -649,9 +649,38 @@ peaked at 8.4 GB resident.
   pages would serve too. Either is a language or library change worth
   a sub-RFC. I did not draft one, because the brief bars other agents
   and reviewers and the panel could not be run.
-* [observed] `as_mut_slice().take(n)` yields a shared slice, so narrowing
-  a mutable buffer needs a second fixed array or an offset argument.
-  The lane's BLOCKERS.md lists it under Friction.
+* [observed] `as_mut_slice().take(n)` yields a shared slice. Corrected in
+  round 5: `as_mut_slice().take_mut(n)` narrows a mutable buffer
+  (WORKAROUNDS item 75). The second fixed array this note led to is gone.
 * [observed] A test whose loops break inside a byte-literal loop
   failed the wasm32 Lean cutpoint check. Moving the body into a helper
   with explicit bounds passed.
+
+## Round 5: make_room, mixer scenes and hashed sweeps on 3214567e
+
+* [observed] `Mixer::make_room` now asks K (`ga_make_room`) for its
+  sizes over u64. Rust only reserves. The adapter's 2^31-frame and
+  2^27-command panics are gone, and its overflow panics now carry
+  Rust's messages. `oracle/large.rs` has 11 `room` lines, equal on
+  both sides.
+* [observed] The mixer sweep's 40-fault sample changed when the
+  file's site count changed, from 1,142 to 1,211 sites. The new
+  sample found 7 real vector gaps that the earlier 40 of 40 had not
+  reached. A clean sample is evidence about that sample only.
+  `oracle/scenes.rs` now records 24 stock debug-mixer answers,
+  including the seeded faults, and each of the 7 fails a scene.
+* [observed] Friction:
+  * `out` as a parameter name failed again, with LSR0002 "expected
+    parameter name".
+  * A grouped parameter list `bank, batch: Slice[u8]` silently gave
+    `bank` the byte type (LSR0105 at the call site).
+  * `oracle/audit.py`'s builtin list lacked `take_mut`. A full check
+    failed on it after 84 s.
+* [observed] What Rust still holds in mixer.rs: backing storage, plus
+  every buffer lent to K as one u32-length slice. The bank data is
+  lent whole to the render. That is the one blocker (a slice length
+  above u32), with a repro in the lane's repro/wide_slice.lsrk.
+* [inferred] Evidence is weakest where Rust and K differ only at
+  sizes no test can allocate: banks of 4 GiB or more read by a render,
+  or 178,956,971 or more rows. The rows say so, and no timing was
+  taken this round.

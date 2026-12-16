@@ -231,7 +231,10 @@ impl Audio {
 fn grow(rows: &mut Vec<u64>, words: u64) {
     let words = usize::try_from(words).unwrap();
     if rows.len() < words {
-        rows.resize(words.max(2 * rows.len()), 0);
+        // Doubling stops at the binding's slice limit, so a bank is never
+        // refused below it (WORKAROUNDS, reviews item 3).
+        let cap = (u32::MAX as usize).max(words);
+        rows.resize(words.max(2 * rows.len()).min(cap), 0);
     }
 }
 

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+oracle/replay.lsrk	6	3	192	193	SURVIVED	38	var a: FixedArray[u64,192]=fixed_new()
+oracle/replay.lsrk	8	3	1024	1025	SURVIVED	54	var w: FixedArray[u64,1024]=fixed_new()
+oracle/replay.lsrk	10	3	5	4	refused	0	var h: FixedArray[u64,5]=fixed_new()
+oracle/replay.lsrk	11	3	8	9	SURVIVED	47	var err: FixedArray[u64,8]=fixed_new()
+oracle/replay.lsrk	16	3	5760	5761	SURVIVED	42	var report: FixedArray[u64,5760]=fixed_new()
+oracle/replay.lsrk	18	1	false	true	refused	3	if ga_bank_decode(src:, edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=0: return 1
+oracle/replay.lsrk	18	1	ga_bank_decode(src:, edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=0	false	refused	0	if ga_bank_decode(src:, edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=0: return 1
+oracle/replay.lsrk	18	1	!=	==	refused	0	if ga_bank_decode(src:, edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=0: return 1
+oracle/replay.lsrk	18	1	ga_bank_decode(src:, edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=0	true	refused	0	if ga_bank_decode(src:, edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=0: return 1
+oracle/replay.lsrk	22	1	!=	==	refused	0	if r.code!=0: return 2
+oracle/replay.lsrk	22	1	r.code!=0	true	refused	0	if r.code!=0: return 2
+oracle/replay.lsrk	22	1	r.code!=0	false	refused	5	if r.code!=0: return 2
+oracle/replay.lsrk	22	3	2	3	refused	7	if r.code!=0: return 2
+oracle/replay.lsrk	23	3	4	5	refused	0	let n=as_u32(h[4])*GA_CMD
+oracle/replay.lsrk	23	3	4	3	refused	0	let n=as_u32(h[4])*GA_CMD
+oracle/replay.lsrk	25	3	0	1	refused	0	let encoded=ga_wire_rows(src: b"", edit dst: buf.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 1, seed: 0, single: 0, count_limit: limit)
+oracle/replay.lsrk	26	1	encoded.pos!=batch.len	false	refused	3	if encoded.pos!=batch.len: return 3
+oracle/replay.lsrk	26	1	encoded.pos!=batch.len	true	refused	0	if encoded.pos!=batch.len: return 3
+oracle/replay.lsrk	26	1	!=	==	refused	0	if encoded.pos!=batch.len: return 3
+oracle/replay.lsrk	27	1	<	<=	refused	0	for i in 0..<batch.len:
+oracle/replay.lsrk	28	1	buf[i]!=batch[i]	false	SURVIVED	41	if buf[i]!=batch[i]: return 4
+oracle/replay.lsrk	28	1	!=	==	refused	0	if buf[i]!=batch[i]: return 4
+oracle/replay.lsrk	28	1	buf[i]!=batch[i]	true	refused	0	if buf[i]!=batch[i]: return 4
+oracle/replay.lsrk	29	1	false	true	refused	0	if ga_mixer(edit m: m.as_mut_slice(), buses:, bank:, rate: as_u32(h[1]), seed: 0, plain: false, edit err: err.as_mut_slice())!=0: return 5
+oracle/replay.lsrk	29	1	ga_mixer(edit m: m.as_mut_slice(), buses:, bank:, rate: as_u32(h[1]), seed: 0, plain: false, edit err: err.as_mut_slice())!=0	false	refused	2	if ga_mixer(edit m: m.as_mut_slice(), buses:, bank:, rate: as_u32(h[1]), seed: 0, plain: false, edit err: err.as_mut_slice())!=0: return 5
+oracle/replay.lsrk	29	1	ga_mixer(edit m: m.as_mut_slice(), buses:, bank:, rate: as_u32(h[1]), seed: 0, plain: false, edit err: err.as_mut_slice())!=0	true	refused	1	if ga_mixer(edit m: m.as_mut_slice(), buses:, bank:, rate: as_u32(h[1]), seed: 0, plain: false, edit err: err.as_mut_slice())!=0: return 5
+oracle/replay.lsrk	29	1	!=	==	refused	0	if ga_mixer(edit m: m.as_mut_slice(), buses:, bank:, rate: as_u32(h[1]), seed: 0, plain: false, edit err: err.as_mut_slice())!=0: return 5
+oracle/replay.lsrk	29	3	5	4	SURVIVED	39	if ga_mixer(edit m: m.as_mut_slice(), buses:, bank:, rate: as_u32(h[1]), seed: 0, plain: false, edit err: err.as_mut_slice())!=0: return 5
+oracle/replay.lsrk	29	3	0	1	SURVIVED	47	if ga_mixer(edit m: m.as_mut_slice(), buses:, bank:, rate: as_u32(h[1]), seed: 0, plain: false, edit err: err.as_mut_slice())!=0: return 5
+oracle/replay.lsrk	30	1	ga_push(edit m: m.as_mut_slice(), bank:, w: w.as_slice().take(n), edit q: q.as_mut_slice(), history: h[0], first: h[3], rate: h[1], hz: h[2], edit err: err.as_mut_slice())!=0	false	refused	0	if ga_push(edit m: m.as_mut_slice(), bank:, w: w.as_slice().take(n), edit q: q.as_mut_slice(), history: h[0], first: h[3], rate: h[1], hz: h[2], edit err: err.as_mut_slice())!=0: return 6
+oracle/replay.lsrk	30	1	ga_push(edit m: m.as_mut_slice(), bank:, w: w.as_slice().take(n), edit q: q.as_mut_slice(), history: h[0], first: h[3], rate: h[1], hz: h[2], edit err: err.as_mut_slice())!=0	true	refused	0	if ga_push(edit m: m.as_mut_slice(), bank:, w: w.as_slice().take(n), edit q: q.as_mut_slice(), history: h[0], first: h[3], rate: h[1], hz: h[2], edit err: err.as_mut_slice())!=0: return 6
+oracle/replay.lsrk	30	1	!=	==	refused	0	if ga_push(edit m: m.as_mut_slice(), bank:, w: w.as_slice().take(n), edit q: q.as_mut_slice(), history: h[0], first: h[3], rate: h[1], hz: h[2], edit err: err.as_mut_slice())!=0: return 6
+oracle/replay.lsrk	31	1	!=	==	refused	0	if ga_reserve(edit m: m.as_mut_slice(), from_tick: 0, to: ticks, hz: as_u32(h[2]), edit info: err.as_mut_slice())!=0: return 7
+oracle/replay.lsrk	31	1	ga_reserve(edit m: m.as_mut_slice(), from_tick: 0, to: ticks, hz: as_u32(h[2]), edit info: err.as_mut_slice())!=0	true	refused	0	if ga_reserve(edit m: m.as_mut_slice(), from_tick: 0, to: ticks, hz: as_u32(h[2]), edit info: err.as_mut_slice())!=0: return 7
+oracle/replay.lsrk	31	1	ga_reserve(edit m: m.as_mut_slice(), from_tick: 0, to: ticks, hz: as_u32(h[2]), edit info: err.as_mut_slice())!=0	false	refused	3	if ga_reserve(edit m: m.as_mut_slice(), from_tick: 0, to: ticks, hz: as_u32(h[2]), edit info: err.as_mut_slice())!=0: return 7
+oracle/replay.lsrk	31	3	0	1	refused	3	if ga_reserve(edit m: m.as_mut_slice(), from_tick: 0, to: ticks, hz: as_u32(h[2]), edit info: err.as_mut_slice())!=0: return 7
+oracle/replay.lsrk	32	1	ga_render(edit m: m.as_mut_slice(), bank:, q: q.as_slice(), data: src, edit report: report.as_mut_slice(), edit bus: bus.as_mut_slice(), edit dst:, edit levels: levels.as_mut_slice(), to: ticks, clamp: true)!=0	true	refused	0	if ga_render(edit m: m.as_mut_slice(), bank:, q: q.as_slice(), data: src, edit report: report.as_mut_slice(), edit bus: bus.as_mut_slice(), edit dst:, edit levels: levels.as_mut_slice(), to: ticks, clamp: true)!=0: return 8
+oracle/replay.lsrk	32	1	ga_render(edit m: m.as_mut_slice(), bank:, q: q.as_slice(), data: src, edit report: report.as_mut_slice(), edit bus: bus.as_mut_slice(), edit dst:, edit levels: levels.as_mut_slice(), to: ticks, clamp: true)!=0	false	refused	0	if ga_render(edit m: m.as_mut_slice(), bank:, q: q.as_slice(), data: src, edit report: report.as_mut_slice(), edit bus: bus.as_mut_slice(), edit dst:, edit levels: levels.as_mut_slice(), to: ticks, clamp: true)!=0: return 8
+oracle/replay.lsrk	32	1	true	false	refused	6	if ga_render(edit m: m.as_mut_slice(), bank:, q: q.as_slice(), data: src, edit report: report.as_mut_slice(), edit bus: bus.as_mut_slice(), edit dst:, edit levels: levels.as_mut_slice(), to: ticks, clamp: true)!=0: return 8
+oracle/replay.lsrk	32	1	!=	==	refused	0	if ga_render(edit m: m.as_mut_slice(), bank:, q: q.as_slice(), data: src, edit report: report.as_mut_slice(), edit bus: bus.as_mut_slice(), edit dst:, edit levels: levels.as_mut_slice(), to: ticks, clamp: true)!=0: return 8

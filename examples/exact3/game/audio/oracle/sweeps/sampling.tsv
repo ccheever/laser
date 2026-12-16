@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+sampling.lsrk	9	1	<=	<	refused	8	let low=(a<=-limit) or (b<=-limit)
+sampling.lsrk	9	1	or	and	refused	3	let low=(a<=-limit) or (b<=-limit)
+sampling.lsrk	9	1	<=	<	refused	4	let low=(a<=-limit) or (b<=-limit)
+sampling.lsrk	10	1	>=	>	refused	4	let far=low or (a>=limit) or (b>=limit)
+sampling.lsrk	10	1	>=	>	refused	6	let far=low or (a>=limit) or (b>=limit)
+sampling.lsrk	10	1	or	and	refused	3	let far=low or (a>=limit) or (b>=limit)
+sampling.lsrk	10	1	or	and	refused	4	let far=low or (a>=limit) or (b>=limit)
+sampling.lsrk	12	2	-	+	refused	5	let mixed=(a*s+(b*s-a*s)*t)*gm_select(f: one, t: two, c: far)
+sampling.lsrk	13	1	==	!=	refused	0	return gm_select(f: gm_select(f: mixed, t: b, c: t==one), t: a, c: t==zero)
+sampling.lsrk	13	1	==	!=	refused	0	return gm_select(f: gm_select(f: mixed, t: b, c: t==one), t: a, c: t==zero)
+sampling.lsrk	19	2	+	-	refused	2	return gm_u32(x: gm_min(a: gm_max(a: t, b: zero), b: one)*scale+half)
+sampling.lsrk	21	1	or	and	refused	4	if a>255 or b>255 or w>256: return GD_NONE
+sampling.lsrk	21	1	>	>=	refused	5	if a>255 or b>255 or w>256: return GD_NONE
+sampling.lsrk	21	1	or	and	refused	2	if a>255 or b>255 or w>256: return GD_NONE
+sampling.lsrk	21	1	>	>=	refused	0	if a>255 or b>255 or w>256: return GD_NONE
+sampling.lsrk	21	1	>	>=	refused	5	if a>255 or b>255 or w>256: return GD_NONE
+sampling.lsrk	21	1	a>255 or b>255 or w>256	true	refused	4	if a>255 or b>255 or w>256: return GD_NONE
+sampling.lsrk	21	1	a>255 or b>255 or w>256	false	refused	0	if a>255 or b>255 or w>256: return GD_NONE
+sampling.lsrk	22	2	+	-	refused	2	return (a*(as_u32(256)-w)+b*w+as_u32(128))>>as_u32(8)
+sampling.lsrk	22	2	>>	<<	refused	0	return (a*(as_u32(256)-w)+b*w+as_u32(128))>>as_u32(8)
+sampling.lsrk	25	2	&	|	refused	0	let red=gm_exact_colour_channel(a: a&as_u32(255), b: b&as_u32(255), w: w)
+sampling.lsrk	25	2	&	|	refused	0	let red=gm_exact_colour_channel(a: a&as_u32(255), b: b&as_u32(255), w: w)
+sampling.lsrk	26	2	&	|	refused	0	let green=gm_exact_colour_channel(a: (a>>as_u32(8))&as_u32(255), b: (b>>as_u32(8))&as_u32(255), w: w)
+sampling.lsrk	27	2	>>	<<	refused	1	let blue=gm_exact_colour_channel(a: (a>>as_u32(16))&as_u32(255), b: (b>>as_u32(16))&as_u32(255), w: w)
+sampling.lsrk	29	2	|	&	refused	0	return red|(green<<as_u32(8))|(blue<<as_u32(16))|(alpha<<as_u32(24))
+sampling.lsrk	29	2	<<	>>	refused	0	return red|(green<<as_u32(8))|(blue<<as_u32(16))|(alpha<<as_u32(24))
+sampling.lsrk	29	2	<<	>>	refused	0	return red|(green<<as_u32(8))|(blue<<as_u32(16))|(alpha<<as_u32(24))
+sampling.lsrk	39	1	<=	<	refused	7	let low=(a<=-limit) or (b<=-limit)
+sampling.lsrk	39	1	or	and	refused	5	let low=(a<=-limit) or (b<=-limit)
+sampling.lsrk	39	1	<=	<	refused	3	let low=(a<=-limit) or (b<=-limit)
+sampling.lsrk	40	1	or	and	refused	5	let far=low or (a>=limit) or (b>=limit)
+sampling.lsrk	40	1	>=	>	refused	4	let far=low or (a>=limit) or (b>=limit)
+sampling.lsrk	40	1	or	and	refused	6	let far=low or (a>=limit) or (b>=limit)
+sampling.lsrk	40	1	>=	>	refused	4	let far=low or (a>=limit) or (b>=limit)
+sampling.lsrk	42	2	+	-	refused	1	let mixed=(a*s+(b*s-a*s)*t)*gm_select(f: one, t: two, c: far)
+sampling.lsrk	43	1	==	!=	refused	4	return gm_select(f: gm_select(f: mixed, t: b, c: t==one), t: a, c: t==zero)
+sampling.lsrk	43	1	==	!=	refused	0	return gm_select(f: gm_select(f: mixed, t: b, c: t==one), t: a, c: t==zero)
+sampling.lsrk	50	1	x<=zero	true	refused	5	if x<=zero:
+sampling.lsrk	50	1	x<=zero	false	refused	4	if x<=zero:
+sampling.lsrk	50	1	<=	<	refused	7	if x<=zero:
