@@ -133,9 +133,10 @@ Results:
 
 ### The run of the second round
 
-`./check.sh` at the commit holding this file, merged with
-`origin/port/exact3` (no change to this directory, `cli/op` or the base
-snapshots). Compiler `3214567e`, Exact3 `fa6a2bcc`, rustc 1.100.1, macOS
+`./check.sh` at laser `8c367efc1`. Since then this directory has
+changed only in documentation and `mutation-record.tsv`, and a merge
+of `origin/port/exact3` changed nothing here, in `cli/op` or in the
+base snapshots. Compiler `3214567e`, Exact3 `fa6a2bcc`, rustc 1.100.1, macOS
 27.0.1 arm64. The run took 89 minutes, printed `All stages hold.` and
 exited 0. The counts, from `evidence.json`:
 
