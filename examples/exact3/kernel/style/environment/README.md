@@ -95,15 +95,18 @@ on Rect::new and Env::new.
 
 The calc owner supplies comparison text and flattened nodes. The
 grid owner lends component order, repeated tracks and calculation nodes.
-K computes the dependencies. Dimension::resolve is an
+K computes the dependencies and publishes the typed row projection.
+The [callback module](callbacks.lsrk) uses the shared hook, region
+and calculation operations. K builds the sampled calculation tree
+and returns local diagnostic requests. Dimension::resolve is an
 external call requested by ks_cells_request. K evaluates the same
 snapshot at both requested bases. The adapter supplies no samples.
 Only the two assigned source modules are replaced. Results apply
 to the group and the crate-wide flag stays false.
 
-The local scaffolding comprises 712 Rust adapter lines, 1,565 Rust
-example, control, accessor, grammar and benchmark lines, 872 Python lines
-including the 71-line overlay generator, 1,084 K replay lines and
+The local scaffolding comprises 739 Rust adapter lines, 1,591 Rust
+example, control, accessor, grammar and benchmark lines, 954 Python lines
+including the 71-line overlay generator, 1,243 K replay lines and
 23 shell lines. These exclude generated bindings and the parent
 drivers, grammar runner, Wasm runner and calc projection reused
 from their owners. No scaffolding is counted as ported Rust.
@@ -120,8 +123,9 @@ The [field inventory](../README.md) fixes the tag order and the
 | Rect::new, is_finite, SegmentVar::of, TitleBarVar::of | KsRect, ks_rect_new, ks_rect_is_finite, ks_env_target_side, ks_segment_var_of, ks_title_bar_var_of | K value |
 | Env, default, new and with_{segments,cell_borders,cell_spaces,screen,regions,titlebar_area,insets,viewport} | KsEnv, ks_environment_new, ks_env_project, ks_env_publish, ks_env_replace, ks_env_with_* | K snapshot and exclusive payload words, caller retains backing through last read |
 | Env::{inset,root_inset,local_inset,region_inset,is_finite,segments_consistent,segment,titlebar} | ks_env_* | K selects and validates snapshot data |
-| EnvRefusal::reason, parse, reads_local_region, css, browser_css | ks_env_refusal_reason, ks_env_parse_term, ks_env_named_term, ks_style_env_* | K grammar and output, calc supplies comparison text |
-| link, linked, enable_strict_local_insets | ks_env_session, ks_env_notify | K state transitions, host synchronization and diagnostic delivery |
-| uses_env, root_font_readers | ks_env_scan, ks_env_grid_inputs, ks_style_env_uses_env, ks_style_env_root_font_readers | K mask scan, borrowed row and expression projections |
+| EnvRefusal::reason, parse, reads_local_region, css, browser_css | ks_env_refusal_reason, ks_env_parse_term, ks_env_named_term, ks_env_emit_segment, ks_env_emit_regions, ks_style_env_* | K grammar and output, calc supplies comparison text |
+| link, linked, enable_strict_local_insets | ks_env_install, ks_env_session, ks_env_notify | K state transitions, host synchronization and diagnostic delivery |
+| uses_env, root_font_readers | ks_env_properties, ks_env_root_font_readers, ks_style_props_row_projection, ks_env_grid_inputs | K mask scan, borrowed row and expression projections |
+| decode, resolve_inset, resolve, resolve_wide | ks_env_wire_segment, ks_env_substitute, ks_env_sample | K returns an optional segment, points, the original value or Auto |
 | COLUMN, ROW, border, space, gap, parse, of | ks_style_cells_*, ks_cells_convert, ks_cells_gap_env | K constants, rounding, numeric parser and row policy |
-| Dimension::spaced | ks_cells_basis, ks_cells_request, ks_cells_evaluate, ks_cells_comparison, ks_dimension_spaced | K sampling and rounding, enclosing Dimension supplies resolution |
+| Dimension::spaced | ks_cells_basis, ks_cells_request, ks_env_cell_tree, ks_cells_evaluate, ks_cells_comparison, ks_dimension_spaced | K sampling and rounding, enclosing Dimension supplies resolution |

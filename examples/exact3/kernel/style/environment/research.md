@@ -634,3 +634,150 @@ environment group's overlay. The two rows match the assignment,
 the newline counts in the Rust pin and the unique paths in the
 archive's coverage files. Rect::new and Env::new still require
 a Rust constant evaluation capability the binding lacks.
+
+## Six published environment callbacks
+
+The integration at 2eb275736a changed the parent source join and
+the signature of calc::bridge::flattened. The lead reported E0061
+at the two old calls. The new group projection only borrows
+`flattened(n)`. It takes the node tags and flattening function
+from the calc adapter. The fields, dependency selection, missing
+leaf and sample now come from K. No host calculation helper or
+precomputed answer is included. The parent adapter's rewrite
+for the old two-argument calls is no longer needed here.
+
+The first call to shared/vendor.py stopped in the parent loader.
+
+```text
+File "oracle/groups.py", line 25, in groups
+    assert sorted(assigned)==sorted(r["rust_path"] for r in csv.DictReader(table)), name
+AssertionError: storage
+```
+
+The storage ledger has a header only. Its NOTES.md identifies
+the parent ledger as owner of those twelve rows. I selected exactly
+the assigned paths in scratch and ran the unmodified lead join
+there. The consumer command was
+`python3 -B shared/vendor.py "$out/api.lsrk" projection insets calculation`.
+The group driver now performs this same ledger check in scratch,
+runs the lead source join, then uses the lead module selector to
+verify every import. No declarations are copied into this group.
+The parent aggregate lists the two group paths alongside their
+owning ledger. The group check verifies the aggregate count, kind
+and claim ceiling separately and rejects other owners of either path.
+The aggregate needs the new K paths when the lead next refreshes it.
+
+The preceding sweep verifier reported changed replay and vendor
+inputs after the merge. The prior manifest is retained in
+oracle/sweep-archive.json. The two changed K files have fresh
+samples and all eleven unchanged sources match the previous
+hashes. The verifier now removes zero-valued expected counts
+before comparing counters for Python 3.9 compatibility.
+
+### Runtime paths
+
+| Published callback | Work performed on each call |
+|---|---|
+| ks_env_hooks | Link the current session while preserving strict and warning state. The same shared hook module decodes segments and writes segment and region CSS. |
+| ks_style_props_row_projection | Read the typed entry from the K property table during the mask scan. |
+| ks_env_root_font_readers | Consume the view carrying comparison dependencies and report the exact root-font mask. |
+| ks_env_region_substitution | Return point bits from the authored region with safe-area fallback. Pass unrelated values through unchanged. |
+| ks_calc_substitution | Resolve a plain safe-area term and its offset with the calculation owner's narrowing rule. |
+| ks_calc_environment_lookup | Sample a borrowed comparison into a separate tree. Keep status 2 and its missing-leaf marker. |
+
+The cell reader's field span has 36 words followed by the four
+words of each supplied rectangle. K writes its own offsets and
+flags, reads only requested local edges and reports diagnostics
+to the adapter in edge order. The host still exposes the public
+Rust fields, supplies mutable backing, lends the style and grid
+projections and performs the mutex and requested host effects.
+The strict publisher and separate incomplete-grid representation
+are unchanged. Constant construction is still blocked. Recompiling
+the scalar probe returned E0015 with Rust 1.100.1.
+
+### Boundary and mutation findings
+
+The first projection test exceeded the K local record limit and
+tried to take a subspan of a record slice. See BLOCKERS.md for
+the full diagnostics. The K tests now use separate arrays.
+An additional native probe called ks_env_properties with the
+last mask bit set, a rem comparison at row 255 and destination
+words initialized to 19. It observed these lengths and statuses.
+
+```text
+255 rows 2
+256 rows 1
+257 rows 2
+```
+
+Both refusals preserved all four destination words. The successful
+case returned only the last bit. The first hook test assumed that
+100 bytes held the decimal spelling of the smallest subnormal
+plus the segment CSS. All three builds returned false in
+test_ks_env_imports. The corrected test requires the short reply
+and an exact retry length in the larger buffer.
+
+```text
+environment/readers.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED
+environment/callbacks.lsrk: 40 seeded, 37 refused, 0 timed out, 3 SURVIVED
+```
+
+The first reader sweep accepted treating every projected row as
+a comparison and relaxing the offset check. I added a grid-only
+request with an empty comparison pool, a reserved all-ones offset
+and the following u64 value. K rejects the reserved offset before
+narrowing. The existing tree reader checks the actual word range.
+The final reader sweep refused all 40 in the fast stage.
+
+Two callback survivors change an offset check at equality. Zero
+remaining words always fails the immediately following span test.
+The third accepted change confused an all-ones NaN returned with
+a diagnostic and an invalid read. On the new local fallback case
+the unmodified focused run passed all four tests. Replaying that
+one change failed test_ks_env_local_nan_notice. The named faults
+include the same edit. The resulting sample ledger contains 503
+cases with 482 refusals, 21 documented equivalents and no timeout.
+The first named-fault preparation found two nonunique patterns.
+The selectors now identify single sites. A scratch probe reading
+the TSV during an edit reported a short row. The subsequent
+complete read checked every selector against its focused source.
+
+### Archive results after callback integration
+
+The archive came from 8f31c641a8ac. It ran the full command, the
+standalone build with no Rust tree and the nine-pair benchmark on
+Linux x86-64. The commands and digest method are the same as in
+the previous archive run. The three joined source hashes agree
+on `e4b726fb25883b359556f3fc87fdda372ab6516e8c288544a3bfc8423c76844e`.
+The lead module generated for all three checks has SHA-256
+`2e7231fdfeab12a22362649aa7ba244b653f01e404e2cb81673b320dd380ad1d`.
+The installed compiler at 3214567e reported 9,300 Lean approvals
+and 4,184 residual checks on both targets. The full joined library
+has 1,748 functions, 1,006 verified. These totals include the
+other groups that arrived in the integration merge.
+
+The pin's Rust 1.100.1 and the overlay matched 5,241 records.
+The generator compared a million cases using ae11fad823763007,
+including both the original and shared decode and browser entries.
+All 16,384 cases per float mode agreed by class on NaNs and by
+bits otherwise. The 13 raw NaN differences were confined to the
+inlined Rust comparison. All four ceil measurements had zero
+ULP distance over 65,536 values each.
+
+All 148 tests passed in the three native arms and Node Wasm.
+All 164 named faults, 40 binding skips and 57 original-body
+substitutions were detected. The unmodified style and SVG suites
+passed 153 and 30 tests per build. Style reached 18 group bindings.
+SVG reached none.
+
+Across nine release pairs the 140,000 calls after 7,000 warmups
+took median times of 62.17 ms for stock and 210.95 ms for the
+adapter. Median paired change was +255.67%. Both peaked at
+3 MiB. The repeated stock median was 97.98 ms and ranged from
+43.92 to 123.79 ms. Timing on the shared machine was noisy.
+
+Forma passed 279 tests in each build and exercised ks_env_new,
+ks_env_parse_term and ks_style_env_reads_local_region. Disabling
+ks_env_new caused 207 failures. The full command, build and
+benchmark left the content and modification-time digests of
+all 85,500 archived files and links unchanged.

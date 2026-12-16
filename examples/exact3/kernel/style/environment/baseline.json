@@ -52,7 +52,7 @@
         "kind": "src",
         "status": "complete",
         "rung": "3",
-        "k_paths": "environment/cells.lsrk environment/comparison.lsrk environment/units.lsrk environment/typed.lsrk shared/linked/value.lsrk shared/linked/dimension.lsrk shared/comparison.lsrk shared/records.lsrk calc/value.lsrk shared/types.lsrk",
+        "k_paths": "environment/cells.lsrk environment/comparison.lsrk environment/units.lsrk environment/typed.lsrk environment/callbacks.lsrk shared/linked/calculation.lsrk calc/projection.lsrk shared/linked/value.lsrk shared/linked/dimension.lsrk shared/comparison.lsrk shared/records.lsrk calc/value.lsrk shared/types.lsrk",
         "notes": "K requests external Dimension resolution and owns row policy and both basis evaluations. Group overlay only."
       },
       {
@@ -61,17 +61,44 @@
         "kind": "src",
         "status": "partial",
         "rung": "3",
-        "k_paths": "environment/env.lsrk environment/snapshot.lsrk environment/names.lsrk environment/session.lsrk environment/browser.lsrk environment/readers.lsrk environment/resolve.lsrk environment/project.lsrk shared/environment.lsrk shared/records.lsrk shared/props.lsrk shared/linked/dimension.lsrk shared/types.lsrk shared/comparison.lsrk",
-        "notes": "K lays out typed inset and font rows and publishes grid edits. Host calls std::sync::Mutex and std::env::var_os for EXACT_STRICT_LOCAL_INSETS and eprintln! or panic! for K diagnostics. Rust exposes Vec and String. Env::new and Rect::new lose const fn at the generated ABI. See BLOCKERS.md and the double NaN observation in research.md."
+        "k_paths": "environment/env.lsrk environment/snapshot.lsrk environment/names.lsrk environment/session.lsrk environment/browser.lsrk environment/readers.lsrk environment/resolve.lsrk environment/project.lsrk environment/callbacks.lsrk shared/linked/insets.lsrk shared/linked/projection.lsrk shared/linked/calculation.lsrk calc/actions.lsrk calc/projection.lsrk shared/environment.lsrk shared/records.lsrk shared/props.lsrk shared/linked/dimension.lsrk shared/types.lsrk shared/comparison.lsrk",
+        "notes": "K owns hook installation and dispatch and projects properties through shared K rows. K substitutes insets and regions and builds calc fields for borrowed trees. K lays out typed insets and fonts and publishes grid edits. Host calls std::sync::Mutex and std::env::var_os for EXACT_STRICT_LOCAL_INSETS and eprintln! or panic! for K diagnostics. Rust exposes Vec and String. Env::new and Rect::new lose const fn at the generated ABI. See BLOCKERS.md and the double NaN observation in research.md."
       }
     ],
     "vectors": {
       "count": 5241,
       "sha256": "2c954e1923cafcf1cfc14ea5f9329c203e9f3dac4262ceb7b04a8ff55a6783bc"
+    },
+    "storage_ledger": {
+      "source": "coverage.csv",
+      "rows": 12
     }
   },
   "rung1": {
-    "sha256": "df566a13a41393ed6b7dbc228201a674d0478eea9768707f7ff011c26bd35fe9",
+    "shared": {
+      "modules": [
+        "projection",
+        "insets",
+        "calculation"
+      ],
+      "imports": [
+        "KsDimension",
+        "KsEnv",
+        "KsRect",
+        "ks_calc_environment_lookup",
+        "ks_calc_substitution",
+        "ks_comparison_new",
+        "ks_env_hook_css",
+        "ks_env_hook_decode",
+        "ks_env_hooks",
+        "ks_env_region_css",
+        "ks_env_region_substitution",
+        "ks_env_root_font_readers",
+        "ks_style_props_row_projection"
+      ],
+      "sha256": "2e7231fdfeab12a22362649aa7ba244b653f01e404e2cb81673b320dd380ad1d"
+    },
+    "sha256": "e4b726fb25883b359556f3fc87fdda372ab6516e8c288544a3bfc8423c76844e",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/environment-run/style.lsrk --lean --target=native64 --json",
@@ -79,10 +106,10 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/environment-run/abi/style.rs -Lnative=$CARGO_TARGET_DIR/environment-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/environment-run/abi"
     ],
     "native64": {
-      "approved": 7431,
-      "residual": 3148,
-      "functions": 1368,
-      "verified": 796
+      "approved": 9300,
+      "residual": 4184,
+      "functions": 1748,
+      "verified": 1006
     }
   },
   "rung2": {},
@@ -112,127 +139,127 @@
   "samples": [
     {
       "stock": {
-        "ns": 42430116,
+        "ns": 58681078,
         "peak_rss_bytes": 2359296
       },
       "integrated": {
-        "ns": 163036871,
+        "ns": 259154417,
         "peak_rss_bytes": 3145728
       },
       "control": {
-        "ns": 42493511,
+        "ns": 62128854,
         "peak_rss_bytes": 3145728
       }
     },
     {
       "stock": {
-        "ns": 39731386,
+        "ns": 62172570,
+        "peak_rss_bytes": 3145728
+      },
+      "control": {
+        "ns": 123786091,
+        "peak_rss_bytes": 3145728
+      },
+      "integrated": {
+        "ns": 173527730,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "control": {
+        "ns": 115998800,
+        "peak_rss_bytes": 3145728
+      },
+      "stock": {
+        "ns": 114110146,
+        "peak_rss_bytes": 3145728
+      },
+      "integrated": {
+        "ns": 405860043,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "control": {
+        "ns": 56086334,
+        "peak_rss_bytes": 3145728
+      },
+      "integrated": {
+        "ns": 244385147,
+        "peak_rss_bytes": 3145728
+      },
+      "stock": {
+        "ns": 40362930,
+        "peak_rss_bytes": 3145728
+      }
+    },
+    {
+      "integrated": {
+        "ns": 219607983,
+        "peak_rss_bytes": 3145728
+      },
+      "control": {
+        "ns": 97984649,
+        "peak_rss_bytes": 2359296
+      },
+      "stock": {
+        "ns": 95305537,
+        "peak_rss_bytes": 2359296
+      }
+    },
+    {
+      "integrated": {
+        "ns": 210954633,
+        "peak_rss_bytes": 3145728
+      },
+      "stock": {
+        "ns": 112971867,
+        "peak_rss_bytes": 3145728
+      },
+      "control": {
+        "ns": 117474366,
+        "peak_rss_bytes": 2359296
+      }
+    },
+    {
+      "stock": {
+        "ns": 102795931,
+        "peak_rss_bytes": 2359296
+      },
+      "integrated": {
+        "ns": 197567487,
+        "peak_rss_bytes": 3145728
+      },
+      "control": {
+        "ns": 43922273,
+        "peak_rss_bytes": 2359296
+      }
+    },
+    {
+      "stock": {
+        "ns": 50082971,
         "peak_rss_bytes": 2359296
       },
       "control": {
-        "ns": 42534222,
+        "ns": 98144369,
         "peak_rss_bytes": 3145728
       },
       "integrated": {
-        "ns": 123176622,
+        "ns": 184863998,
         "peak_rss_bytes": 3145728
       }
     },
     {
       "control": {
-        "ns": 23021475,
+        "ns": 47016709,
         "peak_rss_bytes": 2359296
       },
       "stock": {
-        "ns": 39074499,
-        "peak_rss_bytes": 2359296
-      },
-      "integrated": {
-        "ns": 159274634,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "control": {
-        "ns": 38417574,
-        "peak_rss_bytes": 2359296
-      },
-      "integrated": {
-        "ns": 162135659,
-        "peak_rss_bytes": 3145728
-      },
-      "stock": {
-        "ns": 45997761,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "integrated": {
-        "ns": 156468592,
-        "peak_rss_bytes": 3145728
-      },
-      "control": {
-        "ns": 46588047,
-        "peak_rss_bytes": 2359296
-      },
-      "stock": {
-        "ns": 40860450,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "integrated": {
-        "ns": 155606569,
-        "peak_rss_bytes": 3145728
-      },
-      "stock": {
-        "ns": 39895972,
-        "peak_rss_bytes": 3145728
-      },
-      "control": {
-        "ns": 47233745,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "stock": {
-        "ns": 42026120,
+        "ns": 41950554,
         "peak_rss_bytes": 3145728
       },
       "integrated": {
-        "ns": 162747456,
-        "peak_rss_bytes": 3145728
-      },
-      "control": {
-        "ns": 47788849,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "stock": {
-        "ns": 41761252,
-        "peak_rss_bytes": 3145728
-      },
-      "control": {
-        "ns": 40812518,
-        "peak_rss_bytes": 3145728
-      },
-      "integrated": {
-        "ns": 153081008,
-        "peak_rss_bytes": 3145728
-      }
-    },
-    {
-      "control": {
-        "ns": 43831108,
-        "peak_rss_bytes": 3145728
-      },
-      "stock": {
-        "ns": 43818440,
-        "peak_rss_bytes": 3145728
-      },
-      "integrated": {
-        "ns": 173661208,
+        "ns": 193534884,
         "peak_rss_bytes": 3145728
       }
     }
@@ -252,5 +279,5 @@
     7000,
     140000
   ],
-  "paired_change_pct": 284.2479973422651
+  "paired_change_pct": 255.6739319218819
 }

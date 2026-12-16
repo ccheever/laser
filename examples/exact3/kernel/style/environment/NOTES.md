@@ -2,16 +2,30 @@
 
 ## For the lead
 
-Keep the original types file and import the new pool and view from
-shared/records.lsrk. See [exports](../EXPORTS.md).
+The six published callbacks now run in the group overlay. Remove
+env.rs from the waiting lists for StyleProps::row_projection,
+Env::Hooks, Env::region_substitution, Env::root_font_readers,
+calc::substitution and calc::environment_lookup. The source row
+still needs a const-capable ABI for Rect::new and Env::new.
+The runtime hooks cannot be invoked in a Rust const fn. The
+reproducer and E0015 diagnostic are in [BLOCKERS.md](BLOCKERS.md).
+Keep env.rs partial at 936 lines and cells.rs complete at 237.
+Please refresh the aggregate K paths from [coverage.csv](coverage.csv).
 
-The assignment counts 237 lines for cells.rs and 936 for env.rs
-(wc -l). SEAMS.tsv uses 238 and 937. Remove cells.rs from each waiting
-list and subtract its old 238 lines. Keep env.rs in the lists at
-936 lines, subtracting one from each affected total. Re-sort by
-descending waiting size. I checked the adjusted sizes in memory
-against all group ledgers and shared/consumers.tsv. Only the lead
-may modify SEAMS.tsv.
+The combined adapter can use calc::bridge::flattened(n) directly.
+The new environment::cell_tree adapter supplies those pairs and
+the typed snapshot to ks_env_cell_tree. K builds the calculation
+fields, requests any local diagnostic and samples through
+ks_calc_environment_lookup. The old two-argument flattened call
+and the root rewrite for this group are no longer needed.
+
+At 2eb275736a the storage group ledger has only a header.
+oracle/groups.py still expects all twelve rows in that file.
+Read those rows from the crate coverage.csv when the storage
+ledger is empty, as storage/NOTES.md requests. The environment
+check supplies exactly those rows to the same join in scratch.
+The aggregate also contains both environment paths. Count a
+single group owner for each and keep the aggregate separate.
 
 The published environment constructor, grid writer, index and
 single reset now run on typed KsRect buffers. The writer deliberately
@@ -40,6 +54,32 @@ production library. In the parent run keep the environment example,
 grammar fragment and accessors together. The SVG suite passes through
 the combined crate but does not exercise environment code in isolation.
 The additional exact-forma check in this directory covers construction.
+
+## Shared callbacks
+
+The group imports projection, insets and calculation from the
+shared consumer module. ks_env_install preserves the other three
+session bits through ks_env_hooks. ks_env_wire_segment returns a
+typed Dimension including the refusal tag. The segment and region
+CSS calls use the shared writers. A plain safe-area term goes to
+ks_calc_substitution with empty comparison data and no percentage
+basis. A region goes to ks_env_region_substitution with the actual
+word offsets. An unrelated value returns unchanged.
+
+ks_env_properties receives the authored mask, 256 KsRowValue
+entries and length-prefixed comparison trees. The comparison offset
+is a u64 and must be below 0xffffffff. The grid path alone permits
+that sentinel to mean no comparison. ks_env_root_font_readers
+consumes the resulting view. ks_style_props_row_projection selects
+the typed values in the property scan. Only success publishes the
+four mask words.
+
+ks_env_cell_tree needs 36 words plus four per supplied rectangle
+and one writable u64 per input tree word. Keep the two buffers
+disjoint from the borrowed snapshot. The low status byte is 0 for
+refusal, 1 for resolved or 2 for a missing leaf. On either success
+process bits 8 to 11 in edge order for local misreads. The input
+tree is immutable. A missing leaf must retain its high marker.
 
 ## What callers can use
 

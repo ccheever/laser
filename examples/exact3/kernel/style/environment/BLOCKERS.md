@@ -74,14 +74,13 @@ tested packages. This affects the Rust-facing interface only.
 
 ## Group ledger
 
-The lead's SEAMS.tsv lists partial files and uses 238 and 937 lines
-for cells.rs and env.rs. The assignment and wc count 237 and 936. The shared audit needs
-a lead update when statuses change. This lane cannot modify SEAMS.tsv.
-The group check builds the complete joined production source using the
-lead join and runs a separate two-file Cargo overlay. The parent
-ledger and crate-wide audit belong to the lead. Removing cells.rs
-from each waiting list and using 936 for env.rs reconciles all sizes
-in memory. Re-sort the lead ledger after applying those changes.
+The lead reconciled the line counts and removed cells.rs from the
+waiting lists. The published K callbacks are now linked by the
+group. NOTES.md records the remaining aggregate update. At
+2eb275736a the parent group loader still expects storage/coverage.csv
+to contain the twelve paths now present only in the parent ledger.
+The group join materializes them in scratch from the parent file
+and applies the original checks. No shared source is changed.
 
 ## Friction
 
@@ -152,3 +151,18 @@ One mixed-width equality in the cell probe also failed with
 I compared the returned status word with `as_u64(cell)` instead of
 the binary32 payload directly. The JSON diagnostic from laser check
 gave a source span, which would also help in laser test output.
+
+## Friction with shared projections
+
+The test tried a 257-element KsRowValue array and a 256-element
+borrow of it. The compiler reported the following.
+
+```text
+[LSR0107] unknown method `take` for this receiver
+[LSR1003] local record arrays exceed 4096 bytes in this function (4112 requested, 4096 left)
+[LSR1003] aliasing conflict on `mask`: cannot acquire Exclusive access while Shared lock (from 15966..15984) is active (Law 1)
+```
+
+I used a 256-entry array, a separate 255-entry test and a distinct
+mask for the invalid row. A read-only prefix of a record slice and
+a borrow that ends at its last use would support the original form.
