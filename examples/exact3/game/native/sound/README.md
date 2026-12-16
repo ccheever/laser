@@ -7,8 +7,8 @@ This experimental port is partial. The table covers the public Rust surface. See
 | DELAY, SLOTS, ROOM, RETRY, HELD, BLOCK, Seed | Rust configuration and fault tags, K credit and retry limits | per-open configuration |
 | ring, Sender.send, send_during, Receiver.recv, spins | ns_capacity, ns_send, ns_recv, ns_spin | K chooses slot and publication, host performs atomic operations and owns opaque T |
 | Format, Make, Told, Output.open, told, pause, close, wake_by | ns command and completion tags | host retains callback and wake handles |
-| Tape, Recorder.new, tape, lose, complete, call, player, Output impl | ns_record, ns_call | recording owns pending generations, callback and sample buffer |
-| Callback.fill, player | ns_commands, ns_stride, ns_mix, ns_done | audio thread owns player and borrowed frames |
+| Tape, Recorder.new, tape, lose, complete, call, player, Output impl | ns_record, ns_call, ns_page, ns_push, ns_pop | recording owns pending generations, callback and sample buffer |
+| Callback.fill, player | ns_block, ns_progress, ns_header, ns_commands, ns_stride, ns_mix, ns_planes, ns_done | audio thread owns player and borrowed frames |
 | Event, Counts.player, callbacks, latency, format, event, largest | ns_count | host provides shared atomic cells |
 | Count, Player, Sound | player and sound imports | dependency state |
 | consumer, Heard.new, held, counts, seed, Consume.take, volume, suspend, wake_by, finish | ns_begin, ns_complete, ns_offer, ns_sent, ns_silenced, ns_suspend, ns_finish | world thread owns generation, queue credit, retry and reporting |
@@ -16,7 +16,7 @@ This experimental port is partial. The table covers the public Rust surface. See
 | System.new, waits, seed, Output impl, Drop | ns_worker, ns_system, ns_pause_error, ns_started | worker owns stream and pending commands |
 | sounding main | ns_launch | launcher owns window |
 
-A zeroed seven-word array lives in Heard. K advances generation, retry ticks, first-refusal state, queue phase, rate, outstanding sends and the queue's refusal flag. The callback lends its interleaved output exclusively. The generated mixing function is checked for no allocation. A declined send leaves credit unchanged. Rust supplies the mutex and atomic operations and retains the command buffers, counters, reader, deferred Make closure, stream, Tape and player. The output worker lends a second three-word array to K for the pending request, generation and occupancy. Rust receives the commands and executes the requested host operations. Rust still drives held playback and parts of diagnostic reporting. Rung 3 covers the K decisions called at run time, with exact-game-guide as the dependent.
+A zeroed seven-word array lives in Heard. K advances generation, retry ticks, first-refusal state, queue phase, rate, outstanding sends and the queue's refusal flag. The callback lends its interleaved output exclusively. The contiguous mixer carries a no-allocation certificate. The callback lends matching channel windows to ns_planes. A declined send leaves credit unchanged. Rust supplies the mutex and atomic operations and retains the command buffers, counters, reader, deferred Make closure, stream, Tape and player. The output worker lends a second three-word array to K for the pending request, generation and occupancy. Rust receives the commands and executes the requested host operations. Rust still drives held playback and parts of diagnostic reporting. Rung 3 covers the K decisions called at run time, with exact-game-guide as the dependent.
 
 ## Running
 
@@ -29,9 +29,9 @@ Load the pinned port environment and export RUST_TREE pointing at the Exact3 roo
 | `./check.sh harvest` | Refresh committed vectors from Rust and run the checks. |
 | `./check.sh bench` | Print seven paired measurements and refresh baseline.json. |
 
-The harness has 716 lines of Rust, Python and JavaScript, including 356 Rust lines. The adapter has 370 additional lines including its installation scripts. The committed vectors and contract probes occupy 838 lines. All of these counts exclude generated bindings. None count as ported code.
+The harness has 925 lines of Rust, Python and JavaScript, including 409 Rust lines. The adapter has 404 additional lines including its installation scripts. The committed vectors and contract probes occupy 838 lines. These counts exclude generated bindings. None count as ported code.
 
-NsQueue and NsMessage in fields.lsrk describe pending opens and notifications. K owns order, allocation from the free list and publication. Rust grows the backing slices and keeps Make closures and owned diagnostic strings in indexed slots.
+NsQueue and NsMessage in fields.lsrk describe pending opens and notifications. K owns order, allocation from the free list and publication. K selects growth and requests a new page when the current loan is full. Rust links the pages and keeps Make closures and owned diagnostic strings in indexed slots.
 
 NsTurn in the same file owns action order and note selection for Consume.take. K requests two notification drains around open, reads the world through Sound, and selects the batch end and publication. Rust still owns the live Sound, Reader, dynamic Output and the audio library's Refused display implementation. K writes both window messages.
 
@@ -42,3 +42,7 @@ NsBlock holds the callback's frame and command counts and current request. K sel
 NsPublish retains the cursor and slot through send or receive. K orders the write, user callback, publication and seeded retries. The host lends the slots under their original locks, transfers generic T and executes atomic loads, increments and stores.
 
 Generated mix comparisons use the exact f32 bits including signed zero. NaNs compare by class under WORKAROUNDS R4.
+
+## Audit checks
+
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the rerun and limits. The full check verifies the installed Rust bodies against oracle/entries.json and compiles one bypass per entry. After changing an adapter, review each changed body before updating its SHA-256 digest. The behavioral comparisons run independently. Use `./check.sh replay` for the committed K vectors alone. On macOS without Metal the default check announces the skipped Rust comparison and runs the K stages without replacing the integration evidence.
