@@ -55,3 +55,9 @@ shared/timer_table.lsrk	154	4 to 3	All public images are empty or have a four-wo
 shared/timer_table.lsrk	168	rows.len==0 to false	Only an empty arena changes path. Growing it by the full width and clearing the zero words sets the same header and body as open. Both paths use the same zero-width refusal and grow rollback.
 shared/timer_table.lsrk	168	0 to 1	Only an empty arena changes path. Growing it by the full width and clearing the zero words sets the same header and body as open. Both paths use the same zero-width refusal and grow rollback.
 shared/timer_table.lsrk	172	> to >=	Equality adds a zero-width grow. Width zero always fits and the empty loop leaves the arena untouched.
+shared/live.lsrk	24	ok to true	Only reached with false after a failed word copy. The pending copy may also attempt the bytes. No path restores ok, and the same rollback clears all three arenas before returning false.
+shared/live.lsrk	29	ok to true	With false the pending copy may also attempt the key. It cannot change ok to true. All three arenas are still cleared before the failed call returns and neither image nor context is set.
+session/live_store.lsrk	10	mid divisor 2 to 3	For every nonempty half-open interval either divisor selects a member. The exact match or the strictly smaller ordered subinterval is independent of pivot choice. Only the number of comparisons changes.
+session/live_store.lsrk	26	due capacity 1 to 2	cp_live_times_due requires at least one word and writes the result at index 0. Only due[0] is read.
+session/live_store.lsrk	32	return 2 to 1	cp_live_sizes can only return false for an unready image. The previous guard returns 2 for that case and the metadata length is already four.
+session/live_store.lsrk	32	return 2 to 3	cp_live_sizes can only return false for an unready image. The previous guard returns 2 for that case and the metadata length is already four.

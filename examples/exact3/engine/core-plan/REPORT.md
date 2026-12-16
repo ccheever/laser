@@ -1451,3 +1451,21 @@ PlanRef and the new live-time adapter. The action batches and the
 additional live-image refusal tests were written after that freeze.
 The combined run has passed the 40 native and 40 wasm32 index
 cases so far. Overall success remains unconfirmed.
+
+### Live-image mutations
+
+The initial shared sweep refused 137/170, with 29 survivors
+and four timeouts. Additional focused runs rejected 27 survivors
+and all four timeouts. Four direct cases passed native and wasm32,
+including empty context keys, partially allocated images and loans
+of independently wrong sizes. Two changes that try additional
+copies before the same rollback are documented.
+
+The store sweep rejected 113/118. Four equivalent changes are
+listed in mutation-survivors.tsv. Removing +1 from the lower
+bound update timed out. A separate control passed all 768
+observations and the three private cases. The mutated wasm still
+failed to terminate in five seconds (exit 124). In a one-element
+interval with a greater query, lo equals mid and the changed
+assignment makes no progress. This timeout is separate from the
+113 explicit refusals.
