@@ -7,16 +7,16 @@ The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 
 | Highest rung | Catalogue files | Catalogue lines | All files | All lines |
 | --- | ---: | ---: | ---: | ---: |
-| 0 | 1 | 4 | 199 | 89,561 |
+| 0 | 0 | 0 | 198 | 89,557 |
 | 1 | 0 | 0 | 4 | 1,523 |
-| 2 | 7 | 3,897 | 71 | 26,582 |
+| 2 | 8 | 3,901 | 72 | 26,586 |
 | 3 | 0 | 0 | 0 | 0 |
 | 4 | 0 | 0 | 0 | 0 |
 
 Catalogue store, remote and compiler input audit are complete at rung 2.
 The main catalogue is partial. All requested shared interfaces are published or adopted.
 Across the crate 28 files are complete (9,497 lines), 11 partial (7,139 lines)
-and 36 replayed (11,469 lines). The remaining 199 files are untouched.
+and 37 replayed (11,473 lines). The remaining 198 files are untouched.
 The supplemental device publication and the full joined audit are in progress.
 Rung 3 remains open. The stock Swift
 size ratchet and iOS diagnostic mismatch still fail. Simulator qualification
@@ -1781,3 +1781,14 @@ All 37 matched. Five independent changes to the watch inputs invalidated
 that result, and the clean 86-case watch replay passed on all three
 arms. No new historical mutation count is claimed. The earlier passes
 above 40 remain disclosed. The current command caps samples at 40.
+
+## Hourly helper
+
+I compiled a separate stock probe directly against the Rust library
+already built for the hourly tests. This kept the source tree running
+the device publication unchanged. It called the original hourly module
+with each boolean and with the prerequisite present or absent. Both
+private paths succeeded, and both refusals matched the linked Cargo
+example byte for byte. See catalogue/oracle/helper-cases.json.
+All four catalogue test files have now been replayed. The ordinary
+gate repeats the stock probe through Cargo after publication.
