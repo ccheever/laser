@@ -1,0 +1,4 @@
+---- projection::props::publisher_data_names_are_reserved stdout ----
+
+thread 'projection::props::publisher_data_names_are_reserved' (1261446) panicked at web/src/props.rs:502:5:
+unreserved publisher markers: ["word"]

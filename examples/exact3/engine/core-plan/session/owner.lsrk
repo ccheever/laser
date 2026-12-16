@@ -1,6 +1,6 @@
 owner CpSession:
 	region: CpMountedRegion=CpMountedRegion(links: 0, live: 0, position: 0, program: 0, reads: 0, rows: 0, positions: 0)
-	s: CpSessionMeta=CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, has_change: false, change: 0, validate_dialogs: false, did_reset: false, frame_end: 0, journal_end: 0, modal_end: 0, anchor_end: 0, drain_end: 0, agenda: 0, active: 0, pooled: false, command_loan: 0)
+	s: CpSessionMeta=CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, has_change: false, change: 0, validate_dialogs: false, did_reset: false, frame_end: 0, journal_end: 0, modal_end: 0, anchor_end: 0, derived_count: 0, declaration_words: 0, guard_live: 0, guard_work: 0, guarding: false, drain_end: 0, agenda: 0, active: 0, pooled: false, command_loan: 0)
 	settings: CpRootSettings=CpRootSettings(store: 0, phase: 0, size: 0, next: 0, slot: 0, waiting: false)
 	rows: Arena[u64]=arena_new(0)
 	walk: Arena[u64]=arena_new(0)

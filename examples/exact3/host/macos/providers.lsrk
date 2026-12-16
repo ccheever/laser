@@ -57,3 +57,39 @@ pub fn mac_rust_package(s: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]
 	let n=base_unquote(s:,start:pos,edit next:next.as_mut_slice(),edit dst:)
 	if n<0: return -3
 	return n
+
+// Low byte is the job, remaining bits are the output length. Job 1
+// emits a packed list for the TypeScript compiler. Job 2 supplies the
+// missing-source diagnostic in case no manifest overrides it.
+@export_abi
+pub fn mac_provider_job(origin, swift, typescript, store, file: bool, sources, native: Slice[u8], edit retained: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let result=mac_providers(origin:,swift:,typescript:,store:,file:,sources:,native:,edit retained:)
+	let tag=as_u32(result)
+	if tag==0 or tag==9: return result
+	var n: u64=0
+	if tag==1 or tag==2:
+		if tag==2: n=mac_append(edit dst:,n:,value:b"Missing app.ts for ")
+		var at: u32=0
+		var first=true
+		for i in 0..<retained.len:
+			let size=sources.read_u32_le(at)
+			if retained[i]!=0:
+				if tag==1:
+					n=mac_append(edit dst:,n:,value:sources.tail(at).take(4+size))
+				else:
+					if not first: n=mac_append(edit dst:,n:,value:b", ")
+					n=mac_append(edit dst:,n:,value:sources.tail(at+4).take(size))
+					first=false
+			at+=4+size
+		if tag==2: n=mac_append(edit dst:,n:,value:b". Provide an exported function for each app source.")
+	if tag==3: n=mac_append(edit dst:,n:,value:b"macOS Origin collections cannot run app-owned Swift calls yet")
+	if tag==4: n=mac_append(edit dst:,n:,value:b"macOS Origin collections cannot run an app.ts or store.rs worker. Use an ordinary plan for app calls.")
+	if tag==5: n=mac_append(edit dst:,n:,value:b"host.macos.store requires store.rs and a declared app source.")
+	if tag==6: n=mac_append(edit dst:,n:,value:b"List the calls handled by store.rs in host.macos.storeSources when app.ts is present.")
+	if tag==7:
+		let off=mac_field_at(data:native,index:as_u32(result>>32))
+		n=mac_append(edit dst:,n:,value:b"host.macos.storeSources contains an unknown or repeated source: ")
+		n=mac_append(edit dst:,n:,value:native.tail(off+4).take(native.read_u32_le(off)))
+	if tag==8: n=mac_append(edit dst:,n:,value:b"host.macos.storeSources must leave at least one source for app.ts. Omit the list for a store-only app.")
+	return (n<<8)|as_u64(tag)

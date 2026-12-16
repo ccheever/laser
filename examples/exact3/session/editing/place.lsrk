@@ -1,0 +1,75 @@
+from "types.lsrk" import SesEdit
+from "candidate.lsrk" import SesCandidate, ses_candidate_store, ses_candidate_entry
+
+// Parent length up to the component preceding the entry's basename.
+// An entry must name a file. An empty parent is a valid relative base.
+fn ses_edit_parent(entry: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	var last: u32=0
+	while i<entry.len:
+		let part=ses_component(path: entry,cursor: i)
+		if as_u32(part)==as_u32(part>>32): break
+		last=i
+		i=as_u32(part)
+	if i==0 or (i==1 and entry[0]==47): return 4294967295
+	return last
+
+// Prefix equality uses component semantics. Return a borrowed byte
+// range preserving interior separators and dropping trailing dots.
+@export_abi
+pub fn ses_edit_relative(entry, path: Slice[u8]) -> u64:
+	facets fuel
+	let len=ses_edit_parent(entry:)
+	if len==4294967295: return 18446744073709551615
+	let common=ses_edit_common(root: entry.take(len),path:)
+	if as_u32(common>>32)!=len: return 18446744073709551615
+	let pos=as_u32(common)
+	let lo=as_u32(ses_component(path:,cursor: pos)>>32)
+	var hi=lo
+	while hi<path.len:
+		let part=ses_component(path:,cursor: hi)
+		if as_u32(part)==as_u32(part>>32): break
+		hi=as_u32(part)
+	return (as_u64(lo)<<32)|as_u64(hi)
+
+@export_abi
+pub fn ses_edit_entry_only(entry, path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ses_index_same(left: entry,right: path): return 0
+	let span=ses_edit_relative(entry:,path:)
+	if span==18446744073709551615: return -2
+	let start=as_u32(span>>32)
+	let a=ses_edit_copy(s: b"The source target is stale. The declaration is in ",at: 0,edit dst:)
+	let b=ses_edit_display(path: path.tail(start).take(as_u32(span)-start),at: a,edit dst:)
+	let n=ses_edit_copy(s: b". This host replays edits to app.contract. Edit the named file in Contract and reopen.",at: b,edit dst:)
+	if n==4294967295: return -1
+	return as_i64(n)
+
+// Capture both versions and expose the old spelling with its public
+// file name. The first three fields are the name length and the cut.
+@export_abi
+pub fn ses_edit_place(entry, path, before, after: Slice[u8], first, end: u32, edit pool: Slice[u8], edit fields: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if fields.len<4 or first>end or end>before.len: return -2
+	if not ses_edit_at(text: before,pos: first) or not ses_edit_at(text: before,pos: end): return -2
+	let span=ses_edit_relative(entry:,path:)
+	if span==18446744073709551615: return -2
+	let lo=as_u32(span>>32)
+	var rank: u32=2
+	if ses_index_same(left: entry,right: path): rank=1
+	let meta=SesEdit(path: rank,before: 0,after: 0,diff: 0,span: 0,first:,end:,argument: 0,declaration: 0,entry: 1,overlays: 0,sources: 0)
+	var rows: Arena[SesCandidate]=arena_new(0)
+	if not ses_candidate_store(edit dst: rows,edit bytes: pool,meta:,before:,after:): return -2
+	let candidate=rows.at(0)
+	let name=ses_edit_display(path: path.tail(lo).take(as_u32(span)-lo),at: 0,edit dst:)
+	let row=candidate.edit_row
+	if name>dst.len or row.end-row.first>dst.len-name: return -1
+	let used=ses_edit_copy(s: pool.tail(row.before+row.first).take(row.end-row.first),at: name,edit dst:)
+	if used==4294967295: return -1
+	fields[0]=name
+	fields[1]=row.first
+	fields[2]=row.end
+	fields[3]=0
+	if ses_candidate_entry(c: candidate): fields[3]=1
+	return as_i64(name)+as_i64(row.end-row.first)

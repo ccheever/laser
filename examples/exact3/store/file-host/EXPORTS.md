@@ -285,4 +285,20 @@ Use log_call after borrowing the descriptor in Volume::with_log. Reject a non-lo
 
 [`shared/header_accept.lsrk`](shared/header_accept.lsrk) exports `header_accept`.
 
-Use header_accept for the checked_header version filter after web decoding. The named predicates select all versions or native versions two through four. Stop at the first matching slot.
+identity/header.lsrk uses header_accept for the checked_header version filter after web decoding. The named predicates select all versions or native versions two through four. Stop at the first matching slot.
+
+## Slots file size
+
+* `shared/sw_length.lsrk` exports `sw_slots_length` from the web provider.
+  The single operation and three constants come verbatim from
+  vendor/web/types.lsrk and vendor/web/A/{format,heads}.lsrk. The
+  standalone volume check and the joined check compare every byte of
+  these declarations. A supported length returns zero. The previous
+  layout returns 65536 plus the version. Other sizes return 131083.
+
+## Numbered store maintenance
+
+* `shared/wh_rate.lsrk` is the unmodified web-host provider. `wh_rate`
+  returns the price per byte for the supplied store size. The store
+  and combined checks compare the complete module with
+  vendor/web-host/rate.lsrk.

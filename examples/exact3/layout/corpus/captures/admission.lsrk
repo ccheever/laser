@@ -1,0 +1,78 @@
+from "shared.lsrk" import LcProperty, LcSpan
+from "declarations.lsrk" import lc_declaration_set, lc_declaration_find
+
+// A four-byte name length disambiguates ("a:b","c") and ("a","b:c").
+// Key offsets are derived from the paired ends. Preserve repetitions in
+// wire order even when several occurrences share one declaration row.
+fn lcc_declaration(ends: Slice[u32], i: u32) -> LcSpan:
+	var first: u32=0
+	if i>0: first=ends[2*i-1]
+	return LcSpan(first: first+4*i, count: ends[2*i+1]-first+4)
+
+@export_abi
+pub fn lc_browser_properties(data: Slice[u8], ends: Slice[u32], edit keys: Slice[u8], edit slots: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len%2!=0: return -2
+	let n=ends.len/2
+	if data.len>keys.len or n>(keys.len-data.len)/4 or n>slots.len/2: return -1
+	for j in 0..<slots.len: slots[j]=0
+	var rows: Arena[LcProperty]=arena_new(0)
+	var first: u32=0
+	for i in 0..<n:
+		let mid=ends[2*i]
+		let end=ends[2*i+1]
+		if first>mid or mid>end or end>data.len: return -2
+		let key=lcc_declaration(ends:, i:)
+		for j in 0..<4: keys[key.first+j]=as_u8((mid-first)>>(8*j))
+		for j in first..<end: keys[key.first+4+(j-first)]=data[j]
+		first=end
+	if first!=data.len: return -2
+	for i in 0..<n:
+		let row=LcProperty(kind: 0, tag: 0, a: 0, b: 0, first: 2*i, count: 2)
+		if not lc_declaration_set(edit rows:, edit slots:, data: keys, name_value: lcc_declaration(ends:, i:), value: row): return -1
+	var state: FixedArray[u32,2]=fixed_new()
+	let pos=state.as_mut_slice()
+	if not lcc_push(edit dst:, edit pos:, s: b"{\"properties\":["): return -1
+	for i in 0..<n:
+		let id=lc_declaration_find(edit slots:, data: keys, name_value: lcc_declaration(ends:, i:))
+		if id>=rows.len: return -2
+		let value=rows.at(id)
+		if i!=0 and not lcc_push(edit dst:, edit pos:, s: b","): return -1
+		if not lcc_push(edit dst:, edit pos:, s: b"["): return -1
+		let size=lcc_strings(data:, ends:, start: value.first, stop: value.first+value.count, edit dst:, edit pos:)
+		if size<0: return size
+		if not lcc_push(edit dst:, edit pos:, s: b"]"): return -1
+	let _=lcc_push(edit dst:, edit pos:, s: b"]}\n")
+	return lcc_status(pos)
+
+@export_abi
+pub fn lc_browser_close(edit state: Slice[u64]) -> u32:
+	if state.len<6: return 255
+	if state[5]==1: return lc_browser_submit(edit state:, count: 0, stop: true)
+	return as_u32(state[2])
+
+// Browser::request returns an arbitrary JSON value to the Rust controls.
+// Return typed events with decoded UTF-8 spans and exact numeric bits.
+// Delimiters, depth, escapes and number conversion all belong to K.
+@export_abi
+pub fn lc_browser_value(s: Slice[u8], edit tags: Slice[u8], edit payload: Slice[u64], edit text: Slice[u8]) -> i64:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var used: u32=0
+	var n: u32=0
+	while true:
+		let e=base_pull(s:, edit state: state.as_mut_slice())
+		if e==0: return as_i64(n)
+		if e>=16: return -2
+		if n>=tags.len or n>=payload.len: return -1
+		tags[n]=as_u8(e)
+		payload[n]=0
+		if e==5 or e==6:
+			let size=base_unquote(s:, start: state[3], edit next: next.as_mut_slice(), edit dst: text.tail_mut(used))
+			if size<0: return size
+			payload[n]=as_u64(used)|(as_u64(size)<<32)
+			used+=as_u32(size)
+		if e>=9 and e<=11: payload[n]=as_u64(state[5])|(as_u64(state[6])<<32)
+		n+=1
+	return -2

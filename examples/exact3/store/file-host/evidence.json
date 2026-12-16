@@ -663,7 +663,8 @@
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER test records.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER verify joined.lsrk --lean --json",
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER build joined.lsrk --release --lean --emit-abi . --static-lib libjoined.a",
-      "cd $CRATE && /Applications/Xcode.app/Contents/Developer/usr/bin/python3 -B checks/seams.py $CARGO_TARGET_DIR/fh/joined"
+      "cd $CRATE && /Applications/Xcode.app/Contents/Developer/usr/bin/python3 -B checks/seams.py $CARGO_TARGET_DIR/fh/joined",
+      "cd $CRATE/store && ./check.sh"
     ],
     "groups": {
       "core": "passed",
@@ -709,6 +710,7 @@
       "identity/kind.lsrk",
       "identity/publication.lsrk",
       "identity/ancestor.lsrk",
+      "identity/header.lsrk",
       "disk/numbered.lsrk",
       "disk/lease.lsrk",
       "handles/handles.lsrk",
@@ -718,20 +720,27 @@
       "segments/segments.lsrk",
       "recovery/heads.lsrk",
       "recovery/open.lsrk",
+      "recovery/publish.lsrk",
       "fill/fill.lsrk",
       "volume/volume.lsrk",
+      "volume/slots.lsrk",
       "native/native.lsrk",
       "store/store.lsrk",
+      "store/held.lsrk",
       "probes/probes.lsrk"
     ],
-    "sha256": "ad7d3bf069bd1fc43f432c8245ebbb7f283c104153e9e06abe35678977fa5291",
+    "sha256": "436a57f667b6a471d11a5aebd6f15ab152a30efeb55d9382c4ad921f123f89c1",
     "modules": [
       "types.lsrk",
+      "shared/header_accept.lsrk",
       "shared/name_journal.lsrk",
-      "shared/name_ops.lsrk"
+      "shared/name_ops.lsrk",
+      "shared/resolution.lsrk",
+      "shared/sw_length.lsrk",
+      "shared/wh_rate.lsrk"
     ],
-    "approved": 329,
-    "residual": 228,
+    "approved": 342,
+    "residual": 242,
     "targets": {
       "shared": {
         "arms": [
@@ -1009,6 +1018,10 @@
           "approved": 2,
           "residual": 0
         },
+        "sw_length.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
         "uncovered.lsrk": {
           "approved": 6,
           "residual": 6
@@ -1024,6 +1037,10 @@
         "volume_owner.lsrk": {
           "approved": 2,
           "residual": 0
+        },
+        "wh_rate.lsrk": {
+          "approved": 1,
+          "residual": 1
         },
         "window.lsrk": {
           "approved": 4,
@@ -1047,6 +1064,7 @@
         "fill_owner.lsrk",
         "guest.lsrk",
         "handle_owner.lsrk",
+        "header_accept.lsrk",
         "inspect.lsrk",
         "lease_owner.lsrk",
         "log_call.lsrk",
@@ -1072,10 +1090,12 @@
         "segment_map.lsrk",
         "service_cells.lsrk",
         "slot_map.lsrk",
+        "sw_length.lsrk",
         "uncovered.lsrk",
         "unheaded.lsrk",
         "use_order.lsrk",
         "volume_owner.lsrk",
+        "wh_rate.lsrk",
         "window.lsrk",
         "work_counts.lsrk"
       ],
@@ -1101,14 +1121,18 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1599,
+        "passed": 1724,
         "node": "v24.20.0",
         "contracts": 41,
-        "sha256": "9199e0c6c1eb7b4295f7ecd4de434dec168bfeadd7d6af4aa0100b7e673767c4",
+        "sha256": "74b2b3055bbc7135a1ef3f9d2010b9cd35904d45b8c48fb70303368de551a70b",
         "modules": [
           "types.lsrk",
+          "shared/header_accept.lsrk",
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
+          "shared/resolution.lsrk",
+          "shared/sw_length.lsrk",
+          "shared/wh_rate.lsrk",
           "shared/admission.lsrk",
           "shared/ancestors.lsrk",
           "shared/book.lsrk",
@@ -1122,7 +1146,6 @@
           "shared/fill_owner.lsrk",
           "shared/guest.lsrk",
           "shared/handle_owner.lsrk",
-          "shared/header_accept.lsrk",
           "shared/inspect.lsrk",
           "shared/lease_owner.lsrk",
           "shared/log_call.lsrk",
@@ -1140,7 +1163,6 @@
           "shared/pending.lsrk",
           "shared/read_trace.lsrk",
           "shared/recovered_rows.lsrk",
-          "shared/resolution.lsrk",
           "shared/segment_image.lsrk",
           "shared/segment_map.lsrk",
           "shared/service_cells.lsrk",
@@ -1153,7 +1175,7 @@
           "shared/work_counts.lsrk"
         ],
         "build": "wasm32 --release --lean",
-        "vectors": 46065,
+        "vectors": 47059,
         "retire_snapshots": 525
       }
     },
@@ -1168,21 +1190,20 @@
       "fill",
       "volume",
       "native",
-      "store",
       "probes"
     ],
     "group_evidence": {
       "core": "5a133b754bd4aa2e18f40d6058ea05103feab3f7464894cb83d5f5618afb8af8",
-      "identity": "444521a2138ea3f8a55d8fbcc947df939f15432659e3ed7a940b9e4eac674ef4",
+      "identity": "43768d040ad43ce0b323fb775820a77ada4e6dd62c772a013e0d0c16b9b37feb",
       "disk": "dba493313e87e76ad30a5164c55f3f6ff4962cf3f93a7ea08ffd508d97289773",
       "handles": "ddf6516094b353570ad43fce9838d2a29ddaf07f02f2500e5959483df2232b9c",
       "log": "f18eafc56c01c2d8aee2b501f13b2f50d0e2e07aaa81d13c1604a9b41548da88",
       "segments": "65f764e778a976ef1ba3ddfd790a8c40a8a657629f41e1a281665da86484f482",
-      "recovery": "1e454135e3ca11c61f760d22c00595d85b15912eb5fdaccd77cf36482f37707a",
+      "recovery": "62e1af7eddc3452fdd9f6a037bcd9f8848ee80ab10f069235d6c95cd1f9ae3f2",
       "fill": "0b5fd01dbebcccd0c31ffa818ec2594e71509e88e8e6decec33c96955239a2b2",
-      "volume": "90c2629fb2e997c17c8ad13a76640cb515a72ed12bf945bd84b51f0ed789b9d7",
+      "volume": "118323f57e52342a71afd7d75806f37804118f0b02a9de7c743898a1012f347a",
       "native": "3b6600daae0eb501b159b5a8f0bfe6d6f846222ed4e2a64cc34293a96b6d459e",
-      "store": "eb39e8a5163ff2cb7dd480fe809b7a91ada4b1f133be6453e1353d422e8e3a37",
+      "store": "b320d055e6f9b3c55c51068c4b32b9bf099d0c59d80290b7c518dcc798d38225",
       "probes": "28d53924ddb96bcf4a9e9e973ffa78482fe259500c4d055c24aeecde354ecb21"
     }
   },

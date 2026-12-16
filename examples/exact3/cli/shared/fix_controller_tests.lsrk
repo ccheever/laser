@@ -1,0 +1,63 @@
+from "fix_rows.lsrk" import XcliFixRow
+from "fix_controller.lsrk" import XcliFixRecords, XcliFixDecisions, xcli_record_ranges, xcli_decisions_open, xcli_decisions_next
+
+pub fn test_fix_input_loans() -> bool:
+	facets fuel
+	var words: FixedArray[u32,5]=fixed_new()
+	for a in 0..<5:
+		for b in 0..<5:
+			for c in 0..<5:
+				for d in 0..<5:
+					words[1]=a
+					words[2]=b
+					words[3]=c
+					words[4]=d
+					let row=xcli_record_ranges(size: 4,selection: words.as_slice())
+					let ok=a+2<=b and ((c==0 and d==0) or (c+2<=d and (d<=a or b<=c)))
+					if ok:
+						if row.first!=a or row.end!=b or row.argv!=c or row.stop!=d: return false
+					else if row.first!=0 or row.end!=0 or row.argv!=0 or row.stop!=0: return false
+	words[1]=0
+	words[2]=2
+	words[3]=2
+	words[4]=4
+	for n in 0..<5:
+		if xcli_record_ranges(size: 4,selection: words.as_slice().take(n)).end!=0: return false
+		if xcli_record_ranges(size: n,selection: words.as_slice()).end!=0 and n==4: continue
+		if n==4 or xcli_record_ranges(size: n,selection: words.as_slice()).end!=0: return false
+	words[3]=0
+	words[4]=0
+	if xcli_record_ranges(size: 1,selection: words.as_slice()).end!=0: return false
+	words[0]=1
+	return xcli_record_ranges(size: 2,selection: words.as_slice()).end==0
+
+pub fn test_fix_file_order() -> bool:
+	facets fuel
+	let packet=b"\x02\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00\x05\x00\x00\x00"
+	for n in 0..<29:
+		let view=packet.take(n)
+		var s=xcli_decisions_open(packet: view)
+		if s.done!=0: return false
+		if n<8:
+			if s.groups!=0 or s.at!=0: return false
+		else if s.groups!=2 or s.at!=4: return false
+		let prior=s.at
+		let first=xcli_decisions_next(edit s:,packet: view,completed: 0)
+		if n<16:
+			if s.done!=0 or s.at!=prior or first.count!=0 or first.end!=prior: return false
+			continue
+		if first.first!=4 or first.count!=1 or first.items!=8 or first.end!=12 or s.at!=12 or s.done!=1: return false
+		if xcli_decisions_next(edit s:,packet: view,completed: 0).count!=0: return false
+		if s.done!=1 or s.at!=12: return false
+		let second=xcli_decisions_next(edit s:,packet: view,completed: 1)
+		if n<28:
+			if second.count!=0 or s.done!=1 or s.at!=12: return false
+		else if second.first!=1 or second.count!=2 or s.at!=24 or s.done!=2: return false
+	var none=xcli_decisions_open(packet: b"\x00\x00\x00\x00\x00\x00\x00\x00")
+	if xcli_decisions_next(edit s: none,packet:,completed: 0).count!=0: return false
+	var invalid=XcliFixDecisions(groups: 1,done: 0,at: 0)
+	return xcli_decisions_next(edit s: invalid,packet:,completed: 0).count==0
+
+@export_abi
+pub fn xcli_test_controller() -> bool:
+	return test_fix_input_loans() and test_fix_file_order()

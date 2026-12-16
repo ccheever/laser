@@ -1,0 +1,179 @@
+// The provider lends a validated table. Offsets in the first 24 bytes
+// address bindings and arm parents. Every word and expression is length
+// prefixed. An open domain can still have a known prefix of values.
+fn at_admission_node(id: u32) -> u32:
+	return 24+28*id
+
+fn at_admission_type(p: Slice[u8], id: u32) -> u32:
+	return p.read_u32_le(at_admission_node(id))
+
+fn at_admission_parent(p: Slice[u8], id: u32) -> u32:
+	return p.read_u32_le(at_admission_node(id)+4)
+
+fn at_admission_arm(p: Slice[u8], id: u32) -> u32:
+	return p.read_u32_le(at_admission_node(id)+8)
+
+fn at_admission_binding(p: Slice[u8], id: u32) -> u32:
+	return p.read_u32_le(12)+20*id
+
+fn at_admission_last(p: Slice[u8], id, prop: u32) -> u32:
+	facets fuel
+	let node=at_admission_node(id)
+	let first=p.read_u32_le(node+12)
+	var j=p.read_u32_le(node+16)
+	while j>0:
+		j-=1
+		let b=at_admission_binding(p:, id: first+j)
+		if p.read_u32_le(b)==0 and p.read_u32_le(b+4)==prop: return b
+	return AT_ADMISSION_NONE
+
+fn at_admission_has(p: Slice[u8], id, prop: u32) -> bool:
+	return at_admission_last(p:, id:, prop:)!=AT_ADMISSION_NONE
+
+fn at_admission_count(p: Slice[u8], b: u32) -> u32:
+	if b==AT_ADMISSION_NONE: return 0
+	return p.read_u32_le(p.read_u32_le(b+16))
+
+fn at_admission_word(p: Slice[u8], b,j: u32) -> u32:
+	return p.read_u32_le(p.read_u32_le(b+16)+4+4*j)
+
+fn at_admission_closed(p: Slice[u8], b: u32) -> bool:
+	return b!=AT_ADMISSION_NONE and p.read_u32_le(b+12)!=0
+
+fn at_admission_single(p: Slice[u8], b: u32) -> u32:
+	facets fuel
+	if not at_admission_closed(p:, b:): return AT_ADMISSION_NONE
+	let n=at_admission_count(p:, b:)
+	if n==0: return AT_ADMISSION_NONE
+	let first=at_admission_word(p:, b:, j: 0)
+	if p.read_u32_le(first)==0: return AT_ADMISSION_NONE
+	for j in 1..<n:
+		if not at_admission_same(p:, a: first, b: at_admission_word(p:, b:, j:)): return AT_ADMISSION_NONE
+	return first
+
+fn at_admission_constant(p: Slice[u8], id,prop: u32) -> u32:
+	return at_admission_single(p:, b: at_admission_last(p:, id:, prop:))
+
+fn at_admission_is(p: Slice[u8], id,prop: u32, word: Slice[u8]) -> bool:
+	return at_admission_named(p:, at: at_admission_constant(p:, id:, prop:), word:)
+
+// 0 any closed word, 1 alertdialog, 2 hide, 3 switch, 4 visible,
+// 5 empty, 6 all distinct from a navigation opener's ID.
+fn at_admission_all(p: Slice[u8], b,rule,other: u32) -> bool:
+	facets fuel
+	if not at_admission_closed(p:, b:): return false
+	let n=at_admission_count(p:, b:)
+	for i in 0..<n:
+		let at=at_admission_word(p:, b:, j: i)
+		let s=p.tail(at+4).take(p.read_u32_le(at))
+		if rule==1 and not cp_native_tables_is_alertdialog_role(s:): return false
+		if rule==2 and not cp_native_tables_is_popover_hide_action(s:): return false
+		if rule==3 and not sc_eq(a: s, b: b"switch"): return false
+		if rule==4 and sc_eq(a: s, b: b"none"): return false
+		if rule==5 and s.len!=0: return false
+		if rule==6 and (other==AT_ADMISSION_NONE or at_admission_same(p:, a: at, b: other)): return false
+	return n!=0
+
+fn at_admission_every(p: Slice[u8], id,prop,rule: u32) -> bool:
+	return at_admission_all(p:, b: at_admission_last(p:, id:, prop:), rule:, other: 0)
+
+fn at_admission_time(p: Slice[u8], id,prop,fallback: u32, bound: bool) -> u32:
+	let b=at_admission_last(p:, id:, prop:)
+	if b==AT_ADMISSION_NONE: return fallback
+	let at=at_admission_single(p:, b:)
+	if at==AT_ADMISSION_NONE:
+		if bound: return AT_ADMISSION_NONE
+		return fallback
+	return cp_clock_minutes(value: p.tail(at+4).take(p.read_u32_le(at)))
+
+fn at_admission_minute_picker(p: Slice[u8], id: u32) -> bool:
+	if at_admission_has(p:, id:, prop: 213): return false
+	let lo=at_admission_time(p:, id:, prop: 211, fallback: 0, bound: true)
+	let hi=at_admission_time(p:, id:, prop: 212, fallback: 1439, bound: true)
+	if hi==AT_ADMISSION_NONE or lo>hi: return false
+	if at_admission_time(p:, id:, prop: 17, fallback: 0, bound: false)==AT_ADMISSION_NONE: return false
+	return at_admission_time(p:, id:, prop: 274, fallback: 0, bound: false)!=AT_ADMISSION_NONE
+
+// A shared arm fixes the rest of its ancestry. The first owner arm
+// must occur on the invoker chain. The root comparison is independent.
+record AtAdmissionScope:
+	top: u32
+	first: u32
+	depth: u32
+
+fn at_admission_scope(p: Slice[u8], id: u32) -> AtAdmissionScope:
+	facets fuel
+	var top=id
+	var parent=id
+	var arm=AT_ADMISSION_NONE
+	var first=AT_ADMISSION_NONE
+	var depth: u32=0
+	let limit=p.read_u32_le(0)+p.read_u32_le(4)
+	for i in 0..<limit:
+		if parent!=AT_ADMISSION_NONE:
+			top=parent
+			arm=at_admission_arm(p:, id: parent)
+			parent=at_admission_parent(p:, id: parent)
+		else if arm!=AT_ADMISSION_NONE:
+			if depth==0: first=arm
+			depth+=1
+			let r=p.read_u32_le(20)+8*arm
+			parent=p.read_u32_le(r)
+			arm=p.read_u32_le(r+4)
+		else: break
+	if parent!=AT_ADMISSION_NONE or arm!=AT_ADMISSION_NONE: top=AT_ADMISSION_NONE
+	return AtAdmissionScope(top:, first:, depth:)
+
+fn at_admission_distance(p: Slice[u8], id,root: u32, same_top: bool) -> u32:
+	facets fuel
+	let owner=at_admission_scope(p:, id: root)
+	let invoker=at_admission_scope(p:, id:)
+	if owner.top==AT_ADMISSION_NONE or invoker.top==AT_ADMISSION_NONE: return AT_ADMISSION_NONE
+	if same_top and owner.top!=invoker.top: return AT_ADMISSION_NONE
+	if owner.depth>invoker.depth: return AT_ADMISSION_NONE
+	let delta=invoker.depth-owner.depth
+	var a=invoker.first
+	for i in 0..<delta:
+		let pos=p.read_u32_le(20)+8*a
+		var n=p.read_u32_le(pos)
+		a=p.read_u32_le(pos+4)
+		while n!=AT_ADMISSION_NONE:
+			a=at_admission_arm(p:, id: n)
+			n=at_admission_parent(p:, id: n)
+	if a!=owner.first: return AT_ADMISSION_NONE
+	return delta
+
+fn at_admission_alert(p: Slice[u8], id: u32) -> bool:
+	return at_admission_every(p:, id:, prop: 21, rule: 1)
+
+fn at_admission_target(p: Slice[u8], id,name: u32) -> bool:
+	facets fuel
+	var found=false
+	for j in 0..<p.read_u32_le(0):
+		let b=at_admission_last(p:, id: j, prop: 44)
+		if b==AT_ADMISSION_NONE: continue
+		if not at_admission_closed(p:, b:): return false
+		let single=at_admission_single(p:, b:)
+		if single!=AT_ADMISSION_NONE and at_admission_every(p:, id: j, prop: 45, rule: 0) and at_admission_alert(p:, id: j) and at_admission_scope(p:, id: j).top!=AT_ADMISSION_NONE:
+			if at_admission_same(p:, a: single, b: name) and at_admission_distance(p:, id:, root: j, same_top: true)!=AT_ADMISSION_NONE: found=true
+			continue
+		for k in 0..<at_admission_count(p:, b:):
+			if at_admission_same(p:, a: name, b: at_admission_word(p:, b:, j: k)): return false
+	return found
+
+fn at_admission_popover(p: Slice[u8], id: u32, menu: bool) -> bool:
+	facets fuel
+	let cmd=at_admission_last(p:, id:, prop: 70)
+	if cmd!=AT_ADMISSION_NONE:
+		if not at_admission_closed(p:, b: cmd): return true
+		for i in 0..<at_admission_count(p:, b: cmd):
+			let word=at_admission_word(p:, b: cmd, j: i)
+			if cp_native_tables_is_popover_command(s: p.tail(word+4).take(p.read_u32_le(word))): return true
+	if menu: return false
+	if cp_native_tables_uikit_refuses_popover_root(popover: at_admission_has(p:, id:, prop: 45), alert: at_admission_alert(p:, id:)): return true
+	let b=at_admission_last(p:, id:, prop: 46)
+	if b==AT_ADMISSION_NONE: return false
+	if not at_admission_all(p:, b:, rule: 0, other: 0): return true
+	for j in 0..<at_admission_count(p:, b:):
+		if not at_admission_target(p:, id:, name: at_admission_word(p:, b:, j:)): return true
+	return not cp_native_tables_uikit_admits_popover_close(commandfor: at_admission_has(p:, id:, prop: 69), hide: at_admission_every(p:, id:, prop: 47, rule: 2), target: true)

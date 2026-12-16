@@ -1,0 +1,11 @@
+from "types.lsrk" import AtSpan
+from "json.lsrk" import base_accept
+
+// One span per file, in read_dir order. Retain the original spelling
+// for the devices parser, including duplicate keys and numeric tokens.
+pub fn at_lease_value_push(edit values: Arena[AtSpan], storage: Slice[u8], capacity: u32, file: AtSpan) -> u32:
+	facets fuel
+	if file.start>storage.len or file.length>storage.len-file.start: return 1
+	if not base_accept(s: storage.tail(file.start).take(file.length)): return 2
+	if values.len>=capacity or not values.push(file): return 3
+	return 0

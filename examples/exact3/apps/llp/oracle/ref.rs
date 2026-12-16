@@ -410,7 +410,9 @@ fn corpora() {
 /// the block record, its outline entries and its marks, as llp_page_row
 /// writes them, and each link record as llp_reference writes it.
 fn page_parts() {
-    let dir = std::env::current_dir().unwrap().join("pages");
+    // Relative to the work directory, so no vector names the checkout's
+    // or the target directory's absolute path (audit F6).
+    let dir = std::path::PathBuf::from("pages");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut long = String::from("# Links Page\n\n**Type:** RFC\n\n");

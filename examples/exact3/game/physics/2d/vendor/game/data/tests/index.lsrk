@@ -54,3 +54,14 @@ pub fn test_gd_pack() -> bool:
 	if gd_unpack(kind: 3, raw: pair, second: true)!=11: return false
 	if gd_unpack(kind: 3, raw: pair, second: false)!=7: return false
 	return gd_pack(kind: 1, a: 4294967295, b: 0)<gd_pack(kind: 1, a: 0, b: 0)
+
+@export_abi
+pub fn test_gd_merge_buffers() -> bool:
+	var held: FixedArray[u64, 2]=fixed_new()
+	var dest: FixedArray[u64, 6]=fixed_new()
+	var bounds: FixedArray[u32, 1]=fixed_new()
+	let values=held.as_slice()
+	let short=gd_merge(source: gd_tree(0), held: values, arrivals: values, edit dst: dest.as_mut_slice(), edit bounds: bounds.as_mut_slice())
+	if short.code!=8: return false
+	let odd=gd_merge(source: gd_tree(0), held: values, arrivals: values.take(1), edit dst: dest.as_mut_slice(), edit bounds: bounds.as_mut_slice())
+	return odd.code==8

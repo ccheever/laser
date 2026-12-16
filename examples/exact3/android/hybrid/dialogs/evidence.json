@@ -1,11 +1,32 @@
 {
   "adapter": {
-    "passed": 51,
+    "passed": 52,
     "failed": 0,
     "ignored": 1,
     "bypass_refused": [
+      "ah_live_reset",
+      "ah_live_publish",
+      "ah_live_index",
+      "ah_live_has",
+      "ah_index_reset",
+      "ah_index_set",
+      "ah_index_get",
+      "ah_dg_post",
+      "ah_dg_tick",
+      "ah_dg_finish",
+      "ah_dg_suppressed",
+      "ah_dg_capacity",
       "ah_dialogs_decode_dialog_tail_prefix",
       "ah_dialogs_decode_dialog_tail",
+      "ah_buffer_begin",
+      "ah_buffer_view",
+      "ah_buffer_write",
+      "ah_buffer_reserve",
+      "ah_invoker_view",
+      "ah_invoker_defer",
+      "ah_invoker_detach",
+      "ah_modal_view",
+      "ah_modal_publish",
       "ah_dialogs_is_open",
       "ah_dialogs_open_ids",
       "ah_dialogs_clear_cache",
@@ -49,6 +70,11 @@
         "refused": 28,
         "equivalent": 0
       },
+      "dialogs/turn.lsrk": {
+        "tried": 102,
+        "refused": 101,
+        "equivalent": 1
+      },
       "dialogs/writer.lsrk": {
         "tried": 32,
         "refused": 32,
@@ -59,6 +85,26 @@
     "fresh": false
   },
   "faults": [
+    [
+      "if reply!=1: return 0",
+      "if reply==1: return 0"
+    ],
+    [
+      "if now>last: return now",
+      "if now<last: return now"
+    ],
+    [
+      "if enabled: return 7",
+      "if enabled: return 6"
+    ],
+    [
+      "return enabled and marked",
+      "return enabled or marked"
+    ],
+    [
+      "let bytes=12+as_u64(data)",
+      "let bytes=11+as_u64(data)"
+    ],
     [
       "0x45584447",
       "0x45584446"
@@ -137,12 +183,12 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "reference": {
-    "passed": 52,
+    "passed": 53,
     "failed": 0,
     "ignored": 1,
     "detail": {
-      "observed": 1083,
-      "unique": 338
+      "observed": 1087,
+      "unique": 340
     }
   },
   "native": {
@@ -155,28 +201,40 @@
       1000000,
       517097,
       482903
+    ],
+    "turn": [
+      1000000,
+      499352,
+      250189,
+      500648
     ]
   },
   "inputs": [
     "vendor/scene/bytes.lsrk",
+    "shared/nodes_api.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/invokers_api.lsrk",
+    "shared/frame_api.lsrk",
+    "shared/modal_api.lsrk",
     "dialogs/codec.lsrk",
     "dialogs/commands.lsrk",
     "dialogs/roots.lsrk",
     "dialogs/stack.lsrk",
-    "dialogs/writer.lsrk"
+    "dialogs/writer.lsrk",
+    "dialogs/turn.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 288,
-      "residual": 368
+      "approved": 450,
+      "residual": 550
     },
     "wasm32": {
-      "approved": 288,
-      "residual": 368
+      "approved": 450,
+      "residual": 550
     }
   },
   "replay": {
-    "vectors": 338,
+    "vectors": 340,
     "cases": {
       "1": 10,
       "10": 67,
@@ -189,14 +247,14 @@
       "4": 24,
       "5": 5,
       "6": 20,
-      "7": 10,
-      "8": 8,
+      "7": 11,
+      "8": 9,
       "9": 7
     },
-    "tests": 15,
+    "tests": 18,
     "arms": 3
   },
-  "wasm": 338,
+  "wasm": 340,
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
@@ -206,8 +264,29 @@
     "node $ROOT/oracle/group.js dialogs",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test dialogs --test defect_dropped_back_or_dismissal_focus --no-run --message-format=json",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test dialogs --test defect_dropped_back_or_dismissal_focus",
+    "AH_SKIP=ah_live_reset exact_android ah_dialog_boundaries",
+    "AH_SKIP=ah_live_publish exact_android ah_dialog_boundaries",
+    "AH_SKIP=ah_live_index exact_android ah_dialog_boundaries",
+    "AH_SKIP=ah_live_has exact_android ah_dialog_boundaries",
+    "AH_SKIP=ah_index_reset exact_android ah_dialog_boundaries",
+    "AH_SKIP=ah_index_set exact_android ah_turn_clock_and_marks",
+    "AH_SKIP=ah_index_get exact_android ah_turn_clock_and_marks",
+    "AH_SKIP=ah_dg_post dialogs imperative_show_modal_close_delivers",
+    "AH_SKIP=ah_dg_tick exact_android ah_turn_clock_and_marks",
+    "AH_SKIP=ah_dg_finish exact_android ah_turn_clock_and_marks",
+    "AH_SKIP=ah_dg_suppressed dialogs imperative_close_in_show_modal_press",
+    "AH_SKIP=ah_dg_capacity dialogs closed_dialogs_stay_hidden",
     "AH_SKIP=ah_dialogs_decode_dialog_tail_prefix exact_android ah_dialog_boundaries",
     "AH_SKIP=ah_dialogs_decode_dialog_tail exact_android ah_dialog_boundaries",
+    "AH_SKIP=ah_buffer_begin exact_android ah_dialog_boundaries",
+    "AH_SKIP=ah_buffer_view exact_android ah_dialog_boundaries",
+    "AH_SKIP=ah_buffer_write dialogs closed_dialogs_stay_hidden",
+    "AH_SKIP=ah_buffer_reserve dialogs closed_dialogs_stay_hidden",
+    "AH_SKIP=ah_invoker_view exact_android ah_dialog_boundaries",
+    "AH_SKIP=ah_invoker_defer exact_android ah_dialog_boundaries",
+    "AH_SKIP=ah_invoker_detach dialogs closed_dialogs_stay_hidden",
+    "AH_SKIP=ah_modal_view dialogs closed_dialogs_stay_hidden",
+    "AH_SKIP=ah_modal_publish dialogs closed_dialogs_stay_hidden",
     "AH_SKIP=ah_dialogs_is_open exact_android ah_dialog_boundaries",
     "AH_SKIP=ah_dialogs_open_ids exact_android ah_dialog_boundaries",
     "AH_SKIP=ah_dialogs_clear_cache exact_android ah_dialog_boundaries",

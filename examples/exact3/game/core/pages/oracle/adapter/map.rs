@@ -183,12 +183,15 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
         mut update: Option<&mut dyn FnMut(&mut V)>,
         mut accept: Option<&mut dyn FnMut(&K) -> bool>,
     ) -> (bool, Option<(K, V)>) {
-        let mut t =
-            gc_pages_begin(self.state, op, self.rows.as_ref().map_or(0, Blocks::len)).unwrap();
+        let mut t = gc_pages_open_turn(
+            &mut self.state,
+            op,
+            self.rows.as_ref().map_or(0, Blocks::len),
+        )
+        .unwrap();
         let mut old = None;
         let mut moved = None;
         loop {
-            self.state.poison = t.poison;
             let mut slot = 0;
             let mut present = false;
             match t.command {
@@ -255,7 +258,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                 }
                 _ => unreachable!(),
             }
-            t = gc_pages_resume(self.state, &t, present, slot).unwrap();
+            t = gc_pages_next_turn(&mut self.state, &t, present, slot).unwrap();
         }
     }
     pub fn insert(&mut self, key: K, value: V) -> Option<V> {

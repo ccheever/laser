@@ -1,0 +1,150 @@
+from "views.lsrk" import ClViewRow, cl_view_add, cl_view_next
+
+// Seven words per syntax event: kind, width, name, span, payload start,
+// payload end, positional count. Payload is binding IDs for lists and
+// (name, literal string or CL_NONE) pairs for elements. Names 0 and 1
+// are "text" and "id". Width counts list members or match arms.
+fn cl_anatomy_forest(data, payload: Slice[u32], edit rows: Arena[ClViewRow]) -> bool:
+  facets fuel
+  if data.len==0 or data.len%7!=0: return false
+  var next: u32=0
+  for i in 0..<data.len/7:
+    let p=7*i
+    let kind=data[p]
+    let end=data[p+5]
+    if kind>13 or data[p+4]!=next or end<next or end>payload.len: return false
+    if kind==0 and (end-next)%2!=0: return false
+    if kind!=0 and kind!=13 and end!=next: return false
+    if cl_view_add(edit rows:,generation: 1,source: i,scope: next,kind:,width: data[p+1])!=i: return false
+    next=end
+  return next==payload.len and rows.at(0).limit==rows.len
+
+// Resolve one ID in the component. Missing and multiply defined labels
+// both leave the accessible name undecided. The expression keeps its
+// declaration scope even when the referencing button shadows a name.
+// Return the word count (node followed by bindings), or CL_NONE on error.
+@export_abi
+pub fn cl_anatomy_label(data, payload: Slice[u32], key: u32, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if key==CL_NONE or not cl_anatomy_forest(data:,payload:,edit rows:): return CL_NONE
+  var cursor=CL_NONE
+  var found=CL_NONE
+  while true:
+    cursor=cl_view_next(rows:,generation: 1,root: 0,cursor:,descend: true,lists: true)
+    if cursor==CL_NONE: break
+    let p=7*cursor
+    if data[p]!=0 or data[p+2]!=0 or data[p+6]==0: continue
+    var i=data[p+4]
+    while i<data[p+5]:
+      if payload[i]==1:
+        if payload[i+1]==key:
+          if found!=CL_NONE: return 0
+          found=cursor
+        break
+      i+=2
+  if found==CL_NONE: return 0
+  if dst.len==0: return CL_NONE
+  dst[0]=found
+  var n: u32=1
+  for i in 0..<found:
+    let row=rows.at(i)
+    if row.kind!=13 or row.limit<=found: continue
+    for j in row.scope..<data[7*i+5]:
+      if n>=dst.len: return CL_NONE
+      dst[n]=payload[j]
+      n+=1
+  return n
+
+// Element lookup takes the first equal span, enumeration keeps every
+// occurrence. Other node kinds, including uses with fills, are traversed.
+@export_abi
+pub fn cl_anatomy_elements(data, payload: Slice[u32], span: u32, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if not cl_anatomy_forest(data:,payload:,edit rows:): return CL_NONE
+  var cursor=CL_NONE
+  var n: u32=0
+  while true:
+    cursor=cl_view_next(rows:,generation: 1,root: 0,cursor:,descend: true,lists: false)
+    if cursor==CL_NONE: break
+    if rows.at(cursor).kind!=0: continue
+    if span!=CL_NONE and data[7*cursor+3]!=span: continue
+    if n>=dst.len: return CL_NONE
+    dst[n]=cursor
+    n+=1
+    if span!=CL_NONE: break
+  return n
+
+// Project the sealed syntax tree into the slot walk. List events remain
+// transparent ancestors, so every result still indexes the raw stream.
+fn cl_anatomy_path_kind(kind: u32) -> u32:
+  if kind==0: return 1
+  if kind==1: return 3
+  if kind==2: return 2
+  if kind==3: return 4
+  if kind==4: return 5
+  if kind==5 or kind==6: return 6
+  return 0
+
+fn cl_anatomy_placement_message(comp: Slice[u8], code, line, pos: u32, edit dst: Slice[u8]) -> u32:
+  var at=pos
+  if code>=3: at=cl_put(edit dst:,pos: at,part: b"`children` in ")
+  at=cl_put(edit dst:,pos: at,part: b"`")
+  at=cl_put(edit dst:,pos: at,part: comp)
+  if code==1:
+    return cl_put(edit dst:,pos: at,part: b"` declares `slot` and places no `children`: a library component places its slot once (LLP 1139 D4)")
+  if code==2:
+    at=cl_put(edit dst:,pos: at,part: b"` places `children` again (the first at line ")
+    if at==CL_NONE: return CL_NONE
+    at=cl_decimal(edit dst:,pos: at,value: line)
+    return cl_put(edit dst:,pos: at,part: b"): a library component places its slot once (LLP 1139 D4)")
+  at=cl_put(edit dst:,pos: at,part: b"` is ")
+  if code==3: at=cl_put(edit dst:,pos: at,part: b"passed into another component's slot (no forwarding in v1)")
+  if code==4: at=cl_put(edit dst:,pos: at,part: b"inside an `if`")
+  if code==5: at=cl_put(edit dst:,pos: at,part: b"inside a `for`")
+  if code==6: at=cl_put(edit dst:,pos: at,part: b"inside a `match`")
+  return cl_put(edit dst:,pos: at,part: b": a library component places its slot unconditionally (LLP 1139 D4)")
+
+// Status in the low word. On refusal, errors holds (message end,
+// occurrence) pairs with CL_NONE selecting the component declaration.
+@export_abi
+pub fn cl_anatomy_placement(data, payload, lines: Slice[u32], comp: Slice[u8], edit triples: Slice[u32], edit path: Slice[u32], edit errors: Slice[u32], edit messages: Slice[u8]) -> u64:
+  facets fuel
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if not cl_text(comp) or not cl_anatomy_forest(data:,payload:,edit rows:): return 5
+  if triples.len/3<rows.len: return 2
+  var first=CL_NONE
+  var line: u32=0
+  for i in 0..<rows.len:
+    let row=rows.at(i)
+    triples[3*i]=row.parent
+    triples[3*i+1]=cl_anatomy_path_kind(row.kind)
+    triples[3*i+2]=i
+    if row.kind==2 and first==CL_NONE:
+      first=i
+      let span=data[7*i+3]
+      if span>=lines.len: return 5
+      line=lines[span]
+  let result=cl_anatomy_slot_chain(nodes: triples.take(3*rows.len),edit path:,edit errors:)
+  if as_u32(result)!=1: return result
+  var pos: u32=0
+  for i in 0..<as_u32(result>>32):
+    pos=cl_anatomy_placement_message(comp:,code: errors[2*i],line:,pos:,edit dst: messages)
+    if pos==CL_NONE: return 2
+    errors[2*i]=pos
+  return result
+
+// A provider edge belongs to the writer of a fill. Do not descend into
+// an instantiated component body or treat an element tag as a use.
+@export_abi
+pub fn cl_anatomy_uses(data, payload: Slice[u32], name: u32) -> u32:
+  facets fuel
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if name==CL_NONE or not cl_anatomy_forest(data:,payload:,edit rows:): return 5
+  var cursor=CL_NONE
+  while true:
+    cursor=cl_view_next(rows:,generation: 1,root: 0,cursor:,descend: true,lists: true)
+    if cursor==CL_NONE: break
+    if rows.at(cursor).kind==1 and data[7*cursor+2]==name: return 1
+  return 0

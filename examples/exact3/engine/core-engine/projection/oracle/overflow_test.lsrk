@@ -1,0 +1,5 @@
+// Expose the checked mode only in this Rust comparison.
+@export_abi
+pub fn ce_projection_weight_probe(checked: bool, places: Slice[u32], weights: Slice[u64], edit keep: Slice[u8]) -> u32:
+	if checked: return ce_projection_weighted(n:2,places:,weights:,checked:,edit keep:)
+	return ce_projection_stays(n:2,places:,weights:,edit keep:)

@@ -1,0 +1,42 @@
+// Each call takes one byte window. State 0 starts a row, 1 copies the
+// current row, 2 skips a comment. Leave enough lookahead to distinguish
+// "# complete" from a comment even when the name straddles two pages.
+pub record GmPage:
+	consumed: u32
+	written: u32
+	state: u32
+
+@export_abi
+pub fn gm_page(s: Slice[u8], state: u32, last: bool, edit d: Slice[u8]) -> GmPage:
+	requires d.len>=s.len
+	var page=GmPage(consumed: 0, written: 0, state:)
+	for i in 0..<s.len:
+		if page.state==0 and s[i]==35:
+			if not last and s.len-i<12: break
+			let kind=gm_identify(s:, r: GmSpan(p: i, n: s.len-i))
+			// A kind at the end of its line can lack a field separator.
+			// Keep these short lines so gm_line handles CRLF and bare LF.
+			var short=false
+			for k in 0..<11:
+				if k>=s.len-i or s[i+k]==10 or s[i+k]==13: short=true
+			if kind==0 and not short: page.state=2
+		if page.state==0 and s[i]!=10: page.state=1
+		if page.state==1:
+			d[page.written]=s[i]
+			page.written+=1
+		if s[i]==10: page.state=0
+		page.consumed+=1
+	return page
+
+// Rust owns the three strings. K orders the borrowed fields and selects
+// which suffix belongs to the result. Only the generated text needs a loan.
+@export_abi
+pub fn gm_said_plan(counted: bool, edit pieces: Slice[u32]) -> u32:
+	requires pieces.len>=5
+	pieces[0]=0
+	pieces[1]=1
+	pieces[2]=2
+	pieces[3]=3
+	if counted: return 4
+	pieces[4]=4
+	return 5

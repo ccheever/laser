@@ -21,7 +21,28 @@ impl LaunchSteps {
     }
 }
 
+fn start_process(
+    begun: crate::Begun,
+    ready: crate::Ready,
+    verifier: Option<crate::Verifier>,
+    carriers: AppCarriers,
+    plan: crate::startup::AppPlan,
+) {
+    start_selected(2, begun, ready, verifier, carriers, plan)
+}
+
 fn start_module(
+    begun: crate::Begun,
+    ready: crate::Ready,
+    verifier: Option<crate::Verifier>,
+    carriers: AppCarriers,
+    plan: crate::startup::AppPlan,
+) {
+    start_selected(4, begun, ready, verifier, carriers, plan)
+}
+
+fn start_selected(
+    selection: u32,
     mut begun: crate::Begun,
     ready: crate::Ready,
     verifier: Option<crate::Verifier>,
@@ -30,19 +51,34 @@ fn start_module(
 ) {
     use crate::startup::AppPlan;
     use exact_core_engine::{Compiled, CoreEngine};
+    let mut row = ses_carrier_choice(
+        selection,
+        u32::from(carriers.module.is_some()),
+        u32::from(verifier.is_some()),
+    )
+    .unwrap();
+    let choice = ses_carrier_start(
+        &mut row,
+        matches!(&plan, AppPlan::Collection(_)),
+        u32::from(carriers.collection.is_some()),
+    )
+    .unwrap();
+    let verifier = match (row.verifier, verifier) {
+        (0, None) => None,
+        (1, Some(v)) => Some(v),
+        _ => unreachable!(),
+    };
+    if choice == 1 {
+        assert_eq!(row.operation, 1);
+        return crate::startup::start_process_app(begun, ready, verifier, carriers, plan);
+    }
     begun.verifier = verifier;
     let app = begun.app.clone().expect("app session");
     let start = || -> Result<(), String> {
-        let choice = ses_carrier_start(
-            carriers.module.is_some(),
-            matches!(&plan, AppPlan::Collection(_)),
-            carriers.collection.is_some(),
-        )
-        .unwrap();
-        let mut ordinary = match (choice, plan) {
-            (0, _) => return Err(message(4, "", "", "")),
-            (1, _) => return Err(message(2, "", "", "")),
-            (2, AppPlan::Collection(p)) => {
+        let mut ordinary = match (choice, row.operation, plan) {
+            (-1, 0, _) => return Err(message(4, "", "", "")),
+            (-2, 1, _) => return Err(message(2, "", "", "")),
+            (3, 1, AppPlan::Collection(p)) => {
                 return carriers.collection.unwrap()(
                     begun,
                     &ready,
@@ -51,7 +87,7 @@ fn start_module(
                     carriers.module.take().unwrap(),
                 )
             }
-            (3, AppPlan::Ordinary(plan, map)) => Some((plan, map)),
+            (2, 1, AppPlan::Ordinary(plan, map)) => Some((plan, map)),
             _ => unreachable!(),
         };
         let mut flow = LaunchSteps::new(1);

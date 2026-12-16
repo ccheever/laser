@@ -1,0 +1,14 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "approved": 4051,
+  "residual": 2221,
+  "command": "cargo test --offline --locked -p exact-cli --test render",
+  "cases": [
+    "a_tenfold_governs_record_fits_and_counts_each_cut",
+    "an_unmeasured_document_survives_the_cut",
+    "every_id_file_verb_and_verdict_of_the_json_is_printed",
+    "sixty_governing_documents_fit_one_screen",
+    "the_terminal_form_of_governs_is_one_screen"
+  ]
+}

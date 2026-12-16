@@ -1,0 +1,39 @@
+@export_abi
+pub fn cp_appkit_command(name: Slice[u8]) -> bool:
+	if name.len==10: return name.eq_at(0,b"hideWindow")
+	if name.len==16: return name.eq_at(0,b"setWindowOpacity")
+	return name.len==14 and name.eq_at(0,b"exitFullscreen")
+
+@export_abi
+pub fn cp_needs_property_words(prop: bool, id: u32, native: bool) -> bool:
+	return prop and (id==21 or id==33 or id==15 or (native and id==259))
+
+@export_abi
+pub fn cp_sets_root_font(key: Slice[u8]) -> bool:
+	return key.len==23 and key.eq_at(0,b"command.setRootFontSize")
+
+@export_abi
+pub fn cp_links_with_clipboard_writer(mask: u32, linked: bool) -> u32:
+	if linked: return mask|4
+	return mask&0xfffffffb
+
+// All four Format 7 table groups fit in the low half at the pin.
+@export_abi
+pub fn cp_links_admitted_tables_mask(mask: u32) -> u64:
+	var tables:u64=0x00007fffffffffff
+	if (mask&2)!=0: tables=tables|0x07ff800000000000
+	if (mask&524288)!=0: tables=tables|0x0800000000000000
+	return tables
+
+@export_abi
+pub fn cp_links_selection(mask: u32, styles, bind, paint, paint_bind, baked, borders, run, columns, schedule: bool) -> u32:
+	var bits=mask&0xffffff80
+	if styles:
+		bits=bits|8
+		if bind or (paint and paint_bind): bits=bits|16
+		if baked or paint: bits=bits|32
+		if borders: bits=bits|64
+	if run: bits=bits|4
+	if columns: bits=bits|1
+	if schedule: bits=bits|2
+	return bits

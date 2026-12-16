@@ -1,5 +1,5 @@
-// The bindings provider still owns constant evaluation. Decode and
-// order the resulting string map in K before choosing the live path.
+    // The bindings provider still owns constant evaluation. Decode and
+    // order the resulting string map in K before choosing the live path.
     if !dataset_reads_runtime(plan, code) {
         if let Some(value) = crate::bindings::constant_value(plan, code) {
             if let Some(raw) = value.as_str() {

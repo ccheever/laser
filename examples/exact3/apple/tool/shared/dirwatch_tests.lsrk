@@ -1,0 +1,40 @@
+from "dir_watch.lsrk" import AtDirWatch, at_dir_watch_new, at_dir_watch_find, at_dir_watch_attach, at_dir_watch_poll, at_dir_watch_close
+
+@export_abi
+pub fn test_at_dir_watch_darwin() -> bool:
+	facets fuel
+	var rows: Arena[AtDirWatch]=arena_new(0)
+	let last: u32=4294967294
+	let none: u32=4294967295
+	var row=at_dir_watch_new(platform: 1, entries: last, symlinks: last)
+	if row.platform!=1 or row.entries!=last or row.symlinks!=last or row.closing!=0 or row.queue!=none: return false
+	if at_dir_watch_poll(row:, error: 4, count: 0)!=0 or at_dir_watch_attach(edit row:, queue: none): return false
+	var stale: FixedArray[u32, 1]=fixed_new()
+	if at_dir_watch_close(edit row:, handles: stale.as_slice())!=none or row.closing!=0: return false
+	if not at_dir_watch_attach(edit row:, queue: last): return false
+	if at_dir_watch_attach(edit row:, queue: 7) or not rows.push(row): return false
+	if at_dir_watch_find(rows:, queue: last)!=0 or at_dir_watch_find(rows:, queue: 0)!=none: return false
+	if at_dir_watch_poll(row:, error: 4, count: 0)!=1: return false
+	if at_dir_watch_poll(row:, error: 11, count: 0)!=3: return false
+	if at_dir_watch_poll(row:, error: 0, count: 0)!=0: return false
+	if at_dir_watch_poll(row:, error: 0, count: 1)!=2: return false
+	var handles: FixedArray[u32, 2]=fixed_new()
+	handles[1]=8
+	if at_dir_watch_close(edit row:, handles: handles.as_slice())!=0: return false
+	if at_dir_watch_close(edit row:, handles: handles.as_slice())!=8: return false
+	if at_dir_watch_close(edit row:, handles: handles.as_slice())!=last: return false
+	return row.queue==none and row.closing==2 and at_dir_watch_close(edit row:, handles: handles.as_slice())==none
+
+@export_abi
+pub fn test_at_dir_watch_linux() -> bool:
+	var row=at_dir_watch_new(platform: 2, entries: 1, symlinks: 2)
+	if not at_dir_watch_attach(edit row:, queue: 5): return false
+	if at_dir_watch_poll(row:, error: 11, count: 1)!=0: return false
+	if at_dir_watch_poll(row:, error: 10, count: 0)!=3 or at_dir_watch_poll(row:, error: 12, count: 0)!=3: return false
+	if at_dir_watch_poll(row:, error: 4, count: 0)!=1: return false
+	var handles: FixedArray[u32, 1]=fixed_new()
+	if at_dir_watch_close(edit row:, handles: handles.as_slice())!=5 or row.closing!=0: return false
+	var portable=at_dir_watch_new(platform: 0, entries: 1, symlinks: 2)
+	var unknown=at_dir_watch_new(platform: 3, entries: 1, symlinks: 2)
+	if at_dir_watch_attach(edit row: portable, queue: 5): return false
+	return not at_dir_watch_attach(edit row: unknown, queue: 5)

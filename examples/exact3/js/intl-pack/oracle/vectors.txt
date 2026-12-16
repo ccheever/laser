@@ -976,6 +976,132 @@ pub fn test_jp_accept_88() -> bool:
 	return jp_add(tag: b"\x65\x6e\x2d\x79\x2d\x63\x64\x2d\x39\x2d\x61\x62", edit keep: keep.as_mut_slice())==0
 
 @export_abi
+pub fn test_jp_components_0() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x30\x61\x62\x63", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==1667391792
+
+@export_abi
+pub fn test_jp_components_1() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x31\x61\x62\x63", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==1667391793
+
+@export_abi
+pub fn test_jp_components_2() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x39\x61\x62\x63", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==1667391801
+
+@export_abi
+pub fn test_jp_components_3() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x61\x31\x62\x63", edit loc:)
+	return result==2
+
+@export_abi
+pub fn test_jp_components_4() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x30\x61\x62", edit loc:)
+	return result==2
+
+@export_abi
+pub fn test_jp_components_5() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x30\x61\x62\x63\x64", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==431164121392
+
+@export_abi
+pub fn test_jp_components_6() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x75\x73\x74\x78", edit loc:)
+	return result==0 and loc.sd==2020897653 and loc.region==21333 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_7() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x75\x73\x74\x78\x2d\x73\x64\x2d\x75\x73\x74\x78", edit loc:)
+	return result==0 and loc.sd==2020897653 and loc.region==21333 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_8() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x75\x73\x74\x78\x2d\x73\x64\x2d\x67\x62\x73\x63\x74", edit loc:)
+	return result==0 and loc.sd==2020897653 and loc.region==21333 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_9() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x67\x62\x73\x63\x74\x2d\x73\x64\x2d\x75\x73\x74\x78", edit loc:)
+	return result==0 and loc.sd==499884712551 and loc.region==16967 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_10() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x74\x72\x75\x65", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_11() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x74\x72\x75\x65\x2d\x75\x73\x74\x78", edit loc:)
+	return result==0 and loc.sd==2020897653 and loc.region==21333 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_12() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x75\x73\x78", edit loc:)
+	return result==0 and loc.sd==7893877 and loc.region==21333 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_13() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x75\x2d\x73\x64\x2d\x75\x73", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_14() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x74\x2d\x68\x30\x2d\x6b\x30\x2d\x61\x62\x63", edit loc:)
+	return result==3
+
+@export_abi
+pub fn test_jp_components_15() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x74\x2d\x68\x30\x2d\x61\x62\x63\x2d\x6b\x30\x2d\x61\x62\x63", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_16() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x78\x2d\x61\x62", edit loc:)
+	return result==0 and loc.sd==0 and loc.region==0 and loc.variant==0
+
+@export_abi
+pub fn test_jp_components_17() -> bool:
+	facets no_gc, fuel
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	let result=jp_parse(tag: b"\x65\x6e\x2d\x78\x2d\x61\x62\x2d\xc4\xb0", edit loc:)
+	return result==3
+
+@export_abi
 pub fn test_jp_languages() -> bool:
 	facets no_gc, fuel
 	if jp_language(b"en-US")!=true: return false

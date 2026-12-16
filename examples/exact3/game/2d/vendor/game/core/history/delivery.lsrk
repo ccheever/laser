@@ -1,0 +1,32 @@
+// The caller supplies the outbox exclusively borrowed from this
+// history. First size and order the prefixes on immutable loans. Only
+// after both output buffers fit do the cursor and the owner advance.
+fn gc_sim_deliver(s: GcSim, edit delivery: GcDelivery, mode: u32, edit box: GcOutbox, edit messages: Slice[u8], edit cues: Slice[u8], edit mr: Slice[u32], edit cr: Slice[u32], edit order: Slice[u64], edit mout: Slice[u8], edit cout: Slice[u8]) -> GcHistoryDecision:
+	facets fuel
+	if not gc_history_valid(s): return GcHistoryDecision(status: GC_HISTORY_POISON, value: 0)
+	let gate=gc_history_delivery_gate(same: delivery.lifetime.stamp==s.state.history.stamp, sealed: s.fork, staged: mode==1)
+	if gate==GC_HISTORY_RETAIN: return GcHistoryDecision(status: 0, value: 0)
+	if gate!=0: return GcHistoryDecision(status: gate, value: 0)
+	let plan=gc_delivery_plan(state: box, messages: messages.tail(0), cues: cues.tail(0), mr: mr.tail(0), cr: cr.tail(0), confirmed: s.confirmed, through: delivery.through, mode:, edit order:)
+	if plan.full!=0: return GcHistoryDecision(status: GC_HISTORY_FULL, value: plan.required)
+	let next=gc_outbox_take(state: box, edit messages:, edit cues:, edit mr:, edit cr:, confirmed: s.confirmed, edit mout:, edit cout:)
+	if next.status!=0: return GcHistoryDecision(status: GC_HISTORY_FULL, value: (as_u64(next.bytes)<<32)|as_u64(next.rows))
+	box=next
+	delivery.through=plan.through
+	return GcHistoryDecision(status: GC_HISTORY_OK, value: as_u64(plan.written))
+
+fn gc_sim_discard_confirmed(s: GcSim, edit box: GcOutbox, edit messages: Slice[u8], edit cues: Slice[u8], edit mr: Slice[u32], edit cr: Slice[u32]) -> bool:
+	facets fuel
+	if not gc_history_valid(s): return false
+	if s.fork: return true
+	let next=gc_outbox_discard(state: box, edit messages:, edit cues:, edit mr:, edit cr:, confirmed: s.confirmed)
+	box=next
+	return true
+
+fn gc_sim_emitted_digest(s: GcSim, box: GcOutbox) -> GcHistoryDecision:
+	if not gc_history_valid(s): return GcHistoryDecision(status: GC_HISTORY_POISON, value: 0)
+	return GcHistoryDecision(status: GC_HISTORY_OK, value: box.digest)
+
+fn gc_sim_pending_cues(s: GcSim, box: GcOutbox, cues: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if not gc_history_valid(s): return false
+	return gc_delivery_list(stream: cues, count: box.cues, end: box.cue_end, edit dst:)

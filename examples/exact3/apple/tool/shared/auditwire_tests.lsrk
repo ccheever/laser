@@ -1,0 +1,67 @@
+from "audit_wire.lsrk" import at_audit_kind, at_audit_text, at_audit_file
+
+@export_abi
+pub fn test_at_audit_kinds() -> bool:
+	facets fuel
+	if at_audit_kind(row: b"{\"reason\":\"compiler-artifact\"}")!=1: return false
+	if at_audit_kind(row: b"{\"reason\":\"build-script-executed\"}")!=2: return false
+	if at_audit_kind(row: b"{\"reason\":\"compiler-artifact2\"}")!=0: return false
+	if at_audit_kind(row: b"{\"reason\":\"compiler-artifa\"}")!=0: return false
+	if at_audit_kind(row: b"{\"reason\":\"build-script-execut\"}")!=0: return false
+	if at_audit_kind(row: b"{\"reason\":0}")!=0: return false
+	if at_audit_kind(row: b"[{\"reason\":\"compiler-artifact\"}]")!=0: return false
+	return at_audit_kind(row: b"{}")==0
+
+@export_abi
+pub fn test_at_audit_fields() -> bool:
+	facets fuel
+	let row=b"{\"manifest_path\":\"m/\\\"n\",\"out_dir\":\"out\",\"package_id\":\"a\\nb\",\"src_path\":\"x\",\"target\":{\"src_path\":\"src\"}}"
+	var dst: FixedArray[u8,8]=fixed_new()
+	if at_audit_text(row:, field: 1, edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"a\nb"): return false
+	if at_audit_text(row:, field: 2, edit dst: dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0,b"m/\"n"): return false
+	if at_audit_text(row:, field: 3, edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"src"): return false
+	if at_audit_text(row:, field: 4, edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"out"): return false
+	if at_audit_text(row:, field: 0, edit dst: dst.as_mut_slice())!= -2: return false
+	if at_audit_text(row:, field: 5, edit dst: dst.as_mut_slice())!= -2: return false
+	for i in 1..<5:
+		if at_audit_text(row:, field: i, edit dst: dst.as_mut_slice().take_mut(2))!= -1: return false
+		if at_audit_text(row: b"{}", field: i, edit dst: dst.as_mut_slice())!= -2: return false
+	if at_audit_text(row: b"{\"target\":[]}", field: 3, edit dst: dst.as_mut_slice())!= -2: return false
+	if at_audit_text(row: b"{\"target\":{}}", field: 3, edit dst: dst.as_mut_slice())!= -2: return false
+	if at_audit_text(row: b"{\"target\":{\"src_path\":null}}", field: 3, edit dst: dst.as_mut_slice())!= -2: return false
+	return at_audit_text(row: b"{\"package_id\":\"\"}", field: 1, edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_at_audit_files() -> bool:
+	facets fuel
+	let row=b"{\"filenames\":[\"x\\ny\",\"\",\",]\"]}"
+	var dst: FixedArray[u8,6]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	next[0]=97
+	if at_audit_file(row:, cursor: 0, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))!= -1 or next[0]!=97: return false
+	if at_audit_file(row:, cursor: 0, edit next: next.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
+	if at_audit_file(row:, cursor: 0, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"x\ny"): return false
+	let a=next[0]
+	if at_audit_file(row:, cursor: a, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	let b=next[0]
+	if at_audit_file(row:, cursor: b, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b",]"): return false
+	let c=next[0]
+	return at_audit_file(row:, cursor: c, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())== -4 and next[0]==c
+
+@export_abi
+pub fn test_at_audit_files_errors() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	if at_audit_file(row: b"{}", cursor: 0, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if at_audit_file(row: b"{\"filenames\":null}", cursor: 0, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if at_audit_file(row: b"{\"filenames\":[]}", cursor: 0, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if at_audit_file(row: b"{\"filenames\":[[\"x\"]]}", cursor: 0, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	let row=b"{\"filenames\":[\"x\",null]}"
+	if at_audit_file(row:, cursor: 0, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	let cursor=next[0]
+	if at_audit_file(row:, cursor:, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if at_audit_file(row:, cursor: 13, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if at_audit_file(row:, cursor: row.len, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if at_audit_file(row:, cursor: 4294967295, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	return at_audit_file(row:, cursor: 1, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())== -3

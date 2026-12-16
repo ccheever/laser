@@ -1,0 +1,47 @@
+from "types.lsrk" import AtCommand
+from "device_command.lsrk" import AtDeviceCommand, at_device_command_new, at_device_command_spawn, at_device_command_wait, at_device_command_capture, at_device_command_take
+
+@export_abi
+pub fn test_at_device_wait() -> bool:
+	var job=at_device_command_new(generation: 4294967300, program: 0, arguments: 3, directory: 5, environment: 7)
+	let gen=job.generation
+	let last: u32=4294967294
+	if gen!=4294967300 or job.phase!=0 or job.child!=4294967295: return false
+	if job.request.stdout_bytes!=4294967295 or job.request.stderr_bytes!=4294967295 or job.request.exit_code!=0: return false
+	if at_device_command_spawn(edit job:, generation: 4, child: last): return false
+	if at_device_command_spawn(edit job:, generation: gen, child: 4294967295): return false
+	if at_device_command_wait(edit job:, generation: gen, child: 4294967295, status: 9): return false
+	if not at_device_command_spawn(edit job:, generation: gen, child: last): return false
+	if job.child!=last or job.phase!=1: return false
+	if at_device_command_spawn(edit job:, generation: gen, child: 5): return false
+	if at_device_command_wait(edit job:, generation: 4, child: last, status: 3): return false
+	if at_device_command_wait(edit job:, generation: gen, child: 0, status: 3): return false
+	if not at_device_command_wait(edit job:, generation: gen, child: last, status: 0): return false
+	if at_device_command_wait(edit job:, generation: gen, child: last, status: 1): return false
+	if job.phase!=2 or at_device_command_capture(edit job:, generation: gen, error: true, bytes: 0): return false
+	if not at_device_command_capture(edit job:, generation: gen, error: false, bytes: last): return false
+	if job.phase!=4 or at_device_command_capture(edit job:, generation: gen, error: true, bytes: 1): return false
+	var wide: FixedArray[AtCommand,2]=fixed_new()
+	var answer: FixedArray[AtCommand,1]=fixed_new()
+	if at_device_command_take(edit job:, edit result: wide.as_mut_slice()): return false
+	if not at_device_command_take(edit job:, edit result: answer.as_mut_slice()): return false
+	if job.phase!=5 or at_device_command_take(edit job:, edit result: answer.as_mut_slice()): return false
+	let row=answer[0]
+	if row.program!=0 or row.arguments!=3 or row.directory!=5 or row.environment!=7: return false
+	return row.stdout_bytes==last and row.stderr_bytes==4294967295 and row.exit_code==0
+
+@export_abi
+pub fn test_at_device_refused() -> bool:
+	var job=at_device_command_new(generation: 0, program: 1, arguments: 0, directory: 2, environment: 3)
+	var answer: FixedArray[AtCommand,1]=fixed_new()
+	if not at_device_command_spawn(edit job:, generation: 0, child: 0): return false
+	if at_device_command_capture(edit job:, generation: 0, error: false, bytes: 1): return false
+	if not at_device_command_wait(edit job:, generation: 0, child: 0, status: -1): return false
+	if at_device_command_capture(edit job:, generation: 1, error: false, bytes: 2): return false
+	if at_device_command_capture(edit job:, generation: 0, error: false, bytes: 4294967295): return false
+	if not at_device_command_capture(edit job:, generation: 0, error: false, bytes: 0): return false
+	if job.phase!=3 or at_device_command_take(edit job:, edit result: answer.as_mut_slice()): return false
+	if at_device_command_capture(edit job:, generation: 0, error: false, bytes: 2): return false
+	if not at_device_command_capture(edit job:, generation: 0, error: true, bytes: 3): return false
+	if job.phase!=4 or not at_device_command_take(edit job:, edit result: answer.as_mut_slice()): return false
+	return answer[0].stdout_bytes==0 and answer[0].stderr_bytes==3 and answer[0].exit_code == -1

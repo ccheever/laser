@@ -1,7 +1,7 @@
 // Format 7 Return is wire opcode 40. Keep all four operand bytes.
 @export_abi
 pub fn cp_direct(code: Slice[u8], load: u8) -> u64:
-  facets no_gc, fuel
-  certify no_alloc
-  if code.len!=6 or code[0]!=load or code[5]!=40: return 0
-  return 4294967296 | as_u64(code.read_u32_le(1))
+	facets no_gc, fuel
+	certify no_alloc
+	if code.len!=6 or code[0]!=load or code[5]!=40: return 0
+	return 4294967296 | as_u64(code.read_u32_le(1))

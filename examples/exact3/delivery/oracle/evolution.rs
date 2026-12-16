@@ -45,6 +45,12 @@ mod cases {
 pub fn replay(){
     cases::run_all();
     let mut a=EvolutionManifest{collections:Default::default(),byte_store:VersionRange::new(1,2),game_save:None};
+    // A compatible pair must still reject an invalid staged reader.
+    for min in [0,1,2,3] {
+        let mut staged=a.clone();
+        staged.byte_store=VersionRange::new(min,2);
+        let _=record(false,&a,&a,Some(&staged));
+    }
     let mut seed=191u32;
     for i in 0..15 {
         let mut b=a.clone();
@@ -66,12 +72,27 @@ pub fn replay(){
             6=>b.optional_table_digests.keys().position(|k|err.starts_with(&format!("optional table {k} "))).unwrap(),
             _=>0,
         };
-        println!("del_expect_plan(s: {},bundle: {at},code: {code},extra: {extra})",literal(&s));
+        println!("del_expect_plan(s: {},bundle: {at},code: {code},extra: {extra},msg: {})",literal(&s),literal(err.as_bytes()));
     };
     for mask in ["","+", "+F", "1", "40000000000001", "80000000000000000000000000000000","100000000000000000000000000000000","gg"] {
         b.required_tables_mask=mask.into();
         plan(&h,&b);
     }
+    // The following little-endian count starts with ASCII '+' at 43.
+    // It must never extend an empty mask into the next field.
+    b.required_tables_mask.clear();
+    for n in [42,43,44] {
+        b.optional_table_digests=(0..n).map(|i|(i.to_string(),String::new())).collect();
+        plan(&h,&b);
+    }
+    b.optional_table_digests.clear();
+    for raw in ["\0\t\n\r\"\\'\x01\x08\x0b\x0c\x1f \x7f", "é\u{80}\u{a0}\u{a1}\u{301}\u{200d}\u{10ffff}💡",
+                &"\u{10ffff}".repeat(64), &("a".repeat(54)+"\u{10ffff}"), &"g".repeat(55)] {
+        b.required_tables_mask=raw.into();
+        plan(&h,&b);
+    }
+    h.admitted_tables_mask="\n\"猫".into();
+    plan(&h,&b);
     h.admitted_tables_mask="z".into();
     plan(&h,&b);
     h.admitted_tables_mask="f".into();
@@ -90,8 +111,21 @@ pub fn replay(){
     plan(&h,&b);
     b.optional_table_digests.insert("".into(),"0".into());
     plan(&h,&b);
+    b.optional_table_digests.clear();
+    b.optional_table_digests.insert("猫".repeat(128),"!".repeat(257));
+    plan(&h,&b);
+    b.optional_table_digests.clear();
+    b.optional_table_digests.insert(String::new(),String::new());
+    plan(&h,&b);
+    b.core_digest="é".repeat(32);
+    h.core_digest="💡".repeat(129);
+    plan(&h,&b);
+    h.core_digest="abc".into();
     b.core_digest="c".into();
     plan(&h,&b);
     h.format_version=8;
+    plan(&h,&b);
+    h.format_version=u32::MAX;
+    b.format_version=0;
     plan(&h,&b);
 }

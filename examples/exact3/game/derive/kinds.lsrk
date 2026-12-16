@@ -1,0 +1,10 @@
+// The final path segment is supplied by syn. Zero preserves the constructor
+// of a custom type. Types with generic arguments also take that route.
+@export_abi
+pub fn gdr_asset_kind(name: Slice[u8]) -> u32:
+	if gdr_path(a: name, b: b"Picture"): return 1
+	if gdr_path(a: name, b: b"Sound"): return 2
+	if gdr_path(a: name, b: b"Rectangle"): return 3
+	if gdr_path(a: name, b: b"Texture"): return 4
+	if gdr_path(a: name, b: b"Model"): return 5
+	return 0

@@ -18,7 +18,7 @@ fn string(pool: &mut Vec<u8>, value: Option<&str>) -> [u32; 2] {
     }
 }
 // AArch64 lowers Rust min/max to numeric min/max with ordered signed
-// zeros. The x86-64 reference keeps the first operand on equal inputs.
+// zeros. The x86-64 reference keeps the second operand on equal inputs.
 // Portable fixed fixtures exercise both policies separately.
 pub fn input(s: &Snapshot) -> (Vec<u8>, Vec<u8>) {
     let (mut rows, pool) = fixture(s);

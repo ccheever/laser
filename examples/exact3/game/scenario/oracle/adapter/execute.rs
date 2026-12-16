@@ -5,6 +5,7 @@
         let mut status=Status::Passed;
         let mut seen=String::new();
         let mut line=None;
+        let mut lines=PendingLines::default();
         loop{
             let op=scenario_k::sc_execute(&mut st,&scenario.lines.rows,valid,refusals.len().try_into().unwrap(),status as u32).unwrap();
             let position=st[1] as usize+1;
@@ -34,9 +35,10 @@
                     };
                     line=Some(current);
                 }
-                9=>report.as_mut().unwrap().push(LineReport::new(position,line.take().unwrap().text(),status,std::mem::take(&mut seen))),
+                9=>lines.append(line.take().unwrap().text(),status,std::mem::take(&mut seen)),
                 10=>{
                     let r=report.as_mut().unwrap();
+                    std::mem::take(&mut lines).publish(r);
                     r.stopped_at=self.sim.tick();
                     r.stopping_save=self.sim.save();
                     r.journal=std::mem::take(&mut self.journal);
