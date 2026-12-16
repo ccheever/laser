@@ -1,3 +1,5 @@
+from "types.lsrk" import KsReader
+from "api.lsrk" import ks_wire_motion_validation
 // A successful structural scan covers every byte accessed below. Keep
 // offsets local to a single animation, including the inherited curve at
 // zero. These are the native motion provider's frame and value layouts.
@@ -150,11 +152,11 @@ fn ks_wire_read_motion(mode: u32,s: Slice[u8],edit d: Slice[u64],edit rows: Slic
 	facets fuel
 	let result=ks_wire_sequence(mode:,s:,edit d:)
 	if result!=0: return result
-	var p: u32=0
+	var reader=ks_reader_new(s)
 	var n: u32=1
 	if mode!=2:
+		if not ks_reader_bytes(edit r: reader,n: 1): return 12
 		n=as_u32(s[0])
-		p=1
 	let required=as_u32(d[6])
 	if rows.len<required:
 		d[0]=0
@@ -162,12 +164,20 @@ fn ks_wire_read_motion(mode: u32,s: Slice[u8],edit d: Slice[u64],edit rows: Slic
 		return 19
 	var used: u32=1
 	let count=n
+	var checks: FixedArray[u64,8]=fixed_new()
 	for i in 0..<count:
+		var p=reader.pos
 		let err=ks_wire_read_entry(mode:,s:,edit p:,edit rows:,edit used:)
-		if err!=0:
-			d[1]=as_u64(err)
+		let step=p-reader.pos
+		if not ks_reader_bytes(edit r: reader,n: step): return 12
+		checks[i]=as_u64(err)
+		if err!=0: break
+	if mode!=2:
+		let code=ks_wire_motion_validation(animation: mode==1,checks: checks.as_slice().take(count))
+		if code!=0:
+			d[1]=as_u64(code)
 			return 20+mode
-	if as_u64(p)!=d[0] or used!=required: return 12
+	if as_u64(reader.pos)!=d[0] or used!=required: return 12
 	d[2]=as_u64(used)
 	rows[0]=u32_to_f64(n)
 	return 0

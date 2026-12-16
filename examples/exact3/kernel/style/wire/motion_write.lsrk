@@ -1,3 +1,4 @@
+from "types.lsrk" import KsWriter
 // The adapter lends the same tables that the reader publishes. Measure
 // even when short, so one resize suffices. A refused prefix stays private.
 fn ks_wire_put_float(edit dst: Slice[u8],pos: u64,x: f64) -> u64:
@@ -102,10 +103,10 @@ fn ks_wire_write_motion(mode: u32,rows: Slice[f64],names: Slice[u8],edit dst: Sl
 	let raw=kind==2 or mode>=256
 	if mode>257 or kind>2 or rows.len==0: return 0
 	let n=motion_anim_index(rows[0])
-	var p: u64=0
+	var writer=ks_writer_new(dst.len)
 	if kind==2:
 		if n!=1: return 0
-	else: p=num_byte(edit dst:,pos: 0,c: n)
+	else: writer.needed=num_byte(edit dst:,pos: 0,c: n)
 	var at: u32=1
 	for i in 0..<n:
 		if rows.len-at<11: return 0
@@ -123,7 +124,9 @@ fn ks_wire_write_motion(mode: u32,rows: Slice[f64],names: Slice[u8],edit dst: Sl
 		if nc>rows.len-at: return 0
 		let curves=rows.tail(at).take(nc)
 		at+=nc
-		p=ks_wire_put_entry(mode: kind,raw:,edit dst:,pos: p,names:,head:,frames:,values:,curves:)
-		if p==0: return 0
+		writer.needed=ks_wire_put_entry(mode: kind,raw:,edit dst:,pos: writer.needed,names:,head:,frames:,values:,curves:)
+		if writer.needed==0: return 0
 	if at!=rows.len: return 0
-	return p
+	if writer.needed>as_u64(writer.limit): return writer.needed
+	writer.pos=as_u32(writer.needed)
+	return as_u64(ks_writer_len(writer))

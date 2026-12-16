@@ -114,3 +114,5 @@ registryWire	item.count=text.len	item.count=0
 admitColor	if answer.status==5: return 8	if answer.status==5: return 0
 projection	let value=ks_style_props_row_projection(table:,data: words.as_slice(),id: 0)	let value=ks_style_props_row_projection(table:,data: words.as_slice(),id: 1)
 movingReference	if color.tag==5:	if color.tag==6:
+validation	checks[i]=as_u64(err)	checks[i]=0
+writeProgress	writer.pos=as_u32(writer.needed)	writer.pos=0
