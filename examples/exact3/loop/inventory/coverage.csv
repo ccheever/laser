@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 loop/build.rs,35,build,untouched,0,,Pending
-loop/src/lib.rs,83,src,untouched,0,,Pending
+loop/src/lib.rs,83,src,partial,2,paths.lsrk,under and validation predicate only
 loop/src/tree.rs,290,src,untouched,0,,Pending
 loop/src/work.rs,107,src,untouched,0,,Pending
 loop/src/work/selection_tests.rs,32,test,untouched,0,,Pending
 loop/src/lock.rs,72,src,untouched,0,,Pending
-loop/src/lockfiles.rs,88,src,untouched,0,,Pending
+loop/src/lockfiles.rs,88,src,partial,2,paths.lsrk,input only
 loop/tests/lockfiles.rs,99,test,untouched,0,,Pending
 loop/src/tests/lock.rs,261,test,untouched,0,,Pending
 loop/src/tests/work_law.rs,225,test,untouched,0,,Pending

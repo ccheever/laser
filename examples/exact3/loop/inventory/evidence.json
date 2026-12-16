@@ -1,0 +1,28 @@
+{
+  "group": "inventory",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
+  "vectors": 87,
+  "test": "laser test replay.lsrk --json",
+  "passed_per_arm": 87,
+  "native": {
+    "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
+    "approved": 71,
+    "residual": 47
+  },
+  "wasm32": {
+    "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
+    "approved": 71,
+    "residual": 47
+  },
+  "path_comparisons": 1000000,
+  "refused": [
+    "directory.len==0",
+    "end-start==2",
+    "Cargo.lock"
+  ],
+  "passed": true
+}
