@@ -929,3 +929,105 @@ still prevent full-crate integration. The four partial rows cover
 of those rows. Individual slice lengths outside the normalization
 protocol remain u32. The public known-folder grant limitation at
 this Exact3 pin remains. Neither Darwin nor Windows ran here.
+
+## Compiler update 7 and review of 335a4d45
+
+I merged origin/port/exact3 through 03cc742837. The pins for this
+run are Laser 3214567e49a7c269f30b969994aa3e2fde1541a2 and Exact3
+fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The harness verifies the
+compiler checkout and reads the Rust toolchain from the reference tree.
+The version 2 test report must identify the single requested path as
+complete. A rejected mutation must report a failed test. The tests
+are compiled in the normal checked mode.
+
+### Reproducing the public failures
+
+The table in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) names the calls,
+expected messages, guards and mutation checks. I committed the failing
+script before changing the implementation. I also ran a later version
+of that script with the same inputs against both revisions. On Linux
+the original implementation at 0d2c4f4c3c differed in 32 of 214 lines.
+Three were destination refusals or cumulative callback counts for D1,
+two were D2, three were D3 and 22 were D4 across native and app paths.
+Staging a directory and resolving SQLite without app directories each
+differed once. The replacement and the instrumented control each
+matched all 214 lines. This comparison uses the unchanged Rust library
+as the oracle for each input. It does not import any reviewer binary.
+
+Copy dispatch checks the destination after the relevant grants. The
+root error must precede both opening the source and asking for the
+lease. ReadDir exposes two independent failure paths. A failed
+directory open on the lease must reach the guest mapping with the
+original io::ErrorKind. Exhausting the encoded name budget on a native
+path must go through the same contextual formatting as the reference.
+The 147-byte leaf places the transition at 151 bytes. A quote in a
+link target separates JSON charge from raw length. Stat uses a range
+of limits to avoid baking filesystem metadata into a transcript.
+The timeout case holds the lock on a different open file description.
+The deterministic K tests check the transition before and at expiry.
+
+### Ownership and length representation
+
+The adapter previously made path and display decisions while moving
+host values. K now spells typed grants, selects component spans, tests
+the app SQLite prefix, builds the suffix after canonicalization and
+decodes directory names. The OS supplies canonicalization, errno,
+handles and timestamps. The host supplies storage and runs each
+requested syscall. No new Rust dependency is involved.
+
+The old walk encoding spent bit 63 on the leaf flag. The final
+component now reverses the order of the two offsets, with an empty
+span reserved for an empty root. The maximum all-ones value remains
+the error sentinel. A scratch native probe mapped repeated copies of
+an 8 MiB block with two leading letters and trailing slashes. Starting
+at 2³¹−1 on a slice ending at 2³¹+2 returned [2147483648, 2147483650).
+That one-off probe is separate from the checked normalization mappings.
+
+The large argument path keeps at most one MiB plus three bytes of
+input in one decode window. K keeps total and last non-space output
+positions as u64. Numeric input retains a sign and up to twenty
+significant decimal digits. The digest case conversion is bytewise
+ASCII and can split multibyte scalars. K tests and the generated
+comparison exercise split inputs. The stock transcript checks a long
+decimal, padded SHA256 and an invalid digest name that crosses the
+window. Table growth saturates at u32::MAX. These changes do not
+provide arbitrary-size contiguous grant, lease or dispatch storage.
+
+### Mutation provenance
+
+The audit and the initial sweep exposed gaps including malformed UTF-8, same-device
+inode replacement, exact-fit buffers, invalid frame lengths, empty
+names, interrupted hash reads, staged initialization, readdir drain,
+routing and lock table cursors. The six changed implementations were
+swept on the new pin. When tests changed again I reran the affected
+sweeps. The 240 outcomes from that pin include 233 test refusals,
+two invalid range tokens and five equivalent substitutions. The 200
+outcomes retained from 9d7587d8 and 160 from 335a4d45 remain separate
+in the manifest. Each original pin now participates in its digest,
+as do all vendor bytes. Every unexplained survivor fails the script.
+A plain full check prints the retained files and the Pilot build pin.
+It also tests the entire joined replay on Pilot without mutation.
+
+### Failed attempts and corrections
+
+* The old adapter failed with `AssertionError: extra IO transcript mismatch`.
+  D1 through D4 reproduced before the repairs. The standalone staging
+  and SQLite comparison exposed two more missing prefixes.
+* A scratch probe for each binding shadowed a generated parameter. I
+  renamed the local. An isolated driver initially missed the preceding
+  archive-free phase and stopped with `KeyError: 'bypass'`. The integrated
+  check initializes the phase in order.
+* A generated run continued into an adapter build with bindings from
+  before the new decimal and digest helpers. It failed with E0425.
+  A clean run then found a separate E0425 in the extra script. The Rust
+  crate exports `exact_fs::fs_more::digest`. I qualified the call.
+* One standalone adapter run compiled its first transcript with a
+  146-byte filename and its instrumented control with 147. Only the two
+  budget-150 lines differed. I reran the same 147-byte fixture against
+  each implementation from isolated builds. The first manual replay
+  used a symlink in TMPDIR and the grant correctly refused that path.
+  Resolving TMPDIR matched the runner's existing behavior.
+* The interruption test included the same 262144 assignment as the
+  chunk-size mutant. The mutation runner stopped at `AssertionError:
+  stream chunk`. I scoped the edit to efs_stream and restarted from a
+  clean export. No mutation or test was dropped.
