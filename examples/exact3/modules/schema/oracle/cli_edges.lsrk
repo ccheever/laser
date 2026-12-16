@@ -21,3 +21,26 @@ pub fn test_cli_limits() -> bool:
     let short=schema_manifest_error(raw: b"{", operation: 2, edit dst: b.as_mut_slice().take_mut(i))
     if short.status!=-1 or short.location!=0: return false
   return schema_inspection_display(s: b"", edit dst: b.as_mut_slice())==-2
+
+@export_abi
+pub fn test_cli_release_keys() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u8,256]=fixed_new()
+  var n: u32=0
+  if ms_parse_doc(s: b"{\x22symbol_name\x22:null}", edit dst: index.as_mut_slice(), edit n:)<=0: return false
+  if schema_release_keys(s: index.as_slice().take(n), obj: 0, tag: 30): return false
+  n=0
+  if ms_parse_doc(s: b"{\x22extra\x22:null}", edit dst: index.as_mut_slice(), edit n:)<=0: return false
+  if not schema_release_keys(s: index.as_slice().take(n), obj: 0, tag: 30): return false
+  return not schema_release_keys(s: index.as_slice().take(n), obj: 0, tag: 32)
+
+@export_abi
+pub fn test_cli_command_order() -> bool:
+  facets no_gc, fuel
+  // Equal entry prefixes, then ["a"] vs ["a","z"]. Rust compares
+  // command elements before the length and the later symbol fields.
+  let s=b"\x30\x00\x00\x00\x1e\x02\x00\x00\x00\x01\x78\x02\x00\x00\x00\x01\x78\x02\x00\x00\x00\x01\x78\x02\x00\x00\x00\x01\x78\x07\x00\x00\x00\x06\x02\x00\x00\x00\x01\x61\x02\x00\x00\x00\x01\x6e\x02\x00\x00\x00\x01\x68\x36\x00\x00\x00\x1e\x02\x00\x00\x00\x01\x78\x02\x00\x00\x00\x01\x78\x02\x00\x00\x00\x01\x78\x02\x00\x00\x00\x01\x78\x0d\x00\x00\x00\x06\x02\x00\x00\x00\x01\x61\x02\x00\x00\x00\x01\x7a\x02\x00\x00\x00\x01\x6e\x02\x00\x00\x00\x01\x68"
+  let next=ms_next(s:, p: 0)
+  if schema_release_cmp(s:, a: 0, b: next)!=-1: return false
+  if schema_release_cmp(s:, a: next, b: 0)!=1: return false
+  return schema_release_cmp(s:, a: next, b: next)==0
