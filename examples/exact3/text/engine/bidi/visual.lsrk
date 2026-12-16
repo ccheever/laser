@@ -108,3 +108,22 @@ pub fn te_visual_step(edit q: Slice[u32], edit cells: Slice[u32], cls, source: u
 		q[15]-=1
 	else: q[0]=2
 	return 1
+
+@export_abi
+pub fn te_visual_begin(edit q: Slice[u32], start, count, base, hyphen, level: u32) -> bool:
+	facets no_gc, fuel
+	if q.len!=21 or count>0xffffffff-start: return false
+	for i in 0..<21: q[i]=0
+	q[1]=count
+	q[2]=count
+	q[3]=start
+	q[4]=base
+	q[5]=hyphen
+	q[6]=level
+	q[8]=1
+	q[9]=0xffffffff
+	q[11]=1
+	q[13]=126
+	q[18]=0xffffffff
+	q[19]=255
+	return true

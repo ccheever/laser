@@ -11,8 +11,10 @@ impl VisualOrder {
     pub(crate) fn new(range:Range<usize>, base:u8, hyphen:Option<(usize,u8)>) -> Self {
         let n=u32::try_from(range.len()).unwrap();
         let (index,l)=hyphen.map_or((u32::MAX,0),|(i,l)|(i.try_into().unwrap(),l as u32));
+        let mut state = [0;21];
+        assert!(engine_k::te_visual_begin(&mut state,range.start.try_into().unwrap(),n,base as u32,index,l).unwrap());
         Self {
-            state:[0,n,n,range.start.try_into().unwrap(),base as u32,index,l,0,1,u32::MAX,0,1,0,126,0,0,0,0,u32::MAX,255,0],
+            state,
             scratch:vec![0;2*range.len()],
             #[cfg(test)]
             level_reads:0,

@@ -93,3 +93,4 @@ mutations += [
     ("checkpoint_depth","if q[4]==0 and (c==TT_BC_L", "if q[4]!=0 and (c==TT_BC_L"),
     ("base","or base>1 or","or base>=1 or"),
 ]
+mutations.append(("visual_init","q[13]=126","q[13]=0"))

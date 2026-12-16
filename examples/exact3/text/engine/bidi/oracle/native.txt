@@ -10,3 +10,4 @@ te_embed
 te_seq_run
 te_visual_index
 te_visual_step
+te_visual_begin
