@@ -335,3 +335,17 @@ output is specific to this schema. Recheck on every schema update.
 The injected inclusive range at vocab.lsrk line 225 was refused during
 parsing with "expected exclusive upper bound". This is a compiler
 rejection and provides no behavioral evidence for the reader.
+
+## Matched word baseline on 3214567e
+
+The clean archive's production library with RUST_TREE unset matched
+the normal join byte for byte. Both builds approved 4,110 of 6,229
+sites. Release Wasm approved 6,435 of 8,589 sites. The baseline in
+oracle/benchmark.csv uses the same 114 UTF-8 words in alternating
+order, 5,000 repetitions per sample and seven pairs. Each side
+accepted 200,000 of 570,000. Median elapsed time was 136,312,084 ns
+for optimized Rust and 111,283,209 ns for K through the native ABI.
+The combined process peaked at 1,949,696 bytes RSS. The K samples
+range from 5,877,042 to 236,675,583 ns under shared load. No speed
+or memory advantage follows from this measurement. It covers the
+word predicate alone and excludes document projection and allocation.
