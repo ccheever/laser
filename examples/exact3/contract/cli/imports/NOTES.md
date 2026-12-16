@@ -8,7 +8,7 @@ The shared group inventory counts a final empty segment per file.
 Please publish the loaded-unit view from the graph group alongside
 CliSourceUnit. Proposed CliLoadedUnit fields, all u32 IDs, in order
 are generation, source, syntax_lease, syntax_root, targets, parts,
-declared, unique_names, aliases and edge_errors. The generation must
+declared, unique_names, aliases, edge_errors and refused. The generation must
 pin the syntax tree, IDs and lists through scope publication or abort.
 Use CliPart and the existing source rows for parts and source. The
 unique_names map needs ordered (kind, local, qualified) rows. The
@@ -32,8 +32,8 @@ expose ordered components, uses and per-use name and alias IDs, tied to
 the same syntax_lease. It must distinguish failed parses from misses
 and keep the published rows live across recursive re-exports.
 
-For [refused](repro/refused.lsrk), add a refused u32 ID to
-CliLoadedUnit for the existing CliRefused row. The graph owner needs
+For [refused](repro/refused.lsrk), let the refused u32 ID on
+CliLoadedUnit refer to the existing CliRefused row. The graph owner needs
 to append and truncate its diagnostics, hidden names and data_words
 as a unit on rollback. A copied batch cannot encode that transition.
 
@@ -46,6 +46,11 @@ For [helpers](repro/helpers.lsrk), CliLoadedUnit.declared must
 identify an ordered list of (kind, spelling) u32 pairs including the
 vnext enum vocabularies and data declarations before functions.
 Provide the matching builtin type and plan roster lease IDs.
+
+For [home](repro/home.lsrk), supply a CliCanonicalPath view
+with u32 IDs for the given spelling, canonical path, canonical app and
+linked origin from one session. Keep the given parent distinct from
+the canonical leaf when the root is a symlink.
 
 ## Join and remaining dependencies
 

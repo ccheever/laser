@@ -152,6 +152,12 @@ pub(super) fn render(name:&str,rest:&str,named:bool)->String{
     String::from_utf8(bytes).unwrap()
 }
 '''
+s=s.replace('serde_json::from_str::<serde_json::Value>(&t).ok()', 'super::packages::import_metadata(&t)')
+s=s.replace('.and_then(|m| m["name"].as_str().map(str::to_string))','.and_then(|m|m.0)')
+s=s.replace('let at = dir.join(given.file_name()?);','let at=super::entry_file::joined_path(&dir,given.file_name()?);')
+s=s.replace(r"""p.to_string_lossy().replace('\\', "/")""",'render("",&p.to_string_lossy(),false)')
+s=s.replace('dir.join("package.json")','super::entry_file::joined_path(dir,"package.json".as_ref())')
+assert 'serde_json' not in s and '.replace(' not in s
 save('home',s)
 
 s=original('library')

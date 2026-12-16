@@ -41,7 +41,7 @@ Lean site counts, three-arm tests, Wasm, mutations, the control and
 adapter suites and an instrumented run of the assigned cases. Run
 `./check.sh bench` for paired recovery samples, including the original
 method and a benchmark-only Rust join with the same packed keys,
-interner and survivor cloning. Both commands take their tool
+stable identity mapping and survivor cloning. Both commands take their tool
 and tree paths from the environment. Products go in
 `$CARGO_TARGET_DIR/cli-imports`. A test-only Rust workspace there
 contains the adapter. The check restores the original source first.
@@ -68,7 +68,7 @@ workspace path comparator. All libraries use the generated Rust ABI.
 |---|---|---|
 | entry_file | Root containment, overlay key identity and priority, missing leaf join, policy dispatch and each child or leaf request | Opening and canonicalizing, host handles, missing-parent requests, read errors and payloads |
 | helpers | Status and intrinsic lookup, quoted choices, unknown-name text, use descriptions and diagnostic row assembly | Plan roster, declarations, related locations and conversion to CompileError |
-| home | Package boundary, manifest containment, slash normalization and prefix | Ancestor enumeration, canonicalization, lossy conversion, JSON and linked-root identity |
+| home | JSON names, path joins, package boundary, manifest containment, slash normalization and prefix | Ancestor enumeration, canonicalization, lossy conversion and linked-root selection |
 | library | Private design admission, JSON exports, self subpaths, deepest owner, cache lookup, alias selection and ordering | File reads, syntax payloads and re-export recursion |
 | members | Host grouping, name IDs, action membership, relative admission, owner errors, duplicate pair, shared names, listing map, splice order, eight splice lists, deferred actions and pathless refusal | Loader and resolution, collecting declarations, moving typed payloads and some diagnostic text |
 | packages | JSON metadata, design selection, namespace, first root and manifest, containment | Ancestor discovery, host reads, digesting, source IDs and watcher effects |
@@ -84,7 +84,7 @@ stream fields beyond one u32 loan. This rules out production adoption.
 ## Evidence scope
 
 The test harness has 653 lines of Rust and 1359 lines of Python outside
-the adapter. The adapter has 384 Rust lines and 285 Python lines,
+the adapter. The adapter has 384 Rust lines and 291 Python lines,
 including the replacement fragments embedded in install.py. These
 figures exclude generated bindings, vectors, shared CLI utilities,
 the shell entry point and all K. None count toward port coverage.
@@ -94,7 +94,8 @@ observed per test, independent of Cargo's pass count. The formatting
 case in members.rs calls only the separate syntax crate. The check
 also runs this exact case separately with the syntax formatter adapter. The all-arm
 vectors contain specific operations from fixtures and generated inputs.
-They do not encode whole compiler runs. The entry probes enumerate installed calls, run each generated binding
+They do not encode whole compiler runs. The entry probes enumerate
+installed calls, run each generated binding
 with an unchanged result, then invert its scalar return after the FFI.
 Both skipping the call and returning the original answer despite the
 inverted scalar must fail. The adapter body hashes check the installed

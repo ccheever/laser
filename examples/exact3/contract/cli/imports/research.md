@@ -336,3 +336,43 @@ passes the ordering refusal into the final rendering step. This
 exposes the error priority and failure paths even when a normal
 allocation succeeds. All 40 repeated faults were refused, 39 by the
 fast stage. Both native and Wasm tests passed.
+
+## home.rs on Update 7
+
+[observed] Home selection now reads the same K package field projection
+as packages. cli_path_join joins the given parent and leaf without
+following a linked leaf. Both linked and ordinary displays normalize
+slashes through cli_home. The host still canonicalizes directories
+and converts paths to lossy display text. The shared origin and
+canonical spelling are required together on every lookup.
+
+## Update 7 outcome
+
+[observed] The full run recorded 178 three-arm tests and 148 Wasm
+tests. Of 178 mutation trials, 167 were refused and 11 survived
+with explanations. The scalar skip and discard controls each
+refused 39 cases. The assigned CLI trace covered 37 of 38 tests and
+32 distinct calls. The separate formatter run covered the last
+case. Both arms passed all 38 assigned cases and 19 dependent tests.
+Each full Contract run passed 2,275, failed 116, ignored two and
+aborted on the same stack-depth test. Neither arm returned success.
+The integration and ownership gaps preclude a higher rung.
+
+[observed] On the notes app the instruction budget was 33,762,858. The last
+stock run used 35,193,902 instructions and the adapter used 34,581,654.
+Both failed the budget. A single debug-profile pair cannot establish
+shipping performance.
+
+[observed] The npm wrapper reached its 60-second limit in LLP reference
+validation and returned 1. All four direct commands passed. The
+budget check inspected seven categories, the cap suite passed 22/22,
+issue validation passed and ref-check reported 2,477 references in
+337 LLP documents with zero errors or unchecked entries.
+
+[inferred] The graph and package producers now have partial K
+implementations. Their published interfaces still lack live syntax,
+declaration and rollback state for this loader. See [NOTES](NOTES.md)
+and [the consumer probes](repro/README.md). Runtime allocation and
+single-loan bounds also remain open. No language change is proposed
+from these missing producer interfaces. No panel was convened under
+the lane restrictions.
