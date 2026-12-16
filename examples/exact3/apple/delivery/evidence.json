@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
@@ -228,13 +228,13 @@
     "file.lsrk": "389e7862b3e82a96dd2eed6e0f3a4ea75297a04a7a069025c13c0eb93cd2d6d3",
     "host.lsrk": "da40ad3a4d68b52242905bb45f479cd4fdfeaed795cd0c44af26d722ada98162"
   },
-  "base": "006",
+  "base": "007",
   "vectors": 42,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": "130/235 CheckIr sites approved by Lean, 105 residual",
+  "lean": "131/235 CheckIr sites approved by Lean, 104 residual",
   "wasm": {
     "tests": 50,
-    "lean": "223/330"
+    "lean": "224/330"
   },
   "laser_test": {
     "ok": true,
@@ -248,22 +248,235 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 3391.48
+    "elapsed_ms": 3475.448,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_ad_clock",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_live",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_file",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_open",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_bad_digest",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_late_errors",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_file_error",
+            "status": "passed"
+          },
+          {
+            "name": "test_ad_different_bytes",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_41",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
   },
   "test_processes": [
     {
       "binary": "exact_apple_delivery-7ff028c7e3ece934",
-      "peak_rss_bytes": 2998272,
+      "peak_rss_bytes": 2981888,
       "ignored": 0
     },
     {
       "binary": "delivery_host-8c0c60a501f544ea",
-      "peak_rss_bytes": 191037440,
+      "peak_rss_bytes": 190808064,
       "ignored": 0
     },
     {
       "binary": "mixed_test",
-      "peak_rss_bytes": 191234048,
+      "peak_rss_bytes": 191447040,
       "ignored": 0
     }
   ],
@@ -283,85 +496,85 @@
     ],
     "pairs": [
       [
-        2254542,
-        5286208,
-        2254500
+        2177667,
+        44441041,
+        2170458
       ],
       [
-        2916750,
-        4629125,
-        2169375
+        1202167,
+        4268167,
+        1206000
       ],
       [
-        1725917,
-        4717209,
-        2061500
+        1200375,
+        49213667,
+        1202209
       ],
       [
-        2244459,
-        4315417,
-        2184000
+        20171875,
+        9771708,
+        2169167
       ],
       [
-        2186167,
-        4941292,
-        2175709
+        2168708,
+        4122458,
+        2164916
       ],
       [
-        1726792,
-        4800791,
-        1228625
+        2173583,
+        4117000,
+        2169000
       ],
       [
-        2507250,
-        5016125,
-        1634167
+        2168917,
+        4174208,
+        1208958
       ],
       [
-        2171833,
-        8702000,
-        2170416
+        1204708,
+        4223500,
+        1206750
       ],
       [
-        2172417,
-        4129000,
-        2171875
+        18658917,
+        4163791,
+        1205500
       ],
       [
-        2173542,
-        4122583,
-        2180083
+        1996125,
+        4125542,
+        2187250
       ],
       [
-        2170084,
-        6271584,
-        2513292
+        2168375,
+        5934708,
+        2164708
       ],
       [
-        2169083,
-        5374000,
-        1975792
+        2169292,
+        4118709,
+        2171583
       ],
       [
-        2170041,
-        5480500,
-        2391792
+        2170250,
+        61852666,
+        2168833
       ],
       [
-        2552625,
-        5873959,
-        2858167
+        2170583,
+        4120333,
+        2181375
       ],
       [
-        4968375,
-        5982584,
-        2845500
+        2171500,
+        4095875,
+        2171458
       ]
     ],
-    "median_ratio": 2.3011445081044024,
+    "median_ratio": 1.9245586622263553,
     "range": [
-      1.2041329408508818,
-      4.006753742115531
+      0.2231528764504392,
+      40.99857711131938
     ]
   },
   "skips_refused": [
@@ -441,13 +654,15 @@
       "seeded": 9,
       "refused": 9,
       "survived": 0,
-      "sha256": "5ef7021ca328e38b48efc02ed6c65b02780d0cc701321af3173dcd1aae3d4ff2"
+      "sha256": "5ef7021ca328e38b48efc02ed6c65b02780d0cc701321af3173dcd1aae3d4ff2",
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "host.lsrk": {
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "10a1c08de46b02c9134fb549d2f3b8f655be5d7a2db731c3b88455470a22bf92"
+      "sha256": "10a1c08de46b02c9134fb549d2f3b8f655be5d7a2db731c3b88455470a22bf92",
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     }
   },
   "seeded_faults": 4,

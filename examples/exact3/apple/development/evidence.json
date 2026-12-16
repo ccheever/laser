@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
@@ -414,7 +414,7 @@
     "selections.lsrk": "5c0c64c673fb6f97f5afa8b3aa3fb4dfcf74b7c63554e1a19ff2f6b206b8f2af",
     "wide.lsrk": "02be88408b898b2d3a0cf8c2288f42fabb4fa3c35d2ad1954dc339dce71ab402"
   },
-  "base": "006",
+  "base": "007",
   "vectors": 18,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "owner_build": "built port owner TicketHistory in .\n",
@@ -435,42 +435,219 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 5554.005
+    "elapsed_ms": 4184.538,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_dev_capacity",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_binding_independent_of_checksum",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_plans",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_reply",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_design",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_disposition",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_sequence",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_held",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_batch",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_batch_short",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_plan_status",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_number_capacity",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_slot",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_rebuild",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_bind_error",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_different_bytes",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_compare_edges",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_long_blocks",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_long_work",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_windows",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_charge_wrap",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_history",
+            "status": "passed"
+          },
+          {
+            "name": "test_dev_retirement_failure",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_case_17",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
   },
   "test_processes": [
     {
       "binary": "exact_apple_development-a4fd800a37412684",
-      "peak_rss_bytes": 26935296,
+      "peak_rss_bytes": 26853376,
       "ignored": 0
     },
     {
       "binary": "mixed_test",
-      "peak_rss_bytes": 27443200,
+      "peak_rss_bytes": 27262976,
       "ignored": 0
     },
     {
       "binary": "exact_apple_development-1948d7cc5627391b",
-      "peak_rss_bytes": 20742144,
+      "peak_rss_bytes": 20725760,
       "ignored": 0
     },
     {
       "binary": "calls_test",
-      "peak_rss_bytes": 20938752,
+      "peak_rss_bytes": 20922368,
       "ignored": 0
     },
     {
       "binary": "exact_apple_development-7113fb2ecd04ae58",
-      "peak_rss_bytes": 29442048,
+      "peak_rss_bytes": 29212672,
       "ignored": 0
     },
     {
       "binary": "native_test",
-      "peak_rss_bytes": 29638656,
+      "peak_rss_bytes": 29687808,
       "ignored": 0
     },
     {
       "binary": "native_test",
-      "peak_rss_bytes": 25001984,
+      "peak_rss_bytes": 24936448,
       "ignored": 0
     }
   ],
@@ -484,85 +661,85 @@
     ],
     "pairs": [
       [
-        5968334,
-        4315000,
-        4556209
+        2248583,
+        3270917,
+        2591792
       ],
       [
-        2997042,
-        4354875,
-        3018625
+        2929917,
+        23103583,
+        2936167
       ],
       [
-        3018417,
-        4157667,
-        2981750
+        2948875,
+        4277875,
+        2941667
       ],
       [
-        3522458,
-        6863708,
-        3505708
+        2952333,
+        4314125,
+        2985292
       ],
       [
-        2989375,
-        5120041,
-        3707125
+        3984875,
+        4306167,
+        2966583
       ],
       [
-        3014500,
-        4310500,
-        3318125
+        2947875,
+        4303583,
+        23815667
       ],
       [
-        2965584,
-        4555916,
-        3756375
+        2960250,
+        4309958,
+        3325958
       ],
       [
-        2944833,
-        4353625,
-        9762583
+        2245417,
+        3265166,
+        2245792
       ],
       [
-        4515208,
-        5194208,
-        5303208
+        2950958,
+        4285958,
+        2968792
       ],
       [
-        5659667,
-        5645708,
-        3082375
+        2961875,
+        4274041,
+        2948625
       ],
       [
-        3013500,
-        4831208,
-        3018625
+        2950625,
+        4395000,
+        2955917
       ],
       [
-        3020583,
-        9249667,
-        3012292
+        2946792,
+        4275916,
+        2946958
       ],
       [
-        3006291,
-        4343708,
-        3022708
+        2945709,
+        4111083,
+        2241708
       ],
       [
-        3003500,
-        4336834,
-        2994250
+        6063292,
+        3248916,
+        2244083
       ],
       [
-        2997333,
-        4339334,
-        2999417
+        2962000,
+        4326916,
+        10901166
       ]
     ],
-    "median_ratio": 1.4477317001480983,
+    "median_ratio": 1.4541468243983189,
     "range": [
-      0.7229823263912509,
-      3.062212493416006
+      0.5358336692344686,
+      7.885405286224832
     ]
   },
   "bounded_abi": {
@@ -736,43 +913,50 @@
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "df5eddd4dce3c8b01a5d8269a7129d4effa8bdd51a0a65d74d8c048cc63acf5f"
+      "sha256": "df5eddd4dce3c8b01a5d8269a7129d4effa8bdd51a0a65d74d8c048cc63acf5f",
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "calls_wire.lsrk": {
       "seeded": 17,
       "refused": 14,
       "survived": 3,
-      "sha256": "5a7781691a683242a94ec4b9bf05fb98e7e8a3c44f277e9c862e588f263e4a7b"
+      "sha256": "5a7781691a683242a94ec4b9bf05fb98e7e8a3c44f277e9c862e588f263e4a7b",
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "history.lsrk": {
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "ae9f96fb9579b6f9bd8944ac7aca953116399e175ace3f982c2a7f9c904fe097"
+      "sha256": "ae9f96fb9579b6f9bd8944ac7aca953116399e175ace3f982c2a7f9c904fe097",
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "ledger.lsrk": {
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "6c46b7eb1229d3a4979337be00f2e39e297178a0e11b9d7e54a5c8c00f9901ba"
+      "sha256": "6c46b7eb1229d3a4979337be00f2e39e297178a0e11b9d7e54a5c8c00f9901ba",
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "listener.lsrk": {
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "a9092f1f64bcf8c203bfa938d7e6b2410bc3af45f93df5bede144fc847393f5c"
+      "sha256": "a9092f1f64bcf8c203bfa938d7e6b2410bc3af45f93df5bede144fc847393f5c",
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "selections.lsrk": {
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "d65204d77f9dc359c7815be5d9d664d3088bec393ba9a5d19a880de7b7ec8042"
+      "sha256": "d65204d77f9dc359c7815be5d9d664d3088bec393ba9a5d19a880de7b7ec8042",
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "wide.lsrk": {
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "6fb7b5741ca6dababbe44bffdc7de99dbc34961b49b6dfa8ab4e75082f2f6e2e"
+      "sha256": "6fb7b5741ca6dababbe44bffdc7de99dbc34961b49b6dfa8ab4e75082f2f6e2e",
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     }
   },
   "seeded_faults": 21,
