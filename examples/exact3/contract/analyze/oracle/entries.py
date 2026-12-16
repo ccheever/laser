@@ -140,7 +140,7 @@ def skip_check(work, stock):
                   if m.get('executable')}
         return {name:binaries[target] for name,target in targets.items()}
     def run(binary, **options):
-        result=subprocess.run([binary],cwd=tree,env=dict(env,CA_REFERENCE=str(reference),**options),
+        result=subprocess.run([binary,'--entry-docs'],cwd=tree,env=dict(env,CA_REFERENCE=str(reference),**options),
                               text=True,capture_output=True)
         return result.returncode==0 and result.stdout==stock, result.stderr
     refused=[]
