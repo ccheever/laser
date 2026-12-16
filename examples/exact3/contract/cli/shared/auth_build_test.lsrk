@@ -1,0 +1,42 @@
+from "shared.lsrk" import CliManifest
+from "manifest_rows.lsrk" import cli_manifest_keep
+from "auth_build.lsrk" import CliAuthBuild, cli_auth_begin, cli_auth_reply, cli_auth_required, cli_auth_header
+
+pub fn test_cli_auth_sources() -> bool:
+	facets no_gc, fuel
+	let nil: u32=4294967295
+	var manifests: Arena[CliManifest]=arena_new(0)
+	var kept: Arena[u32]=arena_new(0)
+	let i=cli_manifest_keep(edit rows: manifests,json: 2,id: 3,name: 4,declared: true)
+	var b=cli_auth_begin(rows: manifests,index: i)
+	if b.manifest!=0 or b.implicit!=nil or b.op!=1 or b.loaded: return false
+	if not cli_auth_reply(edit build: b,secret: 7,malformed: false) or b.op!=3 or b.implicit!=7: return false
+	if cli_auth_reply(edit build: b,secret: 2,malformed: false): return false
+	if cli_auth_header(edit build: b,valid: false,name: 7,kept:)!=1 or cli_auth_header(edit build: b,valid: true,name: nil,kept:)!=1: return false
+	if cli_auth_header(edit build: b,valid: true,name: 7,kept:)!=0 or b.loaded: return false
+	if cli_auth_header(edit build: b,valid: true,name: 3,kept:)!=2 or b.op!=2: return false
+	if cli_auth_header(edit build: b,valid: true,name: 7,kept:)!=6 or cli_auth_reply(edit build: b,secret: nil,malformed: true): return false
+	if not kept.push(8) or not kept.push(3): return false
+	if not cli_auth_reply(edit build: b,secret: nil,malformed: false) or b.op!=3 or not b.loaded: return false
+	if cli_auth_header(edit build: b,valid: true,name: 3,kept:)!=0: return false
+	return cli_auth_header(edit build: b,valid: true,name: 5,kept:)==1 and b.op==3
+
+pub fn test_cli_auth_missing() -> bool:
+	facets no_gc
+	let nil: u32=4294967295
+	var rows: Arena[CliManifest]=arena_new(0)
+	let absent=cli_auth_begin(rows:,index: 0)
+	if absent.op!=0 or absent.manifest!=nil or absent.loaded: return false
+	let a=cli_manifest_keep(edit rows:,json: 0,id: 1,name: 2,declared: false)
+	let i=cli_manifest_keep(edit rows:,json: 1,id: 2,name: 3,declared: true)
+	var b=cli_auth_begin(rows:,index: a)
+	if b.op!=0 or b.manifest!=nil or cli_auth_reply(edit build: b,secret: 1,malformed: false): return false
+	b=cli_auth_begin(rows:,index: i)
+	if not cli_auth_reply(edit build: b,secret: nil,malformed: false) or b.op!=0: return false
+	b=cli_auth_begin(rows:,index: i)
+	if not cli_auth_reply(edit build: b,secret: 7,malformed: true) or b.op!=4: return false
+	if cli_auth_reply(edit build: b,secret: 7,malformed: false): return false
+	if cli_auth_required(partition: 0,called: true,use_span: 2,component: 3)!=0: return false
+	if cli_auth_required(partition: nil,called: true,use_span: 2,component: 3)!=2: return false
+	if cli_auth_required(partition: nil,called: true,use_span: nil,component: 3)!=3: return false
+	return cli_auth_required(partition: nil,called: false,use_span: 2,component: 3)==nil

@@ -171,6 +171,18 @@ and query data are still required.
 
 ## publish
 
+For src/reach.rs import `shared/auth_build.lsrk` for operations 1
+and 2 of cli_reach_next. Call `cli_auth_begin` even for undeclared
+input. Use `cli_auth_reply` with the parsed secret, missing marker
+or malformed flag. Op 4 emits app-manifest at the input path.
+For op 0 use `cli_auth_required` on the first partition and
+account-call spans. For op 3 pass each lower header and valid_secret
+result to `cli_auth_header`. On result 2 request cli_kept_names
+once, reply and retry that header. Append each result 1 as an
+app-auth-source-secret diagnostic. Resume the outer loop only when
+the diagnostic batch is empty. The auth reader and header provider
+must still supply the input leases.
+
 For src/reach.rs import `shared/manifest_rows.lsrk`. Put
 `cli_manifest_keep` between the app.json reader and cli_reach_next.
 Keep the row even for undeclared input. Use `cli_manifest_declared`
@@ -1119,4 +1131,7 @@ The `line_starts.lsrk` join on 3214567e passed 119 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `manifest_rows.lsrk` join on 3214567e passed 120 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `auth_build.lsrk` join on 3214567e passed 122 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

@@ -842,3 +842,14 @@ declaration flag. `cli_manifest_by_id` finds a declared row.
 `cli_manifest_declared` supplies the optional auth argument.
 `cli_manifest_document` replaces the expected JSON lease and rejects
 a stale writer. JSON ownership stays with the document producer.
+
+## Manifest build checks
+
+[auth_build.lsrk](shared/auth_build.lsrk) uses `CliAuthBuild`
+(u32 manifest, implicit and op, bool loaded).
+`cli_auth_begin` distinguishes undeclared from declared input.
+`cli_auth_reply` accepts the current parsed auth or kept-name reply.
+Ops 0 through 4 denote absent auth, parse, explicit names, headers
+and malformed auth. `cli_auth_required` selects the most specific
+span. `cli_auth_header` accepts, refuses, requests explicit names
+or rejects an out-of-order call with codes 0, 1, 2 and 6.
