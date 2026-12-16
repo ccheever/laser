@@ -67,6 +67,7 @@ def extra():
     return stats
 
 faults={
+    'mask':('projected[p+13]=as_i32(row.piece_first)','projected[p+13]=frames[p+13]'),
     'session':('count!=r.count','count==r.count'),
     'plan':('info[i*2+1]=child.child_count','info[i*2+1]=0'),
     'attribution':('row[0]!=35 and base_compare', 'row[0]==35 and base_compare'),

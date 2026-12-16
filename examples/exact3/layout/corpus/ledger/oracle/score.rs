@@ -83,7 +83,30 @@ pub fn score(
     if check && !held && tag == 0 {
         let (a, b) = match (callback, expected, &reading) {
             (Some(f), Expected::Frames(w), Reading::Frames(g)) => {
-                (f(corpus, document, w), f(corpus, document, g))
+                // Only two private hooks occur at this pin. Check the original
+                // callback independently so a new one cannot silently alias them.
+                let mask = !std::ptr::fn_addr_eq(f, crate::captures::frames_digest as Digest);
+                let mut project = |frames: &Frames, words: &[i32]| {
+                    let mut digest = [0; 32];
+                    assert_eq!(
+                        k::lc_ledger_hook(
+                            id,
+                            document.as_bytes(),
+                            words,
+                            mask,
+                            &mut vec![0; words.len() + 4],
+                            &mut buf,
+                            &mut scratch,
+                            &mut digest
+                        )
+                        .unwrap(),
+                        0
+                    );
+                    let value = String::from_utf8(digest.to_vec()).unwrap();
+                    assert_eq!(value, f(corpus, document, frames));
+                    value
+                };
+                (project(w, &want), project(g, &got))
             }
             _ => Default::default(),
         };

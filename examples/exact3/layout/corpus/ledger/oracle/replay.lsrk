@@ -582,3 +582,26 @@ pub fn test_lc_reduce_clean_stop() -> bool:
 	if lc_reduce_session(job: 7, sequence: 0, op: 1, status: 0, count: 0, edit state: s.as_mut_slice())!=2: return false
 	if lc_reduce_session(job: 7, sequence: 2, op: 4, status: 0, count: 0, edit state: s.as_mut_slice())!=3: return false
 	return lc_reduce_session(job: 7, sequence: 2, op: 5, status: 0, count: 0, edit state: s.as_mut_slice())==8 and s[5]==4
+
+pub fn test_lc_digest_projection() -> bool:
+	facets fuel
+	var frames: FixedArray[i32, 22]=fixed_new()
+	frames[0]=1
+	frames[1]=9
+	frames[14]=18
+	frames[15]=1
+	frames[20]=64
+	var work: FixedArray[i32, 26]=fixed_new()
+	var short: FixedArray[i32, 25]=fixed_new()
+	var buf: FixedArray[u8, 256]=fixed_new()
+	var scratch: FixedArray[u8, 256]=fixed_new()
+	var original: FixedArray[u8, 32]=fixed_new()
+	var other: FixedArray[u8, 32]=fixed_new()
+	if lc_ledger_hook(corpus: 2, document: b"a", frames: frames.as_slice(), mask: false, edit projected: work.as_mut_slice(), edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit digest: original.as_mut_slice())!=0: return false
+	if lc_ledger_hook(corpus: 2, document: b"a", frames: frames.as_slice(), mask: true, edit projected: short.as_mut_slice(), edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit digest: other.as_mut_slice())!= -1: return false
+	if lc_ledger_hook(corpus: 2, document: b"a", frames: frames.as_slice(), mask: true, edit projected: work.as_mut_slice(), edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit digest: other.as_mut_slice())!=0: return false
+	if base_compare(a: original.as_slice(), b: other.as_slice())==0: return false
+	if work[14]!=22 or work[15]!=1 or frames[14]!=18: return false
+	frames[20]=0
+	if lc_ledger_hook(corpus: 2, document: b"a", frames: frames.as_slice(), mask: false, edit projected: work.as_mut_slice(), edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit digest: original.as_mut_slice())!=0: return false
+	return base_compare(a: original.as_slice(), b: other.as_slice())==0

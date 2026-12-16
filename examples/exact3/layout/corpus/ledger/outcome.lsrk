@@ -1,6 +1,7 @@
 from "shared.lsrk" import LcOutcome, LcReading
 from "readings.lsrk" import lc_reading_add, lc_reading_first
-from "digests.lsrk" import lc_digest_consistent
+from "digests.lsrk" import lc_digest_consistent, lc_digest_project
+from "frames.lsrk" import lc_frame_new
 
 fn lc_ledger_unpublished(rows: Slice[i32]) -> u32:
 	facets fuel
@@ -137,3 +138,25 @@ pub fn lc_ledger_scored(corpus, tag: u32, result, want, got: Slice[i32], documen
 	let _=lcl_add(s: b" where the development comparison reads ", edit dst:, edit pos: pos.as_mut_slice())
 	if not lc_ledger_format(tag:, result:, reason: b"", edit dst:, edit pos: pos.as_mut_slice()): return -1
 	return as_i64(pos[0])
+
+// The private scored_by seam takes either frames_digest or the test's
+// masked digest. Reserve a single zero rectangle after the borrowed lists.
+// The development comparison must continue to see the unmodified pieces.
+@export_abi
+pub fn lc_ledger_hook(corpus: u32, document: Slice[u8], frames: Slice[i32], mask: bool, edit projected: Slice[i32], edit buf: Slice[u8], edit scratch: Slice[u8], edit digest: Slice[u8]) -> i32:
+	facets fuel
+	if corpus>=14 or not lc_geometry_valid(frames): return -2
+	if not mask: return lc_ledger_digest(corpus:, document:, frames:, edit buf:, edit scratch:, edit digest:)
+	if as_u64(frames.len)+4>as_u64(projected.len): return -1
+	for i in 0..<frames.len: projected[i]=frames[i]
+	for i in 0..<4: projected[frames.len+i]=0
+	for i in 0..<as_u32(frames[0]):
+		let p=1+17*i
+		var row=lc_frame_new(present: frames[p]!=0)
+		row.flags=as_u32(frames[p])
+		row.piece_first=as_u32(frames[p+13])
+		row.piece_count=as_u32(frames[p+14])
+		if not lc_digest_project(edit row:, mask:, words: projected, zero: frames.len): return -2
+		projected[p+13]=as_i32(row.piece_first)
+		projected[p+14]=as_i32(row.piece_count)
+	return lc_ledger_digest(corpus:, document:, frames: projected.take(frames.len+4), edit buf:, edit scratch:, edit digest:)
