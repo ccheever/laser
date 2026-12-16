@@ -8,7 +8,7 @@ Run six alternating pairs of one million calls to the name-to-id function over f
 
 ## Clocks, markers and springs
 
-K implements the fixed-point cursor with a pair of u64 words. Reduction in four 16-bit steps preserves the phase beyond tick 2^48. The event API returns an unpublished prefix on a short output loan. It has no world access. Independent Rust vectors compare the marker order at both ends and repeated ticks, captured single-run phases and fade weights. The Rust gameplay path still applies root motion and pushes events.
+K implements the fixed-point cursor with a pair of u64 words. Reduction in four 16-bit steps preserves the phase beyond tick 2^48. The event API returns an unpublished prefix on a short output loan. It has no world access. Independent Rust vectors compare the marker order at both ends and repeated ticks, captured single-run phases and fade weights. Rust applies the requested root delta to World and invokes the event sink.
 
 The spring uses the unchanged math port for deterministic exponentials and sine/cosine. K computes the low fraction of a turn before rounding the product. It owns all three damping regimes, the phase anchor, energy checks, retarget, and both seeded evaluation paths. Comparison covers 213 spring inputs including large exponents, before-start reads and nested refusal codes. The partial adapter removes the spring calculations, retains Rust's Data and error types and links generated FFI through a separate private package. The definitions in vendor/game/math/shaders/definitions.lsrk are a committed expansion of the pinned core sampling macro with the vendored math shader expander. No local replacement for shader arithmetic is needed.
 
@@ -35,8 +35,8 @@ The adapter still owns allocation for large noncontiguous point arrays.
 
 The mixed clock uses two u64 words. K retains the remainder over its previous
 denominator, converts it when the weights change, folds exact seams and maps
-travel to each clip. The Rust adapter still performs the loop over winning
-markers and root channels. The oracle follows 240 steps, changing weights on
+travel to each clip. Rust iterates winning clips. K schedules the marker requests and
+accumulates root motion within each run. The oracle follows 240 steps, changing weights on
 each step, at both extremes of the signed rate and near the maximum length.
 Normal samples compare both clip positions and the saved fraction. Native
 fault switches are exercised by the adapter tests. The K check does not
@@ -143,6 +143,36 @@ records the reason for each unchanged result.
 
 [Sweep pins](oracle/mutation-pins.tsv) identify the compiler for each source file.
 Unchanged sources retain their original mutation samples.
+
+## Typed clips and playback
+
+The draft reader checks lengths, duplicate names, nonempty channels, tick
+order, canonical lanes, cubic bounds, marker times and root type in Rust
+refusal order. A cubic followed by a nonincreasing tick defers the failure
+to that next key. The marker order uses the input ordinal as the low
+word so equal ticks retain insertion order. Name ordering is by id and
+then by unsigned UTF-8 bytes. The space validator finishes its finite
+coordinate pass before looking for missing clips and testing geometry.
+
+The independent K reader uses channel and key slices without requesting
+a host key. The measure replay reuses the original fixture and loops
+and compares all 30 million y values before accumulation. All 36,045
+float comparisons exercise one input at a time. The generated corpus
+includes both signed zeros, both infinities, NaNs and subnormals. Each
+arithmetic result compares by bits except NaNs, compared by class.
+The public constructor checks also cover 100,000 generated drafts, 4,096
+directories and 2,592 spaces. Inputs include collisions and embedded NULs.
+
+The live reader needs a callback for a game-owned event sink. The K
+continuation requests one marker tick or one delivery at a time. Its
+two searches bracket a stretch in either direction. Exact loop landings
+stay at the endpoint. The next stretch crosses the seam. The adapter
+uses the existing K curve reader for the root values at both endpoints.
+The runtime early-return probes include the calls inserted into travel.
+
+The ABI still borrows u32-length pools. A segmented native resource
+larger than one such pool and the generic Contents codec remain open.
+The clips/indexed provider remains separate from the resident reader.
 
 ## Recorded run
 

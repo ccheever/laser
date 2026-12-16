@@ -69,8 +69,9 @@ exclude generated bindings, vectors, TSV files and other build output.
 The table covers the Rust surface, including planned names. Consult the
 [ledger](coverage.csv) for the implemented subset. A planned name alone
 does not imply a callable function. Shared core declarations are vendored
-unchanged. The production modules avoid imports so private types can cross
-the joined source and the same file can build for Wasm.
+unchanged. New numeric rows have one public definition and explicit imports.
+The harness expands them once into the ordered native and Wasm joins,
+which also contain private vendor types.
 
 | Rust module | Rust surface | K counterpart | Owner and lifetime |
 |---|---|---|---|
@@ -97,7 +98,7 @@ the joined source and the same file can build for Wasm.
 | lib | Scenes.assemble | gs_fill | Host appends requested literal ranges and calls fill on the same writer. |
 | keys | Index refresh | gs_index, gs_rebuild, gs_refresh, gs_key | Two six-word AVL columns, both borrowed for a refresh. |
 | spawn | duplicate detection and creation order | gs_conflict, gs_spawn_count, gs_ordinal | Sort scratch separately from publication order. |
-| resolve | sorted, node_of_rows, table validation | gs_header, gs_sorted, gs_node_rows, gs_table_order | K validates before writing the row map. |
+| resolve | sorted, node_of_rows, part, table validation | gs_header, gs_sorted, gs_layout, gs_node_rows, gs_table_order | K validates before publishing the row map and orders hole paths within each row. |
 | tables | nearest | gs_nearest, gs_distance | Return a sidecar ordinal. |
 | refusal | typed fragments | gs_receipt, gs_sentence | Caller retains the encoded bytes and development text. |
 | examples | digests, scene_bundle_digest, scene_resolved_digest | gs_content_digest, gs_resolved_digest | World simulation and keyed_spawn remain in Rust. |

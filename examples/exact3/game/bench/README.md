@@ -3,8 +3,8 @@
 ## Implemented scope
 
 K selects workload cells, computes the independent page laws, maintains
-first-write and promotion state, saves old words into borrowed journal
-storage and executes packed and bitmap-driven joins. The timer consumes
+first-write and promotion state, saves complete old poses and stamps
+into typed journal storage and executes packed and bitmap-driven joins. The timer consumes
 one elapsed time per host callback. A capture action orders release and
 capture around a simulation tick. K also supplies forest transforms,
 parent links, movers and the timing schedule for both simulations.
@@ -14,6 +14,9 @@ columns, the production query traversal, retained page payloads, clocks
 and report formatting. The independent K column and journal replays do
 not replace that engine. No Cargo package at the pin depends on this
 benchmark.
+
+Generated float probes compare arithmetic NaNs by class and all other
+results by bits, including signed zero.
 
 ## Checks
 
@@ -66,8 +69,9 @@ exclude generated bindings, vectors, TSV files and other build output.
 The table covers the Rust surface, including planned names. Consult the
 [ledger](coverage.csv) for the implemented subset. A planned name alone
 does not imply a callable function. Shared core declarations are vendored
-unchanged. The production modules avoid imports so private types can cross
-the joined source and the same file can build for Wasm.
+unchanged. New numeric rows have one public definition and explicit imports.
+The harness expands them once into the ordered native and Wasm joins,
+which also contain private vendor types.
 
 | Rust module | Rust surface | K counterpart | Owner and lifetime |
 |---|---|---|---|
@@ -93,6 +97,6 @@ the joined source and the same file can build for Wasm.
 |---|---|---|---|
 | hier | Forest.setup, tick and measure | gb_forest, gb_translate, gb_profile, gb_measured | K requests spawn, parenting, movement, simulation and timing. The host retains the entity handles. |
 | lib | least callback | gb_time, gb_elapsed | K requests one sample at a time and retains the least. |
-| copies | Run.tick, Journal.tick | gb_capture, gb_journal | Host performs ordered capture actions. K writes row and page loans. |
+| copies | Run.tick, Journal.tick | gb_capture, gb_reset, gb_record, gb_journal | K retains row and promotion cursors. The host copies physical pages and holds checkpoints. |
 | joins | rows, read and write | gb_rows, gb_query | K updates matching entries of the borrowed C column. |
 | main | verdict and relative cost | gb_met, gb_bar, gb_added, gb_dearer | Host prints the result. |

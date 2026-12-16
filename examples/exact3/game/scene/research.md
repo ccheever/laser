@@ -14,7 +14,7 @@ Later runs compared decoded values and re-encoded bytes, as detailed below.
 The private path and distance probes copy unmodified leaf definitions from
 the pin. Search uses the actual Scenes.part answers for the fixture. Direct
 resolve comparisons cover the header and rate. The adapter also checks node
-ownership, ordered tables and the permutation with temporary columns.
+ownership and hole paths with typed rows, and table order with a seen bitmap.
 Rust still supplies resources, schema evolution, typed probes and staging.
 
 The generated unsafe ABI must live in a separate package because scene forbids unsafe code. The scratch package is recorded in the scratch lockfile before the locked build. The registration failure occurs in stock as well. No test was disabled. All data helpers and shared core declarations are unchanged copies. Record arguments and private fields require an ordered join. Lean accepted the row mapping after separating validation from publication.
@@ -121,6 +121,22 @@ records the reason for each unchanged result.
 
 [Sweep pins](oracle/mutation-pins.tsv) identify the compiler for each source file.
 Unchanged sources retain their original mutation samples.
+
+## Typed scene layout
+
+The adapter passes one node row per input node and a flat tag pool.
+K checks the parent chain, row extents, path order and prefab constraints
+before writing a plan. Each plan row gives its node and hole range.
+K orders the paths lexicographically with an ordinal tie break. The
+unconsumed suffix is checked after typed conversion so a malformed
+later hole cannot mask an earlier decode failure.
+
+The generator uses the unchanged node_of_rows function and the actual
+data shared sort. It compared one million plans, including 611,255
+accepted node layouts. Cases cover empty and equal paths, invalid parents,
+excess counts, prefab key restrictions and missing rows. The adapter
+uses the resulting permutation to lend paths to the registered reader.
+That game-selected reader and schema migration remain Rust calls.
 
 ## Recorded run
 

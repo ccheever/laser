@@ -18,8 +18,8 @@ The journal now writes old rows and full promoted pages into a caller loan.
 A short loan returns a failure and an unpublished prefix. The 48 workloads
 compare charges with a real warmed Journaled and check the stored word ranges
 with distinct synthetic data. The page copy comparison does not inspect
-uninitialized Rust padding. The adapter uses K for first-write decisions
-and cadence, while Rust still owns the captured payloads and Sim operations.
+uninitialized Rust padding. The adapter uses K for first writes, old row contents, page scheduling,
+byte charges and cadence. Rust still holds physical pages and Sim handles.
 The sparse K query matches 32 stock world sums before and after a write and
 compares structural counts to the law. The full-size tests use real Rust
 queries. The timer asks the host to run and time a call, one sample at a
@@ -48,8 +48,8 @@ At runtime K requests each clocked invocation, receives an elapsed
 sample, and decides when the run is done. The host reads Instant and
 invokes the supplied closure. Tests check zero runs, decreasing and
 nonmonotone samples, final-state idempotence and invalid size ordinals.
-All 39 edits to lib.lsrk failed the replay, including the change in
-equal-value tie handling. See oracle/kmutate-lib.tsv. There is no real dependent for the integrated
+All 40 sampled edits to lib.lsrk failed the replay, including changes
+to signed-zero tie handling. See oracle/kmutate-lib.tsv. There is no real dependent for the integrated
 criterion at this pin, so even the complete lib.rs stays at rung 2.
 
 ## Forest replay
@@ -83,6 +83,21 @@ records the reason for each unchanged result.
 
 [Sweep pins](oracle/mutation-pins.tsv) identify the compiler for each source file.
 Unchanged sources retain their original mutation samples.
+
+## Typed journal and float comparisons
+
+The World lends the old translation, rotation, scale and stamp at each
+write. K stores the complete row, records the promotion queue and charges
+a page exactly once when the threshold is reached. The adapter still
+uses the engine's MaybeUninit page loans and copies physical pages.
+It cannot safely read their uninitialized slots as ordinary K values.
+
+The generated check includes the unchanged Rust Journal.note body and
+compares 112,704 calls across six page sizes. It checks the bitmap, page
+counters, saved order, charge including queued promotions and old bits.
+The 96 generated float probes cover packed joins and timer reduction.
+Both orders of signed zero use the runtime Rust fold on the pinned host.
+Arithmetic NaNs compare by class. Other results compare by bits.
 
 ## Recorded run
 
