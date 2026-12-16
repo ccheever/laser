@@ -135,9 +135,11 @@ duplicate names or paths, undeclared owners and out-of-order ranks.
 
 * `./check.sh build` builds the joined native archive and wasm32 module
   with Lean. It runs no tests and needs no Rust build. Both outputs
-  must be present in the freshly staged graph. The driver checks the
-  native ABI definitions and wasm32 header before publishing the pair
-  in `$CARGO_TARGET_DIR/metal_reports`. It prints both Lean counts.
+  must be present in the freshly staged graph. The driver checks for
+  one definition of each generated ABI function in each output. Node
+  validates the wasm32 module and reads its exports without instantiating
+  it. Only then does the driver publish the pair in
+  `$CARGO_TARGET_DIR/metal_reports` and print both Lean counts.
   K imports the frozen integer records and the unchanged base 007
   integral and digest providers. To inspect the resulting wasm32
   texture copy ABI separately, run
@@ -216,10 +218,10 @@ None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1393 | 515 | 1442 | 294 | 22 | 137 |
+| reports | 1393 | 515 | 1446 | 294 | 22 | 146 |
 | archive | 504 | 200 | 202 | 104 | 17 | 0 |
 | validation | 436 | 60 | 152 | 39 | 17 | 0 |
-| native | 1832 | 667 | 1072 | 157 | 18 | 34 |
+| native | 1943 | 667 | 1145 | 157 | 18 | 34 |
 | pacing | 296 | 152 | 244 | 37 | 17 | 0 |
 | surfaces | 234 | 23 | 96 | 16 | 17 | 0 |
 | resources | 329 | 93 | 125 | 55 | 17 | 0 |

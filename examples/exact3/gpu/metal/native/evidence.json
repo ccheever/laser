@@ -464,6 +464,62 @@
       "exit": 101
     },
     {
+      "command": "$LASER build $GM_NATIVE/host_alternate.lsrk --release --lean --static-lib $GM_NATIVE/libhost_alternate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/host_probe.rs -L $GM_NATIVE -lstatic=native_host -o $GM_NATIVE/host_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/host_probe ordinary none",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/host_probe.rs -L $GM_NATIVE -lstatic=host_alternate -o $GM_NATIVE/host_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/host_probe alternate none",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/host_probe alternate native",
+      "exit": 101
+    },
+    {
+      "command": "$GM_NATIVE/host_probe alternate error_text",
+      "exit": 101
+    },
+    {
+      "command": "$GM_NATIVE/host_probe alternate os_build",
+      "exit": 101
+    },
+    {
+      "command": "$LASER build $GM_NATIVE/errors_alternate.lsrk --release --lean --static-lib $GM_NATIVE/liberrors_alternate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/error_probe.rs -L $GM_NATIVE -lstatic=native_errors -o $GM_NATIVE/error_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/error_probe ordinary",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/error_probe.rs -L $GM_NATIVE -lstatic=errors_alternate -o $GM_NATIVE/error_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/error_probe alternate",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/error_probe stock",
+      "exit": 101
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -504,7 +560,7 @@
   },
   "rung2": {
     "added_adapter_controls": {
-      "entries": 24,
+      "entries": 28,
       "refused": [
         "gm_native_sdk",
         "gm_compute_stamp",
@@ -529,7 +585,11 @@
         "claim_layer",
         "release_layer",
         "TextureCopy::encode/upload",
-        "TextureCopy::encode/readback"
+        "TextureCopy::encode/readback",
+        "native",
+        "error_text",
+        "os_build",
+        "consumed_payload_refusal"
       ]
     },
     "vectors": {

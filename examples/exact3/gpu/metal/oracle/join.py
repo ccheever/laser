@@ -72,16 +72,20 @@ def three_arm(laser, path, run, name):
     return dict(tests=result["passed"], arms=result["arms"])
 
 
-def check_exports(bindings, symbols):
+def required_exports(bindings):
     # Check the actual linked archive too. A generated declaration alone
     # cannot detect a stale cached object that lacks the exported entry.
     required = set()
     for path in bindings.glob("*.rs"):
         required.update(re.findall(r"\bpub fn (laser_\w+)\(", path.read_text()))
-    definitions = Counter(re.findall(r"\bT _?(laser_\w+)\b", symbols))
+    return required
+
+
+def check_exports(required, names, artifact):
+    definitions = Counter(names)
     invalid = sorted(k for k in required if definitions[k]!=1)
     if not required or invalid:
-        raise RuntimeError(f"Missing or duplicate archive definitions: {invalid}")
+        raise RuntimeError(f"Missing or duplicate {artifact} definitions: {invalid}")
     return len(required)
 
 
@@ -153,17 +157,17 @@ def joined(work, run, test):
     if not archive.is_file():
         raise RuntimeError("Joined native build produced no archive")
     symbols = run(["nm", "-g", archive], "joined-nm.log")
-    exports = check_exports(target, symbols)
+    required = required_exports(target)
+    exports = check_exports(required, re.findall(r"\bT _?(laser_\w+)\b", symbols), "archive")
     result = dict(order=order, modules=expected, exports=exports, approved=approved, residual=total-approved, schema=info)
     built = run([laser, "build", entry, "--target=wasm32", "--release", "--lean", "-o", wasm],
                 "joined-wasm-build.log")
     good, sites = map(int, re.search(r"LEAN (\d+)/(\d+)", built).groups())
     if not wasm.is_file():
         raise RuntimeError("Joined wasm32 build produced no module")
-    with wasm.open("rb") as module:
-        if module.read(8) != b"\0asm\x01\0\0\0" or not module.read(1):
-            raise RuntimeError("Joined wasm32 build produced an invalid or empty module")
-    result["wasm32"] = dict(approved=good, residual=sites-good, size=wasm.stat().st_size)
+    functions = json.loads(run(["node", "oracle/wasm_exports.mjs", wasm], "joined-wasm-exports.log"))
+    wasm_exports = check_exports(required, functions, "wasm32")
+    result["wasm32"] = dict(approved=good, residual=sites-good, size=wasm.stat().st_size, exports=wasm_exports)
     archive.replace(work / archive.name)
     wasm = wasm.replace(work / wasm.name)
     # Use only bindings emitted by this graph for the native overlay.
@@ -184,5 +188,5 @@ def joined(work, run, test):
         result.update(three_arm(laser, entry, run, "joined-test"))
         assert result["tests"] > 0
     print(f"Joined {len(expected)} modules from {order} with {info['records']} shared records, "
-          f"{exports} native ABI exports, Lean native {approved}/{total}, wasm32 {good}/{sites}", flush=True)
+          f"{exports} ABI exports on both targets, Lean native {approved}/{total}, wasm32 {good}/{sites}", flush=True)
     return result

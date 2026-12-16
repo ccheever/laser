@@ -103,4 +103,14 @@ nil against the pinned swap. It checks the final identity, read and
 write counts and monitor exit. The swap, claim and release entries
 have independent stock-result controls.
 
-Scaffolding totals 1832 Rust oracle lines, 667 Rust adapter lines, 1072 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.
+## Host results and archive refusal
+
+The production exception and error description callers must publish the
+message K builds. The OS build caller must use the length returned by K
+even when the byte slice contains an interior NUL. A recording Foundation
+implementation also checks the order and depth of every query in all
+276 archive error trees. A changed K response keeps a rejected archive
+after the same traversal. Four separate controls run the adapter first,
+substitute the stock Rust answer and require the named assertion to fail.
+
+Scaffolding totals 1943 Rust oracle lines, 667 Rust adapter lines, 1145 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.
