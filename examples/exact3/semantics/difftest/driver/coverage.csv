@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-semantics/difftest/src/observe.rs,1268,src,partial,2,printer.lsrk,"K formats number, quote and recursive Value. Rust drives Session, handles due work and host effects, JSON and trace production."
+semantics/difftest/src/observe.rs,1268,src,partial,2,printer.lsrk,"K requests children and string fragments and renders every Value tag. Rust drives Session, handles due work and host effects, JSON and trace production."
 semantics/difftest/src/observe_tests.rs,918,test,untouched,0,,No complete K session replay. Integration exercises the renderer. Held press fixture fails in stock and adapter.
-semantics/difftest/src/oracle.rs,394,src,partial,2,printer.lsrk,"K hashes source keys. Rust retains plan traversal, answers, grants, store and transcript."
+semantics/difftest/src/oracle.rs,394,src,partial,2,printer.lsrk,"K hashes source keys incrementally. Rust retains plan traversal, answers, grants, store and transcript."

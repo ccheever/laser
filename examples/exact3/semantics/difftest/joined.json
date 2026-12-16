@@ -89,13 +89,13 @@
     "verification/checks.lsrk",
     "commands/options.lsrk"
   ],
-  "source_sha256": "ff6a5b2da9cccdcc95029566379b6ac49d6d582a6b1317b736b4d45856c7b3c9",
+  "source_sha256": "a25fde162271bd0a30a39a018212bbbcc290104f412e2385dd767af0350b05e1",
   "native": {
-    "approved": 2196,
-    "residual": 1639
+    "approved": 2226,
+    "residual": 1642
   },
   "wasm32": {
-    "approved": 2196,
-    "residual": 1639
+    "approved": 2226,
+    "residual": 1642
   }
 }

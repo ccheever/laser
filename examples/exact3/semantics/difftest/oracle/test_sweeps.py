@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import category_sample
+import driver_sample
 import record_sample
 import sweeps
 
@@ -76,19 +77,28 @@ class Receipts(unittest.TestCase):
             table.write_text(record_sample.table.read_text().replace('SURVIVED', 'refused', 1))
             self.assertRaises(AssertionError, record_sample.validate, table)
 
-    def test_sample(self):
-        category_sample.check_sample()
+    def check_inputs(self, sample, label, files):
+        sample.check_sample()
         original = Path.read_bytes
-        for name in ('validation/verdict.lsrk', 'lead/census.lsrk', 'vendor/base/radix.lsrk',
-                     'validation/oracle/vectors.txt', 'validation/oracle/guards.js',
-                     'oracle/group.py', 'validation/oracle/category-mutations.tsv'):
+        for name in (*files, 'vendor/base/radix.lsrk', 'oracle/group.py'):
             path = Path(name).resolve()
             def changed(p):
                 return original(p) + (b'\n' if p==path else b'')
             with patch.object(Path, 'read_bytes', changed):
-                self.assertRaisesRegex(RuntimeError, 'Stale validation', category_sample.check_sample)
-        with patch.dict(os.environ, K_PIN='other'):
-            self.assertRaisesRegex(RuntimeError, 'Stale validation', category_sample.check_sample)
+                self.assertRaisesRegex(RuntimeError, label, sample.check_sample)
+        for key in ('K_PIN', 'EXACT3_PIN'):
+            with patch.dict(os.environ, {key:'other'}):
+                self.assertRaisesRegex(RuntimeError, label, sample.check_sample)
+
+    def test_sample(self):
+        self.check_inputs(category_sample, 'Stale validation', (
+            'validation/verdict.lsrk', 'lead/census.lsrk', 'validation/oracle/vectors.txt',
+            'validation/oracle/guards.js', 'validation/oracle/category-mutations.tsv'))
+
+    def test_driver_sample(self):
+        self.check_inputs(driver_sample, 'Stale printer', (
+            'driver/printer.lsrk', 'driver/oracle/guards.lsrk', 'driver/oracle/spec.py',
+            'driver/oracle/vectors.txt', 'driver/oracle/printer-stream.tsv'))
 
 
 if __name__ == '__main__':
