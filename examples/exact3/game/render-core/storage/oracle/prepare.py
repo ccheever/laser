@@ -7,7 +7,8 @@ def order_module(original):
     chunk=original[original.index('struct Chunk {'):original.index('/// The chunks of one order buffer:')]
     observer=original[original.index('pub(crate) trait Observer {'):original.index('/// Writes a chunk')]
     tests=original[original.index('#[cfg(test)]\n#[path ='): ]
-    return (entry+chunk+observer+(adapter/'order.rs').read_text()+
+    observer=observer.replace('    chunks: Vec<Chunk>,','    chunks: Vec<Chunk>,\n    loans: RowLoans,')
+    return (entry+chunk+observer+(adapter/'rows.rs').read_text()+(adapter/'order.rs').read_text()+
             '\nimpl List {\n'+(adapter/'query.rs').read_text()+'}\n\n'+tests)
 
 def poses_module(original):

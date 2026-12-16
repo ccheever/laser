@@ -599,3 +599,35 @@ pub fn test_rc_claim_refusals() -> bool:
 	if rc_owner_links(edit ids: ids.as_mut_slice(),at: 0,id: 3,insert: false)!=0xffffffff: return false
 	if rc_owner_links(edit ids: ids.as_mut_slice(),at: 0,id: 5,insert: false)!=1: return false
 	return ids[0]==4 and ids[1]==0
+
+pub fn test_rc_claim_headers() -> bool:
+	facets no_gc
+	var b=rc_storage_empty_book()
+	var a: FixedArray[RcStorageClaim,1]=fixed_new()
+	b.high=2
+	if rc_owner_bind(edit book: b,edit rows: a.as_mut_slice(),slot: 1)!=0: return false
+	b.high=1
+	b.head=1
+	if rc_owner_bind(edit book: b,edit rows: a.as_mut_slice(),slot: 1)!=0: return false
+	b.free=1
+	if rc_owner_bind(edit book: b,edit rows: a.as_mut_slice(),slot: 1)!=0: return false
+	b.head=0
+	a[0]=RcStorageClaim(slot: 0,users: 1,link: 0,queued: 0)
+	if rc_owner_bind(edit book: b,edit rows: a.as_mut_slice(),slot: 1)!=0: return false
+	a[0]=RcStorageClaim(slot: 0,users: 0,link: 0,queued: 0)
+	if rc_owner_bind(edit book: b,edit rows: a.as_mut_slice(),slot: 1)!=1: return false
+	b.tail=0
+	if rc_owner_drain(edit book: b,edit rows: a.as_mut_slice())!=0: return false
+	b.tail=1
+	a[0]=RcStorageClaim(slot: 1,users: 1,link: 0,queued: 0)
+	if rc_owner_drain(edit book: b,edit rows: a.as_mut_slice())!=0: return false
+	b.pending=0
+	b.head=0
+	b.free=1
+	a[0]=RcStorageClaim(slot: 0,users: 0,link: 0,queued: 0)
+	if rc_owner_bind(edit book: b,edit rows: a.as_mut_slice(),slot: 1)!=0: return false
+	b.tail=0
+	b.free=2
+	if rc_owner_bind(edit book: b,edit rows: a.as_mut_slice(),slot: 1)!=0: return false
+	let bad=rc_pose_issue(index: 0x7fffffff,len: 1,successor: 1,owner: 6,renderer: 4)
+	return bad.first==0 and bad.owner==0 and bad.len==0 and bad.generation==0 and bad.renderer==0

@@ -192,3 +192,10 @@ edits.extend([
     ('claim_order','book.head=row.link','book.head=0'),
     ('collision_tail','ids[at]=ids[last]','ids[at]=id'),
 ])
+edits.extend([
+    ('directory_hole','ids[used-1]=old','ids[used-1]=0'),
+    ('payload_reuse','ids[used-1]=released','ids[used-1]=used'),
+    ('split_copy','right[j-at]=left[j]','right[j-at]=left[0]'),
+    ('join_copy','left[n+j]=right[j]','left[n+j]=right[0]'),
+    ('rekey_payload','row.sort=value.sort','row.sort=row.sort'),
+])

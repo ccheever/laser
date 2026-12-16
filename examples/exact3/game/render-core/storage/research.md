@@ -320,3 +320,19 @@ owner digest still compares all 32 rounds. A single link serves either
 the free list or the FIFO, never both. Only a drained, unused row may
 be reclaimed. The adapter retains the exact external Rc value at the
 K-selected id until that release.
+
+## Order edits
+
+[observed] K now edits the live directory, stack of reusable owner
+indices and the actual RcOrderEntry loans. The adapter can retain an
+Entry slice for bucket and touch without retaining pointers inside K.
+The 4,000-operation native comparison still agrees. Nine additional
+oracle steps compare every slot, owner, part and sort value. The
+first automatic sweep missed a boundary when a chunk was exactly
+full. Two 513-row Wasm loans check both sides of that boundary. The
+55-case smoke run passed in three arms and on Wasm.
+
+[inferred] Rebuilding an observer projection at every edit can cost
+more than moving a suffix in place. Measure that bridge separately.
+The spontaneous alternatives of moving Rust Rc bytes through the ABI
+or ordering by payload address would violate the ownership contract.

@@ -26,6 +26,7 @@ fn main() {
     order::harvest();
     order::exercise();
     order::decisions();
+    order::harvest_rows();
     traces();
     dirty_trace();
 }

@@ -44,7 +44,8 @@ def integrate(run, work, rust, target):
     os.environ['CARGO_TARGET_DIR']=str(target/'storage-overlay')
     cargo=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core','-p','exact-game-2d']
     print('Storage overlay',overlay,flush=True)
-    log=run(*cargo,'--','--test-threads=2',cwd=game,log='integration.log')
+    log=run(*cargo,'--','--test-threads=2','--show-output',cwd=game,log='integration.log')
+    (work/'test-counts.txt').write_text('\n'.join(re.findall('^test result: .*$',log,re.M)))
     totals={p:dict(passed=0,ignored=0) for p in ('exact_game_render_core','exact_game_2d')}
     for line in log.splitlines():
         if 'Running unittests' in line or 'Doc-tests ' in line:
@@ -88,5 +89,6 @@ def integrate(run, work, rust, target):
                     break
     assert observed and not observed-witnesses.keys(),sorted(observed-witnesses.keys())
     print('Storage tests',totals,'readbacks',readbacks,'refused bypasses',len(witnesses),flush=True)
+    assert readbacks==2, 'missing device readbacks'
     return dict(packages=totals,storage_cases=cases,pose_ends_readback=readbacks,
                 archive_sha256=digest,refused_bypasses=witnesses)
