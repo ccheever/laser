@@ -325,9 +325,9 @@ The mapped K functions decide how to service the calls.
 | jni | `Java_exact_android_LocalCalls_take` | `ah_jni_LocalCalls_take` | Session requests and VM handles |
 | jni | `Java_exact_android_LocalCalls_complete` | `ah_jni_LocalCalls_complete` | Session requests and VM handles |
 | jni | `Java_exact_android_LocalCalls_sample` | `ah_jni_LocalCalls_sample` | Session requests and VM handles |
-| jni_clipboard | `Java_exact_android_ClipboardNative_next` | `ah_jni_ClipboardNative_next` | Session requests and VM handles |
-| jni_clipboard | `Java_exact_android_ClipboardNative_finish` | `ah_jni_ClipboardNative_finish` | Session requests and VM handles |
-| jni_dynamic_colours | `Java_exact_android_DynamicPaletteNative_setDynamicPalette` | `ah_jni_DynamicPaletteNative_setDynamicPalette` | Session requests and VM handles |
+| jni_clipboard | `Java_exact_android_ClipboardNative_next` | `ah_clip_request`, `ah_clip_reply` (shared operations, integration pending) | Session requests and VM handles |
+| jni_clipboard | `Java_exact_android_ClipboardNative_finish` | `ah_clip_ack` (shared operation, integration pending) | Session requests and VM handles |
+| jni_dynamic_colours | `Java_exact_android_DynamicPaletteNative_setDynamicPalette` | `ah_palette_request`, `ah_palette_reply` (shared operations, integration pending) | Session requests and VM handles |
 | jni_gestures | `Java_exact_android_Native_gestureCreate` | `ah_jni_Native_gestureCreate` | Session requests and VM handles |
 | jni_gestures | `Java_exact_android_Native_gestureDestroy` | `ah_jni_Native_gestureDestroy` | Session requests and VM handles |
 | jni_gestures | `Java_exact_android_Native_gestureRegisterDsl` | `ah_jni_Native_gestureRegisterDsl` | Session requests and VM handles |
@@ -403,15 +403,22 @@ provider's unique sorted keys. The delta group supplies the shared ARGB
 conversion. The lookup over projected scene rows is still local,
 as documented in [research.md](research.md).
 
-The scratch adapter preserves Rust layouts, copies strings and snapshot
-rows over the generated ABI and materializes results as Rust values.
-K selects every state transition, including release and cancellation.
+The joined and standalone checks share one field adapter. For large
+loans, `ah_fields_utf16_window` keeps a trailing high surrogate with
+the next window and `ah_fields_differences` accumulates byte differences.
+`ah_fields_dispatch` selects the source strings, counters and panic
+behavior using the caller's integer width and overflow setting.
+See [segmented calls](lead/README.md#segmented-calls) for the header
+and source indices. The scratch adapter preserves Rust layouts and
+materializes the strings and snapshot rows K selects.
 The adapter forwards both Rust `const fn` trait functions at runtime.
 A caller needing compile-time evaluation would require separate support.
 Rust still owns the Android session, snapshot construction, the wire
 mirror and platform contracts. Four tests in `tests/fields_1246.rs`
-reach the K encoder. The unknown partial-node and host source checks
-never call it. The file stays at rung 0.
+reach the K encoder. The field group also captures and replays
+the rejected partial-node input and the host source predicates
+in K. All six cases are covered at rung 2. Device execution is
+outside this replay.
 
 ## Reproduction
 
@@ -459,10 +466,12 @@ exact-android, so the hostless adapter alone cannot establish rung 3.
 
 ### Scaffolding
 
-By physical lines the Rust oracle uses 371 for harvest and 341 for
-stress and timing. The test adapter uses 169 plus 13 for its build
-script. Replay tests use 226 K lines. The parent driver uses 1,177 Python,
-95 JavaScript and 18 shell lines. These counts exclude vectors, reports,
-generated bindings and the unchanged vendor files. None earn port
-credit. The four field implementation files total 222 K lines.
-Shared tracing adds 22 Rust and 15 K lines. Each group README accounts for its own implementation and scaffolding.
+The parent Rust harness uses 371 lines for harvest, 341 for stress
+and timing, 22 for tracing and 13 for the build script. The field
+adapter shared with [lead](lead/README.md) uses 196 Rust lines.
+Parent replay and trace inputs use 241 K lines. The parent driver
+uses 1,326 Python, 95 JavaScript and 18 shell lines. These figures
+exclude vectors, reports, generated bindings and vendored files.
+The five field implementation files total 287 K lines. Each group
+and [shared](shared/README.md) account for their own scaffolding.
+Only implementation work earns port credit.
