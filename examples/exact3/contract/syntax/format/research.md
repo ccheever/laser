@@ -100,3 +100,55 @@ for the nearest comment neighbor may be quadratic on long runs of
 comments. The joint parser, optional-type edits and normalization belong
 to other groups. The standalone differential uses captured parser
 replies, and the integration uses those groups' Rust originals.
+
+## Verification and harness notes
+
+[observed] The graph join (base, shared, lex, tree and format) verified
+1,656 of 3,478 sites with 1,822 residual checks. The ABI join adds the
+CST builder. Native and Wasm builds use the Lean gate. The 332 cases
+passed on both native arms, Pilot and Wasm. The native overlay passed
+the same 167 syntax and 1 validate tests as the stock control and both
+additional probes. All 15 paths listed in evidence.json refused bypass.
+The generator detects the public entry list in the overlay and inserts
+conditional early returns. The extra controls cover the shared driver,
+layout and token comparison. Each run requires the intended test to fail
+by name. No compilation error counts as a successful refusal.
+
+[observed] An early harness build reported E0659 on an ambiguous lexer
+reference. The harvest now imports the needed crate items explicitly.
+A scratch check that used the lex/tree prefix alone reported
+`[LSR0102] unknown K function cs_fmt_tokens`. The actual check uses the
+production join, and keeps the shorter prefix only for Wasm test assembly.
+The Wasm test decoder hit the same Lean cutpoint limit as the node
+formatter. Splitting its repeated loops into two sized reader helpers
+fixed the build. See the lane friction report.
+
+[observed] The first repository gate hit `spawnSync ... ETIMEDOUT` in
+caps tests, issues and reference checks and reported `4 check(s) failed
+in 60.25s`. The retry passed budget checks, 22/22 cap tests and issue
+format, then reported `LLP references and metadata: spawnSync python3
+ETIMEDOUT` and `2 check(s) failed in 60.04s`. Running python3 ref-check
+independently returned `337 LLP docs, 2305 refs in 60908 files, 0 errors,
+0 unchecked`.
+
+[observed] The additional dependent contract-lower invokes fmt::format
+directly from origin_set.rs and served_lowering.rs. Its unmodified
+default suite passed 205 tests, with 3 full-width operand-limit tests
+ignored by the suite. The adapter was reinstalled with the final native
+library for this check. See oracle/lower.json for the invocation and
+pins. No coverage is claimed for the dependent's implementation.
+
+[observed] A third repository attempt again passed caps, all 22 budget
+tests and issue format. The aggregate command exceeded its deadline
+during the reference step with `2 check(s) failed in 60.01s`. The
+standalone reference result above remains the verification for that
+step. No changes were made to the repository budget or checker.
+
+[observed] After the builds completed, the unchanged npm run check
+reported `All checks passed in 22.25s`, including 22/22 caps tests and
+2,305 references in 60,910 files. The clean check.sh run reproduced
+evidence.json byte for byte. A branch diff whitespace check reports
+`trailing whitespace` on oracle/vectors.tsv lines 97 and 101. These are
+the two empty-file cases in empty_files_blank_groups_and_eof_are_stable.
+Each line must have two tab delimiters for the empty source and result.
+The rest of the diff passes the whitespace check.
