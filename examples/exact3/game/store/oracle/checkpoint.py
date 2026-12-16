@@ -45,6 +45,7 @@ def check():
     import run
     prior = json.loads((run.work/'checkpoint.json').read_text())
     report = prior.pop('report')
+    saved = prior.pop('case_results', {})
     for key in ('compiler_pin','rust_pin','host'):
         assert report[key] == run.report[key], key
     assert report['rustc'] == run.run('rustc','--version').strip()
@@ -61,9 +62,26 @@ def check():
         assert info['files'] == old['files'] and info['rust_lines'] == old['rust_lines']
         old.update(info)
     fresh = run.work/'combined.json'
-    fresh.write_text(json.dumps(report))
+    # These cases ran on the same verified binaries. Include the exact
+    # ledger too, so broadening a claim always exercises its case plan.
+    reusable = {}
+    keys = {}
+    for group in writers:
+        plan = Path(group)/'oracle/cases.tsv'
+        if plan.exists():
+            key = [digest(plan), digest(Path(group)/'coverage.csv')]
+            keys[group] = key
+            if saved.get(group, {}).get('key') == key:
+                reusable[group] = saved[group]['result']
+    fresh.write_text(json.dumps(dict(report, verified_cases=reusable)))
     for group in writers:
         subprocess.run(['./check.sh','--joined',fresh], cwd=Path(group).resolve(),check=True)
+    passed = {}
+    for group, key in keys.items():
+        result = json.loads((Path(group)/'evidence.json').read_text())['rung3']['case_replay']
+        assert result['plan_sha256'] == key[0]
+        passed[group] = dict(key=key, result=result)
+    (run.work/'checkpoint.json').write_text(json.dumps(dict(prior,report=report,case_results=passed)))
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
 

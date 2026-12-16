@@ -635,3 +635,25 @@ struct Borrowed {
 ```
 
 A borrowed Slice[u8] would assert that every byte of the object representation is initialized. It also loses the reference's provenance. A target-sized integer conversion cannot restore that provenance under the strict Miri checks in game/AGENTS.md. Keep the typed allocation and borrow in Rust until the owner supplies a typed layout or safe canonical encoding. The same boundary prevents handing owned values to an untyped byte copy. tests/common/padded.rs and the padded and zero-sized case in tests/paged_cursor.rs exercise this distinction.
+
+## Expected Miri refusals through the store ABI
+
+The native Rust suites exclude five expected undefined-behavior tests under `cfg(miri)`. They are the current-copy alias in tests/sound.rs, the premature present bit in tests/derive.rs, the shared mutable slice in tests/dense.rs and both live-reader invalidations in tests/paged_sound.rs. The project runs deliberate violations under Miri. Running those violations in an ordinary native process cannot establish the required interpreter failure. The padded Data fixture also appears in the second paged counterexample.
+
+I tried the toolchain specified by game/scripts/miri, nightly-2026-08-21, against the generated binding after the root build. The shell initially reported `command not found: miri`. Invoking the toolchain's installed bin/miri directly resolved that. Save the following as miri.rs in scratch.
+
+```rust
+include!(env!("STORE_BINDINGS"));
+fn main() {
+    let mut layout = [0; 8];
+    let _ = ffi::gs_page_layout(64, 8, 8, u64::MAX, &mut layout).unwrap();
+}
+```
+
+Set STORE_BINDINGS to the generated store-joined-check/abi/store.rs. Run the toolchain's `miri --sysroot "$MIRI_SYSROOT" --edition 2021 miri.rs` with its matching Miri sysroot. On this Mac the first page layout call gives the following result.
+
+```
+error: unsupported operation: can't call foreign function `laser_gs_page_layout` on OS `macos`
+```
+
+This occurs before any incorrect reference use. The interpreter needs a way to execute the generated K library while preserving the provenance of its loans. The ledger withholds full-file credit for those four test binaries even after successful native replays. The native omission checks and the sanitizer build cannot establish the Miri verdict.

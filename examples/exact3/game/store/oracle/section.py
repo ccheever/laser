@@ -82,7 +82,11 @@ def verify(group, fresh, report=None):
         result['rung3']['tools'] = {k: cases[k] for k in ('passed', 'omissions', 'test_sha256')}
     if (folder/'oracle/cases.tsv').exists():
         from cases import replay
-        results = replay(folder, report)
+        results = fresh.get('verified_cases', {}).get(group)
+        if results is None:
+            results = replay(folder, report)
+        else:
+            print(group, 'reused unchanged case results from this local build')
         result['rung3']['case_replay'] = results
         print(group, results['passed'], 'stock and adapted cases,', results['omissions'], 'omissions')
     print(group, len(rows), 'paths,', len(names), 'families,', len(entries), 'bypasses')

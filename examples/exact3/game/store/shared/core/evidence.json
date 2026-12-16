@@ -26,14 +26,14 @@
     "types.lsrk": "8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131",
     "base/present_work.lsrk": "35d887219713b549a468b7f56d8def33446676c17c856a8990fdb56c14717d18",
     "base/work.lsrk": "b8753cde15edc2f0adbdf868a181205e350a82e938449cc8de5521fc684f6a66",
-    "index/prepared.lsrk": "0e9a6772af97648c2572dd8b0fe34d33bb0b992001a426979b1bb96ee73e332b",
+    "index/prepared.lsrk": "d6630c96ba4c6c32789c1538e6cfe73bc50e0541c53a1656b1dc70dfd0fdb937",
     "save/capture.lsrk": "6198cd7806654257da2f0a68b9245a54adc39b356d3b6021cc7494119c1d6735",
     "save/staged.lsrk": "8a37c49b502641d8fb390371470ff78ced09b97033f6ea66cfe4ed2640414123",
     "save/column_codec.lsrk": "716f8b1623ff2507a3daed896208fdc03a8c27f9aa4c212289dec4c05e6c78a5",
     "query/dense.lsrk": "f3d86a80ab21d3b7807492653595de09c2ad3896abecb2c336fbb0e7ecb0dc96",
     "marks/words.lsrk": "d8ac1da6187dcd1032c26ce1ff29920c2e63a34762f85487ba708e5ca1131f7d"
   },
-  "client_sha256": "f444273771b62f2894953836cd532cb80a67de11b966e7cc1ac1bd0180063d56",
+  "client_sha256": "7457db414e0c81768d5d2fb6168187efa8a787e2b77dcc226d60392321ee49f6",
   "exports": [
     "test_gs_banks_publish",
     "test_gs_banks_abort",

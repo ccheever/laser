@@ -6,38 +6,46 @@ This is a **partial port** on `lane/game-store-lead`. The full crate has no rung
 
 | Highest rung | Files | Physical Rust lines in those files |
 |---|---:|---:|
-| 0 | 28 | 8,633 |
+| 0 | 26 | 8,265 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 33 | 9,952 |
+| 3 | 35 | 10,320 |
 | 4 | 0 | 0 |
 | Total | 61 | 18,585 |
 
-The ledgers report 3 complete sources, 27 partial sources, 3 replayed test files and 28 untouched files. Each file contributes its full input length. Only the operations in a partial ledger row have integrated evidence.
+The ledgers report 3 complete sources, 27 partial sources, 5 replayed test files and 26 untouched files. Each file contributes its full input length. Only the operations in a partial ledger row have integrated evidence.
 
-## Handoff and base status
+## Staffing and case replay
 
-Standalone commit `88dd4e16bd` released all seven non-base groups as ready. Each has an existing directory, so none qualifies for takeover under the no-directory rule. The [shared types and operations](EXPORTS.md#store-group-imports) are available to all seven groups. The root driver accepts imports of fields.lsrk and operations.lsrk in their group sources. The inline and staged clients both compiled. I reran the import checks and all eight group checks after updating the case ledger. The production source hash matched the integrated run.
+The coordinator had no group lanes available after the earlier handoff. The lead took base, index in dependency order. Still open in the ledger are holds, store, save, marks, query, paged. See [GROUPS.tsv](GROUPS.tsv) and [the blockers by file](BLOCKERS.md#remaining-ownership-by-file). Each partial file still needs its recorded host or compiler capability.
 
-The base group still has four partial sources. Component registration needs concrete type identity. Page backing needs aligned storage and typed clone, drop and codec callbacks with unwind handling. Reduction needs the caller's key extractor, ordering, debug representation and the borrowed winning item. Work retains Rust shared handles and static caller locations. Diagnostic key loan and queue limits are in [BLOCKERS.md](BLOCKERS.md). Base stays assigned to the lead.
+| Group | Cases traced individually | Omissions detected |
+|---|---:|---:|
+| [base](base/evidence.json) | 16 | 36 |
+| [index](index/evidence.json) | 10 | 34 |
+| Total | 26 | 70 |
+
+Case counts overlap the workspace tests. Their probes are independent reruns, with separate calls for each test. A Rust-only case earns no K credit. An omission must fail a test or change a checked verdict histogram. Files with unreplayed Miri-only cases remain at rung 0 even where every native case passed.
+
+The base group still needs typed registration, aligned row storage, panic-safe generic callbacks, borrowed reduction results, shared work handles and caller locations. The prepared index now uses K to decide compaction. The [index replay](index/evidence.json) includes both hourly arrival laws and compares the counts they print. The addition of 540 stock observations checks both sides of the shrink threshold. The [index audits](shared/mutations.json) detected 94 of 95 changes. At line 37 of index/prepared.lsrk, `>` becoming `>=` reassigns the same peak at equality.
 
 ## Current integrated checkpoint
 
-On compiler `3214567e` the [inventory](SEAMS.tsv) ranks outstanding shared work by Rust lines at the start of this pass. Waiting sets overlap. [Exports](EXPORTS.md) gives the contracts. [Requests to game/data](NEEDS.md) cover types that belong to the dependency. K now owns the per-store counter arena, statistics calculations, comparisons, snapshot and debug labels in column_stats.rs. The ABI forwards the column slot, typed fields, static name and formatter. The [K page loan](shared/loan.lsrk) covers paged_cursor.rs. This includes the cursor's lazy write, span validation and marks. The underlying PagedVec still uses Rust for generic leaf storage, allocation and the typed borrow at the ABI.
+On compiler `3214567e` the [inventory](SEAMS.tsv) ranks outstanding shared work by Rust lines at the start of this pass. Waiting sets overlap. [Exports](EXPORTS.md) gives the contracts. [Requests to game/data](NEEDS.md) cover types that belong to the dependency. The three completed sources are present_work.rs, column_stats.rs and paged_cursor.rs. K owns the counter arena and the [K page loan](shared/loan.lsrk). This includes the cursor's lazy write, span validation and marks. The underlying PagedVec still uses Rust for generic leaf storage, allocation and the typed borrow at the ABI.
 
 | Check | Result |
 |---|---|
-| Portable replay | 8,609 vectors across 57 families with 57 isolated positive controls |
-| Optimized native, sanitizers and Pilot | 86 main, 36 bounded and 21 shared client entries |
+| Portable replay | 9,149 vectors across 58 families with 58 isolated positive controls |
+| Optimized native, sanitizers and Pilot | 87 main, 36 bounded and 21 shared client entries |
 | Native owner sessions | Slab, directory, holds and work passed |
-| Wasm in Node | 122 exports including 29 dynamic owner tests, plus 56 record round trips and 21 shared client tests |
+| Wasm in Node | 123 exports including 29 dynamic owner tests, plus 56 record round trips and 21 shared client tests |
 | Generated comparisons | 7,000,000 inputs including refusals |
-| Deliberate faults | 296 targeted K mutations, 133 skipped calls and 12 replaced results detected |
+| Deliberate faults | 300 targeted K mutations, 134 skipped calls and 13 replaced results detected |
 | Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
-The joined native build compiled 527 declarations with 28 imports. Lean approved 520 of 713 sites in that entry and 460 of 618 on portable native, 460 of 618 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
+The joined native build compiled 528 declarations with 28 imports. Lean approved 523 of 715 sites in that entry and 463 of 620 on portable native, 463 of 620 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
 
-The [latest rounded-key sample](bench.json) recorded a median paired K time change of -20.45% and a Rust repeat change of -0.44%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
+The [latest rounded-key sample](bench.json) recorded a median paired K time change of -11.09% and a Rust repeat change of -1.00%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
 
 After the handoff, `npm run check` passed in 26.07 seconds. All seven budget categories, 22 cap tests, issue format and 2,305 references in 337 LLP documents passed with no unchecked references.
 
@@ -64,7 +72,7 @@ The store itself now uses the shared registration in page.rs. K selects byte cop
 
 The [case map](base/oracle/tools.tsv) covers every named test in tools.rs. All 16 passed on original Rust and against the K-backed workspace, with identical test source. The [separate reruns](base/tools-evidence.json) detected 36 omissions across those cases. These overlap the binding probes. They demonstrate that every case exercises the named K operations. The original tests still invoke Rust closures and registered codecs.
 
-The [latest five audits](shared/mutations.json) refused 140 of 140 seeded changes after adding page boundary cases. The first run of shared/groups/operations.lsrk reported `40 seeded, 38 refused, 0 timed out, 2 SURVIVED`. Lines 87 and 88 accepted a changed length check and a changed end test. [Research notes](research.md#group-handoff-on-3214567e) describe both fixes. The first nested page audit raised `AssertionError: base/page/lifecycle`. The corrected harness refused all 16. One early probe ended with `test result: ok. 1 passed` without reaching gs_page_next. The rehash case reaches it and detects omission.
+The [five lifecycle, statistics and shared operation audits](shared/mutations.json) refused 140 of 140 seeded changes after adding page boundary cases. The first run of shared/groups/operations.lsrk reported `40 seeded, 38 refused, 0 timed out, 2 SURVIVED`. Lines 87 and 88 accepted a changed length check and a changed end test. [Research notes](research.md#group-handoff-on-3214567e) describe both fixes. The first nested page audit raised `AssertionError: base/page/lifecycle`. The corrected harness refused all 16. One early probe ended with `test result: ok. 1 passed` without reaching gs_page_next. The rehash case reaches it and detects omission.
 
 ### Component::LISTED for game/render-core
 
@@ -74,12 +82,12 @@ All three new K tests passed on optimized native, ASan/UBSan, Pilot and Wasm. Th
 
 ## Results by group
 
-The lead retains base. Index, holds, store, save, marks, query and paged are open and ready. Each already has a directory with earlier work. Each has passed its integrated checks and has [documented blockers](BLOCKERS.md#group-reproductions-on-2f0700f0) for the remaining work. The complete rows cover column_stats.rs, present_work.rs and paged_cursor.rs. The replayed files are tests/hash.rs, tests/lifecycle.rs and tests/tools.rs. The 28 untouched files comprise 26 tests and two examples.
+The original eight group directories contain their own checks, ledgers and evidence. The test detail above covers individual cases. Only files with complete input coverage are marked replayed. See [the ownership notes](BLOCKERS.md#remaining-ownership-by-file).
 
 | Group ledger | Files reaching rung 3 | Portable families | Portable rows | Detected call skips |
 |---|---:|---:|---:|---:|
 | [base](base/coverage.csv) | 7 of 7 | 25 | 4,393 | 73 |
-| [index](index/coverage.csv) | 5 of 7 | 5 | 231 | 8 |
+| [index](index/coverage.csv) | 7 of 7 | 6 | 771 | 9 |
 | [holds](holds/coverage.csv) | 3 of 9 | 2 | 44 | 8 |
 | [store](store/coverage.csv) | 3 of 7 | 4 | 343 | 8 |
 | [save](save/coverage.csv) | 4 of 10 | 6 | 1,432 | 7 |
