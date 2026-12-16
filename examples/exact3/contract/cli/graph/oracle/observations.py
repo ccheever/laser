@@ -72,3 +72,14 @@ def search_bench():
     shutil.copyfile(oracle/'search_bench.rs',work/'search_bench.rs')
     rustc('search_bench','search_bench','-L','native=.','-l','static=data','-l','static=tail')
     print(run(2,'search_bench',['./search_bench']))
+
+
+def walk_bench():
+    from group_runner import laser
+    for ext in ['lsrk', 'rs']:
+        name = 'walk_bench.'+ext
+        shutil.copyfile(oracle/name, work/name)
+    run(1, 'build_walk_bench', [laser, 'build', 'walk_bench.lsrk', '--release', '--lean',
+                                '--static-lib', 'libwalk_bench.a', '--emit-abi', 'perf'])
+    rustc('walk_bench', 'walk_bench', '-L', 'native=.', '-l', 'static=walk_bench')
+    print(run(2, 'walk_bench', ['./walk_bench']))

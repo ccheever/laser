@@ -158,3 +158,62 @@ alternating pairs. Check source order, count and all consultations.
 Report logical payloads separately from allocator overhead. The shipping
 file walk cannot accept a resolved chain. Time an actual app and one
 helper through source_graph_base and tail as a separate reference.
+
+## Ownership and evidence limits
+
+[observed] No new dependency implementation is claimed. Use the lead's
+base snapshot 007 for text validation, SHA-256 and hex. Local stand-ins
+for missing calls are the document, use, asset and string-table rows,
+numeric name and path IDs, and recorded read and stage completions.
+The Rust capture executable reads a separate instrumented test target.
+Its 50 revisions cover all 16 names. The JSONL retains the manifests.
+Only source hashing is replayed for every one of those revisions. The
+manifest selection oracle independently reconstructs the literal cases.
+
+[observed] The K tail consumes private arena suffixes. Only a successful
+seal exposes the five ranges. On exhaustion the old root survives and
+the consumer must discard all scratch suffixes. A test first missed
+two mutations that treated a failed owner or library append as success.
+Limit the owner arena to one byte, or the consulted arena to four paths
+with the manifest already seen. The new tests refused both changes.
+The revised sample refused 40 of 40 mutations in tail.lsrk.
+
+[observed] The walk accepts resolved documents only. The cache miss
+path always takes the supplied child independent of which read callback
+would have produced it. Two flips of the read flags therefore survived
+the walk sample. The graph mode never visits the full-load stage 4.
+The short digest buffer is also refused by base_hex. The ledger lists
+these equivalents. This is a sample. A different seed may reveal gaps.
+
+[observed] Static path differences span -19137458 to +14089209 ns,
+digest differences -66134917 to +85948875 ns. All timing ranges here
+are sample extrema. Neither the ABI overhead nor the differing UTF-8
+checks are isolated by these timings. The Rust repeat runs last so it
+is a noise indicator with a possible warm-cache bias.
+
+## Resolved traversal baseline
+
+[observed] [Traversal samples](oracle/walk_bench.csv) include constructing
+the rows and checking the results. The Rust comparison uses Vec and a
+linear key scan. K uses the same key order with private growable arenas.
+The Rust comparison sees opaque document and edge arrays through
+black_box. K takes the length through its generated binding. Both pay
+for fresh output buffers. Times are ns per 1000 traversals.
+
+Documents | Rust median | K median | Rust repeat | Difference min / median / max
+---|---:|---:|---:|---:
+3 | 182958 | 104583 | 176334 | -4292250 / -73208 / +2204668
+64 | 2447625 | 2321667 | 2367708 | -4102833 / -175583 / +3493292
+
+[observed] Both fixtures reserve 64 documents of 40 bytes, 64 uses of
+16 bytes and 192 output words. That is 4352 bytes of logical fixed
+storage. The stack, source, edge and frame rows add 52 bytes per
+active document at maximum depth, excluding dynamic capacity and
+allocator overhead. The shipping call took a median 197081042 ns for
+100 two-file graphs across 42 samples. It includes real reads, parsing,
+hashing, scope checks and the tail. No integrated K equivalent exists.
+
+[inferred] Both paired ranges cross zero. Large outliers also affect
+the Rust repeat. The costs of checking, allocation, compiler optimizations
+and the generated binding differ between these arms. This experiment
+does not justify adoption or a compiler change.

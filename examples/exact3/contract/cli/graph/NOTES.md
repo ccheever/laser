@@ -29,3 +29,11 @@ It does not replace the live GraphBase. The new private traversal
 frames need no shared layout. A future join needs the producer leases
 listed in [NEEDS](../NEEDS.md), especially syntax File, design folding,
 checked types and lowering.
+
+The graph run uses private scratch and independent stock and adapted
+Cargo invocations. Compare test names as well as counts. Cargo reports
+exit 101 for the stock depth case and the broader suite at this pin.
+The isolated test still runs and its abort is recorded. Do not promote
+a row based on the absence of additional failures. Check the individual
+call substitutions in oracle/adapter/install.py before joining another
+group's adapter.

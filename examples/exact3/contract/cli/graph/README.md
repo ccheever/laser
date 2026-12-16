@@ -75,3 +75,11 @@ base snapshot 007. The runner stages them in scratch. It compares
 stock and adapted failure names and records both Cargo exit codes.
 A clean comparison can include stock failures. See the rung 3 commands
 in evidence.json before interpreting a successful script exit.
+
+## Scaffolding
+
+The group oracle contains 804 lines of Python and Rust outside the
+adapter, 472 lines of K tests and benchmark code, and 233 lines of
+Python in oracle/adapter. The shell entry has ten lines. These physical
+counts exclude transcripts, measurements, generated bindings, shared
+lead tools and generated test roots. None count toward coverage.
