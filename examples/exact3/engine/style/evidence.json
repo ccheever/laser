@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rungs": {
     "1": {
@@ -9,12 +9,12 @@
         "laser build --release --lean --target=wasm32"
       ],
       "native64": {
-        "approved": 1478,
-        "residual": 871
+        "approved": 1488,
+        "residual": 869
       },
       "wasm32": {
-        "approved": 1478,
-        "residual": 871
+        "approved": 1488,
+        "residual": 869
       }
     },
     "2": {
@@ -26,13 +26,13 @@
         "laser build mutant_<index>.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576",
         "node oracle/wasm.js mutant_<index>.wasm --mutant <tests>"
       ],
-      "tests": 259,
+      "tests": 260,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 259,
+      "wasm": 260,
       "mutations": 122,
       "wasm_refused": 122
     },
@@ -45,7 +45,7 @@
         },
         "selection": {
           "command": "cargo run --offline --locked -p exact-style --example k_style_mounted",
-          "matched_traces": 6
+          "matched_traces": 10
         },
         "linked_vectors": {
           "command": "cargo run --offline --locked -p exact-style --example k_style_vectors",
@@ -97,6 +97,7 @@
           "es_site",
           "es_string",
           "es_theme",
+          "es_trace_error",
           "es_trace_start",
           "es_value",
           "es_walk"
@@ -154,6 +155,49 @@
         "es_value",
         "es_walk"
       ],
+      "adapter_site_probes": {
+        "sites": 31,
+        "reached": 31,
+        "refused": 31,
+        "zeroed": 30,
+        "perturbed": 1,
+        "by_output": 7,
+        "hung": 1,
+        "by_site": {
+          "base_extent@lib.rs:16": "zero linked_vectors 101",
+          "es_binding@lib.rs:298": "zero selection output",
+          "es_completion@selection.rs:17": "zero selection 101",
+          "es_context@lib.rs:231": "zero selection output",
+          "es_counted@table.rs:166": "zero linked_vectors 101",
+          "es_decode@table.rs:82": "zero linked_vectors 101",
+          "es_install@table.rs:101": "zero linked_vectors 101",
+          "es_key@lib.rs:153": "zero linked_vectors 101",
+          "es_key@lib.rs:275": "zero selection timeout",
+          "es_links@lib.rs:258": "zero selection 101",
+          "es_lookup@table.rs:112": "zero linked_vectors 101",
+          "es_omitted_error@table.rs:24": "zero linked_vectors 101",
+          "es_order@table.rs:229": "zero selection output",
+          "es_origin@lib.rs:176": "zero linked_vectors 101",
+          "es_parse@table.rs:75": "zero linked_vectors 101",
+          "es_program@table.rs:140": "zero linked_vectors 101",
+          "es_program_error@table.rs:144": "zero linked_vectors output",
+          "es_property@lib.rs:33": "zero linked_vectors 101",
+          "es_ranges@table.rs:57": "zero selection 101",
+          "es_ranges_error@table.rs:60": "zero suite 101",
+          "es_select@selection.rs:12": "zero linked_vectors 101",
+          "es_selection_error@selection.rs:73": "zero suite 101",
+          "es_site@lib.rs:160": "zero linked_vectors 101",
+          "es_site@lib.rs:164": "zero linked_vectors 101",
+          "es_string@table.rs:39": "zero selection output",
+          "es_theme@lib.rs:251": "flip selection 101",
+          "es_token@table.rs:121": "zero linked_vectors 101",
+          "es_trace_error@lib.rs:24": "zero linked_vectors 101",
+          "es_trace_start@lib.rs:72": "zero linked_vectors 101",
+          "es_value@lib.rs:138": "zero selection output",
+          "es_walk@table.rs:207": "zero selection output"
+        }
+      },
+      "adapter_functions_answering_in_rust": 3,
       "scope": "Only paths exercised through K. See coverage.csv."
     }
   },
@@ -161,14 +205,33 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "vendored_base": {
-    "base/digest.lsrk": "006",
-    "base/fields.lsrk": "006",
-    "base/json.lsrk": "006",
-    "base/narrow.lsrk": "006",
-    "base/number.lsrk": "006",
-    "base/pull.lsrk": "006",
-    "base/radix.lsrk": "006",
-    "base/text.lsrk": "006"
+    "base/digest.lsrk": "007",
+    "base/fields.lsrk": "007",
+    "base/json.lsrk": "007",
+    "base/narrow.lsrk": "007",
+    "base/number.lsrk": "007",
+    "base/pull.lsrk": "007",
+    "base/radix.lsrk": "007",
+    "base/text.lsrk": "007"
+  },
+  "vendored_sources": {
+    "kernel_style/debug.lsrk": "equals kernel/style/debug.lsrk",
+    "kernel_style/debug_data.lsrk": "equals kernel/style/debug_data.lsrk",
+    "kernel_style/position_try.lsrk": "equals kernel/style/position_try.lsrk",
+    "kernel_style/types.lsrk": "equals kernel/style/types.lsrk",
+    "kernel_style/words.lsrk": "equals kernel/style/words.lsrk",
+    "num/records.lsrk": "equals num/records.lsrk",
+    "num/writer.lsrk": "equals num/writer.lsrk",
+    "plan/decode.lsrk": "equals plan/code/decode.lsrk",
+    "plan/entry.lsrk": "equals plan/entry.lsrk",
+    "plan/layout.lsrk": "equals plan/code/layout.lsrk",
+    "plan/reader.lsrk": "equals plan/reader.lsrk",
+    "plan/types.lsrk": "equals plan/types.lsrk",
+    "schema/common.lsrk": "equals kernel/schema/common.lsrk",
+    "schema/rom.lsrk": "equals kernel/schema/rom.lsrk",
+    "schema/rows.lsrk": "equals kernel/schema/build/rows.lsrk",
+    "schema/types.lsrk": "equals kernel/schema/types.lsrk",
+    "style_api/json.lsrk": "equals engine/style/api/json.lsrk"
   },
   "debug_table": "rustc oracle/debug_data.rs, every non-ASCII scalar compared",
   "generated": {

@@ -9,7 +9,7 @@ the native suite and development Wasm. It records a binding only after
 a successful native return and reruns the relevant executable with that
 binding disabled. No integration claim extends to unobserved paths.
 
-The two joins use base snapshot 006. They preserve the vendored bytes
+The two joins use base snapshot 007. They preserve the vendored bytes
 and convert two-space levels to tabs while joining. Native record imports
 alone cannot replace these joins because the code uses private helpers
 and records whose fields are views or nested records.
@@ -66,6 +66,45 @@ Rust stays in place.
 
 Weak evidence: Linux x86-64 is untested. The timing has no quiet-host
 control.
+
+## Third audit pass (2026-12-15, compiler 3214567e)
+
+[observed] The per-binding control (skip a binding, see the binary fail)
+missed adapter sites whose K answer no run depended on. The first probe
+run stopped at es_binding@lib.rs:298, which no run exercised beyond
+completing the call. A token-table witness was added. The second run
+reports every survivor at once and named five sites: es_binding,
+es_context, es_order, es_program_error and es_walk. The mounted example
+reached them, but only its exit code was checked. Comparing the
+examples' stdout with Rust's left only es_context@lib.rs:231, which
+needed the dark colour-scheme trace. Lesson: a call that completes is
+not a call whose answer is used. The probe tests the answer.
+
+[observed] One site, es_key@lib.rs:275, is refused only by a 600 s
+timeout. The adapter loops while es_key yields a link, so a constant
+answer never ends. A cap at the table's row count would turn the hang
+into an error. It was not added, because Rust's loop has no such cap
+either.
+
+[observed] Three vendored copies had drifted from live sources that no
+check compared: schema/rom.lsrk (escaping only, same bytes),
+schema/common.lsrk (refactor plus a test) and plan/decode.lsrk (keeps
+the cause's position). The refresh changed no style answer: 260 of 260
+tests pass, one of them the vendored test.
+
+[observed] Lean on 3214567e: 1,488 approved and 869 residual, against
+1,478 and 871 at 335a4d45. The new vendored sc_fits accounts for the
+added sites.
+
+[observed] Performance debt (audit F3). Row lookup is a linear scan per
+key, so looking up every row of a table is quadratic in K and n log n in
+Rust: 138 s against 14.6 ms at 64,000 rows (auditor's probe). A sorted
+key index built once by es_install would make each lookup logarithmic.
+That belongs to the separate optimization pass. The answers are the same.
+
+[inferred] Update 7 does not change the named Rust remainders
+(eval_at, Plan::decode, serde_json Value views, contract locations).
+They come from other crates.
 
 ## Earlier experiments
 

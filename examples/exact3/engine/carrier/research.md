@@ -9,7 +9,8 @@ the native suite and development Wasm. It records a binding only after
 a successful native return and reruns the relevant executable with that
 binding disabled. No integration claim extends to unobserved paths.
 
-The two joins use base snapshot 006. They preserve the vendored bytes
+The two joins use base snapshot 007 (the carrier also vendors
+base/toml/diagnostic.lsrk, which no snapshot publishes yet). They preserve the vendored bytes
 and convert two-space levels to tabs while joining. Native record imports
 alone cannot replace these joins because the code uses private helpers
 and records whose fields are views or nested records.
@@ -17,9 +18,9 @@ and records whose fields are views or nested records.
 The style API parser follows the input tape for ignored containers.
 The TOML reader supplies sorted sibling links. The host retries only
 after a private short-output result and preserves the workspace root.
-The patch writer handles the tested scalars and sections. Arbitrary
-nested tables, complete TOML error text and non-UTF-8 paths remain
-outside this comparison. Rust executes the CAS loop, channel, spawning,
+The patch writer handles every TOML value shape (second pass), and
+the refusal text of a patch manifest is toml's own parse error or
+Cargo's lossy non-UTF-8 path text (third pass). Rust executes the CAS loop, channel, spawning,
 unwinding, callbacks and app session. The drawing indexes use a dense
 reverse mapping for swap removal and a separately built name table.
 The local value reader keeps bad inputs distinct from short loans.

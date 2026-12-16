@@ -1,6 +1,8 @@
 # kmutate reports, second audit pass
 
-All reports are from compiler 335a4d45. Each was run in a frozen copy of
+All reports are from compiler 335a4d45 and are kept with that pin. No
+style implementation file changed under 3214567e, so none was rerun
+(Update 7 re-sweeps only edited files). Each was run in a frozen copy of
 this directory with this command:
 
     kmutate FILE.lsrk --root . --run 'python3 oracle/mutate.py --wasm' --seed 2 --max 60 --jobs 3 --timeout 600
