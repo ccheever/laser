@@ -85,3 +85,17 @@ The adapter checks receipts after calls because some original assertions
 pass when an entry is skipped. The two complete rows rely on direct
 Rust comparisons for their rung 2 status. [Coverage](coverage.csv) names
 the remaining provider work on each partial row.
+
+## First full control comparison
+
+The [first complete run](audit-first.json) exited 1. The adapted build
+had 1,041 passes, 43 failures and 250 ignored. Stock Rust had 1,040
+passes, 44 failures and 250 ignored. Each ran 88 targets. Every failure
+in the adapted build had a matching name and panic site in stock Rust.
+The one difference was a **stock-only** failure at
+`mechanism_matrix.rs:208:5`, in `every_mechanism_and_pair_publishes`.
+The assertion reported a TextColor BadColor diagnostic for
+`nontext-input+design-token`. Rerunning the same stock test executable
+gave the same assertion for `modal-command+design-mode`. The adapted
+test passed. I retained the strict equality check and repeated the full
+run. The five routes failures matched in both builds.
