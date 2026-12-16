@@ -16,6 +16,7 @@ import tier_overlay
 import compile_overlay
 import wrapper_overlay
 import resident_overlay
+import host_build_overlay
 import publisher_overlay
 import destinations_overlay
 import select_overlay
@@ -29,6 +30,7 @@ entries = {
     **compile_overlay.entries,
     **wrapper_overlay.entries,
     **resident_overlay.entries,
+    **host_build_overlay.entries,
     **publisher_overlay.entries,
     **destinations_overlay.entries,
     **select_overlay.entries,
@@ -95,6 +97,11 @@ def install(tool, kinds, adapters, probes=False):
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=publisher_overlay.install(changed.get(target,target.read_text()),adapters,probes)
         publisher_overlay.providers(changed,build,original,adapters)
+    if set(kinds).intersection(host_build_overlay.entries):
+        assert set(host_build_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=host_build_overlay.install(changed.get(target,target.read_text()),adapters,probes)
     if "resident" in kinds:
         assert {"wrapper","configuration","fresh"} <= set(kinds)
         target=build/"catalogue.rs"
@@ -104,12 +111,12 @@ def install(tool, kinds, adapters, probes=False):
         target=build/"catalogue.rs"
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=wrapper_overlay.install(changed.get(target,target.read_text()),adapters,probes)
-    if "publisher" in kinds or "select" in kinds or set(kinds).intersection(compile_overlay.entries) or set(kinds).intersection(wrapper_overlay.entries):
+    if "host_build" in kinds or "publisher" in kinds or "select" in kinds or set(kinds).intersection(compile_overlay.entries) or set(kinds).intersection(wrapper_overlay.entries):
         target=build/"catalogue.rs"
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=compile_overlay.install(changed.get(target,target.read_text()),adapters,probes)
     for kind in kinds:
-        if kind in tier_overlay.entries or kind in compile_overlay.entries or kind in wrapper_overlay.entries or kind in chain_overlay.entries or kind in home_overlay.entries or kind in watch_overlay.entries or kind in select_overlay.entries or kind in destinations_overlay.entries or kind in publisher_overlay.entries or kind in resident_overlay.entries or kind in read_overlay.entries:
+        if kind in tier_overlay.entries or kind in compile_overlay.entries or kind in wrapper_overlay.entries or kind in chain_overlay.entries or kind in home_overlay.entries or kind in watch_overlay.entries or kind in select_overlay.entries or kind in destinations_overlay.entries or kind in publisher_overlay.entries or kind in host_build_overlay.entries or kind in resident_overlay.entries or kind in read_overlay.entries:
             continue
         target = build / ("catalogue_audit.rs" if kind in ("plan", "audit", "rule", "record", "normalize", "visit", "read") else "catalogue.rs")
         assert target.read_bytes() == (original / target.name).read_bytes()

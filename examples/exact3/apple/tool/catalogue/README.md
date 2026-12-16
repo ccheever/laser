@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,709 Rust reference and probe lines, 2,268 Rust adapter lines and 5,325 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,764 Rust reference and probe lines, 2,398 Rust adapter lines and 5,463 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -284,3 +284,7 @@ at_publish_path accepts borrowed Unix path bytes, including non-UTF-8 components
 at_publish_next selects the lock, keyed hit, open-store fallback, pending generation, recipe queue, snapshot verification, stamp, activation and best-effort cleanup. at_publish_recipe controls each restore, local compilation, audit, verification and commit. A rejected audit keeps the result private. at_publish_note formats the diagnostics. The adapter holds OS and compiler handles while K owns the decision sequence and recipe outcomes. The joined publisher uses the catalogue_inputs worker implementation and catalogue store.
 
 The additional interruption test takes about 42 seconds here. In an isolated linked checkout, run the ignored interrupted_catalogue_rebuilds_only_missing_archives library test on its own with one test thread. It terminates its own fixture process after the requested number of commits.
+
+## Host build requests
+
+at_host_build_word supplies each metadata or build argument separately. at_host_build_next requests metadata, snapshot creation, wrapper lookup, command construction, execution and host artifact collection. A missing metadata target has its own error. at_host_build_path uses the original target spelling for the wrapper directory. The reference preserves the original functions with deterministic command results. The linked test asks Cargo for the real workspace target and inspects all three commands.

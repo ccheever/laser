@@ -13,6 +13,14 @@ import native_report
 
 
 def focused(unit):
+    if unit=="host_build.lsrk":
+        import host_build_tests
+        from projections import selected
+        return replay(list(host_build_tests.cases()),[
+            selected(Path("audit_location.lsrk").read_text(),"at_audit_join_path"),
+
+            selected(Path("dependency_path.lsrk").read_text(),"at_audit_path_emit"),
+            Path(unit).read_text()])
     if unit=="publisher.lsrk":
         import publisher_tests
         from projections import selected

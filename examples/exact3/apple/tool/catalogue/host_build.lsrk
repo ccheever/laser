@@ -1,0 +1,65 @@
+// Metadata, recipe arguments, wrapper snapshot and host output collection.
+// One argument per request preserves empty targets and embedded separators.
+// Row zero names Cargo and its metadata options. Rows 1..3 are the builds.
+// A negative reply ends the row. A short buffer returns the full length.
+fn at_host_word(word: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return at_audit_path_emit(a: word, b: b"", c: b"", d: b"", edit dst:)
+
+@export_abi
+pub fn at_host_build_word(row, field: u32, target: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if row==0:
+		if field==0: return at_host_word(word: b"cargo", edit dst:)
+		if field==1: return at_host_word(word: b"metadata", edit dst:)
+		if field==2: return at_host_word(word: b"--format-version=1", edit dst:)
+		if field==3: return at_host_word(word: b"--no-deps", edit dst:)
+		return -1
+	if row>3: return -1
+	if field==0:
+		if row==1: return at_host_word(word: b"build", edit dst:)
+		return at_host_word(word: b"rustc", edit dst:)
+	if field==1: return at_host_word(word: b"-p", edit dst:)
+	if field==2:
+		if row==1: return at_host_word(word: b"exact-apple-tool", edit dst:)
+		if row==2: return at_host_word(word: b"exact-apple-session", edit dst:)
+		return at_host_word(word: b"exact-apple-development", edit dst:)
+	if field==3: return at_host_word(word: b"--release", edit dst:)
+	var start: u32=5
+	if row==1:
+		if field==4: return at_host_word(word: b"--examples", edit dst:)
+	else:
+		if field==4: return at_host_word(word: b"--lib", edit dst:)
+		if field==5: return at_host_word(word: b"--crate-type", edit dst:)
+		if field==6: return at_host_word(word: b"staticlib", edit dst:)
+		start=7
+	if field==start: return at_host_word(word: b"--target-dir", edit dst:)
+	if field==start+1: return at_host_word(word: target, edit dst:)
+	if field==start+2: return at_host_word(word: b"--config", edit dst:)
+	if field==start+3: return at_host_word(word: b"toolchain/device/release.toml", edit dst:)
+	return -1
+
+// 1 metadata, 2 fetch target, 3 snapshot path, 4 make next recipe,
+// 5 read wrapper, 6 publish wrapper, 7 configure command, 8 return
+// commands, 9 run next recipe, 10 read artifacts, 11 done.
+// 12 propagates failure and 13 reports the missing target.
+@export_abi
+pub fn at_host_build_next(phase, completed: u32, ok: bool) -> u32:
+	facets no_gc
+	if phase==0: return 1
+	if phase>10 or completed>3: return 0
+	if not ok:
+		if phase==2: return 13
+		return 12
+	if phase==7:
+		if completed==3: return 8
+		return 4
+	if phase==9 and completed<3: return 9
+	return phase+1
+
+@export_abi
+pub fn at_host_build_path(action: u32, base: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if action==3: return at_audit_join_path(base:, name: b"device-link-inputs", edit dst:)
+	if action==13: return at_host_word(word: b"Cargo named no target directory", edit dst:)
+	return -1
