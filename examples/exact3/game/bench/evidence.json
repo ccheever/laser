@@ -150,128 +150,132 @@
       "code": 0
     },
     {
-      "command": "laser test $OUT/mix.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/unchanged.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/percent.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/mix.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/pages.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/percent.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/matches.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/pages.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/words.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/matches.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/hier.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/words.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/sum.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/hier.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/write.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/sum.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/decision.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/write.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/saved.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/decision.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/whole.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/saved.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/bitmap.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/whole.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/rows.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/bitmap.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/write_rows.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/rows.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/timer.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/write_rows.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/verdict.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/timer.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/size.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/verdict.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/timed_out.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/size.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/mover.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/timed_out.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/attach.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/mover.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/move_y.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/attach.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/idle_batch.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/move_y.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/read_short.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/idle_batch.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/write_short.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/read_short.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/zero_tie.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/write_short.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/old_row.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/zero_tie.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/zero_reverse.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/old_row.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/report_first.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/zero_reverse.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/report_ratio.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/report_first.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/report_write.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/report_ratio.lsrk --entry first_failure",
+      "code": 0
     },
     {
-      "command": "laser test $OUT/baseline.lsrk --target=native64",
-      "code": 1
+      "command": "laser run $OUT/report_write.lsrk --entry first_failure",
+      "code": 0
+    },
+    {
+      "command": "laser run $OUT/baseline.lsrk --entry first_failure",
+      "code": 0
     },
     {
       "command": "cargo test --locked --offline -p exact-game-bench",
@@ -302,142 +306,150 @@
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c --nocapture --test-threads=1",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 --nocapture --test-threads=1",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::forest_cost --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::forest_cost --exact --nocapture",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::journal_and_scramble --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::journal_and_scramble --exact --nocapture",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::timer_and_packed_rows --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::timer_and_packed_rows --exact --nocapture",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::forest_cost --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::forest_cost --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::forest_cost --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::forest_cost --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::forest_cost --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::forest_cost --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::forest_cost --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::forest_cost --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::forest_cost --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::forest_cost --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::journal_and_scramble --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::journal_and_scramble --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::journal_and_scramble --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::journal_and_scramble --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::journal_and_scramble --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::journal_and_scramble --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::journal_and_scramble --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::journal_and_scramble --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::timer_and_packed_rows --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::timer_and_packed_rows --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::timer_and_packed_rows --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::timer_and_packed_rows --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::timer_and_packed_rows --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::timer_and_packed_rows --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::timer_and_packed_rows --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::timer_and_packed_rows --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::timer_and_packed_rows --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::timer_and_packed_rows --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/63069d3bfc56d01c/out/exact_game_bench-63069d3bfc56d01c audit_probe::timer_and_packed_rows --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/4728c43dc6d7e7f9/out/exact_game_bench-4728c43dc6d7e7f9 audit_probe::timer_and_packed_rows --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/d35d6d0a44a1a50a/out/exact_game_bench-d35d6d0a44a1a50a --nocapture --test-threads=1",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/99bca12ffe4981b7/out/laws-99bca12ffe4981b7 --nocapture --test-threads=1",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/d35d6d0a44a1a50a/out/exact_game_bench-d35d6d0a44a1a50a audit_probe::report_rows --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/99bca12ffe4981b7/out/laws-99bca12ffe4981b7 a_join_inspects_the_rows_it_matches_and_prepares_the_pages_it_writes --exact --nocapture",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/d35d6d0a44a1a50a/out/exact_game_bench-d35d6d0a44a1a50a audit_probe::report_rows --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/99bca12ffe4981b7/out/laws-99bca12ffe4981b7 a_join_inspects_the_rows_it_matches_and_prepares_the_pages_it_writes --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/d35d6d0a44a1a50a/out/exact_game_bench-d35d6d0a44a1a50a audit_probe::report_rows --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/99bca12ffe4981b7/out/laws-99bca12ffe4981b7 a_join_inspects_the_rows_it_matches_and_prepares_the_pages_it_writes --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/d35d6d0a44a1a50a/out/exact_game_bench-d35d6d0a44a1a50a audit_probe::report_rows --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/99bca12ffe4981b7/out/laws-99bca12ffe4981b7 a_join_inspects_the_rows_it_matches_and_prepares_the_pages_it_writes --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/d35d6d0a44a1a50a/out/exact_game_bench-d35d6d0a44a1a50a audit_probe::report_rows --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/d35d6d0a44a1a50a/out/exact_game_bench-d35d6d0a44a1a50a audit_probe::report_rows --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/eb466f59ce62c2d0/out/laws-eb466f59ce62c2d0 --nocapture --test-threads=1",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/99bca12ffe4981b7/out/laws-99bca12ffe4981b7 a_tick_copies_the_pages_it_writes_under_a_capture_and_nothing_without_one --exact --nocapture",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/eb466f59ce62c2d0/out/laws-eb466f59ce62c2d0 a_join_inspects_the_rows_it_matches_and_prepares_the_pages_it_writes --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/99bca12ffe4981b7/out/laws-99bca12ffe4981b7 a_tick_copies_the_pages_it_writes_under_a_capture_and_nothing_without_one --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/99bca12ffe4981b7/out/laws-99bca12ffe4981b7 a_tick_copies_the_pages_it_writes_under_a_capture_and_nothing_without_one --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/99bca12ffe4981b7/out/laws-99bca12ffe4981b7 a_tick_copies_the_pages_it_writes_under_a_capture_and_nothing_without_one --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/99bca12ffe4981b7/out/laws-99bca12ffe4981b7 a_tick_copies_the_pages_it_writes_under_a_capture_and_nothing_without_one --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/d7bb6395251d8e10/out/exact_game_bench-d7bb6395251d8e10 --nocapture --test-threads=1",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/eb466f59ce62c2d0/out/laws-eb466f59ce62c2d0 a_join_inspects_the_rows_it_matches_and_prepares_the_pages_it_writes --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/eb466f59ce62c2d0/out/laws-eb466f59ce62c2d0 a_join_inspects_the_rows_it_matches_and_prepares_the_pages_it_writes --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/eb466f59ce62c2d0/out/laws-eb466f59ce62c2d0 a_join_inspects_the_rows_it_matches_and_prepares_the_pages_it_writes --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/eb466f59ce62c2d0/out/laws-eb466f59ce62c2d0 a_tick_copies_the_pages_it_writes_under_a_capture_and_nothing_without_one --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/d7bb6395251d8e10/out/exact_game_bench-d7bb6395251d8e10 audit_probe::report_rows --exact --nocapture",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/eb466f59ce62c2d0/out/laws-eb466f59ce62c2d0 a_tick_copies_the_pages_it_writes_under_a_capture_and_nothing_without_one --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/d7bb6395251d8e10/out/exact_game_bench-d7bb6395251d8e10 audit_probe::report_rows --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-bench/eb466f59ce62c2d0/out/laws-eb466f59ce62c2d0 a_tick_copies_the_pages_it_writes_under_a_capture_and_nothing_without_one --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/d7bb6395251d8e10/out/exact_game_bench-d7bb6395251d8e10 audit_probe::report_rows --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-bench/d7bb6395251d8e10/out/exact_game_bench-d7bb6395251d8e10 audit_probe::report_rows --exact --nocapture",
       "code": 101
     }
   ],
+  "samples": {
+    "current": [
+      "prices.lsrk",
+      "readings.lsrk"
+    ],
+    "retained": 8,
+    "inputs_sha256": "4bbb403efa0eaaa147d7e76bd8ebdd2629fa9a840e1911f421f90346922983fd"
+  },
   "prices": {
     "seed": "52611a73",
     "tables": 4096,
@@ -448,6 +460,132 @@
     "seed": "71ce8f91",
     "notes": 112704,
     "float_inputs": 96
+  },
+  "mutation_witnesses": {
+    "mix": {
+      "group": "test_gb_mix",
+      "stage": "run"
+    },
+    "percent": {
+      "group": "test_gb_cells",
+      "stage": "run"
+    },
+    "pages": {
+      "group": "test_gb_copies",
+      "stage": "run"
+    },
+    "matches": {
+      "group": "test_gb_joins",
+      "stage": "run"
+    },
+    "words": {
+      "group": "test_gb_joins",
+      "stage": "run"
+    },
+    "hier": {
+      "group": "test_gb_hier",
+      "stage": "run"
+    },
+    "sum": {
+      "group": "test_gb_packed",
+      "stage": "run"
+    },
+    "write": {
+      "group": "test_gb_packed",
+      "stage": "run"
+    },
+    "decision": {
+      "group": "test_gb_journal",
+      "stage": "run"
+    },
+    "saved": {
+      "group": "test_gb_journal",
+      "stage": "run"
+    },
+    "whole": {
+      "group": "test_gb_journal",
+      "stage": "run"
+    },
+    "bitmap": {
+      "group": "test_gb_query",
+      "stage": "run"
+    },
+    "rows": {
+      "group": "test_gb_query",
+      "stage": "run"
+    },
+    "write_rows": {
+      "group": "test_gb_query",
+      "stage": "run"
+    },
+    "timer": {
+      "group": "test_gb_timer",
+      "stage": "run"
+    },
+    "verdict": {
+      "group": "test_gb_verdict",
+      "stage": "run"
+    },
+    "size": {
+      "group": "test_gb_cells",
+      "stage": "run"
+    },
+    "timed_out": {
+      "group": "test_gb_timer",
+      "stage": "run"
+    },
+    "mover": {
+      "group": "test_gb_forests",
+      "stage": "run"
+    },
+    "attach": {
+      "group": "test_gb_forests",
+      "stage": "run"
+    },
+    "move_y": {
+      "group": "test_gb_forests",
+      "stage": "run"
+    },
+    "idle_batch": {
+      "group": "test_gb_forests",
+      "stage": "run"
+    },
+    "read_short": {
+      "group": "test_gb_refusals",
+      "stage": "run"
+    },
+    "write_short": {
+      "group": "test_gb_refusals",
+      "stage": "run"
+    },
+    "zero_tie": {
+      "group": "test_gb_timer",
+      "stage": "run"
+    },
+    "old_row": {
+      "group": "test_gb_journal",
+      "stage": "run"
+    },
+    "zero_reverse": {
+      "group": "test_gb_timer",
+      "stage": "run"
+    },
+    "report_first": {
+      "group": "test_gb_verdict",
+      "stage": "run"
+    },
+    "report_ratio": {
+      "group": "test_gb_verdict",
+      "stage": "run"
+    },
+    "report_write": {
+      "group": "test_gb_verdict",
+      "stage": "run"
+    },
+    "baseline": {
+      "group": "test_gb_verdict",
+      "stage": "run"
+    }
   },
   "stock": {
     "passed": 6,
@@ -480,16 +618,16 @@
       "gb_matches": "audit_probe::timer_and_packed_rows",
       "gb_write_packed": "audit_probe::timer_and_packed_rows",
       "gb_read_packed": "audit_probe::timer_and_packed_rows",
-      "gb_cells": "audit_probe::report_rows",
-      "gb_param": "audit_probe::report_rows",
-      "gb_baseline": "audit_probe::report_rows",
-      "gb_prices": "audit_probe::report_rows",
-      "gb_met": "audit_probe::report_rows",
       "gb_join_law": "a_join_inspects_the_rows_it_matches_and_prepares_the_pages_it_writes",
       "gb_accumulate": "a_join_inspects_the_rows_it_matches_and_prepares_the_pages_it_writes",
       "gb_join_value": "a_join_inspects_the_rows_it_matches_and_prepares_the_pages_it_writes",
+      "gb_cells": "a_tick_copies_the_pages_it_writes_under_a_capture_and_nothing_without_one",
+      "gb_param": "a_tick_copies_the_pages_it_writes_under_a_capture_and_nothing_without_one",
       "gb_copy_law": "a_tick_copies_the_pages_it_writes_under_a_capture_and_nothing_without_one",
-      "gb_capture": "a_tick_copies_the_pages_it_writes_under_a_capture_and_nothing_without_one"
+      "gb_capture": "a_tick_copies_the_pages_it_writes_under_a_capture_and_nothing_without_one",
+      "gb_baseline": "audit_probe::report_rows",
+      "gb_prices": "audit_probe::report_rows",
+      "gb_met": "audit_probe::report_rows"
     },
     "unobserved": []
   }
