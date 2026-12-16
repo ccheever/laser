@@ -1,0 +1,43 @@
+from "shared/release.lsrk" import MacosBuildOptions, ReleaseOptions, MacosBuildRequest, PresentationFailure, BuildError, MacosBuildCompletion, macos_build_options, macos_release_options, macos_build_artifacts, macos_build_preflight, macos_tool_error, macos_build_failed, macos_build_phase
+
+// Fold scalar-aligned windows. 0 blank, 1 a single hyphen after trim,
+// 2 every other nonempty identity. No signing or notary operation here.
+@export_abi
+pub fn mac_artifact_word(prior: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if prior>2: return 3
+	var result=prior
+	var at: u32=0
+	while at<text.len:
+		let pair=base_scalar(s:text,at:)
+		let c=as_u32(pair)
+		if c==0xffffffff: return 3
+		if not base_whitespace(c):
+			if result==0 and c==45:
+				result=1
+			else:
+				result=2
+		at=as_u32(pair>>32)
+	return result
+
+// Slots follow the two public records, omitting the bool fields.
+// Phase 1 requests canonicalization. Phase 5 publishes the tool message
+// into the caller's first message slot, with its byte length in bits 8+.
+@export_abi
+pub fn mac_artifact_check(slots: Slice[u64], release, unsigned, dmg, exporting, macos: bool, identity, profile: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if slots.len!=7 or identity>2 or profile>2: return 0
+	let options=macos_build_options(release:,unsigned:,out_dir:slots[0],bundle_id_override:slots[1],version_override:slots[2],build_number_override:slots[3],signing_identity:slots[4])
+	let artifacts=macos_release_options(dmg:,notary_profile:slots[5],host_pack:slots[6],export_host_pack:exporting)
+	let request=macos_build_artifacts(app_dir:1,options:,artifacts:)
+	let code=macos_build_preflight(request:,profile_blank:profile==0,developer_id:identity==2,macos:)
+	if code==0: return 1
+	var n: u64=0
+	if code==1:
+		n=mac_append(edit dst:,n:0,value:b"packaging and prebuilt host packs require a macOS release")
+	else if code==2:
+		n=mac_append(edit dst:,n:0,value:b"notarization requires a keychain profile and a Developer ID identity")
+	else:
+		n=mac_append(edit dst:,n:0,value:b"building a native macOS .app requires macOS with the Xcode macOS SDK")
+	let failure=macos_build_failed(macos_tool_error(message:1))
+	return (n<<8)|as_u64(macos_build_phase(failure))

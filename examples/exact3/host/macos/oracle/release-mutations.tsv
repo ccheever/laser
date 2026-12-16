@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/release.lsrk	61	1	!=	==	refused	5	let notarize=a.notary_profile!=0
+shared/release.lsrk	62	1	and	or	refused	6	if not o.release and (a.dmg or notarize or a.host_pack!=0 or a.export_host_pack): return 1
+shared/release.lsrk	62	1	not o.release and (a.dmg or notarize or a.host_pack!=0 or a.export_host_pack)	true	refused	7	if not o.release and (a.dmg or notarize or a.host_pack!=0 or a.export_host_pack): return 1
+shared/release.lsrk	62	1	not	(removed)	refused	5	if not o.release and (a.dmg or notarize or a.host_pack!=0 or a.export_host_pack): return 1
+shared/release.lsrk	62	1	or	and	refused	10	if not o.release and (a.dmg or notarize or a.host_pack!=0 or a.export_host_pack): return 1
+shared/release.lsrk	62	1	!=	==	refused	10	if not o.release and (a.dmg or notarize or a.host_pack!=0 or a.export_host_pack): return 1
+shared/release.lsrk	62	1	not o.release and (a.dmg or notarize or a.host_pack!=0 or a.export_host_pack)	false	refused	8	if not o.release and (a.dmg or notarize or a.host_pack!=0 or a.export_host_pack): return 1
+shared/release.lsrk	63	1	or	and	refused	6	if notarize and (profile_blank or o.unsigned or o.signing_identity==0 or not developer_id): return 2
+shared/release.lsrk	63	1	notarize and (profile_blank or o.unsigned or o.signing_identity==0 or not developer_id)	false	refused	10	if notarize and (profile_blank or o.unsigned or o.signing_identity==0 or not developer_id): return 2
+shared/release.lsrk	64	1	not	(removed)	refused	7	if not macos: return 3
+shared/release.lsrk	64	1	not macos	false	refused	9	if not macos: return 3
+shared/release.lsrk	92	1	e.tag==4	true	refused	9	if e.tag==4:
+shared/release.lsrk	93	1	!=	==	refused	4	if reply.product!=0 or reply.package!=0 or e.message!=0: return 0
+shared/release.lsrk	93	1	or	and	refused	7	if reply.product!=0 or reply.package!=0 or e.message!=0: return 0
+shared/release.lsrk	93	1	reply.product!=0 or reply.package!=0 or e.message!=0	true	refused	7	if reply.product!=0 or reply.package!=0 or e.message!=0: return 0
+shared/release.lsrk	94	1	==	!=	refused	5	if p.plan==0 or p.source_map==0 or (p.count!=0 and p.refusals==0): return 0
+shared/release.lsrk	94	1	==	!=	refused	5	if p.plan==0 or p.source_map==0 or (p.count!=0 and p.refusals==0): return 0
+shared/release.lsrk	94	1	and	or	refused	6	if p.plan==0 or p.source_map==0 or (p.count!=0 and p.refusals==0): return 0
+shared/release.lsrk	94	1	==	!=	refused	6	if p.plan==0 or p.source_map==0 or (p.count!=0 and p.refusals==0): return 0
+shared/release.lsrk	94	1	or	and	refused	8	if p.plan==0 or p.source_map==0 or (p.count!=0 and p.refusals==0): return 0
+shared/release.lsrk	94	1	p.plan==0 or p.source_map==0 or (p.count!=0 and p.refusals==0)	false	refused	9	if p.plan==0 or p.source_map==0 or (p.count!=0 and p.refusals==0): return 0
+shared/release.lsrk	94	1	p.plan==0 or p.source_map==0 or (p.count!=0 and p.refusals==0)	true	refused	9	if p.plan==0 or p.source_map==0 or (p.count!=0 and p.refusals==0): return 0
+shared/release.lsrk	94	1	or	and	refused	11	if p.plan==0 or p.source_map==0 or (p.count!=0 and p.refusals==0): return 0
+shared/release.lsrk	96	1	!=	==	refused	4	if p.plan!=0 or p.source_map!=0 or p.refusals!=0 or p.count!=0: return 0
+shared/release.lsrk	96	1	!=	==	refused	4	if p.plan!=0 or p.source_map!=0 or p.refusals!=0 or p.count!=0: return 0
+shared/release.lsrk	96	1	p.plan!=0 or p.source_map!=0 or p.refusals!=0 or p.count!=0	false	refused	4	if p.plan!=0 or p.source_map!=0 or p.refusals!=0 or p.count!=0: return 0
+shared/release.lsrk	96	1	!=	==	refused	5	if p.plan!=0 or p.source_map!=0 or p.refusals!=0 or p.count!=0: return 0
+shared/release.lsrk	96	1	or	and	refused	6	if p.plan!=0 or p.source_map!=0 or p.refusals!=0 or p.count!=0: return 0
+shared/release.lsrk	97	1	==	!=	refused	5	if e.tag==0:
+shared/release.lsrk	97	1	e.tag==0	true	refused	7	if e.tag==0:
+shared/release.lsrk	98	1	or	and	refused	7	if reply.product==0 or e.message!=0: return 0
+shared/release.lsrk	100	1	!=	==	refused	6	if reply.product!=0 or reply.package!=0 or e.message==0: return 0
+shared/release.lsrk	100	1	reply.product!=0 or reply.package!=0 or e.message==0	false	refused	7	if reply.product!=0 or reply.package!=0 or e.message==0: return 0
+shared/release.lsrk	100	1	!=	==	refused	8	if reply.product!=0 or reply.package!=0 or e.message==0: return 0
+shared/release.lsrk	100	1	==	!=	refused	7	if reply.product!=0 or reply.package!=0 or e.message==0: return 0
+shared/release.lsrk	100	1	reply.product!=0 or reply.package!=0 or e.message==0	true	refused	7	if reply.product!=0 or reply.package!=0 or e.message==0: return 0
+shared/release.lsrk	100	1	or	and	refused	7	if reply.product!=0 or reply.package!=0 or e.message==0: return 0
+shared/release.lsrk	101	1	or	and	refused	6	if e.tag==3 or e.tag==5: return e.tag
+shared/release.lsrk	101	1	e.tag==3 or e.tag==5	true	refused	7	if e.tag==3 or e.tag==5: return e.tag
+shared/release.lsrk	101	1	==	!=	refused	8	if e.tag==3 or e.tag==5: return e.tag

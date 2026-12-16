@@ -4,6 +4,7 @@ from replay import metadata_cases
 name=sys.argv[1]
 paths=['vendor/base/text','bytes','config','validate']
 cases=[]
+if name=='artifact':paths=['vendor/base/text','bytes','shared/release']
 if name in ('features','node_features'):paths.extend(['vendor/base/ascii','vendor/engine/core-plan/native/words','build','vendor/base/digest','vendor/base/radix','vendor/base/fields','vendor/base/number','vendor/base/pull','vendor/base/json','plist','prebuilt'])
 if name in ('features','node_features'):paths.append('manifest')
 if name in ('features','node_features'):

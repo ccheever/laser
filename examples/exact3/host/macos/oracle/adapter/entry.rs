@@ -252,3 +252,5 @@ pub(crate) fn presentation(refresh:usize,press:usize,animations:usize)->Vec<u8>{
 include!("order.rs");
 include!("queries.rs");
 include!("recipe.rs");
+
+include!("artifact.rs");

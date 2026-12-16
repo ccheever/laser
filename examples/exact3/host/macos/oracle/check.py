@@ -283,6 +283,9 @@ def main():
     if 'differential' in sys.argv or 'record' in sys.argv:
         (scratch/'differential.json').write_text(json.dumps(evidence,indent=2)+'\n')
         return
+    from shared_check import check_shared
+    evidence["shared"]=check_shared()
+    evidence["shared"]["rust_preflight_cases"]=int((work/'preflight_count').read_text())
     evidence["reference_failures"]=baseline(rust,scratch)
     evidence['rung3']=integrated()
     evidence['rung2']['recorded_sweeps']=sweep_summary()

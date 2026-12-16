@@ -2,7 +2,7 @@
 // distinguish from Default. Compile separately. Never count these as
 // upstream cases or include their traces in cases.tsv.
 #![allow(dead_code, unused_imports)]
-use exact_macos::{build, select, MacosAppConfig, MacosAdmissionRefusal};
+use exact_macos::{build, select, package, MacosBuildOptions, MacosAppConfig, MacosAdmissionRefusal};
 use exact_apple_tool::{strings, selection};
 use exact_plan::Plan;
 use exact_schema::{NodeType, PropId};
@@ -33,6 +33,7 @@ mod adapter {
     include!("literal.rs");
     include!("queries.rs");
     include!("order.rs");
+    include!("artifact.rs");
 }
 use adapter::{k, render};
 mod candidate {
@@ -52,8 +53,44 @@ mod candidate {
     }
 }
 
+// The missing directory stops stock at canonicalization even for a valid
+// request. No test can reach compilation, signing or publication.
+#[test]
+fn artifact_options() {
+    let temp=tempfile::tempdir().unwrap();
+    let missing=temp.path().join("absent");
+    let mut count=0;
+    let long=" ".repeat(1<<20)+"-";
+    for bits in 0..32u32 {
+        let flag=|i:u32|bits & (1<<i)!=0;
+        for identity in [None,Some(""),Some("\u{a0}-\u{2003}"),Some("--"),Some("Developer"),Some(long.as_str())] {
+            for profile in [None,Some(""),Some("\u{3000}"),Some("-"),Some(" profile ")] {
+                let opts=MacosBuildOptions{release:flag(0),unsigned:flag(1),
+                    signing_identity:identity.map(str::to_owned),..Default::default()};
+                let artifacts=package::ReleaseOptions{dmg:flag(2),notary_profile:profile,
+                    host_pack:flag(3).then_some(missing.as_path()),export_host_pack:flag(4)};
+                let expected=match build::build_artifacts(&missing,&opts,&artifacts) {
+                    Err(build::BuildError::Tool(e)) if e.starts_with("resolve ")=>Ok(()),
+                    Err(build::BuildError::Tool(e))=>Err(e),
+                    _=>panic!("stock passed missing directory"),
+                };
+                assert_eq!(adapter::artifact_gate(&opts,&artifacts),expected,"flags {bits}");
+                count+=1;
+            }
+        }
+    }
+    assert_eq!(count,960);
+    println!("macOS preflight cases {count}");
+}
+
 #[test]
 fn answers() {
+    let options=MacosBuildOptions{release:true,signing_identity:Some("Developer".into()),..Default::default()};
+    let release=package::ReleaseOptions{notary_profile:Some("profile"),..Default::default()};
+    assert_eq!(k::mac_artifact_word(0,b"Developer").unwrap(),2);
+    let mut bytes=[0;96];
+    assert_eq!(k::mac_artifact_check(&[0,0,0,0,5,6,0],true,false,false,false,true,2,2,&mut bytes).unwrap(),1);
+    assert_eq!(adapter::artifact_gate(&options,&release).is_ok(),cfg!(target_os="macos"));
     let mut config=MacosAppConfig::defaults_for("sample");
     config.workspace=Some(exact_macos::WorkspaceConfig {
         panes:vec!["single".to_owned()],dividers:vec![],rows:"rows".into(),

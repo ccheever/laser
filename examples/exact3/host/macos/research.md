@@ -501,3 +501,33 @@ skipped and their results separately discarded. Original tests caught 49
 skips and supplemental comparisons caught 20. All 25 standalone probe
 targets also rejected their individual bypasses. See [the results](evidence.json)
 and [case-level traces](oracle/cases.tsv).
+
+## Shared macOS build request and completion
+
+The CLI's release operation needs seven build fields and four artifact
+fields. The [single-file module](shared/release.lsrk) keeps booleans as
+booleans and native path and string slots as u64 values. An absent value
+has slot zero. Empty but present strings have a slot of their own. The
+presentation case preserves the plan, source map and ordered refusal list
+as a unit. The result classifier rejects inconsistent payloads before
+selecting CLI phases 2 through 5. The CLI can vendor this module alone.
+The [export contract](EXPORTS.md) specifies the slot domains. The three
+rows in SEAMS.tsv refer to the same 1,156 lines of release.rs.
+
+The [importing client](oracle/release_client.lsrk) uses the published
+records by value and exercises the four result paths, wide slots and
+counts, invalid payloads and 1,024 combinations of policy inputs. Five
+tests passed on three execution arms and through the optimized wasm32
+export. Lean approved nine sites on each target with no residual checks.
+The dedicated sweep refused all 40 faults in the fast stage.
+
+The adapter now uses the serialized presence of the original option
+slots and K's whitespace classification for build_artifacts. The K
+preflight orders the release-only, notarization and platform checks
+before the first path lookup. A profile needs non-whitespace content.
+A signing identity consisting solely of whitespace or one trimmed
+hyphen cannot be used for notarization. The classifier streams at UTF-8
+boundaries, so the option strings do not have to fit into one ABI loan.
+The adapter supplies a message slot for the typed Tool result. The
+original Rust code still performs compilation, packaging, platform I/O
+and conversion of build products into the CLI's public representations.

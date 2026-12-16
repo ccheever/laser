@@ -139,7 +139,7 @@ def instrument_abi(source, order_only=False):
 def build_probe(work, rust, args, run):
     """Link private stock functions alongside the same fault-injected ABI."""
     src=rust/'host/macos/src'
-    for name in ['probe.rs','order_check.rs','adapter/features.rs','adapter/order.rs','adapter/work.rs']:
+    for name in ['probe.rs','order_check.rs','adapter/artifact.rs','adapter/features.rs','adapter/order.rs','adapter/work.rs']:
         (work/Path(name).name).write_bytes((Path('oracle')/name).read_bytes())
     (work/'probe_abi.rs').write_text(instrument_abi((work/'abi/mac.rs').read_text()))
     refs=[]
@@ -158,6 +158,10 @@ def build_probe(work, rust, args, run):
     (work/'probe_stock.rs').write_text('\n'.join(refs))
     os.environ['PROBE_MACOS']=str(src.parent)
     run(*['probe.rs' if a=='harvest.rs' else 'probe' if a=='harvest' else a for a in args],'--test')
+    report=run('./probe','--exact','artifact_options','--nocapture')
+    assert 'test result: ok. 1 passed' in report
+    count,=re.findall(r'macOS preflight cases (\d+)',report)
+    (work/'preflight_count').write_text(count)
     baseline=run('./probe','--exact','answers')
     assert 'test answers ... ok' in baseline
     ops=Path('oracle/probe-returns.txt').read_text().split()

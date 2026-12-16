@@ -53,3 +53,5 @@ options.lsrk
 vendor/engine/core-plan/native/words.lsrk
 features.lsrk
 node_features.lsrk
+shared/release.lsrk
+artifact.lsrk
