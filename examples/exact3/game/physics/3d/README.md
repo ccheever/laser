@@ -59,7 +59,7 @@ test inputs and copies of the original test files.
 
 | Harness | Rust oracle | Rust adapter | K tests | JavaScript | Python |
 |---|---:|---:|---:|---:|---:|
-| Root and rotation | 506 | 160 | 169 | 127 | 1830 |
+| Root and rotation | 506 | 160 | 169 | 127 | 1902 |
 | Mesh | 684 | 253 | 256 | 98 | 852 |
 | Convex | 708 | 465 | 358 | 0 | 92 |
 | Geometry | 683 | 478 | 604 | 0 | 524 |
@@ -80,6 +80,13 @@ bodies, broad, terrain, rows, packs, search, drift, solver, commit and step to r
 the projection checks and selected original suites. Each group also
 supports `cases` for three-arm replay and `audit` for mutation sweeps.
 
+* `./shared/check.sh sweep source_views` runs up to 40 edits of a
+  directly imported shared module. It starts with the Wasm client
+  and checks all three arms, both proofs and release Wasm for any
+  survivor. A matching receipt reuses the findings, including the
+  nonzero exit for survivors. The command checks hashes of the
+  scripts, client, shared modules and compiler pin before reuse.
+  `pack_store` and `search_calls` require a production join.
 * `./check.sh differential` checks the partition and header import, verifies
   the library on native64 and Wasm32, harvests and compares the committed
   Rust vectors, runs the three-arm and Wasm replays, and rejects the
