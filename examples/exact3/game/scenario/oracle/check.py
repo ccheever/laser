@@ -139,6 +139,7 @@ def main():
     tests['rows']=''
     tests['space']=''
     tests['runtime']=''
+    tests['pins']=''
     tests['directory']=''
     tests['limits']=''
     suite=s/'suite.lsrk'

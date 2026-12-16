@@ -954,3 +954,11 @@ Larger payloads cross in pieces. The directory tests check offsets
 around 2^32, including an exact sentinel length and the final u64
 position, without attempting those allocations. The focused test and
 99 public runner variations passed. The predicate table remains open.
+
+### Report pins
+
+Ordered pin facts now live in ScPinFacts until publication. The K append
+checks monotonic positions before writing tick, world and emitted hashes.
+Only the final conversion attaches the public target evidence. The focused
+pin test, public sample and 99 geometry comparisons passed. The publicly
+mutable Report and its nested types still cross the host boundary.

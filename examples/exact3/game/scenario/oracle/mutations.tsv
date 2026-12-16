@@ -190,3 +190,4 @@ runtime	values[1]=after-1	values[1]=after
 runtime	if row.tag==15: fields[1]=a.d	if row.tag==15: fields[1]=a.c
 runtime	if players[first+j]==owner	if players[j]==owner
 directory	begin:,key_end: mid,end:	begin:,key_end: begin,end:
+pins	rows[at-1].position>=position	rows[at-1].position>position

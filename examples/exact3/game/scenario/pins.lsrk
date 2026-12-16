@@ -1,0 +1,10 @@
+from "types.lsrk" import ScPinFacts
+
+// Only pins that have actually been evaluated reach this table. A failed
+// comparison still publishes the observed hashes. Skipped lines do not.
+@export_abi
+pub fn sc_stage_pin(edit rows: Slice[ScPinFacts], at: u32, position,tick,world,emitted: u64) -> bool:
+	if at>=rows.len or position==0: return false
+	if at>0 and rows[at-1].position>=position: return false
+	rows[at]=ScPinFacts(position:,tick:,world:,emitted:)
+	return true

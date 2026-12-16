@@ -6,7 +6,9 @@ def run_overlay(src,body):
     code=p.read_text()
     a=code.index('#[derive(Clone, Copy, Debug)]\nstruct Sample {')
     code=code[:a]+code[code.index('struct Runner {',a):]
-    code=code.replace('samples: Vec<Sample>', 'samples: Vec<scenario_k::ScTickSample>')
+    code=code.replace('samples: Vec<Sample>', 'pending_pins: Vec<scenario_k::ScPinFacts>,\n    samples: Vec<Sample>')
+    code=code.replace('samples: Vec::new(),','pending_pins: Vec::new(),\n            samples: Vec::new(),')
+    code=code.replace('samples: Vec<Sample>' , 'samples: Vec<scenario_k::ScTickSample>')
     code=code.replace('specs: Vec<ViewStart>', 'specs: Vec<Screen>')
     code=code.replace('specs: start.views.clone()', 'specs')
     code=body(code,'fn open_refused(',"""
@@ -60,6 +62,14 @@ def run_overlay(src,body):
 
     p=src/'run/observe.rs'
     code=p.read_text()
+    code=code.replace('fn pin<G: Game>(&self, pin: &Pin, position: usize, report: &mut Report)', 'fn pin<G: Game>(&mut self, pin: &Pin, position: usize, _report: &mut Report)')
+    i=code.index('        report.pins.push(PinReport::new(')
+    j=code.index('        if pin.world.is_none()',i)
+    code=code[:i]+"""        let at=self.pending_pins.len().try_into().unwrap();
+        self.pending_pins.push(Default::default());
+        assert!(scenario_k::sc_stage_pin(&mut self.pending_pins,at,position as u64,
+                                          self.sim.tick().0,world,emitted).unwrap());
+"""+code[j:]
     start=code.index('            JournalRange::SinceTicks(ticks) =>')
     code=code[:start]+'''            JournalRange::SinceTicks(ticks) => scenario_k::sc_entries(
                 &self.journal.iter().map(|e|e.tick().0).collect::<Vec<_>>(), current, ticks).unwrap() as usize,
