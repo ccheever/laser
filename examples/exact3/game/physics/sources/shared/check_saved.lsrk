@@ -1,0 +1,73 @@
+from "ground.lsrk" import PsGround, PsGroundKey, PsGroundPart, ps_ground_create, ps_ground_region
+from "saved.lsrk" import PsGroundContact, ps_ground_map, ps_ground_map_rows, ps_ground_contact_find, ps_ground_retire
+
+fn region(k: u32) -> PsGroundPart:
+	return ps_ground_region(a: 3, b: 7, side: 1, slot: 2, patch_slot: 2, other: k, left: 1, right: 2, platform: false, kind: 11, plane: 14)
+
+pub fn test_saved() -> bool:
+	facets fuel
+	var state=ps_ground_create()
+	var rows: Arena[PsGroundContact]=arena_new(0)
+	var words: FixedArray[u32, 8]=fixed_new()
+	var answer: FixedArray[u64, 1]=fixed_new()
+	words[0]=0x800000ff
+	words[1]=0x80000001
+	words[3]=0x80000002
+	words[5]=0x80000003
+	words[7]=0x80000004
+	let a=region(1)
+	if ps_ground_map(edit state:, edit rows:, part: a, fresh: false, saved: true, incoming: words.as_slice().take(0), retained: words.as_slice())!=1: return false
+	let r=rows.at(0)
+	if r.owner!=7 or r.f0!=words[1] or r.f1!=words[3] or r.f2!=words[5] or r.f3!=words[7] or state.dirty!=1: return false
+	state.dirty=0
+	if ps_ground_map(edit state:, edit rows:, part: a, fresh: true, saved: false, incoming: words.as_slice(), retained: words.as_slice().take(0))!=0 or state.dirty!=0: return false
+	if ps_ground_map(edit state:, edit rows:, part: region(2), fresh: true, saved: false, incoming: words.as_slice(), retained: words.as_slice())!=1: return false
+	if ps_ground_map_rows(rows:, manifolds: 5, edit total: answer.as_mut_slice())!=0 or answer[0]!=12: return false
+	if ps_ground_map_rows(rows:, manifolds: 0xfffffffffffffff9, edit total: answer.as_mut_slice())!=1 or answer[0]!=12: return false
+	if ps_ground_map_rows(rows:, manifolds: 0xfffffffffffffff8, edit total: answer.as_mut_slice())!=0 or answer[0]!=0xffffffffffffffff: return false
+	if not ps_ground_retire(edit state:, edit rows:, key: a.key, owner: 7): return false
+	if ps_ground_retire(edit state:, edit rows:, key: a.key, owner: 7) or rows.len!=1: return false
+	if ps_ground_contact_find(rows:, key: region(2).key, owner: 7)!=0: return false
+	if ps_ground_contact_find(rows:, key: region(2).key, owner: 3)!=1: return false
+	return ps_ground_map_rows(rows:, manifolds: 0, edit total: answer.as_mut_slice())==0 and answer[0]==6
+
+pub fn test_updates() -> bool:
+	facets fuel
+	var s=ps_ground_create()
+	var rows: Arena[PsGroundContact]=arena_new(0)
+	var meta: FixedArray[u32, 10]=fixed_new()
+	var total: FixedArray[u64, 1]=fixed_new()
+	meta[1]=0x80000000
+	meta[3]=0x80000001
+	meta[5]=0x80000001
+	meta[7]=2
+	var p=region(1)
+	if ps_ground_map(edit state: s, edit rows:, part: p, fresh: true, saved: true, incoming: meta.as_slice().take(8), retained: meta.as_slice())!=1: return false
+	if rows.at(0).f0!=0x80000001 or rows.at(0).f1!=0: return false
+	if ps_ground_map(edit state: s, edit rows:, part: p, fresh: true, saved: true, incoming: meta.as_slice().take(0), retained: meta.as_slice().take(8))!=1: return false
+	if rows.at(0).f0!=0 or rows.len!=1: return false
+	p.plane=15
+	if ps_ground_map(edit state: s, edit rows:, part: p, fresh: true, saved: false, incoming: meta.as_slice().take(0), retained: meta.as_slice())!=1: return false
+	p.surface=0
+	if ps_ground_map(edit state: s, edit rows:, part: p, fresh: true, saved: false, incoming: meta.as_slice().take(0), retained: meta.as_slice())!=1: return false
+	if ps_ground_map_rows(rows:, manifolds: 0, edit total: total.as_mut_slice())!=0 or total[0]!=4: return false
+	p.prescribed=1
+	if ps_ground_map(edit state: s, edit rows:, part: p, fresh: false, saved: false, incoming: meta.as_slice(), retained: meta.as_slice())!=0: return false
+	return rows.len==2 and rows.at(1).owner==3
+
+pub fn test_refusal() -> bool:
+	facets fuel
+	var s=ps_ground_create()
+	var rows: Arena[PsGroundContact]=arena_new(1)
+	var a: FixedArray[u32, 10]=fixed_new()
+	if ps_ground_map(edit state: s, edit rows:, part: region(1), fresh: false, saved: false, incoming: a.as_slice(), retained: a.as_slice())!=2: return false
+	if ps_ground_map(edit state: s, edit rows:, part: region(1), fresh: true, saved: false, incoming: a.as_slice(), retained: a.as_slice())!=3: return false
+	if ps_ground_map(edit state: s, edit rows:, part: region(1), fresh: false, saved: true, incoming: a.as_slice(), retained: a.as_slice().take(3))!=3: return false
+	if ps_ground_map(edit state: s, edit rows:, part: region(1), fresh: true, saved: false, incoming: a.as_slice().take(2), retained: a.as_slice())!=4: return false
+	return s.dirty==0 and rows.len==0
+
+@export_abi
+pub fn ps_saved_guard(edit dst: Slice[u64]) -> u32:
+	facets fuel
+	var rows: Arena[PsGroundContact]=arena_new(0)
+	return ps_ground_map_rows(rows:, manifolds: 5, edit total: dst)

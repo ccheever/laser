@@ -1,0 +1,118 @@
+from "ground.lsrk" import PsTerrain, PsGround, PsGroundKey, PsGroundPart, PsGroundSelection, ps_ground_create, ps_terrain_find, ps_terrain_store, ps_ground_base, ps_ground_root, ps_ground_reserve, ps_ground_discover, ps_ground_select, ps_ground_resolve, ps_ground_logical, ps_ground_merge, ps_ground_depth, ps_ground_candidate, ps_ground_region, ps_ground_meeting, ps_ground_pending, ps_ground_discontinuous
+
+fn terrain(key, root: u64) -> PsTerrain:
+	return PsTerrain(key:, root:, proxy: 19, motion: 2)
+
+fn face(i, j: u32) -> PsGroundPart:
+	return ps_ground_region(a: 3, b: 8, side: 0, slot: i, patch_slot: 7, other: j, left: 10, right: 11, platform: true, kind: 29, plane: 41)
+
+pub fn test_roots() -> bool:
+	facets fuel
+	var rows: Arena[PsTerrain]=arena_new(0)
+	let state=ps_ground_create()
+	if state.grew!=0 or state.scratch!=0 or state.dirty!=0 or ps_terrain_find(rows:, key: 7)!=0: return false
+	var t=terrain(key: 4294967299, root: 8589934594)
+	if not ps_terrain_store(edit rows:, row: t): return false
+	if ps_ground_root(rows:, id: 2)!=19 or ps_ground_root(rows:, id: 3)!=0xffffffff: return false
+	if ps_ground_base(rows:, key: 3, ordinary: 52)!=52 or ps_ground_base(rows:, key: t.key, ordinary: 0)!=19: return false
+	t.proxy=17
+	if not ps_terrain_store(edit rows:, row: t) or rows.len!=1: return false
+	t.motion=3
+	if ps_terrain_store(edit rows:, row: t) or rows.at(0).proxy!=17: return false
+	var slots: Arena[u32]=arena_new(0)
+	var required: FixedArray[u32, 2]=fixed_new()
+	required[1]=3
+	if not slots.push(71) or not ps_ground_reserve(edit slots:, required: required.as_slice()): return false
+	if slots.len!=4 or slots.at(0)!=71 or slots.at(3)!=0: return false
+	required[1]=0xffffffff
+	if ps_ground_reserve(edit slots:, required: required.as_slice()): return false
+	var tiny: Arena[u32]=arena_new(8)
+	required[1]=2
+	return not ps_ground_reserve(edit slots: tiny, required: required.as_slice()) and tiny.len==0
+
+pub fn test_selection() -> bool:
+	facets fuel
+	var rows: Arena[PsTerrain]=arena_new(0)
+	var parts: Arena[PsGroundPart]=arena_new(0)
+	if ps_ground_select(rows:, parts:, a: 3, b: 8).selected!=0: return false
+	if not ps_terrain_store(edit rows:, row: terrain(key: 8, root: 9)): return false
+	let none=ps_ground_select(rows:, parts:, a: 3, b: 8)
+	if none.selected!=1 or none.end!=none.first: return false
+	if not ps_ground_discover(edit parts:, row: face(i: 8,j: 2)): return false
+	if not ps_ground_discover(edit parts:, row: face(i: 7,j: 3)): return false
+	if not ps_ground_discover(edit parts:, row: face(i: 7,j: 1)): return false
+	let x=ps_ground_meeting(a: 2, b: 4, ordinal: 0, left: 13, right: 15, local_i: 5, local_j: 6, surface: 2)
+	if not ps_ground_discover(edit parts:, row: x): return false
+	var y=face(i: 7, j: 1)
+	y.left=91
+	if not ps_ground_discover(edit parts:, row: y) or parts.len!=4: return false
+	let s=ps_ground_select(rows:, parts:, a: 3, b: 8)
+	if s.first!=1 or s.end!=4 or s.selected!=1: return false
+	if parts.at(1).key.j!=1 or parts.at(2).key.j!=3 or parts.at(3).key.i!=8: return false
+	let got=ps_ground_resolve(parts:, key: y.key, left: 0, right: 0)
+	if got.left!=91 or got.right!=11 or got.local_i!=0 or got.local_j!=1 or got.kind!=29 or got.plane!=41: return false
+	if ps_ground_depth(row: got, depth: 3.0)!=0.0 or not ps_ground_merge(got): return false
+	let m=ps_ground_resolve(parts:, key: x.key, left: 0, right: 0)
+	if m.prescribed!=1 or m.left!=13 or m.right!=15 or m.local_i!=5 or m.local_j!=6 or m.surface!=2: return false
+	if not ps_ground_merge(m) or ps_ground_depth(row: m, depth: 2.0)!=2.0: return false
+	let missing=ps_ground_resolve(parts:, key: PsGroundKey(a: 3, b: 8, i: 0, j: 4), left: 23, right: 24)
+	if missing.left!=23 or missing.right!=24 or missing.local_j!=4 or missing.surface!=2: return false
+	return not ps_ground_merge(parts.at(3)) and ps_ground_logical(parts.at(3)).i==7
+
+pub fn test_region() -> bool:
+	facets fuel
+	var parts: Arena[PsGroundPart]=arena_new(1)
+	var r=ps_ground_region(a: 1, b: 3, side: 1, slot: 17, patch_slot: 8, other: 6, left: 10, right: 11, platform: false, kind: 9, plane: 20)
+	if r.local_i!=6 or r.local_j!=0 or r.key.i!=6 or r.key.j!=17 or r.surface!=1 or r.platform!=0: return false
+	if ps_ground_logical(r).j!=8 or ps_ground_merge(r): return false
+	if ps_ground_discover(edit parts:, row: r) or parts.len!=0: return false
+	var free: Arena[PsGroundPart]=arena_new(0)
+	r.prescribed=1
+	if ps_ground_discover(edit parts: free, row: r): return false
+	r.prescribed=0
+	r.surface=2
+	if ps_ground_discover(edit parts: free, row: r): return false
+	r.surface=1
+	r.platform=2
+	return not ps_ground_discover(edit parts: free, row: r) and free.len==0
+
+pub fn test_candidates() -> bool:
+	let src=terrain(key: 1, root: 4)
+	var other=terrain(key: 2, root: 5)
+	for i in 0..<8:
+		let code=ps_ground_candidate(src:, other:, on: 1, touches: 2, other_on: 2, other_touches: 1, count: 1, registered: (i&1)!=0, intersects: (i&2)!=0, mesh: (i&4)!=0)
+		if i==2:
+			if code!=1: return false
+		else if i==6:
+			if code!=2: return false
+		else if code!=0: return false
+	if ps_ground_candidate(src:, other:, on: 1, touches: 2, other_on: 2, other_touches: 1, count: 0, registered: false, intersects: true, mesh: false)!=0: return false
+	if ps_ground_candidate(src:, other:, on: 1, touches: 2, other_on: 1, other_touches: 1, count: 1, registered: false, intersects: true, mesh: false)!=0: return false
+	other.root=4
+	return ps_ground_candidate(src:, other:, on: 1, touches: 2, other_on: 2, other_touches: 1, count: 1, registered: false, intersects: true, mesh: false)==0
+
+pub fn test_motion() -> bool:
+	facets fuel
+	var rows: Arena[PsTerrain]=arena_new(0)
+	var t=terrain(key: 1, root: 2)
+	t.motion=0
+	if not ps_terrain_store(edit rows:, row: t): return false
+	if ps_ground_pending(rows:, invalid: false) or not ps_ground_pending(rows:, invalid: true): return false
+	t.motion=1
+	if not ps_terrain_store(edit rows:, row: t) or not ps_ground_pending(rows:, invalid: false): return false
+	if ps_ground_discontinuous(rows:, a: 1, b: 2): return false
+	t.motion=2
+	if not ps_terrain_store(edit rows:, row: t): return false
+	return ps_ground_discontinuous(rows:, a: 3, b: 1) and ps_ground_discontinuous(rows:, a: 1, b: 2) and not ps_ground_discontinuous(rows:, a: 2, b: 3)
+
+pub fn test_empty_and_prescribed() -> bool:
+	facets fuel
+	var slots: Arena[u32]=arena_new(1)
+	var empty: FixedArray[u32, 1]=fixed_new()
+	if not ps_ground_reserve(edit slots:, required: empty.as_slice().take(0)): return false
+	var rows: Arena[PsTerrain]=arena_new(0)
+	var parts: Arena[PsGroundPart]=arena_new(0)
+	let m=ps_ground_meeting(a: 1, b: 6, ordinal: 3, left: 9, right: 8, local_i: 2, local_j: 3, surface: 0)
+	if not ps_ground_discover(edit parts:, row: m) or not ps_ground_discover(edit parts:, row: face(i: 3, j: 1)): return false
+	let span=ps_ground_select(rows:, parts:, a: 1, b: 6)
+	return slots.len==0 and span.first==0 and span.end==1 and ps_ground_logical(m).i==3 and ps_ground_merge(m)

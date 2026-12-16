@@ -7,6 +7,27 @@ substantial Rust operations. The last column distinguishes typed
 dependency effects from unported storage and callbacks. Coverage is per source file
 and the rung applies only to its implemented behavior.
 
+## Shared K for the 3D solver
+
+[EXPORTS.md](EXPORTS.md) lists the stable modules and their loan
+contracts. [SEAMS.tsv](SEAMS.tsv) records the two requests from 3D.
+These exports cover the projected state of an active gather. The
+original adapter still uses the private joined library. Publishing the
+shared calls does not show adoption in the downstream solver or change
+a coverage rung.
+
+Run `./shared/check.sh` for the direct K checks without a Rust tree.
+The normal full check runs them too. The consumer test imports unchanged
+copies of the 3D lane's proxy, changed path and patch modules from the
+same checkout in a temporary directory. The other tests import just the
+published modules. Both checks require the pinned LASER, K_PIN,
+LASER_LEAN_CHECK, LASER_CACHE_DIR and a writable CARGO_TARGET_DIR.
+The sample receipts cover the four shared modules independently of
+the older joined library. Use `shared/sweep.sh MODULE` only when
+that module or its inputs change. Copy the reviewed sample TSV from
+`$CARGO_TARGET_DIR/sources-shared/sample` to shared/sample and run
+`python3 -B shared/check.py --record` after reviewing the survivors.
+
 ## Public surface and owners
 
 The tier crates include tier, hooks, contact_world, candidates and
@@ -88,7 +109,7 @@ limitations and the observed test failures.
 
 The fifteen top-level K files contain 1,672 physical lines, excluding
 vendor. Under oracle/ the Rust adapter snippets account for 896 lines.
-The other 5,080 lines of scaffolding include the Python overlays, Rust
+The other 5,081 lines of scaffolding include the Python overlays, Rust
 harness, K vectors and assertions, JavaScript and shell drivers. The Python overlay and Rust adapter hold typed storage and carry
 out callbacks. Their code and generated bindings are excluded from the
 implementation count. The slot replacement still relies on three typed

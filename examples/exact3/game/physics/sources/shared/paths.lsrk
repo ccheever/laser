@@ -1,0 +1,67 @@
+from "ground.lsrk" import PsGround
+
+pub record PsGroundBounds:
+	lo_x: f32
+	lo_y: f32
+	lo_z: f32
+	hi_x: f32
+	hi_y: f32
+	hi_z: f32
+
+pub record PsGroundPath:
+	id: u32
+	area: PsGroundBounds
+
+// A masked-out or missing collider has on=touches=0.
+pub fn ps_ground_hit(source, path: PsGroundBounds, on, touches, other_on, other_touches: u32) -> bool:
+	if (on&other_touches)==0 or (other_on&touches)==0: return false
+	return source.lo_x<=path.hi_x and source.hi_x>=path.lo_x and source.lo_y<=path.hi_y and source.hi_y>=path.lo_y and source.lo_z<=path.hi_z and source.hi_z>=path.lo_z
+
+fn extreme(a, b: f32, high, right: bool) -> f32:
+	if a==b:
+		if right: return b
+		if high: return f32_from_bits(f32_to_bits(a)&f32_to_bits(b))
+		return f32_from_bits(f32_to_bits(a)|f32_to_bits(b))
+	if a!=a or (high and b>a) or (not high and b<a): return b
+	return a
+
+fn union(a, b: PsGroundBounds, right: bool) -> PsGroundBounds:
+	let lo_x=extreme(a: a.lo_x, b: b.lo_x, high: false, right:)
+	let lo_y=extreme(a: a.lo_y, b: b.lo_y, high: false, right:)
+	let lo_z=extreme(a: a.lo_z, b: b.lo_z, high: false, right:)
+	let hi_x=extreme(a: a.hi_x, b: b.hi_x, high: true, right:)
+	let hi_y=extreme(a: a.hi_y, b: b.hi_y, high: true, right:)
+	let hi_z=extreme(a: a.hi_z, b: b.hi_z, high: true, right:)
+	return PsGroundBounds(lo_x:, lo_y:, lo_z:, hi_x:, hi_y:, hi_z:)
+
+pub fn ps_ground_path_find(paths: Arena[PsGroundPath], id: u32) -> u32:
+	facets fuel
+	for i in 0..<paths.len:
+		if paths.at(i).id==id: return i
+	return paths.len
+
+pub fn ps_ground_bound(paths: Arena[PsGroundPath], id: u32, base: PsGroundBounds, right: bool) -> PsGroundBounds:
+	facets fuel
+	let k=ps_ground_path_find(paths:, id:)
+	if k==paths.len: return base
+	return union(a: base, b: paths.at(k).area, right:)
+
+// 0 unchanged, 1 extended, 2 allocation refused. Preserve earlier growth.
+pub fn ps_ground_path(edit state: PsGround, edit paths: Arena[PsGroundPath], id: u32, base, path: PsGroundBounds, meets, right: bool) -> u32:
+	facets fuel
+	if not meets: return 0
+	let old=ps_ground_bound(paths:, id:, base:, right:)
+	if old.lo_x<=path.lo_x and old.lo_y<=path.lo_y and old.lo_z<=path.lo_z and old.hi_x>=path.hi_x and old.hi_y>=path.hi_y and old.hi_z>=path.hi_z: return 0
+	let k=ps_ground_path_find(paths:, id:)
+	if k==paths.len:
+		if not paths.push(PsGroundPath(id:, area: path)): return 2
+	else:
+		let area=union(a: paths.at(k).area, b: path, right:)
+		paths[k]=PsGroundPath(id:, area:)
+	state.grew=1
+	return 1
+
+pub fn ps_ground_retry(edit state: PsGround) -> bool:
+	let result=state.grew!=0
+	state.grew=0
+	return result

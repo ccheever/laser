@@ -1,0 +1,123 @@
+from "ground.lsrk" import PsGround, PsGroundPart, PsGroundKey
+
+// Far features are live slot numbers, scoped to the owner. Zero is empty.
+pub record PsGroundContact:
+	key: PsGroundKey
+	owner: u64
+	kind: u64
+	plane: u64
+	f0: u32
+	f1: u32
+	f2: u32
+	f3: u32
+
+pub fn ps_ground_contact_find(rows: Arena[PsGroundContact], key: PsGroundKey, owner: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.owner==owner and r.key.a==key.a and r.key.b==key.b and r.key.i==key.i and r.key.j==key.j: return i
+	return rows.len
+
+pub fn ps_ground_retire(edit state: PsGround, edit rows: Arena[PsGroundContact], key: PsGroundKey, owner: u64) -> bool:
+	facets fuel
+	let i=ps_ground_contact_find(rows:, key:, owner:)
+	if i==rows.len: return false
+	rows[i]=rows.at(rows.len-1)
+	rows.pop()
+	state.dirty=1
+	return true
+
+fn has(r: PsGroundContact, id: u32) -> bool:
+	return id==r.f0 or id==r.f1 or id==r.f2 or id==r.f3
+
+// Incoming and retained metadata are interleaved (low, high) pairs.
+// An explicitly present empty incoming list supersedes the old one.
+pub fn ps_ground_map(edit state: PsGround, edit rows: Arena[PsGroundContact], part: PsGroundPart, fresh, saved: bool, incoming, retained: Slice[u32]) -> u32:
+	facets fuel
+	if part.prescribed!=0 or part.surface>=2: return 0
+	if not fresh and not saved: return 2
+	var n=retained.len
+	if fresh: n=incoming.len
+	if n>8 or (n&1)!=0: return 3
+	var owner=part.key.a
+	if part.surface==1: owner=part.key.b
+	var r=PsGroundContact(key: part.key, owner:, kind: part.kind, plane: part.plane, f0: 0, f1: 0, f2: 0, f3: 0)
+	for i in 0..<n/2:
+		let j=2*i+part.surface
+		var id: u32=0
+		if fresh: id=incoming[j]
+		else: id=retained[j]
+		if id<=0x80000000 or has(r:, id:): continue
+		if r.f0==0: r.f0=id
+		else if r.f1==0: r.f1=id
+		else if r.f2==0: r.f2=id
+		else: r.f3=id
+	let at=ps_ground_contact_find(rows:, key: part.key, owner:)
+	if at==rows.len:
+		if not rows.push(r): return 4
+	else:
+		let old=rows.at(at)
+		if old.kind==r.kind and old.plane==r.plane and old.f0==r.f0 and old.f1==r.f1 and old.f2==r.f2 and old.f3==r.f3: return 0
+		rows[at]=r
+	state.dirty=1
+	return 1
+
+// Temporary keys for a sealed owner set. A rigid patch has a nonzero
+// kind. A far name uses kind zero and its assigned index as the value.
+record Name:
+	owner: u64
+	kind: u64
+	value: u64
+
+fn less(x, y: Name) -> bool:
+	if x.owner!=y.owner: return x.owner<y.owner
+	if x.kind!=y.kind: return x.kind<y.kind
+	return x.value<y.value
+
+fn sift(edit names: Arena[Name], start, n: u32) -> bool:
+	facets fuel
+	var k=start
+	let r=names.at(k)
+	while k<n/2:
+		var j=2*k+1
+		if j+1<n and less(x: names.at(j), y: names.at(j+1)): j=j+1
+		if not less(x: r, y: names.at(j)): break
+		names[k]=names.at(j)
+		k=j
+	names[k]=r
+	return true
+
+fn add_far(edit names: Arena[Name], owner: u64, id: u32) -> bool:
+	if id==0: return true
+	return names.push(Name(owner:, kind: 0, value: as_u64(id)))
+
+// Count contacts and distinct names after all retirements and edits.
+// Status 1 is overflow, 2 is a scratch refusal. Publish only on success.
+pub fn ps_ground_map_rows(rows: Arena[PsGroundContact], manifolds: u64, edit total: Slice[u64]) -> u32:
+	facets fuel
+	requires total.len>0
+	var names: Arena[Name]=arena_new(0)
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if not names.push(Name(owner: r.owner, kind: r.kind, value: r.plane)): return 2
+		if not add_far(edit names:, owner: r.owner, id: r.f0): return 2
+		if not add_far(edit names:, owner: r.owner, id: r.f1): return 2
+		if not add_far(edit names:, owner: r.owner, id: r.f2): return 2
+		if not add_far(edit names:, owner: r.owner, id: r.f3): return 2
+	var k=names.len/2
+	while k>0:
+		k=k-1
+		let _=sift(edit names:, start: k, n: names.len)
+	var n=names.len
+	while n>1:
+		n=n-1
+		let a=names.at(0)
+		names[0]=names.at(n)
+		names[n]=a
+		let _=sift(edit names:, start: 0, n:)
+	var count=as_u64(rows.len)
+	for i in 0..<names.len:
+		if i==0 or less(x: names.at(i-1), y: names.at(i)): count=count+1
+	if manifolds>0xffffffffffffffff-count: return 1
+	total[0]=manifolds+count
+	return 0

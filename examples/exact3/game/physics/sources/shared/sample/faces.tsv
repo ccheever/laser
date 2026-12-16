@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+faces.lsrk	50	1	and	or	refused	3	if g.owner==owner and g.kind==kind and g.plane==plane: return i
+faces.lsrk	50	1	and	or	refused	3	if g.owner==owner and g.kind==kind and g.plane==plane: return i
+faces.lsrk	55	1	or	and	refused	5	if group.visible==0 or group.platform>1: return false
+faces.lsrk	55	1	false	true	refused	5	if group.visible==0 or group.platform>1: return false
+faces.lsrk	55	1	group.visible==0 or group.platform>1	true	refused	4	if group.visible==0 or group.platform>1: return false
+faces.lsrk	55	1	>	>=	refused	4	if group.visible==0 or group.platform>1: return false
+faces.lsrk	57	1	==	!=	refused	3	if i==groups.len: return groups.push(group)
+faces.lsrk	57	1	i==groups.len	true	refused	4	if i==groups.len: return groups.push(group)
+faces.lsrk	70	1	!=	==	refused	4	if group.first>triangles.len or group.visible!=triangles.len-group.first: return false
+faces.lsrk	71	1	false	true	refused	3	if row.neighbors>7 or row.feature>features.len or features.len-row.feature<7: return false
+faces.lsrk	71	1	row.neighbors>7 or row.feature>features.len or features.len-row.feature<7	false	refused	3	if row.neighbors>7 or row.feature>features.len or features.len-row.feature<7: return false
+faces.lsrk	71	1	or	and	refused	4	if row.neighbors>7 or row.feature>features.len or features.len-row.feature<7: return false
+faces.lsrk	72	1	group.ghost>ghosts.len or group.ghosts>ghosts.len-group.ghost	false	refused	4	if group.ghost>ghosts.len or group.ghosts>ghosts.len-group.ghost: return false
+faces.lsrk	72	1	false	true	refused	3	if group.ghost>ghosts.len or group.ghosts>ghosts.len-group.ghost: return false
+faces.lsrk	72	1	>	>=	refused	4	if group.ghost>ghosts.len or group.ghosts>ghosts.len-group.ghost: return false
+faces.lsrk	73	1	!=	==	refused	3	if row.ghost!=group.ghost+group.ghosts: return false
+faces.lsrk	73	1	false	true	refused	2	if row.ghost!=group.ghost+group.ghosts: return false
+faces.lsrk	73	1	row.ghost!=group.ghost+group.ghosts	true	refused	4	if row.ghost!=group.ghost+group.ghosts: return false
+faces.lsrk	75	1	>	>=	refused	3	if n>as_u64(ghosts.len-row.ghost): return false
+faces.lsrk	77	1	<	<=	refused	1	for i in 0..<7:
+faces.lsrk	78	1	>	>=	refused	3	if features[row.feature+i].exposed>1: return false
+faces.lsrk	79	1	not triangles.push(row)	false	refused	4	if not triangles.push(row): return false
+faces.lsrk	88	1	index>=group.visible	true	refused	6	if index>=group.visible: return 0x100000000
+faces.lsrk	95	1	features[row.feature+i].exposed==0	false	refused	2	if features[row.feature+i].exposed==0: mask=mask|(1<<i)
+faces.lsrk	95	1	==	!=	refused	2	if features[row.feature+i].exposed==0: mask=mask|(1<<i)
+faces.lsrk	101	1	<	<=	refused	8	requires corner<3
+faces.lsrk	103	1	corner>0	true	refused	3	if corner>0: i=i+row.fan0+(row.neighbors&1)
+faces.lsrk	103	1	corner>0	false	refused	4	if corner>0: i=i+row.fan0+(row.neighbors&1)
+faces.lsrk	104	1	corner>1	true	refused	5	if corner>1: i=i+row.fan1+((row.neighbors>>1)&1)
+faces.lsrk	104	1	corner>1	false	refused	4	if corner>1: i=i+row.fan1+((row.neighbors>>1)&1)
+faces.lsrk	113	1	<	<=	refused	5	if index<group.visible:
+faces.lsrk	113	1	index<group.visible	false	refused	4	if index<group.visible:
+faces.lsrk	120	1	<	<=	refused	5	while lo<hi:
+faces.lsrk	122	1	triangles.at(group.first+mid).ghost<=pos	true	refused	4	if triangles.at(group.first+mid).ghost<=pos: lo=mid+1
+faces.lsrk	122	1	triangles.at(group.first+mid).ghost<=pos	false	refused	2	if triangles.at(group.first+mid).ghost<=pos: lo=mid+1
+faces.lsrk	128	1	>=	>	refused	5	if index>=ps_faces_ghost(group:, row: t, corner: 1):
+faces.lsrk	128	1	index>=ps_faces_ghost(group:, row: t, corner: 1)	true	refused	4	if index>=ps_faces_ghost(group:, row: t, corner: 1):
+faces.lsrk	131	1	index>=ps_faces_ghost(group:, row: t, corner: 2)	true	refused	4	if index>=ps_faces_ghost(group:, row: t, corner: 2):
+faces.lsrk	135	1	and	or	refused	4	if (t.neighbors&(1<<corner))!=0 and index==ps_faces_ghost(group:, row: t, corner:): role=1
+faces.lsrk	135	1	(t.neighbors&(1<<corner))!=0 and index==ps_faces_ghost(group:, row: t, corner:)	false	refused	4	if (t.neighbors&(1<<corner))!=0 and index==ps_faces_ghost(group:, row: t, corner:): role=1

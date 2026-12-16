@@ -12,3 +12,7 @@ prepare.lsrk	6	> to >=	The extra assignment is executed only when the two indice
 owners.lsrk	95	> to >=	The extra swap executes only when owner equals other. Exchanging equal u64 values preserves both keys and the original owner.
 providers.lsrk	37	2-(request&1) to wrapping subtraction	P2 is equivalent because the masked request is zero or one. Subtracting either value from two cannot underflow.
 frontier.lsrk	8	first initializer 0 to 1	The advancing branch overwrites first with the lower bound before reading it. The other branch reads movers and never uses first.
+shared/ground.lsrk	84	< to <=	The preceding x.a!=y.a condition already excludes equality.
+shared/ground.lsrk	85	< to <=	The preceding x.b!=y.b condition already excludes equality.
+shared/paths.lsrk	25	> to >=	Equal operands returned in the first branch. Neither comparison succeeds for NaN.
+shared/saved.lsrk	112	> to >=	The extra pass at length one swaps element zero with itself and sifts a zero-length heap without changing that element.

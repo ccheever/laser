@@ -1,0 +1,73 @@
+from "ground.lsrk" import PsGround, ps_ground_create
+from "paths.lsrk" import PsGroundBounds, PsGroundPath, ps_ground_path, ps_ground_path_find, ps_ground_hit, ps_ground_bound, ps_ground_retry
+
+fn box(lo, hi: f32) -> PsGroundBounds:
+	return PsGroundBounds(lo_x: lo, lo_y: lo, lo_z: lo, hi_x: hi, hi_y: hi, hi_z: hi)
+
+pub fn test_path_growth() -> bool:
+	facets fuel
+	var s=ps_ground_create()
+	var paths: Arena[PsGroundPath]=arena_new(0)
+	let b=box(lo: 0.0, hi: 2.0)
+	let p=box(lo: -1.0, hi: 3.0)
+	if ps_ground_path(edit state: s, edit paths:, id: 2, base: b, path: p, meets: false, right: false)!=0: return false
+	if ps_ground_retry(edit state: s): return false
+	if ps_ground_path(edit state: s, edit paths:, id: 2, base: b, path: p, meets: true, right: false)!=1: return false
+	if ps_ground_path(edit state: s, edit paths:, id: 2, base: b, path: p, meets: true, right: true)!=0: return false
+	if not ps_ground_retry(edit state: s) or ps_ground_retry(edit state: s): return false
+	let q=PsGroundBounds(lo_x: -5.0, lo_y: 0.0, lo_z: -6.0, hi_x: 2.0, hi_y: 9.0, hi_z: 1.0)
+	if ps_ground_path(edit state: s, edit paths:, id: 2, base: b, path: q, meets: true, right: true)!=1: return false
+	let u=ps_ground_bound(paths:, id: 2, base: b, right: true)
+	if u.lo_x!= -5.0 or u.lo_y!= -1.0 or u.lo_z!= -6.0 or u.hi_x!=3.0 or u.hi_y!=9.0 or u.hi_z!=3.0: return false
+	return paths.len==1 and ps_ground_path_find(paths:, id: 1)==1 and ps_ground_retry(edit state: s)
+
+pub fn test_path_edges() -> bool:
+	facets fuel
+	var s=ps_ground_create()
+	var rows: Arena[PsGroundPath]=arena_new(0)
+	let b=box(lo: 0.0, hi: 0.0)
+	let f=f32_from_bits(0x80000000)
+	let n=f32_from_bits(0x7fc00001)
+	let p=PsGroundBounds(lo_x: f, lo_y: n, lo_z: -1.0, hi_x: f, hi_y: 3.0, hi_z: n)
+	if ps_ground_path(edit state: s, edit paths: rows, id: 7, base: b, path: p, meets: true, right: false)!=1: return false
+	let a=ps_ground_bound(paths: rows, id: 7, base: b, right: false)
+	let c=ps_ground_bound(paths: rows, id: 7, base: b, right: true)
+	if f32_to_bits(a.lo_x)!=0x80000000 or f32_to_bits(a.hi_x)!=0 or f32_to_bits(c.hi_x)!=0x80000000: return false
+	if a.lo_y!=0.0 or a.hi_z!=0.0: return false
+	let d=ps_ground_bound(paths: rows, id: 7, base: box(lo: n, hi: n), right: true)
+	if d.lo_z!= -1.0 or d.hi_y!=3.0: return false
+	var tiny: Arena[PsGroundPath]=arena_new(1)
+	s.grew=0
+	return ps_ground_path(edit state: s, edit paths: tiny, id: 2, base: b, path: p, meets: true, right: true)==2 and s.grew==0 and tiny.len==0
+
+pub fn test_hits() -> bool:
+	let a=box(lo: 1.0, hi: 2.0)
+	let b=box(lo: 0.0, hi: 1.0)
+	if not ps_ground_hit(source: a, path: b, on: 1, touches: 2, other_on: 2, other_touches: 1): return false
+	if not ps_ground_hit(source: b, path: a, on: 1, touches: 2, other_on: 2, other_touches: 1): return false
+	if ps_ground_hit(source: a, path: b, on: 1, touches: 2, other_on: 1, other_touches: 1): return false
+	if ps_ground_hit(source: a, path: b, on: 1, touches: 2, other_on: 2, other_touches: 2): return false
+	var z=b
+	z.hi_z=0.99
+	return not ps_ground_hit(source: a, path: z, on: 1, touches: 2, other_on: 2, other_touches: 1)
+
+fn single_axis(i: u32) -> bool:
+	facets fuel
+	let base=box(lo: 0.0, hi: 1.0)
+	var path=base
+	if i==0: path.lo_x= -1.0
+	if i==1: path.lo_y= -1.0
+	if i==2: path.lo_z= -1.0
+	if i==3: path.hi_x=2.0
+	if i==4: path.hi_y=2.0
+	if i==5: path.hi_z=2.0
+	var s=ps_ground_create()
+	var rows: Arena[PsGroundPath]=arena_new(0)
+	if ps_ground_path(edit state: s, edit paths: rows, id: 4, base:, path:, meets: true, right: false)!=1: return false
+	return true
+
+pub fn test_one_changed_coordinate() -> bool:
+	facets fuel
+	for i in 0..<6:
+		if not single_axis(i): return false
+	return true

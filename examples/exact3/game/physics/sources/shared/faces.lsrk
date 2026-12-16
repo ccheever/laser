@@ -1,0 +1,136 @@
+// Flat streams follow the Rust source mesh. Each visible triangle has
+// seven feature rows. Ghost points follow corner order, neighbor first.
+pub record PsSourcePoint:
+	x: f32
+	y: f32
+	z: f32
+
+pub record PsPartFeature:
+	ordinal: u32
+	exposed: u32
+
+pub record PsTriangle:
+	a: PsSourcePoint
+	b: PsSourcePoint
+	c: PsSourcePoint
+	neighbors: u32
+	fan0: u32
+	fan1: u32
+	fan2: u32
+	ghost: u32
+	feature: u32
+
+pub record PsFaces:
+	owner: u64
+	kind: u64
+	plane: u64
+	slot: u32
+	platform: u32
+	first: u32
+	visible: u32
+	ghost: u32
+	ghosts: u32
+
+pub record PsSourceFacet:
+	a: PsSourcePoint
+	b: PsSourcePoint
+	c: PsSourcePoint
+	triangle: u32
+	corner: u32
+	role: u32
+
+pub fn ps_faces_create(owner, kind, plane: u64, slot, platform, first, ghost: u32) -> PsFaces:
+	requires platform<=1
+	return PsFaces(owner:, kind:, plane:, slot:, platform:, first:, visible: 0, ghost:, ghosts: 0)
+
+pub fn ps_faces_find(groups: Arena[PsFaces], owner, kind, plane: u64) -> u32:
+	facets fuel
+	for i in 0..<groups.len:
+		let g=groups.at(i)
+		if g.owner==owner and g.kind==kind and g.plane==plane: return i
+	return groups.len
+
+pub fn ps_faces_store(edit groups: Arena[PsFaces], group: PsFaces) -> bool:
+	facets fuel
+	if group.visible==0 or group.platform>1: return false
+	let i=ps_faces_find(groups:, owner: group.owner, kind: group.kind, plane: group.plane)
+	if i==groups.len: return groups.push(group)
+	if groups.at(i).slot!=group.slot: return false
+	groups[i]=group
+	return true
+
+fn corners(t: PsTriangle) -> u64:
+	let edges=(t.neighbors&1)+((t.neighbors>>1)&1)+((t.neighbors>>2)&1)
+	return as_u64(edges)+as_u64(t.fan0)+as_u64(t.fan1)+as_u64(t.fan2)
+
+// Only the current tail group can grow. Features and ghost points are
+// borrowed from immutable source tables for the duration of this gather.
+pub fn ps_faces_append(edit group: PsFaces, edit triangles: Arena[PsTriangle], row: PsTriangle, features: Slice[PsPartFeature], ghosts: Slice[PsSourcePoint]) -> bool:
+	facets fuel
+	if group.first>triangles.len or group.visible!=triangles.len-group.first: return false
+	if row.neighbors>7 or row.feature>features.len or features.len-row.feature<7: return false
+	if group.ghost>ghosts.len or group.ghosts>ghosts.len-group.ghost: return false
+	if row.ghost!=group.ghost+group.ghosts: return false
+	let n=corners(row)
+	if n>as_u64(ghosts.len-row.ghost): return false
+	if as_u64(group.visible)+1+as_u64(group.ghosts)+n>0xffffffff: return false
+	for i in 0..<7:
+		if features[row.feature+i].exposed>1: return false
+	if not triangles.push(row): return false
+	group.visible=group.visible+1
+	group.ghosts=group.ghosts+as_u32(n)
+	return true
+
+// Raw contact indices address only visible faces. The absent result
+// is wider than an ordinal, including a far name at u32::MAX.
+pub fn ps_faces_name(group: PsFaces, triangles: Arena[PsTriangle], features: Slice[PsPartFeature], raw: u32) -> u64:
+	let index=raw/7
+	if index>=group.visible: return 0x100000000
+	let row=triangles.at(group.first+index)
+	return as_u64(features[row.feature+raw%7].ordinal)
+
+pub fn ps_faces_interior(row: PsTriangle, features: Slice[PsPartFeature]) -> u32:
+	var mask: u32=0
+	for i in 0..<6:
+		if features[row.feature+i].exposed==0: mask=mask|(1<<i)
+	return mask
+
+// Local ordinal of the first ghost for this corner. The neighbor, when
+// present, precedes the fan. All visible faces precede all ghosts.
+pub fn ps_faces_ghost(group: PsFaces, row: PsTriangle, corner: u32) -> u32:
+	requires corner<3
+	var i=group.visible+(row.ghost-group.ghost)
+	if corner>0: i=i+row.fan0+(row.neighbors&1)
+	if corner>1: i=i+row.fan1+((row.neighbors>>1)&1)
+	return i
+
+// Role 0 visible, 1 edge neighbor, 2 vertex fan, 3 absent.
+// The mesh stores ghost triangles [anchor, anchor, ghost].
+pub fn ps_faces_facet(group: PsFaces, triangles: Arena[PsTriangle], ghosts: Slice[PsSourcePoint], index: u32) -> PsSourceFacet:
+	facets fuel
+	let zero=PsSourcePoint(x: 0.0, y: 0.0, z: 0.0)
+	let absent=PsSourceFacet(a: zero, b: zero, c: zero, triangle: 0, corner: 0, role: 3)
+	if index<group.visible:
+		let row=triangles.at(group.first+index)
+		return PsSourceFacet(a: row.a, b: row.b, c: row.c, triangle: index, corner: 0, role: 0)
+	if index-group.visible>=group.ghosts: return absent
+	let pos=group.ghost+(index-group.visible)
+	var lo: u32=0
+	var hi=group.visible
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if triangles.at(group.first+mid).ghost<=pos: lo=mid+1
+		else: hi=mid
+	if lo==0: return absent
+	let t=triangles.at(group.first+lo-1)
+	var corner: u32=0
+	var anchor=t.a
+	if index>=ps_faces_ghost(group:, row: t, corner: 1):
+		corner=1
+		anchor=t.b
+	if index>=ps_faces_ghost(group:, row: t, corner: 2):
+		corner=2
+		anchor=t.c
+	var role: u32=2
+	if (t.neighbors&(1<<corner))!=0 and index==ps_faces_ghost(group:, row: t, corner:): role=1
+	return PsSourceFacet(a: anchor, b: anchor, c: ghosts[pos], triangle: lo-1, corner:, role:)

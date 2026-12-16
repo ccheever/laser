@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+ground.lsrk	29	1	true	false	refused	4	return true
+ground.lsrk	47	1	required.len==0	true	refused	2	if required.len==0: return true
+ground.lsrk	47	1	true	false	refused	3	if required.len==0: return true
+ground.lsrk	52	1	not slots.push(0)	true	refused	2	if not slots.push(0):
+ground.lsrk	52	1	not	(removed)	refused	4	if not slots.push(0):
+ground.lsrk	84	1	<	<=	SURVIVED	11	if x.a!=y.a: return x.a<y.a
+ground.lsrk	85	1	<	<=	SURVIVED	12	if x.b!=y.b: return x.b<y.b
+ground.lsrk	85	1	x.b!=y.b	true	refused	4	if x.b!=y.b: return x.b<y.b
+ground.lsrk	86	1	x.i!=y.i	false	refused	4	if x.i!=y.i: return x.i<y.i
+ground.lsrk	87	1	<	<=	refused	4	return x.j<y.j
+ground.lsrk	93	1	<	<=	refused	3	while lo<hi:
+ground.lsrk	93	1	lo<hi	false	refused	3	while lo<hi:
+ground.lsrk	95	1	before(x: parts.at(mid).key, y: key)	false	refused	4	if before(x: parts.at(mid).key, y: key): lo=mid+1
+ground.lsrk	103	1	>	>=	refused	3	if row.key.a==row.key.b or row.surface>2 or row.platform>1 or row.prescribed>1: return false
+ground.lsrk	104	1	false	true	refused	5	if row.prescribed==0 and row.surface==2: return false
+ground.lsrk	105	1	==	!=	refused	2	if row.prescribed==1 and row.key.j!=0: return false
+ground.lsrk	105	1	row.prescribed==1 and row.key.j!=0	false	refused	3	if row.prescribed==1 and row.key.j!=0: return false
+ground.lsrk	105	1	false	true	refused	4	if row.prescribed==1 and row.key.j!=0: return false
+ground.lsrk	108	1	at<n and not before(x: row.key, y: parts.at(at).key)	false	refused	4	if at<n and not before(x: row.key, y: parts.at(at).key):
+ground.lsrk	108	1	not	(removed)	refused	5	if at<n and not before(x: row.key, y: parts.at(at).key):
+ground.lsrk	108	1	<	<=	refused	4	if at<n and not before(x: row.key, y: parts.at(at).key):
+ground.lsrk	111	1	not parts.push(row)	true	refused	4	if not parts.push(row): return false
+ground.lsrk	123	1	end<parts.len	false	refused	4	while end<parts.len:
+ground.lsrk	125	1	key.a!=a or key.b!=b	false	refused	4	if key.a!=a or key.b!=b: break
+ground.lsrk	125	1	!=	==	refused	3	if key.a!=a or key.b!=b: break
+ground.lsrk	128	1	end!=first or ps_terrain_find(rows:, key: a)!=rows.len or ps_terrain_find(rows:, key: b)!=rows.len	true	refused	2	if end!=first or ps_terrain_find(rows:, key: a)!=rows.len or ps_terrain_find(rows:, key: b)!=rows.len: selected=1
+ground.lsrk	139	1	row.prescribed==0	true	refused	3	if row.prescribed==0:
+ground.lsrk	139	1	==	!=	refused	4	if row.prescribed==0:
+ground.lsrk	140	1	row.surface==0	false	refused	4	if row.surface==0: key.i=row.patch_slot
+ground.lsrk	141	1	row.surface==1	true	refused	5	if row.surface==1: key.j=row.patch_slot
+ground.lsrk	151	1	row.platform!=0	true	refused	3	if row.platform!=0: return 0.0
+ground.lsrk	157	1	not	(removed)	refused	4	if registered or src.root==other.root or not intersects: return 0
+ground.lsrk	157	1	==	!=	refused	4	if registered or src.root==other.root or not intersects: return 0
+ground.lsrk	157	1	or	and	refused	3	if registered or src.root==other.root or not intersects: return 0
+ground.lsrk	168	1	==	!=	refused	4	if side==1:
+ground.lsrk	183	1	invalid	false	refused	3	if invalid: return true
+ground.lsrk	184	1	<	<=	refused	0	for k in 0..<rows.len:
+ground.lsrk	185	1	rows.at(k).motion!=0	false	refused	4	if rows.at(k).motion!=0: return true
+ground.lsrk	185	1	true	false	refused	4	if rows.at(k).motion!=0: return true
+ground.lsrk	192	1	true	false	refused	3	if r.motion==2 and (r.key==a or r.key==b): return true
