@@ -72,9 +72,9 @@
       "sampled": 3
     },
     "wide.lsrk": {
-      "log": "oracle/kmutate.tsv",
-      "sha256": "b9365c88bd606baeaea97fe059a16d88c84fb3d0a84dc173c9b4e6fc77cb1dd9",
-      "results_sha256": "7d4f8a1010dcbf0de372d6ac077f2e05507da0b08cefed628d39a07a2a6d7f9f",
+      "log": "oracle/kmutate-audit.tsv",
+      "sha256": "253a572df358846ec858213d508435f1325a512d724e8916927aa9cff1009c5f",
+      "results_sha256": "8d8d39fb55120e51e179f0b1d3d061ddcd09d59b1fd680bdb26cb006d84cdd5e",
       "refused": 3,
       "sampled": 3
     },

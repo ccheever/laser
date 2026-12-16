@@ -14,3 +14,6 @@ pipelines.lsrk	50	1	<	<=	refused	0	for i in 0..<24:
 manifests.lsrk	34	1	painter	true	refused	2	if painter:
 manifests.lsrk	49	1	from_pos!=libraries.len	true	refused	1	if from_pos!=libraries.len: return 0
 manifests.lsrk	53	1	r.err!=0 or seen.end!=p	false	SURVIVED	3	if r.err!=0 or seen.end!=p: return 0
+wide.lsrk	11	1	!=	==	refused	2	return carry!=0
+wide.lsrk	47	1	hi<2	true	refused	2	if hi<2: return gm_halved(x: (lo>>1)|(hi<<63), half: as_u32(lo&1), edit d:)
+wide.lsrk	87	1	a==0 and b==0 and c==0 and e==0	false	refused	2	if a==0 and b==0 and c==0 and e==0:

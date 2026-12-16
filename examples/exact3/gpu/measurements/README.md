@@ -16,7 +16,7 @@ Vulkan admission targets. The table describes the ownership boundary. See
 | medians | gm_medians | K sorts each side independently, preserving absence |
 | findings, vulkan, Judged::{findings,frames,readings} | gm_admit, gm_report | K selects and formats ordered output into loans |
 | frame_bar::{WORK_OF,BLOCKS,FRAMES,EXECUTORS} | GM_SHARE, GM_TOTAL, GM_BLOCKS, GM_FRAMES, gm_executor | K constants |
-| Work::{Counted,Unread,met,ratio,medians,said} | GmWork, gm_met, gm_ratio, gm_halved, gm_said | K owns exact half cycles, verdict and text |
+| Work::{Counted,Unread,met,ratio,medians,said} | GmWork, gm_met, gm_ratio, gm_halved, gm_wide_half, gm_said | K owns exact half cycles, verdict and text |
 | frame_bar::verdict | gm_verdict | K orders the three states by count then precedence |
 | frame_bar::tests::{block,complete} | oracle fixtures | Rust test inputs remain Rust |
 | canvas::{canvas,read} | gm_canvas, gm_read | K publishes device recordings |
@@ -119,8 +119,8 @@ The driver records its exit and checks that both encounter the same Painter
 binding discrepancy. It still runs the two live quad examples. See
 [research.md](research.md) for details and the coverage rationale.
 
-The 2264 local implementation lines exclude vendored code. Scaffolding
-has 587 Rust adapter lines under oracle/adapter, 2242 harness lines
-(Rust, Python and JavaScript under oracle), and 1298 K replay, fixture
+The 2266 local implementation lines exclude vendored code. Scaffolding
+has 587 Rust adapter lines under oracle/adapter, 2249 harness lines
+(Rust, Python and JavaScript under oracle), and 1473 K replay, fixture
 and test lines under oracle. These counts exclude the shell launcher,
 compressed records, logs, evidence and generated bindings.
