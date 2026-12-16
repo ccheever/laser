@@ -382,6 +382,7 @@ def scroll(text):
     return seams.receiver(text)
 
 def host(text):
+    text=text.replace('        self.collect_host_commands(None);','        if !self.view.valid_input(){return}\n        self.collect_host_commands(None);')
     text=span(text,'            if !margin &&','        }\n    }','''
             let scroll=matches!(self.view.sites.site(core,slot),Some((Kind::Scroll,_)));
             let node=self.view.numbers.held(slot).or_else(||reader.number(slot));

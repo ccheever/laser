@@ -7,8 +7,12 @@ pub(super) mod command_wire {
     trait Wire: Sized {
         fn put(self, b: &mut Bytes);
         fn get(b: &mut &[u8]) -> Self;
+        fn target(self,b:&mut Bytes)->u32{self.put(b);0}
+        fn from_target(_:u32,b:&mut &[u8])->Self{Self::get(b)}
     }
     impl Wire for u32 {
+        fn target(self,_:&mut Bytes)->u32{self}
+        fn from_target(n:u32,_:&mut &[u8])->Self{n}
         fn put(self,b:&mut Bytes){b.extend(self.to_le_bytes())}
         fn get(b:&mut &[u8])->Self{
             let (n,rest)=b.split_at(4); *b=rest;
@@ -64,16 +68,16 @@ pub(super) mod command_wire {
             let b=&mut bytes;
             let (tag,target)=match c {
                 HostCommand::SetScheme(v)=>(0,v as u32),
-                HostCommand::Focus(id)=>{id.put(b);(1,0)}
+                HostCommand::Focus(id)=>(1,id.target(b)),
                 HostCommand::Blur=>(2,0),
                 HostCommand::FocusWindow=>(3,0),
                 HostCommand::HideWindow=>(4,0),
                 HostCommand::SetWindowOpacity(v)=>(5,v),
                 HostCommand::ExitFullscreen=>(6,0),
                 HostCommand::RevealInsets(id,edges)=>{
-                    id.put(b);for e in edges{(e as u32).put(b)} (7,0)
+                    let n=id.target(b);for e in edges{(e as u32).put(b)} (7,n)
                 }
-                HostCommand::Reveal(id,pos)=>{id.put(b);pos.put(b);(8,0)}
+                HostCommand::Reveal(id,pos)=>{let n=id.target(b);pos.put(b);(8,n)}
                 HostCommand::Share(None)=>(9,0),
                 HostCommand::Share(Some(r))=>{
                     u32::from(r.origin.is_some()).put(b);
@@ -85,7 +89,7 @@ pub(super) mod command_wire {
                     for p in r.pictures{p.put(b)}
                     (9,1)
                 }
-                HostCommand::ScrollBy(id,[x,y])=>{id.put(b);x.put(b);y.put(b);(10,0)}
+                HostCommand::ScrollBy(id,[x,y])=>{let n=id.target(b);x.put(b);y.put(b);(10,n)}
                 HostCommand::OpenUrl(url)=>{url.put(b);(11,0)}
             };
             assert!(self.0.add(0,ready,tag,target,b).unwrap());
@@ -98,14 +102,14 @@ pub(super) mod command_wire {
                 let b=&mut bytes.as_slice();
                 let value=match key as u32-1 {
                     0=>HostCommand::SetScheme(n as u8),
-                    1=>HostCommand::Focus(I::get(b)),
+                    1=>HostCommand::Focus(I::from_target(n,b)),
                     2=>HostCommand::Blur,
                     3=>HostCommand::FocusWindow,
                     4=>HostCommand::HideWindow,
                     5=>HostCommand::SetWindowOpacity(n),
                     6=>HostCommand::ExitFullscreen,
-                    7=>HostCommand::RevealInsets(T::get(b),core::array::from_fn(|_|u32::get(b) as i32)),
-                    8=>HostCommand::Reveal(T::get(b),RevealPosition::get(b)),
+                    7=>HostCommand::RevealInsets(T::from_target(n,b),core::array::from_fn(|_|u32::get(b) as i32)),
+                    8=>HostCommand::Reveal(T::from_target(n,b),RevealPosition::get(b)),
                     9 if n==0=>HostCommand::Share(None),
                     9=>HostCommand::Share(Some(Box::new(ShareRequest{
                         origin:(u32::get(b)!=0).then(||u32::get(b)),
@@ -113,7 +117,7 @@ pub(super) mod command_wire {
                         url:(u32::get(b)!=0).then(||String::get(b)),
                         pictures:(0..u32::get(b)).map(|_|I::get(b)).collect(),
                     }))),
-                    10=>HostCommand::ScrollBy(I::get(b),[u32::get(b),u32::get(b)]),
+                    10=>HostCommand::ScrollBy(I::from_target(n,b),[u32::get(b),u32::get(b)]),
                     11=>HostCommand::OpenUrl(String::get(b)),
                     _=>unreachable!(),
                 };

@@ -60,6 +60,15 @@ these operations on shared handles when the corresponding groups land.
   or construction of exact_plan::Value. The input action bridge moves
   the surface message batch into extend.
 
+* For src/host_commands.rs, CeHostCommand and CeCommandQueue now
+  retain the ordered payload bytes, resolved targets and receipts.
+  ce_children_at reads the validated spans. CeProjectionLoan does
+  not supply live reader rows, names, ancestor layout, reveal_row
+  or a NodeNumbers lookup. Please expose those operations and a
+  typed Session command drain carrying Value handles. The platform
+  scheme change also needs the application owner. The terminal and
+  engine drains now consume the same pending queue.
+
 For the combined Rust adapter, link the private owners from the scratch
 joins in input/oracle/link.py with distinct symbol prefixes. The
 storage hooks in input/oracle/adapter/seams.py supply the window,

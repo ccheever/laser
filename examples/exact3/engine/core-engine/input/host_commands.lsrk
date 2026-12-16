@@ -1,5 +1,6 @@
 from "input_records.lsrk" import CeInputIndex, CeInputSymbol, CeInputWalk
-from "types.lsrk" import CeRevealPosition
+from "types.lsrk" import CeRevealPosition, CeSpan
+from "../shared/epochs.lsrk" import ce_children_at, ce_children_append
 
 fn ce_input_eq(s,word:Slice[u8]) -> bool:
 	return s.len==word.len and s.eq_at(0,word)
@@ -160,6 +161,13 @@ pub fn ce_input_host_project(ids,roots,children:Slice[u64],stops:Slice[u32],live
 	if ends.len<n or ends.len-n!=pictures.len or not ce_input_names_valid(names:,ends:): return false
 	var index:Arena[CeInputIndex]=arena_new(0)
 	if not ce_input_build_index(ids:,edit index:): return false
+	var ranges:Arena[CeSpan]=arena_new(0)
+	var first:u32=0
+	for i in 0..<n:
+		let stop=stops[i]
+		if stop<first: return false
+		if not ce_children_append(edit ranges:,first:,count:stop-first,size:children.len): return false
+		first=stop
 	var table:Arena[CeInputSymbol]=arena_new(0)
 	for i in 0..<n*2+1:
 		if not table.push(CeInputSymbol(first:0,duplicate:0)): return false
@@ -181,10 +189,9 @@ pub fn ce_input_host_project(ids,roots,children:Slice[u64],stops:Slice[u32],live
 				table[bucket]=CeInputSymbol(first:h,duplicate:0)
 			else:
 				table[bucket]=CeInputSymbol(first:old.first,duplicate:1)
-		let start=ce_input_name_start(ends:stops,handle:h)
-		pos=stops[h-1]
-		if pos<start or pos>children.len: return false
-		while pos>start:
+		let span=ce_children_at(edit ranges:,index:h-1)
+		pos=span.first+span.count
+		while pos>span.first:
 			pos-=1
 			if not stack.push(CeInputWalk(key:children[pos],depth:step.depth+1)): return false
 	for i in 0..<pictures.len:

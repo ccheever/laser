@@ -630,6 +630,9 @@ pub fn test_ce_input_host_walk() -> bool:
 	if dst[0]!=3 or dst[1]!=2 or dst[2]!=0 or dst[3]!=2: return false
 	if not ce_input_host_project(ids:ids.as_slice(),roots:roots.as_slice(),children:children.as_slice(),stops:stops.as_slice(),live:b"11\x00",names:b"abaazab",ends:ends.as_slice(),pictures:b"\x00\x01\x01\x00",edit dst:dst.as_mut_slice()): return false
 	if dst[0]!=1 or dst[1]!=0 or dst[2]!=1: return false
+	stops[2]=0
+	if ce_input_host_project(ids:ids.as_slice(),roots:roots.as_slice(),children:children.as_slice(),stops:stops.as_slice(),live:b"111",names:,ends:ends.as_slice(),pictures:b"1111",edit dst:dst.as_mut_slice()): return false
+	stops[2]=1
 	children[0]=0
 	if ce_input_host_project(ids:ids.as_slice(),roots:roots.as_slice(),children:children.as_slice(),stops:stops.as_slice(),live:b"111",names:,ends:ends.as_slice(),pictures:b"1111",edit dst:dst.as_mut_slice()): return false
 	if ce_input_host_project(ids:ids.as_slice(),roots:roots.as_slice(),children:children.as_slice(),stops:stops.as_slice(),live:b"",names:,ends:ends.as_slice(),pictures:b"1111",edit dst:dst.as_mut_slice()): return false
