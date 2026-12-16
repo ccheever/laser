@@ -7,17 +7,17 @@ The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 
 | Highest rung | Catalogue files | Catalogue lines | All files | All lines |
 | --- | ---: | ---: | ---: | ---: |
-| 0 | 2 | 78 | 200 | 89,635 |
+| 0 | 1 | 4 | 199 | 89,561 |
 | 1 | 0 | 0 | 4 | 1,523 |
-| 2 | 6 | 3,823 | 70 | 26,508 |
+| 2 | 7 | 3,897 | 71 | 26,582 |
 | 3 | 0 | 0 | 0 | 0 |
 | 4 | 0 | 0 | 0 | 0 |
 
 Catalogue store, remote and compiler input audit are complete at rung 2.
 The main catalogue is partial. All requested shared interfaces are published or adopted.
 Across the crate 28 files are complete (9,497 lines), 11 partial (7,139 lines)
-and 35 replayed (11,395 lines). The remaining 200 files are untouched.
-The hourly device, simulator and resident comparisons are in progress.
+and 36 replayed (11,469 lines). The remaining 199 files are untouched.
+The supplemental device publication and the full joined audit are in progress.
 Rung 3 remains open. The stock Swift
 size ratchet and iOS diagnostic mismatch still fail. Simulator qualification
 needs an isolated service. The process test targeting PID 1 stays excluded.
@@ -1753,3 +1753,19 @@ The standalone adapter matched the freshly harvested stock operations
 on 84 scripted traces, including all three platform policies. This is
 separate from the earlier 504-source publication run and its old shim.
 The new joined audit and hourly publication checks are still pending.
+
+## Hourly prebuild on the 504-source graph
+
+The original resident host, simulator catalogue and undeclared compiler
+input refusal passed on both providers. Stock took 817.48 seconds for
+the resident case and the linked run took 418.44 seconds. Both simulator
+runs restored 50 of 50 archives in their own private stores. The tests
+reported 54.45 and 5.69 seconds respectively. Different host loads and
+cache states rule out a speed comparison. Neither test booted a simulator.
+
+The fourth hourly case reproduced the missing pinned device libraries
+on both sides. The comparison now covers all 39 original names and five
+supplemental calls, with 37 successes and seven matched failures on each
+side. See catalogue/oracle/initial-cases.json. The full device publication
+on the supplemental runtime is a separate test in progress. The four-line
+hourly helper awaits the stock side of its direct comparison.

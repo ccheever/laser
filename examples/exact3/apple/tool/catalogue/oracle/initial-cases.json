@@ -11,7 +11,7 @@
   "stock_restored": 0,
   "linked_restored": 7,
   "command": "./check.sh catalogue-tests",
-  "scope": "Initial and snapshot phases. 36 original tests plus five supplemental device invocations. All 31 catalogue and four publication tests included.",
+  "scope": "All 39 original tests plus five supplemental device invocations. Supplemental full device publication and the stock helper are still pending.",
   "stock": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
@@ -271,10 +271,32 @@
         "ignored": true,
         "group": "tests",
         "toolchain": "stable"
+      },
+      "resident_host": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "device_catalogue": {
+        "exit": 101,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "simulator_catalogue": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
       }
     },
     "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "device": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "times": {
+      "resident_host": 817.48,
+      "simulator_catalogue": 54.45
+    },
     "restarts": [
       {
         "interrupted": 18,
@@ -547,6 +569,24 @@
         "ignored": true,
         "group": "tests",
         "toolchain": "stable"
+      },
+      "resident_host": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "device_catalogue": {
+        "exit": 101,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "simulator_catalogue": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
       }
     },
     "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -572,6 +612,10 @@
         "recipe_directory"
       ],
       "sha256": "decab81f1b9101e3a59814766fe3a8d323d6c41033e6282e32b1484d76c7d6cc"
+    },
+    "times": {
+      "resident_host": 418.44,
+      "simulator_catalogue": 5.69
     },
     "restarts": [
       {
@@ -620,6 +664,10 @@
       ]
     },
     "build::catalogue::tests::capture_reuse_catalogue": {
+      "reason": "aarch64-apple-ios library directory absent",
+      "locations": []
+    },
+    "device_catalogue": {
       "reason": "aarch64-apple-ios library directory absent",
       "locations": []
     }

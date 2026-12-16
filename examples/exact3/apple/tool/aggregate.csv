@@ -148,7 +148,7 @@ apple/tool/tests/fields/xctest.rs,43,test,untouched,0,,fields pending
 apple/tool/tests/gestures.rs,114,test,replayed,2,controls/oracle/gesture.lsrk controls/gesture_hooks.lsrk types.lsrk,K orders files and four builds and stores shared products. It checks card bytes and controls installs and XCTest arguments and filters output and resolves cleanup errors. File operations and build and Simulator and xcodebuild have scripted answers. No live XCTest.
 apple/tool/tests/haptic_playback.rs,44,test,replayed,2,haptics/oracle/probe.lsrk,K constructs both Swift argument lists. The macOS host compiles and runs both probes. The original Rust target also runs separately.
 apple/tool/tests/hourly/mod.rs,4,test,untouched,0,,Interface reserved.
-apple/tool/tests/hourly_prebuild.rs,74,test,untouched,0,,Interface reserved.
+apple/tool/tests/hourly_prebuild.rs,74,test,replayed,2,catalogue/hourly.lsrk catalogue/tier.lsrk catalogue/handover.lsrk catalogue/resident.lsrk catalogue/host_build.lsrk catalogue/select.lsrk catalogue/publisher.lsrk catalogue/store_io.lsrk,"All four unchanged hourly tests ran on both providers. Resident host, reader refusal and simulator with 50 restored archives passed. Device failed on both before publication because the pinned toolchain lacks the iOS library directory."
 apple/tool/tests/image_load.rs,932,test,untouched,0,,sources pending
 apple/tool/tests/image_resident.rs,244,test,untouched,0,,sources pending
 apple/tool/tests/images.rs,272,test,untouched,0,,sources pending
