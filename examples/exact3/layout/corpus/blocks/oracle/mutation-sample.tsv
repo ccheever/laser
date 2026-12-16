@@ -13,8 +13,6 @@ blocks/clearance_nested.lsrk	4	1	<	<=	refused	6	if index>=96 or row.len<6: retur
 blocks/clearance_nested.lsrk	15	1	true	false	refused	5	return true
 blocks/floats.lsrk	7	1	==	!=	refused	5	if (index/16)==2: row[0]=287
 blocks/floats.lsrk	31	1	true	false	refused	5	return true
-blocks/margins.lsrk	20	1	pair==1	true	refused	5	if pair==1: minimum=1
-blocks/margins.lsrk	24	1	pair>=8	true	refused	6	if pair>=8: height=173*64+33
 blocks/rtl_overflow.lsrk	4	1	>=	>	refused	5	if index>=300 or row.len<5: return false
 blocks/rtl_overflow.lsrk	15	1	index>=5 or row.len<1	true	refused	7	if index>=5 or row.len<1: return false
 blocks/rtl_placement.lsrk	4	1	<	<=	refused	5	if index>=432 or row.len<5: return false
@@ -27,3 +25,8 @@ blocks/viewport_direction.lsrk	23	1	not lc_blocks_viewport(index:, edit row: par
 blocks/viewport_direction.lsrk	90	1	dst.len<need	false	refused	9	if dst.len<need: return -1
 blocks/writing_mode.lsrk	4	1	==	!=	refused	5	if count==0: return -1
 blocks/writing_mode.lsrk	4	1	count==0	false	refused	4	if count==0: return -1
+blocks/margins.lsrk	15	1	index>=78 or row.len<4	true	refused	37	if index>=78 or row.len<4: return false
+blocks/margins.lsrk	72	1	group==0	true	refused	39	if group==0:
+blocks/margins.lsrk	88	1	group==3	true	refused	41	if group==3:
+blocks/margins.lsrk	169	1	not lc_blocks_scroll(index:, edit row: p.as_mut_slice())	true	refused	40	if not lc_blocks_scroll(index:, edit row: p.as_mut_slice()): return 0
+blocks/margins.lsrk	175	1	size<=0	true	refused	46	if size<=0: return -2

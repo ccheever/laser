@@ -1,0 +1,20 @@
+// The first append to ClOccurrence is refused by the test provider.
+pub fn test_cl_col_parent_margin_0() -> bool:
+  facets fuel
+  var names: FixedArray[u32,2]=fixed_new()
+  var spans: FixedArray[u32,4]=fixed_new()
+  return cl_col_margin_source(scope: 0, attr: 0, symbols: names.as_slice(), spans: spans.as_slice())==CL_NONE
+
+pub fn test_cl_col_parent_argument_0() -> bool:
+  facets fuel
+  var layout: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u32,2]=fixed_new()
+  return cl_col_write_visits(generation: 1, write: 0, scope: 0, argc: 0, first: 0, types: layout.as_slice().take(0), layout: layout.as_slice(), edit dst: dst.as_mut_slice())==CL_NONE
+
+// A matching type directory cannot make zero a lowering generation.
+pub fn test_cl_col_generation_0() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,7]=fixed_new()
+  rows[1]=1
+  rows[3]=3
+  return cl_col_coerce(generation: 0, scope: 0, visit: 1, have: 0, want: 0, types: rows.as_slice())==CL_NONE

@@ -1,6 +1,7 @@
 """Run in kmutate's scratch copy. Keep the affected leaf and its dependencies."""
 import json,os,subprocess,sys
 from pathlib import Path
+from test_report import complete
 from stage import prepare
 import vectors,policy,identity
 work=Path(os.environ['TMPDIR'])
@@ -25,6 +26,14 @@ if unit in ('script','fragment'):
         s+=subset(vectors.tests({}),'web_fragment_document')
     else:
         s+=subset(vectors.tests({}).split('pub fn test_web_publication_invalid')[0],'web_publication_script')+read('oracle/no_copy.lsrk')
+elif unit=='files':
+    s='from "number.lsrk" import base_digits\n'+read('files.lsrk')
+    s+=script[script.index('fn web_publication_push'):script.index('fn web_publication_trim')]
+    diagnostics=read('diagnostics.lsrk')
+    s+=diagnostics[diagnostics.index('fn web_publication_number'):diagnostics.index('@export_abi')]
+    s+=read('oracle/files.lsrk')
+elif unit=='sheet':
+    s=read('sheet.lsrk')+helpers+read('oracle/sheet.lsrk')
 elif unit=='refusal':
     import refusal
     s=read('refusal.lsrk')+refusal.tests({})
@@ -48,6 +57,7 @@ elif unit=='preparation':
 elif unit=='diagnostics':
     s=read('diagnostics.lsrk')+helpers+read('tag.lsrk')
     s+=subset(priv,'test_web_publication_diagnostics')+subset(vectors.entries({}),'web_publication_summary')
+    s+=read('oracle/diagnostics.lsrk')
 else:
     raise ValueError(unit)
 if len(sys.argv)>2:
@@ -57,8 +67,9 @@ if len(sys.argv)>2:
 src.write_text(s)
 p=subprocess.run([os.environ['LASER'],'test',src,'--json'],stdout=subprocess.PIPE,text=True)
 r=json.loads(p.stdout)
+complete(r,src)
 if len(sys.argv)>2:
     assert p.returncode and not r['ok'] and r['failed']>0, r
 else:
-    assert r['ok'] and r['passed']>0, r
+    assert p.returncode==0 and r['ok'] and r['passed']>0, r
 print(r['passed'],r['failed'])

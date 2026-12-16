@@ -1,23 +1,26 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "compiler_version": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
-  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
     "rustc --version",
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-module-receipts --example vectors"
   ],
-  "base": "006",
+  "base": "007",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "fc9ef0a5482eb7996aba268e5f58363590180020cd85ddaae8979318ff84d952",
+  "source_sha256": "e7f9718a8e7079bca3cb6edfdf777940f9f1d16d1d811c05351280d265d58e81",
   "rung2": {
     "vectors": 62,
-    "private": 12,
-    "sha256": "c25c1db907c751ba8642e312eb61489cb992c9ddbc368fe6087ee2ab2d6bdb2b",
+    "private": 14,
+    "sha256": "35733f4665b1020a745f96f6827f55a110bb69b7b6d2da478895f6d8e2398b2a",
     "commands": [
       "$LASER test $SCRATCH/receipts/replay.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
       "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
       "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
       "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
@@ -55,14 +58,17 @@
       "if rc_split_digest(s:, at: impl_key):|if false:",
       "(c<97 or c>102)|(c<96 or c>102)",
       "return mask>=4096|return false",
-      "by_offset: true)|by_offset: false)"
+      "by_offset: true)|by_offset: false)",
+      "if op==7: return rc_scan_output|if op==8: return rc_scan_output",
+      "dst[p+4]=as_u8(pattern)|dst[p+4]=as_u8(0)",
+      "if not compact or (emitted&(1<<i))==0:|if true:"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 74
+    "passed": 76
   },
   "rung1": {
     "commands": [
@@ -73,18 +79,19 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 513,
-      "residual": 391
+      "approved": 524,
+      "residual": 390
     },
     "wasm32": {
-      "approved": 513,
-      "residual": 391
+      "approved": 524,
+      "residual": 390
     },
-    "wasm_tests": 74
+    "wasm_tests": 76
   },
   "rung3": {
     "commands": [
       "cargo tree --offline",
+      "cargo run --offline --locked --release --quiet -p exact-module-receipts --example large",
       "cargo run --offline --locked --release --quiet -p exact-module-receipts --example scale",
       "cargo run --offline --locked --release --quiet -p exact-module-receipts --example compare",
       "cargo test --offline --locked --lib -p exact-module-receipts",
@@ -98,226 +105,236 @@
     },
     "adapter": {
       "beta_roster.rs": "5b0866c366765aef5b6a2379af9c717931e8f3b44a5bb303f254842572e09e5a",
-      "lib.rs": "a2b8b72607004b9d501f3f6e4f95bec506e4c30fdb1b93ec4a38396e0c6d18fd",
+      "lib.rs": "ed19f4d4dc013b6c49a753284aef717733158fcc6ac2ebc5b470aa6458f08f8e",
       "packing.rs": "2005894a6554190cc128a3c41188d7ba9f75a35f29a6849c0923d20619e44a35"
+    },
+    "scan_expansion": {
+      "source_sha256": "3e3fda38e121d5a80b44b336fa73e8eb1670efd681022df0ee4a0956637fd9c2",
+      "adapter_ms": 8569,
+      "answer_bytes": 4561666650,
+      "full": true,
+      "item_bytes": 1048576,
+      "leaks": 4350,
+      "rust_ms": 1389,
+      "symbols": 1450
     },
     "scaling": {
       "source_sha256": "bbed6da21f145474a8e7b86f196c288e0e2903b33fa45cdb4372cecf74d7e506",
       "samples": [
         {
-          "adapter_ns": 78083,
+          "adapter_ns": 75250,
           "items": 2000,
           "pairs_ns": [
             [
-              32458,
-              80750
+              38083,
+              78125
             ],
             [
-              32417,
-              78666
+              38667,
+              75250
             ],
             [
-              32833,
-              74792
+              38834,
+              74417
             ],
             [
-              32959,
-              76000
+              37875,
+              76750
             ],
             [
-              32500,
-              78625
+              38041,
+              75792
             ],
             [
-              32916,
-              78083
+              38750,
+              74584
             ],
             [
-              32542,
-              74583
+              37542,
+              74833
             ]
           ],
-          "rust_ns": 32542,
+          "rust_ns": 38083,
           "workload": "clean"
         },
         {
-          "adapter_ns": 750500,
+          "adapter_ns": 781333,
           "items": 20000,
           "pairs_ns": [
             [
-              329875,
-              750500
+              335333,
+              824292
             ],
             [
-              329833,
-              754000
+              336500,
+              769666
             ],
             [
-              329708,
-              768583
+              335292,
+              802250
             ],
             [
-              331250,
-              754792
+              335666,
+              932625
             ],
             [
-              329541,
-              741083
+              491583,
+              781333
             ],
             [
-              385250,
-              741958
+              337375,
+              765583
             ],
             [
-              384667,
-              700583
+              335916,
+              773792
             ]
           ],
-          "rust_ns": 329875,
+          "rust_ns": 335916,
           "workload": "clean"
         },
         {
-          "adapter_ns": 1995750,
+          "adapter_ns": 2607167,
           "items": 60000,
           "pairs_ns": [
             [
-              1041167,
-              1967084
+              986000,
+              4364833
             ],
             [
-              1028375,
-              1972375
+              1343208,
+              2596875
             ],
             [
-              1025041,
-              1995750
+              1354667,
+              2360000
             ],
             [
-              1028791,
-              1974917
+              1007583,
+              2607167
             ],
             [
-              1031750,
-              2119584
+              1006375,
+              2411541
             ],
             [
-              1008958,
-              2392083
+              1036792,
+              3049417
             ],
             [
-              1007042,
-              2368958
+              1014250,
+              2920958
             ]
           ],
-          "rust_ns": 1028375,
+          "rust_ns": 1014250,
           "workload": "clean"
         },
         {
-          "adapter_ns": 4661208,
+          "adapter_ns": 1238417,
           "items": 4000,
           "pairs_ns": [
             [
-              787333,
-              4541167
+              881750,
+              1401333
             ],
             [
-              896500,
-              4834000
+              1384000,
+              1238417
             ],
             [
-              857750,
-              4533000
+              790958,
+              1159666
             ],
             [
-              811458,
-              4537583
+              769292,
+              1143625
             ],
             [
-              807584,
-              4783792
+              765084,
+              1587417
             ],
             [
-              763750,
-              4671375
+              768084,
+              1342000
             ],
             [
-              762083,
-              4661208
+              762750,
+              1181000
             ]
           ],
-          "rust_ns": 807584,
+          "rust_ns": 769292,
           "workload": "leaks"
         },
         {
-          "adapter_ns": 760792,
+          "adapter_ns": 786417,
           "items": 2000,
           "pairs_ns": [
             [
-              57750,
-              791000
+              56917,
+              786417
             ],
             [
-              55333,
-              760792
+              58291,
+              774375
             ],
             [
-              55042,
-              755708
+              52750,
+              764041
             ],
             [
-              53458,
-              750250
+              61250,
+              767875
             ],
             [
-              53917,
-              752708
+              55625,
+              1424584
             ],
             [
-              63416,
-              764375
+              118834,
+              1329667
             ],
             [
-              53042,
-              814500
+              59250,
+              905250
             ]
           ],
-          "rust_ns": 55042,
+          "rust_ns": 58291,
           "workload": "extras"
         },
         {
-          "adapter_ns": 4609958,
+          "adapter_ns": 7720958,
           "items": 10000,
           "pairs_ns": [
             [
-              289250,
-              4557167
+              255791,
+              8283333
             ],
             [
-              256500,
-              4591875
+              297709,
+              9248459
             ],
             [
-              242333,
-              4580917
+              298541,
+              9028333
             ],
             [
-              287542,
-              4796542
+              260792,
+              7650000
             ],
             [
-              258875,
-              4625666
+              244167,
+              7551208
             ],
             [
-              280834,
-              4718292
+              253125,
+              7351958
             ],
             [
-              266333,
-              4609958
+              248625,
+              7720958
             ]
           ],
-          "rust_ns": 266333,
+          "rust_ns": 255791,
           "workload": "extras"
         }
       ]
@@ -334,10 +351,10 @@
     },
     "crate": [
       "beta_roster::beta_roster_tests::seeded_decentralized_digest_pin_refuses_tampered_or_malformed_sha256",
+      "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media",
+      "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
       "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused",
       "tests::seeded_unverified_signer_or_non_baked_receipt_holds_head_promotion",
-      "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
-      "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media",
       "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table"
     ],
     "crate_passed": 6,
@@ -375,12 +392,12 @@
           "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table",
           "tests::seeded_unverified_signer_or_non_baked_receipt_holds_head_promotion"
         ],
-        "rc_run.3": [
-          "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media"
-        ],
         "rc_run.5": [
           "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
           "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused"
+        ],
+        "rc_run.7": [
+          "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media"
         ]
       }
     }

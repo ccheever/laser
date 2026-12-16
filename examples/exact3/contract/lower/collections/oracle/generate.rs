@@ -284,8 +284,10 @@ fn main() {
     }
     let (draft, subject) = indexes(&mut random);
     let symbols = symbol_batches(&mut random);
+    let bodies = collection_bodies(&mut random);
+    let modes = collection_tables(&mut random);
     println!(
-        "seed={SEED:x} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
+        "seed={SEED:x} fields={bodies} coercions={bodies} keys={bodies} lookups={bodies} instructions={bodies} bodies={bodies} modes={modes} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
         counters[0], counters[1], counters[2], counters[3], counters[4]
     );
 }
@@ -341,4 +343,153 @@ fn symbol_batches(random: &mut Stream) -> u32 {
         cases += 1;
     }
     cases
+}
+
+// Compare emitted bytes with the original Plan assembler. Include all
+// specials in the numeric arm and keep the sign and NaN bits intact.
+fn collection_bodies(random: &mut Stream) -> u32 {
+    use exact_plan::{asm::Asm, SlotsId};
+    let special = [
+        0.0,
+        -0.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+        f64::from_bits(0x8000000000000001),
+    ];
+    for i in 0..CASES {
+        let v = random.draw(65535) as u32;
+        let tag = v % 13;
+        let mut types = [i + 1, 3, 0, tag, 0, 0, 0, 7, 0, 0, 0, 8 + i % 2, 1, 0, v];
+        if i % 2 == 0 {
+            types[14] = 0;
+        }
+        let expected_key = match tag {
+            0 | 4 => 2,
+            3 => 3,
+            5 => 4,
+            12 => 5,
+            _ => 6,
+        };
+        assert_eq!(k::cl_col_key(&types, i + 1, 2, true), Ok(expected_key));
+        let mut hit = [0; 3];
+        let loan = [i + 1, 2, 0, 1, v, 0, 1, 1, v + i % 2, 0, 0];
+        let mut field = [0; 3];
+        assert_eq!(
+            k::cl_col_shape(
+                i + 1,
+                4,
+                &[v, v + 1],
+                &[0, 1],
+                &loan,
+                &[v + i % 2],
+                &mut [0; 4],
+                &mut field
+            ),
+            Ok(2)
+        );
+        assert_eq!(field, [i % 2, 6 - i % 2, v + i % 2]);
+        assert_eq!(
+            k::cl_col_coerce(i + 1, 0, i + 1, 0, 1, &loan),
+            Ok(2 - i % 2)
+        );
+        let kind = 7 + v % 3;
+        assert_eq!(
+            k::cl_col_lookup(
+                i + 1,
+                v,
+                &[1, 1, i % 2, 2],
+                &[v, kind, 0, v + 1, 0, 0],
+                &mut [0; 15],
+                &mut [0; 8],
+                &mut hit
+            ),
+            Ok(1)
+        );
+        assert_eq!(hit, [kind, i % 2, 0]);
+        let mut asm = Asm::new();
+        let mut rows = Vec::new();
+        let mut edges = Vec::new();
+        match i % 4 {
+            0 => {
+                let bits = special
+                    .get((i / 4) as usize)
+                    .map(|n| n.to_bits())
+                    .unwrap_or(random.0);
+                asm.number(f64::from_bits(bits));
+                rows.extend([0, 0, 0, bits as u32, (bits >> 32) as u32]);
+            }
+            1 => {
+                asm.load_slot(SlotsId(v));
+                rows.extend([7, 0, 0, v, 0]);
+            }
+            2 => {
+                asm.load_local(v as u16);
+                rows.extend([7, 0, 0, v, 10]);
+            }
+            _ => {
+                for j in 0..v % 6 {
+                    let flag = random.draw(2) != 0;
+                    asm.bool(flag);
+                    rows.extend([3, 0, 0, u32::from(flag), 0]);
+                    edges.push(j);
+                }
+                asm.list(v % 6);
+                rows.extend([5, 0, v % 6, 0, 0]);
+            }
+        }
+        let expected = asm.finish();
+        let mut piece = [0; 16];
+        let size =
+            k::cl_col_instruction(&rows[rows.len() - 5..], i + 1, i, v + 1, 1, &mut piece).unwrap();
+        let end = expected.len() - 1;
+        let width = if i % 4 == 3 { 5 } else { end };
+        assert_eq!(size as usize, width);
+        assert_eq!(&piece[..width], &expected[end - width..end]);
+        let mut dst = [0; 64];
+        let mut receipt = [0; 8];
+        let len = k::cl_col_body(&rows, &edges, 1, i, v + 1, 1, &mut dst, &mut receipt).unwrap();
+        assert_eq!(len as usize, expected.len(), "body {SEED:x} {i}");
+        assert_eq!(&dst[..len as usize], expected, "body {SEED:x} {i}");
+        assert_eq!(k::cl_col_commit(&mut receipt, 1, i, v, len), Ok(1));
+    }
+    CASES
+}
+
+// The original tuple rule uses the longest row, with at least one mode.
+// Selection falls back to the row's default at each missing position.
+fn collection_tables(random: &mut Stream) -> u32 {
+    for i in 0..CASES {
+        let counts = [random.draw(5), random.draw(5), random.draw(5)];
+        let modes = counts.iter().copied().max().unwrap().max(1);
+        let mut tuples = vec![];
+        let mut meta = vec![];
+        let mut expected = vec![0; 6 * modes];
+        for (j, &count) in counts.iter().enumerate() {
+            let base = random.draw(1000) as u32;
+            let source: Vec<_> = (0..count).map(|_| random.draw(1000) as u32).collect();
+            for mode in 0..modes {
+                let p = mode * 6 + 2 * j;
+                expected[p] = *source.get(mode).unwrap_or(&base);
+                expected[p + 1] = u32::from(!source.is_empty());
+            }
+            tuples.extend(source);
+            meta.extend([
+                j as u32,
+                u32::MAX,
+                base,
+                random.draw(9) as u32,
+                i % 2,
+                tuples.len() as u32,
+            ]);
+        }
+        let mut output = vec![0; expected.len()];
+        assert_eq!(
+            k::cl_col_modes(&meta, &tuples, &mut output),
+            Ok(modes as u32)
+        );
+        assert_eq!(output, expected, "modes {SEED:x} {i}");
+    }
+    CASES
 }

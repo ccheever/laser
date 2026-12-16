@@ -1,4 +1,5 @@
 """Summarize fresh check.sh logs. Fail closed on missing cases, targets or counts."""
+from results import parity
 import collections
 import csv
 import hashlib
@@ -48,13 +49,6 @@ def lean(target):
     return dict(approved=approved, total=total, residual=total - approved)
 
 
-def parity(name):
-    passed, total = map(int, matches(name + ".log",
-        rf"3-arm parity test {name}.lsrk: (\d+)/(\d+) passed \(Native -O3 == ASan/UBSan == Pilot\)"))
-    assert passed == total
-    return passed
-
-
 def cargo(file):
     suite = "probe"
     results = []
@@ -77,9 +71,19 @@ for tree in ("integrated", "observed"):
     assert Path(tree, "Cargo.toml").read_text().endswith("[profile.dev]" + profiles)
     assert Path(tree, "rust-toolchain.toml").read_bytes() == (rust / "rust-toolchain.toml").read_bytes()
 probes = cargo("stock-probes.log")
-assert probes == cargo("integrated-probes.log") and len(probes) == 10
+expected = re.findall(r"#\[test\]\s+fn (\w+)\(", (host/"oracle/adapter/probes.rs").read_text())
+assert probes == cargo("integrated-probes.log") and probes
+assert sorted(expected) == sorted(name for _, name, status in probes if status == "ok")
+constants = Path("stock-constants.log").read_text().splitlines()
+assert constants and constants == Path("integrated-constants.log").read_text().splitlines()
+names = {name for file in (rust/"game/host/src").glob("*.rs")
+         for name in re.findall(r"^pub const (\w+):", file.read_text(), re.M)}
+assert names == {line.split("=")[0] for line in constants}
+skips = Path("skipped-entries").read_text().splitlines()
+assert skips and all(s.startswith("refused skip gh_") for s in skips)
 audit = Path("integrated-mutations").read_text().splitlines()
-assert len(audit) == 9 and all(s.startswith("refused integrated ") for s in audit)
+required = re.findall(r'^    \("(\w+)",', (host/"oracle/adapter/mutations.py").read_text(), re.M)
+assert required and audit == ["refused integrated " + n for n in required]
 assert "Default Wasm stack compaction passed" in Path("stack.log").read_text()
 cases = Path("cases.txt").read_text().splitlines()
 counts = {}
@@ -112,7 +116,12 @@ assert mutants and all(s.startswith("refused ") for s in mutants)
 native = lean("native64")
 assert native == build("native.log")
 diff = Path("diff.log").read_text().splitlines()
-assert len(diff) == 5 and diff[-1].startswith("diff 100000 ")
+assert diff[-1].startswith("diff 100000 ")
+generated, restored, malformed = map(int, matches("diff.log",
+    r"generated (\d+) each origin readback admit restore snapshot write_str write, (\d+) valid restores, (\d+) invalid UTF-8 checks"))
+assert generated >= 1_000_000 and 0 < restored < generated and malformed > 0
+assert all(any(tag in line for line in diff) for tag in
+           ("interval fixtures", "geometry", "special float inputs", "queue traces", "record attempts"))
 rows = list(csv.DictReader((host / "coverage.csv").open()))
 assert {row["rust_path"] for row in rows} == {
     str(p.relative_to(rust)) for p in (rust / "game/host").rglob("*.rs")}
@@ -124,6 +133,7 @@ for row in rows:
 data = {
     "crate": "exact-game-host",
     "compiler_pin": pin("compiler"),
+    "base_snapshot": (host/"vendor/base/snapshot").read_text().strip(),
     "exact3_pin": pin("exact3"),
     "host": {"os": platform.platform(), "machine": platform.machine(), "node": platform.node(),
              "rustc": Path("stock-rustc").read_text().strip(),
@@ -146,7 +156,7 @@ data = {
         "2": {
             "commands": ["source oracle/harvest.sh", "source oracle/answer.sh", "./vectors", "cmp oracle/cases.txt cases.txt",
                          "gzip -dc oracle/vectors.gz | cmp - answers", "python3 oracle/pack.py",
-                         "laser test vectors.lsrk --target=native64", "laser test host.lsrk --target=native64",
+                         "laser test vectors.lsrk --target=native64 --json", "laser test host.lsrk --target=native64 --json",
                          "cmp oracle/embedded.lsrk embedded.lsrk",
                          "laser build stack.lsrk --lean --target=wasm32 --release --wasm-export laser_gh_stack -o stack.wasm",
                          "node oracle/stack.mjs", f"node oracle/run.mjs {wasm*2}", "./diff", "python3 -u oracle/mutate.py"],
@@ -154,6 +164,7 @@ data = {
             "unique_scripts": unique, "operations_after_coalescing": int(ops), "sha256": digest,
             "three_arm": {"replay_groups": vectors-base, "direct": direct-base, "base_shared": base},
             "wasm_passed": wasm, "default_stack_queue_passed": 1, "native_differential": diff[:-1] + [diff[-1].rsplit(" ", 1)[0]],
+            "generated_iterations": generated, "valid_restores": restored, "invalid_utf8_checks": malformed,
             "mutations_refused": len(mutants), "mutations": mutants
         },
         "3": {
@@ -161,16 +172,20 @@ data = {
                          "cargo build --offline --locked --release -p exact-game-host --message-format=json",
                          *[f"cargo test --offline --locked -p exact-game-{member}{mode}"
                            for member in ("host", "mount") for mode in ("", " --release")],
-                         "./stock-probes", "./integrated-probes", "python3 -u oracle/adapter/mutations.py"],
+                         "./stock-constants", "./integrated-constants", "cmp stock-constants.log integrated-constants.log",
+                         "./stock-probes", "./integrated-probes", "python3 -u oracle/adapter/mutations.py",
+                         "python3 -u oracle/adapter/skips.py"],
             "library": "libapi.a from rung 1",
             "profiles_identical": True,
             "additional_probes_passed_per_build": len(probes),
             "additional_probes": [name for _, name, _ in probes],
+            "public_constants_compared": len(constants), "constants": constants,
+            "skipped_calls_refused": len(skips), "skipped_calls": skips,
             "integrated_mutations_refused": len(audit),
             "integrated_mutations": audit,
             "stock_and_integrated_identical_test_names_and_outcomes": counts,
             "unchanged": ["host/tests", "host/src/anchors.rs tests", "host/src/scale.rs tests", "mount"],
-            "scope": "Runtime calls only. Platform traits, GPU reexports and world dispatch stay Rust."
+            "scope": "Runtime calls plus compile-time constants. Platform traits, GPU reexports and world dispatch stay Rust."
         }
     }
 }

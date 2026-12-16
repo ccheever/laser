@@ -21,8 +21,26 @@ def run(args, cwd=work, rung=2, fault=False):
     cmd = ' '.join(args).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(here),'$HERE')
     print(cmd,flush=True)
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,text=True)
+    if 'test' in args and '--json' in args:
+        report=json.loads(p.stdout)
+        if any(entry['status']=='invalidated' for entry in report['entries']):
+            print('Invalidated native run. Repeating the same entry.',flush=True)
+            p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,text=True)
+            report=json.loads(p.stdout)
+            if any(entry['status']=='invalidated' for entry in report['entries']):
+                if 'LOC_INVALID' in env: Path(env['LOC_INVALID']).touch()
+                raise RuntimeError('Native test invalidated twice')
+        if not p.returncode or fault:
+            assert report['test_report_version']==2 and report['entry_errors']==0, str(report)[:600]
+            entry,=report['entries']
+            assert entry['path']=='cases.lsrk' and entry['status']=='complete',str(entry)[:300]
+            expected=re.findall(r'^(?:pub )?fn (test_\w+)\(', (work/'cases.lsrk').read_text(),re.M)
+            assert expected and sorted(expected)==sorted(t['name'] for t in entry['tests'])
+            assert all(t['status'] in ('passed','failed') for t in entry['tests'])
+            assert report['passed']+report['failed']==len(expected)
+            assert report['ok'] is (not fault)
     if fault:
-        assert p.returncode and json.loads(p.stdout)['failed']>0, p.stdout[:300]
+        assert p.returncode==1 and report['failed']>0, p.stdout[:300]
     elif p.returncode:
         if 'test' in args and '--json' in args and p.stdout.startswith('{'):
             print([str(r)[:500] for r in json.loads(p.stdout).get('tests',[]) if r.get('passed') is False][:8])
@@ -37,6 +55,7 @@ def run(args, cwd=work, rung=2, fault=False):
         entry.update(approved=int(a),total=int(n),residual=int(b))
     if 'test' in args and '--json' in args:
         data=json.loads(p.stdout)
+        entry.update(path=data['entries'][0]['path'],status=data['entries'][0]['status'],test_report_version=data['test_report_version'])
         for key in ['passed','failed','arms','fuel_exhausted']:
             entry[key]=data[key]
         assert not data['fuel_exhausted']
@@ -74,6 +93,12 @@ def join():
         shutil.copyfile(f,work/f.name)
     imports+='from "loc_rows.lsrk" import CliLocStep, CliLocSequence, CliLocBinding, CliLocPart, CliLocSpan, CliLocMember\nfrom "loc_members.lsrk" import cli_loc_member\n'
     imports+='from "loc_store.lsrk" import cli_loc_span_id, cli_loc_step_id, cli_loc_walk_id, cli_loc_add_part\n'
+    lead=Path("support/lead.imports").read_text()
+    for name in re.findall(r'^from "([^"]+)"',lead,re.M):
+        cli=Path(env.get('LOC_SHARED_ROOT',here.parent))
+        directory=cli if name=='shared.lsrk' else cli/'shared'
+        shutil.copyfile(directory/name,work/name)
+    imports+=lead
     # Forma grammar and lexer share private helpers. Keep the published
     # files unchanged and hoist the imports only in the temporary join.
     forma=Path('vendor/forma')
@@ -85,12 +110,12 @@ def join():
 
 def test(source, fault=False):
     (work/'cases.lsrk').write_text(source)
-    run([laser,'test','cases.lsrk','--json','--pilot-fuel','200000000'],fault=fault)
+    run([laser,'test','cases.lsrk','--json','--pilot-fuel','200000000','--native-timeout-ms','3600000'],fault=fault)
 
 vectors=Path('oracle/vectors.tsv')
 if mode not in (['replay'],['build']):
     for f in Path('vendor/base').glob('*.lsrk'):
-        snap=Path('../../../base/snapshot/006')
+        snap=max(d for d in Path('../../../base/snapshot').iterdir() if d.is_dir() and d.name.isdigit())
         assert (snap/f.name).read_bytes()==f.read_bytes()
         print(f,snap.name)
     output=run(['cargo','build','--release','--offline','--locked','-p','contract','--lib','--message-format=json'],rust)
@@ -159,9 +184,14 @@ faults += [('if parent>=i: return -2','if parent>i: return -2'),
 faults += [('dst[0]=node\n','dst[0]=CLI_LOC_NONE\n')]
 faults += [('dst[rows.len+i]=omitted[i]','dst[rows.len+i]=0'), ('records[pos+14]=declarations[2*d+1]','records[pos+14]=0'),
            ('let legacy=rows.len!=0 or tokens.len!=0 or omitted.len!=0','let legacy=false')]
+faults += [('if id>=first: rewritten[i]=id-first','if id>=first: rewritten[i]=CLI_LOC_NONE'),
+           ('dst[3]=as_u32(row.replay)','dst[3]=0'),
+           ('phase: i,id: i,message: i','phase: i,id: 0,message: i'),
+           ('dst[i]=n+i','dst[i]=n'),
+           ('var keep=omissions and i==app','var keep=false')]
 for a,b in faults:
     assert source.count(a)==1, a
     test(cases.replace(a,b,1),True)
     info['rungs']['2'][-1].update(original=a,replacement=b)
-info.update(vectors=len(rows)+3, wasm_vectors=count, mutations=len(faults), snapshot='006')
+info.update(vectors=len(rows)+3, wasm_vectors=count, mutations=len(faults), snapshot=snap.name)
 Path(env.get('LOC_EVIDENCE','evidence.json')).write_text(json.dumps(info,indent=2)+'\n')

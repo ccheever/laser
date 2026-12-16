@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+visits.lsrk	8	1	<=	<	refused	3	requires count<=rows.len
+visits.lsrk	12	1	lo>=hi	false	refused	2	if lo>=hi: break
+visits.lsrk	12	1	lo>=hi	true	refused	4	if lo>=hi: break
+visits.lsrk	14	1	rows[mid].id<visit	true	refused	4	if rows[mid].id<visit: lo=mid+1
+visits.lsrk	21	1	and	or	refused	4	if p<count and rows[p].id==item.id:
+visits.lsrk	32	1	>	>=	refused	2	if end>as_u64(count) or end<2 or start>end-2: return 0
+visits.lsrk	32	1	or	and	refused	2	if end>as_u64(count) or end<2 or start>end-2: return 0
+visits.lsrk	40	1	packet[5]>as_u64((packet.len-6)/8)	true	refused	2	if packet[5]>as_u64((packet.len-6)/8): return false
+visits.lsrk	42	1	>	>=	refused	2	if n>rows.len or n>groups.len: return false
+visits.lsrk	43	1	packet[3]!=0 and n==rows.len	false	refused	2	if packet[3]!=0 and n==rows.len: return false
+visits.lsrk	43	1	!=	==	refused	3	if packet[3]!=0 and n==rows.len: return false
+visits.lsrk	43	1	false	true	refused	4	if packet[3]!=0 and n==rows.len: return false
+visits.lsrk	43	1	packet[3]!=0 and n==rows.len	true	refused	4	if packet[3]!=0 and n==rows.len: return false
+visits.lsrk	53	1	packet[3]!=0	false	refused	3	if packet[3]!=0:
+visits.lsrk	53	1	!=	==	refused	2	if packet[3]!=0:
+visits.lsrk	56	1	tab	true	refused	2	if tab: stack=as_u32(packet[0])
+visits.lsrk	56	1	tab	false	refused	3	if tab: stack=as_u32(packet[0])
+visits.lsrk	68	1	ce_routes_pair(group: rows[a].group, column: rows[a].column, route: rows[b].route, inspectors:)	false	refused	3	if ce_routes_pair(group: rows[a].group, column: rows[a].column, route: rows[b].route, inspectors:):
+visits.lsrk	81	1	state.len<7 or state[1]==0 or state[0]>as_u64(rows.len)	true	refused	2	if state.len<7 or state[1]==0 or state[0]>as_u64(rows.len): return 0
+visits.lsrk	82	1	!=	==	refused	3	let same=state[4]!=0 and state[5]==as_u64(slot) and state[6]==as_u64(generation)
+visits.lsrk	82	1	==	!=	refused	3	let same=state[4]!=0 and state[5]==as_u64(slot) and state[6]==as_u64(generation)
+visits.lsrk	83	1	op==0	false	refused	3	if op==0:
+visits.lsrk	83	1	==	!=	refused	4	if op==0:
+visits.lsrk	84	1	not ce_attach_inspector(visit:, top: state[3], node:, presented: shown, mounted: present, attached: attach, same:)	false	refused	4	if not ce_attach_inspector(visit:, top: state[3], node:, presented: shown, mounted: present, attached: attach, same:): return 0
+visits.lsrk	85	1	==	!=	refused	3	else if op==1:
+visits.lsrk	86	1	not ce_routes_keep_inspector(detail:, visit:, first: state[2], last: state[3], paired: true, live: present)	false	refused	3	if not ce_routes_keep_inspector(detail:, visit:, first: state[2], last: state[3], paired: true, live: present): return 0
+visits.lsrk	86	1	not ce_routes_keep_inspector(detail:, visit:, first: state[2], last: state[3], paired: true, live: present)	true	refused	4	if not ce_routes_keep_inspector(detail:, visit:, first: state[2], last: state[3], paired: true, live: present): return 0
+visits.lsrk	87	1	op!=2 or not same or visit!=state[3]	false	refused	3	else if op!=2 or not same or visit!=state[3]: return 0
+visits.lsrk	87	1	!=	==	refused	3	else if op!=2 or not same or visit!=state[3]: return 0
+visits.lsrk	87	1	or	and	refused	3	else if op!=2 or not same or visit!=state[3]: return 0
+visits.lsrk	87	1	!=	==	refused	5	else if op!=2 or not same or visit!=state[3]: return 0
+visits.lsrk	90	1	!=	==	refused	3	if pos==count or rows[pos].id!=visit: return 0
+visits.lsrk	99	1	attach	false	refused	3	if attach:
+visits.lsrk	112	1	false	true	refused	2	if ce_visit_bind(edit loans:,entries:,capacity:rows.len,urls:spans.len,bytes:,state:)==0: return false
+visits.lsrk	117	1	not urls.push(spans[i])	false	refused	2	if not urls.push(spans[i]): return false
+visits.lsrk	120	1	false	true	refused	2	if ce_visit_read(loan:,position:i,row:rows[i],edit urls:,edit text:)==0: return false
+visits.lsrk	127	1	rows[i].id==visit	false	refused	2	if rows[i].id==visit: return i+1
+visits.lsrk	127	1	rows[i].id==visit	true	refused	3	if rows[i].id==visit: return i+1
+visits.lsrk	128	1	rows[i].id>visit	true	refused	2	if rows[i].id>visit: break
+visits.lsrk	128	1	>	>=	SURVIVED	3	if rows[i].id>visit: break

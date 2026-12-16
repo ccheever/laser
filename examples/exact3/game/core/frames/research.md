@@ -709,3 +709,335 @@ the check pass. The original Core test directories and Drift sources
 matched the overlay byte for byte. The macOS linker branch remains
 untested here. These are local results without a new independent
 audit.
+
+## Shared Look operations
+
+The eight rows named by the lead now use the shared
+[buffer](../shared/look_buffer.lsrk), [comparison](../shared/equality.lsrk),
+[lifetime](../shared/boxes.lsrk) and [declaration](../shared/declaration.lsrk)
+operations where applicable. These are imports in closed game graphs.
+The check resolves sibling imports in scratch and compares each source
+byte for byte with the provider. It includes their bytes in the game
+digests. The join keeps the public session ABI. No host address or
+arena escapes a game invocation.
+
+* In preparation the Fragile control owns one countdown for the batch.
+  The low word determines equality. The box serial identifies a copy.
+  Brittle fails during cloning and leaves an empty destination.
+* The ordered arrival path fills the original box and clones into a
+  spare. Retained stages reuse the physical hint only at the saved
+  owner, Look and birth. The first 45 Field records cover five sizes
+  and nine presentations with changing and sleeping values. Twelve
+  owner competition records come from the debug present_fixes game.
+  A stale birth costs the rejected read plus the fallback scan.
+* Publication keeps a pending count and a release cursor. A last clone
+  failure cancels all reservations, including the incomplete candidate.
+  A comparison failure keeps the old visible values. A destructor can
+  fail after taking its value. Resuming the drain sees that empty box.
+  Fifteen stock records exercise the batch. The separate full loan
+  publishes through Looks and releases retired tokens from the same
+  pool that supplied the hints. The forced short edit loan checks
+  rollback before the successful presentation.
+* Scope turns reuse the five harvested rounds of lengths 3, 83, 84,
+  83 and 3. Within-run repeats coalesce before reservation. A second
+  scope gets status 3 while the first holds the row.
+* The four machine routes call Compared. Allocated compares equal
+  even on rerun with a fresh allocation. Its drop serials and claim
+  counts are read after each interrupted and resumed cleanup.
+* The instance game has one piece per entity. Reverse visitation keeps
+  births stable. The Look judgments are counted separately from the
+  source's ordering judgments. The one matching probe per declaration
+  is charged from the shared lookup.
+
+### Field measurements
+
+The [Field entry](oracle/field.lsrk) spawns zeroes in a Value arena.
+Each tick increments every Value. [Presentation](field.lsrk) appends
+the sorted arrivals once and then stages Seen through the retained
+declaration bank. It checks added plus changed on every presentation,
+the previous and current payloads and one judgment per retained key.
+The timed call excludes ticking. It includes the value checks.
+
+The [stock log reader](oracle/field.py) takes the original debug tests'
+observations in single-threaded order. The [vectors](oracle/field.txt)
+hold size, seed, changed count and refusal. The search-only test prints
+only a bound and probe count, so its changed column gives the Field
+invariant. The fault checks use the source predicates. Index shapes and
+growth policy differ, so the exact seeded probe and allocation totals
+can differ. Seed 1 performs a second lookup, seed 2 materializes a fresh
+declaration vector and seed 3 discards the hint and searches by owner.
+The search charges each inspected slot and the subsequent physical probe.
+
+An unmodified release archive, a build with forced checks under ASan
+and UBSan, a separately observed native executable and the release Wasm
+module must return identical reports. The [native observer](oracle/field.c)
+wraps the generated presentation symbol and counts malloc and realloc
+in the generated translation units. It forwards calls unchanged.
+Wasm reports the populated fresh vector and probes. Allocation numbers
+and elapsed time come only from the native observer. The 120-step case
+retains 100 durations after discarding the first 20. Pilot exercises
+small controls, including malformed tick data. The large workloads use
+the compiled targets.
+
+| Rows | Changed on step 9 | Normal reads | Normal allocations | SecondLookup reads | FreshRun allocations | SearchRetainedSlot reads |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 1,000 | 1,000 | 0 | 9,987 | 5 | 9,987 |
+| 64,000 | 64,000 | 64,000 | 0 | 1,022,481 | 11 | 1,022,481 |
+
+### Mutation checks with shared imports
+
+The [new samples](oracle/mutations/seams/) record seed 13 and the
+compiler pin. Run from Frames with TMPDIR outside the checkout.
+The mutation copy needs the path to the same core providers.
+
+```sh
+export FRAMES_CORE="$(cd .. && pwd -P)"
+for subject in copies staging batch machine instances field; do
+    kmutate "$subject.lsrk" --root . --run "./check.sh $subject" \
+        --seed 13 --out "$TMPDIR/$subject.tsv"
+done
+```
+
+| Implementation | Sampled | Initially refused | Refused by added cases | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| copies | 40 | 36 | 2 | 2 |
+| staging | 40 | 36 | 3 | 1 |
+| batch | 40 | 38 | 1 | 1 |
+| machine | 40 | 33 | 3 | 4 |
+| instances | 40 | 34 | 0 | 6 |
+| field | 40 | 35 | 2 | 3 |
+| Total | 240 | 212 | 11 | 17 |
+
+The six sweeps returned nonzero with the listed survivors. None timed
+out. See [the equivalence arguments](mutation-survivors.tsv). The two
+positions for the same instance equality edit share one explanation.
+The unchanged implementations keep their earlier samples. The full
+check also skips gc_buffer_stage and separately substitutes the previous
+token. The first change fails test_gc_frames_staging_0 and the second
+fails test_gc_frames_stage_limits. The unused import is removed for
+those two changes so a compiler diagnostic cannot satisfy the check.
+
+### Update 7 measurements
+
+The clean run used compiler 3214567e49a7c269f30b969994aa3e2fde1541a2.
+At 64,000 rows the median Field presentation over the last 100 steps
+was 51,042,389 ns. The range was 16,383,803 to 87,922,713 ns. The
+first 20 steps are excluded, as in the Rust test.
+
+The [eight ordering pairs](bench-update7.csv) measure 2,000 overlapping
+orders per round. Median times were 321.44 ms for Rust and 164.15 ms
+for K. The paired process peaked at 24,880 KiB. Shared host
+contention varied across runs. Keep each Rust and K comparison within
+the same run.
+
+Lean approved 487 of 860 library sites on each target, two more
+than on Update 6. The release entries have these counts in both
+the Rust-free build and the fresh archive build. Each row describes
+the entry reported by verify. The imported modules have their own
+sites.
+
+| Entry | Approved | Residual |
+| --- | ---: | ---: |
+| field | 8 | 2 |
+| batch | 12 | 26 |
+| staging | 24 | 35 |
+| copies | 90 | 40 |
+| cleanup | 11 | 10 |
+| machine | 43 | 34 |
+| readers | 12 | 8 |
+| instances | 48 | 15 |
+| declarations | 18 | 18 |
+
+### Archive verification
+
+The clean archive at dbdf3c8f03 passed with fresh build and compiler
+caches on Linux x86-64. The run left every file under Frames unchanged.
+The receipt records 311 K tests across optimized native, forced ASan and
+UBSan, Pilot and wasm32. It also records 966 stock observations and
+102 live refusals with named failing tests. Three key operations each
+matched Rust over a million inputs, including 486,715 invalid UTF-8
+channels. The linked overlay passed 887 Core tests with 19 ignored
+and 16 Drift tests. The assigned files account for 98 default passes
+and three ignored measurements run successfully in release. All 18
+runtime bindings ran and each bypass was refused.
+
+The nine standalone programs account for 360 sampled positions across
+the recorded pins. Of those, 324 were initially refused and 14 more
+failed on the added tests. The remaining 22 equivalent positions are
+explained in the ledger. Separate scratch runs also refused seven
+earlier arrival faults and three preparation faults after migration.
+
+The stale input check rejected ten changes in game modules, tests or
+the observer, four changes to shared providers and three changes to
+the recorded compiler, checker or pin. Restoring the inputs passed.
+The compiler and Lean checker were unchanged during the run. The macOS
+linker branch was untested. The observer ran on Linux only.
+
+## Scoped instance keys and Field callbacks
+
+The shared provider revision at 03cc742837 supplies presentation,
+typed reads and scoped instance keys. The two requested rows still
+have open work. See the [provider requests](NOTES.md#for-the-lead).
+
+### From a writer to a published declaration
+
+The two components in Conflicting run in different groups. Both write
+the string "same" for the same entity. The original owner reports scope
+(0, 0) and eight bytes, starting with the little-endian length four.
+The [new harvest](oracle/fixes.rs) reads that scope and key through
+the stock instance iterator. The replay interns the bytes separately
+for each declaration. The token of the interned claim becomes the
+owner in GcDeclaration. The live row, its proposed update and the
+competing candidate hold three claims until the conflict is resolved.
+On refusal both incoming claims are cancelled. The old token and
+payload must still be readable with one claim. With the duplicate
+seed the winning declaration publishes before the displaced claim
+is dropped. A different Look type at the same instance still conflicts.
+
+A second test uses equal bytes under different owner scopes, including
+a changed namespace and index. It checks refusal at full capacity,
+retention by an existing key and reuse of physical storage after
+cancellation. On commit the displaced key is released and the new
+key is resolved again before inspecting the bytes. No address into
+the compacting pool is saved. The Outside route that toggles membership
+uses the shared declaration store. Removal clears the row's birth.
+Reinsertion at the same physical index has a new birth.
+
+The [linked comparison](pair.lsrk) receives the full scope and byte
+slices for two adjacent instance declarations in the publication
+conflict check. K interns and orders the claims and releases both.
+The pool is local to the comparison. A zero result means a failed
+reservation or invalid claim and cannot mean equality. This introduces
+temporary storage on that path. The linked Looks ABI still requires
+Rc-backed keys, so a long-lived key pool currently spans turns only in
+the closed K graphs. The shared byte pool has a u32 total length.
+No claim is made for combined keys larger than that address space.
+
+### Typed comparisons and dense membership
+
+The [word judge](staging.lsrk) downcasts the old box to the candidate
+type. A type miss returns different without consuming the Touchy latch.
+A committed invalid box is refused. Replacing the type creates a
+declaration for the concrete candidate. The tests substitute the wrong
+box at downcast, skip the presentation call, substitute zero for the
+owner token and reverse a comparison's arguments. Each must produce a
+named failing test. The linked binding additionally has the standard
+early-return probe and an observed successful return in the original
+present_fixes suite.
+
+The setup and tick calls share one Field root and one argument with
+the fixed-size presentation path. The dense trace checks all 45
+previous Field observations alongside the declaration store. One
+additional trace starts at zero and checks that a change exposes the
+previous zero. The first arrival and an unchanged presentation have
+no visible previous value. The callback has no support for changing
+membership or invoking arbitrary supplied closures.
+
+The native observer measures the fixed callback directly around
+gc_calls_present, excluding tick and the caller's row checks. The
+declaration-backed measurement retains its internal validation.
+These intervals cover different work. Both run 120 frames at 64,000
+entities and discard 20. Both also run the ninth presentation after
+eight warm ticks at 1,000 and 64,000. Three separately compiled Wasm
+control entry points force the second lookup, fresh declaration bank
+and search for a retained slot. Each must agree with the corresponding
+ordinary build with that fault selected.
+
+### Additional differential checks
+
+The [seeded generator](oracle/owners.rs) covers scoped owner order
+on canonical names and ordinals, arbitrary bytes, embedded zeroes,
+empty keys, prefixes, all first-byte values, invalid UTF-8 and indices
+at the u32 limit. Rust Owner::cmp supplies the order. The shared pool
+must admit the exact number of distinct bytes, including sharing
+identical keys. One byte less must fail for every nonempty pair.
+Each generated left operand also exercises the closed store's key
+transaction. The first mismatch prints the iteration and inputs.
+
+The focused mutation commands from Frames use the same provider path
+as the rest of the closed games.
+
+```sh
+export FRAMES_CORE="$(cd .. && pwd -P)"
+for subject in staging pair; do
+    kmutate "$subject.lsrk" --root . --run "./check.sh $subject" \
+        --seed 13 --out "$TMPDIR/$subject.tsv"
+done
+```
+
+| Implementation | Sampled | Initially refused | Refused by added cases | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| staging | 40 | 36 | 2 | 2 |
+| pair | 23 | 19 | 0 | 4 |
+
+An earlier pair sweep left seven changes alive. Exposing the byte
+budget to the entry let tests refuse exhaustion on either input and
+accept an exact-fit duplicate. The final sweep covers all 23 candidate
+positions. Four edits to unreachable error paths survived. The staging
+cases added a busy row and an exact-capacity call. Two checks remain
+equivalent under the Word comparison contract. See the
+[explanations](mutation-survivors.tsv). Unchanged implementations keep
+their previous samples.
+
+### Measurements on the clean archive
+
+On Linux native64, the ninth presentation after eight warm ticks
+changed all 1,000 or 64,000 rows. Both paths recorded zero allocations
+and one retained read per entity. In the declaration path the second
+lookup and the retained slot search each raised the count to 9,987
+or 1,022,481. A fresh run made 5 or 11 allocation calls. The Wasm
+results and forced ASan and UBSan run matched the plain native reports.
+Each independent Wasm control matched the corresponding injected fault.
+
+The clean run used de54aa1687 and compiler 3214567e. The 64,000-row
+observations below exclude the first 20 of 120 frames. The middle
+entry is the 51st sorted sample. Both arrays in the last field_runs
+record of evidence.json are in collection order.
+
+| Native interval | Samples | Minimum ns | Middle ns | Maximum ns |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed Field callback | 100 | 465,880 | 519,640 | 12,549,197 |
+| Declarations including validation | 100 | 18,821,762 | 67,480,400 | 118,273,734 |
+
+These were separate intervals under shared machine load. The first
+omits the caller's row checks. The second includes its own checks and
+the transaction. The spread also includes time spent off CPU.
+
+The seeded owner comparison matched all 1,000,000 pairs, including
+250,490 equal owners. All 945,929 nonempty inputs failed with the
+one-byte-short budget. Zero-byte pairs have no shorter budget.
+
+### Linked wrong-answer check
+
+The ordinary linked Core suite passed the 16 default present_fixes
+cases and left one measurement ignored. In a separate scratch copy
+of the generated observed.rs I changed only gc_frames_pair's final
+Ok(out_ret) to Ok(1), retaining the actual K call. The binding probe
+saw 1 where it expected 2. With FRAME_ABI pointing to that copy, the
+original test an_instance_key_has_one_scope_even_with_different_look_types
+failed at present_fixes.rs line 496. The presentation returned normally
+when the game expected the duplicate instance to be refused. This check
+uses the Rust suite's own assertion in addition to the routine early
+returns and the K operand reversal.
+
+### Detecting an answer discarded after the call
+
+The new [control](oracle/adapter/answers.py) uses the runtime entry
+list from the linked games. It builds each binding separately with
+two independent switches after the successful native call. One zeroes
+the decision under test. The other supplies the Rust result for the
+specific arguments in probes.rs. Both ordinary runs must pass. Only
+the binding forwarding the actual decision may expose the zero to
+the probe. A substitute that conceals the change fails the check.
+For records the probe observes the requested field. The controls
+cover this ABI boundary and these inputs. They do not prove the
+behavior of arbitrary game closures.
+
+All 19 linked bindings exposed the zero. All 19 substituted versions
+concealed it and were rejected. A separate scratch edit that always
+called K and then returned Rust tuple comparison for gc_frames_pair
+failed the same check. The original clean archive ran through the
+supplementary tests. The new final step ran on that build's untouched
+observed bindings and static library. No K, game, overlay, or probe
+source changed between the two runs. The receipt also records a hash
+of the adapter files, checked by the Rust-free inputs command.

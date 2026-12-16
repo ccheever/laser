@@ -177,8 +177,79 @@ The 32 literal observations use parsed library components and run
 check_all, analysis and lower_all in the linked Rust libraries. The
 observer counts only lower-library-literal for one margin-top row.
 The 2px control requires exactly one diagnostic. This isolates D1
-from the independent validation of CSS values. The K fixture supplies
-one named length and one role. The numeric parser and scale lookup
+from the independent validation of CSS values. The first K fixture supplied
+one named length and one role. The next join drops those answers and
+reads both from the shared kernel schema with empty theme bindings. The numeric parser and scale lookup
 come from the shared assembly. K tracks nested function and group
 cursors explicitly and accumulates whether any named knob occurred.
 A percentage can be a mix weight but cannot stand for a calc length.
+
+## Provider rounds
+
+The original provider cases test a single inject. In the next 32
+parsed graphs the middle component derives a name from an inject
+and passes it to the target under a different name. The destination
+is queried first. The total can only become one after propagation
+from the root, the middle derive and the second provision. The
+mask changes the first value, the second provision's name, a cycle
+and two package bits. The original Rust platform visitor supplies
+the diagnostic count. Register and span assignment stay external.
+
+The 1,604-vector intermediate run passed 233 native, sanitizer and
+Pilot tests. The Wasm Lean gate rejected cl_anatomy_test_declarations
+and eight callers. Splitting the ordered owner and line comparisons
+into separate traversals preserved the successful-mark witness checks
+and the one-word-short retries. The Wasm preflight then built. The
+declaration range fault was refused after adding the short-pool case.
+
+The final focused mutation run refused both sampled changes per
+file across the 16 newer files. These checks test a narrower set of
+families per file to control cost. This leaves unknown sensitivity to
+other changes, especially invalid projected inputs. Reach has its
+separate earlier 40-trial record. The first expanded replay passed
+239/239 and the driver still emitted "test count mismatch". Importing
+the kernel schema brought in test_sc_rows and test_sc_unicode. The
+driver now requires both and includes them in the Wasm exports.
+
+## Library value occurrences
+
+Three library sites formerly delegated leaf choice to Rust. The K
+consumer now imports the occurrence and expansion services as siblings
+and passes reverse visit IDs to design's cl_theme_leaves. Each call
+owns fresh arenas. The adapter lends syntax operands and maps back the
+selected indices. Nine new Rust vectors compare source identity even
+for equal spans, repeated substitutions and shadowing. A short output
+signals a fresh traversal. The isolated comparison passed. The earlier
+1,636-vector run passed 239 tests per engine including Wasm, then
+stopped at ValueError: visits because I edited the mutation table during
+that run. Its compiled suite lacked the new visitor. It supplies no
+mutation evidence for this change.
+
+## Scoped free reads
+
+An unconditional match on the first binding survived the leaf-only
+sample. The leaf selector follows the theme reader's own environment.
+The free-read consumer now inspects cl_occ_resolve directly. The
+visit sweep includes its 42 Rust vectors and a private case separating
+a local name, an unrelated binding and an already published name.
+
+## Slot class source selection
+
+The 64 linked Rust cases vary duplicate styles, empty replacements,
+missing names, shorthand overrides, font and state layers. The oracle
+retains attribute identity and order, including a repeated longhand.
+The adapter passes all style declarations and own rows. K partitions
+each list with the current overrides and binds the last declaration
+in the shared class index. This costs a pass over even unselected
+styles per chain node. It avoids keeping aliases into an earlier job.
+The full visitor and the kernel fold remain outside this comparison.
+
+## Viewport expressions
+
+The private Scan visitor is compiled directly from the reference.
+Fifty-six inputs vary the incoming held set, repeated function names,
+absent arguments, match arm scopes, nested let shadowing and choices.
+K uses the incoming binding on the body or some arm to find the
+initializer through the expansion index. A monotone pass handles
+forward child references and earlier binding values in the same tree.
+This comparison excludes statement publication and provider discovery.

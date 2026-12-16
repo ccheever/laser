@@ -1,0 +1,9 @@
+pub fn test_gn_editor_steps() -> bool:
+	if gn_editor_step(check: true,visible: true,sec: 15,ns: 0,width: 10,height: 1)!=1: return false
+	if gn_editor_step(check: true,visible: false,sec: 15,ns: 1,width: 0,height: 0)!=2: return false
+	if gn_editor_step(check: true,visible: true,sec: 16,ns: 0,width: 1,height: 1)!=2: return false
+	if gn_editor_step(check: false,visible: true,sec: 16,ns: 1,width: 1,height: 1)!=1: return false
+	if gn_editor_step(check: false,visible: false,sec: 0,ns: 1,width: 1,height: 1)!=0: return false
+	if gn_editor_step(check: true,visible: true,sec: 14,ns: 1,width: 0,height: 1)!=0: return false
+	if gn_editor_step(check: true,visible: true,sec: 14,ns: 1,width: 1,height: 0)!=0: return false
+	return gn_editor_resize(2) and not gn_editor_resize(1)

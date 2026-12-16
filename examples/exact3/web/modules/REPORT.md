@@ -1,7 +1,8 @@
 # Static web modules port
 
-Experimental branch lane/web-g-modules. Keep shipping Rust. No integrated
-pass or speed parity. See coverage.csv for the ten assigned paths and
+Experimental branch lane/web-g-modules. Keep shipping Rust. The combined
+gate exited 1. The Unicode comparison, web suite and dependent are red.
+No integrated pass or speed parity. See coverage.csv for the ten assigned paths and
 README.md for the ownership boundary.
 
 | Highest rung | Files | Rust lines | Meaning |
@@ -16,7 +17,7 @@ A partial file's rung describes the compared operations in its notes.
 Only world_message.rs, 109 Rust lines, is complete. The 199-line
 local_tests.rs is replayed. The other test rows are partial.
 
-## Reproduction on 335a4d45
+## Reproduction on 3214567e
 
 Full pins, commands and actual counts are in evidence.json. This check
 uses rustc 1.100.1 and Exact3 fa6a2bcc. The forwarding tree in scratch
@@ -25,32 +26,38 @@ and the reference checkout were left unchanged. Run ./check.sh for the
 combined gate, ./check.sh bench for baseline.csv and ./check.sh
 message-bench for message-baseline.csv.
 
-- After merging snapshot 007 and the new sanitizer, native and wasm32
-  Lean releases each approved 2,161 sites and retained 1,468 dynamic
-  checks. The lead's separate assembly with sanitize approved 2,163
-  with 1,470 residual on each target. All 62 module functions appeared
-  in both artifacts. See oracle/lead-join.json.
-- Optimized native, ASan/UBSan, Pilot and wasm32 passed 210 cases each,
-  comprising 175 harvested Rust answers and 35 private checks. The
-  separate wire fault and all 20 directed changes were refused.
-- The initial 205-case run across all 15 K files rejected 87 of 93 mutations.
-  All 40 message edits and 37 of the 40 common helper edits failed.
-  The three equivalent edits in common.lsrk are explained individually
-  in mutation-survivors.tsv. See oracle/initial-mutations.tsv for that run.
-- The other three survivors exposed missing tests for a full diagnostic
-  buffer, a non-object graph input and quoted world options. Five new
-  tests include those cases and two integer and offset boundary checks.
-  ./check.sh recheck matched both pins and the production source hash,
-  passed 210 cases on each target and rejected all three repeated faults.
-  See oracle/recheck.json. Commit b6eeb81dd1 preserves the original
-  failing mutation status and full integration output.
-- The source check found 138 declarations, eight variable-needle sites
-  and ten unique rows. New tests cover unequal slices, nonzero offsets,
-  short writes, malformed layouts, stale replies and exact diagnostics.
-- Seven seeded streams of one million cases each matched Rust on origin,
-  policy, frame admission, send, wire, provider graph and bridge. Both
-  the values and the public errors were compared for the same bridge
-  inputs. There are seven million generated inputs across these checks.
+- The five requested files now use the lead's shared map. Each remains
+  partial for the independent reasons in BLOCKERS.md. The publication
+  work raised no row. The five changes are 76920a2d87, 83d96badae,
+  f8f411a1a1, 49a18db516 and ca651704fe in descending Rust line count.
+- Native and wasm32 Lean release builds approved 2,327 sites with
+  1,548 residual checks apiece. The lead assembly with sanitize
+  approved 2,329 with 1,550 residual on each target. All 67 module
+  exports were present. See oracle/lead-join.json.
+- Each of native O3, ASan/UBSan, Pilot and wasm32 passed 216 cases,
+  including 175 reference answers and 41 private checks. The separate
+  wire edit and all 25 directed changes were rejected. The source
+  audit found 148 declarations, nine variable needles and ten unique rows.
+- The earlier 93 samples for 15 unchanged sources remain attributed
+  to compiler 335a4d45. They rejected 90 faults with three documented
+  equivalents. The check verifies hashes before reusing them. Only
+  publication.lsrk was sampled anew. The first 16 edits exposed two
+  missing checks and one equivalent. Adding invalid status and offset
+  cases raised the refusals from 13 to 14. The complete-list case
+  still reached a second validation in the bundle emitter. See
+  oracle/publication-initial.tsv and mutation-results.tsv.
+- The subsequent ./check.sh recheck used a failed read with a surplus
+  offset. It repeated all 216 tests on the four targets and rejected
+  15 of the same 16 edits. Only the documented zero-length equivalent
+  survived. The recheck supersedes the mutation result in the combined
+  run. See oracle/publication-recheck.json and mutation-survivors.tsv.
+- The original seven streams, each with one million seeded inputs,
+  matched on origin, policy, frame admission, message compilation,
+  wire, provider graph and bridge. The bridge checks compare both
+  values and diagnostics on the same inputs. A further million
+  scenarios each compared five file operations to Rust with no
+  differences. All five skip and five answer-replacement controls
+  failed as required. See oracle/publication-results.json.
 - The separate origin probe passed 11 of 13. The two additional Unicode
   hosts in oracle/origins.tsv still fail. No general IDNA claim.
 - The Rust message adapter returned the 58 harvested answers. Skipping
@@ -64,47 +71,78 @@ message-bench for message-baseline.csv.
 
 ## Performance
 
-The completed message compiler matched all 58 answers before timing.
-Each workload used seven alternating optimized pairs of 2,000 passes
-through its rows, including the adapter's per-call packing. Byte counts
-are Rust allocator requests per batch.
+Seven alternating optimized pairs per workload. The ratio is K time
+divided by Rust time in each pair. Bytes are requests through the Rust
+allocator per batch, excluding K native allocations, stack and peak RSS.
+All message answers were checked before timing. Each batch runs 2,000
+passes. The first two workloads replace one file in a 16-file map.
 
-| Result | Calls | Paired K/Rust median (range) | Rust bytes | K with adapter bytes |
+| Workload | Calls | Median ratio (range) | Rust bytes | K path bytes |
 |---|---:|---:|---:|---:|
-| 23 successful inputs | 46,000 | 6.71 (6.15–7.55) | 20,564,000 | 62,220,000 |
-| 35 refusals | 70,000 | 17.59 (16.52–20.56) | 10,656,000 | 114,430,000 |
+| Flat input and output | 2,000 | 4.40 (2.94–11.68) | 26,368,000 | 5,166,000 |
+| Map including host conversion | 2,000 | 15.07 (1.85–53.57) | 8,302,000 | 29,888,000 |
+| Enabled pagehide | 2,000 | 4.38 (2.21–5.44) | 9,428,000 | 4,648,000 |
+| 23 successful sends | 46,000 | 10.47 (3.17–14.64) | 20,564,000 | 62,220,000 |
+| 35 refused sends | 70,000 | 18.16 (6.60–45.08) | 10,656,000 | 114,430,000 |
 
-Repeated Rust controls ranged from 0.86 to 1.25 on answers and 0.85
-to 1.10 on refusals. All 14 pairs favored Rust. See research.md for
-the workload boundaries and the preliminary sample.
-
-Seven optimized pairs of 2,000 enabled pagehide calls measured a median
-paired ratio of 4.33 times Rust's elapsed time for K, ranging from 3.17
-to 5.53. The repeated Rust controls ranged from 0.58 to 1.15. Requested
-bytes through the Rust allocator per batch were 9,428,000 for Rust and
-4,648,000 for K with its adapter. Native memory and peak RSS were not
-measured. There is no integrated performance evidence for adoption.
+Repeated Rust controls varied from 0.05 to 7.59 times their paired
+measurements across these workloads. All 35 time pairs favored Rust.
+The magnitude is uncertain. No evidence supports adoption. Raw data
+are in publication-baseline.csv, baseline.csv and message-baseline.csv.
 
 ## Repository checks
 
-The repository command npm run check exceeded its 60-second budget.
-The final attempt reported four failures in 60.10 seconds. The first
-checks used enough time that the remaining commands timed out. All four
-passed separately, with seven budget categories, 22 capacity tests, the
-issue format check and 328 LLP documents with 2,233 references across
-54,177 files. The earlier timeouts took 60.07, 60.06 and 60.01 seconds.
-Raw logs are under scratch.
+npm run check timed out after 60.07 seconds. All four commands timed
+out within the shared deadline. Each passed separately. All seven
+budget categories were within their caps, all 22 capacity tests passed,
+issue format passed, and the reference check reported zero errors and
+zero unchecked references in 337 LLP documents with 2,305 references
+across 60,872 files. Logs are in scratch under web_modules/pub.
 
 ## Rust integration
 
-The first 335a4d45 run at b6eeb81dd1 passed 1,040 web tests, failed 44
-and ignored 250. Of those failures, 43 also failed on stock Rust.
-See oracle/stock-cases.json and oracle/stock-cases-failures.txt.
-The extra failure involved the owned-delayed-state and design-token
-combination in the mechanism matrix. Both stock Rust and the identical
-linked executable passed on isolated reruns. See oracle/matrix-reruns.json.
-This remains unexplained. The dependent matched the stock routes suite
-with 86 passes, five failures and 21 ignored tests.
+The earlier combined run on 335a4d45 is recorded in commit 5d628fb2b8. No row
+reaches rung 3. Every suite ran with its original test sources.
+
+| Suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| Selected stock web controls | 478 | 2 | 117 |
+| Full web with the K adapter | 1,040 | 44 | 250 |
+| Stock routes | 86 | 5 | 21 |
+| Routes with the K adapter | 86 | 5 | 21 |
+
+The linked web tests made 13,266,145 successful calls to 54 distinct
+native bindings. For every one, forcing just that binding to return
+early failed a previously passing test. No observed binding survived
+or went unpaired. Eight other exports were not directly observed in
+that suite. Both message bindings were observed four times each.
+Routes made 206,906 calls across 23 bindings. See integration.json.
+
+The linked web library passed 455 and ignored 117. Both local tests,
+both pinned module tests and all 13 static-data page tests passed.
+Products passed eight and failed two. Brotli output was 300 bytes
+against 294 on both paths. Passing a Rust test that refuses upstream
+does not establish K coverage of the refusal.
+
+All 43 failures from the earlier compiler's linked suite failed again
+on stock Rust in a separate targeted run. Those names account for 43
+of the current 44 failures. Matching names alone cannot establish that
+the failures have the same cause. See
+oracle/stock-cases.json and the matching diagnostics. Some browser
+checks need the missing playwright-core package. Both routes runs
+failed the same five cases, including two missing publication records,
+a split release byte delta, a keyboard fixture and a source-line limit.
+
+The extra web failure in both full runs on 335a4d45 was the mechanism
+matrix. The first run, b6eeb81dd1, refused owned-delayed-state with
+design-token. The updated run refused native-readonly with design-mode.
+Both reported BadColor for TextColor. Stock Rust and the corresponding
+linked binaries passed in isolation. All four latest single-test
+controls with and without the trace setting passed. See
+oracle/matrix-reruns.json and oracle/matrix-controls.json. The full
+ten-test matrix binaries also passed separately with two test threads
+and no tracing. See oracle/matrix-binaries.json. The full-suite failures
+remain unresolved.
 
 ## Remaining scope
 

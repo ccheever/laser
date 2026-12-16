@@ -12,9 +12,9 @@ The implementation keeps the release path free of guard calls.
 the lengths of the selected messages, alternating order. No kernel allocates.
 The input storage counts cover the two projected arrays only. Rust reads
 a prebuilt reduced job and K reads prepacked flags via the native ABI.
-Across eleven pairs the median batches took 245,875 ns for Rust and
-1,091,000 ns for K.
-The median of the paired K/Rust ratios was 2.41. Projected storage was
+Across eleven pairs the median batches took 889,709 ns for Rust and
+1,227,833 ns for K.
+The median of the paired K/Rust ratios was 1.38. Projected storage was
 12,288 and 768 bytes respectively, excluding any Vec backing storage.
 The samples include warmup and scheduling noise. The K boundary loses time
 in this microbenchmark. The different projections and omitted packing cost
@@ -51,10 +51,20 @@ No new library dependency was needed.
 binary radix index with 64-bit keys. Every descent tests a lower bit.
 The tree takes eight u64 words per live entry at peak size, plus any
 reserved Vec capacity. Deletion recycles a branch and leaf without
-shifting a suffix. The unmodified cold solver ABI requires a borrowed
-BTreeSet. Rust materializes that view on first borrow and invalidates it
-on insertion. K now enumerates the complete ordered view, including a
-possible u64::MAX key. The lead session uses the same wide indexes.
+shifting a suffix. K owns the five-word saved run in the lead's
+typed page arenas. Its stable slot indexes a separate overlay loan.
+The adapter lends a persistent image because arena borrows end on
+return to the host. Each operation opens at most eight slots and
+writes back just the changed one. The image costs 16 bytes per job
+plus 56 bytes per issued slot before spare capacity and overlay loans.
+
+[Observed] The disposable cold interface borrows a checked slice.
+K produces every element in order, including u64::MAX. Rust converts
+each key to usize and holds the output until insertion or retirement.
+The concrete BTreeSet type disappears in the disposable adapter.
+Clients that require that type would see an API change. Grid needs
+only iteration. The original Rust checkout stays unchanged.
+
 The compatibility functions remain available for existing callers. The current list clone, prefix,
 replacement and arena effects are requests to the list and graph owners.
 K retirement consumes one mark or overlay per iterator step. The
@@ -120,12 +130,12 @@ bodies. All Cargo builds use the original versions with the pinned Rust
 toolchain. The unchanged test suites give 115 layout and 65 grid passes
 both before and after replacing the group. These include the two compile
 failures expected by rustdoc and the release linkage test. The instrumented
-layout count includes eight additional private tests. The same stock tests
+layout count includes ten additional private tests. The same stock tests
 are counted once.
 
-[Observed] The 407 distinct transition vectors comprise 175 recordings,
-205 parent comparisons, twelve saved lists, five dirty ranges and ten isolated
-comparisons. Guard inputs are enumerated separately.
+[Observed] The 410 distinct transition vectors comprise 175 recordings,
+205 parent comparisons, twelve saved lists, five dirty ranges, ten isolated
+comparisons and three cold bookmark sequences. Guard inputs are enumerated separately.
 The trace saw six flag patterns from 53 fixture names, including two of
 the private probes. The enumerator covers all 192 legal combinations. The original tests
 do not enter every private branch. The added fixtures include a seeded
@@ -259,7 +269,7 @@ children.rs partial because the cold API borrowed a concrete Rust
 set and the lead session used compact flat loans. AUDIT-RESPONSE.md
 details both interfaces and the remaining costs.
 
-## Final audit on compiler 91ed8193
+## Historical audit on compiler 91ed8193
 
 [Observed] The clean archive at 8b2aafc57 contained the layout API and
 published base snapshots. The full check used Rust 1.100.1 on macOS
@@ -290,3 +300,77 @@ had zero imports and passed 66,112 product checks. This was the lead
 build command. Only the group ran its full Rust-backed gate. The lead
 uses the wide directory and the remaining borrowed BTreeSet projection
 keeps children.rs partial pending the jobs API change.
+
+## Typed bookmark storage on 3214567e
+
+[Observed] The shared declarations are imported once from pages.lsrk
+and bookmarks.lsrk. The lead's cold view uses the same radix lookup
+as the native job. K reserves before publishing a directory entry,
+accumulates the dirty range with full-width endpoints and exchanges
+the old overlay token on replacement or removal. A free slot stores
+the previous head. No surviving key moves. The host grows the opaque
+storage on request, retains the checked output loan and services the
+arena retirement iterator. The scheduler still runs in Rust.
+
+[Observed] The new Rust fixtures cover three generations and 15
+operations per cold sequence. They compare matching and stale
+fragments, replacement, absent and repeated removal, duplicate keys,
+inverted ranges and children at zero, 2^32 and usize::MAX. Another
+fixture starts with 65 live keys, replaces the even keys and checks
+the retained odd overlays before draining the queue. Direct K tests
+cross two page boundaries and check bad free links, stale keys, short
+loans, retries and unchanged ownership after failed reservations.
+There is no text or byte grammar in children.rs. R11 does not apply.
+
+[Observed] As a separate stress test, oracle/stress.py runs identical
+Rust calls against the stock job and the native K adapter. With seed
+151219, all 1,000,000 records agreed. Each 53,237,360-byte stream
+includes the generator state, presence, fragment, serial, dirty
+endpoints, complete ordered keys, emptiness and release queue work.
+The streams have SHA-256
+`2844d31b0426bf987f66130a315ea4ed0dd5dc58ae288e78f84209a36ae34c52`.
+The separate radix client also matched one million operations and
+ordered lower bounds with the Rust BTreeMap.
+
+[Observed] Only saved.lsrk changed the production K implementation.
+Its sweep under 3214567e49a7c269f30b969994aa3e2fde1541a2 refused
+39 of 40 edits with no timeouts. The ambiguous comparison on line
+40 was replayed at both columns. A header with no slots cannot
+satisfy a nonzero directory handle. Rejecting it earlier has the
+same result. Rejecting a five-word reply fails the tests. The other
+seven sweeps retain their original results on
+91ed8193ec878057442a32463ff2c33e4a7b57be. See mutation-survivors.tsv
+and oracle/sweeps/rechecked.json for the explanations and results.
+
+[Observed] The parent build refused to start with “compiler changed
+during gate or stale environment”. Its recorded pin was 335a4d45.
+I left the lead's files intact. For a separate link test on 3214567e
+at e8e8008207, I used the lead's 116 sources in GROUPS.tsv and
+SESSION order, the fields.lsrk split, the existing lu_product export
+and the link_saved step described in NOTES.md. Both release builds
+passed with 7,801 of 13,776 sites approved and 5,975 residual each.
+The combined Wasm had no imports and passed 66,112 product cases.
+The same oracle/saved_wasm.mjs client passed 49 calls on that module
+and on the group's production Wasm. The client holds the directory,
+page image and overlay loans across calls and checks a take followed
+by reuse. These results cover linking and the selected exports. The
+lead's full aggregate gate remains separate.
+
+[Observed] The observe gate passed in a clean archive of staged tree
+a3c3179026cb9e52f1a9bc33f9f6b1607b48b712. The archive digest matched
+before and after. Both targets approved 617 of 1,084 sites with 467
+residual checks. All 61 tests passed on native O3, ASan/UBSan, Pilot
+and Wasm. The instrumented build entered all 102 functions counted in
+the eight files and the ordered view. The producer test passed on three
+arms and checked the base table against snapshot 007. The K-backed
+suites passed 115 and 65 tests. The ten private probes matched 410
+vectors and three state dumps. All 62 fixed K mutations failed tests
+and all 37 binding bypasses failed client assertions. The three cold
+control traces matched. Skipping a dirty call or changing the serial
+or first child each changed every trace.
+
+[Observed] After tightening the driver for version 2 reports, I reran
+the replay and producer test without the Rust tree. Both entries
+completed and every case passed. I checked the clean archive's reports
+against the same entry and case conditions. The production sources,
+fixtures, adapter and linked modules were unchanged.

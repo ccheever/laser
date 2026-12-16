@@ -6,12 +6,14 @@ six examples exercise K. The original crate and its tests are unchanged.
 
 ## Independent audit response
 
-The third verdict was VERIFIED WITH GAPS. The coordinator reserved
-atlas.rs for the freeze. [The response](AUDIT-RESPONSE.md) covers the
-reported release discrepancy, the accepted black_box fallback and
-the two stale provider files. The previous reports are in the history.
-All measurements here are local macOS arm64 runs. The reviewer's
-Linux x86-64 results apply to an earlier build.
+The fourth independent verdict was VERIFIED WITH GAPS. The
+coordinator confirms every complete row, including atlas.rs.
+The reviewer's Darwin host passed the 255 original Wasm tests
+and found no mismatch on 3,060,406 additional Rust inputs, but a
+TAPI linker failure prevented native and integrated reproduction.
+[The response](AUDIT-RESPONSE.md) covers that host failure, the
+surviving checked offset mutation and the conditional UV fallback.
+The results below are from the lane's macOS arm64 environment.
 
 ## Coverage
 
@@ -29,7 +31,8 @@ sources are atlas, encode, font, kinds, numbers, pixel, refusal,
 report, shader, shapes and sort. The two hash examples and the
 lantern, particle and layered pages have complete local request logic.
 Their external fixtures, page memory and console remain host services.
-The picture-wait page still constructs a live application on the host.
+K now directs picture startup and chooses the registration mode.
+The host retains live handles and a renderer callback.
 The native example harness tests the inputs, byte results and sequence.
 Browser execution and browser-specific pointer exports were not tested.
 
@@ -51,7 +54,8 @@ Rust denied eight private fields and a const call across the binding.
   rings. particle_report.rs needs a scoped Reported traversal and FX
   reads. text.rs retains const constructors and custom set handles.
 * picture_wait_wasm.rs needs the running game, shelf and renderer.
-  The two cfg builds both run K's specification and completion sequence.
+  K now orders creation and registration. The uploader needs a
+  captured renderer loan. Both cfg builds run the actual overlaid page.
 * The uncredited tests are ten fixture modules and a Wasm helper,
   plus particle_content, screen_hud and sprites with a case outside K,
   glyph_text and particle_readback with host shader or device behavior,
@@ -67,23 +71,23 @@ unused item warnings. Cargo also warns that both packages have a
 picture_wait_wasm example with the same output name. Page tests import
 each source by path and the console check uses Cargo's reported artifact.
 
-The clean archive at fcf2da58b included the crate and base snapshots.
-The manifest matched afterward for all 501 entries, including content,
+The clean archive at 7dbb37e7b7 included the crate and base snapshots.
+The manifest matched afterward for all 542 entries, including content,
 modes and link targets. The Rust-free build, full check and paired
 sort produced identical joined source, native archive, Wasm library
 and generated bindings. All 196 vendor files matched their providers.
-The text snapshot matched 005 and 006.
+The text snapshot matched 005, 006 and 007.
 
 * Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and rustc 1.100.1
-  ran against Laser 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039. The
+  ran against Laser 3214567e49a7c269f30b969994aa3e2fde1541a2. The
   merged compiler crates match this pin. Both native and Wasm
   reported 1,008 of 1,516 CheckIr sites approved, leaving 508 checks.
-  There are 195 local functions. The full joined archive occupies
-  124,712 bytes and the Wasm library 97,495 bytes.
-* All 2,240 primary vectors and guards passed in 255 tests on optimized
+  There are 196 local functions. The full joined archive occupies
+  125,016 bytes and the Wasm library 97,653 bytes.
+* All 2,240 primary vectors and guards passed in 257 tests on optimized
   native, ASan/UBSan, Pilot and release Wasm. The original encoder
-  replay compared 181 actual calls in 92 tests. The
-  combined 267 tests passed on unoptimized Wasm with a 1 MiB
+  replay compared 181 actual calls in 94 tests. The
+  combined 269 tests passed on unoptimized Wasm with a 1 MiB
   stack. Arithmetic NaNs compare by class. Payload words are exact.
   The deliberately injected address in AddressInPayload can change
   the captured bytes between runs. The primary vectors are stable.
@@ -96,7 +100,9 @@ The text snapshot matched 005 and 006.
   1,048,576 reports and 1,048,576 pixel reads from 4,096 images.
   Other checks covered 20 WGSL variants, 19,456 float renderings,
   38 refusals with arguments and 15 original refusal cases in each
-  of two builds. The three atlas runs had 50 cases each. Each one
+  of two builds. The checked atlas profiles ran 50 cases each.
+  Plain rustc -O also tested both sides of the wide pixel offset
+  boundary for 52 cases. Each profile
   distinguished four injected colours from the black_box fallback.
 * The unchanged suites passed 236 2D and 62 tiles tests.
   Two ignored timing fixtures passed on both stock and mixed 2D.
@@ -104,17 +110,19 @@ The text snapshot matched 005 and 006.
   and 30 of 62 tiles test threads. The extra page harness passed
   eight ready and nine waiting cases. Only the waiting configuration
   ran stationary arrivals and hit both g2_wait and g2_arrived.
-* The control reached 164 generated bindings and detected skipping
+* The control reached 165 generated bindings and detected skipping
   each one. The compiled library had 162 call sites to 141 bindings.
   The count table checks 140 observed caller and binding combinations
-  by case. The two suites and additional probes reached 151
+  by case. The two suites and additional probes reached 152
   bindings directly. Seven helpers run inside K, four exports
   provide constants and two serve the refusal tests.
 * The separate wrapper tests compared 244 sort inputs and 48 HUD
   calls with their arguments. They detected 244 removals, 136
   nonnegative-only fallbacks and 24 clip fallbacks. Post-call
   substitutions propagated on 27 anchor cases, three sort keys and
-  four validation calls. These controls supplement the atlas probe.
+  four validation calls. Encoding controls changed 48 UV coordinates,
+  48 individual payload bytes, 32 packed bits and three alpha results.
+  The seeded conditional fallback failed all 48 UV substitutions.
 
 ## Mutation audit
 
@@ -124,7 +132,21 @@ mutant 215 also trapped once with “bytes.set(259) out of bounds
 (len=259)” on packet_16. Its packet_0 case returned false on all
 three arms. No trap or compilation error earned credit.
 
-The [new sample](oracle/round3-sweep.tsv) reran all changed K modules
+A nineteenth expected nonzero command exercises the independent
+M4 fault in isolation. It requires the observed overflow at 2^64 on
+Pilot and both native trap statuses. The unchanged K returned the
+same slice error as Rust. See [the response](AUDIT-RESPONSE.md).
+
+The [round four sample](oracle/round4-sweep.tsv) on 3214567e covers
+the changed page implementation and the atlas with its new boundary
+test. Both controls passed. All 40 page edits and 38 of 40 atlas edits
+were refused immediately. No case timed out. The two survivors are
+the dimension threshold on line 21 and the redundant y guard on line
+153. Both match [the recorded equivalences](mutation-survivors.tsv).
+The tool's exit 1 reports those survivors. The following historical
+samples still cover the unchanged implementation files.
+
+The [round three sample](oracle/round3-sweep.tsv) reran the then-changed modules
 (atlas, examples and text) and four unchanged ones (sort, encode,
 kinds and font) on 335a4d45. Of 280 mutations, 270 were immediately
 refused, ten survived and none timed out. The six equivalent changes
@@ -152,31 +174,30 @@ Under the update 6 exception, the other 14 modules retain their
 for the sampling history. The 9d7587d8 samples were superseded by
 91ed8193 for particle_report, particles, numbers, sync and refusal.
 Shader also ran on 91ed8193. The current positive check and permanent
-seeds use 335a4d45 throughout.
+seeds use 3214567e throughout.
 
 ## Repository checks
 
 The aggregate `npm run check` reported ETIMEDOUT and “Gate exceeded
-its 60-second budget” after 60.12 s. I left the limit intact. The
+its 60-second budget” after 60.04 s. I left the limit intact. The
 four standalone commands specified in the compiler notes all passed.
 The budget check covered seven categories, the caps suite passed
-22/22, issue format passed and ref-check scanned 328 LLP documents
-and 2,169 references in 49,098 files with zero errors or unchecked
+22/22, issue format passed and ref-check scanned 337 LLP documents
+and 2,288 references in 58,247 files with zero errors or unchecked
 references.
 
 ## Performance decision
 
-The [isolated sort comparison](oracle/order-round3.csv) gave a paired
-median of −0.59% relative to optimized Rust with a 95% interval of
-−1.24% to +11.99%. The Rust repeat measured +0.03% [−0.13%, +0.13%].
+The [isolated sort comparison](oracle/order-round4.csv) gave a paired
+median of −0.75% relative to optimized Rust with a 95% interval of
+−1.26% to +0.75%. The Rust repeat measured −0.17% [−0.45%, +0.04%].
 The [research notes](research.md) give the workload, memory costs,
-uncertainty, prior regressions and decision rule. In the
-[optimized frame runs](oracle/frames-round3.csv), all packet bytes
-matched. The paired median changes were +7.62% for empty frames,
-−5.82% for 16,384 particles, −0.86% at lantern tick 50 and +4.82%
-at tick 80. Every mixed 95% interval included zero. Median peak RSS
-changed by −16 to +64 KiB. Parity remains unresolved. Keep shipping
-Rust.
+uncertainty, prior regressions and decision rule. The [integrated
+frame comparison](oracle/frames-round4.csv) matched every packet.
+The mixed median changes were −3.56% on empty frames, −7.04% for
+16,384 particles, −4.38% at lantern tick 50 and +3.50% at tick 80.
+Every mixed 95% interval crossed zero. Peak RSS increased by 32 to
+144 KiB. Parity is unresolved. Keep shipping Rust.
 
 ## Failed attempts retained
 
@@ -334,3 +355,23 @@ The following are the failure outputs and the corresponding fixes.
   arrival patch. I moved the module under src in the scratch tree.
   The corrected target list contains the six original examples.
   I restarted again to include the new text and atlas guards.
+
+## Fourth revision and host failures
+
+* The reviewer reported “unknown architecture arm64e.x1-macos”
+  from ld64.lld when reading libSystem.tbd. The reviewer could not
+  reproduce the full gate. The lane's LLD 22.1.8 environment linked
+  both a single-test probe and the actual suite. No SDK or compiler
+  changes were made here.
+* During the pin transition a source comparison reported “fatal:
+  bad object 3214567e49a7c269f30b969994aa3e2fde1541a2”. I fetched
+  again and merged e8e8008207. The compiler sources match that pin.
+* In scratch, F1 gave exit 1 with “uv did not propagate g2_uv” on
+  the first changed coordinate. The focused M4 Wasm replay exited
+  1 with “Error: laser_test_g2_colour_wrap”. The isolated three-arm
+  control reported 0/1 with the expected checked overflow. These are
+  intentional negative tests. The original results remain required.
+* The earlier aggregate check also timed out after 60.12 s at
+  fcf2da58b. Its standalone budget, 22 cap tests, issue and reference
+  runs passed. The older scan covered 328 documents and 2,169
+  references in 49,098 files.

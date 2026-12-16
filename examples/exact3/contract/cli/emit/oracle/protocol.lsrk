@@ -93,8 +93,11 @@ pub fn test_cli_emit_empty_record() -> bool:
 	p[20]=6
 	var w=CliEmitWriter(pos: 0, status: 0)
 	var noted: Arena[u32]=arena_new(0)
+	var nodes: Arena[CliTsNode]=arena_new(0)
+	let fields: Arena[CliEmitField]=arena_new(0)
+	if not cli_emit_plan_nodes(p: p.as_slice(), edit nodes:): return false
 	var dst: FixedArray[u8,3]=fixed_new()
-	if not cli_emit_inline(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), edit noted:, id: 0, body: true): return false
+	if not cli_emit_inline(p: p.as_slice(), nodes:, fields:, edit w:, edit dst: dst.as_mut_slice(), edit noted:, id: 0, body: true): return false
 	return w.pos==2 and dst.as_slice().eq_at(0,b"{}")
 
 pub fn test_cli_emit_token_role() -> bool:
@@ -115,7 +118,10 @@ pub fn test_cli_emit_cycle() -> bool:
 	var dst: FixedArray[u8,96]=fixed_new()
 	var w=CliEmitWriter(pos: 1, status: 0)
 	var noted: Arena[u32]=arena_new(0)
-	if cli_emit_inline(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), edit noted:, id: 0, body: false): return false
+	var nodes: Arena[CliTsNode]=arena_new(0)
+	let fields: Arena[CliEmitField]=arena_new(0)
+	if not cli_emit_plan_nodes(p: p.as_slice(), edit nodes:): return false
+	if cli_emit_inline(p: p.as_slice(), nodes:, fields:, edit w:, edit dst: dst.as_mut_slice(), edit noted:, id: 0, body: false): return false
 	if w.status!=-2: return false
 	w.status=0
 	var keys: Arena[CliEmitKey]=arena_new(0)
@@ -248,58 +254,147 @@ pub fn test_cli_emit_export_loan() -> bool:
 	ends[1]=3
 	return cli_emit_exports(pool: b"AA", offsets: ends.as_slice(), edit ids: ids.as_mut_slice())==-2
 
+// One dictionary with X, A and B. Optional prior-name slot references A.
+fn cli_test_dictionary(edit p: Slice[u8], prior: bool) -> bool:
+	facets fuel
+	if p.len!=131 and p.len!=135: return false
+	p[0]=104
+	p[4]=3
+	for i in 1..<13: p[i*8]=128
+	for i in 0..<3:
+		p[104+8*i]=as_u8(i)
+		p[108+8*i]=1
+	var off: u32=128
+	if prior:
+		p[84]=1
+		p[88]=132
+		p[96]=132
+		p[128]=1
+		off=132
+	p[off]=88
+	p[off+1]=65
+	p[off+2]=66
+	return true
+
 pub fn test_cli_emit_editor_tags() -> bool:
 	facets fuel
-	var p: FixedArray[u8,133]=fixed_new()
-	p[0]=104
-	p[4]=1
-	p[8]=112
-	p[12]=1
-	for i in 2..<13: p[i*8]=132
-	p[108]=1
-	p[132]=88
+	var p: FixedArray[u8,131]=fixed_new()
+	if not cli_test_dictionary(edit p: p.as_mut_slice(), prior: false): return false
 	var dst: FixedArray[u8,32]=fixed_new()
-	var ids: FixedArray[u32,2]=fixed_new()
-	p[112]=7
-	if cli_emit_valid(p.as_slice()): return false
-	if cli_emit_editor(p: p.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-5: return false
-	p[112]=8
-	if cli_emit_editor(p: p.as_slice(), body: true, edit found: ids.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-1: return false
-	if cli_emit_editor(p: p.as_slice(), body: true, edit found: ids.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=-4: return false
-	if cli_emit_editor(p: p.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
-	p[112]=6
-	if cli_emit_editor(p: p.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
-	if ids[0]!=1 or dst[0]!=88: return false
-	if cli_emit_editor(p: p.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
-	return ids[0]==0 and dst.as_slice().eq_at(0,b"{}")
+	var ids: FixedArray[u32,3]=fixed_new()
+	var q: FixedArray[u32,5]=fixed_new()
+	q[3]=CLI_EMIT_NONE
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice().take(0), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-5: return false
+	q[1]=11
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: true, edit found: ids.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: true, edit found: ids.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=-4: return false
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
+	q[1]=6
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if ids[0]!=1 or ids[1]!=0 or ids[2]!=0 or dst[0]!=88: return false
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if ids[0]!=0 or not dst.as_slice().eq_at(0,b"{}"): return false
+	q[2]=CLI_EMIT_NONE
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
+	q[1]=7
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	if not dst.as_slice().eq_at(0,b"number"): return false
+	q[1]=8
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	return dst.as_slice().eq_at(0,b"string")
 
 pub fn test_cli_emit_prior_names_on_missing_field() -> bool:
 	facets fuel
-	// One record, a named first field X and an unavailable second field.
-	var p: FixedArray[u8,189]=fixed_new()
-	p[0]=104
-	p[4]=1
-	p[8]=112
-	p[12]=3
-	p[16]=172
-	p[20]=2
-	for i in 3..<13: p[i*8]=188
-	p[108]=1
-	p[188]=88
-	p[112]=6
-	p[124]=2
-	p[132]=6
-	p[152]=8
-	p[176]=1
-	p[184]=2
+	var p: FixedArray[u8,131]=fixed_new()
+	if not cli_test_dictionary(edit p: p.as_mut_slice(), prior: false): return false
 	var dst: FixedArray[u8,32]=fixed_new()
-	var ids: FixedArray[u32,2]=fixed_new()
-	if cli_emit_editor(p: p.as_slice(), body: true, edit found: ids.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=-1: return false
-	if cli_emit_editor(p: p.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
-	if ids[0]!=1 or ids[1]!=1: return false
-	p[112]=8
-	if cli_emit_editor(p: p.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
+	var ids: FixedArray[u32,3]=fixed_new()
+	var q: FixedArray[u32,17]=fixed_new()
+	q[1]=6
+	q[4]=2
+	q[5]=2
+	q[6]=1
+	q[7]=1
+	q[8]=6
+	q[10]=1
+	q[12]=2
+	q[13]=12
+	ids[0]=97
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice().take(7), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-6: return false
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice().take(12), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-7: return false
+	if ids[0]!=97: return false
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: true, edit found: ids.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())!=-1: return false
+	if ids[0]!=97: return false
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
+	if ids[0]!=1 or ids[1]!=1 or ids[2]!=1: return false
+	var prior: FixedArray[u8,135]=fixed_new()
+	if not cli_test_dictionary(edit p: prior.as_mut_slice(), prior: true): return false
+	if cli_emit_editor(p: prior.as_slice(), answers: q.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
+	if ids[0]!=0: return false
+	q[13]=6
+	q[15]=1
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=14: return false
+	if ids[0]!=1 or ids[1]!=1 or not dst.as_slice().eq_at(0,b"{ B: A; A: A }"): return false
+	q[13]=11
+	q[1]=11
+	q[4]=0
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice().take(5), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
 	return ids[0]==0
+
+pub fn test_cli_emit_tagged_alias() -> bool:
+	facets fuel
+	var p: FixedArray[u8,131]=fixed_new()
+	if not cli_test_dictionary(edit p: p.as_mut_slice(), prior: false): return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	var q: FixedArray[u32,18]=fixed_new()
+	q[1]=10
+	q[3]=1
+	q[4]=1
+	q[5]=2
+	q[6]=1
+	q[7]=5
+	q[11]=2
+	q[12]=9
+	q[15]=2
+	q[16]=0
+	q[17]=2
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if ids[0]!=1 or ids[2]!=1 or dst[0]!=65: return false
+	let want=b"{ \x22\x22: (\x22X\x22 | \x22B\x22)[] }"
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len-1))!=-1: return false
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_i64(want.len): return false
+	if not dst.as_slice().eq_at(0,want) or ids[0]!=0: return false
+	q[7]=4
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"{ \x22\x22: \x22X\x22 | \x22B\x22 | null }"): return false
+	return true
+
+pub fn test_cli_emit_bad_owner() -> bool:
+	facets fuel
+	var p: FixedArray[u8,131]=fixed_new()
+	if not cli_test_dictionary(edit p: p.as_mut_slice(), prior: false): return false
+	var dst: FixedArray[u8,16]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	var q: FixedArray[u32,11]=fixed_new()
+	q[1]=6
+	q[4]=1
+	q[5]=1
+	q[6]=1
+	for i in 1..<11:
+		if i==6: continue
+		if cli_emit_editor(p: p.as_slice(), answers: q.as_slice().take(i), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	for i in 0..<11:
+		let old=q[i]
+		q[i]=3
+		if i!=7:
+			if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+		q[i]=old
+	q[6]=0
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	q[6]=2
+	if cli_emit_editor(p: p.as_slice(), answers: q.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_emit_editor(p: p.as_slice().take(130), answers: q.as_slice().take(0), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
 
 // The first operand spans eight bytes. A four-byte skip reaches the
 // invalid opcode in its high word and loses the following Send.
@@ -610,3 +705,161 @@ pub fn test_cli_emit_pattern_bounds() -> bool:
 	p[0]=4
 	p[7]=255
 	return cli_emit_pattern(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), fmt: b"\x02")==-2
+
+pub fn test_cli_emit_driver_turns() -> bool:
+	facets fuel
+	var overlay: FixedArray[u32,3]=fixed_new()
+	overlay[0]=3
+	overlay[1]=7
+	overlay[2]=8
+	var history: FixedArray[u64,54]=fixed_new()
+	var req: FixedArray[u64,9]=fixed_new()
+	let ops=b"\x15\x16\x17\x18\x1e\x19"
+	for i in 0..<6:
+		let at=i*9
+		if cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice().take(at), edit request: req.as_mut_slice())!=2: return false
+		if req[3]!=as_u64(ops[i]) or req[6]!=3: return false
+		if i==0:
+			if req[4]!=8 or req[7]!=10: return false
+		else:
+			if req[8]!=8 or req[7]!=11: return false
+		for j in 0..<3: history[at+j]=req[j]
+		history[at+4]=req[3]
+		history[at+5]=8
+		history[at+7]=req[7]
+		history[at+8]=req[6]
+		history[at+3]=1
+		history[at+6]=2
+		if cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice().take(at+9), edit request: req.as_mut_slice())!=10: return false
+		if req[5]!=1: return false
+		history[at+3]=0
+		history[at+6]=1
+	history[50]=47
+	if cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice(), edit request: req.as_mut_slice())!=0: return false
+	if req[4]!=47 or req[7]!=0: return false
+	for i in 0..<6:
+		let op=history[i*9+4]
+		history[i*9+4]=29
+		if cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice(), edit request: req.as_mut_slice())!=11: return false
+		history[i*9+4]=op
+	history[49]=24
+	if cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice(), edit request: req.as_mut_slice())!=11: return false
+	history[5]=9
+	if cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice().take(9), edit request: req.as_mut_slice())!=11: return false
+	return cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice().take(0), edit request: req.as_mut_slice().take_mut(8))==1
+
+pub fn test_cli_emit_driver_batch() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u32,12]=fixed_new()
+	for i in 0..<12: rows[i]=i+40
+	rows[4]=CLI_EMIT_NONE
+	if cli_emit_batch(fields: rows.as_slice(), edit dst: dst.as_mut_slice().take_mut(11))!=-1: return false
+	if cli_emit_batch(fields: rows.as_slice().take(11), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_emit_batch(fields: rows.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	for i in 0..<12:
+		if dst[i]!=rows[i]: return false
+		if i%6!=4:
+			let v=rows[i]
+			rows[i]=CLI_EMIT_NONE
+			if cli_emit_batch(fields: rows.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+			rows[i]=v
+	return cli_emit_batch(fields: rows.as_slice().take(0), edit dst: dst.as_mut_slice())==0
+
+pub fn test_cli_emit_driver_sources() -> bool:
+	facets fuel
+	var allRows: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u32,16]=fixed_new()
+	for i in 0..<16: allRows[i]=i+8
+	allRows[2]=CLI_EMIT_NONE
+	allRows[15]=allRows[14]
+	let rows=allRows.as_slice()
+	let pkgs=rows.tail(10).take(4)
+	let paths=rows.tail(14)
+	if cli_emit_lease(units: rows.take(10), packages: pkgs, paths:, edit dst: dst.as_mut_slice().take_mut(15))!=-1: return false
+	if cli_emit_lease(units: rows.take(9), packages: pkgs, paths:, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_emit_lease(units: rows.take(10), packages: pkgs.take(3), paths:, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_emit_lease(units: rows.take(10), packages: pkgs, paths:, edit dst: dst.as_mut_slice())!=16: return false
+	for i in 0..<16:
+		if dst[i]!=rows[i]: return false
+	return true
+
+pub fn test_cli_emit_driver_overlay() -> bool:
+	facets fuel
+	var entries: FixedArray[u32,6]=fixed_new()
+	for i in 0..<6: entries[i]=i+3
+	if cli_emit_overlay(op: 21, raw: 6, key: 4, entries: entries.as_slice())!=5: return false
+	if cli_emit_overlay(op: 21, raw: 6, key: 50, entries: entries.as_slice())!=8: return false
+	if cli_emit_overlay(op: 21, raw: 4, key: 6, entries: entries.as_slice())!=8: return false
+	if cli_emit_overlay(op: 27, raw: 3, key: 4, entries: entries.as_slice())!=4294967295: return false
+	if cli_emit_overlay(op: 27, raw: 3, key: 7, entries: entries.as_slice())!=8: return false
+	if cli_emit_overlay(op: 0, raw: 3, key: 7, entries: entries.as_slice())!=-2: return false
+	if cli_emit_overlay(op: 21, raw: 3, key: 7, entries: entries.as_slice().take(5))!=-2: return false
+	if cli_emit_overlay(op: 21, raw: CLI_EMIT_NONE, key: 7, entries: entries.as_slice())!=-2: return false
+	if cli_emit_overlay(op: 27, raw: 3, key: CLI_EMIT_NONE, entries: entries.as_slice())!=-2: return false
+	for i in 0..<6:
+		entries[i]=CLI_EMIT_NONE
+		if cli_emit_overlay(op: 21, raw: 3, key: 7, entries: entries.as_slice())!=-2: return false
+		entries[i]=i+3
+	return true
+
+pub fn test_cli_emit_driver_all() -> bool:
+	facets fuel
+	var entries: FixedArray[u32,3]=fixed_new()
+	entries[2]=7
+	var req: FixedArray[u64,9]=fixed_new()
+	var h: FixedArray[u64,18]=fixed_new()
+	for i in 0..<2:
+		let at=i*9
+		if cli_emit_driver(kind: 3, raw: 0, key: 0, entries: entries.as_slice(), history: h.as_slice().take(at), edit request: req.as_mut_slice())!=2: return false
+		if i==0 and (req[3]!=21 or req[4]!=7 or req[7]!=10): return false
+		if i==1 and (req[3]!=31 or req[8]!=7 or req[7]!=11): return false
+		for j in 0..<3: h[at+j]=req[j]
+		h[at+4]=req[3]
+		h[at+5]=as_u64(7+i)
+		h[at+7]=req[7]
+		h[at+3]=1
+		h[at+6]=2
+		if cli_emit_driver(kind: 3, raw: 0, key: 0, entries: entries.as_slice(), history: h.as_slice().take(at+9), edit request: req.as_mut_slice())!=10: return false
+		if req[5]!=2 or req[7]!=1: return false
+		h[at+3]=0
+		h[at+6]=0
+	if cli_emit_driver(kind: 3, raw: 0, key: 0, entries: entries.as_slice(), history: h.as_slice(), edit request: req.as_mut_slice())!=0: return false
+	if req[4]!=8 or req[7]!=0: return false
+	if cli_emit_driver(kind: 2, raw: 0, key: 0, entries: entries.as_slice(), history: h.as_slice(), edit request: req.as_mut_slice())!=11: return false
+	if cli_emit_driver(kind: 3, raw: 0, key: 0, entries: entries.as_slice(), history: h.as_slice().take(17), edit request: req.as_mut_slice())!=11: return false
+	for i in 0..<18:
+		if i%9==6: continue
+		let old=h[i]
+		h[i]=4294967296
+		if cli_emit_driver(kind: 3, raw: 0, key: 0, entries: entries.as_slice(), history: h.as_slice(), edit request: req.as_mut_slice())!=11: return false
+		h[i]=old
+	return true
+
+// Plan String carries a field range, while checked String does not.
+// A checked enum must be supplied with tag 9 to carry the same values.
+pub fn test_cli_emit_plan_projection() -> bool:
+	facets fuel
+	var p: FixedArray[u8,141]=fixed_new()
+	p[0]=104
+	p[4]=1
+	p[8]=112
+	p[12]=1
+	p[16]=132
+	p[20]=1
+	for i in 3..<13: p[i*8]=140
+	p[108]=1
+	p[112]=7
+	p[124]=1
+	p[140]=88
+	if cli_emit_valid(p.as_slice()): return false
+	p[112]=2
+	if not cli_emit_valid(p.as_slice()): return false
+	var nodes: Arena[CliTsNode]=arena_new(0)
+	let fields: Arena[CliEmitField]=arena_new(0)
+	if not cli_emit_plan_nodes(p: p.as_slice(), edit nodes:): return false
+	var w=CliEmitWriter(pos: 0, status: 0)
+	var noted: Arena[u32]=arena_new(0)
+	var dst: FixedArray[u8,16]=fixed_new()
+	if not cli_emit_inline(p: p.as_slice(), nodes:, fields:, edit w:, edit dst: dst.as_mut_slice(), edit noted:, id: 0, body: false): return false
+	return w.pos==3 and dst.as_slice().eq_at(0,b"\x22X\x22")

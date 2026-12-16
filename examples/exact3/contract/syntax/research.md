@@ -1889,3 +1889,128 @@ on failure. The Rust projection combines the two match variants.
 This comparison does not reconstruct the complete nested Rust AST
 or test collection writes. It adds no coverage claim for a Rust test
 file. See oracle/nested.rs for the grammar and seed.
+
+## The syntax lease on compiler 335a4d45
+
+The document check imports one sibling, exercises the complete File
+layout and drives edit publication without crossing an ABI with an
+arena. The separate oracle/inspection.py runs all shorter output loans
+on a tree with a function, two statements and an attribute. It checks
+the entire projection, including the two occurrences of the same
+expression. Five seeded faults per file were refused in each of
+document.lsrk and cursor/inspection.lsrk. The first document run missed
+end-of-diagnostics reads and an exact-capacity row guard. A longer edge
+prefix and a file with no room for its header now exercise them.
+
+The initial aggregate proof count in b342c8a40b stopped at
+`AssertionError: (11914, 11892, 16)`. Six additional calls take
+constrained arena parameters. The local checker creates a precondition
+site for an arena length even where no explicit requires clause
+appears. Count each call once if it has either constraint. On
+1198a7ef0b, the sibling graph certified 7,431 of 11,892 and the
+standalone join certified 7,443 of 11,914. All 10 extra residuals
+are caller preconditions. Residual runtime guards remain enabled.
+
+The linked parser produced 120 trees in 293 statement traces. Native
+and Wasm agreed on 279 statements and 256 expressions, including
+the lists of direct children. A separate standalone native run
+accepted 333,692 nested trees and matched 666,308 Rust refusals.
+The installed occurrence table matched one million sessions and
+one million CST and partial-parse comparisons. No source-to-File
+coverage is inferred for open child grammar requests.
+
+## Refusals and hidden names
+
+The first diagnostic test held a read loan on the error ID array
+as a zero-length edge slice. The compiler rejected the simultaneous
+write with LSR1003. A separate empty edge loan fixes the test.
+As a cross-check on ownership, the caller overwrites the message
+bytes immediately after each cs_error_record call. Both messages
+are still available from the published result. The Wasm replay
+also copies 69 captured refusal codes, messages and source sites
+through the same operation.
+
+The first version of cs_parse_finish tried to append a type-146
+tree row and failed the partial-file parity test. The schema generator
+in tree/oracle/schema.py excludes parser results. CsParseReply is now
+a K value borrowing the error and hidden ranges, so the existing tree
+schema stays byte-identical. Partial publication uses the same generation
+as the File. The tests cover the original root, a withheld lexical root,
+an absent parser root and an attempted second completion.
+
+A seeded fault accepted a list range as a hidden component name.
+Another treated the NameSpans row as a hidden declaration. Added
+wrong-kind and out-of-range name checks to the focused test.
+
+## Checking base 007
+
+The first grouped run with 1198a7ef0b reached members after tree
+passed. members/oracle/base.py stopped at its assertion comparing
+vendor/base/SNAPSHOT with the latest release. refresh.py reported
+four matches against 007. It compares the K files and left the
+older 006 marker untouched. All four files are identical in both
+releases. Updated the marker and moved the members check ahead
+of the first compiler invocation as well. The combined check now
+also runs the separate recovery and projection replays.
+
+## Compiler 3214567e and steps
+
+The pin changed during the tree part of the dfbe50b326 run. Its
+previously checked siblings and all 73 assembly faults are historical
+observations only. Merged e8e8008207 and joined 128 sources in
+2e2891d0f3. The steps group added six parser files. All host results
+still use the same schema. The linked graph approved 9,011 of 13,626
+sites, the standalone input 9,023 of 13,648. The same 22 caller
+preconditions and 10 residuals explain the difference. All five
+executable shared modules retained their individual approval counts.
+The record module contains no executable sites.
+
+The checks invoke laser test once per entry. Positive replays require
+success, mutation probes check for the specific failure, and no
+imported module is counted as a test entry. The 293 statement traces
+and 120 live projections match the previous compiler byte for byte.
+The public records and slices have numeric fields. The new private
+unsigned payload option cannot cross the module boundary. Fixed
+arrays of nested records cannot replace the dynamically sized tree.
+The published lease layout stays unchanged.
+
+## December 16 source reader and retained files
+
+The lexer, parser, step parser and normalizer can now run from the
+same K import graph through shared/source.lsrk. The vendor script
+takes the transitive closure of two K entries. The test lends small
+fixed arrays to both generations. Its first Wasm build exceeded the
+64 KiB frame limit. Reducing test scratch let the normal linker and
+three-arm test run unmodified. Callers choose their own slice sizes.
+
+The first run compared 108 source projections to parse_source at
+source ID 47 in Rust, including list and location counts or the first
+diagnostic code, message and coordinates. Five refusal checks cover
+unknown productions, malformed UTF-8, growth and generation reuse.
+For these inputs normalization leaves the raw content unchanged,
+checked through the cleared-file comparator. Its own 19 Wasm probes
+also vary span occurrences, source map ordering, design and package
+designs, numeric bits, redirection and expiry. The parser.rs claim
+stays partial. Whole-file recovery, component and other production
+integration still need work.
+
+## From member syntax to selected component bodies
+
+The reader now stores declaration types in postorder, lends action
+blocks their own event prefix and builds nested child lists using
+an explicit arena of parent frames. Component expansion also uses
+frames. It shares authored operands, attaches declaring instances
+to fresh elements and checks the whole suffix before sealing a view.
+The source test compared 140 normalized projections or first errors
+with pinned Rust and checked six refusal and component cases and
+six expansion cases. The native, sanitized and Pilot replay passed.
+This comparison includes the raw versus normalized equality result.
+An empty node can disappear during normalization, so the oracle
+computes that bit independently. These are projections, not a deep
+differential of every child. Unsupported forms still return 4.
+
+Two early failures were informative. A retired list type parsed
+without its error until the type converter retained the recovery log.
+A large Wasm probe frame ran past the stack when the new type and view
+paths were reachable. Lending normalization scratch at the test entry
+fixed the trap without changing the production storage contract.

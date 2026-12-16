@@ -55,7 +55,17 @@ verify quotient.lsrk: RESIDUALS (33.38 ms)
       hint: Add a `requires:`, `invariant`, or branch guard establishing `result <= 4294967294`.
 ```
 
-## Remaining work on Update 4
+### Shared service fixtures on 335a4d45
+
+Initial tests used `out` for a local, passed positional arguments to
+imported functions and compared a shifted value inline. Diagnostics
+included LSR0002, LSR0108 and LSR0010. I used a different local name,
+explicit labels such as `generation: 0` and an intermediate value for
+the shift. An incorrectly typed sentinel in the map fixture also
+produced LSR0105. I wanted an unambiguous comparison directly on
+the shift and an error at the local declaration for a reserved name.
+
+## Remaining work on Update 7
 
 These are integration dependencies. No new compiler rejection was found.
 Each file in repro/ is a minimal test to append to the joined K library.
@@ -65,16 +75,16 @@ here claims to compute the missing input. To run from this directory,
 with the lane environment sourced, use
 
 ```sh
-python3 -B oracle/join.py > "$LANE_ROOT/scratch/repro5.lsrk"
-cat repro/*.lsrk >> "$LANE_ROOT/scratch/repro5.lsrk"
+python3 -B oracle/join.py > "$LANE_ROOT/scratch/repro6.lsrk"
+cat repro/*.lsrk >> "$LANE_ROOT/scratch/repro6.lsrk"
 cd "$LANE_ROOT/scratch"
-"$LASER" test repro5.lsrk
+"$LASER" test repro6.lsrk --json
 ```
 
-Observed output on the joined examples
+Observed fields from the complete entry on 3214567e
 
 ```
-3-arm parity test repro5.lsrk: 5/5 passed (Native -O3 == ASan/UBSan == Pilot) in 6392.65 ms
+"ok":true,"passed":5,"failed":0,"pilot_fuel":5000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"]
 ```
 
 Counts below use inclusive physical ranges at the Exact3 pin, including
@@ -100,8 +110,10 @@ implementations for parameter lookup, the token stack, value folding and
 IR serialization. The lead assembly does not yet supply
 the checked design and per-override folding, including icons, needed by
 folded_in. Rust still provides design parsing, layout and fold probes.
-The K adapter uses an indexed display table, original ordinals and a
-borrowed owner spelling.
+K selects the synthetic namespace and replacement tables, retaining
+the original merged handle. Materializing token, dial and conditional
+values, laying them out, checking profiles and reporting range errors
+still need checked Forma payloads.
 
 ### params/rewrite.rs
 
@@ -112,9 +124,11 @@ tree store and member lookup have landed. The syntax walk and span
 editors now support staged edits. The span editor still requires visitor
 replies. Lowering components.rs and cx.rs do not supply the expanded view
 and publication path to this group. Rust still visits the actual view,
-extracts classes and calls the scoped naming function. K groups owners,
-selects sources, rewrites literals, scans expanded words and follows
-default references.
+extracts classes and calls the scoped naming function. K keeps original class declarations and raw attributes,
+resolves first spans and sole owners, propagates expression context,
+checks occurrence scopes and rewrites literals. Source IDs are local
+to a synchronous projection. The shared arenas give no access to
+mutable checked syntax, callbacks or diagnostic publication.
 
 ### motion.rs
 
@@ -123,9 +137,10 @@ easing token successfully folds. A row name and raw design text do not
 carry that result. Lowering theme/packages.rs and theme.rs must merge app
 and package designs, select the theme and expose the checked folding to
 this pass. The standalone Forma token stack cannot determine that merged
-application context. K computes fold policy and site order, including
-helper strings and quoted holes. Rust orchestrates the file walk, calls Forma, reenters
-nested expressions and attaches spans to published sites.
+application context. K requests, completes and reuses a fold and orders
+sites from the occurrence tree, including helper strings and quoted
+holes. Rust still projects nested expressions, calls Forma, provides
+the timing token values and attaches spans to published sites.
 
 ### scale.rs
 
@@ -147,8 +162,21 @@ The same literal is unknown in one design and present in another. Even
 with resolved names, an identical source literal and an argument carried
 across expansion have different owners. The spelling alone does not
 select a rewrite. The available syntax span editor stages location
-changes. Reconstructing original literal ownership needs the matching
-pre-expansion file and lazy cache in lowering components.rs and cx.rs.
-Rust supplies checked role and kind candidates and mutates rows. K
-extracts call names, selects admissible declarations, formats refusals and reconstructs
-accepted completed templates.
+changes. K owns the noted-source cache transitions and maps original and
+expanded occurrences by canonical span. It selects carried attributes
+and fresh fallback spans. Rust still traverses both files to supply the
+spans, owns the lazy per-file buffers, provides role and kind candidates
+and publishes rewritten rows. Those steps need the matching File,
+Checked expansion, token payloads and a row writer.
+
+## Crate assembly
+
+The unmodified lead assembler stopped at be6944e574 before compilation.
+
+```
+ValueError: unreviewed vendor difference: .../controls/vendor/color/common.lsrk versus .../vendor/color/common.lsrk
+```
+
+Neither copy belongs to this group. The params-only production join
+and the lead's frozen-record import of it both built at 1,545 of
+2,586 sites certified. The group has no new compiler blocker.

@@ -349,11 +349,14 @@ pub fn test_frame_bounds() -> bool:
 	v[7]=4
 	v[8]=1
 	if vim_frame(v: v.as_slice().take(9),hits: m.as_slice().take(0),d: doc,mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: b.as_mut_slice())!=0: return false
+	// Public fields may hold fewer columns and rows than the constructor
+	// allows; Rust still renders, with at least one text row and column.
 	v[6]=9
-	if vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: doc,mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: b.as_mut_slice())!=0: return false
+	if vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: doc,mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: b.as_mut_slice())==0: return false
 	v[6]=10
 	v[7]=3
-	if vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: doc,mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: b.as_mut_slice())!=0: return false
+	if vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: doc,mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: b.as_mut_slice())==0: return false
+	if vim_text_rows(rows: 0)!=1 or vim_text_rows(rows: 3)!=1 or vim_text_rows(rows: 4)!=2: return false
 	v[7]=4
 	var small: FixedArray[u8,16]=fixed_new()
 	if vim_frame(v: v.as_slice(),hits: m.as_slice().take(0),d: doc,mode: b"normal",file: b"",count: b"",pending: b"",cmd: b"",message: b"",edit b: small.as_mut_slice())!=0: return false

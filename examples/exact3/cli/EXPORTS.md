@@ -34,3 +34,168 @@ It names a CLI result and is separate from the provider's syntax span.
 * `xcli_source_replace` edits a slot to refer to a later text for an equivalent path. The ordinal must be at least the current text ordinal.
 * `xcli_authored_range(points, row)` constructs a row from four words. The whole row must be in bounds.
 * `xcli_authored_find(paths, files, points, ordered, edit order)` owns a source index and the selected ranges for one call. Each file gives its byte offset and length in paths followed by its offset and length in the separate text loan. Each location has two rows of four words, preferred then fallback. Use u32::MAX for an absent source. A present preferred row wins. Ordered mode preserves duplicates and input order. Otherwise the result is a sorted set keyed by native path components, line, column, last column and source identity. Each output pair gives the chosen point ordinal and text ordinal. Allow two words per input location. The result is the pair count or u32::MAX on malformed storage or allocation failure. No offsets remain valid after the loans expire.
+
+## shared/receipt.lsrk
+
+`XcliReceipt` holds `kind, length` as u32. A zero tag means absent,
+one an error, two a delivery manifest and three a native release.
+Length excludes the one-byte tag. Provider loans expire at return.
+
+* `xcli_receipt_empty()` makes a zero record. Call
+  `xcli_receipt_choose(edit r:,state:,native:,syntax:)` with that record.
+  A nonempty provider loan means a complete successful projection of
+  the first JSON value. Syntax failure takes priority, then state,
+  then native. The fallback is the CLI shape error.
+* `xcli_receipt_store` writes that decision and its payload.
+  `xcli_receipt_document` also accepts the independent end-of-input
+  error, used only if the first value matched.
+* `xcli_receipt_find` reads a stored tag and length. A missing payload
+  or unknown tag returns the zero record. This is a private typed
+  packet boundary, never a validator for arbitrary file bytes.
+* `xcli_receipt_pair` requests operation 3 for two state records or
+  4 for two native records. Supply two tagged packets and a mutable
+  destination. The three writers return the byte count or zero for
+  a short destination or incompatible pair. Failure publishes no bytes.
+
+## shared/host_pack.lsrk
+
+XcliHostPackSelection holds the current step (u32), followed by
+stamp, simulator, explicit, pinned, parent, commit and rebuilt
+(bool). Start with xcli_host_start(stamp:, simulator:, explicit:).
+Call xcli_host_part for the Apple stamp label ID. While step is in
+1 through 11 inclusive, pass each provider result once to
+xcli_host_advance(edit s:, success:, found:, parent:, fetched:).
+The caller retains all returned handles until a terminal step.
+
+| Step | Request or result |
+|---|---|
+| 1–3 | Root and parent availability, core manifest, pin lookup |
+| 4–7 | Probe embedded and cached paths, read explicit or selected metadata |
+| 8–11 | Emit start, install the requested part, look up the directory, emit done |
+| 12–15 | Default or loaded metadata, explicit or installed directory |
+| 16–18 | Missing toolchain, missing install entry or provider failure |
+
+The client in release/host_pack_client.lsrk shows the borrowed
+provider transcript. Retry a short destination against that same
+transcript. Do not retry the external operation.
+
+## shared/build_options.lsrk
+
+XcliBuildOptions holds platform (u32), profile, release, dmg,
+identity, notary, export_pack, plan and destination (bool), followed
+by phase, first and length (u32). Identity bytes remain borrowed.
+The five platform indices follow the toolchain API, starting at web.
+
+* xcli_build_options takes a valid platform and ten or more words.
+  Word zero indicates an explicit platform. Words 1 through 8 supply
+  the boolean fields in order. Word 9 is the completion phase.
+* xcli_build_allowed checks the macOS-only switches before trimming
+  the identity. xcli_build_identity installs a checked byte span
+  for the chosen identity on macOS. Empty spans mean absent.
+* xcli_build_accepts checks that the phase belongs to this platform
+  and mode. Zero starts a build. Android uses 1 to 3 and web 4 to 7.
+  xcli_build_release returns the release bit as a word.
+
+## shared/step_output.lsrk
+
+XcliStepOutput stores field (u32), status and elapsed (both bool).
+xcli_step_output(status:, elapsed:) creates a cursor at zero. Call
+xcli_step_next(edit state:) while the field is below eight. The result
+is the new field. One through five mean event, step, phase, status and
+elapsed milliseconds. The last two fields can be absent independently.
+Six requests a complete line, seven requests a flush even after write
+failure and eight completes the operation. The caller owns the stream.
+The Apple stamp crate owns StepEvent.
+
+## shared/sign_bundle.lsrk
+
+XcliSignBundle holds choice and state as u32. xcli_sign_bundle
+chooses 0 for unsigned, 1 for an attached signer and 2 for refusal.
+xcli_sign_request(edit s:) opens one request on a signed build.
+Supply xcli_sign_complete(edit s:,reply:) with 1 for success, 2
+for an I/O error or 3 for a failed child. States are idle (0),
+pending (1), success (2), I/O error (3) and unsuccessful exit (4).
+A repeated request fails. The stamp owner retains its SignBundle
+interface. The CLI owns the command, arguments and error policy.
+
+## shared/android_staging.lsrk
+
+XcliAndroidStaging holds step (u32) and release, custom, direct,
+apple, root, staged and published (bool). xcli_android_stage starts
+step 1 with the four flag decisions. While step is in 1 through 8,
+use xcli_android_advance(edit s:,reply:,bytes:) exactly once per
+host completion. Supply 0 for failure or absence, 1 for success or
+2 for a child exit failure at step 6. An invalid reply returns false
+without changing state. Only step 7 inspects the borrowed bytes via
+xcli_android_package. Keep the staged directory and package alive
+until a terminal step. Step 9 means published, 10 through 20 refuse.
+
+## shared/builder_stderr.lsrk
+
+XcliBuilderStderr holds first, end and lines as u32. xcli_stderr_tail
+borrows a byte stream and returns a half-open interval ending before
+its final newline. It covers the last 18 lines or the entire stream
+when shorter. Decode that interval with loss replacement and pass it
+to xcli_stderr_join(text:,edit dst:). This removes internal CRs
+paired with LF and returns the byte length, or −1 on a short loan.
+
+## shared/migration_files.lsrk
+
+XcliMigrationFiles holds count and used as u32. XcliMigrationFile
+holds first, end (u32) and found (bool). Start a list with
+xcli_migration_empty. Call xcli_migration_add(edit files:,edit ends:,
+edit store:,name:) on the length and byte loans. Their capacities
+must cover the current prefix. False means no change. Grow and retry
+the same input. xcli_migration_at(files:,ends:,index:) returns the
+half-open byte interval for that zero-based index. Absent and empty
+entries have distinct results. Retain both loans for the walk.
+
+## shared/admission_sites.lsrk
+
+XcliAdmissionSites holds keys, bytes and rows (u32). Start with
+xcli_sites_empty. Use xcli_sites_put(edit s:,edit names:,edit rows:,
+key:,tag:,a:,b:) to register a borrowed key and zero or one borrowed
+AdmissionSite. Tags 0 through 6 follow the owner's declaration order.
+Tag 7 declares a key with no additional member. Four words per
+member hold the one-based key ordinal and the provider triple.
+Keep the current prefixes when growing a loan. Retry a short append
+with room for one more key and row. Duplicate members succeed even
+at capacity. xcli_sites_find returns the ordinal or zero. Call
+xcli_sites_collect with that ordinal for ordered triples. The return
+counts words, −1 asks for growth and −2 indicates an invalid ordinal
+or insufficient backing for existing rows. Keep both loans together
+for the duration of one admission.
+
+## shared/admission_guidance.lsrk
+
+XcliAdmissionGuidance holds request, first and end (u32).
+xcli_guidance_begin(preview:) issues request 1 only for a native
+adviser. On request 1, lend the result of the host mac_guidance
+call to xcli_guidance_complete(edit s:,packet:). Request 0 means
+there is no host hint. Request 2 selects a half-open hint interval.
+False means malformed input, with the request still pending.
+
+## shared/fix_file.lsrk
+
+XcliFixFile holds identity, written and end offsets (u32) in one
+byte store. Identity is an opaque OS path. Written is the supplied
+name in UTF-8. Each starts at its own u32 little-endian length.
+Call xcli_fix_file_start(at:) with the initial free position, then
+xcli_fix_file_save(edit file:,identity:,written:,edit dst:). The
+current end must fit. A short store does not change the previous
+file or prefix. xcli_fix_file_find(data:,at:) validates both fields.
+An unchanged end equal to at means the pair was absent or malformed.
+
+## shared/fix_asked.lsrk
+
+XcliFixAsks stores count, bound and used. XcliFixAsked holds
+record_id, fix_id, edit_id, level and file. All are u32. Use
+xcli_asks_open(order:,edit groups:) on the order suffix beginning
+with the request count. Keep order immutable. A zero used count
+signals invalid input. Use xcli_asks_get(s:,order:,files:,index:)
+on a bound request or the next pending one. Level 3 means absent
+and file 0xffffffff means pending. Use xcli_asks_bind(edit s:,
+order:,names:,at:,edit files:,edit groups:) after saving a file.
+Lend at least bound file slots and used bytes. A short loan leaves
+the pending request untouched. Give groups up to used to the
+grouping operation after binding all requests.

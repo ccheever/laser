@@ -3,12 +3,18 @@
 const fs = require('node:fs')
 const assert = require('node:assert/strict')
 const mod = new WebAssembly.Module(fs.readFileSync(process.argv[2]))
-const api = new WebAssembly.Instance(mod).exports
 const rounds = Number(process.argv[3] || 20000)
 const ABSENT = 0xffffffffffffffffn
 const TOP = 0x8000000000000000n
 const REFUSED = 0x4000000000000000n
-const base = api.memory.grow(1) * 65536
+let api, base
+function fresh() {
+  api = new WebAssembly.Instance(mod).exports
+  base = api.memory.grow(1) * 65536
+}
+fresh()
+// An export returns 0, or 4 when a precondition stopped the call before any write.
+class Stopped extends Error {}
 
 let seed = 0x9e3779b97f4a7c15n
 function next() {
@@ -42,8 +48,14 @@ function call(name, args, result = 'u64') {
     else a.data.forEach((v, i) => b.writeBigUInt64LE(v, p + 8 + i * 8))
   }
   const values = args.map(a => (a && a.kind) ? plan.find(([x]) => x === a)[1] : a)
-  api['laser_' + name](...values, base)
+  const code = api['laser_' + name](...values, base)
   const out = Buffer.from(api.memory.buffer)
+  if (code !== 0) {
+    assert.equal(code, 4, name)
+    assert.equal(out.readBigUInt64LE(base), 0x2121212121212121n, 'a stopped call writes no result')
+    for (const [a, p] of plan) if (a.edit) a.data.forEach((v, i) => assert.equal(out.readBigUInt64LE(p + 8 + i * 8), v))
+    throw new Stopped(name)
+  }
   for (const [a, p] of plan) {
     if (a.kind === 'u64' && a.edit) a.data = a.data.map((_, i) => out.readBigUInt64LE(p + 8 + i * 8))
   }
@@ -101,7 +113,7 @@ function words(c) {
 // The first refused word, one-based, or zero. Mirrors the documented validation order.
 function refusal(w, n) {
   if (w.length < 5) return 1n
-  if (w[0] > 0xffffn || w[1] > 0xffffn || w[2] > 0xffffn || w[3] > 0xffffffn || w[4] > 0xffffffn) return 1n
+  if (w[0] > 0xffffn || w[1] > 0xffffn || w[2] > 0xffffn || w[3] > 0xfffffn || w[4] > 0xfffffn) return 1n
   const [nu, np, nc, nl, nn] = w.slice(0, 5).map(Number)
   if (5 + nu * 28 + np * 4 + nc * 5 + nl + nn !== w.length) return 1n
   const fits = (s, limit, optional) => {
@@ -142,12 +154,56 @@ function refusal(w, n) {
 
 const stored = w => w.slice()
 
-let calls = 0, refused = 0
-for (let t = 1; t <= 6; ++t) {
-  const name = ['roundtrip', 'short_loan', 'find', 'edit', 'query', 'refusals'][t - 1]
+// Catalogs at each count limit load and store; one more row is refused
+// even when the length matches. Rows are the smallest valid ones.
+function limits() {
+  const unit = [0n, ABSENT, 0n, ...Array(9).fill(ABSENT), 0n, 0n, 0n, 0n, ABSENT, ...Array(11).fill(0n)]
+  const cases = [[0, 0xffff, 28, () => unit], [1, 0xffff, 4, i => [span(2 * i, 2), 0n, 0n, 0n]],
+    [2, 0xffff, 5, () => [0n, 0n, ABSENT, ABSENT, ABSENT]], [3, 0xfffff, 1, () => [0n]], [4, 0xfffff, 1, () => [0n]]]
+  let checked = 0
+  for (const [slot, limit, width, row] of cases) {
+    for (const count of [limit, limit + 1]) {
+      const n = 5 + count * width
+      const text = Buffer.alloc(slot === 1 ? 2 * count : 0)
+      for (let i = 0; slot === 1 && i < count; ++i) text.writeUInt16BE(i, 2 * i)
+      const tp = base + 16
+      const wp = tp + 8 + Math.ceil(text.length / 8) * 8 + 8
+      const dp = wp + 8 + n * 8 + 8
+      const extra = dp + 8 + n * 8 - api.memory.buffer.byteLength
+      if (extra > 0) api.memory.grow(Math.ceil(extra / 65536))
+      let b = Buffer.from(api.memory.buffer)
+      b.writeUInt32LE(tp + 8, tp); b.writeUInt32LE(text.length, tp + 4); text.copy(b, tp + 8)
+      b.writeUInt32LE(wp + 8, wp); b.writeUInt32LE(n, wp + 4)
+      b.writeUInt32LE(dp + 8, dp); b.writeUInt32LE(n, dp + 4)
+      const w = new BigUint64Array(api.memory.buffer, wp + 8, n)
+      w.fill(0n, 0, 5)
+      w[slot] = BigInt(count)
+      for (let i = 0; i < count; ++i) w.set(row(i), 5 + i * width)
+      new BigUint64Array(api.memory.buffer, dp + 8, n).fill(7n)
+      assert.equal(api.laser_lo_catalog_roundtrip(wp, tp, dp, base), 0)
+      b = Buffer.from(api.memory.buffer)
+      const status = b.readBigUInt64LE(base)
+      const words = b.subarray(wp + 8, wp + 8 + n * 8), stored = b.subarray(dp + 8, dp + 8 + n * 8)
+      if (count === limit) {
+        assert.equal(status, BigInt(n), `limit ${slot}`)
+        assert.equal(Buffer.compare(words, stored), 0, `stored ${slot}`)
+      } else {
+        assert.equal(status, TOP | 1n, `over ${slot}`)
+        assert(new BigUint64Array(api.memory.buffer, dp + 8, n).every(v => v === 7n))
+      }
+      checked++
+    }
+    fresh()
+  }
+  return checked
+}
+
+let calls = 0, refused = 0, stops = 0
+for (const name of ['roundtrip', 'short_loan', 'find', 'edit', 'query', 'refusals', 'empty', 'bounds', 'storage']) {
   assert.equal(call('test_lo_catalog_' + name, [], 'u32') & 1, 1, name)
 }
 assert.equal(call('lo_catalog_selftest', [], 'u32'), 0)
+calls += limits()
 for (let r = 0; r < rounds; ++r) {
   const c = sample()
   let w = words(c)
@@ -187,17 +243,24 @@ for (let r = 0; r < rounds; ++r) {
   const value = [below(4), [0, 1, 2, 0xffffffff][below(4)], below(130)][op - 2]
   const allowed = index < nu && [value <= 2, value <= 1 || value === 0xffffffff, value <= 127][op - 2]
   const edited = u64(Array(w.length).fill(0n), true)
-  const status = call('lo_catalog_apply', [u64(w), u8(c.text), op, index, value, u8([]), edited])
+  let status
+  try {
+    status = call('lo_catalog_apply', [u64(w), u8(c.text), op, index, value, u8([]), edited])
+  } catch (e) {
+    if (!(e instanceof Stopped)) throw e
+    status = 'stopped'
+    stops++
+  }
   if (!allowed) {
-    assert.equal(status, REFUSED)
-    assert(edited.data.every(v => v === 0n))
+    assert.equal(status, 'stopped', `edit ${op} ${index} ${value}`)
   } else {
     assert.equal(status, BigInt(w.length))
     const model = stored(w)
     model[5 + index * 28 + [26, 27, 25][op - 2]] = BigInt(value)
     assert.deepEqual(edited.data, model)
   }
-  calls += 3
+  assert.equal(call('lo_catalog_apply', [u64(w), u8(c.text), 5 + below(3), 0, 0, u8([]), u64([])]), REFUSED)
+  calls += 4
   if (nu > 0) {
     const a = below(nu), b = below(nu)
     const u = c.units[a], v = c.units[b]
@@ -216,5 +279,5 @@ for (let r = 0; r < rounds; ++r) {
     calls++
   }
 }
-assert(refused > 0 && refused < rounds)
-console.log(calls, refused)
+assert(refused > 0 && refused < rounds && stops > 0)
+console.log(calls, refused, stops)

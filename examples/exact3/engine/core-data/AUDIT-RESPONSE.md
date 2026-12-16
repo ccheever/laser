@@ -1,3 +1,49 @@
+# Third independent audit
+
+The reviewer found no wrong answers in 3,000,120 generated and 46 directed
+reader cases. The local clean build reproduced the two stale-tree failures,
+first at digest.lsrk and then at engine/core/types.lsrk. Both comparisons
+remain mandatory in the full checkout.
+
+| Finding | Change and check |
+|---|---|
+| F1 | Republished the seven byte-identical files under base/007 and regenerated the manifest. The gate verifies the pinned inventory and hashes and compares every file to the newest snapshot present, even when an older snapshot has been removed. |
+| F2 | Copied the 14 changed Plan files and Core types from the integration branch. The full checkout checks every vendored K file. None of those 15 changes alters the joined library. |
+| F3 | On Darwin, native test invocations use xcrun's clang with its SDK linker, including the sanitizer runtime. This avoids the lld 21 SDK stub error. The pilot, optimized and ASan/UBSan arms are all required. The audit machine and its sanitizer stall were unavailable for retesting. |
+| A, C, D | Reject a lone low surrogate and raw byte 31, accept the scalar before the surrogate range and raw space, and check both extremes of paired decoding and consumed lengths. |
+| B, F | Accept CR and 1.0, reject FF and 1. at the scanner and object boundary. |
+| E | Compare distinct deadlines and ties where the later operand wins on kind. |
+| G, H | Compare a full triple with one extra word and a full destination with one missing slot. Check refusal before writes. |
+
+The auditor could not execute A–H. In local focused replay before the new
+tests, C, F and G survived and the other five failed. All eight failed
+assertions with [the new tests](oracle/third.lsrk). They also run as
+permanent seeds in [the gate](oracle/mutations.tsv). Long common prefixes
+still make the object key check expensive. Keep Rust for shipping.
+
+## Additional checks and ownership
+
+The current [mutation inventory](oracle/mutation-pins.tsv) separates the
+four newly sampled files from 25 inherited results. All 32 new edits
+were refused. The combined sample has 224 edits. Four remain equivalent
+after replay. NM11 is from a separate campaign.
+
+The runtime probes change a successful result for each terminal owner
+operation, the default, the schema and the projector. Each must reach
+a failed assertion through the installed caller. The existing early
+return controls remain separate. Digest checks run before probe injection.
+The unmodified dependent still reaches only cd_failure_new. This leaves
+the 14 source rows partial and three test files replayed, all at rung 2.
+
+K owns the terminal row IDs, membership, sample bytes and replacement.
+The stored runtime callback and a stable borrowed slice remain in Rust.
+The generated host refuses slices larger than i32::MAX. The separate
+owner test checks invalid UTF-8, untouched output on refusal, high
+counters, field boundaries, repeated and shrinking replacements and
+session isolation. See [the measurements](research.md) for the memory
+cost and the time comparison. Earlier audit sections below describe
+the revisions examined at the time.
+
 # Core data response to the second independent audit
 
 The second audit examined f871cbfb9. The current coverage remains 14 partial

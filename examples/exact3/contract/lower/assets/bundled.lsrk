@@ -166,66 +166,109 @@ pub fn cl_bundled_refusal(what,s: Slice[u8], edit dst: Slice[u8]) -> u32:
     n=cl_put(edit dst:,pos: n,part: b"deck")
   return cl_put(edit dst:,pos: n,part: b"/\xe2\x80\xa6\x22 in lowercase")
 
-// Node rows have four words (kind, first edge, edge count, text end).
-// A root list, positional slot, named attribute, literal, folded template,
-// ternary, let body, ignored expression or element uses tags 0..8.
-// The mutable stack stores node and inherited source kind. The result
-// publishes literal row and kind pairs in source order.
-@export_abi
-pub fn cl_assets_sources(text: Slice[u8], nodes,edges: Slice[u32], edit stack: Slice[u32], edit result: Slice[u32]) -> u32:
-  facets no_gc, fuel
-  if nodes.len%4!=0 or nodes.len==0 or stack.len<2: return CL_NONE
-  let count=nodes.len/4
-  var previous: u32=0
-  for i in 0..<count:
-    let end=nodes[4*i+3]
-    if end<previous or end>text.len or not cl_text(text.take(end).tail(previous)): return CL_NONE
-    previous=end
-  var top: u32=2
-  stack[0]=0
-  stack[1]=0
+// The shared visitor presents text and interpolations in source order.
+// A dynamic interpolation discards the whole template, including its
+// literal prefix. The caller publishes bytes only after a successful fold.
+fn cl_assets_static_path(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds,text: Slice[u8], node: u32, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var frames: Arena[CsVisitStep]=arena_new(0)
+  var cursor=cs_visit_begin(lease:,edit frames:,node:)
   var n: u32=0
-  var seen: u32=0
-  while top!=0:
-    if seen>=count: return CL_NONE
-    seen+=1
-    top-=2
-    let node=stack[top]
-    let what=stack[top+1]
-    let at=node*4
-    let kind=nodes[at]
-    if kind==7: continue
-    if kind==3 or kind==4:
-      if what!=0:
-        if result.len-n<2: return CL_NONE
-        result[n]=node
-        result[n+1]=what
-        n+=2
+  while cursor.failed==0:
+    let current=cs_visit_next(lease:,edit entries:,edit links:,edit frames:,edit visit: cursor)
+    if current==CL_NONE:
+      if cursor.failed==0: return n
+      break
+    let row=entries.at(current)
+    var key=CL_NONE
+    if row.kind==58:
+      let e=cs_expr_read(lease:,edit entries:,cells:,node: current)
+      if e.tag==2: continue
+      if e.tag!=1: return CL_NONE-1
+      key=e.name
+    else if row.kind==59 and row.tag==0:
+      key=as_u32(cs_ast_field(lease:,edit entries:,cells:,node: current,field: 0))
+    else: continue
+    let count=cs_ast_text(lease:,id: key,ranges:,kinds:,text:,edit dst: dst.tail_mut(n))
+    if count==CL_NONE: break
+    n+=count
+  return CL_NONE
+
+// Each element starts a new positional sequence. The syntax index
+// provides an exclusive subtree end for conditions, unused initializers
+// and dynamic values. The output is (source kind, start, end, site, file).
+@export_abi
+pub fn cl_assets_sources(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit result: Slice[u32]) -> u32:
+  facets fuel
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  let lease=cl_assets_open(rows:,cells:,ranges:,kinds:,edges:,text:,edit entries:,edit links:,edit uses:)
+  if lease.generation==0: return CL_NONE
+  let owner=cs_file_declaration(lease:,edit entries:,edit links:,field: 26,index: 0)
+  if owner==CL_NONE: return CL_NONE
+  var frames: Arena[CsVisitStep]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var cursor=cs_visit_begin(lease:,edit frames:,node: owner)
+  var n: u32=0
+  var at: u32=0
+  var i: u32=0
+  var skip: u32=0
+  var tag=CL_NONE
+  var first=false
+  var source: u32=0
+  while cursor.failed==0:
+    let node=cs_visit_next(lease:,edit entries:,edit links:,edit frames:,edit visit: cursor)
+    if node==CL_NONE:
+      if cursor.failed==0 and i==uses.len: return n
+      break
+    let row=entries.at(node)
+    if row.kind==54:
+      first=row.tag==0
+      tag=CL_NONE
+      if first: tag=as_u32(cs_ast_field(lease:,edit entries:,cells:,node:,field: 0))
       continue
-    let start=nodes[at+1]
-    let length=nodes[at+2]
-    if start>edges.len or length>edges.len-start: return CL_NONE
-    var j=length
-    while j>0:
-      j-=1
-      let child=edges[start+j]
-      if child>=count or child==0: return CL_NONE
-      var source=what
-      if kind==8:
-        let slot=nodes[4*child]
-        source=0
-        if slot==1 or slot==2:
-          if node==0: return CL_NONE
-          let tag=text.take(nodes[at+3]).tail(nodes[at-1])
-          let attr=text.take(nodes[4*child+3]).tail(nodes[4*child-1])
-          if slot==1 and j!=0: continue
-          source=cl_bundled_source(tag:,attr:,positional: slot==1)
-          if source==0: continue
-      if stack.len-top<2: return CL_NONE
-      stack[top]=child
-      stack[top+1]=source
-      top+=2
-  return n
+    if row.kind!=55 and row.kind!=58: continue
+    let id=cl_syntax_find(lease:,uses:,id: i)
+    if id==CL_NONE or uses.at(id).node!=node: return CL_NONE
+    i+=1
+    if id<skip: continue
+    let item=uses.at(id)
+    if item.parent==CL_NONE:
+      source=0
+      if tag!=CL_NONE and (first or item.attr):
+        let label=text.take(ranges[tag*2+1]).tail(ranges[tag*2])
+        if item.attr:
+          let name=item.name
+          let key=text.take(ranges[name*2+1]).tail(ranges[name*2])
+          source=cl_bundled_source(tag: label,attr: key,positional: false)
+        else:
+          source=cl_bundled_source(tag: label,attr: b"",positional: true)
+      first=false
+      if source==CL_NONE: return CL_NONE
+      if source==0: skip=item.end
+      if source==0 or item.attr: continue
+    let visit=cl_syntax_visit(lease:,uses:,edit visits:,id:,parent: CL_NONE,scope: source)
+    if visit==CL_NONE: return CL_NONE
+    let e=cs_expr_read(lease:,edit entries:,cells:,node: visits.at(visit).node)
+    if e.tag==14 or e.tag==22:
+      if i>=item.end: return CL_NONE
+      skip=uses.at(i).end
+      continue
+    skip=item.end
+    if e.tag!=1 and e.tag!=2: continue
+    let size=cl_assets_static_path(lease:,edit entries:,edit links:,cells:,ranges:,kinds:,text:,node:,edit dst: dst.tail_mut(at))
+    if size==CL_NONE-1: continue
+    if size==CL_NONE or n>=result.len/5: return CL_NONE
+    let site=cs_ast_span(lease:,edit entries:,cells:,node:)
+    result[5*n]=visits.at(visit).scope
+    result[5*n+1]=at
+    at+=size
+    result[5*n+2]=at
+    result[5*n+3]=e.span
+    result[5*n+4]=site.source_id
+    n+=1
+  return CL_NONE
 
 // Each observation has a source kind, byte start/end, and four span
 // coordinates. A repeated use of the same inlined source emits nothing.

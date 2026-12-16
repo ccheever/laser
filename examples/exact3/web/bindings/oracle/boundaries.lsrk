@@ -152,3 +152,231 @@ pub fn web_bindings_version_limits() -> bool:
 pub fn test_web_bindings_version_limits() -> bool:
 	facets fuel
 	return web_bindings_version_limits()
+
+@export_abi
+pub fn web_bindings_exclusion_limits() -> bool:
+	facets fuel
+	var g: FixedArray[u32,3]=fixed_new()
+	var e: FixedArray[u32,3]=fixed_new()
+	var m: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u8,32]=fixed_new()
+	if web_bindings_quoted(s: b"\xff", edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_quoted(s: b"", edit dst: d.as_mut_slice().take_mut(0))!= -1: return false
+	if web_bindings_quoted(s: b"", edit dst: d.as_mut_slice().take_mut(1))!= -1: return false
+	if web_bindings_quoted(s: b"", edit dst: d.as_mut_slice().take_mut(2))!=2: return false
+	if web_bindings_quoted(s: b"<", edit dst: d.as_mut_slice().take_mut(2))!= -1: return false
+	if web_bindings_quoted(s: b"<", edit dst: d.as_mut_slice().take_mut(7))!= -1: return false
+	if web_bindings_quoted(s: b"<", edit dst: d.as_mut_slice().take_mut(8))!=8: return false
+	if not d.as_slice().eq_at(0,b"\"\\u003c\""): return false
+	g[0]=1
+	g[1]=2
+	g[2]=3
+	e[0]=1
+	e[1]=2
+	e[2]=3
+	if web_bindings_exclusions(item: b"", text: b"abc", ends: e.as_slice(), groups: g.as_slice().take(1), edit marks: m.as_mut_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_exclusions(item: b"", text: b"abc", ends: e.as_slice(), groups: g.as_slice(), edit marks: m.as_mut_slice().take_mut(1), edit dst: d.as_mut_slice())!= -1: return false
+	if web_bindings_exclusions(item: b"\xff", text: b"abc", ends: e.as_slice(), groups: g.as_slice(), edit marks: m.as_mut_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_exclusions(item: b"", text: b"a\xc3\xa9", ends: e.as_slice(), groups: g.as_slice(), edit marks: m.as_mut_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_exclusions(item: b"", text: b"ab", ends: e.as_slice(), groups: g.as_slice(), edit marks: m.as_mut_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_exclusions(item: b"", text: b"abcd", ends: e.as_slice(), groups: g.as_slice(), edit marks: m.as_mut_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	e[2]=1
+	if web_bindings_exclusions(item: b"", text: b"abc", ends: e.as_slice(), groups: g.as_slice(), edit marks: m.as_mut_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	e[2]=3
+	g[2]=2
+	if web_bindings_exclusions(item: b"", text: b"ab", ends: e.as_slice().take(2), groups: g.as_slice(), edit marks: m.as_mut_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	g[2]=4
+	if web_bindings_exclusions(item: b"", text: b"abc", ends: e.as_slice(), groups: g.as_slice(), edit marks: m.as_mut_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	g[2]=3
+	g[0]=3
+	return web_bindings_exclusions(item: b"", text: b"abc", ends: e.as_slice(), groups: g.as_slice(), edit marks: m.as_mut_slice(), edit dst: d.as_mut_slice())== -2
+
+pub fn test_web_bindings_exclusion_limits() -> bool:
+	facets fuel
+	return web_bindings_exclusion_limits()
+
+@export_abi
+pub fn web_bindings_plan_limits() -> bool:
+	facets fuel
+	var e: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	var w: FixedArray[u32,5]=fixed_new()
+	var f: FixedArray[u64,1]=fixed_new()
+	e[0]=1
+	e[1]=2
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 2, outer: b"", text: b"ab", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(4), edit dst: d.as_mut_slice())!= -1: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 3, outer: b"", text: b"ab", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 2, outer: b"\xff", text: b"ab", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 1, outer: b"", text: b"\xc3\xa9", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 1, outer: b"", text: b"a", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 2, outer: b"", text: b"abc", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 1, outer: b"", text: b"ab", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= 3: return false
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 2, outer: b"", text: b"ab", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= 5: return false
+	e[1]=0
+	if web_bindings_plan_row(site: 2, flags: 0, deps: 2, outer: b"", text: b"ab", ends: e.as_slice(), fast: f.as_slice(), edit fields: w.as_mut_slice().take_mut(5), edit dst: d.as_mut_slice())!= -2: return false
+	return true
+
+pub fn test_web_bindings_plan_limits() -> bool:
+	facets fuel
+	return web_bindings_plan_limits()
+
+@export_abi
+pub fn web_bindings_writer_limits() -> bool:
+	facets fuel
+	var b: FixedArray[u32,3]=fixed_new()
+	var a: FixedArray[u32,3]=fixed_new()
+	var w: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u64,4]=fixed_new()
+	var v: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	let code=b"\x06\x00\x00\x00\x00\x28\x22\x00\x00\x00\x00"
+	let empty=w.as_slice().take(0)
+	b[0]=1
+	b[2]=6
+	a[0]=6
+	a[1]=5
+	a[2]=1
+	if web_bindings_writers(code:, flags: b"\x00", delivered: w.as_slice(), bindings: b.as_slice(), actions: a.as_slice(), writes: w.as_slice(), edit dst: d.as_mut_slice())!=4: return false
+	if d[0]!=0 or d[1]!=1 or d[2]!=1 or d[3]!=0: return false
+	if web_bindings_writers(code:, flags: b"\x00", delivered: empty, bindings: b.as_slice(), actions: a.as_slice(), writes: w.as_slice(), edit dst: d.as_mut_slice())!=0: return false
+	if web_bindings_writers(code:, flags: b"\x03", delivered: empty, bindings: b.as_slice(), actions: a.as_slice(), writes: w.as_slice(), edit dst: d.as_mut_slice())!=0: return false
+	if web_bindings_writers(code:, flags: b"\x01", delivered: empty, bindings: b.as_slice(), actions: a.as_slice(), writes: empty, edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_writers(code:, flags: b"", delivered: w.as_slice(), bindings: b.as_slice(), actions: a.as_slice(), writes: empty, edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_writers(code:, flags: b"", delivered: empty, bindings: b.as_slice(), actions: a.as_slice(), writes: empty, edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_writers(code:, flags: b"", delivered: empty, bindings: w.as_slice(), actions: empty, writes: empty, edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_writers(code:, flags: b"", delivered: empty, bindings: empty, actions: w.as_slice(), writes: empty, edit dst: d.as_mut_slice())!= -2: return false
+	let unknown=b"\x06\x00\x00\x00\x00\x28\x22\x01\x00\x00\x00"
+	if web_bindings_writers(code: unknown, flags: b"\x01", delivered: empty, bindings: b.as_slice(), actions: a.as_slice(), writes: w.as_slice(), edit dst: d.as_mut_slice())!=3: return false
+	if web_bindings_writers(code: code.take(6), flags: b"\x01", delivered: empty, bindings: b.as_slice(), actions: empty, writes: empty, edit dst: d.as_mut_slice())!=3: return false
+	if web_bindings_writers(code:, flags: b"\x01", delivered: empty, bindings: b.as_slice(), actions: empty, writes: w.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_writers(code:, flags: b"\x01", delivered: empty, bindings: empty, actions: a.as_slice(), writes: empty, edit dst: d.as_mut_slice())!=0: return false
+	a[1]=4
+	if web_bindings_writers(code:, flags: b"\x01", delivered: empty, bindings: b.as_slice(), actions: a.as_slice(), writes: w.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	a[1]=6
+	if web_bindings_writers(code:, flags: b"\x01", delivered: empty, bindings: b.as_slice(), actions: a.as_slice(), writes: w.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	a[0]=12
+	if web_bindings_writers(code:, flags: b"\x01", delivered: empty, bindings: b.as_slice(), actions: a.as_slice(), writes: w.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	// A zero-byte expression at the exact end decodes as no read.
+	b[1]=code.len
+	b[2]=0
+	if web_bindings_writers(code:, flags: b"\x01", delivered: empty, bindings: b.as_slice(), actions: empty, writes: empty, edit dst: d.as_mut_slice())!=0: return false
+	b[1]=code.len+1
+	if web_bindings_writers(code:, flags: b"\x01", delivered: empty, bindings: b.as_slice(), actions: empty, writes: empty, edit dst: d.as_mut_slice())!= -2: return false
+	b[1]=0
+	b[2]=12
+	if web_bindings_writers(code:, flags: b"\x01", delivered: empty, bindings: b.as_slice(), actions: empty, writes: empty, edit dst: d.as_mut_slice())!= -2: return false
+	let res=b"\x08\x00\x00\x00\x00\x28"
+	if web_bindings_stop_lookup(data: res, continuous: true, numeric: b"\x01", rows: empty, values: v.as_slice(), edit dst: d.as_mut_slice())!= -3: return false
+	if web_bindings_stop_lookup(data: res, continuous: true, numeric: b"\x00", rows: empty, values: v.as_slice(), edit dst: d.as_mut_slice())!=0: return false
+	let load=code.take(6)
+	if web_bindings_stop_lookup(data: load, continuous: false, numeric: b"", rows: w.as_slice(), values: v.as_slice(), edit dst: d.as_mut_slice())!= -8: return false
+	if web_bindings_stop_lookup(data: load, continuous: false, numeric: b"", rows: rows.as_slice(), values: v.as_slice(), edit dst: d.as_mut_slice())!= -8: return false
+	rows[3]=3
+	if web_bindings_stop_lookup(data: load, continuous: false, numeric: b"", rows: rows.as_slice(), values: v.as_slice(), edit dst: d.as_mut_slice())!= -8: return false
+	rows[1]=7
+	if web_bindings_stop_lookup(data: load, continuous: false, numeric: b"", rows: rows.as_slice(), values: v.as_slice(), edit dst: d.as_mut_slice())!= -7: return false
+	rows[1]=8
+	return web_bindings_stop_lookup(data: load, continuous: false, numeric: b"", rows: rows.as_slice(), values: v.as_slice(), edit dst: d.as_mut_slice())== -8
+
+pub fn test_web_bindings_writer_limits() -> bool:
+	facets fuel
+	return web_bindings_writer_limits()
+
+@export_abi
+pub fn web_bindings_member_limits() -> bool:
+	facets fuel
+	var s: FixedArray[u32,4]=fixed_new()
+	var c: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u8,8]=fixed_new()
+	if web_bindings_member_region(kind: 3, flags: 0, id: 0, subject: b"", v: b"", x: b"", key: b"", a: b"", b: b"", edit dst: b.as_mut_slice())!= -2: return false
+	if web_bindings_member_region(kind: 0, flags: 32, id: 0, subject: b"", v: b"", x: b"", key: b"", a: b"", b: b"", edit dst: b.as_mut_slice())!= -2: return false
+	s[0]=1
+	s[1]=2
+	s[2]=2
+	s[3]=2
+	if web_bindings_arms(text: b"ab", spans: s.as_slice().take(3), codes: c.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_arms(text: b"ab", spans: s.as_slice(), codes: c.as_slice().take(1), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_arms(text: b"ab", spans: s.as_slice(), codes: c.as_slice(), edit dst: d.as_mut_slice().take_mut(7))!= -1: return false
+	if web_bindings_arms(text: b"ab", spans: s.as_slice(), codes: c.as_slice(), edit dst: d.as_mut_slice())!=8: return false
+	if web_bindings_arms(text: b"abc", spans: s.as_slice(), codes: c.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_arms(text: b"a", spans: s.as_slice(), codes: c.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_arms(text: b"\xc3\xa9", spans: s.as_slice(), codes: c.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	s[3]=0
+	if web_bindings_arms(text: b"ab", spans: s.as_slice(), codes: c.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	s[3]=4
+	if web_bindings_arms(text: b"ab", spans: s.as_slice(), codes: c.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	s[3]=2
+	s[1]=1
+	if web_bindings_arms(text: b"ab", spans: s.as_slice(), codes: c.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	s[1]=0
+	s[2]=0
+	return web_bindings_arms(text: b"ab", spans: s.as_slice(), codes: c.as_slice(), edit dst: d.as_mut_slice())== -2
+
+pub fn test_web_bindings_member_limits() -> bool:
+	facets fuel
+	return web_bindings_member_limits()
+
+@export_abi
+pub fn web_bindings_parts_limits() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	if web_bindings_style_text(op: 4, value: b"", name: b"", other: b"", edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_style_text(op: 0, value: b"\xff", name: b"", other: b"", edit dst: d.as_mut_slice())!= -2: return false
+	if web_bindings_style_text(op: 1, value: b"", name: b"", other: b"\xff", edit dst: d.as_mut_slice())!= -2: return false
+	for i in 0..<61:
+		if web_bindings_style_text(op: 1, value: b"x", name: b"foo", other: b"red", edit dst: d.as_mut_slice().take_mut(i))!= -1: return false
+		if web_bindings_style_text(op: 3, value: b"x", name: b"foo", other: b"red", edit dst: d.as_mut_slice().take_mut(i))!= -1: return false
+	for i in 0..<5:
+		if web_bindings_style_text(op: 2, value: b"x", name: b"foo", other: b"", edit dst: d.as_mut_slice().take_mut(i))!= -1: return false
+	return true
+
+pub fn test_web_bindings_parts_limits() -> bool:
+	facets fuel
+	return web_bindings_parts_limits()
+
+@export_abi
+pub fn web_bindings_symbol_limits() -> bool:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	let malformed=b"{\"extra\":!}"
+	if base_pull(s: malformed, edit state: state.as_mut_slice())!=3: return false
+	if base_pull(s: malformed, edit state: state.as_mut_slice())!=5: return false
+	if web_bindings_symbol_skip(s: malformed, edit st: state.as_mut_slice()): return false
+	let huge=b"{\"file\":\"a\",\"line\":1,\"col\":4294967296}"
+	var st: FixedArray[u32,135]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	var row=WebBindingsLocation(start: 0, count: 0, line: 0, col: 0, target: 0, call: 0)
+	let tag=base_pull(s: huge, edit state: st.as_mut_slice())
+	return not web_bindings_location(s: huge, tag:, reference: false, edit st: st.as_mut_slice(), edit text: text.as_mut_slice(), edit row:)
+
+pub fn test_web_bindings_symbol_limits() -> bool:
+	facets fuel
+	return web_bindings_symbol_limits()
+
+@export_abi
+pub fn web_bindings_walk_limits() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,7]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	var ranges: FixedArray[u64,3]=fixed_new()
+	if web_bindings_resources(rows: rows.as_slice().take(6), args: spans.as_slice(), pages: spans.as_slice(), edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice())!= -3: return false
+	if web_bindings_resources(rows: rows.as_slice(), args: spans.as_slice(), pages: spans.as_slice().take(2), edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice())!= -3: return false
+	rows[1]=2
+	rows[2]=1
+	spans[1]=21
+	spans[2]=22
+	if web_bindings_resources(rows: rows.as_slice(), args: spans.as_slice(), pages: spans.as_slice(), edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice())!=3: return false
+	if ranges[0]!=22 or ranges[1]!=21 or ranges[2]!=22 or ends[0]!=3: return false
+	if web_bindings_resources(rows: rows.as_slice(), args: spans.as_slice(), pages: spans.as_slice(), edit ranges: ranges.as_mut_slice().take_mut(2), edit ends: ends.as_mut_slice())!= -1: return false
+	if web_bindings_roots(roots: spans.as_slice(), handlers: spans.as_slice(), args: spans.as_slice(), edit ranges: ranges.as_mut_slice())!= -3: return false
+	if web_bindings_roots(roots: spans.as_slice().take(0), handlers: spans.as_slice().take(2), args: spans.as_slice(), edit ranges: ranges.as_mut_slice())!= -3: return false
+	spans[1]=0x200000001
+	if web_bindings_roots(roots: spans.as_slice().take(1), handlers: spans.as_slice().take(2), args: spans.as_slice(), edit ranges: ranges.as_mut_slice())!=3: return false
+	if ranges[2]!=22: return false
+	return web_bindings_roots(roots: spans.as_slice().take(2), handlers: spans.as_slice().take(2), args: spans.as_slice(), edit ranges: ranges.as_mut_slice())== -1
+
+pub fn test_web_bindings_walk_limits() -> bool:
+	facets fuel
+	return web_bindings_walk_limits()

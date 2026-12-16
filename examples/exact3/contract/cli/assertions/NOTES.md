@@ -2,7 +2,47 @@
 
 ## For the lead
 
-No change requested to shared.lsrk. The exported functions here are
+The three vnext providers now cover source coordinates, file names,
+providedBy, injectedBy and injector traversal. The syntax producer
+still lends strings. To reuse its interned keys and avoid rebuilding
+lookup tables on every request, expose the component ID and separate
+ordered provide/inject name ID slices per component, plus a shared
+query-name lookup in that same ID space. We still need the parsed
+file, checked types, expression and caller walks and JSON output
+for the rest of the query. The checker and VM must also consume
+the shared plan for assertion execution.
+
+The assertions group now imports shared/scenario.lsrk and
+shared/scenario_scope.lsrk. The six query tags are sufficient.
+CliScenarioCell.allowed is bool, so the compiler rejects a direct
+exported slice with LSR1003. See repro/rows/allowed.lsrk. To persist
+the arenas between borrowed evaluator calls without rebuilding them,
+please provide an ABI-safe read/write bridge for the cells, including
+the allowed bit and staged value, or a numeric allowed field.
+For now K stores the phase, cursor and value selections in a word loan
+between calls. The VM still needs the actual typed plan, executable
+steps, trap conversion and Value::conforms. The checked one-use
+wrapper provider is still missing.
+The shared context suffices for the two path aliases. To remove the
+remaining Rust context conversion, the source loader needs to accept
+CliCompileCx and its CliOverlay store directly for load_partial_in
+and read_all_in and return the parsed file, types and source leases.
+The shared source table resolves diagnostics. It does not publish
+ASTs or a typed partial graph. For PureAssertScope the shared query
+and memo operations suffice. Execution still requires a K plan and
+evaluator supporting nested requests and typed results.
+
+Both route entries in SEAMS.tsv are adopted. There is no missing
+owner or slug operation. The route consumer uses the same shared
+scope and memo via vnext.
+Its missing provider is an executable plan for the selected attributes
+with the checked types, VM traps and final route table checks.
+Please expose a plan lease from checked route attributes, an evaluator
+returning typed list values or trap details, and a table checker that
+accepts those K slug leases and returns the first public diagnostic. The
+published diagnostics suffice for all three consumers.
+
+The exported functions here are
 scalar queries, synchronous writers and request cursors over borrowed
 evaluator and syntax data. They can run independently. The whole-plan passes in PLAN.md still
 need their checked-file and plan producers. Treat cli_eval_scenarios as
@@ -16,7 +56,11 @@ unchanged vendored files, normalizes indentation and lifts imports.
 The local order is segment, location store and URL, route_pages, lower bytes and selector, num,
 core_eval declarations, vnext, assert_scenarios, previews, why, snapshots,
 page_errors, page_pass, assert_flow, turns, matches, payloads, links and
-leases. Stage the base 006 files and payload_rows.lsrk as siblings.
+leases, seams and provenance_pass. Stage the base 007 files and payload_rows.lsrk as
+siblings. Use stage_shared for shared.lsrk, scenario, scenario_scope,
+diagnostics, pure_scope, pure_cache, source_table, context, provenance,
+injectors, providers and paths/workspace_policy. The latter imports
+the base text provider.
 In an aggregate join use
 one copy of each dependency declaration and keep the shared CeWriter
 helpers in the same module. All group-owned definitions use cli_, CLI_
@@ -97,28 +141,73 @@ The caller lends storage to K, can grow it on status 2 and can discard
 the candidate on error. K validates and stores the original prefix
 encoding including all number bits.
 
-A scenario has one table for slots and one for derive results. The
-first half of the slot table is the committed state, the second is
-the current write set. `cli_payload_snapshot` follows the transaction
-handles and compacts selected bytes into a fresh candidate. Only a
-successful recomputation commits it. Lend room for the used bytes
-plus one byte per slot, since several initial Unit slots can share a
-single byte before the first snapshot. `cli_derive_order` selects
-executable ownerless derives in declaration order. The VM bridge
-converts values at reads and writes. The borrowed `slot` API has one
-temporary result, replaced on each call.
+A scenario has a single payload bank for both the slot and derive
+arenas. For n total entries, handles below n address committed bytes
+and the next n hold pending writes. The shared cell lifecycle runs
+inside `cli_machine`. Each plan triple supplies name, owner and code
+IDs. The persistent loan uses four header words and three words per
+cell. Its first two words are phase and next derive. The remaining
+words supply a selection for `cli_payload_snapshot` and the committed
+handles. Lend room for the used bytes plus one byte per slot, since
+Unit slots can initially share a single byte. Selection and compaction
+run only after publish. The borrowed `slot` API has one temporary
+result, replaced on each call.
+
+| Machine operation | Effect |
+|---|---|
+| 0 | Initialize both cell arenas |
+| 1 through 6 | Dispatch slot, derive, executable, cut, parameter and store, respectively |
+| 7 | Begin an action with allowed write IDs |
+| 8 | Accept or reject VM and type results, and begin recomputation |
+| 9 and 10 | Request and complete the next executable derive |
+| 11 | Publish committed handles and the compaction selection |
+| 12 and 13 | Find ownerless slots and derives |
+| 14 | Lend a staged value to the type checker |
+
+The constant scope uses a separate memo loan per invocation. Its
+first three words are plan lease, cache lease and entry count. K
+restores the sparse index/value pairs into an arena of CliPureMemo.
+A miss requests a code lease. A failed evaluation publishes nothing.
+The adapter gives each constant slot its own fresh memo. Derive calls
+share the caller's memo.
+
+The diagnostic publisher lends each batch a fresh suffix. The six
+result words select pass, ID, message, span, file and related list.
+Scenario and assertion IDs index the public strings. Page IDs borrow
+the NUL-delimited K output of cli_pages_diagnostic. Message and span
+leases live until conversion. The context holds both path aliases in
+one overlay, with canonical lookup before authored fallback. Source
+resolution replaces a prior primary path and preserves explicit
+related paths.
 
 ## Provenance indexes
 
 `cli_link_index` takes the projected, concatenated provider or injector
 keys and their exclusive byte ends. It sorts row IDs by UTF-8 bytes
 and then declaration ordinal. `cli_link_query` binary searches for the
-first and past-last match. The adapter borrows the component names
-in projection order and converts the indicated IDs to JSON strings.
+first and past-last match. Its first ordinal identifies the spelling.
+The adapter passes those ordinals and exclusive declaration counts
+per component to `cli_component_links`. Mode 0 builds a provider
+table and drains its counted cursor. Modes 1 and 2 build an injector
+table for a validated list and a blast walk, respectively. Word zero
+is the count. The other words index components in declaration order,
+including repeats. A false result invalidates the entire destination.
+
+`cli_span_label` borrows the app root, concatenated source paths and
+exclusive byte ends. The five result words give source index, line,
+column, end column and rendered byte count. Only the absent index
+(u32::MAX) suppresses the file field. The root itself has a present
+empty name. K resolves relative names and replaces invalid UTF-8.
+The adapter copies the fields to the public JSON object.
 The Rust `PureAssertScope` bridge also uses the shared payload rows for
 the values addressed by the K derive index.
 
 ## Evaluated page lists
+
+The owner table is the K store passed to `cli_pages_step`. The
+`cli_page_claim` chain checks the complete folded URL and returns
+the original owner's row in word 3 on collision. The adapter borrows
+that row's spelling for `cli_pages_diagnostic`. It keeps no owner map.
 
 The route evaluator converts each VM result to the common K value
 encoding. `cli_page_list` distinguishes malformed values, non-lists

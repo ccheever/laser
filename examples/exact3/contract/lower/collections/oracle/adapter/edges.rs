@@ -3,6 +3,77 @@
 use super::k;
 #[test]
 fn theme_and_flow() {
+    let mut resolved = [u32::MAX; 3];
+    assert_eq!(
+        k::cl_col_lookup(
+            2,
+            7,
+            &[1, 1, 1, 1],
+            &[7, 7, 0],
+            &mut [0; 15],
+            &mut [0; 4],
+            &mut resolved
+        )
+        .unwrap(),
+        1
+    );
+    assert_eq!(resolved, [7, 1, 0]);
+    assert_eq!(
+        k::cl_col_key(&[1, 2, 0, 3, 0, 0, 0, 8, 0, 0, 0], 1, 1, true).unwrap(),
+        3
+    );
+    let mut modes = [0; 8];
+    assert_eq!(
+        k::cl_col_modes(
+            &[0, 1, 2, 1, 0, 2, 3, 4, 5, 1, 0, 3],
+            &[10, 11, 12],
+            &mut modes
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(modes, [10, 1, 12, 1, 11, 1, 5, 1]);
+    let mut pair = [0; 2];
+    assert_eq!(
+        k::cl_col_function(b"aaa", &[1, 2], 2, &mut [0; 16], &mut pair).unwrap(),
+        1
+    );
+    assert_eq!(pair, [1, 1]);
+    let mut order = [7; 3];
+    assert_eq!(
+        k::cl_col_visits(b"margin-topmarginmargin", &[10, 16, 22], 2, 5, &mut order).unwrap(),
+        3
+    );
+    assert_eq!(order, [1, 0, 2]);
+    assert_eq!(
+        k::cl_col_class(
+            b"aa",
+            &[1, 2, 4, 4, 0],
+            &[1, 2, 1, 2],
+            &[3, 3, 4],
+            1,
+            &mut [0; 6],
+            &mut [0; 5],
+            &mut order
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(order[0], 2);
+    let mut binding = [0; 5];
+    assert_eq!(
+        k::cl_col_publish(2, 213, 3, 7, true, &mut binding).unwrap(),
+        1
+    );
+    assert_eq!(binding, [0, 213, 3, 7, 1]);
+    let mut receipt = [0; 8];
+    let mut dst = [0; 16];
+    assert_eq!(
+        k::cl_col_body(&[7, 0, 0, 0, 10], &[], 1, 2, 1, 9, &mut dst, &mut receipt).unwrap(),
+        4
+    );
+    assert_eq!(dst[..4], [38, 0, 0, 40]);
+    assert_eq!(k::cl_col_commit(&mut receipt, 1, 2, 0, 4).unwrap(), 9);
     let mut notice = [0; 512];
     let n = k::cl_col_refusal(
         4,
@@ -43,6 +114,36 @@ fn theme_and_flow() {
 }
 #[test]
 fn served_fields() {
+    let types = [1, 2, 0, 1, 7, 0, 1, 1, 7, 0, 0];
+    assert_eq!(k::cl_col_coerce(1, 0, 1, 0, 1, &types).unwrap(), 2);
+    let mut result = [0; 3];
+    assert_eq!(
+        k::cl_col_shape(1, 7, &[8], &[0], &types, &[8], &mut [0; 2], &mut result).unwrap(),
+        2
+    );
+    assert_eq!(result, [0, 6, 7]);
+    let mut visit = [u32::MAX; 4];
+    assert_eq!(
+        k::cl_col_write_visits(
+            1,
+            2,
+            0,
+            2,
+            7,
+            &[8, 9],
+            &[2, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1],
+            &mut visit
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(visit, [1, 0, 0, 1]);
+    let mut fragment = [0; 8];
+    assert_eq!(
+        k::cl_col_instruction(&[7, 0, 0, 1, 10], 1, 0, 2, 4, &mut fragment).unwrap(),
+        3
+    );
+    assert_eq!(fragment[..3], [38, 1, 0]);
     let mut ids = [u32::MAX; 3];
     assert_eq!(k::cl_col_symbols(b"aba", &[1, 2, 3], &mut ids).unwrap(), 0);
     assert_eq!(ids, [0, 1, 0]);

@@ -1451,3 +1451,114 @@ explicit targets approved 74 sites out of 74. See
 invocation. A session crossing Rust calls still needs an external
 owner for non-Copy event objects and callbacks. The graph still joins
 private functions from unchanged providers.
+
+## Joining owners across files
+
+[observed] The ring carries all four order variants as values, including
+the original worker stamp bits. The typed queue driver compares event,
+arrival, wake, order, legacy time, capture and secure state after every
+removal. Five omissions in the real adapter made the comparison fail.
+The Rust payload slots retain only objects from the API owner. They
+cannot be reconstructed from their wire encoding without losing
+construction authority.
+
+[observed] An invalid caller can fail a later precondition even if the
+first precondition was deleted. A contract test for an empty conditional
+map originally followed the constructor with a deliberately invalid
+length. Both programs stopped. Returning directly from the constructor
+probe made the missing precondition observable.
+
+[observed] Letting a test instance have only four Wasm pages is enough
+to force a genuine allocation refusal with a modest number of records.
+The composition test then verifies every committed row and the clone
+test checks the owner and write count. The caller must discard scratch
+rows from a failed clone. A partial scratch allocation is possible
+before the failure. No partially built clone is published.
+
+[observed] A foreign plan can have more derives than the plan retained
+by the snapshot. Its extra-step cache belongs to the individual call.
+Only a same-plan request requires both persistent tables. The sibling
+version of the selector borrows one entry at a time through the
+snapshot group's existing ce_snapshot_derive_source. Two different
+short-table tests distinguish both boundary checks.
+
+## Joining the six incoming groups at e8e8008207
+
+A declaration can be imported and still need a separate native provider.
+The 70 public layouts pass the two-consumer arena probe. The routes
+group had independently declared CeRoutesVisit. The production join
+compares that complete declaration to types.lsrk and emits it once.
+An incompatible local declaration fails assembly. The router packet
+transport, canonical location reader, input drop payload reader and
+drawing dependency selection each use a private symbol prefix. The
+input composition owner also has its own persistent session. The
+archive for windows keeps its route module unmodified.
+
+Reusing the full isolated installers would reset the package manifest,
+build script and lockfile, overwriting earlier adapters. The joined
+overlay uses their individual transformations, limits drawing edits to
+the core-engine sources, remaps only whole module names and shares the
+same ce-bindings package. The stock and native-feature tests remain
+separate. Scratch inputs include the scene and core-route sources for
+the groups' provenance comparisons. The full command retains fresh
+group reports even if a later phase fails.
+
+[observed] On compiler 3214567e both consumers can loan a local
+two-element array of every one of the 70 numeric layouts. The probe
+checks edits and the untouched element across the module boundary.
+The 195-input joined graph has 12,932 approved sites and 8,063
+remaining checks on each target. Its 21 sibling suites have 60 tests.
+The 189-input graph already included all fourteen production groups.
+With their bridges in place the original engine library roster and
+the worker pass. The original contract fixture still stops compilation.
+
+[observed] A memory limit on retention of the scene roots detects
+failures to reserve those rows. It misses a failed push on the separate
+drawer name table. A second Wasm instance receives strictly increasing
+two-byte keys. Its first failed insertion must leave every earlier
+key searchable at its old position and the refused key absent.
+
+## Web and the joined graph at 03cc742837
+
+Web's request spans four files with 2,295 group lines. Its build-time
+settler consumes work in batches. Saving a cursor alone would consume
+new work before the next take. The job saves the end of the current
+batch and the dictionary marks an answered URL across all batches.
+A later non-GET or nonempty request for that URL has a different error
+from a repeated GET. The driver exercises both. A nonzero verdict stops
+delivery even at the last item. A failed-resource handle precludes
+projection.
+
+The cached web boot passes an empty override list. Its slot evaluator
+can read earlier initializers, so a table of independent successful
+results is insufficient as the calling protocol. The new job loans the
+current array after each result. A failed initializer preserves Unit,
+a failed URL launch requests slash, and a failed slash launch terminates
+the job. A single builder and one mounted arena belong to each boot.
+The root evaluator request carries the frozen plan and evaluation
+handles with no instance frame. The head helper supplies inactivity.
+An unmapped view remains representable separately from authored site
+zero. This interface still needs real plan and session producers.
+
+[observed] The first web sweep refused 33 of 40 changes. Seven weakened
+preconditions were invisible on valid inputs. The added Wasm probes
+check phase, ID, bounds and work cursor rejection as well as a valid
+last row. The second sweep refused all 40. An isolated four-file
+consumer passed all four cases on the three test arms and Wasm,
+including a separate bounded-memory check for a failed mount. The
+vendor test used just the four production files listed in EXPORTS.md
+and the sibling test module.
+
+The first adapter build failed because publisher.lsrk also needs
+scene_table_bit and base_validate. Selecting the prefix of its own
+join.list supplies both. The drawing provider selector also needs
+oracle/adapter/values.lsrk, so it now runs in the group's staged
+directory. Its posted operation invokes shared/hooks via actions.
+Installing the lead's older drawing transform first removed the
+method body that the new transform expected. The lead retains the
+core hook and uses the drawing group's replacement for the wrapper.
+Routes now consumes providers.bundle so ce_routes_render reaches
+the same packet module as the other router operations. That resolved
+E0425 at routing.rs:291. Snapshot's private session has a separate
+native archive. The joined declaration has an unambiguous owner name
+and the public record stays unchanged.

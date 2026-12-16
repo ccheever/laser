@@ -1440,3 +1440,185 @@ contract probes and a timeout on accepting a self-link. The timeout
 is separate from refusals. The 444-source assembly verified, then
 archive creation failed on a missing cache object during concurrent
 builds. Subsequent aggregate checks use an isolated scratch cache.
+
+## CLI sibling modules
+
+The CLI asks for three operations with overlapping coverage. Generate
+siblings with oracle/cli.py. The source selector starts at the imports
+and includes the complete declarations they call, including generated
+schema data. It uses the group's existing dependency recipe. The
+aggregate checks the corresponding original source bodies once.
+The sibling build also exposes the chrome, accessibility and swipe
+operations used to fulfill plan requests. Separate helper modules keep
+schema constants off the assertion and resolver compilation paths.
+
+Plan publication requires a successful checked-file and builder
+completion in the same generation. The app scheduler owns pass order
+and fallback, and the temporary evaluator calls the K bytecode writer.
+The entry and elements groups still own the body of general view
+lowering. Likewise a source-linked row is no evidence for the
+design-wide verdict, and a resolved token is no evidence for a
+whole-file rewrite. No Rust row changed status for these exports.
+
+## Joining the CLI requests
+
+The first consumer importing all three services rejected duplicate
+BaseCursor layouts. After importing the canonical base fields, the
+compiler still reported duplicate native exports for base_compare,
+base_reserve and five other shared helpers. Stripping @export_abi
+alone left those functions public. The generator now retains public
+visibility on the explicitly requested operations and keeps their
+internal callees private. Bodies and layouts come from the same
+source files as the crate join. The combined consumer passed all
+20 tests on native, sanitized native, Pilot and Wasm. The portable
+compiler approved 1,707 of 2,818 sites with 1,111 residual checks.
+The five app tests cover early stops, root shape, state ownership,
+sorted distinct action writes and duplicate displayed warnings.
+All eleven changes missed by those five cases were refused by
+additional malformed-input, contract and capacity tests.
+
+## Differential check of the vendored CLI interfaces
+
+The direct checks establish that all four modules can be imported
+together. The same consumer now checks selected rows of the existing
+Rust vectors via the public CLI calls. These cases reuse the committed
+answers, including bytecode, bounds and diagnostic text. There are 520
+valued attributes, 44 name lookups, 9 parameter line batches, 14 ranges,
+4 assertion batches, 58 expression trees, 2 route selections, 7 warning
+orders and 4 refusal merges at the entry limit of 20. The other refusal
+limits are covered by the foundation check. On compiler 335a4d45,
+46 batches covering the 662 comparisons and 20 direct tests passed
+on both targets. Wasm approved 2,396 of 3,537 sites. No additional
+Rust rows are counted.
+
+## 448-file verification on 335a4d45
+
+The native and portable release builds agree on 26,123 Lean approvals
+and 14,688 residual checks. The joined portable probe passed three
+calls. The 143-record probe exercised all 647 fields on both targets.
+The generator changes affected sibling imports and helper visibility.
+I compared the final aggregate source and path inventory byte for
+byte with the verified build and reran all 12 sibling suites on the
+generated modules. They passed 43 cases on each target, 39 contract
+refusals and 12 capacity tests. The combined CLI check also passed
+all 66 tests per target. Twenty of these are the individual CLI
+tests. The 46 differential batches are additional.
+
+The Rust adapter evidence in join_549c1a covers the 443-file build.
+It passed 534 stock cases and 25 supplemental probes, including the
+normally ignored operand and origin runs in the stock count. The new
+entry services are exercised separately in join_cli_app. These runs
+do not establish a passing whole-crate check. The earlier parent
+run was interrupted in params, and the 117 failures of the prior
+broad params CLI run remain recorded separately.
+
+## Joining e8e8008207 and Update 7
+
+The compiler changed during tags. The 335a4d45 run reached 228 native
+and 228 Wasm cases, 22 bypass probes and 76 fixed refusals, then the
+identity guard rejected the result. No credit for the mixed run. The
+first 3214567e full attempt stopped on a previously unlisted controls
+color file. Six additional controls and diagnostics paths matched
+already reviewed hashes. The joined design module now qualifies the
+private publish helper as well as reuse. The native build accepted
+524 files, with 30,536 approvals out of 47,734 sites. Standalone group
+snapshots were left intact. The full rerun began with that join.
+
+The earlier 451-file source snapshot passed both targets on 3214567e
+with 26,194 approvals and 14,690 residual checks, three joined Wasm
+calls, 143 record probes on all 647 fields, 50 service cases, 46
+contract checks, 15 capacity cases and the combined 66 CLI tests
+covering 662 Rust answers. That snapshot preceded the added immediate
+diagnostic rollback assertion. See join_3214567e_first in evidence.json.
+The shared runner now reacquires its Wasm return view after each call
+because growth detaches the old byte view. The old runner produced
+undefined after the traversal suite grew memory.
+
+Each positive lead test invocation already names a single file.
+With Update 7 the lead driver checks exit status, report version 2,
+ok, all three arms, the exact complete entry, every test name and
+its passed status. The explicit negative foundation replays still
+require an actual named test failure. A synthetic missing path, an
+invalidated entry, an empty suite and a shortened test list were all
+rejected. No native timeout has been observed in a positive lead suite.
+
+The shared_mutations_by_file section pins each edited service separately.
+For the first seven services 253 of 280 faults were refused by direct
+Wasm cases and 26 by isolated contract, short buffer or rollback cases.
+Removing the early return after refused checked emission writes the
+already absent pending ID back unchanged. The equivalent variant is in
+mutation-survivors.tsv. The first messages rollback loop mutant timed
+out on an empty arena. Checking the immediately preceding rejected ID
+now catches that fault without a timeout. No unchanged file was selected
+for a new kmutate sweep.
+
+## Checked providers and the Update 7 join
+
+The 526-file snapshot after e8e8008207 is in join_e8e8008207.
+Verification, native release and Wasm release agreed on 30,556 Lean
+approvals and 17,208 residual sites. All 143 record layouts with 647
+fields passed both targets. The 19 services ran 61 parity and 61 Wasm
+tests plus 65 contract refusals and 19 capacity cases. Three joined
+Wasm calls and 66 CLI tests covering 662 Rust answers passed. The
+foundation_3214567e run passed 111 parity and 111 Wasm tests with
+three ABI probes, 19 bypass refusals and 58 fixed negative tests.
+
+Later changes use contract-types lexical, inferred, checked,
+checked_shapes and ternaries and contract-syntax document unchanged.
+The consumer now associates authored nodes with a distinct ID per
+use. A replacement keeps the old site. Failed outer inference can
+keep typed child answers until the visitor exits. A duplicate answer
+or wrong scope rolls back the import. These modules own storage and
+lookups. Actual inference, checking and expansion still require their
+producers. No additional Rust path has been promoted from these tests.
+
+## Stage the base checker with its snapshots
+
+The lead2336 aggregate passed tags and locales, then term could not
+open ../../../base/refresh.py. Its snapshots were present. The lead
+recipe omitted the helper. The corrected stage passed the library
+driver with 13/13 base files matching snapshot 007, 1,405 of 3,029
+Lean sites and 21,461 Wasm sites with 17,790 retries. This is a library
+recheck. It supplies no new Rust integration claim. The previous
+term evidence uses a different joined source. Term and navigation
+still need per-file campaign reuse in their full drivers.
+
+## 2026-12-16, CLI mapped sites
+
+The pre-merge 536-file snapshot passed the import checks, 73 sibling
+cases on each target, 66 CLI tests covering 662 Rust answers, three
+joined Wasm probes and 30,989/48,613 Lean sites. That snapshot stopped
+before publication of the sites lease. After the 03cc742837 merge the
+first CLI stage stopped at `AssertionError: CL_TAGS_BAD`. The updated
+design_rows provider already supplies the tag constant. The CLI stage
+now uses that definition and leaves out the unneeded validator.
+The design sibling also imports only the parameter policy it uses.
+
+The standalone CLI package now stages five modules for the four
+operations in EXPORTS.md. All 71 parity and 71 Wasm cases passed.
+Of these, 23 are direct and 48 group 690 Rust answers. Sites adds
+eight capture results, six written origin decisions and fourteen
+region diagnostics. The region counts use u64 to retain Rust's wide
+test inputs. Tags, rows, expressions and parameters retain all their
+original vectors. The consumer retains source IDs even for two link
+ordinals with identical token keys in separate designs.
+
+The first sites sweep refused 35/40 directly. Invalid span and path
+tests were missing. With wide region counts and the new tests, 38
+were refused directly. The independent append and origin guards
+refused both survivors. For the sixteen services in
+shared_mutations_by_file the results total 640 seeded, 543 direct
+refusals, 87 additional refusals and ten equivalent variants recorded
+in mutation-survivors.tsv. The tests cover the published services.
+They do not establish adoption in the downstream CLI.
+
+## 557 production inputs after 03cc742837
+
+The corrected pre-sites join is recorded in join_557_03cc.
+The same source passed verification and both release builds at
+31,809/50,072 Lean sites, with 18,263 residual. The 27 service
+consumers passed 85 tests per target, 94 contract refusals and
+27 capacity cases. The import probes passed for 143 records and
+647 fields. Three joined Wasm calls and all 66 CLI consumer cases
+passed. This snapshot precedes the additional sites and expression
+visitor modules. No Rust suites ran in shared mode.

@@ -1,11 +1,56 @@
-# Sources group response to both independent audits
+# Sources group audit response
 
-The rerun uses compiler 91ed8193 and Exact3 fa6a2bcc. The finding numbers
-below identify the later review first and the earlier review second.
-[Evidence](evidence.json) records the commands, counts and binary hash.
-[Research](research.md) preserves failed runs and known limits.
+## Round 3, F1 · Four surviving mutations
 
-## F1 and finding 1 · Unicode escape rejection
+The reviewer found four changes that passed the previous suite and
+reported no wrong result from the production code. I reproduced all
+four survivors on the original vectors with compiler 3214567e. I kept
+the K implementation intact and added 23 Rust-derived vectors and four
+permanent negative controls. The final four rows of [seeds.tsv](oracle/seeds.tsv)
+apply the exact mutations to the joined K, one at a time.
+
+| ID | Input and Rust answer | Failing K test with the mutation |
+| --- | --- | --- |
+| A2 | With a matching view, an absent owner selects the module. Both an empty owner and a nonempty owner exclude it. An absent owner without a view also yields no row. | `test_cl_sources_800` |
+| A5 | A parsed served collection using `foo(1)` leaves the otherwise unused module out. The same collection using `foo()` publishes one source. | `test_cl_sources_800` |
+| A6 | A handler excludes both `schema:` and `schema:x`. It admits `schema` and `schemax`. An import still admits the exact prefix. | `test_cl_sources_800` |
+| R3 | Rust accepts `X-Build-9`, `8` and `0` suffixes and rejects slash and colon. The other cases check both ends of the ASCII letter ranges and neighboring punctuation. | `test_cl_sources_810` |
+
+[Module cases](oracle/modules.rs) call the selection code extracted
+from the pinned Rust file. [Header cases](oracle/requests.rs) run parsed
+requests through Rust check. The replay compares returned rows and
+ordered diagnostics, including the offending line. The R3 seed targets
+the token check independently of the similar digit test for secret names.
+[The generator](oracle/generated.rs) also exercises these header digits.
+Against an R3 native library, both the new fixed packet and a separate
+generated request with only the old packets available failed on
+`X-Build-9`. The latter found one diagnostic where Rust reported zero.
+
+I replayed the other seven mutations from this review under Pilot.
+A1, A3, A4, T1, T2, R1 and R2 each failed a test. All eleven review
+mutations are now distinguished. Run `./check.sh` for the four F1
+controls, all prior permanent controls and the Rust comparison.
+[Evidence](evidence.json) records the current compiler, counts and
+per-file sweep pins. [Research](research.md) records the failure history.
+
+The clean archive passed 103 three-arm and 103 WebAssembly tests
+on the 825 vectors. The 20 permanent controls each failed a test.
+The changed focused replays in request, request_messages and
+module_sources triggered 120 fresh mutations on 3214567e. Of those,
+118 failed and two were already documented as equivalent. The other
+nine files retain 360 results on 91ed8193. Both affected Rust paths
+return to rung 3 after the unchanged Cargo suites, all 19 probes
+and all 34 bypass controls passed. No row remains below rung 3.
+
+## Earlier reviews on 91ed8193
+
+The following results and timings are historical. The third reviewer
+confirmed the escape, scaling and bypass fixes, including an adapter
+that called K and answered from a Rust map. The nine base files in
+snapshot 007 are byte-identical to their 006 versions. The current
+run is detailed in [REPORT](REPORT.md).
+
+### F1 and finding 1 · Unicode escape rejection
 
 The old join mixed the lead's 006 radix reader and the group's older JSON
 readers. The seven malformed substitutions in [modules.rs](oracle/modules.rs)
@@ -24,7 +69,7 @@ generator includes invalid plus escapes, surrogates, key extensions,
 duplicate members, malformed numbers and truncation. It compares both K
 entry points with serde_json on a million generated substitutes.
 
-## F2 and finding 2 · Ascending keys
+### F2 and finding 2 · Ascending keys
 
 The 006 key tape uses merge sort. The native comparison tests both key
 orders, checks owner and scheme, and compares the entire canonical edit
@@ -49,7 +94,7 @@ shared host vary. Descending keys remain slower. Separately, inserting
 sorted module declarations and comparing package conflicts can still take
 quadratic time in the number of declarations.
 
-## F3 and finding 3 · Returning Rust answers after calling K
+### F3 and finding 3 · Returning Rust answers after calling K
 
 The [integration runner](oracle/adapter/run.py) requires a positive call
 for each of 34 host entries, including the new options shape name builder.
@@ -70,7 +115,7 @@ then returned the original Rust maps. Both passed the positive tests and
 both were rejected at the first bypass with
 `cl_root_names_first bypass did not fail a test: 0`.
 
-## F4 and finding 5 · Surviving mutations
+### F4 and finding 5 · Surviving mutations
 
 | Review mutation | New check |
 | --- | --- |
@@ -87,20 +132,20 @@ their reported line numbers differed from the checkout.
 
 [Seeds](oracle/seeds.tsv) now include the four non-equivalent survivors.
 The fresh kmutate sample also exposed three missing branches in the
-module table checks. The new cases reject all three. Full checkouts with
-kmutate rerun 40 faults per implementation file and compare the results
+module table checks. The new cases reject all three. In that run full checkouts with
+kmutate reran 40 faults per implementation file and compared the results
 to the archived sample, excluding elapsed time. The five equivalent
 changes in the new sample have individual reasons. The ledger also keeps
 M8 and one equivalent change from the previous sample.
 
-## Earlier finding 4 · macOS linking
+### Earlier finding 4 · macOS linking
 
 The launcher and mutation builder disable Cargo release LTO before
 linking Cargo artifacts with standalone rustc drivers. The check still
 discovers those artifacts through Cargo JSON. This uses the setting the
 reviewer verified on macOS arm64. I reran on Linux x86-64 only.
 
-## Earlier finding 6 · Short output
+### Earlier finding 6 · Short output
 
 The module adapter now checks CL_NONE before slicing. It reserves storage
 for the inserted member in the temporary string and tape, and doubles
@@ -108,7 +153,7 @@ the output capacity on a short write within the u32 ABI. A K test supplies
 a one-byte destination. The compiled_effect probe uses 500 numbers that
 expand on serialization and checks the full rewritten string after retry.
 
-## Scope and reproducibility
+### Scope and reproducibility
 
 The eight assigned Rust paths each have one coverage row. The options
 shape name is built in K. The type checker supplies checked types, type

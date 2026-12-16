@@ -3,3 +3,6 @@ names.lsrk	6	false to true	Before the first emitted scalar pos is zero. The guar
 names.lsrk	17	false to true	After a separator first is true. The guard ignores lower until its next assignment.
 css.lsrk	84	< to <=	At zero length no supported nonempty selector equals the normalized prelude. Both paths return tag zero.
 projection.lsrk	51	p<0 to false	cli_fe_collect writes only the validated prefix here. Its header has at most the original field count and the destination covers the whole input. Copying unquoted prefix fields cannot run short or reject them.
+admission.lsrk	24	not cli_session_leave(...) to false	Phase zero enters a fresh context and never changes cache, contract_overlays or observed_paths. Leave always succeeds and writes the unchanged design ID to a local session discarded on return.
+admission.lsrk	114	p<0 to p<=0	The retry cursor starts at one for the action tag. Every successful row advances it and every error is negative. It cannot be zero.
+admission.lsrk	27	turn.stage!=11 or turn.source!=1 or turn.path!=2 to false	Successful op 34 creation fixes handle 2. The fresh session installs key 1 with text 1 and open inherits that design. Kind 4 on these present IDs always starts at stage 11. No packet field supplies these three values.

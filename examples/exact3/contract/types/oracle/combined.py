@@ -20,6 +20,8 @@ def make(ctx,faults=False):
         for p in (ctx.root/"oracle/adapter").glob("*.rs"):
             if p.name!="constants.rs":
                 referenced.update(re.findall(r"::(ct_\w+)\b",p.read_text()))
+        referenced.update(("ct_publish_begin","ct_publish_type","ct_component_begin",
+                           "ct_component_scope","ct_component_find"))
         def early(m):
             name=m[1]
             if name not in referenced:return m[0]
@@ -29,10 +31,16 @@ def make(ctx,faults=False):
         assert set(names)==referenced,(set(names)-referenced,referenced-set(names))
         # Let K run, then return a valid but wrong one-row type. This
         # catches callers that invoke the decoder and ignore its output.
-        i=input.index("    Ok(out_ret)",input.index("pub fn ct_surface_types("))
-        input=input[:i]+('    if out_ret==4 && std::env::var("CT_SUPPRESS").as_deref()==Ok("replace_surface_row") '
-                         '{ rows[0]=6; }\n')+input[i:]
-        names.append("replace_surface_row")
+        for key in ("surface_types","frame_binding"):
+            i=input.index("    Ok(out_ret)",input.index(f"pub fn ct_{key}("))
+            label="replace_surface_row" if key=="surface_types" else "replace_frame_row"
+            input=input[:i]+(f'    if out_ret==4 && std::env::var("CT_SUPPRESS").as_deref()==Ok("{label}") '
+                             '{ rows[0]=if rows[0]==6 {5} else {6}; }\n')+input[i:]
+            names.append(label)
+        i=input.index("    Ok(out_ret)",input.index("pub fn ct_component_scope("))
+        input=input[:i]+('    if out_ret==1 && !bindings.is_empty() && std::env::var("CT_SUPPRESS").as_deref()==Ok("replace_scope_row") '
+                         '{ bindings[1]=if bindings[1]==0 {1} else {0}; }\n')+input[i:]
+        names.append("replace_scope_row")
     for m in modules:
         input+=f'\npub mod {m} {{ pub use crate::ffi; }}\n'
     lib=work/("libfaults.rlib" if faults else "libct_ffi.rlib")
@@ -48,7 +56,28 @@ def stage(ctx):
         group=ctx.root/name
         installer=runpy.run_path(str(group/"oracle/install.py"))
         installer["install"](tree/"contract/types/src",group,ctx.src)
+    component=tree/"contract/types/src/component.rs"
+    edit="Arc::make_mut(&mut self.frames[0]).names[index].2 = t"
+    assert component.read_text().count(edit)==1
+    component.write_text(component.read_text().replace(edit,"Arc::make_mut(&mut self.frames[0]).retype(index,t)"))
+    install_scope(ctx,component.parent)
     return tree,lib
+
+def install_scope(ctx,src):
+    # The actual checker, lower and analyzer must read K component rows.
+    # Stage the same projection as the standalone publication fixture.
+    folder=src/"scope_publication"
+    folder.mkdir()
+    shutil.copy(ctx.root/"oracle/component_scope.rs",folder/"mod.rs")
+    for name in ("bridge.rs","scopes.rs","views.rs"):
+        code=(ctx.root/"oracle/producer"/name).read_text()
+        (folder/name).write_text(code.replace("use contract_types::","use crate::"))
+    lib=src/"lib.rs"
+    code=lib.read_text()
+    start=code.index("impl Types {\n    /// The component's declaration scope")
+    end=code.index("/// A source's argument.",start)
+    assert code[start:end].count("pub fn ")==1
+    lib.write_text(code[:start]+"#[allow(dead_code)]\nmod scope_publication;\n\n"+code[end:])
 
 def compare(ctx,tree,info):
     work=ctx.work
@@ -94,31 +123,33 @@ def compare(ctx,tree,info):
         if p.returncode==0 and p.stdout==stock:missed.append(name)
         info["calls"].append({"name":name,"exit":p.returncode})
     assert not missed,missed
-    print("Detected",len(names)-1,"suppressed lead bindings and a substituted surface row")
+    print("Detected",len(names)-3,"suppressed lead bindings and three substituted rows")
 
 def generated(ctx,tree,lib):
     info=ctx.step("generated")
     work=ctx.work
     src=work/"generated"
     shutil.copytree(tree/"contract/types/src",src)
-    for module in ["url","literals"]:
+    for module in ["url","literals","frame","sink"]:
         shutil.copy(ctx.src/(module+".rs"),src/("stock_"+module+".rs"))
     (src/"generated").mkdir()
     shutil.copy(ctx.src/"surface_arguments.rs",src/"generated/stock_surface.rs")
     shutil.copy(ctx.root/"oracle/generated.rs",src)
     with (src/"lib.rs").open("a") as f:
-        f.write("\nmod stock_url; mod stock_literals; mod generated; fn main(){generated::run()}\n")
+        f.write("\nmod stock_url; mod stock_literals; mod stock_frame; mod stock_sink; mod generated; fn main(){generated::run()}\n")
     flags=[a for x in ctx.REFERENCE[1:] for a in ("--extern",ctx.external(x.replace("-","_")))]
     ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src/"lib.rs",*ctx.dependencies(),
             *flags,*extern(lib),"-o",work/"generate",cwd=ctx.rust)
     count,invalid=map(int,ctx.run("./generate").split())
     assert count>=1_000_000 and invalid>0
     info.update(per_entry=count,invalid_utf8=invalid,generator=ctx.sha(ctx.root/"oracle/generated.rs"))
-    print("Generated URLs, literals and surface arguments",count,invalid)
+    print("Generated URLs, literals, surface arguments, frame bindings and diagnostic stores",count,invalid)
 
 def check(ctx):
     info=ctx.step("combined")
     tree,lib=stage(ctx)
+    import publication
+    publication.check(ctx,tree)
     generated(ctx,tree,lib)
     compare(ctx,tree,ctx.step("suppressed"))
     ctx.stage=info
@@ -135,6 +166,10 @@ def check(ctx):
         info[pkg]={k:sum(v==k for _,v in rows) for k in ("ok","ignored")}
         print("Joined",pkg,info[pkg])
     assert sorted(actual)==expected
+    from test_replay import observed
+    ctx.report["driver_tests"]=observed(
+        ctx.rust/"contract/types",tree/"contract/types",
+        (ctx.work/"original.log").read_text(),(ctx.work/"joined-contract-types.log").read_text())
 
 if __name__=="__main__":
     import run as ctx

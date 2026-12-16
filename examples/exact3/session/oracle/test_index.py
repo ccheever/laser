@@ -59,8 +59,56 @@ def archive_helper():
         staged.write_text("")
         assert helper.read_text()
         print("Archive sees an isolated copy of the browser helper")
+        for group in ("sources","jobs"):
+            Path(group).mkdir()
+            Path(group,"evidence.json").write_text("{}")
+        for group in ("checks","sources","jobs"):
+            copy=prepare(group,before/"lib")
+            assert copy.resolve()!=Path(group).resolve()
+            (copy/"evidence.json").write_text("changed")
+            assert Path(group,"evidence.json").read_text()=="{}"
+            assert (copy.parent/helper).read_text()==helper.read_text()
+        print("Reopened group evidence stays with the new writer")
     finally:
         os.chdir(before)
+
+
+def waits_inputs():
+    from wait_replay import inputs
+    root=Path("test_waits")
+    group=root/"waits"
+    frozen=root/"types.lsrk"
+    files=[frozen,group/"a.lsrk",group/"vendor/b.lsrk",group/"oracle/cases.jsonl",
+           group/"oracle/mutations.tsv",group/"oracle/check.py",group/"mutation-survivors.tsv"]
+    for f in files:
+        f.parent.mkdir(parents=True,exist_ok=True)
+        f.write_text("original")
+    prior=inputs(group)
+    for f in files:
+        f.write_text("changed")
+        assert inputs(group)!=prior,f
+        f.write_text("original")
+    (group/"REPORT.md").write_text("new report")
+    (group/"evidence.json").write_text("{}")
+    assert inputs(group)==prior
+    print("Changing waits source, vendor, records, replay or sample invalidates the digest")
+
+
+def replay_entries():
+    from replay_result import complete
+    success=dict(path="a.lsrk",status="complete",tests=[dict(name="test_one",status="passed")])
+    data=dict(test_report_version=2,entry_errors=0,passed=1,failed=0,ok=True,entries=[success])
+    assert complete(data,"a.lsrk")["passed"]==1
+    for changes in (dict(entries=[]),dict(entries=[success,success]),dict(entry_errors=1),
+                    dict(entries=[dict(success,path="other.lsrk")]),
+                    dict(entries=[dict(success,status="invalidated")]),
+                    dict(entries=[dict(success,tests=[dict(status="not_run")])])):
+        try:
+            complete({**data,**changes},"a.lsrk")
+        except ValueError:
+            continue
+        raise AssertionError(changes)
+    print("Missing, additional, rejected and invalidated test entries refused")
 
 
 def matched_replay():
@@ -85,5 +133,7 @@ if __name__=="__main__":
             exercise()
             archive_helper()
             matched_replay()
+            waits_inputs()
+            replay_entries()
         finally:
             os.chdir(root)

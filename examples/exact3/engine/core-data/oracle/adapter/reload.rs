@@ -46,10 +46,7 @@ pub fn extract_settled_resources(book: &dyn Book) -> Vec<SettledResourceArgs> {
 }
 pub fn drain_live_tickets(book: &dyn Book) -> Vec<u64> {
     let data = as_terminal_data(book);
-    let keys: Vec<_> = data
-        .into_iter()
-        .flat_map(|d| d.live.keys().copied())
-        .collect();
+    let keys=data.map_or_else(Vec::new,|d|d.live.ids());
     let mut out = vec![0; keys.len()];
     let n = crate::k::cd_drain_live_tickets(data.is_some(), &keys, &mut out).unwrap();
     out.truncate(n as usize);
@@ -60,8 +57,8 @@ pub fn queued_work_count(book: &dyn Book) -> usize {
     let (calls, http) = data.map_or((0, 0), |d| (d.issued.len(), d.http.len()));
     crate::k::cd_queued_work_count(
         data.is_some(),
-        calls.try_into().unwrap(),
-        http.try_into().unwrap(),
+        calls as u64,
+        http as u64,
     )
     .unwrap() as usize
 }
@@ -72,6 +69,6 @@ pub fn set_initial_terminal_surface(book: &mut dyn Book, sample: terminal_surfac
     let selected =
         crate::k::cd_set_initial_terminal_surface(present, slot.is_some(), 0, 1).unwrap();
     if selected == 1 {
-        slot.unwrap().sample = sample;
+        slot.unwrap().install(&sample);
     }
 }

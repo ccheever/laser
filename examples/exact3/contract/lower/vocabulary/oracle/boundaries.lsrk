@@ -18,9 +18,11 @@ pub fn test_cl_vocabulary_coalesce() -> bool:
     attrs[p]=8
     attrs[p+1]=22
     attrs[p+3]=3
-    attrs[p+4]=11+i/2
+    attrs[p+4]=i
     attrs[p+5]=15+i/2
     attrs[p+6]=1
+  var spans: FixedArray[u32,12]=fixed_new()
+  spans[8]=1
   var exprs: FixedArray[u32,3]=fixed_new()
   exprs[0]=1
   exprs[1]=22
@@ -29,8 +31,8 @@ pub fn test_cl_vocabulary_coalesce() -> bool:
   var found: FixedArray[u32,11]=fixed_new()
   var warnings: FixedArray[u32,3]=fixed_new()
   var dst: FixedArray[u8,512]=fixed_new()
-  let n=cl_style_hosts_undrawn(text:, targets: targets.as_slice(), nodes: nodes.as_slice(), attrs: attrs.as_slice(), exprs: exprs.as_slice(), edit scopes: scopes.as_mut_slice(), edit found: found.as_mut_slice(), edit warnings: warnings.as_mut_slice(), edit dst: dst.as_mut_slice())
-  if n!=1 or warnings[0]!=11 or found[4]!=2 or found[5]!=1: return false
+  let n=cl_style_hosts_undrawn(text:, targets: targets.as_slice(), nodes: nodes.as_slice(), attrs: attrs.as_slice(), exprs: exprs.as_slice(), spans: spans.as_slice(), edit scopes: scopes.as_mut_slice(), edit found: found.as_mut_slice(), edit warnings: warnings.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n!=1 or warnings[0]!=0 or found[4]!=2 or found[5]!=1: return false
   let msg=dst.as_slice().take(warnings[2])
   if base_find(s: msg, needle: b"not drawn on tvos:", start: 0)<0: return false
   return base_find(s: msg, needle: b"set 2 times, the first at line 15", start: 0)>=0
@@ -84,4 +86,228 @@ pub fn test_cl_vocabulary_invalid_keys() -> bool:
     attrs[1]=6+10*i
     let status=cl_dataset_bindings(text:, attrs: attrs.as_slice(), words: words.as_slice(), replies: replies.as_slice(), edit keys: keys.as_mut_slice(), edit order: order.as_mut_slice(), edit meta: meta.as_mut_slice())
     if status!=1 or meta[2]!=0 or meta[3]!=1: return false
+  return true
+
+pub fn test_cl_vocabulary_batch() -> bool:
+  facets fuel
+  var row: FixedArray[u32,5]=fixed_new()
+  if cl_dataset_publish(offset: 2, length: 1, written: 1, limit: 4, edit row: row.as_mut_slice().take_mut(4)): return false
+  if cl_dataset_publish(offset: 2, length: 1, written: 1, limit: 3, edit row: row.as_mut_slice()): return false
+  if cl_dataset_publish(offset: 2, length: 1, written: 2, limit: 4, edit row: row.as_mut_slice()): return false
+  if cl_dataset_publish(offset: CL_NONE, length: 1, written: 0, limit: 4, edit row: row.as_mut_slice()): return false
+  for i in 0..<2:
+    if not cl_dataset_publish(offset: CL_NONE-2, length: 2, written: i, limit: 4, edit row: row.as_mut_slice()): return false
+    if row[0]!=0 or row[1]!=219 or row[2]!=CL_NONE-2 or row[3]!=2 or row[4]!=i: return false
+  return true
+
+pub fn test_cl_vocabulary_resume() -> bool:
+  facets fuel
+  let text=b"data-zdata-adata-b"
+  var attrs: FixedArray[u32,21]=fixed_new()
+  for i in 0..<3:
+    attrs[i*7]=6*i
+    attrs[i*7+1]=6*i+6
+  var ids: FixedArray[u32,5]=fixed_new()
+  ids[1]=2
+  ids[2]=1
+  ids[3]=2
+  var keys: FixedArray[u8,5]=fixed_new()
+  var order: FixedArray[u32,15]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  let need=cl_dataset_bindings(text:, attrs: attrs.as_slice(), words: ids.as_slice(), replies: ids.as_slice().take(0), edit keys: keys.as_mut_slice(), edit order: order.as_mut_slice(), edit meta: meta.as_mut_slice())
+  if need!=3 or meta[0]!=3 or meta[2]!=1 or meta[3]!=0: return false
+  if order[2]!=1 or order[5]!=2 or order[8]!=0: return false
+  if cl_dataset_binding_resume(order: order.as_slice(), reply: 1, edit meta: meta.as_mut_slice().take_mut(3))!=2: return false
+  if cl_dataset_binding_resume(order: order.as_slice().take(8), reply: 1, edit meta: meta.as_mut_slice())!=5: return false
+  if cl_dataset_binding_resume(order: order.as_slice(), reply: 13, edit meta: meta.as_mut_slice())!=5: return false
+  if cl_dataset_binding_resume(order: order.as_slice(), reply: 0, edit meta: meta.as_mut_slice())!=5: return false
+  if cl_dataset_binding_resume(order: order.as_slice(), reply: 10, edit meta: meta.as_mut_slice())!=3 or meta[2]!=2: return false
+  if cl_dataset_binding_resume(order: order.as_slice(), reply: 1, edit meta: meta.as_mut_slice())!=3 or meta[2]!=0: return false
+  if cl_dataset_binding_resume(order: order.as_slice(), reply: 5, edit meta: meta.as_mut_slice())!=0: return false
+  if cl_dataset_binding_resume(order: order.as_slice(), reply: 5, edit meta: meta.as_mut_slice())!=5: return false
+  for i in 11..<13:
+    meta[2]=1
+    meta[3]=0
+    if cl_dataset_binding_resume(order: order.as_slice(), reply: i, edit meta: meta.as_mut_slice())!=1 or meta[3]!=i: return false
+  meta[3]=0
+  meta[2]=CL_NONE
+  return cl_dataset_binding_resume(order: order.as_slice(), reply: 1, edit meta: meta.as_mut_slice())==5
+
+pub fn test_cl_vocabulary_bytes() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var pair: FixedArray[u32,4]=fixed_new()
+  if cl_dataset_reserved(b"exact-\xff"): return false
+  if cl_dataset_word(b"data-\xc0\x80")!=CL_NONE: return false
+  if cl_dataset_refused(name: b"data-\xed\xa0\x80", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_part_colors_components(property: b"color", value: b"\xff", edit spans: pair.as_mut_slice())!=CL_NONE: return false
+  if cl_vocab_build_scan(src: b"\xff", name: b"tag", edit dst: dst.as_mut_slice())!=0x100000005: return false
+  if cl_vocab_build_scan(src: b"fn x() {}", name: b"x", edit dst: dst.as_mut_slice())!=0x100000005: return false
+  if cl_vocab_build_scan(src: b"fn x(n){ match y {} }", name: b"x", edit dst: dst.as_mut_slice())!=0x100000005: return false
+  if cl_vocab_build_scan(src: b"fn x(n){match n{\x22a\x22=>", name: b"x", edit dst: dst.as_mut_slice())!=0x100000005: return false
+  if cl_vocab_build_scan(src: b"fn x(n){match n{\x22a\x22=>1}}", name: b"x", edit dst: dst.as_mut_slice().take_mut(2))!=2: return false
+  if cl_vocab_build_scan(src: b"fn x(n){match n{\x22a\x22=>1}}", name: b"x", edit dst: dst.as_mut_slice().take_mut(1))!=0x100000002: return false
+  for i in 0..<13:
+    let n=cl_dataset_message(code: i, tag: b"widget", name: b"gesture", literal: b"?", reason: b"bad", edit dst: dst.as_mut_slice())
+    if i==0 or i==6:
+      if n!=CL_NONE: return false
+      continue
+    if n==0 or n>dst.len: return false
+    if cl_dataset_message(code: i, tag: b"widget", name: b"gesture", literal: b"?", reason: b"bad", edit dst: dst.as_mut_slice().take_mut(n-1))!=CL_NONE: return false
+    if cl_dataset_message(code: i, tag: b"widget", name: b"gesture", literal: b"?", reason: b"bad", edit dst: dst.as_mut_slice().take_mut(n))!=n: return false
+  return true
+
+pub fn test_cl_vocabulary_lint() -> bool:
+  facets fuel
+  var fields: FixedArray[u32,4]=fixed_new()
+  var bytes: FixedArray[u8,64]=fixed_new()
+  if cl_vocab_hint_request(name: b"abc", edit payload: bytes.as_mut_slice().take_mut(6), edit fields: fields.as_mut_slice()): return false
+  if cl_vocab_hint_request(name: b"abc", edit payload: bytes.as_mut_slice(), edit fields: fields.as_mut_slice().take_mut(3)): return false
+  if cl_vocab_hint_request(name: b"\xff", edit payload: bytes.as_mut_slice(), edit fields: fields.as_mut_slice()): return false
+  if not cl_vocab_hint_request(name: b"abc", edit payload: bytes.as_mut_slice().take_mut(7), edit fields: fields.as_mut_slice()): return false
+  if fields[0]!=4 or fields[1]!=7 or fields[2]!=1 or fields[3]!=1 or not bytes.as_slice().eq_at(0,b"viewabc"): return false
+  let n=cl_vocab_refusal(name: b"x", tag: b"unknown tag \x60x\x60?", attr: b"\x60view\x60 has no attribute \x60x\x60?", edit dst: bytes.as_mut_slice())
+  let expected=b"\x60x\x60 is not a tag or an attribute?"
+  return n==expected.len and bytes.as_slice().eq_at(0,expected)
+
+// Distinguish a malformed selection from a valid key with no capacity.
+// A selected non-data attribute must be known before any code is requested.
+pub fn test_cl_vocabulary_selection() -> bool:
+  facets fuel
+  var attrs: FixedArray[u32,7]=fixed_new()
+  var ids: FixedArray[u32,1]=fixed_new()
+  var order: FixedArray[u32,3]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  var keys: FixedArray[u8,1]=fixed_new()
+  let text=b"unknowndata-z"
+  for i in 0..<5:
+    attrs[1]=7
+    if i>0:
+      attrs[0]=7
+      attrs[1]=13
+    if i==3: ids[0]=CL_NONE
+    if i==4:
+      ids[0]=0
+      attrs[1]=CL_NONE
+    var size: u32=0
+    if i>=2: size=1
+    let status=cl_dataset_bindings(text:, attrs: attrs.as_slice(), words: ids.as_slice(), replies: ids.as_slice().take(0), edit keys: keys.as_mut_slice().take_mut(size), edit order: order.as_mut_slice(), edit meta: meta.as_mut_slice())
+    if (i==0 or i>=3) and status!=5: return false
+    if i==1 and status!=2: return false
+    if i==2 and (status!=3 or keys[0]!=122): return false
+  return true
+
+pub fn test_cl_vocabulary_precedence() -> bool:
+  facets fuel
+  let text=b"hatch1gesturebadfoo"
+  var attrs: FixedArray[u32,14]=fixed_new()
+  attrs[1]=5
+  attrs[2]=5
+  attrs[3]=6
+  attrs[4]=1
+  attrs[7]=6
+  attrs[8]=13
+  attrs[9]=13
+  attrs[10]=16
+  attrs[11]=1
+  attrs[13]=2
+  var words: FixedArray[u32,2]=fixed_new()
+  var errors: FixedArray[u32,6]=fixed_new()
+  var meta: FixedArray[u32,3]=fixed_new()
+  for i in 0..<5:
+    if i==2: attrs[4]=0
+    if i==3: attrs[13]=0
+    if i==4: attrs[13]=3
+    var at: u32=0
+    if i>=2: at=4
+    let tags=b"headview"
+    let tag=tags.tail(at).take(4)
+    let status=cl_dataset_data_row(tag:, text:, module_tag: i==0, attrs: attrs.as_slice(), edit words: words.as_mut_slice(), edit errors: errors.as_mut_slice(), edit meta: meta.as_mut_slice())
+    if i<=1:
+      if status!=0 or meta[0]!=0 or meta[1]!=2: return false
+      if errors[0]!=1+i or errors[2]!=4 or errors[1]!=0 or errors[3]!=1: return false
+    if i==2 and (status!=3 or meta[2]!=1): return false
+    if i==3 and (status!=0 or meta[1]!=2 or errors[0]!=3 or errors[2]!=5): return false
+    if i==4 and status!=5: return false
+  return true
+
+pub fn test_cl_vocabulary_bindings_types() -> bool:
+  facets fuel
+  var types: FixedArray[u32,11]=fixed_new()
+  var order: FixedArray[u32,3]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  types[0]=42
+  types[1]=2
+  types[7]=7
+  meta[0]=1
+  if cl_dataset_typed_resume(order: order.as_slice(), types: types.as_slice(), generation: 41, ty: 0, edit meta: meta.as_mut_slice())!=5: return false
+  if cl_dataset_typed_resume(order: order.as_slice(), types: types.as_slice(), generation: 42, ty: 2, edit meta: meta.as_mut_slice())!=5: return false
+  for i in 0..<26:
+    let tag=i%13
+    types[3]=tag
+    meta[3]=0
+    let status=cl_dataset_typed_resume(order: order.as_slice(), types: types.as_slice(), generation: 42, ty: i/13, edit meta: meta.as_mut_slice())
+    if tag==0 or (tag>=3 and tag<=5) or tag==12:
+      if status!=0 or meta[3]!=1: return false
+    else if status!=1 or meta[3]!=11: return false
+  return true
+
+pub fn test_cl_vocabulary_messages() -> bool:
+  facets fuel
+  var span: FixedArray[u32,5]=fixed_new()
+  var bytes: FixedArray[u8,8]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  for i in 0..<3:
+    var m: u32=5
+    var n: u32=8
+    if i==0: m=4
+    if i==1: n=7
+    let size=cl_vocab_hints(name: b"x", tag_id: b"tag", tag: b"?", attr_id: b"key", attr: b"!", span: span.as_slice().take(m), edit bytes: bytes.as_mut_slice().take_mut(n), edit dst: dst.as_mut_slice())
+    if i==2:
+      let want=b"\x60x\x60 is not a tag or an attribute?!"
+      if size!=want.len or not dst.as_slice().eq_at(0,want): return false
+    else if size!=CL_NONE: return false
+  return true
+
+pub fn test_cl_vocabulary_hosts_forest() -> bool:
+  facets fuel
+  var widths: FixedArray[u32,5]=fixed_new()
+  widths[0]=2
+  widths[1]=1
+  var nodes: FixedArray[u32,25]=fixed_new()
+  if cl_style_hosts_parents(roots: 1, widths: widths.as_slice(), edit nodes: nodes.as_mut_slice()): return false
+  if cl_style_hosts_parents(roots: 3, widths: widths.as_slice(), edit nodes: nodes.as_mut_slice()): return false
+  if not cl_style_hosts_parents(roots: 2, widths: widths.as_slice(), edit nodes: nodes.as_mut_slice()): return false
+  if nodes[0]!=CL_NONE or nodes[5]!=0 or nodes[10]!=1 or nodes[15]!=0 or nodes[20]!=CL_NONE: return false
+  nodes[7]=3
+  var scopes: FixedArray[u8,5]=fixed_new()
+  var empty: FixedArray[u32,1]=fixed_new()
+  var cols: FixedArray[u32,6]=fixed_new()
+  let blank=widths.as_slice().take(0)
+  let count=cl_style_hosts_tree(text: b"svg", nodes: nodes.as_slice(), attrs: blank, exprs: blank, spans: blank, columns: cols.as_slice(), edit scopes: scopes.as_mut_slice(), edit found: empty.as_mut_slice())
+  return count==0 and scopes.as_slice().eq_at(0,b"\x00\x01\x01\x00\x00")
+
+pub fn test_cl_vocabulary_colors_replies() -> bool:
+  facets fuel
+  var spans: FixedArray[u32,4]=fixed_new()
+  spans[1]=3
+  spans[2]=4
+  spans[3]=8
+  var request: FixedArray[u32,4]=fixed_new()
+  let replies=b"\x01\x01\x00\x00\x02"
+  for i in 0..<7:
+    var k: u32=0
+    var n=i
+    if i>2:
+      k=i-2
+      n=2
+    if i>=5: n=1
+    let result=cl_part_colors_style(value: b"red blue", spans: spans.as_slice(), bit: 75, scope: 42, shapes: 3, attr: 7, span: 9, replies: replies.tail(k).take(n), edit request: request.as_mut_slice())
+    if i<2:
+      if result!=3 or request[0]!=spans[i*2] or request[1]!=spans[i*2+1] or request[2]!=42 or request[3]!=3: return false
+    else if i==2:
+      if result!=0: return false
+    else if i==3 or i==5:
+      if result!=1 or request[0]!=(5-i)/2: return false
+    else if result!=5: return false
   return true

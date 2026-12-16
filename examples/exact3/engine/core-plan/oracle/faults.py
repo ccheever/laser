@@ -104,3 +104,139 @@ def check_runs(log, item):
                     requests[2, 0], requests[3, 0], requests[4, 0], requests[4, 1]) == 0:
         raise RuntimeError(f"incomplete evaluator history {sites} {requests} {stack[:3]}")
     item.update(run_sites=dict(sites), evaluator_replies={f"{k}/{v}":n for (k,v),n in requests.items()})
+
+
+def timer_faults(work, dest, env, records):
+    missing = "assertion failed: state.timers[1].armed"
+    exercise(work, dest, env, records,
+             "state::timers::tests::frame_timer_uses_frame_interval_across_init_gate_step_and_live_reschedule",
+             "CP_TIMER_FAULT", dict(skip=missing, reply=missing),
+             location="state/timers.rs")
+
+
+def style_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "tests::chained_and_resource_guarded_computed_styles_admit_and_refuse_open_arms",
+             "CP_STYLE_FAULT", dict(skip="skipped style binding", reply="InvalidPlan"),
+             location="tests.rs")
+
+
+def check_style_calls(log, item):
+    """Observe both callback choices during mount and two actions."""
+    from collections import Counter
+    retained = {}
+    counts = Counter()
+    for line in log.splitlines():
+        if line.startswith("K style prepare "):
+            binding, request, token = map(int, line.split()[3:])
+            kind = request & 255
+            if (kind not in (1, 2) or request != binding << 32 | kind << 8 | kind
+                    or token != (request & ~255) | 3 or binding in retained):
+                raise RuntimeError(f"unexpected style registration {line}")
+            retained[binding] = (kind, token)
+        if line.startswith("K style publish "):
+            binding, token, action = map(int, line.split()[3:])
+            if retained.get(binding) != (action - 3, token):
+                raise RuntimeError(f"unexpected style provider {line}")
+            counts[binding] += 1
+    if {kind for kind, token in retained.values()} != {1, 2} or any(counts[b]!=3 for b in retained):
+        raise RuntimeError(f"incomplete style applications {retained} {counts}")
+    item.update(style_applications=sum(counts.values()), style_bindings=len(retained))
+
+
+def region_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::list::work_tests::a_replacement_in_the_kept_order_changes_its_rows_in_place",
+             "CP_REGION_FAULT", dict(skip="InvalidPlan", reply="InvalidPlan"),
+             location="state/list/work_tests.rs")
+
+
+def live_faults(work, env, records):
+    """The countdown is a differential probe in the public session harness."""
+    for variant, answer in [("control", None), ("skip", "None"), ("reply", "Some((17.0, LiveTime))")]:
+        result = subprocess.run(["./harvest", "--clock-check"], cwd=work / "adapted_session",
+                                env=dict(env, CP_LIVE_FAULT=variant), text=True, capture_output=True)
+        (work / f"CP_LIVE_FAULT-{variant}.log").write_text(result.stderr)
+        if answer is None:
+            ok = result.returncode == 0 and "clock_context\t0\t" in result.stdout
+        else:
+            ok = (result.returncode != 0 and "countdown deadline after epoch" in result.stderr
+                  and "left: " + answer in result.stderr and "right: Some((1000.0, LiveTime))" in result.stderr)
+        entry = dict(command="./harvest --clock-check", fault_variable="CP_LIVE_FAULT", variant=variant,
+                     status=result.returncode, exit=int(not ok))
+        if answer is not None:
+            entry["mutation_refused"] = ok
+        records.append(entry)
+        print(entry, flush=True)
+        if not ok:
+            raise RuntimeError(f"deadline probe {variant} failed\n{result.stderr[-700:]}")
+
+
+def write_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_WRITE_FAULT", dict(skip="assertion failed: s.write_slots", reply="assertion failed: s.write_slots"))
+
+
+def check_write_calls(log, item):
+    """Compare every slot, line and refresh loan used by the adapter."""
+    import json
+    roots = lines = refresh = 0
+    for line in log.splitlines():
+        if not line.startswith("K local writer "):
+            continue
+        match = re.fullmatch(r"K local writer (\d+) (\d+) (\[.*?\]) (\[.*\])", line)
+        if not match:
+            raise RuntimeError(f"unreadable writer {line}")
+        producer, count = map(int, match.groups()[:2])
+        keys, output = map(json.loads, match.groups()[2:])
+        if producer == 2:
+            pairs = [(r, 4) for r in sorted(set(keys))]
+            refresh += len(pairs)
+        elif producer == 3:
+            pairs = [(k, i+1) for i,k in enumerate(keys)]
+            pairs.extend((0, i+1) for i in range(count))
+            roots += len(keys)
+            lines += count
+        else:
+            raise RuntimeError(f"unexpected writer {line}")
+        if output != [len(pairs), *(n for pair in pairs for n in pair)]:
+            raise RuntimeError(f"wrong write callback {line}")
+    if not roots or not lines:
+        raise RuntimeError(f"missing write callback, saw {roots} slots and {lines} journal lines")
+    item.update(local_slots=roots, local_journal=lines, local_refresh=refresh)
+
+
+def state_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_STATE_FAULT", dict(skip="skipped state layout", reply="invalid mounted state layout"))
+
+
+def hook_faults(work, env, records):
+    """The original Capture observes a trap and two successful turns."""
+    for variant, reason in [("control", None), ("skip", "missing hook conclusion"),
+                            ("reply", "wrong hook conclusion")]:
+        result = subprocess.run(["./harvest", "--hook-check"], cwd=work / "adapted_session",
+                                env=dict(env, CP_HOOK_FAULT=variant), text=True, capture_output=True)
+        (work / f"CP_HOOK_FAULT-{variant}.log").write_text(result.stderr)
+        if reason is None:
+            ok = result.returncode == 0 and result.stdout.count("hook_commit\t145\t") == 3
+        else:
+            ok = result.returncode != 0 and reason in result.stderr
+        entry = dict(command="./harvest --hook-check", fault_variable="CP_HOOK_FAULT", variant=variant,
+                     status=result.returncode, exit=int(not ok))
+        if reason is not None:
+            entry["mutation_refused"] = ok
+        records.append(entry)
+        print(entry, flush=True)
+        if not ok:
+            raise RuntimeError(f"hook probe {variant} failed\n{result.stderr[-700:]}")
+
+
+def before_faults(work, dest, env, records):
+    reason = "assertion failed: matches!(failed, Err(ActionError::Core(_)))"
+    exercise(work, dest, env, records,
+             "state::work_tests::abort_before_settlement_keeps_the_staged_scene_and_slot_private",
+             "CP_BEFORE_FAULT", dict(skip=reason, reply=reason),
+             location="state_work_tests.rs")

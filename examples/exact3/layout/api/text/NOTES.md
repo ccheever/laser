@@ -3,7 +3,7 @@
 No shared changes requested. The graph test now joins lists before graph. Paragraph IDs are scoped to a session.
 A line lookup takes an explicit non-recycled u64 arena identity.
 
-Text vendors base snapshot 006 text.lsrk for UTF-8. Include that file
+Text vendors base snapshot 007 text.lsrk for UTF-8. Include that file
 only once if another group also vendors this snapshot in its SOURCES.
 Glyph storage uses five words in shared field order and the two safety
 maps use one byte per bool. Paragraph IDs are offsets in a directory of
@@ -60,3 +60,26 @@ Offer allocation appends at the high-water mark, reclaims the last
 block on free, and merges interior holes under pressure. No live
 block moves. Isolated holes between live records can still require a
 larger loan.
+
+## Retained native storage
+
+The normal SOURCES list is unchanged. For the Rust suite overlay,
+oracle/owner.py builds a separate LaTextStorage owner. It substitutes
+whole Arena loans for the store and tree parameters in the same index,
+line, and intern bodies. That build exposes only session methods.
+The K index maps each live ID to a reusable slot. Native users keep
+an optional typed Rc at that slot to meet LineTable's return contract.
+No Rust map participates in lookup. A paragraph holds its UTF-8 bytes
+and rolling hash in a separate session. A stable Rust String view holds
+the bytes K copies out at construction, followed by any suffix K emits.
+The owner cannot lend a borrowed reference across the return boundary.
+
+The owner finish operation disposes of a packed block in constant
+time once it has been unlinked. It returns 0 to keep a view, 1 to
+return it for the graph's normal retirement, or 2 to detach it with
+an outside reader. The graph still owns each original typed value.
+Portable callers keep using the queue protocol above.
+
+The native ABI also uses oracle/adapter_ops.lsrk for record equality,
+hash credit, wide request ordering and validation. These exports do
+not change the shared declarations or the SOURCES order.

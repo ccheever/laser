@@ -1,0 +1,129 @@
+pub fn test_gc_views_layer() -> bool:
+	facets no_gc, fuel
+	var layer: GcViewsLayer=GcViewsLayer()
+	var returned: FixedArray[u64, 2]=fixed_new()
+	var removed: FixedArray[u32, 2]=fixed_new()
+	var report: FixedArray[u64, 4]=fixed_new()
+	if layer.put(birth: 1, look: 8, serial: 1, value: 7, kind: 0, behavior: 0, equal: false, edit result: returned.as_mut_slice())!=5: return false
+	if returned[0]!=7 or returned[1]!=1: return false
+	if layer.put(birth: 2, look: 9, serial: 1, value: 4, kind: 5, behavior: 0, equal: false, edit result: returned.as_mut_slice())!=5: return false
+	if not layer.finish(serial: 1, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if report[0]!=2 or report[1]!=0 or report[2]!=0 or report[3]!=0: return false
+	if layer.put(birth: 1, look: 8, serial: 2, value: 9, kind: 0, behavior: 0, equal: true, edit result: returned.as_mut_slice())!=7: return false
+	if returned[0]!=9 or returned[1]!=1: return false
+	if layer.put(birth: 1, look: 8, serial: 2, value: 9, kind: 0, behavior: 0, equal: true, edit result: returned.as_mut_slice())!=3: return false
+	if layer.put(birth: 2, look: 9, serial: 2, value: 4, kind: 5, behavior: 0, equal: false, edit result: returned.as_mut_slice())!=6: return false
+	if not layer.finish(serial: 2, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if report[0]!=0 or report[1]!=1 or report[2]!=0 or report[3]!=1: return false
+	if not layer.arm(comparison: true, drop_fault: false): return false
+	if layer.put(birth: 2, look: 9, serial: 3, value: 4, kind: 5, behavior: 0, equal: false, edit result: returned.as_mut_slice())!=2: return false
+	if layer.put(birth: 2, look: 9, serial: 3, value: 4, kind: 5, behavior: 0, equal: false, edit result: returned.as_mut_slice())!=6: return false
+	if not layer.finish(serial: 3, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if removed[0]!=0 or report[0]!=0 or report[1]!=0 or report[2]!=1 or report[3]!=1: return false
+	if not layer.finish(serial: 4, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	return report[2]==1 and removed[0]==0
+
+pub fn test_gc_views_layer_cleanup() -> bool:
+	facets no_gc, fuel
+	var layer: GcViewsLayer=GcViewsLayer()
+	var r: FixedArray[u64, 2]=fixed_new()
+	var removed: FixedArray[u32, 1]=fixed_new()
+	var report: FixedArray[u64, 4]=fixed_new()
+	if layer.put(birth: 1, look: 8, serial: 1, value: 7, kind: 3, behavior: 1, equal: false, edit result: r.as_mut_slice())!=2: return false
+	if not layer.arm(comparison: true, drop_fault: true): return false
+	if layer.put(birth: 1, look: 8, serial: 1, value: 7, kind: 3, behavior: 3, equal: false, edit result: r.as_mut_slice())!=12: return false
+	if layer.finish(serial: 1, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if layer.drain(behavior: 3)!=1 or layer.drain(behavior: 3)!=1: return false
+	if not layer.finish(serial: 1, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if report[0]!=1: return false
+	if layer.put(birth: 1, look: 8, serial: 2, value: 9, kind: 3, behavior: 3, equal: false, edit result: r.as_mut_slice())!=6: return false
+	if r[0]!=7: return false
+	if not layer.finish(serial: 2, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if not layer.arm(comparison: false, drop_fault: true): return false
+	if layer.finish(serial: 3, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if layer.finish(serial: 4, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if not layer.finish(serial: 3, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	return report[2]==1 and removed[0]==0
+
+pub fn test_gc_views_layer_guards() -> bool:
+	facets no_gc, fuel
+	var layer: GcViewsLayer=GcViewsLayer()
+	var r: FixedArray[u64, 2]=fixed_new()
+	var short: FixedArray[u64, 1]=fixed_new()
+	var removed: FixedArray[u32, 1]=fixed_new()
+	var report: FixedArray[u64, 4]=fixed_new()
+	if layer.put(birth: 0, look: 1, serial: 1, value: 9, kind: 0, behavior: 0, equal: false, edit result: r.as_mut_slice())!=3: return false
+	if layer.put(birth: 1, look: 1, serial: 0, value: 9, kind: 0, behavior: 0, equal: false, edit result: r.as_mut_slice())!=3: return false
+	if layer.put(birth: 1, look: 1, serial: 1, value: 9, kind: 0, behavior: 0, equal: false, edit result: short.as_mut_slice())!=3: return false
+	if layer.put(birth: 1, look: 1, serial: 1, value: 9, kind: 7, behavior: 0, equal: false, edit result: r.as_mut_slice())!=3: return false
+	if layer.put(birth: 1, look: 1, serial: 1, value: 9, kind: 6, behavior: 4, equal: false, edit result: r.as_mut_slice())!=3: return false
+	if layer.put(birth: 1, look: 1, serial: 1, value: 9, kind: 6, behavior: 0, equal: false, edit result: r.as_mut_slice())!=5 or r[0]!=1: return false
+	if layer.finish(serial: 0, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if layer.finish(serial: 1, edit removed: removed.as_mut_slice(), edit report: r.as_mut_slice()): return false
+	if not layer.finish(serial: 1, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if layer.put(birth: 1, look: 1, serial: 2, value: 9, kind: 6, behavior: 1, equal: false, edit result: r.as_mut_slice())!=3: return false
+	if layer.put(birth: 1, look: 1, serial: 2, value: 9, kind: 6, behavior: 0, equal: true, edit result: r.as_mut_slice())!=6 or r[0]!=1: return false
+	if not layer.finish(serial: 2, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	return layer.put(birth: 1, look: 1, serial: 3, value: 9, kind: 6, behavior: 0, equal: false, edit result: r.as_mut_slice())==7 and r[0]==3
+
+pub fn test_gc_views_layer_reuse() -> bool:
+	facets no_gc, fuel
+	var layer: GcViewsLayer=GcViewsLayer()
+	var r: FixedArray[u64, 2]=fixed_new()
+	var removed: FixedArray[u32, 1]=fixed_new()
+	var report: FixedArray[u64, 4]=fixed_new()
+	if layer.put(birth: 1, look: 8, serial: 1, value: 7, kind: 0, behavior: 0, equal: false, edit result: r.as_mut_slice())!=5: return false
+	if not layer.finish(serial: 1, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if layer.put(birth: 2, look: 8, serial: 2, value: 1, kind: 0, behavior: 1, equal: false, edit result: r.as_mut_slice())!=2: return false
+	if not layer.finish(serial: 2, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if layer.put(birth: 3, look: 1, serial: 3, value: 2, kind: 1, behavior: 0, equal: false, edit result: r.as_mut_slice())!=5: return false
+	if not layer.finish(serial: 3, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if layer.put(birth: 3, look: 1, serial: 4, value: 0, kind: 1, behavior: 0, equal: false, edit result: r.as_mut_slice())!=7 or r[1]!=3: return false
+	if not layer.finish(serial: 4, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if layer.put(birth: 3, look: 1, serial: 5, value: 2147483648, kind: 1, behavior: 0, equal: false, edit result: r.as_mut_slice())!=6: return false
+	return r[0]==0 and r[1]==3
+
+pub fn test_gc_views_key_claims() -> bool:
+	facets no_gc, fuel
+	var layer: GcViewsLayer=GcViewsLayer()
+	var dst: FixedArray[u8, 3]=fixed_new()
+	if layer.drain(behavior: 0)!=1: return false
+	var removed: FixedArray[u32, 1]=fixed_new()
+	var report: FixedArray[u64, 4]=fixed_new()
+	if layer.instance(namespace: 1, index: 0, look: 3, epoch: 0, serial: 1, key: b"x", edit canonical: dst.as_mut_slice())!=0: return false
+	if layer.instance(namespace: 1, index: 0, look: 3, epoch: 1, serial: 0, key: b"x", edit canonical: dst.as_mut_slice())!=0: return false
+	if layer.instance(namespace: 1, index: 0, look: 3, epoch: 1, serial: 1, key: b"xxxx", edit canonical: dst.as_mut_slice())!=0: return false
+	if layer.instance(namespace: 1, index: 0, look: 3, epoch: 1, serial: 1, key: b"x", edit canonical: dst.as_mut_slice())!=1: return false
+	if layer.instance(namespace: 1, index: 0, look: 3, epoch: 2, serial: 1, key: b"x", edit canonical: dst.as_mut_slice())!=0: return false
+	if layer.instance(namespace: 0, index: 0, look: 3, epoch: 3, serial: 1, key: b"x", edit canonical: dst.as_mut_slice())!=3: return false
+	if layer.instance(namespace: 0, index: 0, look: 4, epoch: 4, serial: 1, key: b"x", edit canonical: dst.as_mut_slice())!=4: return false
+	if layer.instance(namespace: 0, index: 0, look: 4, epoch: 5, serial: 1, key: b"abc", edit canonical: dst.as_mut_slice())!=5: return false
+	if dst[0]!=97 or dst[1]!=98 or dst[2]!=99: return false
+	if not layer.finish(serial: 1, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if layer.instance(namespace: 0, index: 0, look: 4, epoch: 6, serial: 2, key: b"abc", edit canonical: dst.as_mut_slice())!=5: return false
+	if layer.instance(namespace: 0, index: 0, look: 4, epoch: 7, serial: 2, key: b"x", edit canonical: dst.as_mut_slice())!=4: return false
+	if not layer.finish(serial: 2, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if layer.resident()!=4: return false
+	if layer.instance(namespace: 0, index: 0, look: 3, epoch: 8, serial: 3, key: b"x", edit canonical: dst.as_mut_slice())!=8: return false
+	if layer.instance(namespace: 1, index: 0, look: 3, epoch: 9, serial: 3, key: b"x", edit canonical: dst.as_mut_slice())!=9: return false
+	if layer.instance(namespace: 0, index: 0, look: 4, epoch: 10, serial: 3, key: b"abc", edit canonical: dst.as_mut_slice())!=5: return false
+	return dst[0]==97 and dst[1]==98 and dst[2]==99
+
+pub fn test_gc_views_typed() -> bool:
+	facets no_gc, fuel
+	var layer: GcViewsLayer=GcViewsLayer()
+	var words: FixedArray[u64, 3]=fixed_new()
+	var removed: FixedArray[u32, 1]=fixed_new()
+	var report: FixedArray[u64, 4]=fixed_new()
+	if layer.read(birth: 9, look: 3, serial: 1, wanted: 3, edit words: words.as_mut_slice())!=0: return false
+	if layer.put(birth: 9, look: 3, serial: 1, value: 12, kind: 0, behavior: 0, equal: false, edit result: words.as_mut_slice())!=5: return false
+	if layer.read(birth: 9, look: 3, serial: 1, wanted: 5, edit words: words.as_mut_slice())!=0: return false
+	if layer.read(birth: 9, look: 3, serial: 1, wanted: 3, edit words: words.as_mut_slice())!=1 or words[0]!=12 or words[2]!=0: return false
+	if not layer.finish(serial: 1, edit removed: removed.as_mut_slice(), edit report: report.as_mut_slice()): return false
+	if layer.put(birth: 9, look: 3, serial: 2, value: 18, kind: 0, behavior: 0, equal: false, edit result: words.as_mut_slice())!=7: return false
+	if layer.read(birth: 9, look: 3, serial: 2, wanted: 3, edit words: words.as_mut_slice())!=1: return false
+	if words[0]!=18 or words[1]!=12 or words[2]!=1: return false
+	if layer.read(birth: 9, look: 3, serial: 3, wanted: 3, edit words: words.as_mut_slice())!=1 or words[2]!=0: return false
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	let empty=GcLookBox(look: 3, token: 0, serial: 0)
+	return gc_look_typed(edit rows:, current: empty, prior: empty, visible: false, wanted: 5).status==2

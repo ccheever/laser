@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "passed": true,
   "rungs": {
@@ -13,221 +13,423 @@
           "laser build combined.lsrk --lean --target=wasm32 --release -o combined.wasm"
         ],
         "native64": {
-          "approved": 11043,
-          "residual": 6680
+          "approved": 14110,
+          "residual": 8810
         },
         "wasm32": {
-          "approved": 11043,
-          "residual": 6680
+          "approved": 14110,
+          "residual": 8810
         }
       }
     }
   },
   "mode": "seams",
   "base": {
-    "newest": "006",
+    "newest": "007",
     "versions": {
+      "data/vendor/base/007/text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "drawing/vendor/base/snapshot/007/ascii.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "drawing/vendor/base/snapshot/007/fields.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006",
+        "007"
+      ],
+      "drawing/vendor/base/snapshot/007/number.lsrk": [
+        "006",
+        "007"
+      ],
+      "drawing/vendor/base/snapshot/007/text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
       "fields/vendor/base/006/ascii.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "fields/vendor/base/006/codec.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "fields/vendor/base/006/digest.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "fields/vendor/base/006/fields.lsrk": [
         "003",
         "004",
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "fields/vendor/base/006/number.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "fields/vendor/base/006/text.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "fields/vendor/base/libm/integral.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
+      ],
+      "geometry/vendor/base/007/cursor.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006",
+        "007"
+      ],
+      "geometry/vendor/plan/vendor/base/text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "input/vendor/base/006/fields.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006",
+        "007"
+      ],
+      "input/vendor/base/006/number.lsrk": [
+        "006",
+        "007"
+      ],
+      "input/vendor/base/006/text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "inspect/vendor/base/007/digest.lsrk": [
+        "006",
+        "007"
+      ],
+      "inspect/vendor/base/007/json.lsrk": [
+        "006",
+        "007"
+      ],
+      "inspect/vendor/base/007/pull.lsrk": [
+        "006",
+        "007"
+      ],
+      "inspect/vendor/base/007/radix.lsrk": [
+        "006",
+        "007"
+      ],
+      "inspect/vendor/base/007/text.lsrk": [
+        "005",
+        "006",
+        "007"
       ],
       "native/vendor/base/fields.lsrk": [
         "003",
         "004",
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "native/vendor/base/number.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "native/vendor/base/radix.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "native/vendor/base/text.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
-      "snapshot/vendor/base/005/json.lsrk": [
-        "004",
-        "005"
-      ],
-      "snapshot/vendor/base/005/text.lsrk": [
+      "origin/vendor/base/007/text.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
-      "state/vendor/base/004/text.lsrk": [
-        "003",
-        "004"
+      "projection/vendor/base/007/text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "publish/vendor/base/007/text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "routes/vendor/base/007/number.lsrk": [
+        "006",
+        "007"
+      ],
+      "routes/vendor/base/007/text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "snapshot/vendor/base/006/json.lsrk": [
+        "006",
+        "007"
+      ],
+      "snapshot/vendor/base/006/text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "state/vendor/base/libm/binary.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "state/vendor/base/libm/cube.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "state/vendor/base/libm/elementary.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "state/vendor/base/libm/fused.lsrk": [
+        "005",
+        "006",
+        "007"
       ],
       "state/vendor/base/libm/integral.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
+      ],
+      "state/vendor/base/libm/logarithm.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "state/vendor/base/libm/power.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "state/vendor/base/libm/remainder.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "state/vendor/base/libm/roots.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "state/vendor/base/libm/selection.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "state/vendor/base/libm/single.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "state/vendor/base/libm/trig.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "state/vendor/base/text.lsrk": [
+        "005",
+        "006",
+        "007"
       ],
       "vendor/base/006/checksum.lsrk": [
         "003",
         "004",
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/digest.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/fields.lsrk": [
         "003",
         "004",
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/libm/binary.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/libm/cube.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/libm/elementary.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/libm/fused.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/libm/integral.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/libm/logarithm.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/libm/power.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/libm/remainder.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/libm/roots.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/libm/selection.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/libm/single.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/libm/trig.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/number.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/pull.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/radix.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "vendor/base/006/text.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "viewport/vendor/base/006/libm/binary.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "viewport/vendor/base/006/libm/cube.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "viewport/vendor/base/006/libm/elementary.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "viewport/vendor/base/006/libm/fused.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "viewport/vendor/base/006/libm/integral.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "viewport/vendor/base/006/libm/logarithm.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "viewport/vendor/base/006/libm/power.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "viewport/vendor/base/006/libm/remainder.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "viewport/vendor/base/006/libm/roots.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "viewport/vendor/base/006/libm/selection.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "viewport/vendor/base/006/libm/single.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "viewport/vendor/base/006/libm/trig.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "viewport/vendor/base/006/text.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "windows/vendor/base/checksum.lsrk": [
         "003",
         "004",
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "windows/vendor/base/text.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ]
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "commands": [
     "rustc --version",
     "read compiler-pin and exact3-pin",
@@ -235,16 +437,16 @@
   ],
   "coverage": {
     "0": {
-      "files": 85,
-      "lines": 46580
+      "files": 36,
+      "lines": 16775
     },
     "1": {
       "files": 0,
       "lines": 0
     },
     "2": {
-      "files": 31,
-      "lines": 14820
+      "files": 80,
+      "lines": 44625
     },
     "3": {
       "files": 0,
@@ -305,6 +507,18 @@
       "viewport/vendor/core/geometry/env.lsrk",
       "viewport/vendor/core/geometry/driver.lsrk",
       "viewport/vendor/core/geometry/refusal.lsrk",
+      "data/support/haptic.lsrk",
+      "data/support/headers.lsrk",
+      "data/support/fire.lsrk",
+      "publish/vendor/scene/revision.lsrk",
+      "origin/support/sources.lsrk",
+      "inspect/support/unquote.lsrk",
+      "inspect/vendor/observe/quote.lsrk",
+      "inspect/vendor/observe/codec.lsrk",
+      "inspect/vendor/observe/schema.lsrk",
+      "inspect/vendor/locations/digest.lsrk",
+      "inspect/support/location.lsrk",
+      "inspect/vendor/locations/table.lsrk",
       "fields/oracle/join.py (shared providers)",
       "vendor/engine/core-plan/bytecode/scan.lsrk (with providers)",
       "vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)",
@@ -315,6 +529,22 @@
       "shared/clock_source.lsrk",
       "shared/hooks.lsrk",
       "shared/frames.lsrk",
+      "shared/views.lsrk",
+      "shared/projection_store.lsrk",
+      "shared/evaluation.lsrk",
+      "shared/conditional.lsrk",
+      "shared/services.lsrk",
+      "shared/scope_cache.lsrk",
+      "shared/dispatch.lsrk",
+      "shared/paint_store.lsrk",
+      "shared/build_store.lsrk",
+      "shared/epochs.lsrk",
+      "shared/visit_store.lsrk",
+      "shared/shown.lsrk",
+      "shared/commands.lsrk",
+      "shared/canvas_store.lsrk",
+      "shared/facts_update.lsrk",
+      "shared/web.lsrk",
       "paint/catalogue.lsrk",
       "paint/decimal.lsrk",
       "paint/build_errors.lsrk",
@@ -369,6 +599,7 @@
       "snapshot/builder.lsrk",
       "snapshot/harness.lsrk",
       "snapshot/snapshot.lsrk",
+      "snapshot/mount.lsrk",
       "viewport/sample.lsrk",
       "viewport/resize.lsrk",
       "viewport/owner.lsrk",
@@ -376,6 +607,56 @@
       "viewport/host.lsrk",
       "viewport/measure.lsrk",
       "viewport/effects.lsrk",
+      "data/subscriptions.lsrk",
+      "data/ibex_carrier.lsrk",
+      "data/facts.lsrk",
+      "data/clock.lsrk",
+      "data/replies.lsrk",
+      "data/kept.lsrk",
+      "data/delivery.lsrk",
+      "data/authority.lsrk",
+      "data/visits.lsrk",
+      "data/surface.lsrk",
+      "data/header_rows.lsrk",
+      "data/header_batch.lsrk",
+      "routes/covered.lsrk",
+      "routes/cache.lsrk",
+      "routes/routing.lsrk",
+      "routes/navigation.lsrk",
+      "routes/dialogs.lsrk",
+      "routes/guards.lsrk",
+      "routes/diagnostic.lsrk",
+      "routes/names.lsrk",
+      "routes/visits.lsrk",
+      "routes/actions.lsrk",
+      "routes/mounts.lsrk",
+      "routes/cursor.lsrk",
+      "routes/flight_row.lsrk",
+      "routes/flight.lsrk",
+      "routes/reader_row.lsrk",
+      "routes/reader.lsrk",
+      "routes/selection.lsrk",
+      "input/gesture_commit.lsrk",
+      "input/input_records.lsrk",
+      "input/input.lsrk",
+      "input/control_input.lsrk",
+      "input/holds.lsrk",
+      "input/submit.lsrk",
+      "input/input_scroll.lsrk",
+      "input/reorder.lsrk",
+      "input/host_commands.lsrk",
+      "projection/order.lsrk",
+      "projection/publication.lsrk",
+      "projection/image_sizes.lsrk",
+      "projection/intrinsics.lsrk",
+      "projection/structure.lsrk",
+      "projection/walk.lsrk",
+      "projection/companion.lsrk",
+      "projection/candidate.lsrk",
+      "projection/gaps.lsrk",
+      "publish/rows.lsrk",
+      "publish/publisher.lsrk",
+      "publish/publish.lsrk",
       "engine/product.lsrk",
       "engine/lib.lsrk",
       "engine/lifecycle.lsrk",
@@ -390,9 +671,30 @@
       "engine/resources.lsrk",
       "engine/pairs.lsrk",
       "engine/image.lsrk",
+      "drawing/inputs.lsrk",
+      "drawing/draw_resources.lsrk",
+      "drawing/draw_controls.lsrk",
+      "drawing/draw_records.lsrk",
+      "drawing/drawing.lsrk",
+      "drawing/actions.lsrk",
+      "drawing/events.lsrk",
+      "origin/origin_hooks.lsrk",
+      "origin/terminal_reload.lsrk",
+      "origin/terminal_companion.lsrk",
+      "origin/inspection.lsrk",
+      "origin/access.lsrk",
+      "inspect/place.lsrk",
+      "inspect/canonical.lsrk",
+      "inspect/development.lsrk",
+      "inspect/runtime.lsrk",
+      "inspect/publication.lsrk",
+      "inspect/selection.lsrk",
+      "inspect/compile.lsrk",
+      "geometry/env_ops.lsrk",
+      "geometry/root.lsrk",
+      "geometry/inspector.lsrk",
       "vendor/scene/row_pairs.lsrk",
       "vendor/kernel/schema/metrics.lsrk (sc_column_index)",
-      "vendor/engine/core-data/kept.lsrk (cd_kept_declared)",
       "vendor/engine/core-data/image.lsrk (with plan values)",
       "vendor/engine/core-route/declarations.lsrk (with location)"
     ],
@@ -400,24 +702,25 @@
     "passed": true,
     "imports": {
       "command": "laser test app.lsrk",
-      "records": 68,
-      "fields": 323,
+      "records": 70,
+      "fields": 335,
       "consumers": 2,
-      "borrowed_arenas": 68,
+      "borrowed_arenas": 70,
+      "borrowed_fixed_arrays": 70,
       "native": {
         "command": "laser build app.lsrk --release --lean --emit-abi abi --static-lib abi/libapp.a",
-        "log": "built 3 modules (-O3, 3/3 CAS hits, 93.73 ms, elided=74, emitted=0, cache=672682 KiB, LEAN 74/74)"
+        "log": "built 3 modules (-O3, 3/3 CAS hits, 513.41 ms, elided=286, emitted=0, cache=917451 KiB, LEAN 286/286)"
       },
       "native64": {
         "command": "laser build app.lsrk --lean --release --target=native64 --emit-abi abi --static-lib abi/libapp.a",
         "exit": 0,
-        "output": "built 3 modules (-O3, 3/3 CAS hits, 84.36 ms, elided=74, emitted=0, cache=672682 KiB, LEAN 74/74)\n  types: CAS HIT (lsri=a14900bd9fca.., elided=0, emitted=0)\n  read: CAS HIT (lsri=9e762f5ba3ea.., elided=2, emitted=0)\n  app: CAS HIT (lsri=c51cf02386ac.., elided=72, emitted=0)"
+        "output": "built 3 modules (-O3, 3/3 CAS hits, 248.42 ms, elided=286, emitted=0, cache=917451 KiB, LEAN 286/286)\n  types: CAS HIT (lsri=ba0384acd2ae.., elided=0, emitted=0)\n  read: CAS HIT (lsri=6b76f624e2c9.., elided=72, emitted=0)\n  app: CAS HIT (lsri=d2cd7d60e446.., elided=214, emitted=0)"
       },
       "wasm32": {
         "command": "laser build app.lsrk --lean --release --target=wasm32 -o app.wasm",
         "exit": 0,
-        "output": "built app (wasm32 freestanding, -O3, 80014 bytes, 1177.89 ms, elided=74, emitted=0, LEAN 74/74)\n  wasm: app.wasm",
-        "tests": 68
+        "output": "built app (wasm32 freestanding, -O3, 124314 bytes, 2330.23 ms, elided=286, emitted=0, LEAN 286/286)\n  wasm: app.wasm",
+        "tests": 70
       }
     },
     "carrier": {
@@ -433,8 +736,43 @@
       ],
       "passed": 1
     },
-    "sha256": "d3c00bb6b7626e9b3f4506825b100aaad160ccd894a3e21bcff5d8b8798e1130",
+    "sha256": "0d6f2af606b253363340048c7815e0238e001da7f72fd0af8fca6479ada170a8",
     "shared": {
+      "build_store": {
+        "tests": 3,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "6df6f24c470c0e2e38bc55008fdfcd8bad30bb9f211a6e4e97b53a492ba2c9fe",
+        "native64": "14/20",
+        "wasm32": "14/20",
+        "wasm_tests": 3,
+        "rejected_skips": [
+          "request",
+          "resize",
+          "complete"
+        ],
+        "rejected_substitutions": [
+          "request",
+          "resize",
+          "complete"
+        ],
+        "output_bytes": 7683
+      },
+      "canvas_store": {
+        "tests": 2,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "53e5522071020100bdde060fb9708748ddd438271034bdc9c2cea0903bcf64ae",
+        "native64": "36/53",
+        "wasm32": "36/53",
+        "wasm_tests": 2
+      },
       "clock_source": {
         "tests": 3,
         "arms": [
@@ -448,6 +786,78 @@
         "wasm_tests": 3,
         "completed": 950
       },
+      "commands": {
+        "tests": 4,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "2c55743f485c59dae0de6dccd583d4daac33c40e1e143f6e14a3dfff8012979c",
+        "native64": "7/15",
+        "wasm32": "7/15",
+        "wasm_tests": 4
+      },
+      "conditional": {
+        "tests": 1,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "c0955525d4402d74ae50b801d965da11e17219f80fc790805971b906ac711696",
+        "native64": "21/33",
+        "wasm32": "21/33",
+        "wasm_tests": 1
+      },
+      "dispatch": {
+        "tests": 3,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "0c213d3f54717487620f2d98988f91cdcf129f0439c96470247cdd1d6fa92362",
+        "native64": "14/21",
+        "wasm32": "14/21",
+        "wasm_tests": 3
+      },
+      "epochs": {
+        "tests": 3,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "4b045d0d5a904404e49d324944f03014128be3c5478b2bb17cf0b1f1637fe751",
+        "native64": "17/23",
+        "wasm32": "17/23",
+        "wasm_tests": 3
+      },
+      "evaluation": {
+        "tests": 4,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "9a744723cff3de73a6ce96be88f39fe0273bc07ff362f7df60818f22f2dd2420",
+        "native64": "8/11",
+        "wasm32": "8/11",
+        "wasm_tests": 4
+      },
+      "facts_update": {
+        "tests": 2,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "9192bdf61527de1921ef1cb5986f2370aaaaa32bac1b797b93203fc2c1466d32",
+        "native64": "0/0",
+        "wasm32": "0/0",
+        "wasm_tests": 2
+      },
       "frames": {
         "tests": 4,
         "arms": [
@@ -456,8 +866,8 @@
           "Pilot"
         ],
         "sha256": "b935c689b547a0ddbf8b55b14b8d967affad7cadc947f020df0e576c174d821f",
-        "native64": "90/117",
-        "wasm32": "90/117",
+        "native64": "110/137",
+        "wasm32": "110/137",
         "wasm_tests": 4
       },
       "hooks": {
@@ -485,6 +895,18 @@
         "wasm_tests": 2,
         "suffixes": 4752
       },
+      "paint_store": {
+        "tests": 3,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "5ae5f0b54c7a6a5074469444f9fbe52755336d4c0764c976f8351a46053956bc",
+        "native64": "84/134",
+        "wasm32": "84/134",
+        "wasm_tests": 3
+      },
       "posted": {
         "tests": 3,
         "arms": [
@@ -509,6 +931,42 @@
         ],
         "oracle": "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json --target-dir $CARGO_TARGET_DIR/core-engine/stock"
       },
+      "projection_store": {
+        "tests": 3,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "ed7d875629757c3f69fe5af41f75cf2148b004ae08de6cff380c173760da1cbd",
+        "native64": "16/18",
+        "wasm32": "16/18",
+        "wasm_tests": 3
+      },
+      "scope_cache": {
+        "tests": 3,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "5f55fa79c5ed27c096e051f7cd384278d2b3b6ee99ca7466d6132a3610d086d0",
+        "native64": "70/98",
+        "wasm32": "70/98",
+        "wasm_tests": 3
+      },
+      "services": {
+        "tests": 3,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "a74560e4cfeb4021665f4284874d292e0025993f1b3a1229b40a48c8b7d27b0d",
+        "native64": "26/48",
+        "wasm32": "26/48",
+        "wasm_tests": 3
+      },
       "shell": {
         "tests": 3,
         "arms": [
@@ -527,6 +985,54 @@
           "ce_shell_retire",
           "ce_shell_detach"
         ]
+      },
+      "shown": {
+        "tests": 2,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "aa23626b3cd1821bfffc816a5d9470db4a41ed1096e75b576d27630d4e822c05",
+        "native64": "30/34",
+        "wasm32": "30/34",
+        "wasm_tests": 2
+      },
+      "views": {
+        "tests": 3,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "36d7d47589a839e01ddbcedd29a0676f1e3772cdc4af3e2b049a98fdba397196",
+        "native64": "64/76",
+        "wasm32": "64/76",
+        "wasm_tests": 3
+      },
+      "visit_store": {
+        "tests": 3,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "50a3bcb6e8d1d5087eaab28360c9582cdac724da6221547040a0b7304e72b062",
+        "native64": "17/32",
+        "wasm32": "17/32",
+        "wasm_tests": 3
+      },
+      "web": {
+        "tests": 4,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "f45d88323c150c9a3d5fd5079aaaffbcf9670fb28afb0b6a369495f3a0f87bb2",
+        "native64": "59/80",
+        "wasm32": "59/80",
+        "wasm_tests": 4
       }
     },
     "threshold": {
@@ -536,5 +1042,5 @@
       "platform_changes": 0
     }
   },
-  "snapshot_sha256": "038339cab4ee432504c798d5e20e9b467884a789f6528b6085494edb5be674d7"
+  "snapshot_sha256": "fe3f97e16bc882ffdf667e4695dd5caa33ad3c56275e093f7bdd1fef54e1e430"
 }

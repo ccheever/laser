@@ -30,6 +30,7 @@ fn area(x:f32,y:f32,z:f32,r:f32)->Aabb{
     Aabb{min:p-V::splat(r),max:p+V::splat(r)}
 }
 pub(super) fn run(){
+    incident_cases();
     let all=area(0.,0.,0.,256.);
     let a=area(0.,0.,0.,1.);
     let b=area(3.,0.,0.,1.);
@@ -49,6 +50,13 @@ pub(super) fn run(){
         let mut events=vec![(0,23,b),(0,0,a),(0,1,b),(0,2,b),(0,3,a),list];
         events.extend([(0,1,a),(0,2,a),list,(1,2,a),(1,0,b),(1,3,b),list,(0,0,b),see,list]);
         trace(None,stale,&events);
+    }
+    // Keep the sparse list live while two fresh ids enter the same leaf
+    // neighbourhood. The lower moved id must emit their pair first.
+    for limit in [None,Some(0),Some(1),Some(2),Some(3)]{
+        trace(limit,false,&[(0,23,b),list,(0,7,a),(0,2,a),list,(0,2,b),list]);
+        trace(limit,false,&[(0,23,a),(0,21,a),list,(0,1,a),(0,5,a),list,(1,1,a),list]);
+        trace(limit,false,&[(0,23,a),list,(0,3,a),(0,7,a),(0,9,a),list]);
     }
     // A containment boundary on each axis and the next outward value.
     for axis in [V::X,V::Y,V::Z]{
@@ -81,6 +89,7 @@ pub(super) fn run(){
         trace(if seed%3==0{Some((seed%7) as usize)}else{None},false,&events);
     }
     predictions();
+    materials();
 }
 use exact_game_core::{Game,Identity,Registration,Sim,Input};
 struct Scene;
@@ -189,6 +198,100 @@ fn predictions(){
             row.push(index.held(&body) as u32);
             put(&mut row,index.cold_bound(&proxy));
             emit("candidate",row);
+            if i<40 {
+                let size=i%10;
+                let limit=(i/10*3) as u32;
+                let mut view=Derived::default();
+                view.slots.resize(size,None);
+                let mut data=vec![12,size as u32,limit];
+                for (j,slot) in view.slots.iter_mut().enumerate(){
+                    let live=(j+i)%3!=1;
+                    data.push(live as u32);
+                    if live {
+                        let mut p=proxy.clone();
+                        p.id=EntityKey{index:j as u32,generation:u32::MAX-j as u32};
+                        p.body.id=p.id;
+                        *slot=Some(p);
+                    }
+                }
+                let ids:Vec<_>=view.ids().collect();
+                data.extend([ids.len() as u32,slot_extent(&view,limit) as u32]);
+                data.extend(ids);
+                emit("slots",data);
+            }
         }
     });
+}
+
+struct RollingScene;
+impl Game for RollingScene{
+    type Args=();
+    fn registration()->Registration{register_rolling(Registration::new())}
+    fn setup(w:&mut World,_:&()){initialize(w,None);}
+    fn tick(_: &mut World,_:&Input,_:&()){}
+}
+fn materials(){
+    use exact_game_collide::{Collider,Shape};
+    let mut sim=Sim::new::<RollingScene>((),0,Identity::default()).unwrap();
+    sim.edit(|w|{
+        let tiny=f32::from_bits(1);
+        for (friction,restitution,arm) in [
+            (0.,0.,0.),(-0.,-0.,-0.),(tiny,1.,tiny),(1.,0.25,0.5),(f32::MAX,1.,f32::MAX),
+            (-tiny,1.,1.),(f32::INFINITY,0.,0.),(f32::NAN,1.,tiny),(0.,-tiny,0.),
+            (0.,f32::from_bits(0x3f800001),tiny),(0.,f32::NAN,0.),
+            (0.,1.,-tiny),(0.,1.,f32::INFINITY),(0.,1.,f32::NAN),
+        ]{
+            for present in [false,true]{
+                let e=w.spawn((Transform(Pose::default()),Material{friction,restitution},RollingResistance{arm}));
+                if present {w.insert(e,Collider::new(Shape::Box{half:V::ONE}));}
+                for enabled in [false,true]{
+                    let result=Proxy::read(w,e,e,Pose::default(),PhysicsConfig::default(),enabled);
+                    let status=match result{
+                        Ok(_)=>0,Err(StepError::Invalid("nonfinite scalar"))=>1,
+                        Err(StepError::Invalid("material"))=>2,
+                        Err(StepError::Invalid("rolling resistance on a root with no collider"))=>3,
+                        Err(StepError::Invalid("rolling resistance"))=>4,
+                        Err(e)=>panic!("{e:?}"),
+                    };
+                    emit("material",vec![11,friction.to_bits(),restitution.to_bits(),arm.to_bits(),present as _,enabled as _,status]);
+                }
+            }
+        }
+    });
+}
+
+fn incident_cases(){
+    for seed in 0u32..24 {
+        let key=|lo,lg,hi,hg,i,j|ManifoldKey{
+            low:EntityKey{index:lo,generation:lg}, high:EntityKey{index:hi,generation:hg},
+            low_subshape:i,high_subshape:j
+        };
+        let left=seed%3;
+        let right=left+3;
+        let a=key(left,0,right,4,seed,0);
+        let b=key(left,0,right,4,seed,u32::MAX);
+        let c=key(left,0,right,5,0,0);
+        let d=key(left,1,right,0,0,0);
+        let e=key(left,0,right+1,0,seed,2);
+        let f=key(0,0,right,0,0,0);
+        let g=key(left,0,right,4,seed+1,0);
+        let edits=[(e,false),(d,true),(b,true),(c,true),(a,true),(a,true),
+                   (g,true),(e,true),(f,true),(c,false),(b,false),(b,false),
+                   (a,false),(d,false),(a,true),(g,false),(e,false),(f,false)];
+        let mut state=Derived::default();
+        let mut data=vec![13,edits.len() as u32];
+        let words=|k:ManifoldKey|[k.low.index,k.low.generation,k.high.index,k.high.generation,k.low_subshape,k.high_subshape];
+        for (k,live) in edits{
+            let owner=if seed%2==0{k.low.index}else{k.high.index};
+            let before:Vec<u32>=state.incident(owner).copied().flat_map(words).collect();
+            data.extend([state.adjacent.len() as u32,owner,live as u32,before.len() as u32/6]);
+            data.extend(words(k));
+            data.extend(before);
+            state.incidence(k,live);
+            let after:Vec<u32>=state.incident(owner).copied().flat_map(words).collect();
+            data.extend([state.adjacent.len() as u32,after.len() as u32/6]);
+            data.extend(after);
+        }
+        emit("incident",data);
+    }
 }

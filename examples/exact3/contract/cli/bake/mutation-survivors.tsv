@@ -13,5 +13,7 @@ tree.lsrk	20	>	>=	At high equal to n the extra assignment writes its existing va
 lint.lsrk	20	>	>=	When p equals b.len the second disjunct rejects zero remaining bytes.
 lint.lsrk	191	<	<=	A four-byte output holds the index alone. The mandatory nonempty error prefix then forces the same -1 short result. Failed outputs are not published.
 slot.lsrk	8	-	+	Every admitted length is 4 + 12n. Its largest u32 value is 4294967284. Adding 4 stays in range and integer division discards the extra 8, giving n either way.
-fragments.lsrk	21	<	<=	A four-byte binding count with no rows is rejected by either the count bound or the missing-root check.
-fragments.lsrk	23	>	>=	At equality fewer than twelve bytes remain. A nonempty fragment table requires at least 28, so the next check refuses the same input.
+session.lsrk	95	>=	>	At next equal to the count, key must still match next. cli_refresh_fact rejects index equal to count with status 4, so the caller still returns -2.
+session.lsrk	95	or	and	Only the middle or (column 28) survives. An invalid index or mismatched key is independently rejected by cli_refresh_fact before any write. The two other positions were refused.
+fragments.lsrk	23	<	<=	A four-byte binding count with no rows is rejected by either the count bound or the missing-root check.
+publication.lsrk	20	>	>=	The size is either n bounded by s.len-8 or 4n. Neither can equal 4294967295. The sparse Wasm loan checks both sides of 2^32.

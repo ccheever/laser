@@ -1,5 +1,7 @@
 """Additional copy-isolated mutation gate for every local implementation file."""
 import csv
+import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -16,6 +18,15 @@ def read(path):
         return list(csv.DictReader(f, delimiter="\t"))
 
 
+# Updates 6 and 7 preserve previous measurements only for unchanged inputs.
+# A changed original vector, test or runner invalidates the saved results.
+def digest(name):
+    return hashlib.sha256(Path(name).read_bytes()).hexdigest()
+
+
+saved = json.loads(Path("oracle/prior-sweep.json").read_text())
+same_inputs = all(digest(p) == h for p, h in saved["inputs"].items())
+retained = {}
 known = {key(r): r["reason"] for r in read("mutation-survivors.tsv")}
 seen = set()
 sampled = set()
@@ -23,8 +34,16 @@ total = refused = 0
 for name in Path("order").read_text().split():
     if name == "tests" or name.endswith("_tests"):
         continue
-    path = Path(os.environ["TMPDIR"]) / f"{name}.tsv"
-    cmd = ["kmutate", name + ".lsrk", "--root", ".", "--run", "python3 oracle/fault.py",
+    filename = name + ".lsrk"
+    prior = saved["files"].get(filename)
+    if same_inputs and prior and digest(filename) == prior["sha256"]:
+        retained[filename] = prior
+        continue
+    path = Path(os.environ["TMPDIR"]) / (Path(name).name + ".tsv")
+    run = "python3 oracle/fault.py"
+    if name == "shared/fs_directory":
+        run += " && bash oracle/shared.sh"
+    cmd = ["kmutate", name + ".lsrk", "--root", ".", "--run", run,
            "--jobs", "2", "--timeout", "90", "--out", path]
     path.unlink(missing_ok=True)
     proc = subprocess.run(cmd)
@@ -39,11 +58,16 @@ for name in Path("order").read_text().split():
         else:
             assert row["result"] == "SURVIVED", row
             seen.add(key(row))
+if retained:
+    previous = dict(saved, files=retained)
+    if len(retained) != len(saved["files"]):
+        previous.pop("extra_equivalences")
+    print("Retained kmutate results", json.dumps(previous))
 print(total, "kmutate faults,", refused, "refused,", total-refused, "survived")
-assert total and seen == set(known) & sampled, (seen - set(known), (set(known) & sampled) - seen)
+assert (total or retained) and seen == set(known) & sampled, (seen - set(known), (set(known) & sampled) - seen)
 # Edits to the sources can move an earlier equivalent fault outside
 # kmutate's sample. Reproduce each of those separately in a fresh copy.
-prior = sorted(set(known) - sampled)
+prior = sorted(k for k in set(known) - sampled if k[0] not in retained)
 for name, line, old, new in prior:
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)/"copy"

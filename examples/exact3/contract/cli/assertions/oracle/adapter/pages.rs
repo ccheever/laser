@@ -93,6 +93,8 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
     let mut enum_name="";
     let mut variants=Vec::new();
     let mut msg=vec![0;256];
+    let mut headers=Vec::new();
+    let mut messages:Vec<String>=Vec::new();
     loop {
         let item=mem.control[4] as usize;
         let row=mem.control[5] as usize;
@@ -180,14 +182,25 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
                     if n!=-1 {break usize::try_from(n).unwrap()}
                     msg.resize(msg.len().checked_mul(2).unwrap(),0);
                 };
-                let mut fields=std::str::from_utf8(&msg[..len]).unwrap().splitn(3,'\0');
-                let pass=match fields.next().unwrap() {"routes"=>"routes",_=>unreachable!()};
-                errors.push(CompileError{pass,id:fields.next().unwrap().into(),message:fields.next().unwrap().into(),
-                    span:source(item).1.span,file:None,related:Box::new([])});
+                // Keep the exact K-produced ID and text on the same lease.
+                let id=messages.len() as u32;
+                headers.resize(headers.len()+6,0);
+                assert!(cli_k::cli_report(2,id,mem.control[4],id,id+1,&mut headers).unwrap());
+                messages.push(String::from_utf8(msg[..len].to_vec()).unwrap());
             }
             100=>return Ok(Some(table.unwrap().routes.into_iter()
                 .filter_map(|row|row.allowed_values.map(|values|(row.name,values))).collect())),
-            101=>return Err(errors),
+            101=>{
+                for row in headers.chunks_exact(6) {
+                    let mut fields=messages[row[1] as usize].splitn(3,'\0');
+                    let pass=match (row[0],fields.next()) {(2,Some("routes"))=>"routes",_=>unreachable!()};
+                    let id=fields.next().unwrap().into();
+                    let message=messages[row[2] as usize].splitn(3,'\0').nth(2).unwrap().into();
+                    errors.push(CompileError{pass,id,message,span:source(row[3] as usize).1.span,
+                        file:None,related:Box::new([])});
+                }
+                return Err(errors)
+            }
             _=>panic!("page request {op}"),
         }
         op=mem.send(op,tag,sizes,args,&variants);

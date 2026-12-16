@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-lengths.lsrk	13	1	i==s.len	false	refused	2	if i==s.len: return false
-lengths.lsrk	14	1	==	!=	refused	2	if s[i]!=45: return web_styles_letter(s[i]) or (s[i]==92 and (i+1==s.len or not web_styles_line(s[i+1])))
-lengths.lsrk	27	1	==	!=	refused	2	while k>0 and s[k-1]==92:
-lengths.lsrk	32	1	==	!=	refused	2	return c==10 or c==12 or c==13
+lengths.lsrk	13	1	i==s.len	false	refused	3	if i==s.len: return false
+lengths.lsrk	14	1	==	!=	refused	3	if s[i]!=45: return web_styles_letter(s[i]) or (s[i]==92 and (i+1==s.len or not web_styles_line(s[i+1])))
+lengths.lsrk	27	1	==	!=	refused	3	while k>0 and s[k-1]==92:
+lengths.lsrk	32	1	==	!=	refused	3	return c==10 or c==12 or c==13
 lengths.lsrk	32	1	or	and	refused	2	return c==10 or c==12 or c==13
-lengths.lsrk	39	1	and	or	refused	0	while i<s.len and i-at<6 and web_styles_hex(s[i])<16:
-lengths.lsrk	60	1	web_styles_space(c)	true	refused	2	if web_styles_space(c):
-lengths.lsrk	66	1	==	!=	refused	2	if c==92 and i<s.len and (s[i]==41 or s[i]==92): i+=1
-lengths.lsrk	66	1	==	!=	refused	2	if c==92 and i<s.len and (s[i]==41 or s[i]==92): i+=1
-lengths.lsrk	71	1	or	and	refused	3	if c==34 or c==39 or c==40 or c==127 or (c>0 and c<32): status=2
-lengths.lsrk	71	1	==	!=	refused	2	if c==34 or c==39 or c==40 or c==127 or (c>0 and c<32): status=2
-lengths.lsrk	72	1	c==92 and i<s.len	false	refused	2	if c==92 and i<s.len:
-lengths.lsrk	72	1	and	or	refused	2	if c==92 and i<s.len:
+lengths.lsrk	39	1	and	or	refused	1	while i<s.len and i-at<6 and web_styles_hex(s[i])<16:
+lengths.lsrk	60	1	web_styles_space(c)	true	refused	3	if web_styles_space(c):
+lengths.lsrk	66	1	==	!=	refused	3	if c==92 and i<s.len and (s[i]==41 or s[i]==92): i+=1
+lengths.lsrk	66	1	==	!=	refused	5	if c==92 and i<s.len and (s[i]==41 or s[i]==92): i+=1
+lengths.lsrk	71	1	or	and	refused	2	if c==34 or c==39 or c==40 or c==127 or (c>0 and c<32): status=2
+lengths.lsrk	71	1	==	!=	refused	4	if c==34 or c==39 or c==40 or c==127 or (c>0 and c<32): status=2
+lengths.lsrk	72	1	c==92 and i<s.len	false	refused	4	if c==92 and i<s.len:
+lengths.lsrk	72	1	and	or	refused	3	if c==92 and i<s.len:
 lengths.lsrk	87	1	and	or	refused	2	if c==92 and i<s.len and s[i]==0: i+=1
-lengths.lsrk	87	1	==	!=	refused	3	if c==92 and i<s.len and s[i]==0: i+=1
+lengths.lsrk	87	1	==	!=	refused	4	if c==92 and i<s.len and s[i]==0: i+=1
 lengths.lsrk	90	1	and	or	refused	1	while i<s.len and i-a<6 and web_styles_hex(s[i])<16:
-lengths.lsrk	101	1	>	>=	refused	2	if x==0 or x>0x10ffff or (x>=0xd800 and x<=0xdfff): x=0xfffd
-lengths.lsrk	115	1	and	or	refused	2	while i<s.len and web_styles_digit(s[i]):
-lengths.lsrk	124	1	==	!=	refused	2	if j<s.len and (s[j]==43 or s[j]==45): j+=1
-lengths.lsrk	139	1	and	or	refused	2	if s.len>=prefix.len and s.eq_at(0,prefix) and web_styles_ks_edge_from_name(s.tail(prefix.len))!=WEB_STYLES_KS_ENV_MISSING: return 1
-lengths.lsrk	156	1	base_validate(s)!=as_u64(s.len)	true	refused	2	if base_validate(s)!=as_u64(s.len): return -2
-lengths.lsrk	158	1	<	<=	refused	3	if facts.len<2 or blocks.len<s.len or as_u64(name.len)<3*as_u64(s.len): return -1
-lengths.lsrk	169	1	web_styles_space(c)	false	refused	2	if web_styles_space(c):
-lengths.lsrk	175	1	<	<=	refused	2	while i<s.len:
+lengths.lsrk	90	1	i<s.len and i-a<6 and web_styles_hex(s[i])<16	false	refused	3	while i<s.len and i-a<6 and web_styles_hex(s[i])<16:
+lengths.lsrk	101	1	>	>=	refused	3	if x==0 or x>0x10ffff or (x>=0xd800 and x<=0xdfff): x=0xfffd
+lengths.lsrk	115	1	and	or	refused	3	while i<s.len and web_styles_digit(s[i]):
+lengths.lsrk	124	1	==	!=	refused	4	if j<s.len and (s[j]==43 or s[j]==45): j+=1
+lengths.lsrk	133	1	or	and	refused	3	return web_styles_motion_equal_ascii(a: s, b: b"cqw") or web_styles_motion_equal_ascii(a: s, b: b"cqh") or web_styles_motion_equal_ascii(a: s, b: b"cqi") or web_styles_motion_equal_ascii(a: s, b: b"cqb") or web_styles_motion_equal_ascii(a: s, b: b"cqmin") or web_styles_motion_equal_ascii(a: s, b: b"cqmax")
+lengths.lsrk	139	1	and	or	refused	4	if s.len>=prefix.len and s.eq_at(0,prefix) and web_styles_ks_edge_from_name(s.tail(prefix.len))!=WEB_STYLES_KS_ENV_MISSING: return 1
+lengths.lsrk	158	1	<	<=	refused	4	if facts.len<2 or blocks.len<s.len or as_u64(name.len)<3*as_u64(s.len): return -1
+lengths.lsrk	163	1	false	true	refused	4	var bad=false
+lengths.lsrk	167	1	i<s.len	false	refused	2	while i<s.len:
+lengths.lsrk	175	1	<	<=	refused	4	while i<s.len:
 lengths.lsrk	177	1	s[i-1]==42 and i<s.len and s[i]==47	false	refused	2	if s[i-1]==42 and i<s.len and s[i]==47:
-lengths.lsrk	177	1	and	or	refused	2	if s[i-1]==42 and i<s.len and s[i]==47:
-lengths.lsrk	188	1	or	and	refused	2	if variable and (dimension or cdo or cdc or not web_styles_start(s:, i:)):
-lengths.lsrk	193	1	cdo	true	refused	2	if cdo: i+=4
-lengths.lsrk	195	1	<	<=	refused	2	else if dimension and i<s.len and s[i]==37:
-lengths.lsrk	203	1	variable	false	refused	2	if variable:
-lengths.lsrk	206	1	not call	true	refused	2	if not call: bit=web_styles_local(word)
-lengths.lsrk	206	1	not	(removed)	refused	2	if not call: bit=web_styles_local(word)
-lengths.lsrk	208	1	or	and	refused	3	if why==0 and (call or bit==0):
-lengths.lsrk	208	1	==	!=	refused	2	if why==0 and (call or bit==0):
-lengths.lsrk	221	1	true	false	refused	3	if url.count==3 or (url.count==2 and depth==0): bad=true
-lengths.lsrk	221	1	==	!=	refused	2	if url.count==3 or (url.count==2 and depth==0): bad=true
-lengths.lsrk	240	1	and	or	refused	2	if not closed and depth==0: bad=true
-lengths.lsrk	242	1	c==40	false	refused	2	if c==40: blocks[depth]=41
-lengths.lsrk	247	1	==	!=	refused	3	else if blocks[depth-1]==c: depth-=1
-lengths.lsrk	248	1	==	!=	refused	2	else if c==59 and depth==0: bad=true
+lengths.lsrk	177	1	and	or	refused	4	if s[i-1]==42 and i<s.len and s[i]==47:
+lengths.lsrk	193	1	cdo	false	refused	3	if cdo: i+=4
+lengths.lsrk	195	1	<	<=	refused	3	else if dimension and i<s.len and s[i]==37:
+lengths.lsrk	202	1	and	or	refused	3	let call=not dimension and i<s.len and s[i]==40
+lengths.lsrk	208	1	==	!=	refused	3	if why==0 and (call or bit==0):
+lengths.lsrk	221	1	==	!=	refused	3	if url.count==3 or (url.count==2 and depth==0): bad=true
+lengths.lsrk	227	1	i==s.len and web_styles_odd_tail(s)	true	refused	3	else if i==s.len and web_styles_odd_tail(s): bad=true
+lengths.lsrk	227	1	i==s.len and web_styles_odd_tail(s)	false	refused	4	else if i==s.len and web_styles_odd_tail(s): bad=true
+lengths.lsrk	238	1	ch==10 or ch==12 or ch==13	true	refused	2	if ch==10 or ch==12 or ch==13: break
+lengths.lsrk	242	1	c==40	false	refused	4	if c==40: blocks[depth]=41
+lengths.lsrk	245	1	or	and	refused	3	else if c==41 or c==93 or c==125:
+lengths.lsrk	247	1	==	!=	refused	2	else if blocks[depth-1]==c: depth-=1
+lengths.lsrk	248	1	==	!=	refused	5	else if c==59 and depth==0: bad=true

@@ -79,8 +79,18 @@ change('present/publish','''prior.scope != run.scope
                         && (equal(previous_key == key)
                             || (instance && equal(previous_key.0 == key.0)))''',
        '''prior.scope != run.scope && {
-                        let same = equal(previous_key == key);
-                        let owner = same || (instance && equal(previous_key.0 == key.0));
+                        let matches = match (&previous_key.0, &key.0) {
+                            (Owner::Instance { scope: a, key: x }, Owner::Instance { scope: b, key: y }) => {
+                                match k::gc_frames_pair(u32::MAX, a.0, a.1, x, b.0, b.1, y).unwrap() {
+                                    1 | 3 => false,
+                                    2 => true,
+                                    _ => panic!("invalid instance owner comparison"),
+                                }
+                            }
+                            _ => previous_key.0 == key.0,
+                        };
+                        let same = equal(matches && previous_key.1 == key.1);
+                        let owner = same || (instance && equal(matches));
                         k::gc_frames_conflict(true, owner, instance, same).unwrap()
                     }''')
 

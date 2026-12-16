@@ -67,3 +67,33 @@ and clips the triangle against the other part's faces. It returns
 admitted corners or a region with no witness. A short clip loan repeats
 selection with the saved rankings. The observer checks all callback
 arguments in order, both orientations, ties and witness sequences.
+
+## Owned contact storage
+
+The ordinary, mesh and source projections now call `p3_owned_contact`,
+`p3_owned_mesh_contact` and `p3_owned_source_contact`. K owns the
+three temporary arenas, the retry decision and the paid counters.
+The original slice entries remain public for callers lending storage.
+The replay checks both paths against the Rust patch and uses zero
+capacity to force a refusal. Rounded queries complete without growing
+either polygon. Overflow leaves the accumulated counts unchanged.
+
+A release join instantiates the same contact kernels for the three
+arena parameters. The input tables are still borrowed as immutable
+slices. See oracle/contact_arenas.py for the bounded prefix conversion.
+The ordinary cluster route, sweep side, core travel and test switches
+are passed across the projection boundary. No arena escapes a call.
+
+The native contact projection calls `p3_part_contact` once with both
+frame loans. The request's cluster is untrusted. K derives it from the
+corresponding part and the sealed table. Mode 7 rejects a missing
+cluster, even when the low 32 bits of the ordinal look valid. Swapping
+the inputs reverses the previous normal and the selected witnesses.
+The low-level slice and arena contact calls remain in the replay.
+
+The nearest-point projection copies the live prefix with
+`p3_patch_capture` and returns `p3_patch_nearest` on that snapshot.
+The bridge uses temporary keys for a single call. The replay also
+checks distinct generations and ordinals, the optional lower bound,
+every live point and the original private nearest-point calculation.
+Both calculations use the convex provider's unsigned depth key.

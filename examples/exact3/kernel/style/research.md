@@ -1247,3 +1247,396 @@ base 006. It passed 1,714 replay tests, 101 seeded changes and 287
 skipped binding checks. Neither interrupted run is joined evidence.
 The color publication and probes are in gradients/research.md.
 The stale outline coverage path now refers to base 007.
+
+## Contract interfaces
+
+[observed] Separate importing K modules passed with compiler
+335a4d45 on O3, checked ASan with UBSan, Pilot and Node Wasm.
+The table records the first successful builds with each consumer.
+These are importer tests. The upstream contract leads determine
+whether their rows can be marked adopted.
+
+| Entry | Tests | Wasm checks elided | Wasm checks retained |
+|---|---:|---:|---:|
+| value | 5 | 391 | 662 |
+| tree | 1 | 73 | 81 |
+| scale | 3 | 163 | 266 |
+| mono | 1 | 132 | 58 |
+| theme | 1 | 0 | 1 |
+| shadows | 2 | 241 | 316 |
+
+[observed] The first style importer had unresolved motion_finite
+and spring configuration calls. Selecting whole declarations from
+the existing motion, schema and libm copies fixed this. LSR1003
+rejected a local fixed array of an imported record. The public
+value table instead takes three words per value. Two first-run
+test failures found incorrect Display and Animation IDs in the
+consumer and a missing light-dark pair of legacy colors. The
+separate ordinary pair reader now precedes the wide parser. The
+first tree consumer had read-only second buffers in a shared edit
+declaration. Each parameter now explicitly says edit.
+
+[limitation] Scope, unsupported codecs and payload lifetimes are
+documented per entry in EXPORTS.md. An atomic tree batch returns
+its new topology and edit sequence on success. The original
+style_tree.rs applies edits sequentially. Its adapter keeps this
+behavior and does not promise rollback.
+
+### Contract comparisons
+
+[observed] At 6e0ee0b247, the build with no Rust tree emitted a
+native library and a 1,217,936-byte Wasm module. The stock Rust
+oracle in shared/oracle/client.rs linked this native library.
+Seed 517a30e5 produced one million input sets. The five ordered
+scale evaluations matched up to and including the first refusal.
+603,226 sets succeeded in every column. The shadow checks agreed
+on every color, CSS byte and refusal reason. 571,765 box cases and
+428,821 text cases succeeded. Property validation accepted 666,594
+values. For each one Rust decoded K's CSS to the same row value.
+These four counts exclude the explicit nesting and grammar probes.
+The same comparison is now part of the full check. It does not
+test a consumer crate or cover every generated codec.
+
+## Property snapshots
+
+[observed] Two importing tests exercised the 256-bit set and written
+masks, clone independence, limits, defaults and absent rows on O3,
+ASan with UBSan, Pilot and Node Wasm. Lean approved 14 sites and
+kept 36 checks. The first negative fixture left three imports unused
+(LSR0202). Adding short-buffer probes for set, remove and next made
+all seven misuse cases fail with the required contract violation on
+all four targets. The source retains the original KsStyleProps layout.
+
+[limitation] Storage here covers an indexed snapshot of projections,
+including both kinds of presence. Composite values still borrow the
+original owner. A full port of generated storage also needs to own
+the typed values behind those references.
+
+[observed] The first seed-1 sweeps accepted 23 of 40 value edits and
+two of 40 tree edits. Added the missing property limits, malformed
+color and table state tests, nonempty graph copy, exact root capacity
+and index range checks. Reran the edits with private copies of the
+changed functions and their clients in one K test module. Each copy
+used the same provider declarations. For ambiguous repeated operators
+on one line every location was tried. All 25 changes are now refused.
+The value retest also exercises both role colors and display-p3.
+
+[observed] Of 117 changes to scale, theme and paragraph measurement,
+108 failed immediately. New checks for unknown functions, truncation,
+the failing byte offset, theme identity and sequence, and definite
+width caught seven more. An initial theme replay changed part of
+the hex prefix, producing "a number cannot touch a name". Rerunning
+only whole numeric tokens refused all three surviving theme faults.
+Two equivalent guards in the scale parser remain documented in
+[the sweep notes](shared/mutation-survivors.tsv).
+
+[observed] For shadow rows, 37 of 40 edits were refused immediately.
+A two-item case with exact capacity and a truncated final color
+span refused two more. Changing the destination offset comparison
+at equality writes the same value. The regular root run now also
+changes one expression per public linked module, runs its importer
+again and checks for an actual failed test in the three native and
+Pilot arms. Compiler errors and fuel exhaustion cannot pass it.
+
+[observed] The wider value validator passed ten importing K tests on
+O3, ASan with UBSan, Pilot and Node Wasm. Lean approved 541 sites
+and retained 932 in that Wasm importer. The joined build without Rust
+emitted a 1,224,913-byte Wasm library. Against that native library
+the four million comparisons above passed again along with extra
+cases for CSS math, clamps, containers, environment references, font
+lengths, z-index and shadows. The validator requests a separate
+codec on unresolved math. The fold never guesses a scale column for
+a base name which has yet to be substituted.
+
+## Dimension and linked imports
+
+[observed] Before the SVG viewport switch, seven separate importers
+passed 30 tests on native O3, ASan with UBSan, Pilot and Node Wasm.
+The six consumer modules accounted for 28. Two exercised typed
+dimensions, including invalid variants and the maximum indices.
+Each importer detected its own seeded mutation. The dimension
+Wasm probe retained eight checks and discharged eleven with Lean.
+The staged property integration also matched all 1,697 row vectors.
+
+## Compiler 3214567e
+
+[observed] The compiler changed while the joined comparison and tree
+run was still executing. I stopped that run in the lengths mutation
+phase with exit 143. It cannot certify a single pin. The isolated
+compiler and Lean checker for the rerun match the supplied binaries
+byte for byte. The merge added no changes to the motion sources used
+by the validator. The last bulletin still names 335a4d45.
+
+[observed] The updated value sweep began on 335a4d45 or the replacement
+3214567e during the transition. The final retest on 3214567e rejected
+all nine surviving edits, including both possible boundary operators
+on the ambiguous line. Dimension rejected 36 changes initially on
+3214567e. A field-by-field test caught the other four. The earlier
+value sweep remains documented above. The linked tests now total 32
+including three for dimension. The combined result is pending.
+
+[observed] The upstream merge e8e8008207 updated the vendored
+motion playback/engine_timeline.lsrk outside the wire and linked
+closures. I copied it and the clock and timeline rows unchanged.
+Every motion K source in vendor matched its provider. Reassembling
+production after the refresh produced exactly the same style.lsrk
+as the build from 1b833ef6de. The compiler digest for the new run
+is 831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe.
+
+[observed] On 3214567e the build without a Rust tree emitted a
+1,220,344-byte library and 1,227,285-byte Wasm module. Integrated
+examples linked to this archive matched 1,973 SVG, 1,718 gradient,
+3,881 environment, 1,697 row and 420 tree records. All 1,000,152
+new mask comparisons agreed with Rust, including the 262,653 with
+no nonfinite row. All four million linked comparisons passed.
+
+[observed] The position-try benchmark on this pin processed 140,000
+parse, canonical CSS and drop calls after 7,000 warmups. All seven
+answers and the checksum matched over nine paired samples. The
+medians were 29.990 ms and 2,342,912 peak resident bytes for Rust,
+19.731 ms and 2,260,992 bytes for the integrated build, and 35.129 ms
+and 2,326,528 bytes for the repeated Rust control. The median paired
+time change was -37.90%. This is one workload on a busy host. The
+difference between the two Rust series shows why the result is only
+a baseline. The [raw samples](baseline.json) preserve the order.
+
+[observed] The first two repository checks on this pin reached
+"LLP references and metadata: spawnSync python3 ETIMEDOUT" at the
+60-second deadline. The standalone reference check passed with 337
+documents, 2,288 references and 58,266 files. All 22 cap tests and
+the issue check passed in each invocation.
+
+[observed] The third offline npm run check completed in 39.87 seconds.
+All 22 budget tests, issue format and the reference check passed.
+The reference check counted 337 LLP documents, 2,288 references and
+58,266 files with no errors or unchecked references. The lane branch
+was unchanged.
+
+### Consumer combinations on 3214567e
+
+[observed] With RUST_TREE and EXACT3_BASE unset, the independent
+[import check](shared/oracle/bundles.py) ran each requested subset
+through the vendoring command from outside the crate. It combined
+only the import lists. The same client functions and tests ran in
+both checks. The lower module passed 21 tests on all three native
+arms and Node Wasm. Lean elided 581 Wasm checks and retained 952.
+The CLI module passed eight tests with 258 elided and 142 retained.
+These 29 cases repeat the corresponding importer tests from the root
+check. They exercise coexisting declarations without adding to the
+number of distinct tests. They do not establish downstream adoption.
+The request ledger uses the six original requests and their file
+lists. Subsequent contract/lower needs also mention theme role
+resolution and a different set of StyleValue consumers.
+
+[observed] A separate instrumented adapter run against the clean
+archive matched all 35,115 group records, 3,971 root records and
+1,588 generator records. The generated schema matched in all 211,712
+bytes. Stock and integrated builds each passed 153 style and 30
+dependent SVG tests. Skipping each of the 296 traced K calls changed
+the result or failed. All ten new bindings for cells, gradient
+publication, property snapshots and SVG lengths were among those
+detected. Coverage updates await the full combined check.
+
+[observed] Counting the last entry for each implementation file in
+the 17 sweep tables covers 109 paths, including files with no
+eligible changes. The 4,007 seeds include 3,721 initial refusals,
+15 timeouts and 271 survivors. Added cases rejected 187 survivors.
+The remaining 84 have equivalence explanations in the corresponding
+mutation-survivors.tsv files. The group notes describe the timeouts
+and separate cursor probes. Two repeated timeline sweeps supersede
+their earlier counts. These totals span compiler updates and exclude
+the deterministic changes run by check.sh.
+
+[observed] The [CLI comparison](shared/oracle/cli.py) used the
+stock Cargo workspace and the instrumented native archive on
+3214567e. For seed 7d08b3355512a7c9, the one million
+[atomic batches](shared/oracle/batches.rs) produced 460,589
+successes, 405,013 unknown nodes and 134,398 unknown roots.
+Of the failures, 247,312 occurred after earlier edits. For each
+trial Rust first reapplied the operations from the last published
+snapshot. The first error, operation index, ID, diagnostic bytes,
+node fields, root order, child lists, payload actions and preservation
+of the old snapshot agreed. The test checks action destinations
+without storing typed patches in K.
+
+[observed] The [paragraph comparison](shared/oracle/offers.rs)
+used 120 text pairs and 8,400 layout variants. Each width, height,
+baseline presence and baseline value matched the stock Rust bits.
+There were 604,800 definite offers and 201,600 each for max-content
+and min-content. Of the 1,008,000 results, 964,320 had a baseline.
+Both extra checks are outside the root count. Cargo warned about
+unused helpers from the shared property examples and missing
+documentation on test accessors.
+
+### Update 7 report format and proof comparison
+
+[observed] The 16:23 merge was already up to date. The bulletin
+now describes the pinned compiler's version 2 test reports.
+Each existing invocation passed exactly one file. Positive runs
+required a successful exit and ok. Negative tests required failed
+tests or specific contract violations. No earlier invocation
+relied on a second path. The new reader also checks the entire entry
+list, statuses and counts. A two-file run on imported KsStyleOp
+arrays completed one successful case and one altered case. An empty
+test entry was rejected alone and following a valid entry. The reader
+also detected six damaged reports with an invalidation, rejection,
+unrun test, missing entry, wrong file or wrong total. Both combined
+import examples passed again with the new reader.
+
+[observed] To separate compiler effects from changes to style,
+I reverified the previous wire library with SHA-256
+35922b114d2687f9e3cbaddbfc895f8448169bda807b38949488db2d78ecd01a.
+On both native64 and wasm32 the count went from 5,666 approved and
+2,538 residual sites on 335a4d45 to 5,672 approved and 2,532 residual
+on 3214567e. Each report counted 995 functions, 575 verified.
+
+[observed] Passing all twelve completed group controls at once
+gave twelve complete entries and 1,025 passed tests. The first
+mutation from each group's manifest, in a second multi-file call,
+gave twelve complete entries with 151 failures and 874 passes.
+Each changed file had a failed test. Both runs had zero entry errors.
+The main gate already running on the frozen snapshot still uses
+one file per invocation. Its per-file checks preceded the extra
+reader assertions. The K code and command lines are unchanged.
+
+### Scoped theme conversion
+
+[observed] The refreshed requests cover 14 distinct consumer
+files and 9,504 listed lines. The StyleValue list now covers
+5,254 lines. The table in shared/consumers.tsv follows the
+consumer totals, which overlap for scale and shadows. The earlier
+StyleTree and Monospace entry points remain available.
+
+[observed] The first seven scoped color cases passed on all three
+native arms and Node Wasm. The Wasm build elided 280 and retained
+348 checks. The first K build needed parentheses around the shift
+in the fixed-color fallback (LSR0010). The first importer used
+the reserved word out (LSR0002), then lacked explicit imports of
+KsThemeScope and KsThemeBinding (LSR0203). All three were entry
+errors. The corrected importer reads the returned buffer sizes
+and checks that a failed color lookup restores the enclosing scope.
+
+[observed] The seven computed-row import tests passed on all three
+native arms and Node Wasm, with 124 checks elided and 97 retained
+in Wasm. The caller's two-positional-argument reproducer reported
+LSR0108 on both arguments. Its copy with labels passed unchanged
+otherwise. The first test import had an unused ks_style_op_set
+(LSR0202). Removing the required KsTreeBatch type as well caused
+LSR0203. The final test imports the type and only the calls it uses.
+The layout helper preserves every byte except the strut size and
+reruns neither the style cascade nor a string conversion on read.
+
+[observed] Each new implementation sweep seeded 40 edits. Each
+refused 37 immediately and timed out on none. In resolve, three
+survived. The new test for a synthetic-looking query beginning
+with a hash refused the changed branch. In computed, the first
+one-node malformed-parent test still accepted a removed range
+check because traversal ended before it could read that slot.
+The new case has two live nodes and a third slot beyond that
+prefix. It detected the skipped check. Giving the cycle a bare
+text fallback detected the other changed termination test.
+Both controls passed eight tests and each targeted change made
+one test fail. The two redundant role guards and one redundant
+direction check are in [the survivor table](shared/mutation-survivors.tsv).
+
+[observed] The 17 sweep tables now list 111 implementation
+paths and 4,087 edits across pins. There were 3,795 initial
+refusals, 15 timeouts, 190 later refusals and 87 equivalences.
+The nine linked APIs still use the published names and layouts.
+The combined lower import passed 29 tests with 665 elided and
+1,049 retained Wasm checks. The CLI import passed 16 tests with
+319 elided and 160 retained. These counts repeat the constituent
+tests. The new build without a Rust tree produced a 1,230,656-byte
+archive and a 1,237,903-byte Wasm module on 3214567e.
+
+[interruption] The previous check on the same compiler was
+interrupted during the rows mutations after thirteen focused
+groups. Its independent build was also interrupted. Neither
+contributes to the counts. The replacement check started on the
+same compiler before the two new modules were added. All fifteen
+focused group inputs are independent of shared/linked. The
+combined driver reads those modules and their import checks
+after the focused groups have finished.
+
+[observed] On the clean native build, seed 1e7a53c1 in
+[scope.rs](shared/oracle/scope.rs) matched the stock APIs on
+one million inputs per entry. The 636,977 admitted colors
+matched variant, raw fixed or pair value, role ID or profile
+source index as applicable. The read filter and enclosing scope
+matched too. The 714,290 recognized role keys matched the
+canonical names. Every computed direction and raw font size
+matched Rust. An ancestor supplied the font size on 342,941
+of the million nodes. The graphs in this stream use View nodes.
+Separate importer tests cover platform starts and bare text.
+The profile ordinal is checked against exact_color::PROFILES.
+The original comparison identified profile variants only. The
+stricter repeat gave identical totals. Both clients are in the
+root check.
+
+[observed] At 5c6b2a4690 the nine individual importer runs
+passed 48 tests and rejected all nine deterministic importer
+faults. The clean build and the repeated benchmark emitted
+byte-identical production archives. On 3214567e, native Lean
+approved 7,057 sites and retained 3,043. Of 1,261 functions,
+718 verified. The nine [paired samples](baseline.json) passed
+the output and checksum checks on 140,000 position-try calls
+following 7,000 warmups. Median stock time and peak RSS were
+44.121 ms and 2,408,448 bytes. Integrated medians were 29.515 ms
+and 2,244,608 bytes. The repeated Rust control measured 76.212 ms
+and 2,392,064 bytes. The median paired time change was -35.01%.
+The two Rust runs disagree considerably on this shared machine.
+This measurement cannot establish a speed advantage.
+
+## Handing off the group ledgers
+
+At d7c4a69d35 the fifteen groups other than tree became open and
+ready. The merged Motion clock source was refreshed byte for byte at
+6218703ba9. The combined run started before handoff on 3214567e had
+eight finished focused reports through svg before it was interrupted
+during gradients. No whole-run result was collected. The preceding
+interruption had reached wire. Neither run replaces a passed report.
+
+The repository check on 7fb55dbc17 timed out with “caps tests:
+spawnSync /opt/homebrew/Cellar/node/26.9.0/bin/node ETIMEDOUT”,
+“issues: spawnSync /opt/homebrew/Cellar/node/26.9.0/bin/node ETIMEDOUT”,
+“LLP references and metadata: spawnSync python3 ETIMEDOUT” and “Gate
+exceeded its 60-second budget. 4 check(s) failed in 60.39s.” Separate
+checks passed 22 caps cases and issues before the interruption in
+reference checking. The timeout remains a failed run.
+
+The first new handoff is Env and Rect. Direct imports rejected a
+symlink. The sibling snapshot now uses the identical Git blob and
+the join checks for drift on every build. Three importing tests
+passed optimized native, sanitized native, Pilot and Node on Wasm.
+Lean approved 19 sites and retained 7 checks on Wasm. These tests
+cover initialization, replacement and refusal at grid capacity,
+single-viewport reset, coordinate bounds and hostile dimensions.
+Keep the full file partial until its writer handles the other methods.
+
+The next publication lists 111 local type uses by waiting lines.
+The frozen 125 records remain unchanged. The declaration-only
+supplement holds the two comparison records and fourteen new owner
+and payload records. A five-module client on 3214567e passed 141
+records and 486 fields through imported typed calls. Native and
+Wasm Lean each approved 144 of 145 sites. Optimized native, ASan
+plus UBSan, Pilot and Node returned true. Separate changes to first,
+column and letter were each detected by all native arms. The ledger
+counts 114 published entries including three earlier callbacks.
+The waiting files remain partial until their owners replace their
+stand-ins and pass the applicable checks.
+
+The first environment sweep refused 33 of 40 edits. One-axis limits
+of 255 were missing from the fixture. A second sweep refused 37
+after adding both axis limits. A single function with two 255-record
+arrays failed with LSR1003, “local record arrays exceed 4096 bytes in
+this function (4080 requested, 16 left)”. Pass the source slice into
+a helper with a local destination. The new explicit reservation query
+also lets a writer check lengths before allocation. Five tests passed
+on all native arms and Wasm, with 19 of 28 Lean sites approved.
+The final sweep refused 37 of 40. The other three changes are
+equivalent for the reasons in shared/mutation-survivors.tsv.
+
+On 1650aec883 the repository check passed in 52.68 seconds. It
+passed 22 caps tests, issue format, and the LLP check of 337 documents
+and 2,305 references in 60,873 files with zero errors or unchecked
+references. The earlier failed run remains above.

@@ -26,7 +26,7 @@ pub fn test_web_split_shape_limits() -> bool:
 	if web_split_admitted(docs: rows.as_slice(), written: 0, eligible: 1, count_docs: 0)!=-3: return false
 	if web_split_tab(tab: b"x", panel: 2, edit dst: dst.as_mut_slice())!=-3: return false
 	if web_split_tab(tab: b"\xff", panel: 1, edit dst: dst.as_mut_slice())!=-2: return false
-	if web_split_tab(tab: b"", panel: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if web_split_tab(tab: b"", panel: 1, edit dst: dst.as_mut_slice())!=108: return false
 	if web_split_tab(tab: b"x", panel: 1, edit dst: dst.as_mut_slice().take_mut(56))!=-1: return false
 	let empty=b"<script>(()=>{})();</script>"
 	if web_split_module(script: empty, seed: 0, edit dst: dst.as_mut_slice().take_mut(39))!=39: return false
@@ -74,6 +74,11 @@ pub fn test_web_split_document() -> bool:
 	var dst: FixedArray[u8,128]=fixed_new()
 	let page=b"A<script>(()=>{f()})();</script>Z"
 	let end=page.len-1
+	if web_split_document(html: page.take(end), start: 1, end:, markup: b"M", boot: b"B", edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"AMB"): return false
+	if web_split_document(html: page.take(end), start: 1, end: end+1, markup: b"M", boot: b"B", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_document(html: page, start: 1, end: 1, markup: b"M", boot: b"B", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_document(html: page, start: 1, end: 0, markup: b"M", boot: b"B", edit dst: dst.as_mut_slice())!=-3: return false
 	if web_split_document(html: page, start: 1, end:, markup: b"M", boot: b"B", edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
 	if not dst.as_slice().eq_at(0,b"AMBZ"): return false
 	if web_split_document(html: page, start: 1, end:, markup: b"M", boot: b"B", edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
@@ -94,6 +99,28 @@ pub fn test_web_split_arm_shapes() -> bool:
 	let e=blank.as_slice().take(0)
 	let one=blank.as_slice().take(1)
 	if web_split_arms(store: b"", names: e, mods: e, stmts: e, decl: e, refs: e, symbols: e, dispatch: e, selectors: e, routes: e, edit mark: space.as_mut_slice(), edit graph: graph.as_mut_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	if web_split_arms(store: b"\xff", names: e, mods: blank.as_slice(), stmts: e, decl: e, refs: e, symbols: e, dispatch: e, selectors: e, routes: e, edit mark: space.as_mut_slice(), edit graph: graph.as_mut_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-2: return false
+	if web_split_arms(store: b"", names: one, mods: blank.as_slice(), stmts: e, decl: e, refs: e, symbols: e, dispatch: e, selectors: e, routes: e, edit mark: space.as_mut_slice(), edit graph: graph.as_mut_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	if web_split_arms(store: b"", names: e, mods: blank.as_slice(), stmts: e, decl: e, refs: e, symbols: e, dispatch: e, selectors: e, routes: e, edit mark: space.as_mut_slice(), edit graph: graph.as_mut_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=0: return false
 	if web_split_arms(store: b"", names: e, mods: blank.as_slice(), stmts: e, decl: e, refs: e, symbols: e, dispatch: e, selectors: e, routes: one, edit mark: space.as_mut_slice(), edit graph: graph.as_mut_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
 	if web_split_arms(store: b"", names: e, mods: blank.as_slice(), stmts: e, decl: e, refs: e, symbols: e, dispatch: one, selectors: e, routes: e, edit mark: space.as_mut_slice(), edit graph: graph.as_mut_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
 	return web_split_arms(store: b"", names: e, mods: blank.as_slice(), stmts: e, decl: e, refs: e, symbols: e, dispatch: e, selectors: one, routes: e, edit mark: space.as_mut_slice(), edit graph: graph.as_mut_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())==-3
+
+pub fn test_web_split_publication_spans() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,4]=fixed_new()
+	rows[1]=1
+	rows[2]=1
+	rows[3]=3
+	var paths: FixedArray[u8,108]=fixed_new()
+	var info: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var pairs: FixedArray[u32,8]=fixed_new()
+	var runtime: FixedArray[u8,1682]=fixed_new()
+	var markup: FixedArray[u8,306]=fixed_new()
+	var digest: FixedArray[u8,44]=fixed_new()
+	if web_regions_data_split(store: b"x\xffne", rows: rows.as_slice(), library: b"", present: 0, omit: 0, edit paths: paths.as_mut_slice(), edit info: info.as_mut_slice(), edit order: order.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit runtime: runtime.as_mut_slice(), edit markup: markup.as_mut_slice(), edit digest: digest.as_mut_slice())!=-2: return false
+	if web_regions_data_split(store: b"xon", rows: rows.as_slice(), library: b"", present: 0, omit: 0, edit paths: paths.as_mut_slice(), edit info: info.as_mut_slice(), edit order: order.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit runtime: runtime.as_mut_slice(), edit markup: markup.as_mut_slice(), edit digest: digest.as_mut_slice())!=-2: return false
+	if web_regions_data_split(store: b"\xffone", rows: rows.as_slice(), library: b"", present: 0, omit: 0, edit paths: paths.as_mut_slice(), edit info: info.as_mut_slice(), edit order: order.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit runtime: runtime.as_mut_slice(), edit markup: markup.as_mut_slice(), edit digest: digest.as_mut_slice())!=-2: return false
+	if web_regions_data_split(store: b"xone", rows: rows.as_slice(), library: b"", present: 0, omit: 0, edit paths: paths.as_mut_slice(), edit info: info.as_mut_slice(), edit order: order.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit runtime: runtime.as_mut_slice(), edit markup: markup.as_mut_slice(), edit digest: digest.as_mut_slice())!=1682: return false
+	return true

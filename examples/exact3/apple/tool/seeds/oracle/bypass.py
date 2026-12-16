@@ -4,7 +4,7 @@ import os, re, shutil, subprocess
 def bypass():
     folder=w/'bypass'
     (folder/'abi').mkdir(exist_ok=True,parents=True)
-    for name in ('wire.rs','seed_patches.rs'):
+    for name in ('wire.rs','wide.rs','names.rs','seed_patches.rs'):
         shutil.copyfile('oracle/adapter/'+name,folder/name)
     shutil.copyfile('oracle/bypass.rs',folder/'main.rs')
     original=(w/'abi/seeds.rs').read_text()
@@ -21,5 +21,5 @@ def bypass():
         run=subprocess.run(['./main'],cwd=folder,env=dict(env,BYPASS=name),capture_output=True,timeout=30)
         if run.returncode==0 or b'panicked' not in run.stderr: raise ValueError('missed bypass '+name)
         refused.append(name)
-    assert len(refused)==11 and "at_seed_failure_text" in refused
+    assert len(refused)==14 and "at_seed_failure_text" in refused
     return refused

@@ -1,6 +1,9 @@
 # Render core integration notes
 
-The lead owns root files and takes open groups one at a time. See GROUPS.tsv for current assignments. The original sync
+The lead owns root files, shared/ and device. Schedule is done.
+All eleven open groups have ready implementations and tests. Use
+GROUPS.tsv for assignments. Keep prior coverage and evidence when
+adding a slice. The original sync
 group split at arrival.rs. Arrival owns the shelf model and readiness
 tests. Schedule includes post_baseline.rs and its three replayed cases.
 Sync owns the renderer, pose map and world transactions. See
@@ -173,3 +176,203 @@ In counted.rs the default row is the zero registration. For
 records/seams.rs selector 4 distinguishes Y-only notification.
 The store, observer lists and pose-order callback still block
 those files.
+
+## Producer subscriptions
+
+Import RcProducerCalls, RcDeadlines and the six operations below from
+shared/callbacks.lsrk. A registration starts with zeroed calls.
+The two stored hook types can leave Rust. External Producer bodies
+and their borrowed arguments still prevent whole-file completion.
+
+### producer
+
+In producer.rs remove Deadline and both optional function pointers.
+Store RcProducerCalls. In producer/registrar.rs use rc_hook_install
+with event 0. In adding.rs and producer/sync.rs keep the external
+producer and records loan until their owners can provide them.
+
+### sync
+
+In renderer.rs replace the deadline vector with RcDeadlines. Call
+rc_deadline_admit after the registration succeeds. If it returns a
+prior tail, lend that row to rc_deadline_link. In renderer/sync.rs
+keep actual producer.sync calls and the world borrow in the host.
+
+### frame
+
+In frame/report.rs use rc_deadline_first and rc_deadline_resume to
+request one producer at a time. Do not visit idle producers. The
+host supplies only the requested until answer. Frame construction
+and frame/plan.rs still borrow device and producer objects.
+
+### arrival
+
+In arrival.rs use rc_hook_install with event 1. Replace the stored
+pending function with rc_hook_pending and hand the returned tick
+to the external sync call. The shelf still owns live token references.
+
+### passes, device and assets
+
+The subscription API supplies neither draw nor resource callbacks.
+Keep batch.rs, phases.rs, post.rs, buffers.rs, gpu/named.rs,
+gpu/pipelines.rs and layers.rs partial. A deadline indicates a
+producer to query, never permission to evaluate a draw callback.
+
+## Producer store and payloads
+
+Import RcPayloadLease and rc_payload_vacant, rc_payload_extent,
+rc_payload_issue and rc_payload_retire from shared/payload.lsrk.
+
+### records
+
+In records.rs replace the generation and length pair. Initialize
+only new rows, reuse retained generations, check rc_payload_named
+and retire before releasing the run. Use the K free-run operations
+from storage/runs.lsrk for the store's single-record slots too.
+Their high-water mark replaces a second host scan. Keep
+records/seams.rs, counted.rs and clip.rs partial while they still
+consume typed user lists, subscription callbacks and clip tables.
+
+### producer
+
+producer/sync.rs can borrow the new leases through Store. Check
+owner and renderer before resolving a lease, then resolve users
+by scope. The lease does not carry an Owner or a user list.
+
+### frame
+
+In frame.rs, frame/plan.rs, frame/report.rs and report.rs use
+the mirror prefix after a release. Its extent may be less than
+the number of retained lease rows. The frame still borrows the
+live producer and command sink.
+
+### sync, spatial and passes
+
+renderer.rs, renderer/pose_map.rs, renderer/sync.rs, renderer/world.rs,
+spatial.rs, spatial/store.rs and batch.rs can use the Store lookup
+through the existing interface. Retain live owner maps, pose and
+order observations and callbacks until their producers publish them.
+The change removes two sets of host allocation decisions. It frees
+no additional complete row.
+
+## Slot routes
+
+Import RcSlotTable, RcSlotRoute, rc_slots_new, rc_slot_bind,
+rc_slot_find and rc_slot_commit from shared/slots.lsrk.
+
+### sync
+
+In renderer.rs replace producer_of and the independent arrival bit.
+Use rc_slots_new at construction and table.slots as the next dense
+index. Lend one spare route for rc_slot_bind per look. The old owner
+on duplicate selects the refusal's producer name. Call rc_slot_commit
+once per producer. renderer/world.rs and renderer/sync.rs resolve
+look ids through rc_slot_find. The latter reads table.external on
+rebuild. renderer/pose_map.rs still borrows live moved Owner values.
+
+### producer
+
+In rows.rs use rc_slot_find instead of the KeyMap lookup. Pass
+the result to rc_row_extent. In adding.rs use the slot cursor for
+leases. The table has no access to dynamic producer bodies.
+
+### passes
+
+In post.rs use rc_slot_find for membership before forwarding a
+changed look. phases.rs still needs producer callbacks.
+
+### frame, device, assets, keys and records
+
+Use committed slot indices as before in frame.rs, frame/plan.rs,
+frame/report.rs, buffers.rs, gpu/named.rs, gpu/pipelines.rs,
+zero_base.rs, layers.rs, records/geometry.rs, keyed.rs and
+records/seams.rs. Keep the host objects behind these indices.
+The new table replaces the look map and cursor only.
+
+## Device generations
+
+Import RcDeviceEpoch, rc_device_epoch, rc_device_restore and
+rc_device_retarget from shared/epoch.lsrk. Device owns the epoch.
+Other consumers borrow the renderer's current device.
+
+### device
+
+In gpu.rs replace current, newest and the next id with the epoch.
+Test rc_device_retarget before a format change. A loss followed by
+a plain restore resets the cursor and preserves the high generation.
+In gpu/emit.rs, gpu/msaa.rs, gpu/named.rs, gpu/pipelines.rs,
+buffers.rs and zero_base.rs use the handle allocator through Gpu.
+Keep actual typed device resources with their owner.
+
+### sync
+
+renderer.rs can restore an older generation but must preserve
+the highest one for the next format change. Slot keys and resource
+reconstruction are independent of that test.
+
+### frame, assets and passes
+
+For frame.rs, time.rs, layers.rs, phases.rs, pixel.rs and post.rs
+borrow the admitted epoch via Gpu. This does not make the renderer
+the owner of an external handle, a Command or the callback payload.
+No additional whole file can leave partial with the epoch alone.
+
+## Shared group contracts at 03cc742837
+
+The directories in this section are relative to shared/contracts.
+Run ./shared/check.sh at the crate root. Its scratch contracts folder
+contains the unchanged schema and the exact provider copies. Import
+each named record from its declaration module. See EXPORTS.md for
+preconditions. Add the use to your own group ledger on integration.
+
+### storage, records, producer, sync, spatial and frame
+
+Use RcInstanceLook and the four rc_instance_ operations in
+instance_rows.lsrk for retained (instance, look) pairs. Use the
+provider comparator before comparing the look id. The scope and
+canonical bytes determine ordering. Do not sort by token or borrow
+a compacted byte offset. Keep separate storage for entity owners.
+
+### frame, assets, passes, producer and device
+
+In frame.rs, layers.rs, phases.rs, pixel.rs, post.rs and device
+commands, use writer.lsrk and RcWriter for the byte and command
+prefixes. Shader source costs arena space without an upload charge.
+Use rc_writer_buffer for WriteBuffer and rc_writer_append for other
+reservations. Discard the unpublished frame on a failed fill.
+
+### sync, frame, assets, passes and device
+
+For renderer.rs and renderer/sync.rs use seats.lsrk to take and
+publish RcSeatSlot with the action from sync/read.lsrk. Keep the
+presentation guard alive through unwind. For frames, geometry
+consumers, buffers and passes, validate rc_seat_visible before
+looking up view-specific resources. No view receives a restored
+seat before the next successful read.
+
+## Imports for the eleven ready groups
+
+The frozen types are now accessible at shared/contracts/types.lsrk.
+Use the declaration names in EXPORTS.md. Existing sources.order
+continues to select production code. The sibling tests in
+shared/contracts show imports and the exact call labels, including
+how to lend local arrays. The lead integrates each consumer with the
+common production join. Report new imports in NOTES.md.
+
+| Group | Starting operations and rows |
+|---|---|
+| values | In refusal.rs use RcArgument and RcRefusal ranges with rc_receipt_part. Preserve the caller's error. In looks.rs RcPlace needs the store witness. |
+| keys | In keys.rs and keyed.rs lend RcSelection word ranges to rc_bundle_append and validate RcPreparedKeys with rc_key_commit. Keep the public map mutation boundary visible. |
+| storage | In poses.rs use RcPoseRange with rc_pose_named. In order.rs RcOrderEntry.owner indexes a live owner. Use instance_rows.lsrk for its instance component. |
+| spatial | In spatial.rs use RcBox3 and RcPlacement for observer data. Reacquire RcOrderEntry after every rekey. |
+| assets | In records/geometry.rs use reach.lsrk to cache rc_geometry_reach results. In layers.rs use passes.lsrk for mip selection. |
+| records | In records.rs use RcRecords and RcOwnerChange with RcPayloadLease. In counted.rs read admitted pipelines from RcPipelineBook. |
+| producer | In producer.rs and producer/registrar.rs replace the builder defaults, face setters, samples and dense id append with declarations.lsrk. Select post and mip operations with passes.lsrk. |
+| arrival | In arrival.rs keep RcWaiting and RcRetainedDraw beside the registered owner. Resolve the pending operation via shared/callbacks.lsrk before releasing the retained draw. |
+| sync | In renderer.rs and renderer/sync.rs use the seat reservation and the post and layer choices from passes.lsrk. Reject stale keys before visiting producer rows. |
+| passes | In batch.rs and phases.rs give rc_plan_push validated span and clip ranges. In post.rs consume the action bits from rc_post_actions. |
+| frame | Use rc_plan_draws on the exact RcPlan batch subrange in frame/plan.rs. In frame.rs use the writer, seat and post decisions. |
+
+For device, gpu/emit.rs and zero_base.rs consume the same checked
+batch rows. The frame writer forwards the device's own resource
+handles. Keep ownership with the issuing device.

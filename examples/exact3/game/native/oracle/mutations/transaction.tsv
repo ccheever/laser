@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+transaction.lsrk	10	1	and	or	refused	56	if txn.request==5 and next==5: txn.attempt=txn.attempt+1
+transaction.lsrk	10	1	txn.request==5 and next==5	true	refused	43	if txn.request==5 and next==5: txn.attempt=txn.attempt+1
+transaction.lsrk	10	1	txn.request==5 and next==5	false	refused	84	if txn.request==5 and next==5: txn.attempt=txn.attempt+1
+transaction.lsrk	10	1	==	!=	refused	96	if txn.request==5 and next==5: txn.attempt=txn.attempt+1
+transaction.lsrk	10	1	==	!=	refused	96	if txn.request==5 and next==5: txn.attempt=txn.attempt+1

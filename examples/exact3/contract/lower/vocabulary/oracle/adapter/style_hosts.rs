@@ -22,23 +22,25 @@ pub(crate) fn undrawn(
     let mut nodes = Vec::new();
     let mut attrs = Vec::new();
     let mut spans = Vec::new();
+    let mut coordinates = Vec::new();
     let mut exprs = Vec::new();
-    let mut todo: Vec<_> = view.iter().rev().map(|v| (u32::MAX, v)).collect();
-    while let Some((parent, node)) = todo.pop() {
-        let id = u32::try_from(nodes.len() / 5).unwrap();
+    let mut widths = Vec::new();
+    for node in Node::walk(view) {
+        widths.push(u32::try_from(node.child_lists().map(|v| v.len()).sum::<usize>()).unwrap());
         let first = u32::try_from(attrs.len() / 7).unwrap();
         let tag = if let Node::Element {
             tag, attrs: given, ..
         } = node
         {
             for attr in Rows::of(given, styles).all() {
-                let span = spans
-                    .iter()
-                    .position(|s| *s == attr.span)
-                    .unwrap_or_else(|| {
-                        spans.push(attr.span);
-                        spans.len() - 1
-                    });
+                let span = spans.len();
+                spans.push(attr.span);
+                coordinates.extend([
+                    attr.span.source_id,
+                    attr.span.line,
+                    attr.span.col,
+                    attr.span.end_col,
+                ]);
                 let (raw, mut projection, _) = project(&attr.value);
                 let base = u32::try_from(text.len()).unwrap();
                 text.extend(raw);
@@ -46,26 +48,32 @@ pub(crate) fn undrawn(
                     item[1] += base;
                     item[2] += base;
                 }
-                attrs.extend(push(&mut text, &attr.name));
+                let (source, row) = crate::dataset::project_row(std::iter::once(attr));
+                let name = std::str::from_utf8(&source[row[0] as usize..row[1] as usize]).unwrap();
+                attrs.extend(push(&mut text, name));
                 attrs.push(u32::try_from(exprs.len()).unwrap());
                 exprs.extend(projection);
                 attrs.extend([
                     u32::try_from(exprs.len()).unwrap(),
-                    span as u32,
+                    u32::try_from(span).unwrap(),
                     attr.span.line,
-                    attr.written as u32,
+                    row[5],
                 ]);
             }
             tag.as_str()
         } else {
             ""
         };
-        nodes.push(parent);
+        nodes.push(u32::MAX);
         nodes.extend(push(&mut text, tag));
         nodes.extend([first, u32::try_from(attrs.len() / 7).unwrap() - first]);
-        let children: Vec<_> = node.child_lists().flatten().collect();
-        todo.extend(children.into_iter().rev().map(|v| (id, v)));
     }
+    assert!(cl_ffi::cl_style_hosts_parents(
+        u32::try_from(view.len()).unwrap(),
+        &widths,
+        &mut nodes
+    )
+    .unwrap());
     let mut scopes = vec![0; nodes.len() / 5];
     let mut groups = vec![0; 11 * 256 * 5];
     let mut warnings = vec![0; 3 * 256 * 5];
@@ -76,6 +84,7 @@ pub(crate) fn undrawn(
         &nodes,
         &attrs,
         &exprs,
+        &coordinates,
         &mut scopes,
         &mut groups,
         &mut warnings,

@@ -1,21 +1,21 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "compiler_version": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
-  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
     "rustc --version",
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-module-doubles --example vectors"
   ],
-  "base": "006",
+  "base": "007",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "e6ba0cb7c4aae367301923bd6eed887e5fbfc953304e6970f4a3cbc3c314278e",
+  "source_sha256": "c41cf7552d55616ea3e3ae82893f52d6e557e741f530e7ee8a361bc9dde178de",
   "rung2": {
     "vectors": 58,
-    "private": 26,
-    "sha256": "5f8e31d853213a38809cac77e64318f5203fee15b1cf54a41d2ef6b555b6fba2",
+    "private": 28,
+    "sha256": "43a412dc99fa9dfe4721b3451afcd4ceef6544e5d49e2315658b57db158811cc",
     "commands": [
       "$LASER test $SCRATCH/doubles/replay.lsrk --json",
       "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
@@ -76,7 +76,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 84
+    "passed": 86
   },
   "rung1": {
     "commands": [
@@ -87,14 +87,14 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 977,
-      "residual": 474
+      "approved": 995,
+      "residual": 499
     },
     "wasm32": {
-      "approved": 977,
-      "residual": 474
+      "approved": 995,
+      "residual": 499
     },
-    "wasm_tests": 84
+    "wasm_tests": 86
   },
   "rung3": {
     "commands": [
@@ -109,13 +109,13 @@
       "tests.rs": "d96044ff02b76e594d6df5706ae4d67370dc126d37e464dfec6b03d305e1529a"
     },
     "adapter": {
-      "l0.rs": "13ef92a67f3243d5881008a2806587287d9b304b1e1a9b717dc9d6f73f39dce5",
+      "l0.rs": "12c9a99a0ccb958cbaeda7a529a99b492fece814723fc7507183297b78685b46",
       "lib.rs": "03b7b7cf0bd42a9df8090688b75597b87c8be1b6d67f232c539d7a046e8a7dfe",
       "packing.rs": "350a4ebfcb7128e5e7c767cafdb89baeb7abff3007e70003dc176f6410a44322",
-      "store.rs": "85334104e59475cc208a2be6430ab0401a17db2354cb96f732358808184ac778"
+      "store.rs": "fa10a18a31a3c750a8c13646b81b67f6c58d288b810bb1c995d127006abdca1c"
     },
     "comparison": {
-      "source_sha256": "8967f966cdb89d5db1fe7d1de74d57e1dfcf042e8842b3a8ffb51c9d5a1684b5",
+      "source_sha256": "92e0a9b2fec48f345ee48fdc944ed71d288c91d2543282d2d4e670c31e1f4ffc",
       "counts": {
         "default_value_for_type": 1000000,
         "drain_stream_samples": 1000000,
@@ -125,21 +125,21 @@
       }
     },
     "crate": [
-      "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
       "tests::seeded_fork_vs_replay_purity_catches_hidden_reducer_state",
       "tests::door_trace_parity_matches_double_and_real_and_refuses_divergence",
+      "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
       "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
     ],
     "crate_passed": 4,
     "crate_ignored": [],
     "dependent": [
       "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
-      "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
-      "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
-      "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
-      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
       "tests::seeded_oauth_refuses_ungranted_issuer_origin",
+      "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
+      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
+      "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
       "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
+      "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
       "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation",
       "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions"
     ],
@@ -154,6 +154,10 @@
         "db_admit": [
           "tests::gap_and_callback_deadline",
           "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
+        ],
+        "db_bind": [
+          "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
+          "tests::ordered_loan_replacement"
         ],
         "db_bounded_reorder_schedules": [
           "tests::duplicate_and_protocol_boundaries",
@@ -180,6 +184,10 @@
         "db_line": [
           "tests::duplicate_and_protocol_boundaries"
         ],
+        "db_lookup": [
+          "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
+          "tests::ordered_loan_replacement"
+        ],
         "db_next": [
           "tests::gap_and_callback_deadline",
           "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
@@ -188,7 +196,8 @@
           "tests::door_trace_parity_matches_double_and_real_and_refuses_divergence"
         ],
         "db_operation": [
-          "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults"
+          "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
+          "tests::ordered_loan_replacement"
         ],
         "db_pending": [
           "tests::gap_and_callback_deadline"
@@ -208,11 +217,9 @@
         "db_reset_mask": [
           "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
         ],
-        "db_slot": [
-          "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults"
-        ],
         "db_stream": [
-          "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults"
+          "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
+          "tests::ordered_loan_replacement"
         ],
         "db_table": [
           "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults"

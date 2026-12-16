@@ -1,5 +1,6 @@
 """Replace ported bodies in a private workspace. Preserve types and test modules."""
 from pathlib import Path
+import re
 
 here = Path(__file__).resolve().parent
 host = here.parent.parent
@@ -23,25 +24,50 @@ def inline(original):
     return original[original.index("#[cfg(test)]"):]
 
 
-lib = read("lib.rs")
+# Only literal public constants are transferred at build time. The
+# runtime calls below are tested separately against the linked archive.
+constants = dict(re.findall(r"^const GH_(\w+): u(?:8|32|64)=(\d+)$",
+                            Path("api.lsrk").read_text(), re.M))
+exported = []
+
+
+def constant(match):
+    name = match[1]
+    exported.append(name)
+    return f"pub const {name}: {match[2]} = {constants[name]};"
+
+
+def public_constants(text):
+    return re.sub(r"^pub const (\w+): (\w+) = [^;]+;", constant, text, flags=re.M)
+
+
+write("audio.rs", public_constants(read("audio.rs")))
+lib = public_constants(read("lib.rs"))
 public = lib[:lib.index("impl Origin {")].replace("mod placement;", "").replace("pub use placement::place;", "")
 public = public.replace("inputs: Counts::default(),", """inputs: {
                 let c = k::gh_failed_counts().unwrap();
                 Counts { admitted: c.admitted as _, clamped: c.clamped as _ }
             },""")
 write("lib.rs", public + shim("bridge.rs") + lib[lib.index("#[cfg(all(test, debug_assertions))]"):])
-queue = read("queue.rs")
+queue = public_constants(read("queue.rs"))
 write("queue.rs", queue[queue.index("/// Ordinary input"):queue.index("/// Inputs awaiting")] + shim("queue.rs"))
 write("record.rs", shim("record.rs"))
 write("placement.rs", shim("placement.rs"))
 view = read("view.rs")
 write("view.rs", view[:view.index("impl ViewFacts")] + shim("view.rs"))
-scale = read("scale.rs")
+scale = public_constants(read("scale.rs"))
 write("scale.rs", scale[:scale.index("impl RenderScale")] +
       scale[scale.index("/// Maximum queued"):scale.index("impl WorldHaptic")] + shim("scale.rs") + inline(scale))
 anchors = read("anchors.rs")
 write("anchors.rs", anchors[:anchors.index("/// Projects ")] +
       anchors[anchors.index("/// Compact"):anchors.index("impl AnchorTable")] + shim("anchors.rs") + inline(anchors))
+
+# The two executables print every public value. Both compile the same
+# client, with the original Rust values as the independent oracle.
+assert exported and len(set(exported)) == len(exported)
+Path("constants.rs").write_text("fn main() {\n" + "".join(
+    f'    println!("{name}={{}}", exact_game_host::{name});\n'
+    for name in sorted(exported)) + "}\n")
 
 # Isolate the compiler-generated unsafe FFI from the forbid(unsafe_code) crate.
 binding = root / "binding"

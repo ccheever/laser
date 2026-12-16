@@ -5,13 +5,13 @@ game/spatial/examples/spatial_digest.rs,8,example,complete,3,digest.lsrk swarm.l
 game/spatial/examples/spatial_digest_wasm.rs,11,example,partial,2,digest.lsrk,Wasm folds a supplied survey stream. Growing arenas now work on Wasm. The no-argument example still needs a simulation provider.
 game/spatial/examples/spatial_entries.rs,251,example,partial,2,examples.lsrk,Regular and clustered placements. K formats the rows. Host times and reports the campaign in Rust
 game/spatial/src/cells.rs,348,src,complete,3,table.lsrk cells.lsrk shape.lsrk,Live open addressing with gap closing and dense relaying. Separate batch has chained storage
-game/spatial/src/index.rs,684,src,partial,3,index.lsrk policy.lsrk world.lsrk components.lsrk,Live refresh dispatch and mark ordering and row edit plan. Rust retains the revision log and ECS reads and reverse spots plus the out-of-grid ordinal fallback.
-game/spatial/src/lib.rs,627,src,partial,2,world.lsrk types.lsrk components.lsrk batch.lsrk,Typed components and configuration. Engine capability and Reader remain Rust
+game/spatial/src/index.rs,684,src,partial,3,index.lsrk policy.lsrk world.lsrk components.lsrk axis.lsrk,K maintains sorted axis counts and bounds and writes reverse moves. Rust supplies world revision marks and loans entry and spot storage and drives cell edits.
+game/spatial/src/lib.rs,627,src,partial,3,world.lsrk types.lsrk components.lsrk batch.lsrk capability.lsrk,K selects refresh and checkpoint and restore and save actions and injects seeds. Engine registration and generic Reader resources and history storage still belong to World.
 game/spatial/src/members.rs,212,src,complete,3,member_ops.lsrk runs.lsrk members.lsrk,Live mask decisions and costs in K. Adapter lends the run storage and invokes movement callbacks
 game/spatial/src/members_tests.rs,66,test,replayed,3,runs.lsrk oracle/run_trace.lsrk,All three private traces. Grouped parity and individual native replay
 game/spatial/src/near.rs,439,src,complete,3,front.lsrk near.lsrk rounds.lsrk,Live nearest frontiers and pruning. K groups matching keys and controls picks and heap credit. Rust lends slices and forwards index and work-counter callbacks.
 game/spatial/src/overlap.rs,85,src,complete,3,graph_store.lsrk overlap.lsrk batch.lsrk,K maps full u32 entity IDs to sparse slots and selects ordered query refusals. Rust lends u32-addressed buffers and forwards callbacks and typed panic payloads.
-game/spatial/src/query.rs,947,src,partial,3,query.lsrk policy.lsrk batch.lsrk order.lsrk,Live filtering and result ordering plus packed queries. Rust lends typed request slices and retains callback and ray-first orchestration.
+game/spatial/src/query.rs,947,src,partial,3,query.lsrk contacts.lsrk policy.lsrk batch.lsrk order.lsrk,K clips and chooses first hits and orders contact rows and builds hit points and signed normals. Rust still drives per-request callbacks and shared job rounds.
 game/spatial/src/search.rs,367,src,complete,3,rounds.lsrk search.lsrk shape.lsrk,Value cursors for keys and rays. K orders and compares keys and dispatches jobs. Rust forwards callbacks and accumulates index work.
 game/spatial/src/shape.rs,357,src,complete,3,shape.lsrk points.lsrk roots.lsrk,K geometry with target-specific signed-zero slab ties. Rust supplies platform flags and converts arrays. Integrated on Darwin arm64.
 game/spatial/tests/allocations.rs,269,test,partial,1,oracle/large.py batch.lsrk,Native mixed answers. Rust counts host allocations and warm storage
@@ -19,7 +19,7 @@ game/spatial/tests/common/script.rs,203,test,replayed,3,swarm.lsrk digest.lsrk o
 game/spatial/tests/spatial/answers.rs,275,test,partial,2,oracle/replay.py oracle/placement.lsrk,Captured 10000 answers and 2000 corners. Debug seed laws pending
 game/spatial/tests/spatial/batch.rs,178,test,replayed,3,laws.lsrk rounds.lsrk oracle/law_replay.lsrk oracle/replay.lsrk,All three cases. 1200 base requests plus ordered answer and cell charge comparisons with both injected faults.
 game/spatial/tests/spatial/bounds.rs,332,test,partial,2,oracle/placement.lsrk oracle/extra.py,4000 corner and 2005 exact placements plus offset and edge queries. Debug laws in Rust
-game/spatial/tests/spatial/candidates.rs,127,test,partial,2,oracle/replay.py oracle/replay.lsrk,1640 candidate requests. Caller narrow phase and debug seeds in Rust
+game/spatial/tests/spatial/candidates.rs,127,test,replayed,2,oracle/replay.lsrk oracle/caller.lsrk oracle/caller_vectors.py,All four tests. K replays 1440 base requests plus 200 candidate and full ball scans from original components. Both debug seeds reproduce the first mismatch.
 game/spatial/tests/spatial/crowd.rs,357,test,partial,1,oracle/large.py near.lsrk cells.lsrk,Native crowded nearest results. Work laws still in Rust
 game/spatial/tests/spatial/dense.rs,324,test,partial,2,cells.lsrk oracle/extra.py,96 movement steps with batched and individual requests. Work laws in Rust
 game/spatial/tests/spatial/digest.rs,27,test,replayed,3,digest.lsrk oracle/swarm.lsrk oracle/script_vectors.py,Pinned hash and AxisBox regression replayed. Both unmodified assertions run against the integrated K swarm.

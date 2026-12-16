@@ -120,7 +120,7 @@ pub fn verify_callback_redirect(
     url: &str,
 ) -> Result<AuthSessionResult, AuthSessionError> {
     use AuthSessionError::*;
-    let mut buf = vec![0; abi_size(&[url.len()], 3, 0).expect("redirect exceeds K capacity")];
+    let mut buf = vec![0; abi_size(&[url.len()], 1, 0).expect("redirect exceeds K capacity")];
     let mut ranges = [0; 7];
     let status = k::au_redirect(
         cb.as_bytes(),
@@ -303,9 +303,32 @@ impl AuthSessionCore {
 #[derive(Clone, Default)]
 pub struct AuthSessionReducer;
 fn result(input: &str, flag: bool) -> serde_json::Value {
-    let mut wire = vec![0; abi_size(&[input.len()], 6, 64).expect("reply exceeds K capacity")];
-    let n = k::au_reply(input.as_bytes(), flag, &mut wire).unwrap();
-    serde_json::from_slice(&wire[..n as usize]).unwrap()
+    let mut wire = Vec::new();
+    let mut rest = input;
+    loop {
+        let (part, tail) = split_chunk(rest);
+        let start = wire.len();
+        wire.resize(start + abi_size(&[part.len()], 6, 64).unwrap(), 0);
+        let n = k::au_reply(
+            part.as_bytes(),
+            flag,
+            start == 0,
+            tail.is_empty(),
+            &mut wire[start..],
+        )
+        .unwrap();
+        assert!(n > 0);
+        wire.truncate(start + n as usize);
+        if tail.is_empty() {
+            return serde_json::from_slice(&wire).unwrap();
+        }
+        rest = tail;
+    }
+}
+
+// Bound each ABI transfer independently of the total output size.
+fn split_chunk(input: &str) -> (&str, &str) {
+    input.split_at(input.floor_char_boundary(65536))
 }
 impl L1Reducer for AuthSessionReducer {
     fn initial_state(&self) -> ReducerState {

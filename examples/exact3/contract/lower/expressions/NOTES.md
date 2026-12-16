@@ -7,13 +7,41 @@ templates.lsrk after the exact-num writer. Deduplicate the identical
 vendor paths. The group has 2,942 physical lines in the Rust inventory
 or 2,949 segments in the aggregate ledger.
 
-* Entry must assign occurrence IDs within the same checked generation
-  used by the builder. Expose a lookup keyed by generation, scope and
-  occurrence. Return a resolved reference kind and ID, its type ID and
-  an explicit inference state for nested ternaries. Keep absence distinct
-  from recorded inference failure. Fill a memo once at outer inference,
-  preserve it during nested visits, and drop it at the outer return or
-  refusal. See repro/checked_scope.lsrk and BLOCKERS.md.
+* The assembler in sources.txt is a dependency of typed.lsrk. Append
+  visits.lsrk as a consumer after the shared modules in groups.assemble,
+  before import_records. Adding it to the assembler input would make
+  typed.lsrk import itself and would leave stage_expressions without
+  the checked and syntax modules. The direct build in oracle/services.py
+  imports the same base table for the assembler and the function index.
+* Expr and File now use the syntax document for original function
+  declarations and the closed evaluator. K reads operators, literal
+  bits, children and function bodies. The file loan contains fns only.
+  Publish a job-wide CsAstLease for the expanded component and a second
+  revision for share_calls rewrites, with a mapping from the original
+  body to the rewritten body. A traversal of the original file cannot
+  supply inserted lets, substituted props or generated references.
+  Preserve occurrence identity separately from each document node.
+* Scope, LocalScope and ValueScope now use K lexical resolution and VM
+  slot assignment. The lowerer still needs the component frame producer,
+  region and action metadata, write-id sites and a scope handle shared
+  with the checker. The Rust type checker consumes Scope objects, so
+  the adapter still materializes child scopes and lends their raw frames.
+  Pass the checked scope handle directly to avoid replaying the directory
+  on each identifier. Keep file-function parents isolated.
+* Ty, Checked and FnBudget use the shared type, reference, shape and
+  ternary services. Supply a sealed CtFileLease for the same original
+  and expanded syntax generation, including typing, purity and external
+  facts for each occurrence. The current header describes just a local
+  projection. ct_infer_recording_ternaries closes the supplied answers.
+  It still needs a provider that infers conditions, unifies branches,
+  checks ascriptions and short-circuits at the actual failing child.
+  Missing and failed are different states, even inside a failed job.
+* cl_checked_emit and cl_checked_admit now handle complete projected
+  bodies. Provide the active Plan builder with string and type interning,
+  label placement and byte-range admission in that same K job. An ABI
+  call cannot keep the pending arenas alive. Until the builder runs in
+  K, the adapter replays the private body and checks every admitted byte
+  against the first call before publishing the offset and length.
 * cl_expr_code consumes postorder rows as specified in README.md. It
   returns a length including Return. Discard the body on CL_NONE. An
   unprojected expression still needs the typed visitor. Supply checked

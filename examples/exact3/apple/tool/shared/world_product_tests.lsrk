@@ -1,0 +1,52 @@
+from "world_product.lsrk" import AtWorldArchiveProduct, AtWorldSource, at_world_source_new, at_world_source_find, at_world_source_attach, at_world_source_bundles, at_world_product_new, at_world_product_report
+
+@export_abi
+pub fn test_at_world_source_order() -> bool:
+	facets fuel
+	var rows: Arena[AtWorldSource]=arena_new(0)
+	var dst: FixedArray[u32, 4]=fixed_new()
+	if at_world_source_bundles(rows:, edit dst: dst.as_mut_slice())!=0: return false
+	var first=at_world_source_new(surface: 0, package: 42, directory: 4)
+	if first.surface!=0 or first.package!=42 or first.directory!=4: return false
+	if first.asset_name!=4294967295 or first.asset_bytes!=4294967295 or first.shader_name!=4294967295 or first.shader_bytes!=4294967295: return false
+	if at_world_source_attach(edit row: first, stage: 7, name: 3, bytes: 3): return false
+	if not at_world_source_attach(edit row: first, stage: 6, name: 40, bytes: 4294967294): return false
+	if at_world_source_attach(edit row: first, stage: 6, name: 41, bytes: 24): return false
+	if not at_world_source_attach(edit row: first, stage: 9, name: 42, bytes: 0): return false
+	if first.asset_name!=40 or first.shader_name!=42: return false
+	if at_world_source_attach(edit row: first, stage: 9, name: 8, bytes: 8): return false
+	if not rows.push(first): return false
+	if not rows.push(at_world_source_new(surface: 2, package: 4294967294, directory: 4294967294)): return false
+	var last=at_world_source_new(surface: 4294967294, package: 43, directory: 19)
+	if not at_world_source_attach(edit row: last, stage: 9, name: 4294967294, bytes: 10): return false
+	if at_world_source_attach(edit row: last, stage: 6, name: 44, bytes: 11): return false
+	if not rows.push(last): return false
+	if at_world_source_find(rows:, surface: 2)!=1 or at_world_source_find(rows:, surface: 4294967294)!=2: return false
+	if at_world_source_find(rows:, surface: 4)!=4294967295: return false
+	dst[0]=87
+	dst[3]=78
+	if at_world_source_bundles(rows:, edit dst: dst.as_mut_slice().take_mut(2))!= -3 or dst[0]!=87: return false
+	if at_world_source_bundles(rows:, edit dst: dst.as_mut_slice().take_mut(3))!=3: return false
+	return dst[0]==4294967294 and dst[1]==0 and dst[2]==10 and dst[3]==78
+
+@export_abi
+pub fn test_at_world_publish_after_audit() -> bool:
+	var product=at_world_product_new(manifest: 0, isolated: 4294967294, darwin: true)
+	if product.manifest!=0 or product.isolated!=4294967294 or not product.darwin: return false
+	if product.archive!=4294967295 or product.published!=4294967295: return false
+	if at_world_product_report(edit product:, stage: 27, archive: 0): return false
+	if at_world_product_report(edit product:, stage: 17, archive: 4294967295): return false
+	if not at_world_product_report(edit product:, stage: 17, archive: 31): return false
+	if product.published!=4294967295 or product.archive!=31: return false
+	if at_world_product_report(edit product:, stage: 17, archive: 1): return false
+	if at_world_product_report(edit product:, stage: 26, archive: 2): return false
+	if not at_world_product_report(edit product:, stage: 27, archive: 0): return false
+	if product.published!=4294967294 or product.archive!=31: return false
+	var upper=at_world_product_new(manifest: 8, isolated: 10, darwin: true)
+	if not at_world_product_report(edit product: upper, stage: 17, archive: 4294967294): return false
+	if upper.archive!=4294967294 or upper.published!=4294967295: return false
+	if at_world_product_report(edit product:, stage: 27, archive: 0): return false
+	var direct=at_world_product_new(manifest: 4294967294, isolated: 4294967295, darwin: false)
+	if not at_world_product_report(edit product: direct, stage: 17, archive: 0): return false
+	if at_world_product_report(edit product: direct, stage: 27, archive: 41): return false
+	return direct.published==0 and direct.archive==0

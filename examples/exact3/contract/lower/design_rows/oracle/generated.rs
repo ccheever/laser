@@ -9,12 +9,152 @@ fn count(n: usize) -> u32 {
     n.try_into().unwrap()
 }
 
+// Build two named styles and an admitted folding independently of the
+// overlay. Compare their current class, ordered attributes, transitive
+// names, bases, quiet defaults and inherited flags to the original code.
+fn generation(
+    i: u32,
+    seed: u32,
+    token: &str,
+    text: &str,
+    file: &mut contract_syntax::File,
+    folded: &mut forma::Folding,
+    declared: &Arc<Declared>,
+    cx: &mut Quiet,
+) {
+    let span = Span::at(seed, 2, 7, 0);
+    let attr = |name: &str, value| Attr {
+        name: name.into(),
+        value,
+        span,
+        written: true,
+    };
+    let late = if i % 3 == 0 { token } else { text };
+    file.styles[0].name = token.into();
+    file.styles[1].name = late.into();
+    let key = match i % 4 {
+        0 => token,
+        1 => late,
+        2 => "absent",
+        _ => "",
+    };
+    let attrs = [attr("class", Expr::Ident(key.into(), span))];
+    let actual = Fonts::of(file, &attrs, false, declared);
+    let names = format!("{token}{late}");
+    let mut dst = [u32::MAX; 2];
+    let n = k::cl_rows_class(
+        names.as_bytes(),
+        &[count(token.len()), 0, 1, count(names.len()), 1, 2],
+        &[0, 1],
+        key.as_bytes(),
+        u32::MAX,
+        &[0, 1],
+        &[],
+        &mut [0; 9],
+        &mut vec![0; names.len() + 8],
+        &mut dst,
+    )
+    .unwrap();
+    assert_ne!(n, u32::MAX);
+    assert_eq!(n != 0, actual.is_some());
+    if let Some(fonts) = actual {
+        assert_eq!(n, 2);
+        assert_eq!(fonts.attrs, file.styles[dst[0] as usize].attrs);
+    }
+    let entry = ThemeEntry {
+        inherited: seed & 2 != 0,
+        name: token.into(),
+        role: None,
+        value: text.into(),
+        slices: vec![token.into(), "alt".into()][..(i % 3) as usize].to_vec(),
+        kind: forma::Kind::Length,
+        span,
+    };
+    let mut values = [u32::MAX];
+    let mut flags = [255];
+    let count_slices = count(entry.slices.len());
+    let tuple_ids = [0, 2];
+    let pool = [token, text, "alt"];
+    let mode = if i % 4 == 0 { u32::MAX } else { i % 3 };
+    let stack = cx.stacks(std::slice::from_ref(&entry));
+    let input = [
+        u32::from(entry.inherited),
+        0,
+        u32::MAX,
+        1,
+        entry.kind as u32,
+        0,
+        count_slices,
+    ];
+    for m in [mode, u32::MAX] {
+        assert_eq!(
+            k::cl_rows_theme(
+                u64::from(seed),
+                &input,
+                &tuple_ids[..entry.slices.len()],
+                m,
+                &mut flags,
+                &mut values
+            )
+            .unwrap(),
+            1
+        );
+        assert_eq!(flags[0], u8::from(entry.inherited));
+        assert_eq!(
+            pool[values[0] as usize],
+            entry.slices.get(m as usize).unwrap_or(&stack[0])
+        );
+    }
+
+    let owner = &mut folded.tokens[0];
+    owner.name = text.into();
+    owner.names = vec![token.into()];
+    owner.bases = vec!["base".into()];
+    let root = match i % 4 {
+        0 => token,
+        1 => "base",
+        2 => "unrelated",
+        _ => text,
+    };
+    let left = Left {
+        words: [text.to_owned()].into_iter().collect(),
+        ..Default::default()
+    };
+    let mut buf = String::new();
+    let ends = [root, text, token, "base", text].map(|s| {
+        buf.push_str(s);
+        count(buf.len())
+    });
+    assert_eq!(
+        k::cl_rows_folded(
+            u64::from(seed),
+            buf.as_bytes(),
+            &ends,
+            1,
+            &[4],
+            false,
+            &[],
+            &[8, 0, 5],
+            &mut [0; 4],
+            &mut [0; 4],
+            &mut [0; 4],
+            &mut [],
+            &mut [0]
+        )
+        .unwrap(),
+        u32::from(left.reaches(&[root], folded))
+    );
+}
+
 fn sample(
     i: u32,
     seed: u32,
     file: &mut contract_syntax::File,
     cx: &mut LowerCx,
     declared: &Arc<Declared>,
+    styles: &mut contract_syntax::File,
+    folded: &mut forma::Folding,
+    quiet: &mut Quiet,
 ) {
     use forma::Kind::*;
     let kind = [
@@ -39,6 +179,7 @@ fn sample(
             select(&["A", " B", "", "\nA", "_a"], 14)
         )
     };
+    generation(i, seed, token, &text, styles, folded, declared, quiet);
     let read = if seed & 1 == 0 { token } else { text.as_str() };
     let name = select(
         &[
@@ -324,6 +465,75 @@ fn wire(seed: u32, ordinal: u32) -> bool {
     let raw = &bytes[..(ordinal % 5) as usize];
     let valid = std::str::from_utf8(raw).is_ok();
     let end = count(raw.len());
+    let mut payload = vec![b'x'];
+    payload.extend_from_slice(raw);
+    let mut dst = [0; 5];
+    let mut detail = [0; 9];
+    let mut origin = [u32::MAX];
+    let receipt = k::cl_rows_messages(
+        &[0, 0],
+        &[0; 7],
+        &[seed, 1, 2, 3],
+        &[0, 1, 1 + end],
+        &payload,
+        &mut origin,
+        &mut detail,
+        &mut dst,
+    )
+    .unwrap();
+    assert_eq!(receipt, if valid { 1 } else { u32::MAX });
+    if valid {
+        assert_eq!(detail, [0, 1, 1, 1 + end, seed, 1, 2, 3, 0]);
+        assert_eq!(&dst[..payload.len()], payload);
+        assert_eq!(origin, [0]);
+    }
+    let v = seed % 9;
+    let mut values = [0; 4];
+    let key = seed % 5;
+    let mut expected = vec![u32::from(key == 0)];
+    if key == 0 {
+        for x in [v, 0, v] {
+            if !expected[1..].contains(&x) {
+                expected.push(x);
+            }
+        }
+    }
+    let n = k::cl_rows_measure(&[0, 8, 3], &[v, 0, v], key, &mut values).unwrap();
+    assert_eq!(&values[..n as usize], expected);
+    let declared =
+        k::cl_rows_declared(&[0, 1, 2, 2, 1, 4], &[seed % 65536, seed % 2, 600, 0], key).unwrap();
+    assert_eq!(declared, if key == 1 { 2 } else { 1 });
+    let lookup = k::cl_rows_class(
+        b"",
+        &[],
+        &[],
+        raw,
+        u32::MAX,
+        &[],
+        &[],
+        &mut [0; 3],
+        &mut [],
+        &mut [],
+    )
+    .unwrap();
+    assert_eq!(lookup, if valid { 0 } else { u32::MAX });
+    let folded = k::cl_rows_folded(
+        u64::from(seed),
+        raw,
+        &[end],
+        1,
+        &[],
+        false,
+        &[],
+        &[],
+        &mut [0],
+        &mut [],
+        &mut [0],
+        &mut [],
+        &mut [],
+    )
+    .unwrap();
+    assert_eq!(folded, if valid { 0 } else { u32::MAX });
     let tag = u32::from(bytes[0]);
     let status =
         k::cl_control_roles_all(raw, &[0, end, 0, 1, 0], &[tag, 0, end], &[], 0, 1, &mut [0])
@@ -368,6 +578,12 @@ fn text_inputs() {
     cx.roles.push(("AccentColor".into(), Span::at(1, 1, 1, 0)));
     cx.roles.push(("Field".into(), Span::at(2, 1, 1, 0)));
     let declared = Arc::new(Declared::default());
+    let mut styles=contract_syntax::parse("style A\n  font-family=\"Old\"\nstyle B\n  font-family=\"New\"\ncomponent App\n  view\n    input\n").unwrap();
+    let mut folded =
+        forma::check("forma t\n\ntheme\n  gap = 2px\n", &super::super::vocab()).unwrap();
+    let mut quiet = Quiet {
+        cx: LowerCx::default(),
+    };
     let mut seed = 71u32;
     let mut tested = 0;
     let mut invalid = 0u32;
@@ -377,7 +593,16 @@ fn text_inputs() {
         if let Err(p) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             invalid += u32::from(wire(seed, i));
             tags[seed.to_le_bytes()[0] as usize] = true;
-            sample(i, seed, &mut file, &mut cx, &declared)
+            sample(
+                i,
+                seed,
+                &mut file,
+                &mut cx,
+                &declared,
+                &mut styles,
+                &mut folded,
+                &mut quiet,
+            )
         })) {
             eprintln!(
                 "first differing input ordinal {i}, generator word {seed}, {:?}",

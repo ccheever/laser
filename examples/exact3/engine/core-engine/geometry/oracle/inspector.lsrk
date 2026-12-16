@@ -1,0 +1,28 @@
+fn ce_geometry_modes(presentation: Slice[u8], mode, requested: u32) -> bool:
+  var row: FixedArray[u32,9]=fixed_new()
+  if not cl_routes_settings(presentation:,a:b"",ids:b"",split:false,edit row:row.as_mut_slice()): return false
+  return row[0]==mode and row[1]==requested
+
+fn ce_geometry_inspect(entry, local, loop_key, key, declared, presentation, inspector, error: Slice[u8], mode, requested: u32) -> bool:
+  let answer=ce_geometry_route(entry:,local:,loop_key:,key:,declared:,presentation:,inspector:)
+  if answer==4: return cl_same(a:error,b:b"type-unknown-name")
+  if answer==3: return cl_same(a:error,b:b"lower-unknown-attr")
+  if error.len!=0: return false
+  if answer==2: return ce_geometry_modes(presentation:b"inspector",mode:,requested:)
+  if answer==1: return ce_geometry_modes(presentation:b"modal",mode:,requested:)
+  return ce_geometry_modes(presentation:declared,mode:,requested:)
+
+@export_abi
+fn test_ce_inspector_bindings() -> bool:
+  if ce_geometry_visit(key:b"`\x24{.id}`",entry:b""): return false
+  if ce_geometry_visit(key:b"",entry:b"e"): return false
+  if ce_geometry_visit(key:b"`\x24{a.id}`",entry:b"e"): return false
+  if ce_geometry_visit(key:b"`\x24{e.it}`",entry:b"e"): return false
+  if ce_geometry_visit(key:b"ABCx.id}`",entry:b"x"): return false
+  if ce_geometry_visit(key:b"`\x24{e.id}`!",entry:b"e"): return false
+  let key=b"`\x24{entry.id}`"
+  if ce_geometry_route(entry:b"entry",local:b"x",loop_key:b"entry",key:,declared:b"",presentation:b"modal",inspector:b"true")!=2: return false
+  if ce_geometry_route(entry:b"entry",local:b"entry",loop_key:b"entry",key:,declared:b"",presentation:b"modal",inspector:b"true")!=3: return false
+  if ce_geometry_route(entry:b"entry",local:b"",loop_key:b"",key:,declared:b"modal",presentation:b"modal",inspector:b"true")!=2: return false
+  if ce_geometry_route(entry:b"entry",local:b"",loop_key:b"",key:,declared:b"modal",presentation:b"modal",inspector:b"")!=0: return false
+  return ce_geometry_route(entry:b"entry",local:b"",loop_key:b"",key:,declared:b"",presentation:b"modalX",inspector:b"")==0

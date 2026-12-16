@@ -1,5 +1,5 @@
 from providers import native,scene
-import mutate
+import mutate,link
 import os,sys,platform,hashlib,subprocess,re,shutil,json,resource,csv,tempfile
 from pathlib import Path as P
 from cases import replay,gesture_inputs,domains,domain_tests,captures
@@ -14,12 +14,12 @@ report=dict(host=platform.platform(),exact3=os.environ['EXACT3_PIN'],compiler=os
 stage={}
 def run(*cmd,cwd=None,negative=False,env=None):
     command=' '.join(map(str,cmd)).replace(str(work)+'/','').replace(laser,'laser').replace(str(tree),'$RUST_TREE')
-    if cmd[0]=='rustc' and '-L' in cmd: command=command.split(' -L')[0]+' -L abi -lstatic=input [Cargo artifact paths]'
+    if cmd[0]=='rustc' and '-L' in cmd: command=command.split(' -L dependency=')[0]+(' [Cargo artifact paths]' if 'dependency=' in command else '')
     print(command,flush=True)
     stage.setdefault('commands',[]).append(command)
     p=subprocess.run(cmd,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     if negative:
-        if p.returncode and 'FAIL test_ce_' in p.stdout: return p.stdout
+        if p.returncode and '--json' in cmd: return p.stdout
     elif p.returncode==0: return p.stdout
     raise RuntimeError(f'{command} exit {p.returncode}\n{p.stdout[-2800:]}')
 
@@ -37,7 +37,7 @@ def build():
     stage['laser']=run(laser,'--version').strip()
     assert report['compiler'] in stage['laser']
     abi.mkdir(exist_ok=True)
-    run(laser,"build","holds.lsrk","--owner","CeInputHolds","--release","--lean","--emit-abi",abi,"--static-lib",abi/"libholds.a")
+    link.build_owners(work,abi,run,laser)
     src.write_text(production()+native()+scene())
     report['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     for arch in ['native64','wasm32']:
@@ -51,7 +51,22 @@ def build():
         stage[arch]=dict(approved=approved,residual=residual)
 
 def production():
-    return P(os.environ.get("CE_HOME",".."),"types.lsrk").read_text()+"\n"+re.sub("^from .* import .*$", "", "\n".join(P(p).read_text() for p in P("join.list").read_text().splitlines()),flags=re.M)+"\n"
+    return link.linked(P("join.list").read_text().splitlines())
+
+def checked(path,negative=False):
+    data=json.loads(run(laser,'test',path,'--json',negative=negative))
+    assert data['test_report_version']==2 and not data['entry_errors'],str(data)[-1200:]
+    entry,=data['entries']
+    assert P(entry['path']).resolve()==path.resolve() and entry['status']=='complete'
+    cases=entry['tests']
+    expected=re.findall(r'^pub fn (test_ce_\w+)\(',path.read_text(),re.M)
+    assert expected and sorted(t['name'] for t in cases)==sorted(expected)
+    assert not entry['fuel_exhausted']
+    if negative:
+        assert not data['ok'] and any(t['status']=='failed' for t in cases)
+    else:
+        assert data['ok'] and all(t['status']=='passed' for t in cases)
+    return len(cases)
 
 def oracle(cargo):
     libs={}
@@ -72,6 +87,8 @@ def oracle(cargo):
     for name in ['exact_core_engine','exact_plan','exact_scene','exact_engine_api']:
         args+=['--extern',name+'='+str(libs[name])]
     run('rustc','--edition=2021','-O','--cfg','exact_host_appkit','gesture.rs','-L','abi','-lstatic=input',*args,cwd=work)
+    import command_probe
+    stage["command_packets"]=command_probe.exercise(tree,work,libs,run)
     return work/'gesture'
 
 def scroll_bits():
@@ -84,6 +101,20 @@ def scroll_bits():
     count=int(run(work/'scroll_bits',cwd=work))
     assert count==1000000
     stage['scroll_bits']=count
+    shutil.copy('oracle/projection.rs',work)
+    run('rustc','--edition=2021','-O','projection.rs','-L','abi','-lstatic=input',cwd=work)
+    count=int(run(work/'projection',cwd=work))
+    assert count==1000000
+    stage['projection_model']=count
+    carried=(tree/'engine/core-engine/src/carried.rs').read_text()
+    start=carried.index('pub(super) fn sanitize_range_value')
+    end=carried.index('\n}',start)+2
+    (work/'sanitize.rs').write_text(carried[start:end])
+    shutil.copy('oracle/controls.rs',work)
+    run('rustc','--edition=2021','-O','controls.rs','-L','abi','-lstatic=input',cwd=work)
+    count=int(run(work/'controls',cwd=work))
+    assert count==1000000
+    stage['controls']=count
 
 def replay_source():
     return production()+native()+scene()+replay(P('oracle/gesture.tsv').read_text())+domain_tests(P('oracle/domains.tsv').read_text())+captures(P('oracle/traces.tsv').read_text())+P('oracle/private.lsrk').read_text()+P('oracle/boundaries.lsrk').read_text()
@@ -92,9 +123,7 @@ def test():
     probe=work/'test.lsrk'
     code=replay_source()
     probe.write_text(code)
-    log=run(laser,'test',probe)
-    n,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert n==total and n
+    n=checked(probe)
     stage.update(tests=n,arms=['native -O3','forced checks ASan/UBSan','Pilot'])
     wasm=work/'test.wasm'
     run(laser,'build',probe,'--lean','--target=wasm32','--release','-o',wasm)
@@ -109,7 +138,7 @@ def test():
         probe_code=mutate.slice_for(code,change)
         assert old in probe_code,old
         mutant.write_text(probe_code.replace(old,new))
-        run(laser,'test',mutant,negative=True)
+        checked(mutant,negative=True)
         stage['refused'].append(line)
 
 def main():
@@ -120,7 +149,7 @@ def main():
             subset=mutate.mutant(replay_source(),P(os.environ['CE_HOME']),os.environ['CE_SOURCE'])
             if not subset: return
             path.write_text(subset)
-            run(laser,'test',path)
+            checked(path)
         return
     stage=report['rungs'][1]={}
     build()
@@ -169,7 +198,8 @@ def main():
             with results.open() as stream: faults=list(csv.DictReader(stream,delimiter='\t'))
             assert len(faults)==40 and all(row['source'] in path.read_text().splitlines()[int(row['line'])-1] for row in faults)
             refused=sum(f['result']=='refused' for f in faults)
-            stage["sweeps"][path.name]=dict(compiler="335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",command='./oracle/sweep.sh '+path.name,
+            pin=re.search(r"git=([0-9a-f]{40})",results.with_suffix('.pin').read_text())[1]
+            stage["sweeps"][path.name]=dict(compiler=pin,command='./oracle/sweep.sh '+path.name,
                 seeded=len(faults),refused=refused,survived=len(faults)-refused)
             for fault in faults:
                 if fault['result']!='refused':

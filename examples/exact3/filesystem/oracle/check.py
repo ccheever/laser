@@ -42,6 +42,10 @@ def run(rung, name, args, cwd=Path(".")):
         counts = map(sum, zip(*(map(int, row) for row in matches)))
         entry["passed"], entry["failed"], entry["ignored"] = counts
     for key, pattern in [
+        ("pin_tests", r"(\d+) imported pin tests passed"),
+        ("ordered_completions", r"(\d+) ordered completions matched std::fs"),
+        ("imported_walks", r"(\d+) imported Directory walks passed"),
+        ("live_batches", r"(\d+) live Directory batches matched"),
         ("inputs_per_entry", r"(\d+) generated inputs per entry"),
         ("entries_observed", r"(\d+) K entries observed"),
         ("bypasses_rejected", r"(\d+) adapter bypasses rejected"),
@@ -49,8 +53,6 @@ def run(rung, name, args, cwd=Path(".")):
         ("process_cases", r"(\d+) CLI status and stream comparisons matched"),
         ("wasm_tests", r"(\d+) wasm tests passed"),
         ("wasm_receipts", r"(\d+) wasm receipts passed"),
-        ("wasm_approved", r"LEAN (\d+)/"),
-        ("wasm_sites", r"LEAN \d+/(\d+)"),
         ("seeded", r"(\d+) kmutate faults,"),
         ("refused", r"kmutate faults, (\d+) refused"),
         ("survived", r"refused, (\d+) survived"),
@@ -69,6 +71,17 @@ def run(rung, name, args, cwd=Path(".")):
         match = re.search(pattern, text)
         if match:
             entry[key] = int(match[1])
+    if name == "replay" and not proc.returncode:
+        report = json.loads(text)
+        result, = report["entries"]
+        assert report["test_report_version"] == 2 and report["ok"]
+        assert Path(result["path"]) == s / "vectors.lsrk" and result["status"] == "complete"
+        assert all(t["status"] == "passed" for t in result["tests"])
+        entry["tests"] = report["passed"]
+    if name in ("shared", "wasm", "pins"):
+        lean = re.search(r"LEAN (\d+)/(\d+)", text)
+        if lean:
+            entry[name+"_approved"], entry[name+"_sites"] = map(int, lean.groups())
     if name == "build" and not proc.returncode:
         header = (s / "build/fs.h").read_text()
         entry["compiler_git"] = re.search(r"laserc \(git ([0-9a-f]+)\)", header)[1]
@@ -79,18 +92,21 @@ def run(rung, name, args, cwd=Path(".")):
         entry["samples"] = [dict(op=op, size=int(size), rust_s=float(rust), k_s=float(k))
                             for op, size, rust, k in re.findall(
             r"^(\w+) (\d+) Rust and K seconds (\S+) (\S+)$", text, re.M)]
-    if name=="decoder":
+    if name == "decoder":
         by_type = re.search(r"refusals (\[.*\])", text)
         if by_type:
             entry["refusals"] = dict(zip(("json", "index", "base64"), json.loads(by_type[1])))
-    if name=="kmutate":
+    if name == "kmutate":
+        saved = re.search(r"^Retained kmutate results (.*)$", text, re.M)
+        if saved:
+            entry["retained"] = json.loads(saved[1])
         entry["files"] = re.findall(r"^kmutate: .* seeded, .*", text, re.M)
     if proc.returncode:
         failed.append(name)
         entry["failures"] = sorted(re.findall(r"^test (.*?) \.\.\. FAILED$", text, re.M))
         entry["output_tail"] = text[-1000:]
         print(text[-1000:])
-    print({k: v for k, v in entry.items() if k not in ("failures", "output_tail", "command", "cwd")})
+    print({k: v for k, v in entry.items() if k not in ("failures", "output_tail", "command", "cwd", "retained")})
     evidence["rungs"][str(rung)].append(entry)
     save()
     return entry
@@ -112,6 +128,9 @@ build = stage(1, "build")
 verify = run(1, "lean", [laser, "verify", s / "fs.lsrk", "--target=native64", "--lean"])
 if not build["exit"]:
     stage(1, "wasm")
+    stage(1, "shared")
+    stage(2, "walk")
+    stage(2, "pins")
     stage(2, "decoder")
     run(2, "process", ["python3", "oracle/process.py"])
 if not build["exit"] and not harvest["exit"]:
@@ -121,7 +140,7 @@ if not build["exit"] and not harvest["exit"]:
     pool = ThreadPoolExecutor(max_workers=1)
     faults = pool.submit(run, 2, "kmutate", ["python3", "-u", "oracle/km.py"])
     if not vectors["exit"]:
-        tests = run(2, "replay", [laser, "test", s / "vectors.lsrk"])
+        tests = run(2, "replay", [laser, "test", s / "vectors.lsrk", "--json", "--native-timeout-ms", "3600000"])
         vectors["fatal_cases"] = len(Path("oracle/fatal.jsonl").read_text().splitlines())
         local_tests = len(re.findall(r"^pub fn test_", (s/"fs.lsrk").read_text(), re.M))
         if tests.get("tests") != harvest["snapshots"] + vectors["fatal_cases"] + local_tests:

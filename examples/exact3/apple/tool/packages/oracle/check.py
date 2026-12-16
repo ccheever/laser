@@ -14,11 +14,38 @@ evidence = {"host": platform.platform(), "rust_pin":os.environ["EXACT3_PIN"], "c
 
 def run(args, refused=False):
     command = " ".join(str(x) for x in args).replace(laser,"laser").replace(str(Path.cwd()),".")
-    result = subprocess.run(args, cwd=work, text=True, capture_output=True,
-                            env=native if args[0]==laser else None,timeout=300)
-    log = result.stdout+result.stderr
-    evidence["commands"].append([command,result.returncode])
-    if (result.returncode != 0) != refused or (refused and "FAIL test_at_" not in log):
+    testing = args[:2]==[laser,'test']
+    for attempt in range(2):
+        result = subprocess.run(args, cwd=work, text=True, capture_output=True,
+                                env=native if args[0]==laser else None,
+                                timeout=7500 if testing else 600)
+        log = result.stdout+result.stderr
+        evidence["commands"].append([command,result.returncode])
+        if not testing: break
+        try:
+            report=json.loads(result.stdout)
+        except ValueError:
+            raise SystemExit(log[-1800:])
+        assert report["test_report_version"]==2
+        assert [e['path'] for e in report['entries']]==[args[2]]
+        entry=report["entries"][0]
+        if entry['status']=='invalidated' and attempt==0:
+            print("Invalidated, retrying",command,entry.get('error'),flush=True)
+            continue
+        assert entry['status']=='complete' and not report['entry_errors'],entry['error']
+        names=re.findall(r'(?m)^pub fn (test_\w+)\(', (work/args[2]).read_text())
+        assert sorted(t['name'] for t in entry['tests'])==sorted(names)
+        assert all(t['status'] in ('passed','failed') for t in entry['tests'])
+        failures=[t['name'] for t in entry['tests'] if t['status']=='failed']
+        if refused:
+            assert result.returncode==1 and not report['ok'] and report['failed']==len(failures)
+            assert any(x.startswith("test_at_") for x in failures),command
+            evidence.setdefault("fault_tests",[]).append(failures)
+        else:
+            assert report['ok'] and not failures and not report['failed']
+        log=result.stdout
+        break
+    if (result.returncode != 0) != refused:
         print(command,log[-2500:])
         raise SystemExit(1)
     return log
@@ -104,6 +131,15 @@ def bench():
     Path("baseline.json").write_text(json.dumps(dict(columns=['K','Rust reserved','Rust shipping','Rust repeat'],units=['ns','bytes emitted','peak capacity'],samples=rows,ratios=ratios,compiler=evidence['compiler'],rustc=evidence['rustc']),indent=2)+'\n')
 
 def main():
+    base=Path('../../../base/snapshot')
+    if mode!=['replay']:
+        latest=max(x for x in base.iterdir() if x.is_dir() and x.name.isdigit())
+        snapshots={}
+        for f in sorted(Path("vendor/base").rglob("*.lsrk")):
+            assert f.read_bytes()==(latest/f.name).read_bytes(),f
+            snapshots[str(f)]=latest.name
+        print('Base snapshot',snapshots,flush=True)
+        evidence['base']=snapshots
     source="\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
     source=re.sub(r"^from .*$","",source,flags=re.M)
     (work/'packages.lsrk').write_text(source)
@@ -111,6 +147,7 @@ def main():
     evidence["compiler_sha256"]=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     evidence["source_sha256"]=hashlib.sha256(source.encode()).hexdigest()
     vectors=Path("oracle/vectors.tsv").read_bytes()+Path("oracle/images.tsv").read_bytes()+Path("oracle/stage.tsv").read_bytes()+Path("oracle/driver.tsv").read_bytes()+Path("oracle/paths.tsv").read_bytes()
+    vectors+=Path("oracle/ownership.tsv").read_bytes()
     evidence["vectors_sha256"]=hashlib.sha256(vectors).hexdigest()
     evidence['compiler']=run([laser,'--version']).strip()
     evidence['rustc']=run(['rustc','--version']).strip()
@@ -123,6 +160,14 @@ def main():
         if mode==['bench']: return bench()
         run(['rustc','--edition=2021','-O','reference.rs'])
         assert Path('oracle/vectors.tsv').read_text().startswith(run(['./reference']))
+        from ownership import generate
+        generate(work)
+        run(['rustc','--edition=2021','-O','ownership.rs','-L','.','-lstatic=packages'])
+        assert Path("oracle/ownership.tsv").read_text()==run(['./ownership'])
+        generated=run(['./ownership','compare'])
+        print(generated,flush=True)
+        evidence['generated']={k:int(n) for k,n in (line.split() for line in generated.splitlines())}
+        assert all(v>=1000000 for v in evidence['generated'].values()) and evidence['generated']
         from interfaces import extract_driver, extract_stage
         extract_driver(work)
         run(['rustc','--edition=2021','-O','driver.rs'])
@@ -152,10 +197,20 @@ def main():
     tests.append(Path('oracle/refusals.lsrk').read_text())
     tests.append(Path("oracle/loans.lsrk").read_text())
     names+=["private"]*3
+    tests.append(Path("oracle/provider_bounds.lsrk").read_text())
+    names.append("private")
+    tests.append(Path("oracle/native_bounds.lsrk").read_text())
+    names.append("private")
+    tests.append(Path("oracle/image_bounds.lsrk").read_text())
+    names.append("private")
+    tests.append(Path("oracle/command_bounds.lsrk").read_text())
+    names.append("private")
+    tests.append(Path("oracle/sdk_bounds.lsrk").read_text())
+    names.append("private")
     evidence["vectors"]={n:names.count(n) for n in sorted(set(names)) if n!="private"}
     replay=chr(10).join(tests)
     (work/'test.lsrk').write_text(source+'\n'+replay)
-    log=run([laser,'test','test.lsrk','--json'])
+    log=run([laser,'test','test.lsrk','--json','--native-timeout-ms','3600000'])
     print(log[:400],flush=True)
     evidence['replay']=json.loads(log)
     assert evidence["replay"]["ok"] and evidence["replay"]["passed"]==replay.count("pub fn test_")
@@ -165,13 +220,15 @@ def main():
     a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     print(run(['node',Path('oracle/wasm.js').resolve(),'packages.wasm',str(replay.count('pub fn test_'))]))
     evidence['wasm']=dict(approved=a,residual=t-a,passed=replay.count('pub fn test_'))
+    serial=os.environ.get('AT_PACKAGE_SERIAL')=='1'
     if not mode:
         import linked
         evidence['linked']=linked.build(work,laser,run)
         print('Linked',evidence['linked']['approved'],'approved',flush=True)
-        from concurrent.futures import ThreadPoolExecutor
-        pool=ThreadPoolExecutor(max_workers=1)
-        future=pool.submit(integration.integrated)
+        if not serial:
+            from concurrent.futures import ThreadPoolExecutor
+            pool=ThreadPoolExecutor(max_workers=1)
+            future=pool.submit(integration.integrated)
     from faults import faults
     evidence["refused"]=[]
     for name,old,new,kind in faults:
@@ -179,14 +236,23 @@ def main():
         subset="\n".join(t for t,k in zip(tests,names) if k==kind)
         assert subset,name
         (work/'bad.lsrk').write_text(source.replace(old,new,1)+'\n'+subset)
-        run([laser,'test','bad.lsrk'],True)
+        run([laser,'test','bad.lsrk','--json','--native-timeout-ms','3600000'],True)
         evidence['refused'].append(name)
         print("refused",name,flush=True)
     if not mode:
-        evidence['integration']=future.result()
-        pool.shutdown()
+        if serial:
+            evidence['integration']=integration.integrated()
+        else:
+            evidence['integration']=future.result()
+            pool.shutdown()
+    assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==evidence["compiler_sha256"]
     Path("evidence.json" if not mode else work/"differential.json").write_text(json.dumps(evidence,indent=2)+'\n')
 
     if any(x['exit'] for x in evidence.get('integration',[])): raise SystemExit(1)
+    if not mode:
+        import tracking, fixture_plans
+        evidence["fixture_plans"]=fixture_plans.verify(integration)
+        evidence['adapter']=tracking.verify(integration)
+        Path("evidence.json").write_text(json.dumps(evidence,indent=2)+'\n')
 
 main()

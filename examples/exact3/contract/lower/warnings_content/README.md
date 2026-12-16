@@ -13,7 +13,7 @@ Nothing survives a trap. The dispatcher owns cross-pass order and the cap.
 | contrast::split_light_dark | cl_warnings_split_light_dark | trimmed ranges and nesting depth |
 | contrast::same_light_dark | cl_warnings_same_light_dark | parsed RGBA comparison |
 | contrast::dark_accent_fill | cl_warnings_dark_accent_fill | arm walk and contrast |
-| counts::count_plural | cl_warnings_count_plan, cl_warnings_counts | scope lifetimes and type requests, literal tests, chosen arms, noun suggestions and ordered unique spans |
+| counts::count_plural | cl_warnings_count_sites, cl_warnings_count_plan, cl_warnings_count_type, cl_warnings_count_walk, cl_warnings_counts | occurrence arena, scoped Number proofs, frame lifetimes and type requests, literal tests, chosen arms, noun suggestions and ordered unique spans |
 | miswiring::names_may_match | cl_warnings_names_may_match | literal chunks and holes |
 | miswiring::swipe | cl_warnings_swipe | descendant ids and ordered actions |
 | miswiring::navigation_keys | cl_warnings_navigation_keys | route walk and key matching |
@@ -56,10 +56,19 @@ a separate producer in the elements group.
 **Count dependency.** K walks the syntax, stores lexical frames in an
 arena and requests a type only for a relevant unresolved hole. K checks
 binary64 literals directly, deduplicates by the enclosing template and
-orders messages by the source position of the hole. The syntax bridge
-in oracle/adapter/counts.inc preserves the original occurrences. The
-temporary [driver](oracle/adapter/count_driver.inc) still converts K
-requests to contract-types Scope operations, component_scope and infer.
+orders messages by the source position of the hole. The visit arena and
+inference chain come from [the shared service](../shared/occurrences.lsrk).
+K checks visit, scope and generation before reading a hole, and clears
+the chain on either exit. The live projection retains sparse argument
+and span loans for the type bridge and diagnostic publication. The
+[typed walk](count_walk.lsrk) owns push, pop, region and action
+state. It checks local references against the active frame, reads the
+sealed fact for each visit and derives binding and hole types. The
+[syntax consumer](count_syntax.lsrk) supports a full File or the
+sparse loan of spans and numbers supplied by the Rust adapter.
+The temporary [driver](oracle/adapter/count_driver.inc) converts
+the K frame snapshot to the native Scope required by component_scope
+and infer. The live Checked argument has no shared File lease.
 That dependency keeps the count row partial. The [minimal case](repro/count-scope.lsrk)
 tests one identifier with a missing, numeric or nonnumeric reply.
 
@@ -93,13 +102,13 @@ process checks malformed rows, capacity and 16,384 live frames. Timings use
 the same columns as the matcher. It uses wait4 to measure peak RSS in
 separate invocations of each arm with identical prepared inputs.
 
-The implementation uses base snapshot 006. The remaining vendored
+The implementation uses base snapshot 007. The remaining vendored
 dependencies are listed in sources.txt. The lead joins one copy of each
 dependency and imports the records from ../types.lsrk. No production K
 source or table is generated from the Rust checkout.
 
-The adapter directory contains 641 lines. Other harness sources directly
-in oracle contain 1,982 lines, including the installer, constructed
+The adapter directory contains 774 lines. Other harness sources directly
+in oracle contain 2,239 lines, including the installer, constructed
 fixtures and replay driver. These counts exclude TSV data, generated
 bindings and the top-level check script. Scaffolding earns no coverage.
 

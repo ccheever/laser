@@ -1,13 +1,14 @@
 file	line	class	was	became	reason
 answer.lsrk	31	1	or	and	The first operator at column 30 joins two length checks. Successful ce_drive results lie inside the supplied heap and only tag 1 has Bool layout, always two bytes. The independent tag check rejects every other result. The second operator is caught by Some(Unit).
 answer.lsrk	41	1	>	>=	At column 12 equality means a string starting at EOF. A positive size fails the remaining bound and an empty reply cannot decode a string. The second comparison is caught by an exact-fit string.
-constants.lsrk	106	1	web_bindings_active_body(rows:, frames: frames.as_slice().take(depth), next:)	false	Re-entering an active Code before settling it repeats the same unconditional dependency scan. The 64-frame ceiling then returns the same None with no evaluation of the cycle. Only work before refusal changes.
-constants.lsrk	50	1	<=	<	Every successful ce_drive result includes at least the tag byte. ce_end cannot equal the start of a valid value.
-constants.lsrk	50	1	or	and	The core evaluator returns status zero only for a complete encoded result, with its nonempty range bounded by the heap. Neither invalid end can occur.
-constants.lsrk	50	1	state[13]<=state[12] or state[13]>as_u64(heap.len)	false	Every successful core result is a nonempty, bounds-checked wire value located in heap. The guard can fail only if the evaluator breaks this contract.
-constants.lsrk	63	1	<	<=	ce_dispatch rejects slot ids at or above the slot count before emitting a 106 request.
-constants.lsrk	98	1	>	>=	At column 11 a range at EOF must be empty or the second guard refuses it. Executing an empty body gives NoResult and maps to None. The other operator is caught by a range ending at EOF.
+constants.lsrk	104	1	or	and	Only successful stack values reach this guard. Each begins at a valid byte in the append-only heap and includes a tag, so ce_end is neither CE_BAD nor at or before the start.
+constants.lsrk	122	1	end==CE_BAD	false	Each memo index points at a complete returned value copied into the private arena before any dependent runs. The arena only appends. The encoded end cannot become invalid.
 print.lsrk	13	1	<	<=	base_display writes at least one byte for every bit pattern including zero and non-finite values. Failure is negative. An exact length of zero is unreachable.
 style.lsrk	29	1	<	<=	At EOF base_unit returns zero before any byte read. Returning false on that step is identical to falling out of the loop and returning false.
 versions.lsrk	13	1	<	<=	Equality has already returned the source-id comparison on line 12. The remaining result is strictly negative or positive.
 versions.lsrk	49	1	>	>=	The extra iteration at n equal to one swaps heap[0] with itself and sifts an empty range. Neither the heap nor its emitted ids change.
+exclusions.lsrk	16	1	<	<=	Equality returns true before this branch. The search only changes its interval on unequal keys.
+exclusions.lsrk	78	1	<	<=	A successful quoted name includes two delimiters even for an empty string. Its length cannot be zero.
+parts.lsrk	15	1	<	<=	The quoted link color contains at least the opening and closing quotes on success. Failure returns a negative length.
+symbols.lsrk	48	1	false	true	The unconditional loop above has no break. It returns on an error or at the end of the skipped value. The final return cannot execute.
+observe.lsrk	57	1	<	<=	The shared handler writer emits its body before the arguments. Success always returns at least one, so the two comparisons agree.

@@ -1,3 +1,6 @@
+// Generated cases kept as K replay vectors, per generator.
+const CAPTURED: usize = 400;
+
 // Fixed seed. Compose bounded bytecode for the stock Rust analyzer and K,
 // including malformed tails. Only valid indices are used for table reads.
 #[test]
@@ -16,7 +19,7 @@ fn routespec_generated() {
     for i in 0..1_000_000 {
         let start = pool.len();
         for _ in 0..next() % 9 {
-            let which = next() % 21;
+            let which = next() % 25;
             match which {
                 0 => pool.extend([33, next() as u8]),
                 1 => pool.extend([33, (next() % 63) as u8]),
@@ -46,6 +49,10 @@ fn routespec_generated() {
                     pool.extend([33, (next() % 63) as u8]);
                 }
                 19 => pool.push(255),
+                20 => pool.extend([46, (next() % 5) as u8, 0, 0, 0]),
+                21 => pool.extend([35, 0, 0, 0, 0, (next() % 5) as u8, 0]),
+                22 => pool.extend([41, 0, 0, 0, 0, 0, 0, 0, 0, (next() % 5) as u8, 0]),
+                23 => pool.extend([48 + (next() % 2) as u8, 0, 0, 0, 0]),
                 _ => pool.push(36),
             }
         }
@@ -86,6 +93,11 @@ fn routespec_generated() {
             "case {i} snapshot {snapshot}: {:?}",
             plan.code(c)
         );
+        // A fixed prefix of the stream becomes K replay vectors, so the
+        // mutation gate sees the same composed bytecode.
+        if i < CAPTURED {
+            save(11, Packet(packet.0.clone()), [snapshot as u8, expected as u8]);
+        }
     }
     println!("{} generated URL bytecode inputs matched", spans.len());
 }
@@ -103,7 +115,7 @@ fn routespec_generated_links() {
     };
     let pool = raw.code.to_mut();
     let mut spans = Vec::new();
-    for _ in 0..1_000_000 {
+    for i in 0..1_000_000 {
         let start = pool.len();
         for _ in 0..next() % 10 {
             match next() % 10 {
@@ -119,6 +131,10 @@ fn routespec_generated_links() {
                 _ => pool.extend([0, 0, 0, 0, 0, 0, 0, 0, 0]),
             }
         }
+        if i < 256 {
+            pool.truncate(start);
+            pool.push(i as u8);
+        }
         spans.push(Code {
             offset: start as u32,
             len: (pool.len() - start) as u32,
@@ -128,18 +144,32 @@ fn routespec_generated_links() {
     let mut packet = inputs(&plan, Some((Code::default(), None)), true);
     let prefix = packet.0.len() - 28;
     for (i, c) in spans.iter().copied().enumerate() {
-        let expected = original_inputs::link(&plan, c);
+        let expected = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            original_inputs::link(&plan, c)
+        }));
         packet.0.truncate(prefix);
         packet.row(40, i as u32 + 1, 2, 0, "", "", plan.code(c));
         let mut dst = [0; 4];
         let result = routespec_ffi::web_routespec_hrefs(&packet.0, &mut dst);
         assert_eq!(
             result,
-            Ok(if expected { 4 } else { 0 }),
+            Ok(match expected {
+                Ok(true) => 4,
+                Ok(false) => 0,
+                Err(_) => -4,
+            }),
             "link {i} {:?}",
             plan.code(c)
         );
-        if expected {
+        if i < CAPTURED {
+            let code = match expected {
+                Ok(false) => 0,
+                Ok(true) => 1,
+                Err(_) => 2,
+            };
+            save(17, Packet(packet.0.clone()), [code]);
+        }
+        if matches!(expected, Ok(true)) {
             assert_eq!(
                 u32::from_le_bytes(dst),
                 i as u32,

@@ -1,0 +1,12 @@
+Stopped the 335a4d45 run after compiler 3214567e landed. Standalone evidence through the probe, directed seeds and three-arm replay is in pre-3214567e.json. Completed joined and Rust batch output follows.
+native64 {'approved': 6952, 'residual': 3617}
+wasm32 {'approved': 6952, 'residual': 3617}
+unit {'passed': 451, 'failed': 4, 'ignored': 117, 'exit': 101}
+web0 {'passed': 27, 'failed': 2, 'ignored': 3, 'exit': 101}
+
+The pre-shared 3214567e run was interrupted by steering. Last integration counts
+native64 {'approved': 6958, 'residual': 3611}
+wasm32 {'approved': 6958, 'residual': 3611}
+unit {'passed': 451, 'failed': 4, 'ignored': 117, 'exit': 101}
+web0 {'passed': 27, 'failed': 2, 'ignored': 3, 'exit': 101}
+web1 {'passed': 53, 'failed': 5, 'ignored': 18, 'exit': 101}

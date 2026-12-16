@@ -1,0 +1,72 @@
+// Resource refusal is a session failure distinct from a VM Trap. The
+// native facade drops these sessions. Here a byte budget forces the paths.
+fn vm_refusal(cmd: u32) -> bool:
+	facets fuel
+	var s=VmState(pos: 0, mode: 0, phase: 0, base: 0, pc: 0, op: 0, a: 0, b: 0, c: 0, left: 0, right: 0, kind: 0, x: 0, mark: 0, slot: 0)
+	var stack: Arena[u32]=arena_new(1)
+	var locals: Arena[u32]=arena_new(1)
+	var frames: Arena[VmCallback]=arena_new(1)
+	var kept: Arena[u32]=arena_new(1)
+	var pairs: Arena[VmPair]=arena_new(1)
+	var io: FixedArray[u64,11]=fixed_new()
+	io[0]=as_u64(cmd)
+	if cmd==0:
+		s.phase=VM_EQ_B
+		s.kind=VM_LIST
+		io[1]=as_u64(VM_LIST)
+	if cmd==5:
+		io[0]=0
+		s.phase=VM_GOT_EXTENT
+	if cmd==6:
+		io[0]=0
+		s.phase=VM_PUSH
+	let status=vm_exchange(edit s:, edit stack:, edit locals:, edit frames:, edit kept:, edit pairs:, edit io: io.as_mut_slice())
+	return status==5 and stack.len==0 and frames.len==0 and locals.len==0 and kept.len==0 and pairs.len==0
+
+pub fn test_vm_refusal() -> bool:
+	facets fuel
+	for i in 0..<7:
+		if not vm_refusal(i): return false
+	return true
+
+fn vm_short_packet(n: u32) -> u32:
+	facets fuel
+	var s=VmState(pos: 0, mode: 0, phase: 0, base: 0, pc: 0, op: 0, a: 0, b: 0, c: 0, left: 0, right: 0, kind: 0, x: 0, mark: 0, slot: 0)
+	var stack: Arena[u32]=arena_new(0)
+	var locals: Arena[u32]=arena_new(0)
+	var frames: Arena[VmCallback]=arena_new(0)
+	var kept: Arena[u32]=arena_new(0)
+	var pairs: Arena[VmPair]=arena_new(0)
+	var io: FixedArray[u64,11]=fixed_new()
+	io[0]=10
+	return vm_exchange(edit s:, edit stack:, edit locals:, edit frames:, edit kept:, edit pairs:, edit io: io.as_mut_slice().take_mut(n))
+
+pub fn test_vm_width() -> bool:
+	facets fuel
+	return vm_short_packet(0)==5 and vm_short_packet(10)==5 and vm_short_packet(11)==6
+
+// A callback frame is already live when local or output allocation fails.
+fn vm_callback_refusal(phase: u32) -> bool:
+	facets fuel
+	var s=VmState(pos: 0, mode: 0, phase:, base: 0, pc: 0, op: 0, a: 0, b: 0, c: 0, left: 0, right: 0, kind: 0, x: 0, mark: 0, slot: 0)
+	var stack: Arena[u32]=arena_new(1)
+	var locals: Arena[u32]=arena_new(1)
+	var frames: Arena[VmCallback]=arena_new(0)
+	var kept: Arena[u32]=arena_new(1)
+	var io: FixedArray[u64,11]=fixed_new()
+	let f=VmCallback(pc: 1, filter: 0, start: 2, end: 3, list: 0, len: 3, next: 0, first: 0, extent: 0, locals: 0, caller: 0)
+	if not frames.push(f): return false
+	let status=vm_callback(edit s:, edit stack:, edit locals:, edit frames:, edit kept:, edit io: io.as_mut_slice())
+	return status==5 and frames.len==1 and locals.len==0 and kept.len==0
+
+pub fn test_vm_callback_refusal() -> bool:
+	facets fuel
+	return vm_callback_refusal(VM_BIND_ITEM) and vm_callback_refusal(VM_BIND_INDEX) and vm_callback_refusal(VM_ACCEPTED)
+
+@export_abi
+pub fn vm_private() -> u32:
+	facets fuel
+	if not test_vm_width(): return 1
+	if not test_vm_refusal(): return 2
+	if not test_vm_callback_refusal(): return 3
+	return 0

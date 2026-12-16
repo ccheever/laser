@@ -1,0 +1,72 @@
+// Fixed-width state used by the live frame. Each stamp survives until
+// its slot is touched again. A new epoch invalidates the entire table.
+pub record GcLooksStamp:
+	epoch: u64
+	space: u32
+	index: u32
+	present: u32
+
+pub record GcLooksArrival:
+	slot: u64
+	exists: u32
+	owner: GcLooksStamp
+
+pub record GcLooksLife:
+	born: u64
+	changed: u64
+	scope: GcLooksStamp
+
+fn gc_looks_unclaimed() -> GcLooksStamp:
+	return GcLooksStamp(epoch: 0, space: 0, index: 0, present: 0)
+
+@export_abi
+pub fn gc_looks_touch(edit stamp: GcLooksStamp, epoch: u64, scope: GcLooksStamp, retained: bool) -> bool:
+	requires scope.present<=1
+	if retained and scope.present==0: return false
+	stamp=scope
+	stamp.epoch=epoch
+	return true
+
+@export_abi
+pub fn gc_looks_claimed(rows: Slice[GcLooksStamp], slot: u32, epoch: u64) -> GcLooksStamp:
+	if slot>=rows.len: return gc_looks_unclaimed()
+	let mark=rows[slot]
+	if mark.epoch!=epoch: return gc_looks_unclaimed()
+	return mark
+
+// A matching right neighbour wins even when it has no scope.
+@export_abi
+pub fn gc_looks_arrive(slot: u64, exists, left_matches, right_matches: bool, left, right: GcLooksStamp) -> GcLooksArrival:
+	var owner=gc_looks_unclaimed()
+	if right_matches: owner=right
+	else if left_matches: owner=left
+	return GcLooksArrival(slot:, exists: as_u32(exists), owner:)
+
+// Preparation requests 0 nothing, 1 clone incoming, 2 empty previous
+// buffer, 3 clone previous (debug fault). No user code runs here.
+@export_abi
+pub fn gc_looks_buffer(added, changed, late, buffered, clone_previous: bool) -> u32:
+	if late: return 0
+	if added: return 1
+	if not changed or buffered: return 0
+	if clone_previous: return 3
+	return 2
+
+// Commit metadata and choose the exact move of the erased payload.
+// 0 skip, 1 scope only, 2 exchange existing previous, 3 install spare,
+// 4 clone old before exchange, 5 insert prepared, 6 clone for insert.
+@export_abi
+pub fn gc_looks_commit(edit life: GcLooksLife, scope: GcLooksStamp, serial, born: u64, equal, rewrite, added, changed, buffered, spare, debug: bool) -> u32:
+	requires scope.present<=1
+	if equal and not rewrite: return 0
+	life.scope=scope
+	if added:
+		life.born=born
+		life.changed=serial
+		if debug and not spare: return 6
+		return 5
+	if not changed: return 1
+	life.changed=serial
+	if buffered: return 2
+	if debug and not spare: return 4
+	return 3

@@ -78,6 +78,7 @@ struct Packet {
     meta: Vec<u32>,
     roots: u32,
     prefix: usize,
+    groups: Vec<u32>,
 }
 impl Packet {
     fn push(&mut self, s: &str) {
@@ -91,10 +92,11 @@ impl Packet {
         }
         p.roots = word(touched.len());
         for t in &folded.tokens {
+            p.push(&t.name);
             for n in t.names.iter().chain(&t.bases) {
                 p.push(n);
-                p.push(&t.name);
             }
+            p.groups.push(word(p.ends.len()));
         }
         p.prefix = p.ends.len();
         p
@@ -133,15 +135,17 @@ impl Packet {
     }
     fn select(self, stale: bool) -> Vec<u32> {
         let mut dst = vec![0; self.meta.len() / 3];
-        let n = k::cl_rows_select(
+        let n = k::cl_rows_folded(
+            1,
             &self.text,
             &self.ends,
             self.roots,
-            (word(self.prefix) - self.roots) / 2,
+            &self.groups,
             stale,
             &self.styles,
             &self.meta,
             &mut vec![0; self.prefix],
+            &mut vec![0; self.prefix.checked_mul(2).unwrap()],
             &mut vec![0; self.prefix],
             &mut vec![0; self.text.len() + 1],
             &mut dst,
@@ -176,6 +180,7 @@ fn component(a: &Attr, i: usize) -> Result<Expr, LowerError> {
 // Binding and type providers are the original sibling modules. Each request
 // lends them exactly one context and scope. No result outlives that context.
 struct Quiet {
+    inherited: Vec<u8>,
     cx: LowerCx,
 }
 impl Refusals for Quiet {
@@ -190,7 +195,57 @@ impl Sink for Quiet {
     }
     fn plan(&mut self, _: &[ThemeEntry], _: &forma::Folding) {}
     fn stacks(&mut self, entries: &[ThemeEntry]) -> Vec<String> {
-        entries.iter().map(|e| e.value.clone()).collect()
+        let mut pool = Vec::new();
+        let mut strings = Tape::default();
+        let mut input = Vec::new();
+        let mut tuples = Vec::new();
+        let mut spans = Vec::new();
+        for entry in entries {
+            let name = pool.len();
+            pool.push(&entry.name);
+            pool.extend(entry.role.iter());
+            let default = pool.len();
+            pool.push(&entry.value);
+            for slice in &entry.slices {
+                tuples.push(word(pool.len()));
+                pool.push(slice);
+            }
+            input.extend([
+                u32::from(entry.inherited),
+                word(name),
+                entry.role.as_ref().map_or(u32::MAX, |_| word(name + 1)),
+                word(default),
+                entry.kind as u32,
+                word(spans.len()),
+                word(tuples.len()),
+            ]);
+            spans.push(entry.span);
+        }
+        for text in &pool {
+            strings.text(text);
+            strings.finish();
+        }
+        let ids = strings.ids();
+        let sites = locations(&spans).ids();
+        for row in input.chunks_exact_mut(7) {
+            for id in &mut row[1..4] {
+                if *id != u32::MAX {
+                    *id = ids[*id as usize];
+                }
+            }
+            row[5] = sites[row[5] as usize];
+        }
+        for id in &mut tuples {
+            *id = ids[*id as usize];
+        }
+        let mut dst = vec![0; entries.len()];
+        self.inherited.resize(entries.len(), 0);
+        let n =
+            k::cl_rows_theme(1, &input, &tuples, u32::MAX, &mut self.inherited, &mut dst).unwrap();
+        assert_eq!(n, word(entries.len()));
+        dst.into_iter()
+            .map(|id| pool[id as usize].clone())
+            .collect()
     }
     fn cx(&mut self) -> &mut LowerCx {
         &mut self.cx
@@ -225,7 +280,11 @@ fn ask(cx: &LowerCx, r: &Row, inherited: bool) -> Result<bool, LowerError> {
                 } else {
                     r.fonts.as_ref().unwrap()
                 };
-                match crate::fonts::font_use(cx, &f.declared.fonts, &f.attrs) {
+                match crate::fonts::font_uses(
+                    &f.attrs,
+                    |name| measure(cx, name),
+                    |name| declared(&f.declared.fonts, name),
+                ) {
                     Err(_) => unread = true,
                     Ok(u) if step == 9 => uses = u,
                     Ok(_) => {}
@@ -265,7 +324,7 @@ fn ask(cx: &LowerCx, r: &Row, inherited: bool) -> Result<bool, LowerError> {
                     value: component(a, i)?,
                     ..a.clone()
                 };
-                crate::values::check_style_value(
+                style_value(
                     cx,
                     &part,
                     &[*id],
@@ -278,11 +337,11 @@ fn ask(cx: &LowerCx, r: &Row, inherited: bool) -> Result<bool, LowerError> {
         }
         5 => {
             let (ty, t) = r.computed.as_ref().unwrap();
-            crate::values::check_style_value(cx, a, &ids, ty, &uses, &t.scope, &t.shapes)?;
+            style_value(cx, a, &ids, ty, &uses, &t.scope, &t.shapes)?;
         }
         6 | 7 => {
             let ty = if op == 6 { Ty::Number } else { Ty::String };
-            crate::values::check_style_value(cx, a, &ids, &ty, &uses, &scope, &shapes)?;
+            style_value(cx, a, &ids, &ty, &uses, &scope, &shapes)?;
         }
         _ => unreachable!(),
     }
@@ -301,6 +360,7 @@ fn provider(
     let mut d = design.clone();
     let origin = Origin::Inline(vec![]);
     let mut sink = Quiet {
+        inherited: vec![],
         cx: LowerCx::default(),
     };
     let profiled = profiles(&mut sink, &mut d, &origin);
@@ -329,7 +389,7 @@ fn provider(
     sink.cx.params = params.to_vec();
     let names = synthetic.into_iter().map(|s| s.expr).collect::<Vec<_>>();
     let (entries, _scope) = bind(&mut sink, folding, &names, &profiled, &origin);
-    let dials = super::inherit::dials(&entries);
+    let dials = super::inherit::selected_dials(&entries, &sink.inherited);
     Some(
         ids.iter()
             .map(|&id| {
@@ -475,22 +535,12 @@ fn query(
         _ => return None,
     };
     assert_ne!(count, u32::MAX, "invalid failure projection");
-    Some(
-        dst[..count as usize * 2]
-            .chunks_exact(2)
-            .map(|item| {
-                let p = item[0] as usize * 7;
-                let r = places[p] as usize;
-                let row = Attr {
-                    span: spans[places[p + 1] as usize],
-                    ..rows[r].attr.clone()
-                };
-                let error = LowerError {
-                    span: spans[item[1] as usize],
-                    ..errors[r].clone().unwrap()
-                };
-                Broken { row, error }
-            })
-            .collect(),
-    )
+    Some(messages(
+        rows,
+        errors,
+        &places,
+        &spans,
+        &coords,
+        &dst[..count as usize * 2],
+    ))
 }

@@ -9,7 +9,7 @@ contrast.lsrk	70	1	not	(removed)	refused	9	if not same: return cl_wc_white(a) an
 contrast.lsrk	87	1	t[p+20]==20	false	refused	7	else if t[p+20]==20:
 contrast.lsrk	87	1	t[p+20]==20	true	refused	10	else if t[p+20]==20:
 contrast.lsrk	91	1	true	false	refused	4	return true
-counts.lsrk	27	1	and	or	refused	8	if right==2 and (op==82 or op==85): return true
+counts.lsrk	165	1	before!=0 and t[before+20]==60	false	refused	8	if before!=0 and t[before+20]==60:
 dispatch.lsrk	6	1	op==4	true	refused	22	if op==4: return cl_warnings_empty_state_in_list(t:,edit dst:)
 miswiring.lsrk	13	1	not	(removed)	refused	9	if not cl_wc_readable(t:,x:): return CL_WC_BAD
 names.lsrk	56	1	i>=svg_end	false	refused	4	if i>=svg_end: svg_end=t.read_u32_le(i)
@@ -31,3 +31,5 @@ text_styles.lsrk	61	1	or	and	refused	4	if native>2 or parent>2 or (layout==0 and
 text_styles.lsrk	73	1	==	!=	refused	5	if field==1: return style.font
 tree.lsrk	156	1	t.read_u32_le(i)<child	false	refused	16	while t.read_u32_le(i)<child: i=t.read_u32_le(i)
 wire_names.lsrk	23	1	a[i]==255 or b[j]==255	false	refused	45	if a[i]==255 or b[j]==255: return true
+count_syntax.lsrk	19	1	tag==53 or tag==54 or tag==56	true	refused	27	if tag==53 or tag==54 or tag==56:
+count_walk.lsrk	109	1	p>=t.len or first>pairs.len or n>pairs.len-first or n%2!=0	true	refused	47	if p>=t.len or first>pairs.len or n>pairs.len-first or n%2!=0: return CL_WC_BAD

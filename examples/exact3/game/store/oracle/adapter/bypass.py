@@ -36,7 +36,10 @@ def instrument(work, game):
             error = 'LaserError::Fail(9001)' if domain == 'store' else 'Error::Refused'
             # A valid but wrong answer checks that the consumer observes
             # the result even when the foreign call itself succeeded.
-            answers = {'store.gs_page_address': 'u64::MAX', 'store.gs_paged_contains': 'false', 'store.gs_paged_loan': 'GsRowLoan::default()',
+            answers = {'ties.gs_load_charges': 'false', 'ties.gs_save_charges': 'u32::MAX',
+                       'store.gs_clone_step': 'GsRowStep { state: 2, ..Default::default() }',
+                       'store.gs_destroy_step': 'GsRowStep::default()', 'store.gs_listed_slot': '4294967296', 'store.gs_register': 'GsRegistration::default()', 'store.gs_transfer': '0',
+                       'store.gs_page_address': 'u64::MAX', 'store.gs_paged_contains': 'false', 'store.gs_paged_loan': 'GsRowLoan::default()',
                        'store.gs_paged_write': '0', 'store.gs_paged_publish': 'false'}
             wrong = ''
             if tag in answers:
@@ -124,7 +127,7 @@ def check(work, game, entries, output, expected, run):
             if case != '-':
                 assert 'test result: FAILED' in fault, (tag, fault[-300:])
             refused.append(tag)
-            if tag in ('store.gs_page_address', 'store.gs_paged_contains', 'store.gs_paged_loan', 'store.gs_paged_write', 'store.gs_paged_publish'):
+            if tag in ('ties.gs_load_charges', 'ties.gs_save_charges', 'store.gs_clone_step', 'store.gs_destroy_step', 'store.gs_listed_slot', 'store.gs_register', 'store.gs_transfer', 'store.gs_page_address', 'store.gs_paged_contains', 'store.gs_paged_loan', 'store.gs_paged_write', 'store.gs_paged_publish'):
                 fault = run('env', 'STORE_TEST_PROBE=answer:'+tag, *cmd, cwd=game/'store', reject=True)
                 assert 'K_REPLACED '+tag in fault and 'test result: FAILED' in fault
                 replaced.append(tag)

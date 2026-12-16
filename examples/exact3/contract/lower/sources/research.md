@@ -45,7 +45,7 @@ completions. A load_item instruction supplies a failing query key.
 The K request dispatcher stops on the original scope or query-key
 failure and retains the full cap. The timer vectors compare name lookup,
 all schedule fields, gate selection, defaults, offending option and exact
-error bytes, including infinity and NaN. The base 006 number renderer
+error bytes, including infinity and NaN. The base 007 number renderer
 supplies milliseconds. Sequence vectors compare all eight code requests
 and the ended action. The signature stack visits ordered record fields
 and handles a shape referring to itself. Borrowed payloads require a
@@ -87,7 +87,7 @@ module stays distinct from the signature that won insertion. Direct uses
 are frozen before declaration expansion. The admission vectors compile
 the original selection block with a supplied set of view extensions.
 The JSON vectors use the original effect marker on a real Plan. The
-group copies base 006 pull and json unchanged. Owner and scheme lookup
+group copies base 007 pull and json unchanged. Owner and scheme lookup
 uses the key tape and effect rewriting uses the canonical JSON writer.
 This avoids retaining a parsed Rust value across the call. Insertion
 moves a suffix of the output and conflict detection compares pairs.
@@ -171,7 +171,7 @@ bounded and biased toward delimiters. It leaves large JSON numbers,
 the full language of URLs and arbitrary graphs as weak evidence.
 
 The private stage and signature probes compare scratch capacity,
-first failures and traversal order. Sixteen individual changes in
+first failures and traversal order. Twenty individual changes in
 oracle/seeds.tsv must fail a test on every normal run. The
 kmutate campaign runs 40 seeded changes per file. A fresh copy of the
 unchanged program must pass before any score is recorded. The driver
@@ -313,3 +313,44 @@ K-only build, default suites, generated comparison, CLI faults, Wasm
 exports and freshly executed kmutate sample all passed in that archive.
 I verified each failed test name in evidence.json against its corresponding
 negative-control log. REPORT.md gives the per-rung inventory and counts.
+
+## Third audit on compiler 3214567e
+
+I reproduced A2, A5, A6 and R3 on the previous 802 vectors. The focused
+Pilot suites passed all 20 module tests and all 26 request tests with
+the relevant mutations in place. Rust selection now supplies 11 more
+module vectors. A lone module isolates the view, served arity and schema
+guards. Rust parses both served collections and supplies the argument
+counts. As in the other selection vectors, the caller supplies the set
+of extensions already reached by the view. Rust check supplies 12 more
+request vectors, including exact diagnostic text and offending line.
+The first 802 vectors are byte-identical to the previous run.
+
+All four changed programs now fail Pilot. The three module mutations
+return a spurious row and the header mutation rejects a valid token.
+I also linked the native comparison against the R3 library twice. It
+failed at the fixed X-Build-9 packet. When I restored only the old
+vectors in scratch, it failed separately at the generated request
+comparison with one issue where Rust returned zero. The random header
+choices include digits 0, 8 and 9 and the adjacent slash and colon.
+Module selection uses fixed vectors, outside the eight generated entries.
+
+The snapshot check found identical bytes for all nine base inputs
+in 006 and 007. The current join uses 007. The new vectors change the
+focused tests for module_sources, request and request_messages. Both
+request files replay operation 6. The check strips only final newlines
+left by empty test batches when hashing each focused program. It keeps
+the previous compiler pin for each unchanged implementation and replay.
+
+The 3214567e compiler is Update 7. The test driver invokes one file
+per command and checks exit status. It requires the complete three-arm
+summary for the positive case and a named failed test for each deliberate
+fault. The 103 positive tests also match the number of Wasm exports.
+Lean approvals rose from 1,788 to 1,791 of 2,958 sites. The clean
+archive had 60,626 files before and after both checks. The new
+per-file hashes match the final focused programs, so an unchanged run
+can validate all twelve samples without invoking kmutate again.
+The three fresh samples reproduced all prior outcomes, including the
+two equivalent edits to the compiled effect guards. The full command
+and [compiler pins](oracle/kmutate-inputs.json) are recorded with
+the [evidence](evidence.json).

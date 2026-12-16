@@ -1,0 +1,24 @@
+from "types.lsrk" import CeCoreDrawing, CeLifecycle, CePublicationState, CeReceiver
+from "../shared/hooks.lsrk" import CeLifecycleTarget, ce_hook_drawing, ce_hook_resize
+from "../shared/services.lsrk" import CeEngineServices, ce_services_new, ce_request_data
+
+// A posted viewport has already reached the front of the lifecycle queue.
+@export_abi
+pub fn ce_drawing_posted(owner: CeLifecycle, drawing: CeCoreDrawing, prior, verdict: u32) -> u32:
+	if owner.engine==0 or drawing.engine==0 or prior>2: return 3
+	let target=ce_hook_drawing(owner:,drawing:)
+	return ce_hook_resize(target:,prior:,accepted:verdict==0)
+
+// The ordinary paths have the same commit rule. An ordinary delivery
+// refreshes even on refusal because the resource ticket has settled.
+@export_abi
+pub fn ce_drawing_commit(delivery: bool, verdict: u32) -> bool:
+	return delivery or verdict==0
+
+// Resolve the const-generic data path before borrowing work from core.
+// The view and receiver are never dereferenced by this selector.
+@export_abi
+pub fn ce_drawing_data(data, select, op: u32, same: bool) -> u32:
+	if data>1 or op>=12: return 0
+	let item:CeEngineServices=ce_services_new(scene:0,generation:0,sites:0,epoch:0,refused:0,composing:0,data:,select:)
+	return ce_request_data(item:,op:,same:)

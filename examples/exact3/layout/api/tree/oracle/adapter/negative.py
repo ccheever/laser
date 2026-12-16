@@ -36,16 +36,61 @@ def check_calls(src):
     ffi=(out/"tree.rs").read_text()
     patched,n=re.subn(r"pub fn (la_\w+)\([^\n]*?\) -> Result<[^\n]+?\{",hook,ffi)
     assert n>0
+    # Keep successful calls intact and corrupt one returned journal field.
+    # This catches a host that ignores the answer and replays its own copy.
+    replacements={
+        "la_tree_capture_hold":"dst[10]^=8",
+        "la_tree_restore_ticket":"m[24+56*index as usize+11]^=1",
+        "la_tree_remove_save":"h[5]^=8",
+        "la_tree_remove_save.ordinal":"if parent!=0 {h[4]^=1}",
+        "la_tree_remove_child":"if restore {child[2]^=8}",
+        "la_tree_remove_finish":"if restore {m[24+56*(h[2] as u32 as usize)+12]^=1}",
+    }
+    for symbol,change in replacements.items():
+        end=patched.index("    Ok(out_ret)",patched.index("pub fn "+symbol.split(".")[0]+"("))
+        patched=patched[:end]+f'''    if out_ret && std::env::var("LA_TREE_REPLACE").as_deref()==Ok("{symbol}") {{
+        eprintln!("replaced {symbol}");
+        {change};
+    }}
+'''+patched[end:]
     patched+="\nstd::thread_local! {pub static WITNESS:std::cell::Cell<Option<(&'static str,&'static str)>>=std::cell::Cell::new(None); }\n"
     (probe/"hook.rs").write_text(patched)
     run("rustc","--edition=2024","--crate-type=rlib","--crate-name=tree_k",
         "-Copt-level=2",probe/"hook.rs",f"-Lnative={out}","-lstatic=tree","-o",probe/"libtree_k.rlib",cwd=rust)
     libs=flags.dependencies
     deps=[arg for arg in env if arg.startswith("-Ldependency=")]
-    run("rustc","--edition=2021","--crate-type=rlib","--crate-name=exact_layout",
-        "-Copt-level=2",src/"lib.rs",*deps,"--extern",f"tree_k={probe}/libtree_k.rlib",
-        "--extern",f"exact_layout_unit={libs['exact_layout_unit']}","--extern",f"hashbrown={libs['hashbrown']}",
-        "-o",probe/"libexact_layout.rlib",cwd=rust)
+    # Only the instrumented build can seed the otherwise private epoch.
+    style=src/"style.rs"
+    original=style.read_text()
+    style.write_text(original+"\nimpl SimpleTree {pub fn seed_turn_for_probe(&mut self, n:u64){self.turn=Epoch(n)}}\n")
+    try:
+        run("rustc","--edition=2021","--crate-type=rlib","--crate-name=exact_layout",
+            "-Copt-level=2",src/"lib.rs",*deps,"--extern",f"tree_k={probe}/libtree_k.rlib",
+            "--extern",f"exact_layout_unit={libs['exact_layout_unit']}","--extern",f"hashbrown={libs['hashbrown']}",
+            "-o",probe/"libexact_layout.rlib",cwd=rust)
+    finally:
+        style.write_text(original)
+    turn=here/"oracle/adapter/turn.rs"
+    stock=(rust/"layout/api/src/style.rs").read_text()
+    a=stock.index("    pub fn begin_turn(&mut self)")
+    b=stock.index("\n    }",a)+6
+    (probe/"counter.rs").write_text("impl Counter {"+stock[a:b]+"}")
+    (probe/"turn.rs").write_text(turn.read_text())
+    run("rustc",*env,"--cfg","stock",probe/"turn.rs","-o",probe/"stock_turn",cwd=rust)
+    run("rustc","--edition=2024","-Copt-level=2","-Cpanic=abort",probe/"turn.rs",*deps,f"-Ldependency={probe}",
+        "--extern",f"exact_layout={probe}/libexact_layout.rlib","-o",probe/"adapted_turn",cwd=rust)
+    turns={}
+    for start in range(2**64-3,2**64):
+        results=[]
+        for name in ("stock_turn","adapted_turn"):
+            reply=subprocess.run(["./"+name,str(start)],cwd=probe,capture_output=True,text=True,timeout=30)
+            evidence["commands"].append(f"./{name} {start}")
+            assert reply.returncode in (0,77) and reply.stdout.strip(),(start,reply)
+            results.append((reply.returncode,reply.stdout.strip()))
+        assert results[0]==results[1],(start,results)
+        turns[str(start)]=results[0]
+    evidence["turn_boundaries"]=turns
+    print("Integrated turn boundaries",turns,flush=True)
     run("rustc","--edition=2024","-Copt-level=2","-Cpanic=abort",case,*deps,f"-Ldependency={probe}",
         "--extern",f"exact_layout={probe}/libexact_layout.rlib","-o",probe/"calls",cwd=rust)
     driver=here/"oracle/adapter/methods.rs"
@@ -72,7 +117,25 @@ def check_calls(src):
     actual=run("./adapted_chain",cwd=probe)
     assert reference==actual,(reference,actual)
     evidence["rollback_polls"]=[int(line.split()[1]) for line in reference.splitlines()]
-    assert run("./calls",cwd=probe)==expected
+    actual=run("./calls",cwd=probe)
+    def contents(trace):
+        return [s for s in trace.splitlines() if s.startswith("contents ")]
+    assert contents(expected) and contents(actual)==contents(expected),(contents(actual),contents(expected))
+    evidence["contents"]=contents(actual)
+    assert actual==expected
+    journal=[s for s in actual.splitlines() if s.startswith("journal ")]
+    assert len(journal)==12
+    evidence["journal"]=journal
+    refused=[]
+    for symbol in replacements:
+        reply=subprocess.run(["./calls"],cwd=probe,env={**os.environ,"LA_TREE_REPLACE":symbol},
+                             capture_output=True,text=True,timeout=30)
+        evidence["commands"].append("LA_TREE_REPLACE="+symbol+" ./calls")
+        assert "replaced "+symbol in reply.stderr,symbol
+        assert reply.returncode!=0 or reply.stdout!=expected,("accepted corrupt K answer",symbol)
+        refused.append(symbol)
+    evidence["replaced_answers_refused"]=refused
+    print("Journal replacements refused",len(refused),flush=True)
     panics={}
     for case_name in ["stale-read","stale-write","anonymous-write","cycle","index","cycle-index","stale-index","local-cycle","local-index","index-wide"]:
         answers=[]

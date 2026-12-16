@@ -10,6 +10,9 @@ mod projection {
     use exact_sdui_host::*;
     use exact_sdui_wire::{NodeKind,NumFmt,WireError};
     /*project*/
+    pub fn encode_previous(sc:&ProjectedScene,prev:&ProjectedScene,since:u32)->Result<Vec<u8>,WireError>{
+        encode(sc,Some(prev),since)
+    }
     pub fn written(sc:&ProjectedScene,prev:Option<&ProjectedScene>,since:u32)
             ->(Vec<u8>,Result<Vec<u8>,WireError>) {
         (json(sc),encode(sc,prev,since))
@@ -65,6 +68,7 @@ fn verify(r:Result<Vec<u8>,WireError>,a:u64,b:&[u8],input:&[u8])->bool{
 }
 fn main(){
     writers::compare_outputs();
+    check_slot_storage();
     let mut seed=0x1222facecafe;
     let mut tmp=vec![];
     let mut rows=vec![0;4096*29+5];

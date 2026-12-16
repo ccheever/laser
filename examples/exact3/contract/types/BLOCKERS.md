@@ -398,16 +398,15 @@ the proposed experiment in data/research.md. Neither blocks the port.
 ## Group integration
 
 The lead is working through the following groups in dependency
-order under the updated lane instructions. Group sizes are totals,
-including finished files. See each coverage table for progress.
+order under the updated lane instructions. Counts include only the remaining
+files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| lead | 3 | 139 | Move surface payloads, frame edits and the diagnostic stores to K |
-| driver | 3 | 2,343 | Check publication, scope and integration tests |
+| driver | 1 | 1,497 | Finish inference, declaration stores and checked file publication |
 
-The driver needs syntax expansion and hygiene and the remaining Plan
-value operations. Syntax now supplies the argument renderer and
+The driver needs syntax expansion and hygiene, stable route table
+access and the remaining Plan signature operations. Syntax now supplies the argument renderer and
 spelling comparisons. Plan searches the checked-in standard-name
 roster. The record and frame helpers share a field index.
 See [NEEDS.md](NEEDS.md) for the requests to the owning crates and
@@ -551,3 +550,42 @@ count, edit rows: rows.tail(4))` produced `LSR0105`, expected
 diagnostic. I want a mutable suffix whose borrow ends on return.
 For now the host can lend metadata and output separately. No
 compiler change is required for the surface reader.
+
+A public `accept: fn(u32) -> bool` argument to `ct_style_attr`
+in the catalog gave LSR0105. The language currently requires a
+private function and a concrete wrapper for a known K predicate.
+That works for lower's three style kinds. A file with a custom host
+callback would need a known replacement. I would like an imported
+generic operation specialized at the caller's known function, with
+the same effect and lifetime checks as a direct call.
+
+### Same name in a flat build
+
+The original `shared.lsrk` descriptor has two fields named `params`
+and `result`. A directory lookup in `signatures.lsrk` returns seven
+fields. Both modules publish `CtSignature`. The standalone import
+works, but flattening put them in the same namespace. The assembler
+now qualifies the reader's row only when flattening. I would like
+module-qualified imports in a joined build, checked against each
+defining record so the two layouts cannot be confused.
+
+### Update 7 adoption result
+
+The [joined measurements](oracle/bench-joined-update7.txt) for
+actions and typed holes both regress relative to the optimized
+shipping checker. See [research.md](research.md) for paired
+intervals and memory costs. These gaps block adoption. They do
+not block further experiments on the driver.
+
+### Checked publication and lexical projections
+
+The live checker can now publish a checked lease. General inference
+and expansion are still mixed. The local adapter borrows Rust
+syntax and checker types, and the caller must supply contextual
+bindings for callback operands. The pending upstream operations
+are in [NEEDS.md](NEEDS.md). These limits keep `lib.rs` partial.
+
+A parameter named `out` gave `LSR0002 expected parameter name`.
+The advice writer uses `answer`. Its five fields still travel
+through a word slice. A borrowed record result with the same
+length and generation checks would remove those positional reads.

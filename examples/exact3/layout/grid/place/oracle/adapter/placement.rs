@@ -2,7 +2,6 @@
 #[allow(unused_imports)]
 use crate::no_std_prelude::*;
 use crate::*;
-use alloc::collections::BTreeMap;
 use gd_place as k;
 
 pub const MAX_GRID_TRACKS: usize = 4096;
@@ -42,7 +41,7 @@ pub(crate) struct Placement {
     pub out_of_flow: Vec<NodeKey>,
     pub first: [i64; 2],
     pub end: [i64; 2],
-    pub coverage: [Option<BTreeMap<i64, i64>>; 2],
+    pub repeat_flags: u32,
     children: BoxChildren,
     explicit: [i64; 2],
     max_tracks: usize,
@@ -90,7 +89,7 @@ impl Placement {
             out_of_flow: Vec::new(),
             first: [0; 2],
             end: explicit,
-            coverage: Default::default(),
+            repeat_flags: 0,
             children,
             explicit,
             max_tracks,
@@ -117,9 +116,6 @@ impl Placement {
                     assert!(owner.borrow_mut().release(0, which as u32).unwrap());
                 }));
             }
-        }
-        for map in self.coverage.iter_mut().filter_map(Option::take) {
-            arena.retire_values(map);
         }
     }
 
@@ -171,11 +167,11 @@ impl Placement {
                 }
             }
         }
-        let coverage =
-            u32::from(self.coverage[0].is_some()) + 2 * u32::from(self.coverage[1].is_some());
         let session = self.occupied.session.as_mut().unwrap().get_mut();
         let mut dst = [0; 8];
-        let status = session.advance(0, &data, coverage, &mut dst).unwrap();
+        let status = session
+            .advance(0, &data, self.repeat_flags, &mut dst)
+            .unwrap();
         self.gather = dst[0] == 0;
         self.first = [dst[1] as i64, dst[2] as i64];
         self.end = [dst[3] as i64, dst[4] as i64];
@@ -212,15 +208,17 @@ impl Placement {
                     generation: out[1] as u32,
                 });
             }
-            for index in 0..dst[7] as u32 {
-                if session.delta(0, index, &mut out).unwrap() {
-                    self.coverage[out[0] as usize]
-                        .as_mut()
-                        .unwrap()
-                        .insert(out[1] as i64, out[2] as i64);
-                }
-            }
         }
         Ok(true)
+    }
+
+    pub(crate) fn covered_line(&self, axis: usize, line: i64) -> Option<i64> {
+        let mut dst = [0];
+        let mut session = self.occupied.session.as_ref().unwrap().borrow_mut();
+        match session.coverage(0, axis as u32, line, &mut dst).unwrap() {
+            1 => None,
+            2 => Some(dst[0]),
+            _ => panic!("invalid grid coverage loan"),
+        }
     }
 }

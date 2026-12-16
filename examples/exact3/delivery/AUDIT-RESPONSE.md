@@ -1,135 +1,123 @@
-# Delivery response to both independent audits
+# Delivery audit response, round 3
 
-The two reports cover the same implementation at 1769894ff. The findings
-below use the numbering in AUDIT.md and name the additional findings in
-AUDIT-2.md. The new archive run uses compiler 91ed8193, Rust 1.100.1
-and the unmodified Exact3 checkout. The standalone K run and paired measurements
-used b94ff5aae. The full rerun uses 2a40558fe, with identical K and
-a correction to the outer test command described below. The available host runs Linux x86-64. An independent
-macOS arm64 rerun is still needed.
+The reviewer tested the port at the integration revision with Laser
+91ed8193. I suspended the three affected source claims in 2b7dd4a7f3.
+The new Linux runs use Laser 3214567e, Rust 1.100.1, Exact3 fa6a2bcc
+and a git archive of c20ce20ce3 after merging e8e8008207. See
+[coverage](coverage.csv), [evidence](evidence.json) and the
+[measurement notes](research.md). The response to the previous two
+reports remains in this file's history at 492b097c9.
 
-## F1 in both reports — use the K answer
+## F1 — a new snapshot stopped the runner
 
-The original symbol set check could detect an absent call but accepted
-an ignored result. The ordinary stock and mixed suites still run before
-any probe. The check then compiles six additional tests in the scratch
-overlay. Each exercises the actual adapter with a normal reply and with
-one real K result inverted by the instrumented binding. It must observe
-the opposite answer on the second call. It fails separately if the call
-never takes place. These tests run only in the probe build. The overlay
-sources are restored before the signed journeys.
+I refreshed base text and its index from snapshot 007 and checked the
+other copies against trust and data/crypto. The previous check required
+the local folder name to equal the newest publication. The runner now
+prints every matching snapshot and requires the actual bytes to match
+the newest. The same text matches 005, 006 and 007. In a scratch tree, a simulated
+008 passed with the same bytes and failed after adding one newline. Both the full command and
+`./check.sh k` run this guard before building any of the 17 modules.
+The latter uses the committed inputs with RUST_TREE unset.
 
-The checks in [dependence.py](oracle/adapter/dependence.py) cover directory
-leaf errors, retention checkpoint equality, asset path validation,
-seeking, schema validity and telemetry tag filtering. All six passed.
-In a separate scratch build I replaced the body of is_leaf with the
-reviewers' Rust predicate. FAULT_1A failed with `skipped K entry del_leaf`.
-Calling `del_leaf(false,false,false)` first (FAULT_1B) failed with
-`ignored result of del_leaf`. The two failure modes are distinguished
-even when the ordinary answer agrees with Rust. These interventions
-cover six decisions. The broader symbol controls measure call presence.
+## F2 — an adapter could ignore K outside six decisions
 
-## F2 in both reports and F6 in AUDIT-2.md — missed boundaries
+The original six reply probes and the stock substitution and symbol
+omission checks remain. The extra check operates on a specific caller
+even when another caller uses the same K symbol. It runs after the
+unmodified tests of delivery and exact-apple-delivery.
 
-| Mutation | New behavioral check |
-| --- | --- |
-| M1, backward seek exactly to zero | Rust Cursor over ten bytes, position ten, Current(-10) and End(-10). Both return zero. The native generator compares success and final position including failed seeks. |
-| N1, allowing g in a digest | The private Rust digest_name body supplies answers for last-byte 0, 9, colon, A, a, f, g, slash and backtick. |
-| N3, dropping byte 64 | The same vectors retain a valid 63-byte prefix. The generator also changes arbitrary bytes of 63-, 64- and 65-byte names. |
-| M6, checked SHA length | A synthetic initial hash state with byte length 2^61 must yield the padding digest for a zero bit count. Checked multiplication traps. |
-| M7, missing U+009F | The stock stage operation supplies the answers for U+009E, U+009F and U+00A0. |
-| M8, skipping uppercase Z in the telemetry filter | Equivalent. No forbidden ASCII substring contains z, so Z and z both mismatch every keyword at that byte. |
+1. [sites.py](oracle/adapter/sites.py) enumerates K calls in the
+   materialized Rust projection. [consumers.tsv](oracle/adapter/consumers.tsv)
+   lists the file, line, K symbol, enclosing function, test and intervention.
+   [The binding](oracle/adapter/hits.rs) records the caller after K returns.
+   The 151 sites cover 132 symbols in 127 consumers. Ordinary tests must
+   reach 142 sites. The remaining nine need the supplemental tests.
+2. Run a named test twice in fresh processes. Require a marker at that
+   exact site both times, a normal pass and a libtest failure after
+   changing just that site's answer. At 148 sites the binding changes a
+   scalar. At three it clears output or state. A timeout, crash, missing
+   marker or second pass fails the check. The runner then compares hashes
+   of the enclosing functions to flag unreviewed changes to other paths.
+3. I compiled both reviewer substitutions in scratch. Normally the
+   directory flags test and the blob sweep test each passed then failed.
+   FA discarded the flag answer and calculated the flags in Rust. Both
+   runs passed. FB skipped the blob call while the release call remained.
+   Both runs missed the required marker. A dummy call followed by Rust's
+   decision gave two passes. The live check rejects all three outcomes
+   independently of the source hashes.
 
-The five non-equivalent edits above are fixed negative controls in
-[mutations.tsv](oracle/mutations.tsv). Each must fail a test on the
-changed program. The old text-presence guard alone earned no credit.
-The other reviewer edits were already caught. The revised set and
-index tests also check long common digest prefixes, duplicate rows,
-the first invalid grant, missing range fields and the second leg of a
-staged schema bridge.
+This tests dependence on the selected inputs. It cannot exclude a second
+implementation on an untested branch. The Rust host still performs file
+and provider operations, holds locks, lends buffers and maps errors.
 
-I ran kmutate on each of the 17 delivery implementation files, using
-the copied join, its committed Rust vectors and its private tests.
-The first samples had 33 survivors. I added tests and resampled the
-affected files. The final logs record 675 refused edits, five equivalent
-edits and zero timeouts. [The survivor table](mutation-survivors.tsv)
-explains all five. The unchanged dependencies are verified separately.
+## F3 — prefix keys in installed assets
 
-## F3 in both reports — macOS and test accounting
+I added 24 BTreeMap-derived cases in [assets.rs](oracle/assets.rs).
+Looking up `app.js` in `[app.js, app.js.map, index.html]` must return
+ordinal zero. X5 reversed the comparison of lengths. The new vectors
+failed on the mutant with `Error: laser_test_del_assets_35`. The
+[fixed mutation list](oracle/mutations.tsv) now requires its rejection.
+The native comparison adds a million mixed-length queries including
+prefixes, absent keys, empty strings and multibyte names. A supplemental
+test also queries both representations of the installed table.
 
-* The runner exports CARGO_PROFILE_RELEASE_LTO=false. The standalone
-  rustc link now consumes native dependency objects without asking the
-  Apple linker to read LLVM 23 bitcode.
-* The directory adapter converts mode bits with checked conversion to
-  the platform RawMode. The conversion compiled with both u16 and u32
-  stand-ins on Linux. With actual K flags for kinds 0 through 9 and both
-  write modes, the results were 448 for kind 3, 384 for kind 5 and 0
-  otherwise. This checks width conversion only.
-* Both Cargo suites use captured libtest output and one test thread.
-  The check requires the number of named successes to equal the sum
-  of unfiltered suite totals. A missing boot test line now fails even
-  if both logs omit it. Removing the boot line from a successful Linux
-  log gave `incomplete test log` with 125 of 126 passes accounted for.
-  The nested filtered test is excluded.
-* The first Linux archive run set RUST_TEST_THREADS=1 in every process.
-  Its nested libtest prefixed the timing line with the test name. Stock
-  launch_work.rs:454 reported `called Option::unwrap() on a None value`
-  in 12 tests. Passing --test-threads=1 to the outer suite only and
-  using the standard parallel output format for the child restored all
-  13 tests. The assertions and the upstream test source are unchanged.
-* The macOS Swift mutation driver remains in the stock and mixed suites.
-  Its external run is recorded separately from tests that require hits on
-  a Rust thread. I added a simulated Swift pass to both Linux logs and
-  exercised the Darwin parser branch. It kept the three native hit
-  requirements and recorded the Swift driver separately. A different
-  hitless test failed, as did the Swift exemption on the Linux branch.
-* Cargo remains locked and offline. A populated dependency cache is
-  required. I used the original workspace without stubbing the parser or
-  removing dependencies. Linux strace injection and APFS disk exclusions
-  are reported by platform.
+## F4 — the last right child in a heap
 
-## F4 in both reports — Format-7
+[Four BTreeSet cases](oracle/collection.rs) compare the packed sorted
+bytes and count, including three digests ending in 1, 2 and 3, and a
+batch containing duplicates. With the new cases the X1 mutation from
+`j+1<n` to `j+1<n-1` failed with `Error: laser_test_del_collection_0`.
+It is a required mutation in the portable suite. The native generator
+compares one million multi-batch unions and deletion decisions with a
+BTreeSet. The large descending-order checks remain.
 
-I lowered tests/format7_admission.rs to replayed, rung 1. The signed
-fixture runs only in the mixed native Cargo suite. The separate contract
-vectors and generated comparisons do not give it three-arm coverage.
+## F5 — unresolved calls returned zero digests
 
-## F5 in both reports — index growth
+I committed the Rust-derived answers first in 38d853e979. The two
+unfixed joins failed with `Error: laser_test_del_transfer_27` and
+`Error: laser_test_del_trust_26`. Both now include the unchanged
+[SHA-256 implementation](vendor/crypto/sha256.lsrk) from data/crypto.
+[The replay](oracle/sha.lsrk) compares all 32 digest bytes with
+exact-trust across eight combinations of input and split position per
+library. It includes the empty input, abc, 64 and 200 bytes, plus
+separate invalid inputs and seeded compression faults. The runner checks
+each materialized join for unresolved bare calls. The isolated example
+triggers `undefined calls` for `missing_initializer` in this check.
 
-* K heap-sorts packed retention rows in place and compacts duplicates.
-  The host lends room for the previous set and the entire new batch.
-  Each retained batch costs O(n log n). Sweep membership uses binary
-  search, including the final digest byte.
-* K merges already ordered optional table maps, evolution collections,
-  grants and capabilities with advancing cursors. Each side is consumed
-  once. Installed asset lookup uses binary search over the original
-  ordered receipt keys.
-* The former per-insert shifts are gone. K orders the full manifest
-  by 32 stable byte radix passes, then checks equal keys for conflicts.
-  The adapter stops collecting at the first bad path. A conflicting
-  length in the earlier prefix still has precedence.
+The [minimal K source](../feedback/repro/delivery-undefined-call.lsrk)
+and [commands](../feedback/repro/delivery-undefined-call.md) reproduce
+the compiler problem without delivery. Both 335a4d45 and 3214567e built
+it with Lean 2/2 and printed `Ok(1) [0]`. The compiler issue remains open.
 
-[The native comparison](oracle/adapter/audit.rs) checks sorted bytes,
-row ordinals, each lookup and the contract result against Rust at 2,000,
-4,000, 8,000 and 16,000 entries. The evidence records elapsed nanoseconds
-in the order size, Rust reference map, K union, K manifest, all K asset
-lookups and mixed contract check. Timing is diagnostic on a shared host.
+## Size limits and ownership
 
-## F6 in AUDIT.md and F7 in AUDIT-2.md — vendored code
+The reviewer also identified two inferred failures at the u32 loan
+limit. Installed names too large to pack stay in ordered rows. K drives
+a binary search with u64 positions and borrows 16 MiB windows. Retention
+uses pages holding up to 134,217,727 digests. K sorts and compacts each
+page and decides whether to query the next page. [The adapter tests](oracle/adapter/site_tests.rs)
+force three-byte windows and two-digest pages. Portable tests exercise
+wide cursors. No multi-gigabyte allocation was attempted. Other typed
+packets in partial rows still have u32 limits.
 
-The U+A7DD and U+0277 regression failed on the old snapshot
-(`laser_test_del_unicode18`) before replacement. It passed on snapshot
-006. The native check compares upper and lower mappings for every valid
-Unicode scalar with the pinned Rust standard library. The old copy also
-exported unused case conversion code, so testing base_compare alone was
-insufficient. SHA-512, Ed25519, trust lib and origin are refreshed.
-Every run compares the local base bytes with the published snapshots,
-prints matching versions and requires the newest one. Other vendored K
-sources must match their peer files byte for byte.
+K now builds and searches a typed archive index in a borrowed arena.
+Rust still owns the strings, persistent queue payloads and shared host
+resources. The seven partial source rows name their remaining work,
+including typed serde, const clients and callbacks.
 
-## Remaining scope
+## Mutation records and reproduction
 
-[Coverage](coverage.csv) names the remaining Rust serializers, typed
-errors, data projection, host operations and const-callable predicates.
-Large typed packets above the u32 ABI and the absence of a portable
-exported owner ABI remain limits. The whole crate remains partial.
+[Per-file records](oracle/mutation-runs.tsv) cover 40 mutations in each
+of 17 local files. The 12 unchanged samples remain at 91ed8193. I reran
+assets, faults, transfer, collection and directory at 3214567e, including
+the shared collection tests. Additional checks cover name length and
+window boundaries, refused asset completions, full heap batches, unknown
+sites and rollback kinds. Across both pins the logs show 674 refusals,
+[six equivalent changes](mutation-survivors.tsv) and no timeout.
+
+Run `./check.sh` as described in the [README](README.md). Each Laser
+test command names one file. The runner requires the matching completed
+entry in a version 2 report, including for seeded failures. Fresh Rust
+vectors must match the committed answers before replay. The full Linux
+comparison includes the signed interruption and recovery matrix. Darwin
+requires its own rerun and has no Linux syscall injection.

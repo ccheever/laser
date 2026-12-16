@@ -1,0 +1,218 @@
+
+pub fn test_exact_unknown_size() -> bool:
+	let answer=b"unknown W1 Apple Swift seed \"unknown\""
+	var buf: FixedArray[u8,64]=fixed_new()
+	let size=answer.len
+	let a=at_apply_to_source(file: b"Head.swift", source: b"", seed: b"unknown", only: true, edit dst: buf.as_mut_slice().take_mut(size-1))
+	if a!= -as_i64(size): return false
+	let b=at_apply_to_source(file: b"Head.swift", source: b"", seed: b"unknown", only: true, edit dst: buf.as_mut_slice().take_mut(size))
+	return b==at_seeds_error+as_i64(size) and buf.as_slice().eq_at(0,answer)
+
+pub fn test_utf8_high_byte() -> bool:
+	if not at_seeds_text(b"1234") or not at_seeds_text(b"123\xc2\x80"): return false
+	if at_seeds_text(b"123\x80") or at_seeds_text(b"123\xff"): return false
+	return not at_seeds_text(b"1234567\xc2")
+
+pub fn test_debug_transitions() -> bool:
+	if at_seeds_escape(126) or not at_seeds_escape(127): return false
+	if not at_seeds_escape(31) or at_seeds_escape(32): return false
+	let answer=b"unknown W1 Apple Swift seed \"~\\u{7f}\""
+	var buf: FixedArray[u8,64]=fixed_new()
+	let n=at_apply_to_source(file: b"", source: b"", seed: b"~\x7f", only: true, edit dst: buf.as_mut_slice())
+	return n==at_seeds_error+as_i64(answer.len) and buf.as_slice().eq_at(0,answer)
+
+pub fn test_registry_truncation() -> bool:
+	// One empty patch. Every proper prefix lacks a required field.
+	var data: FixedArray[u8,32]=fixed_new()
+	data[8]=1
+	let frame=data.as_slice()
+	for i in 0..<32:
+		if at_seeds_checked(frame.take(i))!=0: return false
+	if at_seeds_checked(frame)!=12: return false
+	if at_seed_registry_contains_seed(data: b"", seed: b""): return false
+	if at_seed_registry_contains_seed(data: frame, seed: b"\xff"): return false
+	return true
+
+pub fn test_registry_flag() -> bool:
+	var data: FixedArray[u8,32]=fixed_new()
+	data[8]=1
+	data[20]=1
+	if at_seeds_checked(data.as_slice())!=12: return false
+	data[20]=2
+	return at_seeds_checked(data.as_slice())==0
+
+pub fn test_seed_shape() -> bool:
+	var buf: FixedArray[u8,4]=fixed_new()
+	if at_apply_to_source(file: b"\xff", source: b"", seed: b"", only: false, edit dst: buf.as_mut_slice())!=at_seeds_bad: return false
+	if at_apply_to_source(file: b"", source: b"", seed: b"\xff", only: false, edit dst: buf.as_mut_slice())!=at_seeds_bad: return false
+	let empty=at_seeds_scan(s: b"\xc3\xa9\xf0\x9f\xa7\xa9", needle: b"")
+	let one=at_seeds_scan(s: b"ababa", needle: b"aba")
+	let two=at_seeds_scan(s: b"abababa", needle: b"aba")
+	return empty.count==3 and one.count==1 and one.offset==0 and two.count==2 and two.offset==4
+
+pub fn test_seed_periods() -> bool:
+	let almost=at_seeds_scan(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", needle: b"aaaaaaaaaaaaaaaaab")
+	let repeated=at_seeds_scan(s: b"aababababababababababababababababababababa", needle: b"ababababababababab")
+	let late=at_seeds_scan(s: b"xxxxxxxxxxxxxxxxxxxxbaaaaaaaaaaaaaaaaa", needle: b"baaaaaaaaaaaaaaaaa")
+	if almost.count!=0 or repeated.count!=2 or repeated.offset!=19: return false
+	return late.count==1 and late.offset==20
+
+pub fn test_seed_suffix() -> bool:
+	let a=at_seeds_suffix(s: b"ababababababababab", reverse: false)
+	let b=at_seeds_suffix(s: b"ababababababababab", reverse: true)
+	let c=at_seeds_suffix(s: b"ababbababbababbababb", reverse: false)
+	return a.cut==1 and a.period==2 and b.cut==0 and b.period==2 and c.cut==3 and c.period==5
+
+pub fn test_seed_read_limit() -> bool:
+	var job: FixedArray[u64,24]=fixed_new()
+	job[17]=4294967294
+	if at_seeds_read(edit job: job.as_mut_slice(), capacity: 4294967294)!=1: return false
+	if job[15]!=4294967295: return false
+	if at_seeds_read(edit job: job.as_mut_slice(), capacity: 4294967295)!=8: return false
+	if job[14]!=4294967294 or job[15]!=1: return false
+	job[17]=4294967295
+	if at_seeds_read(edit job: job.as_mut_slice(), capacity: 4294967295)!=8: return false
+	return job[13]==4 and job[15]==1
+
+fn seed_probe_completion(n: u64) -> bool:
+	var job: FixedArray[u64,24]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	var target: FixedArray[u8,2]=fixed_new()
+	job[17]=4294967295
+	if at_seeds_read(edit job: job.as_mut_slice(), capacity: 4294967295)!=8: return false
+	done[1]=job[1]
+	done[2]=8
+	done[3]=1
+	done[4]=n
+	done[6]=4
+	done[7]=n
+	if at_stage_file(path: b"Head.swift", dir: b"", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: dst.as_mut_slice(), edit target: target.as_mut_slice())!=as_i64(3+5*n): return false
+	if n==0: return job[2]==4
+	return job[2]==3 and job[13]==4 and job[14]==4294967296 and job[15]==32768 and job[17]==4294967296
+
+pub fn test_seed_eof_probe() -> bool:
+	return seed_probe_completion(0) and seed_probe_completion(1)
+
+pub fn test_seed_parent_directory() -> bool:
+	if at_seeds_parent(s: b"no-parent", end: 9)!=0: return false
+	if at_seeds_parent(s: b"/top", end: 4)!=1: return false
+	if at_seeds_parent(s: b"a///b//", end: 7)!=1: return false
+	return at_seeds_parent(s: b"root/new", end: 8)==4
+
+pub fn test_stage_start_cancelled() -> bool:
+	var job: FixedArray[u64,24]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	var target: FixedArray[u8,2]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	job[7]=1
+	job[5]=1
+	if at_stage_file(path: b"Head.swift", dir: b"", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: dst.as_mut_slice(), edit target: target.as_mut_slice())!= -3: return false
+	if job[6]!=0 or job[7]!=1 or job[1]!=0: return false
+	job[2]=1
+	done[5]=2
+	if at_stage_file(path: b"Head.swift", dir: b"", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: dst.as_mut_slice(), edit target: target.as_mut_slice())!= -3: return false
+	job[5]=0
+	return at_seeds_prepare(start: 0, name: b"Head.swift", dir: b"", clean: b"\xff", seed: b"", only: false, dev: false, edit job: job.as_mut_slice(), edit bytes: dst.as_mut_slice(), edit target: target.as_mut_slice())== -6
+
+pub fn test_reversed_maximal_suffix() -> bool:
+	// The right cut is one byte in. A zero cut would skip the second b.
+	let hit=at_seeds_scan(s: b"bbaaaaaaaaaaaaaaaaa", needle: b"baaaaaaaaaaaaaaaaa")
+	return hit.offset==1 and hit.count==1
+
+pub fn test_seed_empty_path() -> bool:
+	var job: FixedArray[u64,24]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	var target: FixedArray[u8,4]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	job[7]=1
+	if at_stage_file(path: b"", dir: b"", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: dst.as_mut_slice(), edit target: target.as_mut_slice())!=0: return false
+	return job[6]==1 and job[7]==0 and job[8]==0
+
+pub fn test_seed_write_receipt() -> bool:
+	var job: FixedArray[u64,24]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	var target: FixedArray[u8,4]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	job[2]=9
+	job[3]=12
+	job[12]=1
+	job[15]=2
+	job[18]=2
+	done[2]=12
+	done[3]=1
+	done[4]=2
+	done[7]=1
+	if at_stage_file(path: b"x", dir: b"", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: dst.as_mut_slice(), edit target: target.as_mut_slice())!= -4: return false
+	return job[21]==0 and job[3]==12
+
+pub fn test_paged_members() -> bool:
+	var job: FixedArray[u64,5]=fixed_new()
+	if at_seed_paged_names(member: true, rows: 1, a: b"", b: b"", more: false, edit job: job.as_mut_slice().take_mut(4))!= -1: return false
+	if at_seed_paged_names(member: true, rows: 2, a: b"", b: b"", more: false, edit job: job.as_mut_slice())!=1 or job[1]!=0: return false
+	if at_seed_paged_names(member: true, rows: 2, a: b"", b: b"", more: true, edit job: job.as_mut_slice())!= -1: return false
+	if at_seed_paged_names(member: true, rows: 2, a: b"a", b: b"b", more: true, edit job: job.as_mut_slice())!=1 or job[1]!=1: return false
+	if at_seed_paged_names(member: true, rows: 2, a: b"b", b: b"b", more: true, edit job: job.as_mut_slice())!=1 or job[4]!=1: return false
+	return at_seed_paged_names(member: true, rows: 2, a: b"c", b: b"c", more: false, edit job: job.as_mut_slice())==2
+
+pub fn test_paged_order() -> bool:
+	// Row ids in publication order for b, a, b, c, d. The duplicate b
+	// must retain the first borrowed reference.
+	let rows=b"babcd"
+	let want=b"\x02\x01\x04\x05"
+	var job: FixedArray[u64,5]=fixed_new()
+	var n: u32=0
+	for i in 0..<64:
+		var x: u32=0
+		var y: u32=0
+		if job[0]==1 or job[0]==2:
+			if job[1]>=5: return false
+			x=as_u32(job[1])
+			let idx=4-as_u32(job[0])
+			if job[idx]==0 or job[idx]>5: return false
+			y=as_u32(job[idx])-1
+		let op=at_seed_paged_names(member: false, rows: 5, a: rows.tail(x).take(1), b: rows.tail(y).take(1), more: false, edit job: job.as_mut_slice())
+		if op==0: return n==4
+		if op==3:
+			if n>=4 or job[3]!=as_u64(want[n]): return false
+			n+=1
+		else if op!=1: return false
+	return false
+
+fn seed_large_done(reply: u64, want: i64) -> bool:
+	var job: FixedArray[u64,24]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	var target: FixedArray[u8,32]=fixed_new()
+	job[7]=1
+	job[2]=4
+	job[17]=4294967296
+	if at_stage_file(path: b"a/Head.swift/", dir: b"x", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: dst.as_mut_slice(), edit target: target.as_mut_slice())!=13: return false
+	if job[14]!=2 or job[15]!=10: return false
+	done[1]=job[1]
+	done[2]=13
+	done[4]=reply
+	done[7]=4294967297
+	if at_stage_file(path: b"a/Head.swift/", dir: b"x", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: dst.as_mut_slice(), edit target: target.as_mut_slice())!=want: return false
+	if reply==0: return job[6]==1 and job[8]==0
+	if reply==1 and not target.as_slice().eq_at(0,b"x/Head.swift"): return false
+	if reply==1 or reply==2: return job[18]==4294967297
+	return job[6]==0
+
+pub fn test_seed_large_completion() -> bool:
+	if not seed_large_done(0,0) or not seed_large_done(1,6): return false
+	if not seed_large_done(2,-2) or not seed_large_done(3,-6): return false
+	return seed_large_done(4,-4)
+
+pub fn test_seed_page_boundary() -> bool:
+	var job: FixedArray[u64,25]=fixed_new()
+	job[24]=31
+	if at_seeds_read(edit job: job.as_mut_slice(), capacity: 0)!=1 or job[15]!=31: return false
+	job[17]=31
+	if at_seeds_read(edit job: job.as_mut_slice(), capacity: 31)!=8 or job[15]!=1: return false
+	job[17]=32
+	if at_seeds_read(edit job: job.as_mut_slice(), capacity: 31)!=8 or job[15]!=32768: return false
+	job[17]=0
+	job[24]=32769
+	if at_seeds_read(edit job: job.as_mut_slice(), capacity: 0)!=1: return false
+	return job[15]==32768

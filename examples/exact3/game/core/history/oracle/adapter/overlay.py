@@ -35,6 +35,9 @@ def section(start, end, new):
 p = src / 'sim.rs'
 s = p.read_text()
 replace('use crate::hier::Epochs;', 'use crate::history as k;\nuse crate::hier::Epochs;')
+section('        fn decode<G: Game>(', '            let mut r = Reader::evolving(bytes, wire);',
+        Path(__file__).with_name('scalars.rs').read_text())
+replace('encode_args: |a, w| args::<G>(a).encode(w),', 'encode_args: encode::<G>,')
 replace('self.confirmed.checked_sub(1).map(Tick)', '''match k::gc_sim_confirmed_through(self.confirmed).unwrap() {
             u64::MAX => None,
             at => Some(Tick(at)),
@@ -45,6 +48,20 @@ section('if through.0 >= self.world.tick', '        Ok(())', '''let r = k::gc_si
         }
         self.confirmed = r.value;
 ''')
+section('        self.paused = self.args_paused;', '\n    }', '''        let mut state = k::gc_history_preview(self.world.tick, self.args_paused,
+                                                self.folded, &[], &[]).unwrap();
+        for part in self.queued.chunks(256) {
+            let mut ticks = [0; 256];
+            let mut bits = [0; 256];
+            for (i, (tick, _, paused)) in part.iter().enumerate() {
+                ticks[i] = tick.0;
+                bits[i] = u8::from(*paused);
+            }
+            state = k::gc_history_preview(self.world.tick, state.paused, state.folded,
+                                           &ticks[..part.len()], &bits[..part.len()]).unwrap();
+        }
+        self.paused = state.paused;
+        self.folded = state.folded;''')
 section('    fn unpaused_steps(', '    fn step_settings(', Path(__file__).with_name('step.rs').read_text() + '\n')
 section('        if let Some(install) = resources {', '    /// A simulation over a world',
         Path(__file__).with_name('setup.rs').read_text() + '\n')

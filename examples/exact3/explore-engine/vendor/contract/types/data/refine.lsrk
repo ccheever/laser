@@ -1,0 +1,43 @@
+// Reverse search is last-declaration-wins, independently for the
+// top-level binding and each shape field.
+fn ct_dt_ref(p: Slice[u32],b,name,field: Slice[u8],kind: u32) -> u32:
+	for j in 0..<p[5]:
+		let i=p[6]+10*(p[5]-j-1)
+		if p[i]!=kind: continue
+		if not ct_ag_eq(a: name,b: b.tail(p[i+1]).take(p[i+2])): continue
+		if ct_ag_eq(a: field,b: b.tail(p[i+3]).take(p[i+4])): return i
+	return 0
+
+fn ct_dt_float(bits: u64,pos: u32,edit dst: Slice[u8]) -> u32:
+	if pos>dst.len: return 0xffffffff
+	let n=base_display(bits:,single: false,json: false,edit dst: dst.tail_mut(pos))
+	if n<0: return 0xffffffff
+	return pos+as_u32(n)
+
+fn ct_dt_refine(p,h: Slice[u32],b,c: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let f=h[2]
+	let r=h[f+12]
+	if r==0: return 0
+	let i=h[f+7]
+	let k=dst[i]
+	var site: u32=0xffffffff
+	if f>3: site=h[f-13]
+	if p[r+5]==1 and k==0:
+		let bits=ct_dt_bits(s: dst,at: i+1)
+		let lo=as_u64(p[r+6])|(as_u64(p[r+7])<<32)
+		let hi=as_u64(p[r+8])|(as_u64(p[r+9])<<32)
+		let n=f64_from_bits(bits)
+		if plan_values_finite(bits:) and not (n<f64_from_bits(lo) or n>f64_from_bits(hi)): return 0
+		var pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site:,edit dst:)
+		pos=ct_ag_put(edit dst:,pos:,s: b"value ")
+		pos=ct_dt_float(bits:,pos:,edit dst:)
+		pos=ct_ag_put(edit dst:,pos:,s: b" violates `where ")
+		pos=ct_dt_float(bits: lo,pos:,edit dst:)
+		pos=ct_ag_put(edit dst:,pos:,s: b"..")
+		pos=ct_dt_float(bits: hi,pos:,edit dst:)
+		return ct_ag_result(code: 9,n: ct_ag_put(edit dst:,pos:,s: b"`"))
+	if p[r+5]==2 and (k==2 or k==6) and ct_data_read(src: dst,pos: i+1)==0:
+		let pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site:,edit dst:)
+		if k==2: return ct_ag_result(code: 9,n: ct_ag_put(edit dst:,pos:,s: b"empty string violates `where !isEmpty`"))
+		return ct_ag_result(code: 9,n: ct_ag_put(edit dst:,pos:,s: b"empty list violates `where !isEmpty`"))
+	return 0

@@ -12,10 +12,10 @@ six files. Publisher and its public methods are crate-internal.
 | mark_input_stamp, forget_input_stamp, canonical_stamp | ce_publish_mark, ce_publish_forget, ce_publish_stamp | Development stamp belongs to the publisher. |
 | Change (items, rows, removals, replaces) | ce_publish_encode | Projection lends preorder items and transfers keyed side rows, removals and pair hints. The revision owns copied children and UTF-8. |
 | make, compared, change, empty_delta | ce_publish_make, ce_publish_compare, ce_publish_change, ce_publish_empty | Publisher chooses whole, diff, staged or forced empty. A failed encode cannot advance sequence. |
-| fold_behind, snapshot | ce_publish_fold, ce_publish_drain | Publisher retains shown nodes, child lists, navigation entries and up to 64 unapplied deltas. A read drains them. |
-| CoreEngine::set_row_pairs, virtualized_list_node_ids_with, attach_row_pairs | ce_set_row_pairs, ce_publish_parents, ce_publish_attach | View owns optional callback handle. The engine group's collector borrows old numbering and the matching row index. |
-| settle | ce_settle, ce_acknowledge, ce_refuse | Check caller identity before session receipt. Clear matching command and dialog flights on refusal. Session owns epochs. |
-| take_whole_revision, walk_native, delta, freeze_revision | ce_take_revision, ce_publish_walk, ce_publish_delta, ce_publish_freeze | Projection lends candidate state. Install numbers only on success. Session freezes reader. Input owns text and commands. |
+| fold_behind, snapshot | CePublishQueue, CeShown, ce_shown_action, ce_shown_take | The K owner retains up to 64 unapplied deltas. A read drains them into the scene snapshot. |
+| CoreEngine::set_row_pairs, virtualized_list_node_ids_with, attach_row_pairs | ce_register_pairs, ce_request_pairs, ce_publish_parents, ce_publish_attach, ce_publish_pair_source | View owns optional callback handle. The engine group's collector borrows old numbering and the matching row index. |
+| settle | ce_settle, ce_publish_finish, CeReceiver, ce_command_ack | Check caller identity before session receipt. Clear matching command and dialog flights on refusal. Session owns epochs. |
+| take_whole_revision, walk_native, finish_native_delta, delta, freeze_revision | ce_take_revision, ce_publish_walk, ce_publish_effect, ce_publish_delta, ce_publish_freeze, ce_publish_headers, ce_publish_work, CePublishView, ce_projection_offer, ce_projection_finish | Projection lends candidate state. Install numbers only on success. Session freezes reader. Input owns text and commands. |
 | Seed, compare_publication | Rust oracle | Seeds instrument production code only in tests. The oracle compares revisions, tables and installed numbers. |
 | kept_tests::{normal, seen, shown_agrees, settle, booted, first_difference, run, schedules, panic_text, Schedule} and generated, row_pairs | Rust oracle | Test schedules, fixtures and expected answers stay Rust. |
 
@@ -38,8 +38,20 @@ additional invalid and seeded inputs. This isolates the method and
 excludes the engine. The larger Cargo oracle imports the unmodified
 module and links the engine in a disposable checkout.
 
-The first receipt gate uses 48 lines of Rust oracle, 97 lines of Python
-runner and 64 lines of benchmark scaffolding. None count as K.
+The differential harness uses 105 receipt rows (including a seeded
+sequence) and 32 combinations for the opt-in setter and attachment
+method. The two small harvesters compile the unchanged method bodies
+with a reduced receiver. They cover exactly those methods. The Cargo
+capture links the package at the pin, compiles its publisher module and
+records eight delta headers and extents. The bridge must reproduce all
+eight lines and pass the two original module tests. Another capture
+compares 96 raw geometry observations from Publisher::compared,
+including both zero signs, infinities, NaN and subnormals on each
+coordinate. The two outputs must match Rust byte for byte. The other Rust
+cases run through the native bridge. Test thread names and the set of
+successful K calls for each selected case appear under observed in
+evidence.json. This is call coverage. It does not imply that K alone
+can run the engine.
 
 ## Candidate and row loans
 
@@ -54,24 +66,81 @@ For encoding, list table ids in publication order, including removals.
 Pass child counts first and UTF-8 byte lengths second. A successful
 layout produces root count, mask, child and text lengths followed by
 one offset per node or side row. The Rust bridge owns concrete
-exact_scene values, validates borrowed text and transfers bytes at
-the offsets K supplied. Rows remain unpublished on layout error.
+exact_scene values and transfers bytes at the offsets K supplied.
+K validates the child and UTF-8 ranges during folding and copies
+them to output loans. Rust converts these buffers to the concrete
+Item and String representations. It rechecks UTF-8 on conversion. Rows remain unpublished on layout error.
 
-For folding, supply one table at a time. Event keys use the generation
-in the high word for nodes and the full visit for entries. Zero
-payload denotes removal. The returned triples contain last key,
-optional one-based payload, and optional one-based removal in the
-held table. Hold the source revisions through assembly and apply.
-The adapter currently holds the behind vector and drives Snapshot
-application. It supplies typed equality on requested pairs.
+For pending parts the native adapter owns a generated session. In K,
+CePublishQueue retains a copy of each accepted packet. CePublishPart
+and CePublishEvent live in rows.lsrk. The queue indexes nodes by id
+and entries by visit. A folded read requests the corresponding held
+keys and returns the merged packet. The bridge converts the packet
+and applies it to Snapshot. The unfused path reads individual parts.
+The original Rust debug comparison checks both results.
 
-The publish selectors request operations on the session, projection,
-receiver and command queues. The adapter still runs the projection
-and installation callbacks, native menu and dialogue resolution,
-counter updates, covered header reconciliation and payload cleanup.
-The Rust application retains a row collector until K grants replacement.
+CeShown records the snapshot slot and orders the pending parts. K
+detaches the batch before the adapter borrows a payload. Settlement
+decides between deferring, applying parts in order, folding them or
+applying directly. The host supplies typed scene reads and writes.
+K computes child ranges and compares roots. The side table comparison
+still borrows Rust values.
+
+CePublishView owns the publication state and candidate descriptors.
+A projection becomes active on encoder success, including a successful
+empty update. A later presentation refusal updates receiver history,
+leaving that base active. Each independent cache, receiver, command
+store and dialog flight gets its own owner session. The bridge borrows
+typed values only for the slot or span granted by K. Shared providers
+are read from the checkout. No generated projection data is committed.
+
+K selects the pair source and runs the engine's default collector.
+It sorts and deduplicates projected header ids, merges the ordered
+sets, computes work charges and returns the settlement effects with
+the updated hold. Rust retains the optional application callback,
+typed sides and projection installation. These limits keep both
+production rows partial. See BLOCKERS.md for reproduction steps.
 
 The default check also stages the Cargo oracle in scratch. The pinned
 tree must be present only for harvesting and integration. The k
 argument uses committed observations alone. The unit argument runs
 the cross-target and mutation checks without the Cargo suites.
+
+## Reproduction and accounting
+
+Source the lane environment and supply RUST_TREE if it differs from
+the lane copy. All Cargo calls are offline and locked. The default
+command builds both targets, verifies the recorded answers, checks
+the mutations and runs the integrated suites. It records the failing
+stock contract build and the full adapted build. When the latter
+fails it runs the other targets separately. Exit status stays nonzero
+on the fixture error. See [blockers](BLOCKERS.md).
+
+* `./check.sh k` uses the checked-in vectors without a Rust checkout.
+* `./check.sh unit` writes fresh evidence for the first two rungs only.
+* `./check.sh bypass` runs the same publish tests with every bridge
+  entry replaced by stock Rust. The answers still pass. The trace
+  gate must reject this run for missing calls. The default command
+  includes this negative control and the vendor snapshot check.
+* `./check.sh native` repeats the native and typography configuration
+  on the bridge already staged by the default command.
+* `./check.sh bench` compares receipts and a whole plus four deltas
+  against optimized Rust. It replaces baseline.txt and publication.txt.
+* `./check.sh memory` follows bench on Darwin. It uses llvm-objcopy
+  to meter malloc and realloc references in a separate scratch copy
+  of the K archive. A large packet exercises the spill path.
+* `./check.sh projection` links the sibling projection provider into
+  a separate scratch bridge. It runs 17 scoped cases, checks the
+  publication traces and records the projection calls in projection.json.
+* After projection, `./check.sh answers` substitutes an incorrect
+  queue settlement and projection result in the scratch binding.
+  It requires the original Rust test to pass with the real result and
+  fail with the substituted answer. The K call runs in both cases.
+* Run `kmutate publisher.lsrk --root . --run '/bin/bash check.sh k'`
+  and repeat for publish.lsrk. The recorded trials use the default
+  sample of 40 edits per file.
+
+Count local production code with `wc -l rows.lsrk publisher.lsrk
+publish.lsrk`. The sibling providers and unchanged vendor files are
+dependencies. All oracle files, private test methods in inspect.lsrk,
+generated bindings and reproductions are test or integration support.

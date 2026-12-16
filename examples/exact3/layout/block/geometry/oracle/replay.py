@@ -4,6 +4,7 @@ import lzma
 import sys
 import hashlib
 from build import geo, library, run, laser, tmp, compile_geo
+from run import laser_tests
 
 def blocks(packed):
     points=bytearray()
@@ -28,7 +29,7 @@ def generate(data,chunk,call):
 def execute(name,source,expected,mutant=False):
     path=geo/(name+".lsrk")
     path.write_text(source)
-    r=json.loads(run(laser,"test",path,"--json",fail=mutant))
+    r=laser_tests(path, fail=mutant)
     assert r["arms"]==["native-o3","native-asan-ubsan","pilot"]
     assert r["passed"]+r["failed"]==expected and (r["failed"]>0)==mutant
     print(name,expected,r["failed"],flush=True)

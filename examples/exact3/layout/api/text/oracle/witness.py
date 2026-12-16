@@ -15,7 +15,7 @@ from gate import LASER, OUT, join, run
 
 def witness():
     source = join() + "\n".join(Path("oracle", f"{name}.lsrk").read_text()
-                                  for name in ("shape_abi", "line_abi", "replay", "records", "audit", "contracts"))
+                                  for name in ("shape_abi", "line_abi","adapter_ops", "replay", "records", "audit", "contracts"))
     pattern = r"(?m)^(?:pub )?fn (\w+)\(.*(?:\n\t.*)*"
     functions = {m[1]: m[0] for m in re.finditer(pattern, source)}
     with open("oracle/witnesses.tsv") as cases:
@@ -27,8 +27,8 @@ def witness():
         at = int(row["line"])-1
         line = lines[at]
         assert line.count(row["was"]) == 1, row
-        before = next(j for j in range(at, -1, -1) if lines[j].startswith("fn "))
-        name = lines[before][3:].split("(")[0]
+        before = next(j for j in range(at, -1, -1) if lines[j].startswith(("fn ", "pub fn ")))
+        name = lines[before].split("fn ", 1)[1].split("(")[0]
         body = functions[name].splitlines()
         assert body[at-before] == line, row
         body[at-before] = line.replace(row["was"], row["became"])
@@ -46,6 +46,8 @@ def witness():
         renamed[test] = f"test_fault_{i}"
         for f in sorted(changed):
             code = "\n".join(body) if f == name else functions[f]
+            if f != test:
+                code = code.removeprefix("pub ")
             copies.append(re.sub(r"\b\w+\b", lambda m: renamed.get(m[0], m[0]), code))
     path = OUT/"witness.lsrk"
     module = path.with_suffix(".wasm")

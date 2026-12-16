@@ -24,11 +24,22 @@ now exercises that edge directly.
 
 The adapter uses the existing API construction check and the original
 session for liveness, landing, codecs, schema and plan lookups. The
-conditional index has moved from a tree to a packed array. Lookup and
-removal are linear. Removal copies the final row over the removed row,
-then scrubs the old tail. The row carries every key bit. The window
-lends opaque message handles. The K transfer shifts a single head or
-clears a batch, and Rust moves each pair of strings.
+lead's CeConditionalMap now owns the count and sorted ticket prefix.
+Each active image lends initialized CeConditional rows. K loads the
+prefix into a local arena, uses the shared binary search and updates
+the loan on success. A miss leaves the output untouched. A full table
+still permits replacement. A short insert returns a grant request.
+If growth fails the adapter withdraws the unpublished validators.
+The row carries a ticket, resource and four little-endian key words.
+Materializing the arena costs linear time per operation, even on a
+miss. A large sequence of growing inserts can cost quadratic time.
+
+K now owns the
+message bytes as well as the head and count. The window lends a word
+array and a byte array. A CeSurfaceMessage holds the two end offsets.
+K copies a committed append, compacts when necessary and returns spans
+for the exact prefix the caller requests. The adapter converts these
+back to owned strings. A single pop still shifts descriptors.
 
 The local join selects the required declarations from state, including
 the existing integral helper and UTF-8 check. Only the haptic vocabulary
@@ -45,24 +56,52 @@ In the live path an accepted reply may fire timers after recording. A
 replay never reads a new clock, and the unlanded path records separately.
 The original test-only failure hooks stay in the scratch adapter.
 
-The checked clock uses the state group's clamp. Signed-zero probes caught
-two comparison changes that numeric equality alone would miss. The
-remaining sampled survivor changes the HTTP failure branch for Status
-(tag 3) to compute 53 + 3 instead of returning 56.
+## Clock visits and remaining ownership
 
-## Remaining ownership
+The visit_due_bounded loop now lives in K. The frame carries the cutoff,
+raw timestamp, fire count and pending operation. An unsuccessful mutation
+can be deferred. K walks four-word rows twice using named predicates,
+first restoring the deferred indices, then requesting a completion time
+and rescheduling accepted live firings in order. It asks for capacity
+before firing and collects routing, reset and the first failure in K.
+The 4,096 limit comes from the vendored core-plan clocks module. The
+session supplies the due head and applies the requested operations.
 
-The session provides work targets, clock visits and settlement receipts.
-At the integration revision, core-plan/GROUPS.tsv lists the data group as
-open. Its data, delivered and scheduled modules have no joined K session
-provider here. The exact JS call and host measurement are external effects.
-The engine API checks the opaque construction stamp. Concrete plan
-values, closures for update_host_facts and the clock visitor, page
-demands, decoding, key derivation, kept image operations, write and
-refusal strings, developer details, routing and recording remain Rust in
-the standalone harness. K does not replace the entire data.rs owner.
-The measured limits also exclude OOM, very large resource IDs and
-cross-process cancellation. No pointer or JS reference is stored in K.
+A drive starts a CeTurnStore at the absolute index after the retained
+prefix. The API still lends the contiguous Turn values. The data driver
+uses the state group's ce_record conversion to assemble the fields and
+then publishes the new API handle with ce_turn_append. A one-row
+suffix per call avoids recopying all earlier records. A K-managed loan
+keeps the handle order for the batch. The live completion uses
+ce_turn_suffix to look up that handle by absolute index, including a
+nonzero forgetting watermark. Forgetting the whole engine log remains
+with the state and engine owners.
+
+The shared ce_request_data selects between invocation, a verdict,
+absence and an empty collection. Every operation in both DataPath
+implementations uses that result. Operations 4 through 7 still work
+when DATA is disabled and the plan selects timers or carried time.
+
+The lead's CeFactsUpdate resolves the callback protocol. The request
+moves a candidate through one call, optional session settlement and
+publication. A failed operation cannot publish a clone. The captured
+closure still executes in Rust. On the first bypass run, skipping
+ce_data_host_commit produced zero, the ordinal for Accepted. The
+session had already changed and the HUD test passed. The adapter now
+requires a publication operation before it can return success. A second
+test passes a moved string and the bits of negative zero between
+callbacks before opening any session.
+
+Core-plan/GROUPS.tsv lists its data group as open. Its data, delivered
+and scheduled modules supply no joined K session here. JS execution and
+clock reads are external effects. Rust checks the API construction
+stamp, applies an open FnOnce to HostFacts and retains typed values.
+Rust still performs the transaction in run_due_at and deliver_answer_at,
+page demands, decoding, key derivation, image edits, write and refusal
+formatting, developer details, routing and API payload projection. See
+BLOCKERS.md for the remaining owner and slice limits.
+Other limits include OOM, very large resource IDs and cross-process
+cancellation. No pointer or JS reference is stored in K.
 
 ## Differential coverage and limits
 
@@ -80,8 +119,9 @@ Rust decisions without changing the tests. The 19 test threads produced
 261 ordered observations. These comprise 142 work-event selections, 61
 admissions, 43 reply branches, five surface decisions, seven batch drains
 and three pops. The Rust probe compares the original strings before and
-after transfer. K replays the position handles. For a surface write the
-vector includes the session's read and validation outcomes and the Rust
+after transfer. The captured replay compares position handles. The separate
+byte comparison checks the new message storage. For a surface write
+the vector includes the session's read and validation outcomes and the Rust
 update selection. The original Rust tests compare the visible values.
 
 The two local-module cases for measurement and mounted events reach only
@@ -91,18 +131,53 @@ thread, with no assertion about inter-thread scheduling. The integration
 check records the actual successful ABI returns for each test. Replacing
 one selected ABI return with a default causes an original test to fail
 for each of publication, carrier driving, conditional binding, surface
-validation and reply classification.
+validation and reply classification. Four more controls skip the clock
+step, header fold, message append and drain. The shared interfaces add
+controls for dispatch, turn append, conditional removal and all three
+phases of the host exchange.
+
+A second native generator starts at 0x65a97f342. One million put and
+take operations compare every row, order and returned value with the
+Rust BTreeMap used by KeptStore. For 64,000 turn records it compiles
+the original next_index and since methods against a controlled handle
+column. The 8,192 host updates use the original update_host_facts body
+with controlled session results. This checks callback count, candidate
+source, changed notification, settlement value and retained sample.
+
+The deterministic native generator starts at 0x5ca1ab1e. It checks a
+million header lists against the original conditional test, forbids_keep
+and extract_validators. The million message submissions include 71,424
+invalid UTF-8 inputs checked against Rust from_utf8. The original pop
+and take methods check the contents of successful transfers. Generated
+cases include empty strings, Unicode, validator lengths 511 through 513,
+batch crossings and growth after partial drains.
+
+For 812 clock batches the reference runs the pinned visit_due_bounded
+with controlled due heads and effects. The test checks completion, operation
+order, exact time bits, deferrals and live rescheduling. The 4,095 to
+4,097 boundaries include a final change from +0 to -0. A separate
+1,000-triple comparison exercises each clock input with both zeros,
+infinities, a NaN and a subnormal. It uses the original deadline block
+and scalar Rust expressions for the smaller operations. The first run
+found a real difference in max(+0, -0). Rust returned the second zero
+with its sign set. K had retained the first. The new seek, live and
+armed operations reproduce the observed tie and NaN rules. Tests compare
+the bits for this corpus. Arbitrary NaN payloads remain untested.
 
 ## Dependency selection and friction
 
-The core-data kept source and base 006 text table are unchanged vendor
+The core-data kept source and base 007 text table are unchanged vendor
 copies. The build compares the selected helpers in support/headers.lsrk
 with their source. It qualifies private names used by the shared image
 reader, uses the state UTF-8 predicate and includes the same whitespace
 table as the lead. K now tests kept declarations, trims validators,
 selects the first valid ETag and Last-Modified and rejects forbidden
-storage. The session still supplies the plan and the image. Existing
-K plan codecs do not expose a live core-plan session to this group.
+storage. The adapter flattens the strings into bytes and ends.
+K builds 16 CeSpan rows at a time and folds complete pairs. The
+three-module check uses the lead's types unchanged and lends a row slice
+to the same consumer from a separate client. The session still supplies
+the plan and the image. Existing K plan codecs do not expose a live
+core-plan session to this group.
 
 The subscription table replaces the Rust ordered map locally. The
 conditional table, FIFO transfer and checked scalar clock operations are
@@ -115,22 +190,34 @@ BLOCKERS.md for the examples.
 
 ## Results
 
-The replay passed 63 tests on each of optimized native, ASan/UBSan,
-Pilot and Wasm32. Both Lean builds report 122 approved and 83 residual
-sites. All eight targeted faults were refused. The per-module sweeps
-refused 319 of 320 sampled edits with the one equivalence above.
-The joined engine graph produced zero diagnostics.
+The run on compiler 3214567e passes 80 tests on optimized native,
+ASan/UBSan, Pilot and Wasm32. Both main Lean builds report 275 approved
+and 201 residual sites. The previous run at 335a4d45 had 220 approved
+and 153 residual on a smaller graph. The three separately imported
+modules pass seven tests. The header batch also passes its three tests
+with a local array of imported rows. The isolated client now has 36
+approved and 30 residual sites after moving the map out of kept.lsrk.
+The controlled rebuild in BLOCKERS.md accounts for the decrease.
+
+The 15 directed mutations failed their tests. Only kept, paths, turns
+and conditional_map were swept again, retaining the 11 other ledgers
+under their earlier pin. Of 586 seeded edits, 578 were refused.
+mutation-survivors.tsv explains the eight equivalents. Two edits alter
+unused service constructor fields on the same line. A one-byte arena
+test catches a lost allocation refusal. An invalid operation check
+covers the first number beyond the trait and the maximum u32.
 
 Across nine paired 100,000-commit samples, median elapsed time was
-1,183,346 ns in Rust and 1,213,171 ns in K. The K median was about 2.5%
-higher. Both had outliers above 4 ms. See oracle/baseline.txt. The K
-loan was 128 bytes, with no Rust allocator requests in the measured
-loop. The Rust tree held 24 bytes inline and requested 280 bytes of
-heap storage. The allocator counter measures requested bytes, not RSS.
-Only this isolated eight-resource workload was timed.
+2,389,507 ns in Rust and 5,659,967 ns in K. The run had wide variation
+on the shared machine. See oracle/baseline.txt. The K loan was 128
+bytes with no Rust allocator requests in the measured loop. The Rust
+tree held 24 bytes inline and requested 280 bytes of heap storage.
+The allocator counter measures requested bytes. This workload does
+not measure the conditional map or journal.
 
-The native worker thread exact.engine reached 24 distinct K functions
-including admission and delivery. A thread can serve several cases.
+The native worker thread exact.engine reached 34 distinct K functions
+including admission, delivery, dispatch, turn append, lookup and
+conditional removal. A thread can serve several cases.
 There is no one-to-one claim between those calls and the 41 worker
 tests. The native development comparison produced two construction
 failures before command draining, with identical messages on both sides.
@@ -138,15 +225,14 @@ See BLOCKERS.md for all stock failures. No no_std result is claimed.
 
 ## Joining the group
 
-The merge at 549c1a092f changed the overall engine graph. Reassembling
-the data module with the new state prerequisite file preserved its
-SHA-256 exactly. The new joined graph also checks cleanly. The
-335a4d45 cross-module arena loans are confined to one invocation. The
-pending capability and sample rows survive many host calls, so their
-backing store continues to be lent by the engine. A private function
-parameter cannot close over a live Rust session visitor. The unmet
-dependency is the actual session provider. No duplicate record layout
-is required here.
+The lead assembly for data and state includes each shared provider
+once. It checked with zero diagnostics and eliminated 1,068 of 2,157
+checks. The full assembly at 03cc742837 reports CeProjection in both
+types.lsrk and snapshot/mount.lsrk. The full check records the
+independent results before returning that error. The lead installer
+also ran in a separate scratch package with the state journal and
+its own facts_update.rs replacement. That check confirms source
+installation only.
 
 Both clipboard tests passed without exact_native on stock and K. The
 witness records confirm that both called ce_take_clipboard_writes.

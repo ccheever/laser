@@ -5,13 +5,15 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
-No shared declaration changes requested. History supplies wire once
-before Saves. The six group rows are unique after the lead cleanup.
+History supplies wire once before Saves. The six group rows are unique after the lead cleanup.
 
-With compiler 9d7587d8, oracle/ledger.py --groups --newlines stops at
-Delivery's 2f0700f0 receipt. Please allow the previous pin in individual
-mode while groups regenerate. The same command accepted all 166 rows
-under the archived Update 3 compiler before the receipt refresh.
+Edges — Signed and Uneven now use the registered scalar codec. Signed queues immutable Events handles via shared/pending.lsrk and the Cache fixture checks READS before invoking the empty rebuild. Still needed are actual Signed and Uneven game and error callbacks (including Lopsided’s asymmetric writer), Drift and Bell schemas, revision migrations, and the throwing Ledger destructor. Unknown game tags cannot stand in for these fixtures.
+
+Simulation — Calls and registration now cover Scene, Field, Ordinary and Example, with one list arena and one world per simulation. DecodeArgs and EncodeArgs use K for the six primitive types at the live boundary. For other games we need compiled body and declaration IDs with a typed component store, non-scalar evolution plans, supplied operations and read dependencies. The rebuild provider accepts an existing transform and frame pass. It cannot traverse an erased store or execute custom rebuild bodies. The four registered views are empty. Resize is a separate view-only tag.
+
+Poison — The shared Field callback now leaves the change guard armed after an arithmetic failure with a partially edited column. View-only Resize failures retain the previous camera and allow a retry. The registered games still lack Brittle’s Anchor, Fragile and Tally implementations, the original hook panic payloads, and unwinding clone/drop completions with row identity. Keep the abandoned suffix alive during propagation.
+
+Checkpoints — For multi-resource captures, expose the type-keyed list of installed payloads, the revision and the sealed digest per slot, plus a capability checkpoint/restore operation per game. The one-root payload provider cannot capture erased pages or run custom clone and drop operations.
 
 ### Saves
 
@@ -52,10 +54,29 @@ This is a History observation only. Content owns the test file.
 ## Joining History
 
 Read join after the base and dependency manifests. The group driver
-selects unchanged declarations from base, World, Delivery, Events and Queue
+selects unchanged declarations from base, World, Delivery, Events, Queue and shared
 for isolated builds. No local declaration of a shared record is needed.
 Queue supplies gc_queue_may_restore, gc_queue_retain and log usage.
 Delivery supplies gc_outbox_take, gc_outbox_discard and gc_delivery_plan.
+
+History consumes shared/arguments.lsrk, look_buffer.lsrk, equality.lsrk,
+boxes.lsrk, payload.lsrk, pending.lsrk, argwire.lsrk, calls.lsrk,
+registration.lsrk, rebuild.lsrk and presentation.lsrk through the graph
+test in oracle/imports.lsrk and through the lead projection in the aggregate. Use disjoint
+arenas for the live queue, staging and retained snapshot. A snapshot
+requires a vacant checkpoint and empty target. Restore slots in schema
+order with gc_history_restore_slots. A replacement owns its own claim
+until commit. A failed suffix leaves all live roots unchanged. On success
+the old claims retire after the last installation.
+
+For the four closed registrations keep the list, world and argument
+arenas with the registration that created them. Admission uses an
+Events batch, a pending directory and a distinct decoded prefix. Only
+the commitment of both prefixes publishes a new token. Keep the
+generation alive until every referencing directory has drained.
+On a tick result of 2 the world may have partially changed. Reject
+future loans and leave the visible clock unchanged. Presentation and
+view failures leave the guard alone. Resize tag 4 is for views only.
 
 A session owns the exclusive serial and the slot table. Transfer one
 reference per populated field at construction, including each alias.

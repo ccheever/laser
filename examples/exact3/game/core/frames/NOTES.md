@@ -26,6 +26,92 @@ The remaining integrated paths need these shared interfaces.
   owner and reader index that accepts the complete owner and type key.
   The private games use their fixed owner projections until then.
 
+### Shared Look follow-up
+
+
+For present_prepare.rs, gc_box_life(1) rejects the Brittle clone.
+Life 2 and rule 4 supply Fragile clone numbers, the shared countdown,
+equality and consumed-before-failure disposal. The remaining preparation
+cases need the deadline provider and a dependency snapshot tied to the
+same prepared image, plus PreparedMap handoff and retained bytes for
+the live staging banks. The closed Look pool has no access to those
+objects. The release list keeps its own cursor across interruptions.
+
+For present.rs the shared pool can now own retained lossless words,
+including the declaration and spare claim. A general stage_at still needs
+registered conversions for opaque Look values and an owner that can keep
+these imported arenas across calls to an arbitrary game closure. The
+current K graph keeps the store across frames inside one invocation.
+
+For present_fixes.rs a mismatched physical slot or birth now falls back
+to a counted lookup. Shared declarations reject the second owner. They
+carry no registration name or call-site diagnostic, and the proof path
+still needs the live World and its charged row and page observations.
+
+For publish.rs gc_decl_prepare, gc_decl_publish and gc_decl_clear now
+cover unique closed-game batches, including rollback of the last failed
+candidate. The sorted word path transfers only new claims. Still needed
+are a shared owner-key directory for variable-length instance keys,
+PreparedMap settlement and the linked projection and deadline hooks.
+
+For scope_turns.rs the five indexed declaration rounds now use the
+shared records after coalescing local repeats. The shared store handles
+each interned Shown key and rejects a competing scope. The checkpoint,
+allocator and revision of the live dependency pages still belong to the
+host. A retained read loan and a scope checkpoint covering those pages
+are needed for the complete path.
+
+For present_machine.rs the shared rules handle Compared interruptions
+and Allocated equality. Each allocation now keeps its own shared life,
+retains the published clone and checks the serial stream and live claims
+on every retry. These tests run inside one K game invocation.
+
+For instance_edits.rs the one piece key per entity uses its owner
+ordinal as the interned instance. Reverse visits retain the original
+births. The shared store judges each once, separately from the index
+ordering work charged by the rejudgment seed.
+
+For present_cost.rs the Field arena now spans all 9 or 120
+presentations. Native instrumentation observes malloc and realloc on
+the ninth call. The sorted owner search and physical hint probes run in
+K. The wasm32 report includes the fresh vector flag and read count.
+The replay uses no host-issued tokens.
+
+### Presentation callbacks and scoped keys
+
+For src/present.rs the fixed Field root runs setup, tick and present
+against the same values. The previous word is visible through changed,
+including a previous zero. The declaration path performs the typed
+downcast before dispatch. A mismatched type never reaches equality.
+The closed owner keeps separate staged and live claims. Adjacent
+instance comparisons in the linked publication path now lend both
+full scopes and byte slices to K.
+
+The uncovered calls are each, each_always and global with a caller
+closure and a revision-pinned World and Reads loan. The published
+Field prefix has no member removal, generation replacement, outside
+read recorder or arbitrary closure dispatch. Downcast supplies an
+immutable word only. A heterogeneous producer still needs its concrete
+registration, conversion and drop body. The linked Owner::Instance
+interface in Looks stores Rc<[u8]> and cannot hold a GcInstanceKey.
+Please expose a session-owned key pool shared by the staging and
+published directories, with an ordered teardown after the final reader,
+so the same handle can span calls and cross the Looks boundary.
+
+For tests/present_fixes.rs the writer bytes and scope now come from
+the original Conflicting instance. Both declaring groups use the same
+(0, 0) owner. The shared store handles cancellation and handoff, and
+MixedInstance rejects two different Look types on one owner. Outside
+route 6 removes and recreates its slot with a fresh birth.
+
+The shared presentation selector has no body for Outside, Duplicates,
+Conflicting, MixedInstance, Panics or Carried. Only Field emits rows.
+Binding these games to Field would silently discard their conditional
+membership and outside reads. Please supply the revision-pinned group
+and dependency recorder across callbacks, with caught and escaping
+failure states, proof snapshots, type and call-site names, and actual
+page and row probe charges. The fixed prefix is used only for Field.
+
 ## Session loans
 
 The immutable u64 token specialization now calls Reads and Looks.

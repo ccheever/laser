@@ -2,3 +2,8 @@ file	line	change	reason
 calls.lsrk	20	return true to return false	Both callers ignore the private sift return value. The mutation leaves its swaps and all observed output unchanged.
 storage.lsrk	18	is_signed false to true	A u32 process id is zero-extended to u64 before conversion. Its top bit is always zero so both conversions emit the same digits.
 storage.lsrk	19	< to <=	base_digits emits at least one decimal digit even for zero. On a short destination it returns -1. Zero is unreachable.
+attribute.lsrk	21	id==4294967295 to false	After the last authored attribute every higher ordinal returns the same absent ID. cs_attr_read on that ID always returns written zero. Scanning the remaining bounded iterations cannot select another row or change the output.
+attribute.lsrk	21	4294967295 to 4294967294	An ID is less than the u32 row word count divided by four. The changed break value can never identify a valid row. This only removes the early exit on absence as above.
+declaration.lsrk	45	file.members==SES_EDIT_NO_NODE to false	The missing component sentinel is u32::MAX. Calling cs_component_view on that ID always returns absence before visiting any node. The extra call cannot change the result. The member-free fixture tests both a hit and a miss.
+header.lsrk	21	lex.status!=CS_OK or lex.errors!=0 to false	After the capacity return the public Contract lexer sets count only on CS_OK. cs_public_result clears count whenever errors is positive. Iterating zero tokens returns the same absent header for any remaining failure.
+header.lsrk	21	or to and	The public lexer never publishes tokens with an error or failed status. Skipping this early return also reaches the absent result through the empty token loop.

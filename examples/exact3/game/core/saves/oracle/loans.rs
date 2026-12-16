@@ -16,6 +16,8 @@ fn names(r: &mut Rng) -> (Vec<&'static str>, Vec<k::GcSavesName>, Vec<u8>) {
 }
 
 pub fn compare() {
+    providers();
+    staging();
     descriptions();
     arrange();
     let mut r = Rng(super::SEED + 2);
@@ -166,4 +168,234 @@ fn descriptions() {
         trials+=1;
     }
     println!("description {trials} {trials} 0");
+}
+
+fn staging() {
+    use exact_game_core::data::{Reader,Writer};
+    let mut r=Rng(super::SEED+5);
+    let mut counts=[0usize;4];
+    for _ in 0..1_000_000 {
+        let seed=r.0;
+        let width=r.pick(9) as usize;
+        let current=r.next().to_le_bytes();
+        let setup=r.next().to_le_bytes();
+        let first=&current[..width];
+        let second=&setup[..if r.pick(2)==0 {0} else {width}];
+        let mut dst=[0;17];
+        let n=first.len()+second.len();
+        let short=r.pick(5)==0;
+        let size=n+usize::from(short);
+        let ok=k::gc_saves_words(first,second,&mut dst[..size]).unwrap();
+        assert_eq!(ok,!short,"words {seed}");
+        if ok {
+            assert_eq!(&dst[..n], [first,second].concat(),"words {seed}");
+            counts[0]+=1;
+        }
+
+        let n=r.pick(6) as usize;
+        let pause=r.pick(width as u32+1) as usize;
+        let mut ticks=[0;5];
+        let mut due=[0;5];
+        let mut raw=[0;40];
+        let mut values=[0;40];
+        let mut flags=[0;5];
+        let mut valid=true;
+        let mut last=2;
+        for i in 0..n {
+            ticks[i]=if r.pick(5)==0 {r.next()%6} else {last+r.next()%3};
+            valid &= ticks[i]>=last;
+            last=ticks[i];
+            let bytes=&mut raw[i*width..(i+1)*width];
+            bytes.copy_from_slice(&r.next().to_le_bytes()[..width]);
+            if pause<width {
+                bytes[pause]=if r.pick(7)==0 {2} else {r.pick(2) as u8};
+                valid &= Reader::new(&bytes[pause..]).bool().is_ok();
+            }
+        }
+        let ok=k::gc_saves_queue(2,width as u32,pause as u32,&ticks[..n],&raw[..width*n],
+            &mut due[..n],&mut values[..width*n],&mut flags[..n]).unwrap();
+        assert_eq!(ok,valid,"queue {seed}");
+        assert_eq!(due,if ok {ticks} else {[0;5]},"due {seed}");
+        assert_eq!(values,if ok {raw} else {[0;40]},"rows {seed}");
+        if ok {
+            counts[1]+=1;
+            for i in 0..n {
+                assert_eq!(flags[i],if pause<width {raw[i*width+pause]} else {0},"pause {seed}");
+            }
+        } else {assert_eq!(flags,[0;5],"refused {seed}");}
+
+        let kind=r.next();
+        let sequence=r.pick(2)==0;
+        let present=r.pick(3)!=0;
+        let body=if present {first} else {&[]};
+        let mut w=Writer::new();
+        w.bool(present);
+        if sequence && present {w.bytes(body);} else {w.raw(body);}
+        let mut bytes=w.into_bytes();
+        let bad=r.pick(8)==0;
+        let size=bytes.len()+usize::from(bad);
+        let ok=k::gc_saves_value(kind,present,sequence,body,&mut dst[..size]).unwrap();
+        assert_eq!(ok,!bad,"value {seed}");
+        if ok {counts[2]+=1;assert_eq!(&dst[..size],bytes,"bytes {seed}");}
+        match r.pick(7) {
+            0=>bytes.clear(),
+            1=>bytes[0]=255,
+            2=>bytes.push(1),
+            3 if bytes.len()>1=>{bytes.pop();},
+            _=>{}
+        }
+        let mut reader=Reader::new(&bytes);
+        let code=match reader.bool() {
+            Err(_) if bytes.is_empty()=>2,
+            Err(_)=>3,
+            Ok(false)=>if reader.finish().is_ok() {0} else {4},
+            Ok(true) if sequence && (reader.bytes().is_err() || reader.finish().is_err())=>5,
+            Ok(true)=>1,
+        };
+        dst.fill(99);
+        assert_eq!(k::gc_saves_unpack(kind,sequence,&bytes,&mut dst[..bytes.len()]).unwrap(),code,"unpack {seed}");
+        if code<2 {
+            counts[3]+=1;
+            assert_eq!(&dst[..bytes.len()],bytes,"claim {seed}");
+        } else {assert_eq!(dst,[99;17],"failed claim {seed}");}
+    }
+    for (name,ok) in ["words","queue","value","unpack"].into_iter().zip(counts) {
+        println!("{name} 1000000 {ok} {}",1_000_000-ok);
+    }
+}
+
+#[derive(Clone,Copy,exact_game_core::Data)]
+#[data(name="content-test.Args")]
+struct OrdinaryArgs { bytes:u32 }
+
+fn providers() {
+    use exact_game_core::{InputEvent,InputKind,Player,Tick,data::{fnv1a,DecodeError}};
+    let mut r=Rng(super::SEED+6);
+    let mut counts=[0usize;5];
+    let shapes=[<()>::shape(),u32::shape(),OrdinaryArgs::shape(),bool::shape()];
+    for _ in 0..1_000_000 {
+        let seed=r.0;
+        let mut dst=[0;64];
+        let tag=r.pick(6);
+        let mut bits=r.next();
+        let mut w=Writer::new();
+        match tag {
+            0=>bits=0,
+            1=>{bits&=1;w.bool(bits!=0);},
+            2=>{bits&=u32::MAX as u64;w.u32(bits as u32);},
+            3=>w.u64(bits),
+            4=>{bits&=u32::MAX as u64;w.f32(f32::from_bits(bits as u32));},
+            _=>w.f64(f64::from_bits(bits)),
+        }
+        let mut bytes=w.into_bytes();
+        let space=r.pick(10) as usize;
+        let n=k::gc_saves_scalar_bytes(tag,bits,&mut dst[..space]).unwrap();
+        if bytes.len()<=space {
+            assert_eq!(n as usize,bytes.len(),"scalar length {seed}");
+            assert_eq!(&dst[..bytes.len()],bytes,"scalar encode {seed}");
+            counts[0]+=1;
+        } else {assert_eq!(n,u32::MAX,"scalar refusal {seed}");}
+        match r.pick(5) {
+            0=>bytes.push(r.next() as u8),
+            1=>{bytes.pop();},
+            2 if !bytes.is_empty()=>bytes[0]=255,
+            _=>{}
+        }
+        let answer=k::gc_saves_scalar(tag,&bytes,&mut dst).unwrap();
+        let mut reader=Reader::new(&bytes);
+        let expected=(||->Result<u64,DecodeError>{
+            let value=match tag {
+                0=>0,
+                1=>u64::from(reader.bool()?),
+                2=>u64::from(reader.u32()?),
+                3=>reader.u64()?,
+                4=>u64::from(reader.f32()?.to_bits()),
+                _=>reader.f64()?.to_bits(),
+            };
+            reader.finish()?;
+            Ok(value)
+        })();
+        match expected {
+            Ok(value)=>{
+                assert_eq!((answer.code,answer.bits,answer.length),(0,value,0),"scalar read {seed}");
+                counts[1]+=1;
+            },
+            Err(e)=>{
+                let (code,at)=match e {DecodeError::End{at}=>(1,at),DecodeError::Invalid{at,..}=>(2,at),_=>unreachable!()};
+                assert_eq!((answer.code,answer.at as usize),(code,at),"scalar error {seed}");
+                assert_eq!(&dst[..answer.length as usize],e.to_string().as_bytes(),"reason {seed}");
+            }
+        }
+
+        let game=r.pick(4);
+        let name=r.next().to_le_bytes();
+        let mut lists=[fnv1a(b"exact-game-core::exact_game_core::pose"),5,0,0,fnv1a(&name),0,0,0];
+        let count=if game==0 {4} else {8};
+        if game==1 {lists[5]=1;lists[6]=1;}
+        if game>=2 {lists[7]=1;}
+        let mismatch=r.pick(4)==0;
+        if mismatch {lists[r.pick(count) as usize]^=1;}
+        let mut w=Writer::new();
+        shapes[game as usize].encode(&mut w);
+        let space=r.pick(24) as usize;
+        let n=k::gc_saves_registered(game,60,512,&name,&lists[..count as usize],&mut dst[..space]).unwrap();
+        if mismatch {assert_eq!(n,0,"list {seed}");}
+        else if space<w.as_bytes().len() {assert_eq!(n,u32::MAX,"shape capacity {seed}");}
+        else {
+            assert_eq!(&dst[..n as usize],w.as_bytes(),"shape {seed}");
+            counts[2]+=1;
+        }
+
+        let n=r.pick(11) as usize;
+        let mut entities=[0;10];
+        let mut parents=[0;10];
+        let mut members=Vec::new();
+        for i in 0..n {
+            entities[i]=(r.next()<<32)|i as u64;
+            parents[i]=r.pick(2) as u8;
+            if parents[i]!=0 {members.push(entities[i]);}
+        }
+        let cap=r.pick(11) as usize;
+        let mut out=[u64::MAX;10];
+        let used=k::gc_saves_members(&entities[..n],&parents[..n],&mut out[..cap]).unwrap();
+        if members.len()>cap {
+            assert_eq!(used,u32::MAX,"membership refusal {seed}");
+            assert_eq!(out,[u64::MAX;10]);
+        } else {
+            assert_eq!(&out[..used as usize],members,"members {seed}");
+            counts[3]+=1;
+        }
+
+        let mut pending=Writer::new();
+        pending.u32(0);
+        let n=r.pick(4);
+        pending.u32(n);
+        for i in 0..n {
+            let kind=match r.pick(4) {
+                0=>InputKind::Pressed("axis".into()),
+                1=>InputKind::Released("".into()),
+                2=>InputKind::Axis("x".into(),[f32::from_bits(r.next() as u32),-0.0]),
+                _=>InputKind::Arguments(r.next().to_le_bytes().to_vec()),
+            };
+            InputEvent{at:Tick(u64::from(i/2)),player:Player(r.next() as u8),kind}.encode(&mut pending);
+        }
+        let old=r.pick(2)==0;
+        let saving=r.pick(2)==0;
+        let mut src=pending.as_bytes().to_vec();
+        pending.u64(0);
+        if !old {src=pending.as_bytes().to_vec();}
+        let expected=if saving {pending.as_bytes()} else {&src};
+        let short=r.pick(4)==0;
+        let mut dst=[0;128];
+        let cap=expected.len()-usize::from(short);
+        let n=k::gc_saves_events(&src,if old {3} else {5},false,saving,&mut [0;128][..src.len()],&mut dst[..cap]).unwrap();
+        if short {assert_eq!(n,u32::MAX,"event capacity {seed}");}
+        else {
+            assert_eq!(&dst[..n as usize],expected,"events {seed}");
+            counts[4]+=1;
+        }
+    }
+    for (name,ok) in ["scalar_bytes","scalar","registered","members","events"].into_iter().zip(counts) {
+        println!("{name} 1000000 {ok} {}",1_000_000-ok);
+    }
 }

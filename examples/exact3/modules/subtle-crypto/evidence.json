@@ -9,12 +9,13 @@
   "base": {
     "text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "e10467a90cac5b9281d06fa85488ae79cd7f4735c3d9f9365f11083fdd12270d",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rust_lines": {
     "lib.rs": 373,
@@ -116,12 +117,12 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 794,
-      "residual": 419
+      "approved": 797,
+      "residual": 416
     },
     "wasm32": {
-      "approved": 794,
-      "residual": 419
+      "approved": 797,
+      "residual": 416
     },
     "wasm_tests": 160
   },
@@ -130,6 +131,7 @@
       "(cd $WORK && cargo rustc --offline --locked --release -p exact-subtle-crypto --example compare_subtle_crypto -- -Lnative=$CARGO_TARGET_DIR/module-audit/subtle-crypto -lstatic=port)",
       "$CARGO_TARGET_DIR/release/examples/compare_subtle_crypto 7315309",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-subtle-crypto -- calls::)",
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-subtle-crypto -- --exact calls::verify)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-subtle-crypto)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-module-registry)",
       "(cd $WORK && cargo run --offline --locked --quiet -p exact-subtle-crypto --example sec1)",
@@ -156,7 +158,7 @@
       },
       "sha256": "1ff1133ae25c834b47b2f92fa3e98cb65ec10256b6b7f0a5eab28828eb398245"
     },
-    "calls_sha256": "02ee29666c951edfb1438078ada7c6372abf1f312322d0ea2d7a8bb967ffbac5",
+    "calls_sha256": "0f69c1ca85122c308cabb9ad75c0c255884f9399d850bd43733f3ef22daf3e93",
     "rust_bypass_refused": [
       "calls::debug",
       "calls::decrypt",
@@ -175,6 +177,10 @@
       "calls::sign",
       "calls::verify"
     ],
+    "discard_refused": {
+      "test": "calls::verify",
+      "sha256": "fe3ca9558a47a8232cef78a3bc558750476ff7d6aa4606e6dba48e633659bd78"
+    },
     "crate": [
       "tests::aes_gcm_128_and_256_match_nist_vectors_and_refuse_tampering",
       "tests::hmac_matches_rfc_4231_case_2_and_refuses_forged_tag",
@@ -185,8 +191,8 @@
     ],
     "crate_passed": 6,
     "dependent": [
-      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
       "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
@@ -207,6 +213,25 @@
       "runtime::full_seed_traces",
       "runtime::split_loans"
     ],
+    "result_dependencies": [
+      "calls::debug",
+      "calls::decrypt",
+      "calls::display",
+      "calls::ed_sign",
+      "calls::ed_verify",
+      "calls::encrypt",
+      "calls::generate",
+      "calls::hkdf",
+      "calls::p_sign",
+      "calls::p_verify",
+      "calls::pbkdf",
+      "calls::public",
+      "calls::rsa",
+      "calls::seed",
+      "calls::sign",
+      "calls::verify"
+    ],
+    "instrumented_sha256": "f4af706cf553360d8e33d95c85949a2fc52bd31641e03fe7c72f9f7e938bd724",
     "k_calls": [
       "calls::debug",
       "calls::decrypt",

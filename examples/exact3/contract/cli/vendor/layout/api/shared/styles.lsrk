@@ -1,0 +1,91 @@
+from "tree.lsrk" import LaTreeSlot, la_slot_key, la_slot_writable
+
+// Own the three immutable heap blocks of a live SimpleTree node.
+// Use the tree group's existing codecs for the bodies. A null text
+// style is plain, and a null StoredText has no version or bytes.
+pub record LaStyleHold:
+	key: LaTreeSlot
+	box_id: u32
+	text_id: u32
+	bytes: u32
+	length: u32
+	version: u64
+	class: u32
+	retiring: u32
+
+pub fn la_style_empty() -> LaStyleHold:
+	return LaStyleHold(key: la_slot_key(identity: 0, turn: 0, index: 0, generation: 0), box_id: 0, text_id: 0, bytes: 0, length: 0, version: 0, class: 0, retiring: 0)
+
+fn la_style_block(h: Slice[u64], id, words: u32, retain: bool) -> bool:
+	if id<4 or id>=h.len: return false
+	if h[id-2]<as_u64(words) or h[id-2]>as_u64(h.len-id): return false
+	if h[id-1]==0: return false
+	return not retain or h[id-1]!=0xffffffffffffffff
+
+fn la_style_blocks(h: Slice[u64], v: LaStyleHold, retain: bool) -> bool:
+	// 205 words of BoxStyle followed by the frozen dependencies.
+	if not la_style_block(h:, id: v.box_id, words: 213, retain:): return false
+	if v.text_id!=0:
+		if v.text_id==v.box_id or not la_style_block(h:, id: v.text_id, words: 27, retain:): return false
+	if v.length==0: return v.bytes==0 and v.version==0 and v.class==0
+	if v.bytes==v.box_id or v.bytes==v.text_id or v.version==0 or v.class==0 or v.class>3: return false
+	return la_style_block(h:, id: v.bytes, words: (v.length-1)/8+1, retain:)
+
+fn la_style_read(m,h: Slice[u64], key: LaTreeSlot, retain: bool) -> LaStyleHold:
+	requires m.len>=24
+	if not la_slot_writable(m:, key:): return la_style_empty()
+	let base=24+key.index*56
+	if m[base+5]>=as_u64(h.len) or m[base+6]>=as_u64(h.len) or m[base+7]>=as_u64(h.len): return la_style_empty()
+	if m[base+8]>0xffffffff or m[base+10]>3: return la_style_empty()
+	let v=LaStyleHold(key:, box_id: as_u32(m[base+5]), text_id: as_u32(m[base+6]), bytes: as_u32(m[base+7]), length: as_u32(m[base+8]), version: m[base+9], class: as_u32(m[base+10]), retiring: 0)
+	if not la_style_blocks(h:, v:, retain:): return la_style_empty()
+	return v
+
+// No partial retain when the last count is already saturated.
+pub fn la_style_capture(m: Slice[u64], edit h: Slice[u64], key: LaTreeSlot, edit held: LaStyleHold) -> bool:
+	requires m.len>=24
+	if held.box_id!=0: return false
+	let v=la_style_read(m:, h:, key:, retain: true)
+	if v.box_id==0: return false
+	h[v.box_id-1]=h[v.box_id-1]+1
+	if v.text_id!=0: h[v.text_id-1]=h[v.text_id-1]+1
+	if v.bytes!=0: h[v.bytes-1]=h[v.bytes-1]+1
+	held=v
+	return true
+
+// Swap all three held blocks together. The saved row owns the
+// displaced references. Restore dependent summaries in the same edit.
+pub fn la_style_exchange(edit m: Slice[u64], h: Slice[u64], edit saved: LaStyleHold) -> bool:
+	requires m.len>=24
+	if saved.retiring!=0 or not la_style_blocks(h:, v: saved, retain: false): return false
+	let old=la_style_read(m:, h:, key: saved.key, retain: false)
+	if old.box_id==0: return false
+	let base=24+saved.key.index*56
+	m[base+5]=as_u64(saved.box_id)
+	m[base+6]=as_u64(saved.text_id)
+	m[base+7]=as_u64(saved.bytes)
+	m[base+8]=as_u64(saved.length)
+	m[base+9]=saved.version
+	m[base+10]=as_u64(saved.class)
+	saved=old
+	return true
+
+// Transfer one hold to the heap's normal drop operation. The caller
+// must invoke la_tree_drop on each nonzero result before recycling.
+pub fn la_style_retire(edit saved: LaStyleHold, identity: u64) -> u32:
+	if saved.key.identity!=identity: return 0
+	saved.retiring=1
+	if saved.bytes!=0:
+		let id=saved.bytes
+		saved.bytes=0
+		saved.length=0
+		saved.version=0
+		saved.class=0
+		return id
+	if saved.text_id!=0:
+		let id=saved.text_id
+		saved.text_id=0
+		return id
+	let id=saved.box_id
+	saved=la_style_empty()
+	return id

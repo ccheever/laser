@@ -535,6 +535,37 @@ The four external requests are in SEAMS.tsv. Vendor shared/document.lsrk
 and see EXPORTS.md. Published means the K carrier and its operations are
 available. Only a consumer can confirm adoption. The CLI File producer
 accepts parser results in source order. The top-level declaration loop,
-unmerged step grammar and normalization still prevent producing an
+step integration and normalization still prevent producing an
 arbitrary normalized file directly from source in K. No dependent
 coverage is inferred from this interface.
+
+## File recovery
+
+Use cs_error_record from shared/diagnostics.lsrk for type-145 errors
+and cs_hidden_add from shared/partial.lsrk for type-19 names. The
+parser should keep using cs_p_file_refusals, cs_p_merge_refusals and
+cs_p_retired_id for deciding which errors are retained. Pass their
+IDs at publication. cs_parse_finish consumes the session reply and
+borrows the ordered error and hidden IDs. A lexical failure withholds
+the File while retaining the edits. See EXPORTS.md for vendor files.
+The raw and normalized requests still need their respective grammars.
+
+## Steps merged at e8e8008207
+
+No schema changes requested. The manifest joins after cursor and
+members. Use the fresh steps target directory to collect evidence,
+as for the other grammar groups. The 128-source candidate includes
+six more parser files and 2,187 inventory lines. The top-level
+driver still has to dispatch step requests and publish the replies
+on the document lease. Compiler 3214567e supersedes the earlier pin.
+
+## Shared reader and expansion interface
+
+The 152-source aggregate through 03cc742837 joins scope and normalize.
+Both release targets, the graph and flat checks, and the standalone
+document, equality and expanded handle checks passed. The ledger has
+61 complete rows (58 at rung 3), six partial and 26 untouched. No
+promotion for downstream usage. The separate source-vendor.py closure
+includes the joined declaration and block drivers. Use the fresh
+entry points and selection rules in EXPORTS.md. Keep the published
+record shapes stable when adding productions or expanding calls.

@@ -1,7 +1,26 @@
 from pathlib import Path
-import shutil
+import errno,os,runpy,shutil
 
 def stage(work):
+    peer=Path(os.environ.get('FE_SHARED','..')).resolve()
+    for module in ['shared.lsrk','shared/app_params.lsrk',
+                   'shared/context.lsrk','shared/session_state.lsrk',
+                   'shared/compile_call.lsrk','shared/diagnostics.lsrk','shared/with_context.lsrk']:
+        dest=work/Path(module).name
+        dest.unlink(missing_ok=True)
+        try:
+            os.link(peer/module,dest)
+        except OSError as error:
+            if error.errno!=errno.EXDEV: raise
+            shutil.copyfile(peer/module,dest)
+    stage_session=runpy.run_path(str(peer/'shared/oracle/stage_session.py'))['stage_session']
+    stage_session(peer,work)
+    # The lead stages request and resume. Also expose the owner's op 34
+    # constructor. Design overlays are separate from Contract file overrides.
+    callbacks=(peer/'session/callbacks.lsrk').read_text()
+    start=callbacks.index('pub fn cli_compile_session_check_path_source(')
+    with (work/'session_callbacks.lsrk').open('a') as out:
+        out.write(callbacks[start:callbacks.index('// Caller drops staged',start)])
     shutil.copyfile('vendor/name.lsrk',work/'name.lsrk')
     lower=Path('vendor/lower')
     shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')

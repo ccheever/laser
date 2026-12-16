@@ -18,8 +18,9 @@ K code selected by links. External modules retain their own storage.
 Host driver results, settings I/O and external completions enter through
 tagged requests. Rust remains the reference and owns all untouched rows.
 
-The lead owns index and session. The [root ledger](coverage.csv) covers
-index. Each other landed group has its own ledger. With RUST_TREE set,
+The lead owns session. The [root ledger](coverage.csv) covers the original
+index implementation until the index writer supplies all three rows in
+`index/coverage.csv`. Each other landed group has its own ledger. With RUST_TREE set,
 run `python3 -B oracle/ledger.py --all` for the whole crate. This checks
 each claim and reports files without a claim as untouched. The brief reports 57,513 lines by
 including a final empty split in each of 115 files. The ledger uses
@@ -54,7 +55,7 @@ copies. The complete run freezes the snapshots and group sources
 in one temporary tree.
 
 Use `./check.sh replay` for a fresh Rust harvest and comparison on
-both lead owners. The index and session runs write replay-evidence.json
+the lead owners. The index and session runs write replay-evidence.json
 in the root and session directories. Both include the full standalone wasm32 traces and the earlier scalar probes.
 This focused command excludes mutations, collaborator checks and the
 Rust integration runs. The default check still runs them all.
@@ -125,7 +126,7 @@ the static site map with the upstream K trie and its adapter. The upstream Rust 
 works with older owner binding generators that reserved gen. Only the overlay uses the rustc workspace wrapper.
 The plan still lends names, event and argument spans, and expressions.
 The joined check compiles the table in a prefixed archive, then forces
-it into the final link alongside both owner archives and the helpers.
+it into the final link alongside the owner archives and the helpers.
 
 ## Running index interface
 
@@ -186,9 +187,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 4,491 lines and the index Rust adapter has 624. The
-session oracle has 9,034 lines and its adapter has 1,954 lines of Rust
-and 1,211 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 4,723 lines and the index Rust adapter has 624. The
+session oracle has 11,003 lines and its adapter has 2,741 lines of Rust
+and 1,393 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. Shell launchers are separate. These counts
 earn no source coverage.

@@ -24,6 +24,10 @@ def inputs(module, directory, oracle, command, *, imports=True):
             pending.extend(re.findall(r'^\s*from "([^"]+)" import ', data.decode(), re.M))
     for path in sorted(oracle.glob('*.tsv')):
         files[path.name] = digest(path)
+    # A module-specific transcript affects only its own replay. The
+    # shared group vectors above remain part of every sample.
+    for path in sorted((oracle/module).glob('*.tsv')):
+        files[str(path.relative_to(oracle))] = digest(path)
     files['command'] = command
     files['kmutate'] = digest(Path(shutil.which('kmutate')))
     return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()

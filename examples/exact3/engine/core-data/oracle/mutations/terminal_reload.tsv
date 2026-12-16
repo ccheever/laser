@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-terminal_reload.lsrk	6	1	!=	==	refused	1	if rows.len%3!=0: return CD_NONE
-terminal_reload.lsrk	22	1	dst.len<live.len	false	refused	2	if dst.len<live.len: return CD_NONE
-terminal_reload.lsrk	22	1	dst.len<live.len	true	refused	3	if dst.len<live.len: return CD_NONE
-terminal_reload.lsrk	35	1	closed	false	refused	4	if closed: flags=flags|2
-terminal_reload.lsrk	36	1	active	true	refused	2	if active: flags=flags|4
-terminal_reload.lsrk	38	1	cd_eq(a: source, b: b"exactSurface")	true	refused	2	if cd_eq(a: source, b: b"exactSurface"): flags=flags|16
-terminal_reload.lsrk	46	1	>	>=	refused	3	if source.len>dst.len or args.len>dst.len-source.len: return false
-terminal_reload.lsrk	55	1	or	and	refused	2	if not terminal or not linked: return current_id
+terminal_reload.lsrk	6	1	!=	==	refused	4	if rows.len%3!=0: return CD_NONE
+terminal_reload.lsrk	22	1	dst.len<live.len	false	refused	4	if dst.len<live.len: return CD_NONE
+terminal_reload.lsrk	22	1	dst.len<live.len	true	refused	1	if dst.len<live.len: return CD_NONE
+terminal_reload.lsrk	35	1	closed	false	refused	1	if closed: flags=flags|2
+terminal_reload.lsrk	36	1	active	true	refused	3	if active: flags=flags|4
+terminal_reload.lsrk	38	1	cd_eq(a: source, b: b"exactSurface")	true	refused	4	if cd_eq(a: source, b: b"exactSurface"): flags=flags|16
+terminal_reload.lsrk	46	1	>	>=	refused	1	if source.len>dst.len or args.len>dst.len-source.len: return false
+terminal_reload.lsrk	55	1	or	and	refused	3	if not terminal or not linked: return current_id

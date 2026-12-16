@@ -462,3 +462,100 @@ the first matching Rust member in each link.map, hashes the archive and
 records stdout and exit status separately for each available reader.
 The Rust LLVM reader is an independent diagnostic. It never substitutes
 for the xcrun command in the original test.
+
+## Store lifecycle and negative controls
+
+The 311-line store no longer runs a Rust store implementation in the
+linked workspace. The original remains the reference in a separate
+module of a disposable Cargo example. The live adapter fragments for
+this row total 448 Rust lines across lifecycle, store, machine, prune
+and io. They include 241 lines for the Rust interface and dispatch of
+the synchronous host calls. Catalogue-wide Rust adapter fragments total
+502 lines. The host retains physical files, byte buffers, path handles,
+the caller's closure and a mutex. The K rows own their logical state.
+A three-word store row replaces Once and the byte limit. A two-word
+publication transfers the builder file. Return values distinguish
+bypass, original failure, integrity conflict and successful publication.
+
+A file name consisting of byte ff did not exercise key validation on
+this filesystem. It failed before reaching the encoder. The original
+conversion and the real adapter's record function now also see those
+OS bytes directly. The probe needs a changed observation or a failing
+process as well as proof the call was reached. The initial probe missed
+the skipped conversion. All 38 controls then failed as required. Aimed
+tests also exposed six changed identifiers that were invisible when
+checking only the final restore action.
+
+## Command configuration
+
+The archive command uses the unchanged TOML render, position and
+diagnostic files already vendored by world, and the same number,
+field and text providers. The renderer receives one 16-word event,
+tag 14, with the byte length in word seven. The separate Wasm import
+lost a no-allocation proof for the position helper. Joining the provider
+declarations in scratch preserves the certification and the original
+declarations. The root resolver now also finds the already-vendored
+renderer when resolving an import in shared/. The two initially failing
+builds remain documented in the lane blocker log and report.
+
+## Verifying the Update 7 package change
+
+The 376-source rerun used the package writer’s current verification entry point. It cleared the package failure from the 371-source run. The Swift line ceiling still fails in the reference tree and in the linked tree. After the combined build returned, I checked the joined source digest and reused its library with a fresh Rust copy for the seven linked selections and field probes. All 169 tests and 111 refusal checks passed. Keeping these results separate from the combined exit prevents the reference failure from being masked.
+
+## Rechecking unchanged interface reports
+
+The 391-source targets run spent about 139 seconds on the native stage of
+45 interface suites and three vector probes. About 127 seconds went to
+the interface suites. The suites run independently with an explicit list
+of input files. I separated that list from the driver so a newly added
+suite does not change how an earlier one is tested. An optional earlier
+targets directory supplies reports only for unchanged native suites.
+The key covers the full K input map, toolchain, checker implementation,
+host and relevant settings. The previous targets run must have succeeded.
+Recheck the exact native report including the three arms. Reject changed
+bytes, invalid entries and mismatched counts. Always rebuild and run every
+Wasm suite and rebuild both joined targets. No evidence for a new suite
+comes from this path. The default build and mutation commands remain fresh.
+
+The nine native report and reuse tests pass, including changed sources,
+changed pin, changed SDK, tampering, missing arms, wrong file, mismatched
+counts and an unsuccessful prior join. Run them from `oracle/` with
+`python3 -B -m unittest native_reuse_tests native_report_tests`.
+
+The 392-source run provided the first complete baseline. The following
+393-source check revalidated 46 unchanged reports and ran openstore
+fresh. All 115 Wasm interface cases ran again. The three vector probes
+are outside the reuse path, even though their logs share a parent with
+the interface suites. They originally inflated my estimate of the
+reusable suite count by three.
+
+## Cargo.lock projection oracle
+
+The base TOML provider publishes optional modules in `base/toml/ADOPT.md`.
+I copied map.lsrk unchanged to vendor/toml. Its reader, position, diagnostic
+and render companions match world/vendor/toml byte for byte. The reader
+uses snapshot 007’s 16-word sorted tape. Removing a child updates the AVL
+index and the traversal links together. A detached package array still
+owns its ordered table elements.
+
+Building position as a separate Wasm module rejected the provider’s
+no-allocation certificate (seven residual sites). The projection test
+now joins the unchanged provider bodies, like the command tests. This
+retains the certificate and puts the allocation-free callees in scope.
+The two projection cases passed on native and Wasm. The isolated provider
+and projection graph received 1,180 Lean approvals and 795 residuals on
+each target.
+
+`oracle/lock_reference.rs` performs the Rust table removals in
+`locked_packages` with the same toml rlib as the original apple tool.
+The two ABI drivers traverse K’s detached package array in source order.
+They frame the common serialization followed by each dependency-free
+serialization with a little-endian u32 length. This framing is just for
+the comparison. Only the payload bytes enter the catalogue digest.
+The isolated native and Wasm drivers matched the reference’s 664 documents
+and 94,797 bytes on the pinned Cargo.lock. Reproduce against the combined
+graph after a fresh `./check.sh targets` with `AT_WORK` set to its work
+directory, `RUST_TREE` pointing to the pin and
+`python3 -B oracle/lock_compare.py "$REFERENCE_CARGO_TARGET"` using the
+original debug build’s target directory. The probe rejects an ambiguous
+toml rlib or an incomplete output.

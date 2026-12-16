@@ -236,7 +236,7 @@ triggers a new sample. The two surviving comparisons for the renderer
 have the same equivalence arguments as before. Replaying the tests
 after appending the new cases at the end kept all 575 passes.
 
-## Final comparison on 335a4d45
+## Baseline comparison on 335a4d45
 
 The complete web run again produced 1,033 passes, 51 failures and
 250 ignored, including the doc test. The routes dependent produced
@@ -266,3 +266,104 @@ The latest repository command timed out in 60.02 seconds. Each of its
 four component commands passed separately. The reference checker read
 328 documents and 2,169 references across 49,106 files with zero errors
 and zero unchecked references. See [repository output](oracle/repository-checks.txt).
+
+
+## Second ownership pass on 335a4d45 and 3214567e
+
+Before any changes the entire check reproduced 575 K passes, 1,033
+web passes with 51 failures, and 85 dependent passes with six failures.
+Each failing test name and panic site matched the preceding run.
+The evidence and failure outputs are preserved at dce4b72d3d.
+
+K now owns the scalar fold pool, parameter graph import, closure walk
+and sorted refusal set. The walker is the active group's implementation
+and the two field predicates use the derives group's visit code.
+The active index helper is an unchanged declaration from auth.lsrk.
+The fold implementations come from core-eval and stdlib. Staging
+checks these vendored files against the provider sources, including
+the selected declaration. The seven vendored base 006 files match
+the corresponding 007 files byte for byte.
+
+The finite visitor previously received a map of preassigned key IDs.
+K now assigns them in a sorted arena. The condition spelling may be
+empty and independent of its JS. Identity is equal UTF-8 content,
+including repeated keys at distinct addresses. Alternative expansion
+uses the same key logic. A postorder event stream keeps the 64 leaf
+calls made before a refusal. The two active field predicates operate on
+literal and fragment spans directly. Rust retains the callback in the
+expression owner's scope and computes general record and list leaves.
+
+The witness adapter sends raw code ranges and plan strings. K constructs
+both lists, handles known text calls before staging, prints writes and
+validates header and ordered body data. The compiler rejected the nested
+copy loop in the first publication driver at a Lean cutpoint. Separating
+preparation and writing four fields explicitly certified. Rust retains
+the public serde traits. The validation comparison covers mismatched
+digests, unknown names, tampered bodies and an open witness. The Unicode
+property check regenerates 1,825 transitions in scratch. The committed
+K table needs no Rust input to build.
+
+The first mapped fixture failed to compile because Rust could not infer
+the element type of an Extend argument. An explicit u32 conversion
+fixed the [build error](oracle/fixture-build-failure.txt). The next run
+matched all 7,514 bytes and the nine finite inputs. The isolated parser
+control uses the test's own scanner, oxc_parser and oxc_semantic. It
+has no lower call. No test source was altered.
+
+Repro files under repro/ isolate integration gaps. For lowering, append
+the test to the staged K implementation beside its imports and expand tabs to two spaces.
+For the other snippets, stage types.lsrk beside a standalone file as
+needed. Unresolved symbols in these snippets are requests for absent
+providers, not compiler regressions. The visitor example instead tests
+the scalar-only function result restriction. See [the six negative checks](oracle/repro-results.txt).
+
+The first compiler run after these edits matched 447 web vectors,
+193 additional vectors and 63 standard calls. It passed 786 tests on
+all three arms, 29 directed faults and 32 binding bypass checks.
+The 335a4d45 build had 2,374 approved and 1,242 residual checks per
+target. The six-group join produced 6,952 approved and 3,617 residual
+checks. The compiler changed during Cargo integration. I stopped
+the obsolete driver after the unit tests and first web batch and kept
+[the completed stages](oracle/pre-3214567e.json) and
+[the last integration counts](oracle/pin-transition.txt).
+
+The [first mutation reports](oracle/first-ownership-sweep.txt)
+identified a missing unknown-branch match and a truncated Number
+that can be mistaken for a constant. The replay now exercises both,
+mismatched span lengths, exact-sized publication buffers and distinct
+witness spans with equal bytes. A second hand seed keeps the predicate
+call reachable so it can be compiled. A separate negative test covers
+the scalar-only operation return limit.
+
+## Shared publication files on 3214567e
+
+The incoming BTreeMap is borrowed only at the API boundary. The shared
+flat conversion supplies bytes. The K root imports the published WebFile
+and web_files_load, borrows its two arenas, and transfers the ordered
+spans to the canonical writer or the streaming hash. Repeated paths
+reuse the old key bytes and replace the value. In the first local test
+I had counted both copies of the key. See [the initial diagnostics](oracle/shared-checks.txt).
+The same twelve stock file inputs now exercise both paths via the shared
+map, including zero files, an empty path, non-ASCII and binary content.
+Separate cases exercise every truncation of a one-byte name and one-byte
+value, a malformed UTF-8 key, an unsorted duplicate and short capacities.
+
+The first review entry passed execution but failed Lean at a cutpoint.
+Moving two loops into span validation and rebasing helpers certified.
+The adapter now hands the original witness, raw artifact and converted
+plan to a single K call. K computes the digest, checks the header,
+prioritizes fail-closed unknowns, rebuilds admitted rows and reports
+the first mismatch. The six stock validation answers are byte strings.
+No witness operation in the Rust pin produces an exact-diag record.
+The public serde traits still belong to Rust, so the row stays partial.
+The shared plan converter now supplies derive, page, argument and
+resource tables for the active walk as well.
+
+Both new files rejected all eight sampled mutations after adding direct
+checks for an incomplete triple and empty prior witness. The final
+standalone replay in oracle/k.json includes those checks. The adapter
+probe includes four additional faults after the K call. Each flips one
+output byte in the generated binding for web_lower_artifact, web_lower_sha256,
+web_lower_publish or web_lower_review. This catches an adapter that calls K
+but ignores the bytes. I ran this extended probe against the library and
+bindings from the full check. See oracle/probe.json.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+inspection.lsrk	11	1	or	and	refused	3	if not opened or not needed: return 0
+inspection.lsrk	12	1	shown	true	refused	2	if shown: return 1
+inspection.lsrk	13	1	development	true	refused	2	if development: return 2
+inspection.lsrk	37	1	<	<=	refused	0	for i in 0..<rows.len:
+inspection.lsrk	38	1	not heads.push(0)	false	refused	2	if not heads.push(0): return 1
+inspection.lsrk	39	1	<	<=	refused	0	for i in 0..<rows.len:
+inspection.lsrk	43	1	!=	==	refused	2	if r.has_parent!=0:
+inspection.lsrk	45	1	p!=0	false	refused	2	while p!=0:
+inspection.lsrk	56	1	!=	==	refused	2	if r.scrolls!=0:
+inspection.lsrk	56	1	r.scrolls!=0	false	refused	2	if r.scrolls!=0:
+inspection.lsrk	57	1	r.observed==0 and r.offset!=0.0 and r.horizontal!=0	true	refused	3	if r.observed==0 and r.offset!=0.0 and r.horizontal!=0:
+inspection.lsrk	57	1	and	or	refused	2	if r.observed==0 and r.offset!=0.0 and r.horizontal!=0:
+inspection.lsrk	62	1	not	(removed)	refused	2	if not frames.push(CeOriginFrame(key:r.key,x:,y:,link:heads.at(at))): return 1
+inspection.lsrk	71	1	or	and	refused	2	if top>stack.len or children.len>stack.len-top: return 4294967296
+inspection.lsrk	71	1	>	>=	refused	2	if top>stack.len or children.len>stack.len-top: return 4294967296
+inspection.lsrk	72	1	<	<=	refused	0	for i in 0..<children.len:
+inspection.lsrk	78	1	and	or	refused	2	return declared and (kind==3 or kind==4)
+inspection.lsrk	82	1	==	!=	refused	2	return declared and kind==2
+inspection.lsrk	86	1	not opened	true	refused	2	if not opened: return false
+inspection.lsrk	86	1	not opened	false	refused	2	if not opened: return false
+inspection.lsrk	86	1	false	true	refused	2	if not opened: return false
+inspection.lsrk	87	1	not	(removed)	refused	2	return not since or session!=old_session or epoch!=old_epoch
+inspection.lsrk	87	1	!=	==	refused	2	return not since or session!=old_session or epoch!=old_epoch
+inspection.lsrk	93	1	or	and	refused	2	return observed and (kind==1 or kind==4)
+inspection.lsrk	93	1	==	!=	refused	3	return observed and (kind==1 or kind==4)
+inspection.lsrk	97	1	node!=target	false	refused	2	if node!=target: return false
+inspection.lsrk	98	1	tag==2	false	refused	2	if tag==2: return not resolved or generation==wanted
+inspection.lsrk	99	1	generation!=wanted	true	refused	2	if generation!=wanted: return false
+inspection.lsrk	99	1	!=	==	refused	2	if generation!=wanted: return false
+inspection.lsrk	100	1	==	!=	refused	2	return tag==1 or ce_post_observation(observed:tag==3,kind:)
+inspection.lsrk	100	1	==	!=	refused	2	return tag==1 or ce_post_observation(observed:tag==3,kind:)
+inspection.lsrk	106	1	native and observed and admitted	false	refused	2	if native and observed and admitted: return (as_u64(original)<<32)|as_u64(current)
+inspection.lsrk	106	1	and	or	refused	2	if native and observed and admitted: return (as_u64(original)<<32)|as_u64(current)
+inspection.lsrk	106	1	native and observed and admitted	true	refused	2	if native and observed and admitted: return (as_u64(original)<<32)|as_u64(current)
+inspection.lsrk	111	1	requested==0	false	refused	3	if requested==0: return 0
+inspection.lsrk	119	1	fresh	true	refused	2	if fresh: return 2
+inspection.lsrk	125	1	development	true	refused	2	if development: return 2
+inspection.lsrk	134	1	fences[i]==at	true	refused	2	if fences[i]==at: return false
+inspection.lsrk	155	1	ce_field_edit_queued(tag:e.tag,node:e.node,generation:,kind:e.kind,target:,wanted:,resolved:)	false	refused	3	if ce_field_edit_queued(tag:e.tag,node:e.node,generation:,kind:e.kind,target:,wanted:,resolved:): return true
+inspection.lsrk	155	1	ce_field_edit_queued(tag:e.tag,node:e.node,generation:,kind:e.kind,target:,wanted:,resolved:)	true	refused	2	if ce_field_edit_queued(tag:e.tag,node:e.node,generation:,kind:e.kind,target:,wanted:,resolved:): return true

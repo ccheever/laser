@@ -1,40 +1,12 @@
+use super::store::Indexed;
 use super::*;
-// The keys and handles form the K index. Payloads stay opaque, so moving a
-// Json through a slot requires neither encoding nor reparsing it.
-#[derive(Clone, Debug)]
-struct Slots<T> {
-    keys: Vec<u8>,
-    payloads: Vec<T>,
-}
-impl<T> Slots<T> {
-    fn new() -> Self {
-        Self {
-            keys: vec![],
-            payloads: vec![],
-        }
-    }
-    fn set(&mut self, key: String, v: T) {
-        let id = k::db_slot(&self.keys, key.as_bytes()).unwrap();
-        if id < 0 {
-            assert_eq!(usize::try_from(-id - 1).unwrap(), self.payloads.len());
-            put(&mut self.keys, &key);
-            self.payloads.push(v);
-        } else {
-            self.payloads[usize::try_from(id).unwrap() - 1] = v;
-        }
-    }
-    fn get(&self, key: &str) -> Option<&T> {
-        let id = k::db_slot(&self.keys, key.as_bytes()).unwrap();
-        (id > 0).then(|| &self.payloads[usize::try_from(id).unwrap() - 1])
-    }
-}
 
 #[derive(Clone, Debug)]
 pub struct L0Interpreter {
     schema: ModuleSchema,
     names: Vec<u8>,
-    overrides: Slots<L0Outcome>,
-    streams: Slots<Vec<(u64, Json)>>,
+    overrides: Indexed<Option<Json>>,
+    streams: Indexed<Vec<Json>>,
 }
 impl L0Interpreter {
     pub fn new(schema: ModuleSchema) -> Self {
@@ -45,27 +17,56 @@ impl L0Interpreter {
         Self {
             schema,
             names,
-            overrides: Slots::new(),
-            streams: Slots::new(),
+            overrides: Indexed::default(),
+            streams: Indexed::default(),
         }
     }
     pub fn set_override(&mut self, name: impl Into<String>, outcome: L0Outcome) {
-        self.overrides.set(name.into(), outcome);
+        let (meta, value) = match outcome {
+            L0Outcome::Value(v) => (vec![1], Some(v)),
+            L0Outcome::Error { code, message } => {
+                let mut data = vec![2];
+                put(&mut data, &code);
+                put(&mut data, &message);
+                (data, None)
+            }
+            L0Outcome::Cancel => (vec![3], None),
+            L0Outcome::Timeout => (vec![4], None),
+        };
+        self.overrides.put(name.into().as_bytes(), &meta, value);
     }
     pub fn set_stream_series(&mut self, name: impl Into<String>, samples: Vec<(u64, Json)>) {
-        self.streams.set(name.into(), samples);
+        let mut times = vec![];
+        let values = samples
+            .into_iter()
+            .map(|(t, v)| {
+                times.extend(t.to_le_bytes());
+                v
+            })
+            .collect();
+        self.streams.put(name.into().as_bytes(), &times, values);
     }
     fn resolve(&self, op: &str, declaration: u32) -> Result<L0Outcome, String> {
-        let value = self.overrides.get(op);
-        let tag = match value {
-            None => 0,
-            Some(L0Outcome::Value(_)) => 1,
-            Some(L0Outcome::Error { .. }) => 2,
-            Some(L0Outcome::Cancel) => 3,
-            Some(L0Outcome::Timeout) => 4,
-        };
+        let value = self.overrides.get(op.as_bytes());
+        let tag = value.as_ref().map_or(0, |(record, _)| u32::from(record[0]));
         match k::db_operation(&self.names, op.as_bytes(), tag, declaration).unwrap() {
-            -1 => Ok(value.unwrap().clone()),
+            -1 => {
+                let (record, payload) = value.unwrap();
+                Ok(match tag {
+                    1 => L0Outcome::Value(payload.as_ref().unwrap().clone()),
+                    2 => {
+                        let mut parts = super::store::fields(&record[1..])
+                            .map(|s| std::str::from_utf8(s).unwrap().to_owned());
+                        L0Outcome::Error {
+                            code: parts.next().unwrap(),
+                            message: parts.next().unwrap(),
+                        }
+                    }
+                    3 => L0Outcome::Cancel,
+                    4 => L0Outcome::Timeout,
+                    _ => unreachable!(),
+                })
+            }
             0 => Err(format!(
                 "unknown operation {op:?} in {}",
                 self.schema.package_id
@@ -80,15 +81,18 @@ impl L0Interpreter {
         self.resolve(op, 0)
     }
     pub fn drain_stream_samples(&self, name: &str, since: u64, now: u64) -> Vec<Json> {
-        let Some(samples) = self.streams.get(name) else {
+        let Some((record, samples)) = self.streams.get(name.as_bytes()) else {
             return vec![];
         };
-        let times: Vec<_> = samples.iter().map(|s| s.0).collect();
+        let times: Vec<_> = record
+            .chunks_exact(8)
+            .map(|v| u64::from_le_bytes(v.try_into().unwrap()))
+            .collect();
         let mut dst = vec![0; times.len()];
         let n = k::db_stream(&times, since, now, &mut dst).unwrap();
         dst[..usize::try_from(n).unwrap()]
             .iter()
-            .map(|i| samples[usize::try_from(*i).unwrap()].1.clone())
+            .map(|i| samples[usize::try_from(*i).unwrap()].clone())
             .collect()
     }
     pub fn emit_web_l0_module(&self) -> String {

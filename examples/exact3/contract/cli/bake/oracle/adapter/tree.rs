@@ -6,7 +6,7 @@
         let items=plan.nodes.len()+plan.regions.len()+plan.component_uses.len()+plan.component_slots.len();
         index[12..16].copy_from_slice(&u32::try_from(plan.nodes.len()).unwrap().to_le_bytes());
         index[16..20].copy_from_slice(&u32::try_from(items).unwrap().to_le_bytes());
-        Self { plan,eval,index,ops:vec![],next_id:1,roots:vec![],sites:HashMap::new(),journal:vec![] }
+        Self { plan,eval,index,ops:crate::batch_loan::Batch::default(),projection:super::Projection::new(),journal:vec![] }
     }
 
     fn members(&mut self, op:u32, parent:Option<NodesId>,arm:Option<ArmsId>)->Vec<u8>{
@@ -15,7 +15,7 @@
         }
         let mut dst=vec![0;64];
         loop {
-            let n=cli_k::cli_tree_members(&self.index,&mut dst).unwrap();
+            let n=cli_k::cli_tree_members_entry(&self.index,&mut dst).unwrap();
             if n== -1 {dst.resize(dst.len()*2,0);continue;}
             dst.truncate(usize::try_from(n).expect("invalid K tree index"));
             return dst;

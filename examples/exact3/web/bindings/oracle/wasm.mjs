@@ -68,7 +68,7 @@ function query(name,args,expected,type="bool") {
         start+=(buf.length+7)&~7
         return d
     })
-    const out=scratch+104
+    const out=scratch+120
     ram.fill(255,out,out+8)
     assert.equal(k['laser_web_'+name](...params,out),0,name)
     const value=type==="bool"?ram[out]:type==="i64"?Number(ram.readBigInt64LE(out)):type==="u64"?Number(ram.readBigUInt64LE(out)):ram.readUInt32LE(out)
@@ -78,6 +78,40 @@ function query(name,args,expected,type="bool") {
 const bytes=a=>new Uint8Array(a)
 const words=a=>new Uint32Array(a.flat())
 for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/queries.json"))) {
+    if (op===29 || op===30) {
+        const wide=b.map(row=>new BigUint64Array(row.map(BigInt)))
+        const slots=new Uint32Array(256)
+        slots.set(key)
+        const src=op===29 ? [...arg,bytes(a),bytes(key),...wide,words(direct)] :
+            [arg,key.length,bytes(a),...wide.slice(0,6),words(direct),wide[6],slots]
+        const name=op===29?'bindings_member_policy':'bindings_reached'
+        const dst=new BigUint64Array(256)
+        const args=[...src,new BigUint64Array(256),new Uint32Array(64),new BigUint64Array(256),dst]
+        query(name,args,op===29?value:value.length,'i64')
+        if(op===30) {
+            const start=Buffer.from(k.memory.buffer).readUInt32LE(scratch+13*8)
+            assert.deepEqual(Array.from(new BigUint64Array(k.memory.buffer,start,value.length),Number),value)
+            for(const idx of [10,11,12,13]) {
+                const short=args.slice()
+                short[2+idx]=new BigUint64Array(0)
+                if (idx===11 && !direct.length) continue
+                if (idx===13 && !value.length) continue
+                query(name,short,-1,'i64')
+            }
+        }
+    }
+    if (op===28) {
+        const raw=bytes(Buffer.from(a)), args=[raw,bytes(Buffer.from(b)),...arg]
+        if(raw.length) query('bindings_symbol',[...args,bytes(raw.length-1),new Uint32Array(3)],-1,'i64')
+        query('bindings_symbol',[...args,bytes(raw.length),new Uint32Array(2)],-1,'i64')
+        query('bindings_symbol',[...args,bytes(raw.length),new Uint32Array(3)],value,'i64')
+        if(value>=0) {
+            const ram=Buffer.from(k.memory.buffer), out=ram.readUInt32LE(scratch+24)
+            const start=ram.readUInt32LE(scratch+16)+ram.readUInt32LE(out)
+            assert.deepEqual([ram.readUInt32LE(out+4),ram.readUInt32LE(out+8)],key)
+            assert.deepEqual(ram.subarray(start,start+value),Buffer.from(direct))
+        }
+    }
     if (op===0) query('bindings_style',[arg,1,1],value,'u32')
     if (op===1) query('bindings_pure',[arg],value)
     if (op===2) {
@@ -108,6 +142,71 @@ for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/quer
     if (op===12) {
         query('bindings_visit_answer',[bytes(a),bytes(b),words(direct),arg,bytes(Buffer.from(key)),
             new BigUint64Array(512),new Uint32Array(512),bytes(512),bytes(512),new Uint32Array(512),bytes(512),bytes(512)],value,'u32')
+    }
+    if (op===27) {
+        const args=a.map(x=>bytes(Buffer.from(x)))
+        const off=args.reduce((at,v)=>at+((v.byteLength+7)&~7),scratch+128)
+        const expected=Buffer.from(value)
+        if (expected.length) query('bindings_style_text',[arg,...args,bytes(expected.length-1)],-1,'i64')
+        query('bindings_style_text',[arg,...args,bytes(expected.length)],expected.length,'i64')
+        assert.deepEqual(Buffer.from(k.memory.buffer,off,expected.length),expected)
+        query('bindings_style_parts',[b,args[0]],direct,'u32')
+    }
+    if (op===26) {
+        const args=[bytes(a),words(b),words(direct)]
+        const off=args.reduce((at,v)=>at+((v.byteLength+7)&~7),scratch+128)
+        if (value.length)query('bindings_arms',[...args,new Uint32Array(value.length-1)],-1,'i64')
+        query('bindings_arms',[...args,new Uint32Array(value.length)],value.length,'i64')
+        assert.deepEqual(Array.from(new Uint32Array(k.memory.buffer,off,value.length)),value)
+    }
+    if (op===25) {
+        const args=a.map(x=>bytes(Buffer.from(x)))
+        const off=args.reduce((at,v)=>at+((v.byteLength+7)&~7),scratch+128)
+        const expected=Buffer.from(value)
+        for(const size of [expected.length-1,expected.length]) {
+            query('bindings_member_region',[arg,b,direct,...args,bytes(size)],size<expected.length?-1:size,'i64')
+            if(size===expected.length)assert.deepEqual(Buffer.from(k.memory.buffer,off,size),expected)
+        }
+    }
+    if (op===23) {
+        const args=[bytes(a),bytes(b),...direct.map(words)]
+        const off=args.reduce((at,v)=>at+((v.byteLength+7)&~7),scratch+128)
+        if(value.length)query('bindings_writers',[...args,new BigUint64Array(value.length-1)],-1,'i64')
+        query('bindings_writers',[...args,new BigUint64Array(value.length)],value.length,'i64')
+        assert.deepEqual(Array.from(new BigUint64Array(k.memory.buffer,off,value.length)),value.map(BigInt))
+    }
+    if (op===24) {
+        const args=[bytes(a),arg,bytes(0),words(b),new BigUint64Array(direct.map(BigInt))]
+        const off=args.reduce((at,v)=>typeof v==='number'?at:at+((v.byteLength+7)&~7),scratch+128)
+        if(value>0) query('bindings_stop_lookup',[...args,new BigUint64Array(value-1)],-9>>>0,'u32')
+        query('bindings_stop_lookup',[...args,new BigUint64Array(16)],value>>>0,'u32')
+        assert.deepEqual(Array.from(new BigUint64Array(k.memory.buffer,off,key.length)),key.map(BigInt))
+    }
+    if (op===22) {
+        const [count,fields]=direct
+        const args=[bytes(Buffer.from(key)),bytes(a),words(b),new BigUint64Array(fields[2]?[17n]:[])]
+        const offset=args.reduce((at,v)=>at+((v.byteLength+7)&~7),scratch+128)
+        for (const size of [value.length-1,value.length]) {
+            query('bindings_plan_row',[fields[0],arg,count,...args,new Uint32Array(5),bytes(size)],size<value.length?-1:size,'i64')
+            if (size!==value.length) {
+                assert.deepEqual(Array.from(new Uint32Array(k.memory.buffer,offset,5)),[0,0,0,0,0])
+            } else {
+                assert.deepEqual(Array.from(new Uint32Array(k.memory.buffer,offset,5)),fields)
+                assert.deepEqual(Array.from(new Uint8Array(k.memory.buffer,offset+24,size)),value)
+            }
+        }
+    }
+    if (op===21) {
+        const args=[bytes(Buffer.from(arg)),bytes(a),words(b),words(direct)]
+        const offset=args.reduce((at,v)=>at+((v.byteLength+7)&~7),scratch+128)
+        for(const size of value.length?[value.length-1,value.length]:[0]){
+            const marks=new Uint32Array(key.length)
+            query('bindings_exclusions',[...args,marks,bytes(size)],size<value.length?-1:value.length,'i64')
+            if(size===value.length){
+                assert.deepEqual(Array.from(new Uint32Array(k.memory.buffer,offset,key.length)),key)
+                assert.deepEqual(Array.from(new Uint8Array(k.memory.buffer,offset+((marks.byteLength+7)&~7),size)),value)
+            }
+        }
     }
     if (op===20) {
         const capacity=b.length+arg
@@ -211,5 +310,15 @@ if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_selection_limits) query(
 if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_visit_limits) query("bindings_visit_limits",[],1)
 if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_style_limits) query("bindings_style_limits",[],1)
 if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_constant_limits) query("bindings_constant_limits",[],1)
+if (k.laser_web_bindings_plan_limits) query("bindings_plan_limits",[],1)
 if (k.laser_web_bindings_version_limits) query("bindings_version_limits",[],1)
+if (k.laser_web_bindings_parts_limits) query("bindings_parts_limits",[],1)
+if (k.laser_web_bindings_member_limits) query("bindings_member_limits",[],1)
+if (k.laser_web_bindings_writer_limits) query("bindings_writer_limits",[],1)
+if (k.laser_web_bindings_exclusion_limits) query("bindings_exclusion_limits",[],1)
+if (k.laser_web_bindings_constant_scratch) query("bindings_constant_scratch",[],1)
+if (k.laser_web_bindings_append_failures) query("bindings_append_failures",[],1)
+if (k.laser_web_bindings_symbol_limits) query("bindings_symbol_limits",[],1)
+if (k.laser_web_bindings_walk_limits) query("bindings_walk_limits",[],1)
+if (k.laser_web_bindings_observe_limits) query("bindings_observe_limits",[],1)
 console.log(calls)

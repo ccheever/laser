@@ -59,15 +59,42 @@ fn lb_flow_bit(v: bool) -> u32:
 	if v: return 1
 	return 0
 
+// The table is picked at run time. Each installed body is a direct K
+// operation. An omitted offset keeps the starting edge unchanged.
+fn lb_flow_apply(tag: u32, row: Slice[u32], resolve: fn(Slice[u32]) -> u32) -> u32:
+	let slot=lb_alignment_slot(rules: LbAlignmentDispatch(tag: tag),request: row[0])
+	if slot==0xffffffff: return slot
+	if slot==0:
+		if row[0]==3: return row[2]
+		return 0
+	return resolve(row)
+
+fn lb_flow_block_rule(row: Slice[u32]) -> u32:
+	let child=LaWriting(mode: row[6],direction: row[7])
+	let parent=LaWriting(mode: row[8],direction: row[9])
+	return lb_block_justify(own: row[1],items: row[2],position: row[4],side: row[5],child:,parent:)
+
+fn lb_flow_positioned_rule(row: Slice[u32]) -> u32:
+	let child=LaWriting(mode: row[6],direction: row[7])
+	let parent=LaWriting(mode: row[8],direction: row[9])
+	return lb_positioned_justify(own: row[1],items: row[2],child:,parent:)
+
+fn lb_flow_offset_rule(row: Slice[u32]) -> u32:
+	return as_u32(lb_flow_offset(j: row[1],start: as_i32(row[2]),spare: as_i32(row[3])))
+
+@export_abi
+pub fn lb_flow_dispatch(tag: u32, row: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if row.len!=12: return 0xffffffff
+	if row[0]==1: return lb_flow_apply(tag:,row:,resolve: lb_flow_block_rule)
+	if row[0]==2: return lb_flow_apply(tag:,row:,resolve: lb_flow_positioned_rule)
+	if row[0]==3: return lb_flow_apply(tag:,row:,resolve: lb_flow_offset_rule)
+	return 0xffffffff
+
 @export_abi
 pub fn lb_flow_alignment(row: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if row.len!=12: return 0xffffffff
-	let child=LaWriting(mode: row[6],direction: row[7])
-	let parent=LaWriting(mode: row[8],direction: row[9])
 	if row[0]==0: return lb_flow_bit(lb_requests_alignment(own: row[1],items: row[2],cross: row[3],position: row[4]))
-	if row[0]==1: return lb_block_justify(own: row[1],items: row[2],position: row[4],side: row[5],child:,parent:)
-	if row[0]==2: return lb_positioned_justify(own: row[1],items: row[2],child:,parent:)
-	if row[0]==3: return as_u32(lb_flow_offset(j: row[1],start: as_i32(row[2]),spare: as_i32(row[3])))
 	if row[0]==4: return lb_flow_bit(lb_aligned(j: row[10],cross: row[3],text: row[11]))
-	return 0xffffffff
+	return lb_flow_dispatch(tag: 1,row:)

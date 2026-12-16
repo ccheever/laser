@@ -401,6 +401,20 @@ fn demand_batches(rng: &mut Seed) -> (usize,usize) {
             assert_eq!(demand, table[answer as u32 as usize], "value at case {i}");
         }
         let declared = keys.iter().copied().map(u64::from).collect::<Vec<_>>();
+        let mut wide = [0u64;16];
+        let mut expected = BTreeMap::<u64,Demand>::new();
+        for j in 0..n {
+            wide[j] = (declared[j]<<32) | (j%2) as u64;
+            let d = table[tags[j] as usize];
+            expected.entry(wide[j]).and_modify(|v| *v = v.merge(d)).or_insert(d);
+        }
+        let mut pairs = [0u64;32];
+        let size = ffi::cp_demand_map(&wide[..n], &tags, &mut order, &mut pairs).unwrap();
+        assert_eq!(size as usize, expected.len(), "wide length at case {i}");
+        for ((key, demand), pair) in expected.into_iter().zip(pairs.chunks_exact(2)) {
+            assert_eq!(key, pair[0], "wide key at case {i}");
+            assert_eq!(demand, table[pair[1] as usize], "wide value at case {i}");
+        }
         let kind = (rng.next()%4) as u32;
         let flags = rng.next() % 32;
         let expected = access::run(kind as u64, flags, &declared);

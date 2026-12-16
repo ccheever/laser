@@ -56,7 +56,7 @@ def examples(target):
                 else:
                     shader.rmdir()
                     shader.write_bytes(b'EXGSKEY1'+bytes(4)+b'unauthorized fixture')
-                    wanted='gn_wharf_pin'
+                    wanted='gn_admit_bundle'
                 bad=subprocess.run([str(copy),*args],text=True,env=dict(env,GN_TRACE=str(subtrace)),
                     cwd=root,capture_output=True)
                 entered={p.name for p in subtrace.glob('gn_*')}

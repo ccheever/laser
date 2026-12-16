@@ -1,0 +1,13 @@
+// Status tags 1..3 are open failures. 4..6 are start, pause and stop.
+pub fn as_error(tag:u32,rc:i32,edit dst:Slice[u8]) -> u32:
+	var at=GD_NONE
+	if tag==1: at=gd_copy(edit dst:,at:0,src:b"AAudio_createStreamBuilder failed (")
+	if tag==2: at=gd_copy(edit dst:,at:0,src:b"AAudioStreamBuilder_openStream failed (")
+	if tag==3: at=gd_copy(edit dst:,at:0,src:b"AAudioStream_getSampleRate returned invalid rate (")
+	if tag==4: at=gd_copy(edit dst:,at:0,src:b"AAudioStream_requestStart failed (")
+	if tag==5: at=gd_copy(edit dst:,at:0,src:b"AAudioStream_requestPause failed (")
+	if tag==6: at=gd_copy(edit dst:,at:0,src:b"AAudioStream_requestStop failed (")
+	var buf:FixedArray[u8,11]=fixed_new()
+	let n=gd_signed(edit dst:buf.as_mut_slice(),n:as_i64(rc))
+	at=gd_copy(edit dst:,at:,src:buf.as_slice().take(n))
+	return gd_copy(edit dst:,at:,src:b")")

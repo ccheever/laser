@@ -63,7 +63,7 @@ pub(super) fn scan(
                     .map(|v| &v.defaults)
                     .eq(views.values().map(|v| &v.defaults)),
             ),
-            u32::from(s.carried_rows != carried_rows),
+            0,
             1,
             1,
         ]
@@ -72,18 +72,43 @@ pub(super) fn scan(
         .design_scan
         .as_ref()
         .map_or_else(Vec::new, |s| packet(&s.views));
-    let mut capture = [0; 3];
-    let action = crate::ffi::cl_theme_retained_job(
+    let old = cx
+        .design_scan
+        .as_ref()
+        .map_or(&[][..], |s| s.carried_rows.as_slice());
+    let (ids, _) =
+        super::design_packet::keys(old.iter().chain(carried_rows).map(|a| (a.name.as_str(), 0)));
+    let mut previous = Vec::new();
+    let mut live = Vec::new();
+    for (i, a) in old.iter().enumerate() {
+        previous.extend([ids[i], 0, u32::from(a.written), 0]);
+    }
+    for (i, a) in carried_rows.iter().enumerate() {
+        let other = old.get(i);
+        live.extend([
+            ids[old.len() + i],
+            u32::from(other.map(|r| r.span) != Some(a.span)),
+            u32::from(a.written),
+            u32::from(other.map(|r| &r.value) != Some(&a.value)),
+        ]);
+    }
+    let mut intent = [0; 6];
+    let action = crate::ffi::cl_theme_retained_inputs(
+        0,
+        super::design_doc::sources(file)[2],
         cx.stops_at_refusal(),
         keys.as_ref().map_or(&[], |x| &x[..]),
         &prior,
         &packet(&views),
-        &mut capture,
+        &previous,
+        &live,
+        &mut vec![0; old.len() * 4],
+        &mut intent,
     )
     .unwrap();
     assert_ne!(action, u32::MAX);
     let offer = cx.design_scan.take();
-    let scan = if capture[0] == 1 {
+    let scan = if intent[0] == 1 {
         offer.unwrap()
     } else {
         let mut read = Read::of(cx, file, root, declared, &typing, declaration_arms);
@@ -96,13 +121,21 @@ pub(super) fn scan(
             rows,
         }
     };
+    let said = scan.read.bind(design);
+    let mut capture = [0; 3];
+    // Slot zero now holds the result of binding this read to this design.
+    let result = crate::ffi::cl_theme_commit_scan(
+        0, cx.stops_at_refusal(), action, 0,
+        keys.as_ref().map_or(&[], |x| &x[..]), &intent, &mut capture,
+    ).unwrap();
+    assert_eq!(result, 0);
+    assert_eq!(capture[0], intent[0]);
     if capture[1] != 0 {
         cx.rows = scan.rows.clone();
     }
     if capture[2] != 0 {
         cx.left = scan.read.left.clone();
     }
-    let said = scan.read.bind(design);
     cx.design_scan = Some(scan);
     said
 }

@@ -1,0 +1,41 @@
+from "types.lsrk" import SesAsked
+
+// A mutable post holds an exclusive delivery until the host returns.
+// A module has no process generation. A process generation is nonzero.
+pub record SesPost:
+	kind: u32
+	operation: u32
+	current: SesAsked
+	pending: u32
+
+sum SesPostMode:
+	Process
+	Module
+
+fn ses_post_mode(kind: u32) -> SesPostMode:
+	if kind==0: return SesPostMode.Process
+	return SesPostMode.Module
+
+fn ses_no_ask() -> SesAsked:
+	return SesAsked(epoch: 0,ticket: 0,source: 0,args: 0,saved: 0)
+
+pub fn ses_post_new(kind, operation: u32) -> SesPost:
+	requires kind<=1 and operation!=0
+	return SesPost(kind:,operation:,current: ses_no_ask(),pending: 0)
+
+pub fn ses_post_begin(edit post: SesPost, ask: SesAsked) -> u32:
+	if post.pending!=0 or ask.saved==0: return 0
+	match ses_post_mode(post.kind):
+		SesPostMode.Process:
+			if ask.epoch==0: return 0
+		SesPostMode.Module:
+			if ask.epoch!=0: return 0
+	post.pending=1
+	post.current=ask
+	return post.operation
+
+pub fn ses_post_finish(edit post: SesPost, epoch, ticket: u64) -> bool:
+	if post.pending==0 or epoch!=post.current.epoch or ticket!=post.current.ticket: return false
+	post.pending=0
+	post.current=ses_no_ask()
+	return true

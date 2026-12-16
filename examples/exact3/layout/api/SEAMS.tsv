@@ -1,36 +1,50 @@
 seam	kind	rows waiting	lines waiting	state
-Pages<V> typed slots	storage	layout/api/src/incremental.rs,layout/api/src/incremental/children.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/src/pages.rs	6455	published
-Bookmarks + Bookmark	storage	layout/api/src/incremental.rs,layout/api/src/incremental/children.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4769	published
+Pages<V> typed slots	storage	layout/api/src/incremental.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/src/pages.rs	5954	published
 NodeCache including ObservedNode	payload	layout/api/src/incremental.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4717	published
 PatchedLive chains	map	layout/api/src/incremental.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4717	published
 SimpleTree writable slots and free list	storage	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	4277	published
+Bookmarks + Bookmark	storage	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4268	published
 LeafMemo page values	payload	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4268	published
+gpu/metal exact-gpu-device — Binding, PipelineDesc, ComputePipelineDesc, TextureDesc, PassDesc, IndexFormat	payload	gpu/metal/src/resources.rs,gpu/metal/src/validate.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs,gpu/metal/src/transfer.rs,gpu/metal/src/archive.rs,gpu/metal/src/indirect.rs,gpu/metal/src/surface.rs	4188	published
 ActiveFrame and StepContext	object	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	published
 SolverFrame::step and cold inline dispatch	callback	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	published
 Work child answers and resumable frames	payload	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	published
+layout/grid ChildList	storage	layout/grid/src/simple_inline.rs,layout/grid/src/simple_inline/patch.rs,layout/grid/src/lanes/incremental.rs	3731	published
 Rc<BoxStyle>	payload	layout/api/src/incremental.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	3654	published
 Rc<TextStyle> and StoredText	payload	layout/api/src/incremental.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	3654	published
 SolverRegistry factories	callback	layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3423	published
+gpu/metal exact-gpu-manifest — BakedMetalVariant, MetalStageSlots, MetalTarget	payload	gpu/metal/src/lib.rs,gpu/metal/src/validate.rs,gpu/metal/src/resources.rs,gpu/metal/src/archive.rs,gpu/metal/src/compute.rs,gpu/metal/src/render.rs	3340	published
+layout/grid BoxChildren, NodeKey	object	layout/grid/src/lib.rs,layout/grid/src/lanes.rs,layout/grid/src/placement.rs	3231	published
+layout/grid ConstraintSpace, QuestionKind	payload	layout/grid/src/lib.rs,layout/grid/src/lanes.rs,layout/grid/src/position.rs	3026	published
 ReceiptDiffJob and held roots	object	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	2941	published
 LeafTable save and restore	callback	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	2847	published
-NodeFieldsSnapshot and RemovedNode	payload	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	2847	open
-CalcTable and CalcValue	object	layout/api/src/incremental.rs,layout/api/src/style.rs	2655	open
-ShapeResult and posting payloads	payload	layout/api/src/job.rs,layout/api/src/shaper.rs,layout/api/tests/jobs.rs	2638	open
-LayoutJob queued Write<T>	callback	layout/api/src/job.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	2492	open
-ColdContext and ColdObsSink	object	layout/api/src/job.rs,layout/api/src/job/cold.rs	2420	open
-InlineCacheSlot	object	layout/api/src/job.rs,layout/api/src/lines.rs	2068	open
-TxnUndo and Chunked<T>	storage	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs	1848	open
-AncestorUndo	object	layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	1622	open
-Bookmark.overlays ordered view	map	layout/api/src/incremental/children.rs,layout/api/src/job/cold.rs	1432	published
-Pages<V> make and fresh constructors	callback	layout/api/src/pages.rs	1237	open
+NodeFieldsSnapshot and RemovedNode	payload	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	2847	published
+Journal LaStyleHold and LaLeafSave	payload	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	2847	published
+layout/grid FragmentArena, FragmentId	object	layout/grid/src/lib.rs,layout/grid/src/placement.rs,layout/grid/src/simple_inline/support.rs	2821	published
+CalcTable and CalcValue	object	layout/api/src/incremental.rs,layout/api/src/style.rs	2655	published
+ShapeResult and posting payloads	payload	layout/api/src/job.rs,layout/api/src/shaper.rs,layout/api/tests/jobs.rs	2638	published
+layout/grid LaneCheckpoint	payload	layout/grid/src/lanes.rs,layout/grid/src/lanes/incremental.rs	2527	published
+layout/grid OutOfFlow	payload	layout/grid/src/lib.rs,layout/grid/src/oof.rs,layout/grid/src/simple_inline/support.rs	2502	published
+LayoutJob queued Write<T>	callback	layout/api/src/job.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	2492	published
+SimpleTree paged slots	storage	layout/api/src/style.rs,layout/api/src/style/undo.rs	2429	published
+StoredText paged bytes	payload	layout/api/src/style.rs,layout/api/src/style/undo.rs	2429	published
+ColdContext and ColdObsSink	object	layout/api/src/job.rs,layout/api/src/job/cold.rs	2420	published
+InlineCacheSlot	object	layout/api/src/job.rs,layout/api/src/lines.rs	2068	published
+TxnUndo and Chunked<T>	storage	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs	1848	published
+layout/grid LayoutTree, TextScan	object	layout/grid/src/placement.rs,layout/grid/src/lanes.rs	1808	published
+AncestorUndo	object	layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	1622	published
+Pages<V> make and fresh constructors	callback	layout/api/src/pages.rs	1237	published
+Bookmark.overlays ordered view	map	layout/api/src/job/cold.rs	931	published
 LayoutJob	object	contract/cli/src/bake/layout.rs	632	published
-LineGlyph::hash	callback	layout/api/src/lines.rs	579	open
-LineRecord and interned list holds	payload	layout/api/src/lines.rs	579	open
-ShapeParagraph and ShapedRun	payload	layout/api/src/shaper.rs	461	open
-Shaper and CollectShapes	callback	layout/api/src/shaper.rs	461	open
-HeldAnswers and HeldFragment	payload	layout/api/src/incremental/revalidate.rs	449	open
-HeldMarks and validation heap	storage	layout/api/src/incremental/revalidate.rs	449	open
-LayoutCheckpoints future	object	layout/api/src/incremental/revalidate.rs	449	open
-Hash and Eq on user keys	callback	layout/api/src/lib.rs	109	open
-HashMap and HashSet typed entries	map	layout/api/src/lib.rs	109	open
-SimpleTree field Debug formatters	callback	layout/api/src/style/state.rs	36	open
+LineGlyph::hash	callback	layout/api/src/lines.rs	579	published
+LineRecord and interned list holds	payload	layout/api/src/lines.rs	579	published
+ShapeParagraph and ShapedRun	payload	layout/api/src/shaper.rs	461	published
+Shaper and CollectShapes	callback	layout/api/src/shaper.rs	461	published
+HeldAnswers and HeldFragment	payload	layout/api/src/incremental/revalidate.rs	449	published
+HeldMarks and validation heap	storage	layout/api/src/incremental/revalidate.rs	449	published
+LayoutCheckpoints future	object	layout/api/src/incremental/revalidate.rs	449	published
+Hash and Eq on user keys	callback	layout/api/src/lib.rs	109	published
+HashMap and HashSet typed entries	map	layout/api/src/lib.rs	109	published
+SimpleTree field Debug formatters	callback	layout/api/src/style/state.rs	36	published
+layout/flex OutOfFlow	payload	layout/flex/src/layout.rs,layout/flex/src/layout/cold.rs	0	published
+layout/flex BoxChildren	object	layout/flex/src/lib.rs	0	published

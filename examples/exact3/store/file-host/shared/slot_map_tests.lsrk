@@ -1,0 +1,22 @@
+from "slot_map.lsrk" import SlotImage, slots_start, slot_record, slot_latest
+@export_abi
+pub fn test_fh_slots() -> bool:
+	facets fuel
+	var table: Arena[SlotImage]=arena_new(0)
+	if not slots_start(edit table:,heads: false) or table.len!=3 or slot_latest(table:)!=4294967295: return false
+	if slot_record(edit table:,index: 3,token: 1,generation: 1,success: true): return false
+	if not slots_start(edit table:,heads: true) or table.len!=4: return false
+	let empty=table.at(0)
+	if empty.token!=4294967295 or empty.generation!=0: return false
+	if not slot_record(edit table:,index: 0,token: 0,generation: 0,success: true) or slot_latest(table:)!=0: return false
+	if not slot_record(edit table:,index: 2,token: 1,generation: 9,success: true): return false
+	if slot_record(edit table:,index: 1,token: 4294967295,generation: 11,success: true): return false
+	if slot_record(edit table:,index: 3,token: 4,generation: 10,success: false) or slot_latest(table:)!=2: return false
+	if not slot_record(edit table:,index: 3,token: 2,generation: 8,success: true) or slot_latest(table:)!=2: return false
+	return slot_record(edit table:,index: 3,token: 4,generation: 9,success: true) and slot_latest(table:)==3
+
+@export_abi
+pub fn test_fh_slot_map_capacity() -> bool:
+	facets fuel
+	var table: Arena[SlotImage]=arena_new(32)
+	return not slots_start(edit table:,heads: true) and table.len==0

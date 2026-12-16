@@ -3,6 +3,14 @@ import re, subprocess
 
 # The selector is the Rust case ordinal or a private K probe name.
 seeds=[
+    ('lend','rows_lend','owner.ticket!=ticket','false'),
+    ('document','rows_document','field: 3','field: 4'),
+    ('messages','rows_messages','origin: place','origin: i'),
+    ('measure','rows_measure','dst[0]=id+1','dst[0]=id'),
+    ('declared','rows_declared','font.stack+2','font.stack+1'),
+    ('style','rows_style','return result+4294967296','return result'),
+    ('lexical','rows_lexical','dst[j]=found.ty','dst[j]=0'),
+    ('types','rows_types','v=dst[v]','v=0'),
     (1,'rows_plain','p.literal','0'),
     (13,'rows_font_row','b"font"','b"Font"'),
     (143,'theme_inherit_dials','flags[i]==1','flags[i]==0'),
@@ -38,12 +46,16 @@ seeds=[
     ('calls','rows_calls','calls[p+2]=t.scope','calls[p+2]=0'),
     (480,'rows_identify','dst[i]=old','dst[i]=i'),
     (481,'rows_capture','if labels.len%6!=0','if labels.len%6==0'),
-    (484,'rows_select','if start!=text.len','if start==text.len'),
+    (484,'rows_select','if not cl_dr_names','if cl_dr_names'),
     (513,'control_roles_note_accent','ink[1]=ratio_bits','ink[1]=0'),
     (516,'control_roles','ratio<3.0','ratio<3.0 and ratio>=0.0'),
     ('review','rows_review','if op!=2','if op==2'),
     ('service','rows_service','return 8','return 9'),
     ('snapshot','rows_snapshot','(flags&1)!=0','(flags&1)==0'),
+    ('folded','rows_folded','names: roots','names: 0'),
+    ('class','rows_class','part: u32=1','part: u32=2'),
+    ('theme','rows_theme','mode:)','mode: 0)'),
+    (479,'rows_materialize','if id==CL_NONE','if id!=CL_NONE'),
     (507,'rows_leaf_order','return 4294967296+as_u64(n)','return as_u64(n)'),
 ]
 
@@ -52,7 +64,7 @@ def generate(k,tests):
     for j,(test,name,before,after) in enumerate(seeds):
         target='cl_'+name
         case='test_cl_design_rows_'+str(test)
-        fn=re.search(r'^pub fn '+target+r'\(.*?(?=^\S|\Z)',k,re.M|re.S)[0]
+        fn=re.search(r'^(?:pub )?fn '+target+r'\(.*?(?=^\S|\Z)',k,re.M|re.S)[0]
         if name=='control_roles':
             publish=re.search(r'^fn cl_dr_publish\(.*?(?=^\S|\Z)',k,re.M|re.S)[0]
             fn=(publish+fn).replace('cl_dr_publish(',f'cl_dr_publish_fault_{j}(')

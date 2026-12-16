@@ -457,4 +457,118 @@ for(const [a,b] of [[0,16],[16,12]]){
 admitBool(k.laser_xcli_admit_duplicate(loan(0,'color'),loan(1,'style.color'),loan(2,'x'),loan(3,'x'),1,base+128),false)
 assert.equal(call(k.laser_xcli_check_overlay(loan(0,''),loan(1,'ab'),2,slice(3,1),slice(9,64),base+128)),-1)
 import {contextCalls} from "./context_wasm.mjs"
+{
+    const raw='editor/via.contract', key='/editor/a.contract'
+    const store=at(0), out=base+128
+    const word=(ref,i=0)=>mem.readUInt32LE(ref+4*i)
+    const words=(ref,n)=>Array.from({length:n},(_,i)=>word(ref,i))
+    mem.fill(0,store,store+24)
+    const get=(path,name)=>call(k.laser_xcli_session_buffer(store,slice(1,4),slice(2,64),
+        loan(3,path),loan(4,name),slice(5,128),slice(6,128),out))
+    const put=(n,len)=> {
+        call(k.laser_cli_overlay_put(store,slice(1,n),slice(2,len),loan(3,raw),loan(4,key),loan(5,''),out))
+        return words(out,4)
+    }
+    assert.equal(get(raw,key),4)
+    assert.equal(word(at(6)),2)
+    for (const [n,len] of [[0,64],[4,0]]) {
+        assert.deepEqual(put(n,len),[2,4,0,raw.length+key.length])
+        assert.deepEqual(words(store,6),[0,0,0,0,0,0])
+    }
+    assert.deepEqual(put(4,64),[0,2,1,64-raw.length-key.length])
+    for (const [path,name] of [['editor/a.contract',key],[raw,'elsewhere']]) {
+        const message='Duplicate Contract buffer for '+path+'.'
+        assert.equal(get(path,name),8+message.length)
+        assert.deepEqual(words(at(6),2),[0,message.length])
+        assert.equal(mem.toString('utf8',at(6)+8,at(6)+8+message.length),message)
+    }
+    const req=at(7),reply=at(8)
+    mem.fill(0,req,req+40)
+    mem.fill(0,reply,reply+56)
+    for(const [target,source,op,flags,sequence] of [['ios',1,34,0,1],['ios',0,25,7,2],['android',0,25,3,3]]) {
+        const issue=()=>{
+            call(k.laser_xcli_session_call(req,3,loan(1,target),source,out))
+            return word(out)
+        }
+        const done=()=>{
+            call(k.laser_xcli_session_done(req,reply,out))
+            return words(out,4)
+        }
+        assert.equal(issue(),4)
+        assert.equal(issue(),1)
+        assert.deepEqual(words(req,6),[0,0,sequence,op,3,flags])
+        assert.deepEqual(done(),[6,0xffffffff,0,0])
+        mem.writeUInt32LE(sequence,reply+8)
+        mem.writeBigInt64LE(4n,reply+16)
+        mem.writeUInt32LE(sequence===2?1:0,reply+24)
+        assert.deepEqual(done(),[sequence===2?1:0,4,1,0])
+        assert.equal(word(req,3),0)
+    }
+    for(const [phase,status] of [[0,0],[1,1],[2,1],[3,0],[4,0]]) {
+        call(k.laser_cli_cx_key_step(0,phase,status,loan(3,'dir/a.contract'),loan(4,'/editor'),slice(5,64),out))
+        if(phase<4) assert.equal(word(out,1),phase+1)
+        else {
+            assert.equal(word(out),0)
+            assert.equal(mem.toString('utf8',at(5),at(5)+word(out,2)),key)
+        }
+    }
+}
+// Check two explicitly empty sets, all seven tags, repeated sites,
+// and a name that crosses the single-byte length boundary.
+{
+    const s=at(10)
+    call(k.laser_xcli_site_new(s))
+    assert.deepEqual(mem.subarray(s,s+12),Buffer.alloc(12))
+    const names=['','n','nn','λ'.repeat(150),'node.text','x','\0']
+    const sets=names.map(()=>new Map())
+    const put=(name,tag,a,b,n,r)=>{
+        call(k.laser_xcli_site_add(s,slice(1,n),slice(2,r),loan(0,name),tag,a,b,base+128))
+        return mem[base+128]
+    }
+    let count=0,used=0
+    for(const name of names){
+        const stop=used+4+Buffer.byteLength(name)
+        assert.equal(put(name,7,0,0,stop-1,0),0)
+        assert.equal(put(name,7,0,0,stop,0),1)
+        assert.equal(mem.readUInt32LE(at(1)+used),stop-used-4)
+        assert.equal(mem.subarray(at(1)+used+4,at(1)+stop).toString(),name)
+        used=stop
+    }
+    for(let j=0;j<names.length;j++)
+        assert.equal(call(k.laser_xcli_site_ids(s,slice(2,0),j+1,slice(3,0),base+128)),0)
+    for(let j=0;j<125;j++){
+        const group=j%5,tag=(7-j%7)%7
+        const a=j%3===0?0xffffffff:3-j%3,b=tag===1||tag===5?j%4:0
+        const id=[tag,a,b]
+        const rows=sets[group]
+        if(!rows.has(String(id))){
+            assert.equal(put(names[group],tag,a,b,used,count*4),0)
+            count++
+        }
+        assert.equal(put(names[group],tag,a,b,used,count*4),1)
+        rows.set(String(id),id)
+        assert.equal(mem.readUInt32LE(s+8),count)
+    }
+    for(let j=0;j<sets.length;j++){
+        const expected=Array.from(sets[j].values()).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]).flat()
+        const query=n=>call(k.laser_xcli_site_ids(s,slice(2,count*4),j+1,slice(3,n),base+128))
+        if(expected.length)assert.equal(query(expected.length-1),-1)
+        assert.equal(query(expected.length),expected.length)
+        expected.forEach((word,i)=>assert.equal(mem.readUInt32LE(at(3)+4*i),word))
+    }
+}
+for(const [text,preview,hint] of JSON.parse(fs.readFileSync('guidance.json'))){
+    const want=Buffer.from(hint??'')
+    const input=loan(0,text)
+    for(const cap of new Set([0,Math.max(0,want.length-1),want.length,want.length+1])){
+        mem[at(9)+cap]=0xfe
+        const n=call(k.laser_xcli_platform_guidance(Number(preview),input,slice(9,cap),base+128))
+        assert.equal(n,cap<want.length?-1:want.length)
+        if(n>=0)assert.deepEqual(mem.subarray(at(9),at(9)+n),want)
+        assert.equal(mem[at(9)+cap],0xfe)
+    }
+}
+for(const preview of [0,1]){
+    assert.equal(call(k.laser_xcli_platform_guidance(preview,loan(0,[0xff]),slice(9,256),base+128)),preview?0:-2)
+}
 console.log(calls+await contextCalls())

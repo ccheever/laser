@@ -1,0 +1,15 @@
+fn cli_loc_copy(edit dst: Slice[u8], pos: u32, src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<src.len: dst[pos+i]=src[i]
+	return pos+src.len
+
+fn cli_loc_raw(p: i64, bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if p<0: return p
+	if bytes.len>dst.len-as_u32(p): return -1
+	return as_i64(cli_loc_copy(edit dst:,pos: as_u32(p),src: bytes))
+
+// Expose the supplier's internal node count to its Rust mirror.
+@export_abi
+pub fn ce_inspect_node_count(bytes: Slice[u8], index: Slice[u32]) -> u32:
+	return cli_development_table_node_locations(bytes:,index:)

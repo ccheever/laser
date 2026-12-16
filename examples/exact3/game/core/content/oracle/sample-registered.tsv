@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+registered.lsrk	7	1	!=	==	refused	31	if installed.len!=8 or settings.len!=4: return 0
+registered.lsrk	7	1	or	and	refused	37	if installed.len!=8 or settings.len!=4: return 0
+registered.lsrk	10	1	not gc_game_register_bind(edit reg:, edit lists:, name:)	false	refused	28	if not gc_game_register_bind(edit reg:, edit lists:, name:): return 0
+registered.lsrk	11	1	reg.count!=2 or reg.count>lists.len	true	refused	58	if reg.count!=2 or reg.count>lists.len: return 0
+registered.lsrk	14	1	not	(removed)	refused	42	if not gc_game_register_list(reg:, edit lists:, index: i, edit result: item): return 0
+registered.lsrk	16	1	!=	==	refused	50	if installed[i*4+2]!=as_u64(item.looks) or installed[i*4+3]!=as_u64(item.resources): return 0
+registered.lsrk	16	1	or	and	refused	46	if installed[i*4+2]!=as_u64(item.looks) or installed[i*4+3]!=as_u64(item.resources): return 0
+registered.lsrk	18	1	==	!=	refused	42	if n==4294967295: return 0

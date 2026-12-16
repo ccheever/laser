@@ -73,7 +73,7 @@ measurement owner uses the separate native owner build.
 
 ## Dependencies and authoring
 
-Base snapshot 006 supplies cursor, decimal, UTF-8 and JSON token routines.
+Base snapshot 007 supplies cursor, decimal, UTF-8 and JSON token routines.
 The frames adapter sends JSON directly to K. Its local dependency
 projection is the overflow part of document::computed in
 frames/scroll_hosts.lsrk. It applies element defaults and the sorted
@@ -94,14 +94,14 @@ The compiler and reference remain unchanged.
 
 [bench.json](bench.json) contains nine alternating blocks. After 1,000
 warmups each path compares 64 equal boxes with ports and two text rectangles
-12,000 times. The checksums match. Compiler 9d7587d8 produced these medians.
+12,000 times. The checksums match. Compiler 3214567e produced these medians.
 
-| Path | Time | Process peak, bytes | Paired time relative to Rust, ranks 2, 5, 8 |
+| Path | Time | Median process peak, bytes | Paired time relative to Rust, ranks 2, 5, 8 |
 |---|---:|---:|---|
-| Stock Rust | 11.84 ms | 2,260,992 | 1.00, 1.00, 1.00 |
-| Repeat Rust | 10.20 ms | 2,260,992 | 0.37, 0.86, 4.95 |
-| K with prepacked frames | 74.00 ms | 2,260,992 | 3.71, 5.79, 10.62 |
-| K through the adapter | 103.55 ms | 2,310,144 | 6.51, 7.59, 13.10 |
+| Stock Rust | 9.00 ms | 2,260,992 | 1.00, 1.00, 1.00 |
+| Repeat Rust | 14.11 ms | 2,260,992 | 0.45, 0.91, 3.89 |
+| K with prepacked frames | 58.03 ms | 2,260,992 | 1.75, 4.82, 10.43 |
+| K through the adapter | 84.33 ms | 2,310,144 | 3.32, 8.86, 12.04 |
 
 The prepacked path includes validation and ABI calls. The integrated
 adapter allocates and fills two tapes per invocation. Process peaks include
@@ -307,3 +307,118 @@ rendered alike. The new implementation reuses the destination property
 when the transferred value matches it. Malformed frame maps are checked
 against the original panic text. Rust still applies the edits, runs the
 solver and reports differences.
+
+## Shared operations on compiler 335a4d45
+
+The first inventory in 508ab9185 covers 82 partially ported Rust files.
+A source line can depend on more than one type. Summing the per-interface
+line counts would overstate coverage. The separate 12-line ignored test
+requires changes in the pinned solver sources. It has no local type to
+publish. [NEEDS.md](NEEDS.md) gives the transfer to each external owner.
+
+The original 28 records, including all 159 fields, retain their layout.
+The [export list](EXPORTS.md) gives the six new declarations in their own
+modules and the 81 public operations. One caller owns each invocation.
+Arenas reserve bytes, use row indices and can be borrowed across a K call.
+Spans refer to sibling storage and never outlive it. A caller drops the
+draft if a multi-row append fails. A successful publication copies the
+complete representation into the caller buffer. No host retains an arena
+handle. The function parameter in visitors.lsrk chooses a named predicate
+at its call site. Stored behavior uses tags and matches, for example in
+builders.lsrk. The job controller calls the existing K poll logic and
+validates full-width tickets. External solvers still supply polls.
+
+Each publication ran the sibling consumer and the full native and Wasm
+library builds. [The per-module gate log](shared/gates.tsv) records hashes
+and Lean counts in publication order. The actual sibling graph tests the
+public calls. A monolithic copy would turn every public arena loan into
+a host export, which Wasm refuses. The flat build only makes those shared
+functions private. No public entry ABI is rewritten. The private owner
+measurement test remains a separate native executable.
+
+The [sample manifest](mutation-pins.tsv) retains a pin and digest per K
+file. Replaying a file with an edited source or stale mutation line fails
+the reporting check. The 26 new modules and two edited constructors were
+sampled under Update 6. The reader dispatch test checks all 72 fields.
+Its two equivalent changes concern an unreachable index and an index
+always assigned to the other branch. See [the reasons](mutation-survivors.tsv).
+This sample is separate from the behavioral faults in the main checks.
+
+After merging 549c1a092f, all 24 base dependencies matched snapshot 007
+without a local edit. The four layout API files match the owner. The
+compiled overflow declarations and routines still have SHA-256
+`9d6e262238eb6150701f0cdfa248ee4d6d961d2ec0cd4314a2e731d59db979bf`.
+The accepted-root declaration and session accounting still belong to
+layout/api. No additional coverage follows from copying those definitions.
+
+## Publication checks and layout API integration
+
+The full command on 33fccc41a4 took the first adoption through all 15
+group scripts alongside frames. Each group returned zero. The 126-source
+library verified 8,400 sites and retained 2,700 on both targets. Its
+joined hash matched the properties entry in [the log](shared/gates.tsv).
+The command exited 3 on the paired paragraph failures. Each of the 26
+publication commits retains the actual joined proof. A history audit
+checked every build hash, both targets' counts, replay arms and Wasm
+totals against the table. The log now includes each source commit and
+the digest of its sibling tests. The reporting check ties retained
+samples to unchanged implementation and test bytes on their original pin.
+
+The merge of e8e8008207 supplied the [layout job API](../api/EXPORTS.md).
+`./check.sh providers` uses its four unchanged modules. The API's
+frames.lsrk and the corpus frames.lsrk have different owners, so the
+driver stages a separate sibling directory. Both paths exercise two
+ordered requests, a rejected out-of-order reply, a rejected stale job,
+delivery to the suspended frame and resumption of its continuation.
+The accepted path walks published fragment zero. The refusal retains
+the provider's error and denies the walk. A scripted reply supplies each
+solver outcome. This tests the protocol and earns no new file credit.
+See [NEEDS.md](NEEDS.md) for the exact-coordinate requirement.
+
+The compiler moved from 335a4d45 to 3214567e during the full rerun.
+The first paired suites had already reproduced the reference failures.
+I stopped that aggregate in the engine group and restarted the full
+command on the new pin. No mixed-compiler aggregate is used as evidence.
+
+## Compiler 3214567e
+
+The joined library gained one Lean approval on each target, from 8,590
+to 8,591 of 11,405. The root producer gained the same site, from 7,325
+to 7,326 of 9,596. The standalone ranges import moved from 128 to 129
+of 195. The 28-record probe still checks all 159 fields. The shared
+sibling graph verifies 359 of 558 sites. The separate layout API consumer
+verifies 99 of 147. Both counts agree across targets.
+
+All `laser test` calls use one explicit file. The runner now checks
+version 2, the requested path, the complete entry status, the individual
+case states and both totals. It requires a successful command and a true
+`ok` result for the unmodified code. A mutant must run to completion
+and fail at least one test. A rejected file with no selected tests was
+refused in a separate smoke check. Native executables have a one-hour
+timeout on the shared host.
+
+The initial root checks on this pin started before the report validator
+was updated. A separate rerun of `builds`, `replay_all` and `challenge`
+in a fresh output directory checked all 32 root test entries with the new
+validator. Every count and every fault result agreed with evidence.json.
+The separate counter fault uses the native owner ABI. The sibling checks,
+layout API tests and group scripts ran with the new validator too.
+
+The standalone styles, engine, captures, computed, ledger, controls and
+equivalence builds each gained one approval on native and Wasm. None
+of the other standalone builds lost an approval. The comparison uses
+the completed viewport producer for blocks and the 33fccc41a4 archive
+for the other group producers. All 15 group scripts returned zero.
+The full command retained exit 3 for the paired paragraph failures.
+See [the final comparison](REPORT.md) and [combined.json](combined.json).
+
+## Population generation on Update 7
+
+The first generator differential exercised a K set with Rust keys.
+The integrated generator now takes only a corpus, a set and caller-owned
+buffers. The same K call produces each ordered tree and renders all three
+keys before inserting them into the shared byte map. A one-seed comparison
+checks exact bytes per family before the population totals can conceal
+a projection error. The recorder keeps the previous vector prefix and
+adds 19 single trees, 19 prefixes and all 28 sets. See
+[generator findings](generator/research.md) for retry and ownership rules.

@@ -661,3 +661,160 @@ private observation and five changed example output. The lead's
 joined replay now passes with the matching compiler pin. The two
 shared text refreshes are still outstanding. This run used macOS
 arm64. No Linux result is claimed.
+
+## Shared K records and the 3214567e check
+
+[observed] I merged e8e8008207 and used the new compiler from the lane
+environment. The original 15 files still join through SOURCES. Four
+more files in owners/SOURCES import eleven published sibling modules.
+The group check stages them unmodified and records their hashes.
+Both release targets approved 7,752 of 13,714 sites under Lean. The
+remaining 5,962 retain their checks. The preceding join at 91ed8193
+approved 7,378 of 12,912 sites. The two joins have different bodies.
+
+[observed] The runtime uses the lead's accepted-root and counter tables.
+A private 65-link case exposed an adapter error. Looking up a count
+with operation 33 gave Some(1) after the first debit instead of
+Some(64). Operation 24 returns the count. A second fault substituted
+a fresh publication for a replacement. The typed chain still looked
+correct, but its two ancestors were counted again. Posting the same
+patch twice now requires one count and the original ordered chain.
+A replacement must also release its displaced fragment.
+
+[observed] Rollback passes one batch to K. A counter allocation reply
+carries the completed prefix. The adapter grows the requested buffer
+and resumes at the next parent. A 64-link transfer exercised both
+directions. The additional cases reject a 65th link, a stale cache
+version, a mismatched tree slot and a missing leaf result buffer.
+Closing an inserted mark with a nonempty overlay reaches the job's
+retirement queue. The typed vector and overlay remain Rust-owned.
+
+[observed] The first child delivery filled the destination from the
+already occupied frame. The direct proof case failed on all three
+arms, and four grid_lanes tests reported a stale isolated answer.
+Taking the blank destination before supply corrected the transfer.
+The revalidation fixture also checks a declined inline operation,
+a stale cold reply, the debit on completion and a scene checkpoint
+with an independent base and root reference.
+
+[observed] Three-arm compilation of the whole graph reported duplicate
+symbol _laser_la_child_empty. Both the list and frame producers define
+that name. The test linker exposes the list's private helper. We run
+the two frame cases separately and the other 156 together. The release
+link keeps the private scope. All 288 cases including 130 style cases
+ran in a single Wasm image. The old stack argument was rejected for
+cross-module arena loans. The default stack sufficed. At case 146 the
+first JS view detached after memory growth, so the driver now takes
+a fresh view at each read. The native diagnostic entered all 168
+transaction functions in that same replay.
+
+[observed] Each changed K file was sampled at seed 1 with six faults.
+The capture sample refused five. At exactly 24 words there can be
+a header but no live tree row. Changing the early guard to reject
+that length yields the same false result with unchanged holds.
+The exact site is in mutation-survivors.tsv. Earlier trials also
+exposed an unchecked take, a redundant retirement branch, untested
+cache and style boundaries, missing leaf failure cases and a missing
+parent case. The take now checks vacancy, retirement drains to the
+empty hold, and those boundary and retry cases are committed.
+Unwind, review and answers each refused six. The 260 older cases
+remain attributable to 91ed8193. Their 15 original sources and replay
+inputs are hash checked before reuse. A second audit with v2 entry
+validation returned the same mutation report.
+
+[observed] The API launcher at e8e8008207 stopped at
+`AssertionError: update the recorded compiler pin`. Its recorded
+pin is still 335a4d45. Separately, groups.combined with group checks
+off and peers.check ran on the actual 3214567e compiler. The combined
+Wasm module imported nothing and passed 66,112 product comparisons.
+The shared suite passed 51 tests and 822 stock page operations.
+The peer replay covered 1,024 host cases, 480 forward cases, 41
+private session tests and 205 projection pairs. This diagnostic
+does not satisfy the parent's pin check.
+
+[observed] The independent lookup driver agreed on 65,536 root
+queries (39,238 present and 26,298 absent) and 65,536 patch batch and
+debit inputs. The heap benchmark ran nine measured pairs after warmup.
+All pairs produced hash 7451887681914881024 with 32,768 bytes reserved
+on each side. Median elapsed times were 1,132,042 ns for BinaryHeap
+and 3,276,459 ns for K. This measures the heap behind the validation
+queue on the shared macOS arm64 host. It excludes provider payloads,
+the rest of the transaction and the cost of a suspended solver.
+The raw pairs are in oracle/bench-update7.csv.
+
+[observed] At this integration the nine paths each occurred once in
+696 coverage tables. The standalone and combined joins have different
+scope. Of 2,813 source lines, 91 are complete examples and 428 are
+replayed tests. The 1,846 partial rung-3 lines belong to incremental
+and rollback. Revalidation remains partial at rung 2 for 448 lines.
+The live adapter reproduced all 138 turn rows and 20 root rows.
+The six targeted changes caused 20, 1, 1, 1, 1 and 26 test failures
+respectively. The gate still requires a failed test for each change.
+It rejects an invalid compiler entry as evidence of a test failure.
+
+[observed] The transaction gate passed on 3214567e. Both native
+overlays passed 115 exact-layout tests and 65 exact-layout-grid tests
+with zero ignored. Each matched five paired example outputs.
+The combined overlay matched 44 private rows and three panic messages.
+All 71 skipped calls were detected. Of the 113 substitutions following
+successful calls, 85 failed an invocation, 23 changed a private
+observation and five changed example output. The group snapshot
+matched in the worktree and in a detached API copy without a Rust
+tree. The detached build also verified and linked both release targets.
+
+## Field and removal tickets at 03cc742837
+
+[observed] Compiler 3214567e emitted Rust bindings for mutable slices
+of both nested records. The group joins tree/session.lsrk in place of
+its portable slot implementation and links tree/provider.lsrk with the
+same measured leaf source journal. The job uses one directory and heap.
+Immutable views are preserved on write. The removal journal stores
+the four words needed to restore each child's epoch and ordinal. The
+first call binds the row and subsequent calls lend up to 64 child keys.
+A stale child leaves the cursor at the first unprocessed entry. A wrong
+parent reservation, generation or free head cannot consume the ticket.
+
+[observed] An earlier scratch version copied text into a private heap
+for every snapshot. The persistent producer removes that repeated copy.
+A typed LayoutRefusal and the typed node remain on the Rust side of the
+ABI. K stores the refusal token and adjusts the count. The job still
+lends the parent vector for reattachment and owns the ancestor walks.
+No general transaction stack or calculation tree is claimed here.
+
+[observed] The release measurement in oracle/journal_bench.csv uses
+one warmup and 32 recorded turns per process. Each turn edits the 2,048
+children's limits, removes their parent, reuses the slot and rolls back
+with two units per poll. The timed portion checks every restored parent,
+child order and limit. All nine alternating pairs had 3,104 polls and
+spent 4,160 units. The stock median was 28.38 ms and 5,275,648 bytes
+peak RSS. The adapted median was 49.92 ms and 12,681,216 bytes. This
+is whole-process RSS from macOS time -l. The timing covers the full
+adapted job including typed conversions and assertions. It does not
+isolate the cost of K. Runs shared the machine with other work.
+
+[observed] The group sample changed capture, nodes and unwind only.
+Of 18 mutations, 16 failed. Two boundary changes are equivalent and
+have proofs in mutation-survivors.tsv. A stale-generation case, a
+zero-length rewind on the wrong tree, a mismatched child, a header
+without a slot, and an absent ticket at maximal depth rejected earlier
+survivors. The other 17 files retain their prior samples with source,
+fixture and compiler provenance. The native diagnostic entered all 175
+group functions across 292 cases. The same cases passed on Wasm.
+
+[observed] The full gate ran in 554.88 seconds. On each target Lean
+approved 8,027 of 14,231 sites with 6,204 residual. The detached build
+with no Rust checkout produced the same K source, Wasm bytes and native
+archive. Only the command path differed in the generated Rust bindings.
+Both snapshot checks passed. The parent joined check passed 66 shared
+tests and 822 stock page operations with compiler 3214567e.
+
+[observed] Each overlay passed 115 layout and 65 grid tests, with none
+ignored, and matched five product outputs. The mixed fixture agreed on
+100 rounds and 219 rollback polls. It checked whole-tree restoration
+in each job. The private comparisons also matched 44 rows and three
+panic messages. All 87 skips and 134 substitutions were detected.
+The six source changes failed 20, 1, 1, 1, 1 and 26 cases respectively.
+The percentage check compared 1,000,144 inputs and separately rejected
+128 invalid byte strings in K. The calculation replay matched 1,048,576
+insertions. The field and removal operations introduce no parser.
+The exact limits of the single-slice representation remain in NOTES.md.

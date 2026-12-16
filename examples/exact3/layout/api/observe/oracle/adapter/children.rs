@@ -38,7 +38,7 @@ impl SavedChildren<'_> {
             Box::new(Saved{children:list,cursor:c})
         };
         loop {
-            match k::la_obs_poll(&mut saved.cursor,&mark.overlays.index.0).unwrap() {
+            match k::la_obs_poll(&mut saved.cursor,&mark.overlays.index).unwrap() {
                 0=>return Some(ChildResume{tree:self.tree,arena,node:self.node,children:saved.children,first:saved.cursor[0] as usize,end:saved.cursor[1] as usize}),
                 1=>{self.read.set(Some(saved));return None;}
                 3=>return None,

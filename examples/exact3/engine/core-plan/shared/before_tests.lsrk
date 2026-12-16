@@ -1,0 +1,56 @@
+from "before_types.lsrk" import CpBefore
+from "before.lsrk" import cp_before_issue, cp_before_answer, cp_before_dialog, cp_before_step
+
+pub fn test_cp_before_once() -> bool:
+	facets no_gc, fuel
+	if cp_before_issue(turn: 0, state: 3, count: 8).phase!=0: return false
+	if cp_before_issue(turn: 3, state: 0, count: 8).phase!=0: return false
+	for i in 0..<4:
+		var call=cp_before_issue(turn: 3, state: 7, count: as_u64(i))
+		if call.phase!=1 or call.fault!=0 or call.next!=0: return false
+		if cp_before_dialog(edit call:, turn: 3, state: 7, at: 0, fault: 0): return false
+		if cp_before_answer(edit call:, turn: 4, state: 7, fault: 0): return false
+		if cp_before_answer(edit call:, turn: 3, state: 8, fault: 0): return false
+		var fault: u32=0
+		if i==1: fault=0xffffffff
+		if not cp_before_answer(edit call:, turn: 3, state: 7, fault:): return false
+		if cp_before_answer(edit call:, turn: 3, state: 7, fault: 0): return false
+		if i==0 and call.phase!=3: return false
+		if i==1 and (call.phase!=4 or call.fault!=0xffffffff): return false
+		if i>=2:
+			if call.phase!=2 or call.fault!=0: return false
+			if cp_before_dialog(edit call:, turn: 3, state: 7, at: 1, fault: 0): return false
+			if cp_before_dialog(edit call:, turn: 3, state: 8, at: 0, fault: 0): return false
+			for j in 0..<2:
+				if j==1 and i==3: fault=17
+				if not cp_before_dialog(edit call:, turn: 3, state: 7, at: as_u64(j), fault:): return false
+			if call.next!=2 or call.fault!=fault: return false
+			if i==2 and call.phase!=3: return false
+			if i==3 and call.phase!=4: return false
+		let last=call.next
+		if cp_before_dialog(edit call:, turn: 3, state: 7, at: last, fault: 0): return false
+	return true
+
+pub fn test_cp_before_cursor() -> bool:
+	facets no_gc, fuel
+	var cursor: FixedArray[u64,4]=fixed_new()
+	for i in 0..<3:
+		cursor[3]=0
+		if cp_before_step(turn: 3, state: 2, count: 2, at: 0, fault: 0, edit cursor: cursor.as_mut_slice())!=1: return false
+		if cursor[0]!=0x300000002 or cursor[1]!=2 or cursor[2]!=0 or cursor[3]!=1: return false
+		if cp_before_step(turn: 3, state: 2, count: 3, at: 0, fault: 0, edit cursor: cursor.as_mut_slice())!=0: return false
+		if cp_before_step(turn: 4, state: 2, count: 2, at: 0, fault: 0, edit cursor: cursor.as_mut_slice())!=0: return false
+		var phase: u32=1
+		for j in 0..<3:
+			var fault: u32=0
+			if i==1 and j==0: fault=8
+			if i==2 and j==2: fault=9
+			let at=cursor[2]
+			phase=cp_before_step(turn: 3, state: 2, count: 2, at:, fault:, edit cursor: cursor.as_mut_slice())
+			if phase==4: break
+			if j!=2 and phase!=2: return false
+		if i==0 and (phase!=3 or cursor[2]!=2): return false
+		if i==1 and (phase!=4 or cursor[2]!=0): return false
+		if i==2 and (phase!=4 or cursor[2]!=2): return false
+		if cp_before_step(turn: 3, state: 2, count: 2, at: 0, fault: 0, edit cursor: cursor.as_mut_slice())!=0: return false
+	return true

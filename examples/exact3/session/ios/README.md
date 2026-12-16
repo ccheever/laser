@@ -59,8 +59,8 @@ fixture remains platform code. Keep the Rust backend for production.
   source observations and the active publication. K decides selected
   preconditions and candidate transitions. Rust holds the live resources.
 * The leases driver supplies directory entries, paths, files, allocation,
-  OS error text and process I/O. The Apple device K job determines traversal. iOS K serializes the
-  array in observed order. Tests cover bounded JSON and short paths.
+  OS error text and process I/O. The Apple device K job determines traversal. Its JSON writer serializes
+  the array in observed order. iOS K separates diagnostics and retries short loans. Tests cover bounded JSON and short paths.
 
 ## Checks
 
@@ -82,8 +82,8 @@ Run sequentially. Each invocation shares the ios-check target directory.
   alternates optimized K and Rust, compares checksums and records elapsed
   nanoseconds and peak RSS in [bench.json](bench.json).
 
-The local implementation has 1,076 K lines. Excluded scaffolding comprises
-1,227 adapter lines, 1,147 Python, JavaScript and Rust driver and harness
-lines directly under oracle, 600 K test lines and 5 shell lines. Vectors,
+The local implementation has 1,020 K lines. Excluded scaffolding comprises
+1,226 adapter lines, 1,157 Python, JavaScript and Rust driver and harness
+lines directly under oracle, 601 K test lines and 5 shell lines. Vectors,
 generated bindings and vendored code are separate. See [research](research.md)
 for the oracle boundary, sampled faults, failures and pending dependencies.

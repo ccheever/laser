@@ -34,7 +34,46 @@
   walk into cl_dr_candidates, cl_dr_any_word and cl_dr_literal_hit
   verified. An invariant diagnostic at the offending edge would help.
 
-## Retaining the bound design generation
+* After adding the shared filter call to cl_rows_class, Lean reported
+  `cl_rows_class (function 465) failed Lean cutpoint check`.
+  Adding `facets fuel` did not change that result. I extracted the
+  second traversal into cl_rows_class_copy and kept the capacity
+  checks. The build then passed. I would prefer to keep the declaration
+  and copy loops in the same function.
+* Taking an empty shared slice of names and later editing names in
+  the same lexical test produced `[LSR1003] aliasing conflict on names`.
+  I used a separate empty input. Ending the loan after its last read
+  would make that extra fixed array unnecessary.
+
+## Current producer boundary at 03cc742837
+
+The shared syntax reader now serves Fonts::of. The grouping and query
+APIs still receive detached attributes and rows. The new cl_rows_lend
+borrows published handles in K and checks the active job, scope, shapes,
+bound context, ticket and capture. The Rust query does not expose
+these inputs. An owner that can pass them together and release the
+stored syntax, names, scopes, shapes, files and fonts is still needed.
+
+The lexical table serves inner lets. The caller still supplies root
+lookups and opaque Typing::pushed operations. The checked type store
+interns full structural identities. Shape-member lookup and Ty::unify
+still need provider answers for the detached operands. The shared
+style request dispatches pins, direct checks and value requests.
+The measure and declared stores resolve the font callbacks. The
+private style_value continuation, conditional class pairing, token
+and face checks and shown_errors still need the same bound context
+as profiles, fold and bind. The published message store handles
+selected text and origins after substitution. See NOTES.md for the
+concrete inputs missing at each interface.
+
+The parent CLI staging step initially raised
+`AssertionError: CL_TAGS_BAD`. The group now selects that declaration
+only in standalone builds. Tags supplies it in the parent. Staging
+the parent CLI modules then succeeded. The native stress runner
+also rejected an older library digest after the loan source changed.
+Rebuilding with the current source passed all seven tests.
+
+## Earlier generation report at e8e8008207
 
 One capability holds theme/rows.rs at partial, 1,211 physical lines
 counted once. The capture needs to keep a typed design generation
@@ -43,7 +82,14 @@ the live syntax, typing, declared fonts and bound context addressed by
 ClRow. The file size is the credit held back, not a measure of Rust
 work remaining. The other two assigned files have no such dependency.
 
-The design writer now supplies the K leaf visitor and word scanner.
+The lead now supplies visit IDs, cached name table handles, class
+sources and tuple text selection. Each works within one invocation.
+A ClOccurrence refers to an external Expr. Neither ClDesignState nor
+ClThemeStore contains a callable LowerCx, and a ClClassSource alone
+does not synthesize a conditional attribute. The detailed missing
+loans and replies are in NOTES.md.
+
+The design writer supplies the K leaf visitor and word scanner.
 Its retained scan and bind functions still lack a callable generation
 carrying these payloads. Scope and shape services, the quiet sink and
 the provider objects still live in Rust. See NOTES.md for the requested
@@ -60,7 +106,7 @@ From this group with the lane environment loaded, run
     "$LASER" build capture.lsrk --release --lean --static-lib libcapture.a --emit-abi abi
     grep cl_rows_store abi/capture.{h,rs}
 
-On 335a4d4504ee the build succeeds. The two generated lines are
+On 3214567e49a7 the build succeeds. The two generated lines are
 
     abi/capture.h:uint32_t laser_cl_rows_store(LaserArena * rows, uint32_t attr, bool *out_ret);
     abi/capture.rs:    // C only. No Rust ABI for cl_rows_store.
@@ -73,12 +119,39 @@ above. The repro only shows why exporting its arena directly to the
 current Rust caller does not provide that bridge. The overlay uses
 disjoint slices and invocation-local arenas for now.
 
-## Shared checks at 549c1a092f
+## Shared checks at e8e8008207
 
-* The parent coverage audit stops at inventory.py:41 with
-  `AssertionError: contract/lower/src/bundled.rs`. Its group is marked
-  done while the assets ledger still reports partial.
-* Parent assembly stops at groups.py:86 with
-  `ValueError: groups/vendor/color/common.lsrk differs from shared warnings_content/vendor/color/common.lsrk`.
-  These copies differ in colour comparisons. The shared gate stays
-  enabled. No joined test count is claimed at this revision.
+The parent coverage audit now passes. The earlier bundled.rs
+disagreement no longer blocks this checkout. Parent assembly stops
+at groups.py:63 with
+`ValueError: unreviewed vendor difference: controls/vendor/color/common.lsrk versus vendor/color/common.lsrk`.
+The check exits 1 before compilation. The shared gate stays enabled.
+See joined.json for the run and tool identities.
+
+## Joining 03cc742837 in scratch
+
+The earlier controls vendor conflict has cleared. Joining the K files
+listed in the parent manifest succeeded. The first adapter run reported
+`ModuleNotFoundError: No module named 'adapter'` in expressions.widen.
+The child now sees the staged expressions oracle. The next failure was
+`assert code.count('        let bytes = asm.finish();')==1` in the
+collections installer. Expressions had already extracted that same
+Plan interner. The scratch PlanBuilder forwards collection_body to
+expressions_body. The collections lookup spelling also changed when
+Functions::get began returning its pair by value.
+
+The installer check reported eight missing parameter calls and one
+extra cl_motion_tokens_and_var_tokens. The scratch join invokes the
+params group's current install function. The parent's required.tsv
+count check and stock test suffix checks both remain enabled.
+
+The first Rust compilation then reported E0425 on cl_expr_typed,
+cl_expr_function_index, cl_expr_function_lookup, cl_expr_occurrences
+and cl_expr_clear_visits. It reported E0308 in resource_args.rs and
+states.rs and E0599 in values/style_syntax.rs. The compiled lower
+target failed with nine errors. I stopped its dependent build after
+that failure. The next join includes expressions/visits.lsrk and
+projects the ordered pairs for Graph::project through the K function
+lookup. States and values take the pair by value in scratch. The
+group script owns these staging changes. The parent checkout and
+its shared test expectations remain unchanged.

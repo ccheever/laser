@@ -1,0 +1,69 @@
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_new
+from "boxes.lsrk" import GcLookBox, gc_box_empty, gc_box_fill
+from "typed.lsrk" import GcTypedLook, gc_look_downcast, gc_look_typed, gc_look_typed_reason
+
+@export_abi
+pub fn gc_typed_trace(edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=144: return false
+	var pool=gc_buffer_new(16)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var empty=gc_box_empty(1)
+	var a=gc_box_empty(1)
+	var b=gc_box_empty(2)
+	var c=gc_box_empty(1)
+	var d=gc_box_empty(2)
+	if not gc_box_fill(edit pool:, edit rows:, edit box: a, value: 18446744073709551615): return false
+	if not gc_box_fill(edit pool:, edit rows:, edit box: b, value: 18446744073709551615): return false
+	if not gc_box_fill(edit pool:, edit rows:, edit box: c, value: 19): return false
+	if not gc_box_fill(edit pool:, edit rows:, edit box: d, value: 19): return false
+	for i in 0..<36:
+		var current=empty
+		if i/12==1: current=a
+		if i/12==2: current=b
+		var prior=empty
+		if (i/4)%3==1: prior=c
+		if (i/4)%3==2: prior=d
+		let result=gc_look_typed(edit rows:, current:, prior:, visible: (i&2)!=0, wanted: as_u64(1+(i&1)))
+		dst[4*i]=as_u64(result.status)
+		dst[4*i+1]=result.value
+		dst[4*i+2]=as_u64(result.has_before)
+		dst[4*i+3]=result.before
+	return true
+
+pub fn test_gc_look_typed() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64,144]=fixed_new()
+	if not gc_typed_trace(edit dst: dst.as_mut_slice()): return false
+	for i in 0..<36:
+		let wanted=(i%2)+1
+		let a=i/12
+		let b=i/4%3
+		let visible=(i/2)%2!=0
+		var status: u64=0
+		if a==wanted: status=1
+		if a==0 or (visible and b==0): status=2
+		let prior=status==1 and visible and b==wanted
+		if dst[4*i]!=status or dst[4*i+2]!=as_u64(prior): return false
+		if dst[4*i+1]!=as_u64(status==1)*18446744073709551615: return false
+		if dst[4*i+3]!=as_u64(prior)*19: return false
+	return true
+
+pub fn test_gc_look_mistyped() -> bool:
+	facets no_gc, fuel
+	var pool=gc_buffer_new(1)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var box=gc_box_empty(9)
+	if not gc_box_fill(edit pool:, edit rows:, edit box:, value: 0): return false
+	box.look=8
+	let rejected=gc_look_downcast(edit rows:, box:, wanted: 9)
+	if rejected.status!=2 or rejected.value!=0 or rejected.has_before or rejected.before!=0: return false
+	let expected=b"a committed look holds its value"
+	var short: FixedArray[u8, 31]=fixed_new()
+	var bytes: FixedArray[u8, 32]=fixed_new()
+	if gc_look_typed_reason(status: 1, edit dst: bytes.as_mut_slice())!=0: return false
+	if gc_look_typed_reason(status: 2, edit dst: short.as_mut_slice())!=4294967295: return false
+	if gc_look_typed_reason(status: 2, edit dst: bytes.as_mut_slice())!=expected.len: return false
+	for i in 0..<expected.len:
+		if bytes[i]!=expected[i]: return false
+	return true

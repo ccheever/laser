@@ -1,6 +1,6 @@
 use crate::LowerError;
 use asset_ffi as k;
-use contract_syntax::{Expr, File, Node, Span};
+use contract_syntax::{File, Node, Span};
 use std::path::Path;
 #[cfg(test)]
 fn is_outside(s: &str) -> bool {
@@ -16,115 +16,86 @@ pub(crate) fn asset_text(bytes: &[u8]) -> Result<&str, String> {
     Ok(std::str::from_utf8(bytes).expect("K validated the file"))
 }
 
-enum Row<'a> {
-    View(&'a [Node]),
-    Node(&'a Node),
-    Slot(Option<&'a str>, &'a Expr),
-    Expr(&'a Expr),
-}
 fn sources(view: &[Node]) -> (String, Vec<u32>, Vec<Span>) {
-    let mut queue = vec![Row::View(view)];
-    let (mut nodes, mut edges, mut spans, mut text) = (vec![], vec![], vec![], String::new());
-    let mut i = 0;
-    while i < queue.len() {
-        let at = queue.len();
-        let mut span = Span::default();
-        let tag = match queue[i] {
-            Row::View(list) => {
-                queue.extend(list.iter().map(Row::Node));
-                0
-            }
-            Row::Node(Node::Element {
-                tag,
-                positional,
-                attrs,
-                children,
-                ..
-            }) => {
-                text.push_str(tag);
-                queue.extend(positional.iter().map(|x| Row::Slot(None, x)));
-                queue.extend(attrs.iter().map(|a| Row::Slot(Some(&a.name), &a.value)));
-                queue.extend(children.iter().map(Row::Node));
-                8
-            }
-            Row::Node(n) => {
-                queue.extend(n.child_lists().flatten().map(Row::Node));
-                0
-            }
-            Row::Slot(key, x) => {
-                queue.push(Row::Expr(x));
-                if let Some(k) = key {
-                    text.push_str(k);
-                    2
-                } else {
-                    1
-                }
-            }
-            Row::Expr(e) => match e {
-                Expr::Str(s, p) => {
-                    span = *p;
-                    text.push_str(s);
-                    3
-                }
-                Expr::Template(parts, p) => {
-                    if let Some(s) = crate::symbols::constant(parts) {
-                        span = *p;
-                        text.push_str(&s);
-                        4
-                    } else {
-                        7
-                    }
-                }
-                Expr::Ternary(_, a, b, _) => {
-                    queue.extend([Row::Expr(a), Row::Expr(b)]);
-                    5
-                }
-                Expr::Let { body, .. } => {
-                    queue.push(Row::Expr(body));
-                    6
-                }
-                _ => 7,
-            },
+    use crate::asset_document::{Document, NONE};
+    let mut d = Document::default();
+    let empty = d.list(&[]);
+    let site = d.span(Span::default());
+    let mut todo: Vec<_> = view.iter().rev().map(|n| (n, None)).collect();
+    let mut roots = vec![];
+    let mut owners = vec![];
+    while let Some((n, base)) = todo.pop() {
+        let Some(base) = base else {
+            todo.push((n, Some(roots.len())));
+            let children: Vec<_> = n.child_lists().flatten().collect();
+            todo.extend(children.into_iter().rev().map(|child| (child, None)));
+            continue;
         };
-        spans.push(span);
-        nodes.extend([
+        let kids = d.list(&roots[base..]);
+        roots.truncate(base);
+        let id = if let Node::Element {
             tag,
-            u32::try_from(edges.len()).expect("asset offset exceeds u32"),
-            u32::try_from(queue.len() - at).unwrap(),
-            u32::try_from(text.len()).expect("asset offset exceeds u32"),
-        ]);
-        edges.extend(
-            u32::try_from(at).expect("asset offset exceeds u32")
-                ..u32::try_from(queue.len()).expect("asset offset exceeds u32"),
-        );
-        i += 1;
+            positional,
+            attrs,
+            span,
+            instance,
+            ..
+        } = n
+        {
+            let tag = d.bytes(tag);
+            let pos: Vec<_> = positional.iter().map(|e| d.expr(e, &mut owners)).collect();
+            let pos = d.list(&pos);
+            let attrs: Vec<_> = attrs
+                .iter()
+                .map(|a| {
+                    let key = d.bytes(&a.name);
+                    let expr = d.expr(&a.value, &mut owners);
+                    let span = d.span(a.span);
+                    d.row(55, 0, &[key, expr, span, u32::from(a.written)])
+                })
+                .collect();
+            let attrs = d.list(&attrs);
+            let location = d.span(*span);
+            d.row(54, 0, &[tag, pos, attrs, kids, location, *instance])
+        } else {
+            // For structural wrappers only their ordered child lists are observed.
+            d.row(54, 10, &[empty, kids, site])
+        };
+        roots.push(id);
     }
-    let mut rows = vec![0; 2 * i];
+    let mut component = [empty; 21];
+    component[0] = d.bytes("");
+    component[4] = 0;
+    component[16] = d.list(&roots);
+    component[17] = d.row(141, 0, &[NONE, NONE, NONE, empty]);
+    component[18] = d.row(13, 0, &[empty, empty]);
+    component[19] = d.row(134, 0, &[empty, empty, empty]);
+    component[20] = site;
+    let owner = d.row(39, 0, &component);
+    d.file(26, &[owner]);
+    let mut rows = vec![0; owners.len() * 5];
+    let mut text = vec![0; d.text.len()];
     let n = k::cl_assets_sources(
-        text.as_bytes(),
-        &nodes,
-        &edges,
-        &mut vec![0; 2 * i],
-        &mut rows,
+        &d.rows, &d.cells, &d.ranges, &d.kinds, &d.edges, &d.text, &mut text, &mut rows,
     )
     .unwrap();
     let mut visits = vec![];
     let mut positions = vec![];
-    for r in rows[..n as usize].chunks_exact(2) {
-        let index = r[0] as usize;
-        let s = spans[index];
+    for row in rows[..n as usize * 5].chunks_exact(5) {
+        let span = d.site(row[3], row[4]);
         visits.extend([
-            r[1],
-            nodes[4 * index - 1],
-            nodes[4 * index + 3],
-            s.line,
-            s.col,
-            s.end_col,
-            s.source_id,
+            row[0],
+            row[1],
+            row[2],
+            span.line,
+            span.col,
+            span.end_col,
+            span.source_id,
         ]);
-        positions.push(s);
+        positions.push(span);
     }
-    (text, visits, positions)
+    text.truncate(visits.last_chunk::<7>().map_or(0, |r| r[2] as usize));
+    (String::from_utf8(text).unwrap(), visits, positions)
 }
 
 /// Literal SVG paths for watcher registration.

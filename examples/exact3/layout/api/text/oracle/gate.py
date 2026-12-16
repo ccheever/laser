@@ -84,34 +84,46 @@ def test(source):
     result=json.loads(run(LASER,"test",path,"--json"))
     assert result["ok"] and result["passed"]==source.count("pub fn test_")
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
-    print(result)
-    return {k:result[k] for k in ("passed","failed","arms")}
+    assert result["test_report_version"]==2 and result["entry_errors"]==0
+    entry,=result["entries"]
+    assert entry["path"]==str(path) and entry["status"]=="complete"
+    assert result["passed"]==len(entry["tests"])
+    assert all(t["status"]=="passed" for t in entry["tests"])
+    summary={k:result[k] for k in ("passed","failed","arms")}
+    print(summary)
+    return summary
 
 def traced_binding():
     # Instrument the actual generated wrapper after a successful C ABI
     # status check, never the adapter or the calling probe.
     import re
+    from perturb import change,controls,owner_hooks
     source=(OUT/"text.rs").read_text()
     counters=[]
     arms=[]
-    def record(m):
-        name,args=m[1],m[2]
+    def register(name):
         counter="SEEN_"+name.upper()
         counters.append(f"static {counter}: AtomicU32=AtomicU32::new(0);")
         arms.append(f'"{name}" => {counter}.swap(0,Ordering::Relaxed),')
+        return counter
+    def record(m):
+        name,args=m[1],m[2]
+        counter=register(name)
         op="op" if args.startswith("op:") else {"call":"v[0]", "from":"owned as u32"}.get(name,"0")
-        return m[0]+f"\n    super::{counter}.fetch_or(1u32 << ({op}),core::sync::atomic::Ordering::Relaxed);"
+        return m[0]+f"\n    super::{counter}.fetch_or(1u32 << ({op}),core::sync::atomic::Ordering::Relaxed);"+change(name,op)
     source=re.sub(r"pub fn la_text_(\w+)\(([^\n]*?)\) -> Result[^\n]*\n(?:    .*\n)*?    LaserError::from_status\(st\)\?;",record,source)
     assert counters and len(counters)==source.count("pub fn la_text_")
+    owners=owner_hooks((OUT/"owned.rs").read_text(),register)
+    source+="\npub mod owned {\n"+owners+"\n}\n"
     path=OUT/"traced.rs"
     path.write_text(source+"\nuse core::sync::atomic::{AtomicU32,Ordering};\n"+"\n".join(counters)+
-                    "\npub fn take(name:&str)->u32 {match name {\n"+"\n".join(arms)+'\n_=>panic!("unknown export")}}\n')
+                    "\npub fn take(name:&str)->u32 {match name {\n"+"\n".join(arms)+'\n_=>panic!("unknown export")}}\n'+controls())
     return path
 
 def binding(trace=False):
     lib=OUT/"libtext_k.rlib"
     run("rustc","--edition=2024","--crate-type=rlib","--crate-name=text_k","-Copt-level=3",
-        traced_binding() if trace else OUT/"text.rs",f"-Lnative={OUT}","-lstatic=text","-o",lib,cwd=RUST)
+        traced_binding() if trace else OUT/"text.rs",f"-Lnative={OUT}","-lstatic=text",*(["-lstatic=owned"] if trace else []),"-o",lib,cwd=RUST)
     return [f"-Ldependency={OUT}",f"--extern=text_k={lib}"]
 
 def compiler():
@@ -147,7 +159,7 @@ def main():
     e["base"]=snapshot()
     if "build" not in sys.argv:
         e.update(compiler(),exact3_pin=os.environ.get("EXACT3_PIN"),rustc=run("rustc","--version",cwd=RUST).strip())
-    source=join()+Path("oracle/shape_abi.lsrk").read_text()+Path("oracle/line_abi.lsrk").read_text()
+    source=join()+Path("oracle/shape_abi.lsrk").read_text()+Path("oracle/line_abi.lsrk").read_text()+Path("oracle/adapter_ops.lsrk").read_text()
     path=OUT/"text.lsrk"
     path.write_text(source)
     e["joined_sha256"]=sha256(source.encode()).hexdigest()
@@ -160,6 +172,9 @@ def main():
         a,n=obj["lean_approved_sites"],obj["lean_total_sites"]
         e["rung1"][target]=dict(approved=a,total=n,residual=n-a)
         run(LASER,"build",path,"--release","--lean","--target="+target,*flags)
+    import owner
+    e["rung1"]["commands"].append("laser build owned.lsrk --owner LaTextStorage --release --lean --emit-abi . --static-lib libowned.a")
+    e["rung1"]["owner_sha256"]=owner.build()
     if "build" in sys.argv: return
     if "bench" in sys.argv:
         flags=binding()
@@ -174,6 +189,10 @@ def main():
         "rustc -Copt-level=3 --extern exact_layout=<rlib> oracle/check.rs -o make && ./make",
         "laser test replay.lsrk --json","laser test mutation.lsrk"],
         cases=len(data.splitlines()),test=test(source+suite))
+    e["rung2"]["commands"].append("laser test replay.lsrk --json (retained line table and paragraph)")
+    e["rung2"]["owner"]=test(owner.tests())
+    e["rung2"]["commands"].append("oracle/owner.py replays owner mutations on Wasm")
+    e["rung2"]["owner_witnesses_rejected"]=owner.witnesses()
     e["rung2"]["generated"]=generated()
     e["rung2"]["commands"].append("rustc -Copt-level=3 oracle/generated.rs with stock exact_layout and text_k")
     from seeds import mutate
@@ -201,11 +220,12 @@ def main():
     e["rung2"]["commands"].append("laser test replay.lsrk --json (text with lengths, lists, tree and graph)")
     from adapter.integrate import integrated
     e["rung3"]={
-        "commands":["rustc --edition=2024 --crate-type=rlib --crate-name=text_k -Copt-level=3 text.rs -Lnative=. -lstatic=text -o libtext_k.rlib",
+        "commands":["rustc --edition=2024 --crate-type=rlib --crate-name=text_k -Copt-level=3 traced.rs -Lnative=. -lstatic=text -lstatic=owned -o libtext_k.rlib",
                     "oracle/adapter/integrate.py runs each listed suite in the stock workspace and in the scratch overlay with --extern=text_k",
                     "rustc --test oracle/refusals.rs against stock and overlay debug libraries",
                     "oracle/wide.rs compares both libraries to the stock full-width fixtures",
-                    "oracle/dispatch.rs compares stock and overlay with successful ABI returns traced per entry",
+                    "oracle/dispatch.rs compares stock and overlay with successful ABI returns traced and perturbed per entry",
+                    "oracle/large.rs compares stock and overlay on UTF-8 windows and 430 MB Debug",
                     "relink oracle/check.rs against the release overlay and compare all public vectors"],
         "suites":integrated(),
         "scope":"K line and shaping bodies at runtime. Stock graph, external trait dispatch and Rust API representations remain in the overlay."}
