@@ -8,14 +8,14 @@ DynamicColourState accent_ancestors	map	android/hybrid/src/delta.rs,android/hybr
 DynamicColourState accent_text_nodes	map	android/hybrid/src/delta.rs,android/hybrid/src/dynamic_colours.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3497	adopted
 Session handle dispatch	callback	android/hybrid/src/jni.rs,android/hybrid/src/jni/gestures.rs,android/hybrid/src/jni/window.rs,android/hybrid/src/lib.rs	3305	published
 AndroidMeasure measure_paragraph	callback	android/hybrid/src/core_engine.rs,android/hybrid/src/jni.rs,android/hybrid/src/measure.rs,android/hybrid/src/tier2_text.rs,android/hybrid/src/window.rs	3262	adopted
-Session test_ids	map	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/lib.rs	3260	published
+Session test_ids	map	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/lib.rs	3260	adopted
 Tier2DeltaState sent_faces	storage	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs,android/hybrid/src/tier2_text.rs	3091	adopted
 Native view flags	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs,android/hybrid/src/native_views.rs	3050	adopted
 DialogHostState last_tail	payload	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs	2782	adopted
-Session prev_quiet	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
-Session roots	storage	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
-Session sent_children	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
-Session sent_nodes	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
+Session prev_quiet	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	adopted
+Session roots	storage	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	adopted
+Session sent_children	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	adopted
+Session sent_nodes	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	adopted
 Session snapshot_back_popped	payload	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
 JNI string and array loans	payload	android/hybrid/src/jni.rs,android/hybrid/src/jni/gestures.rs,android/hybrid/src/jni/layout.rs,android/hybrid/src/jni/raw.rs,android/hybrid/src/jni/window.rs	2699	published
 LocalCalls pending	payload	android/hybrid/src/jni.rs,android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	2571	published

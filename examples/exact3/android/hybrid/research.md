@@ -1934,3 +1934,18 @@ and after extending the vectors for the set operations. There
 were no timeouts. The two boundary equivalences are in the group
 ledger. The digests of all 71 inputs matched both final sweep
 directories.
+
+The standalone delta run passed 54 reference and 55 adapted tests,
+with one ignored in each. The 15,105 observations yielded 3,130
+distinct vectors. All 19 three-arm tests and the Wasm replay passed.
+Three million native updates included 977,345 moved IDs, 724,665
+changed retained rows, 102,529 deletions and 1,978 resets. The set
+walk checked 25,854,432 IDs in order. All 37 bypasses and 30 directed
+changes were refused. There are 207 refusals among the 210 sampled
+edits. Lean approved 373 sites with 464 remaining on each target.
+
+A scratch-only probe of every adapter omitted the link to the
+reference motion crate and stopped at the motion provider assertion
+on the target symlink. A focused probe connected the three affected
+adapters for dialogs, views and delta successfully. The root check
+builds the normal reference workspace and includes the motion link.

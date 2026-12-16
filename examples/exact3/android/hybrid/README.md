@@ -35,8 +35,9 @@ node bank, frame controller, registration controller, commit store
 and haptic queue. Text uses paragraph callbacks, the face cursor
 and shaper operations. Native views use the node set and path
 directory. Colours use the traversal stack, row directory and
-reverse subscription index. Eighteen of the 41 shared interfaces
-have an integrated consumer. The [shared index](shared/README.md) lists
+reverse subscription index. Delta stores sent generations, ordered
+roots, child sequences, quiet bounds and identifier bytes. Twenty-three
+of the 41 shared interfaces have an integrated consumer. The [shared index](shared/README.md) lists
 the import for each operation.
 
 ## Public interface
