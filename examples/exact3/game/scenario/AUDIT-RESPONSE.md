@@ -64,6 +64,17 @@ the exact K source selected for each file. A retained result carries the
 compiler commit and binary digest from its own run. The normal sweep still
 rebuilds all results without a previous checkout.
 
+## Verified totals
+
+Both targets approved 1,401 sites and retained 644 checks.
+The suite passed 111 tests per path. The 41 control groups passed and all
+180 manual mutations failed named tests. The combined mutation control
+passed 124 tests per path. Across 17 files kmutate refused 611 of
+627 faults, including compile failures. The other 16 changes have
+[individual equivalence explanations](mutation-survivors.tsv). None timed out.
+
+[The report](REPORT.md) gives the Rust comparisons, limitations and measurements.
+
 ---
 
 # Second audit response (historical, compiler Update 5)

@@ -732,3 +732,31 @@ literals. The current control still includes every test. Run
 `./check.sh sweep` to regenerate all receipts independently. For a
 pin change the two Python commands in mutation-evidence.json specify the
 selected rerun and the previous crate path argument.
+
+### Audit repair verification on Update 7
+
+The build, default check and benchmark ran on a fresh git archive of
+e1ebb5087c and the published base snapshots. The source-only build, default
+check and benchmark all returned zero. All 683 source and snapshot files
+were unchanged. I checked the reference vector bytes, source hashes,
+compiler binary digests, all nine Rust test files and the binding lists
+against the fresh output. 761 vectors, 47 batches and 64 private tests
+covered 146 bodies. 94 test bindings and all 17 CLI and 13 feedback
+bindings failed individually when suppressed. The private scenario overlay emitted 9 warnings.
+
+Both targets approved 1,401 sites and retained 644 checks.
+The suite passed 111 tests per path. The 41 control groups passed and all
+180 manual mutations failed named tests. The combined mutation control
+passed 124 tests per path. Across 17 files kmutate refused 611 of
+627 faults, including compile failures. The other 16 changes have
+[individual equivalence explanations](mutation-survivors.tsv). None timed out.
+
+For 64,000 distinct keys and one response per event, K performed
+1,916,946 comparisons and answered every event. Recording and reporting
+took 162.95 and 148.20 ms in K, 13.29 and 9.14 ms in Rust. Many events with
+the same key can still scan a shared response bucket repeatedly.
+
+All ten paired history-600k checksums agreed. K took 51.022–332.626 ms
+and Rust took 0.609–138.818 ms. Combined peak RSS was 2,129,920 bytes.
+The K path includes ABI and UTF-8 checks. The machine was heavily
+shared during the run. These samples do not establish a speedup.
