@@ -62,21 +62,48 @@ def main():
     files=Path('order').read_text().splitlines()
     source='\n'.join(Path(f).read_text() for f in files)
     (work/'navigation.lsrk').write_text(source)
+    if mode==['bench']:
+        from bench import bench
+        build('navigation.lsrk','--static-lib','libnavigation.a','--emit-abi','abi')
+        return bench(run,work)
     if mode==['check']:
+        import workspace
+        workspace.stock()
+        assert workspace.harvest(run,work)==Path('oracle/answers.jsonl').read_bytes()
+
         run('rustc','--edition','2021',root/'oracle/applier.rs','-o','extract')
         assert run('./extract')==Path('oracle/applier.tsv').read_text()
         lean=build('navigation.lsrk','--static-lib','libnavigation.a','--emit-abi','abi')
-    tests=''.join(applier())
-    count=tests.count('pub fn test_')
+    from cases import case
+    rows=list(map(json.loads,Path("oracle/answers.jsonl").read_text().splitlines()))
+    guards=Path("oracle/guards.lsrk").read_text()
+    generated=[(r[0],test(r[0]+str(i),case(r,lit))) for i,r in enumerate(rows)]
+    if mode==['survey']:
+        from sweep import sweep
+        for f,kinds in [('applier.lsrk',[]),('attributes.lsrk',['attr']),('observations.lsrk',['wake','delta','margin','work']),('paint.lsrk',['label','near'])]:
+            program=Path(f).read_text()
+            if 'attr' in kinds: program='from "text.lsrk" import base_find, base_validate\n'+program
+            checks=''.join(applier()) if not kinds else ''.join(body for kind,body in generated if kind in kinds)
+            checks+=''.join('pub fn test_at_navigation_'+part for part in guards.split('pub fn test_at_navigation_')[1:] if part.split('_')[0] in kinds)
+            print(sweep(f,program,checks,work,native,True),flush=True)
+        return
+    for dep in "geometry values codec vendor/location/store vendor/location/url location table index chain router".split():
+        path=Path("vendor/route")/(dep+".lsrk")
+        if snapshots.exists(): assert path.read_bytes()==(Path("../../../route")/(dep+".lsrk")).read_bytes()
+        source+='\n'+re.sub('^(  )+',lambda m:'\t'*(len(m[0])//2),path.read_text(),flags=re.M)
+    source+='\n'+Path("oracle/trace.lsrk").read_text()
+    tests=''.join(applier())+''.join(body for _,body in generated)+guards
+    count=(source+tests).count('pub fn test_')
     (work/'tests.lsrk').write_text(source+'\n'+tests)
     report=json.loads(run(laser,'test','tests.lsrk','--json','--pilot-fuel','200000000',env=native))
+    print("expected",count,"passed",report["passed"],"failed",report["failed"])
     assert report['ok'] and report['passed']==count and not report['failed']
     assert [(e['path'],e['status']) for e in report['entries']]==[('tests.lsrk','complete')]
     assert report['arms']==['native-o3','native-asan-ubsan','pilot']
     print(count,'three-arm tests passed',flush=True)
     if mode==['replay']: return
-    (work/'portable.lsrk').write_text(source+'\n'+tests.replace('pub fn test_', '@export_abi\npub fn test_'))
-    wasm=build('portable.lsrk','--target=wasm32','-o','tests.wasm')
+    (work/'portable.lsrk').write_text((source+'\n'+tests).replace('pub fn test_', '@export_abi\npub fn test_'))
+    wasm=build('portable.lsrk','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o','tests.wasm')
     print(run('node',root/'oracle/wasm.js',count))
     version=run(laser,'--version').strip()
     assert os.environ['K_PIN'] in version

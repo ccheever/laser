@@ -2,18 +2,18 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/tests/navigation.rs,868,test,untouched,0,,Awaiting replay
 apple/tool/tests/navigation/applier_helpers.rs,49,test,replayed,1,applier.lsrk,All three Swift inputs plus missing delimiters and short output.
 apple/tool/tests/navigation/dismissal.rs,103,test,untouched,0,,Awaiting replay
-apple/tool/tests/navigation/inset_work.rs,254,test,untouched,0,,Awaiting replay
+apple/tool/tests/navigation/inset_work.rs,254,test,untouched,0,observations.lsrk,Counter progress and decreasing input only. No mounted scrolls.
 apple/tool/tests/navigation/late_scroll.rs,402,test,untouched,0,,Awaiting replay
 apple/tool/tests/navigation/modal_sheet_bounds.rs,750,test,untouched,0,,Awaiting replay
-apple/tool/tests/navigation/paint_capture.rs,189,test,untouched,0,,Awaiting replay
+apple/tool/tests/navigation/paint_capture.rs,189,test,untouched,0,paint.lsrk,RGB and RGBA label background and ink. PNG decode and UIKit pending.
 apple/tool/tests/navigation/painted_back_transition.rs,68,test,untouched,0,,Awaiting replay
-apple/tool/tests/navigation/painted_backing.rs,119,test,untouched,0,,Awaiting replay
+apple/tool/tests/navigation/painted_backing.rs,119,test,untouched,0,paint.lsrk,16-unit colour tolerance only. No appearance capture.
 apple/tool/tests/navigation/painted_focus.rs,73,test,untouched,0,,Awaiting replay
-apple/tool/tests/navigation/painted_margins.rs,82,test,untouched,0,,Awaiting replay
+apple/tool/tests/navigation/painted_margins.rs,82,test,untouched,0,observations.lsrk,Seven margin points on three frames. No capture.
 apple/tool/tests/navigation/painted_repairs.rs,84,test,untouched,0,,Awaiting replay
 apple/tool/tests/navigation/painted_sheet.rs,74,test,untouched,0,,Awaiting replay
 apple/tool/tests/navigation/painted_updates.rs,298,test,untouched,0,,Awaiting replay
 apple/tool/tests/navigation/viewport_work.rs,156,test,untouched,0,,Awaiting replay
-apple/tool/tests/navigation/wake_pair.rs,43,test,untouched,0,,Awaiting replay
-apple/tool/tests/navigation_phase.rs,1498,test,untouched,0,,Awaiting replay
+apple/tool/tests/navigation/wake_pair.rs,43,test,untouched,0,observations.lsrk,Synthetic wake counters and visibility. No deployed editor input.
+apple/tool/tests/navigation_phase.rs,1498,test,untouched,0,attributes.lsrk observations.lsrk oracle/trace.lsrk,41 hostless traces and attribute and work checks. No UIKit frames.
 apple/tool/tests/tab_observation.rs,113,test,untouched,0,,Awaiting replay

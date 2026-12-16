@@ -1,6 +1,6 @@
 const fs = require("node:fs")
 const {exports: api} = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[3] || "tests.wasm")))
-const tests = Object.keys(api).filter(key => key.startsWith("laser_test_at_navigation_"))
+const tests = Object.keys(api).filter(key => key.startsWith("laser_test_"))
 if (tests.length !== Number(process.argv[2])) throw Error("wrong test count " + tests.length)
 const slot = api.memory.grow(1) * 65536
 for (const name of tests) {
