@@ -32,9 +32,7 @@ receipt = dict(host=platform.platform(), compiler=compiler, rustc=rustc,
                exact3=pin("exact3"), audit=Path("audit.log").read_text().splitlines(),
                binary=hashlib.sha256(Path(os.environ["LASER"]).read_bytes()).hexdigest(),
                source=hashlib.sha256(Path("pages.lsrk").read_bytes()).hexdigest(),
-               rung1=dict(commands=["laser verify pages.lsrk --lean --target=TARGET --json",
-                                    "laser build pages.lsrk --release --lean --target=TARGET"],
-                          native64=lean("native64"), wasm32=lean("wasm32")),
+               rung1=dict(native64=lean("native64"), wasm32=lean("wasm32")),
                rung2=dict(commands=["cargo build --offline --locked -p exact-game-core",
                                     "./record", "laser test tests.lsrk --json --native-timeout-ms 3600000", "python3 oracle/mutate.py"],
                           tests=int(a), test_sha256=hashlib.sha256(Path("tests.lsrk").read_bytes()).hexdigest(),
@@ -51,6 +49,16 @@ shared=json.loads(Path('seams.test.json').read_text())
 checked=[t['name'] for t in shared['entries'][0]['tests']]
 assert shared['ok'] and len(checked)>=10 and checked==re.findall(r'^wasm32 (test_\w+)$',Path('seams.log').read_text(),re.M)
 receipt['rung2']['shared']=dict(tests=checked,arms=shared['arms']+['wasm32'],sha256=hashlib.sha256(Path('seams.lsrk').read_bytes()).hexdigest())
+observations=json.loads(Path('shared-vectors.json').read_text())
+assert set(observations)=={'pagehash','blockbind','ordkeys','tickets'}
+assert sum(item['observations'] for item in observations.values())>=2316
+for item in observations.values():
+    assert item['native_refused']==['skip','replace'] and item['targets']==['native64','wasm32']
+    for name,digest in item['inputs'].items():
+        provider='shared' if name.endswith('.lsrk') else 'oracle/base'
+        assert hashlib.sha256((group.parent/provider/name).read_bytes()).hexdigest()==digest
+receipt['rung2']['shared']['vectors']=observations
+receipt['rung2']['commands'].append('python3 oracle/shared_vectors.py')
 assert receipt["binary"]==Path("compiler.sha256").read_text().strip()
 assert re.fullmatch("[a-f0-9]{40}",receipt["exact3"])
 receipt["release_lto"]=os.environ["CARGO_PROFILE_RELEASE_LTO"]
@@ -86,7 +94,8 @@ for name in ('tests','fixture_store'):
     assert report['ok'] and item['status']=='complete' and item['path']==name+'.lsrk'
     receipt['rung2']['parity'][name]=dict(version=report['test_report_version'],arms=report['arms'],passed=report['passed'])
 seeds=receipt['rung2']['mutations']
-assert len(set(seeds))==len(seeds)>=73
+assert len(set(seeds))==len(seeds)>=76
+assert {'refused loan_epoch','refused loan_extent','refused loan_copy'}<=set(seeds)
 assert {'refused root_serial','refused empty_decode','refused short_header','refused short_word'}<=set(seeds)
 assert {'refused '+name for name in ('stream_cmp','ticket_store','ticket_column','ticket_cmp','ticket_link','address','cell_type','cell_bound','root_leaf','exhausted','dead_hint','guard_alias','probe_init','guard_open','changed_address','retire_ticket','reuse')}<=set(seeds)
 assert {'refused '+n for n in ['new_serial','clone_poison','rollover','capacity_limit','owned_poison']}<=set(seeds)
@@ -172,6 +181,10 @@ dispatch['operations']['scalar']=list(dict.fromkeys(scalar))
 dispatch['trace_sha256']=hashlib.sha256(Path('linked.calls').read_bytes()).hexdigest()
 answers=Path('linked.answers').read_bytes()
 assert answers and answers==Path('stock.answers').read_bytes()
+borrowed=Path('linked.borrowed').read_text()
+assert borrowed==Path('stock.borrowed').read_text() and len(borrowed.splitlines())==4
+dispatch['retained_references']=borrowed.splitlines()
+commands+=['./stock-borrowed','./linked-borrowed','cmp stock.borrowed linked.borrowed']
 dispatch['answers_sha256']=hashlib.sha256(answers).hexdigest()
 causal=json.loads(Path('causal.json').read_text())
 assert set(causal)==set(dispatch['operations'])

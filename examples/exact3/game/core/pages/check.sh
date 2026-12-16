@@ -37,6 +37,7 @@ cp "$g/cells.lsrk" "$g/oracle/cell_graph.lsrk" .
 "$LASER" build cell_graph.lsrk --target=wasm32 --release --lean -o graph.wasm | tee graph-wasm-build.log
 if [[ ${1:-check} == build ]]; then exit 0; fi
 python3 "$g/oracle/adapter/seams.py" | tee seams.log
+python3 "$g/oracle/shared_vectors.py"
 rustc --version | tee rustc.log
 printf '%s\n' "${K_PIN:-${LASER_PIN:-${COMPILER_PIN:?provide the compiler commit}}}" > compiler.log
 cd "$RUST_TREE/game"
