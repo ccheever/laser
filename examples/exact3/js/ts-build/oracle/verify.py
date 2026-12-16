@@ -39,7 +39,7 @@ def suite(d):
     flows=d/'flows.lsrk'
     flows.write_text(Path('admission.lsrk').read_text()+flows.read_text().split('\n',1)[1]+Path('oracle/prelude.lsrk').read_text())
     harness=d/'harness.lsrk'
-    harness.write_text(Path('driver.lsrk').read_text()+harness.read_text().split('\n',1)[1]+Path('oracle/driver_limits.lsrk').read_text())
+    harness.write_text(Path('driver.lsrk').read_text()+harness.read_text().split('\n',1)[1]+Path('oracle/driver_limits.lsrk').read_text()+Path('oracle/manifest.lsrk').read_text().split('\n',1)[1])
     results=test(d,paths)
     (d/'other-tests.json').write_text(json.dumps(results))
     print(results,flush=True)

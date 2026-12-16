@@ -26,6 +26,11 @@ def check():
             at=next(i for i,line in enumerate(original.read_text().splitlines(),1) if token in line)
             verify.append(dict(line=at,was=token,became='if not located:'))
         if name=='driver':
+            table2=table.parent/'repeat'/'manifest.tsv'
+            verify.extend(r for r in csv.DictReader(table2.open(),delimiter='\t') if r['result']=='SURVIVED' and r['line']!='23')
+            for token,changed in [('if expected==actual','if expected!=actual'),('if ranged:','if not ranged:'),('if env!=cuts.len-1','if env==cuts.len-1')]:
+                at=next(i for i,line in enumerate(original.read_text().splitlines(),1) if token in line)
+                verify.append(dict(line=at,was=token,became=changed))
             row=next(r for r in rows if r['line']=='8')
             verify.append(dict(row,was='s.len>',became='s.len>='))
         if name=='origins':

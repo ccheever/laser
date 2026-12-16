@@ -163,3 +163,15 @@ def patch(src):
         };
         if !matches_range(export.as_ref().map(|clause| &clause.range), range.as_ref()) {''')
     p.write_text(s.replace('parsed.range == (0..slice.len())','matches_range(Some(&parsed.range),Some(&(0..slice.len())))'))
+    (src/'manifest.rs').write_bytes((here/'manifest.rs').read_bytes())
+    p=src/'lib.rs'
+    s=p.read_text().replace('mod driver;', 'mod driver;\nmod manifest;')
+    s=s.replace('use std::collections::{BTreeMap, BTreeSet};','use std::collections::BTreeMap;')
+    s=s[:s.index('    let mut expected: BTreeSet')]+'''    if let Some(message)=manifest::difference(req.expected_sources,&out.exports,local) {
+        return Err(BuildError::new("contract-ts-exports",message));
+    }
+'''+s[s.index('    let raw = fs::read_to_string(stage.join(BUNDLE_FILENAME))'):]
+    s=s.replace('if exports.iter().collect::<BTreeSet<_>>() != actual {','if manifest::difference(&exports,&out.exports,false).is_some() {')
+    s=s[:s.index('    let json = serde_json::to_string_pretty')]+'''    let manifest_json=manifest::publish(&manifest);
+'''+s[s.index('    Ok(BuiltBundle {'):]
+    p.write_text(s.replace('manifest_json: format!("{json}\\n"),','manifest_json,'))

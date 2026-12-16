@@ -66,3 +66,8 @@ fmt+=admit[admit.index('fn is_intl_member_method'):admit.index('#[derive(Clone, 
 fmt+='fn collapse(src:&str)->String { '+admit[admit.index('        let clause = bundle['):admit.index('        let start = export.range.start')].replace('bundle[export.range.clone()]','src')+'clause }\n'
 fmt+='fn site(row:&str)->Option<(&str,u32,u32,&str)>{'+check[check.index('        let Some((site, message))'):check.index('        let Some(resolved) = checker_input')].replace('messages.push(row.to_owned());\n            continue;', 'return None;')+'Some((file,line,col,message))}\n'
 (tmp/'format.rs').write_text(common[common.index('fn literal'):]+fmt+Path('oracle/format.rs').read_text())
+columns=Path('oracle/adapter/manifest.rs').read_text()
+columns=columns[columns.index('struct Columns'):columns.index('pub(super) fn publish')]
+diff=lib[lib.index('    let mut expected: BTreeSet'):lib.index('    let raw = fs::read_to_string(stage.join(BUNDLE_FILENAME))')]
+(tmp/'manifest.rs').write_text(common[common.index('fn literal'):]+columns+Path('oracle/manifest.rs').read_text()+
+    'fn difference(req:Req,out:Out,local:bool)->Result<(),BuildError>{\n'+diff+'Ok(())}\n')

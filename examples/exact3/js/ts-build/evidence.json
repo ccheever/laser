@@ -47,13 +47,13 @@
     },
     "drivernative64": {
       "command": "laser build driver.lsrk --lean --release --target=native64 --emit-abi abi",
-      "approved": 514,
-      "residual": 379
+      "approved": 605,
+      "residual": 415
     },
     "driverwasm32": {
       "command": "laser build driver.lsrk --lean --release --target=wasm32",
-      "approved": 514,
-      "residual": 379
+      "approved": 605,
+      "residual": 415
     },
     "clinative64": {
       "command": "laser build cli.lsrk --lean --release --target=native64 --emit-abi abi",
@@ -76,7 +76,7 @@
     ],
     "additional": {
       "command": "laser test maps.lsrk rules.lsrk requests.lsrk bindings.lsrk flows.lsrk direct.lsrk harness.lsrk responses.lsrk format.lsrk --json",
-      "passed": 266,
+      "passed": 283,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -89,7 +89,7 @@
         "bindings.lsrk": 11,
         "flows.lsrk": 14,
         "direct.lsrk": 26,
-        "harness.lsrk": 7,
+        "harness.lsrk": 24,
         "responses.lsrk": 24,
         "format.lsrk": 40
       }
@@ -132,6 +132,10 @@
         "format": {
           "vectors": 37,
           "sha256": "2d8cbf36c9e1df7b3194e7e30b80d2ebaa83da84e9eedc651d42882252918bc6"
+        },
+        "manifest": {
+          "vectors": 16,
+          "sha256": "9c7db69ac668c738d3cda5286c029a86357488e6b144cdbf7c38925ade97a16f"
         }
       }
     },
@@ -292,6 +296,60 @@
           "change": [
             ">=",
             ">"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 103,
+          "change": [
+            "n==0xffffffff",
+            "false"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 118,
+          "change": [
+            "cuts[i]<last",
+            "false"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 167,
+          "change": [
+            "at>dst.len",
+            "false"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 148,
+          "change": [
+            "if expected==actual",
+            "if expected!=actual"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 211,
+          "change": [
+            "if ranged:",
+            "if not ranged:"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 235,
+          "change": [
+            "if env!=cuts.len-1",
+            "if env==cuts.len-1"
           ],
           "refused": true
         },
@@ -550,8 +608,10 @@
         "ts_define",
         "ts_digest",
         "ts_export",
+        "ts_exports",
         "ts_intl_ref",
         "ts_key",
+        "ts_manifest",
         "ts_map",
         "ts_normal",
         "ts_normalize",
@@ -571,10 +631,12 @@
         "ts_define",
         "ts_digest",
         "ts_export",
+        "ts_exports",
         "ts_harness",
         "ts_insert",
         "ts_intl_ref",
         "ts_key",
+        "ts_manifest",
         "ts_map",
         "ts_normal",
         "ts_normalize",
@@ -751,10 +813,12 @@
         "ts_env_error": 19,
         "ts_error": 9,
         "ts_export": 7,
+        "ts_exports": 10,
         "ts_harness": 15,
         "ts_insert": 26,
         "ts_intl_ref": 850,
         "ts_key": 12,
+        "ts_manifest": 5,
         "ts_map": 33,
         "ts_normal": 17,
         "ts_normalize": 107,

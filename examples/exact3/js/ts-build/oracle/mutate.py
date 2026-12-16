@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as work:
         from prepare import sources
         sources(d)
         src=Path('admission.lsrk').read_text()+src.split('\n',1)[1]+Path('oracle/prelude.lsrk').read_text()
-    if test=='harness': src=Path('driver.lsrk').read_text()+src.split('\n',1)[1]+Path('oracle/driver_limits.lsrk').read_text()
+    if test=='harness': src=Path('driver.lsrk').read_text()+src.split('\n',1)[1]+Path('oracle/driver_limits.lsrk').read_text()+Path('oracle/manifest.lsrk').read_text().split('\n',1)[1]
     if test=='direct': src+=Path('oracle/fileindex.lsrk').read_text()
     if sys.argv[1] in ('policy','cli'):
         extra=Path('oracle/format.lsrk').read_text().split('\n',2)

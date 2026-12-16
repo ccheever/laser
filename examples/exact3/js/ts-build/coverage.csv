@@ -4,7 +4,7 @@ js/ts-build/src/admit_tests.rs,67,test,replayed,3,policy.lsrk admission.lsrk sou
 js/ts-build/src/check.rs,228,src,partial,2,policy.lsrk driver.lsrk,K harness and config and argv and byte columns and scheduling and file scope and diagnostic sites. Rust runner and AST and path routing
 js/ts-build/src/collected.rs,56,src,partial,2,policy.lsrk cli.lsrk,K validates names and controls request order and cleanup. Rust projects fixed checker request. Differential refusals and K traces only
 js/ts-build/src/define.rs,74,src,complete,3,define.lsrk,K sorted packed state and literal emission. Original tests run through K and bypass is detected. Dependent invokes tool resolution only
-js/ts-build/src/lib.rs,534,src,partial,2,policy.lsrk driver.lsrk,K build cursor and commands and tool order and package classification and digest. Rust bundle assembly and serde manifest and bytecode
+js/ts-build/src/lib.rs,534,src,partial,2,policy.lsrk driver.lsrk,K build cursor and commands and tool order and package classification and digest and export sets and manifest output. Rust metadata parsing and bundle assembly and bytecode
 js/ts-build/src/local.rs,182,src,partial,2,local.lsrk policy.lsrk driver.lsrk vendor/schema,K bindings and bridges and browser commands and factory and IO sequence. Rust schema resolution and status projection
 js/ts-build/src/local/bytes.rs,148,src,complete,2,local.lsrk,K shape closure and conditional codec emission for schema loans. No integrated call on this host
 js/ts-build/src/main.rs,57,src,partial,2,cli.lsrk policy.lsrk,K request and result JSON and mode and hex. Rust malformed diagnostics and IO and compile dispatch

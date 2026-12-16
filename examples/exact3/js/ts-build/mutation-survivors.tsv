@@ -6,3 +6,4 @@ cli.lsrk	97	> to >=	At equality base_quote needs two bytes even for an empty str
 cli.lsrk	105	false to true	A u32 line or column widened to u64 always has a zero sign bit. Signed output is identical for all possible values.
 policy.lsrk	403	and to or	On an opening parenthesis the mutant sets comma to left. With no comma both versions refuse. With one comma both use its position. With several they use first versus last but the remaining coordinate contains a comma either way and cannot parse.
 policy.lsrk	405	<= to <	After the last open parenthesis comma is zero or strictly larger than left. Without an open parenthesis the left==0 branch already refuses.
+driver.lsrk	23	false to true	All source indices are u32. The top bit is always zero after widening to u64 so base_digits writes the same digits.

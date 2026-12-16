@@ -54,7 +54,7 @@ def reference():
         bench(d,rust,args)
         sys.exit(0)
     cases={}
-    for module,name in [('env','env'),('maps','maps'),('rules','rules'),('local','bindings'),('flows','flows'),('direct','direct'),('driver','harness'),('cli','responses'),('format','format')]:
+    for module,name in [('env','env'),('maps','maps'),('rules','rules'),('local','bindings'),('flows','flows'),('direct','direct'),('driver','harness'),('cli','responses'),('format','format'),('manifest','manifest')]:
         run('rustc','--edition=2021',module+'.rs','-o','harvest',*args)
         out=run('./harvest')
         tmp=d/(name+'.answers')
