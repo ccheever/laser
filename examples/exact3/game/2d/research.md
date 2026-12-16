@@ -838,3 +838,14 @@ The retained line estimate fell from 491 to 449 in the selected regions.
 The byte pool copies each retained instance key, whereas Rust shares
 an Rc. Measure that cost before considering adoption. The renderer
 still owns the clip lease, so this source stays partial.
+
+### text.rs
+
+One sorted u32 per computed set holds a 16-bit id and its original
+ordinal. Unique u16 keys bound that ordinal even at a full directory.
+K detects the first duplicate in source order before applying atlas
+limits, then uses binary search during layout. Insertion moves a suffix
+in place. The worst case remains quadratic at preparation. The new
+directory adds four retained bytes per set and removes a repeated
+linear search. The original public const constructors still cannot
+call an exported binding during Rust const evaluation.

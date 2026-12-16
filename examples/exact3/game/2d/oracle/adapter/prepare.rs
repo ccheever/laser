@@ -55,7 +55,8 @@ pub(crate) fn prepare(source: &[GlyphSet]) -> Prepared {
         rows.push((glyphs, pairs));
     }
     let mut places = vec![0; source.len() * 2 + 2];
-    let result = g2::g2_pack_sets(&sizes, &mut places).unwrap();
+    let mut directory = vec![0; source.len()];
+    let result = g2::g2_pack_sets(&sizes, &mut places, &mut directory).unwrap();
     let i = (result >> 32) as usize;
     match result as u32 {
         0 => (),
@@ -86,5 +87,5 @@ pub(crate) fn prepare(source: &[GlyphSet]) -> Prepared {
             kerning: pairs.into_boxed_slice(),
         });
     }
-    Prepared { size, rgba, sets }
+    Prepared { size, rgba, sets, directory }
 }

@@ -172,7 +172,7 @@ validate	glyphs[p-8]<=glyphs[p]	glyphs[p-8]>=glyphs[p]
 validate	glyphs[p+1]+x	glyphs[p+1]+y
 validate	glyphs[p+2]+y	glyphs[p+2]+x
 validate	replacement: found=i	replacement: found=0
-setpack	sets[j*3]==sets[i*3]	sets[j*3]!=sets[i*3]
+setpack	(directory[at]>>16)==id	(directory[at]>>16)!=id
 setpack	w>8192 or h>8192: return (as_u64(i)	w>=8192 or h>8192: return (as_u64(i)
 setpack	x+w>8192	x+w>=8192
 setpack	y+h>8192	y+h>=8192
@@ -285,3 +285,5 @@ heldpool	r.slot!=query.slot	r.slot==query.slot
 heldpool	changed.start=old.start	changed.start=0
 heldpool	added.start=used	added.start=0
 heldpool	moved.start=moved.start-old.length	moved.start=moved.start
+setpack	directory[at]=(id<<16)|used	directory[at]=(id<<16)|0
+setpack	return directory[at]&65535	return 65535
