@@ -4,6 +4,7 @@ The snapshots are private test packets from the owner's checked.tsv.
 Only the owner constructs a live checked program. No local mirror of
 the packet, span or writer is used here.
 """
+from test_report import checked
 from pathlib import Path
 import base64
 import hashlib
@@ -94,6 +95,7 @@ from "store.lsrk" import CliProofSite, cli_proof_load, cli_proof_locate
     assert obj['ok'] and obj['verification_mode']=='lean4'
     count=int(run('node','oracle/wasm.js',wasm))
     report=json.loads(run(laser,'test',entry,'--pilot-fuel','200000000','--json'))
+    checked(report,entry)
     assert report['ok'] and report['passed']==count==7 and len(report['arms'])==3
     return dict(vectors=[r.split('\t')[0] for r in rows],sha256=hashlib.sha256(entry.read_bytes()).hexdigest(),
                 approved=obj['lean_approved'],residual=obj['lean_total']-obj['lean_approved'],

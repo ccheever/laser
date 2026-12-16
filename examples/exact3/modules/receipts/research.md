@@ -24,3 +24,9 @@ K allocates an arena of offset and mask records for matching artifacts and anoth
 ## Second audit
 
 The large scan now emits input references and shared descriptions. This removes a repeated copy across the ABI and a u32 overflow on output growth. oracle/large.rs checks the complete result against Rust. See AUDIT-RESPONSE.md for the measured size, runtimes and remaining input and output limits.
+
+## Update 7
+
+No receipt implementation changed. The full size comparison again covered all 4,561,666,650 output bytes. The narrower input and inline output limits from round two still apply.
+
+The runner compares the 6 expected adapter call sites with oracle/calls.txt before building. Deleting each site separately in a scratch copy triggered the inventory check. The live bypass trial also forces a default return at each selected ABI entry or dispatch code. Directed mutations require a failed test in a complete compiler report. An entry error cannot count as a refusal.

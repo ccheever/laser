@@ -1,0 +1,161 @@
+# Window cases study
+
+[observed] The AppKit configuration of the reference runs 27 revealed
+tests and the observer's seeded geometry test. The gap fixture produces
+233 geometry requests. Exactly 72 ask for a compact band with a 160
+point viewport and no leads. Row 100 has a current measurement of zero
+on every such call. Clamping collapses several of the eight input
+offsets. Retain all calls in the corpus, including the nine different
+mounted capacities. The index receives the same compact request at each
+capacity because the surrounding row selector consumes the capacity.
+
+[observed] The first four restored trees passed the three native and
+Pilot checks and Node wasm32. K builds the physical tree from measured
+and estimated heights, retains the original head, computes the bands and
+iterates every segment. The fixture compares logical reads and visits as
+well as replies. A read of the Rust work-counting row accessor in the
+observer would change the experiment. Read its backing slices instead.
+
+[inferred] This projection cannot establish the enclosing slot exchange,
+quiet interval, action settlement or allocator equivalence. The lead owns
+the K index. No new algorithm, dependency shim or shared type is needed.
+
+## Paired timing and memory baseline
+
+[observed] The compact loop measures a 200-row index with the captured
+measurements, including the zero at 100. Each process runs the 72
+requests 500 times in the original order. Both arms build an index with
+the same keys before the query timer starts. Each iteration checks the
+offset bits, both bands and all segments. All seven alternating pairs
+returned the same digest. The median of K query time divided by Rust
+query time was 1.91. Both peak RSS readings were 1,536 KiB in each
+pair. See [the samples](baseline.json) for query times and elapsed
+process times including startup.
+
+[inferred] This is a shared-host baseline. K calls include the generated
+native boundary, the adapter's second request for each segment and
+allocation of Rust return values. RSS includes runtime and startup costs
+and cannot resolve the tree allocation separately. These measurements
+do not establish parity or predict the full-session cost.
+
+## Wider harvest
+
+[observed] Read the production tree's initialized sum and minimum epoch
+leaves directly. This avoids charging logical reads to the measured
+turn. Preserve IEEE payloads, including invalid geometry, and resolve
+the two pin positions before the op 33 boundary. Deduct one Rust key
+lookup per present pin on success. Op 33 receives positions directly.
+The separate native end-to-end run uses the actual borrowed keys.
+
+[observed] The 2,048 repeated zero-height reports in work_tests.rs
+make a full rebuild per request expensive. The corpus stores every
+call in order using runs of equal leaves. The test generator groups
+pure queries by identical snapshots and encodes differences between
+physical leaf runs, including padding. K holds one arena per capacity,
+refreshes a narrow change through cp_index_update and uses
+cp_index_rebuild on wide changes. This fixture uses no alternate
+window algorithm. The native session run retains the original edit
+order and rollback scopes.
+
+[observed] Five page cases have neither a list declaration nor a window
+request. Their native evidence uses the session launch, action and
+delivery events. The trace distinguishes committed answers, refusals,
+tickets and retries. The original Rust tests retain the actual payloads
+and assertions. The event fingerprint traverses each value in order
+and stores a digest. It cannot reconstruct an arbitrary value.
+
+[inferred] Inputs for list admission are the lists group's provider
+facts. This does not independently verify the host's bytecode scan,
+theme, guard or layout providers. The case retains mutations to plans
+and the integration run executes the original boot and rejection
+assertions.
+
+[observed] The expanded projection passed all 162 plan tests and 16
+geometry tests in optimized native, sanitizer, Pilot and wasm32. The
+largest input has 1,001,000 rows. The three list faults and seven index
+faults each produced a completed test report with at least one failed
+case. The corpus preserves 2,835 distinct-plan replies and 9,907 window
+calls including 56 seeded or boundary probes.
+
+## Assigned case inventory
+
+[observed] The test files declare 91 names. Seventy-nine run in the
+default configuration. The AppKit configuration includes 12 more and
+repeats the 15 portable revealed tests. The table counts invocations
+before deduplication. The seeded geometry case adds another 56 queries
+and is excluded here.
+
+| Module and configuration | Tests | Plan calls | Window queries | Trace events |
+|---|---:|---:|---:|---:|
+| revealed, default | 15 | 31 | 813 | 333 |
+| work, default | 24 | 50 | 6,804 | 2,589 |
+| ordered turns, default | 12 | 17 | 42 | 45 |
+| page, default | 12 | 11 | 73 | 197 |
+| streaming, default | 3 | 3 | 112 | 68 |
+| eager, default | 13 | 83 | 0 | 0 |
+| revealed, AppKit | 27 | 50 | 2,007 | 663 |
+
+[observed] All 83 eager-list calls resolve to 78 distinct inputs
+including ordered answers. For these plans the three K mutations
+caused 54, 22 and 22 test failures respectively. They removed a
+refusal, rejected a valid height and inverted exact divisibility.
+Bypassing inspection in the native run changed the missing reason
+count from Some(1) to None. Both boot cases also called the session
+launch operation. The original source includes the compiled plans,
+deliberate edits and wire round trips.
+
+[observed] The seven index mutations changed zero handling, inclusion
+of an endpoint, work charged, overscan, clamping, segment order and
+invalid-geometry status. They caused 3, 9, 10, 8, 10, 3 and 3 failing
+tests respectively on the small trees. Those faults run with capacities
+up to 1,024. The positive run retains every capacity. Skipping the
+window call in the native clamp case caused a malformed trap. Skipping
+launch in the branch subscription case caused MissingRouter.
+
+[observed] Default session traces matched 312 actions, 2,569 feedback
+calls, 259 position reads, seven seeks and 85 deliveries. As an
+independent check of the comparator, deleting the first record of
+each event type in turn produced five mismatches. Deleting a first
+inspection, window or launch marker also failed the comparison in
+each case. These eight log perturbations are separate from the K
+faults and runtime bypasses.
+
+[inferred] A session marker proves a particular call happened. It
+cannot establish that all nested steps are K. Even the direct row
+charge overflow test passes through boot but still calls the Rust
+charge routine. Keep all five window and work files partial until
+their remaining providers can accept the actual calls. The eager
+file tests the lists inspection boundary with Rust-compiled facts.
+The independent integration check still requires the whole suite.
+
+## Integrated comparison
+
+[observed] Stock and adapter produced the same 489 package, binary,
+test and outcome tuples. Each run has 457 core-plan passes, one
+census failure and 25 core-cost passes with six ignored. The census
+tables compare byte for byte. The original and K-backed line counts
+differ from the fixture at the first line. See [BLOCKERS.md](BLOCKERS.md)
+for the panic and table counts. A previously reported work limit
+failure did not recur here. I used the original assertion throughout.
+
+[observed] Of 79 default tests, 79 reached K inspection, 68 reached
+launch and 34 reached the window entry. Under exact_host_appkit on
+Linux all 27 reached inspection and launch and 24 reached the window
+entry. The AppKit trace matched 592 feedback calls, 38 position reads,
+26 actions and seven seeks. The recorder includes input fingerprints
+and Debug results for actions and deliveries. Its event comparison
+checks per-test order. It does not impose an order on unrelated tests.
+
+[observed] The build and test stages were run separately. The evidence
+collector verified committed inputs against both harvest logs, checked
+the generated positive K programs against the tested sources, parsed
+the completed test reports and compared the unfiltered Cargo logs.
+The fresh check command runs these stages in sequence. Source probes
+and adapters use separate workspaces and target directories. Rust
+compilation and the host load dominated elapsed time.
+
+[inferred] These are differential fixtures. No production K path is
+assigned to this group for kmutate. Its mutations change actual list
+and index implementations in scratch. The implementing groups retain
+the responsibility for the full source sweeps. No compiler workaround,
+new vendored dependency or extra ABI declaration was needed.

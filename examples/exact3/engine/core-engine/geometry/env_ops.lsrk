@@ -1,0 +1,62 @@
+// Temporary subset of exact_core_layout::math::eval_ops for the bounded,
+// postorder scalar programs emitted by lower_dimension in layout_env_1245.
+// Header is root, signed, four safe area edges, columns, rows, segment
+// count and four rectangles (x, y, width, height). Each op has five words.
+// None is zero. A pixel value carries its f32 bits under bit 32.
+fn ce_geometry_wide(bits: u32) -> f64:
+	return f32_to_f64(f32_from_bits(bits))
+
+@export_abi
+pub fn ce_geometry_eval(src: Slice[u32]) -> u64:
+	facets fuel
+	if src.len<30 or (src.len-25)%5!=0: return 0
+	let root=src[0]
+	if root>=64 or root>=(src.len-25)/5: return 0
+	var stack: FixedArray[f64,64]=fixed_new()
+	for i in 0..<root+1:
+		let p=25+5*i
+		let op=src[p]
+		let a=src[p+1]
+		let b=src[p+2]
+		if op==1:
+			if a>=4: return 0
+			stack[i]=ce_geometry_wide(src[2+a])+ce_geometry_wide(b)
+		else if op==2:
+			let y=src[p+3]
+			if b>=src[6] or y>=src[7]: return 0
+			let index=as_u64(y)*as_u64(src[6])+as_u64(b)
+			if index>=as_u64(src[8]) or index>=4: return 0
+			let base=9+4*as_u32(index)
+			let x0=ce_geometry_wide(src[base])
+			let y0=ce_geometry_wide(src[base+1])
+			let w=ce_geometry_wide(src[base+2])
+			let h=ce_geometry_wide(src[base+3])
+			var edge=w
+			if a==1: edge=h
+			else if a==2: edge=y0
+			else if a==3: edge=x0
+			else if a==4: edge=y0+h
+			else if a==5: edge=x0+w
+			else if a>5: return 0
+			stack[i]=edge+ce_geometry_wide(src[p+4])
+		else if op==3:
+			stack[i]=f64_from_bits(as_u64(a)|(as_u64(b)<<32))
+		else if op==4:
+			if a>=i: return 0
+			stack[i]=-stack[a]
+		else if op==5 or op==6:
+			if a>i or b>i-a: return 0
+			var total: f64=0.0
+			if op==6: total=1.0
+			for j in 0..<b:
+				if op==5: total+=stack[a+j]
+				else: total=total*stack[a+j]
+			stack[i]=total
+		else if op==7: stack[i]=ce_geometry_wide(a)
+		else: return 0
+	var value=stack[root]
+	if value!=value or (src[1]==0 and value<0.0): value=0.0
+	if value>33554432.0: value=33554432.0
+	if value< -33554432.0: value= -33554432.0
+	let result: f32=f64_to_f32(value)+0.0
+	return 4294967296|as_u64(f32_to_bits(result))

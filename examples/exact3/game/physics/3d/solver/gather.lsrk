@@ -1,0 +1,19 @@
+// For a solver snapshot, admit all bodies into K storage before
+// publishing the motion column to the island and ordering kernels.
+// Rejection leaves the caller's entire output column alone.
+@export_abi
+fn p3_solver_population(loan: Slice[P3BodyRow], count: u32, edit dynamic: Slice[u32]) -> u64:
+	facets fuel
+	let failed: u64=0xffffffffffffffff
+	if count>loan.len or dynamic.len<count: return failed
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	var work=p3_gather_create()
+	for slot in 0..<count:
+		let body=loan[slot]
+		if body.motion>2: return failed
+		if not p3_solver_gather(edit work:, edit rows:, body:): return failed
+	for index in 0..<rows.len:
+		var bit: u32=0
+		if p3_solver_dynamic(rows:, slot: index): bit=1
+		dynamic[index]=bit
+	return p3_gather_take(edit work:)

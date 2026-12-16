@@ -54,10 +54,10 @@ space. No exhaustive mutation result is claimed.
 
 ## Evidence and limits
 
-The final three-arm file contains 17 clock decisions, 75 packed
-document cases, 88 role cases and five private checks. Optimized
-native, ASan/UBSan with forced checks and Pilot passed the same 185
-tests. Node replayed the 163 document and role cases through wasm32.
+The audit replay contains 17 clock decisions, 82 packed document
+cases, 88 role cases and 12 private checks. Optimized
+native, ASan/UBSan with forced checks and Pilot passed the same 199
+tests. Node replayed the 170 document and role cases through wasm32.
 The standalone library has 1,263 Lean-approved and 532 residual sites.
 The lex, tree, members, walk and scope graph has 2,726 approved and
 1,522 residual on each target. The remaining sites keep their checks.
@@ -71,7 +71,7 @@ source ID. It does not reconstruct the caller's line and column offset.
 Of 13,142 inputs, 56 yielded no File and therefore no scope probe.
 The two 205,132,385-byte outputs matched. Sets are sorted before
 comparison. Command visits, errors, edits, missing names and refusal
-logs keep their order. The 135 extra result lines cover loader queries,
+logs keep their order. The 139 extra result lines cover loader queries,
 caller predicates, templates, route screens and other constructed cases.
 
 Each of the ten generated runtime entry points was bypassed separately
@@ -93,14 +93,60 @@ an unpublished attempt. Replaying a fresh attempt keeps the callback
 history and avoids duplicate calls. The test decoder uses a fixed array
 because the compiler lacks mutable slice loans from Arena[u32].
 
+## Pre-audit changes
+
+Compiler update 7 selected 3214567e. The syntax group had no entry in
+the shared silent findings. The selected numeric code converts its
+operands to f32 before arithmetic and contains no untyped f32 literal
+operations. The four files vendored by the lead match snapshot 007.
+The standalone join requires no Rust source. The check writes evidence
+only into the scratch directory. The checked-in copy is published
+separately. The checks use Cargo JSON artifact paths and no lane path.
+The archive test ran on Linux x86-64. macOS arm64 remains untested.
+A second cold build with RUST_TREE unset used fresh output and cache
+directories. Its native library, standalone wasm32 and graph wasm32
+were byte-identical to those built for the full check.
+
+The adapter previously attempted to convert a Rust loader unit index
+directly to u32. A legal index above that limit would panic. A per-loan
+handle map now preserves identity across the whole usize range. K
+continues to choose the matching owner. The probes include 2^32 - 2,
+2^32 - 1, 2^32 and usize::MAX. Rust wire growth checks use both
+endpoints, with exact-limit, past-limit and overflowing addition cases.
+K tests exercise absent text, exhausted output and internal work
+storage, retries, ordered composite map keys, binding frame closure,
+and scheduler branches for atom, type, app and enum rows. The first
+version of the dispatch and frame tests failed on all three builds
+because I gave arena_new an element count. Its budget is in bytes.
+Correcting the two budgets made both tests pass.
+
+The wider sweep tried five faults in each production file. The first
+run refused 32 of 50. The 18 survivors included an early style return,
+unclosed bindings, omitted work, a dropped rekey, unchecked capacity,
+a missing child in a template clock and a rejected screen request.
+The added tests refused those same edits, including three in private
+motion helpers. The TSV records the actual final faults. This sample
+leaves untested mutations, including other errors in the vendored
+number conversion. The vendored dependencies receive no coverage rows.
+
+In addition to the million grammar-generated motion inputs, a second
+million cases compared raw role loans, status names and clock
+decisions. They included 417,171 invalid UTF-8 inputs and 186,459
+quoted-clock errors. A third million compared stock and adapted
+rescope and clock resolution on changing attributes in a File. The
+182,172,768 bytes agreed and included 4,228 ambiguous animations and
+12,435 quoted-clock errors. The generator varies text, control bytes,
+computed values, names, delimiters and whitespace within one component.
+It does not generate arbitrary File graphs or exercise all map sizes.
+
 ## Baseline
 
 bench.json records five alternating pairs after one warm-up pair. Each
 process clones a parsed component and resolves its local timeline P
 10,000 times. It excludes parsing from elapsed time and includes Rust
 projection, copying and conversion in the adapted samples. Median
-elapsed times were 37.24 ms for stock and 101.22 ms for adapted. The
-median paired time ratio was 3.13. Peak process RSS was 3,932,160 bytes
+elapsed times were 15.67 ms for stock and 56.97 ms for adapted. The
+median paired time ratio was 3.59. Peak process RSS was 3,932,160 bytes
 on both sides in every recorded pair, measured with GNU time on Linux.
 That does not distinguish allocator costs. The host was shared and
 sample times varied substantially. These results apply to this single

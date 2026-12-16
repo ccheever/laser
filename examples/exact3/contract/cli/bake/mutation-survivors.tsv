@@ -16,5 +16,4 @@ slot.lsrk	8	-	+	Every admitted length is 4 + 12n. Its largest u32 value is 42949
 session.lsrk	95	>=	>	At next equal to the count, key must still match next. cli_refresh_fact rejects index equal to count with status 4, so the caller still returns -2.
 session.lsrk	95	or	and	Only the middle or (column 28) survives. An invalid index or mismatched key is independently rejected by cli_refresh_fact before any write. The two other positions were refused.
 fragments.lsrk	23	<	<=	A four-byte binding count with no rows is rejected by either the count bound or the missing-root check.
-batch.lsrk	8	<	<=	At exactly four output bytes the error header fits but no message fits. Both return -1. Bytes on refusal are discarded.
-batch.lsrk	27	>	>=	The kernel stores offset zero for an empty child list. Every nonzero offset points at a first child within the edge buffer, strictly below its length.
+publication.lsrk	20	>	>=	The size is either n bounded by s.len-8 or 4n. Neither can equal 4294967295. The sparse Wasm loan checks both sides of 2^32.

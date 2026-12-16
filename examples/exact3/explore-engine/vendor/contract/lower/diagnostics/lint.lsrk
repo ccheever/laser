@@ -1,0 +1,281 @@
+// Service requests have a code and two row ids. The lowering generation
+// keeps its syntax, type and style rows alive until the prefix is consumed.
+fn cl_diagnostics_request(edit dst: Slice[u8], pos, op, i, j: u32) -> u32:
+  facets no_gc, fuel
+  var n=cl_wl_word(edit o: dst, at: pos, v: op)
+  n=cl_wl_word(edit o: dst, at: n, v: i)
+  return cl_wl_word(edit o: dst, at: n, v: j)
+
+fn cl_diagnostics_span(d: Slice[u8], i,j: u32) -> bool:
+  facets no_gc, fuel
+  return cl_same(a: d.tail(i*48+20).take(16), b: d.tail(j*48+20).take(16))
+
+fn cl_diagnostics_find(d: Slice[u8], root, kind, name: u32) -> u32:
+  facets no_gc, fuel
+  var j=root+1
+  let end=cl_wl_end(d:, i: root)
+  while j<end:
+    if cl_wl_kind(d:, i: j)==kind and cl_wl_same(d:, i: name, j:): return j
+    j=cl_wl_end(d:, i: j)
+  return 0
+
+fn cl_diagnostics_hidden(d: Slice[u8], i, root: u32) -> bool:
+  facets no_gc, fuel
+  var x=i
+  while x>root:
+    if cl_diagnostics_find(d:, root: x, kind: 15, name: i)!=0: return true
+    x=cl_wl_up(d:, i: x)
+  return false
+
+record ClDiagnosticsArm:
+  id: u32
+  scope: u32
+  phase: u32
+  count: u32
+
+// A postfix tree preserves the original guard, subject and span when
+// both arms survive. A single surviving arm needs no reconstruction.
+fn cl_diagnostics_known(d: Slice[u8], comp, value: u32, pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var work: Arena[ClDiagnosticsArm]=arena_new(0)
+  var budget: u32=64
+  var n=pos
+  var count: u32=0
+  if not work.push(ClDiagnosticsArm(id: value, scope: comp, phase: 0, count: 0)): return CL_NONE
+  while work.len>0:
+    let frame=work.at(work.len-1)
+    let i=frame.id
+    let scope=frame.scope
+    work.pop()
+    if frame.phase==1:
+      if count>frame.count+1:
+        n=cl_diagnostics_request(edit dst:, pos: n, op: 21, i:, j: 0)
+        count-=1
+      continue
+    if frame.phase==2: continue
+    let kind=cl_wl_kind(d:, i:)
+    if kind==34 or kind==35:
+      let yes=cl_wl_child(d:, i:, k: 1)
+      let no=cl_wl_child(d:, i:, k: 2)
+      if yes==0 or no==0: return CL_NONE-1
+      if not work.push(ClDiagnosticsArm(id: i, scope:, phase: 1, count:)): return CL_NONE
+      if not work.push(ClDiagnosticsArm(id: no, scope:, phase: 0, count:)): return CL_NONE
+      if not work.push(ClDiagnosticsArm(id: yes, scope:, phase: 0, count:)): return CL_NONE
+      continue
+    if kind==32 and cl_wl_x(d:, i: comp)!=0 and not cl_diagnostics_hidden(d:, i:, root: scope):
+      if cl_diagnostics_find(d:, root: comp, kind: 62, name: i)!=0: continue
+      let decl=cl_diagnostics_find(d:, root: comp, kind: 63, name: i)
+      if decl!=0:
+        if budget==0: continue
+        var cycle=false
+        for j in 0..<work.len:
+          let live=work.at(j)
+          if live.phase==2 and live.id==decl: cycle=true
+        if cycle: continue
+        budget-=1
+        let body=cl_wl_val(d:, i: decl)
+        if body==0: return CL_NONE-1
+        if not work.push(ClDiagnosticsArm(id: decl, scope:, phase: 2, count:)): return CL_NONE
+        if not work.push(ClDiagnosticsArm(id: body, scope: decl, phase: 0, count:)): return CL_NONE
+        continue
+    count+=1
+    n=cl_diagnostics_request(edit dst:, pos: n, op: 20, i:, j: 0)
+    if n==CL_NONE: return CL_NONE
+  return n
+
+// A valued target is the tags service's projection. A one-row style
+// carries its id in the high byte so font-family can wait for font binding.
+fn cl_diagnostics_check(d: Slice[u8], comp, a, value, target, pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let kind=target&255
+  if kind==1: return cl_diagnostics_request(edit dst:, pos:, op: 2, i: a, j: value)
+  if kind==2 and (target>>8)!=67: return cl_diagnostics_request(edit dst:, pos:, op: 6, i: a, j: value)
+  if kind==3: return cl_diagnostics_request(edit dst:, pos:, op: 15, i: a, j: value)
+  if kind!=4: return pos
+  let end=cl_diagnostics_known(d:, comp:, value:, pos:, edit dst:)
+  if end==pos or end>=CL_NONE-1: return end
+  var op: u32=7
+  let checked=cl_wl_sub(d:, i: a, kind: 65)
+  if cl_wl_is(d:, i: checked, s: b"font"): op=8
+  return cl_diagnostics_request(edit dst:, pos: end, op:, i: a, j: value)
+
+fn cl_diagnostics_folded(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  if cl_wl_kind(d:, i:)!=31 or cl_wl_x(d:, i:)==0: return false
+  let s=d.tail(cl_wl_start(d:, i:)).take(cl_wl_len(d:, i:))
+  return base_find(s:, needle: b"(", start: 0)>=0
+
+fn cl_diagnostics_imported(d: Slice[u8], a: u32) -> bool:
+  facets no_gc, fuel
+  var i: u32=1
+  while i<cl_wl_end(d:, i: 0):
+    if cl_wl_kind(d:, i:)==61 and cl_wl_len(d:, i:)>0 and d[cl_wl_start(d:, i:)]==64 and cl_diagnostics_find(d:, root: i, kind: 64, name: a)!=0: return true
+    i=cl_wl_end(d:, i:)
+  return false
+
+fn cl_diagnostics_lint_attr(d: Slice[u8], comp, a, pos: u32, views: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_wl_in(d:, i: a, s: b"class|delete|slot|-exact-row-look"): return pos
+  let flags=cl_wl_x(d:, i: a)
+  if (flags&1)!=0 or (views and (flags&2)!=0): return pos
+  if cl_diagnostics_imported(d:, a:): return pos
+  let value=cl_wl_val(d:, i: a)
+  if value==0: return CL_NONE-1
+  if cl_wl_is(d:, i: a, s: b"a11y-merge"):
+    if cl_wl_kind(d:, i: value)==33: return pos
+    return cl_diagnostics_request(edit dst:, pos:, op: 3, i: a, j: 0)
+  if (flags&4)!=0: return cl_diagnostics_request(edit dst:, pos:, op: 4, i: a, j: 0)
+  if (flags&24)!=0 or cl_wl_is(d:, i: a, s: b"gesture"):
+    return cl_diagnostics_request(edit dst:, pos:, op: 5, i: a, j: 0)
+  if (flags&32)!=0: return cl_diagnostics_request(edit dst:, pos:, op: 9, i: a, j: 0)
+  var j=cl_wl_end(d:, i: value)
+  let end=cl_wl_end(d:, i: a)
+  var folded=false
+  while j<end:
+    if cl_wl_kind(d:, i: j)==66 and cl_wl_x(d:, i: j)!=0 and cl_wl_kind(d:, i: value)==31 and cl_wl_same(d:, i: j, j: value): return pos
+    if cl_diagnostics_folded(d:, i: j): folded=true
+    j=cl_wl_end(d:, i: j)
+  if not folded:
+    return cl_diagnostics_check(d:, comp:, a:, value:, target: cl_wl_y(d:, i: a), pos:, edit dst:)
+  var n=pos
+  j=cl_wl_end(d:, i: value)
+  while j<end:
+    if cl_wl_kind(d:, i: j)==31 and not cl_diagnostics_folded(d:, i: j):
+      n=cl_diagnostics_check(d:, comp:, a:, value: j, target: cl_wl_y(d:, i: j), pos: n, edit dst:)
+      if n>=CL_NONE-1: return n
+    j=cl_wl_end(d:, i: j)
+  return n
+
+// Mark use edges to a fixed point. Duplicate component names can reach
+// several declarations. Follow edges across files before testing source id.
+fn cl_diagnostics_reach(d: Slice[u8], first: u32, edit reached: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  let end=cl_wl_end(d:, i: 0)
+  for i in 0..<end:
+    if not reached.push(0): return false
+  reached[first]=1
+  var more=true
+  while more:
+    more=false
+    var c=first
+    while c<end:
+      let stop=cl_wl_end(d:, i: c)
+      if reached.at(c)==1:
+        reached[c]=2
+        for i in c+1..<stop:
+          if cl_wl_kind(d:, i:)!=2: continue
+          var other=first
+          while other<end:
+            if reached.at(other)==0 and cl_wl_kind(d:, i: other)==60 and cl_wl_same(d:, i:, j: other):
+              reached[other]=1
+              more=true
+            other=cl_wl_end(d:, i: other)
+      c=stop
+  return true
+
+fn cl_diagnostics_unused(d: Slice[u8], first,c: u32, reached: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  return reached.at(c)==0 and d.read_u32_le(first*48+32)==d.read_u32_le(c*48+32)
+
+fn cl_diagnostics_literals(d: Slice[u8], first: u32, reached: Arena[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n: u32=0
+  var c=first
+  while c<cl_wl_end(d:, i: 0):
+    let stop=cl_wl_end(d:, i: c)
+    if cl_wl_kind(d:, i: c)==60 and cl_diagnostics_unused(d:, first:, c:, reached:):
+      var i=c+1
+      while i<stop:
+        let kind=cl_wl_kind(d:, i:)
+        if kind==1 and cl_wl_is(d:, i:, s: b"svg"):
+          i=cl_wl_end(d:, i:)
+          continue
+        if kind==20 and (cl_wl_x(d:, i:)&128)!=0:
+          n=cl_diagnostics_request(edit dst:, pos: n, op: 11, i:, j: 0)
+        i+=1
+    c=stop
+  return n
+
+fn cl_diagnostics_lint(d: Slice[u8], unused, views: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var reached: Arena[u32]=arena_new(0)
+  let size=cl_wl_end(d:, i: 0)
+  var first: u32=1
+  while first<size and cl_wl_kind(d:, i: first)!=60: first=cl_wl_end(d:, i: first)
+  var n: u32=0
+  if unused:
+    if first==size: return 0
+    if not cl_diagnostics_reach(d:, first:, edit reached:): return CL_NONE
+    n=cl_diagnostics_literals(d:, first:, reached:, edit dst:)
+    if n==0 or n==CL_NONE: return n
+  for phase in 0..<2:
+    var c=first
+    while c<size:
+      let end=cl_wl_end(d:, i: c)
+      if cl_wl_kind(d:, i: c)==60 and (not unused or cl_diagnostics_unused(d:, first:, c:, reached:)):
+        if phase==1:
+          if cl_wl_y(d:, i: c)!=0:
+            n=cl_diagnostics_request(edit dst:, pos: n, op: 10, i: c, j: 0)
+        else:
+          for i in c+1..<end:
+            if cl_wl_kind(d:, i:)!=1: continue
+            let tag=d.tail(cl_wl_start(d:, i:)).take(cl_wl_len(d:, i:))
+            if cl_tags_tag(tag)==CL_NONE and cl_wl_x(d:, i:)==0:
+              n=cl_diagnostics_request(edit dst:, pos: n, op: 1, i:, j: 0)
+              continue
+            var a=i+1
+            while a<cl_wl_end(d:, i:):
+              if cl_wl_kind(d:, i: a)==20:
+                n=cl_diagnostics_lint_attr(d:, comp: c, a:, pos: n, views:, edit dst:)
+                if n>=CL_NONE-1: return n
+              a=cl_wl_end(d:, i: a)
+      c=end
+  if not unused: n=cl_diagnostics_request(edit dst:, pos: n, op: 12, i: 0, j: 0)
+  return n
+
+fn cl_lint(d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_diagnostics_lint(d:, unused: false, views: false, edit dst:)
+
+fn cl_lint_unused(d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_diagnostics_lint(d:, unused: true, views: false, edit dst:)
+
+fn cl_lint_with_views(d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_diagnostics_lint(d:, unused: false, views: true, edit dst:)
+
+fn cl_lint_unused_with_views(d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_diagnostics_lint(d:, unused: true, views: true, edit dst:)
+
+// The unused filter runs after the cap. A discarded nonliteral still
+// consumed one of the first twenty positions.
+fn cl_diagnostics_lint_finish(d: Slice[u8], unused: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let size=cl_wl_end(d:, i: 0)
+  var count: u32=0
+  var n: u32=0
+  for i in 1..<size:
+    if cl_wl_kind(d:, i:)!=71: continue
+    if count==20: break
+    count+=1
+    var keep=not unused
+    if unused and cl_wl_is(d:, i:, s: b"lower-attr-value"):
+      for j in 1..<size:
+        if cl_wl_kind(d:, i: j)==70 and cl_diagnostics_span(d:, i:, j:):
+          keep=true
+          break
+    if keep: n=cl_wl_word(edit o: dst, at: n, v: count-1)
+  return n
+
+
+// A style service may short-circuit a sequence. Only K decides whether
+// to ask for the next component or for the ordinary shorthand fallback.
+fn cl_diagnostics_resume(d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let request=cl_wl_x(d:, i: 0)
+  let response=cl_wl_y(d:, i: 0)
+  if request==8 and response==0: return cl_wl_word(edit o: dst, at: 0, v: 7)
+  if request>=15 and request<17 and response==0: return cl_wl_word(edit o: dst, at: 0, v: request+1)
+  return cl_wl_word(edit o: dst, at: 0, v: 0)

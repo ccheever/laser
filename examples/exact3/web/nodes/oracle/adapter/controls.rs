@@ -17,13 +17,9 @@ fn site_flags(plan:&crate::plan::Plan,node:&NodesRow,tag:&str,changes:bool,desce
             bindings.extend([u32::from(b.id),u32::from(exact_plan::bytecode::is_literal(plan,plan.code(b.expr)))]);
         }
     }
-    let mut events=0;
-    for id in node.handlers.iter() {
-        events|=match plan.handler(id).event {
-            EventKind::Input=>1,EventKind::Change=>2,EventKind::Press=>4,_=>16
-        };
-        if plan.facts.route_inputs.contains(&(id.0 as usize)){events|=8}
-    }
+    let view=crate::plan_view::view(plan);
+    let inputs=plan.facts.route_inputs.iter().map(|&h|u32::try_from(h).unwrap()).collect::<Vec<_>>();
+    let events=node_k::web_nodes_events(&view.handlers,&inputs,node.handlers.start,node.handlers.len).unwrap();
     let flags=node_k::web_nodes_control_flags(node.node_type.into(),tag.as_bytes(),&bindings,events,
         changes,descendants,turning,!plan.resources.is_empty(),controlled).unwrap();
     crate::nodes_adapter::detail("control facts");

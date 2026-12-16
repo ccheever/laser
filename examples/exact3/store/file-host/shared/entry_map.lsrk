@@ -1,0 +1,50 @@
+from "types.lsrk" import FhEntry
+
+// Sorted by file number, never by identity. A staged entry becomes
+// visible after capacity succeeds. A number may be the full u32 range.
+pub fn entry_find(rows: Arena[FhEntry], number: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.number==number: return i
+	return 4294967295
+
+pub fn entry_put(edit rows: Arena[FhEntry], row: FhEntry, replace: bool) -> bool:
+	facets fuel
+	let found=entry_find(rows:,number: row.number)
+	if found!=4294967295:
+		if not replace: return false
+		rows[found]=row
+		return true
+	var i=rows.len
+	if not rows.push(row): return false
+	while i>0:
+		let earlier=rows.at(i-1)
+		if earlier.number<row.number: break
+		rows[i]=earlier
+		i-=1
+	rows[i]=row
+	return true
+
+pub fn entry_forget(edit rows: Arena[FhEntry], number: u32) -> bool:
+	facets fuel
+	let index=entry_find(rows:,number:)
+	if index==4294967295: return false
+	for i in index+1..<rows.len:
+		rows[i-1]=rows.at(i)
+	rows.pop()
+	return true
+
+// Return false on a missing entry, a log, a published file or a failed
+// host resize. Never publish the requested length before completion.
+pub fn entry_truncated(edit rows: Arena[FhEntry], number: u32, length: u64, success: bool) -> bool:
+	facets fuel
+	let i=entry_find(rows:,number:)
+	if i==4294967295 or not success: return false
+	var r=rows.at(i)
+	if r.kind==2 or r.named!=0: return false
+	r.measured=1
+	r.length=length
+	r.synced=0
+	rows[i]=r
+	return true

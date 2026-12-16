@@ -1,0 +1,101 @@
+// One synchronous clock batch. The caller lends a frame and a word store.
+// Frame: fires, last raw timestamp, flags, cutoff bits, used words, scan,
+// grant, completed, due tag, index, at bits, turn position, pending operation.
+// Rows carry the original due identity or a deferred mutation (tag 5).
+const CE_DATA_PEEK: u32=1
+const CE_DATA_VISIT: u32=2
+const CE_DATA_DEFER: u32=3
+const CE_DATA_RESTORE: u32=4
+const CE_DATA_DONE_TIME: u32=5
+const CE_DATA_RESCHEDULE: u32=6
+const CE_DATA_GROW: u32=7
+const CE_DATA_BAD_VISIT: u32=255
+
+@export_abi
+pub fn ce_data_visit_begin(edit f: Slice[u64], cutoff: u64, data, total, live: bool) -> u32:
+	if f.len<13: return CE_DATA_BAD_VISIT
+	for i in 0..<13:
+		f[i]=0
+	if data: f[2]=1
+	if total: f[2]+=2
+	if live: f[2]+=4
+	f[3]=cutoff
+	f[7]=1
+	f[12]=1
+	return CE_DATA_PEEK
+
+fn ce_data_stalled(tag: u64) -> bool:
+	return tag==5
+
+fn ce_data_fired(tag: u64) -> bool:
+	return tag!=5
+
+fn ce_data_find_visit(edit f: Slice[u64], rows: Slice[u64], accept: fn(u64) -> bool) -> bool:
+	requires f.len>=13
+	while f[5]<f[4]:
+		let i=as_u32(f[5])
+		f[5]+=4
+		if accept(rows[i]):
+			for j in 0..<4:
+				f[8+j]=rows[i+j]
+			return true
+	return false
+
+fn ce_data_unwind(edit f: Slice[u64], rows: Slice[u64]) -> u32:
+	if ce_data_find_visit(edit f:,rows:,accept: ce_data_stalled): return CE_DATA_RESTORE
+	f[5]=0
+	if ce_data_find_visit(edit f:,rows:,accept: ce_data_fired): return CE_DATA_DONE_TIME
+	return 0
+
+fn ce_data_next_visit(edit f: Slice[u64], edit rows: Slice[u64], op: u32, a,b,c: u64) -> u32:
+	if op==CE_DATA_PEEK:
+		if a==5 or not (f64_from_bits(c)<=f64_from_bits(f[3])): return ce_data_unwind(edit f:,rows:)
+		if a>4: return CE_DATA_BAD_VISIT
+		if (f[2]&2)==0 and f[1]!=c: f[0]=0
+		f[1]=c
+		if f[0]>=as_u64(CP_CLOCKS_FIRE_LIMIT):
+			f[7]=0
+			return ce_data_unwind(edit f:,rows:)
+		f[0]+=1
+		f[8]=a
+		f[9]=b
+		f[10]=c
+		// Obtain space before the first effect. A retry never re-fires.
+		if (f[2]&4)!=0 or ((f[2]&1)!=0 and a<=1):
+			f[6]=f[4]+4
+			if f[6]>as_u64(rows.len): return CE_DATA_GROW
+		return CE_DATA_VISIT
+	if op==CE_DATA_GROW:
+		if f[6]>as_u64(rows.len): return CE_DATA_GROW
+		return CE_DATA_VISIT
+	if op==CE_DATA_RESTORE: return ce_data_unwind(edit f:,rows:)
+	if op==CE_DATA_DONE_TIME:
+		if a==0: return 0
+		return CE_DATA_RESCHEDULE
+	if op==CE_DATA_RESCHEDULE:
+		if ce_data_find_visit(edit f:,rows:,accept: ce_data_fired): return CE_DATA_RESCHEDULE
+		return 0
+	if op==CE_DATA_VISIT:
+		if a!=0:
+			if (f[2]&1)!=0 and f[8]<=1: return CE_DATA_DEFER
+			return ce_data_unwind(edit f:,rows:)
+		if (f[2]&4)==0: return CE_DATA_PEEK
+		f[11]=b
+	else:
+		if a==0: return CE_DATA_PEEK
+		f[8]=5
+	if f[4]+4>as_u64(rows.len): return CE_DATA_BAD_VISIT
+	let slot=as_u32(f[4])
+	for j in 0..<4:
+		rows[slot+j]=f[8+j]
+	f[4]+=4
+	return CE_DATA_PEEK
+
+@export_abi
+pub fn ce_data_visit_step(edit f: Slice[u64], edit rows: Slice[u64], op: u32, a,b,c: u64) -> u32:
+	if f.len<13 or op==0 or op>7 or f[12]!=as_u64(op): return CE_DATA_BAD_VISIT
+	if f[4]>as_u64(rows.len) or (f[4]&3)!=0 or (f[5]&3)!=0: return CE_DATA_BAD_VISIT
+	if (op==CE_DATA_VISIT or op==CE_DATA_DEFER) and f[6]>as_u64(rows.len): return CE_DATA_BAD_VISIT
+	let next=ce_data_next_visit(edit f:,edit rows:,op:,a:,b:,c:)
+	f[12]=as_u64(next)
+	return next

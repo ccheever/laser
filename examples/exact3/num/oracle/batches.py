@@ -4,6 +4,7 @@ from pathlib import Path
 import hashlib
 import json
 import os
+from results import validate
 import struct
 import subprocess
 
@@ -49,7 +50,7 @@ def test(task):
     digest = hashlib.sha256(key + path.read_bytes()).hexdigest()
     if receipt.exists() and os.getenv('NUM_RESUME') == '1':
         record = json.loads(receipt.read_text())
-        if record['digest'] == digest:
+        if record['digest'] == digest and record.get('complete_version') == 2:
             path.unlink()
             return record
     cmd = [laser, "test", str(path), "--target=native64", "--json"]
@@ -59,8 +60,8 @@ def test(task):
         subprocess.run(cmd[:-1], stdout=path.with_suffix('.log').open('w'), stderr=subprocess.STDOUT)
         raise RuntimeError(f"failed {path}")
     report = json.loads(result.stdout)
-    assert report['ok'] and report['passed'] == source.count(b'pub fn test_num_') + len(groups)
-    record = dict(index=index, digest=digest, vectors=total, groups=len(groups), arms=report['arms'])
+    assert validate(path, report) == source.count(b'pub fn test_num_') + len(groups)
+    record = dict(complete_version=report['test_report_version'], index=index, digest=digest, vectors=total, groups=len(groups), arms=report['arms'])
     receipt.write_text(json.dumps(record))
     path.unlink()
     print(f"shard {index} passed {total} vectors in {report['elapsed_ms']} ms", flush=True)
@@ -72,7 +73,8 @@ if __name__ == "__main__":
     print(f"{len(tasks)} shards of {len(data)} bytes", flush=True)
     with ThreadPoolExecutor(max_workers=3) as pool:
         reports = list(pool.map(test, tasks))
-    summary = dict(shards=len(tasks), vectors=sum(r['vectors'] for r in reports),
+    assert all(r["complete_version"] == 2 and r["arms"] == reports[0]["arms"] for r in reports)
+    summary = dict(complete_entries=len(reports), shards=len(tasks), vectors=sum(r['vectors'] for r in reports),
                    groups=sum(r['groups'] for r in reports), arms=reports[0]['arms'],
                    sha256=hashlib.sha256(data).hexdigest())
     print(summary)

@@ -1,8 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "Darwin 27.0.0 arm64",
   "rungs": {
     "1": {
@@ -14,12 +14,12 @@
       "modules": {
         "wire": {
           "native64": {
-            "approved": 446,
-            "residual": 86
+            "approved": 467,
+            "residual": 97
           },
           "wasm32": {
-            "approved": 446,
-            "residual": 86
+            "approved": 467,
+            "residual": 97
           },
           "tests": 21,
           "arms": [
@@ -31,29 +31,29 @@
         },
         "generator": {
           "native64": {
-            "approved": 457,
-            "residual": 169
+            "approved": 1585,
+            "residual": 1048
           },
           "wasm32": {
-            "approved": 457,
-            "residual": 169
+            "approved": 1585,
+            "residual": 1048
           },
-          "tests": 34,
+          "tests": 70,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm_tests": 34
+          "wasm_tests": 70
         },
         "wide": {
           "native64": {
-            "approved": 189,
-            "residual": 78
+            "approved": 210,
+            "residual": 89
           },
           "wasm32": {
-            "approved": 189,
-            "residual": 78
+            "approved": 210,
+            "residual": 89
           },
           "tests": 8,
           "arms": [
@@ -78,10 +78,11 @@
       ],
       "vectors": 92,
       "sha256": "7dc63d2dbd58d9fd0883a0d0eeddd3c01e1184fd1d6755b436190fe8aaa93ebb",
-      "mutations": 32,
+      "mutations": 34,
       "native": [
+        "1000000 generated TOML inputs matched both build outputs (569397 accepted, 430603 refused)",
         "30000 charge, refusal and retry snapshots matched",
-        "32000 frame results and 1024 enum results matched",
+        "8000000 frame results and 1024 enum results matched",
         "10000 allocation checks matched"
       ]
     },
@@ -107,5 +108,14 @@
       ]
     }
   },
-  "table_vectors": 21
+  "table_vectors": 54,
+  "rejected_bypasses": [
+    "wire_defaults",
+    "wire_string_limit",
+    "wire_check",
+    "wire_step",
+    "wire_encode",
+    "wire_decode",
+    "wire_variant"
+  ]
 }

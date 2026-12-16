@@ -28,6 +28,17 @@ record LaChildCopy:
 	status: u32
 	events: u32
 
+// One Released step. Rust's cursor length is a usize: a release build
+// wraps it below zero, a debug build stops (status 12). Status 8 is the
+// index past the directory, with both numbers for the panic text.
+record LaReleasedStep:
+	directory: u32
+	chunk: u32
+	length: u64
+	status: u32
+	links: u32
+	index: u64
+
 fn la_child_list_default() -> LaChildList:
 	return LaChildList(directory: 0, count: 0)
 
@@ -109,39 +120,88 @@ fn la_child_at(a: Slice[u64], list: LaChildList, index: u32) -> u32:
 	let p=as_u32(a[list.directory+4+index/32])
 	return p+4+(index%32)*2
 
+// Rust reads a Many list through its chunks, so a chunk holding fewer
+// than 32 children leaves a gap below len (clone_prefix past the end).
 fn la_child_list_get(a: Slice[u64], list: LaChildList, index: u32) -> LaChildIterItem:
 	if index>=list.count: return LaChildIterItem(ok: false, value: la_child_empty())
+	if list.count>32 and index%32>=as_u32(a[as_u32(a[list.directory+4+index/32])+3]):
+		return LaChildIterItem(ok: false, value: la_child_empty())
 	let p=la_child_at(a:, list:, index:)
 	return LaChildIterItem(ok: true, value: la_child_load(a:, p:))
+
+// Position of a stored child among the children an iterator yields.
+fn la_child_ordinal(a: Slice[u64], list: LaChildList, index: u32) -> u32:
+	facets fuel
+	if list.count<=32: return index
+	var k=index%32
+	let c=index/32
+	for i in 0..<c: k=k+as_u32(a[as_u32(a[list.directory+4+i])+3])
+	return k
+
+// The child an iterator yields k-th, for the formatter.
+fn la_child_nth(a: Slice[u64], list: LaChildList, k: u32) -> LaChildIterItem:
+	facets fuel
+	if list.count<=32: return la_child_list_get(a:, list:, index: k)
+	var rest=k
+	let n=la_child_chunks(list.count)
+	for i in 0..<n:
+		let p=as_u32(a[list.directory+4+i])
+		let m=as_u32(a[p+3])
+		if rest<m: return LaChildIterItem(ok: true, value: la_child_load(a:, p: p+4+rest*2))
+		rest=rest-m
+	return LaChildIterItem(ok: false, value: la_child_empty())
+
+fn la_child_stored(a: Slice[u64], list: LaChildList) -> u32:
+	facets fuel
+	if list.count<=32: return list.count
+	var total: u32=0
+	let n=la_child_chunks(list.count)
+	for i in 0..<n: total=total+as_u32(a[as_u32(a[list.directory+4+i])+3])
+	return total
 
 fn la_child_list_iter(list: LaChildList) -> LaChildIter:
 	return LaChildIter(list:, index: 0)
 
+// Steps by logical index and skips the unfilled end of a short chunk.
 fn la_child_iter_iterator_next(a: Slice[u64], edit it: LaChildIter) -> LaChildIterItem:
-	let v=la_child_list_get(a:, list: it.list, index: it.index)
-	if v.ok: it.index=it.index+1
-	return v
+	facets fuel
+	while it.index<it.list.count:
+		let v=la_child_list_get(a:, list: it.list, index: it.index)
+		if v.ok:
+			it.index=it.index+1
+			return v
+		it.index=(it.index/32+1)*32
+	return LaChildIterItem(ok: false, value: la_child_empty())
 
 fn la_child_list_index(a: Slice[u64], list: LaChildList, index: u32) -> LaChildListOutput:
 	let v=la_child_list_get(a:, list:, index:)
 	return LaChildListOutput(ok: v.ok, offset: v.value.offset)
 
-fn la_child_list_index_mut(edit a: Slice[u64], list: LaChildList, index: u32, offset: LaLayoutPoint) -> bool:
-	if index>=list.count or a[list.directory]==2: return false
+// 0 writable, 4 past len, 6 shared, 8 past the chunk's own children.
+fn la_child_index_mut_status(a: Slice[u64], list: LaChildList, index: u32) -> u32:
+	if index>=list.count: return 4
+	if a[list.directory]==2: return 6
 	if list.count>4:
 		let chunk=as_u32(a[list.directory+4+index/32])
-		if a[chunk]!=1: return false
+		if a[chunk]!=1: return 6
+		if index%32>=as_u32(a[chunk+3]): return 8
+	return 0
+
+fn la_child_list_index_mut(edit a: Slice[u64], list: LaChildList, index: u32, offset: LaLayoutPoint) -> bool:
+	if la_child_index_mut_status(a:, list:, index:)!=0: return false
 	let p=la_child_at(a:, list:, index:)
 	let id=as_u32(a[p+1])
 	let _=la_child_write(edit a:, p:, v: LaPlacedChild(offset:, fragment: id))
 	return true
 
-fn la_child_list_chunk_slice(list: LaChildList, chunk: u32) -> LaSpan:
-	if list.count==0 or chunk>(list.count-1)/32: return LaSpan(start: 0, count: 0)
-	let start=chunk*32
-	var count=list.count-start
-	if count>32: count=32
-	return LaSpan(start:, count:)
+// Start is the ordinal of the chunk's first child; count its own length.
+fn la_child_list_chunk_slice(a: Slice[u64], list: LaChildList, chunk: u32) -> LaSpan:
+	if list.count<=4:
+		if chunk==0: return LaSpan(start: 0, count: list.count)
+		return LaSpan(start: 0, count: 0)
+	if chunk>=la_child_chunks(list.count): return LaSpan(start: 0, count: 0)
+	let count=as_u32(a[as_u32(a[list.directory+4+chunk])+3])
+	return LaSpan(start: la_child_ordinal(a:, list:, index: chunk*32), count:)
 
 fn la_child_list_single_slice(list: LaChildList) -> bool:
 	return list.count<=32
@@ -156,14 +216,29 @@ fn la_child_list_chunk_ptr_eq(a: Slice[u64], left, right: LaChildList, chunk: u3
 fn la_child_equal(x, y: LaPlacedChild) -> bool:
 	return x.fragment==y.fragment and x.offset.x==y.offset.x and x.offset.y==y.offset.y
 
+// Rust compares Inline and One element by element and Many as a vector
+// of chunks, so chunk lengths count as well as children.
 fn la_child_list_partial_eq(a: Slice[u64], left: LaChildList, b: Slice[u64], right: LaChildList) -> bool:
 	facets fuel
 	if left.count!=right.count: return false
 	let n=left.count
-	for i in 0..<n:
-		let x=la_child_list_get(a:, list: left, index: i)
-		let y=la_child_list_get(a: b, list: right, index: i)
-		if not la_child_equal(x: x.value, y: y.value): return false
+	if n<=32:
+		for i in 0..<n:
+			let x=la_child_list_get(a:, list: left, index: i)
+			let y=la_child_list_get(a: b, list: right, index: i)
+			if not la_child_equal(x: x.value, y: y.value): return false
+		return true
+	let links=la_child_chunks(n)
+	for c in 0..<links:
+		if not la_child_chunk_eq(a:, p: as_u32(a[left.directory+4+c]), b:, q: as_u32(b[right.directory+4+c])): return false
+	return true
+
+fn la_child_chunk_eq(a: Slice[u64], p: u32, b: Slice[u64], q: u32) -> bool:
+	facets fuel
+	let m=as_u32(a[p+3])
+	if m!=as_u32(b[q+3]): return false
+	for i in 0..<m:
+		if not la_child_equal(x: la_child_load(a:, p: p+4+i*2), y: la_child_load(a: b, p: q+4+i*2)): return false
 	return true
 
 fn la_child_unref(edit a: Slice[u64], chunk: u32) -> void:
@@ -175,9 +250,7 @@ fn la_child_unref(edit a: Slice[u64], chunk: u32) -> void:
 fn la_child_forget(edit a: Slice[u64], edit list: LaChildList) -> void:
 	facets fuel
 	var n=la_child_chunks(list.count)
-	if list.directory!=0:
-		let saved=as_u32(a[list.directory+2]>>32)
-		if saved!=0: n=la_child_chunks(saved)
+	if list.directory!=0: n=la_released_links(a:, cursor: list)
 	for i in 0..<n:
 		let p=as_u32(a[list.directory+4+i])
 		let _=la_child_unref(edit a:, chunk: p)
@@ -197,46 +270,35 @@ fn la_child_new_chunk(edit a: Slice[u64], count: u32) -> u32:
 	a[p+3]=as_u64(count)
 	return p
 
-// A normal clone shares the tail too. A prefix is prepared for append,
-// so a partial last chunk always has its own physical slot.
-fn la_child_copy(edit a: Slice[u64], list: LaChildList, count: u32, prefix: bool) -> LaChildList:
+// A clone shares every chunk and, past one chunk, the directory: the
+// physical copies join a ring that stands for Rust's shared Rc.
+fn la_child_copy(edit a: Slice[u64], list: LaChildList) -> LaChildList:
 	facets fuel
 	let failed=LaChildList(directory: LA_LISTS_NONE, count: 0)
-	if count>list.count: return failed
+	let count=list.count
 	if count==0: return la_child_list_default()
 	let n=la_child_chunks(count)
 	let dir=la_child_directory(edit a:, cap: n, hint: 0)
 	if dir==0: return failed
 	var result=LaChildList(directory: dir, count: 0)
 	if n==0:
-		let p=la_child_at(a:, list:, index: 0)
-		var words=count*2
-		if not prefix: words=8
-		let _=la_lists_copy(edit a:, dst: dir+4, src: p, count: words)
+		let _=la_lists_copy(edit a:, dst: dir+4, src: list.directory+4, count: 8)
 	for i in 0..<n:
 		let old=as_u32(a[list.directory+4+i])
-		var chunk=old
-		if prefix and count-i*32<32:
-			let size=count-i*32
-			chunk=la_child_new_chunk(edit a:, count: size)
-			if chunk!=0:
-				let _=la_lists_copy(edit a:, dst: chunk+4, src: old+4, count: size*2)
-		else:
-			if a[old]>=0xffffffff: chunk=0
-			else: a[old]=a[old]+1
-		if chunk==0:
+		if a[old]>=0xffffffff:
 			let _=la_child_forget(edit a:, edit list: result)
 			return failed
-		a[dir+4+i]=as_u64(chunk)
+		a[old]=a[old]+1
+		a[dir+4+i]=as_u64(old)
 		result.count=i*32+5
 	result.count=count
-	if n>1 and not prefix:
+	if n>1:
 		let _=la_child_join(edit a:, dir: list.directory, copy: dir)
 	return result
 
 fn la_child_list_clone(edit a: Slice[u64], list: LaChildList) -> LaChildList:
 	facets fuel
-	return la_child_copy(edit a:, list:, count: list.count, prefix: false)
+	return la_child_copy(edit a:, list:)
 
 // Event high word 1 retains a fragment, 2 releases one, 3 hands a
 // pinned old chunk to graph for ordered, one-child-at-a-time release.
@@ -250,13 +312,15 @@ fn la_child_edges(a: Slice[u64], p, count: u32, edit events: Slice[u64], at, tag
 		events[at+i]=(as_u64(tag)<<32)|a[p+i*2+1]
 	return at+count
 
+// Rust's owner count is a usize that a release build wraps. A list
+// written without a hold in release can release a chunk it never owned.
 fn la_child_chunk_release(edit a: Slice[u64], p: u32) -> bool:
-	a[p+1]=a[p+1]-1
+	a[p+1]=a[p+1]-%1
 	return a[p+1]==0
 
 fn la_child_chunk_retain(edit a: Slice[u64], p: u32, arena: u64) -> bool:
 	if a[p+1]==0: a[p+2]=arena
-	a[p+1]=a[p+1]+1
+	a[p+1]=a[p+1]+%1
 	return a[p+1]==1
 
 fn la_child_status(code: u32) -> LaChildEdit:
@@ -359,14 +423,65 @@ fn la_child_list_give(edit a: Slice[u64], list: LaChildList) -> bool:
 
 fn la_child_list_clone_prefix(edit a: Slice[u64], list: LaChildList, count: u32, arena: u64, edit events: Slice[u64]) -> LaChildCopy:
 	facets fuel
+	return la_child_prefix(edit a:, list:, input: as_u64(count), arena:, edit events:)
+
+// Rust prefix. Up to four children are read before any list exists. A
+// longer prefix shares the first len/32 links of the directory, refusing
+// a slice past its end (status 10 with the end and the directory length
+// in events[0..2]), holds them and pushes each remaining child. When a
+// child is missing the held partial list comes back with status 4: the
+// caller drops it as Rust's unwinding does, then reports "a child".
+// Every allocation precedes the first edge so a retry repeats nothing.
+fn la_child_prefix(edit a: Slice[u64], list: LaChildList, input: u64, arena: u64, edit events: Slice[u64]) -> LaChildCopy:
+	facets fuel
 	let empty=la_child_list_default()
-	if count>list.count: return LaChildCopy(list: empty, status: 4, events: 0)
-	var other=la_child_copy(edit a:, list:, count:, prefix: true)
-	if other.directory==LA_LISTS_NONE: return LaChildCopy(list: empty, status: 1, events: 0)
+	if input==0: return LaChildCopy(list: empty, status: 0, events: 0)
+	var whole: u32=0
+	var want=as_u32(input&31)
+	if input<=4:
+		for i in 0..<want:
+			if not la_child_list_get(a:, list:, index: i).ok: return LaChildCopy(list: empty, status: 4, events: 0)
+	else:
+		let links=la_child_chunks(list.count)
+		if input/32>as_u64(links):
+			if events.len<2: return LaChildCopy(list: empty, status: 1, events: 0)
+			events[0]=input/32
+			events[1]=as_u64(links)
+			return LaChildCopy(list: empty, status: 10, events: 0)
+		whole=as_u32(input/32)
+	var tail: u32=0
+	while tail<want and la_child_list_get(a:, list:, index: whole*32+tail).ok: tail=tail+1
+	var status: u32=0
+	if tail<want: status=4
+	if whole==0 and tail==0: return LaChildCopy(list: empty, status:, events: 0)
+	var fresh: u32=0
+	var links=whole
+	if tail>4 or (whole>0 and tail>0):
+		fresh=la_child_new_chunk(edit a:, count: tail)
+		if fresh==0: return LaChildCopy(list: empty, status: 1, events: 0)
+		links=links+1
+	let dir=la_child_directory(edit a:, cap: links, hint: 0)
+	if dir==0:
+		if fresh!=0: let _=la_lists_free(edit a:, slot: fresh)
+		return LaChildCopy(list: empty, status: 1, events: 0)
+	for i in 0..<whole:
+		let old=as_u32(a[list.directory+4+i])
+		a[old]=a[old]+1
+		a[dir+4+i]=as_u64(old)
+	var other=LaChildList(directory: dir, count: whole*32+tail)
+	if whole==1 and tail==0: other.count=as_u32(a[as_u32(a[dir+4])+3])
+	var target=dir+4
+	if fresh!=0:
+		a[dir+4+whole]=as_u64(fresh)
+		target=fresh+4
+	for i in 0..<tail:
+		let v=la_child_list_get(a:, list:, index: whole*32+i).value
+		let _=la_child_write(edit a:, p: target+i*2, v:)
 	let r=la_child_list_hold(edit a:, list: other, arena:, edit events:)
 	if r.status!=0:
 		let _=la_child_forget(edit a:, edit list: other)
-	return LaChildCopy(list: other, status: r.status, events: r.events)
+		return LaChildCopy(list: empty, status: r.status, events: 0)
+	return LaChildCopy(list: other, status:, events: r.events)
 
 fn la_child_list_replace(edit a: Slice[u64], list: LaChildList, arena: u64, index: u32, item: LaPlacedChild, edit events: Slice[u64]) -> LaChildEdit:
 	facets fuel
@@ -376,62 +491,102 @@ fn la_child_list_replace(edit a: Slice[u64], list: LaChildList, arena: u64, inde
 
 // Rust probes the logical index for equality, then holds the list before
 // indexing the actual backing buffer. One owns its sole chunk even for
-// a large index. Many looks up the directory first. Keep the hold and
-// detach events on a bounds panic so an unwinding caller can reuse it.
+// a large index. Many separates its directory, then looks up the chunk.
+// Keep the hold and detach events on a bounds panic so an unwinding
+// caller can reuse it. Status 7 and 8 leave the backing length and the
+// index past r.events when there is room for them.
 fn la_child_replace_at(edit a: Slice[u64], list: LaChildList, arena, input: u64, item: LaPlacedChild, strict: bool, edit events: Slice[u64]) -> LaChildEdit:
 	facets fuel
 	let n=list.count
 	if n==0: return la_child_status(9)
-	var index=as_u32(input)
+	if input<as_u64(n):
+		let prior=la_child_list_get(a:, list:, index: as_u32(input))
+		if prior.ok and la_child_equal(x: prior.value, y: item): return la_child_status(0)
 	var failure: u32=0
 	var chunk: u32=0
 	var end: u32=1
+	var length: u32=4
+	var slot=input
 	if n<=4:
 		if input>=4: failure=7
 	else:
-		if n<=32: index=index%32
-		else if input/32>=as_u64(la_child_chunks(n)):
-			failure=9
-			end=0
-		else:
-			chunk=index/32
-			end=chunk+1
-		if failure==0 and index>=n: failure=8
+		if n>32:
+			if input/32>=as_u64(la_child_chunks(n)):
+				failure=9
+				end=0
+			else:
+				chunk=as_u32(input/32)
+				end=chunk+1
+		if failure==0:
+			length=as_u32(a[as_u32(a[list.directory+4+chunk])+3])
+			slot=input%32
+			if slot>=as_u64(length): failure=8
 	if failure!=0:
 		var r=la_child_prepare(edit a:, list:, arena:, first: chunk, end:, extra: 0, strict:, edit events:)
-		if r.status==0: r.status=failure
+		if r.status==0:
+			if n>32: let _=la_child_separate(edit a:, dir: list.directory)
+			r.status=failure
+			if events.len-r.events>=2:
+				events[r.events]=as_u64(length)
+				events[r.events+1]=slot
 		return r
-	var prior=la_child_list_get(a:, list:, index:)
-	if input<as_u64(n):
-		if la_child_equal(x: prior.value, y: item): return la_child_status(0)
-	else if n<=4:
-		prior.value=la_child_load(a:, p: list.directory+4+index*2)
+	var base=list.directory+4
+	if n>4: base=as_u32(a[base+chunk])+4
+	let old=la_child_load(a:, p: base+as_u32(slot)*2)
 	var need: u32=0
-	if prior.value.fragment!=item.fragment: need=2
+	if old.fragment!=item.fragment: need=2
 	var r=la_child_prepare(edit a:, list:, arena:, first: chunk, end:, extra: need, strict:, edit events:)
 	if r.status!=0: return r
-	let p=la_child_at(a:, list:, index:)
-	let _=la_child_write(edit a:, p:, v: item)
+	var p=list.directory+4
+	if n>4: p=as_u32(a[p+chunk])+4
+	let _=la_child_write(edit a:, p: p+as_u32(slot)*2, v: item)
 	if need!=0:
 		r.events=la_child_emit(edit events:, at: r.events, tag: 1, id: item.fragment)
-		r.events=la_child_emit(edit events:, at: r.events, tag: 2, id: prior.value.fragment)
+		r.events=la_child_emit(edit events:, at: r.events, tag: 2, id: old.fragment)
 	return r
 
 fn la_child_list_shift_y_from(edit a: Slice[u64], list: LaChildList, arena: u64, start: u32, dy: i32, edit events: Slice[u64]) -> LaChildEdit:
 	facets fuel
 	return la_child_shift(edit a:, list:, arena:, start:, dy:, strict: true, edit events:)
 
+// Rust shifts chunk by chunk from start/32, copying each shared one
+// first. A start inside a short chunk's gap fails on that chunk's slice
+// (status 11, start offset and length past r.events) after its copy.
 fn la_child_shift(edit a: Slice[u64], list: LaChildList, arena: u64, start: u32, dy: i32, strict: bool, edit events: Slice[u64]) -> LaChildEdit:
 	facets fuel
-	if dy==0 or start>=list.count: return la_child_status(0)
-	let r=la_child_prepare(edit a:, list:, arena:, first: start/32, end: la_child_chunks(list.count), extra: 0, strict:, edit events:)
+	let n=list.count
+	if dy==0 or start>=n: return la_child_status(0)
+	let first=start/32
+	let lo=start%32
+	var end=la_child_chunks(n)
+	var gap=false
+	if n>32 and lo>as_u32(a[as_u32(a[list.directory+4+first])+3]):
+		gap=true
+		end=first+1
+	var r=la_child_prepare(edit a:, list:, arena:, first:, end:, extra: 0, strict:, edit events:)
 	if r.status!=0: return r
-	let end=list.count
-	for i in start..<end:
-		let p=la_child_at(a:, list:, index: i)
-		let y=lu_add(a: as_i32(a[p]>>32), b: dy)
-		a[p]=(a[p]&0xffffffff)|(as_u64(as_u32(y))<<32)
+	if n<=32:
+		for i in start..<n:
+			let _=la_child_lift(edit a:, p: la_child_at(a:, list:, index: i), dy:)
+		return r
+	if gap:
+		r.status=11
+		if events.len-r.events>=2:
+			events[r.events]=as_u64(lo)
+			events[r.events+1]=a[as_u32(a[list.directory+4+first])+3]
+		return r
+	for c in first..<end:
+		let p=as_u32(a[list.directory+4+c])
+		let m=as_u32(a[p+3])
+		var from: u32=0
+		if c==first: from=lo
+		for i in from..<m:
+			let _=la_child_lift(edit a:, p: p+4+i*2, dy:)
 	return r
+
+fn la_child_lift(edit a: Slice[u64], p: u32, dy: i32) -> void:
+	let y=lu_add(a: as_i32(a[p]>>32), b: dy)
+	a[p]=(a[p]&0xffffffff)|(as_u64(as_u32(y))<<32)
 
 // Building an unheld FromIterator uses the same slot transitions as
 // appending, but never claims graph edges.
@@ -445,7 +600,13 @@ fn la_child_append(edit a: Slice[u64], edit list: LaChildList, arena: u64, item:
 		if a[dir]!=1 or a[dir+1]!=arena: return la_child_status(3)
 	// An append is an exclusive write. Only replace and shift detach.
 	if n>4:
-		if n>32 and a[la_child_ring(a:, dir:)]!=0: return la_child_status(6)
+		if n>32 and a[la_child_ring(a:, dir:)]!=0:
+			// Rust opens a chunk and marks the list held before it finds
+			// the directory shared; the unwinding drop then retires it.
+			if n%32==0 and held:
+				a[dir]=1
+				a[dir+1]=arena
+			return la_child_status(6)
 		if n%32!=0 and a[as_u32(a[dir+4+n/32])]!=1: return la_child_status(6)
 	var extra: u32=0
 	if retain: extra=1
@@ -481,10 +642,11 @@ fn la_child_append(edit a: Slice[u64], edit list: LaChildList, arena: u64, item:
 			let _=la_child_chunk_retain(edit a:, p: chunk, arena:)
 		a[dir+4+ci]=as_u64(chunk)
 	list.count=n+1
+	var p=dir+4+n*2
 	if n>=4:
 		let chunk=as_u32(a[dir+4+n/32])
+		p=chunk+4+as_u32(a[chunk+3])*2
 		a[chunk+3]=a[chunk+3]+1
-	let p=la_child_at(a:, list:, index: n)
 	let _=la_child_write(edit a:, p:, v: item)
 	if retain: r.events=la_child_emit(edit events:, at: r.events, tag: 1, id: item.fragment)
 	return r
@@ -520,6 +682,16 @@ fn la_child_list_from_vec(edit a: Slice[u64], values: Slice[u64]) -> LaChildList
 			return LaChildList(directory: LA_LISTS_NONE, count: 0)
 	return list
 
+// The arena a writer's drop releases into: Rust reads an inline list's
+// own arena and a chunked list's first chunk, which a chunk never owned
+// (a release-build push onto a borrowed list) does not name. Zero for a
+// list that is not a writer. live tells la_child_list_drop that this
+// arena still exists.
+fn la_child_drop_arena(a: Slice[u64], list: LaChildList) -> u64:
+	if list.count==0 or a[list.directory]!=1: return 0
+	if list.count>4: return a[as_u32(a[list.directory+4])+2]
+	return a[list.directory+1]
+
 // Drop transfers a chunked writer to the graph as a cursor (status 5).
 // A published list's edges are separately owned by its fragment.
 fn la_child_list_drop(edit a: Slice[u64], edit list: LaChildList, live: bool, edit events: Slice[u64]) -> LaChildEdit:
@@ -532,52 +704,101 @@ fn la_child_list_drop(edit a: Slice[u64], edit list: LaChildList, live: bool, ed
 	let _=la_child_forget(edit a:, edit list:)
 	return r
 
-// A shared directory cannot pop its tail. The high half of the unused
-// hint saves its original length. Subsequent steps keep lending pins
-// even if the last reader goes away between polls (Rust Released).
+// Rust Released: a cursor over the list's directory. The high half of
+// the cursor directory's hint word holds its remaining links plus one
+// once a step has run. Each step reads the link at (len-1)/32: a sole
+// directory whose last link that is pops it (the pin takes the link's
+// reference), a shared one lends another reference, and an index past
+// the links is Rust's bounds panic (LA_LISTS_NONE). The step subtracts
+// the chunk's own length, so a gap left by clone_prefix reaches it.
+fn la_released_links(a: Slice[u64], cursor: LaChildList) -> u32:
+	let saved=as_u32(a[cursor.directory+2]>>32)
+	if saved!=0: return saved-1
+	return la_child_chunks(cursor.count)
+
 fn la_released_take_last_chunk(edit a: Slice[u64], edit cursor: LaChildList) -> u32:
 	facets fuel
-	if cursor.count<=LA_INLINE_LIST_CAP: return 0
-	let dir=cursor.directory
-	let p=as_u32(a[dir+4+(cursor.count-1)/32])
-	if a[la_child_ring(a:, dir:)]!=0 or (a[dir+2]>>32)!=0:
-		if (a[dir+2]>>32)==0: a[dir+2]=as_u64(cursor.count)<<32
+	let step=la_released_step(edit a:, dir: cursor.directory, length: as_u64(cursor.count), strict: true)
+	if step.status!=0: return LA_LISTS_NONE
+	cursor.directory=step.directory
+	cursor.count=as_u32(step.length)
+	return step.chunk
+
+fn la_released_step(edit a: Slice[u64], dir: u32, length: u64, strict: bool) -> LaReleasedStep:
+	facets fuel
+	var step=LaReleasedStep(directory: dir, chunk: 0, length:, status: 0, links: 0, index: 0)
+	if length==0 or dir==0: return step
+	let saved=as_u32(a[dir+2]>>32)
+	if saved==0 and length<=as_u64(LA_INLINE_LIST_CAP): return step
+	var links=saved-%1
+	if saved==0: links=la_child_chunks(as_u32(length))
+	let index=(length-1)/32
+	step.links=links
+	step.index=index
+	if index>=as_u64(links):
+		step.status=8
+		return step
+	let p=as_u32(a[dir+4+as_u32(index)])
+	if a[la_child_ring(a:, dir:)]==0 and as_u64(links)==index+1:
+		links=as_u32(index)
+		a[dir+4+links]=0
+	else:
 		a[p]=a[p]+1
-		cursor.count=cursor.count-as_u32(a[p+3])
-		return p
-	cursor.count=cursor.count-as_u32(a[p+3])
-	if cursor.count==0:
+	a[dir+2]=(a[dir+2]&0xffffffff)|(as_u64(links+1)<<32)
+	let m=a[p+3]
+	if length<m and strict:
+		let _=la_child_unref(edit a:, chunk: p)
+		step.status=12
+		return step
+	step.chunk=p
+	step.length=length-%m
+	if step.length==0 and links==0:
 		let _=la_lists_free(edit a:, slot: dir)
-		cursor.directory=0
-	return p
+		step.directory=0
+	return step
 
 // After the last edge, 0 gives an empty directory, 1 leaves the directory
-// with another reader, 2 transfers the remaining pins to directory work.
-// For 2 pop each pin with take_last_chunk and unref it without edge work.
+// with another reader, 2 transfers the remaining links to directory work:
+// pop each with la_released_pop_link and unref it without edge work.
 fn la_released_take_directory(edit a: Slice[u64], edit cursor: LaChildList) -> u32:
 	facets fuel
 	let dir=cursor.directory
 	if dir==0: return 0
-	if la_child_list_inline_slice(cursor):
-		let _=la_child_forget(edit a:, edit list: cursor)
-		return 0
-	if a[la_child_ring(a:, dir:)]!=0:
+	let links=la_released_links(a:, cursor:)
+	if links!=0 and a[la_child_ring(a:, dir:)]!=0:
 		let _=la_child_forget(edit a:, edit list: cursor)
 		return 1
-	cursor.count=as_u32(a[dir+2]>>32)
-	a[dir+2]=0
+	if links==0:
+		let _=la_child_forget(edit a:, edit list: cursor)
+		return 0
 	return 2
+
+// The last remaining link of a sole cursor directory, or 0 after freeing
+// the directory when none remains.
+fn la_released_pop_link(edit a: Slice[u64], edit cursor: LaChildList) -> u32:
+	if cursor.directory==0: return 0
+	let dir=cursor.directory
+	let links=la_released_links(a:, cursor:)
+	if links==0:
+		let _=la_lists_free(edit a:, slot: dir)
+		cursor=la_child_list_default()
+		return 0
+	let p=as_u32(a[dir+4+links-1])
+	a[dir+2]=(a[dir+2]&0xffffffff)|(as_u64(links)<<32)
+	return p
 
 fn la_released_is_empty(cursor: LaChildList) -> bool:
 	return cursor.count==0
 
 // Hash writes preserve length prefixes (usize) and child field order.
-// The outer count is a u32. A single inline array hashes like one chunk.
+// The outer count is a u32. A single inline array hashes like one chunk;
+// Many hashes its directory length, then each chunk with its own length.
 fn la_child_list_hash(a: Slice[u64], list: LaChildList, edit dst: Slice[u64]) -> u32:
 	facets fuel
-	var groups: u32=0
-	if list.count!=0: groups=1+(list.count-1)/32
 	let n=list.count
+	var groups: u32=0
+	if n!=0: groups=1
+	if n>32: groups=la_child_chunks(n)
 	if n>dst.len/3: return 0
 	var extra: u32=1
 	if groups>1: extra=2
@@ -587,16 +808,19 @@ fn la_child_list_hash(a: Slice[u64], list: LaChildList, edit dst: Slice[u64]) ->
 	if groups>1:
 		dst[at]=(as_u64(1)<<32)|as_u64(groups)
 		at=at+1
-	for i in 0..<n:
-		if i%32==0:
-			let span=la_child_list_chunk_slice(list:, chunk: i/32)
-			dst[at]=(as_u64(1)<<32)|as_u64(span.count)
-			at=at+1
-		let v=la_child_list_get(a:, list:, index: i)
-		dst[at]=(as_u64(2)<<32)|as_u64(as_u32(v.value.offset.x))
-		dst[at+1]=(as_u64(2)<<32)|as_u64(as_u32(v.value.offset.y))
-		dst[at+2]=as_u64(v.value.fragment)
-		at=at+3
+	for c in 0..<groups:
+		let span=la_child_list_chunk_slice(a:, list:, chunk: c)
+		dst[at]=(as_u64(1)<<32)|as_u64(span.count)
+		at=at+1
+		var base=list.directory+4
+		if n>4: base=as_u32(a[base+c])+4
+		let count=span.count
+		for i in 0..<count:
+			let v=la_child_load(a:, p: base+i*2)
+			dst[at]=(as_u64(2)<<32)|as_u64(as_u32(v.offset.x))
+			dst[at+1]=(as_u64(2)<<32)|as_u64(as_u32(v.offset.y))
+			dst[at+2]=as_u64(v.fragment)
+			at=at+3
 	return at
 
 fn la_child_list_debug_fmt(a: Slice[u64], edit it: LaChildIter) -> LaChildIterItem:
@@ -612,16 +836,16 @@ fn la_child_list_debug_write(a: Slice[u64], list: LaChildList, index: u32, prett
 
 fn la_child_list_debug_write_flags(a: Slice[u64], list: LaChildList, index: u32, flags: u64, edit dst: Slice[u8]) -> u32:
 	facets fuel
-	if dst.len<320+16*(as_u32(flags)>>16) or index>list.count: return 0
+	let stored=la_child_stored(a:, list:)
+	if dst.len<320+16*(as_u32(flags)>>16) or index>stored: return 0
 	let pretty=(flags&4)!=0
 	var at: u32=0
 	if index==0: at=la_lane_text(edit dst:, at:, text: b"[")
-	if index==list.count:
+	if index==stored:
 		if pretty and index!=0: at=la_lane_text(edit dst:, at:, text: b"\x0a")
 		return la_lane_text(edit dst:, at:, text: b"]")
 	if index!=0 and not pretty: at=la_lane_text(edit dst:, at:, text: b", ")
-	var it=LaChildIter(list:, index:)
-	let item=la_child_list_debug_fmt(a:, edit it:).value
+	let item=la_child_nth(a:, list:, k: index).value
 	if pretty:
 		at=la_lane_text(edit dst:, at:, text: b"\x0a    PlacedChild {\x0a        offset: LayoutPoint {\x0a            x: LayoutUnit(\x0a                ")
 	else:

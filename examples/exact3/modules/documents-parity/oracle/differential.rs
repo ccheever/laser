@@ -88,6 +88,78 @@ fn drain(mut reader: impl Read, size: usize) -> Vec<u8> {
         out.extend_from_slice(&tmp[..n]);
     }
 }
+fn public_records(i: usize, x: usize) {
+    let id = match x % 4 {
+        0 => format!(r#"{{"Posix":{{"inode":{},"device":{i}}}}}"#, x as u64),
+        1 => format!(
+            r#"{{"WindowsNtfs":{{"volume_serial":{},"file_index":{i}}}}}"#,
+            x as u32
+        ),
+        2 => format!(r#"{{"AndroidSaf":{{"persistable_uri":"a\u0000{i}","is_tree":true}}}}"#),
+        _ => format!(r#"{{"LinuxXdgPortal":{{"portal_doc_id":"é{i}"}}}}"#),
+    };
+    let mut id = match (x >> 5) % 16 {
+        0 => format!(r#"{{"Posix":[{i}]}}"#),
+        1 => format!(r#"{{"WindowsNtfs":[4294967296,{i}]}}"#),
+        2 => format!(r#"{{"AndroidSaf":["u{i}",false]}}"#),
+        3 => r#"{"LinuxXdgPortal":[]}"#.into(),
+        4 => format!(r#"{{"AndroidSaf":{{"is_tree":true,"is_tree":false,"unknown":{i}}}}}"#),
+        5 => format!(r#"{{"Linux{i}":null}}"#),
+        6 => r#"{"Posix":{"extra":1}}"#.into(),
+        7 => r#"{"Posix":{"device":18446744073709551615,"inode":0}}"#.into(),
+        8 => r#"{"WindowsNtfs":null}"#.into(),
+        9 => format!(r#"{{"Posix":{{"device":1,"inode":{i}}},"Posix":null}}"#),
+        _ => id,
+    }
+    .into_bytes();
+    if i % 41 == 0 {
+        id[2] = i as u8;
+    }
+    let mut entry = match (x >> 11) % 10 {
+        0 => format!("[{i},\"abc\"]"),
+        1 => format!(r#"{{"doc_number":{i},"doc_number":2}}"#),
+        2 => format!(r#"{{"read_write":true,"doc_number":{i}}}"#),
+        3 => format!("[{i},\"\",false,@]"),
+        4 => format!(
+            r#"{{"v":[[{}]],"doc_number":{i},"display_name":"x","identity":@,"read_write":true}}"#,
+            x
+        ),
+        5 => format!("[{i},\"\",false,@,0]"),
+        _ => format!(
+            r#"{{"doc_number":{i},"display_name":"é\n{i}","read_write":false,"identity":@}}"#
+        ),
+    }
+    .into_bytes();
+    if let Some(at) = entry.iter().position(|&b| b == b'@') {
+        entry.splice(at..=at, id.iter().copied());
+    }
+    let class = match (x >> 20) % 8 {
+        0 => r#""none""#.to_owned(),
+        1 => r#"{"complete":null}"#.into(),
+        2 => r#""complete-unless-open""#.into(),
+        3 => r#""complete-until-first-user-authentication""#.into(),
+        4 => format!(r#""complete-{i}""#),
+        5 => format!(r#"{{"none":{i}}}"#),
+        6 => format!("[{i}]"),
+        _ => format!(r#""\u{:04x}""#, x & 65535),
+    };
+    macro_rules! compare {
+        ($ty:ident, $bytes:expr) => {{
+            let bytes = &$bytes[..];
+            let left = serde_json::from_slice::<r::$ty>(bytes)
+                .map(|v| serde_json::to_vec(&v).unwrap())
+                .map_err(|e| e.to_string());
+            let right = serde_json::from_slice::<k::$ty>(bytes)
+                .map(|v| serde_json::to_vec(&v).unwrap())
+                .map_err(|e| e.to_string());
+            assert_eq!(left, right, "{} {i} {bytes:?}", stringify!($ty));
+        }};
+    }
+    compare!(KeptDocumentIdentity, id);
+    compare!(KeptDocumentEntry, entry);
+    compare!(FileProtectionClass, class.as_bytes());
+}
+
 fn main() {
     let mut x: usize = std::env::args().nth(1).unwrap().parse().unwrap();
     let path = std::env::temp_dir().join(format!("manifest-{}", std::process::id()));
@@ -97,6 +169,7 @@ fn main() {
         x ^= x << 13;
         x ^= x >> 7;
         x ^= x << 17;
+        public_records(i, x);
         let atom = [
             "",
             "\0",
@@ -209,7 +282,15 @@ fn main() {
         count += 1;
     }
     std::fs::remove_file(path).unwrap();
-    for label in ["manifest", "saf", "policy", "multipart"] {
+    for label in [
+        "manifest",
+        "saf",
+        "policy",
+        "multipart",
+        "identity",
+        "entry",
+        "protection",
+    ] {
         println!("{label} {count}")
     }
 }

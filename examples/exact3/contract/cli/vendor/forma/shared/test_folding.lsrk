@@ -1,0 +1,76 @@
+from "folding.lsrk" import FormaFoldings, forma_folds_create, forma_folds_begin, forma_folds_value, forma_folds_icon, forma_folds_refuse, forma_folds_finish, forma_folds_probe, forma_folds_error, forma_folds_find, forma_folds_timing
+
+@export_abi
+pub fn test_forma_folds_admission() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var book=forma_folds_create()
+	if forma_folds_timing(data: b"",h: 0,after: 0)!=0 or forma_folds_find(data: b"",h: 0,name: b"",tuple: 0,icon: false)!=0: return false
+	if book.end!=4 or book.count!=0 or book.active!=0 or book.errors!=0: return false
+	if forma_folds_finish(edit book:,edit dst: dst.as_mut_slice())!=0: return false
+	if forma_folds_value(edit book:,name: b"a",css: b"",kind: 0,tuple: 0,variant: 0,bits: 0,edit dst: dst.as_mut_slice()): return false
+	if forma_folds_icon(edit book:,name: b"",sf: b"",material: b"",svg: b"",present: 0,edit dst: dst.as_mut_slice()): return false
+	if forma_folds_refuse(edit book:,line: 1,col: 2,id: b"",message: b"",edit dst: dst.as_mut_slice()): return false
+	if forma_folds_begin(edit book:,design: 11,probe: 7,tuples: 2,edit dst: dst.as_mut_slice().take_mut(23))!=0: return false
+	let h=forma_folds_begin(edit book:,design: 11,probe: 7,tuples: 2,edit dst: dst.as_mut_slice().take_mut(24))
+	if h!=4 or book.end!=24 or book.active!=4: return false
+	if forma_folds_begin(edit book:,design: 12,probe: 0,tuples: 1,edit dst: dst.as_mut_slice())!=0: return false
+	if forma_folds_value(edit book:,name: b"a",css: b"",kind: 9,tuple: 0,variant: 0,bits: 0,edit dst: dst.as_mut_slice()): return false
+	if forma_folds_value(edit book:,name: b"a",css: b"",kind: 8,tuple: 2,variant: 0,bits: 0,edit dst: dst.as_mut_slice()): return false
+	for i in 24..<61:
+		if forma_folds_value(edit book:,name: b"ab",css: b"5px",kind: 1,tuple: 0,variant: 1,bits: 0,edit dst: dst.as_mut_slice().take_mut(i)): return false
+		if book.end!=24: return false
+	if not forma_folds_value(edit book:,name: b"ab",css: b"5px",kind: 1,tuple: 0,variant: 1,bits: 0x4014000000000001,edit dst: dst.as_mut_slice().take_mut(61)): return false
+	for j in 61..<98:
+		if forma_folds_icon(edit book:,name: b"ab",sf: b"a",material: b"bb",svg: b"cccc",present: 7,edit dst: dst.as_mut_slice().take_mut(j)): return false
+		if book.end!=61: return false
+	if forma_folds_icon(edit book:,name: b"ab",sf: b"a",material: b"bb",svg: b"cccc",present: 8,edit dst: dst.as_mut_slice()): return false
+	if not forma_folds_icon(edit book:,name: b"ab",sf: b"a",material: b"bb",svg: b"cccc",present: 7,edit dst: dst.as_mut_slice().take_mut(98)): return false
+	if book.end!=98: return false
+	if not forma_folds_value(edit book:,name: b"d",css: b"1ms",kind: 5,tuple: 1,variant: 6,bits: 0,edit dst: dst.as_mut_slice()): return false
+	if not forma_folds_value(edit book:,name: b"d",css: b"0ms",kind: 5,tuple: 0,variant: 6,bits: 0,edit dst: dst.as_mut_slice()): return false
+	if not forma_folds_value(edit book:,name: b"e",css: b"ease",kind: 6,tuple: 0,variant: 6,bits: 0,edit dst: dst.as_mut_slice()): return false
+	if not forma_folds_value(edit book:,name: b"d",css: b"one",kind: 8,tuple: 0,variant: 6,bits: 0,edit dst: dst.as_mut_slice()): return false
+	if forma_folds_find(data: dst.as_slice(),h:,name: b"ab",tuple: 0,icon: false)!=0: return false
+	if forma_folds_probe(book:,data: dst.as_slice(),design: 11,probe: 7)!=0: return false
+	if forma_folds_finish(edit book:,edit dst: dst.as_mut_slice())!=4 or book.end!=243 or book.count!=1: return false
+	let data=dst.as_slice()
+	if data.read_u32_le(h)!=243 or data.read_u32_le(16)!=2 or data.read_u32_le(20)!=0: return false
+	if forma_folds_probe(book:,data: data.take(book.end),design: 11,probe: 7)!=h: return false
+	if forma_folds_probe(book:,data:,design: 12,probe: 7)!=0 or forma_folds_probe(book:,data:,design: 11,probe: 8)!=0: return false
+	if forma_folds_error(data:,h:,i: 0)!=0 or forma_folds_error(data:,h: 0,i: 0)!=0: return false
+	if forma_folds_find(data:,h:,name: b"a",tuple: 0,icon: false)!=0 or forma_folds_find(data:,h:,name: b"ba",tuple: 0,icon: false)!=0: return false
+	if forma_folds_find(data:,h:,name: b"ab",tuple: 0,icon: false)!=24 or forma_folds_find(data:,h:,name: b"ab",tuple: 5,icon: true)!=61: return false
+	if data.read_u32_le(24)!=61 or data.read_u32_le(28)!=1 or data.read_u32_le(32)!=0 or data.read_u32_le(36)!=1 or data.read_u64_le(40)!=0x4014000000000001: return false
+	if not data.eq_at(48,b"\x02\x00\x00\x00ab\x03\x00\x00\x005px"): return false
+	if not data.eq_at(61,b"\x62\x00\x00\x00\x09\x00\x00\x00\x07\x00\x00\x00\x02\x00\x00\x00ab\x01\x00\x00\x00a\x02\x00\x00\x00bb\x04\x00\x00\x00cccc"): return false
+	if forma_folds_find(data:,h:,name: b"d",tuple: 1,icon: false)!=98 or forma_folds_find(data:,h:,name: b"d",tuple: 0,icon: false)!=134: return false
+	if forma_folds_timing(data:,h:,after: 0)!=134 or forma_folds_timing(data:,h:,after: 134)!=170: return false
+	return forma_folds_timing(data:,h:,after: 170)==0
+
+@export_abi
+pub fn test_forma_folds_failures() -> bool:
+	var dst: FixedArray[u8,144]=fixed_new()
+	var book=forma_folds_create()
+	let first=forma_folds_begin(edit book:,design: 11,probe: 7,tuples: 1,edit dst: dst.as_mut_slice())
+	if not forma_folds_value(edit book:,name: b"",css: b"",kind: 0,tuple: 0,variant: 0,bits: 0,edit dst: dst.as_mut_slice().take_mut(56)): return false
+	if forma_folds_finish(edit book:,edit dst: dst.as_mut_slice())!=first: return false
+	let h=forma_folds_begin(edit book:,design: 11,probe: 8,tuples: 2,edit dst: dst.as_mut_slice())
+	if h!=56: return false
+	if not forma_folds_value(edit book:,name: b"a",css: b"1",kind: 2,tuple: 1,variant: 6,bits: 0,edit dst: dst.as_mut_slice()): return false
+	if forma_folds_refuse(edit book:,line: 3,col: 4,id: b"test",message: b"12345678901",edit dst: dst.as_mut_slice().take_mut(110)): return false
+	if book.end!=110 or book.errors!=0 or dst.as_slice().read_u32_le(76)!=110: return false
+	if not forma_folds_refuse(edit book:,line: 3,col: 4,id: b"test",message: b"1234567890",edit dst: dst.as_mut_slice().take_mut(110)): return false
+	if book.errors!=1 or book.end!=110: return false
+	if forma_folds_icon(edit book:,name: b"",sf: b"",material: b"",svg: b"",present: 0,edit dst: dst.as_mut_slice()): return false
+	if forma_folds_value(edit book:,name: b"a",css: b"",kind: 0,tuple: 0,variant: 0,bits: 0,edit dst: dst.as_mut_slice()): return false
+	if not forma_folds_refuse(edit book:,line: 5,col: 6,id: b"id",message: b"bad",edit dst: dst.as_mut_slice()): return false
+	if forma_folds_finish(edit book:,edit dst: dst.as_mut_slice())!=56: return false
+	let data=dst.as_slice()
+	if book.active!=0 or book.errors!=0 or book.count!=2 or book.end!=135: return false
+	if data.read_u32_le(68)!=0 or data.read_u32_le(72)!=2 or data.read_u32_le(56)!=135: return false
+	if forma_folds_probe(book:,data:,design: 11,probe: 8)!=56 or forma_folds_probe(book:,data:,design: 11,probe: 7)!=4: return false
+	if forma_folds_error(data:,h:,i: 0)!=76 or forma_folds_error(data:,h:,i: 1)!=110 or forma_folds_error(data:,h:,i: 2)!=0: return false
+	if not data.eq_at(80,b"\x03\x00\x00\x00\x04\x00\x00\x00\x04\x00\x00\x00test\x0a\x00\x00\x001234567890"): return false
+	if not data.eq_at(110,b"\x87\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00\x02\x00\x00\x00id\x03\x00\x00\x00bad"): return false
+	if forma_folds_timing(data:,h:,after: 0)!=0 or forma_folds_find(data:,h:,name: b"a",tuple: 1,icon: false)!=0: return false
+	return forma_folds_find(data:,h: first,name: b"",tuple: 0,icon: false)==24

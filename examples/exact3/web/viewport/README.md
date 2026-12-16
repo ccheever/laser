@@ -15,9 +15,9 @@ The table identifies the K portions. See coverage.csv for the limits on each row
 
 | Rust item | K counterpart | State |
 |---|---|---|
-| viewport_list::enabled, retained | enabled, retained, ancestry | Walk parent and enclosing-arm tables and borrow pitch facts |
+| viewport_list::enabled, retained | lists, containment, enabled, retained | Walk parent and enclosing-arm tables and borrow pitch facts |
 | TOP, STABLE_CURSOR | WEB_VIEWPORT_TOP, WEB_VIEWPORT_STABLE_CURSOR | Immutable program bytes |
-| region | region_action, dependencies, region | Build computation and call, census interns flat functions |
+| region | roots, list_walk, versions, order_versions, region_action, region | Build computation and call, census interns flat functions |
 | dom, finish, preserve, adopt_rows | list_emit | Own ordered edits, hook refusals, adoption and journal program |
 | viewport_topology::Field and six variants, named, read, valid | field, topology_emit | Field tags in declaration order, immutable reads and predicates |
 | Watches, new, is_empty, install, close, refresh | watches, topology_emit | Ordered set as a mask, own browser listener lifetimes in JS |
@@ -25,10 +25,10 @@ The table identifies the K portions. See coverage.csv for the limits on each row
 | viewport_rows::viewport_admit | admit | First rejected declaration and diagnostic, wall clock facts from timers |
 | preserve_viewport_rows | snapshot, resume, slot | Retain original declaration by name across successful specialization |
 | platform_row | row_request, isolate, shared, row, gate | Own shape, keys, validation and order of gate requests |
-| platform_wire | refresh, gated, wire | Own replay, sampling, transactional edits, delivery and retirement |
+| platform_wire | gate_codes, gated_view, wire | Own replay, sampling, transactional edits, delivery and retirement |
 | viewport_pointer::declared | declared | Borrow resource shape and source |
 | Sheet, css, marks, binding, style | pointer_emit, insert, membership | Own ordered CSS, marked sites, bindings and site/style pairs |
-| lower | resource, accept, choices, choice, passive, lower, relocate, bake, literal | Encode evaluator replies and plan visibility and baking deltas |
+| lower | resource, accept, choices, choice, visibility, walk_literal, lower, relocate, bake, literal | Encode evaluator replies and plan visibility and baking deltas |
 | subscriber | subscriber | Own keyword selection, fallback and subscription program |
 | tests/support/repeated::app, reply, trace | Rust fixtures | Test owns files, response and engine trace |
 
@@ -47,8 +47,9 @@ packing and the evaluator call loop. K validates, appends and looks up
 the three encoded scalar replies for each derive in the lent storage.
 It still walks bindings, calls the kernel style bridge and declaration
 printer, applies plan changes, and runs the specialization closure.
-K follows the packed parent and arm links. The windows K predicates
-use the resulting sites with the pitch and prop facts supplied by Rust. The native bypass calls the shapes K
+K queries shared parent, arm, binding and action tables, follows resource
+and derive inputs, selects version terms, and orders them. Windows
+predicates use pitch facts supplied by Rust. The native bypass calls the shapes K
 writer and the timers K wall-time functions. Rust still supplies scope
 inputs, census interning, source facts, gate expressions and baked values.
 The external painted set crosses the boundary through the public read

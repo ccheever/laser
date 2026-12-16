@@ -1,0 +1,71 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test check_ledger.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_ledger.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_ledger.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build check_ledger.lsrk --target=wasm32 --release --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/guards.mjs ledger",
+      "exit": 0
+    }
+  ],
+  "modules": {
+    "ledger": {
+      "files": {
+        "shared/check_ledger.lsrk": "b34d095e1131435830be3147aa8744d2f0f2aa19cd6d37f72549fcee71392891",
+        "shared/ledger.lsrk": "59e28907d2ddd35d67186a484c496b9adcdac44e2a4b7a869d3365467b70953b"
+      },
+      "tests": 4,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 26,
+        "residual": 4
+      },
+      "wasm32": {
+        "approved": 26,
+        "residual": 4
+      },
+      "refused_preconditions": [
+        "map_row",
+        "map_insert",
+        "map_slot",
+        "map_impulse",
+        "map_before",
+        "map_after",
+        "observed"
+      ]
+    }
+  }
+}
