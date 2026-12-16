@@ -27,7 +27,7 @@ impl Box3 {
         }
     }
     pub fn union(&mut self, b: Self) {
-        *self = Self::decoded(k::rc_box_union(&self.raw(), &b.raw()).unwrap());
+        *self = Self::decoded(k::rc_box_union(&self.raw(), &b.raw(), cfg!(target_arch = "aarch64")).unwrap());
     }
 }
 
@@ -63,6 +63,10 @@ struct Plane {
 }
 pub(crate) struct Planes(#[cfg(all(test, debug_assertions))] [Plane; 6], [u64; 54]);
 impl Planes {
+    pub(super) fn words(&self) -> &[u64;54] {
+        let Self(.., words) = self;
+        words
+    }
     pub fn new(m: &[f32; 16]) -> Self {
         let mut words = [0; 54];
         assert!(k::rc_planes(&m.map(f32::to_bits), &mut words).unwrap());
