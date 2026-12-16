@@ -2014,3 +2014,19 @@ without its error until the type converter retained the recovery log.
 A large Wasm probe frame ran past the stack when the new type and view
 paths were reachable. Lending normalization scratch at the test entry
 fixed the trap without changing the production storage contract.
+
+## Calls, launch lines and typed arguments
+
+The reader resolves free calls and methods after collecting all file
+declarations. A disabled action cannot shadow a built-in. Launch
+duplicates use the step parser's key including the optional HTTP
+method. The 183-source suite adds these cases and input declarations
+to the earlier projections. A separate Rust projection compares the
+leftmost operand of the first element in full and typed expansion,
+including instance ID, wrapper depth, name and coordinates. Four
+larger cases exhausted 2,048 normalization words. Lending 8,192
+words at the Wasm boundary passed all 14 probes, including forwarding
+through an intermediate child. Narrow-storage refusals stay covered.
+The first substitution loop failed its Lean cutpoint check. Extracting
+the environment lookup and adding the terminal status after the loop
+cleared both verification and the release build.

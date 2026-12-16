@@ -410,9 +410,13 @@ preserves the original document IDs.
   capacity and 3 rejects invalid state. Retry from fresh storage.
   A result of 4 leaves the view unpublished. It covers unresolved or
   recursive uses, slot children, unsupported control nodes and
-  expansion requiring substitutions or lifting. The automatic path
-  handles plain nested elements and argument-free component uses
-  with no local declarations on the inlined child. It does not yet
-  implement general caller hygiene or produce ordered diagnostics
-  for those refusals. Use the draft operations above when supplying
+  expansion requiring lifting, injections or traversal under local
+  binders. The automatic path handles nested elements and explicit
+  prop arguments without child declarations beyond props. Substitution
+  follows positional expressions, attributes and forwarded arguments.
+  Replacing a name preserves its reference span. Replacing it with an
+  expression preserves the caller expression. Mode 3 wraps supplied
+  values with their declared types. Full and verification modes also
+  wrap direct none, empty lists and enum values. Nested untyped leaves,
+  general caller hygiene and ordered refusal generation remain open. Use the draft operations above when supplying
   expanded rows directly.

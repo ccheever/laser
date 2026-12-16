@@ -4,8 +4,50 @@ use std::io::{self, Read};
 fn main() {
     let mut inputs = String::new();
     io::stdin().read_to_string(&mut inputs).unwrap();
+    let mode = std::env::args().nth(1);
     for src in inputs.split_terminator('\0') {
         match contract_syntax::parse_source(src, 47) {
+            Ok(f) if mode.is_some() => {
+                use contract_syntax::{Expr, Node, inline};
+                let (exp, errors) = if mode.as_deref() == Some("typed") {
+                    inline::expand_typed(&f)
+                } else {
+                    inline::expand_all(&f, true)
+                };
+                assert!(errors.is_empty(), "{src} {errors:?}");
+                let Node::Element {
+                    positional,
+                    attrs,
+                    instance,
+                    ..
+                } = &exp.root.view[0]
+                else {
+                    panic!("{src}")
+                };
+                let mut e = positional.first().unwrap_or_else(|| &attrs[0].value);
+                let mut depth = 0;
+                let mut typed = 0;
+                while let Some(first) = e.operands().next() {
+                    depth += 1;
+                    typed += u32::from(matches!(e, Expr::Typed(..)));
+                    e = first;
+                }
+                let span = e.span();
+                let (tag, name) = match e {
+                    Expr::Str(s, _) => (1, s.as_str()),
+                    Expr::Ident(n, _) => (7, n.as_str()),
+                    Expr::None(_) => (4, "-"),
+                    _ => panic!("{e:?}"),
+                };
+                println!(
+                    "{} {instance} {depth} {typed} {tag} {} {} {} {} {name}",
+                    exp.instances.len(),
+                    span.line,
+                    span.col,
+                    span.end_col,
+                    span.source_id
+                );
+            }
             Ok(f) => println!(
                 "0 {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),

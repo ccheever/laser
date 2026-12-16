@@ -97,7 +97,7 @@ const heap=api.memory.grow(2)*65536
 function run(input,mode=0) {
   const b=Buffer.from(input)
   let data=Buffer.from(api.memory.buffer)
-  for(const [off,start,count] of [[0,256,b.length],[8,64,34],[16,4096,1024],[24,8192,2048]]) {
+  for(const [off,start,count] of [[0,256,b.length],[8,64,34],[16,4096,1024],[24,8192,8192]]) {
     data.writeUInt32LE(heap+start,heap+off)
     data.writeUInt32LE(count,heap+off+4)
   }
@@ -107,6 +107,7 @@ function run(input,mode=0) {
   const status=data.readUInt32LE(heap+32)
   const s=new Uint32Array(api.memory.buffer,heap+64,34)
   const word=(i,n)=>data.toString("utf8",heap+4096+i,heap+4096+i+n)
+  if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-"].join(" ")
   if(status===0) return [0,...[0,1,2,3,6,7,8,17,24,27,29,30,33].map(i=>s[i])].join(" ")
   if(status===1) return [1,...s.slice(0,4),word(0,s[4]),word(s[4],s[5]).replaceAll("\n","\\n")].join(" ")
   return [status,s[0],s[1]].join(" ")
@@ -129,3 +130,19 @@ const program='component App:\n  view:\n    Child()\ncomponent Child:\n  view:\n
 for(const mode of [4,5,6,7,8]) assert.match(run(program,mode),/^42 /)
 assert.match(run('component Foo:\n  view:\n    Foo()\n',4),/^4 /)
 console.log("6 source-to-expansion checks passed")
+
+const uses = [
+  'component App:\n  view:\n    Item(title="hello")\ncomponent Item(title: string):\n  view:\n    text title\n',
+  'component App:\n  view:\n    Item(title=old)\ncomponent Item(title: string):\n  view:\n    text title\n',
+  'component App:\n  view:\n    Item(title="blue")\ncomponent Item(title: string):\n  view:\n    div color=title\n',
+  'component App:\n  view:\n    Item(label="hello")\ncomponent Item(label: string):\n  view:\n    text label.trim()\n',
+  'component App:\n  view:\n    Item(label="abc")\ncomponent Item(label: string):\n  view:\n    text label + label\n',
+  'component App:\n  view:\n    Item(title="hey")\ncomponent Item(title: string):\n  view:\n    Leaf(name=title)\ncomponent Leaf(name: string):\n  view:\n    text name\n',
+  'component App:\n  view:\n    Item(title=none)\ncomponent Item(title: string?):\n  view:\n    text title\n',
+]
+for(const [mode,kind] of [[9,"full"],[10,"typed"]]) {
+  const values=execFileSync("./oracle",[kind],{input:uses.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+  assert.equal(values.length,uses.length)
+  for(const [i,input] of uses.entries()) assert.equal(run(input,mode),values[i],input)
+}
+console.log(2*uses.length,"expanded operand paths, spellings and spans matched Rust")

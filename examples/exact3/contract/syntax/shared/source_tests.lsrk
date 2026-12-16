@@ -1,4 +1,4 @@
-from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsParseDiagnostic, cs_file_declaration, cs_component_view, cs_ast_empty, cs_ast_field, cs_ast_span, cs_ast_text, cs_file_diagnostic
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsParseDiagnostic, cs_file_declaration, cs_component_view, cs_ast_empty, cs_ast_field, cs_ast_span, cs_ast_text, cs_file_diagnostic, cs_ast_child
 from "source.lsrk" import CsSourceReply, cs_source_read, cs_source_normalize
 from "equality.lsrk" import cs_file_cleared_equal
 
@@ -72,6 +72,8 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
     var calls: Arena[CsRetainedCall]=arena_new(0)
     var which=mode-4
     if mode>=6: which=2
+    if mode==9: which=0
+    if mode==10: which=3
     var view=cs_expanded_begin(lease: b, edit entries: right, edit links: lb, cells: payload.as_slice(), edit instances:, edit owners:, mode: which, capture_callers: true)
     var compiled: FixedArray[u32,1]=fixed_new()
     var sites: FixedArray[u32,1]=fixed_new()
@@ -80,6 +82,8 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
     if mode==7: sites[0]=4294967295
     let status=cs_expand_views(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst.as_mut_slice(), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), text: bytes.as_slice(), compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7)
     if status!=0: return status
+    if mode==9 or mode==10:
+      return cs_probe_operand(lease: b, edit entries: right, edit links: lb, cells: payload.as_slice(), ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), view:, edit summary:, edit output:)
     if view.sealed!=1 or view.root==view.original or view.instances!=2: return 15
     let child=cs_expanded_instance(view:, lease: b, edit instances:, index: 1)
     if child.parent!=0 or child.component!=compiled[0] or (child.span==4294967295)!=(mode==5): return 16
@@ -115,3 +119,44 @@ fn test_cs_read_source() -> bool:
   if cs_probe_source(src:, mode: 3, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=3: return false
   if cs_probe_source(src: b"use A from \x22b.js\x22", mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
   return s[0]==1 and s[1]==1 and s[3]==47 and s[4]==19
+
+fn cs_probe_operand(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], view: CsExpandedView, edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
+  if view.sealed!=1 or view.root==view.original: return 20
+  let node=cs_component_view(lease:, edit entries:, edit links:, node: view.root, index: 0)
+  if node>=lease.rows: return 21
+  var id=cs_ast_child(lease:, edit entries:, edit links:, node:, field: 1, index: 0)
+  if id>=lease.rows:
+    let attr=cs_ast_child(lease:, edit entries:, edit links:, node:, field: 2, index: 0)
+    id=cs_ast_child(lease:, edit entries:, edit links:, node: attr, field: 1, index: 0)
+  summary[0]=view.instances
+  summary[1]=as_u32(cs_ast_field(lease:, edit entries:, cells:, node:, field: 5))
+  var depth: u32=0
+  var typed: u32=0
+  while id<lease.rows:
+    let expr=entries.at(id)
+    if expr.kind!=58: return 22
+    var child: u32=4294967295
+    let count=expr.count
+    for j in 0..<count:
+      let edge=links.at(expr.first+j)
+      let item=entries.at(edge.child)
+      if item.kind==58:
+        child=edge.child
+        break
+    if child==4294967295:
+      let site=cs_ast_span(lease:, edit entries:, cells:, node: id)
+      summary[2]=depth
+      summary[3]=typed
+      summary[4]=expr.tag
+      summary[5]=site.line
+      summary[6]=site.col
+      summary[7]=site.end_col
+      summary[8]=site.source_id
+      summary[9]=0
+      if expr.tag==1 or expr.tag==7:
+        summary[9]=cs_ast_text(lease:, id: as_u32(cells[expr.start]), ranges:, kinds:, text:, edit dst: output)
+      return 43
+    depth+=1
+    if expr.tag==23: typed+=1
+    id=child
+  return 23
