@@ -21,8 +21,8 @@ def patch(src):
     replace('particles','let (mut remaining, mut rings','for held in &mut scope.rows {','let mut credit=[self.budget,self.ring_budget,1];')
     replace('particles','fits &= slots','for held in &mut scope.rows[at..end]','let fits=crate::g2::g2_admit(&mut credit,slots,entries).unwrap();')
     replace('particle_report','let time = Time','out.each_many','''
-        let time=Time{ tick:Tick(crate::g2::g2_display_tick(tick.0,phase.to_bits()).unwrap()),
-            phase:crate::g2::g2_display_phase(tick.0,phase.to_bits()).unwrap() as u8 };''')
+        let stamp=crate::g2::g2_display(tick.0,phase.to_bits()).unwrap();
+        let time=Time{tick:Tick(stamp.tick),phase:stamp.phase as u8};''')
     replace('layers','let inside = |at: u32','    }\n\n    fn report','''
         let mut a=[0;6];
         let flips=flip[0] as u32 | (flip[1] as u32)<<1;

@@ -907,3 +907,12 @@ directories with the same lower bound. This removes the per-picture
 allocation and scan of all prior ids. The actual Shelf can still
 change between upload and placement. Retaining a copy of its entries
 would lose that transition.
+
+### particle_report.rs
+
+G2Display returns the display tick and the phase in one operation.
+All 60 clock comparisons use the original Time expression, including
+negative zero, both infinities, NaNs and positive and negative subnormals.
+The adapter still has to walk Reported::each_many and append the places
+while its FX and renderer loans are valid. Two scalar calls became one
+record return. That changes no count of retained original lines.
