@@ -33,3 +33,4 @@ document_view.lsrk	59	id==CL_NONE	false	Rejected by the missing_visit check in o
 document_view.lsrk	66	<	<=	Rejected by the end check in oracle/refused.py.
 document_view.lsrk	73	node!=attr.node	false	Rejected by the attr check in oracle/refused.py.
 field_facts.lsrk	24	or	and	Rejected by the generation check in oracle/refused.py.
+field_facts.lsrk	13	ty.aux<=1	ty.aux<=2	M8 changes ty.aux<=1 to ty.aux<=2 for tag 1. ct_ty_intern in shared/inferred.lsrk refuses aux>1 before insertion. No interned tag 1 can distinguish the tests.
