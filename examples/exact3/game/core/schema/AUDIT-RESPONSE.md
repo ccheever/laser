@@ -26,6 +26,25 @@ on the three native arms and Wasm. The full core join approved
 on Wasm. The three direct import tests covered seven native cases
 and built on Wasm.
 
+The complete check passed. The unmodified suites passed 887 cases
+with 19 ignored in core and 16 with none ignored in Drift. The
+alternate entry passed six data cases and one derive_names case.
+All 25 instrumented entries detected skipped calls, changed answers
+and discarded answers. The comparison covered 21,400,130 inputs,
+including one million custom saved runs and 130 extra fixed edges.
+Six million scalar inputs had a separate paired encoding check.
+All 168 targeted changes and eight Camp changes were refused.
+Camp passed 1/1 on both targets and matched 6,300 Pack values and
+nine resources. I independently checked both tool hashes, five
+artifacts, the imports, the replay and the new [receipt](evidence.json)
+against the logs. These are Linux x86-64 results. The macOS run
+reported by the reviewer ended during compilation.
+
+I forced the ignored location test separately in both builds. Stock
+Rust and the integrated suite each exited 101 at declarations.rs:348
+with the same actual core/src/warn.rs and expected
+core/tests/declarations.rs. This remains a blocker for declarations.
+
 ### E2. Test the unrun substitutions and the caller's dependency on K
 
 I seeded the reported changes against the relevant K tests. The

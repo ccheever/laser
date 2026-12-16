@@ -968,3 +968,28 @@ matched the newest snapshot by content. In an isolated negative
 test I gave the same snapshot a new number, then changed each
 of these eleven source files one at a time. The new label alone
 passed and every changed file was rejected.
+
+The ignored declaration warning still fails when selected explicitly.
+I ran the same case in a fresh locked build of the untouched Rust
+workspace and in the integrated suite. Both exited 101. From the
+panic location through the expected path the assertions match byte
+for byte. The caller at core/tests/declarations.rs:348:9 observes
+core/src/warn.rs where it expects core/tests/declarations.rs.
+The named callback control passed, while the stored callback,
+World loan and missing caller location reproducers still fail.
+
+The completed Linux check from a clean source export of 586287aa16
+passed 209/209 on the three native arms and Wasm, 887 core cases
+with 19 ignored and 16 Drift cases. The alternate data entry passed
+six data cases and one derive_names case. All 25 instrumented entries
+detected missing calls, altered answers and stock fallbacks. The
+21,400,130 inputs include the 130 fixed checks. Each of six million
+scalar inputs has a paired encoding comparison. All 168 targeted
+changes and eight Camp substitutions were refused. Camp passed on
+both targets and compared 6,300 Pack values and nine resources.
+
+I verified the two tool hashes, five artifact hashes and direct
+imports, rebuilt the replay text and cross-checked the logs with
+the receipt. The ledger accepted 166 paths. The repository checks
+passed 22 size tests, issue formatting and 2,305 document references
+across 337 LLP documents.
