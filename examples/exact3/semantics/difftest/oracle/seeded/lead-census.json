@@ -8,7 +8,7 @@
       "oracle/assemble.py": "7908bc97dce902b0e8d9f966ff1b0f4567d72966ec7a7bb599206dd54ceca6e2",
       "oracle/census.json": "af7b4b67b5e5e167d3cd71e689958845b4ce18ee8c7e2666813f0a0b330a5674",
       "oracle/census_edges.lsrk": "fd0892520326b5ff8abd80529a3d862557785b8325f1baa72d8027453c75a9dd",
-      "oracle/check.py": "2b01014509bc82a0bd57e846a07f0e62b3ffd3105c719a9bf8ba3a72ba62ca14",
+      "oracle/check.py": "a39502997fcfe92d3e8cb934266c323d27ede0b052aeb2e7e11fd1d9f34adf58",
       "oracle/replay.py": "3640ebfb7e4e1e55a5f34b5686d07766f964d9298eedc4bfc0c2ca79d47fb2ff",
       "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
       "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
@@ -79,5 +79,5 @@
     "laser_test_dt_census_0 status=0 result=1",
     "laser_test_dt_census_0 status=0 result=2"
   ],
-  "sha256": "cc7ce0c6eb39bb875c6f1ec84b59e87ae06acac33a39043969aab5b997861ca6"
+  "sha256": "ca2914a03ef8277d3652a65c6b80e80cbb2dc185adffc627376042f310f54eb8"
 }

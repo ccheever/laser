@@ -1,0 +1,52 @@
+from "shared.lsrk" import CliSourceMap, CliPublicationDeclarations
+
+// 0 omitted, 1 widget admission, 2 TypeScript export, 3 rejected,
+// 4 committed. Exports is an optional list, including Some(empty).
+pub record CliDeclarationTurn:
+	stage: u32
+	plan: u32
+	snapshot: u32
+	exports: u32
+	secondary: bool
+	local: bool
+	widget: u32
+	result: u32
+
+fn cli_declaration_next(local: bool, exports, widget: u32) -> u32:
+	if local or exports!=4294967295 or widget!=4294967295: return 2
+	return 0
+
+pub fn cli_declarations_begin(map: CliSourceMap, plan, exports: u32, local, secondary: bool) -> CliDeclarationTurn:
+	requires plan!=4294967295
+	let none: u32=4294967295
+	var stage: u32=1
+	if map.snapshot_input==none: stage=cli_declaration_next(local:,exports:,widget: none)
+	return CliDeclarationTurn(stage: stage,plan: plan,snapshot: map.snapshot_input,exports: exports,secondary: secondary,local: local,widget: none,result: none)
+
+pub fn cli_declarations_admit(edit turn: CliDeclarationTurn, widget: u32, success: bool) -> bool:
+	if turn.stage!=1: return false
+	if not success:
+		turn.stage=3
+		return false
+	turn.widget=widget
+	if widget!=4294967295: turn.plan=widget
+	turn.stage=cli_declaration_next(local: turn.local,exports: turn.exports,widget:)
+	return true
+
+pub fn cli_declarations_publish(edit rows: Arena[CliPublicationDeclarations], edit turn: CliDeclarationTurn, text: u32, success: bool) -> bool:
+	facets no_gc
+	if turn.stage!=2: return false
+	if not success or text==4294967295:
+		turn.stage=3
+		return false
+	var replay: u8=0
+	if turn.exports!=4294967295 or turn.widget!=4294967295: replay=1
+	let index=rows.len
+	if not rows.push(CliPublicationDeclarations(text: text,replay: replay,widget_sources: turn.widget)): return false
+	turn.result=index
+	turn.stage=4
+	return true
+
+pub fn cli_declarations_get(rows: Arena[CliPublicationDeclarations], turn: CliDeclarationTurn) -> u32:
+	if turn.stage!=4 or turn.result>=rows.len: return 4294967295
+	return rows.at(turn.result).text

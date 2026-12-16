@@ -13,6 +13,12 @@ def probe(run, work):
     syntax = Path('vendor/contract/syntax')
     for p in [cli/'shared.lsrk', cli/'shared/diagnostics.lsrk', *Path('vendor/base').glob('*.lsrk')]:
         shutil.copyfile(p, work/p.name)
+    shutil.copyfile(cli/'driver/step.lsrk',work/'step.lsrk')
+    lower = Path('vendor/contract/lower')
+    shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')
+    pieces = ['from "types.lsrk" import ClDiagnostic']
+    pieces.extend((lower/'foundation'/(name+'.lsrk')).read_text() for name in ['bytes','error','warning_rank'])
+    (work/'lower.lsrk').write_text('\n'.join(pieces))
     imports = '''from "number.lsrk" import base_digits
 from "radix.lsrk" import base_nibble
 from "text.lsrk" import base_compare, base_scalar, base_validate

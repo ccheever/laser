@@ -1,0 +1,68 @@
+// Inputs are projections of the type owners' immutable rows. Keep
+// aliases in the checked owner and use its resolved name on records.
+pub record CliTsType:
+	kind: u32
+	elem: u32
+	first: u32
+	count: u32
+	name: u32
+	alias: u32
+	present: bool
+
+pub record CliTsNode:
+	kind: u32
+	elem: u32
+	first: u32
+	count: u32
+	name: u32
+	anonymous: bool
+
+fn cli_ts_empty(kind: u32) -> CliTsNode:
+	return CliTsNode(kind: kind,elem: 4294967295,first: 0,count: 0,name: 4294967295,anonymous: false)
+
+fn cli_ts_plan_kind(kind: u32) -> u32:
+	if kind<=6: return kind
+	return 8
+
+// The checked view adds numeric and string IDs, an enum, a tagged
+// enum and unsupported types (bounded lists, actions and unknowns).
+fn cli_ts_checked_kind(kind: u32) -> u32:
+	if kind==7: return 0
+	if kind==8 or kind==9: return 2
+	if kind==10: return 6
+	return cli_ts_plan_kind(kind)
+
+fn cli_ts_node(row: CliTsType, classify: fn(u32) -> u32, checked: bool) -> CliTsNode:
+	if not row.present: return cli_ts_empty(7)
+	let kind=classify(row.kind)
+	var node=cli_ts_empty(kind)
+	if kind==4 or kind==5:
+		if row.elem==4294967295: return cli_ts_empty(8)
+		node.elem=row.elem
+	if kind==6:
+		if row.name==4294967295: return cli_ts_empty(8)
+		node.name=row.name
+		if checked and row.alias!=4294967295: node.name=row.alias
+		node.anonymous=checked and row.kind==10
+	if kind==6 or (kind==2 and (not checked or row.kind==9)):
+		node.first=row.first
+		node.count=row.count
+	return node
+
+pub fn cli_ts_plan_node(row: CliTsType) -> CliTsNode:
+	return cli_ts_node(row:,classify: cli_ts_plan_kind,checked: false)
+
+pub fn cli_ts_checked_node(row: CliTsType) -> CliTsNode:
+	return cli_ts_node(row:,classify: cli_ts_checked_kind,checked: true)
+
+// Insert deferred entries and replace one only when a response arrives.
+pub fn cli_ts_note(edit nodes: Arena[CliTsNode], id: u32, node: CliTsNode) -> bool:
+	facets no_gc
+	if id==nodes.len: return nodes.push(node)
+	if id>nodes.len or nodes.at(id).kind!=7 or node.kind==7: return false
+	nodes[id]=node
+	return true
+
+pub fn cli_ts_lookup(nodes: Arena[CliTsNode], id: u32) -> CliTsNode:
+	if id>=nodes.len: return cli_ts_empty(7)
+	return nodes.at(id)

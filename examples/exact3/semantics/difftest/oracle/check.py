@@ -158,8 +158,15 @@ def main():
         reference()
     if sys.argv[1:] == ['bench']:
         return bench()
+    syntax=Path('../../contract/syntax')
+    generated=build/'syntax'
+    generated.mkdir()
+    for part in ('action','guard','source'):
+        run(sys.executable,'-B',f'shared/{part}-vendor.py',generated.resolve(),cwd=syntax)
     for path in Path('vendor').rglob('*.lsrk'):
         target=Path('../..')/path.relative_to('vendor')
+        if target.parent==syntax/'shared' and path.stem in ('action_kernel','guard_kernel','grammar'):
+            target=generated/path.name
         if path.parent.name=='base':
             latest=max(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
             target=latest/path.name

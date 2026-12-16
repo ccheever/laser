@@ -1,0 +1,60 @@
+// The output bytes form a private suffix. The caller retains the
+// checked document and its expanded root until publication.
+pub record CliLeanEmitter:
+	checked: u32
+	root: u32
+	first: u32
+	count: u32
+	queried: bool
+	records: u32
+	format_used: bool
+
+pub record CliFormatRecord:
+	locale: u32
+	value: u32
+
+pub fn cli_lean_begin(checked, root: u32, bytes: Arena[u8]) -> CliLeanEmitter:
+	requires checked!=4294967295
+	requires root!=4294967295
+	return CliLeanEmitter(checked: checked,root: root,first: bytes.len,count: 0,queried: false,records: 4294967295,format_used: false)
+
+pub fn cli_lean_format_find(records: Arena[CliFormatRecord], locale: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<records.len:
+		let row=records.at(i)
+		if row.locale==locale: return row.value
+	return 4294967295
+
+// The base locale comes first. The remaining locale IDs are in table
+// order and exclude the second occurrence of the base.
+pub fn cli_lean_locales(edit ids: Arena[u32], base: u32, tables: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let first=ids.len
+	if not ids.push(base): return false
+	for i in 0..<tables.len:
+		if tables[i]!=base and not ids.push(tables[i]):
+			let count=ids.len-first
+			for j in 0..<count: ids.pop()
+			return false
+	return true
+
+// An absent formats result is itself cached. A localized call reads
+// the format slot only if the lowerer supplied the records.
+pub fn cli_lean_formatter(edit emitter: CliLeanEmitter, localized: bool, records: u32) -> bool:
+	if not localized: return false
+	if not emitter.queried:
+		emitter.queried=true
+		emitter.records=records
+	if emitter.records==4294967295: return false
+	emitter.format_used=true
+	return true
+
+pub fn cli_lean_append(edit emitter: CliLeanEmitter, edit bytes: Arena[u8], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if emitter.first>bytes.len or emitter.count!=bytes.len-emitter.first: return false
+	for i in 0..<text.len:
+		if not bytes.push(text[i]):
+			for j in 0..<i: bytes.pop()
+			return false
+	emitter.count+=text.len
+	return true

@@ -1,0 +1,14 @@
+// Inputs are loans from the scope, graph, candidate and pending
+// tables. A local slot only consults the component owner.
+pub record CpImageSlot:
+	id: u64
+	local: bool
+	owned: bool
+	readable: bool
+	staged: bool
+	pending: bool
+
+// The first size keys form a strictly increasing set. Only the
+// caller owns the capacity. The set may be reused across lookups.
+pub record CpImageReads:
+	size: u32

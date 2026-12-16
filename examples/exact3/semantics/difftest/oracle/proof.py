@@ -76,10 +76,14 @@ def probe(run,work):
     assert (proof/'sources.txt').read_bytes()==Path('../../contract/cli/proof/sources.txt').read_bytes()
     for path in (Path('vendor/base/text.lsrk'), root/'shared.lsrk',root/'paths/root.lsrk',proof/'store.lsrk'):
         shutil.copyfile(path,work/path.name)
+    for name in ('lean_emitter.lsrk','lean_list.lsrk'):
+        shutil.copyfile(root/'shared'/name,work/name)
     source='''from "text.lsrk" import base_validate, base_scalar, base_compare
 from "root.lsrk" import cli_parent
 from "shared.lsrk" import CliSpan
 from "store.lsrk" import CliProofSite, cli_proof_load, cli_proof_locate
+from "lean_emitter.lsrk" import CliLeanEmitter, cli_lean_begin
+from "lean_list.lsrk" import CliLeanList, cli_list_begin, cli_list_request, cli_list_supply
 '''
     for name in (proof/'sources.txt').read_text().splitlines():
         source+=(proof/name).read_text()+'\n'
