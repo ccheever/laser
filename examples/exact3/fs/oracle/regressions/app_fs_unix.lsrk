@@ -1,0 +1,29 @@
+pub fn test_efs_private_copy_root() -> bool:
+	facets no_gc, fuel
+	if efs_dispatch(op: 9,path: b"doc:/dir/f.txt",to: b"app:/data/",has: true,context: 9,rights: 1,other: 2,limit: 100,direct: true)!=9: return false
+	if efs_dispatch(op: 9,path: b"app:/cache",to: b"app:/cache",has: true,context: 1,rights: 3,other: 3,limit: 100,direct: false)!=9: return false
+	if efs_dispatch(op: 9,path: b"app:/cache",to: b"app:/cache/",has: true,context: 1,rights: 3,other: 1,limit: 100,direct: false)!=10: return false
+	if efs_dispatch(op: 9,path: b"app:/cache",to: b"app:/cache/a",has: true,context: 1,rights: 3,other: 3,limit: 100,direct: false)!=0: return false
+	var buf: FixedArray[u8,80]=fixed_new()
+	let n=efs_dispatch_error(route: 2,status: 9,op: 9,context: 9,path: b"doc:/dir/f.txt",to: b"app:/data/",has: true,direct: true,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n),b: b"filesystem: operation needs a path below the app root"): return false
+	let m=efs_dispatch_error(route: 3,status: 9,op: 9,context: 1,path: b"app:/cache",to: b"app:/cache",has: true,direct: false,edit dst: buf.as_mut_slice())
+	return gr_eq(a: buf.as_slice().take(m),b: b"filesystem: operation needs a path below the app root")
+
+pub fn test_efs_private_unix_details() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,96]=fixed_new()
+	let n=efs_unix_detail(reason: 12,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n),b: b"storage result exceeds its byte limit"): return false
+	let m=efs_unix_detail(reason: 13,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(m),b: b"filesystem: access needs a mode"): return false
+	let q=efs_unix_detail(reason: 14,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(q),b: b"filesystem: chmod needs a mode"): return false
+	var tiny: FixedArray[u8,10]=fixed_new()
+	return efs_unix_detail(reason: 17,edit dst: tiny.as_mut_slice())==gr_NONE
+
+pub fn test_efs_private_stat_charge() -> bool:
+	facets no_gc, fuel
+	let n=efs_stat_size(size: 4,modified: 0,mode: 420,file: true,dir: false,link: false)
+	if n!=93: return false
+	return efs_finish(tag: 4,n:,limit: 92)==12 and efs_finish(tag: 4,n:,limit: 93)==0

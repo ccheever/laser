@@ -21,7 +21,7 @@ impl AppDirectories {
         let mut physical = Vec::new();
         for p in paths {
             if efs_snapshot(p.is_absolute(), snapshot, 0).unwrap() != 0 {
-                return Err(error(8, "filesystem: app directory must be absolute"));
+                return Err(error(8, unix_detail(20)));
             }
             let opened = OpenOptions::new()
                 .read(true)
@@ -66,8 +66,7 @@ impl AppDirectories {
         }
         let par = walk(self.root(p)?, p, efs_offset(p.as_bytes()).unwrap(), false)?;
         if mask != 1 {
-            par.leaf()
-                .map_err(|_| error(9, "filesystem: operation needs a path below the app root"))?;
+            par.leaf()?;
         }
         Ok(par)
     }
@@ -83,7 +82,7 @@ impl AppDirectories {
         let f = self.checked(g, p, 1)?.open()?;
         let status = efs_step(19, 4, 0, kind(&f.metadata()?)).unwrap();
         if status != 26 {
-            return Err(error(9, "filesystem: read needs a regular file"));
+            return Err(error(9, unix_detail(19)));
         }
         Ok(f)
     }

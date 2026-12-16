@@ -1,0 +1,13 @@
+pub fn test_efs_private_signed_zero() -> bool:
+	facets no_gc, fuel
+	if efs_access_mode(b"-0")!=0 or efs_access_mode(b" -000 ")!=0: return false
+	if efs_access_mode(b"-1")!=4294967295: return false
+	if efs_access_mode(b"-")!=efs_MAX: return false
+	return efs_access_mode(b"+0")==0
+
+pub fn test_efs_private_wait_timeout() -> bool:
+	facets no_gc, fuel
+	let ms=efs_timeout(b"40")
+	if ms!=40: return false
+	if efs_wait(completion: 1,elapsed: 39,timeout: ms)!=20: return false
+	return efs_wait(completion: 1,elapsed: 40,timeout: ms)!=20

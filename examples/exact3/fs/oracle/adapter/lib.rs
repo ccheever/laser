@@ -64,7 +64,7 @@ fn error(n: u32, msg: impl Into<String>) -> FsError {
         6 => FsError::OutsideRoot(m),
         7 => FsError::Unavailable(m),
         8 => FsError::InvalidArgument(m),
-        9 if payload == u32::MAX => FsError::Io(RESULT_LIMIT.into()),
+        9 if payload == u32::MAX => FsError::Io(unix_detail(12)),
         _ => FsError::Io(m),
     }
 }

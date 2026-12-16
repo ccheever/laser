@@ -404,3 +404,25 @@ pub fn efs_append_name(edit starts: Slice[u32],edit data: Slice[u8],i: u32,used,
 pub fn efs_copy_detail(edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	return efs_from_io(context: b"filesystem",detail: b"copy requires distinct regular files",edit dst:)
+
+// Both document-to-app copy and ordinary CopyFile need the destination
+// parent before consulting a source provider or opening a source file.
+// The namespace and every component have already passed app validation.
+fn efs_app_destination(to: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if efs_reach_next(to.tail(efs_offset(to)))==0: return 9
+	return 0
+
+pub fn efs_unix_detail(reason: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if reason==9: return gr_put(edit dst:,p: 0,s: b"filesystem: operation needs a path below the app root")
+	if reason==12: return gr_put(edit dst:,p: 0,s: efs_RESULT_LIMIT)
+	if reason==15: return gr_put(edit dst:,p: 0,s: b"filesystem: a NUL in a link target")
+	if reason==19: return gr_put(edit dst:,p: 0,s: b"filesystem: read needs a regular file")
+	if reason==20: return gr_put(edit dst:,p: 0,s: b"filesystem: app directory must be absolute")
+	if reason==21: return gr_put(edit dst:,p: 0,s: b"invalid entries")
+	let at=gr_put(edit dst:,p: 0,s: b"filesystem: ")
+	if at==gr_NONE: return gr_NONE
+	let n=efs_perform_message(op: reason,parent: true,edit dst: dst.tail_mut(at))
+	if n==gr_NONE: return gr_NONE
+	return at+n

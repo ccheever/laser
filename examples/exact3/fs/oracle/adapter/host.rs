@@ -1,4 +1,9 @@
 use super::*;
+pub(crate) fn unix_detail(reason: u32) -> String {
+    let mut dst = [0;96];
+    let n=efs_unix_detail(reason,&mut dst).unwrap();
+    String::from_utf8(dst[..n as usize].to_vec()).unwrap()
+}
 fn argument(bytes: &[u8]) -> Answer<String> {
     let mut decoded = vec![0; bytes.len() * 3];
     let span = efs_argument(bytes, &mut decoded).unwrap();
@@ -136,7 +141,7 @@ pub(crate) fn kind(m: &Metadata) -> u32 {
 impl Parent {
     pub(crate) fn leaf(&self) -> Answer<&str> {
         if self.1.is_empty() {
-            return Err(error(9, "operation needs a path below the root"));
+            return Err(error(9, unix_detail(9)));
         }
         Ok(&self.1)
     }
@@ -175,7 +180,7 @@ pub fn read_bounded_file(
             }
             5 => {
                 return Err(failure.unwrap_or_else(|| match state[3] {
-                    12 => io::Error::other(RESULT_LIMIT),
+                    12 => io::Error::other(unix_detail(12)),
                     13 => io::Error::new(io::ErrorKind::Interrupted, "read abandoned"),
                     _ => io::Error::other("read needs a regular file"),
                 }))
@@ -230,11 +235,15 @@ pub fn digest(mut f: File, alg: &str) -> Result<String, String> {
         }
     }
 }
-fn names(source: &Parent, limit: u64) -> Answer<FsResult> {
-    let dir = source.open()?;
+fn names(source: &Parent, limit: u64, doc: bool) -> io::Result<FsResult> {
+    let dir = if doc && !source.1.is_empty() {
+        directory(&source.0, &source.1, false, 0)?
+    } else {
+        source.open()?
+    };
     collect_names(std::fs::read_dir(directory_path(&dir)?)?, limit)
 }
-fn collect_names(entries: std::fs::ReadDir, limit: u64) -> Answer<FsResult> {
+fn collect_names(entries: std::fs::ReadDir, limit: u64) -> io::Result<FsResult> {
     let mut data = Vec::new();
     let mut starts = vec![0];
     let mut used = 0;
@@ -253,12 +262,12 @@ fn collect_names(entries: std::fs::ReadDir, limit: u64) -> Answer<FsResult> {
         )
         .unwrap();
         if used == u64::MAX {
-            return Err(error(12, ""));
+            return Err(io::Error::other(unix_detail(12)));
         }
     }
     let mut order = vec![0; starts.len() - 1];
     if !efs_sort_names(&mut order, &starts, &data).unwrap() {
-        return Err(error(9, "invalid entries"));
+        return Err(io::Error::other(unix_detail(21)));
     }
     Ok(FsResult::Names(
         order
@@ -316,23 +325,9 @@ pub(crate) fn execute(
                 return Err(guest(check - 100, path));
             }
         }
-        7 => return Err(error(7, "filesystem: flock requires a session LockTable")),
-        8 => {
-            return Err(error(
-                8,
-                if op == 14 {
-                    "filesystem: chmod needs a mode"
-                } else {
-                    "filesystem: access needs a mode"
-                },
-            ))
-        }
-        _ => {
-            return Err(error(
-                9,
-                "filesystem: operation needs a path below the app root",
-            ))
-        }
+        7 => return Err(error(7, unix_detail(17))),
+        8 => return Err(error(8, unix_detail(op))),
+        _ => return Err(error(9, unix_detail(9))),
     }
     let arg = argument(if op == 15 || op == 16 { data } else { b"" })?;
     let failed = |e: io::Error| {
@@ -383,7 +378,7 @@ pub(crate) fn execute(
             11 => {
                 let mode = efs_mode(data).unwrap();
                 if mode == u32::MAX {
-                    return Err(error(8, "filesystem: chmod needs a mode"));
+                    return Err(error(8, unix_detail(14)));
                 }
                 check(unsafe {
                     libc::fchmod(file.as_ref().unwrap().as_raw_fd(), mode as libc::mode_t)
@@ -430,7 +425,7 @@ pub(crate) fn execute(
             16 => {
                 io::copy(file.as_mut().unwrap(), target.as_mut().unwrap())?;
             }
-            17 => result = names(source, limit)?,
+            17 => result = names(source, limit, doc).map_err(failed)?,
             18 => {
                 if !source.1.is_empty() {
                     directory(&source.0, &source.1, true, efs_open_mode(5, doc).unwrap())
@@ -477,7 +472,7 @@ pub(crate) fn execute(
                 let name = c(source.leaf()?)?;
                 let mode = efs_access_mode(data).unwrap();
                 if mode > u32::MAX as u64 {
-                    return Err(error(8, "filesystem: access needs a mode"));
+                    return Err(error(8, unix_detail(13)));
                 }
                 if std::fs::symlink_metadata(source.entry()?)?.is_symlink() {
                     return Err(io::Error::from_raw_os_error(libc::ELOOP).into());
@@ -493,7 +488,7 @@ pub(crate) fn execute(
             }
             25 => {
                 let name = c(source.leaf()?)?;
-                let link = c(&arg).map_err(|_| error(9, "filesystem: a NUL in a link target"))?;
+                let link = c(&arg).map_err(|_| error(9, unix_detail(15)))?;
                 check(unsafe {
                     libc::symlinkat(link.as_ptr(), source.0.as_raw_fd(), name.as_ptr())
                 })?;
@@ -702,7 +697,7 @@ pub fn perform(
         16 => {
             disk::copy(path, destination.unwrap()).map_err(failed)?;
         }
-        17 => return collect_names(disk::read_dir(path).map_err(failed)?, budget()),
+        17 => return collect_names(disk::read_dir(path).map_err(failed)?, budget()).map_err(failed),
         18 => disk::create_dir_all(path).map_err(failed)?,
         19 => {
             let dir = match File::open(parent.unwrap()) {

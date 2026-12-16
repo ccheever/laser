@@ -93,6 +93,7 @@ pub fn efs_dispatch(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u
 		if copy:
 			if efs_app_root(s: to,win: false)==0: return 6
 			if (other&2)==0: return 10
+			return efs_app_destination(to)
 		return 0
 	if route==3:
 		if (context&1)==0: return 7
@@ -102,6 +103,7 @@ pub fn efs_dispatch(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u
 			if not has: return 9
 			if efs_app_root(s: to,win: false)==0: return 6
 			if (other&2)==0: return 10
+			if op==9: return efs_app_destination(to)
 		if (required&2)!=0 and op!=9 and (rights&2)==0: return 10
 		if op==17 and (context&16)==0: return 7
 		if op==18: return 9
@@ -387,6 +389,7 @@ pub fn efs_dispatch_error(route,status,op,context: u32,path,to: Slice[u8],has,di
 	if route==1:
 		if status==4: return efs_path_error(code: 4,path:,edit dst:)
 		return gr_put(edit dst:,p: 0,s: b"NotSupportedError: well-known folders are unavailable on this host")
+	if (route==2 or route==3) and op==9 and has and status==9: return efs_unix_detail(reason: 9,edit dst:)
 	if route==2 and status==6: return efs_app_error(path: to,edit dst:)
 	if route==2 and status==7:
 		if op==10 and not has and (context&64)!=0: return efs_doc_platform(op:,native: false,path:,edit dst:)

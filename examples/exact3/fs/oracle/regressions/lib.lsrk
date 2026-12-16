@@ -1,0 +1,5 @@
+pub fn test_efs_private_text_charge() -> bool:
+	facets no_gc, fuel
+	let n=efs_quote_size(b"abcdefghijklmn\"")
+	if n!=18: return false
+	return efs_finish(tag: 2,n:,limit: 17)==12 and efs_finish(tag: 2,n:,limit: 18)==0

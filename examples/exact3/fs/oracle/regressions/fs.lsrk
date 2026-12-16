@@ -1,0 +1,7 @@
+pub fn test_efs_private_directory_charge() -> bool:
+	facets no_gc, fuel
+	if efs_name_budget(used: 0,limit: 16,s: b"123456789012")!=14: return false
+	if efs_name_budget(used: 0,limit: 16,s: b"1234567890123")!=efs_MAX: return false
+	var buf: FixedArray[u8,64]=fixed_new()
+	let n=efs_from_io(context: b"filesystem",detail: efs_RESULT_LIMIT,edit dst: buf.as_mut_slice())
+	return gr_eq(a: buf.as_slice().take(n),b: b"filesystem: storage result exceeds its byte limit")
