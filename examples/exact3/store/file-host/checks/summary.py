@@ -106,7 +106,9 @@ def publication(join,targets):
             return list(csv.DictReader(stream,delimiter='\t'))
     seams=rows('SEAMS.tsv')
     history=rows('shared/history.tsv')
-    assert len({r['seam'] for r in seams})==len(seams)==len(history)
+    assert len({r['seam'] for r in seams})==len(seams)>=len(history)>0
+    assert all(r['state']=='open' for r in seams[len(history):])
+    assert sum(r['state']!='open' for r in seams)==len(history)
     assert len(set(row['module'] for row in history))==len(history)
     lengths={}
     for table in Path('.').glob('*/coverage.csv'):
@@ -143,6 +145,14 @@ def publication(join,targets):
         assert int(row['timed_out'])==0
         assert int(row['seeded'])==int(row['refused'])+int(row['survived'])
         assert int(row['survived'])==int(row['later_refused'])+same[row['file']]
+    if Path('shared/rechecks.tsv').exists():
+        repeated=rows('shared/rechecks.tsv')
+        for row in repeated:
+            for path,digest in [('file','sha256'),('test','test_sha256')]:
+                assert hashlib.sha256(Path(row[path]).read_bytes()).hexdigest()==row[digest]
+            assert int(row['timed_out'])==0
+            assert int(row['seeded'])==int(row['refused'])+int(row['survived'])
+            assert int(row['survived'])==same[row['file']]
     print('Checked publication records',len(history),'stable declarations',len(public))
 
 
