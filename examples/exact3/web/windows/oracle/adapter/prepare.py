@@ -9,14 +9,15 @@ def install(tree, work, rust):
     src=tree/'web/src'
     def read(name):return (rust/'web/src'/(name+'.rs')).read_text()
     lib=read('lib').replace('#![forbid(unsafe_code)]','#![forbid(unsafe_code)]\nextern crate windows_k;')
-    (src/'lib.rs').write_text(lib)
+    shared=Path('../shared/adapter/plan_view.rs').resolve(strict=True)
+    (src/'lib.rs').write_text(lib+f'\n#[path = "{shared}"] mod shared_plan_view;\n')
     build=(rust/'web/build.rs').read_text()
     (tree/'web/build.rs').write_text(build.replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("WINDOWS_LIB"));
     println!("cargo:rerun-if-changed={}/libwindows_k.rlib",env!("WINDOWS_LIB"));'''))
     shutil.copy(adapter/'reach.rs',src)
     s=read('list_window')
-    s=(s[:s.index('impl Window')]+s[s.index('fn binding('):s.index('    let constant =')]
+    s=(s[:s.index('impl Window')]+s[s.index('fn positive('):s.index('    let constant =')]
        +(adapter/'pitch.rs').read_text()
        +s[s.index('pub(crate) fn lazy_parent'):s.index('fn descendants(')]
        +(adapter/'index.rs').read_text()

@@ -57,3 +57,21 @@ WebWindowsLink, WebWindowsEntry, WebWindowsTarget and WebWindowsWord
 rows. No changes to the shared records are requested. The outstanding
 provider requests are scoped typed style values, display and transition
 alternatives and the typed page view and its captured reads.
+
+### Shared plan view against 03cc742837
+
+Windows now imports shared/plan_view.lsrk by name and links the lead's
+shared/adapter/plan_view.rs by path. There are no local declarations of
+the shared view. The standalone assembler reads shared/order's plan_view
+source directly, just as it reads facts/plan.lsrk. A sibling symlink
+was refused by the K loader. In the combined build the lead resolves
+the import.
+
+list_window.rs now receives typed view rows for its parent links, child
+index, handler remapping, action arity, style tags, margin, descendant
+properties and reach summary. The view lacks the owner, unsettled and
+type columns for plan_is_literal, so the adapter lends the five-word
+derive rows defined by plan/code. It also lacks resolved CSS dimensions,
+active item/index access at an expression depth and route pane membership.
+WindowIndex receives component flags, baked arm ordinals and route-input
+ids separately, as in facts. These other owners still prevent completion.

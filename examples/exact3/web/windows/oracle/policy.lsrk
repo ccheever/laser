@@ -477,3 +477,51 @@ pub fn test_web_windows_target_bounds() -> bool:
 		if i==0 and result!=0: return false
 		if i>0 and result!=-2: return false
 	return true
+
+pub fn test_web_windows_view() -> bool:
+	facets fuel
+	var n: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var h: FixedArray[u32,4]=fixed_new()
+	var keys: FixedArray[u32,6]=fixed_new()
+	var style: FixedArray[u64,3]=fixed_new()
+	var row: FixedArray[u32,7]=fixed_new()
+	var owners: FixedArray[WebWindowsLink,1]=fixed_new()
+	var links: FixedArray[WebWindowsLink,1]=fixed_new()
+	var entries: FixedArray[WebWindowsEntry,1]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	let body=b"\x02\x01\x00\x00\x00\x28"
+	n[0]=4
+	n[1]=0xffffffff
+	n[2]=0xffffffff
+	n[5]=1
+	n[7]=1
+	b[1]=37
+	b[3]=6
+	h[0]=19
+	keys[0]=37
+	keys[3]=37
+	let empty=ids.as_slice().take(0)
+	if web_window_links(nodes: n.as_slice(),regions: empty,arms: ids.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),actions: b.as_slice(),edit links: links.as_mut_slice(),edit owners: owners.as_mut_slice(),edit ids: row.as_mut_slice())!=-2: return false
+	var r: FixedArray[u32,10]=fixed_new()
+	r[0]=2
+	r[1]=0xffffffff
+	r[2]=0xffffffff
+	if web_window_links(nodes: n.as_slice(),regions: r.as_slice(),arms: ids.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),actions: b.as_slice(),edit links: links.as_mut_slice(),edit owners: owners.as_mut_slice(),edit ids: row.as_mut_slice())!=1: return false
+	if links[0].kind!=4 or owners[0].kind!=2: return false
+	if web_window_view_summary(nodes: n.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),inputs: empty,entries: entries.as_slice())!=1: return false
+	entries[0]=WebWindowsEntry(site: 1,root: 0,flags: 0,tag: 0,pitch: 0,port: 0,before: 0,after: 0)
+	if web_window_view_summary(nodes: n.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),inputs: empty,entries: entries.as_slice())!=6: return false
+	if web_window_view_events(nodes: n.as_slice(),handlers: h.as_slice(),actions: b.as_slice(),inputs: ids.as_slice(),site: 0,tag: 0,before: 0,after: 0,measured: false)!=0: return false
+	h[0]=12
+	for i in 2..<4:
+		b[2]=i
+		if web_window_view_events(nodes: n.as_slice(),handlers: h.as_slice(),actions: b.as_slice(),inputs: empty,site: 0,tag: 0,before: 0,after: 0,measured: false)!=as_i32((i-2)*8192): return false
+	b[2]=0
+	if web_window_view_margin(nodes: n.as_slice(),bindings: b.as_slice(),code: body,site: 0,prop: 37)!=1: return false
+	if web_window_view_node(nodes: n.as_slice(),bindings: b.as_slice(),strs: empty,derives: empty,keys: keys.as_slice(),code: body,text: b"",site: 0,edit row: row.as_mut_slice())!=1: return false
+	if row[3]!=1 or row[4]!=0 or row[5]!=1: return false
+	b[0]=1
+	b[1]=1
+	if web_window_view_styles(nodes: n.as_slice(),bindings: b.as_slice(),strs: empty,code: body,text: b"",site: 0,edit rows: style.as_mut_slice())!=3: return false
+	return style[0]==65537 and style[1]==12 and style[2]==1

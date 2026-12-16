@@ -34,6 +34,7 @@ def snapshot(name,data):
 def assemble():
     from region_wire import wire
     assert wire()==Path('support/delivered-wire.lsrk').read_text()
+    shared=Path(env.get('WINDOWS_SHARED','../shared')).resolve()
     files=[Path(line) for line in Path("order").read_text().splitlines()]
     shutil.copy(os.environ.get('WINDOWS_TYPES','../types.lsrk'),work)
     for f in Path("vendor/base").glob("*.lsrk"): shutil.copy(f,work)
@@ -43,11 +44,12 @@ def assemble():
     for name in (facts/'order').read_text().splitlines():
         if name!='vendor/base/006/text.lsrk': files.append(facts/name)
         if name=='plan.lsrk': break
+    files.append(shared/'plan_view.lsrk')
     imports=[]
     body=[]
     for path in files:
         for line in path.read_text().splitlines():
-            if any(line.startswith('from "'+name+'.lsrk"') for name in ('text','fields','number','plan')): continue
+            if any(line.startswith('from "'+name+'.lsrk"') for name in ('text','fields','number','plan','plan_view')): continue
             (imports if line.startswith('from "') else body).append(line)
     return '\n'.join(list(dict.fromkeys(imports))+body)+'\n'
 

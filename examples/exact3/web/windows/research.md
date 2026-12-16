@@ -421,3 +421,19 @@ Removing both verifies on both targets after the peer resolver adds
 history. The older six-group probe also lacks edits. See NOTES.md and
 oracle/failures/join.json. These are independent of the windows-only
 build and the linked tests.
+
+## Published plan view, list_window.rs
+
+[observed] The plan view is an imported module of flat columns. No
+record or module was copied. K converts the columns into the window
+index, validates references and uses the action parameter at offset 2
+for the scroll test. An early-return witness initially expected a bare
+end bit for margin tag zero. That tag means unresolved, so the correct
+existing web_margin_nonzero policy adds the margin bit. The test now
+checks the full mask. Imported plan/code/unsettled.lsrk is an unchanged
+vendor dependency, distinct from the shared view. It replaces the
+Rust dynamic-binding walk. The check compares literal classification
+with exact_plan::bytecode::is_literal across 65,536 bodies including
+derive aliases and malformed inputs. Routes in the live input set read
+as presses. The 21 focused cases passed with 398 link calls and 45
+handler scans. Kernel StyleProps still resolves text heights.
