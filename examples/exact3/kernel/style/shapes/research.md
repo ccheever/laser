@@ -101,3 +101,12 @@ all three implementation files. See coverage.csv.
 oracle/provider.py. Every host now uses the same provider file
 platform.lsrk for the extrema of nonnegative SVG magnitudes.
 This is the same source used for the original arm64 measurements.
+
+## Focused Linux replay
+
+[observed] The lead's snapshot 007 and pinned compiler rebuilt the
+inherited grammar, geometry and SVG provider in a focused join. All
+1,183 records reproduced on Linux, including the seven corner test
+inputs. The 57 replay functions passed on the three builds. Platform
+powf differed on 118 of 9,585 inputs by one ULP. This checkpoint makes
+no integrated claim on the current checkout.
