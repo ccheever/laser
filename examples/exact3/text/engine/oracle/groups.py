@@ -7,24 +7,30 @@ import json
 import os
 import re
 import shutil
+import subprocess
+import sys
 from assemble import here, scratch, assemble
 import retire
 
 
-def inventory():
-    from workspace import src
+def assignments():
     with (here / "GROUPS.tsv").open() as f:
         rows = csv.DictReader(f, delimiter="\t")
         assert rows.fieldnames == ["group", "paths", "needs", "ready", "state"]
         groups = {}
-        paths = []
         for row in rows:
             g = row["group"]
             assert re.fullmatch("[a-z0-9_]+", g) and g not in groups
             assert row["state"] in {"done", "lead", "open"} and row["ready"] in {"yes", "no"}
             assert row["needs"] == "-" or set(row["needs"].split(",")) <= groups.keys()
             groups[g] = row["paths"].split(",")
-            paths.extend(groups[g])
+    return groups
+
+
+def inventory():
+    from workspace import src
+    groups = assignments()
+    paths = [path for group in groups.values() for path in group]
     files = {str(p.relative_to(src)) for p in (src / "text/engine").rglob("*.rs")}
     assert Counter(paths) == Counter(files)
     for name, assigned in groups.items():
@@ -78,7 +84,13 @@ def fragment(p):
 
 def joined(groups):
     import seams
-    sections = [assemble(), *(fragment(p) for p in seams.files())]
+    shared = seams.files()
+    with (here / "shared/checks.tsv").open() as table:
+        published = {row["module"] for row in csv.DictReader(table, delimiter="\t")}
+    missing = published - {p.stem for p in shared}
+    if missing:
+        raise ValueError(f"missing published shared modules: {sorted(missing)}")
+    sections = [assemble(), *(fragment(p) for p in shared)]
     # Supply every shared La type once, along with the actual queue operations.
     layout = (here / "vendor/layout/shared.lsrk").read_text()
     queue = retire.source()
@@ -87,8 +99,18 @@ def joined(groups):
     common = [layout, support, queue[queue.index("// Port of the claim"):], schema]
     assert sections[0].count(schema)==1
     sections[0] = sections[0].replace(schema, "\n".join(common))
-    sections.extend(fragment(here / "core" / name) for name in ("parts.lsrk", "scan.lsrk"))
-    paths = [p for g in groups for p in members(g, native=True)]
+    paths = [here / "core" / name for name in
+             ("parts.lsrk", "scan.lsrk", "owner.lsrk", "scan_owner.lsrk")]
+    for group in groups:
+        if group == "core":
+            continue
+        files = members(group, native=True)
+        if not files:
+            raise ValueError(f"empty joined group {group}")
+        missing = set((here / group).glob("*.lsrk")) - set(files)
+        if missing:
+            raise ValueError(f"missing from {group} manifests: {sorted(missing)}")
+        paths.extend(files)
     sections.extend(fragment(p) for p in paths)
     source = "\n".join(sections)
     names = Counter(re.findall(r'^(?:pub )?(?:record|owner|fn|const|sum) (\w+)', source, re.M))
@@ -171,7 +193,21 @@ def check(run):
     return dict(checks=checked, joined=joined_result,siblings=seams.check(run))
 
 
+def build_command(*args):
+    print(" ".join(args), flush=True)
+    proc = subprocess.run(args, cwd=scratch, text=True, stdout=subprocess.PIPE)
+    if proc.returncode:
+        print(proc.stdout, file=sys.stderr)
+        raise SystemExit(proc.returncode)
+    return proc.stdout
+
+
 if __name__ == "__main__":
-    with (here / "GROUPS.tsv").open() as f:
-        order = [row["group"] for row in csv.DictReader(f, delimiter="\t")]
-    print(json.dumps(joined(order), indent=2))
+    order = assignments()
+    if sys.argv[1:] == ["build"]:
+        result = build(build_command, order)
+    elif len(sys.argv) == 1:
+        result = joined(order)
+    else:
+        raise SystemExit("usage: python3 oracle/groups.py [build]")
+    print(json.dumps(result, indent=2))
