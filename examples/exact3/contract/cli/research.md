@@ -1267,3 +1267,12 @@ compares byte offsets for the two explicit insertions. For changes
 captured as whole files only the before and after text is observable.
 An equivalent contiguous replacement exercises the syntax edit
 provider without claiming to reproduce how the CLI selected a fix.
+
+### Runtime helpers
+
+The tests use the shared support runner and kernel indirectly.
+Capturing only source strings missed the inputs to those helpers.
+Temporary observers now log the plan and viewport at boot, each
+action or URL, ID lookup, node request and event. K checks the
+framing, plan data, test payloads and selection table digests.
+Rust executes the engine and supplies the observations.

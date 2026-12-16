@@ -152,7 +152,8 @@ The table counts harness source lines separately from ported code.
 | Style cases | 327 | 0 |
 | Warning cases | 322 | 0 |
 | Diagnostic cases | 493 | 0 |
-| vNext cases | 294 | 0 |
+| vNext cases | 295 | 0 |
+| Runtime cases | 389 | 0 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See

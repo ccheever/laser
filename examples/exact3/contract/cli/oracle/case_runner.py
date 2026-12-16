@@ -24,7 +24,7 @@ def devcompile(w, name, extra):
     g.run(2,'compile_observer',['rustc','@dev.args'])
 
 
-def build(w,common,stage,groups,extra=()):
+def build(w,common,stage,groups,extra=(),runner=None):
     names={}
     modules=[]
     arms=[]
@@ -41,7 +41,7 @@ def build(w,common,stage,groups,extra=()):
     assert original.count('mod cases;')==1
     entry='fn dispatch(){match std::env::args().nth(2).as_deref(){' + ''.join(arms)+'_=>unreachable!()}}'
     body=original.replace('mod cases;', '\n'.join(modules+[entry])).replace('cases::cases();','dispatch();')
-    root=g.rust/'contract/cli/tests/support/core_runner.rs'
+    root=runner or g.rust/'contract/cli/tests/support/core_runner.rs'
     support=f'#[path="{root}"] mod exact_runner;\nmod warnings;\n'
     helpers=(g.rust/'contract/cli/tests/it/warnings.rs').read_text()
     helper=helpers[:helpers.index('\n}\n')+3].replace('contract::compile_warned','crate::entry::compile_warned')
