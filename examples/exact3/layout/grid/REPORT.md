@@ -229,6 +229,13 @@ out at that step after 60.01 seconds. All stages passed separately.
 The reference scan checked 2,475 references across 337 documents and
 reported no errors or unchecked entries.
 
+At b8397c3cba the clean lead clone repeated the guarded build in
+10.87 seconds. The audit passed. Only the report and lead notes had
+changed since the full run. The repository gate passed all seven
+budgets, then reported `ETIMEDOUT` for the caps tests, issues and
+references and exited 1 after 60.06 seconds. Run separately, all 22
+tests, issue formatting and the same 2,475 references passed.
+
 ### Earlier integration checks
 
 The archived run at 42c0827ad8 finished in 39 minutes 21 seconds.
