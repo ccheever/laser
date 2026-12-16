@@ -1,39 +1,39 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "tool_sha256": {
-    "LASER": "cf78cd1676c602a8fb3781061496a2d77029328f7ef0bbd4bd6c061c77e8ad73",
+    "LASER": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
     "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate_rung3": false,
   "failures": [],
   "rung1": {
-    "sha256": "67244942bdabf41d2e8388e48f84cdaa033843b82a66ee7f5432db8df3d7a178",
+    "sha256": "11c107350194f08c9023fff796f62eda519af84bda29bab5dd0c7e288504df9b",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-edit/abi --static-lib $CARGO_TARGET_DIR/forma-group-edit/abi/libforma.a --json"
     ],
     "native64": {
-      "approved": 5075,
-      "residual": 4654,
-      "functions": 770
+      "approved": 5178,
+      "residual": 4720,
+      "functions": 788
     }
   },
   "rung2": {
     "commands": [
       "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example edit",
-      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/replay.lsrk --pilot-fuel 50000000 --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/mutants_0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/mutants_8.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/mutants_16.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/mutants_24.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/mutants_32.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/replay.lsrk --pilot-fuel 50000000 --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/mutants_0.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/mutants_8.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/mutants_16.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/mutants_24.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-edit/mutants_32.lsrk --json --native-timeout-ms 3600000"
     ],
     "vectors": {
-      "edit": 301,
-      "guards": 3540,
+      "edit": 343,
+      "guards": 3716,
       "native": 87,
       "cases": 47
     },
@@ -42,7 +42,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 178,
+    "passed": 244,
     "refused": [
       "role_prefix",
       "unique_axis",
@@ -82,13 +82,15 @@
       "storage_width"
     ],
     "fuel_exhausted": 0,
-    "mutation_source_sha256": "4d3ead0a96c57ddf2fd3feb091f54031266d2c89201337c5ea94039504ba204d",
+    "mutation_source_sha256": "b1005aede0f6bf50f9bd66afbf0c76d797762278b9a66aff3527c6f594a1f25c",
     "recorded_independent_audit": {
       "command": "./check.sh audit",
-      "seeded": 400,
-      "refused": 384,
-      "equivalent": 16,
-      "table_sha256": "2692fdab8c7c9b63563f9db7d3af729de3e29f1caedc7363444152e16e7d3bf5"
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "77d416e2db22e683a1a2760931d7905f7fdf42b4929f5872743d1ff50ea244d2",
+      "seeded": 440,
+      "refused": 420,
+      "equivalent": 20,
+      "table_sha256": "8b4a41ea7bb94aff116997bb767351676f294a67925709037c117442faab413a"
     },
     "mutation_batches": [
       [
@@ -147,12 +149,12 @@
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-edit/replay.wasm"
     ],
     "wasm32": {
-      "approved": 5075,
-      "residual": 4654,
-      "functions": 770
+      "approved": 5178,
+      "residual": 4720,
+      "functions": 788
     },
-    "forma_bytes": 485196,
-    "replay_bytes": 2786685,
+    "forma_bytes": 537100,
+    "replay_bytes": 3790744,
     "tests": [
       "laser_test_forma_edit_capacity",
       "laser_test_forma_edit_loans",
@@ -173,6 +175,8 @@
       "laser_test_forma_edit_list_at_end",
       "laser_test_forma_edit_whens_at_end",
       "laser_test_forma_edit_single_retry",
+      "laser_test_forma_edit_part_loans",
+      "laser_test_forma_edit_equivalent_shapes",
       "laser_test_forma_edit_0",
       "laser_test_forma_edit_1",
       "laser_test_forma_edit_2",
@@ -331,7 +335,71 @@
       "laser_test_forma_edit_155",
       "laser_test_forma_edit_156",
       "laser_test_forma_edit_157",
-      "laser_test_forma_edit_158"
+      "laser_test_forma_edit_158",
+      "laser_test_forma_edit_159",
+      "laser_test_forma_edit_160",
+      "laser_test_forma_edit_161",
+      "laser_test_forma_edit_162",
+      "laser_test_forma_edit_163",
+      "laser_test_forma_edit_164",
+      "laser_test_forma_edit_165",
+      "laser_test_forma_edit_166",
+      "laser_test_forma_edit_167",
+      "laser_test_forma_edit_168",
+      "laser_test_forma_edit_169",
+      "laser_test_forma_edit_170",
+      "laser_test_forma_edit_171",
+      "laser_test_forma_edit_172",
+      "laser_test_forma_edit_173",
+      "laser_test_forma_edit_174",
+      "laser_test_forma_edit_175",
+      "laser_test_forma_edit_176",
+      "laser_test_forma_edit_177",
+      "laser_test_forma_edit_178",
+      "laser_test_forma_edit_179",
+      "laser_test_forma_edit_180",
+      "laser_test_forma_edit_181",
+      "laser_test_forma_edit_182",
+      "laser_test_forma_edit_183",
+      "laser_test_forma_edit_184",
+      "laser_test_forma_edit_185",
+      "laser_test_forma_edit_186",
+      "laser_test_forma_edit_187",
+      "laser_test_forma_edit_188",
+      "laser_test_forma_edit_189",
+      "laser_test_forma_edit_190",
+      "laser_test_forma_edit_191",
+      "laser_test_forma_edit_192",
+      "laser_test_forma_edit_193",
+      "laser_test_forma_edit_194",
+      "laser_test_forma_edit_195",
+      "laser_test_forma_edit_196",
+      "laser_test_forma_edit_197",
+      "laser_test_forma_edit_198",
+      "laser_test_forma_edit_199",
+      "laser_test_forma_edit_200",
+      "laser_test_forma_edit_201",
+      "laser_test_forma_edit_202",
+      "laser_test_forma_edit_203",
+      "laser_test_forma_edit_204",
+      "laser_test_forma_edit_205",
+      "laser_test_forma_edit_206",
+      "laser_test_forma_edit_207",
+      "laser_test_forma_edit_208",
+      "laser_test_forma_edit_209",
+      "laser_test_forma_edit_210",
+      "laser_test_forma_edit_211",
+      "laser_test_forma_edit_212",
+      "laser_test_forma_edit_213",
+      "laser_test_forma_edit_214",
+      "laser_test_forma_edit_215",
+      "laser_test_forma_edit_216",
+      "laser_test_forma_edit_217",
+      "laser_test_forma_edit_218",
+      "laser_test_forma_edit_219",
+      "laser_test_forma_edit_220",
+      "laser_test_forma_edit_221",
+      "laser_test_forma_edit_222"
     ]
   },
   "rung3": {
@@ -339,21 +407,25 @@
       "stock": {
         "exact-forma": {
           "passed": 279,
-          "ignored": 0
+          "ignored": 0,
+          "failed": 0
         },
         "contract-lower": {
           "passed": 205,
-          "ignored": 3
+          "ignored": 3,
+          "failed": 0
         }
       },
       "integrated": {
         "exact-forma": {
           "passed": 279,
-          "ignored": 0
+          "ignored": 0,
+          "failed": 0
         },
         "contract-lower": {
           "passed": 205,
-          "ignored": 3
+          "ignored": 3,
+          "failed": 0
         }
       }
     },
@@ -427,19 +499,56 @@
       "$CARGO_TARGET_DIR/release/examples/edit_probe 0 16",
       "$CARGO_TARGET_DIR/release/examples/edit_probe 0 17",
       "$CARGO_TARGET_DIR/release/examples/edit_probe 0 18",
-      "$CARGO_TARGET_DIR/release/examples/edit_probe 1000000 0"
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison fits 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison fits 1 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison role_key 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison role_key 2 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison token_index 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison token_index 3 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison meta_word 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison meta_word 4 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison valid 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison valid 5 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison is_dial 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison is_dial 6 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison set 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison set 7 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison parse 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison parse 8 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison resolve 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison resolve 9 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison apply 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison apply 10 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison apply_all 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison apply_all 11 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison apply_all_with 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison apply_all_with 12 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison undo 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison undo 13 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison stepped 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison stepped 14 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison stepped_all 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison stepped_all 15 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison batch_stepped 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison batch_stepped 16 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison batch_added 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison batch_added 17 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison batch_mixed 0 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe poison batch_mixed 18 20000",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe 1000000 0",
+      "$CARGO_TARGET_DIR/release/examples/edit_probe huge"
     ],
     "extra_operand_limits": {
       "stock": 3,
       "integrated": 3
     },
     "vectors": {
-      "edit": 301,
-      "guards": 3540,
+      "edit": 343,
+      "guards": 3716,
       "native": 87,
       "cases": 47
     },
-    "guards": 3540,
+    "guards": 3716,
     "bypasses_refused": [
       "fits",
       "role_key",
@@ -460,6 +569,56 @@
       "batch_added",
       "batch_mixed"
     ],
+    "poisoned_entries": {
+      "entries": 18,
+      "differ": 18,
+      "first_difference_at": {
+        "fits": 1,
+        "role_key": 0,
+        "token_index": 0,
+        "meta_word": 0,
+        "valid": 1,
+        "is_dial": 0,
+        "set": 0,
+        "parse": 0,
+        "resolve": 0,
+        "apply": 74,
+        "apply_all": 74,
+        "apply_all_with": 74,
+        "undo": 1,
+        "stepped": 0,
+        "stepped_all": 0,
+        "batch_stepped": 0,
+        "batch_added": 0,
+        "batch_mixed": 0
+      }
+    },
+    "rust_answer_controls": {
+      "entries": 18,
+      "refused": 18,
+      "rust_body": [
+        "apply",
+        "apply_all",
+        "apply_all_with",
+        "batch_added",
+        "batch_mixed",
+        "batch_stepped",
+        "fits",
+        "meta_word",
+        "role_key",
+        "stepped",
+        "stepped_all",
+        "token_index",
+        "undo",
+        "valid"
+      ],
+      "k_unchanged": [
+        "is_dial",
+        "parse",
+        "resolve",
+        "set"
+      ]
+    },
     "generated": {
       "apply": 1000000,
       "apply_all": 1000000,
@@ -481,20 +640,32 @@
       "token_index": 1000000,
       "undo": 1000000,
       "valid": 1000000
+    },
+    "past_2_32": {
+      "compared": [
+        "role_key",
+        "token_index",
+        "resolve",
+        "set",
+        "meta_word",
+        "meta_word_quoted"
+      ],
+      "remainder_valid_4GiB_value": {
+        "k": "Err([Diagnostic { id: \"forma-edit\", message: \"the edit exceeds the 32-bit storage limit\", line: 1, col: 1 }])",
+        "rust": "Err([Diagnostic { id: \"forma-value-size\", message: \"a value is at most 4096 bytes; this one is 4294967296\", line: 1, col: 1 }])"
+      }
     }
   },
   "group": "edit",
   "native_cc": {
     "selected": [
-      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
-      "#x-fuse-ld=lld",
-      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk"
+      "/opt/homebrew/opt/llvm@22/bin/clang"
     ],
-    "version": "Apple clang version 21.0.0 (clang-2100.4.1.1)"
+    "version": "Homebrew clang version 22.1.8"
   },
   "vendor": {
-    "snapshot": "006",
-    "checked": 16
+    "snapshot": "007",
+    "checked": 17
   },
   "coverage": {
     "files": 7,

@@ -140,7 +140,44 @@ not bound a name's length word before slicing (fixed in K), the
 lengths, and the 1024-byte boundary of the kept words had no head
 that fills it exactly.
 
-RESULTS_PLACEHOLDER
+Recorded sweep (compiler `3214567e`, seed 1, 40 faults per file,
+`oracle/mutation-audit.tsv`): 440 faults seeded, 420 refused, 20
+survived. Per file, refused/seeded: roles 39/40, packet 39/40,
+document 39/40, declarations 38/40, params 36/40, tokens 39/40, rename
+36/40, batch 39/40, edit 40/40, loans 39/40, wide 36/40. Each of the 20
+survivors has a row in `mutation-survivors.tsv` that says why no input
+can tell it apart (unreachable allocator failure, an equivalent bound,
+or a shape Rust refuses the same way). The table keeps 5 further rows
+for faults that earlier seeds drew and this seed did not; they are
+still equivalent at their current lines. Inputs hash `77d416e2…`,
+table hash `8b4a41ea…`; `check.sh` refuses the record if either has
+changed.
+
+## Final check
+
+`./edit/check.sh` on compiler `3214567e`, rustc 1.100.1, Homebrew
+clang 22.1.8: passed, exit 0, 44 min 34 s, `failures: []` in
+`evidence.json`.
+
+- Vendored base: 17 files, all equal to base snapshot 007.
+- Rung 1: Lean verification on native64 and wasm32, 788 functions,
+  5,178 obligations approved, 4,720 residual on each target.
+- Rung 2: 343 edit vectors, 3,716 guard vectors, 87 native vectors, 47
+  cases; 244 replay tests passed on native-o3, native-asan-ubsan and
+  pilot, 0 failed, 0 fuel exhausted; 244 tests passed under wasm32 in
+  Node; 36 named faults all refused.
+- Rung 3: the unmodified Rust suites through the adapter, compared by
+  test name with the stock run: exact-forma 279 passed, 0 failed;
+  contract-lower 205 passed, 3 ignored, 0 failed; plus 3 operand-limit
+  tests on each side. 18 bypasses refused. Poisoned K answers: 18 of 18
+  entries differ; the per-entry Rust-answer controls: 18 of 18 refused
+  (14 entries by restoring the Rust body, 4 by leaving K unchanged).
+  Generated comparison: 1,000,000 inputs per entry, 2,000,000 per batch
+  entry. Past 2^32 bytes: role_key, token_index, resolve, set,
+  meta_word and quoted meta_word agree with Rust. `valid` on a 4 GiB
+  value still differs: K refuses with `forma-edit` "the edit exceeds
+  the 32-bit storage limit", Rust with `forma-value-size`. That is the
+  named remainder in `coverage.csv`.
 
 ## Other items from WORKAROUNDS ("What 31 reviews found most often")
 
