@@ -3,7 +3,7 @@
 pub(crate) mod background;
 mod codec;
 mod limits;
-use limits::{append_size, next_capacity, words};
+use limits::{next_capacity, packed_size, window, words};
 pub mod native;
 #[cfg(all(test, target_os = "macos"))]
 mod swift_tests;
@@ -80,7 +80,20 @@ fn output(mut f: impl FnMut(&mut [u8]) -> Result<u32, k::LaserError>) -> Vec<u8>
     }
 }
 pub fn validate_sync_registration(reg: &SyncRegistration) -> Result<(), BackgroundError> {
-    let msg = output(|b| k::bg_validate(reg.task_id.as_bytes(), reg.min_interval_ms, b));
+    let mut task = reg.task_id.as_str();
+    // One nonblank piece witnesses a nonblank task. Keep UTF-8 scalars
+    // intact and ask the same K validator about each piece.
+    const CHUNK: usize = 1 << 16;
+    while task.len() > CHUNK {
+        let (part, tail) = task.split_at(task.floor_char_boundary(CHUNK));
+        if k::bg_validate(part.as_bytes(), MIN_SYNC_INTERVAL_MS as u64, &mut [0; 128]).unwrap() == 0
+        {
+            task = part;
+            break;
+        }
+        task = tail;
+    }
+    let msg = output(|b| k::bg_validate(task.as_bytes(), reg.min_interval_ms, b));
     if msg.is_empty() {
         Ok(())
     } else {
@@ -91,22 +104,95 @@ pub fn validate_sync_registration(reg: &SyncRegistration) -> Result<(), Backgrou
 }
 
 fn string(dst: &mut Vec<u8>, s: &str) {
-    let prefix = append_size(dst.len(), 4);
-    let end = append_size(usize::try_from(prefix).unwrap(), s.len());
-    dst.extend((end - prefix).to_le_bytes());
+    dst.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
     dst.extend(s.as_bytes());
 }
+
+// Each loan carries the original URL bytes and a parallel origin host
+// window. K returns the number of host bytes consumed, including brackets.
+// A missing origin is represented by a port outside u16.
+pub(crate) fn segmented(
+    grants: &SessionGrants,
+    urls: &[&str],
+    width: usize,
+) -> Result<(), BackgroundError> {
+    'hop: for (hop, &url) in urls.iter().enumerate() {
+        let candidates = grants.url_origins.iter().flat_map(|(cap, list)| {
+            list.iter().map(move |o| {
+                (
+                    cap.as_bytes(),
+                    o.scheme.as_bytes(),
+                    o.host.as_bytes(),
+                    u32::from(o.port),
+                )
+            })
+        });
+        for (cap, scheme, host, port) in
+            candidates.chain(std::iter::once((&[][..], &[][..], &[][..], 65536)))
+        {
+            let (mut state, mut offset, mut start) = (0, 0, 0);
+            loop {
+                let part = window(url.as_bytes(), start, width);
+                start += part.len();
+                // One byte beyond the longest recognized ASCII token
+                // suffices to distinguish an overlong capability or scheme.
+                let (used, request) = words(
+                    k::bg_segment(
+                        state,
+                        part,
+                        window(cap, 0, 10),
+                        window(scheme, 0, 6),
+                        window(host, offset, part.len() + 1),
+                        port,
+                        start == url.len(),
+                    )
+                    .unwrap(),
+                );
+                match request {
+                    0 => unreachable!(),
+                    1 => {
+                        return Err(BackgroundError::InvalidRedirectUrl {
+                            hop,
+                            url: url.into(),
+                        })
+                    }
+                    2 => break,
+                    3 => continue 'hop,
+                    next => {
+                        state = u32::try_from(next).unwrap();
+                        offset += used;
+                    }
+                }
+            }
+        }
+        return Err(BackgroundError::RedirectGrantDenied {
+            hop,
+            url: url.into(),
+        });
+    }
+    Ok(())
+}
+
 pub fn validate_redirect_chain(
     grants: &SessionGrants,
     urls: &[&str],
 ) -> Result<(), BackgroundError> {
+    let fields = grants.url_origins.iter().flat_map(|(cap, list)| {
+        list.iter()
+            .flat_map(move |o| [cap.len(), o.scheme.len(), o.host.len(), 0])
+    });
+    if urls.len() == 1
+        || packed_size(fields).is_none()
+        || packed_size(urls.iter().map(|u| u.len())).is_none()
+    {
+        return segmented(grants, urls, 1 << 16);
+    }
     let mut g = vec![];
     for (cap, list) in &grants.url_origins {
         for o in list {
             string(&mut g, cap);
             string(&mut g, &o.scheme);
             string(&mut g, &o.host);
-            append_size(g.len(), 4);
             g.extend(u32::from(o.port).to_le_bytes());
         }
     }
