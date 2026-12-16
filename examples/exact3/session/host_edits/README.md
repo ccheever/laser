@@ -54,7 +54,7 @@ two assigned implementation bodies. Both original test files stay intact.
 The [evidence](evidence.json) includes partial results from separately
 run phases. The linked archive was byte-identical to the differential
 build. The K group contains 326 implementation lines, excluding vendors.
-The oracle contains 1,488 lines of Rust, Python and K harness code outside
+The oracle contains 1,489 lines of Rust, Python and K harness code outside
 oracle/adapter and 407 lines of adapter and injection code inside it.
 These counts exclude recorded data, generated bindings and check.sh.
 

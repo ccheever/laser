@@ -96,7 +96,8 @@ def cargo(tree,report,label,*args,filtered=False):
         else:
             row.update(totals(p.stdout))
     if p.returncode:
-        parts=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*; 0 filtered out;[^\n]*",p.stdout,re.S)
+        count=r"\d+" if filtered else "0"
+        parts=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*; "+count+r" filtered out;[^\n]*",p.stdout,re.S)
         out="\n".join(parts) or (p.stdout+p.stderr)[-4000:]
         row["output"]=out.replace(str(tree),"$TREE").replace(str(tree.parent),"$TARGET").replace(
             os.environ["TMPDIR"],"$TMP").replace(str(Path.home()),"$HOME")

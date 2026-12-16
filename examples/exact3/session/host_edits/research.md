@@ -199,3 +199,13 @@ assigned files and 14 in exact-session-host-engine. The nine explicitly
 requested ignored undo cases failed on both sides with the same Bun
 launch error. This leaves integration below rung 3 even independently
 of the sandbox restrictions.
+
+Stock and linked unfiltered Cargo runs each finished with 248 passes,
+195 failures, 76 ignored and ten nested failures counted separately.
+All 195 top-level failure names agreed, including eleven style cases.
+Each of those eleven passed on both sides when run with the assigned
+filters. Of the 195 failure reports, 186 mention "Operation not permitted".
+The remaining failures include downstream assertion failures as well
+as two compiled argument cases and a test driver count mismatch.
+An identical failure set cannot show equivalence on the blocked paths.
+See the session output on each side in evidence.json.
