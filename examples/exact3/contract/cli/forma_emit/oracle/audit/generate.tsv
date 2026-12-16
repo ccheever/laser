@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+generate.lsrk	86	1	dst.len-a-size<2	true	refused	13	if dst.len-a-size<2: return -1
+generate.lsrk	111	1	!=	==	refused	16	if i!=row:
+generate.lsrk	124	1	target==1	true	refused	15	if target==1:
+generate.lsrk	136	1	!=	==	refused	12	if target==2 and kind!=0:
+generate.lsrk	225	1	target==1	true	refused	13	if target==1:

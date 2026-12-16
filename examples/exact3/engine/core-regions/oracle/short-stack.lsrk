@@ -1,0 +1,8 @@
+// Negative contract probe, compiled in isolation by recheck.py.
+// The original must stop at entry. Weakening the precondition makes
+// cr_walk return a capacity request without modifying either argument.
+pub fn test_cr_short_stack() -> bool:
+	var words: FixedArray[u32, 5]=fixed_new()
+	var state=CrGateWalk(charged: 7, inside: 2, track: false)
+	let op=cr_gate_walk(edit state:, edit words: words.as_mut_slice(), event: 0, node: 4, count: 1, initial: 0)
+	return op==3 and state.inside==2 and words[0]==0

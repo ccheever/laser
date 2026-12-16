@@ -6,7 +6,9 @@ pub(crate) fn text(
     cap: usize,
     f: impl FnOnce(&mut [u8]) -> Result<u32, k::LaserError>,
 ) -> Option<String> {
-    u32::try_from(cap).expect("text capacity exceeds u32");
+    // The escape bound may exceed a loan even when the output fits.
+    // Cap only this allocation estimate. Actual slice lengths stay checked.
+    let cap = cap.min((u32::MAX - 1) as usize);
     let mut buf = vec![0; cap];
     let n = f(&mut buf).unwrap();
     if n == u32::MAX {

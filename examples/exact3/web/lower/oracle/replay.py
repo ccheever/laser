@@ -24,10 +24,6 @@ def replay_vectors():
         body.append(f'if {fn}edit dst: buf.as_mut_slice().take_mut({n}))!={n}: return false')
         body.append(f'return buf.as_slice().eq_at(0,{literal(data)})')
         case(label,body)
-    for line in Path('oracle/finite.jsonl').read_text().splitlines():
-        words,root,dim,text,expected=json.loads(line)
-        fn=f'web_lower_finite_lower(rows: rows.as_slice(), root: {root}, dimension: {flag(dim)}, text: {literal(text.encode())}, '
-        writer('visit_fixture',fn,expected.encode(),array('rows',words))
     for row in Path('oracle/vectors.txt').read_text().splitlines():
         kind,*args=row.split(' ')
         if kind=='source':
@@ -84,4 +80,10 @@ def replay_vectors():
         else:
             from bodies import render
             render(kind,args,writer,array,case,literal,flag)
+    for line in Path('oracle/finite.jsonl').read_text().splitlines():
+        words,root,dim,text,expected=json.loads(line)
+        fn=f'web_lower_finite_lower(rows: rows.as_slice(), root: {root}, dimension: {flag(dim)}, text: {literal(text.encode())}, '
+        writer('visit_fixture',fn,expected.encode(),array('rows',words))
+    from extra import extra_cases
+    extra_cases(writer,case,literal,flag,array)
     return '\n'.join(cases)

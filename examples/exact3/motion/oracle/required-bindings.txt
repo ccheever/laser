@@ -33,11 +33,13 @@ motion_animations_validate_ending
 motion_arena_apply
 motion_arena_event_capacity
 motion_arena_reserve
+motion_clock_apply
 motion_clock_busy
 motion_clock_find
 motion_clock_join_play
 motion_clock_member
 motion_clock_origin
+motion_clock_pending
 motion_clock_queue
 motion_clock_start
 motion_color_css
@@ -336,7 +338,10 @@ motion_spring_keyframes
 motion_spring_sample_at_rest
 motion_step_position_from_wire
 motion_step_position_name
+motion_timeline_count
+motion_timeline_horizontal
 motion_timeline_progress
+motion_timeline_read
 motion_timeline_seek
 motion_timeline_unbind
 motion_touch_action_as_css

@@ -1,0 +1,132 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "$LASER check $TMPDIR/webmodules.lsrk",
+    "$LASER test $TMPDIR/replay.lsrk --json",
+    "$LASER build $TMPDIR/webmodules.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmodules.a",
+    "$LASER build $TMPDIR/webmodules.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmodules.wasm",
+    "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
+    "node oracle/wasm.mjs $TMPDIR/replay.wasm 210"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 2161,
+      "residual": 1468
+    },
+    "wasm32": {
+      "approved": 2161,
+      "residual": 1468
+    }
+  },
+  "rung2": {
+    "isolated": {
+      "ok": true,
+      "passed": 210,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 14809.129
+    },
+    "wasm32": {
+      "passed": 210,
+      "failures": []
+    },
+    "private": 35,
+    "vectors": 175,
+    "recheck": [
+      {
+        "command": "kmutate errors.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py --trial' --jobs 1 --seed 1241 --max 1 --out $TMPDIR/recheck/errors.tsv",
+        "exit": 0,
+        "failed": false,
+        "rows": [
+          {
+            "file": "errors.lsrk",
+            "line": "40",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if not web_modules_put(edit dst:, edit pos:, s: b\"null\"): return false"
+          }
+        ]
+      },
+      {
+        "command": "kmutate local.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py --trial' --jobs 1 --seed 1241 --max 1 --out $TMPDIR/recheck/local.tsv",
+        "exit": 0,
+        "failed": false,
+        "rows": [
+          {
+            "file": "local.lsrk",
+            "line": "87",
+            "class": "1",
+            "was": "inputs>=doc.len or doc[inputs]!=123",
+            "became": "false",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if inputs>=doc.len or doc[inputs]!=123: return -5"
+          }
+        ]
+      },
+      {
+        "command": "kmutate world.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py --trial' --jobs 1 --seed 1241 --max 1 --out $TMPDIR/recheck/world.tsv",
+        "exit": 0,
+        "failed": false,
+        "rows": [
+          {
+            "file": "world.lsrk",
+            "line": "147",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if not web_modules_quote(edit dst:, edit pos:, s: options): return -1"
+          }
+        ]
+      }
+    ]
+  },
+  "rung3": {},
+  "audit": {
+    "declarations": 138,
+    "largest_local_upper_bound": 540,
+    "variable_needles": [
+      "return x.len==y.len and x.eq_at(0,y)",
+      "if span.count==name.len and data.eq_at(span.start,name): return true",
+      "if root.len==0 or canonical.len<root.len or not canonical.eq_at(0,root): return -5",
+      "if end-at==key.len and doc.eq_at(at,key): return end+1",
+      "if first<doc.len and web_modules_end(doc:, start: first)-first==key.len and doc.eq_at(first,key):",
+      "if n!=as_i64(origin.len) or not scratch.eq_at(0,origin): return -6",
+      "if len!=as_i64(span.count) or not dst.eq_at(0,origin): return -6",
+      "if span.count==name.len and names.eq_at(span.start,name): return codes[i]"
+    ],
+    "unique_paths": 10
+  },
+  "sha256": "07afbc11a98920f7ebfe9de1f4b6bbb798fd793d7aeb4f5eab5d5c2fbc62728c",
+  "dependencies": {
+    "sanitize.lsrk": "863d0f526988697d6c01fc673adec3f0809b5eeaa83a79d1f16d6fd01511cf16",
+    "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+    "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+    "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+    "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
+    "url.lsrk": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256"
+  },
+  "sample_sha256": "7374e4c16c84173e3c563a28df00ac6b0bc793b72b2578c50c3a602dd21326c4"
+}

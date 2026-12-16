@@ -1,5 +1,5 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
@@ -14,18 +14,25 @@
       "motion": 3,
       "colours": 5,
       "media": 9,
-      "navigation": 6
+      "views": 4,
+      "navigation": 6,
+      "dialogs": 3,
+      "delta": 6,
+      "flight": 4,
+      "session": 5,
+      "window": 3,
+      "jni": 11
     },
     "by_rung": {
       "2": {
-        "src": 17,
-        "test": 3,
-        "lines": 6202
+        "src": 30,
+        "test": 6,
+        "lines": 15209
       },
       "0": {
-        "src": 0,
-        "test": 18,
-        "lines": 9570
+        "src": 2,
+        "test": 36,
+        "lines": 24524
       }
     },
     "lead_files": 2,
@@ -75,6 +82,9 @@
     "colours/vendor/engine/paint/inset.lsrk",
     "colours/material.lsrk",
     "colours/dynamic_colours.lsrk",
+    "colours/scopes.lsrk",
+    "vendor/base/order.lsrk",
+    "shared/nodes_api.lsrk",
     "media/vendor/base/libm/cube.lsrk",
     "media/vendor/base/libm/fused.lsrk",
     "media/vendor/base/libm/integral.lsrk",
@@ -114,22 +124,48 @@
     "media/transforms.lsrk",
     "media/vectors.lsrk",
     "media/publish.lsrk",
+    "views/vendor/base/order.lsrk",
+    "views/codec.lsrk",
+    "views/paths.lsrk",
+    "views/writer.lsrk",
     "vendor/scene/types.lsrk",
     "vendor/scene/revision.lsrk",
     "vendor/scene/presented_stack.lsrk",
     "vendor/scene/entry_index.lsrk",
     "navigation/vendor/route/project.lsrk",
     "navigation/wire.lsrk",
-    "navigation/entries.lsrk"
+    "navigation/entries.lsrk",
+    "dialogs/codec.lsrk",
+    "dialogs/commands.lsrk",
+    "dialogs/roots.lsrk",
+    "dialogs/stack.lsrk",
+    "dialogs/writer.lsrk",
+    "shared/frame_api.lsrk",
+    "delta/frame.lsrk",
+    "delta/motion.lsrk",
+    "delta/revision.lsrk",
+    "delta/rgba.lsrk",
+    "delta/rows.lsrk",
+    "delta/tree.lsrk",
+    "flight/state.lsrk",
+    "flight/take.lsrk",
+    "session/vendor/scene/read.lsrk",
+    "session/vendor/engine/core-link/predicates.lsrk",
+    "session/boot.lsrk",
+    "session/input.lsrk",
+    "window/geometry.lsrk",
+    "window/naming.lsrk",
+    "jni/dispatch.lsrk",
+    "jni/strings.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 2647,
-      "residual": 1624
+      "approved": 3598,
+      "residual": 2734
     },
     "wasm32": {
-      "approved": 2647,
-      "residual": 1624
+      "approved": 3598,
+      "residual": 2734
     }
   },
   "differential": {
@@ -323,8 +359,8 @@
         "equivalent": 6
       },
       "hints": {
-        "tried": 124,
-        "refused": 122,
+        "tried": 114,
+        "refused": 112,
         "equivalent": 2
       },
       "reconcile": {
@@ -376,7 +412,14 @@
       "motion",
       "colours",
       "media",
-      "navigation"
+      "views",
+      "navigation",
+      "dialogs",
+      "delta",
+      "flight",
+      "session",
+      "window",
+      "jni"
     ],
     "checks": {
       "lead": {
@@ -445,8 +488,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "colours/evidence.json",
-        "vectors": 506,
-        "wasm": 506,
+        "vectors": 507,
+        "wasm": 507,
         "native": {
           "palette": [
             1000000,
@@ -455,9 +498,14 @@
           "material": [
             1000000,
             802682
+          ],
+          "scopes": [
+            1000000,
+            106223,
+            10
           ]
         },
-        "faults": 15
+        "faults": 21
       },
       "media": {
         "command": "./check.sh",
@@ -489,6 +537,26 @@
         },
         "faults": 14
       },
+      "views": {
+        "command": "./check.sh",
+        "exit": 0,
+        "evidence": "views/evidence.json",
+        "vectors": 236,
+        "wasm": 236,
+        "native": {
+          "split": [
+            1000000,
+            652645,
+            347355
+          ],
+          "decode": [
+            1000000,
+            142562,
+            857438
+          ]
+        },
+        "faults": 12
+      },
       "navigation": {
         "command": "./check.sh",
         "exit": 0,
@@ -503,6 +571,118 @@
           "rejected": 400000
         },
         "faults": 14
+      },
+      "dialogs": {
+        "command": "./check.sh",
+        "exit": 0,
+        "evidence": "dialogs/evidence.json",
+        "vectors": 338,
+        "wasm": 338,
+        "native": {
+          "exact": [
+            1000000,
+            425090,
+            574910
+          ],
+          "prefix": [
+            1000000,
+            517097,
+            482903
+          ]
+        },
+        "faults": 18
+      },
+      "delta": {
+        "command": "./check.sh",
+        "exit": 0,
+        "evidence": "delta/evidence.json",
+        "vectors": 2579,
+        "wasm": 2579,
+        "native": {
+          "string": [
+            1000000,
+            27040,
+            785574
+          ],
+          "rgba": [
+            1000000
+          ]
+        },
+        "faults": 20
+      },
+      "flight": {
+        "command": "./check.sh",
+        "exit": 0,
+        "evidence": "flight/evidence.json",
+        "vectors": 293,
+        "wasm": 293,
+        "native": {
+          "settle": [
+            1000000,
+            249908,
+            250447,
+            250625,
+            249020
+          ]
+        },
+        "faults": 16
+      },
+      "session": {
+        "command": "./check.sh",
+        "exit": 0,
+        "evidence": "session/evidence.json",
+        "vectors": 255,
+        "wasm": 255,
+        "native": {
+          "target": [
+            1000000,
+            887804,
+            112196
+          ]
+        },
+        "faults": 18
+      },
+      "window": {
+        "command": "./check.sh",
+        "exit": 0,
+        "evidence": "window/evidence.json",
+        "vectors": 64,
+        "wasm": 64,
+        "native": {
+          "scheme": [
+            1000000,
+            190271,
+            122270,
+            687459
+          ]
+        },
+        "faults": 16
+      },
+      "jni": {
+        "command": "./check.sh",
+        "exit": 0,
+        "evidence": "jni/evidence.json",
+        "vectors": 82,
+        "wasm": 82,
+        "native": {
+          "utf16": [
+            1000000,
+            656774,
+            343226
+          ],
+          "refusal": [
+            1000000,
+            656774,
+            343226
+          ],
+          "aborts": [
+            1000000
+          ],
+          "decimal": [
+            1000000
+          ]
+        },
+        "faults": 20
       }
     },
     "shared": {
@@ -571,6 +751,88 @@
           "wasm32"
         ]
       }
+    },
+    "seams": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "nodes": {
+        "tests": 7,
+        "wasm": 7,
+        "lean": {
+          "native": {
+            "approved": 203,
+            "residual": 82
+          },
+          "wasm32": {
+            "approved": 203,
+            "residual": 82
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "short": 25322,
+          "clears": 7875,
+          "growths": 13
+        }
+      },
+      "frame": {
+        "tests": 5,
+        "wasm": 5,
+        "lean": {
+          "native": {
+            "approved": 110,
+            "residual": 10
+          },
+          "wasm32": {
+            "approved": 110,
+            "residual": 10
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "short": 76619,
+          "cancelled": 59154,
+          "growths": 7,
+          "repeated": 52772
+        }
+      },
+      "mechanical": {
+        "frame_api.lsrk": {
+          "tried": 91,
+          "refused": 89,
+          "equivalent": 2
+        },
+        "frame_store.lsrk": {
+          "tried": 66,
+          "refused": 65,
+          "equivalent": 1
+        },
+        "nodes.lsrk": {
+          "tried": 145,
+          "refused": 137,
+          "equivalent": 8
+        },
+        "nodes_api.lsrk": {
+          "tried": 53,
+          "refused": 53,
+          "equivalent": 0
+        }
+      },
+      "fresh": false,
+      "commands": [
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/frame_compare.rs -L . -l static=sets -o compare",
+        "./compare"
+      ]
     }
   }
 }

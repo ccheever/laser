@@ -14,7 +14,7 @@ pub fn web_routespec_locations(d: Slice[u8], mode, limit: u32, edit dst: Slice[u
 		let r=rows.at(i)
 		if r.tag!=1: continue
 		if mode==0:
-			let _=web_routespec_send(edit w:, edit dst:, tag: 1, x: r.x, y: r.y, z: r.z&19, a: d.tail(r.a).take(r.b-r.a), b: d.tail(r.b).take(r.c-r.b), c: b"")
+			let _=web_routespec_send(edit w:, edit dst:, tag: 1, x: r.x, y: r.y, z: r.z&19, a: d.tail(r.a).take(r.b-r.a), b: d.tail(r.b).take(r.c-r.b), c: d.tail(r.c).take(r.end-r.c))
 		if mode==1:
 			let _=web_routespec_send(edit w:, edit dst:, tag: 1, x: r.x, y: 0, z: 0, a: b"", b: b"", c: b"")
 			let _=web_routespec_paths(d:, rows:, route: r, declared: false, edit w:, edit dst:)
@@ -25,6 +25,7 @@ pub fn web_routespec_locations(d: Slice[u8], mode, limit: u32, edit dst: Slice[u
 					let _=web_routespec_send(edit w:, edit dst:, tag: 3, x: r.x, y: query, z: 0, a: d.tail(q.a).take(q.b-q.a), b: b"", c: b"")
 					query+=1
 		if mode==2 and r.x<limit and (r.z&2)==0:
+			if r.c!=r.end: return -3
 			var parent=i
 			if r.y!=0:
 				parent=web_routespec_find(rows:, tag: 1, x: r.y-1)
@@ -55,3 +56,70 @@ pub fn web_routespec_lookup(edit state: Slice[u32], bypass, completion: u32) -> 
 		state[0]=completion
 	return as_i64(state[0])
 
+
+// One plan-scoped slot. The cache holds the outcome, the table handle
+// or refusal length, then the outstanding validation kind (normal or
+// bypass). The only owner of the opaque table is the location provider.
+// Actions 1/2 borrow, 3/4 validate unobserved/observed, 5/6 publish a
+// table/error, 7 return the bypass result without changing the cache.
+@export_abi
+pub fn web_routespec_checked(edit cache: Slice[u32], edit visits: Slice[u64], bypass, observe, completion: u32, cost: u64, error: Slice[u8], edit saved: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if cache.len<3 or visits.len<2: return -1
+	if observe>1 or bypass>1 or completion>2 or cache[0]>2: return -3
+	if cache[0]==0 and cache[1]!=0: return -3
+	if cache[0]==1 and cache[1]!=1: return -3
+	if cache[0]==2 and cache[1]>saved.len: return -3
+	if completion!=2 and error.len!=0: return -3
+	if completion==0:
+		if cache[2]!=0 or cost!=0: return -3
+		let hit=web_routespec_lookup(edit state: cache, bypass:, completion: 0)
+		if hit!=0: return hit
+		if visits[0]==0xffffffffffffffff: return -3
+		visits[0]+=1
+		cache[2]=1+bypass
+		return 3+as_i64(observe)
+	if cache[2]!=1+bypass or (bypass==0 and cache[0]!=0): return -3
+	if completion==2:
+		if cost!=0: return -3
+		if base_validate(error)!=as_u64(error.len): return -2
+		if bypass==0 and error.len>saved.len: return -1
+	if cost>0xffffffffffffffff-visits[1]: return -3
+	visits[1]+=cost
+	cache[2]=0
+	if bypass==1: return 7
+	if completion==1:
+		cache[1]=1
+	else:
+		for i in 0..<error.len: saved[i]=error[i]
+		cache[1]=error.len
+	return 4+web_routespec_lookup(edit state: cache, bypass:, completion:)
+
+// location_table is a synchronous request/completion protocol. The
+// caller owns the callback's generic payload and lends it only once.
+// State is phase, lookup watermark, published visits. Event 0 starts,
+// 1/2 finish acquisition and 3/4 finish the consumer (ok/refusal).
+@export_abi
+pub fn web_routespec_table(edit state: Slice[u64], supplied, event: u32, count: u64) -> i64:
+	if state.len<3: return -1
+	if supplied>1 or event>4: return -3
+	if event==0:
+		if state[0]!=0 or count!=0: return -3
+		state[0]=1
+		if supplied==1: return 1
+		return 2
+	if event<=2:
+		if state[0]!=1: return -3
+		if event==2:
+			state[0]=3
+			return 4
+		state[1]=count
+		state[0]=2
+		return 3
+	if state[0]!=2 or count<state[1]: return -3
+	let delta=count-state[1]
+	if delta>0xffffffffffffffff-state[2]: return -3
+	state[2]+=delta
+	state[0]=3
+	if event==4: return 4
+	return 5

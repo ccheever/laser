@@ -1,0 +1,5 @@
+file	line	was	became
+declarations.lsrk	25	>	>=
+declarations.lsrk	31	false	true
+declarations.lsrk	45	<	<=
+declarations.lsrk	67	and	or

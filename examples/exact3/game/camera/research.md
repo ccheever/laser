@@ -227,13 +227,16 @@ Thirteen prefixes and the complete printed and exported digest agree.
 All 147 camera tests, including both doctests, and 261 dependent session
 tests passed. The two additional typed-delivery checks are reruns.
 
-## Second audit and compiler 9d7587d8
+## Second audit, compilers 9d7587d8 to 335a4d45
 
 The audit of f871cbfb on compiler 2f0700f0 refuted the port with three
 wrong results (F1 to F3), one unguarded saturation (F4) and a bypass
 check that could not fail (F5). The fixes and the check that now covers
-each are in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md). Everything below ran
-on compiler 9d7587d8 with rustc 1.100.1 on Linux x86-64.
+each are in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md). The work began on
+compiler 9d7587d8 (update 4); updates 5 (91ed8193) and 6 (335a4d45)
+landed during it, and the final evidence ran on 335a4d45 with rustc
+1.100.1 on Linux x86-64. No result changed between them; Lean approvals
+rose with the larger program (1,317 of 2,082 sites on each target).
 
 Refusal text moved into K. Rust's refusal.rs is message templates and
 their formatting, and the adapter used to hold both. K now renders every
@@ -270,3 +273,42 @@ edits and reduced motion. A panic is recorded and ends its scenario.
 All three need seeded faults, so no release path changed. After the
 fixes 400,000 scenarios (12,133,214 transcript lines) were identical.
 The check runs 20,000 and the mutation check runs the same transcript.
+
+### Mutation sweep
+
+The audit sampled eight mutations; the per-file sample before it seeded
+16 per file. This round seeded every condition and arithmetic fault
+kmutate finds in each implementation file and 40 of its constants
+(seed 1): 2,603 faults in 14 files (types.lsrk has none). The command
+was the same `oracle/mutant.sh` the audit mode runs: it builds the
+candidate library and replays every vector, text and private test,
+the example exports, the unit tests, all 139 traces, the generated
+geometry and text comparisons and the random rig trees.
+
+The first sweep, against the check of 4ca976d55, left 261 survivors.
+Triage sorted them into three kinds.
+
+- Inputs no vector reached, now covered: exact-rounding boundaries of
+  the Bounds clamp (found by searching f32 sums), the dead-zone edge on
+  each axis, the outside-count tolerance on each edge, snap distances
+  and half-lives of 0 and f32::MAX in the smoothing helpers, the wrap
+  constant, quaternions with a dot of exactly 0 and 0.9995, squared
+  lengths of exactly the smallest normal and the largest subnormal
+  (found by searching with mutated libraries), absent and despawned
+  targets, ticks and revisions past 2^32, a frequency that rounds to
+  zero, a source without trauma, and the typed delivery of every
+  refusal (`oracle/*.typed`).
+- Protocol guards and K-only contracts, now pinned by private K tests:
+  malformed slices, unknown rig kinds and operations, the loan sizes
+  `cam_collect` asks for, the clearance-sharing requests, the E0374
+  argument order and the private blend's arc flag.
+- Equivalent changes: a dead store, a result that is discarded, a
+  constant the host ignores (the slot of a non-child request), a test
+  an earlier line has already decided, or a guard that needs a host
+  loan of 8 GiB or more. Each is a line in `mutation-survivors.tsv`
+  with its reason.
+
+Every survivor was then rerun against the final check: 2,488 of the
+2,603 faults are refused or time out and 115 survive (111 distinct
+changes), each with its reason in `mutation-survivors.tsv`; per-fault
+results are in `oracle/mutations.tsv`.

@@ -3,6 +3,14 @@ from join import read
 import re
 
 edits = [
+    ('font_axes','if not s.eq_at(at,b"fvar"): continue','if not s.eq_at(at,b"fvar"): break'),
+    ('bundled','if size==0:', 'if size!=0:'),
+    ('targets','event>=16','false'),
+    ('images','kind==1 or kind==2','kind==1'),
+    ('sounds','size>=s.len-body','size>s.len-body'),
+    ('sounds','wav[0]>wav[1]*10','wav[0]>=wav[1]*10'),
+    ('families','svg_ci(s: trimmed,t: b"unset")','false'),
+    ('icon_svg','svg_eq(s: tag,t: b"title")','false'),
     ("publication","if total==0: return 0","if total==0: return 1"),
     ('font_axes','low>high','low>=high'),
     ('font_axes','if pairs.len<4','if pairs.len<3'),

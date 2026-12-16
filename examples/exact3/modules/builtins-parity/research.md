@@ -23,3 +23,23 @@
 [observed] The earlier generic trait description overstated coverage. Rust still derives SharePayload serialization and deserialization. The WakeLockBackend visitor takes its variant list and tag mapping from K and delegates Serde representation and diagnostics to Rust. A string-only visitor refused a one-key map containing null. The new wake comparison reproduces both encodings for all five variants and checks complete error text on refused inputs. All 30 transcripts agree after the change.
 
 [observed] Compiler update 3 passed 56 reference and seven supplemental K tests on both native builds, Pilot and Wasm. The archived run rejected 19 fixed edits, including PNG length eight, digit 9 and an exact backend buffer. The 100,000-call baseline medians were 14.860 ms for Rust and 27.615 ms for K. Median process RSS was 2,146,304 and 2,129,920 bytes respectively. These are separate process measurements on a shared machine.
+
+## Rounds 2 and 3
+
+[observed] After the release scan became a K hash lookup, a standalone release probe timed nine runs of acquire followed by FIFO release with assertions on every token. At 25,000, 50,000 and 100,000 tokens, median release times in milliseconds were 0.393, 0.815 and 1.668 for K and 0.357, 0.731 and 1.552 for Rust. Combined acquire and release at 50,000 took 2.105 ms for K and 3.375 ms for Rust. The shared machine and the measurement interval differ from the audit. The near doubling of the release cost is the useful signal. The checked generator repeats the 50,000-token FIFO workload for correctness.
+
+[observed] Generated case 663 placed a lone high surrogate in an ignored value. Serde accepted it. The K syntax pass used to decode every string and rejected it. K now validates the four hex digits when skipping a value, reserving paired-surrogate checks for the decoder. Automatic mutations also exposed missing boundaries for output loans, JSON number fractions, EOF in literals, scheme characters and hash collisions. Of 90 seeded edits, 24 initially survived. After replay with the new cases only the redundant EOF iteration in bi_unquote survived.
+
+[observed] On compiler 91ed8193 the clean archive passed 63 reference and 11 supplemental cases on each native arm, Pilot and Wasm. Lean approved 350 sites and retained checks at 170 per target. The full run refused 21 fixed edits, matched 5,000,000 generated comparisons and rejected all 8 Rust bypasses. The adapter passed 2 crate, 10 registry and 2 supplemental tests.
+
+[observed] Seven release pairs for 100,000 share validations gave median Rust and K times of 8.205 and 24.832 ms. Median peak RSS was 2,129,920 and 2,113,536 bytes respectively. These measurements replace the earlier baseline on a shared macOS arm64 host.
+
+## Round 4 on compiler 3214567e (Update 7)
+
+[observed] The two label functions take tag and editable destination arguments. Giving bi_lookup a named function parameter allows it to call either one while preserving the edit in the type. A runtime FnOnce can capture a caller's resources and cannot be passed as such a target. K evaluates the grant and the completion. The host invokes the closure. The SharePayload map visitor shares K field selection and duplicate detection with the codec. The first public comparison found the three-element sequence diagnostic at input 4. The fixed visitor includes the four-element expectation. Every generated payload checks the public result and the auxiliary codec separately. Generic visitors and diagnostic construction stay in Rust.
+
+[observed] The clean archive of 743cf4f7d2 passed 63 reference and 13 supplemental cases on each native arm, Pilot and Wasm. Lean approved 366 sites with 165 residual checks per target. The full run rejected 22 fixed edits and matched 5,000,000 generated inputs. The adapter passed 2 original, 10 registry and 2 supplemental tests. All 11 probes detected a missing K call on Rust and observed a changed answer or effect on the instrumented adapter. The ignored-result control failed as required in calls::share.
+
+[observed] The per-file sweep totals were 90 seeded, 72 refused immediately, 16 after added tests and 2 equivalent. Each file retains the compiler recorded in mutation-sweep.tsv. Base snapshot 007 matched. The driver in 4a4282029b adds a completion and path check on the single joined file in every laser test call. The K-only run and the fixed fault loop were checked again with this validation.
+
+[observed] Seven alternating release pairs for 100,000 share validations gave median Rust and K times of 11.712 and 37.855 ms. Median peak RSS was 2,162,688 and 2,146,304 bytes respectively. The host was shared.

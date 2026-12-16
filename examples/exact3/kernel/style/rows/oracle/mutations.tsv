@@ -1,0 +1,107 @@
+scan_size	if state.len!=5: return 4	if state.len!=5: return 3
+scan_depth	if depth>base or	if depth>=base or
+scan_start	or start>base or	or start>=base or
+scan_end	base> ~as_u64(0)-as_u64(s.len)	base> ~as_u64(0)-as_u64(0)
+scan_carry	state[1]=depth	state[1]=0
+scan_pending	state[2]=start	state[2]=0
+scan_finish	if not last: return 0	if last: return 0
+span_advance	state[4]=base+as_u64(i)	state[4]=base+as_u64(i)+1
+span_depth	else if depth==0 and ks_space(c):	else if depth==1 and ks_space(c):
+span_sat	c==41 and depth!=0	c==41 and depth>1
+slash	c==47 and depth==0	c==47 and depth==1
+pick_one	if count<=1: return 0	if count<1: return 0
+pick_two	if count==2: return index&1	if count==2: return index&0
+pick_three	count==3 and index==3	count==3 and index==2
+request	((mask|written)&192)!=0	((mask|written)&128)!=0
+inset_bound	if side>=4: return 8	if side>4: return 8
+inset_block	if side==2: id=5	if side==2: id=4
+inset_inline	if (side==1)!=rtl: id=7	if (side==1)==rtl: id=7
+inset_written	if (written&bit)!=0 or	if (written&bit)==0 or
+inset_mask	(mask&bit)!=0 and	(mask&bit)==0 and
+slop_clip	not xVisible or not yVisible	not xVisible and not yVisible
+slop_sign	if f32_from_bits(bits)>0.0: return as_u64(bits)	if f32_from_bits(bits)>=0.0: return as_u64(bits)
+directionless	tag<3 or tag==7	tag<=3 or tag==7
+finite_scalar	if tag==1: return (a&0x7fffffffffffffff)<	if tag==1: return (a&0x7fffffffffffffff)<=
+finite_one	return (bits&0x7fffffff)<0x7f800000	return (bits&0x7fffffff)<=0x7f800000
+finite_pair	ks_rows_single(as_u32(a)) and ks_rows_single(as_u32(b))	ks_rows_single(as_u32(a)) or ks_rows_single(as_u32(b))
+finite_list	not ks_rows_single(f32_to_bits(lanes[i]))	not ks_rows_single(f32_to_bits(lanes[0]))
+finite_callback	if tag<=13: return child	if tag<13: return child
+finite_kind	if tag==0: return true	if tag==0: return false
+mask_bound	if words.len!=4: return 257	if words.len!=4: return 256
+mask_start	var id=sc_next(words:,start: 0)	var id=sc_next(words:,start: 1)
+mask_next	id=sc_next(words:,start: id+1)	id=sc_next(words:,start: id+2)
+mask_last	if slot<ids.len: ids[slot]=as_u8(id)	if slot+1<ids.len: ids[slot]=as_u8(id)
+points	if tag==1: return a	if tag==1: return 0
+tree_value	if tag==24: return ks_style_calc_narrow(wide)	if tag==24: return 0
+fraction	f32_to_f64(basis)*f32_to_f64(f32_from_bits(a))/100.0	f32_to_f64(basis)*f32_to_f64(f32_from_bits(a))/10.0
+add	if tag==7: value+=f32_to_f64(f32_from_bits(b))	if tag==7: value-=f32_to_f64(f32_from_bits(b))
+dim_limit	if tag>28: return 0	if tag>=28: return 0
+calc_finite	tag!=7 or ks_rows_single(b)	tag==7 or ks_rows_single(b)
+tree_percent	tag==24 and treePercent	tag==23 and treePercent
+zero_point	tag==1 and a==0	tag==1 and (a&0x7fffffff)==0
+zero_percent	tag==2 and f32_to_bits(f32_from_bits(a)/100.0)==0	tag==2 and a==0
+flex	id==0 or id==1 or id==22	id==0 or id==1 or id==21
+text_codec	if codec==2: return id==168	if codec==2: return id!=168
+text_float	id==154 or id==94 or id==216	id==154 or id==93 or id==216
+text_inherited	if inherited and ks_shape_word	if not inherited and ks_shape_word
+unset_color	if id==75 and ks_shape_word	if id==76 and ks_shape_word
+unset_rotate	id==62 or id==157	id==62 or id==158
+unset_scheme	return id==192 and	return id==191 and
+line_zero	if n>=0.0 and ks_rows_single(bits)	if n>0.0 and ks_rows_single(bits)
+line_inf	n>=0.0 and ks_rows_single(bits)	n>=0.0 or ks_rows_single(bits)
+length_zero	if f32_from_bits(v)>=0.0: return (as_u64(2)	if f32_from_bits(v)>0.0: return (as_u64(2)
+height_negative	if n>=0.0: flags+=2	if n>0.0: flags+=2
+height_font	result=f32_to_bits(n*font)	result=f32_to_bits(n+font)
+height_normal	if tag==0: return as_u64(3)<<32	if tag==0: return as_u64(1)<<32
+absolute_percent	if percent==0xffffffff: return bad	if percent==0xffffffff: return 0
+absolute_suffix	if s.len<2: return bad	if s.len<3: return bad
+absolute_scale	scale=scale/25.4	scale=scale/2.54
+integer_fraction	or base_trunc(bits)!=bits	or base_trunc(bits)==bits
+integer_min	if n<low or n>high: return 2	if n<=low or n>high: return 2
+integer_max	if n<low or n>high: return 2	if n<low or n>=high: return 2
+integer_kind	if kind!=0 or (bits	if kind==0 or (bits
+integer_full	if dst.len==0: return 3	if dst.len==0: return 1
+auto_sign	if first==s.len: return bad	if first==s.len: return 0
+auto_end	if n>limit: return bad	if n>=limit: return bad
+auto_negative	if negative: limit+=1	if negative: limit+=2
+auto_digit	if c<48 or c>57: return bad	if c<=48 or c>57: return bad
+auto_keyword	pattern: b"auto"): return as_u64(1)	pattern: b"none"): return as_u64(1)
+css_integer	n<1000000000.0 and base_truncf(mag)==mag	n<100000000.0 and base_truncf(mag)==mag
+css_decimals	and base_truncf(mag)==mag	and base_truncf(mag)!=mag
+css_zero	if bits!=mag and mag!=0	if bits!=mag and mag==0
+css_sign	if f32_from_bits(bits)<0.0: p=num_bytes	if f32_from_bits(bits)<=0.0: p=num_bytes
+css_view	word=word>>8	word=word>>7
+css_auto	if tag==0: return num_bytes(edit dst:,pos: 0,s: b"auto")	if tag==0: return num_bytes(edit dst:,pos: 0,s: b"none")
+css_intrinsic	if tag==26: return num_bytes	if tag==27: return num_bytes
+css_normal	if tag==29: return num_bytes	if tag==30: return num_bytes
+css_height	if tag==30: return end	if tag==31: return end
+css_tree	if tag==24: return 257	if tag==24: return 256
+css_segment	tag>=8 and tag<=13: return 256	tag>8 and tag<=13: return 256
+css_limit	if tag>34: return 258	if tag>=34: return 258
+css_inset	if tag!=25: edge=tag-3	if tag!=25: edge=tag-2
+css_delta	let plus=f32_from_bits(a)!=0.0	let plus=f32_from_bits(a)==0.0
+css_rem	if tag==33: return num_bytes	if tag==34: return num_bytes
+relative_cap	if kind==5: return 256	if kind==5: return 257
+relative_hair	if kind==6 and hair: return 257	if kind==6 and not hair: return 257
+relative_math	if kind==7: return 258	if kind==7: return 257
+relative_ramp	(kind==3 and not hair)	(kind==3 and hair)
+relative_view	if unit>=10: return 0	if unit>10: return 0
+relative_scale	n=value*basis/16.0	n=value*basis/15.0
+edge_plain	s.eq_at(0,b"cap"): return 2	s.eq_at(0,b"cap"): return 3
+edge_alpha	s.eq_at(0,b"ex-alphabetic"): return 6	s.eq_at(0,b"ex-alphabetic"): return 4
+slop_request	if not ready: return as_u64(1)<<32	if ready: return as_u64(1)<<32
+family_stop	if slot>=40: return 256	if slot>=39: return 256
+family_order	KS_ROWS_FIRST[slot/4])+slot%4	KS_ROWS_FIRST[slot/4])+slot%3
+family_id	\xcf\x31\xe5	\xcf\x31\xe4
+mask_bound_loop	if id>=256: break	if id>=255: break
+text_rotate	id==99 or id==104 or id==62	id==99 or id==104 or id==61
+row_action	if tag==29: return 1	if tag==29: return 2
+row_malformed	if tag<=36: return 0	if tag<=37: return 0
+row_order	ids[i-1]>=ids[i]	ids[i-1]>ids[i]
+row_written	written[id>>6]	written[0]
+row_snapshot	tag: 37,handle: id	tag: 36,handle: id
+row_publish	handle: value.payload	handle: 0
+row_request	if old.tag!=37 or value.tag>36	if old.tag!=37 or value.tag>=36
+row_first	if not valid: return 256+at	if not valid: return 257+at
+row_advance	start=at+1	start=at
+row_finish	if id==256: return 1	if id==256: return 2

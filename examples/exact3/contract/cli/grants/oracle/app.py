@@ -17,6 +17,15 @@ for name,ans in [('kept_names','vec![]'),('check','vec![]'),('source_use','None'
     pattern=rf'(pub(?:\(crate\))? fn {name}\(.*?\).*?\{{)'
     impl,n=re.subn(pattern,r'\1\n    if crate::skip("'+name+'") {return '+ans+'}',impl)
     assert n==1
+# Faults at the K call itself, independent of the function-entry controls.
+assert impl.count("let n = cli_k::cli_grant_publish(")==1
+impl=impl.replace("let n = cli_k::cli_grant_publish(",
+                  'if crate::skip("skip_publication") {break 0;} let n = cli_k::cli_grant_publish(')
+assert impl.count("if n == -5 {")==1
+impl=impl.replace("if n == -5 {", 'if crate::skip("replace_publication") && n > 0 {rows[1]^=1;} if n == -5 {')
+walk='let length = cli_k::cli_grant_walk(roots, &ends, &mut order).unwrap();'
+assert impl.count(walk)==1
+impl=impl.replace(walk, 'let length = if crate::skip("skip_walk") {0} else {cli_k::cli_grant_walk(roots, &ends, &mut order).unwrap()}; if crate::skip("replace_walk") {order.sort();}')
 Path('ported.rs').write_text('use crate::cli_k;\n'+impl)
 Path('ported/literals.rs').write_text('use crate::cli_k;\n'+(here/'adapter/literals.rs').read_text())
 Path('app_link.rs').write_text((here/'adapter/link.rs').read_text()+(here/'adapter/reader_link.rs').read_text())

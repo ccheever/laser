@@ -86,8 +86,8 @@ pub fn test_aa_private_modes() -> bool:
 	if s[6]!=448 or s[7]!=384: return false
 	if aa_hold(flight: false,phase: 0,result_code: 0,dev: 0,ino: 0,remaining: 0,edit state: s.as_mut_slice().take_mut(7))!=105: return false
 	if aa_hold(flight: false,phase: 19,result_code: 0,dev: 0,ino: 0,remaining: 0,edit state: s.as_mut_slice())!=105: return false
-	if aa_namespace(app: b"a",service: b"x",home: false)!=24: return false
-	if aa_namespace(app: b"\xff",service: b"x",home: true)!=30: return false
+	if aa_namespace(app: b"a",service: b"x",home: false,first: true)!=24: return false
+	if aa_namespace(app: b"\xff",service: b"x",home: true,first: true)!=30: return false
 	for i in 1..<3:
 		if not aa_lease_case(flight: false,stop: i,event: 3,probe: 0,session: 0,want: 100): return false
 	if aa_protection(field: 1,rc: 0,err: 0,unsupported: 1,invalid: 2,tty: 3)!=64: return false

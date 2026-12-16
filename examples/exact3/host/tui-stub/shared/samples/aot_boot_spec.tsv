@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+aot_boot_spec.lsrk	11	1	rows.push(item)	true	refused
+aot_boot_spec.lsrk	11	1	rows.push(item)	false	refused
+aot_boot_spec.lsrk	12	3	0xffffffff	0x100000000	refused
+aot_boot_spec.lsrk	12	3	0xffffffff	0xfffffffe	refused
+aot_boot_spec.lsrk	17	1	i!=0	false	refused
+aot_boot_spec.lsrk	17	1	!=	==	refused
+aot_boot_spec.lsrk	17	3	0	1	refused
+aot_boot_spec.lsrk	18	3	1	0	refused
+aot_boot_spec.lsrk	18	3	1	2	refused
+aot_boot_spec.lsrk	20	1	r.owner==owner and r.token==token	false	refused
+aot_boot_spec.lsrk	20	1	==	!=	refused
+aot_boot_spec.lsrk	20	1	r.owner==owner and r.token==token	true	refused
+aot_boot_spec.lsrk	20	1	and	or	refused
+aot_boot_spec.lsrk	20	1	==	!=	refused
+aot_boot_spec.lsrk	21	3	0xffffffff	0xfffffffe	refused
+aot_boot_spec.lsrk	21	3	0xffffffff	0x100000000	refused
+aot_boot_spec.lsrk	24	1	<	<=	SURVIVED
+aot_boot_spec.lsrk	26	1	r.owner!=item.owner or r.token!=item.token	true	refused
+aot_boot_spec.lsrk	26	1	false	true	refused
+aot_boot_spec.lsrk	26	1	!=	==	refused
+aot_boot_spec.lsrk	26	1	or	and	refused
+aot_boot_spec.lsrk	26	1	r.owner!=item.owner or r.token!=item.token	false	refused
+aot_boot_spec.lsrk	26	1	!=	==	refused
+aot_boot_spec.lsrk	28	1	true	false	refused

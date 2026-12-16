@@ -6,6 +6,7 @@ vendor/model/protocol.lsrk
 vendor/model/record.lsrk
 vendor/model/checkpoint.lsrk
 vendor/model/schedule.lsrk
+vendor/model/app.lsrk
 vendor/model/fixtures.lsrk
 vendor/model/engine.lsrk
 vendor/model/recovery.lsrk

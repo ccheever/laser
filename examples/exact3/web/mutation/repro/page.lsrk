@@ -1,0 +1,4 @@
+from "types.lsrk" import WebPage
+
+pub fn web_mutation_page_edits(page: WebPage) -> u32:
+	return page.region_edits.len

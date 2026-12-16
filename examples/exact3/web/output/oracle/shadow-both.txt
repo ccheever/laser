@@ -1,0 +1,50 @@
+0 stock 0
+
+running 19 tests
+test live_clip_validates_each_shape_before_publication ... ok
+test filters_publish_in_both_profiles ... ok
+test never_mounted_shadow_keeps_static_document_bytes ... ok
+test local_membership_publishes_with_an_unmounted_shadow ... ok
+test shadow_bytes_and_helpers ... ok
+test shadow_free_hello_keeps_release_and_development_bytes ... ok
+test shadow_cost_publications ... ok
+test shadow_free_static_route_keeps_its_bytes ... ok
+test shadow_non_numeric_lengths_are_refused ... ok
+test shadow_only_selects_local_transaction ... ok
+test shadow_layers_keep_order_alpha_and_inset ... ok
+test shadow_refused_turn_keeps_the_accepted_style ... ok
+test shadow_runner_values ... ok
+test shadow_publication ... ok
+test source_shadow_edit_prepares_the_candidate_document_scheme ... ok
+test token_edit_that_changes_live_shadow_alternatives_requires_rebuild ... ok
+test two_build_routes_publish_the_same_local_shadow_region ... ok
+test unsupported_paint_shapes_are_located_in_both_profiles ... ok
+test shadow_scheme_publications ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.56s
+
+
+0 mixed 0
+
+running 19 tests
+test filters_publish_in_both_profiles ... ok
+test live_clip_validates_each_shape_before_publication ... ok
+test local_membership_publishes_with_an_unmounted_shadow ... ok
+test never_mounted_shadow_keeps_static_document_bytes ... ok
+test shadow_bytes_and_helpers ... ok
+test shadow_free_hello_keeps_release_and_development_bytes ... ok
+test shadow_free_static_route_keeps_its_bytes ... ok
+test shadow_cost_publications ... ok
+test shadow_non_numeric_lengths_are_refused ... ok
+test shadow_only_selects_local_transaction ... ok
+test shadow_layers_keep_order_alpha_and_inset ... ok
+test shadow_refused_turn_keeps_the_accepted_style ... ok
+test shadow_runner_values ... ok
+test shadow_publication ... ok
+test source_shadow_edit_prepares_the_candidate_document_scheme ... ok
+test token_edit_that_changes_live_shadow_alternatives_requires_rebuild ... ok
+test two_build_routes_publish_the_same_local_shadow_region ... ok
+test unsupported_paint_shapes_are_located_in_both_profiles ... ok
+test shadow_scheme_publications ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.42s

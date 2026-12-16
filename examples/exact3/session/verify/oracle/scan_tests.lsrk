@@ -20,3 +20,8 @@ pub fn test_vfy_scan_storage() -> bool:
 @export_abi
 pub fn test_vfy_empty_identifier() -> bool:
   return vfy_name(b"static ")==0 and vfy_name(b"static mut ")==0
+
+@export_abi
+pub fn test_vfy_open_boundary() -> bool:
+  if vfy_open_brace(delta: 2147483646)!=2147483647: return false
+  return vfy_open_brace(delta: 2147483647)==as_i32(0x80000000)

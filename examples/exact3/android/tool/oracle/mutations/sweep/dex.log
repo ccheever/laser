@@ -1,0 +1,17 @@
+kmutate: dex.lsrk: 679 possible faults, trying 679; unchanged copy passed in 2 s
+kmutate: dex.lsrk: 679 seeded, 664 refused, 0 timed out, 15 SURVIVED
+  SURVIVED dex.lsrk:20  `0` -> `1`   if shift>0 and b==0: return 15
+  SURVIVED dex.lsrk:54  `56320` -> `56319`   else if cp>=56320 and cp<=57343: return 22
+  SURVIVED dex.lsrk:65  `<` -> `<=`   if next<0: return 26
+  SURVIVED dex.lsrk:65  `0` -> `1`   if next<0: return 26
+  SURVIVED dex.lsrk:74  `+` -> `-`   info[3]=stop+1
+  SURVIVED dex.lsrk:74  `1` -> `0`   info[3]=stop+1
+  SURVIVED dex.lsrk:108  `>` -> `>=`   if start<header or start>dex.len or count>(dex.len-start)/width:
+  SURVIVED dex.lsrk:115  `0` -> `1`   info[1]=0
+  SURVIVED dex.lsrk:115  `1` -> `2`   info[1]=0
+  SURVIVED dex.lsrk:138  `5` -> `4`   if info.len<5 or base_validate(target)!=as_u64(target.len): return 26
+  SURVIVED dex.lsrk:152  `2166136261` -> `2166136262`   var h: u32=2166136261
+  SURVIVED dex.lsrk:152  `2166136261` -> `2166136260`   var h: u32=2166136261
+  SURVIVED dex.lsrk:153  `16777619` -> `16777618`   for i in 0..<name.len: h=(h^as_u32(name[i]))*%16777619
+  SURVIVED dex.lsrk:153  `16777619` -> `16777620`   for i in 0..<name.len: h=(h^as_u32(name[i]))*%16777619
+  SURVIVED dex.lsrk:160  `0` -> `1`   if k==capacity: k=0

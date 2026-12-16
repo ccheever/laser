@@ -1,0 +1,4 @@
+record GnReportRow:
+	key: Slice[u8]
+pub fn gn_key_size(row: GnReportRow) -> u32:
+	return row.key.len

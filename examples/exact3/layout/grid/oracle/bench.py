@@ -83,29 +83,25 @@ def joined_benchmark(run,root,rust,abi,work,mode):
     count=int(run(exe,'compare'))
     assert count==1024
     print('Mixed lane trees compared',count,flush=True)
-    Path('lanes/oracle/mixed.json').write_text(json.dumps(dict(cases=count,seeds=512,
+    Path('oracle/mixed.json').write_text(json.dumps(dict(cases=count,seeds=512,
         budgets=[1,4294967295],compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN']),indent=2)+'\n')
     for mode in ('lane-resume','lane-cold'):
         measure(run,exe,mode)
 
     exe=work/'tx_timing'
     run('rustc',root/'lane_updates/oracle/bench.rs',*flags,'-o',exe,cwd=rust)
-    os.chdir(root/'lane_updates')
     for mode in ('joined-append','joined-resize'):
         measure(run,exe,mode)
 
-    os.chdir(root/'patch')
     exe=work/'patch_timing'
     run('rustc',root/'patch/oracle/bench.rs',*flags,'--extern=exact_layout_block='+str(libs['exact_layout_block']),'-o',exe,cwd=rust)
     for mode in ('joined-sparse','joined-dense'):
         measure(run,exe,mode)
 
-    os.chdir(root/'position')
     exe=work/'position_timing'
     run('rustc',root/'position/oracle/bench.rs',*flags,'-o',exe,cwd=rust)
     measure(run,exe,'joined-position')
 
-    os.chdir(root/'simple')
     exe=work/'simple_timing'
     run('rustc',root/'simple/oracle/bench.rs',*flags,'--extern=exact_layout_block='+str(libs['exact_layout_block']),'-o',exe,cwd=rust)
     for mode in ('joined-fixed','joined-flex'):

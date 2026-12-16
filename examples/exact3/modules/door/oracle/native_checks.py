@@ -126,17 +126,22 @@ def owner(lib, code):
         step0(73,child,0,5,put(temporary,b'body'+bytes([req])))
         ctx=step0(93,20+req)
         step0(92,req,0,root,req,ctx)
-    step0(96,2)
+    step0(96,2,7,9,10,11,0,13,14)
     step0(114,8)
     for req in [8,9]:
         step0(116,req,0,0,0,0,0,0,0,58)
     for tag in [6,50,62,74,87,100,123]:
         step0(116,11,0,0,0,0,0,0,0,tag)
-    assert step0(130)==1 and step0(132)==1
+    assert step0(130,12)==1 and step0(132)==1
+    assert [step0(138,0,c) for c in range(8)]==[2,7,9,10,11,12,13,14]
+    assert step0(138,1,1)==step0(138,2**32,1)==0
+    assert step0(137,92,4)==2 and step0(0,0,0)==12
+    assert step0(137,92,9)==0
     assert [step0(133,i) for i in range(4)]==[13,28,9,0]
     assert step0(7,73,3,3)==4 and step0(7,73,4,3)==0 and step0(7,73,13)==0
     assert step0(7,73,4,8)==0 and step0(7,73,2**64-1)==0
     assert step0(113,3)==0 and step0(130)==1
+    assert step0(138,1,0)==3 and step0(137,92,4)==1 and step0(0,0,0)==7
     assert step0(132)==2 and step0(133)==8 and step0(133,1)==14
     assert step0(0,7,2)==3 and step0(0,7,4)==6 and step0(0,6,0)==24
     assert step0(0,5,0)==4 and step0(7,73,4,4)==5
@@ -176,4 +181,135 @@ def owner(lib, code):
         assert n==(1 if i<7 else 0)
         if n: assert add(state,1,3,loan(words,n))==1
     verify(spelling,token,b'two',1)
+    method('clear',None)(state)
+    upload=method('method8',c.c_uint64)
+    def catalog(parts):
+        return b''.join(f'{len(x):08x}'.encode()+x for x in parts)
+    def install(data,ok):
+        method('begin',None)(state,2)
+        assert method('create')(state,0)==0 and step0(80)==1
+        assert upload(state,0,loan(data))==int(ok),data
+        assert step0(1,127)==int(ok)
+        if not ok: method('clear',None)(state)
+    def packet(tag,*children):
+        data=bytes([tag])+b''.join(children)
+        return struct.pack('<I',len(data))+data
+    def number(tag,value): return packet(tag,struct.pack('<Q',value))
+    def string(value): return packet(1,value)
+    row=[b'p',b'v',b'core',b'6',b'1',b'why',b'1',b'13',b'1',b'cpu',b'2',b'arm',b'x86',b'0',b'2',b'1234']
+    data=catalog(row)
+    for i in range(1,len(data)): install(data[:i],False)
+    for i,bad in [(0,b'\xff'),(3,b'7'),(3,b'/'),(3,b':'),(3,b''),(3,b'4294967295'),
+                  (3,b'10000000000'),(4,b'2'),(6,b'2'),(8,b'2'),(10,b'42'),(14,b'3')]:
+        install(catalog(row[:i]+[bad]+row[i+1:]),False)
+    for offset in [0,4]:
+        install(data[:offset]+b'x'+data[offset+1:],False)
+    install(b'',True)
+    verify(load,0,packet(6))
+    method('clear',None)(state)
+    alt=[b'p',b'v',b'',b'0',b'0',b'yes',b'0',b'0',b'0',b'']
+    install(data+catalog(alt),True)
+    assert step0(1,83)==2 and step0(1,127)==1
+    assert step0(133,2)==sum(len(t)+4 for t in {b"p",b"v",b"core",b"why",b"",b"yes"})
+    for i,parts in enumerate([row,alt]):
+        p=step0(2,83,i)
+        for col in [0,1,2,5]:
+            verify(spelling,step0(0,p,col),parts[col])
+        assert step0(0,p,3)==int(parts[3]) and step0(0,p,4)==i
+    def record(parts,os,preds):
+        return packet(33,*map(string,parts[:3]),number(101,int(parts[3])),
+                      packet(55,number(2,int(parts[4])),string(parts[5])),os,preds,
+                      number(108,int(parts[-2])),string(parts[-1]))
+    pred=packet(22,string(b'cpu'),packet(6,string(b'arm'),string(b'x86')))
+    verify(load,0,packet(6,record(row,string(b'13'),packet(6,pred)),record(alt,packet(0),packet(6))))
+    method('clear',None)(state)
+    # Deliberately interleave tags. K emits independent tables in
+    # dependency order, preserving insertion order inside a table.
+    method('begin',None)(state,2)
+    for i in [0,1]:
+        assert method('create')(state,i)==0
+    send=method('method10',c.c_uint64)
+    buf=(c.c_uint64*12)()
+    assert send(state,0,False,0,loan(buf))==0
+    key=call(0,6,101,102)
+    assert key==1 and call(1,6,21,22)==1
+    assert step0(50,key,2)==0 and step0(53,key,98)==0
+    def insert(tag,*fields):
+        return step0(116,*fields,*([0]*(8-len(fields))),tag)
+    assert insert(58,70)==4
+    parent=insert(54,80,40,50,103,1,2,3,4)
+    assert parent==5
+    assert insert(52,key,4,80)==6
+    assert step0(116,80,key,0,0,0,0,0,0,56,54)==7
+    assert step0(116,80,104,0,0,0,0,0,0,57,54)==8
+    assert insert(55,81,41,51,105)==9
+    assert insert(53,5,7)==10 and insert(58,72)==11
+    assert send(state,0,True,12,loan(buf))==0
+    for leases,order in [(False,[2,3]),(True,[6,10,5,9,7,8,4,11])]:
+        cursor=0
+        for expected in order:
+            cursor=send(state,0,leases,cursor,loan(buf))
+            assert cursor==expected,(cursor,expected)
+            tag=step0(0,cursor,8)
+            original=[step0(0,cursor,i) for i in range(9)]
+            if tag in (56,57): original[0]=80
+            assert list(buf[:9])==original
+            assert buf[9]==(54 if tag in (56,57) else 0)
+            assert list(buf[10:])=={50:[101,102],51:[101,102],52:[101,102],54:[103,0],
+                                   55:[105,0],56:[101,102],57:[104,0]}.get(tag,[0,0])
+            for i in [10,11]:
+                if buf[i]: buf[i]+=1000
+            result=call(1,139,*buf)
+            if tag in (50,51): assert result==0
+            else: assert result!=0
+        assert send(state,0,leases,cursor,loan(buf))==0
+    key2=call(1,3,6,1101,1102)
+    assert key2==2 and call(1,1,6)==2
+    assert call(1,51,key2)==2 and call(1,3,51,key2,98)!=0
+    resource=call(1,4,52,key2)
+    assert resource!=0 and call(1,0,resource,1)==4
+    active=call(1,4,54,80)
+    assert active!=parent and call(1,0,active,3)==1103
+    assert call(1,5,55,0,3)==1105 and call(1,5,53,0,1)==7
+    assert call(1,3,57,active,1104)!=0
+    edge=call(1,3,56,active,key2)
+    assert edge!=0 and call(1,0,edge,2)==resource
+    assert call(1,5,58,1,0)==72
+    method('clear',None)(state)
+    method('begin',None)(state,2)
+    assert method('create')(state,0)==0
+    released=method('method11',c.c_uint64)
+    assert step0(16)==1 and step0(16)==2 and step0(17)==2
+    assert step0(10)==3 and step0(13,3)==1 and step0(14,0)==1
+    assert released(state,0,0,loan(buf,2))==2 and list(buf[:2])==[3,2]
+    assert released(state,0,1,loan(buf,1))==1 and buf[0]==2
+    assert released(state,0,2,loan(buf,0))==0
+    method('clear',None)(state)
+    method('begin',None)(state,2)
+    assert method('create')(state,0)==0
+    status=c.c_uint64()
+    assert step(state,0,1,loan(buf,11),c.byref(status))==0
+    assert status.value==2**64-1
+    assert step0(50,5,2)==0 and step0(53,5,6)==0
+    assert step0(1,50)==step0(1,51)==1
+    assert step0(57)==0 and step0(1,50)==step0(1,51)==0
+    assert step0(131)!=0
+    refused=insert(96,2,42,3,4,5,64)
+    assert step0(0,refused,5)==64
+    assert step0(130)==1 and step0(138,0,5)==64
+    refused=insert(96,2,43,3,4,5,65)
+    assert step0(130,123)==1 and step0(138,1,5)==123
+    method('clear',None)(state)
+    method('begin',None)(state,2)
+    assert method('create')(state,0)==0
+    validation=method('method9')
+    path='pñg.a'.encode()
+    key=put(temporary,path)
+    assert step0(75,0,0,key)==4
+    size=c.c_uint64()
+    data=c.create_string_buffer(len(path))
+    for n in (0,len(path)-1,len(path)):
+        assert validation(state,0,4,loan(data,n),c.byref(size))==0
+        assert size.value==len(path)
+        assert data.raw==(path if n==len(path) else bytes(len(path)))
     method('clear',None)(state)

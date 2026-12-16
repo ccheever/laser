@@ -220,7 +220,7 @@ impl<'a> PilotState<'a> {
             if l.mode == laser_syntax::ParamMode::Out
                 && !matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_))
             {
-                env[pid.0 as usize] = self.default_val_for_ty(l.ty);
+                env[pid.0 as usize] = eval_pure::default_val_for_ty(self.module, l.ty);
             } else if borrowed.iter().any(|&(slot, _)| slot == i) {
                 env[pid.0 as usize] = std::mem::replace(&mut args[i], Val::Unit);
             } else if let Some(a) = args.get(i) {
@@ -414,7 +414,20 @@ impl<'a> PilotState<'a> {
                                     detail: format!("slice.at({idx}) out of bounds (len={})", v.len()),
                                 });
                             }
-                            v[idx as usize].clone()
+                            let mut item = v[idx as usize].clone();
+                            // @ref LLP 0043.025.003#across-a-call — translate a
+                            // loaded copy directly from its original module.
+                            if let Val::View(view) = &env[slice.0 as usize]
+                                && let Some((home, row)) = view.row_origin
+                            {
+                                let origin = self.program_modules.and_then(|ms| ms.get(home))
+                                    .ok_or_else(|| PilotTrap::Unsupported("missing row origin".into()))?;
+                                eval_builtins::cross_record(
+                                    &mut item, origin, Ty::Record(row),
+                                    self.module, f.locals[dst.0 as usize].ty,
+                                )?;
+                            }
+                            item
                         }
                         Some(SliceRef::Bytes(b)) => {
                             if idx < 0 || idx >= b.len() as i128 {
@@ -559,8 +572,15 @@ impl<'a> PilotState<'a> {
                     if value.slice().is_none_or(|v| v.len() != len) {
                         return Err(invalid());
                     }
+                    // @ref LLP 0043.025.011#after-review — row edits cross
+                    // modules as owned buffers. A previous shared loan may
+                    // still have a snapshot. Only writeback updates the root.
                     value.share();
-                    env[dst.0 as usize] = value.clone();
+                    let mut view = value.clone();
+                    if *writable && matches!(f.locals[dst.0 as usize].ty, Ty::RowEdit(_)) {
+                        view.make_owned();
+                    }
+                    env[dst.0 as usize] = view;
                     if *writable {
                         aliases.insert(
                             *dst,
@@ -923,32 +943,6 @@ impl<'a> PilotState<'a> {
             }
         }
         Ok(Flow::Next)
-    }
-
-    fn default_val_for_ty(&self, ty: Ty) -> Val {
-        match ty {
-            Ty::Scalar(ScalarTy::Bool) => Val::Bool(false),
-            Ty::Scalar(ScalarTy::F32 | ScalarTy::F64) => Val::Float(0.0),
-            Ty::Scalar(ScalarTy::Unit) => Val::Unit,
-            Ty::Scalar(_) => Val::Int(0),
-            Ty::Record(rid) => {
-                let r = self.module.record(rid);
-                Val::Record(
-                    rid,
-                    r.fields.iter().map(|f| self.default_val_for_ty(f.ty)).collect(),
-                )
-            }
-            Ty::FixedArray { elem, len } => {
-                if elem == ScalarTy::U8 {
-                    Val::Bytes(vec![0u8; len as usize])
-                } else {
-                    Val::Slice(vec![self.default_val_for_ty(Ty::Scalar(elem)); len as usize])
-                }
-            }
-            Ty::V128U8 => Val::V128([0u8; 16]),
-            Ty::V256U8 => Val::V256([0u8; 32]),
-            _ => Val::Unit,
-        }
     }
 
     pub(crate) fn eval_int(&mut self, expr: &PureExpr, f: &IrFunction, env: &[Val]) -> Result<i128, PilotTrap> {

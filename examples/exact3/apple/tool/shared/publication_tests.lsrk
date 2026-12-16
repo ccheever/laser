@@ -1,0 +1,32 @@
+from "types.lsrk" import AtStore, AtCataloguePublication
+from "store_rows.lsrk" import at_store_row, at_store_try_disable
+from "publication.lsrk" import at_publication_new, at_publication_attach, at_publication_ready, at_publication_release
+
+@export_abi
+pub fn test_at_publication_lease() -> bool:
+	var store=at_store_row(root: 4294967294, bytes: 44)
+	let other=at_store_row(root: 1, bytes: 44)
+	var p=at_publication_new(store:)
+	if p.store!=4294967294 or p.builder!=4294967295: return false
+	if at_publication_ready(publication: p, store:): return false
+	if at_publication_release(edit publication: p)!=4294967295: return false
+	if not at_publication_attach(edit publication: p, file: 1): return false
+	if at_publication_attach(edit publication: p, file: 99): return false
+	if not at_publication_ready(publication: p, store:): return false
+	if at_publication_ready(publication: p, store: other): return false
+	if not at_store_try_disable(edit store:): return false
+	if at_publication_ready(publication: p, store:): return false
+	if at_publication_release(edit publication: p)!=1: return false
+	if p.builder!=4294967295 or p.store!=4294967294: return false
+	if not at_publication_attach(edit publication: p, file: 4294967294): return false
+	return at_publication_release(edit publication: p)==4294967294 and at_publication_release(edit publication: p)==4294967295
+
+@export_abi
+pub fn test_at_publication_reentry() -> bool:
+	let store=at_store_row(root: 0, bytes: 0)
+	var first=at_publication_new(store:)
+	var next=at_publication_new(store:)
+	if not at_publication_attach(edit publication: first, file: 0): return false
+	if not at_publication_attach(edit publication: next, file: 4): return false
+	if at_publication_release(edit publication: first)!=0: return false
+	return not at_publication_ready(publication: first, store:) and at_publication_ready(publication: next, store:)

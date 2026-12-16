@@ -1,0 +1,54 @@
+fn xcli_a_stream_test(s: Slice[u8], limit: u64, ok: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var st: FixedArray[u64, 4]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	var n: u32=0
+	var used: u64=0
+	for i in 0..<8:
+		let op=xcli_check_read(s: s.take(n), limit:, reply: 0, count: used, edit st: st.as_mut_slice(), edit d: d.as_mut_slice())
+		if op==0:
+			if st[0]!=2 or st[1]!=as_u64(n): return false
+			if ok: return st[3]==0 and n==s.len
+			return st[3]==2 and st[2]==as_u64(expected.len) and d.as_slice().eq_at(0,expected)
+		if op!=1 or st[2]==0 or st[2]>65536 or st[2]-1>limit-as_u64(n): return false
+		used=st[2]
+		if used>as_u64(s.len-n): used=as_u64(s.len-n)
+		n+=as_u32(used)
+	return false
+
+fn xcli_a_mode_test(host, target, alias, flags, expected: Slice[u8]) -> bool:
+	facets fuel
+	var info: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<6: info[i]=as_u32(flags[i])
+	var d: FixedArray[u8, 256]=fixed_new()
+	let n=xcli_check(host:, target:, alias:, flags: info.as_slice(), edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+fn xcli_a_buffers_test(s, expected: Slice[u8]) -> bool:
+	facets fuel
+	var tmp: FixedArray[u8, 512]=fixed_new()
+	var d: FixedArray[u8, 512]=fixed_new()
+	let n=xcli_check_buffers(s:, edit tmp: tmp.as_mut_slice(), edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+fn xcli_a_overlay_test(path: Slice[u8], reply: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var tmp: FixedArray[u8, 512]=fixed_new()
+	var d: FixedArray[u8, 512]=fixed_new()
+	let n=xcli_check_overlay(cwd: b"editor", path:, reply:, edit tmp: tmp.as_mut_slice(), edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+pub fn test_xcli_editor_short_duplicate() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,1]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	return xcli_check_overlay(cwd: b"",path: b"ab",reply: 2,edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice())==-1
+
+pub fn test_xcli_editor_exact_read() -> bool:
+	facets fuel
+	var st: FixedArray[u64,4]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	for i in 0..<2:
+		let rc=xcli_check_read(s: b"",limit: 0,reply: 0,count: 0,edit st: st.as_mut_slice(),edit d: d.as_mut_slice().take_mut(0))
+		if rc!=1-as_i64(i): return false
+	return st[0]==2 and st[2]==0 and st[3]==0

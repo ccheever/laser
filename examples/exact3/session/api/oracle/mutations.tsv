@@ -53,3 +53,22 @@ if kind>=SA_OUTBOUND:	if false:
 not base_accept(value) and not sa_output_json	not base_accept(value) or not sa_output_json
 if id==5:	if false:
 code>8 or message.len	code>9 or message.len
+return current<=previous	return current<previous
+if dst.len<s.len: return -1	if dst.len+1<s.len: return -1
+return size<2	return size<1
+return c==45 or (c>=48 and c<=57)	return c==45 or (c>=49 and c<=57)
+if base_jstring(s:, start: pos, tag: 6, edit state: state.as_mut_slice())!=6: return false	if base_jstring(s:, start: pos, tag: 6, edit state: state.as_mut_slice())>31: return false
+written=sa_put(edit dst:, at: written, text: s.tail(pos).take(stop-pos))	written=sa_put(edit dst:, at: written, text: s.tail(pos).take(stop-pos-1))
+if sa_some(s:, p: sa_field(s:, obj: obj, name: b"completed")):	if true:
+if at==id.len: return false	if false: return false	last
+(c|32)>102	(c|32)>103
+if c>=48 and c<=57:	if c>=48 and c<57:	last
+as_u32(n)>dst.len-17	as_u32(n)>dst.len-18
+if status!=0: return 12884901888	if status>1: return 12884901888
+if length==0: return 0	if length<=1: return 0
+for i in 0..<value.len:	for i in 0..<value.len-1:
+message.len>dst.len	message.len>=dst.len
+if code>8 or message.len	if code>7 or message.len
+if digest>0xfffffffffffffff: return false	if false: return false
+if length>1431655743: return 0	if length>=1431655743: return 0
+if tape.len==0 and nodes.len==0 and text.len==0:	if false:

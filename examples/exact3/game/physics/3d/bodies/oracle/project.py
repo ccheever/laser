@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import spec_from_file_location,module_from_spec
 projections=("geometry","convex","mesh")
-faults={"shape_geometry":'Err(StepError::Invalid("body shape"))',"joint_row":'Err(StepError::Invalid("nonfinite scalar"))',
+faults={"component_slot":"0","load_result":"Ok(Self::default())","shape_geometry":'Err(StepError::Invalid("body shape"))',"joint_row":'Err(StepError::Invalid("nonfinite scalar"))',
         "finite_spin":"Ok(V::ZERO)","forces":"Ok(Forces::default())","velocity":"Ok(Velocity::default())",
         "moment":"V::ZERO","angular_response":"V::ZERO","effective_mass":"Ok(Some(Mass::default()))","validate_inertia":"Ok(())","validate_mass":"Ok(())","automatic_mass":"Ok(Mass::default())",
         "inertia":"Ok([0.;6])","invert":"Ok([0.;6])","integrate_prescription":"Ok(pose)","read":'Err(StepError::Invalid("body"))',"sync":"()","dynamic":"false","moving_prescription":"false",
@@ -31,6 +31,11 @@ def install(src,skip=False):
     mass=(here/"mass.rs").read_text()+(here/"author.rs").read_text()
     if skip:
         for name,value in faults.items():
+            if name=="load_result":
+                marker="        b.accept(result)?;"
+                assert adapter.count(marker)==1
+                adapter=adapter.replace(marker,'        if std::env::var("P3_FAULT").as_deref()==Ok("load_result"){return Ok(Self::default());}\n'+marker)
+                continue
             if "fn "+name+"(" in mass:
                 at=mass.index("{",mass.index("fn "+name+"("))+1
                 mass=mass[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return '+value+';}'+mass[at:]

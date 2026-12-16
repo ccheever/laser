@@ -1,0 +1,961 @@
+file	line	class	was	became	result	source
+exchange/aliases.lsrk	5	1	or	and	refused	if slot!=0 or side==0: return slot
+exchange/aliases.lsrk	6	1	side>=3 and side%2==1	false	refused	if side>=3 and side%2==1:
+exchange/aliases.lsrk	6	1	>=	>	refused	if side>=3 and side%2==1:
+exchange/aliases.lsrk	8	1	light!=0	false	refused	if light!=0: return light
+exchange/aliases.lsrk	10	1	dark!=0	false	refused	if dark!=0: return dark
+exchange/aliases.lsrk	10	1	dark!=0	true	refused	if dark!=0: return dark
+exchange/aliases.lsrk	28	1	!=	==	refused	while w[4]!=0:
+exchange/aliases.lsrk	34	1	next!=0	true	refused	if next!=0:
+exchange/aliases.lsrk	35	1	w[2]!=FORMA_SHORT	true	refused	if w[2]!=FORMA_SHORT: w[2]+=1
+exchange/aliases.lsrk	35	1	w[2]!=FORMA_SHORT	false	refused	if w[2]!=FORMA_SHORT: w[2]+=1
+exchange/aliases.lsrk	35	1	!=	==	refused	if w[2]!=FORMA_SHORT: w[2]+=1
+exchange/aliases.lsrk	37	1	==	!=	refused	if w[0]!=0 and s.read_u32_le(target+20)==0: w[1]=next
+exchange/aliases.lsrk	37	1	!=	==	refused	if w[0]!=0 and s.read_u32_le(target+20)==0: w[1]=next
+exchange/aliases.lsrk	37	1	w[0]!=0 and s.read_u32_le(target+20)==0	false	refused	if w[0]!=0 and s.read_u32_le(target+20)==0: w[1]=next
+exchange/aliases.lsrk	58	1	span==0	false	refused	if span==0: return 0
+exchange/aliases.lsrk	61	1	==	!=	refused	if id==0 or w[522+5*(id-1)+4]!=0: return 0
+exchange/aliases.lsrk	61	1	or	and	refused	if id==0 or w[522+5*(id-1)+4]!=0: return 0
+exchange/aliases.lsrk	61	1	id==0 or w[522+5*(id-1)+4]!=0	false	refused	if id==0 or w[522+5*(id-1)+4]!=0: return 0
+exchange/aliases.lsrk	61	1	!=	==	refused	if id==0 or w[522+5*(id-1)+4]!=0: return 0
+exchange/aliases.lsrk	63	1	==	!=	refused	if s.read_u32_le(t+8)==0 and s.read_u32_le(t+20)==0: return 0
+exchange/aliases.lsrk	69	1	==	!=	refused	if w[p]==w[3]+1:
+exchange/aliases.lsrk	69	1	w[p]==w[3]+1	false	refused	if w[p]==w[3]+1:
+exchange/aliases.lsrk	76	1	slot==0	false	refused	if slot==0:
+exchange/aliases.lsrk	90	1	<	<=	SURVIVED	if w.len<522 or (w.len-522)/5<forma_count(s:,field: 0): return FORMA_SHORT
+exchange/aliases.lsrk	90	1	w.len<522 or (w.len-522)/5<forma_count(s:,field: 0)	true	refused	if w.len<522 or (w.len-522)/5<forma_count(s:,field: 0): return FORMA_SHORT
+exchange/aliases.lsrk	92	1	first	true	refused	if first:
+exchange/aliases.lsrk	105	1	==	!=	refused	if next==0:
+exchange/aliases.lsrk	107	1	literal	true	refused	if literal: w[0]=k
+exchange/aliases.lsrk	107	1	literal	false	refused	if literal: w[0]=k
+exchange/aliases.lsrk	110	1	w[4]>256	false	refused	else if w[4]>256: result=forma_xdeep(edit w:)
+exchange/aliases.lsrk	110	1	>	>=	refused	else if w[4]>256: result=forma_xdeep(edit w:)
+exchange/aliases.lsrk	110	1	w[4]>256	true	refused	else if w[4]>256: result=forma_xdeep(edit w:)
+exchange/aliases.lsrk	114	1	==	!=	refused	if result==0:
+exchange/aliases.lsrk	114	1	result==0	true	refused	if result==0:
+exchange/aliases.lsrk	123	1	==	!=	refused	if id==0: return 0
+exchange/aliases.lsrk	125	1	has	false	refused	if has:
+exchange/aliases.lsrk	127	1	side==0	false	refused	if side==0: return 0
+exchange/aliases.lsrk	127	1	side==0	true	refused	if side==0: return 0
+exchange/aliases.lsrk	128	1	dark	false	refused	if dark: side+=1
+exchange/aliases.lsrk	128	1	dark	true	refused	if dark: side+=1
+exchange/assemble.lsrk	4	1	s.read_u32_le(row+12)!=0	true	refused	if s.read_u32_le(row+12)!=0:
+exchange/assemble.lsrk	7	1	!=	==	refused	if s.read_u32_le(row+20)!=0: return forma_write(edit dst:,pos:,v: 4)
+exchange/assemble.lsrk	7	1	s.read_u32_le(row+20)!=0	false	refused	if s.read_u32_le(row+20)!=0: return forma_write(edit dst:,pos:,v: 4)
+exchange/assemble.lsrk	14	1	!=	==	refused	if s.read_u32_le(t)!=0: side+=forma_xid(s:,key: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),tab:)
+exchange/assemble.lsrk	14	1	s.read_u32_le(t)!=0	true	refused	if s.read_u32_le(t)!=0: side+=forma_xid(s:,key: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),tab:)
+exchange/assemble.lsrk	14	1	s.read_u32_le(t)!=0	false	refused	if s.read_u32_le(t)!=0: side+=forma_xid(s:,key: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),tab:)
+exchange/assemble.lsrk	16	1	!=	==	refused	if p==0 or tab[p+2]!=i+1: continue
+exchange/assemble.lsrk	17	1	>	>=	refused	if tab[p+5]>256: return forma_write(edit dst:,pos:,v: 5)
+exchange/assemble.lsrk	18	1	tab[p+3]!=0	false	refused	if tab[p+3]!=0: tag=0
+exchange/assemble.lsrk	18	1	!=	==	refused	if tab[p+3]!=0: tag=0
+exchange/assemble.lsrk	19	1	tag!=0	true	refused	else if tag!=0: tag=3
+exchange/assemble.lsrk	21	1	tag!=0 or failed==0	true	refused	if tag!=0 or failed==0: return forma_write(edit dst:,pos:,v: tag)
+exchange/assemble.lsrk	30	1	p==0 or tab[p+3]==0 or tab[p+5]>256	false	refused	if p==0 or tab[p+3]==0 or tab[p+5]>256: return 0
+exchange/assemble.lsrk	30	1	==	!=	refused	if p==0 or tab[p+3]==0 or tab[p+5]>256: return 0
+exchange/assemble.lsrk	30	1	or	and	refused	if p==0 or tab[p+3]==0 or tab[p+5]>256: return 0
+exchange/assemble.lsrk	30	1	>	>=	refused	if p==0 or tab[p+3]==0 or tab[p+5]>256: return 0
+exchange/assemble.lsrk	32	1	r==0	false	refused	if r==0: return forma_xfield(s:,field: 12,i: tab[p+3]-1)
+exchange/assemble.lsrk	32	1	==	!=	refused	if r==0: return forma_xfield(s:,field: 12,i: tab[p+3]-1)
+exchange/assemble.lsrk	36	1	a==0	false	refused	if a==0: return forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(b)+4).take(forma_count(s:,field: b)))
+exchange/assemble.lsrk	58	1	<	<=	refused	for j in 0..<themes+1:
+exchange/assemble.lsrk	62	1	j!=0	false	refused	if j!=0:
+exchange/assemble.lsrk	65	1	side==0	false	refused	if side==0: continue
+exchange/assemble.lsrk	68	1	==	!=	refused	if b==0: b=a
+exchange/assemble.lsrk	69	1	==	!=	refused	if a==0 and b==0: continue
+exchange/assemble.lsrk	69	1	and	or	refused	if a==0 and b==0: continue
+exchange/assemble.lsrk	69	1	a==0 and b==0	true	refused	if a==0 and b==0: continue
+exchange/assemble.lsrk	70	1	a==0	false	refused	if a==0: a=light
+exchange/assemble.lsrk	71	1	and	or	refused	if a==0 and b==0: continue
+exchange/assemble.lsrk	71	1	a==0 and b==0	false	refused	if a==0 and b==0: continue
+exchange/assemble.lsrk	72	1	p==pos	false	refused	if p==pos:
+exchange/assemble.lsrk	79	1	end==FORMA_SHORT	true	refused	if end==FORMA_SHORT: return end
+exchange/assemble.lsrk	79	1	==	!=	refused	if end==FORMA_SHORT: return end
+exchange/assemble.lsrk	84	1	p!=pos	false	refused	if p!=pos:
+exchange/assemble.lsrk	97	1	or	and	refused	if id==0 or g[id*10+7]!=0: continue
+exchange/assemble.lsrk	97	1	!=	==	refused	if id==0 or g[id*10+7]!=0: continue
+exchange/assemble.lsrk	100	1	end!=p	true	refused	if end!=p: n+=1
+exchange/assemble.lsrk	100	1	end!=p	false	refused	if end!=p: n+=1
+exchange/assemble.lsrk	100	1	!=	==	refused	if end!=p: n+=1
+exchange/assemble.lsrk	107	1	==	!=	refused	if p==FORMA_SHORT: return p
+exchange/assemble.lsrk	107	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+exchange/bare.lsrk	4	1	"forma_equal(a: kind,b: b""type"") or forma_equal(a: kind,b: b""family"")"	false	refused	"if forma_equal(a: kind,b: b""type"") or forma_equal(a: kind,b: b""family""): return forma_add(edit dst:,pos: 0,s: kind)"
+exchange/bare.lsrk	4	1	or	and	refused	"if forma_equal(a: kind,b: b""type"") or forma_equal(a: kind,b: b""family""): return forma_add(edit dst:,pos: 0,s: kind)"
+exchange/bare.lsrk	4	1	"forma_equal(a: kind,b: b""type"") or forma_equal(a: kind,b: b""family"")"	true	refused	"if forma_equal(a: kind,b: b""type"") or forma_equal(a: kind,b: b""family""): return forma_add(edit dst:,pos: 0,s: kind)"
+exchange/bare.lsrk	5	1	or	and	refused	"if forma_equal(a: kind,b: b""duration"") or forma_equal(a: kind,b: b""easing""): return forma_add(edit dst:,pos: 0,s: kind)"
+exchange/bare.lsrk	6	1	"forma_equal(a: kind,b: b""text-shadow"")"	true	refused	"if forma_equal(a: kind,b: b""text-shadow""): return forma_add(edit dst:,pos: 0,s: kind)"
+exchange/bare.lsrk	13	1	s[i]==40	true	refused	if s[i]==40: n+=1
+exchange/bare.lsrk	13	1	s[i]==40	false	refused	if s[i]==40: n+=1
+exchange/bare.lsrk	16	1	==	!=	refused	if n==0: return i
+exchange/bare.lsrk	16	1	n==0	true	refused	if n==0: return i
+exchange/bare.lsrk	16	1	n==0	false	refused	if n==0: return i
+exchange/bare.lsrk	24	1	missing	false	refused	"if missing: return forma_vfail(edit dst:,id: 1,a: b""`"",b: input,c: b""` makes no token for it to name"")"
+exchange/bare.lsrk	26	1	==	!=	refused	if at==0:
+exchange/bare.lsrk	27	1	base_validate(s)!=as_u64(s.len)	true	refused	if base_validate(s)!=as_u64(s.len): return FORMA_SHORT-1
+exchange/bare.lsrk	34	1	false	true	refused	var escape=false
+exchange/bare.lsrk	35	1	<	<=	refused	while i<end:
+exchange/bare.lsrk	35	1	i<end	false	refused	while i<end:
+exchange/bare.lsrk	41	1	quote!=0	true	refused	else if quote!=0:
+exchange/bare.lsrk	41	1	quote!=0	false	refused	else if quote!=0:
+exchange/bare.lsrk	42	1	==	!=	refused	if c==92: escape=true
+exchange/bare.lsrk	43	1	c==quote	true	refused	else if c==quote: quote=0
+exchange/bare.lsrk	43	1	==	!=	refused	else if c==quote: quote=0
+exchange/bare.lsrk	43	1	c==quote	false	refused	else if c==quote: quote=0
+exchange/bare.lsrk	44	1	or	and	refused	else if c==34 or c==39: quote=c
+exchange/bare.lsrk	44	1	c==34 or c==39	true	refused	else if c==34 or c==39: quote=c
+exchange/bare.lsrk	44	1	==	!=	refused	else if c==34 or c==39: quote=c
+exchange/bare.lsrk	45	1	forma_white(c)	true	refused	else if forma_white(c):
+exchange/bare.lsrk	45	1	forma_white(c)	false	refused	else if forma_white(c):
+exchange/bare.lsrk	49	1	>=	>	refused	"else if end-a>=4 and s.eq_at(a,b""var(""):"
+exchange/bare.lsrk	49	1	and	or	refused	"else if end-a>=4 and s.eq_at(a,b""var(""):"
+exchange/bare.lsrk	57	1	forma_xcontains(s: name,c: 44)	true	refused	if forma_xcontains(s: name,c: 44):
+exchange/bare.lsrk	59	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+exchange/bare.lsrk	59	1	==	!=	refused	if p==FORMA_SHORT: return p
+exchange/bare.lsrk	69	1	==	!=	refused	if step==0:
+exchange/bare.lsrk	69	1	step==0	true	refused	if step==0:
+exchange/bare.lsrk	75	1	step==1	false	refused	"if step==1: return forma_vfail(edit dst:,id: 0,a: reply,b: b"""",c: b"""")"
+exchange/bare.lsrk	75	1	step==1	true	refused	"if step==1: return forma_vfail(edit dst:,id: 0,a: reply,b: b"""",c: b"""")"
+exchange/bare.lsrk	75	1	==	!=	refused	"if step==1: return forma_vfail(edit dst:,id: 0,a: reply,b: b"""",c: b"""")"
+exchange/bare.lsrk	76	1	step==2	false	refused	"if step==2: return forma_vfail(edit dst:,id: 1,a: b""`"",b: text,c: b""` has no value"")"
+exchange/bare.lsrk	76	1	step==2	true	refused	"if step==2: return forma_vfail(edit dst:,id: 1,a: b""`"",b: text,c: b""` has no value"")"
+exchange/bare.lsrk	77	1	==	!=	refused	"if step==3: return forma_vfail(edit dst:,id: 1,a: reply,b: b"""",c: b"""")"
+exchange/blocks.lsrk	11	1	true	false	refused	return true
+exchange/blocks.lsrk	14	1	why==2	false	refused	"if why==2: return forma_string(edit dst:,pos:,s: b""nested past 64 rules"")"
+exchange/blocks.lsrk	15	1	why==3	true	refused	"if why==3: return forma_string(edit dst:,pos:,s: b""its prelude past 4 KiB"")"
+exchange/blocks.lsrk	16	1	why==4	false	refused	"if why==4: return forma_string(edit dst:,pos:,s: b""a custom property's value past 4 KiB"")"
+exchange/blocks.lsrk	17	1	why==5	true	refused	"if why==5: return forma_string(edit dst:,pos:,s: b""a custom property's value nested past 32 functions"")"
+exchange/blocks.lsrk	18	1	why==6	true	refused	"if why==6: return forma_string(edit dst:,pos:,s: b""a custom property's name past 256 bytes"")"
+exchange/blocks.lsrk	26	1	!=	==	refused	while row!=0:
+exchange/blocks.lsrk	32	1	==	!=	refused	if p==FORMA_SHORT: return p
+exchange/blocks.lsrk	39	1	==	!=	refused	if cut==end: return n
+exchange/blocks.lsrk	39	1	cut==end	true	refused	if cut==end: return n
+exchange/blocks.lsrk	42	1	not	(removed)	refused	"if b-a<=2 or not s.eq_at(a,b""--""): return n"
+exchange/blocks.lsrk	45	1	>	>=	refused	if b-a>256 or d-c>FORMA_VALUE_BYTES:
+exchange/blocks.lsrk	45	1	b-a>256 or d-c>FORMA_VALUE_BYTES	false	refused	if b-a>256 or d-c>FORMA_VALUE_BYTES:
+exchange/blocks.lsrk	47	1	d-c>FORMA_VALUE_BYTES	true	refused	if d-c>FORMA_VALUE_BYTES: why=4
+exchange/blocks.lsrk	49	1	not forma_css_deep(edit deep:,at: a,end: b,why:)	false	refused	if not forma_css_deep(edit deep:,at: a,end: b,why:): return FORMA_SHORT
+exchange/blocks.lsrk	51	1	decl.len-n<4	true	refused	if decl.len-n<4: return FORMA_SHORT
+exchange/blocks.lsrk	66	1	not forma_css_deep(edit deep:,at: stack[frame],end: stack[frame+1],why: 7)	true	refused	if not forma_css_deep(edit deep:,at: stack[frame],end: stack[frame+1],why: 7): return as_u64(FORMA_SHORT)
+exchange/blocks.lsrk	71	1	k<=frame	false	refused	while k<=frame:
+exchange/blocks.lsrk	92	1	true	false	refused	while true:
+exchange/blocks.lsrk	94	1	and	or	refused	while i<hi and marks[i]==0: i+=1
+exchange/blocks.lsrk	94	1	<	<=	refused	while i<hi and marks[i]==0: i+=1
+exchange/blocks.lsrk	94	1	i<hi and marks[i]==0	false	refused	while i<hi and marks[i]==0: i+=1
+exchange/blocks.lsrk	95	1	or	and	refused	if i==hi or s[i]==59:
+exchange/blocks.lsrk	95	1	==	!=	refused	if i==hi or s[i]==59:
+exchange/blocks.lsrk	95	1	==	!=	refused	if i==hi or s[i]==59:
+exchange/blocks.lsrk	102	1	s[i]==125	false	refused	else if s[i]==125:
+exchange/blocks.lsrk	110	1	marks[i]<hi	true	refused	if marks[i]<hi: i=marks[i]
+exchange/blocks.lsrk	113	1	n!=0 and f!=0	false	refused	if n!=0 and f!=0:
+exchange/blocks.lsrk	113	1	!=	==	refused	if n!=0 and f!=0:
+exchange/blocks.lsrk	117	1	i==hi	true	refused	if i==hi:
+exchange/blocks.lsrk	117	1	i==hi	false	refused	if i==hi:
+exchange/blocks.lsrk	122	1	as_u32(state)==FORMA_SHORT	true	refused	if as_u32(state)==FORMA_SHORT: return FORMA_SHORT
+exchange/blocks.lsrk	124	1	i<stack[f+2]	true	refused	if i<stack[f+2]: i+=1
+exchange/blocks.lsrk	124	1	i<stack[f+2]	false	SURVIVED	if i<stack[f+2]: i+=1
+exchange/blocks.lsrk	128	1	f>=320 or b-a>FORMA_VALUE_BYTES	false	refused	if f>=320 or b-a>FORMA_VALUE_BYTES:
+exchange/blocks.lsrk	148	1	or	and	refused	if marks.len<s.len or lines.len<=s.len or deep.len<2 or deep.len-2<s.len: return FORMA_SHORT
+exchange/blocks.lsrk	148	1	or	and	refused	if marks.len<s.len or lines.len<=s.len or deep.len<2 or deep.len-2<s.len: return FORMA_SHORT
+exchange/blocks.lsrk	150	1	<	<=	refused	for i in 1..<s.len+2: deep[i]=0
+exchange/blocks.lsrk	154	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+exchange/blocks.lsrk	154	1	==	!=	refused	if p==FORMA_SHORT: return p
+exchange/comments.lsrk	6	1	>=	>	refused	if s.len>=lines.len: return FORMA_SHORT
+exchange/comments.lsrk	7	1	base_validate(s)!=as_u64(s.len)	true	refused	if base_validate(s)!=as_u64(s.len): return FORMA_SHORT-1
+exchange/comments.lsrk	7	1	!=	==	refused	if base_validate(s)!=as_u64(s.len): return FORMA_SHORT-1
+exchange/comments.lsrk	12	1	false	true	refused	var escaped=false
+exchange/comments.lsrk	16	1	>=	>	refused	if p>=text.len: return FORMA_SHORT
+exchange/comments.lsrk	19	1	escaped	true	refused	if escaped: escaped=false
+exchange/comments.lsrk	20	1	quote!=0	true	refused	else if quote!=0:
+exchange/comments.lsrk	20	1	!=	==	refused	else if quote!=0:
+exchange/comments.lsrk	21	1	true	false	refused	if c==92: escaped=true
+exchange/comments.lsrk	21	1	c==92	false	refused	if c==92: escaped=true
+exchange/comments.lsrk	21	1	c==92	true	refused	if c==92: escaped=true
+exchange/comments.lsrk	22	1	c==quote or c==10	false	refused	else if c==quote or c==10: quote=0
+exchange/comments.lsrk	23	1	==	!=	refused	else if c==34 or c==39: quote=c
+exchange/comments.lsrk	23	1	==	!=	refused	else if c==34 or c==39: quote=c
+exchange/comments.lsrk	23	1	c==34 or c==39	true	refused	else if c==34 or c==39: quote=c
+exchange/comments.lsrk	28	1	i+1<s.len	false	refused	while i+1<s.len:
+exchange/comments.lsrk	28	1	<	<=	refused	while i+1<s.len:
+exchange/comments.lsrk	31	1	==	!=	refused	if s[i]==10: line+=1
+exchange/comments.lsrk	32	1	==	!=	refused	star=s[i]==42
+exchange/comments.lsrk	50	1	escaped	false	refused	if escaped: escaped=false
+exchange/comments.lsrk	52	1	quote!=0	false	refused	else if quote!=0:
+exchange/comments.lsrk	52	1	quote!=0	true	refused	else if quote!=0:
+exchange/comments.lsrk	53	1	c==quote or c==10	false	refused	if c==quote or c==10: quote=0
+exchange/comments.lsrk	54	1	==	!=	refused	else if c==34 or c==39: quote=c
+exchange/comments.lsrk	54	1	c==34 or c==39	false	refused	else if c==34 or c==39: quote=c
+exchange/comments.lsrk	54	1	c==34 or c==39	true	refused	else if c==34 or c==39: quote=c
+exchange/comments.lsrk	55	1	c==40 or c==91	true	refused	else if c==40 or c==91: depth+=1
+exchange/comments.lsrk	55	1	==	!=	refused	else if c==40 or c==91: depth+=1
+exchange/comments.lsrk	56	1	c==41 or c==93	true	refused	else if c==41 or c==93:
+exchange/comments.lsrk	58	1	depth==0	false	refused	else if depth==0:
+exchange/comments.lsrk	58	1	==	!=	refused	else if depth==0:
+exchange/comments.lsrk	60	1	==	!=	refused	else if c==123:
+exchange/comments.lsrk	60	1	c==123	false	refused	else if c==123:
+exchange/comments.lsrk	63	1	c==125	false	refused	else if c==125:
+exchange/comments.lsrk	63	1	==	!=	refused	else if c==125:
+exchange/comments.lsrk	79	1	<	<=	refused	for j in 0..<n:
+exchange/comments.lsrk	80	1	i>=end	false	refused	if i>=end: break
+exchange/comments.lsrk	85	1	>=	>	refused	return s.len>=w.len and s.eq_at(0,w)
+exchange/comments.lsrk	85	1	and	or	refused	return s.len>=w.len and s.eq_at(0,w)
+exchange/comments.lsrk	88	1	<	<=	refused	return forma_find(s:,start: 0,byte: c)<s.len
+exchange/cycles.lsrk	5	1	<	<=	refused	for i in 0..<g.len: g[i]=0
+exchange/cycles.lsrk	9	1	tab[p+5]>256	false	refused	if tab[p+5]>256: continue
+exchange/cycles.lsrk	9	1	>	>=	refused	if tab[p+5]>256: continue
+exchange/cycles.lsrk	9	1	tab[p+5]>256	true	refused	if tab[p+5]>256: continue
+exchange/cycles.lsrk	11	1	to==0	true	refused	if to==0: continue
+exchange/cycles.lsrk	13	1	v==to	false	refused	if v==to: g[v*10+6]=1
+exchange/cycles.lsrk	28	1	!=	==	refused	if g[10*root+2]!=0: continue
+exchange/cycles.lsrk	28	1	g[10*root+2]!=0	false	refused	if g[10*root+2]!=0: continue
+exchange/cycles.lsrk	28	1	g[10*root+2]!=0	true	refused	if g[10*root+2]!=0: continue
+exchange/cycles.lsrk	31	1	depth!=0	false	refused	while depth!=0:
+exchange/cycles.lsrk	46	1	g[b+2]==0	false	refused	if g[b+2]==0:
+exchange/cycles.lsrk	46	1	g[b+2]==0	true	refused	if g[b+2]==0:
+exchange/cycles.lsrk	49	1	and	or	refused	else if g[b+4]!=0 and g[b+2]<g[a+3]: g[a+3]=g[b+2]
+exchange/cycles.lsrk	54	1	g[a+3]<g[parent+3]	false	refused	if g[a+3]<g[parent+3]: g[parent+3]=g[a+3]
+exchange/cycles.lsrk	56	1	!=	==	refused	let cyclic=g[stack+size-1]!=v or g[a+6]!=0
+exchange/cycles.lsrk	61	1	cyclic	true	refused	if cyclic: g[10*w+5]=1
+exchange/cycles.lsrk	62	1	==	!=	refused	if w==v: break
+exchange/cycles.lsrk	68	1	<	<=	refused	for i in 0..<order.len:
+exchange/cycles.lsrk	72	1	tab[p+5]>256 or tab[p+3]==0	false	refused	if tab[p+5]>256 or tab[p+3]==0:
+exchange/cycles.lsrk	72	1	==	!=	refused	if tab[p+5]>256 or tab[p+3]==0:
+exchange/cycles.lsrk	72	1	or	and	refused	if tab[p+5]>256 or tab[p+3]==0:
+exchange/cycles.lsrk	72	1	>	>=	refused	if tab[p+5]>256 or tab[p+3]==0:
+exchange/cycles.lsrk	74	1	s.read_u32_le(row+8)!=0 and g[a+7]==0	false	refused	if s.read_u32_le(row+8)!=0 and g[a+7]==0:
+exchange/cycles.lsrk	74	1	!=	==	refused	if s.read_u32_le(row+8)!=0 and g[a+7]==0:
+exchange/cycles.lsrk	79	1	g[a+5]!=0	false	refused	if g[a+5]!=0: tab[p+4]=0
+exchange/cycles.lsrk	79	1	!=	==	refused	if g[a+5]!=0: tab[p+4]=0
+exchange/cycles.lsrk	81	1	!=	==	refused	if to!=0:
+exchange/cycles.lsrk	95	1	start==end	true	refused	if start==end: break
+exchange/cycles.lsrk	95	1	start==end	false	SURVIVED	if start==end: break
+exchange/cycles.lsrk	105	1	!=	==	refused	if g[a+7]!=0: continue
+exchange/cycles.lsrk	110	1	==	!=	refused	if earlier==0 or forma_xsidecmp(s:,tab:,a: tab[p+1],b: tab[earlier+1])<0: g[a+8]=p
+exchange/cycles.lsrk	110	1	earlier==0 or forma_xsidecmp(s:,tab:,a: tab[p+1],b: tab[earlier+1])<0	true	refused	if earlier==0 or forma_xsidecmp(s:,tab:,a: tab[p+1],b: tab[earlier+1])<0: g[a+8]=p
+exchange/cycles.lsrk	110	1	earlier==0 or forma_xsidecmp(s:,tab:,a: tab[p+1],b: tab[earlier+1])<0	false	refused	if earlier==0 or forma_xsidecmp(s:,tab:,a: tab[p+1],b: tab[earlier+1])<0: g[a+8]=p
+exchange/cycles.lsrk	122	1	<	<=	refused	if g.len<10+12*n or links.len<order.len: return FORMA_SHORT
+exchange/cycles.lsrk	122	1	or	and	refused	if g.len<10+12*n or links.len<order.len: return FORMA_SHORT
+exchange/cycles.lsrk	122	1	g.len<10+12*n or links.len<order.len	false	refused	if g.len<10+12*n or links.len<order.len: return FORMA_SHORT
+exchange/cycles.lsrk	122	1	g.len<10+12*n or links.len<order.len	true	refused	if g.len<10+12*n or links.len<order.len: return FORMA_SHORT
+exchange/cycles.lsrk	124	1	!=	==	refused	if edges!=0:
+exchange/cycles.lsrk	124	1	edges!=0	false	refused	if edges!=0:
+exchange/cycles.lsrk	124	1	edges!=0	true	refused	if edges!=0:
+exchange/dials.lsrk	6	1	<	<=	refused	for j in 0..<n+1:
+exchange/dials.lsrk	6	2	+	-	refused	for j in 0..<n+1:
+exchange/dials.lsrk	8	2	+	-	refused	let text=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
+exchange/dials.lsrk	12	1	<	<=	refused	for i in 0..<text.len:
+exchange/dials.lsrk	13	1	not forma_xword(text[i])	false	refused	if not forma_xword(text[i]):
+exchange/dials.lsrk	13	1	not	(removed)	refused	if not forma_xword(text[i]):
+exchange/dials.lsrk	13	1	not forma_xword(text[i])	true	refused	if not forma_xword(text[i]):
+exchange/dials.lsrk	16	1	i+1<text.len and forma_xword(text[i+1])	true	refused	if i+1<text.len and forma_xword(text[i+1]): continue
+exchange/dials.lsrk	16	1	<	<=	refused	if i+1<text.len and forma_xword(text[i+1]): continue
+exchange/dials.lsrk	16	1	and	or	refused	if i+1<text.len and forma_xword(text[i+1]): continue
+exchange/dials.lsrk	16	1	i+1<text.len and forma_xword(text[i+1])	false	refused	if i+1<text.len and forma_xword(text[i+1]): continue
+exchange/dials.lsrk	16	2	+	-	refused	if i+1<text.len and forma_xword(text[i+1]): continue
+exchange/dials.lsrk	16	2	+	-	refused	if i+1<text.len and forma_xword(text[i+1]): continue
+exchange/dials.lsrk	17	2	-	+	refused	let id=forma_xlookup(s:,key: text.tail(a).take(i+1-a),tab:,start: 0,count:)
+exchange/dials.lsrk	18	1	id!=0	true	refused	if id!=0: tab[base+id-1]=tab[base+id-1]|flag
+exchange/dials.lsrk	18	1	id!=0	false	refused	if id!=0: tab[base+id-1]=tab[base+id-1]|flag
+exchange/dials.lsrk	18	1	!=	==	refused	if id!=0: tab[base+id-1]=tab[base+id-1]|flag
+exchange/dials.lsrk	18	2	+	-	refused	if id!=0: tab[base+id-1]=tab[base+id-1]|flag
+exchange/dials.lsrk	25	1	n==0	true	refused	if n==0: return 0
+exchange/dials.lsrk	25	1	==	!=	refused	if n==0: return 0
+exchange/dials.lsrk	25	1	n==0	false	refused	if n==0: return 0
+exchange/dials.lsrk	26	1	tab.len<7*n+3	true	refused	if tab.len<7*n+3: return FORMA_SHORT
+exchange/dials.lsrk	26	1	<	<=	refused	if tab.len<7*n+3: return FORMA_SHORT
+exchange/dials.lsrk	26	1	tab.len<7*n+3	false	refused	if tab.len<7*n+3: return FORMA_SHORT
+exchange/dials.lsrk	26	2	+	-	refused	if tab.len<7*n+3: return FORMA_SHORT
+exchange/dials.lsrk	27	1	false	true	refused	let count=forma_xindex(s:,field: 8,start: 0,last: false,edit tab:)
+exchange/dials.lsrk	29	1	<	<=	refused	for i in 0..<n: tab[base+i]=0
+exchange/dials.lsrk	31	1	<	<=	refused	for i in 0..<size:
+exchange/dials.lsrk	33	1	i==selected	false	refused	if i==selected: flag=1
+exchange/dials.lsrk	33	1	==	!=	refused	if i==selected: flag=1
+exchange/dials.lsrk	33	1	i==selected	true	refused	if i==selected: flag=1
+exchange/dials.lsrk	36	1	selected==FORMA_SHORT	false	refused	if selected==FORMA_SHORT:
+exchange/dials.lsrk	36	1	==	!=	refused	if selected==FORMA_SHORT:
+exchange/dials.lsrk	36	1	selected==FORMA_SHORT	true	refused	if selected==FORMA_SHORT:
+exchange/dials.lsrk	38	1	<	<=	refused	for i in 0..<n:
+exchange/dials.lsrk	39	1	tab[base+i]==1	false	refused	if tab[base+i]==1: return i+1
+exchange/dials.lsrk	39	1	tab[base+i]==1	true	refused	if tab[base+i]==1: return i+1
+exchange/dials.lsrk	39	1	==	!=	refused	if tab[base+i]==1: return i+1
+exchange/dials.lsrk	39	2	+	-	refused	if tab[base+i]==1: return i+1
+exchange/dials.lsrk	39	2	+	-	refused	if tab[base+i]==1: return i+1
+exchange/index.lsrk	13	1	<	<=	refused	for i in 0..<n:
+exchange/index.lsrk	15	1	forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: key)	false	refused	if forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: key): return true
+exchange/index.lsrk	15	1	true	false	refused	if forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: key): return true
+exchange/index.lsrk	15	1	forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: key)	true	refused	if forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: key): return true
+exchange/index.lsrk	16	1	false	true	refused	return false
+exchange/index.lsrk	22	1	>	>=	refused	if start>tab.len or count>(tab.len-start)/3: return 0
+exchange/index.lsrk	22	1	>	>=	SURVIVED	if start>tab.len or count>(tab.len-start)/3: return 0
+exchange/index.lsrk	22	1	or	and	refused	if start>tab.len or count>(tab.len-start)/3: return 0
+exchange/index.lsrk	22	1	start>tab.len or count>(tab.len-start)/3	true	refused	if start>tab.len or count>(tab.len-start)/3: return 0
+exchange/index.lsrk	22	1	start>tab.len or count>(tab.len-start)/3	false	refused	if start>tab.len or count>(tab.len-start)/3: return 0
+exchange/index.lsrk	24	1	<	<=	refused	for i in 0..<n:
+exchange/index.lsrk	27	1	last or tab[slot+2]==0	true	refused	if last or tab[slot+2]==0:
+exchange/index.lsrk	27	1	last or tab[slot+2]==0	false	refused	if last or tab[slot+2]==0:
+exchange/index.lsrk	27	1	or	and	refused	if last or tab[slot+2]==0:
+exchange/index.lsrk	27	1	==	!=	refused	if last or tab[slot+2]==0:
+exchange/index.lsrk	37	1	false	true	refused	if n!=forma_count(s:,field: b): return false
+exchange/index.lsrk	37	1	n!=forma_count(s:,field: b)	false	refused	if n!=forma_count(s:,field: b): return false
+exchange/index.lsrk	37	1	n!=forma_count(s:,field: b)	true	refused	if n!=forma_count(s:,field: b): return false
+exchange/index.lsrk	37	1	!=	==	refused	if n!=forma_count(s:,field: b): return false
+exchange/index.lsrk	38	1	<	<=	refused	for i in 0..<n:
+exchange/index.lsrk	40	1	false	true	refused	var matched=false
+exchange/index.lsrk	41	1	<	<=	refused	for j in 0..<n:
+exchange/index.lsrk	43	1	and	or	refused	if forma_xeq(s:,a: x,b: y) and forma_xeq(s:,a: x+4,b: y+4):
+exchange/index.lsrk	43	1	forma_xeq(s:,a: x,b: y) and forma_xeq(s:,a: x+4,b: y+4)	false	refused	if forma_xeq(s:,a: x,b: y) and forma_xeq(s:,a: x+4,b: y+4):
+exchange/index.lsrk	44	1	true	false	refused	matched=true
+exchange/index.lsrk	46	1	not	(removed)	refused	if not matched: return false
+exchange/index.lsrk	46	1	false	true	refused	if not matched: return false
+exchange/index.lsrk	46	1	not matched	false	refused	if not matched: return false
+exchange/index.lsrk	46	1	not matched	true	refused	if not matched: return false
+exchange/index.lsrk	47	1	true	false	refused	return true
+exchange/index.lsrk	54	1	forma_xinclude(s:,a: w+20,b: key) and (not both or forma_xinclude(s:,a: key,b: w+20))	false	refused	if forma_xinclude(s:,a: w+20,b: key) and (not both or forma_xinclude(s:,a: key,b: w+20)): return w
+exchange/index.lsrk	54	1	forma_xinclude(s:,a: w+20,b: key) and (not both or forma_xinclude(s:,a: key,b: w+20))	true	refused	if forma_xinclude(s:,a: w+20,b: key) and (not both or forma_xinclude(s:,a: key,b: w+20)): return w
+exchange/index.lsrk	54	1	not	(removed)	refused	if forma_xinclude(s:,a: w+20,b: key) and (not both or forma_xinclude(s:,a: key,b: w+20)): return w
+exchange/index.lsrk	54	1	and	or	refused	if forma_xinclude(s:,a: w+20,b: key) and (not both or forma_xinclude(s:,a: key,b: w+20)): return w
+exchange/index.lsrk	60	1	<	<=	refused	for i in 0..<n:
+exchange/index.lsrk	62	1	not forma_xmember(s:,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),field: 56)	true	refused	if not forma_xmember(s:,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),field: 56): return true
+exchange/index.lsrk	62	1	true	false	refused	if not forma_xmember(s:,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),field: 56): return true
+exchange/index.lsrk	62	1	not forma_xmember(s:,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),field: 56)	false	refused	if not forma_xmember(s:,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),field: 56): return true
+exchange/index.lsrk	62	1	not	(removed)	refused	if not forma_xmember(s:,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),field: 56): return true
+exchange/index.lsrk	63	1	!=	==	refused	return forma_xwhen(s:,row:,key: w+20,both:)!=0
+exchange/json.lsrk	7	1	==	!=	refused	"if code==20: return forma_add(edit dst:,pos:,s: b""expected `:`"")"
+exchange/json.lsrk	11	1	code==24	true	refused	"if code==24: return forma_add(edit dst:,pos:,s: b""expected value"")"
+exchange/json.lsrk	12	1	==	!=	refused	"if code==25: return forma_add(edit dst:,pos:,s: b""invalid escape"")"
+exchange/json.lsrk	12	1	code==25	false	refused	"if code==25: return forma_add(edit dst:,pos:,s: b""invalid escape"")"
+exchange/json.lsrk	13	1	==	!=	refused	"if code==26: return forma_add(edit dst:,pos:,s: b""invalid number"")"
+exchange/json.lsrk	13	1	code==26	false	refused	"if code==26: return forma_add(edit dst:,pos:,s: b""invalid number"")"
+exchange/json.lsrk	15	1	==	!=	refused	"if code==28: return forma_add(edit dst:,pos:,s: b""invalid unicode code point"")"
+exchange/json.lsrk	17	1	code==30	false	refused	"if code==30: return forma_add(edit dst:,pos:,s: b""key must be a string"")"
+exchange/json.lsrk	18	1	==	!=	refused	"if code==31: return forma_add(edit dst:,pos:,s: b""lone leading surrogate in hex escape"")"
+exchange/json.lsrk	20	1	==	!=	refused	"if code==33: return forma_add(edit dst:,pos:,s: b""trailing characters"")"
+exchange/json.lsrk	21	1	==	!=	refused	"if code==34: return forma_add(edit dst:,pos:,s: b""unexpected end of hex escape"")"
+exchange/json.lsrk	35	1	==	!=	refused	if s[i]==10:
+exchange/json.lsrk	58	1	false	true	refused	var done=false
+exchange/json.lsrk	59	1	true	false	refused	while true:
+exchange/json.lsrk	60	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+exchange/json.lsrk	61	1	done	true	refused	if done:
+exchange/json.lsrk	62	1	d==0	true	refused	if d==0: return p
+exchange/json.lsrk	62	1	d==0	false	refused	if d==0: return p
+exchange/json.lsrk	66	1	s[i]==44	true	refused	if s[i]==44: i=base_space(s:,start: i+1)
+exchange/json.lsrk	68	1	==	!=	refused	if c==93 or c==125:
+exchange/json.lsrk	68	1	c==93 or c==125	false	refused	if c==93 or c==125:
+exchange/json.lsrk	80	1	==	!=	refused	if c==91 or c==123:
+exchange/json.lsrk	83	1	==	!=	refused	if c==123:
+exchange/json.lsrk	91	1	c==34	false	refused	else if c==34:
+exchange/json.lsrk	105	1	c==116	true	refused	else if c==116:
+exchange/json.lsrk	108	1	c==102	false	refused	else if c==102:
+exchange/json.lsrk	108	1	==	!=	refused	else if c==102:
+exchange/json.lsrk	130	1	tag==1 or tag==3	true	refused	if tag==1 or tag==3: continue
+exchange/json.lsrk	131	1	tag==5 and largest==0 and end-i>FORMA_VALUE_BYTES	true	refused	if tag==5 and largest==0 and end-i>FORMA_VALUE_BYTES: largest=end-i
+exchange/json.lsrk	131	1	==	!=	refused	if tag==5 and largest==0 and end-i>FORMA_VALUE_BYTES: largest=end-i
+exchange/json.lsrk	131	1	>	>=	refused	if tag==5 and largest==0 and end-i>FORMA_VALUE_BYTES: largest=end-i
+exchange/json.lsrk	131	1	and	or	refused	if tag==5 and largest==0 and end-i>FORMA_VALUE_BYTES: largest=end-i
+exchange/json.lsrk	134	1	n!=0	false	refused	if n!=0: return n
+exchange/json.lsrk	144	1	or	and	refused	if not bounded or n==FORMA_SHORT: return n
+exchange/json.lsrk	144	1	not bounded or n==FORMA_SHORT	false	refused	if not bounded or n==FORMA_SHORT: return n
+exchange/json.lsrk	147	1	size==FORMA_SHORT	false	refused	if size==FORMA_SHORT: return FORMA_SHORT
+exchange/json.lsrk	147	1	==	!=	refused	if size==FORMA_SHORT: return FORMA_SHORT
+exchange/json.lsrk	156	1	==	!=	refused	if stack.len==0 or nodes.len<3: return FORMA_SHORT
+exchange/json.lsrk	164	1	==	!=	refused	if tag==6:
+exchange/json.lsrk	170	1	stack.len-top<count	true	refused	if stack.len-top<count: return FORMA_SHORT
+exchange/landing.lsrk	6	1	<	<=	refused	for i in 0..<n:
+exchange/landing.lsrk	8	1	q.read_u32_le(d)==line	false	refused	if q.read_u32_le(d)==line: return true
+exchange/landing.lsrk	9	1	false	true	refused	return false
+exchange/landing.lsrk	13	1	or	and	refused	if forma_lbad(q:,line: s.read_u32_le(row+4)) or forma_lbad(q:,line: s.read_u32_le(row+16)): return true
+exchange/landing.lsrk	13	1	forma_lbad(q:,line: s.read_u32_le(row+4)) or forma_lbad(q:,line: s.read_u32_le(row+16))	true	refused	if forma_lbad(q:,line: s.read_u32_le(row+4)) or forma_lbad(q:,line: s.read_u32_le(row+16)): return true
+exchange/landing.lsrk	17	1	forma_lbad(q:,line: s.read_u32_le(w+12))	true	refused	if forma_lbad(q:,line: s.read_u32_le(w+12)): return true
+exchange/landing.lsrk	25	1	mask.len<1+d+a	false	refused	if mask.len<1+d+a: return FORMA_SHORT
+exchange/landing.lsrk	25	1	<	<=	refused	if mask.len<1+d+a: return FORMA_SHORT
+exchange/landing.lsrk	26	1	!=	==	refused	if q.read_u32_le(8)!=0: return 0
+exchange/landing.lsrk	26	1	q.read_u32_le(8)!=0	false	refused	if q.read_u32_le(8)!=0: return 0
+exchange/landing.lsrk	28	1	>=	>	refused	if mask[0]>=16: return 0
+exchange/landing.lsrk	31	1	!=	==	refused	if mask[i+1]!=0: continue
+exchange/landing.lsrk	31	1	mask[i+1]!=0	true	refused	if mask[i+1]!=0: continue
+exchange/landing.lsrk	31	1	mask[i+1]!=0	false	refused	if mask[i+1]!=0: continue
+exchange/landing.lsrk	37	1	mask[d+i+1]!=0	true	refused	if mask[d+i+1]!=0: continue
+exchange/landing.lsrk	37	1	!=	==	refused	if mask[d+i+1]!=0: continue
+exchange/landing.lsrk	37	1	mask[d+i+1]!=0	false	refused	if mask[d+i+1]!=0: continue
+exchange/landing.lsrk	39	1	forma_lbad(q:,line: s.read_u32_le(row+4))	true	refused	if forma_lbad(q:,line: s.read_u32_le(row+4)):
+exchange/landing.lsrk	48	1	<	<=	refused	for i in 0..<n:
+exchange/landing.lsrk	59	1	false	true	refused	if tab[k]!=0: return false
+exchange/landing.lsrk	59	1	tab[k]!=0	true	refused	if tab[k]!=0: return false
+exchange/landing.lsrk	59	1	tab[k]!=0	false	refused	if tab[k]!=0: return false
+exchange/landing.lsrk	64	1	true	false	refused	return true
+exchange/landing.lsrk	72	1	<	<=	refused	for i in 0..<n:
+exchange/landing.lsrk	80	1	==	!=	refused	"if s.read_u32_le(row+24)==0: return forma_equal(a: kind,b: b""color"")"
+exchange/landing.lsrk	80	1	s.read_u32_le(row+24)==0	true	refused	"if s.read_u32_le(row+24)==0: return forma_equal(a: kind,b: b""color"")"
+exchange/landing.lsrk	85	1	true	false	refused	let kinds=forma_xindex(s: q,field: 4,start:,last: true,edit tab:)
+exchange/landing.lsrk	89	1	<	<=	refused	for i in 0..<n:
+exchange/landing.lsrk	93	1	id!=0	true	refused	if id!=0:
+exchange/landing.lsrk	93	1	!=	==	refused	if id!=0:
+exchange/landing.lsrk	95	1	not forma_lkind(s:,row:,kind: q.tail(q.read_u32_le(field)+4).take(forma_count(s: q,field:)))	true	refused	if not forma_lkind(s:,row:,kind: q.tail(q.read_u32_le(field)+4).take(forma_count(s: q,field:))):
+exchange/landing.lsrk	100	1	not	(removed)	refused	if field!=0 and not forma_lkind(s:,row:,kind: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))):
+exchange/landing.lsrk	100	1	field!=0 and not forma_lkind(s:,row:,kind: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)))	false	refused	if field!=0 and not forma_lkind(s:,row:,kind: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))):
+exchange/landing.lsrk	100	1	field!=0 and not forma_lkind(s:,row:,kind: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)))	true	refused	if field!=0 and not forma_lkind(s:,row:,kind: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))):
+exchange/landing.lsrk	100	1	and	or	refused	if field!=0 and not forma_lkind(s:,row:,kind: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))):
+exchange/landing.lsrk	104	1	s.read_u32_le(v)!=0	false	refused	if s.read_u32_le(v)!=0:
+exchange/landing.lsrk	104	1	s.read_u32_le(v)!=0	true	refused	if s.read_u32_le(v)!=0:
+exchange/landing.lsrk	104	1	!=	==	refused	if s.read_u32_le(v)!=0:
+exchange/landing.lsrk	128	1	<	<=	refused	for i in 0..<end: tab[i]=0
+exchange/landing.lsrk	140	1	false	true	refused	let one=forma_xindex(s:,field: 12,start: a,last: false,edit tab:)
+exchange/layout.lsrk	9	1	<	<=	refused	for a in 0..<i+1:
+exchange/layout.lsrk	11	1	not forma_xeq(s:,a: row,b: other)	true	refused	if not forma_xeq(s:,a: row,b: other): continue
+exchange/layout.lsrk	14	1	<	<=	refused	for k in 0..<size:
+exchange/layout.lsrk	22	1	buf.len<n	false	refused	if buf.len<n: return FORMA_SHORT
+exchange/layout.lsrk	22	1	<	<=	refused	if buf.len<n: return FORMA_SHORT
+exchange/layout.lsrk	25	1	<	<=	refused	for i in 0..<n:
+exchange/layout.lsrk	42	1	id==next	true	refused	if id==next:
+exchange/layout.lsrk	49	1	have!=0 and forma_hhas(s:,axis: have,key: field)	true	refused	if have!=0 and forma_hhas(s:,axis: have,key: field): continue
+exchange/layout.lsrk	49	1	and	or	refused	if have!=0 and forma_hhas(s:,axis: have,key: field): continue
+exchange/layout.lsrk	50	1	forma_laxis_seen(s:,i:,j:,key: field)	false	refused	if forma_laxis_seen(s:,i:,j:,key: field): continue
+exchange/layout.lsrk	50	1	forma_laxis_seen(s:,i:,j:,key: field)	true	refused	if forma_laxis_seen(s:,i:,j:,key: field): continue
+exchange/layout.lsrk	58	1	buf.len-p<4	false	refused	if buf.len-p<4: return FORMA_SHORT
+exchange/layout.lsrk	69	1	buf[id]==FORMA_SHORT	true	refused	if buf[id]==FORMA_SHORT:
+exchange/layout.lsrk	74	1	<	<=	refused	for j in 0..<m:
+exchange/layout.lsrk	77	1	==	!=	refused	if link==FORMA_SHORT: return false
+exchange/layout.lsrk	82	1	<	<=	refused	for step in 0..<slots:
+exchange/layout.lsrk	84	1	p==0	true	refused	if p==0: break
+exchange/layout.lsrk	84	1	==	!=	refused	if p==0: break
+exchange/layout.lsrk	92	1	<	<=	refused	for step in 0..<occupied:
+exchange/layout.lsrk	95	1	forma_xinclude(s:,a: buf[p]+20,b: w+20)	true	refused	if forma_xinclude(s:,a: buf[p]+20,b: w+20): break
+exchange/layout.lsrk	97	1	buf[link]==0	false	refused	if buf[link]==0:
+exchange/layout.lsrk	98	1	forma_lbranch(edit buf:,row: w,from: i+1,j:,link:)==FORMA_SHORT	true	refused	if forma_lbranch(edit buf:,row: w,from: i+1,j:,link:)==FORMA_SHORT: return false
+exchange/layout.lsrk	98	1	forma_lbranch(edit buf:,row: w,from: i+1,j:,link:)==FORMA_SHORT	false	refused	if forma_lbranch(edit buf:,row: w,from: i+1,j:,link:)==FORMA_SHORT: return false
+exchange/layout.lsrk	98	1	false	true	refused	if forma_lbranch(edit buf:,row: w,from: i+1,j:,link:)==FORMA_SHORT: return false
+exchange/layout.lsrk	108	1	==	!=	refused	if mode==0 or tab[k+1]!=0: return true
+exchange/layout.lsrk	108	1	mode==0 or tab[k+1]!=0	false	refused	if mode==0 or tab[k+1]!=0: return true
+exchange/layout.lsrk	108	1	mode==0 or tab[k+1]!=0	true	refused	if mode==0 or tab[k+1]!=0: return true
+exchange/layout.lsrk	109	1	==	!=	refused	if mode==1: return false
+exchange/layout.lsrk	109	1	mode==1	true	refused	if mode==1: return false
+exchange/layout.lsrk	112	1	mode==2	true	refused	if mode==2: return i==current
+exchange/layout.lsrk	113	1	!=	==	refused	return tab[k+2]!=0 and i!=current
+exchange/layout.lsrk	113	1	and	or	refused	return tab[k+2]!=0 and i!=current
+exchange/layout.lsrk	119	1	==	!=	refused	if mode==0 or p==FORMA_SHORT: return p
+exchange/layout.lsrk	121	1	buf.len<d+1	false	refused	if buf.len<d+1: return FORMA_SHORT
+exchange/layout.lsrk	125	1	<	<=	refused	for i in 0..<n:
+exchange/layout.lsrk	129	1	id==0	false	refused	if id==0:
+exchange/layout.lsrk	132	1	not forma_lreplace(s:,id:,i:,row:,edit buf:)	false	refused	if not forma_lreplace(s:,id:,i:,row:,edit buf:): return FORMA_SHORT
+exchange/layout.lsrk	132	1	not	(removed)	refused	if not forma_lreplace(s:,id:,i:,row:,edit buf:): return FORMA_SHORT
+exchange/layout.lsrk	140	1	==	!=	refused	if w==0: break
+exchange/layout.lsrk	146	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+exchange/literal.lsrk	9	1	<	<=	refused	while i<s.len:
+exchange/literal.lsrk	13	1	slot==FORMA_SHORT	false	refused	if slot==FORMA_SHORT: return FORMA_SHORT-1
+exchange/literal.lsrk	24	1	<	<=	refused	if tab.len<7: return FORMA_SHORT-1
+exchange/literal.lsrk	24	1	tab.len<7	false	refused	if tab.len<7: return FORMA_SHORT-1
+exchange/literal.lsrk	24	1	tab.len<7	true	refused	if tab.len<7: return FORMA_SHORT-1
+exchange/literal.lsrk	25	1	op==4	true	refused	if op==4: return forma_xcache_index(s: pool,edit tab:)
+exchange/literal.lsrk	28	1	==	!=	refused	if slot==FORMA_SHORT: return FORMA_SHORT-1
+exchange/literal.lsrk	28	1	slot==FORMA_SHORT	false	refused	if slot==FORMA_SHORT: return FORMA_SHORT-1
+exchange/literal.lsrk	29	1	==	!=	refused	if op==0:
+exchange/literal.lsrk	29	1	op==0	true	refused	if op==0:
+exchange/literal.lsrk	31	1	row!=0	true	refused	if row!=0:
+exchange/literal.lsrk	31	1	row!=0	false	refused	if row!=0:
+exchange/literal.lsrk	34	1	tab[0]>=count/2	false	refused	if tab[0]>=count/2: return FORMA_SHORT-1
+exchange/literal.lsrk	41	1	op==1	true	refused	"if op==1: p=forma_string(edit dst:,pos: p,s: b"""")"
+exchange/literal.lsrk	41	1	==	!=	refused	"if op==1: p=forma_string(edit dst:,pos: p,s: b"""")"
+exchange/literal.lsrk	41	1	op==1	false	refused	"if op==1: p=forma_string(edit dst:,pos: p,s: b"""")"
+exchange/literal.lsrk	44	1	==	!=	refused	if op==2: p=forma_string(edit dst:,pos: p,s: msg)
+exchange/literal.lsrk	46	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+exchange/literal.lsrk	60	1	i<s.len	false	refused	while i<s.len:
+exchange/literal.lsrk	61	1	and	or	refused	"if s.len-i>=4 and forma_vword(s: s.tail(i).take(4),word: b""none""):"
+exchange/literal.lsrk	61	1	"s.len-i>=4 and forma_vword(s: s.tail(i).take(4),word: b""none"")"	false	refused	"if s.len-i>=4 and forma_vword(s: s.tail(i).take(4),word: b""none""):"
+exchange/literal.lsrk	62	1	or	and	refused	if (i==start or not forma_name_rest(s[i-1])) and (i+4==s.len or not forma_name_rest(s[i+4])):
+exchange/literal.lsrk	62	1	and	or	refused	if (i==start or not forma_name_rest(s[i-1])) and (i+4==s.len or not forma_name_rest(s[i+4])):
+exchange/literal.lsrk	62	1	not	(removed)	refused	if (i==start or not forma_name_rest(s[i-1])) and (i+4==s.len or not forma_name_rest(s[i+4])):
+exchange/literal.lsrk	62	1	==	!=	refused	if (i==start or not forma_name_rest(s[i-1])) and (i+4==s.len or not forma_name_rest(s[i+4])):
+exchange/literal.lsrk	62	1	(i==start or not forma_name_rest(s[i-1])) and (i+4==s.len or not forma_name_rest(s[i+4]))	false	refused	if (i==start or not forma_name_rest(s[i-1])) and (i+4==s.len or not forma_name_rest(s[i+4])):
+exchange/literal.lsrk	71	1	changed	false	refused	if changed: return p
+exchange/literal.lsrk	78	1	==	!=	refused	if step==0:
+exchange/literal.lsrk	78	1	step==0	true	refused	if step==0:
+exchange/literal.lsrk	79	1	true	false	refused	let n=forma_import_squash(s:,literal: true,edit dst: tmp)
+exchange/literal.lsrk	80	1	n>=FORMA_SHORT-1	true	refused	if n>=FORMA_SHORT-1: return n
+exchange/literal.lsrk	80	1	>=	>	refused	if n>=FORMA_SHORT-1: return n
+exchange/literal.lsrk	80	1	n>=FORMA_SHORT-1	false	refused	if n>=FORMA_SHORT-1: return n
+exchange/literal.lsrk	83	1	or	and	refused	if parsed.tag==0 or parsed.tag==3: return 0
+exchange/literal.lsrk	83	1	==	!=	refused	if parsed.tag==0 or parsed.tag==3: return 0
+exchange/literal.lsrk	83	1	==	!=	refused	if parsed.tag==0 or parsed.tag==3: return 0
+exchange/literal.lsrk	86	1	ok	false	refused	if ok: return forma_write(edit dst:,pos: 0,v: 3)
+exchange/literal.lsrk	86	1	ok	true	refused	if ok: return forma_write(edit dst:,pos: 0,v: 3)
+exchange/literal.lsrk	87	1	==	!=	refused	if step==1: return forma_xzero(s:,edit dst:)
+exchange/literal.lsrk	87	1	step==1	true	refused	if step==1: return forma_xzero(s:,edit dst:)
+exchange/narrow.lsrk	11	1	q.read_u32_le(e)!=line	false	refused	if q.read_u32_le(e)!=line: continue
+exchange/narrow.lsrk	13	1	not	(removed)	refused	if forma_equal(a: id,b: other) and not forma_lmatches(old:,q:,d: e): return true
+exchange/narrow.lsrk	14	1	false	true	refused	return false
+exchange/narrow.lsrk	24	1	and	or	refused	if not all and tab[8+8*i+3]==0: continue
+exchange/narrow.lsrk	35	1	and	or	refused	if (mode==2 and not still) or (mode==3 and still):
+exchange/narrow.lsrk	35	1	and	or	refused	if (mode==2 and not still) or (mode==3 and still):
+exchange/narrow.lsrk	39	1	==	!=	refused	if tab[h+15]==tab[h+13]:
+exchange/narrow.lsrk	40	1	!=	==	refused	if tab[h+16]!=0 or mode==3:
+exchange/narrow.lsrk	40	1	==	!=	refused	if tab[h+16]!=0 or mode==3:
+exchange/narrow.lsrk	45	1	forma_import_charge(tab:,edit work:)!=0	false	refused	if forma_import_charge(tab:,edit work:)!=0: return 1
+exchange/narrow.lsrk	51	1	<	<=	refused	for i in 0..<n:
+exchange/narrow.lsrk	53	1	s.read_u32_le(row+4)==line or s.read_u32_le(row+16)==line	true	refused	if s.read_u32_le(row+4)==line or s.read_u32_le(row+16)==line: return as_u64(row)
+exchange/narrow.lsrk	53	1	or	and	refused	if s.read_u32_le(row+4)==line or s.read_u32_le(row+16)==line: return as_u64(row)
+exchange/narrow.lsrk	55	1	<	<=	refused	for j in 0..<m:
+exchange/narrow.lsrk	57	1	s.read_u32_le(w+12)==line	false	refused	if s.read_u32_le(w+12)==line: return as_u64(row)|(as_u64(w)<<32)
+exchange/narrow.lsrk	67	1	and	or	refused	if i<tab[3] and forma_lreason(edit tab:,i:,tag: 4,field: d+12,arg: 0): tab[h+9]=1
+exchange/narrow.lsrk	71	1	own!=0	true	refused	if own!=0:
+exchange/narrow.lsrk	71	1	!=	==	refused	if own!=0:
+exchange/narrow.lsrk	74	1	==	!=	refused	if tab[h+13]==0: return 0
+exchange/narrow.lsrk	74	1	tab[h+13]==0	true	refused	if tab[h+13]==0: return 0
+exchange/narrow.lsrk	80	1	forma_import_charge(tab:,edit work:)!=0	false	refused	if forma_import_charge(tab:,edit work:)!=0: return 1
+exchange/narrow.lsrk	83	1	<	<=	refused	for i in 0..<n:
+exchange/narrow.lsrk	86	1	not forma_ldial_blame(s:,dial:,field: d+12,edit tab:,edit buf:)	true	refused	if not forma_ldial_blame(s:,dial:,field: d+12,edit tab:,edit buf:): return FORMA_SHORT
+exchange/narrow.lsrk	86	1	not forma_ldial_blame(s:,dial:,field: d+12,edit tab:,edit buf:)	false	refused	if not forma_ldial_blame(s:,dial:,field: d+12,edit tab:,edit buf:): return FORMA_SHORT
+exchange/narrow.lsrk	93	1	!=	==	refused	if forma_spend(edit state: work,amount: 1)!=0: return 1
+exchange/narrow.lsrk	93	1	forma_spend(edit state: work,amount: 1)!=0	true	refused	if forma_spend(edit state: work,amount: 1)!=0: return 1
+exchange/narrow.lsrk	93	1	forma_spend(edit state: work,amount: 1)!=0	false	refused	if forma_spend(edit state: work,amount: 1)!=0: return 1
+exchange/narrow.lsrk	94	1	tab[h+9]!=0	false	refused	if tab[h+9]!=0: return 4
+exchange/narrow.lsrk	94	1	tab[h+9]!=0	true	refused	if tab[h+9]!=0: return 4
+exchange/narrow.lsrk	104	1	tab[h+14]!=0	false	refused	if tab[h+14]!=0:
+exchange/narrow.lsrk	104	1	!=	==	refused	if tab[h+14]!=0:
+exchange/narrow.lsrk	106	1	!=	==	refused	if next!=0: return next
+exchange/narrow.lsrk	107	1	==	!=	refused	if tab[h+10]==0:
+exchange/narrow.lsrk	107	1	tab[h+10]==0	false	refused	if tab[h+10]==0:
+exchange/narrow.lsrk	108	1	!=	==	refused	if forma_spend(edit state: work,amount: 1)!=0: return 1
+exchange/narrow.lsrk	113	1	tab[h+10]<=n	false	refused	while tab[h+10]<=n:
+exchange/narrow.lsrk	115	1	not forma_lmatches(old:,q: errors,d:)	false	refused	if not forma_lmatches(old:,q: errors,d:):
+exchange/narrow.lsrk	119	1	step!=0	true	refused	if step!=0: return step
+exchange/narrow.lsrk	119	1	step!=0	false	refused	if step!=0: return step
+exchange/narrow.lsrk	119	1	!=	==	refused	if step!=0: return step
+exchange/probe.lsrk	4	1	<	<=	refused	for i in 0..<n:
+exchange/probe.lsrk	5	1	!=	==	refused	if tab[8+8*i]!=1: continue
+exchange/probe.lsrk	8	1	<	<=	refused	for j in 0..<m:
+exchange/probe.lsrk	11	1	<	<=	refused	for k in 0..<size:
+exchange/probe.lsrk	14	1	false	true	refused	return false
+exchange/probe.lsrk	21	1	<	<=	refused	for i in 0..<n:
+exchange/probe.lsrk	23	1	not forma_xmentions_axis(s:,tab:,axis: row)	true	refused	if not forma_xmentions_axis(s:,tab:,axis: row): continue
+exchange/probe.lsrk	36	1	not	(removed)	refused	"if not first: p=forma_add(edit dst:,pos: p,s: b""\n"")"
+exchange/probe.lsrk	36	1	not first	false	refused	"if not first: p=forma_add(edit dst:,pos: p,s: b""\n"")"
+exchange/probe.lsrk	43	1	not infer and s.read_u32_le(row+24)!=0	false	refused	if not infer and s.read_u32_le(row+24)!=0:
+exchange/probe.lsrk	43	1	and	or	refused	if not infer and s.read_u32_le(row+24)!=0:
+exchange/probe.lsrk	56	1	i!=0	false	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"" "")"
+exchange/probe.lsrk	69	1	s[i]==10	true	refused	if s[i]==10: count+=1
+exchange/probe.lsrk	77	1	false	true	refused	var any=false
+exchange/probe.lsrk	78	1	<	<=	refused	for i in 0..<n:
+exchange/probe.lsrk	80	1	tab[8+8*i]==1 and s.read_u32_le(row+24)!=0	true	refused	if tab[8+8*i]==1 and s.read_u32_le(row+24)!=0:
+exchange/probe.lsrk	80	1	tab[8+8*i]==1 and s.read_u32_le(row+24)!=0	false	refused	if tab[8+8*i]==1 and s.read_u32_le(row+24)!=0:
+exchange/probe.lsrk	80	1	!=	==	refused	if tab[8+8*i]==1 and s.read_u32_le(row+24)!=0:
+exchange/probe.lsrk	85	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+exchange/probe.lsrk	89	1	<	<=	refused	for i in 0..<n:
+exchange/probe.lsrk	93	1	!=	==	refused	let end=forma_xprobe_row(s:,row:,infer: tab[k+1]!=0,edit dst:,pos: p)
+exchange/probe.lsrk	110	1	tab[8+8*tab[queue+mid]+3]<line	true	refused	if tab[8+8*tab[queue+mid]+3]<line: a=mid+1
+exchange/probe.lsrk	110	1	<	<=	refused	if tab[8+8*tab[queue+mid]+3]<line: a=mid+1
+exchange/probe.lsrk	112	1	==	!=	refused	if a==tab[2]: return 0
+exchange/probe.lsrk	112	1	a==tab[2]	false	refused	if a==tab[2]: return 0
+exchange/probe.lsrk	114	1	line<tab[k+2]	true	refused	if line<tab[k+2]: return 0
+exchange/probe.lsrk	121	1	count==0	true	refused	if count==0: return FORMA_SHORT
+exchange/probe.lsrk	121	1	==	!=	refused	if count==0: return FORMA_SHORT
+exchange/probe.lsrk	121	1	count==0	false	refused	if count==0: return FORMA_SHORT
+exchange/probe.lsrk	125	1	tab[k+1]==0	false	refused	if tab[k+1]==0: continue
+exchange/probe.lsrk	125	1	tab[k+1]==0	true	refused	if tab[k+1]==0: continue
+exchange/probe.lsrk	128	1	id==0	false	refused	if id==0: continue
+exchange/probe.lsrk	142	1	<	<=	refused	for i in 0..<n: tab[8+8*i+5]=0
+exchange/probe.lsrk	150	1	k==0 or tab[k]!=1	true	refused	if k==0 or tab[k]!=1: continue
+exchange/probe.lsrk	157	1	refused	true	refused	if refused: return 1
+exchange/probe.lsrk	158	1	<	<=	refused	for i in 0..<n:
+exchange/probe.lsrk	160	1	tab[k]!=1	true	refused	if tab[k]!=1: continue
+exchange/probe.lsrk	160	1	!=	==	refused	if tab[k]!=1: continue
+exchange/probe.lsrk	162	1	==	!=	refused	if s.read_u32_le(row+24)==0: continue
+exchange/probe.lsrk	164	1	m!=0	false	refused	if m!=0:
+exchange/proposals.lsrk	9	1	<	<=	refused	for i in 0..<n:
+exchange/proposals.lsrk	11	1	typed and s.read_u32_le(row+24)==0	false	refused	if typed and s.read_u32_le(row+24)==0: continue
+exchange/proposals.lsrk	16	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+exchange/proposals.lsrk	24	1	tag==2	true	refused	if tag==2:
+exchange/proposals.lsrk	27	1	==	!=	refused	if tag==3: return forma_write(edit dst:,pos:,v: 0)
+exchange/proposals.lsrk	47	1	==	!=	refused	if tab[k+5]==0: continue
+exchange/proposals.lsrk	47	1	tab[k+5]==0	true	refused	if tab[k+5]==0: continue
+exchange/proposals.lsrk	47	1	tab[k+5]==0	false	refused	if tab[k+5]==0: continue
+exchange/proposals.lsrk	50	1	end==FORMA_SHORT	false	refused	if end==FORMA_SHORT: return end
+exchange/proposals.lsrk	50	1	==	!=	refused	if end==FORMA_SHORT: return end
+exchange/proposals.lsrk	50	1	end==FORMA_SHORT	true	refused	if end==FORMA_SHORT: return end
+exchange/proposals.lsrk	61	1	<	<=	refused	for i in 0..<n:
+exchange/proposals.lsrk	63	1	==	!=	refused	if id==0: p=forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+exchange/proposals.lsrk	81	1	<	<=	refused	for i in 0..<n:
+exchange/proposals.lsrk	83	1	s.read_u32_le(row+24)==0	true	refused	if s.read_u32_le(row+24)==0: continue
+exchange/proposals.lsrk	85	1	id!=0	false	refused	while id!=0:
+exchange/proposals.lsrk	85	1	!=	==	refused	while id!=0:
+exchange/proposals.lsrk	88	1	==	!=	refused	if changed==FORMA_SHORT: return false
+exchange/proposals.lsrk	89	1	changed!=0	true	refused	if changed!=0:
+exchange/proposals.lsrk	89	1	changed!=0	false	refused	if changed!=0:
+exchange/proposals.lsrk	93	1	true	false	refused	return true
+exchange/proposals.lsrk	102	1	==	!=	refused	if s.read_u32_le(row+24)==0:
+exchange/proposals.lsrk	104	1	tab[slot+2]==0	false	refused	if tab[slot+2]==0:
+exchange/proposals.lsrk	104	1	==	!=	refused	if tab[slot+2]==0:
+exchange/proposals.lsrk	112	1	s.read_u32_le(v)!=0	false	refused	if s.read_u32_le(v)!=0:
+exchange/proposals.lsrk	129	1	!=	==	refused	if id==0 or tab[8*id]!=0: continue
+exchange/proposals.lsrk	129	1	id==0 or tab[8*id]!=0	true	refused	if id==0 or tab[8*id]!=0: continue
+exchange/proposals.lsrk	129	1	or	and	refused	if id==0 or tab[8*id]!=0: continue
+exchange/proposals.lsrk	129	1	id==0 or tab[8*id]!=0	false	refused	if id==0 or tab[8*id]!=0: continue
+exchange/proposals.lsrk	143	1	or	and	refused	if tab.len<start+3*count or tab.len<start+7*d+3: return FORMA_SHORT
+exchange/proposals.lsrk	143	1	<	<=	refused	if tab.len<start+3*count or tab.len<start+7*d+3: return FORMA_SHORT
+exchange/proposals.lsrk	143	1	tab.len<start+3*count or tab.len<start+7*d+3	false	refused	if tab.len<start+3*count or tab.len<start+7*d+3: return FORMA_SHORT
+exchange/proposals.lsrk	146	1	not forma_xuntyped(s:,edit tab:,edit tmp:)	false	refused	if not forma_xuntyped(s:,edit tab:,edit tmp:): return FORMA_SHORT
+exchange/proposals.lsrk	146	1	not	(removed)	refused	if not forma_xuntyped(s:,edit tab:,edit tmp:): return FORMA_SHORT
+exchange/proposals.lsrk	149	1	at<size	false	refused	while at<size:
+exchange/proposals.lsrk	163	1	!=	==	refused	if refused[i]!=0: continue
+exchange/proposals.lsrk	163	1	refused[i]!=0	false	refused	if refused[i]!=0: continue
+exchange/proposals.lsrk	163	1	refused[i]!=0	true	refused	if refused[i]!=0: continue
+exchange/proposals.lsrk	164	1	n==order.len	false	refused	if n==order.len: return as_u64(FORMA_SHORT)
+exchange/proposals.lsrk	164	1	n==order.len	true	refused	if n==order.len: return as_u64(FORMA_SHORT)
+exchange/reach.lsrk	3	1	or	and	refused	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==45 or c==46 or c==95
+exchange/reach.lsrk	3	1	or	and	refused	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==45 or c==46 or c==95
+exchange/reach.lsrk	8	1	not	(removed)	refused	if not forma_xword(s[i]): continue
+exchange/reach.lsrk	32	1	tab[10]==0	false	refused	if tab[10]==0: return d
+exchange/reach.lsrk	40	1	m==0	true	refused	if m==0:
+exchange/reach.lsrk	64	1	at<text.len	false	refused	while at<text.len:
+exchange/reach.lsrk	66	1	span==0	true	refused	if span==0: break
+exchange/reach.lsrk	66	1	==	!=	refused	if span==0: break
+exchange/reach.lsrk	71	1	==	!=	refused	if to==FORMA_SHORT: return false
+exchange/reach.lsrk	73	1	==	!=	refused	if to==0 or from==0: continue
+exchange/reach.lsrk	73	1	==	!=	refused	if to==0 or from==0: continue
+exchange/reach.lsrk	88	1	!=	==	refused	if k!=FORMA_SHORT:
+exchange/reach.lsrk	88	1	k!=FORMA_SHORT	false	refused	if k!=FORMA_SHORT:
+exchange/reach.lsrk	90	1	==	!=	refused	if tab[p]==0: tab[p]=i+1
+exchange/reach.lsrk	92	1	<	<=	refused	for j in 0..<n:
+exchange/reach.lsrk	95	1	!=	==	refused	if k!=FORMA_SHORT:
+exchange/reach.lsrk	98	1	s.read_u32_le(o+4)!=0	true	refused	if s.read_u32_le(o+4)!=0: tab[p]=2
+exchange/reach.lsrk	98	1	!=	==	refused	if s.read_u32_le(o+4)!=0: tab[p]=2
+exchange/reach.lsrk	103	1	tab[10]!=0	true	SURVIVED	if tab[10]!=0:
+exchange/reach.lsrk	120	1	or	and	refused	if forma_xmap(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:)!=0 or (k!=FORMA_SHORT and tab[tab[3]+2*k+1]==2): tab[p+3]=1
+exchange/reach.lsrk	120	1	!=	==	refused	if forma_xmap(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:)!=0 or (k!=FORMA_SHORT and tab[tab[3]+2*k+1]==2): tab[p+3]=1
+exchange/reach.lsrk	121	1	branches!=0	false	refused	if branches!=0: tab[p+5]=1
+exchange/reach.lsrk	121	1	branches!=0	true	refused	if branches!=0: tab[p+5]=1
+exchange/reach.lsrk	121	1	!=	==	refused	if branches!=0: tab[p+5]=1
+exchange/reach.lsrk	124	1	not forma_xedges(s:,roles:,field:,from:,edit tab:)	true	refused	if not forma_xedges(s:,roles:,field:,from:,edit tab:): return false
+exchange/reach.lsrk	124	1	not forma_xedges(s:,roles:,field:,from:,edit tab:)	false	refused	if not forma_xedges(s:,roles:,field:,from:,edit tab:): return false
+exchange/reach.lsrk	134	1	tab[p]!=0	true	refused	if tab[p]!=0: row=forma_entry(s:,field: 48,i: tab[p]-1)
+exchange/reach.lsrk	134	1	!=	==	refused	if tab[p]!=0: row=forma_entry(s:,field: 48,i: tab[p]-1)
+exchange/reach.lsrk	152	1	tab.len<edges	false	refused	if tab.len<edges: return FORMA_SHORT
+exchange/reach.lsrk	162	1	vary	true	refused	if vary: tab[10]=1
+exchange/reach.lsrk	166	1	not	(removed)	refused	if not forma_xroots(s:,roles:,edit tab:): return FORMA_SHORT
+exchange/reach.lsrk	167	1	vary and not forma_xdefaults(s:,roles:,edit tab:)	true	refused	if vary and not forma_xdefaults(s:,roles:,edit tab:): return FORMA_SHORT
+exchange/reach.lsrk	201	1	==	!=	refused	if edge==0: break
+exchange/reach.lsrk	204	1	==	!=	refused	if tab[p]==0:
+exchange/reach.lsrk	214	1	<	<=	refused	if seeds.len<tab[8]: return FORMA_SHORT
+exchange/reach.lsrk	214	1	seeds.len<tab[8]	true	refused	if seeds.len<tab[8]: return FORMA_SHORT
+exchange/reach.lsrk	217	1	!=	==	refused	if seeds[i]!=0: tab[tab[4]+6*id+3]=1
+exchange/reach.lsrk	232	1	forma_equal(a: key,b: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))	false	refused	if forma_equal(a: key,b: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))): return true
+exchange/reach.lsrk	234	1	mark!=0	false	refused	while mark!=0:
+exchange/reach.lsrk	248	1	or	and	refused	if tab[seen+3]==0 or tab[seen+5]==0: continue
+exchange/reads.lsrk	3	1	id==0	true	refused	if id==0: return 0
+exchange/reads.lsrk	8	1	!=	==	refused	if id==0 or tab[8*id+1]!=0: return 0
+exchange/reads.lsrk	14	1	m==0	true	refused	if m==0:
+exchange/reads.lsrk	15	1	d==0 or i>forma_count(s:,field: d+28)	true	refused	if d==0 or i>forma_count(s:,field: d+28): return FORMA_SHORT
+exchange/reads.lsrk	19	1	i<=n	true	refused	if i<=n: return forma_xvalue(s:,row:,i:)
+exchange/reads.lsrk	19	1	i<=n	false	refused	if i<=n: return forma_xvalue(s:,row:,i:)
+exchange/reads.lsrk	22	1	not forma_xkept(s:,w:,row:,both: false)	false	refused	if not forma_xkept(s:,w:,row:,both: false): return 0
+exchange/reads.lsrk	22	1	not	(removed)	refused	if not forma_xkept(s:,w:,row:,both: false): return 0
+exchange/reads.lsrk	22	1	false	true	refused	if not forma_xkept(s:,w:,row:,both: false): return 0
+exchange/reads.lsrk	26	1	or	and	refused	if id==0 or tab[id*8+2]!=0: return false
+exchange/reads.lsrk	26	1	!=	==	refused	if id==0 or tab[id*8+2]!=0: return false
+exchange/reads.lsrk	40	1	at<text.len	false	refused	while at<text.len:
+exchange/reads.lsrk	42	1	span==0	false	refused	if span==0: break
+exchange/reads.lsrk	55	1	true	false	refused	while true:
+exchange/reads.lsrk	57	1	==	!=	refused	if field==FORMA_SHORT: break
+exchange/reads.lsrk	59	1	==	!=	refused	if field==0: continue
+exchange/reads.lsrk	59	1	field==0	true	refused	if field==0: continue
+exchange/reads.lsrk	61	1	==	!=	refused	if p==FORMA_SHORT: return p
+exchange/reads.lsrk	61	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+exchange/reads.lsrk	67	1	count==0	false	refused	if count==0: return false
+exchange/reads.lsrk	78	1	slot==FORMA_SHORT	true	refused	if slot==FORMA_SHORT: return false
+exchange/reads.lsrk	79	1	!=	==	refused	if buf[slot+2]!=0: continue
+exchange/reads.lsrk	101	1	branch!=0	true	refused	if branch!=0:
+exchange/reads.lsrk	101	1	!=	==	refused	if branch!=0:
+exchange/reads.lsrk	102	1	false	true	refused	if not forma_lread(s:,field: branch,edit tab:,edit buf:): return false
+exchange/reads.lsrk	105	1	false	true	refused	if m==0 and not forma_lread(s:,field: own+12,edit tab:,edit buf:): return false
+exchange/reads.lsrk	105	1	==	!=	refused	if m==0 and not forma_lread(s:,field: own+12,edit tab:,edit buf:): return false
+exchange/reads.lsrk	110	1	field==FORMA_SHORT	false	refused	if field==FORMA_SHORT: break
+exchange/reads.lsrk	112	1	!=	==	refused	if field!=0 and not forma_lread(s:,field:,edit tab:,edit buf:): return false
+exchange/reads.lsrk	112	1	field!=0 and not forma_lread(s:,field:,edit tab:,edit buf:)	false	refused	if field!=0 and not forma_lread(s:,field:,edit tab:,edit buf:): return false
+exchange/reads.lsrk	112	1	and	or	refused	if field!=0 and not forma_lread(s:,field:,edit tab:,edit buf:): return false
+exchange/reads.lsrk	122	1	<	<=	SURVIVED	while at<text.len:
+exchange/reads.lsrk	127	1	forma_equal(a: key,b: text.tail(a).take(at-a))	false	refused	if forma_equal(a: key,b: text.tail(a).take(at-a)): return true
+exchange/reads.lsrk	134	1	d>buf.len	false	refused	if d>buf.len: return false
+exchange/reads.lsrk	134	1	d>buf.len	true	refused	if d>buf.len: return false
+exchange/reads.lsrk	138	1	not forma_ldial_read(s:,key: s.tail(s.read_u32_le(dial)+4).take(forma_count(s:,field: dial)),row:)	false	refused	if not forma_ldial_read(s:,key: s.tail(s.read_u32_le(dial)+4).take(forma_count(s:,field: dial)),row:): continue
+exchange/reads.lsrk	138	1	not forma_ldial_read(s:,key: s.tail(s.read_u32_le(dial)+4).take(forma_count(s:,field: dial)),row:)	true	refused	if not forma_ldial_read(s:,key: s.tail(s.read_u32_le(dial)+4).take(forma_count(s:,field: dial)),row:): continue
+exchange/reads.lsrk	144	1	!=	==	refused	if id!=0 and buf[id-1]!=0 and forma_lreason(edit tab:,i:,tag: 6,field:,arg: dial): tab[tab[1]+9]=1
+exchange/reads.lsrk	144	1	id!=0 and buf[id-1]!=0 and forma_lreason(edit tab:,i:,tag: 6,field:,arg: dial)	true	refused	if id!=0 and buf[id-1]!=0 and forma_lreason(edit tab:,i:,tag: 6,field:,arg: dial): tab[tab[1]+9]=1
+exchange/reads.lsrk	144	1	and	or	refused	if id!=0 and buf[id-1]!=0 and forma_lreason(edit tab:,i:,tag: 6,field:,arg: dial): tab[tab[1]+9]=1
+exchange/reasons.lsrk	5	1	ellipsis and end!=text.len	true	refused	"if ellipsis and end!=text.len: return forma_add(edit dst:,pos: p,s: b""\xe2\x80\xa6"")"
+exchange/reasons.lsrk	5	1	and	or	refused	"if ellipsis and end!=text.len: return forma_add(edit dst:,pos: p,s: b""\xe2\x80\xa6"")"
+exchange/reasons.lsrk	5	1	!=	==	refused	"if ellipsis and end!=text.len: return forma_add(edit dst:,pos: p,s: b""\xe2\x80\xa6"")"
+exchange/reasons.lsrk	14	1	"forma_lkind(s:,row:,kind: b""color"")"	false	refused	"if forma_lkind(s:,row:,kind: b""color""): return forma_add(edit dst:,pos: p,s: b""colour"")"
+exchange/reasons.lsrk	19	1	tag==2	true	refused	if tag==2: return forma_lmismatch(s:,have: s,row:,field:,edit dst:,pos:)
+exchange/reasons.lsrk	19	1	tag==2	false	refused	if tag==2: return forma_lmismatch(s:,have: s,row:,field:,edit dst:,pos:)
+exchange/reasons.lsrk	20	1	tag==3	false	refused	if tag==3: return forma_lmismatch(s:,have: q,row:,field:,edit dst:,pos:)
+exchange/reasons.lsrk	20	1	==	!=	refused	if tag==3: return forma_lmismatch(s:,have: q,row:,field:,edit dst:,pos:)
+exchange/reasons.lsrk	20	1	tag==3	true	refused	if tag==3: return forma_lmismatch(s:,have: q,row:,field:,edit dst:,pos:)
+exchange/reasons.lsrk	22	1	==	!=	refused	if tag==5 or tag==6:
+exchange/reasons.lsrk	22	1	tag==5 or tag==6	false	refused	if tag==5 or tag==6:
+exchange/reasons.lsrk	22	1	or	and	refused	if tag==5 or tag==6:
+exchange/reasons.lsrk	24	1	==	!=	refused	"if tag==6: p=forma_add(edit dst:,pos: p,s: b""dial "")"
+exchange/reasons.lsrk	24	1	tag==6	false	refused	"if tag==6: p=forma_add(edit dst:,pos: p,s: b""dial "")"
+exchange/reasons.lsrk	27	1	tag==5	true	refused	"if tag==5: p=forma_add(edit dst:,pos: p,s: b""` would not fold once it lands: "")"
+exchange/reasons.lsrk	29	1	tag==7	false	refused	"if tag==7: p=forma_add(edit dst:,pos: p,s: b""the design would not fold once the import lands: "")"
+exchange/reasons.lsrk	29	1	tag==7	true	refused	"if tag==7: p=forma_add(edit dst:,pos: p,s: b""the design would not fold once the import lands: "")"
+exchange/reasons.lsrk	30	1	tag==8	false	refused	if tag==8:
+exchange/reasons.lsrk	30	1	tag==8	true	refused	if tag==8:
+exchange/reasons.lsrk	34	1	!=	==	refused	return forma_ltext(q:,field:,ellipsis: tag!=7,edit dst:,pos: p)
+exchange/reasons.lsrk	41	1	<	<=	refused	for i in 0..<n:
+exchange/reasons.lsrk	43	1	==	!=	refused	if tab[k+5]==0: continue
+exchange/reasons.lsrk	43	1	tab[k+5]==0	false	refused	if tab[k+5]==0: continue
+exchange/reasons.lsrk	43	1	tab[k+5]==0	true	refused	if tab[k+5]==0: continue
+exchange/reasons.lsrk	47	1	==	!=	refused	if end==FORMA_SHORT: return end
+exchange/reasons.lsrk	47	1	end==FORMA_SHORT	false	refused	if end==FORMA_SHORT: return end
+exchange/reasons.lsrk	51	1	<	<=	refused	for i in 0..<n: tab[8+8*i+5]=0
+exchange/reasons.lsrk	60	1	old.read_u32_le(r)!=q.read_u32_le(d)	true	refused	if old.read_u32_le(r)!=q.read_u32_le(d): continue
+exchange/reasons.lsrk	62	1	not	(removed)	refused	if not forma_equal(a: id,b: q.tail(q.read_u32_le(d+8)+4).take(forma_count(s: q,field: d+8))): continue
+exchange/reasons.lsrk	64	1	forma_equal(a: msg,b: q.tail(q.read_u32_le(d+12)+4).take(forma_count(s: q,field: d+12)))	false	refused	if forma_equal(a: msg,b: q.tail(q.read_u32_le(d+12)+4).take(forma_count(s: q,field: d+12))): return true
+exchange/reasons.lsrk	65	1	false	true	refused	return false
+exchange/reasons.lsrk	70	1	<	<=	refused	for i in 0..<n:
+exchange/reasons.lsrk	72	1	not forma_lmatches(old:,q:,d:)	true	refused	if not forma_lmatches(old:,q:,d:): return d
+exchange/reasons.lsrk	72	1	not	(removed)	refused	if not forma_lmatches(old:,q:,d:): return d
+exchange/reasons.lsrk	81	1	<	<=	refused	for i in 0..<n:
+exchange/reasons.lsrk	83	1	forma_lmatches(old:,q:,d:)	false	refused	if forma_lmatches(old:,q:,d:): continue
+exchange/reasons.lsrk	83	1	forma_lmatches(old:,q:,d:)	true	refused	if forma_lmatches(old:,q:,d:): continue
+exchange/reasons.lsrk	85	1	"forma_equal(a: id,b: b""forma-axes"") or forma_equal(a: id,b: b""forma-whens"")"	false	refused	"if forma_equal(a: id,b: b""forma-axes"") or forma_equal(a: id,b: b""forma-whens""):"
+exchange/reasons.lsrk	85	1	"forma_equal(a: id,b: b""forma-axes"") or forma_equal(a: id,b: b""forma-whens"")"	true	refused	"if forma_equal(a: id,b: b""forma-axes"") or forma_equal(a: id,b: b""forma-whens""):"
+exchange/reasons.lsrk	85	1	or	and	refused	"if forma_equal(a: id,b: b""forma-axes"") or forma_equal(a: id,b: b""forma-whens""):"
+exchange/reconcile.lsrk	7	1	<	<=	refused	for i in 0..<n:
+exchange/reconcile.lsrk	12	1	forma_xeq(s:,a:,b: axis)	true	refused	if forma_xeq(s:,a:,b: axis):
+exchange/reconcile.lsrk	16	1	have==0	false	refused	if have==0:
+exchange/reconcile.lsrk	16	1	have==0	true	refused	if have==0:
+exchange/reconcile.lsrk	16	1	==	!=	refused	if have==0:
+exchange/reconcile.lsrk	20	1	<	<=	refused	for j in 0..<size:
+exchange/reconcile.lsrk	22	1	forma_hhas(s:,axis: have,key:)	true	refused	if forma_hhas(s:,axis: have,key:): continue
+exchange/reconcile.lsrk	31	1	false	true	refused	let m=forma_import_squash(s: s.tail(s.read_u32_le(a)+4).take(forma_count(s:,field: a)),literal: false,edit dst: tmp)
+exchange/reconcile.lsrk	32	1	m==FORMA_SHORT	true	refused	if m==FORMA_SHORT: return m
+exchange/reconcile.lsrk	32	1	==	!=	refused	if m==FORMA_SHORT: return m
+exchange/reconcile.lsrk	33	1	false	true	refused	let n=forma_import_squash(s: s.tail(s.read_u32_le(b)+4).take(forma_count(s:,field: b)),literal: false,edit dst: tmp.tail_mut(m))
+exchange/reconcile.lsrk	34	1	==	!=	refused	if n==FORMA_SHORT: return n
+exchange/reconcile.lsrk	34	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return n
+exchange/reconcile.lsrk	35	1	forma_equal(a: tmp.take(m),b: tmp.tail(m).take(n))	true	refused	if forma_equal(a: tmp.take(m),b: tmp.tail(m).take(n)): return 0
+exchange/reconcile.lsrk	35	1	forma_equal(a: tmp.take(m),b: tmp.tail(m).take(n))	false	refused	if forma_equal(a: tmp.take(m),b: tmp.tail(m).take(n)): return 0
+exchange/reconcile.lsrk	45	1	==	!=	refused	if old==0: return forma_hadd_token(s:,text: s.tail(at),c: c.as_slice(),edit dst:,pos:)
+exchange/reconcile.lsrk	45	1	old==0	true	refused	if old==0: return forma_hadd_token(s:,text: s.tail(at),c: c.as_slice(),edit dst:,pos:)
+exchange/reconcile.lsrk	47	1	diff==FORMA_SHORT	false	refused	if diff==FORMA_SHORT: return diff
+exchange/reconcile.lsrk	47	1	diff==FORMA_SHORT	true	refused	if diff==FORMA_SHORT: return diff
+exchange/reconcile.lsrk	48	1	diff!=0	true	refused	if diff!=0: p=forma_hset(s:,text: s.tail(at),c: c.as_slice(),tag: 21,edit dst:,pos: p)
+exchange/reconcile.lsrk	48	1	!=	==	refused	if diff!=0: p=forma_hset(s:,text: s.tail(at),c: c.as_slice(),tag: 21,edit dst:,pos: p)
+exchange/reconcile.lsrk	48	1	diff!=0	false	refused	if diff!=0: p=forma_hset(s:,text: s.tail(at),c: c.as_slice(),tag: 21,edit dst:,pos: p)
+exchange/reconcile.lsrk	50	1	<	<=	refused	for i in 0..<n:
+exchange/reconcile.lsrk	52	1	true	false	refused	if forma_xkept(s:,w:,row:,both: true): continue
+exchange/reconcile.lsrk	52	1	forma_xkept(s:,w:,row:,both: true)	false	refused	if forma_xkept(s:,w:,row:,both: true): continue
+exchange/reconcile.lsrk	58	1	true	false	refused	let have=forma_xwhen(s:,row: old,key: w+20,both: true)
+exchange/reconcile.lsrk	59	1	!=	==	refused	if have!=0:
+exchange/reconcile.lsrk	59	1	have!=0	false	refused	if have!=0:
+exchange/reconcile.lsrk	59	1	have!=0	true	refused	if have!=0:
+exchange/reconcile.lsrk	61	1	==	!=	refused	if changed==FORMA_SHORT: return changed
+exchange/reconcile.lsrk	61	1	changed==FORMA_SHORT	true	refused	if changed==FORMA_SHORT: return changed
+exchange/reconcile.lsrk	61	1	changed==FORMA_SHORT	false	refused	if changed==FORMA_SHORT: return changed
+exchange/reconcile.lsrk	71	1	false	true	refused	let count=forma_xindex(s:,field: 12,start: 0,last: false,edit tab:)
+exchange/reconcile.lsrk	72	1	count==0	false	refused	if count==0: return FORMA_SHORT
+exchange/reconcile.lsrk	72	1	count==0	true	refused	if count==0: return FORMA_SHORT
+exchange/reconcile.lsrk	75	1	<	<=	refused	for i in 0..<n:
+exchange/reconcile.lsrk	76	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+exchange/reconcile.lsrk	80	1	!=	==	refused	if index!=0: old=forma_entry(s:,field: 12,i: index-1)
+exchange/reconcile.lsrk	80	1	index!=0	false	refused	if index!=0: old=forma_entry(s:,field: 12,i: index-1)
+exchange/reconcile.lsrk	80	1	index!=0	true	refused	if index!=0: old=forma_entry(s:,field: 12,i: index-1)
+exchange/refusals.lsrk	6	1	i<s.len	false	refused	while i<s.len:
+exchange/refusals.lsrk	6	1	<	<=	refused	while i<s.len:
+exchange/refusals.lsrk	9	1	quote==c	false	refused	if quote==c: quote=0
+exchange/refusals.lsrk	9	1	quote==c	true	refused	if quote==c: quote=0
+exchange/refusals.lsrk	10	1	or	and	refused	else if c==34 or c==39: quote=c
+exchange/refusals.lsrk	10	1	==	!=	refused	else if c==34 or c==39: quote=c
+exchange/refusals.lsrk	10	1	c==34 or c==39	true	refused	else if c==34 or c==39: quote=c
+exchange/refusals.lsrk	10	1	c==34 or c==39	false	refused	else if c==34 or c==39: quote=c
+exchange/refusals.lsrk	11	1	forma_xword(c)	false	refused	else if forma_xword(c): return forma_xnext(s:,at: i)
+exchange/refusals.lsrk	27	1	<	<=	refused	for step in 0..<text.len:
+exchange/refusals.lsrk	29	1	==	!=	refused	if span==0: break
+exchange/refusals.lsrk	29	1	span==0	false	refused	if span==0: break
+exchange/refusals.lsrk	34	1	id==0	true	refused	if id==0: continue
+exchange/refusals.lsrk	36	1	tab.len-edge<2	false	refused	if tab.len-edge<2: return false
+exchange/refusals.lsrk	36	1	tab.len-edge<2	true	refused	if tab.len-edge<2: return false
+exchange/refusals.lsrk	39	1	==	!=	refused	if prev==0: tab[first]=edge
+exchange/refusals.lsrk	39	1	prev==0	true	refused	if prev==0: tab[first]=edge
+exchange/refusals.lsrk	39	1	prev==0	false	refused	if prev==0: tab[first]=edge
+exchange/refusals.lsrk	45	1	true	false	refused	return true
+exchange/refusals.lsrk	56	1	<	<=	refused	for i in 0..<n:
+exchange/refusals.lsrk	59	1	<	<=	refused	for j in 0..<m+1:
+exchange/refusals.lsrk	61	1	not forma_lreverse(s:,i:,field:,edit tab:)	false	refused	if not forma_lreverse(s:,i:,field:,edit tab:): return FORMA_SHORT
+exchange/refusals.lsrk	61	1	not	(removed)	refused	if not forma_lreverse(s:,i:,field:,edit tab:): return FORMA_SHORT
+exchange/refusals.lsrk	61	1	not forma_lreverse(s:,i:,field:,edit tab:)	true	refused	if not forma_lreverse(s:,i:,field:,edit tab:): return FORMA_SHORT
+exchange/refusals.lsrk	68	1	<	<=	refused	for i in 0..<n:
+exchange/refusals.lsrk	69	1	tab[8+8*i]!=0	false	refused	if tab[8+8*i]!=0:
+exchange/refusals.lsrk	80	1	!=	==	refused	while size!=0:
+exchange/refusals.lsrk	85	1	!=	==	refused	while e!=0:
+exchange/refusals.lsrk	86	1	forma_spend(edit state: work,amount: 1)!=0	true	refused	if forma_spend(edit state: work,amount: 1)!=0: return false
+exchange/refusals.lsrk	86	1	!=	==	refused	if forma_spend(edit state: work,amount: 1)!=0: return false
+exchange/refusals.lsrk	92	1	true	false	refused	return true
+exchange/refusals.lsrk	104	1	tab[h+7]>=n+2	true	refused	if tab[h+7]>=n+2: return 0
+exchange/refusals.lsrk	104	1	tab[h+7]>=n+2	false	refused	if tab[h+7]>=n+2: return 0
+exchange/refusals.lsrk	106	1	forma_spend(edit state: work,amount: 1)!=0	true	refused	if forma_spend(edit state: work,amount: 1)!=0: return 2
+exchange/refusals.lsrk	106	1	!=	==	refused	if forma_spend(edit state: work,amount: 1)!=0: return 2
+exchange/refusals.lsrk	107	1	not forma_lspread(s:,edit tab:,edit work:)	true	refused	if not forma_lspread(s:,edit tab:,edit work:): return 2
+exchange/refusals.lsrk	107	1	not forma_lspread(s:,edit tab:,edit work:)	false	refused	if not forma_lspread(s:,edit tab:,edit work:): return 2
+exchange/refusals.lsrk	108	1	<	<=	refused	for i in 0..<n: tab[8+8*i+1]=tab[8+8*i]
+exchange/refusals.lsrk	111	1	!=	==	refused	if forma_import_charge(tab:,edit work:)!=0: return 2
+exchange/refusals.lsrk	111	1	forma_import_charge(tab:,edit work:)!=0	true	refused	if forma_import_charge(tab:,edit work:)!=0: return 2
+exchange/selectors.lsrk	4	1	base_validate(s)!=as_u64(s.len)	true	refused	if base_validate(s)!=as_u64(s.len): return 0
+exchange/selectors.lsrk	7	1	or	and	refused	"if end-start<7 or not s.eq_at(start,b""var("") or s[end-1]!=41: return 0"
+exchange/selectors.lsrk	7	1	<	<=	refused	"if end-start<7 or not s.eq_at(start,b""var("") or s[end-1]!=41: return 0"
+exchange/selectors.lsrk	19	1	dark	true	refused	"if dark: p=forma_add(edit dst:,pos: 0,s: b"".dark "")"
+exchange/selectors.lsrk	29	1	compound and i>start and (c==91 or c==46 or c==58)	false	refused	if compound and i>start and (c==91 or c==46 or c==58): return i
+exchange/selectors.lsrk	29	1	>	>=	refused	if compound and i>start and (c==91 or c==46 or c==58): return i
+exchange/selectors.lsrk	29	1	or	and	refused	if compound and i>start and (c==91 or c==46 or c==58): return i
+exchange/selectors.lsrk	30	1	==	!=	refused	if not compound and c==44: return i
+exchange/selectors.lsrk	30	1	not compound and c==44	false	refused	if not compound and c==44: return i
+exchange/selectors.lsrk	30	1	and	or	refused	if not compound and c==44: return i
+exchange/selectors.lsrk	31	1	==	!=	refused	if c==40 or c==91: depth+=1
+exchange/selectors.lsrk	32	1	==	!=	refused	else if c==41 or c==93: depth-=1
+exchange/selectors.lsrk	32	1	==	!=	refused	else if c==41 or c==93: depth-=1
+exchange/selectors.lsrk	32	1	or	and	refused	else if c==41 or c==93: depth-=1
+exchange/selectors.lsrk	40	1	<	<=	refused	for step in 0..<s.len+1:
+exchange/selectors.lsrk	43	1	==	!=	refused	if i==s.len: break
+exchange/selectors.lsrk	43	1	i==s.len	true	refused	if i==s.len: break
+exchange/selectors.lsrk	52	1	alt[i]==38	true	refused	if alt[i]==38:
+exchange/selectors.lsrk	52	1	==	!=	refused	if alt[i]==38:
+exchange/selectors.lsrk	56	1	not has	false	refused	if not has:
+exchange/selectors.lsrk	57	1	parent.len!=0	false	refused	if parent.len!=0:
+exchange/selectors.lsrk	62	1	alt[i]==38	true	refused	if alt[i]==38: p=forma_add(edit dst:,pos: p,s: parent)
+exchange/selectors.lsrk	78	1	==	!=	refused	if tab[slot+2]==0:
+exchange/selectors.lsrk	78	1	tab[slot+2]==0	true	refused	if tab[slot+2]==0:
+exchange/selectors.lsrk	96	1	len==FORMA_SHORT	true	refused	if len==FORMA_SHORT: return 0xFFFFFFFFFFFFFFFE
+exchange/selectors.lsrk	96	1	len==FORMA_SHORT	false	refused	if len==FORMA_SHORT: return 0xFFFFFFFFFFFFFFFE
+exchange/selectors.lsrk	99	1	==	!=	refused	if slot==FORMA_SHORT: return as_u64(FORMA_SHORT)
+exchange/selectors.lsrk	99	1	slot==FORMA_SHORT	true	refused	if slot==FORMA_SHORT: return as_u64(FORMA_SHORT)
+exchange/selectors.lsrk	101	1	==	!=	refused	if n==1024: return 0xFFFFFFFFFFFFFFFE
+exchange/selectors.lsrk	101	1	n==1024	true	refused	if n==1024: return 0xFFFFFFFFFFFFFFFE
+exchange/selectors.lsrk	102	1	n>=spans.len/3	true	refused	if n>=spans.len/3: return as_u64(FORMA_SHORT)
+exchange/selectors.lsrk	102	1	n>=spans.len/3	false	refused	if n>=spans.len/3: return as_u64(FORMA_SHORT)
+exchange/selectors.lsrk	106	1	==	!=	refused	if p==FORMA_SHORT: return as_u64(p)
+exchange/selectors.lsrk	119	1	count==0	true	refused	if count==0: return FORMA_SHORT
+exchange/selectors.lsrk	119	1	==	!=	refused	if count==0: return FORMA_SHORT
+exchange/selectors.lsrk	121	1	==	!=	refused	if m==FORMA_SHORT: return m
+exchange/selectors.lsrk	126	1	<	<=	refused	while i<parents.len:
+exchange/selectors.lsrk	131	1	==	!=	refused	if pair==0xFFFFFFFFFFFFFFFE: return 0
+exchange/selectors.lsrk	133	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+exchange/selectors.lsrk	135	1	not forma_conds_key(s: tmp.take(p),spans: spans.take(3*n),edit order:)	true	refused	if not forma_conds_key(s: tmp.take(p),spans: spans.take(3*n),edit order:): return FORMA_SHORT
+exchange/settle.lsrk	8	1	tab.len<7*n+3 or refused.len!=m	true	refused	if tab.len<7*n+3 or refused.len!=m: return FORMA_SHORT
+exchange/settle.lsrk	8	1	<	<=	refused	if tab.len<7*n+3 or refused.len!=m: return FORMA_SHORT
+exchange/settle.lsrk	8	1	or	and	refused	if tab.len<7*n+3 or refused.len!=m: return FORMA_SHORT
+exchange/settle.lsrk	8	1	tab.len<7*n+3 or refused.len!=m	false	refused	if tab.len<7*n+3 or refused.len!=m: return FORMA_SHORT
+exchange/settle.lsrk	8	1	!=	==	refused	if tab.len<7*n+3 or refused.len!=m: return FORMA_SHORT
+exchange/settle.lsrk	8	2	+	-	refused	if tab.len<7*n+3 or refused.len!=m: return FORMA_SHORT
+exchange/settle.lsrk	8	3	7	8	refused	if tab.len<7*n+3 or refused.len!=m: return FORMA_SHORT
+exchange/settle.lsrk	9	2	+	-	refused	let count=2*n+1
+exchange/settle.lsrk	11	1	<	<=	refused	for i in 0..<count: tab[3*i+2]=0
+exchange/settle.lsrk	11	2	+	-	refused	for i in 0..<count: tab[3*i+2]=0
+exchange/settle.lsrk	13	1	j!=0	false	refused	while j!=0:
+exchange/settle.lsrk	13	1	!=	==	refused	while j!=0:
+exchange/settle.lsrk	16	2	+	-	refused	let slot=forma_bucket(data: s,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),table: tab,start: 0,count:)
+exchange/settle.lsrk	17	2	+	-	refused	tab[base+j]=tab[slot+2]
+exchange/settle.lsrk	17	2	+	-	refused	tab[base+j]=tab[slot+2]
+exchange/settle.lsrk	18	2	+	-	refused	let placed=forma_bucket_set(edit table: tab,p: slot,off: s.read_u32_le(row)+4,size: forma_count(s:,field: row),value: j+1)
+exchange/settle.lsrk	18	2	+	-	refused	let placed=forma_bucket_set(edit table: tab,p: slot,off: s.read_u32_le(row)+4,size: forma_count(s:,field: row),value: j+1)
+exchange/settle.lsrk	21	1	<	<=	refused	for i in 0..<m:
+exchange/settle.lsrk	22	1	==	!=	refused	if refused[i]==0:
+exchange/settle.lsrk	22	1	refused[i]==0	true	refused	if refused[i]==0:
+exchange/settle.lsrk	22	1	refused[i]==0	false	refused	if refused[i]==0:
+exchange/settle.lsrk	27	2	+	-	refused	var id=forma_xlookup(s:,key: s.tail(s.read_u32_le(token)+4).take(forma_count(s:,field: token)),tab:,start: 0,count:)
+exchange/settle.lsrk	28	1	id!=0	false	refused	while id!=0:
+exchange/settle.lsrk	28	1	!=	==	refused	while id!=0:
+exchange/settle.lsrk	28	3	0	1	refused	while id!=0:
+exchange/settle.lsrk	29	2	-	+	refused	let row=forma_entry(s:,field: 84,i: id-1)
+exchange/settle.lsrk	30	2	+	-	refused	let size=forma_count(s:,field: row+4)
+exchange/settle.lsrk	31	1	<	<=	refused	for k in 0..<size:
+exchange/settle.lsrk	32	2	+	-	refused	let field=forma_xfield(s:,field: row+4,i: k)
+exchange/settle.lsrk	34	2	-	+	refused	p=forma_write(edit dst:,pos: p,v: id-1)
+exchange/settle.lsrk	34	3	1	0	refused	p=forma_write(edit dst:,pos: p,v: id-1)
+exchange/settle.lsrk	36	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+exchange/settle.lsrk	36	1	==	!=	refused	if p==FORMA_SHORT: return p
+exchange/settle.lsrk	36	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+exchange/settle.lsrk	37	1	"not forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: b""(derived)"")"	false	refused	"if not forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: b""(derived)""): moved+=1"
+exchange/settle.lsrk	37	1	"not forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: b""(derived)"")"	true	refused	"if not forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: b""(derived)""): moved+=1"
+exchange/settle.lsrk	37	1	not	(removed)	refused	"if not forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: b""(derived)""): moved+=1"
+exchange/settle.lsrk	37	2	+	-	refused	"if not forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: b""(derived)""): moved+=1"
+exchange/settle.lsrk	38	2	-	+	refused	id=tab[base+id-1]
+exchange/settle.lsrk	38	2	+	-	refused	id=tab[base+id-1]
+exchange/spelling.lsrk	8	1	<	<=	refused	for i in 0..<ends.len:
+exchange/spelling.lsrk	10	1	end==start	false	refused	if end==start: continue
+exchange/spelling.lsrk	11	1	!=	==	refused	"if p!=0: p=forma_add(edit dst:,pos: p,s: b""."")"
+exchange/spelling.lsrk	11	1	p!=0	false	refused	"if p!=0: p=forma_add(edit dst:,pos: p,s: b""."")"
+exchange/spelling.lsrk	12	1	i!=0 and forma_vdigit(s[start])	true	refused	"if i!=0 and forma_vdigit(s[start]): p=forma_add(edit dst:,pos: p,s: b""s"")"
+exchange/spelling.lsrk	12	1	!=	==	refused	"if i!=0 and forma_vdigit(s[start]): p=forma_add(edit dst:,pos: p,s: b""s"")"
+exchange/spelling.lsrk	12	1	i!=0 and forma_vdigit(s[start])	false	refused	"if i!=0 and forma_vdigit(s[start]): p=forma_add(edit dst:,pos: p,s: b""s"")"
+exchange/spelling.lsrk	20	1	base_validate(s)!=as_u64(s.len)	false	refused	if base_validate(s)!=as_u64(s.len): return FORMA_SHORT-1
+exchange/spelling.lsrk	20	1	!=	==	refused	if base_validate(s)!=as_u64(s.len): return FORMA_SHORT-1
+exchange/spelling.lsrk	25	1	false	true	refused	var space=false
+exchange/spelling.lsrk	32	1	escaped	false	refused	if escaped: escaped=false
+exchange/spelling.lsrk	33	1	quote!=0	false	refused	else if quote!=0:
+exchange/spelling.lsrk	35	1	c==quote	false	refused	else if c==quote: quote=0
+exchange/spelling.lsrk	35	1	==	!=	refused	else if c==quote: quote=0
+exchange/spelling.lsrk	35	1	c==quote	true	refused	else if c==quote: quote=0
+exchange/spelling.lsrk	36	1	forma_white(c)	false	refused	else if forma_white(c):
+exchange/spelling.lsrk	36	1	forma_white(c)	true	refused	else if forma_white(c):
+exchange/spelling.lsrk	40	1	space	true	refused	"if space: p=forma_add(edit dst:,pos: p,s: b"" "")"
+exchange/spelling.lsrk	42	1	==	!=	refused	if not literal and (c==34 or c==39): quote=c
+exchange/spelling.lsrk	42	1	and	or	refused	if not literal and (c==34 or c==39): quote=c
+exchange/spelling.lsrk	42	1	or	and	refused	if not literal and (c==34 or c==39): quote=c
+exchange/spelling.lsrk	49	1	==	!=	refused	if mapped+reported==source: return 0
+exchange/spelling.lsrk	49	1	mapped+reported==source	true	refused	if mapped+reported==source: return 0
+exchange/spelling.lsrk	66	1	mode==2	false	refused	"if mode==2: return forma_bound_size(edit dst:,pos: 0,line: 1,col: 1,what: b""a name"",n: name.len)"
+exchange/spelling.lsrk	67	1	==	!=	refused	if mode==3 and tag>3: return 0
+exchange/spelling.lsrk	67	1	>	>=	refused	if mode==3 and tag>3: return 0
+exchange/spelling.lsrk	67	1	and	or	refused	if mode==3 and tag>3: return 0
+exchange/spelling.lsrk	73	1	"not forma_equal(a: value,b: b""a custom property's value nested past 32 functions"")"	true	refused	"else if not forma_equal(a: value,b: b""a custom property's value nested past 32 functions""): return 0"
+exchange/spelling.lsrk	73	1	not	(removed)	refused	"else if not forma_equal(a: value,b: b""a custom property's value nested past 32 functions""): return 0"
+exchange/spelling.lsrk	73	1	"not forma_equal(a: value,b: b""a custom property's value nested past 32 functions"")"	false	refused	"else if not forma_equal(a: value,b: b""a custom property's value nested past 32 functions""): return 0"
+exchange/spelling.lsrk	74	1	value.len>FORMA_VALUE_BYTES	true	refused	else if value.len>FORMA_VALUE_BYTES: long=true
+exchange/spelling.lsrk	74	1	value.len>FORMA_VALUE_BYTES	false	refused	else if value.len>FORMA_VALUE_BYTES: long=true
+exchange/spelling.lsrk	74	1	>	>=	refused	else if value.len>FORMA_VALUE_BYTES: long=true
+exchange/spelling.lsrk	77	1	high<=FORMA_VALUE_DEPTH	false	refused	if high<=FORMA_VALUE_DEPTH: return 0
+exchange/spelling.lsrk	85	1	long	false	refused	if long:
+exchange/spelling.lsrk	85	1	long	true	refused	if long:
+exchange/spelling.lsrk	87	1	mode!=1	false	refused	if mode!=1:
+exchange/spelling.lsrk	87	1	mode!=1	true	refused	if mode!=1:
+exchange/spelling.lsrk	92	1	mode!=1	false	refused	if mode!=1:
+exchange/spelling.lsrk	92	1	mode!=1	true	refused	if mode!=1:
+exchange/winners.lsrk	9	1	or	and	refused	if tab.len/3<count or dst.len<n: return FORMA_SHORT
+exchange/winners.lsrk	9	1	<	<=	refused	if tab.len/3<count or dst.len<n: return FORMA_SHORT
+exchange/winners.lsrk	11	1	<	<=	refused	for i in 0..<n:
+exchange/winners.lsrk	14	1	not first	true	refused	if not first: key+=8
+exchange/winners.lsrk	14	1	not	(removed)	refused	if not first: key+=8
+exchange/winners.lsrk	19	1	tab[slot+2]==0	true	refused	if tab[slot+2]==0:
+exchange/winners.lsrk	19	1	tab[slot+2]==0	false	refused	if tab[slot+2]==0:
+exchange/winners.lsrk	36	1	s.read_u32_le(field)==0	false	refused	if s.read_u32_le(field)==0: return dark
+exchange/winners.lsrk	36	1	s.read_u32_le(field)==0	true	refused	if s.read_u32_le(field)==0: return dark
+exchange/winners.lsrk	51	1	<	<=	refused	for k in 0..<count:
+exchange/winners.lsrk	53	1	==	!=	refused	if tab[p]==0 or (tab[p]==id and tab[p+1]==side): return p
+exchange/winners.lsrk	53	1	==	!=	refused	if tab[p]==0 or (tab[p]==id and tab[p+1]==side): return p
+exchange/winners.lsrk	53	1	or	and	refused	if tab[p]==0 or (tab[p]==id and tab[p+1]==side): return p
+exchange/winners.lsrk	53	1	==	!=	refused	if tab[p]==0 or (tab[p]==id and tab[p+1]==side): return p
+exchange/winners.lsrk	55	1	j==count	true	refused	if j==count: j=0
+exchange/winners.lsrk	55	1	==	!=	refused	if j==count: j=0
+exchange/winners.lsrk	60	1	tab[slot]==0	true	refused	if tab[slot]==0: return 0
+exchange/winners.lsrk	64	1	a==b	false	refused	if a==b: return 0
+exchange/winners.lsrk	64	1	==	!=	refused	if a==b: return 0
+exchange/winners.lsrk	65	1	==	!=	refused	if a/2==b/2 or a<2 or b<2:
+exchange/winners.lsrk	65	1	or	and	refused	if a/2==b/2 or a<2 or b<2:
+exchange/winners.lsrk	65	1	<	<=	refused	if a/2==b/2 or a<2 or b<2:
+exchange/winners.lsrk	65	1	a/2==b/2 or a<2 or b<2	true	refused	if a/2==b/2 or a<2 or b<2:
+exchange/winners.lsrk	66	1	<	<=	SURVIVED	if a<b: return -1
+exchange/winners.lsrk	75	1	side!=0	true	refused	if side!=0: return side>0
+exchange/winners.lsrk	83	1	i<n/2	false	refused	while i<n/2:
+exchange/winners.lsrk	85	1	<	<=	refused	if j+1<n and forma_xgreater(s:,tab:,a: order[j+1],b: order[j]): j+=1
+exchange/winners.lsrk	85	1	and	or	refused	if j+1<n and forma_xgreater(s:,tab:,a: order[j+1],b: order[j]): j+=1
+exchange/winners.lsrk	88	1	not forma_xgreater(s:,tab:,a: y,b: x)	false	refused	if not forma_xgreater(s:,tab:,a: y,b: x): break
+exchange/winners.lsrk	97	1	j!=0	false	refused	while j!=0:
+exchange/winners.lsrk	118	1	tab.len<base or (tab.len-base)/11<2*m+1	true	refused	if tab.len<base or (tab.len-base)/11<2*m+1: return FORMA_SHORT
+exchange/winners.lsrk	120	1	false	true	refused	let count=forma_xindex(s:,field: 0,start: 1,last: false,edit tab:)
+exchange/winners.lsrk	123	1	<	<=	refused	for i in 0..<n:
+exchange/winners.lsrk	125	1	s.read_u32_le(row+12)!=0	true	refused	if s.read_u32_le(row+12)!=0: continue
+exchange/winners.lsrk	125	1	s.read_u32_le(row+12)!=0	false	refused	if s.read_u32_le(row+12)!=0: continue
+exchange/winners.lsrk	132	1	tab[slot]==0	false	refused	if tab[slot]==0:
+exchange/winners.lsrk	132	1	tab[slot]==0	true	refused	if tab[slot]==0:
+exchange/winners.lsrk	132	1	==	!=	refused	if tab[slot]==0:
+exchange/winners.lsrk	133	1	size>=order.len	false	refused	if size>=order.len: return FORMA_SHORT
+exchange/winners.lsrk	133	1	size>=order.len	true	refused	if size>=order.len: return FORMA_SHORT

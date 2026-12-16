@@ -1,39 +1,87 @@
 # Web data split
 
-This group produces candidate route modules, runtime, import map and document
-edits for regions. Projection supplies immutable document ranges. Census
-keeps selector and admission facts and commits the accepted region result.
-The caller owns input bytes, output capacity and the published files. Split
-owns transient tables and their cleanup. Each call is synchronous. A byte
-writer returns a length, -1 on insufficient space, -2 for malformed text or
--3 for invalid arguments. A failed call publishes nothing.
+This experimental port covers three parts of Exact3's web publisher.
+K selects route views, moves declarations between JavaScript modules and
+writes the loader and integrity map. The adapter still needs the Rust
+compiler, Oxc and the rest of the web publisher. Keep shipping Rust.
 
-## Interface at the Rust pin
+## Interface and ownership
 
-| Rust item under web/src/regions | K counterpart | State owner |
+| Rust item under web/src/regions | K implementation | Remaining input or owner |
 |---|---|---|
-| data_split::admitted, shares | web_split_admitted | Split counts matching authored routes and static documents over plan facts |
-| data_split::tab_panel_active_expr | web_split_tab | Split writes the gate over a resolved item and panel |
-| data_split::split | web_regions_data_split | Split groups activations and assembles module, integrity and entry deltas for regions |
-| data_split::runtime, boot, route_module, chain | web_split_runtime, web_split_boot, web_split_module, web_split_chain | Split chooses exact browser bytes and ancestor order |
-| data_library::LIBRARY | WEB_SPLIT_LIBRARY | Split owns the immutable name |
-| data_library::Use (at, write, destructures and call context) | WebSplitUse | Split owns resolved reference sites |
-| data_library::Statement (start, end, names, hoisted, live) | WebSplitStatement | Split owns declaration spans and flags |
-| data_library::Dispatch (test, callee, at) | WebSplitDispatch | Split indexes conditional calls |
-| data_library::Activation (source, statements, bound, globals, dispatches, symbols), read | web_split_read | Split borrows source and owns analysis tables |
-| Activation::text, uses_in | web_split_text, web_split_uses_in | Borrowed spans over the current activation |
-| data_library::share | web_regions_data_library | Split intersects movable declarations and emits per-route handles |
-| data_library::through, accessor, splice | web_split_through, web_split_accessor, web_split_splice | Split orders edits and owns replacement bytes |
-| data_arms::ARM_EXPORT, ARM_BYTES | WEB_SPLIT_ARM_EXPORT, WEB_SPLIT_ARM_BYTES | Split owns the export spelling and byte threshold |
-| data_arms::route_test, frame | web_split_route_test, web_split_frame | Split follows plan references and validates the selection |
-| data_arms::split, reach | web_split_arms, web_split_reach | Split owns reachability, movement, stubs and deferred turn code |
-| test-only armed, statement_texts, seeded and both test files | Rust oracle | The unchanged tests own their assertions and fault seeds |
+| data_arms::ARM_EXPORT, ARM_BYTES | WEB_SPLIT_ARM_EXPORT, WEB_SPLIT_ARM_BYTES | K owns the export spelling and byte threshold |
+| data_arms::route_test, frame | web_split_route_test, web_split_frame | Rust decodes plan instructions, resolves tabs and supplies interned route names |
+| data_arms::split, reach | web_split_arm_source, web_split_arms, web_split_reach | K checks the envelope, finds reachable views and emits stubs and deferred turn code. Oxc parses modules and reparses edits |
+| data_library::LIBRARY | WEB_SPLIT_LIBRARY | K owns the immutable name |
+| data_library::Use | Three-word reference rows checked by web_split_facts | Oxc resolves binding, byte position, write, shorthand, destructuring and call context |
+| data_library::Statement | Seven-word rows checked by web_split_facts | Rust supplies declaration spans, scope and hoisting facts |
+| data_library::inert, word | web_split_inert, web_split_word | K walks tagged expression rows and checks Unicode word boundaries. Oxc supplies the expression tree and bound names |
+| data_library::Dispatch | Four-word rows consumed by web_split_target | Rust supplies test spans, callee and call position |
+| data_library::Activation, read | Borrowed activation tables validated by web_split_facts | Rust still parses, resolves scopes, interns names and produces diagnostics. No K reader yet |
+| Activation::text, uses_in | Source slices and use ranges in web_split_candidate, web_split_uses and web_split_reach | Source and sorted references live through one call |
+| data_library::share | web_regions_data_library | K intersects and prunes movable declarations and emits handles and bodies. Rust checks module count and headers and reparses results |
+| data_library::through, accessor, splice | web_split_through, web_split_accessor, web_split_splice | K orders edits and writes replacements |
+| data_split::admitted, shares | web_split_route_rows, web_split_admitted | K calls the pages group’s web_pages_static on render and pages fields and counts distinct routes and static documents. Rust matches URLs, supplies source map and eligibility facts and combines the gates |
+| data_split::tab_panel_active_expr | web_split_tab | Rust resolves the parent, scope and item expression |
+| data_split::split | web_split_styles, web_split_group, web_regions_data_split, web_split_open, web_split_document, web_split_census | K rewrites SDUI through surfaces, groups activations, hashes chunks, orders integrity entries, edits documents and emits census JSON. Rust supplies plan facts, sequences phases, converts JSON to Value and commits files |
+| data_split::runtime, boot, route_module, chain | web_split_runtime, web_split_boot, web_split_module, web_split_chain | K chooses browser bytes and ancestor order |
+| Test-only armed, statement_texts, seeded and both test files | Rust oracle | Original assertions and injected faults stay in Rust |
 
-This table specifies the intended interface. See coverage.csv for implemented
-items. At the interface checkpoint Rust owns all bodies. No scaffolding yet.
+The caller owns all input tables and lends unpublished buffers. K owns
+the contents of its working indexes and output prefixes. No reference
+survives a call. The library uses four u32 words per name and two words
+per module plus one end offset. Arm movement adds five words per statement
+and an end offset per route. Output is accepted only on success. Retry
+after capacity failure uses a fresh prefix. The host drops the buffers
+on return. K never publishes a file or mutates the census.
+
+Names are sorted UTF-8 spans. Module rows hold body bounds and a statement
+range. Statements hold byte bounds, flags and declaration and reference
+ranges. References hold offset, name ID and flags. Dispatches carry a
+test span, callee ID and offset. See [semantic.rs](oracle/adapter/semantic.rs)
+for the exact encoding. Optional node and arm slots start at one. Absent
+route indexes use u32::MAX. The producer must supply valid semantic facts.
+Shape checks cannot recover missing scope information.
+
+Byte writers return lengths, -1 for capacity, -2 for malformed text or
+text spans and -3 for invalid arguments. The arm mover also returns -4
+for an invalid turn declaration. Zero can mean no split. Ignore all
+scratch on failure. Negative statuses are distinct from binding errors.
 
 ## Reproduction
 
-Run `./check.sh` with the lane environment and RUST_TREE set to the Exact3
-reference. The bench mode measures paired optimized runtime assembly with
-and without a shared library, including allocation and output checks.
+Use the environment in [PORTING.md](../../PORTING.md) and a private
+CARGO_TARGET_DIR. Run from this directory in a checkout with its peer
+groups and base snapshots. For Rust comparisons, export RUST_TREE pointing
+to the Exact3 pin. The harness copies the reference under the target
+directory, checks both test files byte for byte and changes only the copy.
+
+* `./check.sh k` builds both targets and runs K tests and Node ABI calls
+  without a Rust tree. `./check.sh replay` runs the native and Pilot tests
+  against the committed cases. The mutation worker uses that command in
+  each isolated source copy.
+* `./check.sh verify` adds five million generated cases, every Unicode
+  scalar as an identifier neighbor, wasm test exports and bypass witnesses.
+  `./check.sh harvest` refreshes the committed Rust vectors.
+* `./check.sh` also rejects seven executable mutations, compares a fresh
+  harvest with the committed vectors, checks ten groups in the lead
+  join, samples source mutations and runs the adapter and reference
+  suites. It writes [evidence.json](evidence.json) and exits nonzero on
+  integration failures. See [audit response](AUDIT-RESPONSE.md).
+* `./check.sh bench` records the optimized paired loader and descending
+  census measurements in [baseline.json](baseline.json) and
+  [scale.json](scale.json). [scale-before.json](scale-before.json)
+  preserves the original algorithm at 2117bd5c38.
+* The adapter links generated safe bindings in a separate Rust library.
+  The trace adds the regions group's eligibility implementation in
+  scratch for the two admission-only cases. It records completed calls
+  by test name and requires a failed test when a binding returns early.
+  The five-site comparison uses a separate test function in the scratch
+  library to compare paths and bytes directly.
+
+The eight production K files contain 1,204 lines. The harness under oracle
+has 2,004 source lines plus 14 in check.sh. The adapter under oracle/adapter
+adds 424 lines. The separate repro directory has 81 lines. These counts
+exclude manifests, lockfiles, vectors, generated bindings and the unchanged
+base snapshot. None of the harness, adapter or reproducer lines counts as
+ported.

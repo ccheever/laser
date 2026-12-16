@@ -1,17 +1,17 @@
 # Spatial physics lead
 
-Rotation, convex geometry, volume moments, scalar rows and pack execution have rung 2 evidence. The whole crate is
+Rotation, convex geometry, volume moments, body motion, scalar rows and pack execution have rung 2 evidence. The whole crate is
 blocked at integration. The lead branch is lane/game-physics-3d-lead.
 The files are under laser/examples/exact3/game/physics/3d.
 
 | Highest evidence in this checkout | Files | Rust lines |
 |---|---:|---:|
-| 2, complete source | 9 | 3,173 |
+| 2, complete source | 10 | 3,431 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 17 | 7,956 |
+| 1, partial source | 19 | 9,402 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed test files | 18 | 5,865 |
-| 0, remaining and unclaimed | 64 | 17,937 |
+| 1, replayed test files | 31 | 7,903 |
+| 0, no replay or port | 48 | 14,195 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -38,10 +38,10 @@ the tag, owns the solve and carries unrounded momentum across the step.
   all three. The first sweep used 633 vectors for friction, including
   the full set of 122 friction cases. Both later modules used 634.
 * All nine pairs of 1,000,012 friction solves matched checksums. Median
-  elapsed times were 6.11 ms Rust and 5.33 ms K. Median process peak
-  memory was 21,045,248 bytes each. The shared host produced wide
+  elapsed times were 13.47 ms Rust and 10.58 ms K. Median process peak
+  memory was 20,856,832 bytes each. The shared host produced wide
   spreads. This is a baseline for one operation.
-* The repository gate passed, including 22 policy tests. The five-group check
+* The earlier repository gate passed, including 22 policy tests. The five-group check
   used compiler 9d7587d8 throughout. Both targets certified the join
   with 1,903 approved and 764 residual sites. Convex, mesh and packs
   passed. Rotation and rows reproduced the failures below. The complete check returns failure when
@@ -76,7 +76,7 @@ limits of the samples and BLOCKERS.md in the lane root for reproducers.
 
 The revised steer assigns open groups to this lane in dependency order.
 Rotation, convex and scalar rows have K providers. Mesh, geometry, bodies, broad and
-packs are partial. Terrain, search, drift and solver are partial. Two groups remain open. No additional group directory was present at
+packs are partial. Terrain, search, drift and solver are partial. Commit and step are partial. All fourteen groups have owners. No additional group directory was present at
 the last merge.
 
 The mesh check
@@ -209,7 +209,7 @@ five tests over 40 shared records. The earlier root runs numbered 8
 through 10 were interrupted at the compiler change. In run 9 a convex
 mutation failed Lean during the change. Rebuilding that exact mutation
 on 91ed8193 approved 1,171 sites and retained 1,757. Its Wasm run failed
-at axis result 867 as intended. The fresh root run is still pending.
+at axis result 867 as intended. The later root run is described below.
 
 For groups with older full mutation evidence, verification.json records
 the new compiler's verification separately. Geometry now has 1,695
@@ -288,3 +288,215 @@ The fixture now sets the budget using the pinned storage constants.
 The first development run caught 26 of 27 edits. To test equality
 at the counting budget I added 16 cases. All 272 passed Wasm and
 the three arms with unchanged production verification totals.
+
+All 272 native schedules matched. The five bypasses changed 272, 254,
+212, 126 and 126 vectors. The counting-budget edit and the six group
+edits were caught in the repeat development run. The projected solver
+passed 28 unit tests, five cost laws, six retained-allocation tests
+and four hulls tests with one ignored. The debug run including ignored
+fixtures failed a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input
+with 10,882,264 bytes against a 10,485,760 byte bar. This is a release
+fixture. The twelve-group build approved 3,856 and retained 1,551 checks
+on each target.
+
+## Publication
+
+All 508 cases passed WebAssembly and the three arms. Both targets
+approved 26 sites with 37 residual checks. The initial harness used
+the reserved word out (LSR0002). The first native adapter borrowed
+the solver while its removal list was live (E0502). The projection
+passes only the two diagnostic increments now.
+
+The native adapter matched the 508 initial cases. A shortened key
+comparison survived the first development sweep. The added cases
+reverse four subshape keys with identical entity fields. All 524 cases
+passed three-arm, WebAssembly and native replay. Each of the six
+bypasses changed results and all 26 edits were detected in development.
+The thirteen-group production build approved 3,880 sites with 1,582
+residual checks on both targets. The full rotation check on 91ed8193
+again produced the two save failures above, with identical stock and
+projected results. The stock debug allocation fixture also measured
+10,882,264 bytes at shared/heap.rs line 278.
+
+## Step
+
+All 1,132 step cases passed Wasm and the three arms. Both targets
+approved 509 sites with 26 checks retained. The cases cover the
+two scratch admission phases, epoch wrap, wake propagation, contact
+impulse transfer, inverse rotation and retry conditions. The root
+partition now checks all 111 paths and 35,486 source and test lines,
+including the example, with no duplicate or missing coverage rows.
+The step projection leaves live world traversal and the transaction
+in Rust. The example and the remaining tests depend on those callers
+and the partial groups listed in BLOCKERS.md.
+
+## All-group build on 91ed8193
+
+The production join for all fourteen groups verified and built on
+native64 and wasm32. Both reported 3,916 approved sites and 1,597
+residual checks. The stamp bypass initially crashed the observer by
+iterating to the requested size after skipping a resize. Iterating the
+actual length preserves the normal vectors. All 1,132 matched on the
+native projection and all ten bypasses changed the results. The
+development mutation run detected all 38 edits. Individual native
+builds and the independent mutation runs remain separate checks.
+
+The projected tick suites passed 31 tests with seven ignored and the
+pinned save assertion failed. The release Rust allocation fixture
+passed for spreads one and eight, each retaining 9,789,880 bytes.
+The debug failure remains recorded separately.
+
+## Final verification and limits
+
+All 14 groups have a directory, check, coverage table and evidence.
+The inventory checked all production and fixture hashes on 91ed8193
+and counted 9,053 passing three-arm test entries. Mesh passed 103
+WebAssembly and native table comparisons, 309 three-arm tests and
+1,000,000 generated inputs. Both targets approved 452 sites with
+428 checks retained for that group. The 304 vendored K files matched
+their respective providers.
+
+The first publication Cargo run used a pre-fix call in its copied
+module and failed E0061. Reinstalling the projection from the original
+source resolved that error. Both unit runs passed 12 and failed one.
+The ignored every_swept_response_has_a_distinct_publication_trace at
+publication.rs line 30 got 17723435898714071341 for the first digest
+and expected 5522444302239977989. Both save runs passed 51 and failed
+the same durable save test. The projection passed four hulls tests
+with one ignored. The step tick results matched stock including the
+failure text. Four dependent tests passed with one ignored.
+
+The release allocation test also passed on the solver projection.
+Both spreads retained 9,789,880 bytes on each side. In debug both
+exceeded the limit, as recorded above. Coverage counts all cases run
+through the selected callers, including failures. Layout-only and
+fixture generation work in Rust and suites with ignored cases are
+not credited as full replays.
+
+The final root run built all 14 groups and passed five shared-type
+relay tests. I stopped the duplicate rotation audit after confirming
+its K input, vectors, mutation list, adapters and comparison code
+matched the completed rotation run, which failed the two stock save
+assertions. I retired the older overlapping root runs as well. The
+all-group audit did not finish. Root evidence records passed=false
+and pending checks. No group earns rung 3. The earlier group results
+and later verification-only runs are distinguished in inventory.json.
+The historical results above describe individual checkpoints.
+
+All four repository components passed individually, including 22 policy
+tests, the issue check and 2,089 references across 310 LLP documents.
+The final four combined npm runs timed out during the policy tests,
+then reported timeouts on the issue and reference commands. The last
+run exceeded the 60-second gate at 60.09 seconds.
+
+The remaining work requires the World, saved resource, terrain and
+solver ownership boundaries detailed in the lane's BLOCKERS.md and
+the pinned Rust fixture failures to be resolved. The stored scratch
+arrays, callback state and public tick still depend on Rust.
+
+## Update 6 and the first adopted seam
+
+The Body seam initially affected 13 partial rows holding 7,374 lines.
+The native body projection now borrows components and returns K's result.
+This frees body.rs, 258 source lines at rung 2. The five presence bits
+are exercised in all combinations. The 654 Rust vectors matched native,
+all three test arms and wasm32. All 89 targeted edits were rejected.
+The 26 adapter challenges include 309 differences when skipping the read,
+320 when replacing its result and 20 for the generic component selection.
+The selected suites passed 35 authoring, kinematic and tumble tests,
+30 unit tests and four dependent tests with one ignored.
+
+The 14-group release join on 335a4d45 certified 3,945 sites and retained
+1,596 on both targets. Direct shared-body checks passed three tests
+and three invalid calls. Both rotation Cargo suites reproduced the
+459/2/165 result and both dependent runs had 4/0/1. A matching failure
+keeps the full check red. The two edited implementation files received
+103 kmutate trials with no timeouts. Follow-up probes rejected 14 of
+the 16 initial survivors. The other two are documented as equivalent.
+
+## Geometry adoption on 335a4d45
+
+The Geometry seam touched 7,072 lines at inventory time. The ordinary
+implementation in part_walk.rs now runs in K, freeing 58 lines at rung 2.
+The shared Walk plan is published. The indexed path is still partial.
+The 837 terrain observations match stock Rust on native, all three arms
+and wasm32. All 17 adapter challenges changed results. Replacing active,
+cold, next and rediscovery changed 16, 72, 133 and 72 observations,
+respectively. The original source and terrain suites passed 6 and 46
+cases. Four dependent tests passed with one ignored.
+
+The first 85 seeded edits and the two in terrain/walk-extra.json were
+rejected. Follow-up probes bring the automatic results to 68 of 74,
+with six equivalent edits recorded. The two-target release join in
+shared/geometry-joined.json certified 3,958 sites and retained 1,603
+per target. The body and geometry graphs each passed three tests and
+three precondition checks. The combined check remains red on rotation.
+
+## Contact workspace publication
+
+The GeoScratch object initially affected eight partial rows with 6,116
+lines. The three contact entries now run with K arenas. The first
+joined release with the refreshed providers approved 4,245 sites and
+retained 1,699 per target. The three shared modules passed three direct
+tests apiece and eleven precondition probes. The geometry and terrain
+replays matched 1,695 and 837 Wasm vectors. The workspace change alone
+does not complete another file. The enclosing transactions and the
+remaining sweep and shape state still have Rust clients. The initial
+two interrupted mutation runs and the geometry fixture failure are
+described in research.md.
+
+The direct scratch check then grew to four tests. Separate one-byte
+budgets force the polygon, alternate and witness fills to fail. All
+three edits that reported success on refusal were rejected. This gives
+82 of 86 automatic scratch mutations caught, four equivalent threshold
+changes and zero timeouts. The direct graph now approves 22 sites and
+retains 13 per target. The refreshed terrain replay also passed all
+837 three-arm checks.
+
+## Proxy publication
+
+The Proxy seam touched 5,604 lines at inventory time. The joined native
+and wasm32 libraries now approve 4,259 sites and retain 1,702 each.
+The proxy module passed three tests and three invalid calls. Its 56 new
+material and rolling observations distinguish 24 skipped material checks
+and nine skipped rolling checks. The first 405-row replay missed a
+reversal of admission order for two moved leaves. The expanded 420-row
+replay passed on Wasm and all three test arms. The full broadphase.rs
+row still depends on the retained Derived slots and change observations.
+
+The bounded geometry workspace sweep completed 46 trials with 34 immediate
+refusals. The contact-limit checks distinguished five further edits.
+Seven equivalent changes are listed in geometry/owned-survivors.tsv.
+All 61 targeted broad-phase edits were rejected. The additional sparse
+traces caught the reversed pair order on the 420-vector projection.
+
+The integrated broad projection passed 11 tree, ten refresh and ten
+topology cases. Four dependent tests passed with one ignored. The run
+used the proxy rows and the K-owned contact workspace in its geometry
+provider. GeoScratch and Proxy now have checked consumers. Adoption
+marks the first working consumer, while the respective file statuses
+continue to reflect the remaining storage and transaction boundaries.
+The refreshed body projection again passed 35 authoring and motion
+tests, 30 unit tests and four dependent tests with one ignored.
+
+## Verified inventory with proxies
+
+Inventory matched the production and vector digests of all 14 groups
+on 335a4d45 with 9,260 three-arm cases. Rung 0 holds 48 untouched files
+and 14,195 lines. Rung 1 holds 18 partial source files with 9,344 lines
+and 31 replayed files with 7,903 lines. Rung 2 holds 11 complete source
+files with 3,489 lines and three replayed files with 555 lines. Nothing
+is claimed at rungs 3 or 4. Inventory is a check of separate results.
+The combined Cargo run retains its independent failure verdict.
+
+## Part adoption
+
+The Part seam initially touched seven files with 4,918 lines. The native
+projection now returns K's oriented contact directly. The 1,695 geometry
+vectors passed on Wasm, all three arms and the native adapter. Replacing
+mesh results changed 293 rows and skipping contact changed 455. All six
+part-specific edits were rejected. Both orientations, ordinal overflow
+and deliberately incorrect request clusters were exercised. The direct
+module passed three cases and four precondition checks. The joined build
+approved 4,265 sites per target and retained 1,713. No extra file became
+complete solely through this change.

@@ -60,11 +60,11 @@ pub fn surface_name<'a>(plan: &'a Plan, row: &ResourcesRow) -> Option<&'a str> {
 pub fn is_host_resource(source: &str) -> bool {
     crate::k::cd_host_is_host_resource(source.as_bytes()).unwrap()
 }
-fn host_shape(plan:&Plan,ty:TypesId)->Option<(Vec<u8>,u32)> {
+pub(crate) fn host_shape(plan:&Plan,ty:TypesId,window:bool)->Option<(Vec<u8>,u32)> {
     let (types,fields,names)=crate::cd_tables(plan);
     let mut maximum=0;
     let schema=crate::cd_output(|dst|{
-        let packed=crate::k::cd_host_shape(&types,&fields,&names,ty.0,dst).unwrap();
+        let packed=crate::k::cd_host_shape(&types,&fields,&names,ty.0,window,dst).unwrap();
         maximum=(packed>>32) as u32;
         Some((packed & u64::from(u32::MAX)) as u32)
     })?;
@@ -87,7 +87,7 @@ pub fn reads_window(plan: &Plan, row: &ResourcesRow, change: Option<(Page, Page)
     let (old, next) = change.unwrap_or_default();
     crate::k::cd_host_reads_window(
         plan.str(row.source).as_bytes(),
-        &host_shape(plan,row.ty).unwrap_or_default().0,
+        &host_shape(plan,row.ty,true).unwrap_or_default().0,
         change.is_some(),
         old.bits(),
         next.bits(),
@@ -111,7 +111,7 @@ fn dispatch(tag: u32, plan: &Plan, row: &ResourcesRow, f: &HostFacts) -> Option<
         plan.str(row.source).as_bytes(),
     )
     .unwrap();
-    let (schema,maximum)=if matches!(route,1|2|5) {host_shape(plan,row.ty)?} else {Default::default()};
+    let (schema,maximum)=if matches!(route,1|2|5) {host_shape(plan,row.ty,false)?} else {Default::default()};
     let dst=crate::cd_output(|dst| Some(match route {
         1 => crate::k::cd_project_time(
             &schema,

@@ -1,0 +1,28 @@
+fn eo_repairs(s, want: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=eo_authority(s:, edit dst: dst.as_mut_slice().tail_mut(64-want.len))
+	if n!=want.len: return false
+	for i in 0..<n:
+		if dst[64-n+i]!=want[i]: return false
+	return true
+
+@export_abi
+pub fn test_eo_clean_authority() -> bool:
+	if not eo_repairs(s: b"https://a:\t/", want: b"https://a/"): return false
+	if not eo_repairs(s: b"https://a:\n/", want: b"https://a/"): return false
+	if not eo_repairs(s: b"https://\t/example.com", want: b"https://example.com"): return false
+	if not eo_repairs(s: b"http://\r///host/path", want: b"http://host/path"): return false
+	if not eo_repairs(s: b"http://a:\r?x", want: b"http://a?x"): return false
+	if not eo_repairs(s: b"http://a:\n#x", want: b"http://a#x"): return false
+	if not eo_repairs(s: b"http://a:\n", want: b"http://a"): return false
+	if not eo_repairs(s: b"http://\n", want: b"http://"): return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if eo_authority(s: b"https://a:\t/", edit dst: dst.as_mut_slice().tail_mut(55))!=0: return false
+	if eo_authority(s: b"http://", edit dst: dst.as_mut_slice())!=0: return false
+	if eo_authority(s: b"https://", edit dst: dst.as_mut_slice())!=0: return false
+	if eo_authority(s: b"http://a@b:\t/", edit dst: dst.as_mut_slice())!=0: return false
+	if eo_authority(s: b"http://a:/", edit dst: dst.as_mut_slice())!=0: return false
+	if eo_authority(s: b"https:///a", edit dst: dst.as_mut_slice())!=0: return false
+	if eo_authority(s: b"https://a\t/", edit dst: dst.as_mut_slice())!=0: return false
+	if eo_authority(s: b"ftp://a:\n/", edit dst: dst.as_mut_slice())!=0: return false
+	return eo_authority(s: b"", edit dst: dst.as_mut_slice())==0

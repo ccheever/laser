@@ -1050,6 +1050,14 @@ impl<'a> CEmitter<'a> {
                                     Some(format!("missing parameter {} of {target_fn}", idx + 1));
                                 return;
                             };
+                            // @ref LLP 0043.019#revised-writeback — a temporary
+                            // address would discard edits to a non-place.
+                            if self.module.closed_calls && *mode == laser_syntax::ParamMode::InOut
+                                && !matches!(a, PureExpr::Local(..))
+                            {
+                                self.unbound = Some(format!("missing edit place for {target_fn}"));
+                                return;
+                            }
                             let passing = c_param_passing(*formal, *mode, &self.module.records);
                             let carg = self.emit_call_arg(a, passing, f, indent);
                             let (val_expr, len_expr) = match passing {

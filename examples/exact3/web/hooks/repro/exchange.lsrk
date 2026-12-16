@@ -1,0 +1,9 @@
+// An empty recording supplies no native input value or checked state.
+// A generated event can exercise the runner but cannot establish what
+// a browser actually delivered.
+fn web_hooks_observation(kind: u8, data: Slice[u8]) -> i64:
+	if kind==0 or data.len==0: return -1
+	return as_i64(data.len)
+
+pub fn test_web_hooks_recording() -> bool:
+	return web_hooks_observation(kind: 0, data: b"")==-1 and web_hooks_observation(kind: 1, data: b"x")==1

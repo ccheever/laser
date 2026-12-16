@@ -1,0 +1,121 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "files": {
+    "plan_view.lsrk": {
+      "tests": "tests.lsrk",
+      "native64": {
+        "approved": 94,
+        "residual": 64
+      },
+      "wasm32": {
+        "approved": 94,
+        "residual": 64
+      },
+      "passed": 8,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 8,
+      "refused": [
+        "containing parent",
+        "binding kind",
+        "route input press",
+        "parameter bound",
+        "literal return",
+        "literal length",
+        "baked ordinal",
+        "baked absent",
+        "component child",
+        "arm reference",
+        "span end",
+        "handler action",
+        "loop bound",
+        "string length",
+        "node parent"
+      ]
+    },
+    "file_map.lsrk": {
+      "tests": "file_map_tests.lsrk",
+      "native64": {
+        "approved": 102,
+        "residual": 45
+      },
+      "wasm32": {
+        "approved": 102,
+        "residual": 45
+      },
+      "passed": 9,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 9,
+      "refused": [
+        "prefix order",
+        "byte order",
+        "lower step",
+        "replace in place",
+        "replaced length",
+        "insert shift",
+        "remove shift",
+        "splice suffix",
+        "splice range",
+        "suffix offset",
+        "rfind start",
+        "store length",
+        "load bound",
+        "valid order",
+        "span end",
+        "stored size"
+      ]
+    }
+  },
+  "failures": [],
+  "commands": [
+    "$LASER verify plan_view.lsrk --lean --target=native64 --json",
+    "$LASER verify plan_view.lsrk --lean --target=wasm32 --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER build tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/tests.wasm",
+    "node oracle/wasm.mjs $TMPDIR/tests.wasm 8",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER verify file_map.lsrk --lean --target=native64 --json",
+    "$LASER verify file_map.lsrk --lean --target=wasm32 --json",
+    "$LASER test file_map_tests.lsrk --json",
+    "$LASER build file_map_tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/file_map_tests.wasm",
+    "node oracle/wasm.mjs $TMPDIR/file_map_tests.wasm 9",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json"
+  ]
+}

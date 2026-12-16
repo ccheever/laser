@@ -52,3 +52,4 @@ vendor/engine/core-plan/bytecode/dispatch.lsrk
 options.lsrk
 vendor/engine/core-plan/native/words.lsrk
 features.lsrk
+node_features.lsrk

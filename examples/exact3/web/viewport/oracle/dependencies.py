@@ -16,7 +16,7 @@ def build(work):
             # single ABI for the base symbols in the main archive.
             source=web/'shapes'
             paths=[source/'writer.lsrk']+sorted(Path(p) for p in snapshot['sha256']
-                if Path(p).parent==source and Path(p).name!='writer.lsrk')
+                if Path(p).parent==source and p.endswith('.lsrk') and Path(p).name!='writer.lsrk')
             paths+=[web/'timers/writer.lsrk',web/'timers/wall_time.lsrk']
             parts.append('from "types.lsrk" import WebSpan\nfrom "text.lsrk" import base_validate, base_find, base_compare, base_scalar, base_whitespace\nfrom "number.lsrk" import base_digits, base_display')
             for path in paths:
@@ -67,10 +67,8 @@ if __name__=='__main__': build(Path(os.environ['CARGO_TARGET_DIR'])/'viewport')
 def analysis_module(write):
     # Use the plan-analysis port's actual ABI facade and borrowed input layout.
     src=Path('../../plan/analysis/oracle/adapter')
-    lib=(src/'lib.rs').read_text()
     code='use super::k::analysis::*;\n'
-    code+=lib[lib.index('type Kernel'):lib.index('// The ABI returns')]
-    code+=lib[lib.index('fn read_word'):lib.index('pub mod canvas_performance')]
+    code+=Path('oracle/vendor/plan/kernel.rs').read_text()
     code+="""
 mod viewport {
     pub use exact_plan_analysis::viewport::{Viewport,Preferences,FIELDS};

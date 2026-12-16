@@ -1,0 +1,126 @@
+fn cl_components_unpack(bytes: Slice[u8], edit dst: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if bytes.len%4!=0 or bytes.len/4>dst.len: return false
+  for i in 0..<bytes.len/4:
+    dst[i]=bytes.read_u32_le(i*4)
+  return true
+
+fn cl_components_compare(bytes: Slice[u8], dst: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if bytes.len%4!=0 or bytes.len/4>dst.len: return false
+  for i in 0..<bytes.len/4:
+    if dst[i]!=bytes.read_u32_le(i*4): return false
+  return true
+
+fn cl_components_test_graph(prune: bool, a,b,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var v: FixedArray[u32,128]=fixed_new()
+  var e: FixedArray[u32,192]=fixed_new()
+  var dst: FixedArray[u32,64]=fixed_new()
+  if not cl_components_unpack(bytes: a, edit dst: v.as_mut_slice()): return false
+  if not cl_components_unpack(bytes: b, edit dst: e.as_mut_slice()): return false
+  let vertices=v.as_slice().take(a.len/4)
+  let targets=e.as_slice().take(b.len/4)
+  if prune:
+    if cl_components_prune(vertices:, targets:, edit keep: dst.as_mut_slice().take_mut(want.len/4))!=0: return false
+  else:
+    if cl_components_counts(vertices:, targets:, edit counts: dst.as_mut_slice().take_mut(want.len/4))!=0: return false
+  return cl_components_compare(bytes: want, dst: dst.as_slice())
+
+fn cl_components_test_admit(a,b,c: Slice[u8], nodes,reps: u32, want,work: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u32,320]=fixed_new()
+  var s: FixedArray[u32,128]=fixed_new()
+  var e: FixedArray[u32,256]=fixed_new()
+  var k: FixedArray[u32,64]=fixed_new()
+  var m: FixedArray[u32,3]=fixed_new()
+  var totals: FixedArray[u32,3]=fixed_new()
+  if not cl_components_unpack(bytes: a, edit dst: r.as_mut_slice()): return false
+  if not cl_components_unpack(bytes: b, edit dst: s.as_mut_slice()): return false
+  if not cl_components_unpack(bytes: c, edit dst: e.as_mut_slice()): return false
+  for i in 0..<reps:
+    let rc=cl_components_prepare_with_expanded_tier(rows: r.as_slice().take(a.len/4), spans: s.as_slice().take(b.len/4), expanded: e.as_slice().take(c.len/4), nodes:, edit keep: k.as_mut_slice().take_mut(want.len/4), edit metrics: m.as_mut_slice())
+    if rc!=0: return false
+    if not cl_components_compare(bytes: want, dst: k.as_slice()): return false
+    for j in 0..<3: totals[j]+=m[j]
+  return cl_components_compare(bytes: work, dst: totals.as_slice())
+
+pub fn test_cl_components_ambiguous() -> bool:
+  facets no_gc, fuel
+  var sites: FixedArray[u32,24]=fixed_new()
+  var dst: FixedArray[u32,9]=fixed_new()
+  for i in 0..<8:
+    sites[3*i]=i
+    sites[3*i+1]=i/2
+  if cl_components_select(sites: sites.as_slice(), flags: 4, edit dst: dst.as_mut_slice())!=0: return false
+  if dst[0]!=3 or dst[1]!=0 or dst[4]!=1 or dst[5]!=CL_NONE: return false
+  sites[12]=0
+  if cl_components_select(sites: sites.as_slice(), flags: 4, edit dst: dst.as_mut_slice())!=0: return false
+  if dst[0]!=2 or dst[1]!=CL_NONE or dst[2]!=CL_NONE: return false
+  sites[2]=1
+  if cl_components_select(sites: sites.as_slice(), flags: 1, edit dst: dst.as_mut_slice())!=0: return false
+  if dst[0]!=5 or dst[1]!=CL_NONE or dst[2]!=0 or dst[6]!=2: return false
+  return cl_components_select(sites: sites.as_slice(), flags: 0, edit dst: dst.as_mut_slice().take_mut(8))==2
+
+pub fn test_cl_components_depth() -> bool:
+  facets no_gc, fuel
+  if cl_components_candidate(expanded: 1, reachable: 2, flags: 25, depth: 15)!=2: return false
+  if cl_components_candidate(expanded: 2, reachable: 0, flags: 4, depth: 16)!=0: return false
+  if cl_components_candidate(expanded: 1, reachable: 0, flags: 11, depth: 1)!=1: return false
+  if cl_components_candidate(expanded: 0, reachable: 0, flags: 11, depth: 1)!=0: return false
+  return cl_components_candidate(expanded: 1, reachable: 2, flags: 4, depth: 1)==0
+
+pub fn test_cl_components_graph_guards() -> bool:
+  facets no_gc, fuel
+  var v: FixedArray[u32,8]=fixed_new()
+  var e: FixedArray[u32,3]=fixed_new()
+  var d: FixedArray[u32,4]=fixed_new()
+  if cl_components_counts(vertices: v.as_slice().take(0), targets: e.as_slice().take(0), edit counts: d.as_mut_slice())!=0: return false
+  if cl_components_counts(vertices: v.as_slice(), targets: e.as_slice(), edit counts: d.as_mut_slice().take_mut(3))!=2: return false
+  if cl_components_prune(vertices: v.as_slice(), targets: e.as_slice(), edit keep: d.as_mut_slice().take_mut(3))!=2: return false
+  if cl_components_counts(vertices: v.as_slice().take(7), targets: e.as_slice(), edit counts: d.as_mut_slice())!=5: return false
+  if cl_components_prune(vertices: v.as_slice(), targets: e.as_slice(), edit keep: d.as_mut_slice())!=5: return false
+  v[1]=4
+  if cl_components_counts(vertices: v.as_slice(), targets: e.as_slice(), edit counts: d.as_mut_slice())!=5: return false
+  v[1]=2
+  v[7]=3
+  if cl_components_counts(vertices: v.as_slice(), targets: e.as_slice(), edit counts: d.as_mut_slice())!=5: return false
+  v[2]=3
+  v[3]=3
+  v[4]=1
+  v[5]=3
+  e[0]=1
+  e[1]=0
+  e[2]=4
+  if cl_components_counts(vertices: v.as_slice(), targets: e.as_slice(), edit counts: d.as_mut_slice())!=5: return false
+  e[2]=2
+  if cl_components_counts(vertices: v.as_slice(), targets: e.as_slice(), edit counts: d.as_mut_slice())!=0: return false
+  if d[0]!=1 or d[1]!=1 or d[2]!=1 or d[3]!=0: return false
+  if cl_components_prune(vertices: v.as_slice(), targets: e.as_slice(), edit keep: d.as_mut_slice())!=0 or d[1]!=1: return false
+  v[2]=11
+  if cl_components_prune(vertices: v.as_slice(), targets: e.as_slice(), edit keep: d.as_mut_slice())!=0 or d[1]!=0: return false
+  v[2]=3
+  v[4]=5
+  if cl_components_prune(vertices: v.as_slice(), targets: e.as_slice(), edit keep: d.as_mut_slice())!=0 or d[1]!=0: return false
+  e[2]=0
+  v[0]=1
+  return cl_components_prune(vertices: v.as_slice(), targets: e.as_slice(), edit keep: d.as_mut_slice())==0 and d[1]==0
+
+pub fn test_cl_components_solo() -> bool:
+  facets no_gc, fuel
+  if cl_components_candidate(expanded: 2, reachable: 0, flags: 0, depth: 1)!=0: return false
+  var r: FixedArray[u32,5]=fixed_new()
+  var d: FixedArray[u32,3]=fixed_new()
+  var m: FixedArray[u32,3]=fixed_new()
+  r[0]=2
+  r[2]=4
+  r[3]=1
+  r[4]=3
+  let empty=r.as_slice().take(0)
+  if cl_components_prepare_with_expanded_tier(rows: r.as_slice(), spans: empty, expanded: empty, nodes: 1, edit keep: d.as_mut_slice(), edit metrics: m.as_mut_slice())!=0: return false
+  if d[0]!=0 or m[0]!=0 or m[1]!=0 or m[2]!=1: return false
+  var site: FixedArray[u32,3]=fixed_new()
+  if cl_components_select(sites: site.as_slice(), flags: 1, edit dst: d.as_mut_slice())!=0 or d[0]!=0: return false
+  if cl_components_select(sites: site.as_slice(), flags: 3, edit dst: d.as_mut_slice())!=0 or d[0]!=1: return false
+  site[2]=1
+  return cl_components_select(sites: site.as_slice(), flags: 0, edit dst: d.as_mut_slice())==0 and d[0]==0

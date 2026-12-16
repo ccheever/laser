@@ -13,6 +13,49 @@ const JOURNAL_PENDING: &str = "journal.pending";
 const OWNER: &str = "exact-publication.owner";
 const JOURNAL_HEADER: &[u8] = b"exact-publication-journal 1\n";
 
+#[path = "publish_diagnostic.rs"]
+pub(crate) mod diagnostic;
+
+// Keep only native effect data pending while K requests recovery and
+// lock release. Cursor slots 8, 9 and 11 record which failure to report.
+struct EffectFailure(u32, String);
+impl From<io::Error> for EffectFailure {
+    fn from(e: io::Error) -> Self {
+        Self(0, e.to_string())
+    }
+}
+impl EffectFailure {
+    fn tag(kind: u32) -> Self {
+        Self(kind, String::new())
+    }
+    fn report(self, op: u32, files: [&Path; 3], recovery: Option<(&Path, &str)>) -> CompileError {
+        let (stage, why) = recovery.unwrap_or((Path::new(""), ""));
+        let stage = stage.to_string_lossy();
+        let mut words = [u32::MAX; 6];
+        let mut text = vec![0; self.1.len() + stage.len() + why.len() + 128];
+        let n = cli_k::cli_publish_failure(
+            op,
+            self.0,
+            self.1.as_bytes(),
+            stage.as_bytes(),
+            why.as_bytes(),
+            recovery.is_some(),
+            &mut words,
+            &mut text,
+        )
+        .unwrap();
+        assert!(n >= 0 && n as usize <= text.len());
+        text.truncate(n as usize);
+        diagnostic::error(words, String::from_utf8(text).unwrap(), &files)
+    }
+}
+fn destination(path: &Path) -> Result<PathBuf, EffectFailure> {
+    if path.file_name().is_none() {
+        return Err(EffectFailure::tag(6));
+    }
+    Ok(absolute_file(path)?)
+}
+
 /// Publish a plan and its associated outputs.
 pub fn publish_plan<'a>(
     output: &'a Path,
@@ -29,12 +72,13 @@ pub fn publish_plan_output<'a>(
 ) -> Result<(), CompileError> {
     let input: Vec<_> = publication.into_iter().collect();
     let mut cursor = [0; 12];
-    let n = u32::try_from(input.len()).map_err(|e| output_error(output, e))?;
+    let n = u32::try_from(input.len())
+        .map_err(|_| EffectFailure::tag(5).report(21, [output; 3], None))?;
     let status =
         cli_k::cli_publish_plan(&mut cursor, std::process::id(), 1, n, plan.is_some(), false)
             .unwrap();
     if status != 0 {
-        return Err(output_error(output, "too many publication outputs"));
+        return Err(EffectFailure::tag(5).report(21, [output; 3], None));
     }
     let mut job = Transaction {
         stage: PathBuf::new(),
@@ -46,7 +90,8 @@ pub fn publish_plan_output<'a>(
     let mut id = String::new();
     let mut primary = PathBuf::new();
     let mut rows = vec![0; cursor[5] as usize];
-    let mut failure = None;
+    let mut failure: Option<EffectFailure> = None;
+    let mut recovery = String::new();
     let mut completion = [0u64; 9];
     let mut request = [0u64; 9];
     loop {
@@ -59,8 +104,15 @@ pub fn publish_plan_output<'a>(
         )
         .unwrap();
         if status != 4 {
-            if let Some(e) = failure {
-                return Err(e);
+            if status == 1 {
+                let index = cursor[9] as usize;
+                let given = input.get(index).map_or(output, |v| v.0);
+                let lock = seen.paths.get(index).map_or(output, PathBuf::as_path);
+                return Err(failure.unwrap().report(
+                    cursor[8],
+                    [output, given, lock],
+                    (cursor[11] != 0).then_some((&job.stage, &recovery)),
+                ));
             }
             assert_eq!(status, 0);
             return Ok(());
@@ -68,40 +120,39 @@ pub fn publish_plan_output<'a>(
         let op = request[3];
         let i = request[4] as usize;
         let given = |j| input.get(j).copied().unwrap_or((output, plan));
-        let err = |e| output_error(output, e);
-        let result = (|| -> Result<(), CompileError> {
+        let result = (|| -> Result<(), EffectFailure> {
             match op {
                 21 => {
-                    primary = absolute_file(output).map_err(err)?;
+                    primary = destination(output)?;
                     job.stage = publication_path(&primary, ".exact-publication");
                 }
                 22 => {
                     let path = given(i).0;
-                    let absolute = absolute_file(path).map_err(|e| output_error(path, e))?;
+                    let absolute = destination(path)?;
                     if !seen.insert(absolute.clone()) {
-                        return Err(output_error(path, "output is listed twice"));
+                        return Err(EffectFailure::tag(1));
                     }
                     names.push(absolute);
                 }
                 23 => {
                     id = job.id();
                     seen.insert(primary.clone());
-                    if let Some((_, prior)) = job.read_journal().map_err(err)? {
+                    if let Some((_, prior)) = job.read_journal()? {
                         for a in prior {
                             seen.insert(a.path);
                         }
                     }
                 }
                 24 => locks.push(lock_output(&seen.paths[i])?),
-                25 | 41 => job.recover(&seen).map_err(err)?,
+                25 | 41 => job.recover(&seen)?,
                 26 => {
-                    let (path, bytes) = given(i);
+                    let (_, bytes) = given(i);
                     let abs = &names[i];
                     let had_file = match fs::symlink_metadata(abs) {
                         Ok(m) if m.is_file() => true,
-                        Ok(_) => return Err(output_error(path, "output must be a regular file")),
+                        Ok(_) => return Err(EffectFailure::tag(2)),
                         Err(e) if e.kind() == io::ErrorKind::NotFound => false,
-                        Err(e) => return Err(output_error(path, e)),
+                        Err(e) => return Err(e.into()),
                     };
                     let slot = (abs.parent() != job.stage.parent())
                         .then(|| kname(2, i, id.as_bytes()).into_string().unwrap());
@@ -114,9 +165,9 @@ pub fn publish_plan_output<'a>(
                     rows[i] = flags(&a);
                     artifacts.push(a);
                 }
-                27 => fs::create_dir(&job.stage).map_err(err)?,
-                28..=40 => job.effect(op, i, output, &artifacts, given(i))?,
-                42 => job.clean_committed(&artifacts).map_err(err)?,
+                27 => fs::create_dir(&job.stage)?,
+                28..=40 => job.effect(op, i, &artifacts, given(i))?,
+                42 => job.clean_committed(&artifacts)?,
                 43 => drop(locks.pop().unwrap()),
                 _ => unreachable!(),
             }
@@ -126,14 +177,9 @@ pub fn publish_plan_output<'a>(
         completion[3] = u64::from(result.is_err());
         if let Err(e) = result {
             if op == 41 {
-                let first: &mut CompileError = failure.as_mut().unwrap();
-                first.message.push_str(&format!(
-                    "; recovery failed in {}: {}",
-                    job.stage.display(),
-                    e.message
-                ));
-            } else if op < 40 {
-                failure = Some(e)
+                recovery = e.1;
+            } else if failure.is_none() {
+                failure = Some(e);
             }
         }
     }
@@ -183,26 +229,18 @@ impl Transaction {
         &self,
         op: u64,
         i: usize,
-        output: &Path,
         journal: &[Artifact],
         given: (&Path, Option<&[u8]>),
-    ) -> Result<(), CompileError> {
-        let err = |e| output_error(output, e);
+    ) -> Result<(), EffectFailure> {
         let stage = |name: &str| self.stage.join(name);
         let slot = || self.slot(i, &journal[i]);
         let r = match op {
             28 => File::create_new(stage(OWNER)).map(drop),
-            29 => fs::write(stage(JOURNAL_PENDING), description(journal).map_err(err)?),
+            29 => fs::write(stage(JOURNAL_PENDING), description(journal)?),
             30 => fs::rename(stage(JOURNAL_PENDING), stage("journal")),
             31 => match fs::create_dir(slot()) {
                 Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
-                    return Err(output_error(
-                        given.0,
-                        format!(
-                            "{} already exists; remove it if no publication is running",
-                            slot().display()
-                        ),
-                    ));
+                    return Err(EffectFailure(4, slot().display().to_string()));
                 }
                 other => other,
             },
@@ -217,11 +255,7 @@ impl Transaction {
             40 => fs::remove_dir(slot()),
             _ => unreachable!(),
         };
-        if matches!(op, 31..=35 | 37 | 38) {
-            r.map_err(|e| output_error(given.0, e))
-        } else {
-            r.map_err(err)
-        }
+        r.map_err(Into::into)
     }
 
     #[cfg(test)]
@@ -243,13 +277,9 @@ impl Transaction {
                 return Ok(());
             }
             let i = req[4] as usize;
-            self.effect(
-                req[3],
-                i,
-                output,
-                journal,
-                destinations.get(i).copied().unwrap_or((output, None)),
-            )?;
+            let given = destinations.get(i).copied().unwrap_or((output, None));
+            self.effect(req[3], i, journal, given)
+                .map_err(|e| e.report(req[3] as u32, [output, given.0, output], None))?;
             reply[..3].copy_from_slice(&req[..3]);
         }
     }
@@ -317,22 +347,20 @@ impl Locks {
         self.index(path) < 0
     }
     fn insert(&mut self, path: PathBuf) -> bool {
-        let index = self.index(&path);
-        if index < 0 {
-            return false;
-        }
-        let at = (index - 1) as usize;
         let key: PathBuf = path.components().collect();
         let bytes = key.as_os_str().as_encoded_bytes();
-        self.rows.splice(
-            2 * at..2 * at,
-            [
-                u32::try_from(self.bytes.len()).unwrap(),
-                u32::try_from(bytes.len()).unwrap(),
-            ],
-        );
-        self.bytes.extend_from_slice(bytes);
-        self.paths.insert(at, path);
+        let start = self.bytes.len();
+        let end = self.rows.len();
+        self.bytes.resize(start + bytes.len(), 0);
+        self.rows.resize(end + 2, 0);
+        let index = cli_k::cli_publish_lock_insert(&mut self.bytes, &mut self.rows, bytes).unwrap();
+        assert_ne!(index, 0);
+        if index < 0 {
+            self.bytes.truncate(start);
+            self.rows.truncate(end);
+            return false;
+        }
+        self.paths.insert((index - 1) as usize, path);
         true
     }
 }

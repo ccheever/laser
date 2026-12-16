@@ -11,3 +11,8 @@ if z>a:|if z<a:
 let wake=m[12]|let wake=0
 b"Saved "|b"Save "
 let id=ha_begin(edit b:,edit w:)|let id=ha_begin(edit b:,edit w:)+1
+if base_validate(s)!=as_u64(s.len): return 0xffffffff|if false: return 0xffffffff
+b.len<1620|b.len<1619
+keys.len-p<5 or keys[p]!=1|keys.len-p<5
+if a==line.len or line[a]==35: return 0|if a==line.len: return 0
+if home.len==0: return 0|if home.len==0: return 1

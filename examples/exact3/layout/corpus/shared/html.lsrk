@@ -1,0 +1,70 @@
+from "shared.lsrk" import LcNode
+from "nodes.lsrk" import lc_node_new
+
+pub record LcHtmlReader:
+	offset: u32
+	limit: u32
+	depth: u32
+	next: u32
+	text_allowed: u32
+
+pub fn lc_html_reader(bytes: u32) -> LcHtmlReader:
+	return LcHtmlReader(offset: 0, limit: bytes, depth: 0, next: 0, text_allowed: 0)
+
+// Each opening event ends after the closing >. Parents in preorder
+// supply the adjacency list builder. Images have no closing event.
+pub fn lc_html_open(edit r: LcHtmlReader, edit nodes: Arena[LcNode], edit stack: Slice[u32], edit parents: Slice[u32], id, tag, width, height, end: u32) -> bool:
+	if id!=r.next or nodes.len!=id or id>=parents.len: return false
+	if end<=r.offset or end>r.limit or r.depth>stack.len: return false
+	if id!=0 and r.depth==0: return false
+	if tag!=0 and tag!=1 and tag!=3: return false
+	var n=lc_node_new(id:, element: tag)
+	if tag==3:
+		if width==0 or width>65535 or height==0 or height>65535: return false
+		n.has_size=1
+		n.width=width
+		n.height=height
+	else:
+		if r.depth==stack.len or width!=0 or height!=0: return false
+	if not nodes.push(n): return false
+	parents[id]=4294967295
+	if r.depth>0: parents[id]=stack[r.depth-1]
+	r.text_allowed=0
+	if tag!=3:
+		stack[r.depth]=id
+		r.depth+=1
+		r.text_allowed=1
+	r.offset=end
+	r.next+=1
+	return true
+
+pub fn lc_html_text(edit r: LcHtmlReader, edit nodes: Arena[LcNode], stack: Slice[u32], end, first, n, limit: u32) -> bool:
+	if r.depth==0 or r.depth>stack.len or r.text_allowed==0: return false
+	if end<r.offset or end>r.limit or first>limit or n>limit-first: return false
+	let id=stack[r.depth-1]
+	if id>=nodes.len: return false
+	var row=nodes.at(id)
+	row.text_first=first
+	row.text_count=n
+	nodes[id]=row
+	r.offset=end
+	r.text_allowed=0
+	return true
+
+pub fn lc_html_close(edit r: LcHtmlReader, edit nodes: Arena[LcNode], stack: Slice[u32], tag, end: u32) -> bool:
+	if r.depth==0 or r.depth>stack.len or end<=r.offset or end>r.limit: return false
+	let id=stack[r.depth-1]
+	if id>=nodes.len: return false
+	let row=nodes.at(id)
+	if row.element!=tag: return false
+	r.depth-=1
+	r.text_allowed=0
+	r.offset=end
+	return true
+
+pub fn lc_html_finish(r: LcHtmlReader, source, rendered: Slice[u8]) -> bool:
+	facets fuel
+	if r.next==0 or r.depth!=0 or r.offset!=r.limit or source.len!=r.limit or rendered.len!=r.limit: return false
+	for i in 0..<source.len:
+		if source[i]!=rendered[i]: return false
+	return true

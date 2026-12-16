@@ -1,6 +1,6 @@
 import csv, os, json, sys, re, platform, hashlib, subprocess, collections, struct, shutil
 from pathlib import Path
-from library import joined
+from library import joined, verify_vendor
 from concurrent.futures import ThreadPoolExecutor
 
 here = Path.cwd()
@@ -26,11 +26,26 @@ def clean(text):
 
 def run(*args, cwd=here, negative=False, env=None):
     cmd=list(map(str,args))
-    p=subprocess.run(cmd,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    # macOS 27 SDK stubs can require newer TAPI support than ld64.lld.
+    # Ask Clang to use the SDK default for native test executables only.
+    apple_link = sys.platform=='darwin' and cmd[0]==laser and cmd[1] in ('run','test')
+    if apple_link:
+        env=dict(os.environ if env is None else env)
+        prior=env.get('CCC_OVERRIDE_OPTIONS','#')
+        env['CCC_OVERRIDE_OPTIONS']=prior+' x-fuse-ld=lld'
+    alter=env and env.get("PT_ALTER")
+    p=subprocess.run(cmd,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,
+                     stderr=subprocess.STDOUT,timeout=60 if alter else None)
     entry=dict(cmd=clean(' '.join(cmd)),cwd=clean(str(cwd)),status=p.returncode)
+    if apple_link:
+        entry['clang_override']='x-fuse-ld=lld'
     if env and 'PT_SKIP' in env:
         entry['skip']=env['PT_SKIP']
     report['commands'].append(entry)
+    if alter:
+        entry["alter"]=alter
+        assert p.returncode==0 or (p.returncode==101 and "test result: FAILED" in p.stdout),entry
+        return p.stdout
     if cmd==[str(work/'generated')] and p.returncode:
         print(p.stdout,flush=True)
     if (p.returncode!=0)!=negative:
@@ -106,10 +121,7 @@ def rust():
     return run(work/'stock')
 
 def generated():
-    from adapter.overlay import overlay
     src=work/'native-src'
-    shutil.copytree(game/'playtest/src',src)
-    overlay(src)
     args=rust_args()
     run('rustc','--crate-type=rlib','--edition=2021','--crate-name=pt','-O',
         work/'fast.rs','-L',f'native={work}','-lstatic=pt','-o',work/'libfastpt.rlib',cwd=game)
@@ -122,6 +134,24 @@ def generated():
     stats=json.loads(data)
     assert min(stats['calls'].values())>=1000000
     report['generated']=stats
+
+def live_vectors(committed, ordered_zero):
+    # Both profiles run on every K backend. For the live differential,
+    # select the full set of expected Rust results before comparing bytes.
+    lines=committed.splitlines(keepends=True)
+    x86=[line for line in lines if line.startswith("owners ")]
+    arm=[line[3:] for line in lines if line.startswith("armowners ")]
+    assert len(x86)==len(arm)>0
+    for first,second in zip(x86,arm):
+        a,b=[bytes.fromhex(line.split()[1]) for line in (first,second)]
+        start=4+int.from_bytes(a[:4],"little")
+        assert a[:start]==b[:start] and len(a)==len(b)
+        for i in range(start,len(a),4):
+            x,y=struct.unpack_from('<I',a,i)[0],struct.unpack_from('<I',b,i)[0]
+            assert x==y or {x,y}=={0,0x80000000}
+    answers=iter(arm if ordered_zero else x86)
+    return ''.join(next(answers) if line.startswith("owners ") else line
+                   for line in lines if not line.startswith("armowners "))
 
 def tests(raw):
     groups=collections.defaultdict(list)
@@ -161,6 +191,8 @@ def integrated():
             (tree/path.name).symlink_to(path)
     copy=tree/'game'
     overlay(copy/'playtest/src')
+    from cases import check_sites
+    check_sites(copy/'playtest/src')
     for path in ['playtest/tests','playtest/src/session_tests.rs','fixtures/drift']:
         run('diff','-r',game/path,copy/path)
     # Counters outside the test and library sources tie runtime K calls
@@ -168,7 +200,8 @@ def integrated():
     binding=work/'abi/pt.rs'
     code=re.sub(r'(?m)^pub fn ((?:base|pt|idp|gr|gd)_\w+)\(.*?\{\s*$',
                 lambda m:m[0]+'\n    if crate::trace("'+m[1]+'") { return Err(LaserError::Fail(u32::MAX)); }',binding.read_text())
-    binding.write_text(code+"""
+    from outputs import instrument
+    binding.write_text(instrument(code)+"""
 fn trace(name:&'static str) -> bool {
     use std::io::Write;
     thread_local! {
@@ -190,6 +223,7 @@ fn trace(name:&'static str) -> bool {
     counts={}
     rejected={}
     env.pop("PT_SKIP",None)
+    env.pop("PT_ALTER",None)
     for crate in ['exact-game-playtest','exact-game-drift']:
         env["PT_TRACE"]=str(work/(crate+'.calls'))
         result=run('cargo','test','--offline','--locked','-p',crate,cwd=copy,env=env)
@@ -227,7 +261,8 @@ fn trace(name:&'static str) -> bool {
             runtime={c:sorted(set(reached[c])) for c in sorted(cases)})
     report['skip_rejected']=rejected
     from cases import compare
-    traces=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts)
+    traces,report['quote_bypass'],report['output_rejected']=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts)
+    report['provider']=traces.pop('provider_reset_and_sync')
     report['supplemental']=traces.pop('supplemental_wire_cases')
     report["traces"]=traces
     print("traced calls",sum(r["calls"] for r in traces.values()),flush=True)
@@ -291,9 +326,16 @@ def inventory(suite):
     report["coverage"]=dict(files=len(rows),lines=counts)
 
 def main():
+    report["vendor"]=verify_vendor()
     assert report["compiler"], 'set LASER_PIN to the compiler commit'
     report["rustc"]=run("rustc","--version",cwd=game).strip()
     assert report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
+    from adapter.overlay import overlay
+    from cases import check_sites,required
+    native=work/'native-src'
+    shutil.copytree(game/'playtest/src',native)
+    overlay(native)
+    report['bindings']=dict(sites=check_sites(native),required=sorted(required()))
     body=joined()
     src=work/'pt.lsrk'
     src.write_text(body)
@@ -325,8 +367,14 @@ def main():
         (work/'memory.csv').write_text('\n'.join(memory)+'\n')
         return
     (work/'vectors.txt').write_text(raw)
-    assert raw==Path('oracle/vectors.txt').read_text(), 'Rust vector drift'
-    groups=tests(raw)
+    committed=Path('oracle/vectors.txt').read_text()
+    host=run('rustc','-vV',cwd=game)
+    target_host=re.search(r'^host: (.+)$',host,re.M)[1]
+    expected=live_vectors(committed,target_host.startswith('aarch64-'))
+    assert raw==expected, 'Rust vector drift'
+    report['stock_vectors']=dict(host=target_host,rows=len(raw.splitlines()),
+                                 sha256=hashlib.sha256(raw.encode()).hexdigest())
+    groups=tests(committed)
     values=[struct.unpack("<QQQ",bytes.fromhex(line.split()[1])) for line in raw.splitlines() if line.startswith("round ")]
     errors=[abs(a-b) for _,a,b in values if a!=b]
     report["platform_round"]=dict(inputs=len(values), different=len(errors), ulps=errors)
@@ -370,6 +418,7 @@ def mutations(body,replay,groups,total,wasm):
     killed=[]
     for line in Path('oracle/mutations.tsv').read_text().splitlines():
         family,old,new=line.split('\t')
+        old,new=(v.replace(r'\n\t','\n\t') for v in (old,new))
         assert body.count(old)==1,old
         mutant=work/'mutant.lsrk'
         mutant.write_text(focus(body.replace(old,new)+replay+groups[family],family))

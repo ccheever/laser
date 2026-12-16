@@ -1,0 +1,43 @@
+fn ce_data_path_test(mode: u32, sample, before, after: bool, verdict: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u64,7]=fixed_new()
+	var op: u32=0
+	if mode==0: op=ce_data_path_deliver_reply(edit d: d.as_mut_slice(),ticket: 88,sample:)
+	if mode==1: op=ce_data_path_replay_delivered(edit d: d.as_mut_slice(),ticket: 88,time: 90,key: 91)
+	if mode==2: op=ce_data_path_deliver_reply_unlanded(edit d: d.as_mut_slice(),ticket: 88)
+	for i in 0..<expected.len:
+		if op!=as_u32(expected[i]): return false
+		var result: u64=0
+		if op==1 and sample: result=25
+		if op==2 and before: result=1
+		if op==8 and after: result=1
+		if op==5: result=as_u64(verdict)
+		if op==4 and mode==1 and (d[4]!=90 or d[5]!=91): return false
+		if op==4 and mode==0 and (d[4]!=25 or d[5]!=25): return false
+		op=ce_data_delivery_step(edit d: d.as_mut_slice(),ticket: 88,serial: as_u64(i)+1,op:,result:)
+	return op==0 and d[6]==as_u64(verdict) and d[3]==as_u64(mode)
+
+pub fn test_ce_data_delivery_order() -> bool:
+	if not ce_data_path_test(mode: 0,sample: true,before: true,after: true,verdict: 0,expected: b"\x01\x02\x03\x04\x05\x06\x07\x08\x09"): return false
+	if not ce_data_path_test(mode: 0,sample: true,before: false,after: false,verdict: 0,expected: b"\x01\x02\x04\x05\x06\x07\x08"): return false
+	if not ce_data_path_test(mode: 0,sample: true,before: false,after: true,verdict: 21,expected: b"\x01\x02\x04\x05\x06\x07"): return false
+	if not ce_data_path_test(mode: 0,sample: false,before: true,after: true,verdict: 0,expected: b"\x05\x06\x07"): return false
+	if not ce_data_path_test(mode: 1,sample: false,before: true,after: true,verdict: 0,expected: b"\x04\x05\x06\x07"): return false
+	return ce_data_path_test(mode: 2,sample: false,before: false,after: false,verdict: 0,expected: b"\x05\x0a")
+
+pub fn test_ce_data_delivery_misuse() -> bool:
+	var d: FixedArray[u64,7]=fixed_new()
+	var short: FixedArray[u64,6]=fixed_new()
+	if ce_data_path_deliver_reply(edit d: short.as_mut_slice(),ticket: 2,sample: true)!=255: return false
+	if ce_data_delivery_step(edit d: short.as_mut_slice(),ticket: 0,serial: 0,op: 0,result: 0)!=255: return false
+	if ce_data_path_deliver_reply(edit d: d.as_mut_slice(),ticket: 2,sample: true)!=1: return false
+	if ce_data_delivery_step(edit d: d.as_mut_slice(),ticket: 3,serial: 1,op: 1,result: 0)!=255: return false
+	if ce_data_delivery_step(edit d: d.as_mut_slice(),ticket: 2,serial: 0,op: 1,result: 0)!=255: return false
+	if ce_data_delivery_step(edit d: d.as_mut_slice(),ticket: 2,serial: 1,op: 2,result: 0)!=255: return false
+	if ce_data_delivery_step(edit d: d.as_mut_slice(),ticket: 2,serial: 1,op: 1,result: 0)!=5: return false
+	if ce_data_delivery_step(edit d: d.as_mut_slice(),ticket: 2,serial: 2,op: 5,result: 22)!=255: return false
+	if ce_data_delivery_step(edit d: d.as_mut_slice(),ticket: 2,serial: 2,op: 5,result: 15)!=6: return false
+	d[1]=11
+	if ce_data_delivery_step(edit d: d.as_mut_slice(),ticket: 2,serial: 3,op: 11,result: 0)!=255: return false
+	d[1]=0
+	return ce_data_delivery_step(edit d: d.as_mut_slice(),ticket: 2,serial: 3,op: 0,result: 0)==255

@@ -26,8 +26,16 @@ report=dict(rustc=read('rust-version').strip(),rust=pin('exact3-pin'),compiler=r
                 '3':dict(commands=['source oracle/adapter/run.sh','cargo test --offline --locked -p exact-game-data','cargo test --offline --locked -p exact-game-input'],
                          data=count('exact-game-data.log',r'test result: ok. (\d+) passed'),dependent=count('exact-game-input.log',r'test result: ok. (\d+) passed'),
                          bypass_refusals=re.findall(r'^refused bypass (gd_\w+)',read('bypass.log'),re.M),
+                         spoil_refusals=re.findall(r'^refused spoil (gd_\w+)',read('bypass.log'),re.M),
+                         wide_cases_equal=len(read('adapter-wide.log').splitlines()) if read('adapter-wide.log')==read('original-wide.log') else 0,
                          scope='Migration and slots drivers. Runtime Sip, text, Reader/Writer, list boundaries, Wire, Str, Seq, shape codec/least/skip/evolution, refusal chunks, clamps and sorting. Rust retains static derivation, application callbacks, Rc, typed panic and generic collection ownership.',
                          integrated=['src/migration','src/slots','tests/ambiguous_shapes','tests/byte_list','tests/hash','tests/migration/work','tests/nested','tests/skip','tests/slots','tests/text'],complete=False),
-                '4':dict(commands=[],passed=0)})
+                '4':dict(commands=[],passed=0)},
+            shared=dict(commands=['./shared/check.sh'],
+                        vectors=json.loads(read('shared/replay.json') or '{}'),
+                        client_tests=count('shared-tests.log',r': (\d+)/\d+ passed'),
+                        replay_tests=count('shared-replay.log',r': (\d+)/\d+ passed'),
+                        wasm_tests=count('shared-wasm.log',r'wasm32 (\d+) passed'),
+                        lean={m+'-'+t:lean('shared-'+m+'-'+t) for m in ('shapes','values','diagnostics') for t in ('native64','wasm32')}))
 (d/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report['rungs']['2']))

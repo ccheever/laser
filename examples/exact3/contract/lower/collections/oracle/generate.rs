@@ -143,6 +143,26 @@ fn main() {
             Err(_) if !literal => 3,
             Err(_) => 5,
         };
+        let malformed = Attr {
+            name: "reach-margin".into(),
+            value: Expr::Str(format!("{}!", String::from_utf8_lossy(&m)), span),
+            span,
+            written: true,
+        };
+        let want = reference::refusal(&malformed, active).as_bytes();
+        let mut dst = [0; 512];
+        let n = k::cl_col_refusal(
+            if active { 19 } else { 18 },
+            false,
+            b"reach-margin",
+            b"list",
+            b"",
+            0,
+            0,
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(&dst[..n as usize], want, "refusal {SEED:x} {i}");
         lower.resize(m.len(), 0);
         let got = k::cl_col_reach(&m, literal, active, &mut lower);
         assert_eq!(got, Ok(expected), "reach {SEED:x} {i} {m:?}");
@@ -263,8 +283,164 @@ fn main() {
         counters[4] += 1;
     }
     let (draft, subject) = indexes(&mut random);
+    let symbols = symbol_batches(&mut random);
+    let bodies = collection_bodies(&mut random);
+    let modes = collection_tables(&mut random);
     println!(
-        "seed={SEED:x} draft={draft} subject={subject} reach={} graphql={} fetch={} paths={} port={}",
+        "seed={SEED:x} instructions={bodies} bodies={bodies} modes={modes} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
         counters[0], counters[1], counters[2], counters[3], counters[4]
     );
+}
+
+// Compare the entire sequence of assigned IDs, including absent and
+// duplicate names, with the original Rust HashMap projection.
+fn symbol_batches(random: &mut Stream) -> u32 {
+    use std::collections::HashMap;
+    let mut cases = 0;
+    for i in 0..CASES {
+        let n = random.draw(11);
+        let mut words = String::new();
+        let mut ends = Vec::new();
+        let mut want = Vec::new();
+        let mut intern = HashMap::new();
+        for j in 0..n {
+            if random.draw(8) == 0 {
+                ends.push(u32::MAX);
+                want.push(u32::MAX);
+                continue;
+            }
+            let name = match random.draw(7) {
+                0 => String::new(),
+                1 => "id".into(),
+                2 => "€\0é".into(),
+                3 => "\n".into(),
+                4 => format!("s{}", i % 37),
+                _ => format!("f{}", random.draw(j + 1)),
+            };
+            words.push_str(&name);
+            ends.push(words.len() as u32);
+            let fresh = intern.len() as u32;
+            want.push(*intern.entry(name).or_insert(fresh));
+        }
+        let mut got = vec![0; n];
+        assert_eq!(
+            k::cl_col_symbols(words.as_bytes(), &ends, &mut got),
+            Ok(0),
+            "symbols {SEED:x} {i} {words:?} {ends:?}"
+        );
+        assert_eq!(got, want, "symbols {SEED:x} {i} {words:?} {ends:?}");
+        if let Some((query, fields)) = want.split_last() {
+            let at = fields
+                .iter()
+                .position(|v| v == query)
+                .map_or(9, |p| p as u32 + 42);
+            assert_eq!(
+                k::cl_col_order_field(&got, 42, 9),
+                Ok(at),
+                "order {SEED:x} {i} {got:?}"
+            );
+        }
+        cases += 1;
+    }
+    cases
+}
+
+// Compare emitted bytes with the original Plan assembler. Include all
+// specials in the numeric arm and keep the sign and NaN bits intact.
+fn collection_bodies(random: &mut Stream) -> u32 {
+    use exact_plan::{asm::Asm, SlotsId};
+    let special = [
+        0.0,
+        -0.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+        f64::from_bits(0x8000000000000001),
+    ];
+    for i in 0..CASES {
+        let v = random.draw(65535) as u32;
+        let mut asm = Asm::new();
+        let mut rows = Vec::new();
+        let mut edges = Vec::new();
+        match i % 4 {
+            0 => {
+                let bits = special
+                    .get((i / 4) as usize)
+                    .map(|n| n.to_bits())
+                    .unwrap_or(random.0);
+                asm.number(f64::from_bits(bits));
+                rows.extend([0, 0, 0, bits as u32, (bits >> 32) as u32]);
+            }
+            1 => {
+                asm.load_slot(SlotsId(v));
+                rows.extend([7, 0, 0, v, 0]);
+            }
+            2 => {
+                asm.load_local(v as u16);
+                rows.extend([7, 0, 0, v, 10]);
+            }
+            _ => {
+                for j in 0..v % 6 {
+                    let flag = random.draw(2) != 0;
+                    asm.bool(flag);
+                    rows.extend([3, 0, 0, u32::from(flag), 0]);
+                    edges.push(j);
+                }
+                asm.list(v % 6);
+                rows.extend([5, 0, v % 6, 0, 0]);
+            }
+        }
+        let expected = asm.finish();
+        let mut piece = [0; 16];
+        let size = k::cl_col_instruction(&rows[rows.len() - 5..], i, v + 1, 1, &mut piece).unwrap();
+        let end = expected.len() - 1;
+        let width = if i % 4 == 3 { 5 } else { end };
+        assert_eq!(size as usize, width);
+        assert_eq!(&piece[..width], &expected[end - width..end]);
+        let mut dst = [0; 64];
+        let mut receipt = [0; 4];
+        let len = k::cl_col_body(&rows, &edges, i, v + 1, 1, &mut dst, &mut receipt).unwrap();
+        assert_eq!(len as usize, expected.len(), "body {SEED:x} {i}");
+        assert_eq!(&dst[..len as usize], expected, "body {SEED:x} {i}");
+        assert_eq!(k::cl_col_commit(&receipt, i, v, len), Ok(1));
+    }
+    CASES
+}
+
+// The original tuple rule uses the longest row, with at least one mode.
+// Selection falls back to the row's default at each missing position.
+fn collection_tables(random: &mut Stream) -> u32 {
+    for i in 0..CASES {
+        let counts = [random.draw(5), random.draw(5), random.draw(5)];
+        let modes = counts.iter().copied().max().unwrap().max(1);
+        let mut tuples = vec![];
+        let mut meta = vec![];
+        let mut expected = vec![0; 6 * modes];
+        for (j, &count) in counts.iter().enumerate() {
+            let base = random.draw(1000) as u32;
+            let source: Vec<_> = (0..count).map(|_| random.draw(1000) as u32).collect();
+            for mode in 0..modes {
+                let p = mode * 6 + 2 * j;
+                expected[p] = *source.get(mode).unwrap_or(&base);
+                expected[p + 1] = u32::from(!source.is_empty());
+            }
+            tuples.extend(source);
+            meta.extend([
+                j as u32,
+                u32::MAX,
+                base,
+                random.draw(9) as u32,
+                i % 2,
+                tuples.len() as u32,
+            ]);
+        }
+        let mut output = vec![0; expected.len()];
+        assert_eq!(
+            k::cl_col_modes(&meta, &tuples, &mut output),
+            Ok(modes as u32)
+        );
+        assert_eq!(output, expected, "modes {SEED:x} {i}");
+    }
+    CASES
 }

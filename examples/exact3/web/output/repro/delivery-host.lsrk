@@ -1,0 +1,4 @@
+// The browser suite must bind a loopback port. K has no network import.
+extern fn listen_loopback(port: u32) -> u32
+pub fn run_delivery() -> u32:
+	return listen_loopback(0)

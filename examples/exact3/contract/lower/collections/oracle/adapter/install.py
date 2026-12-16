@@ -35,10 +35,7 @@ def install(lower):
     cut('        for a in attrs {\n            let allowed =',None,'''        let result=k::cl_col_flow(&words(attrs),container,horizontal).unwrap();
         if result==0{return Ok(())}
         let a=&attrs[(result>>32) as usize];
-        if result as u32==15{
-            return err("lower-collection-flow","a windowed row's root would stick only inside its own row: make a section one row, and its header `position: sticky` inside it",a.span);
-        }
-        err("lower-collection-flow",format!("`{}` is not supported on this virtual collection flow root; absolute/overlapping rows and alternate container layouts are not windowed",a.name),a.span)
+        err("lower-collection-flow",message(result as u32,horizontal,&a.name,"","",0,0),a.span)
     }
 }''')
     cut('        if points < 0.0 {','    };\n    if let StyleValue::Number', '''        match k::cl_col_margin(0,points.to_bits()).unwrap(){
@@ -63,4 +60,6 @@ def install(lower):
                 k::cl_col_mode(&mut modes,first,matches!(length,WindowMargin::Hairline),bits).unwrap();
                 first=false;
     """).replace('if varies {', 'if modes[2]!=0 {')
-    f.write_text(s)
+    import runpy
+    services=runpy.run_path(str(adapter/'services.py'))['services']
+    f.write_text(services(lower,s))

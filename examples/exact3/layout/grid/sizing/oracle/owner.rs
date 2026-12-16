@@ -5,6 +5,8 @@ fn main() {
     let mut reply = [0; 5];
     let track = [0, 7, 0, 0, 0, 7, 0, 0, 7, 1, 7, 0, 0, 0];
     guards(&track);
+    overflow();
+    words();
     let mut cycles = 0;
     for round in 0..96 {
         s.create(0).unwrap();
@@ -164,5 +166,83 @@ fn guards(t: &[u64; 14]) {
         assert_eq!(s.edge(0, line, false, false).unwrap(), i64::MIN);
     }
     assert_eq!(s.edge(0, i64::MIN + 10, true, false).unwrap(), i64::MIN);
+    s.destroy(0).unwrap();
+}
+
+fn overflow() {
+    let mut s = host::Session::new(1).unwrap();
+    let t = [
+        1,
+        0,
+        0,
+        0,
+        5,
+        0,
+        u64::MAX,
+        i64::MAX as u64,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+    ];
+    // A caller that leaves the mode unset gets release arithmetic.
+    s.create(0).unwrap();
+    for _ in 0..3 {
+        assert!(s.append(0, &t).unwrap());
+    }
+    assert_eq!(s.finish(0, 0, true, 100, 0, i32::MAX, 0).unwrap(), 100);
+    s.destroy(0).unwrap();
+    for checked in [true, false] {
+        s.create(0).unwrap();
+        assert!(s.check_products(0, checked).unwrap());
+        for _ in 0..3 {
+            assert!(s.append(0, &t).unwrap());
+        }
+        assert!(!s.check_products(0, !checked).unwrap());
+        assert_eq!(
+            s.finish(0, 0, true, 100, 0, i32::MAX, 0).unwrap(),
+            if checked { i64::MAX } else { 100 }
+        );
+        s.destroy(0).unwrap();
+        s.create(0).unwrap();
+        assert!(s.check_products(0, checked).unwrap());
+        assert!(s
+            .init(0, 0, 3, 0, true, 100, 0, i32::MAX, false, 0)
+            .unwrap());
+        assert!(!s.check_products(0, !checked).unwrap());
+        let mut reply = [0; 5];
+        for _ in 0..128 {
+            assert!(s.step(0, 0, &t, 0, false, false, &mut reply).unwrap());
+            if reply[0] != 1 {
+                break;
+            }
+        }
+        assert_eq!(reply[0], if checked { 4 } else { 3 });
+        if !checked {
+            for i in 0..3 {
+                let mut out = [0; 3];
+                assert!(s.read(0, i, &mut out).unwrap());
+                assert_eq!(out, [i32::MAX as u64, i * i32::MAX as u64, 1]);
+            }
+        }
+        s.destroy(0).unwrap();
+    }
+}
+
+// Each of the six readable track words lands in its own field. Distinct
+// values make a swapped decode index visible.
+fn words() {
+    let mut s = host::Session::new(1).unwrap();
+    s.create(0).unwrap();
+    let t = [4, 9, 0, 0, 5, 0, 1 << 43, 0, 21, 5, 40, 33, 6, 7];
+    assert!(s.append(0, &t).unwrap());
+    let mut dst = [0; 6];
+    assert!(s.read(0, 0, &mut dst).unwrap());
+    assert_eq!(dst, [21, 33, 7, 5, 40, 6]);
+    let mut short = [0; 5];
+    assert!(s.read(0, 0, &mut short).unwrap());
+    assert_eq!(short, [21, 33, 7, 0, 0]);
     s.destroy(0).unwrap();
 }

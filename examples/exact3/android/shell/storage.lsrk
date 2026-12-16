@@ -1,0 +1,148 @@
+// Mutable session words: live contact count, last removal, held bit set,
+// then 32 rows of phase, timestamp, raw x/y/density bits and primary flag.
+// A primary reset revokes all rows while preserving the removal watermark.
+@export_abi
+pub fn ash_contact_row(edit state: Slice[u64], op, id: u32, edit row: Slice[u64]) -> bool:
+	facets fuel
+	if op==0:
+		state[0]=0
+		state[2]=0
+		return true
+	if op==1:
+		state[1]=row[0]
+		return true
+	if id>=32: return false
+	let bit=as_u64(1)<<id
+	let held=(state[2]&bit)!=0
+	let pos=3+id*6
+	if op==2:
+		if not held: return false
+		for i in 0..<6:
+			row[i]=state[pos+i]
+		return true
+	if op==3:
+		if not held: return false
+		state[2]=state[2]^bit
+		state[0]-=1
+		return true
+	if not held:
+		state[0]+=1
+		state[2]=state[2]|bit
+	for i in 0..<6:
+		state[pos+i]=row[i]
+	return true
+
+// Applied stamps are fixed serializable rows with a stable pin per slot.
+// Keep the signed payload bits, including negative trim and thermal values.
+@export_abi
+pub fn ash_stamp(edit row: Slice[u64], tag: u32, payload, wall, input_ns: u64) -> bool:
+	if tag>8: return false
+	row[0]=as_u64(tag)
+	row[1]=payload
+	row[2]=wall
+	row[3]=input_ns
+	return true
+
+@export_abi
+pub fn ash_thermal_store(edit cell: Slice[u64], action: u32, payload: u64) -> bool:
+	if (action&2)==0: return true
+	if cell[0]==0xffffffffffffffff: return false
+	cell[0]+=1
+	cell[1]=0
+	if (action&4)!=0: cell[1]=1
+	cell[2]=payload
+	return true
+
+// Removing a holder first claims its pin, clears each matching role,
+// then forwards destruction to the window owner. A missing holder is inert.
+@export_abi
+pub fn ash_destroy(step, roles: u32, found: bool) -> u32:
+	if step==0: return 1
+	if not found: return 0
+	if step==1 and (roles&1)!=0: return 2
+	if step<=2 and (roles&2)!=0: return 3
+	return 4
+
+@export_abi
+pub fn ash_begin_help(step: u32, waking: bool) -> u32:
+	if step==0: return 1
+	if step==1 and waking: return 2
+	return 0
+
+@export_abi
+pub fn ash_post_route(tag: u32, replied, posted: bool) -> u32:
+	if not replied:
+		if tag==8: return 1
+		return 2
+	if posted: return 3
+	return 0
+
+// Slots still holding an opaque window pin are identified by live sequence.
+// Bit 0 retires the facts. Bits 1..4 retire the corresponding end pins.
+fn ash_vacant(seq: u64) -> bool:
+	return seq==0
+
+fn ash_occupied_pin(seq: u64) -> bool:
+	return seq!=0
+
+fn ash_select_pins(s: Slice[u64], select: fn(u64) -> bool) -> u32:
+	facets fuel
+	var mask: u32=0
+	for i in 1..<5:
+		if select(s[9+i]): mask=mask|(1<<i)
+	return mask
+
+@export_abi
+pub fn ash_reclaim(s: Slice[u64]) -> u32:
+	facets fuel
+	let retired=ash_select_pins(s,ash_vacant)
+	if s[4]==0: return retired|1
+	return retired
+
+@export_abi
+pub fn ash_refresh(s: Slice[u64]) -> u32:
+	facets fuel
+	return ash_select_pins(s,ash_occupied_pin)
+
+// A queue slot holds one or more segments. K chooses the next loan size,
+// copies only the committed prefix, and publishes its length after the copy.
+@export_abi
+pub fn ash_text_size(remaining: u64) -> u32:
+	if remaining>65536: return 65536
+	return as_u32(remaining)
+
+@export_abi
+pub fn ash_text_store(bytes: Slice[u8], edit page: Slice[u8]) -> u32:
+	facets fuel
+	if bytes.len>page.len: return 0xffffffff
+	for i in 0..<bytes.len:
+		page[i]=bytes[i]
+	return bytes.len
+
+// Pending moves retain raw words for the latest and farthest sample of
+// each contact. Moving a row to the upper bank preserves its NaN payloads.
+@export_abi
+pub fn ash_move_store(edit page: Slice[u64], id, action: u32, row: Slice[u64]) -> bool:
+	facets fuel
+	if id>=32 or action>3: return false
+	let pos=1+6*id
+	let kept=as_u64(1)<<(id+32)
+	if action==1:
+		for i in 0..<6:
+			page[pos+192+i]=page[pos+i]
+		page[0]=page[0]|kept
+	if action==3:
+		page[0]=page[0]&(kept^0xffffffffffffffff)
+	page[0]=page[0]|(as_u64(1)<<id)
+	for i in 0..<6:
+		page[pos+i]=row[i]
+	return true
+
+@export_abi
+pub fn ash_move_read(page: Slice[u64], index: u32, edit row: Slice[u64]) -> bool:
+	facets fuel
+	if index>=64: return false
+	if (page[0]&(as_u64(1)<<index))==0: return false
+	for i in 0..<6:
+		row[i]=page[1+index*6+i]
+	return true

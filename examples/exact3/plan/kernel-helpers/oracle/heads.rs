@@ -138,7 +138,96 @@ pub fn all() {
         head("shown"),
     ];
     cases(&rows, &[0], &[], Some(8));
+    // The first tablist names no panel, so the second list's panels count.
+    let rows = [
+        row(N::View, &[1], &[(AccessibilityRole, "tablist")]),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "Z")],
+        ),
+        row(N::View, &[3], &[(AccessibilityRole, "tablist")]),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "A")],
+        ),
+        row(N::View, &[], &[(AccessibilityRole, "tabpanel"), (Id, "A")]),
+    ];
+    cases(&rows, &[0, 2, 4], &[], None);
+    // Two tabs in one list name two panels: a resumed walk keeps the first.
+    let rows = [
+        row(N::View, &[1, 2], &[(AccessibilityRole, "tablist")]),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "A")],
+        ),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "B")],
+        ),
+        row(N::View, &[], &[(AccessibilityRole, "tabpanel"), (Id, "A")]),
+        row(N::View, &[], &[(AccessibilityRole, "tabpanel"), (Id, "B")]),
+    ];
+    cases(&rows, &[0, 3, 4], &[], None);
+    // A hidden route two levels above the head, under a panel with a
+    // smaller ID than the walk's depth: the resumed ancestor path decides.
+    let rows = [
+        row(
+            N::View,
+            &[4, 1],
+            &[(NavigationKey, "y"), (NavigationBack, "go")],
+        ),
+        row(N::View, &[2, 6], &[(AccessibilityRole, "tabpanel"), (Id, "A")]),
+        row(N::View, &[3], &[(NavigationKey, "x")]),
+        row(N::View, &[7], &[]),
+        row(N::View, &[5], &[(AccessibilityRole, "tablist")]),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "A")],
+        ),
+        row(N::View, &[], &[(NavigationKey, "y")]),
+        head("deep"),
+    ];
+    cases(&rows, &[0], &[], Some(7));
     cases(&rows, &[1, 4, 5], &[], Some(9));
+    // Four panels under one stack, the first with ten routes: its off
+    // list (three panels and nine routes) is the widest scratch column, so
+    // a walk that counts a pending route's key as no match runs out of room
+    // at the width the whole transcript fits.
+    let tab = |c: &'static str| row(N::View, &[], &[(AccessibilityRole, "tab"), (AccessibilityControls, c)]);
+    let panel = |id: &'static str, kids: &[u32]| row(N::View, kids, &[(AccessibilityRole, "tabpanel"), (Id, id)]);
+    let route = |k: &'static str, kids: &[u32]| row(N::View, kids, &[(NavigationKey, k)]);
+    let rows = [
+        // Panel A last, so the tab walk's stack is empty when its routes go on.
+        row(N::View, &[1, 3, 4, 5, 2], &[(NavigationKey, "k"), (NavigationBack, "go")]),
+        row(N::View, &[6, 7, 8, 9], &[(AccessibilityRole, "tablist")]),
+        panel("A", &[10, 11, 12, 13, 14, 15, 16, 17, 18, 19]),
+        panel("B", &[]),
+        panel("C", &[]),
+        panel("D", &[]),
+        tab("A"),
+        tab("B"),
+        tab("C"),
+        tab("D"),
+        route("k", &[20]),
+        route("x1", &[]),
+        route("x2", &[21]),
+        route("x3", &[]),
+        route("x4", &[]),
+        route("x5", &[]),
+        route("x6", &[]),
+        route("x7", &[]),
+        route("x8", &[]),
+        route("x9", &[]),
+        head("wide"),
+        row(N::View, &[], &[]),
+    ];
+    cases(&rows, &[0], &[], Some(20));
+    cases(&rows, &[0], &[], Some(21));
 
     for kind in ["modal", "page"] {
         let stack = [

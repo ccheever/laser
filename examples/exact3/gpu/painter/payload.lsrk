@@ -1,0 +1,67 @@
+// Device replies survive calls. K owns the live prefixes of both loans.
+pub record gp_Inbox:
+	head: u32
+	count: u32
+	size: u32
+
+// The device's ten variants carry up to two identities, three scalar
+// arguments and a byte payload. String arguments are already UTF-8.
+pub record gp_Message:
+	submission: u64
+	id: u64
+	generation: u32
+	tag: u32
+	a: u32
+	b: u32
+	c: u32
+	start: u32
+	size: u32
+
+pub record gp_GlyphInput:
+	key: u64
+	size: u64
+	w: u32
+	h: u32
+	format: u32
+	bearing: u64
+
+pub record gp_Packing:
+	entry: u32
+	w: u32
+	h: u32
+	bytes: u64
+	charge: u64
+	x: u32
+	y: u32
+
+pub record gp_TileInfo:
+	masked: u32
+	assemble: u32
+	saves: u32
+	start: u32
+	halo_w: u32
+	halo_h: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+
+pub record gp_Draw:
+	tile: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	red: u32
+	green: u32
+	blue: u32
+	alpha: u32
+
+pub record gp_Halo:
+	texture: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	dx: u32
+	dy: u32

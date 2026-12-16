@@ -457,6 +457,31 @@ expression work. Words 16 through 20 give row, cell, range, edge and
 byte counts. Words 21 through 23 give map record count, name count
 and head tag. Keep the two effect logs separate through publication.
 
+## Nested action statements
+
+cs_p_action accepts the same loans as cs_p_action_line. It drives
+expressions, calls, conditional chains, option matches and pattern
+matches through child completion. Use cs_p_action_line when the
+caller needs to handle control requests itself.
+
+Status 201 from cs_p_action identifies a collection write, including
+one inside a nested block. The entire input state remains unchanged.
+Hand the original statement to a driver with a collection owner.
+Status 100 also preserves every state word. Discard all outstanding
+scratch and retry with longer loans. A syntax error returns the
+diagnostic and progress after restoring the input statement depth.
+Only status zero publishes a statement row.
+
+K owns a local arena of at most 64 suspended controls. A sibling
+reuses its predecessor's slot. A pending control reserves eight
+stack words, three more per completed conditional arm and one per
+live list entry. Expressions borrow the suffix above those entries.
+A disabled statement uses temporary side-table counters. Restore
+both log lengths and the binder counter even when its child fails.
+Events and token progress survive. Disabled option arms supply their
+body to the enclosing match, matching the Rust closure. Disabled
+enum arms and ordinary statements release their private tree rows.
+
 ## Opening an action match arm
 
 Use cs_p_case_open after block_next. Pass the original match
@@ -919,3 +944,16 @@ truncated declarations, properties, overloaded names and invalid
 numbers. The first difference prints its case index, source, offset,
 source identity and the two differing output windows. The parser
 still delegates several productions and normalization to Rust.
+
+## Occurrences and names on the parser session
+
+During the installed run, cs_p_store_extent either writes the next
+one-based ID or extends the range for an existing occurrence. The
+parser lends a spare row and publishes the returned count. Closing
+an interpolation calls cs_p_extent_close with its saved count even
+on refusal. cs_p_span_map takes the ten-word span pairs for a file
+and an optional five-word key. An empty key returns the first key
+and last value ordinals in coordinate order. The populated key
+returns zero or one value ordinal. IDs remain local to the same
+source. The Rust adapter packs transport words and returns the
+selected spans to grammar consumers still using Rust collections.

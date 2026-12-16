@@ -24,6 +24,10 @@ def install(src,skip=False):
     def body(file):
         text=(here/(file+".rs")).read_text()
         if skip:
+            if file=="parts":
+                # Replace just mesh contact results, keeping other inputs live.
+                at=text.index("    poly::patch(result.patch)")
+                text=text[:at]+'    if std::env::var("P3_FAULT").as_deref()==Ok("cluster_patch") && (a.is_mesh() || b.is_mesh()){return Patch::default();}\n'+text[at:]
             for name,default in faults.items():
                 if file=="query" and name!="query_core": continue
                 if "fn "+name+"(" not in text: continue

@@ -1,0 +1,204 @@
+// Expected answers are supplied by the unmodified dependency and store.
+fn gs_client_fold(hash, word: u64) -> u64:
+	return (hash^word)*%1099511628211
+
+@export_abi
+pub fn test_gs_client_decode() -> bool:
+	var hash: u64=17
+	var bytes: FixedArray[u8, 9]=fixed_new()
+	for sample in 0..<64:
+		for j in 0..<9:
+			bytes[j]=as_u8((sample*73+j*29)&255)
+		if sample<2: bytes[0]=as_u8(sample)
+		for n in 0..<10:
+			for tag in 0..<6:
+				let item=gs_stage_scalar(tag:, data: bytes.as_slice().take(n))
+				hash=gs_client_fold(hash:, word: as_u64(item.present))
+				hash=gs_client_fold(hash:, word: item.low)
+				hash=gs_client_fold(hash:, word: item.high)
+	return hash==EXPECTED_DECODE
+
+@export_abi
+pub fn test_gs_client_banks() -> bool:
+	var hash: u64=41
+	var map=gs_banks_new()
+	var cells: Arena[GsMapEdit]=arena_new(0)
+	var batch: Arena[GsMapEdit]=arena_new(0)
+	var pool: FixedArray[u8, 1]=fixed_new()
+	if not gs_banks_reserve(edit cells:, count: 47, limit: 47): return false
+	for e in 1..<13:
+		let epoch=as_u64(e)
+		for i in 0..<17:
+			var op=gs_banks_blank()
+			op.key.first=as_u64((i*37+e*13)%47)
+			if (e+i)%4==0: op.remove=1
+			else: op.value.slot=as_u64(e*100+i+1)
+			if not batch.push(op): return false
+		if not gs_banks_batch(edit state: map, edit cells:, pool: pool.as_slice(), epoch:, edit batch:): return false
+		for i in 0..<17:
+			batch.pop()
+		for k in 0..<47:
+			var key=gs_banks_blank().key
+			key.first=as_u64(k)
+			for mode in 0..<2:
+				let at=gs_banks_find(state: map, edit cells:, pool: pool.as_slice(), key:, epoch:, planned: mode==1)
+				var value: u64=0
+				if at!=4294967295: value=cells.at(at).value.slot
+				hash=gs_client_fold(hash:, word: value)
+		if e%3!=1:
+			if not gs_banks_commit(edit state: map, epoch:): return false
+			if not gs_banks_settle(edit state: map, edit cells:, pool: pool.as_slice()): return false
+		hash=gs_client_fold(hash:, word: as_u64(map.held))
+		hash=gs_client_fold(hash:, word: as_u64(map.peak))
+		hash=gs_client_fold(hash:, word: map.replayed)
+	return hash==EXPECTED_BANKS
+
+// A save restores one changed component. The original page remains
+// readable through a retained baseline until the reader releases it.
+@export_abi
+pub fn test_gs_client_restore_read() -> bool:
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var layout: FixedArray[u64, 3]=fixed_new()
+	layout[0]=8
+	layout[1]=64
+	layout[2]=320
+	var kind=gs_kind_empty()
+	if not gs_kind_install(edit item: kind, id: 89, stride: 4, rows: 64, class: 0, owned: 0, drops: 0, codec: 1, layout: layout.as_slice()): return false
+	for i in 0..<2:
+		if gs_column_allocate(edit pages:, edit values:, column: 0, page: 0, rows: kind.rows, kind: kind.id, version: 0, limit: 128)!=i: return false
+	var live=gs_capture_empty(schema: 44, components: 1)
+	live.held=1
+	live.len=3
+	live.count=1
+	live.revision=6
+	if not links.push(0): return false
+	var baseline=gs_capture_pin(source: live, edit links:, edit pages:, limit: 3)
+	if baseline.held!=1 or not links.push(1): return false
+	var incoming=live
+	incoming.first=2
+	var journal: Arena[GsStagedRow]=arena_new(0)
+	let plan=gs_upcoming(len: 3, free: 1, retired: 0, count: 1, skip: false)
+	if plan.first!=1 or plan.count!=0: return false
+	var batch=gs_stage_begin(owner: 16, count: plan.first+plan.count)
+	var bytes: FixedArray[u8, 4]=fixed_new()
+	bytes[0]=13
+	bytes[1]=1
+	var value=gs_stage_scalar(tag: 3, data: bytes.as_slice())
+	var canonical: FixedArray[u8, 4]=fixed_new()
+	for j in 0..<4:
+		canonical[j]=as_u8((value.low>>(j*8))&255)
+	if gs_row_hash(index: 2, encoding: bytes.as_slice(), fold: false)!=gs_row_hash(index: 2, encoding: canonical.as_slice(), fold: false): return false
+	value.generation=5
+	if not gs_stage_put(state: batch, owner: 16, edit journal:, registration: kind, page: pages.at(1), id: 1, row: 2, ordinal: 0, value:, consumed: 4, length: 4): return false
+	if not gs_stage_install(edit state: batch, owner: 16, edit journal:, edit pages:, edit values:): return false
+	var registry: FixedArray[u64, 3]=fixed_new()
+	registry[0]=1
+	if not gs_capture_match(current: live.schema, captured: incoming.schema, entries: registry.as_slice()): return false
+	var charge: FixedArray[u64, 1]=fixed_new()
+	if not gs_restore_charge(total: 0, changed: 1, slot: 0, components: as_u64(live.components), edit dst: charge.as_mut_slice()): return false
+	if gs_capture_restore(edit live:, edit candidate: incoming, edit links:, edit pages:)!=charge[0]: return false
+	if not gs_capture_release(edit state: incoming, edit links:, edit pages:): return false
+	if pages.at(0).refs!=1 or values.at(2).present!=0: return false
+	let id=links.at(live.first)
+	let page=pages.at(id)
+	var map=gs_banks_new()
+	var index: Arena[GsMapEdit]=arena_new(0)
+	var edits: Arena[GsMapEdit]=arena_new(0)
+	if not gs_banks_reserve(edit cells: index, count: 1, limit: 1): return false
+	var op=gs_banks_blank()
+	op.key.first=kind.id
+	op.key.member=2
+	op.value.slot=as_u64(id)
+	op.value.version=page.version
+	if not edits.push(op): return false
+	if not gs_banks_batch(edit state: map, edit cells: index, pool: bytes.as_slice(), epoch: live.revision, edit batch: edits): return false
+	var state: FixedArray[u64, 4]=fixed_new()
+	if gs_prepared(edit state: state.as_mut_slice(), op: 2, value: live.revision)!=0: return false
+	if gs_prepared(edit state: state.as_mut_slice(), op: 0, value: live.revision)!=map.editing: return false
+	if gs_prepared(edit state: state.as_mut_slice(), op: 5, value: live.revision)!=1: return false
+	if not gs_banks_commit(edit state: map, epoch: live.revision) or not gs_banks_settle(edit state: map, edit cells: index, pool: bytes.as_slice()): return false
+	let at=gs_banks_find(state: map, edit cells: index, pool: bytes.as_slice(), key: op.key, epoch: live.revision, planned: false)
+	if at==4294967295 or index.at(at).value.version!=page.version or index.at(at).value.slot!=as_u64(id): return false
+	var visits=gs_visits_new()
+	if not gs_marks_page(edit visits:, column_newest: live.revision, page_newest: live.revision, since: baseline.revision, excess: false): return false
+	var side=gs_window_empty()
+	side.floor=live.revision
+	side.presence=4
+	var marks: FixedArray[u64, 64]=fixed_new()
+	let changed=gs_marks_probe(edit visits:, window: side, stamps: marks.as_slice(), since: baseline.revision, every: false)
+	var hit=gs_marks_merge(primary: changed, fallback: 0, primary_live: side.presence, fallback_live: 0, members: 4)
+	var members: FixedArray[u64, 1]=fixed_new()
+	members[0]=hit.selected&hit.present
+	if gs_marks_next(edit visits:, edit word: hit, present_only: true)!=2: return false
+	var terms: Arena[GsFetchTerm]=arena_new(0)
+	var stack: Arena[GsFetchTerm]=arena_new(0)
+	var observations: FixedArray[u64, 1]=fixed_new()
+	var rows: Arena[GsColumnValue]=arena_new(0)
+	if not terms.push(gs_fetch_term(page:, id:, write: 0, filter: 0)): return false
+	if not gs_fetch_collect(edit pages:, edit values:, edit stack:, edit terms:, members: members.as_slice(), edit observed: observations.as_mut_slice(), edit result: rows): return false
+	if stack.len!=0 or rows.len!=1 or observations[0]!=89 or rows.at(0).low!=269 or rows.at(0).generation!=5: return false
+	var counts: Arena[u64]=arena_new(0)
+	let bank=gs_meter_open(edit cells: counts, counted: true, limit: 54)
+	if not gs_meter_pass(bank:, edit cells: counts, pages: visits.pages, rows: visits.rows, visited: visits.hits, copied: as_u64(rows.len), allocated: as_u64(rows.len), lookups: 1, replayed: map.replayed): return false
+	let report=gs_meter_present(bank:, edit cells: counts)
+	if report.page_probes!=1 or report.row_probes!=0 or report.visited!=1 or report.replayed!=1: return false
+	if not gs_capture_release(edit state: baseline, edit links:, edit pages:): return false
+	return pages.at(0).refs==0 and pages.at(1).refs==1 and live.revision==7
+
+// Compare provider snapshots and decisions to the existing entry points
+// over the same store layout, mode and page masks.
+@export_abi
+pub fn test_gs_client_meter_modes() -> bool:
+	var cells: Arena[u64]=arena_new(0)
+	var bank=gs_meter_open(edit cells:, counted: true, limit: 54)
+	var mask: FixedArray[u64, 2]=fixed_new()
+	let empty=gs_present_work_default()
+	if not gs_present_work_equal(a: empty, b: gs_meter_present(bank:, edit cells:)): return false
+	for i in 0..<GS_FAULT_SIZE:
+		let legal=gs_work_inject(edit mask: mask.as_mut_slice(), fault: i, privileged: false)
+		if gs_meter_inject(edit bank:, fault: i, privileged: false)!=legal: return false
+		if gs_work_fault(low: mask[0], high: mask[1], fault: i)!=gs_meter_fault(bank:, fault: i): return false
+		if not gs_work_inject(edit mask: mask.as_mut_slice(), fault: i, privileged: true): return false
+		if not gs_meter_inject(edit bank:, fault: i, privileged: true): return false
+		if mask[0]!=bank.low or mask[1]!=bank.high: return false
+	if not gs_meter_pass(bank:, edit cells:, pages: 6, rows: 14, visited: 9, copied: 5, allocated: 2, lookups: 7, replayed: 23): return false
+	var expected=empty
+	expected.page_probes=6
+	expected.row_probes=14
+	expected.visited=9
+	expected.copied=5
+	expected.allocated=2
+	expected.lookups=7
+	expected.replayed=23
+	return gs_present_work_equal(a: expected, b: gs_meter_present(bank:, edit cells:))
+
+@export_abi
+pub fn test_gs_client_sparse_dense() -> bool:
+	var stamps: FixedArray[u64, 64]=fixed_new()
+	var words: FixedArray[u64, 8]=fixed_new()
+	var work: FixedArray[u64, 1]=fixed_new()
+	var scope=gs_fetch_empty()
+	scope.rows=512
+	scope.open=1
+	for i in 0..<64:
+		stamps[i]=as_u64((i*17)%11)
+	for n in 0..<32:
+		var visits=gs_visits_new()
+		var window=gs_window_empty()
+		window.now=(as_u64(1)<<n)-1
+		window.before=9223372036854775808
+		window.start=7
+		window.prior=3
+		window.floor=1
+		let since=as_u64(n%10)
+		let bits=gs_marks_probe(edit visits:, window:, stamps: stamps.as_slice(), since:, every: n==17)
+		let expected=gs_marked_word(stamps: stamps.as_slice(), now: window.now, before: window.before, start: window.start, prior: window.prior, floor: window.floor, since:, every: n==17, edit work: work.as_mut_slice())
+		if bits!=expected or visits.rows!=work[0]: return false
+		words[n%8]=bits
+		let start=n*11
+		let span=gs_dense_next(words: words.as_slice(), start:)
+		let run=gs_fetch_run(scope:, members: words.as_slice(), start:)
+		if span.first!=run.start or span.count!=run.count: return false
+	return true

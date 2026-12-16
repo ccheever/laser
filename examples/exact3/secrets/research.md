@@ -159,7 +159,7 @@ REPORT.md. Subsequent npm runs use offline mode and disable the updater.
 The active check runs Cargo with --show-output so a runtime binding
 trace can be associated with a particular test. The adapter is prepared
 in the scratch tree. The ordinary case inventory is collected before
-adding a publication and a public contract probe. The skip runs may
+adding the publication and two public contract probes. The skip runs may
 use either inventory. A rejected skip requires the specific marker,
 a failed test and the test executable's failure status.
 
@@ -187,15 +187,86 @@ The slot group covers slot, journal and fields. Other group names are
 the file stems. Use `python3 oracle/mutate_owner.py` for owner.lsrk.
 Raw results are in oracle/kmutate-lib.tsv and oracle/kmutate-sample.tsv.
 
-## Paired run on 91ed8193
+## Paired run on the current compiler
 
 Eight alternating release samples of 80,000 names each returned
 checksum 130000 in both implementations. The check.sh bench samples
-ranged from 4.348 to 7.802 ms in Rust and 1.662 to 4.875 ms in K.
-The paired executable reported 23,884 KiB peak RSS when launched from
+ranged from 9.949 to 19.143 ms in Rust and 1.472 to 10.544 ms in K.
+The paired executable reported 23,636 KiB peak RSS when launched from
 the Python runner. Running that same executable directly from the shell
-reported 2,288 KiB and the same checksums. The observed high-water
+reported 2,348 KiB and the same checksums. The observed high-water
 mark depends on the launcher. Neither number measures an isolated K
 allocation. The raw samples are oracle/final-bench.txt and
 oracle/direct-bench.txt. The original measurements are retained in
 oracle/baseline.txt.
+
+## Update 6
+
+The previous full run finished all seven replay groups and the original
+Rust test inventory. The shared toolchain was replaced while the adapted
+tests were running. I stopped that test process. Cargo reported
+`error: test failed, to rerun pass -p exact-secrets --lib` and
+`signal: 15, SIGTERM: termination signal`. The runner checks the compiler
+modification time and rejects mixed runs. A new run uses byte-checked
+copies of the active compiler and Lean checker in scratch. Its two
+Rust suites run concurrently in separate test processes with four
+test threads each. Each has fresh temporary directories. The skip gate
+uses at most three test processes and requires the same failure marker
+and result as before. The gates still run every original case.
+
+The source join keeps private types in one place and links the owner
+methods with their executable helpers. The new compiler's borrowed
+arena, record import and named function parameters do not provide a
+persistent Wasm owner, arbitrary serde callers or platform descriptors.
+The six repro files were checked again. Both tool diagnostics in
+BLOCKERS.md remain unchanged.
+
+### Binding coverage
+
+The first Update 6 run passed the 89 original test names in both trees,
+then failed with
+`AssertionError: ('unreached K adapter calls', ['sec_platform'])`.
+Linux unit tests use the private constructor to exercise the file
+store. A separate public OAuth constructor probe now runs against both
+the original and the adapted crate. It checks success on Linux and
+refusal on targets that require protected storage.
+
+The desktop symlink case returned from the Rust open helper before K
+saw either slot. The adapter now passes the open and metadata facts
+to sec_open_read. Its K result selects an absent slot, a symlink
+refusal, propagation of the OS error, rejection of a nonregular entry
+or reading an ordinary file. A Rust fixture checks missing, symlink
+and directory entries, including the refused target's path and unchanged
+contents. The mode and descriptor operations still belong to the host.
+
+## Final observations
+
+The final check on 335a4d45 passed all seven groups. The checks used
+toolchain 1.100.1 and seed 193545481182957. The release comparison
+completed 1,000,000 iterations. Lean approved 606 sites on both targets,
+leaving 321 residual checks on each. The native owner added 19 approved
+and 50 residual. Neither build assumes that a residual check succeeds.
+
+| Group | Rust vectors | Private cases | Rejected faults |
+|---|---:|---:|---:|
+| Errors | 9 | 1 | 5 |
+| Slot and journal | 21 | 1 | 7 |
+| Files | 7 | 9 | 35 |
+| Android | 19 | 1 | 4 |
+| Desktop | 21 | 2 | 10 |
+| Names | 71 | 0 | 2 |
+| Memory | 2 | 5 | 9 |
+| Total | 150 | 19 | 72 |
+
+All 169 cases passed in each of native optimized, native sanitized,
+Pilot and Node Wasm runs. All 52 skipped bindings were detected.
+The original and adapted inventories had identical names. The 83
+unit cases plus three seeded cases passed in both trees. Of these,
+85 emitted a direct trace in the adapted log. The remaining test
+runs a child process and captures its output. Running the same binary
+with EXACT_TEST_RELATIVE_SECRET_STORE=1 and EXACT_K_TRACE=1 on the
+relative-root case with --exact and --show-output passed and recorded
+780 calls to 22 distinct K bindings. The desktop symlink test recorded
+two calls to sec_open_read. In exact-pkg-local-auth all three tests
+passed in both trees. Only strong_class3_local_auth_pairs_with_scoped_secret_keep
+exercised this dependency. The other two cases supply no K evidence.

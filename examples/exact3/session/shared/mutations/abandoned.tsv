@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/abandoned.lsrk	24	1	!=	==	refused	3	requires page!=0 and channel<=1
+shared/abandoned.lsrk	25	1	size==0 or item.head>pages.len or item.count!=pages.len-item.head	false	refused	3	if size==0 or item.head>pages.len or item.count!=pages.len-item.head: return false
+shared/abandoned.lsrk	28	1	first>18446744073709551615-as_u64(size)	true	refused	3	if first>18446744073709551615-as_u64(size): return false
+shared/abandoned.lsrk	30	1	==	!=	refused	3	if channel==0:
+shared/abandoned.lsrk	38	1	<=	<	refused	3	requires channel<=1
+shared/abandoned.lsrk	43	1	<	<=	refused	3	if row.channel!=channel or at<row.first: continue
+shared/abandoned.lsrk	43	1	row.channel!=channel or at<row.first	false	refused	3	if row.channel!=channel or at<row.first: continue
+shared/abandoned.lsrk	45	1	d<as_u64(row.size)	true	refused	3	if d<as_u64(row.size): return (as_u64(row.page)<<32)|d

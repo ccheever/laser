@@ -1,8 +1,20 @@
 """Differential for private route-name and capture predicates."""
 from pathlib import Path
-import json
+import json,os,re
+
+def compiler_version(run):
+    version=run(os.environ["LASER"],"--version").strip()
+    match=re.search(r"\bgit=([a-f0-9]{40})\b",version)
+    if not match: raise RuntimeError(f"Missing compiler revision: {version}")
+    return match[1]
 
 def compare(work,web,src,build,run,identity):
+    # The Rust control may run for an hour before the first Laser call.
+    # Record the actual binary even if a rollout replaced the launch pin.
+    revision=compiler_version(run)
+    if identity["compiler"]!=revision:
+        identity["launch_pin"]=identity["compiler"]
+        identity["compiler"]=revision
     import tempfile
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         from shutil import copy
@@ -31,7 +43,8 @@ pub fn web_regions_capture_probe(pattern: Slice[u8]) -> bool:
         run("rustc","--edition=2021","-O",d/"paths.rs","-L",d,"-lstatic=regions","-o",d/"paths")
         n=int(run(d/"paths"))
         assert n>=1_000_000
-        result=dict(identity,command="./check.sh paths",probe_build=proof,per_entry=n,
-                    entries=["literal_route","captured"],seed="0xc01dcafe")
+        provenance={key:identity[key] for key in ("compiler","exact3","rustc","host")}
+        result=dict(provenance,command="./check.sh paths",probe_build=proof,per_entry=n,
+                    entries=["literal_route","captured","draft_route_index"],seed="0xc01dcafe")
         Path("paths.json").write_text(json.dumps(result,indent=2)+"\n")
         print(result,flush=True)

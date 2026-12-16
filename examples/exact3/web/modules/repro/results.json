@@ -1,0 +1,47 @@
+{
+  "ok": false,
+  "passed": 5,
+  "failed": 4,
+  "pilot_fuel": 5000000,
+  "fuel_exhausted": 0,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "failures": [
+    {
+      "test": "test_web_modules_repro_import",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_modules_repro_import 0 0",
+      "native-asan-ubsan": "test_web_modules_repro_import 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "test": "test_web_modules_repro_pinned",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_modules_repro_pinned 0 0",
+      "native-asan-ubsan": "test_web_modules_repro_pinned 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "test": "test_web_modules_repro_preview",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_modules_repro_preview 0 0",
+      "native-asan-ubsan": "test_web_modules_repro_preview 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "test": "test_web_modules_repro_products",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_modules_repro_products 0 0",
+      "native-asan-ubsan": "test_web_modules_repro_products 0 0",
+      "o3_success": true,
+      "checked_success": true
+    }
+  ],
+  "elapsed_ms": 21277.533
+}

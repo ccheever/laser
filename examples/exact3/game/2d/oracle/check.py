@@ -12,7 +12,7 @@ if 'RUST_TREE' in os.environ:
     crate=game/'2d'
 laser=os.environ['LASER']
 mode=sys.argv[1]
-assert mode in ('check','build','bench','quick','mutant')
+assert mode in ('check','build','bench','quick','mutant','pack')
 commands=[]
 pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
 assert re.fullmatch('[0-9a-f]{40}',pin),pin
@@ -146,11 +146,17 @@ def harvest():
     if mode=='bench': flags+=['--cfg','benchmark']
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',*flags,work/'src/lib.rs','-o',work/'reference',cwd=game)
     if mode=='bench': return run('./reference')
+    from atlas_profiles import compare as atlas_compare
+    evidence['atlas_profiles']=atlas_compare(run,work,crate,flags)
     total,accepted,reports,pixels=map(int,run('./reference','generated').split())
     assert total>=1000000 and 0<accepted<total and reports>=1000000 and pixels>=1000000
     evidence['generated']=dict(text=total,accepted=accepted,reports=reports,pixels=pixels)
     from delivery import delivery
     extra,delivery_stats=delivery(run,work,crate,flags)
+    for profile,r in evidence['atlas_profiles'].items():
+        match=re.fullmatch(r'E0200\(4294967295,4294967295,(\d+),0\)',r['overflow'])
+        count=int(match[1]) if match else 0
+        extra+=f"atlasoverflow {int(profile!='release')} {200 if match else 2} {count&0xffffffff} {count>>32}\n"
     run('rustc','--edition=2021','-O','--extern','k=libg2_native.rlib',oracle/'floats.rs','-o','floats')
     count=int(run('./floats'))
     assert count>0
@@ -192,6 +198,10 @@ def replay(vectors,supplement=False):
         (work/'main-tests.lsrk').write_bytes((work/'tests.lsrk').read_bytes())
         (work/'main-tests.wasm').write_bytes((work/'tests.wasm').read_bytes())
     (work/'tests.lsrk').write_text(src+suite)
+    if mode=='pack':
+        from pack import prepare
+        prepare(root,work,names,src+suite,stack)
+        return
     if mode=='mutant':
         from focus import focus
         subset,expected=focus((root/os.environ['G2_MODULE']).read_text(),src+suite)
@@ -212,7 +222,8 @@ def replay(vectors,supplement=False):
         return
     (work/'vectors.txt').write_text(vectors)
     if mode=='quick': return
-    from mutate import mutants
+    from mutate import mutants,colour_overflow
+    evidence['offset_control']=colour_overflow(run,work,laser,src)
     killed=mutants(run,work,laser,src,checks,tests)
     evidence['rungs'][2]=dict(tests=passed,wasm=passed,vectors={k:len(v) for k,v in rows.items()},refused=killed)
 
@@ -226,10 +237,12 @@ def bench(samples):
         boot=sorted(statistics.median(rng.choices(ratios,k=len(rows))) for _ in range(5000))
         print(n,statistics.median(ratios),boot[125],boot[4875])
 
-if mode=='mutant':
+if mode in ('mutant','pack'):
     replay((oracle/'vectors.txt').read_text()+(oracle/'captured.txt').read_text())
     sys.exit()
 if mode=='check':
+    if sys.platform=='darwin' and shutil.which('ld64.lld'):
+        evidence['lld_on_path']=run('ld64.lld','--version').strip()
     shutil.copytree(oracle/'adapter',work/'adapter')
     sys.path.insert(0,str(work))
 build()

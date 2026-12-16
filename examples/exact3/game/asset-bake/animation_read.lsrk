@@ -1,0 +1,193 @@
+// Clip state contains name bounds, length, required ticks and key
+// words, marker count, root span, sampler, channel, accessor, key,
+// source, marker, diagnostic detail and current animation tape offset.
+// Run only after ab_preflight. All loans remain private until success.
+fn ab_sampler_mode(t: Slice[u32], text: Slice[u8], sampler: u32) -> u32:
+	let p=ab_get(t:, text:, node:sampler, key:b"interpolation")
+	if t[p]==0: return 1
+	if t[p]!=4: return 4
+	let a=t[p+4]
+	return ab_interpolation(text.tail(a).take(t[p+5]-a))
+
+fn ab_sample_desc(t: Slice[u32], text,bin: Slice[u8], sampler: u32, name: Slice[u8], edit s: Slice[u32], edit desc: Slice[u32]) -> u32:
+	let id=ab_field(t:, text:, node:sampler, name:)
+	if id<0: return 3
+	s[10]=as_u32(id)
+	let reason=ab_accessor(t:, text:, bin:, index:as_u32(id), edit desc:)
+	if reason!=0:
+		s[14]=reason
+		return 4
+	return 0
+
+fn ab_read_times(t: Slice[u32], text,bin: Slice[u8], sampler,hz,mode: u32, edit s: Slice[u32], edit ticks: Slice[u32], edit input: Slice[u32]) -> u32:
+	let c=ab_sample_desc(t:, text:, bin:, sampler:, name:b"input", edit s:, edit desc:input)
+	if c!=0: return c
+	var timing: FixedArray[u32,2]=fixed_new()
+	let rc=ab_times(d:input, bin:, hz:, cubic:mode==2, edit state:timing.as_mut_slice(), edit ticks:)
+	s[11]=timing[1]
+	if rc==254:
+		s[3]=timing[0]
+		return 254
+	if rc!=0:
+		s[14]=rc
+		return 5
+	if timing[0]>s[2]: s[2]=timing[0]
+	return 0
+
+fn ab_read_samplers(t: Slice[u32], text,bin: Slice[u8], list,hz: u32, edit s: Slice[u32], edit ticks: Slice[u32]) -> u32:
+	var p=list+6
+	let n=t[list+4]
+	var d: FixedArray[u32,14]=fixed_new()
+	var bounds: FixedArray[u32,2]=fixed_new()
+	for i in 0..<n:
+		s[8]=i
+		let mode=ab_sampler_mode(t:, text:, sampler:p)
+		let rc=ab_read_times(t:, text:, bin:, sampler:p, hz:, mode:, edit s:, edit ticks:, edit input:d.as_mut_slice())
+		if rc!=0: return rc
+		let err=ab_sample_desc(t:, text:, bin:, sampler:p, name:b"output", edit s:, edit desc:d.as_mut_slice())
+		if err!=0: return err
+		let bad=ab_sampler_check(d:d.as_slice(), bin:, last:s[2], edit state:bounds.as_mut_slice())
+		if bad!=0:
+			s[14]=bad
+			s[11]=bounds[1]
+			return 6
+		p=t[p+1]
+	return 0
+
+fn ab_read_target(t: Slice[u32], text: Slice[u8], channel: u32, sources: Slice[u32], edit s: Slice[u32], edit used: Slice[u32]) -> u32:
+	let target=ab_get(t:, text:, node:channel, key:b"target")
+	let source=ab_field(t:, text:, node:target, name:b"node")
+	if source<0: return 7
+	s[12]=as_u32(source)
+	let node=ab_channel_node(sources:, source:as_u32(source))
+	if node==GA_NONE: return 8
+	let name=ab_get(t:, text:, node:target, key:b"path")
+	if t[name]!=4: return 9
+	let a=t[name+4]
+	let track=ab_track(text.tail(a).take(t[name+5]-a))
+	if track>2: return 7+track
+	if not ab_claim_channel(node:, track:, edit used:): return 12
+	s[14]=3*node+track
+	return 0
+
+fn ab_read_keys(t: Slice[u32], text,bin: Slice[u8], sampler,hz,track: u32, edit s: Slice[u32], edit ticks: Slice[u32], edit keys: Slice[u32]) -> u32:
+	let mode=ab_sampler_mode(t:, text:, sampler:)
+	if mode==4: return 9
+	if mode>2: return 13
+	var input: FixedArray[u32,14]=fixed_new()
+	var output: FixedArray[u32,14]=fixed_new()
+	let rc=ab_read_times(t:, text:, bin:, sampler:, hz:, mode:, edit s:, edit ticks:, edit input:input.as_mut_slice())
+	if rc!=0: return rc
+	let err=ab_sample_desc(t:, text:, bin:, sampler:, name:b"output", edit s:, edit desc:output.as_mut_slice())
+	if err!=0: return err
+	var result: FixedArray[u32,2]=fixed_new()
+	let p=s[4]
+	let c=ab_curve_keys(input:input.as_slice(), output:output.as_slice(), bin:, track:, mode:, ticks:ticks.take(input[0]), edit state:result.as_mut_slice(), edit keys:keys.tail_mut(p))
+	s[4]=p+result[0]
+	if c==254: return 253
+	if c!=0:
+		s[14]=c
+		s[11]=result[1]
+		return 14
+	if not ab_check_channel(track:, length:s[2], keys:keys.tail(p).take(result[0])): return 15
+	return 0
+
+fn ab_read_channels(t: Slice[u32], text,bin: Slice[u8], list,samplers,hz: u32, sources: Slice[u32], edit s: Slice[u32], edit used: Slice[u32], edit spans: Slice[u32], edit ticks: Slice[u32], edit keys: Slice[u32]) -> u32:
+	for i in 0..<sources.len: used[i]=0
+	let slots=sources.len*6
+	for i in 0..<slots: spans[i]=0
+	let n=t[list+4]
+	var p=list+6
+	for i in 0..<n:
+		s[9]=i
+		let status=ab_read_target(t:, text:, channel:p, sources:, edit s:, edit used:)
+		if status!=0: return status
+		let slot=s[14]
+		let sid=ab_field(t:, text:, node:p, name:b"sampler")
+		if sid<0: return 16
+		s[8]=as_u32(sid)
+		let sampler=ab_at(t:, node:samplers, index:s[8])
+		if sampler==0: return 17
+		let start=s[4]
+		let code=ab_read_keys(t:, text:, bin:, sampler:, hz:, track:slot%3, edit s:, edit ticks:, edit keys:)
+		if code!=0: return code
+		spans[slot*2]=start
+		spans[slot*2+1]=s[4]-start
+		p=t[p+1]
+	return 0
+
+fn ab_take_root(t: Slice[u32], text: Slice[u8], extras,common: u32, sources,rest: Slice[u32], edit s: Slice[u32], edit spans: Slice[u32], edit keys: Slice[u32]) -> u32:
+	let r=ab_get(t:, text:, node:extras, key:b"rootMotion")
+	if t[r]==0: return 0
+	let source=ab_index(t:, node:r)
+	if source<0: return 16
+	s[12]=as_u32(source)
+	let node=ab_channel_node(sources:, source:as_u32(source))
+	if node==GA_NONE: return 18
+	let base=5*node
+	let start=spans[6*node]
+	let len=spans[6*node+1]
+	let status=ab_root_span(parent:rest[base], node:, common:, rest:rest.tail(base+1), count:len/14, edit keys:keys.tail_mut(start))
+	if status!=0: return 18+status
+	s[6]=start
+	s[7]=len
+	spans[6*node+1]=0
+	if not ab_check_channel(track:0, length:s[2], keys:keys.tail(start).take(len)): return 24
+	return 0
+
+fn ab_read_markers(t: Slice[u32], text: Slice[u8], extras,hz: u32, edit s: Slice[u32], edit markers: Slice[u32], edit times: Slice[u64], edit order: Slice[u32]) -> u32:
+	let list=ab_get(t:, text:, node:extras, key:b"markers")
+	if t[list]==0: return 0
+	let n=t[list+4]
+	s[5]=n
+	if markers.len/2<n or times.len<n or order.len<n: return 252
+	var p=list+6
+	for i in 0..<n:
+		s[13]=i
+		let time=ab_get(t:, text:, node:p, key:b"time")
+		let bits=ab_f32_word(t:, node:time)
+		if (bits&0x7fffffff)>=0x7f800000: return 21
+		let tick=ab_quantize(bits:, hz:)
+		if tick==GA_NONE: return 22
+		let name=ab_get(t:, text:, node:p, key:b"name")
+		let a=t[name+4]
+		let b=t[name+5]
+		if not ab_marker(tick:, length:s[2], name:text.tail(a).take(b-a)): return 23
+		markers[2*i]=a
+		markers[2*i+1]=b
+		times[i]=as_u64(tick)
+		p=t[p+1]
+	let _=ab_sort_digests(records:times.take(n), edit order:)
+	return 0
+
+@export_abi
+pub fn ab_read_animation(t: Slice[u32], text,bin: Slice[u8], index,hz,common: u32, sources,rest: Slice[u32], edit ids: Slice[u64], edit s: Slice[u32], edit used: Slice[u32], edit spans: Slice[u32], edit ticks: Slice[u32], edit keys: Slice[u32], edit markers: Slice[u32], edit times: Slice[u64], edit order: Slice[u32]) -> u32:
+	if s.len<16 or index>=ids.len or spans.len/6<sources.len or used.len<sources.len or rest.len/5<sources.len: return 255
+	let list=ab_get(t:, text:, node:6, key:b"animations")
+	var a=s[15]
+	if a==0: a=ab_at(t:, node:list, index:)
+	if a==0: return 255
+	let name=ab_get(t:, text:, node:a, key:b"name")
+	if t[name]!=4: return 1
+	let start=t[name+4]
+	s[0]=start
+	s[1]=t[name+5]
+	if not ab_clip_name(name:text.tail(start).take(s[1]-start), index:, edit ids:): return 2
+	s[2]=1
+	s[4]=0
+	s[5]=0
+	s[6]=0
+	s[7]=0
+	let samplers=ab_get(t:, text:, node:a, key:b"samplers")
+	let channels=ab_get(t:, text:, node:a, key:b"channels")
+	let first=ab_read_samplers(t:, text:, bin:, list:samplers, hz:, edit s:, edit ticks:)
+	if first!=0: return first
+	let second=ab_read_channels(t:, text:, bin:, list:channels, samplers:, hz:, sources:, edit s:, edit used:, edit spans:, edit ticks:, edit keys:)
+	if second!=0: return second
+	let extras=ab_get(t:, text:, node:a, key:b"extras")
+	let exact=ab_get(t:, text:, node:extras, key:b"exact")
+	let third=ab_take_root(t:, text:, extras:exact, common:, sources:, rest:, edit s:, edit spans:, edit keys:)
+	if third!=0: return third
+	let last=ab_read_markers(t:, text:, extras:exact, hz:, edit s:, edit markers:, edit times:, edit order:)
+	if last==0: s[15]=t[a+1]
+	return last

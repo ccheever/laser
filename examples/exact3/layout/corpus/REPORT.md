@@ -16,7 +16,7 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 17 complete (3,838 lines), 83 partial (25,804 lines), 2 replayed (300 lines).
+Coverage by status includes 19 complete (3,988 lines), 81 partial (25,654 lines), 2 replayed (300 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
@@ -27,17 +27,47 @@ on a partial row applies to the described behavior only.
 All 16 groups reached differential testing. Integration is blocked
 across the crate. For each partial file the coverage note identifies
 the tested behavior and the part still in Rust. The incomplete named
-solver-removal target stays at rung 0. The other 82 partial files have
+solver-removal target stays at rung 0. The other 80 partial files have
 rung 2 for the stated subset. No release change is proposed.
 
-### Final crate check
+### Shared interfaces and completed rows
 
-The full `./check.sh` on 6eb57e0e8 finished at 08:07 Pacific on
-December 15 with exit 3. The checked K files are byte-identical to
-the final tree. The later flex launcher adds a separate named removal
-command. Its ordinary check was rerun successfully. See
-[combined.json](combined.json) for the build and
-[evidence.json](evidence.json) for both sides of the test comparison.
+All 26 interfaces are published. [SEAMS.tsv](SEAMS.tsv) orders them by
+the remaining Rust lines that depend on each. The original inventory in
+508ab9185 covered 82 distinct waiting files and 25,792 lines. Two groups
+now use the shared storage in place of their Rust constructors.
+
+| Completed source | Rust lines | K output | Evidence |
+|---|---:|---|---|
+| `controls/scroll_flex.rs` | 94 | Property payloads, family, 52 ordered names and full trees | [Flex](flex/evidence.json) |
+| `controls/viewport_direction.rs` | 56 | Case and name arenas, family, 24 ordered names and full trees | [Blocks](blocks/evidence.json) |
+
+Both adapters decode K output. Omitted calls and substituted answers
+fail the checks. This moves 150 lines to complete at rung 2. Eighty
+partial files with 25,642 lines still use at least one Rust boundary.
+A file can depend on several interfaces. Their waiting counts overlap.
+The separate 12-line solver removal test needs upstream source repairs.
+
+[EXPORTS.md](EXPORTS.md) lists the original 28 records, six additional
+records and 81 public operations. [LEAD-NOTES.md](LEAD-NOTES.md) maps
+imports to each group's remaining Rust work. [NEEDS.md](NEEDS.md) lists
+the APIs required from other owners. The [publication log](shared/gates.tsv)
+records each module's sibling tests and both joined library builds.
+The [latest joined check](shared/joined.json) includes both adoptions.
+The paired Rust suites run separately as part of the full crate command.
+
+Two [layout API tests](providers.json) exercise acceptance and refusal
+after an ordered pair of shaping replies. The consumer uses the owner's
+four unchanged modules. The provider replies are scripted. Live solver
+registration and exact raw fragment positions remain open in engine.rs.
+
+### Crate check
+
+The full run on the first adoption (33fccc41a4) exited 3. All fifteen
+group scripts alongside frames passed. The 126-source joined library
+built on native and Wasm. The same [suite results](evidence.json)
+recurred with both adoptions on compiler 335a4d45. The complete group
+rerun is in progress.
 
 | Suite | Stock passed / failed / ignored | K adapter passed / failed / ignored |
 |---|---:|---:|
@@ -45,20 +75,16 @@ command. Its ordinary check was rerun successfully. See
 | Release parity consumer | 161 / 0 / 39 | 161 / 0 / 39 |
 | Debug inline controls | 30 / 2 / 13 | 30 / 2 / 13 |
 
-All fifteen group scripts alongside frames returned zero. The 125
-distinct portable sources compiled for native and Wasm. Both targets
-verified 8,326 of 10,996 sites with Lean, retaining 2,670 checks. The
-frozen import probe passed all 159 fields of 28 records on both targets.
-All 24 vendored base files match snapshot 006. The compiler was
-9d7587d8 and the Exact3 oracle was fa6a2bcc with rustc 1.100.1.
+On compiler 3214567e the joined library includes 151 distinct portable
+sources. Both targets verified 8,591 of 11,405 sites with Lean and kept
+2,814 runtime checks. The frozen import probe checks all 159 fields of
+28 records on both targets. All 24 vendored base files match snapshot
+007. The Exact3 oracle is fa6a2bcc.
 
 The failing tests and diagnostics agree across both columns. The K page
 writer ran 50 times in corpus and three times in parity. The debug
 measurement test passed all twelve work observations. Reproduce the
 counts below with `python3 -B oracle/results.py` after the root check.
-The repository check passed its 22 caps tests, issue validation and
-LLP checks. Earlier in the lane it exceeded its 60-second limit during
-reference validation. See LEAD-NOTES.md for the passing rerun.
 
 ### Replay totals
 
@@ -66,9 +92,11 @@ The three K test arms are optimized native, native with sanitizers and
 Pilot. Each runs the same tests. The two private measurement tests use
 a native owner. The targeted fault column counts separate changes
 that each caused at least one test to fail. It excludes sweep and
-skip trials. The supplementary sample covers all 114 production files
-in the group directories. [Seven survivors](mutation-survivors.tsv)
-have equivalent results on the stated domains.
+skip trials. The [supplementary sample](mutation-pins.tsv) covers 140
+production files. The 26 new modules and two edited producers account
+for 85 refusals in 87 trials on 335a4d45. The other 112 files retain
+their earlier samples. [Nine survivors](mutation-survivors.tsv) have
+equivalent results on the stated domains.
 
 | Group | Per K arm | Wasm | Targeted faults caught | Sample caught | Sample tried |
 |---|---:|---:|---:|---:|---:|
@@ -81,14 +109,16 @@ have equivalent results on the stated domains.
 | ledger | 326 | 326 | 13 | 12 | 12 |
 | controls | 541 | 541 | 11 | 14 | 14 |
 | inline | 555 | 555 | 34 | 204 | 204 |
-| blocks | 311 | 311 | 36 | 26 | 26 |
+| blocks | 313 | 313 | 41 | 28 | 28 |
 | columns | 368 | 368 | 10 | 16 | 16 |
 | grid | 490 | 490 | 9 | 15 | 16 |
-| flex | 843 | 843 | 7 | 24 | 24 |
+| flex | 897 | 897 | 12 | 26 | 26 |
 | position | 1322 | 1322 | 8 | 6 | 6 |
 | replaced | 668 | 668 | 10 | 16 | 16 |
 | equivalence | 635 | 635 | 11 | 8 | 8 |
-| Total | 9,700 | 9,698 | 233 | 660 | 667 |
+| shared | 47 | 47 | 0 | 77 | 79 |
+| layout API borrower | 2 | 2 | 0 | 0 | 0 |
+| Total | 9,805 | 9,803 | 243 | 741 | 750 |
 
 ### Equivalence
 
@@ -125,10 +155,10 @@ were detected. The gate refused all eight targeted faults and all
 
 ### Flex and drawn paragraphs
 
-The 7,153 recorded rows yield 843 passing checks on each K build and
+The 7,205 recorded rows yield 897 passing checks on each K build and
 Wasm. Native comparisons cover 6,198 templates and 20 offline tests.
 All 43 sweep omissions, three tree omissions and three draw omissions
-were detected. All seven separate faults and all terminal-bound mutations
+were detected. All twelve separate faults and all terminal-bound mutations
 were refused. Paragraph generation matched 492,973 successful results,
 289,724 underflows, 132,524 unclosed stacks and 84,779 invalid modes.
 The stored comparison covers 29,125 paragraphs and 19,408 flex draws.
@@ -162,7 +192,9 @@ and published trees.
 ### Blocks
 
 The offline harness compared 1,810 entries and ran 42 original release
-test bodies. K publishes 102 of the trees directly. It also selects
+test bodies. K publishes 102 of the trees directly. The 24 viewport
+trees now also have a complete ordered batch with names. The 313 checks
+passed on each target and all 41 targeted faults were caught. K selects
 writing modes and handles special calculated displacements. The test
 rejects a bypass of each of 31 parameter generators. Most typed control
 templates still use Rust. See [block research](blocks/research.md).
@@ -324,8 +356,10 @@ two-group builds. The latest joined build and per-group exit codes are in
 
 ## Performance
 
-Median time per 12,000 comparisons on a loaded machine was 11.84 ms
-for stock Rust, 10.20 ms for the repeat control, 74.00 ms through the K
-ABI and 103.55 ms including adapter packing. See bench.json for the
-nine paired blocks and research.md for process peaks and timing spread.
-Keep shipping Rust.
+Nine alternating blocks of 12,000 comparisons gave medians of 9.00 ms
+for stock Rust, 14.11 ms for the Rust repeat, 58.03 ms for K with packed
+inputs and 84.33 ms including adapter packing. All checksums matched.
+The median process peaks were 2,310,144 bytes for the K adapter and
+2,260,992 bytes for stock Rust. The wide timing range on the shared host limits the
+precision of the comparison. See [bench.json](bench.json) and
+[research.md](research.md). Keep shipping Rust.

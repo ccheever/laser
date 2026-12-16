@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/frames.lsrk	10	1	(frame.flags&1)==0	false	refused	2	if (frame.flags&1)==0: return false
+shared/frames.lsrk	25	1	id>=rows.len or first>limit or n>limit-first	false	refused	2	if id>=rows.len or first>limit or n>limit-first: return false
+shared/frames.lsrk	28	1	==	!=	refused	2	if channel==4:

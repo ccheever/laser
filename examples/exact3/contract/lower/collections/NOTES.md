@@ -3,7 +3,7 @@
 Use `sources.txt` in order after the frozen records, foundation and
 locales. Include the number module in `base.txt` once. The equivalent
 standalone join is `python3 -B collections/oracle/join.py`. With
-`--body` it writes just this group's seven production files. The flow
+`--body` it writes just this group's thirteen production files. The flow
 reader uses cl_intersect_margin and cl_locales_space from locales.
 It does not use a private copy of ClStore or change the shared schema.
 
@@ -38,11 +38,61 @@ It does not use a private copy of ClStore or change the shared schema.
   cl_origin_encode publishes authority, frame choice, order length and
   up to five order bytes. Its result is input to Plan admission.
 
-No record layout request. The remaining producer calls are the entry
-job, type and scope inference, class and theme resolution, expression
-builder, Plan codec and admission. The K library currently accepts
-borrowed projections. Do not include the oracle adapter in an aggregate
-K build.
+### Consumers at 3dfd1fda9d
+
+* Collection uses occurrences, classes, functions, theme, bindings and
+  typed bodies from shared/. The standalone join stages the parent
+  services in scratch. The parent aggregation already resolves these
+  declarations. The expression sibling keeps the two emitters and
+  the functions and types they transitively need. Staging its full
+  independent base prefix as well conflicts on base_Decimal.
+* For collection.rs please expose a stable checked File, Attr and Expr
+  pool with the active Scope and Ty handles. Class expansion needs the
+  inherited-row partition, conditional arm pairing and shorthand
+  expansion as callable operations. The kept/omitted ranges alone have
+  no expanded ternary values. The name service selects a declaration
+  and a shared body. Constant-template evaluation still needs the
+  function parameters and expression bodies in that same pool.
+* For window margins, provide a bound kernel style table for every
+  host and mode, a Column handle, math substitution, scale evaluation
+  and the StyleValue to Dimension resolver. The shared tuple service
+  supplies text IDs and mode fallbacks. The remaining typed diagnostic
+  arguments need a type display and authored-span provider.
+* The checked emitter consumes five-word postorder rows. Please supply
+  the scope-aware projector for calls, branches, static data, component
+  props, shared expressions and nested inference, plus builder admission
+  of completed bytes and an appendable binding range. The host currently
+  borrows a single scope and constructs a fresh arena per invocation.
+  Keep each ClOccurrence and ClTypedBody arena on the entry job across
+  callbacks once the shared job can own them. The diagnostic/binding
+  projections use scoped IDs, never addresses.
+
+* For origin.rs the shared occurrences now resolve each write argument
+  to a checked field under its write. cl_col_write_visits takes the
+  ordered cl_col_arguments planes, schema start and TypesId words. Keep
+  the expression span of the returned argument for diagnostics. Feed
+  checked leaf instructions into the same live Asm before ID coercion
+  and carrier checks. Only complete bodies pass through cl_col_commit.
+  The shared emitter still needs the checked Scope, Ty and Expr
+  projector above, the builder's intern table and a live Asm cursor for
+  branches, nested locals, labels and tagged ID coercion. Publish the
+  job's read index, write bindings, draft types and generation with its
+  typed Plan. Account finalization, admission and the paging codec
+  still need their owner callbacks and the checked Plan handle.
+
+* Lend cl_col_symbols one UTF-8 pool and the cumulative end of each
+  name. CL_NONE skips an unnamed argument without consuming bytes.
+  Allocate one ID per end and discard the result on any error. K
+  assigns dense zero-based IDs in first-use order. For cl_col_order_field
+  append the query last and provide the schema base and default key.
+* cl_col_slot_owner returns zero for the collection and a one-based
+  write for named results. cl_col_binding looks up the two status IDs
+  in one call. Keep both inverse planes from cl_declare_origin.
+* Use cl_col_refusal with the flow result, axis, name, tag, rendered
+  type and key kinds. It returns a byte length or CL_NONE. Code 17
+  belongs to vocabulary. The hosted overlay uses the contract-types
+  checks named in oracle/frontend.py. The parent production assembly
+  should take only sources.txt from this group.
 
 ### Changes after the independent audit
 
@@ -83,11 +133,15 @@ K build.
 
 ### Parent integration
 
-At 3b5476346 the parent build list includes the missing numeric
-modules. All seven group rows appear once across the port. The
-group uses the lead's shared base 006 files. No schema edit or
-private copy is needed.
+The current join needs the thirteen files in sources.txt, including
+the imports from shared/. The parent installer can invoke install.py
+through runpy. It stages the additional lower fields, Asm append
+operation and Plan builder byte entry in the disposable overlay.
+The parent copied those four files byte-for-byte as in the standalone
+overlay in a scratch projection check.
 
-The 201-file aggregate built from the parent assemble() and
-import_records() with the staged shared types. The library included
-all seven collections files and certified 10,837 of 18,201 sites.
+At 3dfd1fda9d and e8e8008207 the parent assemble() stopped before our
+group with `unreviewed vendor difference` for controls/vendor/color/common.lsrk
+and vendor/color/common.lsrk. Please reconcile that pair in the parent
+vendor manifest. The earlier parent result at b6a8643bd7 covered the
+previous nine files. The standalone join now uses snapshot 007.

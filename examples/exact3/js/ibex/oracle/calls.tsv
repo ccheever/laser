@@ -1,13 +1,13 @@
-actor.rs	ibx_actor_closed ibx_actor_meta ibx_actor_result ibx_advance ibx_can_turn ibx_cancel ibx_grant ibx_insert_origin ibx_open_actor ibx_origin ibx_schedule ibx_shutdown
-capsec.rs	ibx_admit ibx_apply ibx_commit ibx_epoch ibx_live ibx_release ibx_turn_reset
-capsec_carriers.rs	ibx_follow ibx_http_step ibx_ipv4 ibx_ipv6 ibx_receive ibx_redirect ibx_sensitive
-carrier/local.rs	ibx_local_allowed ibx_local_op ibx_local_reply ibx_local_ticket ibx_local_wait
-carrier.rs	ibx_app_source ibx_invoke ibx_worker
-host.rs	crypto_format_uuid ibx_algorithm ibx_console ibx_digest ibx_draw ibx_entropy ibx_fill ibx_prelude ibx_refilled ibx_seed ibx_view
-intl.rs	ibx_currency ibx_digits ibx_fraction ibx_option ibx_style ibx_truth
-lib.rs	ibx_cache ibx_exc ibx_frames ibx_ibc_end ibx_message ibx_promise ibx_turn_fuel
-runtime.rs	ibx_answer ibx_row ibx_signature
-turn_host.rs	ibx_binding ibx_callback ibx_install ibx_pending ibx_pump ibx_pump_charge ibx_turn_text
-web_events.rs	ibx_abort ibx_listener ibx_poll ibx_propagate ibx_stored
+actor.rs	ibx_set_label ibx_actor_closed ibx_actor_meta ibx_actor_result ibx_advance ibx_can_turn ibx_cancel ibx_delivery ibx_grant ibx_insert_origin ibx_open_actor ibx_origin ibx_schedule ibx_shutdown
+capsec.rs	ibx_name_add ibx_name_find ibx_admit ibx_apply ibx_commit ibx_drop_lease ibx_epoch ibx_live ibx_turn_reset
+capsec_carriers.rs	ibx_method ibx_follow ibx_http_step ibx_ipv4 ibx_ipv6 ibx_location ibx_receive ibx_redirect ibx_sensitive
+carrier/local.rs	ibx_local_key ibx_parts ibx_local_allowed ibx_local_op ibx_local_reply ibx_local_ticket ibx_local_wait ibx_name_add ibx_name_find
+carrier.rs	ibx_params ibx_app_source ibx_invoke ibx_name_add ibx_name_find ibx_worker
+host.rs	ibx_host_binding crypto_format_uuid ibx_algorithm ibx_console ibx_digest ibx_draw ibx_entropy ibx_fill ibx_line ibx_prelude ibx_refilled ibx_seed ibx_view
+intl.rs	ibx_intl_binding ibx_currency ibx_digits ibx_fraction ibx_locale ibx_option ibx_style ibx_truth
+lib.rs	ibx_meter ibx_cache ibx_exc ibx_frames ibx_ibc_end ibx_message ibx_promise ibx_trailing ibx_turn_fuel
+runtime.rs	ibx_name_find ibx_name_add ibx_diagnostic ibx_answer ibx_param ibx_row ibx_signature
+turn_host.rs	ibx_open_call ibx_diagnostic ibx_arguments ibx_binding ibx_callback ibx_install ibx_pending ibx_pump ibx_pump_charge ibx_turn_text
+web_events.rs	ibx_receiver ibx_registration ibx_abort ibx_listener ibx_poll ibx_propagate ibx_stored ibx_visit
 wire/strings.rs	ibx_reservation ibx_string
-wire.rs	ibx_args ibx_charge ibx_collection ibx_element_width ibx_index ibx_list ibx_reserve ibx_room ibx_typed
+wire.rs	ibx_args ibx_charge ibx_collection ibx_element_width ibx_index ibx_list ibx_read ibx_read_error ibx_reserve ibx_room ibx_typed

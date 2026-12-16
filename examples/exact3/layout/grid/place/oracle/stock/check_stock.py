@@ -42,6 +42,10 @@ def replay(rows):
     src = c.work / "stock.lsrk"
     src.write_text(base + phase + stock)
     result = json.loads(c.run(c.laser, "test", src, "--json"))
+    # Version 2 includes the generated source path. Keep the report portable.
+    for entry in result.get("entries", []):
+        assert Path(entry["path"]) == src
+        entry["path"] = "$WORK/" + src.name
     print(result, flush=True)
     assert result["ok"] and result["passed"] == len(rows) + private and not result["fuel_exhausted"]
     assert result["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]

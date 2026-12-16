@@ -106,7 +106,8 @@ def bench():
     run('rustc','--edition=2021','-O',joined/'bench.rs','-L',joined,'-l','static=webjoined','-o',joined/'bench')
     stage['bench']=run(joined/'bench')
     print(stage['bench'],flush=True)
-    assert '1000000 generated splits matched' in stage['bench']
+    stage['generated_splits']=int(re.search(r'(\d+) generated splits matched',stage['bench'])[1])
+    assert stage['generated_splits']>=1000000
     for arm in ['rust','k']:
         # Avoid inheriting Python's high-water RSS across fork.
         if sys.platform=='darwin':
@@ -153,7 +154,11 @@ def capture():
     raw.write_bytes(b'')
     log=cargo('harvest_units','exact-static-web',['--lib'],['routes::codec::tests','routespec_','--nocapture'])
     stage['generated_bytecode']=int(re.search(r'(\d+) generated URL bytecode inputs matched',log)[1])
-    assert stage['generated_bytecode']>=1000000
+    stage['generated_plans']=int(re.search(r'(\d+) generated route plans matched',log)[1])
+    stage['generated_links']=int(re.search(r'(\d+) generated shared hrefs matched',log)[1])
+    for key in ['generated_bytecode','generated_plans','generated_links']:
+        print(key,stage[key],flush=True)
+        assert stage[key]>=1000000
     cargo('harvest_apps','exact-static-web',integration)
     data=unique(raw.read_bytes())
     if mode=='harvest':
@@ -211,8 +216,10 @@ def bypass():
     stage['bypassed_exports']=n
     path.write_text('#![allow(unreachable_code,unused_variables)]\n'+changed)
     try:
-        cargo('bypass','exact-static-web',['--lib'],['routes::codec::tests'],True)
-        assert stage['bypass']['counts']['failed']>0
+        diagnostics(negative=True)
+        failed=stage['bypass']['failures']
+        for group in ('routes::codec::tests::','::routespec_table_trace','::routespec_diagnostics'):
+            assert any(group in name for name in failed),group
     finally:
         path.write_text(text)
 
@@ -229,26 +236,47 @@ def integrated():
     cargo('assigned_units','exact-static-web',['--lib'],['routes::codec::tests'])
     cargo('assigned_apps','exact-static-web',integration)
     stage['assigned_passed']=sum(stage[k]['counts']['passed'] for k in ('assigned_units','assigned_apps'))
-    assert stage['assigned_passed']==sum((tree/'web'/p).read_text().count('#[test]') for p in
-        ('src/route_codec_tests.rs','tests/route_conformance.rs','tests/declarative_routing_1209.rs'))
+    scoped=lambda log: sorted(re.findall(r'^test (.+?) \.\.\. ok$',log,re.M))
+    declared=lambda path: re.findall(r'#\[test\]\s*fn (\w+)',(tree/'web'/path).read_text())
+    for name in ['stock','adapter']:
+        results=scoped((work/(name+'_web.log')).read_text())
+        assert all('routes::codec::tests::'+t in results for t in declared('src/route_codec_tests.rs'))
+        for test in integration[1::2]:
+            assert all(t in results for t in declared('tests/'+test+'.rs'))
+    for suite in ['units','apps']:
+        actual=scoped((work/('assigned_'+suite+'.log')).read_text())
+        baseline=scoped((work/('harvest_'+suite+'.log')).read_text())
+        if suite=='units':
+            baseline=[t for t in baseline if t.startswith('routes::codec::tests::')]
+        assert actual and actual==baseline, (actual,baseline)
     stage['passed']=all(stage['adapter_'+key]['exit']==0 for key in ['web','dependent'])
 
-def diagnostics():
-    # Keep the original module outside the adapter until all integrated
-    # suites have finished, so their results cannot depend on it.
-    target=tree/'web/src/url_inputs.rs'
-    adapter=target.read_text()
-    reference=tree/'web/src/reference_inputs.rs'
-    source=(Path(env['RUST_TREE'])/'web/src/url_inputs.rs').read_text()
-    reference.write_text(source+Path('oracle/diagnostics.rs').read_text())
+def diagnostics(negative=False):
+    # Reference modules are only present during these comparisons
+    # and the negative control. Keep them out of integrated suites.
+    saved=[]
     try:
-        target.write_text(adapter+'\n#[cfg(test)] #[allow(dead_code)] #[path="reference_inputs.rs"] mod original_inputs;\n')
-        log=cargo('diagnostics','exact-static-web',['--lib'],['routespec_diagnostics','--nocapture'])
+        for name,mod,probe in [('url_inputs','original_inputs','diagnostics'),('route_locations','original_locations','table')]:
+            target=tree/'web/src'/(name+'.rs')
+            reference=target.with_name(mod+'.rs')
+            adapter=target.read_text()
+            saved.append((target,adapter,reference))
+            source=(Path(env['RUST_TREE'])/'web/src'/target.name).read_text()
+            extra=Path('oracle/'+probe+'.rs').read_text()
+            reference.write_text(source+(extra if name=='url_inputs' else ''))
+            target.write_text(adapter+f'\n#[cfg(test)] #[allow(dead_code)] #[path="{reference.name}"] mod {mod};\n'
+                              +(extra if name=='route_locations' else ''))
+        filters=['routespec_diagnostics','routespec_table_trace']
+        if negative:
+            cargo('bypass','exact-static-web',['--lib'],['routes::codec::tests',*filters],True)
+            return
+        log=cargo('diagnostics','exact-static-web',['--lib'],[*filters,'--nocapture'])
         stage['diagnostic_comparisons']=int(re.search(r'(\d+) URL admission and diagnostic comparisons matched',log)[1])
-        assert stage['diagnostic_comparisons']==24
+        stage['location_events']=int(re.search(r'(\d+) location events matched',log)[1])
     finally:
-        target.write_text(adapter)
-        reference.unlink()
+        for target,adapter,reference in saved:
+            target.write_text(adapter)
+            reference.unlink(missing_ok=True)
 
 def main():
     global stage

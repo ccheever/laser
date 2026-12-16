@@ -1,0 +1,36 @@
+// Compact the unique nonempty spans in first-use order.
+@export_abi
+pub fn rc_zero_spans(edit spans: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if spans.len%3!=0: return 0xffffffff
+	var used: u32=0
+	for i in 0..<spans.len/3:
+		let p=spans[3*i]
+		let a=spans[3*i+1]
+		let b=spans[3*i+2]
+		if a!=0 and a<b:
+			var found=false
+			for j in 0..<used:
+				if spans[3*j]==p and spans[3*j+1]==a and spans[3*j+2]==b:
+					found=true
+					break
+			if not found:
+				spans[3*used]=p
+				spans[3*used+1]=a
+				spans[3*used+2]=b
+				used+=1
+	return used
+
+@export_abi
+pub fn rc_zero_offset(n: u64) -> u64:
+	if n>0xffffffffffffff00: return 0xffffffffffffffff
+	return (n+255)&0xffffffffffffff00
+
+@export_abi
+pub fn rc_zero_capacity(n: u64) -> u64:
+	facets no_gc, fuel
+	if n>0x8000000000000000: return 0
+	var room: u64=256
+	while room<n:
+		room=room*2
+	return room

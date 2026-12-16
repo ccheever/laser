@@ -7,7 +7,10 @@ include!(env!("SELECT"));
 mod kept {include!(env!("WIRE"));}
 mod active {pub mod events {include!(env!("EVENT"));}}
 
-type Writer=fn(&[u32],&[u8],&mut [u8])->Result<i64,ffi::LaserError>;
+mod history_ffi { pub use crate::ffi; }
+#[derive(Default)]
+struct Input {m:Vec<u32>,data:Vec<u8>}
+include!("adapter/forward.rs");
 fn check(name:&str,f:Writer,m:&[u32],data:&[u8],want:Option<&[u8]>,i:u32) {
     let len=want.map_or(-2,|v|v.len() as i64);
     let mut buf=vec![0xa5;want.map_or(32,|v|v.len())];
@@ -27,7 +30,7 @@ fn main() {
         "write(7,","s0+","()","{","}","]","[","'s0'","function routeHref(","verdict='Accepted';","\0"];
     let mut invalid=0;
     let mut refused=0;
-    let mut widths=0;
+    let mut invalid_widths=0;
     let mut count=0;
     for i in 0..1_000_000u32 {
         let mut source=String::new();
@@ -53,6 +56,19 @@ fn main() {
             out.extend(result.unwrap_or_else(|e|e).bytes());out
         });
         check("fragment_href",ffi::web_fragment_href,&[],&bytes,result.as_deref(),i);
+        // Feed every UTF-8 input through small loans. The hook, marker and
+        // scalars can straddle any boundary. Invalid text must fail in K.
+        if let Some(value)=s {
+            let part=32+(i%73) as usize;
+            let mut src=Input{m:vec![i%2],data:bytes.clone()};
+            assert_eq!(src.parts(0,part),commit.unwrap().into_bytes(),"commit {i} {value:?}");
+            src.m=vec![index,slot];
+            assert_eq!(src.parts(1,part),init.unwrap().into_bytes(),"init {i} {value:?}");
+            src.m.clear();
+            assert_eq!(src.parts(2,part),result.unwrap(),"fragment {i} {value:?}");
+        } else {
+            assert_eq!(ffi::web_history_part(&[0,1,1,0,1],&bytes,&mut [0;8]),Ok(-2),"invalid part {i} {bytes:?}");
+        }
         let mut wire=from.as_bytes().to_vec();wire.extend(&bytes);
         let answer=s.map(|s|{
             let result=kept::wire(s.into(),from,i%2!=0);
@@ -91,13 +107,11 @@ fn main() {
             _=>format!("{}.{}e{}",next(),next(),next() as i32%400).into_bytes(),
         };
         if i%67==0 {raw.push(0);}
-        let site=std::str::from_utf8(&raw).ok().map(|text|{
-            let width=text.trim().parse::<f64>().ok().filter(|v|*v>0.0&&v.is_finite());
-            widths+=width.is_some() as u32;
-            let mut answer=vec![1,(text=="placeholder")as u8,0,0,(width.is_some()||matches!(text,"none"|"placeholder"))as u8,0];
-            answer.extend(width.unwrap_or_default().to_le_bytes());answer
-        });
-        check("split_site",ffi::web_split_site,&[1,0,0,0,raw.len() as u32,0,0],&raw,site.as_deref(),i);
+        // Valid site inputs use the original Plan and predicates in plan_generated.rs.
+        if std::str::from_utf8(&raw).is_err(){
+            check("split_site",ffi::web_split_site,&[1,0,0,0,raw.len() as u32,0,0],&raw,None,i);
+            invalid_widths+=1;
+        }
         let number=match i%7 {
             0=>vec![(i/7) as u8],
             1=>format!("+{}",(u64::from(next())<<32)|u64::from(next())).into_bytes(),
@@ -112,5 +126,5 @@ fn main() {
         check("split_stack",ffi::web_split_stack,&[2],&number,id.as_deref(),i);
         count+=1;
     }
-    println!("{{\"seed\":{},\"per_entry\":{count},\"invalid_scripts\":{invalid},\"anchor_errors\":{refused},\"valid_widths\":{widths}}}",0xf706de91u32);
+    println!("{{\"seed\":{},\"per_entry\":{count},\"invalid_scripts\":{invalid},\"anchor_errors\":{refused},\"invalid_widths\":{invalid_widths}}}",0xf706de91u32);
 }

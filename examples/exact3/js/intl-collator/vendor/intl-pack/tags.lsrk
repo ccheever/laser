@@ -85,13 +85,24 @@ fn jp_parse(tag: Slice[u8], edit loc: IntlTag) -> u32:
 			if not digit: numbers=false
 			if not jp_alpha(c) and not digit: valid=false
 		if n==0 or n>8 or not valid:
-			if ext!=0 or n==1: return 3
-			return 2
+			// ICU consumes malformed 2..8-byte parts in other extensions.
+			// Only a valid part can satisfy the pending singleton.
+			if ext==0:
+				if n==1: return 3
+				return 2
+			if ext==116 or ext==117 or ext==120 or n<2 or n>8: return 3
+			if end==tag.len: break
+			begin=end+1
+			continue
 		let first=as_u32(intl_lower(tag[begin]))
 		let word=jp_word(tag:, pos: begin, n:)
 		if n==1 and ext!=120:
 			if pending: return 3
-			let bit=as_u64(1)<<(first&63)
+			// Valid, folded ASCII singletons occupy 36 distinct bits.
+			// Digits use 0..9 and letters use 10..35.
+			var singleton=first-48
+			if singleton>9: singleton-=39
+			let bit=as_u64(1)<<singleton
 			if (seen&bit)!=0: return 4
 			seen=seen|bit
 			ext=first

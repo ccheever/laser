@@ -74,6 +74,27 @@ fn capture_indexed(t:&Tables,r:&Revision,p:&[u32],lookup:&dyn Fn(u32)->Option<us
 fn main(){
     std::fs::write(FILE,[]).unwrap();
     run();
+    let swapped=|enter|list_scene(1,|items,sides|if enter {
+        vec![push_error_row(items,sides,200,1),push_header_row(items,sides,210,1)]
+    }else{
+        vec![push_header_row(items,sides,100,1),push_error_row(items,sides,110,1)]
+    });
+    let (held,rev)=make_delta(swapped(false),swapped(true));
+    let index=held.items.iter().enumerate().map(|(i,x)|(x.node.node,i)).collect::<Vec<_>>();
+    for pos in [None,Some(index.as_slice())] {
+        collect_from_revision_measured(&held,&rev,&[1],pos,PairSeed::None,Some(&Cell::new(0)));
+    }
+    let small=|base,types:[Kind;2]|list_scene(1,|items,sides|{
+        let roots=[base,base+10];
+        for (id,kind) in roots.into_iter().zip(types) {
+            mark_listitem(sides,id);
+            items.push(node_item(id,1,Kind::Box,0,&[id+1]));
+            items.push(node_item(id+1,1,kind,0,&[]));
+        }
+        roots.to_vec()
+    });
+    let (held,rev)=make_delta(small(10,[Kind::Text,Kind::Button]),small(30,[Kind::Button,Kind::Text]));
+    collect_from_revision_measured(&held,&rev,&[1],Some(&[(1,0),(10,1),(20,3)]),PairSeed::None,Some(&Cell::new(0)));
     let build=|id|list_scene(1,|items,sides|vec![push_card_row(items,sides,id,1,0)]);
     let (held,rev)=make_delta(build(100),build(200));
     for miss in [None,Some(usize::MAX),Some(2)] {

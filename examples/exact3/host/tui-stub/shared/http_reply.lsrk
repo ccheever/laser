@@ -1,0 +1,32 @@
+pub record TuiHttpReplyRow:
+	owner: u64
+	token: u64
+	kind: u32
+	status: u32
+	headers: u32
+	body: u32
+	socket_id: u64
+	upgrade: u32
+	latest: u32
+
+pub fn tui_http_reply_create(edit rows: Arena[TuiHttpReplyRow],item: TuiHttpReplyRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_http_reply_find(rows: Arena[TuiHttpReplyRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_http_reply_edit(edit rows: Arena[TuiHttpReplyRow],slot: u32,item: TuiHttpReplyRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

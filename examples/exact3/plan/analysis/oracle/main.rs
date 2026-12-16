@@ -108,8 +108,8 @@ mod delivery;
 mod wire {
     include!("adapter/plan.rs");
 }
-mod scans;
-mod values;
+pub(crate) mod scans;
+pub(crate) mod values;
 mod tool_wire {
     include!("adapter/tool_wire.rs");
 }
@@ -249,13 +249,17 @@ fn viewport() {
         (100., 100., 2, 1, -1.),
         (100., 100., 2, 1, f64::NAN),
         (432., 200., 3, 7, 1.1),
+        (100., 100., 65536, 65536, 1.),
+        (100., 100., 65537, 4294901761, 0.),
+        (100., 100., 65535, 65537, 1.),
+        (f64::INFINITY, 5., 2, 1, 1.),
     ] {
         let mut d = Vec::new();
         match even_segments(x, y, c, r, g) {
             Ok(a) => {
                 d.push(0);
                 for z in a.into_iter().flatten() {
-                    d.extend(z.to_le_bytes())
+                    d.extend(if z.is_nan() {f64::NAN} else {z}.to_le_bytes())
                 }
             }
             Err(e) => {

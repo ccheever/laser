@@ -1,0 +1,4 @@
+file	line	was	became	reason
+game.lsrk	25	value>bound	value>=bound	At value==bound both branches return the same value, bound.
+game.lsrk	26	value< -bound	value<= -bound	At value==-bound both branches return the same value, -bound.
+game.lsrk	76	height<min_h	height<=min_h	At height==min_h both branches return the same value, min_h.

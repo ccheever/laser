@@ -21,19 +21,12 @@ def run(*args, cwd=work, log=None, **kw):
 
 from audit import join, fixtures, scan
 
-def pin(name):
-    f = Path(env.get('KPORT', '.'))/name
-    if f.is_file():
-        return f.read_text().strip()
-    if name=='compiler-pin':
-        return env.get('K_PIN') or env.get('LASER_PIN') or env['COMPILER_PIN']
-    return env[name.replace('-','_').upper()]
+from toolchain import binaries, linker, pin
 
 library = join(root.parent,root)
 Path('schema.lsrk').write_text(library)
-evidence = dict(host=platform.platform(), compiler=env.get('K_PIN') or env.get('LASER_PIN') or pin('compiler-pin'), exact3=pin('exact3-pin'),
-                library_scan=scan(library))
-assert evidence['compiler']==pin('compiler-pin')
+evidence = dict(host=platform.platform(), compiler=pin('compiler-pin', 'K_PIN', 'LASER_PIN', 'COMPILER_PIN'),
+                exact3=pin('exact3-pin', 'EXACT3_PIN'), binaries=binaries(), library_scan=scan(library))
 lean = {}
 for arch in ('native64','wasm32'):
     args = ['schema.lsrk','--lean','--target='+arch]
@@ -45,10 +38,25 @@ for arch in ('native64','wasm32'):
     run(laser,'build',*args,'--release',*flags,log=arch+'.log')
 evidence['rung1'] = dict(commands=['laser verify schema.lsrk --lean --target=ARCH --json',
                                    'laser build schema.lsrk --lean --target=ARCH --release'],sites=lean)
+assert binaries() == evidence['binaries'], 'Compiler or checker changed during build'
 if mode=='build':
     print(lean)
     sys.exit()
 
+evidence['native_linker'] = linker(work)
+# Also compile the production body through real K sibling imports. The
+# compiler requires regular files in the same directory on each host.
+payload = (root.parent/'shared/payload.lsrk').read_bytes()
+Path('payload.lsrk').write_bytes(payload)
+resource = (here/'resource_import.txt').read_text() + (root/'resource.lsrk').read_text()
+cases = (here/'resource_test.lsrk').read_text()
+Path('resource.lsrk').write_text(resource+cases)
+imported = run(laser,'test','resource.lsrk','--target=native64',log='resource.log')
+count = cases.count('pub fn test_gc_')
+assert count and f'{count}/{count} passed' in imported
+run(laser,'build','resource.lsrk','--target=wasm32','--release','-o','resource.wasm',log='resource-wasm.log')
+from hashlib import sha256
+evidence['payload_import'] = dict(native=count, wasm_build=True, sha256=sha256(payload).hexdigest())
 game = Path(env['RUST_TREE'])/'game'
 evidence['rustc'] = run('rustc','--version',cwd=game).strip()
 assert evidence['rustc'].startswith('rustc 1.100.1 '), evidence['rustc']

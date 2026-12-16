@@ -30,6 +30,16 @@ pub(crate) struct ResultHint {
 }
 
 impl<'a> FnWitnessBuilder<'a> {
+    // @ref LLP 0043.024#retry-evidence — the shared certificate cites
+    // positions. Both branches or all loop edges still have to prove each
+    // candidate. Keep stronger facts in their original relative order.
+    pub(crate) fn prefer_loop_bounds(&self, facts: &mut Vec<LinIneq>) {
+        if !self.preferred_bounds.is_empty() {
+            facts.retain(|h| !self.preferred_bounds.contains(h));
+            facts.splice(..0, self.preferred_bounds.iter().cloned());
+        }
+    }
+
     pub(crate) fn result_hint(&self) -> Option<ResultHint> {
         let result = self.vmap.result_var?;
         // Fail and tail calls lower to (ret _) and invalidate all return
@@ -119,6 +129,31 @@ impl<'a> FnWitnessBuilder<'a> {
         self.needs_full_ranges = true;
         let (iv_v, iv_tracked) = self.resolve_iv_var(iv);
         let iv_ty = match self.f.locals[iv.0 as usize].ty { Ty::Scalar(sc) => sc, _ => ScalarTy::U32 };
+        // @ref LLP 0043.023#selective-retry — mirror the direct range
+        // test at loop entry, before assignment to the new binder.
+        let endpoint = match end {
+            PureExpr::Local(id, ..) => Some((*id, "")),
+            PureExpr::SliceLen { slice, .. } => Some((*slice, ".len")),
+            PureExpr::ContainerLen { container, .. } => Some((*container, ".len")),
+            _ => None,
+        };
+        if let Some((id, suffix)) = endpoint
+            && let Some(v) = expr_as_var(end, &self.vmap)
+            && !self.expr_value_fits_ty(hyps, iv_ty, end)
+        {
+            for h in var_range_hyps(v, iv_ty) {
+                if !self.missing_bounds.contains(&h) {
+                    self.missing_bounds.push(h);
+                }
+            }
+            let name = self.vmap.display_name(&self.f.locals[id.0 as usize]);
+            self.record_fn_note(
+                span,
+                LeanRejectReason::CutpointFail,
+                format!("counted loop entry lacks a direct range proof for endpoint `{name}{suffix}`"),
+                "Check the endpoint bounds on each incoming path, including early exits.".into(),
+            );
+        }
         let ss = self.ser_cexpr(start, hyps);
         let es = self.ser_cexpr(end, hyps);
         let hcut = self.alloc_cut();
@@ -136,8 +171,36 @@ impl<'a> FnWitnessBuilder<'a> {
             entry_oct.clone()
         };
         let mut head_invs = self.extract_cut_invs(&loop_oct);
-        crate::stride::propose_bounds(&mut head_invs, &entry_hyps);
         let mut prove_entry = Prover::new(&entry_hyps);
+        let mut capacities = Vec::new();
+        self.propose_capacity(&mut capacities, &entry_hyps);
+        let previous = self.preferred_bounds.len();
+        let counter = if iv_tracked && iv_ty == ScalarTy::U32 && !capacities.is_empty() {
+            self.output_bound(iv_v, start, end, body, &capacities, &mut prove_entry)
+        } else {
+            None
+        };
+        // @ref LLP 0043.025.009#revised-limits — an early continue
+        // and a later one must be able to cite the same positions.
+        if let Some((bound, projected)) = &counter {
+            // The first continue can precede any join. The strict loop
+            // guard then has no common position with later jumps. Try
+            // the weaker exit bound at the head as well, by induction.
+            for h in std::iter::once(bound).chain(projected).chain(&capacities) {
+                if !self.preferred_bounds.contains(h) {
+                    self.preferred_bounds.push(h.clone());
+                }
+            }
+        }
+        self.prefer_loop_bounds(&mut head_invs);
+        crate::stride::propose_bounds(&mut head_invs, &entry_hyps);
+        if counter.is_none() {
+            for h in capacities {
+                if !head_invs.contains(&h) {
+                    head_invs.push(h);
+                }
+            }
+        }
         let mut dropped_user_invs = Vec::new();
         let mut user_loop_invs = Vec::new();
         for inv_expr in invariants {
@@ -190,6 +253,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 }
             }
         }
+        let declared = self.active_user_invs.len();
         let guard_expr = PureExpr::Binary {
             op: BinOp::Lt,
             lhs: Box::new(PureExpr::Local(iv, Ty::Scalar(iv_ty), start.span())),
@@ -199,7 +263,11 @@ impl<'a> FnWitnessBuilder<'a> {
             site_id: 0,
             span: start.span(),
         };
-        let guard_hyps = self.cond_to_hyps(&guard_expr, true);
+        // @ref LLP 0043.022#use-the-serialized-binder — the checker sees
+        // the loop's binder even if ordinary reads of iv are opaque.
+        let binder = LinExprLocal { terms: vec![(iv_v, 1)], c: 0 };
+        let limit = self.linearize_exact(end);
+        let guard = limit.as_ref().map(|e| LinExprLocal::mk_le(&binder, e, -1));
 
         let mut kept_head = head_invs;
         let mut saved_break_hyps = Vec::new();
@@ -210,10 +278,17 @@ impl<'a> FnWitnessBuilder<'a> {
                 self.cut_certs.len(), self.ens_certs.len(), self.wrap_certs.len(),
                 self.diag_notes.len(),
             );
+            let missing = self.missing_bounds.len();
             saved_break_hyps.clear();
             saved_cont_hyps.clear();
             let mut body_hyps = kept_head.clone();
-            body_hyps.extend(guard_hyps.clone());
+            body_hyps.extend(guard.clone());
+            // Forget abandoned trials before serializing the body again.
+            // A join following an increment may need the weaker form.
+            self.active_user_invs.truncate(declared);
+            if let Some((bound, _)) = &counter && kept_head.contains(bound) {
+                self.active_user_invs.push(shift_var_in_ineq(iv_v, -1, bound));
+            }
             let mut body_oct = loop_oct.clone();
             assume_cond(&mut body_oct, &guard_expr, true, &self.vmap);
             let bs = self.ser_stmts_with_exits(
@@ -241,7 +316,12 @@ impl<'a> FnWitnessBuilder<'a> {
             self.site_certs.truncate(sct0); self.cut_certs.truncate(cct0);
             self.ens_certs.truncate(ec0); self.wrap_certs.truncate(wc0);
             self.diag_notes.truncate(dn0);
+            self.missing_bounds.truncate(missing);
             kept_head = next_kept;
+            if counter.is_some() {
+                let proposed = self.preferred_bounds.split_off(previous);
+                self.preferred_bounds.extend(proposed.into_iter().filter(|h| kept_head.contains(h)));
+            }
         };
         self.active_user_invs.truncate(prev_user_invs_len);
         for inv_expr in invariants {
@@ -256,13 +336,17 @@ impl<'a> FnWitnessBuilder<'a> {
                 }
             }
         }
+        self.preferred_bounds.truncate(previous);
+        let projected = counter.and_then(|(bound, exit)| {
+            exit.filter(|h| kept_head.contains(&bound) && !kept_head.contains(h))
+        });
         let mut norm_exit = kept_head.clone();
-        norm_exit.extend(self.cond_to_hyps(&guard_expr, false));
+        norm_exit.extend(limit.as_ref().map(|e| LinExprLocal::mk_le(e, &binder, 0)));
         let mut exit_invs = Vec::new();
         let mut c_exit = Vec::new();
         let mut prove_exit = Prover::new(&norm_exit);
         let mut prove_breaks: Vec<Prover<'_>> = saved_break_hyps.iter().map(|bh| Prover::new(bh)).collect();
-        for inv in &kept_head {
+        for inv in kept_head.iter().chain(&projected) {
             if let Some(pn) = prove_exit.prove(inv) {
                 if prove_breaks.iter_mut().all(|pb| pb.prove(inv).is_some()) {
                     exit_invs.push(inv.clone()); c_exit.push(pn);
@@ -363,6 +447,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 self.cut_certs.len(), self.ens_certs.len(), self.wrap_certs.len(),
                 self.diag_notes.len(),
             );
+            let missing = self.missing_bounds.len();
             saved_break_hyps.clear();
             saved_cont_hyps.clear();
             cs = self.ser_cond(cond, &kept_head);
@@ -393,6 +478,7 @@ impl<'a> FnWitnessBuilder<'a> {
             self.site_certs.truncate(sct0); self.cut_certs.truncate(cct0);
             self.ens_certs.truncate(ec0); self.wrap_certs.truncate(wc0);
             self.diag_notes.truncate(dn0);
+            self.missing_bounds.truncate(missing);
             kept_head = next_kept;
         };
         self.active_user_invs.truncate(prev_user_invs_len);

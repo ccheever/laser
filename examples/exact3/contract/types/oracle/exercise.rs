@@ -45,6 +45,12 @@ pub fn run() {
         local.find("missing")
     );
     println!("{}", local.index_ready());
+    let mut branch = Scope::default();
+    branch.push(vec![("name".into(), Ref::Slot(0), Ty::Unit)]);
+    let clone = branch.clone();
+    println!("{:?}", branch.lookup("name"));
+    branch.retype(0, Ty::Action(Some(vec![Ty::List(Box::new(Ty::String))])));
+    println!("{:?} {:?}", branch.lookup("name"), clone.lookup("name"));
     scope.push_each_of("i", Some("j"), Ty::List(Box::new(Ty::String)));
     scope.push_some_of("opt", Ty::Option(Box::new(Ty::Number)));
     scope.push_none();
@@ -62,9 +68,55 @@ pub fn run() {
     println!("{:?}", sink.keep(Err(err(2))));
     sink.keep_unit(Err(err(3)));
     println!("{:?}", sink.errors);
+    let mut scratch = Sink::default();
+    scratch.errors.push(err(1));
+    scratch.errors.push(err(2));
+    scratch.errors.push(err(3));
+    scratch.errors.push(err(4));
+    scratch.errors.retain(|x| x.span.line != 2);
+    println!("{:?}", scratch.errors.split_off(2));
+    println!("{:?}", scratch.errors);
+    let make_hole = |label: &str| crate::holes::HoleInfo {
+        context: label.into(),
+        expected: "string".into(),
+        in_scope: vec![
+            ("α".into(), "option<number>".into()),
+            ("name".into(), "string".into()),
+        ],
+        candidates: vec!["name".into(), "".into()],
+    };
+    scratch.holes.insert(span, make_hole("other"));
+    scratch.holes.insert(Span::point(1, 2), make_hole("first"));
+    println!("{:?}", scratch.holes);
+    println!("{:?}", scratch.holes.contains_key(&span));
+    scratch
+        .holes
+        .entry(span)
+        .or_insert_with(|| panic!("existing hole replaced"));
+    scratch.holes.insert(span, make_hole("last"));
+    println!("{:?}", scratch.holes);
     sink.surfaces = Some(Default::default());
     sink.surface_arguments(1, span, vec![Ty::Number]);
     sink.surface_arguments(2, span, vec![Ty::String]);
+    sink.surface_arguments(5, span, vec![]);
+    sink.surface_arguments(5, span, vec![Ty::Bool]);
+    sink.surface_arguments(5, span, vec![]);
+    sink.surface_arguments(3, span, vec![]);
+    let args = vec![
+        Ty::Enum(vec!["one".into(), "é".into()]),
+        Ty::TaggedEnum("E".into()),
+        Ty::Id("User".into(), contract_syntax::IdCarrier::String),
+        Ty::Id("User".into(), contract_syntax::IdCarrier::Number),
+        Ty::Option(Box::new(Ty::List(Box::new(Ty::BoundedList(
+            Box::new(Ty::Record("R".into())),
+            u32::MAX,
+        ))))),
+        Ty::Action(None),
+        Ty::Action(Some(vec![])),
+        Ty::Action(Some(vec![Ty::Bool, Ty::Unknown, Ty::Unit])),
+    ];
+    sink.surface_arguments(4, span, args.clone());
+    sink.surface_arguments(4, span, args.clone());
     let types = ComponentTypes {
         surfaces: sink.surfaces.unwrap(),
         ..Default::default()
@@ -74,6 +126,10 @@ pub fn run() {
         types.surface_arguments(2, span),
         types == types.clone()
     );
+    assert_eq!(types.surface_arguments(4, span), Some(args.as_slice()));
+    assert_eq!(types.surface_arguments(3, span), Some(&[][..]));
+    assert_eq!(types.surface_arguments(5, span), None);
+    println!("{:?}", types.surfaces);
     let table = strings::Strings {
         base: "fr".into(),
         tables: [
@@ -139,4 +195,18 @@ pub fn run() {
     e.message = "expects `A`, given `B`".into();
     records::nominal(&mut e, &s, &file);
     println!("{}", e.message);
+}
+
+mod refinement_inputs {
+    include!("refinement_inputs.rs");
+}
+
+pub fn refinement_examples(path: &std::path::Path) {
+    let result = refinement_inputs::cases(path, |file| {
+        match crate::check_all(file, false, |_| false, None) {
+            Ok(v) => format!("ok {:?}", v.types.components),
+            Err(errors) => format!("refused {errors:?}"),
+        }
+    });
+    print!("{result}");
 }

@@ -42,18 +42,23 @@ def run(rung, name, args, cwd=Path(".")):
         counts = map(sum, zip(*(map(int, row) for row in matches)))
         entry["passed"], entry["failed"], entry["ignored"] = counts
     for key, pattern in [
+        ("imported_walks", r"(\d+) imported Directory walks passed"),
+        ("live_batches", r"(\d+) live Directory batches matched"),
         ("inputs_per_entry", r"(\d+) generated inputs per entry"),
+        ("entries_observed", r"(\d+) K entries observed"),
         ("bypasses_rejected", r"(\d+) adapter bypasses rejected"),
+        ("scale_cases", r"(\d+) scale comparisons matched"),
         ("process_cases", r"(\d+) CLI status and stream comparisons matched"),
         ("wasm_tests", r"(\d+) wasm tests passed"),
         ("wasm_receipts", r"(\d+) wasm receipts passed"),
-        ("wasm_approved", r"LEAN (\d+)/"),
-        ("wasm_sites", r"LEAN \d+/(\d+)"),
         ("seeded", r"(\d+) kmutate faults,"),
         ("refused", r"kmutate faults, (\d+) refused"),
         ("survived", r"refused, (\d+) survived"),
+        ("extra_equivalences", r"(\d+) additional equivalent edits rechecked"),
+        ("vendor_files", r"(\d+) files match \d+"),
         ("snapshot", r"files match (\d+)"),
         ("vectors", r"(\d+) native vectors matched"),
+        ("stable_race_inputs", r"(\d+) distinct race inputs verified on stable fixtures"),
         ("tests", r"(\d+)/\d+ passed \(Native"),
         ("mutations_refused", r"(\d+) mutations rejected"),
         ("guard", r"(\d+) matched put decisions"),
@@ -64,18 +69,35 @@ def run(rung, name, args, cwd=Path(".")):
         match = re.search(pattern, text)
         if match:
             entry[key] = int(match[1])
-    if name=="decoder":
+    if name in ("shared", "wasm"):
+        lean = re.search(r"LEAN (\d+)/(\d+)", text)
+        if lean:
+            entry[name+"_approved"], entry[name+"_sites"] = map(int, lean.groups())
+    if name == "build" and not proc.returncode:
+        header = (s / "build/fs.h").read_text()
+        entry["compiler_git"] = re.search(r"laserc \(git ([0-9a-f]+)\)", header)[1]
+        entry["lsri_hash"] = re.search(r"lsri_hash=([0-9a-f]+)", header)[1]
+        if not pin.startswith(entry["compiler_git"]):
+            failed.append("generated compiler identity differs from pin")
+    if name == "scale":
+        entry["samples"] = [dict(op=op, size=int(size), rust_s=float(rust), k_s=float(k))
+                            for op, size, rust, k in re.findall(
+            r"^(\w+) (\d+) Rust and K seconds (\S+) (\S+)$", text, re.M)]
+    if name == "decoder":
         by_type = re.search(r"refusals (\[.*\])", text)
         if by_type:
             entry["refusals"] = dict(zip(("json", "index", "base64"), json.loads(by_type[1])))
-    if name=="kmutate":
+    if name == "kmutate":
+        saved = re.search(r"^Retained kmutate results (.*)$", text, re.M)
+        if saved:
+            entry["retained"] = json.loads(saved[1])
         entry["files"] = re.findall(r"^kmutate: .* seeded, .*", text, re.M)
     if proc.returncode:
         failed.append(name)
         entry["failures"] = sorted(re.findall(r"^test (.*?) \.\.\. FAILED$", text, re.M))
         entry["output_tail"] = text[-1000:]
         print(text[-1000:])
-    print({k: v for k, v in entry.items() if k not in ("failures", "output_tail", "command", "cwd")})
+    print({k: v for k, v in entry.items() if k not in ("failures", "output_tail", "command", "cwd", "retained")})
     evidence["rungs"][str(rung)].append(entry)
     save()
     return entry
@@ -90,17 +112,19 @@ reference = stage(2, "reference")
 harvest = stage(2, "harvest")
 if harvest["exit"] == 0:
     rows = [json.loads(row) for row in (s / "answers.jsonl").read_text().splitlines()]
-    harvest.update(race_observations=sum(1 for r in rows if r.get("race")),
-                   snapshots=sum(1 for r in rows if not r.get("race")),
+    harvest.update(snapshots=sum(1 for r in rows if not r.get("race")),
                    direct_observations=len(json.loads((s / "stock-api.json").read_text())))
 stage(2, "slice")
 build = stage(1, "build")
 verify = run(1, "lean", [laser, "verify", s / "fs.lsrk", "--target=native64", "--lean"])
 if not build["exit"]:
     stage(1, "wasm")
+    stage(1, "shared")
+    stage(2, "walk")
     stage(2, "decoder")
     run(2, "process", ["python3", "oracle/process.py"])
 if not build["exit"] and not harvest["exit"]:
+    run(2, "scale", ["python3", "oracle/scale.py"])
     vectors = run(2, "vectors", ["python3", "oracle/vectors.py"])
     # The two mutation workers use their own copies, never the Cargo overlay.
     pool = ThreadPoolExecutor(max_workers=1)

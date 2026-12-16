@@ -1,0 +1,4 @@
+fn web_active_index(ids: Slice[u32], key: u32) -> i64:
+	for i in 0..<ids.len:
+		if ids[i]==key: return as_i64(i)
+	return -1

@@ -30,3 +30,78 @@ Run `RUST_TREE=/path/to/exact3 ./check.sh` with the pinned environment.
 The named benchmark is HTML escaping of mixed title and attribute text.
 Compare matched optimized calls on the same inputs, alternating order.
 Keep raw timings and workspace sizes. No shipping decision follows.
+
+## Running the comparisons
+
+The default command stages the production graph, checks the committed
+vectors, builds with Lean on both targets, runs the native generator,
+executes Wasm under Node, checks every K test on all three arms and
+requires named failures from the seeded source changes. The final stock
+phase builds exact-static-web offline with Cargo and links it into a
+second driver for the public root-head fixture. Run checks serially for
+one CARGO_TARGET_DIR. The following modes isolate individual stages.
+
+* `./check.sh k` uses the committed vectors without any Rust source tree.
+* `./check.sh bench` runs the nine alternating pairs in baseline.json.
+* `./check.sh stock` repeats just the public builder check after a build.
+* `./check.sh all` runs the default check and then the mixed tests
+  serially. It collects both results in evidence.json. It exits nonzero
+  on the pinned test failures described in research.md. The committed
+  evidence combines separately run stages. A default check by itself
+  only records isolated and linked title results.
+* `./check.sh mixed` runs after the default build. It copies the Rust
+  tree into scratch and replaces only escape and record_region_link
+  with calls through the generated ABI. mixed.json records named tests
+  reaching each writer. The browser file selections avoid sockets and
+  browser drivers. The rest of the builder remains Rust.
+* `./oracle/mutate.sh bytes.lsrk 8` samples individual faults after a
+  full check. The other sample sizes are 4 for routes and 2 each for
+  controls, document and page. Keep the original seed for a rerun.
+
+Scaffolding consists of 280 lines of Rust oracle code and 45 of Rust
+adapter and tracing, plus 368 Python, 20 shell, 34 JavaScript and 250 K fixture
+lines under oracle. These and the unchanged base snapshot have no
+ported-line credit.
+
+## Loan formats
+
+Use only data from the same admitted snapshot. Byte arguments are UTF-8,
+indexes and lengths are u32. The sibling types file remains unchanged.
+
+* web_projection_page accepts preorder rows of 13 words. First come
+  the exclusive subtree end, plan site and flags. Then five start/count
+  pairs select the tag, attribute bytes, CSS attribute, body, and literal
+  press script in a single store. A set bit from low to high means head,
+  inactive keyed visit, virtual cold mount without pitch, form, pressable,
+  admitted submit writer, select has chosen value, raw symbol or canvas,
+  raw markup, and split pane. Tags, raw markup and attribute spans must
+  come from trusted projection producers. Ordinary body text is escaped.
+  The page writer calls the nodes owner for void elements.
+* web_projection_document concatenates seven start/count pairs for page
+  HTML, cold doors, shapes, tooltips, haptics, shortcuts and activation.
+  The slider script goes after shapes. Embedded pages suppress haptics.
+* web_projection_activate takes the nodes group's runtime flags, helper
+  bytes and current activation. The optional view and all edit ranges
+  are half-open start/end pairs. Runtime detail is the helper prefix on
+  success or the nodes diagnostic on a rejected patch. Invalid ranges
+  reject before updating the view or any edit.
+* web_projection_enclosing_arm and web_projection_enclosing_region_arm
+  read the facts group's layout. A missing index is 4294967295. Result
+  -1 means no owner and -3 rejects malformed paths. The route walk
+  consumes decoded opcode and argument pairs. Each subject row has an
+  Each bit, instruction count, load opcode and argument, read opcode
+  and argument and final opcode.
+* web_projection_control returns a bit mask for unread, choice, select,
+  checked, calendar, range, mounted text reader, enabled text reader,
+  press, control press, mounted and discrete. Retain every unread site.
+* web_projection_viewport_inputs borrows slot and resource seen arrays
+  from a private page attempt. Each (kind, id) input refers to a slot
+  initializer or a resource gate span. The return count commits a whole
+  wave. Failure restores both seen arrays. Keep the same arrays until the
+  active walk has no new expressions.
+
+The linked fixture runs the original Rust publisher, then compares the
+escaped titles of four pages with K. Only the mixed experiment replaces
+Rust bodies in the publisher. Neither check provides a complete K
+builder or runs a browser. The seven assigned Rust test files remain at
+rung zero. See NOTES.md for outstanding data dependencies.

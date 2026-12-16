@@ -379,3 +379,114 @@ passed 12 inline, 13 original integration, 21 ABI and 10 dependent
 core-data tests. It linked 940 literals and reproduced 26,944 vectors
 at runtime. The post-run updates are documentation, the mutation ledger,
 coverage and the evidence from that check.
+
+## Round 2 closure on compilers 91ed8193 and 335a4d45
+
+The second review found one wrong-result class, W1. K-backed code
+panicked where Rust answered whenever a public position or index field
+held 2^32 or more. The repair carries every `usize` field of `Step`,
+`Trap`, `QuestionSite` and `ReadSite` through K as full u64 words. The
+check compares a 180-row public-field trace of the reference with the
+linked facade byte for byte. AUDIT-RESPONSE.md maps each finding to its
+check.
+
+What the mutation samples showed [observed]: a sample of 12 edits per
+file is not enough on the host-protocol and diagnostic files. The seed 1
+sample left 18 survivors. A second sample (seed 2) on the five files
+that had survivors found 13 more, 7 of 12 in `traps.lsrk` alone. The
+cause was structural. `oracle/km.py`, the kmutate command, runs the
+embedded K tests and replays the committed vectors. It does not run the
+linked adapter tests, which are where trap formatting, scope replies,
+rebase and Value::same were compared with Rust. Two remedies were used:
+
+- More Rust-generated vectors where the replay format already reached
+  the code. The trap group now covers every leaf (codes 21 to 25
+  included) under every reader site and question, as message and
+  request, at pc values on both sides of 2^32. Text operands now reach
+  every binary opcode. The corpus grew from 26,944 to 33,688 rows.
+- K tests for guards only a host can reach: malformed values, finished
+  jobs, short writers, exact-fit loans, out-of-range sites. Expected
+  texts and tables in these tests were printed by the pinned Rust
+  crate, not derived from the K.
+
+Of 300 sampled edits, 269 were refused at first, 27 survivors are now
+refused, and 4 are argued equivalent. This remains a sample. Files whose
+seed 1 sample had no survivor were not sampled a second time [observed].
+
+The new R11 sweep sends a million generated date strings through
+`calendarDiff` and `formatDate`, with 0 differences. Its generator
+composes boundary fields, wrong separators, non-ASCII digits,
+truncations and suffixes. 34% of inputs reach an answer and the rest a
+refusal, so both paths are exercised [observed].
+
+A latent defect in the check was found by running it from a clean clone
+[observed]. The skip-K control named the package `exact-core-eval`. The
+adapter workspace holds the facade (0.1.1) and the reference crate
+(0.1.0), so Cargo refused the name as ambiguous. The control had been
+changed after the last full run and never run since. It now names the
+facade version.
+
+Authoring friction [observed]: a function must declare a return type,
+so a helper that only fills a buffer returns `bool`. `out` is a
+reserved word. Neither blocked a row.
+
+Compiler updates 5 and 6 arrived mid-round. Neither required a source
+change. Update 5 raised the evaluator's Lean approvals from 3,186 to
+3,250 on the same sources. With this round's added tests the totals are
+3,393 of 4,964 for the evaluator and 2,230 of 2,568 for redirect, under
+both 91ed8193 and 335a4d45 [observed].
+
+Baseline on compiler 335a4d45 [observed]: `./check.sh bench` in the clean
+clone, Linux x86-64, load average about 79 on 24 cores. UTF-16 order over
+1,024 fixed pairs repeated 64 times per sample (65,536 comparisons),
+alternating order, with a Rust repeat control. Times are nanoseconds.
+
+| Rust | K | Rust repeat |
+|---:|---:|---:|
+| 6178483 | 7356790 | 3204428 |
+| 3107155 | 7194524 | 3150957 |
+| 3256005 | 6774063 | 3136600 |
+| 3290400 | 6679806 | 3162990 |
+| 3230177 | 6696858 | 3184821 |
+
+The first Rust sample is a cold outlier, against its own repeat of 3.20
+ms. K is about 2.1 times slower on every other pair. The explanation
+from the earlier baseline still applies [inferred]: K validates UTF-8
+on both inputs and crosses the generated ABI per comparison. Neither
+side allocates per comparison. This workload covers one comparator,
+not the evaluator. The full clean check used 2,071,380 KiB peak RSS
+and 32:18 wall time, mostly Rust and K builds under shared load.
+
+
+## Publishing Step and Trap for contract/cli
+
+contract/cli asked for the evaluator in K: lower code, run it against
+borrowed scope operations, and return the trap, its location and its
+display detail. The evaluator already did this through `ce_drive`'s
+23-word state protocol. Publishing it added two fixed records and six
+wrapper operations. The rest was packaging. Compiler update 6's
+cross-file `pub record` and `pub fn` imports were enough to make the
+evaluator importable as a module. Each module is generated from the
+crate sources and committed, and the check refuses any copy that
+differs from the sources [observed].
+
+Two consumer tests import only the vendored files. They pass on all
+three arms. Each was shown able to fail [observed]:
+
+- Changing one expected trap pc in the test failed it.
+- Swapping the pc and op words in the published `ce_eval_resume` failed it.
+- Changing one expected redirect URL failed it.
+
+The two modules load into one import graph. A crate that also vendors
+base text or core-route will hit duplicate exported names (`base_*`,
+`loc_policy`), because K requires exported names to be unique across a
+graph [observed].
+
+`shared_api.lsrk` was sampled like the other files: seed 1, 12 edits,
+with the new `shared` suite in `oracle/km.py`. That suite regenerates
+the module and runs the consumer test. 8 edits were refused. The 4
+survivors were real gaps: short job and state buffers, and a request
+outcome that must report no result range. A fifth consumer test now
+refuses all 4. The rows are appended to `mutation-results.tsv`, which
+now holds 312 rows [observed].
+

@@ -75,3 +75,13 @@ shift_key@discover	extra[j+3]=extra[j]	extra[j+3]=0
 publish@discover	return count+1	return count
 search@discover	key==id	key!=id
 lookup@discover	key<id	key>id
+walk_store@ordinary	if f.tag==4:	if f.tag==3:
+walk_left@ordinary	frame: left	frame: right
+walk_right@ordinary	frame: right	frame: left
+walk_switch@ordinary	b: second, active:	b: second, active: false
+walk_end	cursor.next>=cursor.end	cursor.next>cursor.end
+walk_first	cursor.next=at+1	cursor.next=at+2
+walk_cold	present: true, i:, j:	present: false, i:, j:
+walk_order	i: at/width, j: at%width	i: at%width, j: at/width
+walk_guard@ordinary	if f.tag==4:	if true:
+walk_ordinal@ordinary	ordinal: 0	ordinal: 1

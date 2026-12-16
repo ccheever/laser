@@ -14,7 +14,8 @@ members.lsrk
 page_store.lsrk
 sweeps.lsrk
 plan.lsrk
-vendor/base/002/number.lsrk
+vendor/base/007/fields.lsrk
+vendor/base/007/number.lsrk
 surface.lsrk
 modules.lsrk
 tickets.lsrk

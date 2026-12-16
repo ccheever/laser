@@ -1,0 +1,8 @@
+file	line	was	became	reason
+shared/origins.lsrk	31	>	>=	A start at the end leaves zero bytes for the four byte length word and returns zero in both cases.
+shared/origins.lsrk	41	<	<=	The last four bytes could hold the presence flag but no length word for the mandatory reason. The following read returns zero.
+shared/origins.lsrk	76	<	<=	Twelve free bytes accommodate a header and zero links only. The required name needs at least a four byte length word so the next guard rejects it too.
+shared/origins.lsrk	76	>	>=	When the links fit exactly there are fewer than four bytes free for the name. Its length word never fits.
+shared/folding.lsrk	47	<	<=	With exactly 24 free bytes the fixed fields alone fit. Neither required string can fit even its length word. The first copy returns zero without writing.
+shared/design.lsrk	59	>	>=	For parser rows 4 and 5 the name cannot consume n minus 20 bytes. Even an absent kind needs its word followed by a value column and a string length. Equality is unreachable in a successful grammar stream.
+shared/materialize.lsrk	49	or	and	Only published package tokens, icons and their conditions have a nonzero band. For them select returns the original row and both lines are identical. With a zero band neither comparison can be true even when a parameter takes its value from another row.

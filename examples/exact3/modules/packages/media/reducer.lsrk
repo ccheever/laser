@@ -8,6 +8,14 @@ pub fn med_initial(edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn med_step(tag: u32, name: Slice[u8], id, now: u64, target, session, durable, payload: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	return med_profile_step(tag:, name:, id:, now:, target:, session:, durable:, payload:, checked: true, edit dst:)
+
+// serde_json string indexing promotes null to an object. Other scalars
+// cannot be mutated. Return the first failing field to the caller.
+// Arithmetic on reducer counters is checked in the debug Rust profile.
+@export_abi
+pub fn med_profile_step(tag: u32, name: Slice[u8], id, now: u64, target, session, durable, payload: Slice[u8], checked: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
 	if base_validate(name)!=as_u64(name.len): return 4294967294
 	if not med_valid(session) or not med_valid(durable): return 4294967294
 	if not med_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
@@ -33,6 +41,18 @@ pub fn med_step(tag: u32, name: Slice[u8], id, now: u64, target, session, durabl
 		else: n=med_put(edit dst:, at: n, v: b"\"NotRecording\"")
 		return med_done(edit dst:, at: n)
 
+	let p=med_field(s: payload, start: 0, key: b"capacity")
+	var words: FixedArray[u32,8]=fixed_new()
+	if config and base_read_number(s: payload, start: p, edit state: words.as_mut_slice())!=9:
+		n=med_put(edit dst:, at: n, v: s)
+		return med_put(edit dst:, at: n, v: b",[]]")
+	if s.len==0: return 4294967294
+	if s[0]!=123 and s[0]!=110:
+		if start: return 4294967293
+		if boxes: return 4294967289
+		if config: return 4294967288
+		if push: return 4294967287
+		return 4294967286
 	let delivery=med_get(s:, start: 0, key: b"nextDeliverySeq", fallback: 1)
 	let producer=med_get(s:, start: 0, key: b"nextProducerSeq", fallback: 1)
 	var cap=med_get(s:, start: 0, key: b"pcmCapacity", fallback: 32)
@@ -51,15 +71,13 @@ pub fn med_step(tag: u32, name: Slice[u8], id, now: u64, target, session, durabl
 		n+=20
 	if push:
 		n=med_before(s:, edit pos:, key: b"nextProducerSeq", edit dst:, at: n)
-		n=med_num(edit dst:, at: n, x: producer+1)
+		if checked and producer==18446744073709551615: return 4294967292
+		n=med_num(edit dst:, at: n, x: producer+%1)
 	if config:
-		let p=med_field(s: payload, start: 0, key: b"capacity")
-		var words: FixedArray[u32,8]=fixed_new()
-		if base_read_number(s: payload, start: p, edit state: words.as_mut_slice())==9:
-			cap=med_uint(s: payload, pos: p, fallback: 1)
-			if cap==0: cap=1
-			n=med_before(s:, edit pos:, key: b"pcmCapacity", edit dst:, at: n)
-			n=med_num(edit dst:, at: n, x: cap)
+		cap=med_uint(s: payload, pos: p, fallback: 1)
+		if cap==0: cap=1
+		n=med_before(s:, edit pos:, key: b"pcmCapacity", edit dst:, at: n)
+		n=med_num(edit dst:, at: n, x: cap)
 	if tick or push:
 		n=med_before(s:, edit pos:, key: b"pcmRing", edit dst:, at: n)
 		if tick:
@@ -69,6 +87,7 @@ pub fn med_step(tag: u32, name: Slice[u8], id, now: u64, target, session, durabl
 				n=med_put(edit dst:, at: n, v: b"null")
 		else:
 			n=med_append(s:, payload:, ring:, gap:, cap:, producer:, edit pos:, edit dst:, at: n)
+			if n==4294967290: return n
 	if start or boxes:
 		n=med_before(s:, edit pos:, key: b"recordedBoxes", edit dst:, at: n)
 		if start: n=med_put(edit dst:, at: n, v: b"null")
@@ -82,7 +101,7 @@ pub fn med_step(tag: u32, name: Slice[u8], id, now: u64, target, session, durabl
 		n=med_num(edit dst:, at: n, x: now)
 	n=med_before(s:, edit pos:, key: b"", edit dst:, at: n)
 	n=med_put(edit dst:, at: n, v: b"},[")
-	if tick: return med_tick(s:, ring:, gap:, start: delivery, edit dst:, at: n, hole:)
+	if tick: return med_tick(s:, ring:, gap:, start: delivery, checked:, edit dst:, at: n, hole:)
 	if start:
 		n=med_reply(edit dst:, at: n, id:, err: false)
 		n=med_put(edit dst:, at: n, v: b"null")

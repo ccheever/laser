@@ -10,6 +10,14 @@ if not overlay.exists():
 else:
     shutil.copyfile(tree/'contract/lower/src/collection.rs',overlay/'contract/lower/src/collection.rs')
 lower=overlay/'contract/lower/src'
+for name in ["lib.rs","asserts.rs"]:
+    shutil.copyfile(tree/"contract/lower/src"/name,lower/name)
+sys.path.insert(0,str(adapter.parent))
+from frontend import install as install_types
+types=overlay/'contract/types/src'
+for name in ['collections.rs','lib.rs']:
+    shutil.copyfile(tree/'contract/types/src'/name,types/name)
+install_types(types)
 
 def replace(path,start,end,name):
     f=lower/path
@@ -23,14 +31,15 @@ from install import install
 install(lower)
 shutil.copyfile(adapter/'origin.rs',lower/'origin.rs')
 shutil.copyfile(adapter/'actions.rs',lower/'origin/actions.rs')
-shutil.copyfile(adapter/'edges.rs',lower/'origin/abi_edges.rs')
+(lower/'origin/abi_edges.rs').write_text((adapter/'edges.rs').read_text()+
+    '\nuse crate as lower;\n#[test]\n'+(adapter/'live.rs').read_text())
 # Keep the original module intact. Replay the same tests a second time
 # through the alternate helper bindings, with byte-identical assertions.
 original=(lower/'origin/work.rs').read_text()
 cases=re.findall(r'(?ms)^#\[test\]\nfn .*?^\}',original)
 assert cases and len(cases)==original.count('#[test]')
 (lower/'origin/work_abi.rs').write_text((adapter/'work.rs').read_text()+'\n'+'\n'.join(cases)+'\n')
-env=dict(os.environ,RUSTC_WRAPPER=str(adapter/'wrapper.py'),
+env=dict(os.environ,CARGO_TARGET_DIR=str(work/'hosted'),CARGO_PROFILE_TEST_DEBUG='0',RUSTC_WRAPPER=str(adapter/'wrapper.py'),
          CL_FFI=str(work/'libcl_ffi.rlib'),RUST_TEST_THREADS='2',
          RUSTDOCFLAGS=f'-L dependency={work} --extern cl_ffi={work}/libcl_ffi.rlib')
 def suite(package,*args):

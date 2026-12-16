@@ -1,6 +1,7 @@
 # Contract source locations
 
-This is the interface plan. See coverage.csv for the implemented subset.
+This is the interface plan. The table includes proposed entry points.
+See coverage.csv and the boundaries below for the implemented subset.
 The compilation owns the source graph and lowering store. The map holds
 leases on both through its last query. Publication owns the declarations
 it copies. Development tables own the digest, revision and ordered
@@ -9,11 +10,64 @@ owns its transient indexes and publishes into disjoint caller loans.
 The caller releases the loans after consuming the result. An ordinary
 writer failure publishes nothing. A trap discards the attempt.
 
-Run ./check.sh with RUST_TREE set to the pinned Exact3 checkout and the
-compiler, checker, pins and scratch directories in the port environment.
-Run ./check.sh bench for raw paired plan digest timings and peak memory.
-Compare alternating batches over identical plan bytes and require exact
-hex output before timing. No shipping performance claim.
+## Ownership today
+
+K owns the sorted XST index, revision selection, digest and seal,
+caller and page walks, binding and part lists, lexical member ordering,
+and map and selection JSON. It also owns the cost groups, repeated
+code charges, coverage of the pool, style IDs, token walks and omitted
+alias decisions. K consumes Forma grammar rows for style sites and
+omissions. The map and selection adapters do not use serde. Each full
+document is published only after a successful K write. See NOTES.md
+for the shared record imports, generation handles and scratch loans.
+
+Rust still produces the compiled plan, graph and Site leases. It
+handles the original filesystem and driver operations, including path
+relocation, manifest and event views, and supplies Plan rows, checked
+Forma tuples, lower tag metadata and extent lookups. It mirrors returned
+locations for borrowed references. Several public query projections
+are tested only as K kernels. The public names below include reserved
+driver-dependent entries. Do not substitute the entire map module.
+
+The implementing K sources total 2,347 lines. Base snapshot 006 supplies
+1,748 lines. Five unmodified Forma source files from the lead vendor
+tree supply 1,590 lines. Neither vendored dependency counts as new CLI
+code. The Rust and Python adapter includes instrumentation and joins,
+and does not count toward covered lines.
+
+## Reproduction
+
+In the port environment set RUST_TREE to the pinned Exact3 tree and
+provide LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+K_PIN and EXACT3_PIN. The lane environment supplies the defaults.
+Use ./check.sh to regenerate evidence.json. It propagates the failing
+whole-suite status after the independent checks. Allow scratch room
+for a copy of the Rust tree and its isolated test target.
+
+| Command | Scope |
+|---|---|
+| ./check.sh build | Build the native K library and bindings without Rust inputs. |
+| ./check.sh replay | Test committed vectors and private cases on three K arms. |
+| ./check.sh differential | Link stock Rust, compare captured vectors, build native and Wasm with Lean, run Wasm and the three arms, then inject directed faults. |
+| ./check.sh integration | Use the built library and run both Rust suites on stock and adapted trees. |
+| ./check.sh corpus | Compare the two built libraries on every portable map input. Run after integration. |
+| ./check.sh reach | Run original cases in isolation, require post-native witnesses and repeat with each binding skipped. Run after corpus. |
+| ./check.sh audit | Sample 40 digest faults and four per remaining implementation file with seed 1. |
+| ./check.sh bench | Record paired plan digest samples and Rust allocator byte requests. |
+
+The generated differential checks one million cases with seed
+69bb7c4195d8ef03. It compares plan digests, revision digests and labels,
+public path acceptance via the stock table reader, table decoding and
+lookups, and generated Code spans charged to the original hello map.
+No boundary in the group takes a floating-point value.
+
+Table vectors use a dash for an empty sequence of matching node IDs.
+All Cargo builds use locked offline dependencies. Staging checks the
+eight-file assignment's three test files against their pinned copies.
+The corpus check runs both libraries at the same absolute paths since
+map JSON contains those paths. The stream digest in evidence.json is
+specific to that checkout. Each comparison uses the actual framed bytes.
+The raw build and test logs stay in scratch.
 
 ## Public interface
 
@@ -86,3 +140,18 @@ hex output before timing. No shipping performance claim.
 | `selection_sites` | `SourceMap::selection_keys` | `cli_source_map_selection_keys` | Map |
 | `selection_sites` | `SourceMap::selection_table` | `cli_source_map_selection_table` | Map |
 | `style_sites` | `SourceMap::style_rows` | `cli_source_map_style_rows` | Map |
+
+## Digest experiment
+
+The digest writer takes the original encoded plan and a caller buffer of
+64 bytes. The label writer expects a 32-byte revision and 73 writable
+bytes. Neither retains a pointer or touches a short destination. Snapshot
+006 supplies SHA-256 and UTF-8 in vendor/base. The harness joins the
+required helpers before this group's sources and stages bindings in scratch.
+
+Measure 256 calls on the encoded hello plan per batch. Include owned
+String construction and equality in every arm. Rotate the order of K,
+equivalent sha2 with a hex table, shipping contract and an identical
+Rust control over nine batches. Report paired ratios and the control
+spread. Retain Rust unless the upper confidence bound is below one
+on all primary workloads, including the integrated path.

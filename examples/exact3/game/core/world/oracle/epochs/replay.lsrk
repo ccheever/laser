@@ -1,0 +1,20 @@
+@export_abi
+pub fn gc_epoch_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len!=381: return 1
+	var storage: FixedArray[u64, 4]=fixed_new()
+	var reason: FixedArray[u8, 24]=fixed_new()
+	let slots=storage.as_mut_slice()
+	let text=reason.as_mut_slice()
+	for i in 0..<21:
+		let at=i*17
+		if i%3==0: slots[0]=input.read_u64_le(at)
+		if slots[0]!=input.read_u64_le(at): return 2
+		text[0]=255
+		let n=gc_scratch_epoch(edit slots:, edit text:)
+		if slots[0]!=input.read_u64_le(at+8): return 3
+		if input[at+16]==0:
+			if n!=0 or text[0]!=255: return 4
+		else:
+			if n!=24 or not gd_match(src: input, pat: text, at: 357): return 5
+	return 0

@@ -1,10 +1,10 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "ff58dc649c9a67f54e989e307314bd3013783850391c1c6196c49d1839a8d044",
-  "native_sha256": "77e3d1fcf9048980786da730ed64f1fe3e1ebea3fae6810e02fecdeaae07a808",
+  "source_sha256": "bb587237ec906154ed61c8fa93c25ed417e9f77ba9f2137e3bd64a5640090157",
+  "native_sha256": "a04b6b37f2fdf803c6e5ff5de52012edb029d16c28c8f1552f48b010c4fe222c",
   "build": "cargo build --offline --locked --release -p exact-cli --bin exact",
   "tests": {
     "cargo test --offline --locked --no-fail-fast -p exact-session-verify --release --test readings --test release -- --ignored --test-threads=1": {
@@ -25,6 +25,18 @@
       "failures": [
         "hourly_a_release_session_names_a_panic_in_its_walk_and_answers_on"
       ]
+    },
+    "supplemental cargo test --offline --locked -p exact-session-verify --release --test continuation -- --show-output --test-threads=1": {
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "errors": [],
+      "passed_tests": [
+        "url_after_seeded_walk"
+      ],
+      "failures": [],
+      "observations": []
     }
   }
 }

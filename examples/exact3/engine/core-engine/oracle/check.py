@@ -143,6 +143,7 @@ def replay(name, source, tests, mutations):
     assert a == wasm_tests, (name, a, wasm_tests)
     refused = []
     for label, old, new in mutations:
+        check_pins()
         assert source.count(old) == 1, (label, old)
         src.write_text(source.replace(old, new) + tests)
         run(laser, "test", src, refusal=True)
@@ -214,6 +215,12 @@ def sibling():
 def main(bench):
     report['base'] = base_vendor.audit()
     source_check()
+    if sys.argv[1:] == ['seams']:
+        report["passed"] = combined.check(sys.modules[__name__], False)
+        check_pins()
+        if not report["passed"]:
+            raise SystemExit("Shared interface check failed")
+        return
     if not bench:
         linear.test(sys.modules[__name__])
     source = "\n".join(Path(f"paint/{part}.lsrk").read_text() for part in ["linear", "inset"])
@@ -250,8 +257,8 @@ def main(bench):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["differential"], ["joined"], ["bench"]):
-        raise SystemExit("usage: ./check.sh [differential|joined|bench]")
+    if sys.argv[1:] not in ([], ["differential"], ["joined"], ["bench"], ["seams"]):
+        raise SystemExit("usage: ./check.sh [differential|joined|bench|seams]")
     report["mode"] = sys.argv[1] if sys.argv[1:] else "full"
     bench = sys.argv[1:] == ["bench"]
     try:

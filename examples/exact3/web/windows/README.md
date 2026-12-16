@@ -48,7 +48,7 @@ The evidence uses K_PIN, EXACT3_PIN and the selected rustc. Run here.
 | `./check.sh` | Stock fixture controls, K checks, per-file kmutate sample, isolated linked web and dependent suites. Writes evidence.json and exits nonzero for failed tests. |
 | `./check.sh k` | Native and wasm release builds with Lean, execution, comparison with Rust, three-engine replay, 63 early returns and hand seeds. Reads the recorded per-file mutation sample. |
 | `./check.sh replay` | Just the three-engine replay with the checked-in data and shared types. Does not need an Exact3 checkout. |
-| `./check.sh controls` | Stock fixture publication, construction of keyed-stack cases, and the painted pixel test. Captures the stock failures. |
+| `./check.sh controls` | Stock fixture publication, keyed-stack construction, browser parser, three list declaration controls, the route split measurement and the painted pixel test. Captures the stock failures. |
 | `./check.sh record` | Regenerate the vectors from Rust, including the grouped publisher. Review diffs before adopting them. |
 | `bash oracle/mutate.sh` | One seeded fault per implementation file. Each copy must pass unchanged first. |
 | `./check.sh bench` | Rebuild both release libraries and collect seven raw pairs for cold_count. |
@@ -100,6 +100,15 @@ uses the Rust Brotli crate on the linked web publication.
 
 The adapter and harness are excluded from coverage. At this revision
 oracle/adapter contains 1,229 lines including the staging script.
-The other Rust, Python, JS and shell files under oracle total 1,582
+The other Rust, Python, JS and shell files under oracle total 1,644
 lines, excluding K tests, captured output, vectors and generated bindings.
 The overlay is deliberately partial. No file claims rung 3.
+
+The Update 6 overlay substitutes a typed destination for the single
+list_windows field in the disposable plan copy. K owns the ordered
+entries, insertion validation, mixed flags, lookup and ancestry. The
+host supplies the plan lifetime and converts returned entries to the
+existing Rust Window interface. The test-only accessors read that
+same prefix. No Rust test body changes. The repro directory contains
+small K witnesses for missing inputs. The replay appends them to the
+production module so they see the same private helpers.

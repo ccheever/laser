@@ -31,9 +31,8 @@ loop {
             match crate::k::ai_batch(false,false,0,n).unwrap() {
                 0 => false,
                 1 => {
-                    let mut meta = self.meta.0.lock().unwrap();
-                    let queued = meta.clipboard.len() as u64;
-                    match crate::k::ai_batch(true,meta.closed,queued,n).unwrap() {
+                    let (mut meta,op)=access(self.meta.0.lock(),false,n,|m|(m.closed,m.clipboard.len()));
+                    match op {
                         0 => false,
                         action @ (2|3) => {
                             meta.clipboard.append(&mut writes);
@@ -52,11 +51,15 @@ loop {
 // @exact_worker_take_clipboard
 if crate::k::ai_take(!raw.is_null(),emit.is_some(),1).unwrap()==0 {return}
 let s = &*raw.cast::<WorkerSession>();
-let writes = std::mem::take(&mut s.meta.0.lock().unwrap().clipboard);
+let writes = {
+    let (mut guard,op)=super::commands::access(s.meta.0.lock(),true,0,|m|(m.closed,m.clipboard.len()));
+    assert_eq!(op,4);
+    std::mem::take(&mut guard.clipboard)
+};
 let mut slot = 0;
 loop {
     slot = crate::k::ai_next(slot,writes.len() as u64).unwrap();
     if slot==0 {return}
-    let text = &writes[slot as usize-1];
+    let text = &writes[usize::try_from(slot).unwrap()-1];
     emit.unwrap()(context,text.as_ptr(),text.len());
 }

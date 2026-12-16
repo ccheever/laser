@@ -33,3 +33,11 @@ pub fn test_ibx_bad_completion() -> bool:
 	if ibx_receive(edit state: state.as_mut_slice(), headroom: 1, answer: 0, chunk: b"x", edit tail: output.as_mut_slice())!=9: return false
 	if ibx_receive(edit state: state.as_mut_slice(), headroom: 1, answer: 0, chunk: b"", edit tail: output.as_mut_slice())!=9: return false
 	return output[0]==0 and state[1]==0
+
+@export_abi
+pub fn test_ibx_location() -> bool:
+	facets no_gc, fuel
+	if not ibx_location(b"LoCaTiOn") or not ibx_location(b"location"): return false
+	if ibx_location(b"locatio") or ibx_location(b"location:"): return false
+	if ibx_location(b"lOcatiom") or ibx_location(b"\xccocation"): return false
+	return not ibx_location(b"mocation")

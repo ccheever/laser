@@ -119,23 +119,51 @@ fn rewrite(source: &str, host: &str, port: u16, policy: bool) -> String {
     }
 }
 
+// Only the backing allocations live here. K owns the row format,
+// ordering, path normalization and replacement policy.
+struct SiteTable {
+    bytes: Vec<u8>,
+    dir: Vec<u64>,
+}
+impl SiteTable {
+    fn new() -> Self {
+        Self {
+            bytes: Vec::new(),
+            dir: vec![0; 2],
+        }
+    }
+    fn insert(&mut self, key: &str, body: &[u8]) {
+        self.bytes
+            .resize(self.bytes.len() + key.len() + body.len(), 0);
+        self.dir.resize(self.dir.len() + 2, 0);
+        assert!(
+            route::ss_site_store(key.as_bytes(), body, true, &mut self.bytes, &mut self.dir)
+                .unwrap()
+        );
+    }
+    fn get(&self, key: &str) -> Option<&[u8]> {
+        let span = route::ss_site_lookup(&self.bytes, key.as_bytes(), &self.dir).unwrap();
+        if span == u64::MAX {
+            return None;
+        }
+        let at = span as u32 as usize;
+        Some(&self.bytes[at..at + (span >> 32) as usize])
+    }
+}
+
 fn stage_site(
     app_dir: &Path,
     display_host: &str,
     actual_port: u16,
-) -> (
-    tempfile::TempDir,
-    BTreeMap<String, Vec<u8>>,
-    BTreeMap<String, String>,
-) {
+) -> (tempfile::TempDir, SiteTable, SiteTable) {
     let mut built = None;
     let mut staged_app = PathBuf::new();
     let mut out_dir = PathBuf::new();
     let mut contract = String::new();
-    let mut files = BTreeMap::new();
+    let mut files = SiteTable::new();
     let mut css = Vec::new();
     let mut js = Vec::new();
-    let mut policies = BTreeMap::new();
+    let mut policies = SiteTable::new();
     let mut cmd = route::ss_stage(0, true).unwrap();
     loop {
         let result = match cmd {
@@ -173,10 +201,13 @@ fn stage_site(
             8 => std::fs::read(app_dir.join("web/demo.css")).map(|data| css = data),
             9 => std::fs::read(app_dir.join("web/demo-client.mjs")).map(|data| js = data),
             10 => {
-                let integrity = format!("sha256-{}", sha256_b64(&js));
-                files.insert("demo.css".into(), std::mem::take(&mut css));
-                files.insert("demo-client.mjs".into(), std::mem::take(&mut js));
-                policy_table(&mut files, &integrity, &mut policies)
+                let mut digest = [0; 51];
+                let n = route::ss_site_integrity(&js, &mut digest).unwrap() as usize;
+                assert_eq!(n, digest.len());
+                let integrity = std::str::from_utf8(&digest).unwrap();
+                files.insert("demo.css", &css);
+                files.insert("demo-client.mjs", &js);
+                policy_table(&mut files, integrity, &mut policies)
             }
             11 => return (built.unwrap(), files, policies),
             _ => unreachable!(),
@@ -189,11 +220,7 @@ fn stage_site(
     }
 }
 
-fn policy_table(
-    files: &mut BTreeMap<String, Vec<u8>>,
-    sri: &str,
-    policies: &mut BTreeMap<String, String>,
-) -> std::io::Result<()> {
+fn policy_table(files: &mut SiteTable, sri: &str, policies: &mut SiteTable) -> std::io::Result<()> {
     let invalid = || std::io::Error::new(std::io::ErrorKind::InvalidData, "invalid sdui-csp.json");
     let source = files.get("sdui-csp.json").ok_or_else(invalid)?;
     let n = source.len();
@@ -211,20 +238,27 @@ fn policy_table(
     if r as u32 != 0 {
         return Err(invalid());
     }
-    let get = |v: u64| {
-        let i = v as u32 as usize;
-        std::str::from_utf8(&pool[i..i + (v >> 32) as usize]).unwrap()
-    };
-    for pair in pairs[..(r >> 32) as usize].chunks_exact(2) {
-        let name = get(pair[0]);
-        if pair[1] != u64::MAX {
-            policies.insert(name.to_owned(), get(pair[1]).to_owned());
-        }
-        if let Some(bytes) = files.get_mut(name) {
-            if let Ok(html) = std::str::from_utf8(bytes) {
-                *bytes = inject_demo_assets(html, sri).into_bytes();
-            }
-        }
+    let pairs = &pairs[..(r >> 32) as usize];
+    let slack = sri.len() + 160;
+    let mut scratch = vec![0; files.bytes.len() + slack];
+    files
+        .bytes
+        .resize(files.bytes.len() * 2 + n + slack * (pairs.len() / 2), 0);
+    policies.bytes.resize(n, 0);
+    policies.dir.resize(2 + pairs.len(), 0);
+    if !route::ss_site_apply(
+        &pool,
+        sri.as_bytes(),
+        pairs,
+        &mut files.bytes,
+        &mut files.dir,
+        &mut policies.bytes,
+        &mut policies.dir,
+        &mut scratch,
+    )
+    .unwrap()
+    {
+        return Err(invalid());
     }
     Ok(())
 }

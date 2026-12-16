@@ -40,6 +40,7 @@ pub fn test_la_obs_bookmarks() -> bool:
 	if la_bookmarks_keep(edit keys: keys.as_mut_slice(), count: 1, node: 0)!=1: return false
 	if la_bookmarks_keep(edit keys: keys.as_mut_slice(), count: 2, node: 6)!=0: return false
 	if la_bookmarks_keep(edit keys: keys.as_mut_slice(), count: 2, node: 8)!=2: return false
+	if la_bookmarks_keep(edit keys: keys.as_mut_slice(), count: 3, node: 8)!=2: return false
 	if la_bookmarks_keep(edit keys: keys.as_mut_slice(), count: 3, node: 9)!=LA_OBS_NONE: return false
 	if la_bookmarks_remove(edit keys: keys.as_mut_slice(), node: 6)!=0 or keys[0]!=8: return false
 	if la_bookmarks_remove(edit keys: keys.as_mut_slice(), node: 7)!=LA_OBS_NONE: return false
@@ -404,3 +405,24 @@ pub fn test_la_obs_changed_length() -> bool:
 		if i==2 and c[2]!=3: return false
 		if (i==1 or i==3) and c[2]!=2: return false
 	return true
+
+pub fn test_la_obs_overlay_view() -> bool:
+	facets fuel
+	var t: FixedArray[u64, 24]=fixed_new()
+	var keys: FixedArray[u64, 4]=fixed_new()
+	if not la_obs_overlay_view(t: t.as_slice().take(0), edit keys: keys.as_mut_slice().take_mut(0)): return false
+	if la_obs_overlay_view(t: t.as_slice().take(0), edit keys: keys.as_mut_slice()): return false
+	if not la_obs_overlay_view(t: t.as_slice(), edit keys: keys.as_mut_slice().take_mut(0)): return false
+	if la_obs_put(edit t: t.as_mut_slice(), key: LA_OBS_MAX, value: 1)!=1: return false
+	if la_obs_put(edit t: t.as_mut_slice(), key: 0, value: 1)!=1: return false
+	if la_obs_put(edit t: t.as_mut_slice(), key: 4294967296, value: 1)!=1: return false
+	keys[0]=42
+	if la_obs_overlay_view(t: t.as_slice(), edit keys: keys.as_mut_slice().take_mut(2)): return false
+	if la_obs_overlay_view(t: t.as_slice(), edit keys: keys.as_mut_slice()) or keys[0]!=42: return false
+	if not la_obs_overlay_view(t: t.as_slice(), edit keys: keys.as_mut_slice().take_mut(3)): return false
+	if keys[0]!=0 or keys[1]!=4294967296 or keys[2]!=LA_OBS_MAX: return false
+	if la_obs_erase(edit t: t.as_mut_slice(), key: 0)!=1: return false
+	if not la_obs_overlay_view(t: t.as_slice(), edit keys: keys.as_mut_slice().take_mut(2)): return false
+	if keys[0]!=4294967296 or keys[1]!=LA_OBS_MAX: return false
+	t[0]=0
+	return not la_obs_overlay_view(t: t.as_slice(), edit keys: keys.as_mut_slice().take_mut(2))

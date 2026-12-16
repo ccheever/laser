@@ -43,6 +43,8 @@ def run(rung,*args,cwd=d,log=None,refuse=False):
         raise SystemExit(1)
     if refuse:entry['refused']=(s+error).strip().splitlines()[-1]
     return s
+from snapshot import verify
+report['base_snapshot']=verify(root/'vendor/base',root/'../../base/snapshot')
 src=join()
 (d/'ca.lsrk').write_text(src)
 report['source']=hashlib.sha256(src.encode()).hexdigest()
@@ -62,6 +64,9 @@ else:
     two['stock']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',stock)))
     vectors=run(2,'cargo','run',*cargo,'-p','ca-oracle',cwd=d/'stock',log='oracle.log')
     generated=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--write-chords',cwd=d/'stock',log='stock-chords.log')
+    stock_spans=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--spans',cwd=d/'stock',log='stock-spans.log')
+    stock_scale=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--scale',cwd=d/'stock',log='stock-scale.log')
+    stock_urls=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--write-urls',cwd=d/'stock',log='stock-urls.log')
     if vectors!=committed:
         (d/'rust-vectors').write_text(vectors)
         raise SystemExit('Rust output changed. Compare rust-vectors in the work directory with oracle/vectors')
@@ -77,7 +82,7 @@ for t in ['native64','wasm32']:
     msg=run(1,laser,'verify','ca.lsrk','--lean','--target='+t,log='verify-'+t)
     n,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',msg).groups())
     one[t]=dict(approved=n,residual=total-n)
-    if n<3219 or total-n>1230:
+    if n<3288 or total-n>1255:
         save()
         raise SystemExit(f'{t} Lean regression: {n} approved and {total-n} residual')
 build=[laser,'build','ca.lsrk','--release','--lean']
@@ -93,6 +98,8 @@ two['loan_probes']=sum(op!='10' for op,x,y in cases)*3
 two['wasm']=len(cases)
 def literal(v):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(v))+'"'
+from provider import consumer
+two['shared_analysis']=consumer(root, d, laser, cases, literal, run)
 extra_tests=private()
 with (d/'tests.lsrk').open('w') as f:
     f.write(src)
@@ -161,8 +168,21 @@ print(three)
 chords=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--compare-chords',cwd=d/'integration',log='chords.log')
 assert chords==generated and int(chords.split()[0])>=1000000
 three['generated_chords']=int(chords.split()[0])
+spans=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--spans',cwd=d/'integration',log='spans.log')
+assert spans==stock_spans and len(spans.splitlines())==2
+three['span_stress']=spans.splitlines()
+scale=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--scale',cwd=d/'integration',log='scale.log')
+assert scale==stock_scale
+three['frame_and_locality_sizes']=[int(s.split()[0]) for s in scale.splitlines()]
+assert three['frame_and_locality_sizes']==[10000,20000,40000]
+urls=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--compare-urls',cwd=d/'integration',log='urls.log')
+assert urls==stock_urls
+count,nul,allowed=map(int,re.fullmatch(r'(\d+) generated URLs, (\d+) with NUL, (\d+) permitted',urls.strip()).groups())
+assert count>=1000000 and 0<nul<count and 0<allowed<count
+three.update(generated_urls=count,urls_with_nul=nul,urls_permitted=allowed)
+save()
 from entries import observe,skip_check
-three['function_entries']=observe(d,vectors)
+three['function_entries']=observe(d,vectors,stock_scale)
 save()
 print(three['function_entries'])
 assert not three['function_entries']['unreached']

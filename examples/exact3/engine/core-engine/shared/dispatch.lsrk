@@ -1,0 +1,97 @@
+from "types.lsrk" import CeLifecycle
+from "drive_clock.lsrk" import ce_clock_next
+
+// A zero publisher selects the unit implementation. Registered
+// publishers supply the scoped-input flag and the exact callback set.
+pub record CeLifePublisher:
+	life: CeLifecycle
+	scoped: u32
+	dialogs: u32
+
+pub record CeLifeCall:
+	target: u32
+	handle: u32
+	operation: u32
+
+pub record CeLifeDrive:
+	call: CeLifeCall
+	cursor: u64
+	selected: u32
+	start: u64
+	done: u32
+
+// The API retains the actual SessionInput and opaque stamp. The K
+// journal owns order, the turn index and the decision for each entry.
+pub record CeLifeEntry:
+	after: u64
+	input: u32
+	tag: u32
+	verdict: u32
+
+pub fn ce_life_publisher(life: CeLifecycle, scoped, dialogs: u32) -> CeLifePublisher:
+	requires life.engine>0 and scoped<=1 and dialogs<=1
+	requires scoped==0 or life.publisher>0
+	return CeLifePublisher(life:,scoped:,dialogs:)
+
+sum CeLifeReceiver:
+	Unit
+	Custom
+
+// Operations 0 through 6 are run, take, acknowledge, refuse,
+// take_scene, acknowledge_dialogs and set_presented_dialogs.
+// Target 1 invokes the engine, target 2 the registered publisher.
+fn ce_life_target(owner: CeLifePublisher, receiver: CeLifeReceiver, op: u32) -> CeLifeCall:
+	match receiver:
+		CeLifeReceiver.Unit:
+			var operation=op
+			if op==4: operation=1
+			return CeLifeCall(target:1,handle:owner.life.engine,operation:)
+		CeLifeReceiver.Custom:
+			return CeLifeCall(target:2,handle:owner.life.publisher,operation:op)
+
+pub fn ce_life_request(owner: CeLifePublisher, op: u32) -> CeLifeCall:
+	requires op<=6
+	if op>=5 and owner.dialogs==0: return CeLifeCall(target:0,handle:0,operation:op)
+	if owner.life.publisher==0: return ce_life_target(owner:,receiver:CeLifeReceiver.Unit,op:)
+	return ce_life_target(owner:,receiver:CeLifeReceiver.Custom,op:)
+
+@export_abi
+pub fn ce_life_present(call: CeLifeCall, success: bool) -> bool:
+	return call.target!=0 and success and (call.operation==2 or call.operation==5)
+
+// 7 deliver, 8 replay, 9 inspect the suspended session without
+// admitting a reply. Only action 9 can require a refusal entry.
+@export_abi
+pub fn ce_life_reply(engine: u32, replay, suspended: bool) -> CeLifeCall:
+	requires engine>0
+	var operation: u32=7
+	if replay: operation=8
+	if suspended: operation=9
+	return CeLifeCall(target:1,handle:engine,operation:)
+
+// The selected call is retained until invocation. A drive can run the
+// publisher, apply a queued viewport or perform a direct operation.
+pub fn ce_life_drive(owner: CeLifePublisher, op, selected: u32) -> CeLifeDrive:
+	requires selected<=1 and (op==0 or (op>=10 and op<=15))
+	var call=CeLifeCall(target:1,handle:owner.life.engine,operation:op)
+	if op==0: call=ce_life_request(owner:,op:)
+	return CeLifeDrive(call:,cursor:0,selected:,start:0,done:0)
+
+// 1 borrow the start, 2 or 3 invoke once, 4 borrow the suffix,
+// 5 and up inspect the turn at cursor minus 5. Zero completes.
+pub fn ce_life_advance(edit work: CeLifeDrive, before, count: u64) -> u64:
+	requires work.done==0
+	if work.cursor==1: work.start=before
+	work.cursor=ce_clock_next(prior:work.cursor,count:,selected:work.selected!=0)
+	if work.cursor==0: work.done=1
+	return work.cursor
+
+pub fn ce_life_record(edit rows: Arena[CeLifeEntry], after: u64, input, tag: u32) -> bool:
+	requires input>0 and tag<=3
+	var verdict: u32=0
+	if tag>=2: verdict=2
+	return rows.push(CeLifeEntry(after:,input:,tag:,verdict:))
+
+pub fn ce_life_entry(edit rows: Arena[CeLifeEntry], index: u32) -> CeLifeEntry:
+	requires index<rows.len
+	return rows.at(index)
