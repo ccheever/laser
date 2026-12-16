@@ -7,15 +7,15 @@ The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 
 | Highest rung | Catalogue files | Catalogue lines | All files | All lines |
 | --- | ---: | ---: | ---: | ---: |
-| 0 | 4 | 1,901 | 210 | 94,852 |
-| 1 | 0 | 0 | 2 | 850 |
+| 0 | 4 | 1,901 | 207 | 93,930 |
+| 1 | 0 | 0 | 5 | 1,772 |
 | 2 | 4 | 2,000 | 62 | 21,964 |
 | 3 | 0 | 0 | 0 | 0 |
 | 4 | 0 | 0 | 0 | 0 |
 
 Catalogue store and remote are complete at rung 2. The main catalogue
-file and compiler input audit are partial. The lead is publishing the remaining shared interfaces
-and porting compiler input checks. Rung 3 remains open. The stock Swift
+file and compiler input audit are partial. The shared interfaces are published or adopted.
+Directory iteration and hourly catalogue routing are being verified. Rung 3 remains open. The stock Swift
 size ratchet and iOS diagnostic mismatch still fail. Simulator qualification
 needs an isolated service. The process test targeting PID 1 stays excluded.
 
@@ -1507,3 +1507,7 @@ One original Cargo test passed through the planner, read, visit and normalize ad
 ## Cargo reader fault checks
 
 The message reader passed four focused suites on O3, ASan/UBSan, Pilot and Wasm. The first sweep exposed gaps around short reason values and a cursor pointing to the array opener. The expanded suite rejected 123 of 129 faults. Six equivalent changes are explained in shared/mutation-survivors.tsv. See shared/auditwire-evidence.json for the exact inputs. This supersedes only the reader tests in joined-compiler-inputs.json.
+
+## Linked audit command
+
+The 482-source archive passed ./check.sh audit against a fresh offline Cargo build. Two independent overlays exercised eight provider entries and four planner or filesystem entries. Thirty controls rejected skips and changed results. All thirty lost their effect when returning Rust after K. The generated comparison passed one million streams. See catalogue/oracle/linked-audit.json. The two runs exercise overlapping cases.
