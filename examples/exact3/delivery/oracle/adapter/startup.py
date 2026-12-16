@@ -52,3 +52,32 @@ def install_startup(body,here,read,write):
                 Ok(())
             })().err();
         }'''))
+    s=read("lib")
+    a=s.index("        host::HostConfig {",s.index("    pub fn into_host_config("))
+    b=s.index("                min_schema_version:",a)
+    s=s[:a]+"""
+        let mut fields=[0;3];
+        let mut id=Vec::new();
+        let mut bytes=[0u8;4097];
+        let mut part=&[][..];
+        let mut op=0;
+        loop {
+            let n=part.len().min(bytes.len()-1);
+            let next=delivery_k::startup::del_host_config(&mut fields,self.schema_version,
+                self.min_schema_version.unwrap_or_default(),self.min_schema_version.is_some(),
+                self.embedded_bundle_id.is_some(),op,n==part.len(),&part[..n],&mut bytes).unwrap();
+            id.extend_from_slice(&bytes[..fields[2] as usize]);
+            part=match next {
+                4=>break,
+                same if same==op=>&part[n..],
+                1=>self.embedded_bundle_id.as_ref().unwrap().as_bytes(),
+                2=>self.domain.as_bytes(),
+                3=>self.channel.as_bytes(),
+                _=>unreachable!(),
+            };
+            op=next;
+        }
+"""+s[a:b]+"""                min_schema_version: fields[1],
+                embedded_bundle_id: String::from_utf8(id).unwrap(),
+"""+s[s.index("                plan_format_contract: None,",b):]
+    write("lib",s)

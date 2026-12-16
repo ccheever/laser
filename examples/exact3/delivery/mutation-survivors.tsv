@@ -4,3 +4,4 @@ wire.lsrk	36	>	>=	First comparison (pos > dst.len). At equality no space remains
 wire.lsrk	45	>	>=	At p equal to dst.len the remaining capacity is zero. The next check refuses fewer than 64 bytes before any write.
 faults.lsrk	118	kind==1	true	Formatting a numeric ID into private scratch also for non-Ibex rows has no effect. Only the Ibex branch reads that scratch. Two u32 decimal values and a colon fit in 21 bytes.
 boot.lsrk	44	<	<=	The only changed comparison is for stamp equal to first. The original del_window returns true at elapsed zero for every first including u64 max. Both expressions therefore return 1.
+startup.lsrk	120	>	>=	The only changed branch assigns boot_time to j[1] when j[1] is already equal to boot_time. The stored value and following command are identical.

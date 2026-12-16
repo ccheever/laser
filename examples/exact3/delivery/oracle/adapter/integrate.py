@@ -96,7 +96,7 @@ def tests(run,work,rust,modules):
         "--extern","delivery_k="+str(work/"libdelivery_k.rlib"),
         *[arg for dep in ("serde","serde_json") for arg in ("--extern",dep+"="+str(next((work/"deps").glob("lib"+dep+"-*.rlib"))))],
         Path(__file__).with_name("generated.rs"),"-o",probe,cwd=rust,env=dict(os.environ,PRIVATE_ORACLE=str(path),BOOT_ORACLE=boot_methods(work,boot)))
-    scalars,escaped,indexes,counts,accepted,store_counts,boot_counts=map(json.loads,run(probe).splitlines())
+    scalars,escaped,indexes,counts,accepted,store_counts,boot_counts,configs=map(json.loads,run(probe).splitlines())
     assert min(counts)>=1_000_000 and all(0<a<n for a,n in zip(accepted,counts[1:]))
     functions=("encode_hex","decode_hex","validate_origin_url","validate_telemetry_tag_key",
                         "check_asset_path","marker","directory_entry","check_plan_format_contract","digest_name","seek","identity","asset_lookup","unreferenced","path_windows","receipt_length")
@@ -107,6 +107,8 @@ def tests(run,work,rust,modules):
     generated.update(zip(("stage_repairs","missing_blobs","signed_stage","stage_header","trust_header","quarantine_name","release_equal"),store_counts))
     assert len(boot_counts)==7 and min(boot_counts)>=1_000_000
     generated.update(zip(("first_pixel","abnormal_exit","clean_exit","backgrounded","healthy","launch_name","launch_owner"),boot_counts))
+    assert configs>=1_000_000
+    generated["host_config"]=configs
     print("generated",generated,accepted,flush=True)
     env=dict(os.environ, DELIVERY_HITS=str(hits),DELIVERY_SITES=str(callers), RUSTC_WORKSPACE_WRAPPER=workspace_wrapper(work),
              CARGO_ENCODED_RUSTDOCFLAGS="\x1f".join([f"-Ldependency={work}","--extern",f"delivery_k={work}/libdelivery_k.rlib"]),

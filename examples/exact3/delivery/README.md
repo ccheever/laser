@@ -49,7 +49,7 @@ remains visible and must be observed by reopening.
 | SignedUpdate, verify_head, verify_blob | signed views, envelope, transfer. K owns checks, stream offset, SHA state and bounded reads. |
 | VerifiedRoot, VerifiedOutcome, verify_root_chain, verify_release | vendor/trust/verify.lsrk, trust_dispatch modes 1 and 2. Persist the authenticated root prefix even if a later step fails. |
 | validate_origin_url | trust_valid_origin_url with loopback enabled |
-| DeliveryBootstrap::parse_and_validate_at, parse_for_launch, parse_and_validate, into_host_config | bootstrap, host_config (Rust projection). K selects issue time or wall clock and checks origin, root and identity. Rust still builds the config and sets defaults. |
+| DeliveryBootstrap::parse_and_validate_at, parse_for_launch, parse_and_validate, into_host_config | bootstrap, host_config. K selects the clock source, checks origin, root and identity, chooses the minimum schema and writes the bundle ID across windows. Rust projects paths and the typed fields. |
 | PlanFormatContract, PlanTableRequirements, check_plan_format_contract | plan and plan_text. K checks two-word masks, merges ordered entries and renders each refusal, including Unicode escapes |
 | VersionRange::new, is_valid, reads | paired u32 fields, range_valid, range_reads |
 | CollectionEvolutionEntry, EvolutionManifest, OtaEvolutionVerdict, EvolutionRefusal, check_beta_ota_evolution, check_ga_ota_evolution | evolution. K validates ordered views, chooses recovery and names the first refused surface. |
@@ -163,13 +163,13 @@ separates remaining stock source from the measured driver.
 
 | Component | Lines |
 | --- | ---: |
-| Local K | 2,942 |
+| Local K | 2,969 |
 | Generated K data | 1 constant containing 1,831 range boundaries |
 | Unchanged vendor K | 1,790 |
 | Driver Rust | 3,706 |
-| Driver Python | 672 |
-| Integration and timing helpers | 897 Rust and 565 Python |
-| Remaining oracle and runner | 1,315 Rust, 2,217 K, 602 Python, 11 JavaScript and 9 shell |
+| Driver Python | 701 |
+| Integration and timing helpers | 947 Rust and 567 Python |
+| Remaining oracle and runner | 1,330 Rust, 2,273 K, 602 Python, 11 JavaScript and 9 shell |
 
 ## Running
 
@@ -208,7 +208,7 @@ Captured libtest output is checked against its summary counts.
 On macOS the Swift mutation subprocess driver runs and is recorded
 separately because it does not call K on its Rust test thread.
 The seeded native probe compares one million cases per operation with
-Rust across 29 operations, including windowed paths, prefix lookups and
+Rust across 30 operations, including windowed paths, prefix lookups and
 multi-batch unions. A separate million seeks go through Asset::seek itself. It prints the first mismatch. See oracle/adapter/generated.rs and oracle/adapter/audit.rs for
 the generators and research.md for their reference boundaries.
 The native check also compares both case mappings and the exact Format-7

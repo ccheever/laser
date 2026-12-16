@@ -27,6 +27,21 @@ pub fn replay(){
         };
         println!("del_expect_bootstrap(mode: {mode},length: {})=={code}",bytes.len());
     }
+    for (domain,channel) in [("",""),("d:1","channel"),("例","β:🔑")] {
+        for low in [None,Some(0),Some(u32::MAX)] {
+            for id in [None,Some(""),Some("id:🚀")] {
+                let b:DeliveryBootstrap=serde_json::from_value(serde_json::json!({
+                    "origin":"","domain":domain,"channel":channel,"root_version":0,"root_text":"",
+                    "target":"","runtime_abi":0,"plan_format":0,"schema_version":7,
+                    "min_schema_version":low,"embedded_bundle_id":id})).unwrap();
+                let schema=exact_delivery::Schema{min_read:0,max_read:7,writes:7};
+                let e=b.into_host_config(Default::default(),Default::default(),schema,Default::default()).envelope;
+                println!("del_expect_config(schema: 7,low: {},has_min: {},has_id: {},id: {},domain: {},channel: {},want: {},floor: {})",
+                    low.unwrap_or_default(),low.is_some(),id.is_some(),literal(id.unwrap_or_default().as_bytes()),
+                    literal(domain.as_bytes()),literal(channel.as_bytes()),literal(e.embedded_bundle_id.as_bytes()),e.min_schema_version);
+            }
+        }
+    }
     for n in 0..5{
         let mut f=Fixture::new();
         if n==1{f.embedded.schema.min_read+=1;}

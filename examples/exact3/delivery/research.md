@@ -305,14 +305,14 @@ files, including the case of a successful rename followed by failed sync.
 
 | Component | Lines | What the count includes |
 | --- | ---: | --- |
-| Local K | 2,942 | Handwritten product files |
+| Local K | 2,969 | Handwritten product files |
 | Generated K data | 1 | Unicode Debug range constant |
 | Borrowed K | 1,790 | Trust, SHA-256, SHA-512 and base 007 text |
 | Driver Rust | 3,706 | Includes both delivery and trust fragments |
-| Driver Python | 672 | Installer plus inline Rust replacements |
-| Integration and timing helpers | 1,462 | 897 Rust, 565 Python under adapter |
-| Remaining oracle and runner | 4,154 | 1,315 Rust, 2,217 K, 602 Python, 11 JavaScript and 9 shell |
-| Matching original delivery lines | 2,043 | Of 4,404 physical source lines |
+| Driver Python | 701 | Installer plus inline Rust replacements |
+| Integration and timing helpers | 1,514 | 947 Rust, 567 Python under adapter |
+| Remaining oracle and runner | 4,225 | 1,330 Rust, 2,273 K, 602 Python, 11 JavaScript and 9 shell |
+| Matching original delivery lines | 2,038 | Of 4,404 physical source lines |
 | Matching original trust lines | 197 | Of 269 lines in the replaced trust lib.rs. Sibling modules are unlinked |
 
 The two matching-line estimates use exact ordered blocks from Python
@@ -801,4 +801,43 @@ passed and every changed reply failed. Rust replay lost all 158 markers
 Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
 matched, including 701 errors, 701 crashes, one success and one
 cancellation. There were 6 cases with multiple directory orders and
+1 matched closedir panic.
+
+## Host configuration in lib.rs
+
+[observed] The startup module now chooses the minimum schema and writes
+the bundle ID for DeliveryBootstrap::into_host_config. A present empty
+identifier stays empty. An absent identifier produces the domain, a
+single colon and the channel. The adapter lends at most 4,096 bytes at
+a time and reserves one extra byte for the separator. A split can fall
+inside a UTF-8 scalar. Only the completed output becomes a String.
+Grants, capabilities, PathBuf values and the serde projections still
+belong to Rust. The public trait boundary keeps lib.rs at rung 2.
+
+[observed] Rust supplied 27 new vectors combining empty and non-ASCII
+text, optional minima, zero and u32::MAX. Seeded comparisons evaluate
+the unmodified into_host_config on the same strings and random window
+splits. The initial test tried to rebind a borrowed view and failed
+LSR1013. Dispatching each source directly to the same entry fixed it.
+Eight edits survived the first startup sample. Tests now cover the
+record.json boundary, invalid replies, both recovery choices and a
+failed trust write. The repeated sweep refused 39/40. The remaining
+edit assigns an equal time floor to itself. Combined, 674 of 680 changes
+were refused with six equivalences and zero timeouts. Neither timing
+workload isolates this configuration conversion.
+
+[observed] The full configuration check at 3214567e49 built 17 modules.
+Lean approved 2,505 sites and left 1,286 runtime checks.
+Rust regenerated 575 vectors. Native O3, ASan/UBSan and Pilot
+passed 665 tests each. Wasm passed 662. All 171 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 129 single omissions and
+6 targeted reply changes. Across 132 consumers, all 159 live sites
+passed and every changed reply failed. Rust replay lost all 159 markers
+(152 tests passed, 7 failed). Generated comparisons matched
+30,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 10 cases with multiple directory orders and
 1 matched closedir panic.
