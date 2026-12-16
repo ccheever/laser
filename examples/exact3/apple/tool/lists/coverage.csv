@@ -5,8 +5,8 @@ apple/tool/tests/list/measurement.rs,530,test,untouched,0,,Pending replay
 apple/tool/tests/list/row_recycle.rs,879,test,untouched,0,,Pending replay
 apple/tool/tests/list/scroll_generation.rs,94,test,untouched,0,,Pending replay
 apple/tool/tests/list/window_work.rs,169,test,untouched,0,,Pending replay
-apple/tool/tests/nested_paging.rs,433,test,untouched,0,,Pending replay
+apple/tool/tests/nested_paging.rs,433,test,partial,1,paging.lsrk,Walk qualification on recorded inputs. No live requests.
 apple/tool/tests/nested_paging/engine.rs,100,test,untouched,0,,Pending replay
-apple/tool/tests/nested_paging/placements.rs,62,test,untouched,0,,Pending replay
+apple/tool/tests/nested_paging/placements.rs,62,test,partial,1,paging.lsrk,Four placements on simulated observations only.
 apple/tool/tests/pull_to_refresh.rs,883,test,untouched,0,,Pending replay
 apple/tool/tests/s1_fold_host.rs,1495,test,untouched,0,,Pending replay

@@ -16,18 +16,18 @@
       "--emit-abi",
       "abi"
     ],
-    "approved": 8,
-    "residual": 6
+    "approved": 19,
+    "residual": 12
   },
   "rung2": {
-    "oracle": "rustc --edition=2021 -O cadence.rs && ./cadence",
+    "oracle": "rustc --edition=2021 observations.rs with Cargo serde_json and run observations",
     "command": [
       "laser",
       "test",
       "tests.lsrk",
       "--json"
     ],
-    "passed": 35,
+    "passed": 110,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

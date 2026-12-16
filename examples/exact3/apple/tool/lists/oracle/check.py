@@ -20,13 +20,8 @@ def run(args, cwd=work, env=None):
     return p.stdout + (p.stderr if args[0] == laser else '')
 
 def harvest():
-    fixture = (rust / 'apple/tool/tests/list/flick.rs').read_text()
-    original = fixture[fixture.index('fn check_flick_cadence'):]
-    src = 'type Result<T> = std::result::Result<T,String>;\n' + original
-    src += Path('oracle/cadence.rs').read_text() + '\nfn main(){cadence()}\n'
-    (work / 'cadence.rs').write_text(src)
-    run(["rustc", '--edition=2021', '-O', 'cadence.rs'])
-    return run(['./cadence'])
+    from helpers import bootstrap
+    return bootstrap(rust,work,run)
 
 def case(kind, args):
     if kind == 'cadence':
@@ -35,11 +30,16 @@ def case(kind, args):
         body += [f't[{i}]={cs//100}.{cs%100:02}' for i, cs in enumerate(times)]
         body += [f'return at_lists_cadence(t.as_slice().take({len(times)}))=={expected}']
         return '\n\t'.join(body)
-    raise ValueError(kind)
+    from cases import render
+    return '\n\t'.join(render(kind,args))
 
 def main():
     source = '\n'.join(Path(f).read_text() for f in Path('order').read_text().splitlines())
     (work/'lists.lsrk').write_text(source)
+    if mode == ['bench']:
+        from bench import measure
+        run([laser,'build','lists.lsrk','--lean','--release','--static-lib','liblists.a','--emit-abi','abi'],env=native)
+        return measure(work,run)
     vectors = Path('oracle/vectors.jsonl')
     if mode != ['replay']:
         raw = harvest()
@@ -64,7 +64,7 @@ def main():
     data = dict(host=platform.platform(),compiler=re.search('git=(\\w+)',version)[1],
                 laser=version,exact3=os.environ['EXACT3_PIN'],rustc=run(['rustc','--version'],rust).strip(),
                 rung1=dict(command=['laser',*build[1:]],approved=a,residual=n-a),
-                rung2=dict(oracle='rustc --edition=2021 -O cadence.rs && ./cadence',
+                rung2=dict(oracle='rustc --edition=2021 observations.rs with Cargo serde_json and run observations',
                            command=['laser',*cmd[1:]],passed=result['passed'],arms=result['arms'],claimed=False),
                 rung3=dict(claimed=False))
     Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
