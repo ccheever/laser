@@ -42,6 +42,8 @@ def tests(data):
 
 
 EDITS = [
+    ('action_order', 'if action>=total: return 9\n\tif actual!=expected: return 11',
+     'if actual!=expected: return 11\n\tif action>=total: return 9'),
     ('message_space', 'src.len>dst.len', 'src.len>=dst.len'),
     ('message_copy', 'dst[i]=src[i]', 'dst[i]=0'),
     ('zero_time', 'now>=0.0', 'now>0.0'),
