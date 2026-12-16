@@ -78,6 +78,35 @@ def sweep(name,record=False):
     print('sample',name,len(rows),'refused',sum(r['result']=='refused' for r in rows),flush=True)
     return rows
 
+def historical():
+    files=[root/'ends.lsrk',folder/'vectors/ends.bin',folder/'ends.rs',root/'session.lsrk',folder/'session_test.lsrk',
+           root/'mutation-cache.json',root/'session-sample.json',folder/'session_sample.py']
+    paths=runpy.run_path(str(folder/'stage.py'))['support']
+    files.extend(here/p for p in paths if p!='shared/piece_map.lsrk')
+    files.extend(here/'shared'/(m+'.lsrk') for m in ('prepared_refs','paint_state','shape_wait','placements'))
+    data={str(p.relative_to(here)):sha(p.read_bytes()) for p in files}
+    replay=(folder/'replay.lsrk').read_text()
+    data['end_checks']=sha(replay[replay.index('fn te_check_ends('):replay.index('fn test_te_paint_limits(')].encode())
+    return data
+
+def verify():
+    assert json.loads((folder/'historical.json').read_text())==historical()
+    ends=json.loads((root/'mutation-cache.json').read_text())['ends.lsrk']
+    sessions=json.loads((root/'session-sample.json').read_text())
+    for old in [ends,sessions]:
+        assert old['compiler']==compiler_pin() and len(old['rows'])==10
+        assert all(r['result']=='refused' for r in old['rows'])
+    from refute import refute
+    cases=ends['rows'].copy()
+    for name in ('paint','fast','alignment','pieces','ink'):
+        rows=refute(name)
+        assert len(rows)==40
+        cases.extend(rows)
+    for row in sessions['rows']: cases.append(dict(row,file='paint/session.lsrk'))
+    assert all(r['result'] in ('refused','SURVIVED') for r in cases)
+    return cases
+
 if __name__=='__main__':
     for name in sys.argv[1:]:
-        if name!='verify': sweep(name,True)
+        if name=='verify': verify()
+        else: sweep(name,True)

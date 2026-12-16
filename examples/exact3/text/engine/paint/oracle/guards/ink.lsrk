@@ -1,0 +1,15 @@
+@export_abi
+fn test_te_bank_guards() -> bool:
+	var b: TeInkBank=TeInkBank()
+	var heap: FixedArray[u64,1]=fixed_new()
+	if b.cached(run: 0, lo: 2, hi: 6, a: 1, b: 6, flags: 3, tag: 0, bits: 0, heap: heap.as_slice(), left: 0, right: 0, capable: false, whole_run: true): return false
+	var right: TeInkBank=TeInkBank()
+	if right.cached(run: 0, lo: 2, hi: 6, a: 2, b: 7, flags: 3, tag: 0, bits: 0, heap: heap.as_slice(), left: 0, right: 0, capable: false, whole_run: true): return false
+	if b.cached(run: 0, lo: 2, hi: 6, a: 2, b: 4, flags: 0, tag: 0, bits: 0, heap: heap.as_slice(), left: 0, right: 0, capable: false, whole_run: true): return false
+	if not b.cached(run: 1, lo: 6, hi: 9, a: 6, b: 9, flags: 0, tag: 3, bits: 0, heap: heap.as_slice(), left: 0, right: 0, capable: false, whole_run: true): return false
+	if b.hyphen(cell: 0, end: 1, width: 0, following: 4): return false
+	if b.project(byte: 0, limit: 1, packed: 65, start: 0, end: 1, style: 0, original: 0, resolved: 0, level: 127): return false
+	if b.project(byte: 0, limit: 1, packed: 0xd800, start: 0, end: 1, style: 0, original: 0, resolved: 0, level: 1): return false
+	if not b.project(byte: 0, limit: 1, packed: 65, start: 0, end: 1, style: 0, original: 0, resolved: 0, level: 126): return false
+	if not b.begin(first: 1, end: 2, byte: 2, kind: 1): return false
+	return b.close()

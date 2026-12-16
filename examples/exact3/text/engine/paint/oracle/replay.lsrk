@@ -483,3 +483,10 @@ fn test_te_paint_cluster_bounds() -> bool:
 		if i>=5 and q.at!=10-i: return false
 		if te_cluster_probe(edit q:, key: 0, byte: 0, descending: false): return false
 	return true
+
+@export_abi
+fn test_te_paint_leading_skip() -> bool:
+	var w=te_paint_width_open(start: 0, first: 0, end: 2, origin: 0.0, line_start: true, breaks: true)
+	let row=te_slot(index: 0, byte: 0, packed: 32)
+	if not te_paint_width(edit w:, row:, first: 0, fit: 2, skipped: 1, mode: 5, kind: 0, prefix: true, same_style: true, same_run: true, boxes: false, advance: 1.0, left: 0.0, right: 0.0, origin: 0.0, available: 8.0): return false
+	return w.leading_count==1 and w.spaces==1 and w.fits==0

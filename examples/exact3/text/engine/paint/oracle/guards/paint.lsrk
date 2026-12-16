@@ -1,0 +1,25 @@
+@export_abi
+fn test_te_slow_guards() -> bool:
+	if te_paint_snap(cell: 1, leading: 2, next: 2, more: true)!=1: return false
+	for tag in 0..<9:
+		if te_paint_separate(tag)!=(tag==4 or tag==5 or tag==7 or tag==8): return false
+		var s=TePaintSlots(ranges: 0, empty: 0, content: 0, text_item: 0, previous: 0, style: 0, context: 0)
+		let row=te_slot(index: 1, byte: 1, packed: (tag<<24)|32)
+		let item=te_paint_slot(edit s:, row:, style: 0, context: 0, range: false)
+		if (s.empty==1)!=(tag==4 or tag==5): return false
+		let plan=te_paint_leaf_plan(row:, first: 1, ink: 2, box_id: 0, opening: 0, visual: 0, level: 0, inherited: 0, fresh: true, culled: true, discretionary: false, taken: false, kind: 0)
+		if (plan.kind==4)!=(tag==7 or tag==8): return false
+		if te_paint_space_probe(row:, kind: 0, mode: 5, rule: true)!=(tag==0): return false
+	let row=te_slot(index: 0, byte: 0, packed: 97)
+	if te_paint_shape(row:, stop: 2, lo: 0, hi: 2, hyphen: 0)!=2: return false
+	let seg=te_paint_run(lo: 0, hi: 2, first: 1, last: 3)
+	if seg.valid!=1: return false
+	if te_paint_space_probe(row:, kind: 0, mode: 5, rule: true): return false
+	if te_paint_space_probe(row: te_slot(index: 0, byte: 0, packed: 32), kind: 1, mode: 5, rule: false): return false
+	var w=te_paint_width_open(start: 0, first: 0, end: 1, origin: 0.0, line_start: true, breaks: true)
+	if not te_paint_width(edit w:, row:, first: 0, fit: 1, skipped: 0, mode: 0, kind: 0, prefix: false, same_style: true, same_run: true, boxes: true, advance: 1.0, left: 0.0, right: 0.0, origin: 0.0, available: 8.0): return false
+	if w.fits!=0: return false
+	let v=te_paint_emit(arm: false, row:, fit: 1, ink: 1, tab: false, range: true, glyphs: false, offset: 1.0, x: 0.0, before: 1.0, after: 2.0, advance: 3.0, expansion: 0.0, start_edge: 0.0, end_edge: 0.0, edge: 0.0, snap: false, gap: 1.0, extra: 0.0, atomic_base: 0, hanging: false, min_x: 0.0, max_x: 0.0)
+	if v.width!=192 or v.pen!=2.0: return false
+	if not te_paint_keep(first: 1, index: 2, start: 1, end: 5, used: 8.0, available: 7.0, prefix: 1.0, after: 4.0, limit: 7.0, hyphen: 0.0): return false
+	return te_paint_trailing(reset: true, places: 1, fit: 1, ink: 1, end: 2)==2

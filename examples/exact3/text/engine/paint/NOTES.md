@@ -1,66 +1,53 @@
 ## For the lead
 
-The joined verification includes shared/*.lsrk. The runtime assembly
-in oracle/assemble.py integrated() currently adds only shared/flow.lsrk.
-Please include the same shared modules in both assemblies so the paint
-adapter can link the group, piece and placement arenas in the runtime
-build. Keep the frozen records unchanged.
+The paint runtime links the published implementations through the
+native TeInkBank owner. The portable library still exposes individual
+steps over caller slices. Please include ink.lsrk with session.lsrk in
+the joined owner build. Both are listed in native.txt. The native
+owner compiler accepts sibling records but needs executable functions
+in the entry, so oracle/ink.py assembles the existing shared sources
+by content. No local fork of a shared definition is needed.
 
-Keep session.lsrk in native.txt. The current internal join uses
-shared/{flow,prepared_refs,paint_state,shape_wait,placements}.lsrk.
-TePaintSession takes an append-only job index and one core loan.
-The caller lends four separate empty placement arenas, one per tag,
-and allocates increasing shape tickets for each job. Keep them private
-until te_paint_publish. On cancellation discard all four and release
-the loan. On success retain it through reader release. A release
-result of 2 grants the final core disposal. The layout owner must
-reserve the retirement queue entry before releasing that holder.
+* **PaintJob and Ends.** The owner starts te_paint_trim before
+  te_end_open. It publishes fit, places and hyphen once, or cancels an
+  unconsumed trim on drop. Please expose the actual PreparedCore slot
+  and shared session to all readers along with a final release hook.
+  TeCoreLease currently scopes the paint projection. The PreparedCore
+  data belongs to the caller. The end walk only borrows requested rows.
+* **Flow and bidi.** Please expose a loan of the prepared slots,
+  columns, original and resolved classes and levels with a window
+  origin. TeCellColumn requires a zero byte origin. The current
+  candidate rebases each projected window. Compacted classes have
+  no original payload to lend. Paint reads levels only.
+* **Shaping and discretionary text.** Please expose a constructor
+  for a requested IsolatedShape with target, selection and Edges.
+  IsolatedShape::new is private to shaping.rs. Today a cache miss
+  still goes through CachedRun::line_source to get that payload.
+  TeShapeWait needs typed completion and failure payload handles.
+  Also expose prepared discretionary rows once per paragraph with a
+  cell-key lookup alongside the end-key lookup.
+* **Cached lines.** Please lend prepared run ranges, frozen glyphs,
+  cluster keys and safety words behind each run ID. A candidate
+  stores only visited runs and requested safety words. It cannot
+  borrow an entire paragraph through suspension.
+* **Alignment.** The shared group map supplies box offsets. Please
+  expose frozen box fonts, edge values and style links plus an exact
+  layout resolver for Calc and authored percentages. TeBoxRange only
+  links the payload ID. TePaintExtent supplies numeric fields the
+  unchanged walker reads. TeExtent has above_bits and below_bits.
+* **Pieces and publication.** The runtime allocates a TePieceKey
+  arena for member IDs and one for each member with descendants.
+  Please publish a retirement API accepting the owned piece,
+  fragment and run blocks with acknowledgement from FragmentArena.
+  TePlacement has an ID but the published Line buffers still need a
+  payload owner and transfer into the layout queue.
 
-For a portable runtime please expose the owner of the prepared,
-shaping and layout payloads through a generation-checked handle.
-The runtime needs read access to source columns, levels, selected
-run spans and edge data, and an acknowledgement on transfer into the
-layout retirement queue. Include the layout length resolver and
-its exact authored percentage and calc inputs in both joins. The
-frozen primitive records suffice for the group algorithms. The
-current group and piece indexes use caller slices because the arena
-maps cannot be passed to exported Wasm steps.
+The earlier bidi inventory mismatch is resolved in the lead's current
+checker. All six paint rows can now use physical Rust line counts.
 
-The lead's oracle/groups.py inventory reports
-`AssertionError: .../rust/text/engine/src/bidi.rs` at line 40.
-The three bidi rows have 1014, 171 and 697 physical lines. The lead
-counts the terminal empty lines too and expects 1015, 172 and 698.
-The six paint rows match that convention. Please reconcile bidi's
-counts or standardize the convention across the engine. Running
-`./check.sh joined` uses the group order independently of inventory.
-
-## For the lead
-
-The private paint owner now uses the shared core loan for its candidate
-projection. Please publish the actual PreparedCore slot and a session
-shared by all borrowers, including a final release hook. TeCoreLease
-does not contain the core or provider payload. Paint needs the prepared
-column and level tables as loans from that same owner. TeCellColumn
-starts at byte 0, so a suffix currently has to rebase its bytes. A
-window origin and access to the frozen optional columns would avoid
-reprojecting every candidate. Please expose prepared discretionary rows
-once per paragraph and cell-key lookup in addition to end-key lookup.
-TeShapeWait also needs the shaper's typed completion and failure payloads.
-TePlacement stores only an ID, so published Line buffers still need a
-payload owner and a transfer operation to the layout queue.
-
-For cached runs, expose a constructor for a requested IsolatedShape
-(target, selection and Edges) without calling CachedRun::line_source
-again. IsolatedShape::new is private to shaping.rs. A prepared run
-table loan would let the binary search start directly on shared rows.
-
-The shared group map now supplies box offsets. Please expose a slice
-of the prepared box payloads (fonts, edge values and style links) and
-a typed layout resolver for Calc and authored percentages. TeBoxRange
-only links the payload ID. Numeric TePaintExtent retains the fields the
-unchanged walker reads. TeExtent has only above_bits and below_bits.
-
-Pieces uses a TePieceKey arena per descendant set and another for member
-IDs. Please publish a retirement API accepting the owned piece, fragment
-and run row blocks with acknowledgement from FragmentArena. The current
-queue takes Rust lists and cannot take a K session or a list of arenas.
+At merge 82f30fecaf the common inventory accepted all rows, but the
+joined source check reported `production sources missing from joined
+program: ['itemize/buffer.lsrk']`. Please add TeItemizeBuffer to the
+lead's owners list. For this exact error our optional joined check adds
+that owner to the input list and repeats the full source check. This
+leaves the shared checkout and itemize manifest unchanged.

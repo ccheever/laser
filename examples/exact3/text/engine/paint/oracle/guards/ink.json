@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "filename": "27f134176d24cb48fac1fa0248e00943efd2fedc82f583c63f4e1167c72cbdc2",
+    "mutant.py": "1010e02556115ed33e2297cbf2b79c122cf75e71c9d8132516d936485c4a0066",
+    "prefix": "69608d08e48cada9a6b420902bb59bae5bc8ee8e2b92a21db21f66e71435646e",
+    "sample": "45249d5e3c2255f9e681ed8c7b70bd479a4ac3fd850b86a385b2ed026bc62f5c",
+    "script": "e6b543dca6fb814494848dd17d4cb619aacbb4009d951dac16dced130c604b9c",
+    "suffix": "f946a1c41fb8a5586297ddac14c16ca1a9ed7b298ca8294337197c2b9593dd83",
+    "tool": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "wasm.mjs": "91ad68ebede44878e64bdcc94d8448b11a0e69f64ddc2a2ceb5a120a7bf7520b"
+  },
+  "results": {
+    "0": "fast",
+    "1": "fast",
+    "12": null,
+    "16": null,
+    "18": "fast",
+    "2": "fast",
+    "23": "fast",
+    "24": "fast",
+    "25": "fast",
+    "27": "fast",
+    "3": "fast"
+  }
+}

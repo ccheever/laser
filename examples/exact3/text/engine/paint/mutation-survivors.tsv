@@ -1,2 +1,7 @@
 file	line	change	reason
-paint/paint.lsrk	419	< to <=	Only visual 256 could change the comparison. Its low bit is zero so both expressions return false.
+paint/fast.lsrk	266	and to or	Both preconditions hold for every legal call. The changed precondition only enlarges the set of illegal indices with no contract. It leaves all values in the original domain unchanged.
+paint/alignment.lsrk	66	> to >=	An empty group slice violates the existing precondition. Every legal root has a writable row zero and both comparisons hold there.
+paint/alignment.lsrk	204	< to <=	Every reachable active index is strictly below count. Allowing equality only changes the precondition outside that domain and does not change the function on a legal request.
+paint/pieces.lsrk	232	< to <=	The branch requires unequal item keys. Less than and less than or equal select the same run for unequal unsigned keys.
+paint/ink.lsrk	139	false to true	Only the placed bit on a temporary cursor changes. te_paint_take reads phase, first, end, fit, places and hyphen, and never consults that bit.
+paint/ink.lsrk	151	or to and	The private trim and lease are both singleton arenas once begin succeeds. A repeated close reaches te_core_drop with refs zero, which refuses without changing the already cancelled or completed state.

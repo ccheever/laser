@@ -1,0 +1,391 @@
+{
+  "inputs": {
+    "command": [
+      "kmutate",
+      "alignment.lsrk",
+      "--root",
+      ".",
+      "--fast",
+      "python3 mutant.py fast",
+      "--run",
+      "python3 mutant.py test",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1"
+    ],
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "alignment.lsrk": "13b2221ae1871cc281bdb8b649bcc70499e808c8c8cd11f96cfcb766c98d3a97",
+      "filename": "e32deae8cdaf76174e0020729303b7108d765dfa442ae80a90739af5369f38b8",
+      "mutant.py": "1010e02556115ed33e2297cbf2b79c122cf75e71c9d8132516d936485c4a0066",
+      "prefix": "341aa43b4194b4f66a8623e6470e631aaa6382d597deda26ac6db1b5a5e6ec0a",
+      "suffix": "910e7f2c4f18406e5a4f1e4c102454b2d8648548116e9fcb3c26c58b2072146b",
+      "wasm.mjs": "91ad68ebede44878e64bdcc94d8448b11a0e69f64ddc2a2ceb5a120a7bf7520b"
+    }
+  },
+  "rows": [
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "5",
+      "result": "refused",
+      "seconds": "2",
+      "was": "false"
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "13",
+      "result": "refused",
+      "seconds": "3",
+      "was": "required>row[0]+row[1]"
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "16",
+      "result": "refused",
+      "seconds": "111",
+      "was": "true"
+    },
+    {
+      "became": ">=",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "66",
+      "result": "SURVIVED",
+      "seconds": "6",
+      "was": ">"
+    },
+    {
+      "became": "and",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "73",
+      "result": "SURVIVED",
+      "seconds": "7",
+      "was": "or"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "75",
+      "result": "refused",
+      "seconds": "63",
+      "was": "=="
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "86",
+      "result": "refused",
+      "seconds": "4",
+      "was": "at.relative==3"
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "92",
+      "result": "refused",
+      "seconds": "31",
+      "was": "m.align==1"
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "93",
+      "result": "refused",
+      "seconds": "111",
+      "was": "m.align==2"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "94",
+      "result": "refused",
+      "seconds": "3",
+      "was": "=="
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "95",
+      "result": "refused",
+      "seconds": "3",
+      "was": "=="
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "111",
+      "result": "refused",
+      "seconds": "3",
+      "was": "te_extent(arm:, edit row: pair.as_mut_slice(), op:, down:)"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "123",
+      "result": "refused",
+      "seconds": "2",
+      "was": "=="
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "123",
+      "result": "refused",
+      "seconds": "3",
+      "was": "m.align==3 or m.align==6"
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "123",
+      "result": "refused",
+      "seconds": "3",
+      "was": "m.align==3 or m.align==6"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "130",
+      "result": "refused",
+      "seconds": "2",
+      "was": "=="
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "130",
+      "result": "refused",
+      "seconds": "3",
+      "was": "m.align==3"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "144",
+      "result": "refused",
+      "seconds": "3",
+      "was": "=="
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "145",
+      "result": "refused",
+      "seconds": "2",
+      "was": "s.cell==s.end or (i!=0 and s.cell>=g.data.end)"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "145",
+      "result": "refused",
+      "seconds": "3",
+      "was": "=="
+    },
+    {
+      "became": "==",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "145",
+      "result": "SURVIVED",
+      "seconds": "97",
+      "was": "!="
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "148",
+      "result": "refused",
+      "seconds": "26",
+      "was": "g.side==6"
+    },
+    {
+      "became": "==",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "164",
+      "result": "refused",
+      "seconds": "3",
+      "was": "!="
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "170",
+      "result": "refused",
+      "seconds": "3",
+      "was": "s.phase==1"
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "170",
+      "result": "refused",
+      "seconds": "149",
+      "was": "s.phase==1"
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "171",
+      "result": "refused",
+      "seconds": "2",
+      "was": "s.target==g.box_id or s.target==TE_PAINT_NONE"
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "171",
+      "result": "refused",
+      "seconds": "2",
+      "was": "s.target==g.box_id or s.target==TE_PAINT_NONE"
+    },
+    {
+      "became": "and",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "171",
+      "result": "SURVIVED",
+      "seconds": "5",
+      "was": "or"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "180",
+      "result": "refused",
+      "seconds": "30",
+      "was": "=="
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "180",
+      "result": "refused",
+      "seconds": "149",
+      "was": "s.count==groups.len"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "185",
+      "result": "refused",
+      "seconds": "2",
+      "was": "=="
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "185",
+      "result": "SURVIVED",
+      "seconds": "125",
+      "was": "s.phase==3"
+    },
+    {
+      "became": "and",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "187",
+      "result": "SURVIVED",
+      "seconds": "5",
+      "was": "or"
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "187",
+      "result": "refused",
+      "seconds": "3",
+      "was": "s.target>=s.count or s.target==0"
+    },
+    {
+      "became": "<=",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "204",
+      "result": "SURVIVED",
+      "seconds": "8",
+      "was": "<"
+    },
+    {
+      "became": "==",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "209",
+      "result": "refused",
+      "seconds": "3",
+      "was": "!="
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "209",
+      "result": "refused",
+      "seconds": "3",
+      "was": "=="
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "209",
+      "result": "refused",
+      "seconds": "3",
+      "was": "s.phase==1 and s.target!=TE_PAINT_NONE and s.target!=groups[s.active].box_id"
+    },
+    {
+      "became": "==",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "209",
+      "result": "refused",
+      "seconds": "63",
+      "was": "!="
+    },
+    {
+      "became": "or",
+      "class": "1",
+      "file": "paint/alignment.lsrk",
+      "line": "217",
+      "result": "refused",
+      "seconds": "3",
+      "was": "and"
+    }
+  ]
+}

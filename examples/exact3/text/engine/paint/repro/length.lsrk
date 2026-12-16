@@ -1,0 +1,5 @@
+from "lib.lsrk" import resolve_length
+
+@export_abi
+pub fn paint_length(calc, basis: u32) -> u32:
+	return resolve_length(calc:, basis:)

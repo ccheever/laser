@@ -1,40 +1,63 @@
-"""Attach independent checks only after both the portable and internal builds pass."""
+"""Check fixed results, owner sessions, streams and recorded mutation inputs."""
 import csv
 import hashlib
 import json
 from pathlib import Path
-import sys
+import platform
 from session import root, here, check
-from session_sample import sample
-from run import compiler_pin
+from run import compiler_pin,run,scratch,commands,test,laser
+from many import check as streams
+from sweep import verify
+import vendor
+
+def zeros():
+    run('rustc','-O',root/'oracle/zero.rs','-o','zeros')
+    rows=[list(map(int,r.split())) for r in run('./zeros').splitlines()]
+    assert len(rows)==4 and len({tuple(r[:2]) for r in rows})==4
+    arm=str(platform.machine() in ('arm64','aarch64')).lower()
+    body=['@export_abi','fn test_te_host_zeros() -> bool:']
+    for a,b,lo,hi,flo,fhi in rows:
+        for op,expected,narrow in [('min',lo,flo),('max',hi,fhi)]:
+            call=f'te_paint_{op}(a: f64_from_bits({hex(a)}), b: f64_from_bits({hex(b)}), arm: {arm})'
+            body.append(f'\tif f64_to_bits({call})!={hex(expected)}: return false')
+            body.append(f'\tif f32_to_bits(f64_to_f32({call}))!={hex(narrow)}: return false')
+    return '\n'.join([*body,'\treturn true','']),rows
 
 def finish():
     path=root/'evidence.json'
     result=json.loads(path.read_text())
     assert result['ok'] and result['compiler_pin']==compiler_pin()
     assert result['rungs']['1']['wasm']==result['rungs']['2']['passed_per_arm']
+    for name,digest in result['rungs']['2']['sha256'].items():
+        assert digest==hashlib.sha256((root/'oracle/vectors'/(name+'.bin')).read_bytes()).hexdigest(),name
+    result['base']=vendor.check()
     result['internal_session']=check()
-    rows=sample()['rows']
-    assert len(rows)==10 and all(r['result']=='refused' for r in rows)
+    result['internal_session']['commands']=commands.copy()
+    start=len(commands)
+    probe,rows=zeros()
+    extra=[(root/'oracle/ink_test.lsrk'),*sorted((root/'oracle/guards').glob('*.lsrk'))]
+    src=(scratch/'session.lsrk').read_text()+'\n'+'\n'.join(p.read_text() for p in extra)+'\n'+probe
+    count=test(src,'guards')
+    run(laser,'build','guards.lsrk','--target=wasm32','--release','--lean','-o','replay.wasm')
+    wasm=int(run('node',here/'oracle/wasm.mjs'))
+    assert wasm==count and count>=8
+    result['owner']=dict(lean=json.loads((scratch/'ink.json').read_text()),passed_per_arm=count,
+                         wasm=wasm,zero_pairs=rows,commands=commands[start:])
+    result['generated']=streams(1_000_000)
+    cases=verify()
     with (root/'mutation-sample.tsv').open() as f:
-        cases=list(csv.DictReader(f,delimiter='\t'))
+        assert cases==list(csv.DictReader(f,delimiter='\t'))
     with (root/'mutation-survivors.tsv').open() as f:
         explained={(r['file'],r['line'],r['change']) for r in csv.DictReader(f,delimiter='\t') if r['reason']}
     survived={(r['file'],r['line'],r['was']+' to '+r['became']) for r in cases if r['result']=='SURVIVED'}
-    assert len(cases)==50 and all(r['result'] in ('refused','SURVIVED') for r in cases)
     assert survived==explained
-    result['sample']=dict(command='python3 oracle/sweep.py verify',seed=1,per_file=10,
-        portable_refused=sum(r['result']=='refused' for r in cases),
-        equivalent=len(survived),session_refused=len(rows),
-        records=['mutation-cache.json','session-sample.json','mutation-survivors.tsv'])
-    snapshots=here.parents[1]/'base/snapshot'
-    if snapshots.exists():
-        import vendor
-        result['base']=vendor.check()
+    result['sample']=dict(command='python3 oracle/sweep.py verify',seed=1,edited_per_file=40,
+        refused=sum(r['result']=='refused' for r in cases),equivalent=len(survived),
+        historical={'session':10,'ends':10},records=['oracle/sample-*.json','oracle/guards','oracle/historical.json','mutation-survivors.tsv'])
     result['source_sha256']={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest()
-        for p in sorted(root.rglob('*')) if p.is_file() and p.suffix in ('.lsrk','.py','.rs','.sh','.txt')}
+        for p in sorted(root.rglob('*')) if p.is_file() and p.suffix in ('.lsrk','.py','.rs','.sh','.txt','.bin')}
     path.write_text(json.dumps(result,indent=2)+'\n')
-    print('session',result['internal_session']['passed_per_arm'],'sample',result['sample'])
+    print('session',result['internal_session']['passed_per_arm'],'owner and guards',count,'sample',result['sample'])
 
 if __name__=='__main__':
     finish()

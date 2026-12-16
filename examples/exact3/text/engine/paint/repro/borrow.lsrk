@@ -1,0 +1,2 @@
+pub record TeBorrow:
+	rows: Slice[u32]
