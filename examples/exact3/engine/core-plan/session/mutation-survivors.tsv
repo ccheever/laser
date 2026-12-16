@@ -14,3 +14,4 @@ pane_bank.lsrk	63	>=	>	At 0xfffffffe the ordinary addition yields 0xffffffff, th
 pane_bank.lsrk	63	0xfffffffe	0xffffffff	Only 0xfffffffe changes branch. Adding one to that group equals the saturation key.
 pane_bank.lsrk	106	0	1	Both commit and rollback overwrite status with the result of cp_table_remove before reading it.
 event_step.lsrk	28	5	6	cp_session_payload reads indices 0 through 4 and writes only index 0. No length test or later read can observe the sixth word.
+book_step.lsrk	21	mode==0	true	Phase 1 admits only modes 0, 1 and 2. Mode 0 already executes this assignment. For modes 1 and 2 the following assignments overwrite next with 5 or 2 before any read.

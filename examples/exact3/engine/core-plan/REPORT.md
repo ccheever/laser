@@ -2840,3 +2840,10 @@ it decoded fixed the build. Focused replay passed 19/19 and caught
 replay passed 1,354/1,354 after a 65,908 ms build with LEAN
 11,657/16,108.
 Adapter metadata passed with 15 warnings. Integration pending.
+
+### Resource query mutation sweep
+
+The rerun refused 248/249 with no timeouts. Its one survivor sets
+next to 4 unconditionally for a found name. Mode 0 already does so.
+Modes 1 and 2 replace it with 5 or 2 before any read. The new
+mutation-survivors.tsv row records that equivalence.
