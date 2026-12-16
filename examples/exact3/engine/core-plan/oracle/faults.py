@@ -232,3 +232,11 @@ def hook_faults(work, env, records):
         print(entry, flush=True)
         if not ok:
             raise RuntimeError(f"hook probe {variant} failed\n{result.stderr[-700:]}")
+
+
+def before_faults(work, dest, env, records):
+    reason = "assertion failed: matches!(failed, Err(ActionError::Core(_)))"
+    exercise(work, dest, env, records,
+             "state::work_tests::abort_before_settlement_keeps_the_staged_scene_and_slot_private",
+             "CP_BEFORE_FAULT", dict(skip=reason, reply=reason),
+             location="state_work_tests.rs")

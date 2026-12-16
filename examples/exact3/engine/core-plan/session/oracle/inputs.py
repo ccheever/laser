@@ -52,7 +52,38 @@ fn render(reads_changed:bool,written:bool,rows:bool,program:bool) -> u32 {
     work_gate = original.split("let work = if ",1)[1].split(" {\n",1)[0].replace("DATA", "data")
     styles = original.split("let needs_pane_styles = ",1)[1].split(";",1)[0].replace("self.plan.","plan.")
     effects = original.split("let effects = ",1)[1].split(".then(",1)[0].strip()
+    before = original[original.index("            before_settlement(turn, state)?;"):]
+    before = before[:before.index("            let staged_router")]
+    before = before.replace("crate::vocab::PropId::Popover as u16", "0u16")
     (work / "effects_reference.rs").write_text("""
+fn before_reference(n: usize, reject: usize, fail: bool) -> (u64, u64, u64) {
+    use exact_plan::Value;
+    struct Probe { validate_dialog_commands: bool }
+    struct Turn { calls: u64, checks: u64 }
+    impl Turn {
+        fn has_dialog_target(&mut self, id: &str, _:u16) -> bool {
+            self.checks+=1;
+            id=="present"
+        }
+    }
+    enum CoreFault { InvalidPlan, Refused }
+    let turn=&mut Turn { calls: 0, checks: 0 };
+    let state=&Probe {validate_dialog_commands:true};
+    let commands = (0..n).map(|i| (String::from("showModal"),
+        vec![Value::str(if i==reject {"missing"} else {"present"})])).collect::<Vec<_>>();
+    let before_settlement = |t:&mut Turn, _:&Probe| {
+        t.calls+=1;
+        if fail {Err(CoreFault::Refused)} else {Ok(())}
+    };
+    let result=(|| {
+""" + before + """
+        Ok(())
+    })();
+    (turn.calls,turn.checks,match result {
+        Ok(()) => 0, Err(CoreFault::Refused) => 1, Err(CoreFault::InvalidPlan) => 2
+    })
+}
+
 struct State {
     timers: Vec<()>,
     split_saved_styles: Styles,

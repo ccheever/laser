@@ -675,3 +675,18 @@ item or enclosing value. Pin the batch with `cp_kept_retain` across
 a replacement. `cp_kept_release` drops one holder. At final release
 or unpublished discard it drops all retained plan values and empties
 the three arenas. Retire the other provider handles at that point.
+
+## Before settlement
+
+Import CpBefore from `shared/before_types.lsrk` and functions from
+`shared/before.lsrk`. Call `cp_before_issue` after staging work.
+Supply nonzero turn and state handles and the full command count.
+Phase 1 lends the turn exclusively and state read-only for a single
+callback. Return its fault handle or zero with `cp_before_answer`.
+Phase 2 requests validation of command next, starting at zero. Reply
+with `cp_before_dialog` in order. Phase 3 proceeds to panes and
+effects. Phase 4 returns the original fault immediately. Zero
+indicates a bad call. The native `cp_before_step` form keeps four
+cursor words initialized to zero per turn. Its first call requests
+the callback. Later calls take its answer or the next validation.
+Keep the provider pair and command count fixed until termination.

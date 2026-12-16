@@ -382,6 +382,8 @@ impl Session {
     install_writers(state, directory, replace)
     from .state_overlay import install_state
     install_state(state, directory, replace)
+    from .before_overlay import install_before
+    install_before(directory / "settlement.rs", replace)
     # include! resolves from the declaring file, even for modules
     # whose other sources live one directory below it.
     for source in (root / "src").rglob("*.rs"):

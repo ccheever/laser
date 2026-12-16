@@ -1107,3 +1107,12 @@ the bytes. The Rust adapter retains a typed projection while a
 caller can still borrow a slice. A successful edit invalidates the
 projection. Commands with exceptional payloads preserve their loan
 id through delivery.
+
+## Before settlement
+
+Operation 147 replays the pinned pre-settlement call and validation
+loop. The fixture varies the number of dialog commands, the first
+missing target and the callback result. It checks callback and target
+lookup counts as well as which refusal reaches the caller. In the
+overlay the cursor lives only for that core turn. A failed callback
+returns the original CoreFault and skips every command.

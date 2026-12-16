@@ -21,7 +21,7 @@ PaneStyleState saved styles	map	engine/core-plan/src/state.rs,engine/core-plan/s
 ActionHook markers and evaluation	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs	2745	published
 Session journal and command borrow views	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/hooks.rs	2627	published
 Kept row payload and nested frame lifetime	object	engine/core-plan/src/state/append.rs,engine/core-plan/src/state/rows.rs,engine/core-plan/src/state/rows/install.rs,engine/core-plan/src/state/rows/remade.rs,engine/core-plan/src/state/rows/runs.rs	2602	published
-Turn before_settlement callback	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/settlement.rs	2545	open
+Turn before_settlement callback	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/settlement.rs	2545	published
 Prepared candidate and effect storage	storage	engine/core-plan/src/state.rs,engine/core-plan/src/state/settlement.rs	2427	open
 RegionChange rows and reader set	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/settlement.rs	2427	open
 CLI exact-plan loans and AdmissionSite refusal iteration	object	cli/src/ops/check_admit.rs,cli/src/ops/check.rs,cli/src/ops/release.rs	1999	published
