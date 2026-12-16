@@ -128,7 +128,9 @@ cache and target directories, Python and wasm-ld. Leave RUST_TREE unset.
 The build writes libxtc.a, xtc.rs and libxtc.wasm under CARGO_TARGET_DIR/xtc.
 It includes every group and the shared modules still awaiting a caller.
 Run `python3 -B oracle/test_joined.py` separately to check command dispatch,
-missing groups, stale output and failure handling with a stub compiler.
+isolated storage and transport imports, transitive dependencies, missing
+siblings with a warm target, missing groups and compiler failures. The
+driver tests use a stub. The fleet command uses the real compiler.
 
 Run `python3 -B oracle/test_baseline.py` to check nested libtest
 failures and incomplete runs. The parent failure stays in the case
@@ -255,7 +257,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 4,040 | 697 |
+| oracle | 4,112 | 697 |
 | storage/oracle | 4,175 | 1,495 |
 | transport/oracle | 4,679 | 1,513 |
 | signing/oracle | 980 | 155 |

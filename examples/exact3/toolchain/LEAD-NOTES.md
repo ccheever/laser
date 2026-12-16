@@ -14,9 +14,20 @@ in a sibling. See PLAN.md for the joining contract and bounds.
 Run `./check.sh build` from the crate root after changing a production
 order or adopting a shared interface. Both native and wasm32 compile
 the same staged K source with Lean. Keep probes out of the order.
-Tell the lead when a new import replaces a standalone shared module
-so its definitions enter the build only once. The full check and
-binding audit remain separate requirements.
+The assembler now follows direct and transitive shared imports. Tell
+the lead when a production path adopts a published operation so the
+interface ledger stays current. The full check and binding audit
+remain separate requirements.
+
+### Integration at 9103dc16d5
+
+The last passing parent was 15b2178aa6. Storage merge da97372815
+needed the separate storage/imports.lsrk header. Transport merge
+a6cfd11f88 then failed earlier on xtc_download.lsrk. Both failures
+belong to the parent assembler. The first fix is in 6dced5f31b.
+The coordinator needs to merge the lead branch, including the earlier
+two-target build change. Both group orders stay unchanged. Recheck
+with `./check.sh build` in the integrated tree.
 
 ## Storage and transport at 9103dc16d5
 

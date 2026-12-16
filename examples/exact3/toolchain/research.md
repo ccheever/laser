@@ -2723,3 +2723,49 @@ bindings. The stock comparison matched both suites. The saved-report
 review verified the group and joined results and returned 1. No
 coverage rung changed. All 94 vendor K files matched their upstream
 sources, including the base modules at snapshot 007.
+
+### Identify the first broken merge before 9103dc16d5
+
+[observed] I ran `./check.sh build` with RUST_TREE unset and separate
+empty output directories at successive first-parent revisions. The
+last passing parent 15b2178aa6 built native only. Storage merge
+da97372815 failed Lean verification with LSR0101 on XtcComplete
+and LSR0102 on xtc_complete_find, xtc_stamp_make and xtc_index_put,
+among others. The aggregate had omitted storage/imports.lsrk.
+Transport merge a6cfd11f88 then stopped in source.py before compiling.
+Its roots import came from 2efecee85d and the deadline and route
+imports from 2b6018c38b. The assembler rejected xtc_download.lsrk.
+The same exception occurred at 9103dc16d5 and in a fresh clone of
+31a620780c. Those two revisions share toolchain tree 37b9deacd0.
+
+[observed] A local fast-forward of that clone to d5e0ebcf14 passed
+both targets in 31.26 seconds. That includes the staging fix in
+6dced5f31b. To prevent another group from needing a separate edit
+to the module list, [production.py](oracle/production.py) now follows
+imports from the selected groups, storage's separate header and the
+shared modules themselves. The [fleet build](oracle/joined.py) omits
+the inline copy of a module reached indirectly. Missing source fails
+even if the target directory already contains a copy.
+
+All files staged for the ten isolated groups, the production graph
+and the whole-crate graph matched the previous twelve file lists and
+SHA-256 digests. The cold lane build took 23.672 seconds. Native
+and Wasm each reported 6,949 Lean approvals and 3,407 residual checks.
+The entry, bindings, native archive and Wasm were byte-identical.
+Both binaries exported 467 functions, including 185 group functions
+and the 165 required adapter calls.
+
+I also compiled a temporary download module calling xtc_objects_new.
+The first attempt omitted its result type. Lean verification stopped
+with LSR0203, missing XtcObjects. Importing the row alongside the
+constructor passed both targets in 21.431 seconds. The [driver
+test](oracle/test_joined.py) checks this dependency, both isolated
+groups, and missing download and complete sources on a warm target.
+
+The [walker manifest](oracle/sweep-inputs.json) also hashes the parent
+assembler. I verified the old input digest
+ed5fe8f2d1bf45c712a9f9f4d993afb30d054020f82e61e40035f1b64a1ec184
+against d5e0ebcf14. The fast path still calls source.assemble directly.
+Both assemblers emitted identical isolated files. Its scripts, compiler,
+K inputs, vectors and 40 refusals matched before updating the aggregate
+digest. No sampled implementation or vector changed.
