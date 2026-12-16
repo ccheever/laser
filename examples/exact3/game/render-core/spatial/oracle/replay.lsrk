@@ -84,3 +84,52 @@ fn rc_case_kept(v: Slice[u8]) -> bool:
 
 fn rc_case_rekey(v: Slice[u8]) -> bool:
 	return rc_spatial_sort(sort: v.read_u64_le(0),code: v.read_u32_le(8))==v.read_u64_le(12)
+
+fn rc_case_settle(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let now=v.read_u32_le(0)
+	var pending: FixedArray[u32,4]=fixed_new()
+	var due: FixedArray[u32,4]=fixed_new()
+	var ids: FixedArray[u32,8]=fixed_new()
+	var count: u32=0
+	var n: u32=0
+	for i in 0..<4:
+		let bits=v.read_u32_le(4+4*i)
+		pending[i]=bits&6
+		if (bits&1)!=0:
+			for j in 0..<2:
+				let r=rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: count,index: i,slot: 0)
+				if r==0: return false
+				count=as_u32(r)
+		if (v.read_u32_le(16-4*i)&(2<<now))!=0:
+			due[n]=3-i
+			n+=1
+	let r=rc_spatial_settle(edit pending: pending.as_mut_slice(),due: due.as_slice().take(n),now:,edit changed: ids.as_mut_slice(),used: count)
+	if r!=0x100000000+as_u64(v.read_u32_le(36)): return false
+	for i in 0..<4:
+		if pending[i]!=v.read_u32_le(20+4*i): return false
+	for i in 0..<as_u32(r):
+		if ids[i]!=v.read_u32_le(40+4*i): return false
+	return true
+
+pub fn test_rc_queue_refusal() -> bool:
+	facets no_gc, fuel
+	var pending: FixedArray[u32,2]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var bad: FixedArray[u32,2]=fixed_new()
+	bad[1]=2
+	pending[0]=2
+	ids[0]=17
+	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 2,index: 0,slot: 2)!=0: return false
+	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 3,index: 0,slot: 1)!=0: return false
+	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 0,index: 2,slot: 1)!=0: return false
+	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 0,index: 0,slot: 3)!=0: return false
+	if rc_spatial_settle(edit pending: pending.as_mut_slice(),due: bad.as_slice(),now: 0,edit changed: ids.as_mut_slice(),used: 0)!=0: return false
+	bad[1]=1
+	if rc_spatial_settle(edit pending: pending.as_mut_slice(),due: bad.as_slice(),now: 0,edit changed: ids.as_mut_slice(),used: 1)!=0: return false
+	if rc_spatial_settle(edit pending: pending.as_mut_slice(),due: bad.as_slice(),now: 2,edit changed: ids.as_mut_slice(),used: 0)!=0: return false
+	if rc_spatial_settle(edit pending: pending.as_mut_slice(),due: bad.as_slice(),now: 1,edit changed: ids.as_mut_slice(),used: 3)!=0: return false
+	if pending[0]!=2 or ids[0]!=17: return false
+	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 1,index: 0,slot: 2)!=0x100000002: return false
+	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 2,index: 0,slot: 2)!=0x100000002: return false
+	return ids[1]==0 and pending[0]==6

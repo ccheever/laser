@@ -82,6 +82,7 @@ fn clip(m: [f32; 16], b: Box3) {
     row("clip", v)
 }
 fn main() {
+    queues();
     let kept = cell::Placement::kept();
     row(
         "kept",
@@ -299,6 +300,37 @@ fn main() {
             u.union(y);
             v.extend(bx(u));
             row("union", v)
+        }
+    }
+}
+
+fn queues() {
+    for now in [0, 1] {
+        for mask in 0..=255 {
+            let mut table = Spatial::default();
+            let mut words = vec![now as u32];
+            for i in 0..4 {
+                let queued = mask & (1 << i) != 0;
+                let due = mask & (16 << i) != 0;
+                let mut settle = [true, true];
+                settle[now] = due;
+                table.pending.push(Pending { queued: false, settle });
+                if queued {
+                    table.queue(i);
+                    table.queue(i);
+                }
+                if due {
+                    table.settle[now].insert(0, i);
+                }
+                words.push((queued as u32) | (settle[0] as u32) << 1 | (settle[1] as u32) << 2);
+            }
+            table.settled(now);
+            for p in table.pending {
+                words.push((p.queued as u32) | (p.settle[0] as u32) << 1 | (p.settle[1] as u32) << 2);
+            }
+            words.push(table.changed.len() as u32);
+            words.extend(table.changed);
+            row("settle", words);
         }
     }
 }

@@ -44,3 +44,21 @@ and a six-word borrow at 15. Require the same rejection at length 20,
 then compare emitted bounds checks, stack space and integrated frame
 time. No compiler change in this lane. The brief precludes reviewers,
 so Astra 6.3, Fable and Neon remain open.
+
+## Pending lists
+
+[observed] The queue oracle extracts queue, dequeue and settled from
+the pin. Across both pose generations the 512 cases cross every
+four-row subset of previously queued and due rows. Existing rows are
+in ascending order and due rows in reverse order. Comparing pending
+bits as well as the queue detects accidentally clearing the other
+generation. Invalid loans must leave the prefix and bits untouched.
+The caller reserves at most four bytes per due row for a drain and
+lends the one-word pending state per row. A duplicate can succeed
+at full capacity. A new append requires one spare word.
+
+[inferred] Benchmark the original Grid::place and its packed Rust
+equivalent against K over the same 32,768 placements. Use paired
+median changes and bootstrap 95% intervals. A zero-crossing interval
+does not qualify. This workload does not measure queue costs. Retain
+the existing fixed-width ABI and test these separately in the frame.

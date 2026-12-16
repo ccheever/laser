@@ -21,3 +21,5 @@ arrived	flags[id]!=0	flags[id]==0
 width	gm_finite(x) and x>0.0	gm_finite(x) and x>=0.0
 run	if lo>=hi	if lo>hi
 kept	return as_u64(0x80000000)	return as_u64(0x80000001)
+settle_order	changed[count]=index	changed[count]=j
+queue_duplicate	if old==next:	if old!=next:

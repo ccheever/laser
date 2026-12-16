@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "058f58ad3118017a6c50c9a0141841655cafca3d994f5d952df1a6fc889f7c9a",
+  "source_sha256": "82a53791d84d9f6ba94156c1a4c3b45d2d4b9b672fef3dd94ccae1416a26fa0f",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -222,6 +222,22 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -230,19 +246,20 @@
     "1": {
       "native64": {
         "verified_fns": 93,
-        "lean_total_sites": 427,
-        "lean_approved_sites": 397,
-        "residual_sites": 30
+        "lean_total_sites": 442,
+        "lean_approved_sites": 408,
+        "residual_sites": 34
       },
       "wasm32": {
         "verified_fns": 93,
-        "lean_total_sites": 427,
-        "lean_approved_sites": 397,
-        "residual_sites": 30
+        "lean_total_sites": 442,
+        "lean_approved_sites": 408,
+        "residual_sites": 34
       }
     },
     "2": {
       "cases": {
+        "settle": 512,
         "kept": 1,
         "rekey": 24,
         "morton": 85,
@@ -252,8 +269,8 @@
         "union": 4
       },
       "native_arms": 3,
-      "tests": 20,
-      "wasm": 20,
+      "tests": 27,
+      "wasm": 27,
       "refused": [
         "min_axis",
         "radius",
@@ -277,57 +294,10 @@
         "arrived",
         "width",
         "run",
-        "kept"
+        "kept",
+        "settle_order",
+        "queue_duplicate"
       ]
-    },
-    "3": {
-      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
-      "programs": 38,
-      "packages": {
-        "exact_game_render_core": {
-          "passed": 500,
-          "ignored": 8
-        },
-        "exact_game_2d": {
-          "passed": 236,
-          "ignored": 2
-        }
-      },
-      "exact_game_post_selected": 1,
-      "cases": {
-        "spatial::geometry::tests": [
-          "a_subnormal_clip_coefficient_keeps_the_cell",
-          "clip_boundary_survives_plane_normalization",
-          "near_degenerate_clip_rows_keep_vertices_rounded_inside",
-          "scale_can_outgrow_a_fit_without_leaving_the_cell",
-          "spatial_codes_interleave_cells_and_isolate_overflow",
-          "swept_box_contains_the_mesh_at_each_phase"
-        ],
-        "spatial::edit_tests": [
-          "a_rekey_inside_the_same_band_dirties_its_chunk",
-          "inserts_refit_the_first_entry_and_each_shifted_band",
-          "joining_sparse_chunks_refits_the_appended_neighbour",
-          "mixed_chunks_emit_forward_with_linear_span_copies",
-          "narrow_batches_seek_the_first_overlapping_band",
-          "packed_relocation_counts_shifted_chunk_directory_entries",
-          "splitting_a_full_chunk_refits_the_moved_half"
-        ],
-        "records::spatial_store::work_tests": [
-          "installing_spatial_order_twice_preserves_the_live_bound",
-          "camera_and_edits_visit_only_their_chunks"
-        ],
-        "spatial_bound": [
-          "bound_follows_a_y_ordered_draw",
-          "bound_follows_an_unordered_draw"
-        ],
-        "spatial_transition": [
-          "late_entity_bound_reaches_the_origin",
-          "late_instance_bound_reaches_the_origin",
-          "overflow_flip_keeps_the_previous_scale",
-          "recycled_instance_bound_follows_its_first_place"
-        ]
-      },
-      "command": "./check.sh at render-core root"
     }
   }
 }

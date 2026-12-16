@@ -24,20 +24,13 @@ def install(src):
                 run=step>>32;
 '''+s[s.index('                lo = hi;'):]
     s=s.replace('if let Some(start) = run {','if run!=0 {let start=run as u32-1;')
-    s=s[:s.index('struct Pending {')]+'''struct Pending(u32);
-impl Pending {
-    fn change(&mut self, slot:usize, set:bool)->bool{
-        let old=self.0;
-        self.0=k::rc_pending(old,slot as u32,set).unwrap();
-        old!=self.0
-    }
-}
-
-'''+s[s.index('pub(crate) struct Spatial {'):]
-    s=s.replace('!std::mem::replace(&mut self.pending[i as usize].queued, true)','self.pending[i as usize].change(0,true)')
-    s=s.replace('self.pending[index as usize].queued = false','self.pending[index as usize].change(0,false)')
-    s=s.replace('self.pending[i as usize].settle[now] = false','self.pending[i as usize].change(1+now,false)')
-    s=s.replace('!std::mem::replace(&mut self.pending[i].settle[next], true)','self.pending[i].change(1+next,true)')
+    s=s[:s.index('#[derive(Default)]\nstruct Pending')]+s[s.index('pub(crate) struct Spatial {'):]
+    s=s.replace('Vec<Pending>', 'Vec<u32>').replace('Pending::default()', '0')
+    s=s[:s.index('impl Spatial {')]+Path(__file__).with_name('queue.rs').read_text()+'\nimpl Spatial {\n'+s[s.index('    pub fn evaluate('):]
+    s=s[:s.index('        if p.settle')]+"""        if p.settle {
+            Self::append(&mut self.pending, &mut self.settle[next], index, 1 + next as u32);
+        }
+"""+s[s.index('        p.code'):]
     s=s.replace('cell.is_finite() && cell > 0.0','k::rc_width(cell.to_bits()).unwrap()')
     s=s.replace('let had_bound = table.ids[i as usize] != u32::MAX;', 'let edge=k::rc_rebind(table.ids[i as usize],id).unwrap();')
     s=s.replace('if table.ids[i as usize] != id {','if edge!=0 {')
