@@ -5,7 +5,7 @@ from .install import install
 def prepare(work,src,run):
     overlay=work/'overlay'
     overlay.mkdir(exist_ok=True)
-    for name in ('build.rs','abi.rs','undo.rs','restore.rs'):
+    for name in ('build.rs','abi.rs','undo.rs','restore.rs','paths.rs'):
         shutil.copyfile('oracle/adapter/'+name,overlay/name)
     shutil.copyfile(work/'sw.rs',overlay/'sw.rs')
     run('rustc','--crate-name','sw_abi','--crate-type=rlib','--edition=2021','-O',overlay/'abi.rs','-L',work,'-o',work/'libsw_abi.rlib')

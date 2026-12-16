@@ -65,6 +65,8 @@ def rust(output):
     shutil.copyfile('oracle/fuzz_controls.rs',work/'fuzz_controls.rs')
     shutil.copyfile('oracle/fuzz_wire.rs',work/'fuzz_wire.rs')
     shutil.copyfile('oracle/fuzz_payload.rs',work/'fuzz_payload.rs')
+    shutil.copyfile('oracle/fuzz_paths.rs',work/'fuzz_paths.rs')
+    shutil.copyfile('oracle/adapter/paths.rs',work/'paths.rs')
     shutil.copyfile('oracle/fuzz.rs',work/'fuzz.rs')
     run(*args,work/'fuzz.rs','-L',work,'-lstatic=sw','-o',work/'fuzz')
     report[phase].update(json.loads(run(work/'fuzz').stdout))
@@ -112,7 +114,7 @@ def extra_tests():
     return '\n'.join(p.read_text() for p in files)
 
 def port_tests():
-    files=['oracle/payload.lsrk','repro/complex.lsrk']
+    files=['oracle/payload.lsrk','repro/complex.lsrk','oracle/overlay_paths.lsrk','repro/browser.lsrk']
     return '\n'.join(Path(f).read_text() for f in files)
 
 def complete(result,path):

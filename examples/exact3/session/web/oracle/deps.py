@@ -17,6 +17,13 @@ def dependency_sources():
 
 def join(source):
     symbols=dependency_sources()
+    # The checker assembles one translation unit. Resolve explicit shared
+    # imports against the byte-verified originals before removing their headers.
+    for path,names in re.findall(r'^from "([^"]+)" import (.+)$',source,re.M):
+        assert Path(path).parent==Path('vendor/shared')
+        for name in names.split(', '):
+            assert name in symbols and re.search(r'^pub (?:record|fn) '+name+r'\b',Path(path).read_text(),re.M),name
+    source=re.sub(r'^from "vendor/shared/[^"]+" import .+$','',source,flags=re.M)
     needed=set()
     # The sourced graph is called by the Rust projection as well as K.
     pending=[source]+[name for name in symbols if name.startswith(('ses_sources_', 'ses_shift_'))]

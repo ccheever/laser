@@ -487,3 +487,32 @@ unknown unit answers. Added the strings "port" and "other" to exercise
 root-key shadowing and an unknown short variant. Three equivalent changes
 are documented in mutation-survivors.tsv, including the extra EOF pulls
 that cost time without changing an answer.
+
+## Inverse overlay ownership on Update 7
+
+The compiler accepts the lead's shared SesSourcePath and SesSourceIndex
+rows. The source loader keeps the lead's index adapter byte for byte.
+The web undo adapter lends raw path bytes and row offsets. K joins Unix
+paths, compares the selected design, locates the first matching source
+in input order and chooses which text to replace. The checked compiler
+still needs the original PathBuf and String pairs. The new shared
+SesDesign describes a retained name index and cannot build that plan.
+The successful inverse and the malformed one both use this projection.
+
+The first path generator build reported E0505, "cannot move out of b
+because it is borrowed". The fixture now clones the stored path to keep
+the comparison borrow alive. The first bypass run stopped at the probe's
+prediction that a malformed splice would become a successful plan.
+Instead, discarding K's replacement changed the invalid_plan diagnostic
+in row 204 and led the following valid inverse to fail with "app.contract
+changed during preparation". The gate requires that exact failure, the
+unchanged prefix, a different row 204 and the following expected inverse.
+The positive run still requires byte equality on all 294 rows.
+
+The test reports use version 2. Require the one requested path, complete
+status, zero entry errors, matching per-test totals, zero fuel exhaustion
+and agreement between ok and process status. The selective sweep verifies
+the previous sample receipts and the old rendered tests plus their input
+vectors by SHA-256. The six added tests exercise the new projections and
+the remaining ownership boundaries. See repro/browser.lsrk for the two
+external operations that prevent the full browser fixture run.

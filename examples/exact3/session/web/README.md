@@ -17,7 +17,7 @@ has exclusive use of its storage. Independent sessions share no mutable state.
 | InPlaceStyle::edit_holder | sw_holder | Borrow the directory lease holder. |
 | InPlaceStyle::send_style | sw_style | Validate imports and source preimage, retain the checked candidate until settlement. |
 | InPlaceStyle::send_token | sw_token | Stage a checked design before claiming the write. |
-| InPlaceStyle::send_inverse | sw_inverse, sw_design, sw_overlays, sw_restore | Verify import and splice preconditions, prepare a source, token or replacement candidate. |
+| InPlaceStyle::send_inverse | sw_inverse, sw_design, sw_overlay_paths, sw_restore | Verify import and splice preconditions, prepare a source, token or replacement candidate. |
 | InPlaceStyle::ready | sw_reload, sw_restart, sw_listener | Resume pending recovery. Only the accepted listener may replace the live lease. |
 | InPlaceStyle::decide_edit | sw_decide, sw_adopt, sw_ack | Consume one offer, publish on acceptance, recover failed acknowledgement outside replay. |
 | InPlaceStyle::position | sw_position | Update the offered URL after revision and file checks or publish the live position. |
@@ -64,7 +64,10 @@ K also chooses the build input handle, step order and status. Input text,
 the target and externally owned records are borrowed or passed through.
 The vendored session sources implementation indexes authored files,
 selects anchors and shifts identities. Its adapter still uses Rust for
-contract discovery, typed payloads and path observations. sw_overlays
+contract discovery, typed payloads and filesystem observations. sw_join_path preserves original Unix bytes.
+sw_selected_path checks component equality. sw_overlay_paths uses the
+session lead’s SesSourcePath rows and SesSourceIndex to find the first
+equal path, then sw_overlays
 selects one-based path and text handles, reserving zero for the splice.
 Rust converts the result to the collection required by the plan builder.
 sw_restore uses the vendored Forma parser and declaration index to read
@@ -97,7 +100,7 @@ To reproduce the selective Update 7 sweep set SW_PRIOR_SAMPLES to a copy
 of this evidence.json. The runner checks the ten historical sample records,
 the old generated tests and vectors, and each implementation digest before
 reuse. Only the new files use the added replay groups. The native
-trace must change when any of twelve operations or values is bypassed
+trace must change when any of thirteen operations or values is bypassed
 or when the returned receipt bytes change. The record probes also
 perturb each key and status independently. Separate negative controls
 call K and then substitute Rust receipts, key rotation or step statuses. See [the audit response](AUDIT-RESPONSE.md).
@@ -111,8 +114,8 @@ failures when build and lookup are bypassed.
 * `./check.sh harvest` refreshes vectors after the native traces agree.
 * `./check.sh audit` runs only the fresh kmutate samples.
 
-There are 872 authored K implementation lines and two lines of generated
-role data. The harness has 2,247 lines directly under oracle. The local
-adapter has 1,654 lines and the vendored session sources adapter adds 545. The two
-[executable boundary examples](repro/) add 20 lines. Harness, adapter
+There are 1,027 authored K implementation lines and two lines of generated
+role data. The harness has 2,573 lines directly under oracle. The local
+adapter has 1,741 lines and the vendored session sources adapter adds 577. The four
+[executable boundary examples](repro/) add 34 lines. Harness, adapter
 and example lines receive no Rust coverage credit.
