@@ -66,8 +66,8 @@ assert read('large-stock.txt')==read('large-adapted.txt') and len(read('large-st
 detected,canaries,entries,filled=map(int,re.search(r'(\d+) of (\d+) canaries detected: the return values of (\d+) adapter K entries and the filled byte buffers of (\d+)',read('bypass.log')).groups())
 assert detected==canaries==entries+filled and entries>0 and filled>0 and 'NOT DETECTED' not in read('bypass.log')
 # The published K forms (EXPORTS.md), checked by shared/check.sh.
-published=[l for l in read('shared.log').splitlines() if re.match(r'(\d+ of \d+ shared tests passed|Lean |commands: |handles: |type boundaries: |handle values: |keys: )',l)]
-assert sum('shared tests passed' in l for l in published)==2 and all(any(l.startswith(p) for l in published) for p in ('commands: ','handles: ','type boundaries: ','handle values: ','keys: '))
+published=[l for l in read('shared.log').splitlines() if re.match(r'(generated pushes are current|\d+ of \d+ shared tests passed|Lean |commands: |grow and cancel: |handles: |type boundaries: |handle values: |keys: )',l)]
+assert sum('shared tests passed' in l for l in published)==2 and all(any(l.startswith(p) for l in published) for p in ('generated pushes are current','commands: ','grow and cancel: ','handles: ','type boundaries: ','handle values: ','keys: '))
 result=dict(compiler=read('run-pin').strip(),compiler_sha256=read('tools.sha256').split()[0],rustc=read('rustc').strip(),exact3=read('exact-pin').strip(),
     host=platform.platform(),command='./check.sh',
     rung1=dict(commands=['bash oracle/check-native.sh','laser verify device.lsrk --lean --target=native64',
