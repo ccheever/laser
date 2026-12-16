@@ -22,19 +22,21 @@ def probe(run,here,work,game,args,info):
     lib.write_text(lib.read_text().replace('target_vendor = "apple"','all()'))
     scripted(game/'os-text/src/apple_ffi.rs',work/'stock_apple.rs')
     scripted(src/'adapter/apple_ffi.rs',em/'apple_ffi.rs')
-    for f in ('apple_probe.rs','apple_host.rs'):
+    for f in ('apple_probe.rs','apple_host.rs','answers.rs','apple_answer.rs'):
         shutil.copyfile(src/f,work/f)
     import apple_cases
     cases=apple_cases.prepare(game,work)
     required=re.findall(r'^pub fn (got_apple_\w+)\(',(here/'apple.lsrk').read_text(),re.M)
     assert required
     old=os.environ['PORT_ABI']
-    instrument(work,required+apple_cases.ENGINE)
+    instrument(work,required+apple_cases.ENGINE,challenge=True)
     binary=work/'apple-test'
     run(*args,work/'apple_probe.rs','-O','-C','overflow-checks=yes','-C','link-arg='+str(work/'port.o'),'-o',binary,cwd=game)
     os.environ['PORT_ABI']=old
     (work/"apple.txt").write_text(run(binary,"--vectors").stdout)
     apple_cases.verify(run,binary,cases,required,info)
+    from answers import challenge
+    info["apple_refused_stock_answers"]=challenge(run,required,[binary,"--answer"],work)
     result=run(binary).stdout
     assert set(required)==hits(result),result[-600:]
     counts=json.loads(result.splitlines()[-1])

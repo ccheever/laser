@@ -99,9 +99,15 @@ fn generated() {
     println!("generated={count}");
 }
 
+include!("answers.rs");
+
 fn main() {
     match std::env::args().nth(1).unwrap().as_str() {
         "generated" => generated(),
+        "answer" => check_answer(
+            || original::refusal(|| Err(SimError::DuplicateList { name: "list" })),
+            || refusal(|| Err(SimError::DuplicateList { name: "list" })),
+        ),
         case => {
             RECORD.with_borrow_mut(|v| *v = Some(vec![]));
             if case == "examples" {

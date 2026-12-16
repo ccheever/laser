@@ -1,0 +1,19 @@
+{
+  "gmsh_append": "out_ret=9;",
+  "gmsh_bound": "p[slot as usize*25+11]=0;",
+  "gmsh_change": "out_ret=false;",
+  "gmsh_collect": "p.fill(0);",
+  "gmsh_draw": "batch[3]=0;",
+  "gmsh_init": "s[2]=1;",
+  "gmsh_inject": "s[1]=0;",
+  "gmsh_linear": "s[2]=1;",
+  "gmsh_material": "bytes[12]^=255;",
+  "gmsh_pack": "out_ret=0;",
+  "gmsh_record": "cmd[4]=0;",
+  "gmsh_register": "descriptor[2]=7;",
+  "gmsh_report": "out_ret=false;",
+  "gmsh_reserve": "out_ret=1;",
+  "gmsh_shader": "if !dst.is_empty() {dst[0]=255;}",
+  "gmsh_sync": "out_ret=2;",
+  "gmsh_tokens": "out_ret+=1;"
+}

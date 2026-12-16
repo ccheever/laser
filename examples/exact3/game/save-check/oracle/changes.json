@@ -1,0 +1,6 @@
+{
+  "gc_saves_head": "out_ret.content=1;",
+  "gsc_check": "out_ret=0;",
+  "gsc_message": "out_ret=1;",
+  "gsc_registration": "out_ret=!out_ret;"
+}

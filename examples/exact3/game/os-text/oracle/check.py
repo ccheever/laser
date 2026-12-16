@@ -178,26 +178,37 @@ def replay(code):
     run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups])
     from sweeps import check
     info["sweeps"]=check(info["compiler_pin"])
-    # The checked, unoptimized Wasm build is cheaper than three test
-    # engines per fault. Require identical baseline inputs to pass first.
-    def fast():
-        run(laser,"build","mutant.lsrk","--dev","--lean","--target=wasm32",
-            "--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
-        return run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups],allow=True)
-    (work/"mutant.lsrk").write_text(tests)
-    assert fast().returncode==0
-    killed=[]
-    for line in Path("oracle/mutations.tsv").read_text().splitlines():
-        tag,a,b=line.split("\t")
-        assert code.count(a)==1,a
-        (work/"mutant.lsrk").write_text(tests.replace(a,b,1))
-        m=fast()
-        if m.returncode:
-            assert "AssertionError" in m.stdout and "laser_test_" in m.stdout,(tag,m.stdout[-800:])
-        else:
-            m=run(laser,"test","mutant.lsrk",allow=True)
-            assert m.returncode and "FAIL test_" in m.stdout,(tag,m.stdout[-800:])
-        killed.append(tag)
+    from sweeps import fixed
+    receipt=fixed(info["compiler_pin"])
+    if receipt is None:
+        # The checked, unoptimized Wasm build is cheaper than three test
+        # engines per fault. Require identical baseline inputs to pass first.
+        def fast():
+            run(laser,"build","mutant.lsrk","--dev","--lean","--target=wasm32",
+                "--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
+            return run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups],allow=True)
+        (work/"mutant.lsrk").write_text(tests)
+        assert fast().returncode==0
+        killed=[]
+        for line in Path("oracle/mutations.tsv").read_text().splitlines():
+            tag,a,b=line.split("\t")
+            assert code.count(a)==1,a
+            (work/"mutant.lsrk").write_text(tests.replace(a,b,1))
+            m=fast()
+            if m.returncode:
+                assert "AssertionError" in m.stdout and "laser_test_" in m.stdout,(tag,m.stdout[-800:])
+            else:
+                m=run(laser,"test","mutant.lsrk",allow=True)
+                assert m.returncode and "FAIL test_" in m.stdout,(tag,m.stdout[-800:])
+            killed.append(tag)
+        from sweeps import receipt_for
+        receipt=receipt_for(info["compiler_pin"],killed,"Wasm then three arms")
+        (work/"fixed.json").write_text(json.dumps(receipt,indent=2)+"\n")
+        receipt["cached"]=False
+    else:
+        receipt["cached"]=True
+        killed=receipt["rejected"]
+    info["fixed"]=receipt
     info["rungs"][2]=dict(vectors=groups,three_arm=len(groups),wasm=len(groups),rejected=killed,
         sha256=hashlib.sha256(data.encode()).hexdigest())
 
@@ -228,7 +239,7 @@ def integrated():
     info["platform_skips"]=([] if sys.platform=="darwin" else ["Real CoreText and CoreGraphics","Metal painter submission and readback"])
     info["stock"]=cargo_tests(game,package)
     info["stock_dependent"]=cargo_tests(game,cfg["dependent"])
-    instrument(work,cfg["entries"])
+    instrument(work,cfg["entries"],challenge=True)
     root=work/"copy"
     shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     crate=root/"game"/cfg["dir"]
@@ -251,6 +262,8 @@ def integrated():
         info["supplemental_calls"]=sorted(set(binaries)-set(info["integration_calls"]))
     info["refused_skips"]=controls(run,cfg["entries"],binaries)
     print("Refused skipped K calls:",len(info["refused_skips"]),flush=True)
+    from answers import answers
+    info["refused_stock_answers"]=answers(run,game,root/"game",cfg,package)
 
 def measure():
     rows=["pair,engine,ns,checksum,peak_rss_kib"]

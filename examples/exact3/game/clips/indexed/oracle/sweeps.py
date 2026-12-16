@@ -45,3 +45,29 @@ def check(pin):
                                  current=run["key"] == key(pin, current))
     assert records.keys() == manifest["files"].keys()
     return records
+
+
+def fixed_key(pin):
+    files = inputs(Path("."))
+    script = Path("oracle/check.py").read_text()
+    files["replay"] = digest(script[script.index("def replay("):script.index("binaries={}")].encode())
+    return key(pin, files)
+
+
+def receipt_for(pin, refused, stage):
+    return dict(pin=pin, key=fixed_key(pin), stage=stage, rejected=refused)
+
+
+def fixed(pin):
+    import os
+    if os.getenv("K_REFRESH_FIXED") == "1":
+        return None
+    path = Path("oracle/fixed.json")
+    if not path.exists():
+        return None
+    sample = json.loads(path.read_text())
+    if sample["key"] != fixed_key(pin):
+        return None
+    tags = [s.split("\t")[0] for s in Path("oracle/mutations.tsv").read_text().splitlines()]
+    assert sample["pin"] == pin and sample["rejected"] == tags
+    return sample
