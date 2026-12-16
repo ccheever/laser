@@ -1,5 +1,5 @@
 """Attribute calls from worker threads and child executables to one Rust test."""
-from results import evidence, cases as cases_file, output
+from results import evidence, cases as cases_file
 import csv
 import json
 import os

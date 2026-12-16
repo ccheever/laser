@@ -1,5 +1,5 @@
 """Keep named threads separate from anonymous worker and process calls."""
-from results import evidence, cases as cases_file, output
+from results import cases as cases_file
 from pathlib import Path
 
 def save(paths):

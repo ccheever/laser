@@ -1,5 +1,5 @@
 """Check inventory integrity, source identity and runtime hit claims."""
-from results import evidence, cases as cases_file, output
+from results import evidence, cases as cases_file
 import csv
 import hashlib
 import json
@@ -87,6 +87,9 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
     if skipped: print('Platform-only probes not run:',sorted(skipped))
     assert e['bypass']['wrappers']>=len(required_calls()) and not e['bypass']['observed']
     assert set(e['bypass']['missing'])==required_calls()
+    forwarded=e['bypass']['discarded_results']
+    assert len(forwarded)==len(set(forwarded))==e['bypass']['wrappers']
+    assert required_calls()<=set(forwarded)
     for call in required_calls()-skipped:
         assert missing(calls-{call})-skipped=={call},call
     scope={'game/native/'+r['rust_path']:set(r['required_native_calls'].split())

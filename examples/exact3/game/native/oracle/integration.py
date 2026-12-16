@@ -1,5 +1,5 @@
 """Collect actual Cargo output and per-thread native entries, including failures."""
-from results import evidence, cases as cases_file, output
+from results import evidence
 import json
 import os
 import re
