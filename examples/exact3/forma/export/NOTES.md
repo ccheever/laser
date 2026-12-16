@@ -45,9 +45,9 @@ pairs followed by the value text. Each attempt starts with fresh work.
 
 ## Verification
 
-Use ./check.sh harvest to update the data from the pinned crate, then
+Use ./check.sh harvest to inspect candidate data in scratch, then
 ./check.sh for the three native paths, Wasm, faults and integrated
-suites. ./check.sh audit runs the independent kmutate sample. Its
+suites. ./check.sh audit checks the cache or sweeps changed modules. Its
 tables in the cargo target directory are raw measurements. A campaign
 only publishes a combined audit after every survivor has a reason.
 Use ./check.sh bench to regenerate the timing and memory samples.
@@ -86,3 +86,21 @@ export uses a local `forma_export_literal` projection. Ask for the primary
 spelling first, then for the hex candidate only if validation failed.
 This does not change the DTCG group's coverage. Equality uses the
 checker's shape and number loans, including missing component flags.
+
+## Deferred reports
+
+Build the token lookup with forma_export_places after scheduling.
+For each route carrying action four, append a length-prefixed UTF-8 key.
+Provide three table words per hash bucket. Keep the same immutable key
+bytes and bucket loan for the deferred literal calls and report merge.
+forma_export_place returns the last matching plan slot plus one or zero
+on a miss. The empty spelling is a valid key. Discard scratch on a short
+return. A count at the reserved short marker cannot be published.
+
+## Shared limits
+
+The linked exchange reader takes a single byte slice, and its tape uses
+absolute u32 end offsets. A wider stream needs a segmented input and
+tape interface across the exchange and export providers. The existing
+record declarations are unchanged. The public entry is still typed Rust
+and retains operation, folding and diagnostic payloads between requests.

@@ -45,8 +45,10 @@ typed checker operands and holds loan storage until each call returns.
 The joined core budget measures every completed tree. A failed charge
 terminates the operation even when an earlier context already failed.
 
-The colour reader uses an export-local counterpart for the part of
-`import/dtcg/kinds.rs` not yet available in its owning group. See
+The colour reader uses a local component and fallback spelling operation.
+The merged DTCG group has its own private candidate reader. Its public
+value interface takes checker replies and returns typed values, while
+export needs each spelling for a separate readback and byte check. See
 `literal.lsrk`, `byte_colour.lsrk` and the callback in
 `oracle/adapter/colour.rs`. The general component spelling is validated
 before falling back to hex. The separate exact byte spelling must agree
@@ -109,8 +111,10 @@ bytes of three valid number nodes. A test uses that input to distinguish
 checking the array tag from checking only the element count. The final
 table combines per-file runs, including repeated samples for modules
 whose tests were strengthened. Recorded verification checks each line,
-result and survivor multiplicity. The full campaign can be regenerated
-with `./check.sh audit`. It is sampled evidence and does not prove all
+result and survivor multiplicity. The default audit reuses the recorded results.
+Pass the names of changed modules to ./check.sh audit to regenerate their
+samples. The fast stage runs the fixed replay and stops on failure. The
+remaining cases run all three test arms. It is sampled evidence and does not prove all
 possible faults are detectable.
 
 The adapter remains a native Rust consumer. It converts typed records
@@ -138,9 +142,9 @@ processes for each arm on the shared arm64 host was as follows.
 
 | Arm | Median elapsed ms | Min–max ms | Median peak bytes |
 |---|---:|---:|---:|
-| K | 32.183 | 27.401–41.942 | 1,687,552 |
-| Rust | 47.786 | 44.276–69.366 | 1,949,696 |
-| Rust control | 52.055 | 46.657–60.326 | 1,966,080 |
+| K | 35.729 | 25.830–48.667 | 1,687,552 |
+| Rust | 48.121 | 42.182–65.335 | 1,966,080 |
+| Rust control | 54.835 | 46.585–89.376 | 1,966,080 |
 
 These are elapsed times for decoding and consuming the projected outputs.
 K borrows its output array between iterations. Rust builds the string
@@ -158,36 +162,64 @@ explicit baseline caused Rust compilation failures. Regenerating the
 bindings and preserving the baseline argument fixed them. One schedule
 mutation changed a mask without affecting the first plans sampled.
 The bare colour case now tests the absence of both a dial and a refusal.
-The independent audit includes all 32 production modules and records
-1,208 rejections and 33 explained equivalent outcomes from 1,241 changes.
-The checker projection module had a single eligible site.
+The additional pre-audit checks found a circular vector comparison.
+The regenerated file and expected file both resolved inside the mirror.
+The gate now compares the scratch harvest to the immutable checkout.
+The new binding probes also exposed four dead Rust helpers. Their
+operations run inside the K callers. Removing the helpers leaves only
+the bindings exercised by the suites and supplementary calls.
 
-## Native call surface
+## Deferred lookup and limits
 
-The joined export module declares 79 ABI entries. The six transformed
-source files refer directly to 75 distinct entries before their unit
-tests. K calls the other four internally. The context map calls the
-name decoder, baseline selection calls automatic and explicit checks,
-and the proposal and verification paths share the colour-line writer.
-This is a static call-site inventory. It gives no per-branch execution
-counts. The native suite exercises the typed Rust boundaries and
-the component suite exercises exact output and deliberately short loans.
+The K provider now retains the last matching candidate slot in an open
+addressed table throughout settlement. This removed the Rust placement
+map. The table takes a loan of three words per bucket and borrows all
+key bytes from one immutable packet. It rejects truncated lengths and
+missing or surplus entries. A zero-length spelling takes exactly four
+bytes. The first sweep showed an off-by-one fault on that case survived.
+The second sweep rejected it after a new witness. Invalid report
+positions and a short destination also have new witnesses. The counts
+for earlier reports and mapped members now check for overflow before
+adding, including an input at the sentinel.
 
-## Final gate
+The final per-file sample has 1,241 changes, 1,207 rejected and 34
+equivalent variants documented in mutation-survivors.tsv. This combines
+the retained samples for 30 untouched files and new samples for
+reconcile and settlement. The latter two rejected 79 of 80 mutations
+without timeouts. At equality the changed guard in settlement returns
+the same reserved short value earlier. Scratch writes are discarded.
+The retained campaign and the new run use the pin in mutation-inputs.json.
+The earlier probe and current replay have separate hashes.
 
-The export gate replayed 1,303 vectors in 82 tests on optimized native,
-native ASan and UBSan, Pilot, and the Wasm runtime. All 103 targeted
-mutations were rejected without fuel exhaustion. Lean approved 2,912
-sites and retained 1,783 runtime checks on each production target. The
-Wasm replay with tests had 3,710 approved and 1,918 residual sites.
-The wider joined integration library had 11,072 approved and 10,872
-residual sites. These results use the pinned lane compiler and Rust
-1.100.1. All 93 recorded input hashes matched the working files.
+## Runtime checks
 
-Both the original and integrated runs passed 279 Forma tests and 205
-contract-lower tests. Each also passed the three normally ignored
-full-width operand tests in a separate run. All nine rows here have
-integrated evidence. The lead's group-wide evidence flag remains
-separate from this lane's rows. The lead ledger counts a final split
-field on each path, giving 5,342 lines against 5,333 newline-terminated
-lines in the pin.
+The export group declares 81 ABI entries. The Rust boundary uses 73.
+K calls the remaining eight internally. In a separate native build
+trace.sh adds counters to the generated C, runs the same K replay and
+requires every implementation body to be entered. The 186 observed
+functions include private helpers. The trace covers function entry only.
+The uninstrumented three-arm and Wasm replays supply the correctness
+results. The seven public entry controls check both missing calls and
+whether a changed K answer propagates to the caller. A malformed
+explicit baseline also exercises the public failure message.
+
+The seeded native generator covers 14 comparisons a million times each.
+It composes delimiters, quoted members, Unicode space, control bytes,
+nested sides, scalar and CSS spellings, JSON headers, JSON pointer
+escapes, cycles and credit-limited reference expansion. Context names also
+receive all 256 possible leading bytes. The checker stops at the first
+difference. Rust string readers receive valid UTF-8. Numeric curves
+compare NaNs by class and other results by bit pattern.
+
+## Remaining ownership
+
+The status column is stricter than in the original ledger. The resolver
+owns its traversal, credit and context results in K. The other five
+source rows still use Rust to carry typed edit and checker payloads,
+project operands and dispatch callbacks. Their rung describes the
+integrated K portions. The native public API has no serde derives for
+export data. It uses JSON values to assemble typed intermediate packets.
+The exchange reader takes a single slice and the shared packet offsets
+are u32. No measurement establishes parity for an individual field or
+tape larger than that interface. The three full-width contract tests
+exercise the dependent's limits, not a segmented export tape.
