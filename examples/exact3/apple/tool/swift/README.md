@@ -89,5 +89,10 @@ under CARGO_TARGET_DIR. The source tree remains unchanged.
 The implementation totals 1,308 K lines excluding vendor. The adapter
 directory has 269 lines including its installer. The 58 lines of
 input.rs and interface.py serve both capture and installation. The
-other oracle sources, K probes and benchmark have 971 lines. The
+other oracle sources, K probes and benchmark have 982 lines. The
 23-line launcher and all of this scaffolding are excluded from coverage.
+
+The row tests run unmodified. A scratch xcrun launcher forwards the
+build tools and blocks simctl. A request for a simulator fails the
+check even if the test treats an unavailable device as a skip. The
+library probe excludes the unrelated test that signals PID 1.
