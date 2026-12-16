@@ -85,3 +85,9 @@ exact_apple_stamp, exact_delivery and exact_toolchain. That run overlapped
 a different Cargo workspace using the same target. Treat its cause as
 unconfirmed. The isolated check serializes its two workspaces, rejects
 build and doctest errors and compares the names of any failing tests.
+
+A later confined sweep changed optional-lock error selection and one
+disjunction in the byte-count guard. The additional boundary suite checks
+an optional lock denied with errno 13, a reply longer than requested
+and a count past the lent window. All six supplementary faults are
+rejected. A malformed reply must leave its original ticket available.

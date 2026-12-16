@@ -1,4 +1,8 @@
 [
+ ["j[18]>=7 or op==8", "j[18]>7 or op==8"],
+ ["if op!=8 or result>job[9]", "if op!=8 and result>job[9]"],
+ ["result>job[9] or job[7]", "result>job[9] and job[7]"],
+ ["job[7]>job[8] or job[8]-job[7]", "job[7]>job[8] and job[8]-job[7]"],
  ["if j[5]+2>as_u64(ids.len): return 255","if j[5]+2>=as_u64(ids.len): return 255"],
  ["if j[5]>8192: return xtc_resolve_finish","if j[5]>=8192: return xtc_resolve_finish"]
 ]
