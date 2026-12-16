@@ -579,3 +579,9 @@ pairing the file, line, class, replacement and source text. All 144
 were refused with the additional checks. No test timed out. Both
 comparisons at queues.lsrk line 60 appear separately because the two
 operators on that line were changed independently.
+
+The isolated Update 7 link caught two duplicate symbols for the shared
+settings and row-pair helpers. The gesture owner uses the full hook
+module and the registry needs two bodies. The registry join now makes
+those two local definitions private. Their bodies and the shared module
+are unchanged. All 13 archives then linked with every object forced in.
