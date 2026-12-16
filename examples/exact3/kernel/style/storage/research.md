@@ -101,3 +101,25 @@ run with `passed: 22, failed: 0`. It substituted the viewport width
 for the screen width in the tie guard. The original cases varied the
 sign of zero independently but both pairs still tied. The fixture
 now uses a unit width on the non-tying pair and checks both directions.
+
+## Timing method
+
+The first timing pass measured 120,102,912 bytes for every process.
+A separate invocation of /usr/bin/time reported 1,536 KiB and 2,304 KiB
+for the stock and integrated executables. The Python verifier process
+had retained a much larger high-water mark at fork. The timing command
+now execs a small measurement process first, collecting maximum resident
+set size in KiB on Linux and bytes on macOS. The benchmark includes
+parsing, canonical CSS and drop, with identical seven outcomes checked
+before and after timing each process. The durations exclude launch.
+The process memory figure includes loading the executable. It measures
+neither allocated bytes per call nor the peak memory of building K.
+
+[Raw timing data](baseline.json) contains nine alternating rounds
+of 140,000 calls after 7,000 warmups per process. Median elapsed times
+were 65.57 ms for stock, 58.81 ms for the integrated executable and
+75.47 ms for the repeated stock control. The median of paired relative
+changes was -12.15% for the integrated executable and -4.17% for the
+control. Median process peak RSS was 1.50 MiB, 2.25 MiB and 1.50 MiB
+respectively. Shared-machine noise and the narrow workload limit the
+inference. These figures support no shipping decision.

@@ -1,28 +1,33 @@
 """Measure each process directly. BSD and Linux time have different flags."""
-import os
+import re
 import shutil
 import statistics
 import subprocess
 import sys
-import tempfile
 from driver import c
 
 
 def sample(path):
-    with tempfile.TemporaryFile() as output:
-        child=subprocess.Popen([path], stdout=output)
-        _,status,usage=os.wait4(child.pid,0)
-        child.returncode=os.waitstatus_to_exitcode(status)
-        assert child.returncode==0
-        output.seek(0)
-        *lines,totals=output.read().decode().splitlines()
+    # On Linux a direct fork inherits the large verifier driver's RSS
+    # high-water mark. Exec a small measurement process first.
+    darwin=sys.platform=='darwin'
+    flags=['-l'] if darwin else ['-f','%M']
+    cmd=['/usr/bin/time',*flags,str(path)]
+    result=subprocess.run(cmd,check=True,capture_output=True,text=True)
+    *lines,totals=result.stdout.splitlines()
     ns,checksum=map(int,totals.split())
-    factor=1 if sys.platform=='darwin' else 1024
-    return (lines,checksum),dict(ns=ns,peak_rss_bytes=usage.ru_maxrss*factor)
+    if darwin:
+        rss=int(re.search(r'(\d+)\s+maximum resident set size',result.stderr)[1])
+    else:
+        rss=int(result.stderr.strip())*1024
+    assert rss>0
+    return (lines,checksum),dict(ns=ns,peak_rss_bytes=rss)
 
 
 def bench(env):
     c.stage=c.report['setup']
+    c.stage['measurement']='/usr/bin/time '+('-l' if sys.platform=='darwin' else '-f %M')
+    c.report['profile']=dict(cargo='release',lto=False,offline=True,locked=True)
     stock=c.work/'stock'
     if stock.exists():
         shutil.rmtree(stock)
