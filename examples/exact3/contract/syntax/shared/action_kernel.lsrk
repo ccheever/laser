@@ -79,6 +79,19 @@ fn cs_ac_pass(dual: bool, edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[
   if actions==CS_NONE: return false
   var cx=cs_su_calls(local: true, writes:)
   if not cs_su_resolve(actions:, edit cx:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+  if dual and p.len>=11:
+    // The local pass leaves the lifted target markers intact. Only
+    // now is every per-instance name available for prop resolution.
+    var cursor=cx.errors
+    var early: u32=0
+    while cursor!=CS_NONE:
+      early+=1
+      cursor=cs_su_field(id: cursor, i: 0, r:, c:)
+    p[10]=early
+    var supplied=cs_su_calls(local: false, writes:)
+    supplied.errors=cx.errors
+    if not cs_su_resolve(actions:, edit cx: supplied, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+    cx.errors=supplied.errors
   let errors=cs_su_finish(head: cx.errors, edit x:, r:, c:, edit g:, edit h:, edit e:)
   if errors==CS_NONE: return false
   var renamed=CS_NONE

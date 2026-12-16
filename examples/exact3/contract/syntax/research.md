@@ -3043,3 +3043,10 @@ lets. The checked and hygienic graph probe now includes the lengths
 of both call lists, authored and curried counts and binding site.
 The nested-call unit's expected digest was regenerated from Rust
 after extending the projection.
+
+Calls to action props and injects are marked while lifting. Each
+pre-bound argument receives a capture parameter after the ordinary
+value parameters. Marker spellings must wait until the target's
+lifted name has been allocated. After local root calls, a second
+resolution pass visits the marked calls in the surviving graph.
+Error order is local, use-site and then supplied action resolution.

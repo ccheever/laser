@@ -31,7 +31,7 @@ pub fn cs_expand_action_roots(edit view: CsExpandedView, edit lease: CsAstLease,
     if item.instance>=view.instances: return cs_ac_failure(status: 3)
     next+=1
   if next!=end: return cs_ac_failure(status: 3)
-  var p: FixedArray[u32,10]=fixed_new()
+  var p: FixedArray[u32,11]=fixed_new()
   p[0]=lease.rows
   p[1]=lease.cells
   p[2]=lease.ranges
@@ -49,11 +49,14 @@ pub fn cs_expand_action_roots(edit view: CsExpandedView, edit lease: CsAstLease,
     for i in 0..<n:
       if not errors.push(0): return cs_ac_failure(status: 2)
     let prior=view.errors
+    let early=p[10]
+    if early>n: return cs_ac_failure(status: 3)
     for i in 0..<prior:
       let j=prior-1-i
       let old=errors.at(j)
-      errors[n+j]=old
-    for i in 0..<n: errors[i]=edges[start+i]
+      errors[early+j]=old
+    for i in 0..<early: errors[i]=edges[start+i]
+    for i in early..<n: errors[prior+i]=edges[start+i]
     view.errors=errors.len
   var active=p[7]
   if hygienic: active=p[8]

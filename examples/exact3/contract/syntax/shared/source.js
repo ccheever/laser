@@ -1249,6 +1249,17 @@ for(const [i,input] of childCycles.entries()) {
     resolved++
   }
 }
+const badTargets=['"oops"', '1', 'missing', 'false', '1+2', 'missing(arg)'].map(arg=>
+  'component App:\n  view:\n    Editor(notify='+arg+')\ncomponent Editor(notify: action):\n  action sendIt:\n    notify()\n  view:\n    div\n')
+const targetErrors=execFileSync("./oracle",["errors"],{input:badTargets.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(targetErrors.length,badTargets.length)
+for(const [i,input] of badTargets.entries()) {
+  assert.match(targetErrors[i],/syntax-call-target/)
+  for(const [j,message] of targetErrors[i].split("|").entries()) {
+    assert.equal(run(input,82+j,true),message,input)
+    resolved++
+  }
+}
 console.log(resolved,"action roots and ordered cycle errors matched Rust")
 const graphs=[...programs]
 const actionLeaf='component Editor(title: string):\n  state saved = ""\n  action store:\n    saved = title\n  view:\n    div\n'
@@ -1322,6 +1333,27 @@ for(const body of ['store:\n    copyText(title)',
     'store:\n    let x = title\n    save(x)\n    save(saved)\n  action save(title: string):\n    saved = title',
     'store:\n    save(title)\n  action save(value: string):\n    let label = value\n    saved = label + title'])
   localGraphs.push('component App:\n  view:\n    Editor(title=name)\n'+actionLeaf.replace('store:\n    saved = title',body))
+const invoked=[]
+const rootAction='component App:\n  state result = 0\n  action save(v: number):\n    result = v\n'
+const notifyEditor='component Editor(notify: action):\n  action sendIt:\n    notify(1)\n  view:\n    div\n'
+invoked.push(rootAction+'  view:\n    Editor(notify=save)\n'+notifyEditor,
+  rootAction+'  view:\n    Editor(notify=save)\n    Editor(notify=save)\n'+notifyEditor,
+  rootAction+'  provide:\n    notify = save\n  view:\n    Editor()\n'+notifyEditor.replace('Editor(notify: action):','Editor:\n  inject:\n    notify: action'),
+  rootAction+'  view:\n    Box(event=save)\ncomponent Box(event: action):\n  view:\n    Editor(notify=event)\n'+notifyEditor,
+  'component App:\n  view:\n    Box(n=1)\ncomponent Box(n: number):\n  state result = 0\n  action save(v: number):\n    result = n + v\n  view:\n    Editor(notify=save)\n'+notifyEditor,
+  rootAction.replace('save(v:', 'save(key: number, v:')+'  view:\n    Box(onSave=save(3))\ncomponent Box(onSave: action):\n  view:\n    Editor(notify=onSave)\n'+notifyEditor,
+  rootAction.replace('save(v:', 'save(key: number, v:')+'  provide:\n    notify = save(3)\n  view:\n    Editor()\n'+notifyEditor.replace('Editor(notify: action):','Editor:\n  inject:\n    notify: action'),
+  rootAction+'  view:\n    Editor(notify=save)\n'+notifyEditor.replace('  action sendIt:', '  derive x = 1\n  action sendIt:').replace('notify(1)','notify(x)'))
+for(const signature of ['action','action(string)']) {
+  for(const body of ['notify(title)', 'if gate:\n      notify(title)', 'let t = title\n    notify(t)',
+    'save(title)\n  action save(value: string):\n    notify(value)']) {
+    for(const prefix of ['', '(first)', '(id + suffix)']) {
+      const params=prefix?'key: string, value: string':'value: string'
+      invoked.push('component App:\n  state saved = ""\n  action store('+params+'):\n    saved = value\n  view:\n    Editor(title=name, notify=store'+prefix+')\ncomponent Editor(title: string, notify: '+signature+'):\n  action sendIt:\n    '+body+'\n  view:\n    div\n')
+    }
+  }
+}
+localGraphs.push(...invoked)
 const localRoots=execFileSync("./oracle",["roots"],{input:localGraphs.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
 assert.equal(localRoots.length,localGraphs.length)
 for(const [i,input] of localGraphs.entries()){

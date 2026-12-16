@@ -2236,3 +2236,11 @@ fn test_cs_lift_forward_call() -> bool:
   let src=b"component App:\n  view:\n    Editor()\ncomponent Editor:\n  action start:\n    end()\n  action end:\n    count = 1\n  view:\n    div\n"
   let status=cs_probe_small(src:, mode: 81, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==52 and s[0]==2 and s[1]==1269715866 and s[2]==1269715866
+
+fn test_cs_lift_supplied_action() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  state result = 0\n  action save(v: number):\n    result = v\n  view:\n    Editor(notify=save)\ncomponent Editor(notify: action):\n  action sendIt:\n    notify(1)\n  view:\n    div\n"
+  let status=cs_probe_small(src:, mode: 81, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==2 and s[1]==3426895070 and s[2]==3426895070

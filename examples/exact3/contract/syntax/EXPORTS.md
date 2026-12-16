@@ -641,7 +641,7 @@ preserves the original document IDs.
   resolves derives using its hidden parameters and lifted states.
   This extra scope creates no additional thunks. Host commands
   retain their names. Child local calls need the plan below.
-  Match bodies and other child commands can still return 4.
+  Match bodies and unbound child commands can still return 4.
 * Value injects use the nearest enclosing provider. Bind each value
   in the declaring component's environment before entering child
   views. In typed mode the injected value keeps its ascription.
@@ -650,8 +650,12 @@ preserves the original document IDs.
   order. A handler can read a supplied action prop or inject
   by name or invoke it with explicit arguments. Forwarded arguments
   follow any pre-bound arguments. Action inputs do not produce
-  value thunks or hidden value parameters. Calls of supplied
-  actions inside child action bodies still need expansion.
+  value thunks or hidden value parameters. When a child action
+  calls a supplied action, each pre-bound argument becomes a
+  hidden parameter named @capture:N:aP:J. N is the instance serial,
+  P the prop or inject index and J the argument index. Finalize
+  these calls with cs_expand_action_roots before consuming the
+  checked or hygienic body.
 * A default or named slot restores the use site's substitution range, instance
   provider and enclosing fill at every children node. The display arm remains
   the placeholder's. A named placeholder concatenates the bodies of
@@ -753,7 +757,8 @@ On status 0 both Component IDs belong to the same lease. Original
 declarations remain readable. The flag selects the active root in
 view.root and its field 10 owner rows. Read view.errors again after
 this call. Same-component errors including cycles come before
-use-site errors. Nested calls and branches use the substitution
+use-site errors. Errors from resolving marked action props and
+injects follow the use-site errors. Nested calls and branches use the substitution
 pass's parameter, binder and capture rules.
 
 Status 2 needs fresh storage with more room for temporary graphs,
