@@ -16,6 +16,8 @@ import deps
 import directed
 import prepare
 import observe
+import results
+import repository
 from prepare import rust_tree, work, overlay
 
 subset = set(sys.argv[2:]) if sys.argv[1:2]==["probe"] else set()
@@ -40,7 +42,7 @@ def run(*args, cwd=None, reject=False):
     phase["commands"].append(cmd)
     print(cmd, flush=True)
     proc = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if bool(proc.returncode) != reject:
+    if proc.returncode != (1 if reject else 0):
         (work/"last-failure.log").write_text(proc.stdout)
         if "verify" in args and proc.stdout.startswith("{"):
             print(json.loads(proc.stdout).get("certification_errors"),flush=True)
@@ -93,7 +95,8 @@ def replay(name, body, tests, mutations):
     wasm = work/(name+".wasm")
     src.write_text(body + tests)
     checked=audit.scan(body+tests)
-    v = json.loads(run(laser, "test", src, "--json"))
+    v = json.loads(run(laser, "test", src, "--json", "--native-timeout-ms", "3600000"))
+    results.complete(v,src)
     assert v["ok"] and v["passed"] == tests.count("pub fn test_ibx_") > 0
     assert sorted(v["arms"]) == ["native-asan-ubsan", "native-o3", "pilot"]
     run(laser, "build", src, "--lean", "--release", "--target=wasm32", "--wasm-ld-arg", f"-zstack-size={audit.STACK}", "-o", wasm)
@@ -107,7 +110,8 @@ def replay(name, body, tests, mutations):
     program, groups = directed.batch(name, body, mutations)
     mutant = work/(name+"_mutants.lsrk")
     mutant.write_text(program)
-    verdict = json.loads(run(laser, "test", mutant, "--json", reject=True))
+    verdict = json.loads(run(laser, "test", mutant, "--json", "--native-timeout-ms", "3600000", reject=True))
+    results.complete(verdict,mutant)
     phase[name]["failing_tests"] = directed.check(verdict,groups)
     phase[name]["rejected"] = [[old,new] for old,new,_ in mutations]
     phase[name]["mutant_sha256"] = sha(mutant.read_bytes())
@@ -309,6 +313,7 @@ else:
         print(log.split("test result: ")[-1])
     elif not sys.argv[1:]:
         integration()
+        report["repository"] = repository.check(work)
     destination = work/("replay.json" if sys.argv[1:] else "evidence.json")
     temporary = destination.with_suffix(".tmp")
     temporary.write_text(json.dumps(report,indent=2)+"\n")
