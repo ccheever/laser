@@ -427,6 +427,8 @@ impl Session {
             Path(__file__).with_name("bootfinish_bridge.rs").read_text())
     replace(mount, "    if let Some(live_times) = live_times {", "    let command = SELECT & crate::ROOT_FONT",
             Path(__file__).with_name("bootfinish_install.rs").read_text())
+    replace(mount, "    let (routes, router) = if p.router.is_some() {", "    let lower = links.body;",
+            Path(__file__).with_name("router_bridge.rs").read_text())
     replace(mount, "            let Some(field) = crate::rule_of(&b,", "        }\n        fields.push(bindings);",
             Path(__file__).with_name("fieldboot_bridge.rs").read_text())
     from .pane_overlay import install_panes

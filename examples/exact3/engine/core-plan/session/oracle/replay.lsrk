@@ -254,6 +254,7 @@ fn cp_session_loan_trace(op: u32, key: Slice[u8], args: Slice[u64], edit state: 
 	if op==238: return cp_publish_step_trace(edit msg:)
 	if op==239: return cp_attach_step_trace(edit msg:)
 	if op==240: return cp_bootfinish_step_trace(edit msg:)
+	if op==241: return cp_router_step_trace(edit msg:)
 	if op==193: return cp_design_site_trace(args:, edit msg:)
 	if op==192: return cp_guard_view_trace(args:, edit msg:)
 	if op==191: return cp_precommit_trace(args:, edit msg:)
@@ -332,7 +333,7 @@ fn cp_session_replay(data: Slice[u8]) -> u32:
 		if not cp_trace_decode(data:, edit pos:, count: a, edit dst: msg.as_mut_slice()): return step*100+99
 		var answer: u32=0
 		if (op>=76 and op<=102 and op!=94) or (op>=109 and op<=112): answer=cp_session_abi_trace(op:, key:, args: args.as_slice().take(n), edit msg: msg.as_mut_slice())
-		else if (op>=126 and op<=128) or op==137 or (op>=142 and op<=159) or (op>=170 and op<=172) or op==181 or op==182 or op==183 or op==184 or op==185 or op==186 or op==187 or op==188 or op==189 or op==190 or op==191 or op==192 or op==193 or op==194 or op==195 or op==196 or op==197 or op==208 or op==209 or op==215 or op==216 or op==218 or op==219 or op==220 or op==221 or op==222 or op==223 or op==224 or op==226 or op==227 or op==228 or op==229 or op==230 or op==231 or op==232 or op==233 or op==234 or op==235 or op==236 or op==237 or op==238 or op==239 or op==240: answer=cp_session_loan_trace(op:, key:, args: args.as_slice().take(n), edit state: admitted.as_mut_slice(), edit msg: msg.as_mut_slice())
+		else if (op>=126 and op<=128) or op==137 or (op>=142 and op<=159) or (op>=170 and op<=172) or op==181 or op==182 or op==183 or op==184 or op==185 or op==186 or op==187 or op==188 or op==189 or op==190 or op==191 or op==192 or op==193 or op==194 or op==195 or op==196 or op==197 or op==208 or op==209 or op==215 or op==216 or op==218 or op==219 or op==220 or op==221 or op==222 or op==223 or op==224 or op==226 or op==227 or op==228 or op==229 or op==230 or op==231 or op==232 or op==233 or op==234 or op==235 or op==236 or op==237 or op==238 or op==239 or op==240 or op==241: answer=cp_session_loan_trace(op:, key:, args: args.as_slice().take(n), edit state: admitted.as_mut_slice(), edit msg: msg.as_mut_slice())
 		else: answer=OWNER_SEND()
 		if answer!=status: return step*100+80+answer
 		let diff=cp_trace_compare(data:, edit pos:, count: m, msg: msg.as_slice())

@@ -429,6 +429,15 @@ impl Session {
     (work/"original_bootfinish_stage.rs").write_text("{"+body.replace("Ok((work, live_times))","Ok::<_,u32>((work, live_times))")+"}")
     first=mount_pin.index("    if let Some(live_times) = live_times {",first)
     (work/"original_bootfinish_install.rs").write_text("{"+mount_pin[first:mount_pin.index("    session.state = if const",first)]+"}")
+    links_pin=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/links.rs").read_text()
+    first=links_pin.index("impl RouteLinks {")
+    code=links_pin[first:links_pin.index("\n}",first)+2]
+    (work/"original_router_admits.rs").write_text(code.replace("exact_core_eval::routes::Routes","Routes").replace("exact_plan::Value","u32"))
+    first=mount_pin.index("    let (routes, router) = if p.router.is_some() {")
+    code=mount_pin[first:mount_pin.index("    let lower = links.body;",first)]
+    (work/"original_router_launch.rs").write_text("{"+code+
+        "assert_eq!(routes.is_some(),check.is_some());Ok([routes.is_some().into(),router.unwrap_or_default().into(),journal.len() as u64])}")
+    shutil.copy(Path(__file__).with_name("router_step.rs"),work)
     shutil.copy(Path(__file__).with_name("bootfinish_step.rs"),work)
     shutil.copy(Path(__file__).with_name("attach_step.rs"),work)
     shutil.copy(Path(__file__).with_name("publish_step.rs"),work)

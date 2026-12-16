@@ -341,3 +341,59 @@ pub fn test_cp_bootfinish_step_invalid() -> bool:
 			if not invalid and failed and status!=8: return false
 			if not invalid and not failed and phase!=0 and (status!=0 and status<=phase): return false
 	return true
+
+fn cp_router_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let bits=as_u32(msg[0])
+	let declared=(bits&1)!=0
+	let linked=(bits&2)!=0
+	let rooted=(bits&4)!=0
+	var location=CP_LINKS_NONE
+	if (bits&32)!=0: location=0
+	for i in 0..<5: msg[i]=0
+	var phase: u32=0
+	var yes=false
+	var initial: u64=0
+	for i in 0..<6:
+		phase=cp_session_router_step(declared:, linked:, rooted:, phase:, yes:)
+		if phase>=6:
+			msg[0]=as_u64(phase)
+			return 0
+		if phase==0 or phase==5:
+			msg[2]=as_u64(initial!=0)
+			msg[3]=initial
+			msg[4]=as_u64(phase==5)
+			return 0
+		if phase<3:
+			initial=as_u64(phase)
+			msg[1]=msg[1]*16+initial
+			yes=(bits&8)==0
+		else if phase==3:
+			var last: u32=0
+			var reply=false
+			for turn in 0..<3:
+				last=cp_links_route(last:, location:, reply:)
+				if last<=1: break
+				if last==2: reply=(bits&16)!=0
+				else if last==3: reply=(bits&64)!=0
+				else: return 8
+				msg[1]=msg[1]*16+as_u64(last)+1
+			if last>1: return 8
+			yes=last==1
+		else:
+			msg[1]=msg[1]*16+5
+			yes=(bits&128)!=0
+	return 8
+
+pub fn test_cp_router_step_invalid() -> bool:
+	facets no_gc, fuel
+	for i in 0..<16:
+		let declared=(i&1)!=0
+		let linked=(i&2)!=0
+		let rooted=(i&4)!=0
+		let yes=(i&8)!=0
+		for phase in 0..<7:
+			let status=cp_session_router_step(declared:, linked:, rooted:, phase:, yes:)
+			let invalid=phase>4 or (phase==0 and yes) or (phase>0 and (not declared or not linked)) or (phase==1 and rooted) or (phase==2 and not rooted)
+			if (status==9)!=invalid: return false
+	return true

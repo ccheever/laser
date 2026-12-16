@@ -35,7 +35,7 @@ EDITS.update({
     "unknown": ("if action>=total:", "if action>total:"),
     "arity": ("if actual!=expected:", "if actual>expected:"),
     "snapshot": ("value=cp_session_snapshot(roots.at(as_u32(arg)))", "value=roots.at(as_u32(arg)).value"),
-    "declared": ("if not declared:", "if false:"),
+    "declared": ("if not declared:\n\t\t\t\t\tmsg[0]=as_u64(pc)", "if false:\n\t\t\t\t\tmsg[0]=as_u64(pc)"),
     "pc": ("(action<<32)|as_u64(pc)", "(action<<32)|as_u64(frame.next)"),
     "literal": ("steps: steps.as_slice(), arg:)", "steps: steps.as_slice(), arg: 0)"),
     "direct": ("slot.pending=value", "slot.pending=0"),

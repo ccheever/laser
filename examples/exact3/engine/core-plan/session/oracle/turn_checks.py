@@ -59,6 +59,7 @@ CASES = {
     238: ("publish_step", ("publish_step_invalid",)),
     239: ("attach_step", ("attach_step_invalid",)),
     240: ("bootfinish_step", ("bootfinish_step_invalid",)),
+    241: ("router_step", ("router_step_invalid",)),
 }
 
 

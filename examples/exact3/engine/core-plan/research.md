@@ -2769,3 +2769,12 @@ Live time can stage successfully before the book refuses. A completed
 pair can also be discarded at turn acceptance. Op 240 observes the
 callback order, the two installed flags and what the delivered-name
 provider sees. The original data group provides the DELIVERED bit.
+
+### Launch router
+
+The optional location callback must never run after router refusal.
+The probe compares every combination of declaration, link, override,
+launch failure, router result, optional location result and warning.
+One existing declaration mutation also matched the new router branch.
+The extended anchor in mutations.py produces the same change to the
+original action writer. All 1,169 anchors match once.

@@ -1939,3 +1939,11 @@ live clock and data preparation inside the core turn. Only an accepted
 turn enters the second pass for installation and delivered names.
 The probe uses both original callback blocks and a controlled turn
 outcome between them.
+
+## Share K router admission between launch and later turns
+
+cp_session_router_step selects launch, rooted launch or no router.
+cp_links_route sequences the router and optional location checks
+at boot and on subsequent proposals. Only an admitted route can
+supply a launch warning. The bridge lends the typed route table and
+initial value. Op 241 extracts both original Rust decisions.

@@ -117,3 +117,13 @@ QUEUE_EDITS.update({
     "bootfinish_step_book": ("if phase<6 and data and book: return 6", "if phase<6 and data and not book: return 6"),
     "bootfinish_step_names": ("if phase<7 and data and (selection&CP_DATA_DELIVERED)!=0", "if phase<7 and (selection&CP_DATA_DELIVERED)!=0"),
 })
+
+QUEUE_EDITS.update({
+    "router_step_declaration": ("if not declared: return 0\n\t\tif not linked: return 6", "if declared: return 0\n\t\tif not linked: return 6"),
+    "router_step_link": ("if not linked: return 6\n\t\tif rooted:", "if linked: return 6\n\t\tif rooted:"),
+    "router_step_rooted": ("if rooted: return 2\n\t\treturn 1", "if rooted: return 1\n\t\treturn 2"),
+    "router_step_launch": ("if yes: return 3\n\t\treturn 7", "if not yes: return 3\n\t\treturn 7"),
+    "router_step_admit": ("if yes: return 4\n\t\treturn 8", "if not yes: return 4\n\t\treturn 8"),
+    "router_step_location": ("if last==3 and location!=CP_LINKS_NONE:", "if last==3 and location==CP_LINKS_NONE:"),
+    "router_step_journal": ("if yes: return 5\n\t\treturn 0", "if not yes: return 5\n\t\treturn 0"),
+})
