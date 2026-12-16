@@ -1,0 +1,59 @@
+from "arguments.lsrk" import GcQueuedArgs, GcArgumentState
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_put
+from "seal.lsrk" import GcSealedSlot
+from "maker_ops.lsrk" import GcContentValue, GcContentWork, gc_content_gate, gc_content_make_blob, gc_content_resolve
+
+// The registration captures the concrete operation, its argument type
+// and its destination. Only the supplied branch consults the source.
+pub record GcBlobMaker:
+	schema: u64
+	id: u64
+	slot: u32
+	argument: u64
+	supplied: bool
+	resolver: u32
+	value: u8
+
+pub record GcMakerInput:
+	argument: u64
+	digest: u64
+	source: bool
+	start: bool
+	found: bool
+
+pub fn gc_maker_check(plan: GcBlobMaker, input: GcMakerInput, slot: GcSealedSlot, request: bool) -> u32:
+	let known=plan.schema==slot.schema and plan.id==slot.value.kind and as_u64(plan.slot)==slot.slot
+	return gc_content_gate(registered: known, supplied: plan.supplied, source: input.source, start: input.start, found: input.found, arguments: plan.argument==input.argument, edit_request: request)
+
+// Run against a detached slot before setup or while loading. Only
+// install the value after canonical validation and a successful claim.
+// The caller owns scratch and may reuse it even after refusal.
+pub fn gc_make_blob(plan: GcBlobMaker, input: GcMakerInput, args: GcArgumentState, wire: Slice[u8], edit temporary: Slice[u8], edit work: GcContentWork, edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit dst: GcSealedSlot) -> u32:
+	facets fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	let code=gc_maker_check(plan:, input:, slot: dst, request: false)
+	if code!=0: return code
+	if dst.value.generation!=0: return 8
+	var charges=work
+	var digest: u64=0
+	var count: u32=0
+	if plan.supplied:
+		if plan.resolver>2: return 8
+		let resolved=gc_content_resolve(bytes: wire, id: plan.id, digest: input.digest, slot: plan.slot, codec: 11, resolver: plan.resolver, trust: false, edit work: charges, edit temporary:)
+		if resolved.code!=0: return resolved.code
+		digest=resolved.digest
+		count=resolved.count
+	else:
+		if args.setup.value>4294967295: return 497
+		let made=gc_content_make_blob(edit bytes: temporary, count: as_u32(args.setup.value), value: plan.value, edit work: charges)
+		if made.code!=0: return made.code
+		digest=made.digest
+		count=made.count
+	if count>temporary.len: return 8
+	var root=dst.value
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: temporary.take(count)): return 8
+	dst.value=root
+	dst.digest=digest
+	work=charges
+	return 0

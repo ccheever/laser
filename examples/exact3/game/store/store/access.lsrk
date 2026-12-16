@@ -1,0 +1,40 @@
+// 0 absent, 1 own only, 2 own with a second hold, 3 read the fallback.
+// The caller probes the source only for a missing primary row.
+@export_abi
+pub fn gs_store_route(own, bound, source: bool) -> u32:
+	if not bound:
+		if own: return 1
+		return 0
+	if own: return 2
+	if source: return 3
+	return 0
+
+@export_abi
+pub fn gs_store_accepts(width: u64, registered: u32) -> bool:
+	return width==as_u64(registered)
+
+@export_abi
+pub fn gs_store_writable(mutable, frozen: bool) -> bool:
+	return not mutable or not frozen
+
+@export_abi
+pub fn gs_store_len(len, free: u32) -> u32:
+	requires free<=len
+	return len-free
+
+// A nonempty hold stack pins every replaced page. Poison permanently
+// quarantines those slots even after the last guard has gone away.
+@export_abi
+pub fn gs_column_settle(empty, poisoned: bool) -> bool:
+	return empty and not poisoned
+
+@export_abi
+pub fn gs_column_erase(word: u64, row: u32) -> u64:
+	return word&~(as_u64(1)<<(row&63))
+
+// A first row on an empty table has no predecessor. Holes never lower
+// the bound, including when installing an older, shorter table.
+@export_abi
+pub fn gs_column_first(first, page: u32, present: bool) -> u32:
+	if present and page<first: return page
+	return first

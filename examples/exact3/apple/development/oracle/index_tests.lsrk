@@ -1,0 +1,26 @@
+pub fn test_dev_call_index() -> bool:
+  facets no_gc, fuel
+  var x: CallIndex=CallIndex()
+  var list: FixedArray[u32,5]=fixed_new()
+  if x.slot(key: 0,insert: false)!=0 or x.ordered(edit dst: list.as_mut_slice()): return false
+  if x.slot(key: 0xffffffffffffffff,insert: true)!=1: return false
+  if x.slot(key: 0,insert: true)!=2: return false
+  if x.slot(key: 10,insert: true)!=3: return false
+  if x.slot(key: 8,insert: true)!=4: return false
+  if x.slot(key: 10,insert: true)!=3: return false
+  if x.slot(key: 9,insert: false)!=0: return false
+  if x.slot(key: 9,insert: true)!=5: return false
+  if x.slot(key: 11,insert: false)!=0 or x.slot(key: 0,insert: false)!=2: return false
+  if x.slot(key: 0xffffffffffffffff,insert: false)!=1: return false
+  if not x.ordered(edit dst: list.as_mut_slice()): return false
+  return list[0]==2 and list[1]==4 and list[2]==5 and list[3]==3 and list[4]==1
+
+fn dev_no_room(n: u32) -> bool:
+  return false
+
+pub fn test_dev_index_full() -> bool:
+  facets no_gc, fuel
+  if dev_capacity(0xffffffff) or not dev_capacity(0xfffffffe): return false
+  var rows: Arena[DevTicket]=arena_new(0)
+  if dev_insert(edit rows:,lo: 0,key: 9,space: dev_no_room)!=0: return false
+  return rows.len==0

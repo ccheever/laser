@@ -1,144 +1,140 @@
-# Response to the independent scene-text audit
+# Scene-text audit follow-up on Update 7
 
-The audit of 513a16a27 confirmed lex, parse, near, edit and development
-as complete. It reported three gaps in the evidence. The incorrect
-Unicode result came from a deliberate mutation. The production lexer
-already matched Rust and remains unchanged.
+The second review reproduced a lexer panic and four further gaps.
+The [previous response](AUDIT-RESPONSE-6.md) describes the earlier
+Unicode mutation and the substitution of an answer after a K call.
 
-## F1. A hex digit after the largest Unicode scalar
+## F1. Checkout drift
 
-[The lexer oracle](oracle/lex.rs) now records seven strings in all three
-lexer seed modes. They include the last two scalars, a zero-padded maximum,
-the first value above the limit, and `"\u{10ffff0}"`, `"\u{10FFFF1}"` and
-`"\u{1100000}"`. The same pieces occur in the million-input generator.
-The Rust oracle checks the token tag, decoded bytes, span, position and
-diagnostic fields. An extra digit after the maximum produces an empty
-string plus an escape diagnostic. The maximum itself decodes successfully.
+The old gate failed on the first unequal sibling. The reviewer encountered
+asset-bake/disk.lsrk first. My directory walk reached core/content/authoring.lsrk
+first. I refreshed those two files and core/content/{content,look_rows}.lsrk
+from integration revision aa4e82d684. The gate compares every vendored game
+file against its sibling. It compares all seven vendored base files against
+the newest published snapshot and records file digests. The matching
+snapshot here is 007. The vendor changes left the selected declarations
+unchanged. The lexer and grammar work changed the joined source.
 
-In a copy with `x<0x10ffff` in st_escape the new replay failed at byte
-168842 of the lexer vectors. The full check seeds that exact change and
-requires a failed test, including in a clean checkout. It also removes
-the reversed-offset check in st_ambiguity (m6). The adapter produces
-ordered ends, but direct tests now cover an equal end and an end one
-byte past the next boundary. The other seven audit mutations already
-had witnesses in the lexer and grammar vectors, generated nearest-name
-tests, and wide-count and bake-credit probes.
+## F2. Large lexer results
 
-## F2. An adapter can call K and discard its answer
+I committed [three run-length vectors](oracle/lex_limits.tsv) before
+changing the adapter. I observed the following results with the old
+binding calls. The Rust column comes from running the original lexer
+on the full input, including the tab run.
 
-[The integration driver](oracle/adapter/runtime.py) now tests two
-different failures per observed binding. The original ST_SKIP control
-fails before the call. ST_WRONG waits for the ABI status to indicate
-success and changes the returned value or output buffer while preserving
-`Ok`. Each trial runs one originally passing Rust case in a fresh process.
-It must report the substitution marker and a failed test. The trace,
-the required binding list and the two control results must agree.
-The receipt maps each binding to its witnesses under
-`rungs.3.bypass_refused` and `rungs.3.answers_changed`.
+| Byte repeated | Bytes | Rust tokens | Rust faults | Old adapter |
+|---|---:|---:|---:|---|
+| a | 536,870,895 | 1 | 1 | matched |
+| a | 536,870,896 | 1 | 1 | OverflowTrap panic |
+| tab | 33,554,416 | 1 | 33,554,416 | OverflowTrap panic |
 
-For st_lex the substitute is K's valid token stream for empty input. The
-required witness is the unmodified acceptance test case_6_durations.
-With the actual adapter it failed after receiving the empty stream. In
-a disposable overlay I reproduced the reviewer's fault by calling K,
-discarding the result and executing Rust's original lexer. The blocked
-call still failed, but the successful substitution printed the marker
-and passed that case. The new gate rejects that outcome independently of benchmark timing.
+The first request now saturates at the maximum u32. The final doubling
+can reach that same maximum. A refusal leaves the retry loop without
+unwrapping the binding error. The first vector requests 4,294,967,288
+bytes in a single loan. The second crosses the old initial-size limit,
+and the third crosses the old growth limit. Both a single call with
+retries and the production paged path now match the Rust results.
+[The check](oracle/lex_limits.rs) compares the End tag, position and
+byte span, every fault position and the complete fault value. It runs
+the reference and each adapter mode in separate processes to bound
+peak memory. The tab vector still requires space for millions of faults.
 
-Other controls include an empty parse tape, a missing search result,
-a refused path, a missing tool, an empty diagnostic array and an empty
-baked part. A few text consumers need an invalid UTF-8 byte to make
-decoding fail. Such a failure demonstrates that the adapter consumes
-the output. Exact spelling is tested separately by the Rust comparisons.
-Neither the controls nor the inventory claim every assertion depends on
-every output byte. A replayed row still means every case reached K.
+For long files K now chooses page boundaries and retains the nesting,
+indentation, line, column and previous token in a cursor. It asks for
+more lookahead when the end of a borrowed window could affect a token.
+The adapter resubmits an uncommitted loan, adds the byte base to spans
+and discards intermediate End markers. The million generated lexer
+inputs also run with page goals from one to thirteen bytes.
 
-## F3. Wasm size differed by host
+A separate parser check caps a conservative ten-word reservation per
+token. When the maximum is lent, the parser checks each five-word
+write instead of refusing solely on the upper bound. Tests use short
+loans and synthetic counts around 429,496,729 tokens. I did not allocate
+that many tokens. These are bounded interfaces. A single indivisible
+lexeme with its lookahead and encoded result must fit the respective
+u32 windows. The parser's pool, rows and edit offsets also have u32
+bounds. There is no end-to-end claim for arbitrary multi-GiB scenes.
 
-The previous Linux and macOS builds ran the same 903 paths with different
-binary sizes. The byte count remains a measurement of the local build.
-[The Node runner](oracle/wasm.mjs) now encodes each actual return length
-and successful output together with the original input and hashes the
-resulting records. The check compares that SHA-256 and the record count
-with the committed path vectors. The receipt records the host, artifact
-hash and answer hash separately under `rungs.1.wasm_artifact`. This run
-was on macOS arm64. I did not run the new compiler on Linux x86-64.
+## F3. Generated edits
 
-As a control, I appended a custom section named `review` to a disposable
-Wasm copy. The file grew from 271,573 to 271,582 bytes and its binary
-hash changed. Both runs returned the same 903 records with SHA-256
-`5405e11a92bd9340af52e8789457a3daf7a0ebb0980d702d0d832d002e432775`.
-Flipping one expected output byte or changing one expected refusal
-length in separate vector copies made the Node check fail in both cases.
+[The seeded generator](oracle/edit_generated.rs) invokes the Rust splice
+and the integrated draft edit driver on the same files, path, replacement
+and seed. Each comparison covers the complete success or refusal and
+prints the failing round and input on a mismatch. It reaches st_edit_next,
+st_locate and st_splice. The validated rewrite callback is outside this
+draft generator. The unmodified rewrite tests still run at integration.
 
-## Additional work on the partial resident module
+## F4. Runtime witnesses
 
-[Resident K](resident.lsrk) now validates field boundaries, writes
-diagnostic arrays and encodes baked reply fields, including the two
-fixed-width hexadecimal digests. Rust supplies the diagnostic fields,
-the rendered Diagnostic, encoded part and values. The comparison uses
-the original Rust diagnostics function and the formatting tail of baked.
-Both run on a million generated inputs, plus 24 new committed records.
-The replay checks malformed UTF-8, short buffers at every prefix of a
-sample reply, trailing bytes, and missing, descending and excess field
-offsets. In the resident suite, `each_answer_is_the_one_shot_answer`
-failed separately when K's array was replaced by `[]` and when its
-baked fields were replaced with an empty part. The row stays partial. Rust still owns the cache, dispatch to
-the mixed checker, edit replies, bake selection and host streams.
+[The supplemental module](oracle/adapter/private_cases.rs) exercises
+identifiers, quoted and colour defaults, and a long UTF-8 string across
+a page. The harness temporarily appends the module to the disposable
+crate, first on Rust and then on the integrated implementation. It
+restores the file after each run. Supplemental cases receive no credit
+toward the unmodified suite. The trace must show all three bindings.
+The check separately blocks each entry and replaces a successful
+answer. A passing witness in either condition fails the gate.
 
-## Additional mutation sample
+## F5. Measurement under load
 
-I used seed 5 for a fresh sample across all 16 local K files. The
-[driver](oracle/mutate.py) reads the file in kmutate's working copy.
-Use the filename stem as the last argument. For example,
+The stock checker_bars thresholds remain 50 ms and 150 ms. The runner
+can repeat the ignored release command twice after a timing-only
+failure. It requires the exact assertion, both measurements, the named
+panic and a single failed test. Build errors, other assertions, mixed
+failures and a third miss are terminal. Each attempt keeps its process
+exit, raw bars, load and log name in [the receipt](oracle/measurements.json).
+Machine contention can still cause three misses.
 
-```sh
-kmutate grammar.lsrk --root . --run 'python3 -B oracle/mutate.py grammar' --seed 5 --timeout 50
-```
+## Additional mutations
 
-I first used the sample during development to identify weak boundaries.
-I then sampled the 15 unchanged modules from a fixed copy and the updated
-resident module with its new formatters. Every unchanged copy passed.
-Of 624 changes, 601 produced ordinary nonzero exits, including possible
-build refusals. Two more timed out inside the native runner. Replaying
-the exact edits separately confirmed both timeouts, in the bake memo walk
-at line 38 and the end-of-input loop in grammar at line 272. I kept
-these two timeouts separate from the 601 ordinary exits.
+I sampled 40 changes per module in lex, grammar and edit with seed 7.
+[Inputs and hashes](oracle/samples-7/inputs.json) identify the
+pre-follow-up code, scripts and saved answers. The TSVs record initial
+outcomes. These results are historical. The directed check records
+the current hashes separately.
 
-I then put an eight-iteration limit on just those loops in scratch
-copies of the same joined source. For a graph with one edge from node
-zero to leaf one and no emitting parts, replacing `memo[child]==0`
-with `true` pushes the finished leaf again with no edge progress. For
-a single end token at depth zero, replacing `depth==0` with `false`
-leaves both the token and depth unchanged. The original loops completed
-both inputs under the limit. Both changed loops hit the limit. All three
-Laser test arms agreed. This separate bounded experiment explains the
-timeouts. The original code and the sample driver have no such counter.
+| File | Refused initially | Survived | Timed out |
+|---|---:|---:|---:|
+| [lex](oracle/samples-7/lex.tsv) | 38 | 2 | 0 |
+| [grammar](oracle/samples-7/grammar.tsv) | 37 | 3 | 0 |
+| [edit](oracle/samples-7/edit.tsv) | 38 | 2 | 0 |
 
-I applied the 21 surviving changes at their original byte offsets to
-the strengthened tests. Nine produced mismatches, three led to runtime
-errors, and nine preserve results. See [the table](mutation-survivors.tsv)
-for lex 140, lib 3 and 4, near 120, resident 81, scene 113, bake 103,
-development 14 and parse 19. The table retains earlier samples as well.
-The added tests cover numeric formatting, frame lengths, storage,
-misordered graph and edit ranges, indentation text, dedent recovery,
-terminal parser states and successful bake responses. This is a sample,
-not an exhaustive proof of all guards.
+Each changed program that still passed was checked as follows.
 
-## Final verification
+* Lex line 47 changed a negative result check to include zero. The
+  formatter cannot return zero after the position and prefix have
+  advanced the offset. See [the equivalence](mutation-survivors.tsv).
+* Lex line 59 accepted a failed backtick write after the position.
+  test_st_fault_short_writes checks every short length for all seven
+  reasons and both invalid scalar formats, plus exact fit.
+* Grammar lines 72 and 186 rejected a header followed directly by End
+  and treated a string containing a keyword as a word. Line 291 let
+  a closing row run out of space without returning a refusal.
+  test_st_grammar_rows exercises these three paths. The parser loop
+  is factored so a tiny buffer reaches the actual write limit.
+* Edit line 105 read a nonexistent row on an empty three-word tape.
+  The exact change now traps in the isolated sample runner. Line 258
+  refused an empty name even though its offsets were ordered.
+  test_st_empty_edits checks both and a reversed range.
 
-The clean archive of aaa3cd144 ran the whole check on
-macOS-27.0.1-arm64-arm-64bit with compiler 91ed8193 and rustc 1.100.1 (20ddd0171 2026-11-25).
-All 72 tests passed on each replay arm with 9,991 saved records
-and every one of 64 directed mutations failed. The generated comparison
-ran 13 million inputs, including the extra resident checks on the transport
-family. The integrated scene-text suite passed 211 active tests, both
-release measurements passed, and Lantern Isle passed 11 tests as a
-build dependent. All 77 bindings had a witness for both negative controls.
-See [the receipt](evidence.json) and [the inventory](coverage.csv).
+The current directed run includes the five new result mismatches. The
+empty-tape bounds trap is tested in isolation because the paired driver
+requires a normal return from every clone. It treats a trap as an error
+in the run. The stock three-arm replay also exercises the empty tape.
 
-Rung 3 has 40 rows, rungs 1 and 2 have none, and rung 0 has two.
-Five source files are complete. The other source rows are ten partial
-and one untouched. Of the test files, 18 are replayed, seven partial
-and one untouched. The native process entry and the independent Cargo
-dependency check remain untouched. Allocations above four GiB and the debug-only
-unchecked nesting stress case remain unverified.
+## Verification at 4b59ac8dd4
+
+I ran the entire check from a fresh git archive containing the crate,
+base snapshots and required siblings with the Update 7 compiler on
+macOS arm64. Separate clean runs built without RUST_TREE and regenerated
+the 19 hex files byte for byte. The [receipt](evidence.json) records
+15 million generated inputs, 10,135 saved records, 94 three-arm tests,
+903 Wasm paths, 82 directed changes and all 92 blocked and 92 substituted
+answers. The Rust and mixed suites each passed 211 cases. Lantern Isle
+passed 11. The two ignored measurements passed on their first release
+run. The 10,000-entity median was 27.835458 ms.
+
+A [separate large-file comparison](oracle/limits/over4g.py) placed the
+last word at byte 4,294,967,296. Both implementations returned the same
+three token records and no faults. This stresses offsets across pages.
+See [research.md](research.md#update-7) for the memory cost and limits.

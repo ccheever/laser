@@ -24,3 +24,8 @@ text.lsrk	9	<=	<	Only at == side differs for the first comparison. Then n > 0 an
 hud.lsrk	110	at==begin	false	The unmodified outer condition requires at < text.len. UTF-8 was validated first. The inner scan always reads at least one scalar and advances before testing LF. The guard only detects a stalled scan after another independent mutation.
 text.lsrk	212	<	<=	Equality assigns h to row when row already equals h. Both words are u32 and the assignment has no other effect.
 atlas.lsrk	153	checked and y>0xffffffff	false	When checks are enabled admission implies 0 < aw*ah < 2^30 because rgba.len fits u32. Even for cell = u32::MAX, y*aw+x stays below 2^62. If y exceeds u32::MAX the pixel exceeds 0x3fffffff, so the next check rejects it. Unchecked calls already skip both guards.
+lib.lsrk	41	quad.len!=48	false	The same immutable output length is checked by g2_encode_payload before any write. Both rejection paths return 0xffffffff.
+particles.lsrk	147	n>8192	false	The only compact input is a valid 5174-byte UTF-8 literal. Without shortening the minifier only deletes or reduces whitespace, so 8192 bytes always suffice.
+particle_report.lsrk	9	>	>=	The only difference is phase 1.0 which the preceding guard already sends to zero.
+particle_report.lsrk	9	0x3f800000	0x3f7fffff	The added bit pattern is phase 1.0 which returns on the preceding line.
+particle_report.lsrk	34	>=	>	When offset equals count minus base, the next guard compares the unsigned frame to zero and rejects every value.	12

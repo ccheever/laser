@@ -1,6 +1,7 @@
 import hashlib,json,os,platform,re,shlex,subprocess,sys
 from pathlib import Path
 from join import join,write_graph
+from minimum import bind,expected
 root=Path.cwd()
 s=Path(os.environ['S'])
 game=Path(os.environ['RUST_TREE'])/'game'
@@ -88,16 +89,26 @@ def harvest(plan=False):
     (s/'spins.rs').write_text(spins)
     run(*flags,'-Copt-level=0','-Cdebug-assertions=no',src/'lib.rs','-o','private_vectors',env=dict(os.environ,CARGO_PKG_NAME="exact-game-physics-2d"))
     lines=run(s/'private_vectors').splitlines(keepends=True)
+    marker,=[line for line in lines if line.startswith('@minimum ')]
+    _,arch,ieee=marker.split()
+    assert ieee in ('true','false')
+    e['minimum']=dict(arch=arch,ieee_zero=ieee=='true')
     diffs=[abs(int(x)-int(y)) for _,x,y in (line.split() for line in lines if line.startswith('@log2'))]
     e['log2f_vs_platform']=dict(inputs=len(diffs),differing=sum(bool(i) for i in diffs),max_ulp=max(diffs))
-    return run(s/'vectors')+''.join(dict.fromkeys(line for line in lines if not line.startswith('@log2')))
+    return run(s/'vectors')+''.join(dict.fromkeys(line for line in lines if not line.startswith(('@log2','@minimum '))))
 
 from replay import suite,mutations
-def replay(code,rows,negative=False):
+def tested(file,count):
+    report=json.loads(run(laser,'test',file,'--native-timeout-ms','3600000','--json'))
+    assert report['ok'] and report['passed']==count and not report['failed'],report.get('failures')
+    entry,=report['entries']
+    assert entry['path']==file and entry['status']=='complete' and len(entry['tests'])==count
+    assert all(t['status']=='passed' for t in entry['tests'])
+    return report
+
+def replay(code,rows):
     (s/'suite.lsrk').write_text(code+suite(code,rows))
-    result=json.loads(run(laser,'test','suite.lsrk','--json',negative=negative))
-    assert result['failed'] if negative else result['passed']==len(rows),result
-    return result
+    return tested('suite.lsrk',len(rows))
 def bindings():
     run('clang','-O3','-ffp-contract=off','-c','abi/p2.c','-o','p2.o')
     run('ar','rcs','libp2.a','p2.o')
@@ -117,11 +128,8 @@ def bench():
 def faults(code,rows):
     seeds=[line.split('\t') for line in Path('oracle/mutations.tsv').read_text().splitlines()]
     (s/'faults.lsrk').write_text(mutations(code,rows,seeds))
-    output=run(laser,'test','faults.lsrk',negative=True)
-    if "FAIL" in output:print([line for line in output.splitlines() if "FAIL" in line][:30])
-    r={"passed":int(re.search(r"(\d+)/\d+ passed",output)[1])}
-    assert r.get('passed')==len(seeds),r
-    return dict(rejected=len(seeds),seeds=seeds)
+    result=tested('faults.lsrk',len(seeds))
+    return dict(rejected=result['passed'],seeds=seeds)
 def run_stages(jobs):
     for job in jobs:
         folder=s/job
@@ -183,18 +191,21 @@ def main():
     # They do not count toward the comparison with valid Rust calls.
     boundary=list(map(json.loads,Path('oracle/transport.jsonl').read_text().splitlines()))
     e['modules']=write_graph(s,code)
+    if mode in ('audit','replay','faults'):
+        primary,alternate=expected(list(map(json.loads,path.read_text().splitlines())),False)
+        fixtures=primary+alternate
     if sys.argv[1:]==['audit']:
         from audit import compare
         (s/'p2.lsrk').write_text(code)
         run(laser,'build','graph/p2.lsrk','--dev','--lean','--emit-abi','abi')
         run('clang','-O0','-fPIC','-shared','-ffp-contract=off','abi/p2.c','-lm','-o','audit.so')
-        compare(code,list(map(json.loads,path.read_text().splitlines()))+boundary,s)
+        compare(code,fixtures+boundary,s)
         return
     if sys.argv[1:]==['faults']:
-        print(faults(code,list(map(json.loads,path.read_text().splitlines()))))
+        print(faults(code,fixtures))
         return
     if sys.argv[1:]==['replay']:
-        print(replay(code,list(map(json.loads,path.read_text().splitlines()))))
+        print("Passed",replay(code,fixtures)["passed"])
         return
     if sys.argv[1:]==["bridge"]:
         from overlay import copy_source
@@ -246,9 +257,14 @@ def main():
     if sys.argv[1:]==['bench']:return bench()
     text=harvest(True)
     from replay import compare_harvest
-    compare_harvest(code,list(map(json.loads,text.splitlines())),list(map(json.loads,path.read_text().splitlines())))
+    ieee=e['minimum']['ieee_zero']
+    rows=bind(list(map(json.loads,text.splitlines())),ieee)
+    primary,alternate=expected(list(map(json.loads,path.read_text().splitlines())),ieee)
+    compare_harvest(code,rows,primary)
+    e['minimum'].update(alternate_cases=len(alternate),fixture_sha256=hashlib.sha256(Path('oracle/minimum.jsonl').read_bytes()).hexdigest())
+    (s/'native.jsonl').write_text(text)
+    e['harvest_sha256']=hashlib.sha256(text.encode()).hexdigest()
     e['vectors_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
-    rows=list(map(json.loads,text.splitlines()))
     if sys.argv[1:]==['vectors']:return
     print("Comparing",len(rows),"Rust vectors",flush=True)
     from collections import Counter
@@ -256,19 +272,21 @@ def main():
     from audit import compare
     run('clang','-O3','-fPIC','-shared','-ffp-contract=off','abi/p2.c','-lm','-o','audit.so')
     compare(code,rows,s)
+    compare(code,alternate,s)
     compare(code,boundary,s)
     e['native_buffer_refusals']=boundary
     matrix=list(map(json.loads,run(s/'private_vectors','matrix').splitlines()))
     assert matrix
-    compare(code,matrix,s)
+    compare(code,bind(matrix,ieee),s)
     e['row_matrix']=dict(operations=dict(Counter(v[0] for v in matrix)),native_matches=len(matrix))
     e['rejected_bypasses']=compare(code,rows,s,bypass=True)
-    e["three_arm"]=replay(code,rows)["passed"]
+    replay_rows=rows+alternate
+    e["three_arm"]=replay(code,replay_rows)["passed"]
     print("Three arms passed",flush=True)
     run(laser,'build','suite.lsrk','--release','--target=wasm32','--lean','-o','suite.wasm')
     run('node',root/'oracle/wasm.mjs')
-    e['wasm_passed']=len(rows)
-    e['mutations']=faults(code,rows)
+    e['wasm_passed']=len(replay_rows)
+    e['mutations']=faults(code,replay_rows)
     assert set(e['operations'])==set(re.findall(r'(?m)^pub fn p2_(\w+)\(',code))
     assert set(e['operations'])<={seed[2] for seed in e['mutations']['seeds']}
     print(e['native64'],len(rows),'vectors',e['mutations']['rejected'],'faults rejected',flush=True)

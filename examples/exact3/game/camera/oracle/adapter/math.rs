@@ -47,5 +47,9 @@ pub(crate) fn blend_camera(
     args[..4].copy_from_slice(&[c as u32, el, dur, near as u32]);
     args[16..33].copy_from_slice(&shot(crate::Shot::new(a, false, false)));
     args[33..].copy_from_slice(&shot(crate::Shot::new(b, false, false)));
-    unpack(&command(&[0; 200], 9, &args, &[]).1[5..]).camera
+    let (status, out) = command(&[0; 200], 9, &args, &[]);
+    if status >= 100 {
+        refuse(&out, &args)
+    }
+    unpack(&out[5..]).camera
 }

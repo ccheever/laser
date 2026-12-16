@@ -4,6 +4,7 @@ from pathlib import Path
 import replay
 def program(module):
     files=['types','lib']
+    if module=='paged':files.append('session')
     if module=='styled':files.append('opening')
     if module=='catalog': files=['vendor/store/collection-api/vendor/base/text','vendor/store/collection-api/lib','vendor/store/collection-api/digest']+files
     if module!='lib':files.append(module)

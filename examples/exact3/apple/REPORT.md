@@ -1,39 +1,47 @@
 # Apple session integration report
 
-The crate remains at **rung 2**. Two Swift source contracts fail on the
-pinned Rust tree. The native images library tests also fail to compile.
-The same failures occur with the K adapters. Shipping Rust stays in place.
+The seven-file lead group reached rung 2. Its five source files are
+complete and both test files are replayed. All eight other groups are
+open and ready. Every one has a directory, a check and a coverage ledger.
+There is no unclaimed group without a directory in [GROUPS.tsv](GROUPS.tsv).
+
+**The joined comparison matched stock. Rung 3 remains blocked.** Both
+default suites failed the same two Swift source tests. Both unfiltered
+native image builds reported the same seven compiler errors. No shipping
+Rust was replaced.
 
 The nine published groups account for all 47 paths and 15,921 Rust lines
 exactly once. The line counts include unported portions of partial files.
+The gesture writer lowered gestures.rs to rung 1 pending renewed
+differential evidence. The joined replay results below do not promote
+that other writer's row.
 
 | Highest rung | Files | Rust lines |
 | --- | ---: | ---: |
 | 0 | 3 | 565 |
-| 1 | 0 | 0 |
-| 2 | 44 | 15,356 |
+| 1 | 1 | 1,500 |
+| 2 | 43 | 13,856 |
 | 3 or 4 | 0 | 0 |
 
-Six complete source files account for 302 lines, three replayed tests for
-1,036 lines, 35 partial files for 14,018 lines and three untouched files
+Eight complete source files account for 625 lines, three replayed tests for
+1,036 lines, 33 partial files for 13,695 lines and three untouched files
 for 565 lines. The three untouched paths are the Swift
 font harness, product tests and native event tests. The native event
 tests pass in the joined profile but send events directly to the engine.
-The lead owns 46 rows and the gesture lane owns one. Allocation policy
-now runs in K. The runtime still requires libc and the host ABI.
+Allocation policy runs in K. The runtime still requires libc and the host ABI.
 
 ## Shared interfaces and adoption
 
-[SEAMS.tsv](SEAMS.tsv) now has **32 published and two adopted interfaces**
+[SEAMS.tsv](SEAMS.tsv) now has **25 published and nine adopted interfaces**
 in [17 K modules](EXPORTS.md). No entry remains open. Adopted means a
 checked consumer uses that part of the interface. It leaves the other
-consumers in the ledger. [The reverse index](shared/waiting.tsv) covers 33
-distinct waiting files with 12,945 lines. Counts overlap across interfaces
+consumers in the ledger. [The reverse index](shared/waiting.tsv) covers 31
+distinct waiting files with 12,622 lines. Counts overlap across interfaces
 and include unported work. [NEEDS.md](NEEDS.md) lists the provider types
 and the five paths without an Apple storage or callback dependency.
 [LEAD-NOTES.md](LEAD-NOTES.md) gives exact imports and replacements by group.
 
-The one newly complete row is **apple/src/window/controller.rs (76 lines)**.
+The earlier **apple/src/window/controller.rs (76 lines)** promotion remains in force.
 Both exported signatures dispatch through the K session request. K owns
 admission, optional input selection, layout defaults and the outgoing
 payload. The engine and resize recorder remain separate calls. All 128
@@ -45,7 +53,11 @@ check also installs this adapter in the disposable session crate.
 | --- | --- | ---: | ---: |
 | `SessionState` | adopted | 21 | 9,455 |
 | `ControllerRequest` | adopted | 4 | 2,583 |
-| `AppleGestureSession.queues` | published | 1 | 1,500 |
+| `Registry.settings` | adopted | 3 | 1,368 |
+| `Registry.row_pairs` | adopted | 2 | 1,268 |
+| `ExactReorderRow`, `ExactReorderRowEmit`, `ExactReorderVisit` (each) | adopted | 3 | 3,344 |
+| `HapticEmit` | adopted | 2 | 2,539 |
+| `AppleGestureSession.queues` | adopted | 1 | 1,500 |
 | `Notice` | published | 4 | 1,479 |
 | `Nested.complete` | published | 3 | 1,097 |
 | `Jobs.live` | published | 3 | 1,068 |
@@ -56,8 +68,8 @@ check also installs this adapter in the disposable session crate.
 Each [publication build](shared/checks.tsv) linked 13 archives and ran
 the shared clients on native and wasm32. The last build passed 22 tests
 per backend, individually and with all 17 modules imported together.
-All 204 shared mutations were rejected. Native comparisons matched the
-original Rust methods on 6,561 turn histories, 25 window intent pairs
+The earlier Update 6 sample rejected all 204 shared mutations. Native
+comparisons matched the original Rust methods on 6,561 turn histories, 25 window intent pairs
 and 132 wake lifetimes. Six Markdown wire cases and one preference codec
 case also passed per backend against byte-identical provider K sources.
 Those two platform bridges remain partial.
@@ -68,15 +80,19 @@ Source the lane environment and run `./check.sh` from
 `examples/exact3/apple`. The [combined evidence](combined-evidence.json)
 includes the nine checks, link, shared records, native suite diagnostics
 and coverage. [Lead evidence](evidence.json) includes the default
-stock and adapted Cargo runs. The command returns 1. The full logs
-are under CARGO_TARGET_DIR/apple-check and apple-joined/native.
+stock and adapted Cargo runs. The outer command returned 0 for failure parity.
+The raw lead and gesture checks and native integration returned 1.
+Both default Cargo invocations and both full native builds exited 101.
+The comparison rejected four altered receipts covering a substituted
+test name, discarded answer, changed image location and extra failure.
+Logs are under CARGO_TARGET_DIR/apple-check and apple-joined/native.
 
-The merged compiler sources match 335a4d45, update 6. Exact3 is
-fa6a2bcc and rustc is 1.100.1 on macOS arm64. The integration branch
-was merged through 549c1a092f. All 48 lead
-provider files match upstream, including the text helper in base 007.
-The additional session clients verify 39 files. The frozen records from
-3ea7f314d and assignments since 8dd169da7e are unchanged.
+The compiler reported 3214567e (Update 7). Exact3 is fa6a2bcc and
+rustc is 1.100.1 on macOS arm64. The integration branch was merged
+through aa4e82d684. All 50 lead provider files match upstream, including
+the base 007 text helper and the plan diagnostic formatter. The session
+clients verify 39 more files. The frozen record file from 3ea7f314d and
+the 47 path assignments remain unchanged.
 
 ## Results
 
@@ -86,32 +102,44 @@ The additional session clients verify 39 files. The frozen records from
   on native O3, ASan/UBSan, Pilot and Wasm, including edited records
   and caller-owned arenas. All 33 also passed native record slice
   tests. AppleNames imports its declarations directly.
-* The nine groups passed 2,525 K tests per backend, comprising 322 lead,
-  242 snapshot, 200 gestures, 1,696 other group cases and 65 additional
+* The nine groups passed 2,590 K tests per backend, comprising 372 lead,
+  242 snapshot, 215 gestures, 1,696 other group cases and 65 additional
   controller cases. The 33 relay, 22 shared and seven provider cases
-  bring the total to 2,587 per backend. The joined repeat adds no cases.
+  bring the total to 2,652 per backend. The joined repeat adds no cases.
 * The lead matched 351 Rust observations and the persistent owner
   passed 298 assertions. Snapshot matched 246 observations. Gestures
-  matched 184. The lead's three libraries had 1,138 approved and 708
+  matched 191. The 215 gesture tests include three added by the lead.
+  The two native catalogues matched 66 core and 68 image loans. K matched
+  47 plan error strings, covering 35 main and eight nested tags.
+  The lead's three libraries had 1,224 approved and 752
   residual Lean sites. Snapshot had 320 approved and 461 residual.
 * One million wire plans matched the Rust result and rejection text.
   Of these, 33,227 passed, 52,412 needed seek and 914,361 were refused.
   Twelve additional operations each ran a million generated comparisons.
   The gesture check compared one million registrations and one million
   snapshot splits. Several operations share the same inputs.
-* The lead rejected 13 seeds and six additional decoder challenges.
-  Snapshot rejected 13 focused faults and the six other lead-owned
-  groups rejected 46. Direct drivers detected 72 skipped calls.
-  The gesture runner rejected 23 more omissions. The four controller
-  controls are detailed above. The native visitor failed when either
-  snapshot emission or gesture synchronization was skipped.
-* Per-file samples rejected 209 of 216 lead mutations, 64 of 65
-  snapshot mutations, 72 of 72 gesture mutations, 84 of 84 from
-  the original six group suites and 12 of 12 controller entry mutations.
-  Including the shared sample, 645 of 653 edits were rejected. Seven
-  lead edits and one snapshot edit have individual equivalence explanations. The allocator replay
-  covers 246 fields in 38 operation traces, including failed resize
-  and the largest admissible padded layout.
+* The lead rejected 14 seeds and six additional decoder challenges.
+  All 26 omitted calls and all 26 changed results affected output,
+  exit status or a host operation. Restoring the stock-matching answer
+  after altering it restored all observations in each case. These
+  controls use runtime switches in one adapted binary. Snapshot detected
+  12 skipped calls. The six other groups detected 39 and rejected 46 seeds.
+  The gesture runner rejected 23 omissions. The native visitor failed
+  when either snapshot emission or gesture synchronization was skipped.
+* On Update 7 the lead rejected 155 of 160 edits to revision, registry,
+  diagnostics and admission. Five equivalences are documented. The
+  fast Wasm replay also rejected all three accessibility faults. The
+  [gesture comparison](oracle/gesture-sample.tsv) improved from 137 to
+  144 of 144 on the same sample after testing exact queue capacity,
+  successful publication, malformed viewport and row input, and
+  allocation failure with retry. The first full attempt refused stale
+  gesture evidence and linked only 11 archives. The new sweep used
+  seed 43 with 24 edits per file and verified the current compiler pin.
+* [The lead ledger](oracle/mutations.tsv) spans several compiler
+  versions. It records 311 refusals in 319 trials and [eight explained
+  equivalences](mutation-survivors.tsv). Prior samples for unchanged
+  files remain historical. They include 64 of 65 snapshot edits,
+  84 of 84 in the six other suites and 12 of 12 controller edits.
 * The default suite passed 73 Apple tests and failed two on both
   sides. The dependent exact-apple-origin passed 28 tests and one
   doctest on both sides. No tests were ignored.
@@ -122,17 +150,25 @@ The additional session clients verify 39 files. The frozen records from
   The independent gesture profile also passed 58 exact-apple-inputs
   tests with two ignored. Its combined inputs and session run recorded
   138 passes, two Swift failures and two ignored.
-  Separate profiles passed 11 native snapshot cases, five Ibex cases
-  and three Canvas cases on both sides. These test sets overlap.
-* The selector benchmark's nine-pair median for one million calls
+  Earlier separate profiles passed 11 native snapshot cases, five Ibex
+  cases and three Canvas cases on both sides. These test sets overlap.
+* The earlier selector benchmark's nine-pair median for one million calls
   was 2.115917 ms for K and 1.761417 ms for Rust. The registry uses
   40 bytes. A second paired run reached 5,619,712 bytes maximum RSS.
   The [study](research.md) links the raw observations.
-* Offline `npm run check` passed all 22 regression checks, issue
-  validation and 2,237 references across 328 LLP documents, with
-  zero errors or unchecked references. A scratch run also rejected
-  a changed gesture vector, stale path counts in both ledgers, a wrong
-  export signature and an incorrect group handoff length.
+* Offline `npm run check` passed in 29.44 seconds after the merge.
+  All seven budget categories, 22 regression tests, issue validation
+  and 2,371 references in 337 LLP documents across 66,349 files passed.
+  There were zero errors and zero unchecked references. Four earlier
+  attempts exceeded the 60-second limit (60.13 s, 60.09 s, 60.02 s
+  and 60.01 s). The last timeout reported
+  `LLP references and metadata: spawnSync python3 ETIMEDOUT`. The
+  individual commands also passed separately.
+
+A repeat run initially exposed a duplicate hook export, a leftover
+gesture-only example and a stale motion dependency. The [integration
+notes](research.md) give the diagnostics and fixes. The final run
+rebuilt the motion dependency and checked the complete default suite.
 
 ## Blockers
 
@@ -143,10 +179,11 @@ The additional session clients verify 39 files. The frozen records from
   navigation_tests.rs:127 has conflicting
   borrows (E0502). The full stock and adapted builds fail at the same
   seven source locations. Focused passes cannot establish rung 3.
-* Scene storage, typed revision loans, hit testing, observation JSON
-  and live registry callbacks remain on the host. AppleGestureStore owns
-  the pending queues. The typed last-event loan, descriptors and some
-  motion calls still require the provider facade.
+* The host owns scene storage, lends revision pointers, invokes
+  registry callbacks and still performs hit testing and observation
+  JSON work. K selects the revision descriptor and directs release.
+  AppleGestureStore owns the queues, event IDs and collected visitor
+  rows. The typed event slice and motion calls still require the provider.
 * Text needs platform shaping and caches. Calls needs engine capability
   storage, workers, typed values and the Ibex VM. Canvas needs typed
   runs, list decoding and live frame ownership. Window needs wake lifetimes,

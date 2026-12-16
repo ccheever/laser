@@ -195,3 +195,24 @@ pub fn test_cl_design_rows_inherit_edges() -> bool:
   ds[2]=9
   if cl_theme_inherit_partition(data: b"",dials: ds.as_slice(),attrs: a.as_slice(),styles: b"\x2f",mode: 2,edit kept: kept.as_mut_slice().take_mut(0),edit omitted: gone.as_mut_slice().take_mut(0),edit work: w.as_mut_slice())!=5: return false
   return cl_theme_inherit_partition(data: b"",dials: ds.as_slice().take(0),attrs: a.as_slice(),styles: b"",mode: 0,edit kept: kept.as_mut_slice(),edit omitted: gone.as_mut_slice(),edit work: w.as_mut_slice().take_mut(4))==5
+
+@export_abi
+pub fn test_cl_design_rows_control_roles_position() -> bool:
+  var attrs: FixedArray[u32,10]=fixed_new()
+  attrs[1]=5
+  attrs[5]=5
+  attrs[6]=10
+  let empty=attrs.as_slice().take(0)
+  if cl_control_roles_needs_styles(text: b"Class",attrs: attrs.as_slice().take(5)): return false
+  if cl_control_roles_needs_styles(text: b"class",attrs: empty): return false
+  if not cl_control_roles_needs_styles(text: b"Classclass",attrs: attrs.as_slice()): return false
+  if cl_control_roles_needs_styles(text: b"Classclas",attrs: attrs.as_slice()): return false
+  var node: FixedArray[u32,8]=fixed_new()
+  node[6]=CL_NONE
+  var used: Arena[ClDrUse]=arena_new(0)
+  for i in 0..<4:
+    node[5]=i&1
+    node[7]=i>>1
+    let n=cl_dr_walk(text: b"",attrs: empty,expr: empty,classes: empty,nodes: node.as_slice(),edit used:)
+    if (i==0)!=(n==0): return false
+  return true

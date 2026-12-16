@@ -1,0 +1,15 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "file": "archive.lsrk",
+  "sha256": "39156df5fda7d0884b6e4be9a7e6304f275c1ac5f47436b4ca9958f95b6c32f1",
+  "replay": "afa5417ff5b41bdfac59207583a0bd78238f891b1e87958d512fe630da055da1",
+  "limit": 3,
+  "exit": 0,
+  "summary": "kmutate: archive.lsrk: 319 possible faults, trying 3; unchanged copy passed in 19 s\nkmutate: archive.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "rows": [
+    "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+    "archive.lsrk\t24\t1\tx==0 or y==0\ttrue\trefused\t14\tif x==0 or y==0: return x==y",
+    "archive.lsrk\t65\t1\t==\t!=\trefused\t19\tif tag==5:",
+    "archive.lsrk\t95\t1\t==\t!=\trefused\t17\tfilenames=key==4 and tag==1"
+  ]
+}

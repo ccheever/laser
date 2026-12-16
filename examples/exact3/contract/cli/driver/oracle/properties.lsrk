@@ -1,0 +1,82 @@
+fn cli_driver_root_case(name, names: Slice[u8], ends: Slice[u32], expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	for i in 0..<expected.len:
+		if cli_root_props(name:, names:, ends:, edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	let n=cli_root_props(name:, names:, ends:, edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cli_driver_program_stages() -> bool:
+	facets no_gc, fuel
+	var log: FixedArray[u32,30]=fixed_new()
+	for i in 0..<6:
+		let at=i*5
+		let op=i+40
+		if i<5:
+			if cli_load_program(session: 1, generation: 3, history: log.as_slice().take(at))!=op: return false
+		if i<4:
+			if cli_load_program_for_verification(session: 1, generation: 3, history: log.as_slice().take(at))!=op: return false
+		if i==4 and cli_load_program_for_verification(session: 1, generation: 3, history: log.as_slice().take(at))!=45: return false
+		if i==5:
+			if cli_check_properties_path(session: 1, generation: 3, history: log.as_slice().take(at))!=46: return false
+			if cli_check_suggestions_path(session: 1, generation: 3, history: log.as_slice().take(at))!=47: return false
+			break
+		log[at]=1
+		log[at+1]=3
+		log[at+2]=i
+		log[at+3]=op
+		log[at+4]=1
+		var expected: u32=1
+		if i==0: expected=49
+		if i>=3: expected=48
+		if cli_load_program(session: 1, generation: 3, history: log.as_slice().take(at+5))!=expected: return false
+		log[at+4]=0
+	if cli_load_program(session: 1, generation: 3, history: log.as_slice().take(25))!=0: return false
+	log[23]=45
+	log[24]=1
+	if cli_load_program_for_verification(session: 1, generation: 3, history: log.as_slice().take(25))!=48: return false
+	if cli_enclosing_app(found: true, has_parent: true)!=1: return false
+	if cli_enclosing_app(found: true, has_parent: false)!=1: return false
+	if cli_enclosing_app(found: false, has_parent: false)!=0: return false
+	return cli_enclosing_app(found: false, has_parent: true)==2
+
+pub fn test_cli_driver_malformed_steps() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32,8]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	if cli_tests(text: b"", rows: row.as_slice().take(3), launch: 0, edit order: order.as_mut_slice())!=-2: return false
+	if cli_tests(text: b"", rows: row.as_slice(), launch: 3, edit order: order.as_mut_slice())!=-2: return false
+	if cli_tests(text: b"", rows: row.as_slice(), launch: 2, edit order: order.as_mut_slice())!=2: return false
+	row[1]=1
+	if cli_tests(text: b"x", rows: row.as_slice(), launch: 0, edit order: order.as_mut_slice())!=-2: return false
+	row[1]=0
+	row[2]=1
+	if cli_tests(text: b"", rows: row.as_slice(), launch: 0, edit order: order.as_mut_slice())!=-2: return false
+	if cli_tests(text: b"x", rows: row.as_slice(), launch: 0, edit order: order.as_mut_slice())!=-2: return false
+	row[3]=2
+	if cli_tests(text: b"x", rows: row.as_slice(), launch: 0, edit order: order.as_mut_slice())!=-2: return false
+	if cli_tests(text: b"x\xff", rows: row.as_slice(), launch: 0, edit order: order.as_mut_slice())!=-2: return false
+	if cli_tests(text: b"\xffx", rows: row.as_slice(), launch: 0, edit order: order.as_mut_slice())!=-2: return false
+	row[0]=9
+	row[4]=9
+	row[6]=1
+	row[7]=2
+	if cli_tests(text: b"xM", rows: row.as_slice(), launch: 1, edit order: order.as_mut_slice())!=1: return false
+	row[7]=4294967295
+	if cli_tests(text: b"xM", rows: row.as_slice(), launch: 1, edit order: order.as_mut_slice())!=2: return false
+	row[7]=2
+	row[3]=4294967295
+	return cli_tests(text: b"xM", rows: row.as_slice(), launch: 1, edit order: order.as_mut_slice())==2
+
+pub fn test_cli_driver_malformed_root() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	if cli_root_props(name: b"x", names: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_root_props(name: b"\xff", names: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_root_props(name: b"x", names: b"a", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	ends[0]=1
+	if cli_root_props(name: b"x", names: b"a", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	ends[1]=1
+	if cli_root_props(name: b"x", names: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_root_props(name: b"x", names: b"\xff", ends: ends.as_slice(), edit dst: dst.as_mut_slice())==-2

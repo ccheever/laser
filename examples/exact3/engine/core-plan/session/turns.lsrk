@@ -19,15 +19,3 @@ pub fn cp_session_bounds(mounted: bool, edit msg: Slice[u64]) -> u32:
 	msg[0]=1
 	msg[1]=next
 	return 0
-
-// PartialEq on TimeContext compares the two floating-point values,
-// then the two independent strings. The presentation cache has its
-// own slash-delimited key and must only be consulted after this gate.
-pub fn cp_session_time_stage(live, tick: bool, old_epoch, new_epoch, old_offset, new_offset: u64, old_locale, new_locale, old_zone, new_zone: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	if not live: return false
-	if tick: return true
-	if f64_from_bits(old_epoch)!=f64_from_bits(new_epoch): return true
-	if f64_from_bits(old_offset)!=f64_from_bits(new_offset): return true
-	if old_locale.len!=new_locale.len or not old_locale.eq_at(0, new_locale): return true
-	return old_zone.len!=new_zone.len or not old_zone.eq_at(0, new_zone)

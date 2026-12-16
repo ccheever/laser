@@ -72,3 +72,19 @@ pub fn test_ce_projection_command() -> bool:
 	let name=b"1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890"
 	if ce_projection_command(place: b"123456789", shortcut: b"", label: name, text: b"x", edit dst: dst.as_mut_slice())!=117: return false
 	return dst.as_slice().eq_at(0,b"9:1234567890:100:") and dst.as_slice().eq_at(17,name)
+
+@export_abi
+pub fn test_ce_projection_signalling_nan() -> bool:
+	var pair: FixedArray[u32,21]=fixed_new()
+	var buffer: FixedArray[u32,11]=fixed_new()
+	for i in 0..<4:
+		pair[5+i]=2139095040
+		pair[15+i]=2139095040
+		if ce_projection_stage_edits(pairs: pair.as_slice(),edit result: buffer.as_mut_slice())!=0: return false
+		pair[5+i]=2139095041
+		pair[15+i]=2139095041
+		if ce_projection_stage_edits(pairs: pair.as_slice(),edit result: buffer.as_mut_slice())!=1: return false
+		if buffer[5+i]!=2139095041: return false
+		pair[5+i]=0
+		pair[15+i]=0
+	return true

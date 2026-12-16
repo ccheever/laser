@@ -19,7 +19,7 @@ if "mixed" in sys.argv[1:]:
         assert mixed[key]==report[key]
     stage=report["rung3"]=dict(status="blocked",detail="mixed.json",complete=False,
         commands=mixed["rung1"]["commands"]+mixed["mixed"]["commands"])
-    for suite,labels in (("web",("root","hatch","browser_files")),("dependent",("dependent",))):
+    for suite,labels in (("web",("root","hatch","browser_files")),("dependent",("dependent",)),("viewport",("viewport",))):
         stage[suite]={k:sum(mixed["mixed"].get(label,{}).get(k,0) for label in labels)
                       for k in ("passed","failed","ignored")}
     stage["mixed_ok"]=mixed["ok"]

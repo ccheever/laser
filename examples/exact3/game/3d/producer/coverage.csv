@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/examples/lit3d_wasm.rs,35,example,complete,3,schedule.lsrk ../maps/browser.lsrk,All three original scene modes matched K framing byte for byte on 14 frames. The native library calls the K device codec.
 game/3d/src/faults.rs,263,src,complete,3,faults.lsrk,"K owns 48 diagnostic bits, 27 ordered source substitutions, missing targets and host seed selection."
-game/3d/src/producer.rs,679,src,partial,3,core.lsrk faults.lsrk config.lsrk,"Open model_work. Rust counted visits and submitted batches across rigid, moving and stand-in draws."
+game/3d/src/producer.rs,679,src,complete,3,core.lsrk faults.lsrk config.lsrk ../shared/model_work.lsrk,"K selects pipelines, winding, material classes, ownership actions, light slots, placement and batch ranges. Typed clients loan handles and submit requests. K counts submitted draws and returns the pass delta to the model caller."
 game/3d/src/producer_config.rs,309,src,complete,3,config.lsrk faults.lsrk,"K admits mesh and material rows, controls hook installation and owns each view fit, invalidation and retirement."
 game/3d/src/producer_impl.rs,467,src,complete,3,schedule.lsrk core.lsrk,"K orders registration, updates, winding, drawing, reports and layer loans. Native traces include regular and diagnostic scenes."
 game/3d/tests/device/mod.rs,93,test,replayed,3,core.lsrk schedule.lsrk,The original device fixture renders producer scenes and validates the returned frames.

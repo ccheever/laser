@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-diagnostics.lsrk	89	1	id<4	false	refused	12	if id<4: return cl_put(edit dst:,pos: n,part: b"checkboxes")
-diagnostics.lsrk	93	1	id==9	true	refused	13	if id==9: return cl_put(edit dst:,pos: n,part: b"spinners")
-diagnostics.lsrk	123	1	any	true	refused	13	if any: n=cl_put(edit dst:,pos: n,part: b"; ")
-diagnostics.lsrk	149	1	seen	true	refused	14	if seen: n=cl_put(edit dst:,pos: n,part: b"; ")
-diagnostics.lsrk	167	1	n==CL_NONE	false	SURVIVED	13	if n==CL_NONE: return CL_NONE
-diagnostics.lsrk	187	1	end>as_u64(dst.len)	true	refused	13	if end>as_u64(dst.len): return CL_NONE
-diagnostics.lsrk	217	1	!=	==	refused	10	if node[6]!=CL_NONE:
-diagnostics.lsrk	230	1	(u.bits&6144)==0 or u.accent!=CL_NONE	true	refused	12	if (u.bits&6144)==0 or u.accent!=CL_NONE: continue
+diagnostics.lsrk	89	1	id<4	false	refused	30	if id<4: return cl_put(edit dst:,pos: n,part: b"checkboxes")
+diagnostics.lsrk	93	1	id==9	true	refused	25	if id==9: return cl_put(edit dst:,pos: n,part: b"spinners")
+diagnostics.lsrk	123	1	any	true	refused	20	if any: n=cl_put(edit dst:,pos: n,part: b"; ")
+diagnostics.lsrk	149	1	seen	true	refused	28	if seen: n=cl_put(edit dst:,pos: n,part: b"; ")
+diagnostics.lsrk	167	1	n==CL_NONE	false	SURVIVED	25	if n==CL_NONE: return CL_NONE
+diagnostics.lsrk	187	1	end>as_u64(dst.len)	true	refused	23	if end>as_u64(dst.len): return CL_NONE
+diagnostics.lsrk	217	1	!=	==	refused	19	if node[6]!=CL_NONE:
+diagnostics.lsrk	230	1	(u.bits&6144)==0 or u.accent!=CL_NONE	true	refused	31	if (u.bits&6144)==0 or u.accent!=CL_NONE: continue

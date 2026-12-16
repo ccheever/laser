@@ -1,0 +1,14 @@
+from "engine_registry.lsrk" import SesEngineRegistry, ses_engine_decide
+
+// One publication point for the resident actor and its typed backing
+// slots. A missing reset row requests more space. Retain the candidate
+// in both owners until the caller retries with the larger loan.
+pub fn ses_registry_rebuild(edit r: SesEngineRegistry, edit actor: SesResidentActor, serial: u64, candidate: SesState, point: SesCheckpoint, seen: SesRevisions, turns_ok, url_ok, releases_ok, edits_ok, reset: bool, edit between: Slice[SesResidentCall], edit release: SesRequest) -> u32:
+	release=SesRequest(session: r.session,epoch: r.generation,serial: 0,op: 49,resource: 0,payload: 0,capacity: 0)
+	let old=actor.state
+	if r.live!=old.engine or r.generation!=old.generation or actor.pending!=0: return 2
+	if r.candidate==0 or r.candidate!=candidate.engine or serial!=r.next or r.borrow!=0: return 2
+	let code=ses_resident_rebuild(edit actor:,epoch: r.generation,candidate:,point:,seen:,turns_ok: turns_ok and r.failed==0,url_ok:,releases_ok:,edits_ok:,reset:,edit between:)
+	if code==1: return 1
+	release=ses_engine_decide(edit r:,serial:,replay: code==0,url: url_ok,releases: releases_ok,edit_ok: edits_ok)
+	return code

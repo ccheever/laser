@@ -185,17 +185,6 @@ Drive engine/engine.lsrk lc_engine_solve with each job poll. Keep the outstandin
 * `pub fn lc_job_poll(edit state: Slice[u64], edit batch: LcSpan, event: u32, tickets: Slice[u64]) -> u32` with `requires state.len==3`
 * `pub fn lc_job_reply(edit state: Slice[u64], edit batch: LcSpan, tickets: Slice[u64], ticket: u64, result: u32) -> u32` with `requires state.len==3`
 
-## Digest selector
-
-[shared/digests.lsrk](shared/digests.lsrk)
-
-Select the page and observation or page and font inputs for lc_controls_inline_control_digest. For scored_by select original or masked pieces before frames_digest, then check that both verdicts agree. The mask uses a reserved zero rectangle.
-
-* `from "shared.lsrk" import LcFrame`
-* `pub fn lc_control_digest_kind(family: Slice[u8]) -> u32`
-* `pub fn lc_digest_project(edit row: LcFrame, mask: bool, words: Slice[i32], zero: u32) -> bool`
-* `pub fn lc_digest_consistent(expected, actual: Slice[u8], unpublished: u32, matched: bool) -> bool`
-
 ## Cluster bindings and scores
 
 [shared/clusters.lsrk](shared/clusters.lsrk)
@@ -288,6 +277,17 @@ Use one LcCounts row per family, scenario or stratum. LcOutcome tags follow Rust
 * `pub fn lc_counts_new() -> LcCounts`
 * `pub fn lc_counts_add(edit rows: Arena[LcCounts], index: u32, outcome: LcOutcome, recovered: bool) -> bool`
 * `pub fn lc_counts_admit(row: LcCounts, total, minimum: u64) -> bool`
+
+## Digest selector
+
+[shared/digests.lsrk](shared/digests.lsrk)
+
+Select the page and observation or page and font inputs for lc_controls_inline_control_digest. For scored_by select original or masked pieces before frames_digest, then check that both verdicts agree. The mask uses a reserved zero rectangle.
+
+* `from "shared.lsrk" import LcFrame`
+* `pub fn lc_control_digest_kind(family: Slice[u8]) -> u32`
+* `pub fn lc_digest_project(edit row: LcFrame, mask: bool, words: Slice[i32], zero: u32) -> bool`
+* `pub fn lc_digest_consistent(expected, actual: Slice[u8], unpublished: u32, matched: bool) -> bool`
 
 ## Distinct document and shape keys
 

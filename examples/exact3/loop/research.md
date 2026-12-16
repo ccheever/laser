@@ -694,3 +694,131 @@ the unmodified reader test
 blocking_rows_retain_their_inputs_from_the_pooled_selection. The
 generated comparison of the units check asks the stock HashMap and the
 published map the same 1,000,000 lookups.
+
+### The process output table
+
+The process output seam (SEAMS.tsv, 1,165 waiting lines in process.rs
+and process_tests.rs) is published as shared/process_output.lsrk. It
+uses the LoOutput record frozen in types.lsrk, unchanged. Rust's
+`Output` was built in four places with its own rules: `run_until` after
+wait (success only for an exit 0 without a timeout, no code on a
+timeout), `command_output` (a `budget-exceeded` error becomes a
+timed-out result), hourly artifacts `execute` (a fold of each test
+executable into one total) and `Unit::missing_requirements` (the
+message built from `tail(output.log.trim(), 2000)` of each failed
+requirement). The module gives each of these one K entry over a
+host-held table: six words per row and log spans over one UTF-8 byte
+store.
+
+[observed] Writing it turned up three details a port has to keep.
+`str::trim` is Unicode White_Space: U+0085, U+00A0, U+1680, U+2000 to
+U+200A, U+2028, U+2029, U+202F, U+205F and U+3000 besides ASCII, and not
+U+FEFF, U+200B or U+001F; the replay checks this against the regular
+expression engine's own `\p{White_Space}`, not against the K table.
+`process::tail` counts scalars, so a 2,000-scalar tail of two-byte text
+is up to 4,000 bytes. The artifacts fold adds u64 times with `+=`, which
+panics in a Rust test build on overflow; the K fold refuses the overflow
+and edits nothing, and the adapter can panic as the test build does.
+
+The module passes seven K tests in native-o3, native-asan-ubsan and the
+Pilot. The wasm32 replay (shared/oracle/output.js) matched the model on
+206,291 calls in dev and release (20,000 rounds): 9,599 refused tables,
+10,410 calls a precondition stopped, 19,509 failure texts, 5,206
+written messages, 1,687 short messages left untouched and 3,576 folds
+stopped by a timeout. The model decodes logs with a fatal UTF-8
+decoder, so a log with a malformed sequence must be refused.
+
+kmutate seeded 500 of 693 possible faults: 461 were refused, 9 timed
+out and 30 survived. The 9 timeouts change the next-byte index of the
+UTF-8 decoder, so a validation loop never ends. 25 survivors were gaps
+in the first replay, which drew neither the edges of each UTF-8 length
+nor most malformed forms (a follower outside 0x80 to 0xbf, overlong E0
+and F0 forms, U+10FFFF), had at most four rows, and never lent words
+that end inside a row. The replay now draws all of these and calls
+lo_output_get, the failure query and the fold on short words; each of
+the 25 is refused on retest, one mutant at a time. The other 5 are
+equivalent: 127 and 128 are white space on neither branch of the
+white-space test, the backward trim step starts on the first byte of a
+scalar, and a private copy's precondition is already guaranteed by its
+only caller. Each reason is in shared/mutation-survivors.tsv.
+
+Units adopted it for `Unit::missing_requirements` (units/output.lsrk).
+Rust still runs each requirement through the caller's closure and
+returns the first error; K decides which runs failed, cuts each failure
+text and writes the message. The units contract compares the K message
+with the stock body over 604 fixed and seeded runs. With
+LOOP_UNIT_BYPASS=requirements the contract fails, and so does the
+unmodified test
+tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree.
+The unmodified hourly regression test
+hourly_records_keep_generated_reasons_with_large_logs, which checks the
+saved message of five failed 2,001-scalar requirements, passed through
+K and failed under the bypass when run by hand with temporary files on
+the root volume. It is not in the units check: it dispatches through
+hourly, which needs 32 GiB free where its temporary files are, and the
+units check keeps them on the shared build volume (8 to 28 GiB free
+during this work).
+
+The process group has its own lane, so the change for process.rs is
+written in LEAD-NOTES.md (run.lsrk builds the result with
+lo_output_finish, the budget stop uses lo_output_stopped, and the run
+adapter reads six words instead of state slots 26 to 33). The artifacts
+fold is noted there too. No row is complete from this seam alone:
+process.rs also waits on the child group guards and the interrupt
+registrations, the next two seams.
+
+### Tree digests
+
+The artifact keys seam (SEAMS.tsv: 1,122 lines of units.rs wait on it
+through artifacts::identify) is published as shared/tree_digest.lsrk.
+`tree::digest` writes each part as its length in eight little-endian
+bytes, then its bytes, and gives the SHA-256 as 64 lower-case hex
+digits. Input fingerprints, artifact keys, workspace directories and
+receipt digests all use it. `tree::content_key` hashes an identity and
+then, for each input name in order, the input's fingerprint. For an
+absent input it hashes the digest of "absent" and the name instead. The
+K module takes parts and names as span words over one text. It imports
+the vendored `base_sha256` (process/vendor/base/digest.lsrk, snapshot
+007) unchanged. That function takes the whole message, so the caller
+lends scratch bytes and K returns the size it needs. A short scratch
+leaves the hex untouched.
+
+[observed] K refuses a message past 4 GiB, because the wasm32 ABI
+passes u32 lengths. Rust has no such limit. Artifact inputs are files
+in a checkout, so an adopter can treat the refusal as unreachable and
+fail loudly. A Rust caller that hashes one `Sha256::digest(bytes)`
+(defects.rs, checks/file_cache.rs) needs only `base_sha256` and the same
+hex.
+
+The three K tests pass in native-o3, native-asan-ubsan and the Pilot.
+Their digests come from Python's hashlib. The wasm32 replay
+(shared/oracle/digest.js) matched node's own SHA-256, framed as tree.rs
+frames it, on 42,479 calls in dev and in release (20,000 rounds). These
+included 7,404 refused spans and counts, 2,471 calls a precondition
+stopped with no edit, 5,844 short scratches left untouched, 11,511
+content keys and 16,716 absent inputs. Part lengths sit on the
+SHA-256 block and padding edges (55, 56, 63, 64, 111, 112 and others).
+Eight limit cases build messages of 0xfffffffe to 0x100000001 bytes
+from overlapping spans of one 1 MiB text. Up to 0xffffffff the size is
+asked for; one byte past it is refused.
+
+kmutate seeded all 284 possible faults: 262 were refused, none timed
+out and 22 survived. Ten survivors were gaps in the first replay. It
+never lent a hex buffer under 64 bytes and never reached the 4 GiB
+limit. The replay now does both, and each of the ten is refused on
+retest, one mutant at a time. The other twelve are equivalent:
+
+* seven weaken preconditions of two private helpers that every caller
+  already meets;
+* two change a guard that the next conjunct already implies;
+* one is the failure branch of `base_sha256`, which cannot run with a
+  32-byte destination;
+* one assigns an equal value;
+* one zeroes a byte that the next loop overwrites.
+
+Each reason is in shared/mutation-survivors.tsv.
+
+No group has adopted it yet. The change for tree.rs and its callers is
+in LEAD-NOTES.md under Inventory. The units.rs row stays partial even
+after that, because `artifacts::identify` also runs `git ls-files` and
+resolves workspaces.

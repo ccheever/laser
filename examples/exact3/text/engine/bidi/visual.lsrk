@@ -2,20 +2,24 @@
 // phase, cursor, length, start, base, hyphen byte and level, paint, beside,
 // places, keep, reset, threshold, lowest odd, left, right, order count,
 // reads, seek index, seek level, compact. Positions are relative to start.
-// The scratch loan stores levels first, then absolute visual order.
-@export_abi
-pub fn te_visual_index(q: Slice[u32]) -> u32:
+// Separate arenas hold levels and the absolute visual order.
+fn te_visual_index(q: Slice[u32]) -> u32:
 	if q.len!=21: return 0xffffffff
-	if q[0]==0 and q[1]>0 and q[20]==0: return q[3]+q[1]-1
+	if q[0]==0 and q[1]>0 and (q[20]==0 or q[4]!=0): return q[3]+q[1]-1
 	if q[0]==5 and q[18]>0: return q[3]+q[18]-1
 	return 0xffffffff
 
+// A raw Some(255) in the public Rust fields is encoded as 256. The
+// shared table reserves 255 for absent levels and stores at most 126.
+fn te_visual_value(level: u32) -> u32:
+	if level==256: return 255
+	return level
+
 // 0 complete, 1 charged step, 2 request the preceding level in this
 // step, 3 one unsuccessful read (continue next step), 4 malformed loan.
-@export_abi
-pub fn te_visual_step(edit q: Slice[u32], edit cells: Slice[u32], cls, source: u32) -> u32:
+fn te_visual_step(edit q: Slice[u32], edit cells: Arena[u32], edit order: Arena[u32], cls, source: u32) -> u32:
 	facets no_gc, fuel
-	if q.len!=21 or q[2]>cells.len/2: return 4
+	if q.len!=21 or q[2]>cells.len: return 4
 	let n=q[2]
 	let pos=q[1]
 	let phase=q[0]
@@ -37,7 +41,7 @@ pub fn te_visual_step(edit q: Slice[u32], edit cells: Slice[u32], cls, source: u
 		if l==255 and q[7]!=0:
 			l=q[4]
 			if pos<n and q[8]!=0:
-				if cells[pos]!=255: l=cells[pos]
+				if cells.at(pos)!=255: l=cells.at(pos)
 			else if q[11]==0:
 				if q[18]>=i:
 					q[18]=i
@@ -72,12 +76,13 @@ pub fn te_visual_step(edit q: Slice[u32], edit cells: Slice[u32], cls, source: u
 			q[0]=2
 			q[1]=0
 			return 1
-		let l=cells[pos]
+		let l=cells.at(pos)
 		if l!=255:
-			cells[n+q[16]]=q[3]+pos
+			if not order.push(q[3]+pos): return 4
 			q[16]+=1
-			if l>q[12]: q[12]=l
-			if (l&1)==1 and l<q[13]: q[13]=l
+			let value=te_visual_value(l)
+			if value>q[12]: q[12]=value
+			if (value&1)==1 and value<q[13]: q[13]=value
 		q[1]=pos+1
 		return 1
 	if phase==2:
@@ -86,25 +91,52 @@ pub fn te_visual_step(edit q: Slice[u32], edit cells: Slice[u32], cls, source: u
 			q[12]-=1
 			q[1]=0
 		else:
-			if cells[cells[n+pos]-q[3]]>=q[12]:
+			if te_visual_value(cells.at(order.at(pos)-q[3]))>=q[12]:
 				q[0]=3
 				q[14]=pos
 			q[1]=pos+1
 		return 1
 	if phase==3:
-		if pos<q[16] and cells[cells[n+pos]-q[3]]>=q[12]: q[1]=pos+1
+		if pos<q[16] and te_visual_value(cells.at(order.at(pos)-q[3]))>=q[12]: q[1]=pos+1
 		else:
 			q[0]=4
 			q[15]=pos-1
 		return 1
 	if phase!=4: return 4
 	if q[14]<q[15]:
-		let left=n+q[14]
-		let right=n+q[15]
-		let tmp=cells[left]
-		cells[left]=cells[right]
-		cells[right]=tmp
+		let left=q[14]
+		let right=q[15]
+		let tmp=order.at(left)
+		order[left]=order.at(right)
+		order[right]=tmp
 		q[14]+=1
 		q[15]-=1
 	else: q[0]=2
 	return 1
+
+fn te_visual_begin(edit q: Slice[u32], start, count, base, hyphen, level: u32) -> bool:
+	facets no_gc, fuel
+	if q.len!=21 or count>0xffffffff-start: return false
+	for i in 0..<21: q[i]=0
+	q[1]=count
+	q[2]=count
+	q[3]=start
+	q[4]=base
+	if base==255: q[4]=256
+	q[5]=hyphen
+	q[6]=level
+	if level==255: q[6]=256
+	q[8]=1
+	q[9]=0xffffffff
+	q[11]=1
+	q[13]=126
+	q[18]=0xffffffff
+	q[19]=255
+	return true
+
+
+fn te_visual_reserve(edit cells: Arena[u32], count: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<count:
+		if not cells.push(0): return false
+	return true

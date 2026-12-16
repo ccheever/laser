@@ -1,0 +1,38 @@
+fn ses_launch_move(edit f: SesLaunchWalk, event, op, depth: u32) -> bool:
+	if not ses_launch_walk(edit frame:f,event:): return false
+	return f.op==op and f.depth==depth
+
+pub fn test_ses_launch_walk() -> bool:
+	var f=SesLaunchWalk(op:1,depth:0,failed:0)
+	if ses_launch_walk(edit frame:f,event:2): return false
+	if not ses_launch_move(edit f:,event:0,op:2,depth:0): return false
+	if not ses_launch_move(edit f:,event:0,op:3,depth:1): return false
+	if not ses_launch_move(edit f:,event:1,op:3,depth:1): return false
+	if not ses_launch_move(edit f:,event:3,op:4,depth:1): return false
+	if not ses_launch_move(edit f:,event:0,op:3,depth:1): return false
+	if not ses_launch_move(edit f:,event:2,op:1,depth:1): return false
+	if not ses_launch_move(edit f:,event:0,op:2,depth:1): return false
+	if not ses_launch_move(edit f:,event:0,op:3,depth:2): return false
+	if not ses_launch_move(edit f:,event:0,op:5,depth:2): return false
+	if not ses_launch_move(edit f:,event:0,op:3,depth:1): return false
+	if not ses_launch_move(edit f:,event:0,op:5,depth:1): return false
+	if not ses_launch_move(edit f:,event:0,op:0,depth:0): return false
+	return f.failed==0 and not ses_launch_walk(edit frame:f,event:0)
+
+pub fn test_ses_launch_walk_fail() -> bool:
+	facets fuel
+	for op in 1..<6:
+		var f=SesLaunchWalk(op:,depth:2,failed:0)
+		if not ses_launch_walk(edit frame:f,event:4): return false
+		if f.op!=5 or f.failed!=1: return false
+		if op!=5 and not ses_launch_move(edit f:,event:0,op:5,depth:1): return false
+		if not ses_launch_move(edit f:,event:0,op:0,depth:0): return false
+	for op in 3..<7:
+		var f=SesLaunchWalk(op:,depth:0,failed:0)
+		if ses_launch_walk(edit frame:f,event:0): return false
+	var f=SesLaunchWalk(op:2,depth:4294967295,failed:0)
+	if ses_launch_walk(edit frame:f,event:0): return false
+	f=SesLaunchWalk(op:3,depth:1,failed:0)
+	if ses_launch_walk(edit frame:f,event:5): return false
+	f=SesLaunchWalk(op:1,depth:0,failed:0)
+	return ses_launch_move(edit f:,event:4,op:0,depth:0) and f.failed==1

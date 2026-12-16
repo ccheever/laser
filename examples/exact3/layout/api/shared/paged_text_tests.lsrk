@@ -16,8 +16,27 @@ pub fn test_la_wide_text_page() -> bool:
 	if la_wide_text_write(edit text:, page: a, bytes: bytes.as_slice(), edit dst: dst.as_mut_slice().take_mut(16383)): return false
 	if not la_wide_text_write(edit text:, page: a, bytes: bytes.as_slice(), edit dst: dst.as_mut_slice()): return false
 	if dst[83]!=10 or text.class!=2 or text.written!=16384 or text.parts!=1: return false
+	if la_wide_text_scan(text:, page: a, bytes: dst.as_slice(), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice())!=3: return false
+	var blank=text
+	if not la_wide_text_write(edit text: blank, page: b, bytes: b" ", edit dst: end.as_mut_slice()): return false
+	if blank.parts!=2 or blank.class!=2: return false
+	if la_wide_text_release(edit text: blank, tree: 8, storage: 0x300000004, version: 0x200000007)!=0: return false
+	if la_wide_text_release(edit text: blank, tree: 9, storage: 4, version: 0x200000007)!=0: return false
+	if la_wide_text_release(edit text: blank, tree: 9, storage: 0x300000004, version: 7)!=0 or blank.refs!=1: return false
+	if la_wide_text_release(edit text: blank, tree: 9, storage: 0x300000004, version: 0x200000007)!=2: return false
 	if not la_wide_text_write(edit text:, page: b, bytes: b"x", edit dst: end.as_mut_slice()): return false
 	if text.class!=3 or text.parts!=2 or text.written!=16385 or end[0]!=120: return false
+	var stale=a
+	stale.version=7
+	if la_wide_text_scan(text:, page: stale, bytes: dst.as_slice(), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice())!=3: return false
+	if la_wide_text_scan(text:, page: a, bytes: dst.as_slice(), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice().take_mut(8))!=3: return false
+	if la_wide_text_scan(text:, page: a, bytes: dst.as_slice().take(16383), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice())!=3: return false
+	var pair=la_wide_text_begin(tree: 9, storage: 4, version: 7, length: 32768)
+	pair.written=pair.length
+	let second=la_wide_text_page(text: pair, offset: 16384)
+	if la_wide_text_scan(text: pair, page: second, bytes: dst.as_slice(), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice())!=3: return false
+	for i in 0..<9:
+		if checkpoint[i]!=0: return false
 	if not la_wide_text_retain(edit text:, tree: 9, storage: 0x300000004, version: 0x200000007): return false
 	if la_wide_text_scan(text:, page: a, bytes: dst.as_slice(), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice())!=2: return false
 	if checkpoint[0]!=16384 or checkpoint[4]!=text.storage or checkpoint[6]!=text.version: return false

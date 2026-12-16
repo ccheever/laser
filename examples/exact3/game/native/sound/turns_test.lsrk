@@ -1,0 +1,44 @@
+pub fn test_turns() -> bool:
+	for i in 0..<32:
+		var s:FixedArray[u64,7]=fixed_new()
+		var t=NsTurn(step:0,note:0,end_tick:0)
+		let first=i%2==1
+		let second=i/2%2==1
+		let suspend=i/4%2==1
+		let late=i/8%2==1
+		let silence=i/16==1
+		if ns_advance(edit turn:t,edit state:s.as_mut_slice(),flag:false,tick:0,late:false)!=1: return false
+		if ns_advance(edit turn:t,edit state:s.as_mut_slice(),flag:first,tick:0,late:false)!=2: return false
+		var op=ns_advance(edit turn:t,edit state:s.as_mut_slice(),flag:suspend,tick:0,late:false)
+		if not suspend:
+			if op!=3 or s[0]!=1: return false
+			op=ns_advance(edit turn:t,edit state:s.as_mut_slice(),flag:false,tick:0,late:false)
+		if op!=4: return false
+		if ns_advance(edit turn:t,edit state:s.as_mut_slice(),flag:second,tick:0,late:false)!=5: return false
+		if ns_advance(edit turn:t,edit state:s.as_mut_slice(),flag:false,tick:19,late:)!=6: return false
+		if late and t.end_tick!=20: return false
+		if not late and t.end_tick!=19: return false
+		op=ns_advance(edit turn:t,edit state:s.as_mut_slice(),flag:false,tick:0,late:false)
+		if first:
+			if t.note!=1: return false
+		else if second:
+			if t.note!=2: return false
+		else:
+			if op!=7: return false
+			op=ns_advance(edit turn:t,edit state:s.as_mut_slice(),flag:silence,tick:0,late:false)
+			if silence and t.note!=3: return false
+			if not silence and t.note!=0: return false
+		if op!=8: return false
+		let note=t.note
+		if ns_advance(edit turn:t,edit state:s.as_mut_slice(),flag:true,tick:0,late:false)!=8 or note!=t.note: return false
+	return true
+
+pub fn test_notice() -> bool:
+	var a:FixedArray[u8,126]=fixed_new()
+	if ns_notice(absent:true,reason:b"",edit dst:a.as_mut_slice().take_mut(125))!=GD_NONE: return false
+	if ns_notice(absent:true,reason:b"",edit dst:a.as_mut_slice())!=126: return false
+	if not gd_match(src:a.as_slice(),pat:b"the window found no sound output, so the game runs silent; fix: connect an output or choose one in the system's sound settings",at:0): return false
+	if ns_notice(absent:false,reason:b"bad",edit dst:a.as_mut_slice().take_mut(31))!=GD_NONE: return false
+	if ns_notice(absent:false,reason:b"bad",edit dst:a.as_mut_slice().take_mut(34))!=GD_NONE: return false
+	if ns_notice(absent:false,reason:b"bad",edit dst:a.as_mut_slice().take_mut(35))!=35: return false
+	return gd_match(src:a.as_slice(),pat:b"the window's sound fell silent: bad",at:0)

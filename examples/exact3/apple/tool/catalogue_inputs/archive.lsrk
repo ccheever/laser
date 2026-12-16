@@ -1,7 +1,12 @@
 // The two vector image flags differ between catalogue_flags and the
 // dedicated vector recipes. Select them independently.
 @export_abi
-pub fn at_catalogue_flags(name: Slice[u8], images: bool) -> u32:
+pub fn at_catalogue_flags(name: Slice[u8], images: bool, offset: u64, prior: u32) -> u32:
+	// After 32 bytes no exact match is possible, even with -images.
+	// The first full window already settled the prefix and image bits.
+	if offset!=0:
+		if offset<32 or prior>63: return 4294967295
+		return prior
 	var n=name.len
 	if n>=7 and name.eq_at(n-7,b"-images"): n=n-7
 	let s=name.take(n)
@@ -18,23 +23,59 @@ pub fn at_catalogue_flags(name: Slice[u8], images: bool) -> u32:
 		if (bits&1)!=0: bits=bits|32
 	return bits
 
-// One NUL between arguments. The returned count excludes the last terminator.
+// Each frame carries a source byte and a little-endian u32 byte count.
+// Source zero is complete. Otherwise the caller lends successive
+// windows of the same argument after the initial bytes in this frame.
+fn at_ci_begin(edit c: AtCiCursor, edit dst: Slice[u8]) -> u64:
+	let start=c.n
+	at_ci_add(edit c:,edit dst:,s: b"\x00\x00\x00\x00\x00")
+	return start
+
+fn at_ci_end(edit c: AtCiCursor, edit dst: Slice[u8], start: u64, source: u8) -> unit:
+	if c.write:
+		let p=as_u32(start)
+		let n=as_u32(c.n-start-5)
+		dst[p]=source
+		dst[p+1]=as_u8(n&255)
+		dst[p+2]=as_u8((n>>8)&255)
+		dst[p+3]=as_u8((n>>16)&255)
+		dst[p+4]=as_u8(n>>24)
+
+fn at_ci_word(edit c: AtCiCursor, edit dst: Slice[u8], s: Slice[u8]) -> unit:
+	let mark=at_ci_begin(edit c:,edit dst:)
+	at_ci_add(edit c:,edit dst:,s:)
+	at_ci_end(edit c:,edit dst:,start: mark,source: 0)
+
+// Return the end of the validated borrow. The result may exceed u32.
 @export_abi
-pub fn at_catalogue_rustflags(data: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+pub fn at_catalogue_part(offset, total: u64, data: Slice[u8]) -> u64:
+	if data.len==0 or offset>total or as_u64(data.len)>total-offset: return 0
+	return offset+as_u64(data.len)
+
+// Malformed cuts are distinct from an empty list and a short output.
+// A continuation emits only the next piece of the configuration value.
+@export_abi
+pub fn at_catalogue_rustflags(data: Slice[u8], ends: Slice[u32], first, separate, last: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if ends.len==0: return 0
+	if ends.len==0:
+		if data.len!=0: return -9223372036854775807
+		return 0
 	var c=AtCiCursor(n: 0,write: false)
 	for pass in 0..<2:
 		c.n=0
-		at_ci_add(edit c:,edit dst:,s: b"--config\x00build.rustflags=['")
+		if first: at_ci_word(edit c:,edit dst:,s: b"--config")
+		let mark=at_ci_begin(edit c:,edit dst:)
+		if first: at_ci_add(edit c:,edit dst:,s: b"build.rustflags=['")
 		var start: u32=0
 		for i in 0..<ends.len:
 			let stop=ends[i]
-			if stop<start or stop>data.len: return 0
-			if i>0: at_ci_add(edit c:,edit dst:,s: b"','")
+			if stop<start or stop>data.len: return -9223372036854775807
+			if i>0 or separate: at_ci_add(edit c:,edit dst:,s: b"','")
 			at_ci_add(edit c:,edit dst:,s: data.tail(start).take(stop-start))
 			start=stop
-		at_ci_add(edit c:,edit dst:,s: b"']")
+		if start!=data.len: return -9223372036854775807
+		if last: at_ci_add(edit c:,edit dst:,s: b"']")
+		at_ci_end(edit c:,edit dst:,start: mark,source: 0)
 		if c.n>as_u64(dst.len): return -as_i64(c.n)
 		c.write=true
 	return as_i64(c.n)
@@ -66,7 +107,9 @@ fn at_ci_name(edit c: AtCiCursor, edit dst: Slice[u8], id: u32) -> unit:
 
 fn at_ci_recipe_flags(edit c: AtCiCursor, edit dst: Slice[u8], level: u32, vectors, images: bool) -> unit:
 	if not vectors and level==0: return
-	at_ci_add(edit c:,edit dst:,s: b"\x00--config\x00build.rustflags=[")
+	at_ci_word(edit c:,edit dst:,s: b"--config")
+	let mark=at_ci_begin(edit c:,edit dst:)
+	at_ci_add(edit c:,edit dst:,s: b"build.rustflags=[")
 	if vectors: at_ci_add(edit c:,edit dst:,s: b"'--cfg','exact_vectors'")
 	if level>=1:
 		if vectors: at_ci_add(edit c:,edit dst:,s: b",")
@@ -75,6 +118,7 @@ fn at_ci_recipe_flags(edit c: AtCiCursor, edit dst: Slice[u8], level: u32, vecto
 	if level>=3: at_ci_add(edit c:,edit dst:,s: b",'--cfg','exact_scene_admission'")
 	if images: at_ci_add(edit c:,edit dst:,s: b",'--cfg','exact_vector_images'")
 	at_ci_add(edit c:,edit dst:,s: b"]")
+	at_ci_end(edit c:,edit dst:,start: mark,source: 0)
 
 // Indices 0..49 select the SDK catalogue. 50 and 51 select caller
 // arguments with a direct directory or with a catalogue suffix.
@@ -92,21 +136,34 @@ pub fn at_catalogue_archive(i: u32, simulator: bool, triple, directory, package:
 	var c=AtCiCursor(n: 0,write: false)
 	for pass in 0..<2:
 		c.n=0
-		at_ci_add(edit c:,edit dst:,s: b"rustc\x00--locked\x00-p\x00")
+		at_ci_word(edit c:,edit dst:,s: b"rustc")
+		at_ci_word(edit c:,edit dst:,s: b"--locked")
+		at_ci_word(edit c:,edit dst:,s: b"-p")
+		let pkg=at_ci_begin(edit c:,edit dst:)
 		if i>=50:
 			at_ci_add(edit c:,edit dst:,s: package)
+			at_ci_end(edit c:,edit dst:,start: pkg,source: 3)
 		else:
 			at_ci_name(edit c:,edit dst:,id: at_ci_package(i))
-		at_ci_add(edit c:,edit dst:,s: b"\x00--release\x00--lib\x00--target\x00")
+			at_ci_end(edit c:,edit dst:,start: pkg,source: 0)
+		at_ci_word(edit c:,edit dst:,s: b"--release")
+		at_ci_word(edit c:,edit dst:,s: b"--lib")
+		at_ci_word(edit c:,edit dst:,s: b"--target")
 		if i>=50:
+			let target=at_ci_begin(edit c:,edit dst:)
 			at_ci_add(edit c:,edit dst:,s: triple)
+			at_ci_end(edit c:,edit dst:,start: target,source: 1)
 		else:
-			if simulator: at_ci_add(edit c:,edit dst:,s: AT_CI_SIM)
-			if not simulator: at_ci_add(edit c:,edit dst:,s: AT_CI_DEVICE)
-		at_ci_add(edit c:,edit dst:,s: b"\x00--crate-type\x00staticlib\x00--target-dir\x00")
+			if simulator: at_ci_word(edit c:,edit dst:,s: AT_CI_SIM)
+			if not simulator: at_ci_word(edit c:,edit dst:,s: AT_CI_DEVICE)
+		at_ci_word(edit c:,edit dst:,s: b"--crate-type")
+		at_ci_word(edit c:,edit dst:,s: b"staticlib")
+		at_ci_word(edit c:,edit dst:,s: b"--target-dir")
+		let dir=at_ci_begin(edit c:,edit dst:)
 		if i!=50: at_ci_add(edit c:,edit dst:,s: b"target/skelios/")
 		if i>=50:
 			at_ci_add(edit c:,edit dst:,s: directory)
+			at_ci_end(edit c:,edit dst:,start: dir,source: 2)
 		else:
 			at_ci_add(edit c:,edit dst:,s: b"rust")
 			if vectors: at_ci_add(edit c:,edit dst:,s: b"-vectors")
@@ -114,8 +171,9 @@ pub fn at_catalogue_archive(i: u32, simulator: bool, triple, directory, package:
 			if level==2: at_ci_add(edit c:,edit dst:,s: b"-native")
 			if level==3: at_ci_add(edit c:,edit dst:,s: b"-admission")
 			if images: at_ci_add(edit c:,edit dst:,s: b"-images")
-		at_ci_add(edit c:,edit dst:,s: b"\x00--config\x00")
-		at_ci_add(edit c:,edit dst:,s: AT_CI_RELEASE)
+			at_ci_end(edit c:,edit dst:,start: dir,source: 0)
+		at_ci_word(edit c:,edit dst:,s: b"--config")
+		at_ci_word(edit c:,edit dst:,s: AT_CI_RELEASE)
 		at_ci_recipe_flags(edit c:,edit dst:,level:,vectors:,images:)
 		if c.n>as_u64(dst.len): return -as_i64(c.n)
 		c.write=true
@@ -137,4 +195,15 @@ pub fn at_catalogue_cfg(bits, index: u32) -> u32:
 			if index==next: return 1
 			if index==next+1: return i+2
 			next+=2
+	return 0
+
+@export_abi
+pub fn at_catalogue_token(id: u32, edit dst: Slice[u8]) -> i64:
+	if id==1: return at_ci_copy(b"--cfg",edit dst:)
+	if id==2: return at_ci_copy(b"exact_vectors",edit dst:)
+	if id==3: return at_ci_copy(b"exact_typography",edit dst:)
+	if id==4: return at_ci_copy(b"exact_native",edit dst:)
+	if id==5: return at_ci_copy(b"exact_scene_admission",edit dst:)
+	if id==6: return at_ci_copy(b"exact_canvas_images",edit dst:)
+	if id==7: return at_ci_copy(b"exact_vector_images",edit dst:)
 	return 0

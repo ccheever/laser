@@ -1,0 +1,85 @@
+// Stable diagnostic text, in the same order as the validation passes.
+fn ms_problem(s, code, path, msg, fix: Slice[u8], a, b, c: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_field(s:, fmt: code, a:, b:, c:, d: 0, edit dst:, edit n:): return false
+	if not ms_field(s:, fmt: path, a:, b:, c:, d: 0, edit dst:, edit n:): return false
+	if not ms_field(s:, fmt: msg, a:, b:, c:, d: 0, edit dst:, edit n:): return false
+	return ms_field(s:, fmt: fix, a:, b:, c:, d: 0, edit dst:, edit n:)
+
+fn ms_issue(s: Slice[u8], issue, a, b, c: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if issue==0:
+		return ms_problem(s:, code: b"module.schema.id", path: b"package_id", msg: b"invalid package_id %0", fix: b"use '@exact/<slug>' for first-party packages or 'local/<slug>' for app-local modules", a:, b:, c:, edit dst:, edit n:)
+	if issue==1:
+		return ms_problem(s:, code: b"module.schema.enum", path: b"enums.$0", msg: b"enum name must be a unique identifier", fix: b"rename the enum to a unique PascalCase identifier", a:, b:, c:, edit dst:, edit n:)
+	if issue==2:
+		return ms_problem(s:, code: b"module.schema.enum-empty", path: b"enums.$0", msg: b"enum must declare at least one member", fix: b"add at least one variant to members", a:, b:, c:, edit dst:, edit n:)
+	if issue==3:
+		return ms_problem(s:, code: b"module.schema.enum-member", path: b"enums.$0.$1", msg: b"enum member must be non-empty and unique", fix: b"remove duplicate or empty enum members", a:, b:, c:, edit dst:, edit n:)
+	if issue==4:
+		return ms_problem(s:, code: b"module.schema.shape", path: b"shapes.$0", msg: b"shape name must be a unique identifier", fix: b"rename the shape to a unique PascalCase identifier", a:, b:, c:, edit dst:, edit n:)
+	if issue==5:
+		return ms_problem(s:, code: b"module.schema.field", path: b"shapes.$0.$1", msg: b"field name must be a unique identifier", fix: b"use unique camelCase or snake_case field identifiers", a:, b:, c:, edit dst:, edit n:)
+	if issue==6:
+		return ms_problem(s:, code: b"module.schema.no-slices", path: b"slices", msg: b"module must declare at least one capability slice", fix: b"add a [[slices]] entry naming the link unit", a:, b:, c:, edit dst:, edit n:)
+	if issue==7:
+		return ms_problem(s:, code: b"module.schema.slice", path: b"slices.$0", msg: b"slice name must be a unique lowercase slug", fix: b"use a unique lowercase slug such as 'core' or 'audio'", a:, b:, c:, edit dst:, edit n:)
+	if issue==8:
+		return ms_problem(s:, code: b"module.schema.coordinator", path: b"coordinators.$0", msg: b"coordinator name must be a unique lowercase slug", fix: b"rename or deduplicate coordinator entries", a:, b:, c:, edit dst:, edit n:)
+	if issue==9:
+		return ms_problem(s:, code: b"module.schema.no-providers", path: b"providers", msg: b"module must declare at least one provider", fix: b"add a [[providers]] entry with per-target support declarations", a:, b:, c:, edit dst:, edit n:)
+	if issue==10:
+		return ms_problem(s:, code: b"module.schema.provider", path: b"providers.$0", msg: b"provider name must be a unique lowercase slug", fix: b"use a unique slug such as 'default', 'mapkit', or 'maplibre'", a:, b:, c:, edit dst:, edit n:)
+	if issue==11:
+		return ms_problem(s:, code: b"module.schema.duplicate-default-provider", path: b"providers.$0.default_for_targets", msg: b"target $1 already has default provider %2", fix: b"keep at most one default provider per target", a:, b:, c:, edit dst:, edit n:)
+	if issue==12:
+		return ms_problem(s:, code: b"module.schema.duplicate-target", path: b"providers.$0.targets.$1", msg: b"duplicate target entry in provider", fix: b"declare each target at most once per provider", a:, b:, c:, edit dst:, edit n:)
+	if issue==13:
+		return ms_problem(s:, code: b"module.schema.slice-predicate", path: b"providers.$0.targets.$1", msg: b"a slice predicate must name declared slices and carry the refusal_reason for the slices it excludes", fix: b"list declared slice names and set refusal_reason", a:, b:, c:, edit dst:, edit n:)
+	if issue==14:
+		return ms_problem(s:, code: b"module.schema.missing-binding", path: b"providers.$0.targets.$1", msg: b"supported target has no compiled implementation binding (LLP 1172.008 E3/E7)", fix: b"declare a binding symbol or mark supported = false with a refusal_reason", a:, b:, c:, edit dst:, edit n:)
+	if issue==15:
+		return ms_problem(s:, code: b"module.schema.missing-refusal-reason", path: b"providers.$0.targets.$1", msg: b"unsupported target must declare an explicit refusal_reason", fix: b"set refusal_reason explaining why the target is excluded", a:, b:, c:, edit dst:, edit n:)
+	if issue==16:
+		return ms_problem(s:, code: b"module.schema.unhandled-target", path: b"providers.$0.targets.$1", msg: b"provider %0 has neither a binding nor a declared refusal for target $1 (LLP 1172.008 E3)", fix: b"declare every target explicitly as supported with a binding or unsupported with a refusal_reason", a:, b:, c:, edit dst:, edit n:)
+	if issue==17:
+		return ms_problem(s:, code: b"module.schema.operation", path: b"operations.$0", msg: b"operation name must be a unique identifier", fix: b"rename duplicate or invalid operation names", a:, b:, c:, edit dst:, edit n:)
+	if issue==18:
+		return ms_problem(s:, code: b"module.schema.unknown-slice", path: b"operations.$0.slice", msg: b"unknown capability slice %1", fix: b"reference a declared slice in [[slices]]", a:, b:, c:, edit dst:, edit n:)
+	if issue==19:
+		return ms_problem(s:, code: b"module.schema.sync-main-call", path: b"operations.$0", msg: b"owner thread cannot call a main-bound operation synchronously (LLP 1172.008 E2)", fix: b"set sync_from_owner = false and call asynchronously via later", a:, b:, c:, edit dst:, edit n:)
+	if issue==20:
+		return ms_problem(s:, code: b"module.schema.unknown-coordinator", path: b"operations.$0.coordinators", msg: b"unknown host coordinator %1", fix: b"declare the coordinator in [[coordinators]]", a:, b:, c:, edit dst:, edit n:)
+	if issue==21:
+		return ms_problem(s:, code: b"module.schema.callback-budget", path: b"operations.$0.callbacks.$1", msg: b"bidirectional callback must declare a positive session-clock budget_ms", fix: b"set budget_ms > 0", a:, b:, c:, edit dst:, edit n:)
+	if issue==22:
+		return ms_problem(s:, code: b"module.schema.reentrant-without-retained-lease", path: b"operations.$0.callbacks.$1", msg: b"callback %1 lists reentrant target %2 but outer op does not set retain_lease_across_callbacks = true", fix: b"set retain_lease_across_callbacks = true or clear allowed_reentrant_ops", a:, b:, c:, edit dst:, edit n:)
+	if issue==23:
+		return ms_problem(s:, code: b"module.schema.unknown-reentrant-target", path: b"operations.$0.callbacks.$1", msg: b"unknown reentrant target operation %2", fix: b"reference an operation declared in [[operations]]", a:, b:, c:, edit dst:, edit n:)
+	if issue==24:
+		return ms_problem(s:, code: b"module.schema.reentrant-resource-expansion", path: b"operations.$0.callbacks.$1", msg: b"reentrant target %2 requests resources outside outer op %0's declared lease set (LLP 1172.008 E2)", fix: b"acquire all required resources in the outer operation's declared set or remove the reentrant edge", a:, b:, c:, edit dst:, edit n:)
+	if issue==25:
+		return ms_problem(s:, code: b"module.schema.published", path: b"published_values.$0", msg: b"published value name must be a unique identifier", fix: b"rename duplicate or invalid published value", a:, b:, c:, edit dst:, edit n:)
+	if issue==26:
+		return ms_problem(s:, code: b"module.schema.unknown-slice", path: b"published_values.$0.slice", msg: b"unknown capability slice %1", fix: b"reference a declared slice", a:, b:, c:, edit dst:, edit n:)
+	if issue==27:
+		return ms_problem(s:, code: b"module.schema.stream", path: b"streams.$0", msg: b"stream name must be a unique identifier", fix: b"rename duplicate or invalid stream", a:, b:, c:, edit dst:, edit n:)
+	if issue==28:
+		return ms_problem(s:, code: b"module.schema.unknown-slice", path: b"streams.$0.slice", msg: b"unknown capability slice %1", fix: b"reference a declared slice", a:, b:, c:, edit dst:, edit n:)
+	if issue==29:
+		return ms_problem(s:, code: b"module.schema.stream-window", path: b"streams.$0.contract", msg: b"latest-value stream window_ms must be > 0", fix: b"set window_ms to a positive value such as 16", a:, b:, c:, edit dst:, edit n:)
+	if issue==30:
+		return ms_problem(s:, code: b"module.schema.stream-capacity", path: b"streams.$0.contract", msg: b"bounded stream capacity must be > 0", fix: b"set capacity to a positive bound", a:, b:, c:, edit dst:, edit n:)
+	if issue==31:
+		return ms_problem(s:, code: b"module.schema.view", path: b"views.$0", msg: b"view name must be a unique identifier", fix: b"rename duplicate or invalid view", a:, b:, c:, edit dst:, edit n:)
+	if issue==32:
+		return ms_problem(s:, code: b"module.schema.unknown-slice", path: b"views.$0.slice", msg: b"unknown capability slice %1", fix: b"reference a declared slice", a:, b:, c:, edit dst:, edit n:)
+	if issue==33:
+		return ms_problem(s:, code: b"module.schema.view-command", path: b"views.$0.commands.$1", msg: b"view command name must be unique per view", fix: b"rename duplicate command", a:, b:, c:, edit dst:, edit n:)
+	if issue==34:
+		return ms_problem(s:, code: b"module.schema.view-event", path: b"views.$0.events.$1", msg: b"view event name must be unique per view", fix: b"rename duplicate event", a:, b:, c:, edit dst:, edit n:)
+	if issue==35:
+		return ms_problem(s:, code: b"module.schema.activation-root", path: b"activation_roots.$0", msg: b"activation root id must be a unique lowercase slug", fix: b"rename duplicate or invalid activation root", a:, b:, c:, edit dst:, edit n:)
+	if issue==36:
+		return ms_problem(s:, code: b"module.schema.unknown-slice", path: b"activation_roots.$0.slice", msg: b"unknown capability slice %1", fix: b"reference a declared slice", a:, b:, c:, edit dst:, edit n:)
+	return false

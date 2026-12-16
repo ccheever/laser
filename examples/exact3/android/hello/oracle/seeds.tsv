@@ -1,0 +1,8 @@
+test_ah_1	resources!=0	resources==0
+test_ah_2	fetches!=0	fetches==0
+test_ah_4	mutations!=0	mutations==0
+test_ah_8	nodes[i]==4	nodes[i]==6
+test_ah_9	requests, lists	lists, requests
+test_ah_flow	if android: return 1	if android: return 0
+test_ah_watch	path[i]==13	path[i]==14
+test_ah_sha_64	0123456789abcdef	0123456789abcdfe

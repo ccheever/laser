@@ -1,0 +1,2 @@
+pub record SesOriginCallback:
+	callback: fn(result: u32) -> bool

@@ -14,7 +14,7 @@ pub(crate) fn rejected<T>(
     // Built for delivery refusals, a refusal is the typed value itself.
     if let Some(r) = e.downcast_ref::<exact_game_core::data::refusal::Refusal>() {
         eprintln!("{r:?}");
-        return row(op, a, status, 0, fields);
+        return row(op, a, status, 183, fields);
     }
     let text = e
         .downcast_ref::<String>()
@@ -23,7 +23,7 @@ pub(crate) fn rejected<T>(
         .unwrap();
     assert!(text.contains(message), "{text}");
     eprintln!("{text}");
-    row(op, a, status, 0, fields);
+    row(op, a, status, 183, fields);
 }
 
 pub fn cases() {

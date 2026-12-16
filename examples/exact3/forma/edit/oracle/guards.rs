@@ -494,6 +494,119 @@ fn targeted() {
             emit(&row);
         }
     }
+    // Names past the 1024 bytes a diagnostic keeps: K reads such a name
+    // in parts and words its refusal from the first 1024 bytes and the
+    // length. The cut lands inside a two-byte scalar or beside one.
+    let e700 = "é".repeat(700);
+    let long_roles = vec![(format!("{e700}Q"), false), ("Z".repeat(1500), true), ("z".repeat(1500), false), ("label".to_string(), false)];
+    let long_table = role_bytes(long_roles.iter().map(|(s, b)| (s.as_str(), *b)));
+    let long_names = [
+        format!("-EXACT-{e700}q"), format!("-exact-{e700}"), "z".repeat(1500), "Z".repeat(1499), format!("-exact-{}", "z".repeat(1500)),
+        format!("-exact-{}", "Z".repeat(1500)), e700.clone(), format!("x{e700}"), format!("ink{}", " ".repeat(2000)), "-exact-label".into(),
+    ];
+    for name in &long_names {
+        let mut row = vec![0];
+        blob(&mut row, &long_table);
+        string(&mut row, name);
+        let selected = crate::edit::role_key(&long_roles, name);
+        put(&mut row, long_roles.iter().position(|(s, _)| Some(s) == selected.as_ref()).map_or(u32::MAX, |n| n as u32));
+        emit(&row);
+    }
+    let (e700q, z1500) = (format!("{e700}Q"), "z".repeat(1500));
+    let long_vocab = vocab_of(&[(e700q.as_str(), false), (z1500.as_str(), false), ("label", false)]);
+    let long_pairs: Vec<(String, bool)> = long_vocab.roles.iter().map(|r| (r.name.clone(), r.system)).collect();
+    for src in ["forma p\n\ntheme\n  ink = #fff\n  label = #000\n".to_string(), format!("forma p\n\ntheme\n  ink = #fff\n  {} = #000\n  -exact-{} = #111\n", "q".repeat(1200), "Z".repeat(1500))] {
+        let Ok(design) = crate::parse(&src) else { continue };
+        let mut names = vec![];
+        for t in &design.tokens {
+            string(&mut names, &t.name.value);
+        }
+        let mut queries = long_names.to_vec();
+        queries.extend(["q".repeat(1200), "q".repeat(1201), "z".repeat(1500), format!("-exact-{}", "z".repeat(1500)), format!("{}é", "q".repeat(970))]);
+        for q in &queries {
+            let mut row = vec![7];
+            blob(&mut row, &names);
+            blob(&mut row, &role_bytes(long_pairs.iter().map(|(s, b)| (s.as_str(), *b))));
+            string(&mut row, q);
+            match crate::edit::token_index(&design, &long_pairs, q) {
+                Ok(i) => {
+                    put(&mut row, 0);
+                    put(&mut row, i as u32);
+                }
+                Err(d) => {
+                    put(&mut row, 1);
+                    blob(&mut row, &errors(&d).unwrap());
+                }
+            }
+            emit(&row);
+        }
+        let Ok(index) = crate::EditNames::parse(&src, &long_vocab) else { continue };
+        for q in queries.iter().cloned().chain([format!("dial:{e700}"), format!("token:{e700}"), format!("token:x{e700}"), format!("dial:{}", "q".repeat(1200)), format!("token:{}", "q".repeat(1200))]) {
+            let mut b = vec![2];
+            string(&mut b, &src);
+            blob(&mut b, &role_table(&long_vocab));
+            string(&mut b, &q);
+            string(&mut b, "1");
+            match index.resolve(&q) {
+                Err(d) => {
+                    put(&mut b, 0);
+                    blob(&mut b, &errors(&d).unwrap());
+                }
+                Ok(r) => {
+                    put(&mut b, r.name.line);
+                    put(&mut b, r.name.col);
+                    string(&mut b, &r.name.value);
+                    put(&mut b, r.is_dial() as u32);
+                    match r.set("1") {
+                        Ok(Op::SetToken { .. }) => put(&mut b, 1),
+                        Ok(Op::SetDial { .. }) => put(&mut b, 0),
+                        Err(d) => {
+                            put(&mut b, 2);
+                            blob(&mut b, &errors(&d).unwrap());
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+            }
+            emit(&b);
+        }
+    }
+    // A long name declared twice, as a dial and as a token: the list of
+    // places is cut inside the quoted name.
+    for n in [1000, 1100, 1500] {
+        let name = "a".repeat(n);
+        let src = format!("forma p\n\ndials\n  {name}: number = 1\n\ntheme\n  {name} = #111111\n");
+        let Ok(index) = crate::EditNames::parse(&src, &plain) else { continue };
+        for q in [name.clone(), format!("{name}b"), format!("dial:{name}")] {
+            let mut b = vec![2];
+            string(&mut b, &src);
+            blob(&mut b, &role_table(&plain));
+            string(&mut b, &q);
+            string(&mut b, "inherit");
+            match index.resolve(&q) {
+                Err(d) => {
+                    put(&mut b, 0);
+                    blob(&mut b, &errors(&d).unwrap());
+                }
+                Ok(r) => {
+                    put(&mut b, r.name.line);
+                    put(&mut b, r.name.col);
+                    string(&mut b, &r.name.value);
+                    put(&mut b, r.is_dial() as u32);
+                    match r.set("inherit") {
+                        Ok(Op::SetToken { .. }) => put(&mut b, 1),
+                        Ok(Op::SetDial { .. }) => put(&mut b, 0),
+                        Err(d) => {
+                            put(&mut b, 2);
+                            blob(&mut b, &errors(&d).unwrap());
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+            }
+            emit(&b);
+        }
+    }
     // Ambiguity long enough to be cut: the cut lands on each byte of the
     // locations, multibyte role spellings included.
     for (k, pad, name) in (2..48).flat_map(|k| [(k, 0, "ab"), (k, 1, "-exact-éclair"), (k, 3, "-exact-éclair"), (k, 2, "label")]) {
@@ -543,6 +656,24 @@ fn targeted() {
     // A closing parenthesis with nothing open, then nesting past 32.
     for v in [")", "a)", "))(", &format!("){}", "(".repeat(33)), &format!("){}", "(".repeat(32))] {
         validate(Op::SetDial { name: "zoom".into(), value: v.to_string() });
+    }
+    // Parentheses inside single quotes do not nest, as inside double
+    // quotes (audit F2); a quote of the other kind does not close one.
+    for n in [32, 33, 40] {
+        let open = "(".repeat(n);
+        for v in [format!("'{open}'"), format!("'{open}"), format!("\"{open}'\""), format!("'\"'{open}"), format!("'a'{open}")] {
+            validate(Op::SetDial { name: "zoom".into(), value: v.clone() });
+            let set = Op::SetToken { name: "ink".into(), when: vec![], value: v, at: None, comment: None };
+            both("forma p\n\ntheme\n  ink = #fff\n", &[set], &plain);
+        }
+    }
+    // A first line that is a bare `\r` sets the line ending for every
+    // line written (audit F3), and a first line of `\r` after text.
+    let add_bg = Op::AddToken { name: "bg".into(), kind: None, value: "#000".into(), meta: vec![], whens: vec![], comment: None, before: None };
+    for src in ["\r\nforma p\r\n\r\ntheme\r\n  ink = #fff\r\n", "\r\nforma p\n\ntheme\n  ink = #fff\n", "\nforma p\r\n\r\ntheme\r\n  ink = #fff\r\n", "x\r\nforma p\n\ntheme\n  ink = #fff\n", "\r\r\nforma p\n\ntheme\n  ink = #fff\n"] {
+        both(src, &[add_bg.clone()], &plain);
+        both(src, &[add("fresh", true), add_bg.clone()], &plain);
+        both(src, &[set("ink", "#000", &[])], &plain);
     }
     // Dials and axes are identifiers; a token's name is not one.
     for n in ["a.b", "a", "-exact-label"] {

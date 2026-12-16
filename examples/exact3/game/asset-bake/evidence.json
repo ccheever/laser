@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "d6af438b3ef2942021043d497a77886fa82b85a514d0cdc93ead612f0d41253d",
+  "source_sha256": "eddcf44bb38bba83d1abc09bd1eda9c41e8bde3c969f2c32c4e1dd4d14b981f6",
   "1": {
     "commands": [
       "laser build $S/bake.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libbake.a",
@@ -12,21 +12,29 @@
       "laser verify $S/bake.lsrk --lean --target=wasm32 --json"
     ],
     "native64": {
-      "functions": 761,
-      "approved": 4889,
-      "residual": 5178
+      "functions": 772,
+      "approved": 5016,
+      "residual": 5253
     },
     "wasm32": {
-      "functions": 761,
-      "approved": 4889,
-      "residual": 5178
+      "functions": 772,
+      "approved": 5016,
+      "residual": 5253
     }
   },
-  "snapshot": "bf9d125b3e",
+  "snapshot": "2c61c77f0c",
+  "internal": {
+    "passed": 4,
+    "commands": [
+      "./check.sh internal"
+    ],
+    "suite_sha256": "d572e985f3f5184ec8aba08702ed23d7fad56fe2f32822a12b124007c9794d97",
+    "note": "Two private boundary tests plus two existing vectors. Added after the full replay, no production changes."
+  },
   "2": {
-    "parity": 1887,
-    "suite_sha256": "5d49e4bdd1d1be0ce03ce24829b5c1496d7df886480b6a4953dbb57469a12e12",
-    "wasm": 1887,
+    "parity": 1919,
+    "suite_sha256": "6a94eb43e5db9a6dc3db590fab358a61ec657a20e7005f18520434387ca3ab5e",
+    "wasm": 1919,
     "vectors": {
       "sources": 4,
       "animation": 21,
@@ -61,10 +69,12 @@
       "modeldigest": 1,
       "outputs": 3,
       "bundle": 15,
-      "bundlefault": 9,
+      "bundlefault": 10,
       "simulation": 5,
       "admit": 13,
       "nameerror": 17,
+      "bakeissue": 15,
+      "importaction": 9,
       "collision": 6,
       "factcheck": 84,
       "namecheck": 16,
@@ -72,6 +82,7 @@
       "publish": 10,
       "dispatch": 6,
       "variants": 6,
+      "rig": 7,
       "pose": 7,
       "walk": 6,
       "makesheet": 53,
@@ -107,7 +118,7 @@
       "image": 8,
       "adler": 23
     },
-    "vectors_sha256": "767bed86ffa49c16f6de7f4498c6be42c2af67d6e6f3aa33755d8039a15fdd93",
+    "vectors_sha256": "e924d78e837ea4348a7228cc9d68405bd6762c7c26599c80a784e7c1e6ad20dd",
     "refused": [
       "cells[i]=item-1",
       "total+=used[g*2+c]",
@@ -122,6 +133,10 @@
       "if row[1]==2:",
       "state[7]=base/5",
       "if track==1: kind=3",
+      "have one id, 0x",
+      "failures[found+1]=total[0]",
+      " more than its pool of ",
+      "if (flags&2)!=0: return 16",
       "if requests[j+3]!=0: continue",
       "as a picture a sprite draws",
       "invalid baked catalogue: E",
@@ -136,6 +151,8 @@
       "families[3]=1",
       "as_u64(sample)*32768",
       "if ends.len<3: return 0",
+      "rows[base+2]=length",
+      "if t[name]!=0 and t[name]!=4: return 15",
       "if sx==0.0 or sy==0.0",
       "if same: return i",
       "let ratio=seconds/",
@@ -193,27 +210,50 @@
       "rows[6*index]=id"
     ],
     "commands": [
+      "rustc --edition=2021 -O oracle/escape.rs -o $S/escape",
+      "$S/escape",
       "rustc --edition=2021 -O -C overflow-checks=yes $S/vectors.rs (stock debug rlib)",
       "$S/vectors",
-      "laser test $S/suite.lsrk",
+      "laser test $S/suite.lsrk --json --native-timeout-ms 3600000",
       "laser build $S/suite.lsrk --target=wasm32 --lean --release -o $S/suite.wasm",
       "node oracle/wasm.mjs $S/suite.wasm",
-      "laser test $S/bad_2.lsrk",
-      "laser test $S/bad_batch.lsrk",
+      "laser test $S/bad_2.lsrk --json --native-timeout-ms 3600000",
+      "laser test $S/bad_batch.lsrk --json --native-timeout-ms 3600000",
       "rustc --edition=2021 -O -C overflow-checks=yes $S/fuzz.rs (stock and K)",
       "$S/fuzz",
       "rustc --edition=2021 -O -C overflow-checks=yes $S/textures.rs (stock and K)",
       "$S/textures",
-      "rustc --edition=2021 -O oracle/escape.rs -o $S/escape",
-      "$S/escape",
       "rustc --edition=2021 -O -C overflow-checks=yes $S/grammar.rs (stock and K)",
       "$S/grammar"
     ],
-    "mutation_sources": {
-      "bad_2.lsrk": "18ffb420aea180549ff181bbd967e3af2d069c6137472de9a00fb1727e24fc34",
-      "bad_batch.lsrk": "bf97cfced15c753d3ef534db126789f8912f5c281922a91ea39e7faa00a6bfff"
+    "test_report_version": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "entries": {
+      "suite.lsrk": {
+        "passed": 1919,
+        "failed": 0,
+        "status": "complete"
+      },
+      "bad_2.lsrk": {
+        "passed": 2,
+        "failed": 8,
+        "status": "complete"
+      },
+      "bad_batch.lsrk": {
+        "passed": 87,
+        "failed": 1,
+        "status": "complete"
+      }
     },
-    "note": "Checked in stages using the same joined K, identical corpus and stock Cargo artifacts. The batch checks for an observable mismatch. A failed batch probe must also fail its original assertions in isolation.",
+    "mutation_sources": {
+      "bad_2.lsrk": "a2938a6b223c211ed1f67c4a8094175f08c8f7331f44dd9989be7ab6f9dda507",
+      "bad_batch.lsrk": "67856bcc6d0db00c8f62035430c6c3ed5412cc106fb811cd1fe46ecec18a01f7"
+    },
+    "note": "Checked in stages. The source, corpus and library hashes agree across stages. The mutation batch asserts inequality. An inconclusive probe requires a failed original assertion in isolation.",
     "generated_wav": {
       "accepted": 337863,
       "refused": 662137
@@ -230,8 +270,6 @@
       "accepted": 147374,
       "refused": 852626
     },
-    "full_chains": 20,
-    "textured_bundles": 1,
     "generated_settings": {
       "accepted": 371255,
       "refused": 628745
@@ -252,44 +290,51 @@
       "accepted": 6957,
       "refused": 993043
     },
-    "grammar_source_sha256": "d861f35150dbef113f000852cde65ef5fe28214e565310b57660e7e9fd64f222",
-    "escape_sha256": "9613f20bcb35fe6e6c13df19b2106404e9f7944654af394895f727eb16bd8aa4"
+    "full_chains": 20,
+    "textured_bundles": 1
   },
   "3": {
     "mixed": true,
     "qualified": false,
     "packages": {}
   },
-  "latest": {
-    "snapshot": "a5767177fe",
-    "source_sha256": "6ba513b3c5ff0e6d11af51affd5f8aee31e5f6ea63202723a08cec0153cd3b90",
-    "vectors_sha256": "746343f48b17baf7c938a3f36d3a8d56364a07569c8054c38e9ca4f10668ab6b",
-    "vectors": 1895,
-    "groups": [
-      "rig",
-      "pose",
-      "animation",
-      "budget",
-      "bundlefault"
-    ],
-    "focused_parity": 74,
-    "focused_wasm": 74,
-    "suite_sha256": "397b610969873acfa48577b6da3b14ea9f41c90ed659b90f48b903ecd6f1ddc5",
+  "capacity": {
+    "passed": 3,
+    "refused": 6,
+    "suite_sha256": "1cb069be3978106ae7cc2ae67568365c2eeb538e17c74ac038b15fe3fd49cb01",
+    "mutation_sha256": "0ced1e80fb2a56030da2fb6afd46f71182b1b434b3e0e9989a05294c73265eb8",
     "commands": [
-      "rustc --edition=2021 -C overflow-checks=yes $S/vectors.rs (stock debug rlib)",
-      "$S/vectors",
-      "laser test $S/focus.lsrk",
-      "laser build $S/focus.lsrk --target=wasm32 --lean --release -o $S/suite.wasm",
-      "node oracle/wasm.mjs $S/suite.wasm"
+      "./check.sh capacity"
+    ]
+  },
+  "followup": {
+    "columns": 30,
+    "batch_mismatches": 22,
+    "isolated": {
+      "outputs": {
+        "tests": 3,
+        "failed": 3,
+        "sha256": "20b59d2bc0972ee7bcca1dbcf16b430f079fda8b3e0b7e14a66b4ea9682675d0"
+      },
+      "sources": {
+        "tests": 4,
+        "failed": 3,
+        "sha256": "b9dcdbec9fbcfd523c929e7efaf2d9099511aa43fcfda8c96369c1f3121bbfff"
+      }
+    },
+    "suite_sha256": "a258529b321e849ecf731fc54e1429462317de2cf0dd26caca4b511b8cd6349d",
+    "note": "Separate from the historical kmutate results. See capacity for six column-specific checks.",
+    "commands": [
+      "./check.sh followup"
     ]
   },
   "kmutate": {
     "source": "oracle/mutations.tsv",
-    "implementations": 64,
-    "samples": 128,
+    "implementations": 65,
+    "samples": 130,
     "counts": {
-      "refused": 99,
-      "SURVIVED": 29
+      "refused": 107,
+      "SURVIVED": 23
     }
   }
 }

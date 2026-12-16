@@ -106,7 +106,7 @@ def sizing_checks(run):
     assert run['targets']['arena_axes'] == run['targets']['bounded_axes'] == run['rung2']['axes']
 
 
-def sample(names):
+def sample(names, fresh):
     faults = rows('oracle/mutation-sample.tsv') + sizing_sample()
     place_edits = rows('place/oracle/stock/linux/kmutate.tsv')
     assert [r for r in faults if r['file']=='place/owner.lsrk']==[
@@ -122,9 +122,14 @@ def sample(names):
         return tuple(row[k] for k in ('file','line','was','became'))
     # Two comparisons on one line can have identical edits. Require a
     # separate explanation for every occurrence, including duplicates.
-    assert Counter(map(key,reasons)) == Counter(key(r) for r in faults if r['result']=='SURVIVED')
+    historical = Counter(key(r) for r in faults if r['result']=='SURVIVED')
+    current = Counter(key(r) for r in fresh if r['result']=='SURVIVED')
+    assert Counter(map(key,reasons)) == historical | current
     assert all(row['reason'] for row in reasons)
+    replaced = {r['file'] for r in fresh}
     for r in faults:
+        if r['file'] in replaced:
+            continue  # The current sample checked each new line in sweep.verify.
         line = Path(r['file']).read_text().splitlines()[int(r['line']) - 1]
         assert line.strip() == r['source'].strip(), r
         if r['result'] != 'refused':
@@ -251,12 +256,18 @@ def placement_checks(group, run, *, current=True):
 
 def placement_snapshot(result):
     # A clean run stages the placement group outside its source tree.
-    # Keep all command arguments and outcomes, allowing only the scratch
-    # directory identifier and the elapsed time to change across reruns.
+    # Compare commands after resolving the two spellings of the compiler
+    # pin. Keep the complete revision, argument order and invocation count.
     encoded = json.dumps(result)
     normalized = re.sub(r'\$CARGO_TARGET_DIR/grid-place-[a-z0-9_]{8}/',
                         '$CARGO_TARGET_DIR/grid-place-$ID/', encoded)
     snapshot = json.loads(normalized)
+    pin = snapshot['compiler']
+    assert pin == snapshot['fixtures']['compiler'] == snapshot['retirement']['compiler']
+    for section in ('fixtures', 'adapter', 'retirement'):
+        commands = snapshot[section]['commands']
+        snapshot[section]['commands'] = [
+            'printenv K_PIN' if cmd == 'printenv GRID_COMPILER_COMMIT' else cmd for cmd in commands]
     assert snapshot['fixtures']['stock'].pop('elapsed_ms') > 0
     return snapshot
 
@@ -344,10 +355,48 @@ def shared_checks(data,coverage):
     print('Shared tests per arm including Wasm',total)
     return total
 
+def supplemental(data):
+    """Validate captures independently of whether the implementations agreed."""
+    import arithmetic
+    import name_controls
+    import job_loans
+    job_loans.audit(data)
+    comparisons = json.loads(Path('oracle/arithmetic.json').read_text())
+    answers = json.loads(Path('oracle/name-controls.json').read_text())
+    for report in [comparisons, answers]:
+        for key in ('compiler', 'rust', 'rustc', 'base'):
+            assert report[key] == data[key], key
+    assert answers['rung1'] == data['rung1']
+    controls = answers['controls']
+    adapter = Path('oracle/adapter/named_lines.rs').read_text()
+    names = re.findall(r'\bpub fn (\w+)\(', adapter)
+    assert controls['adapter_sha256'] == digest(adapter)
+    assert controls['probe_sha256'] == digest(Path('oracle/name_controls.rs').read_text())
+    assert controls['entries'] == controls['refused'] == names and set(names) == set(name_controls.stock)
+    print('Named-lines Rust answer substitutions refused', len(names))
+    assert comparisons['published'] == data['providers']
+    assert comparisons['drivers_sha256'] == {k: digest(t) for k, t in arithmetic.inputs().items()}
+    results = comparisons['arithmetic']
+    modes = {(d, c) for d in (False, True) for c in (False, True)}
+    assert len(results) == 12
+    for variant in ['published', 'adapter_only', 'proposed']:
+        group = [r for r in results if r['variant'] == variant]
+        assert {(r['debug_assertions'], r['overflow_checks']) for r in group} == modes
+        for r in group:
+            assert arithmetic.matches(r, r['overflow_checks']) == r['matches']
+        failures = sum(not r['matches'] for r in group)
+        print('Arithmetic', variant, 'modes with differences', failures, 'of 4')
+        if variant == 'proposed':
+            assert failures == 0
+
+
 def validate(rust, names, base):
     landed = groups.inventory(rust)
     data = json.loads(Path('evidence.json').read_text())
     validate_pins(data)
+    import fixed, sweep
+    fixed.verify(data)
+    fresh = sweep.verify()
     assert data['base'] == base
     assert data['schema']['sha256'] == hashlib.sha256(groups.schema.read_bytes()).hexdigest()
     assert data['groups'] == {p.name: 0 for p in landed}
@@ -371,6 +420,12 @@ def validate(rust, names, base):
             assert supplier['fixtures'] == json.loads((group/'oracle/stock/evidence.json').read_text())
             current = placement_reports(group, run)[0]
             recorded = groups.summary(group, current, False)
+            if 'place' in data.get('fixed_reused', {}):
+                # The recorded run made a positive audit call and four
+                # negative calls. The cached run makes only the positive one.
+                commands = recorded['fixtures']['commands']
+                assert len(set(commands[-5:])) == 1 and '$WORK/audit.lsrk' in commands[-1]
+                del commands[-4:]
             assert placement_snapshot(run) == placement_snapshot(recorded)
             # Check both hosts, counting the cases just once.
             for path in (group/'evidence.json', Path('oracle/placement-macos/evidence.json')):
@@ -497,8 +552,9 @@ def validate(rust, names, base):
         suite = integration[crate]
         assert suite['passed'] > 0 and not suite['failed']
     tests+=shared_checks(data,coverage)
+    supplemental(data)
     print('Group paths, source manifests, compiler pins and coverage agree')
     print('Rung 3 modules',len(complete),'of',sum(r['kind']=='src' for r in coverage))
     print('Replay tests per native, sanitized and Pilot build',tests)
-    print('Fixed mutations rejected',total)
-    print('Sampled K files and outcomes', *sample(['names', *landed]))
+    print('Fixed mutations rejected',total,'reused',sum(data.get('fixed_reused', {}).values()))
+    print('Historical sampled K files and outcomes', *sample(['names', *landed], fresh))

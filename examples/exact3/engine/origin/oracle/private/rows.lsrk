@@ -45,3 +45,15 @@ pub fn test_eo_slot_bytes() -> bool:
 		if eo_window(elems: elems.as_slice(), shape: 0, slot:, edit code: dst.as_mut_slice())!=0: return false
 		if dst.as_slice().read_u32_le(1)!=slot: return false
 	return true
+
+@export_abi
+pub fn test_eo_measure_payloads() -> bool:
+	var sizes: FixedArray[u32, 1]=fixed_new()
+	sizes[0]=0x80000000
+	if eo_measure(sizes: sizes.as_slice(), offer: 0, raw: 1)!=0x180000000: return false
+	sizes[0]=0x7fc01234
+	if eo_measure(sizes: sizes.as_slice(), offer: 0, raw: 0xff800000)!=0xff8000007fc01234: return false
+	sizes[0]=0x7f800000
+	if eo_measure(sizes: sizes.as_slice(), offer: 0, raw: 0x80000000)!=0x800000007f800000: return false
+	sizes[0]=1
+	return eo_measure(sizes: sizes.as_slice(), offer: 0, raw: 0x7fc01234)==0x7fc0123400000001

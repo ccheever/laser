@@ -1,0 +1,246 @@
+stock  src/lib.rs ($FULL/tests/debug/build/exact-loop/2521677af7a10473/out/exact_loop-2521677af7a10473)
+
+---- checks::tests::repository_discovery_counts_owner_and_cargo_input_probes stdout ----
+
+thread 'checks::tests::repository_discovery_counts_owner_and_cargo_input_probes' (2635387) panicked at loop/src/checks/tests.rs:486:70:
+called `Result::unwrap()` on an `Err` value: "git rev-parse main^{tree}: main^{tree}\nfatal: ambiguous argument 'main^{tree}': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'"
+
+---- hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo stdout ----
+hourly: dispatch deadline bound 33180 s (32400 s for commands plus helper waits); cold replay estimate 759.629 s (18 workers)
+hourly: 2 passed, 3 failed (0 timed out), 0 refused, 0 skipped; makespan 2.699 s; processor 2.320 s; quiet 0.000 s
+hourly: failed "cargo test --workspace --no-fail-fast" log $TMPDIR/.tmpLL00a5/hourly/30041905b4b997c310587887d03ff97fdafcc7aa/@workspace-test.log
+hourly: failed "SLICE_VALUE='two words' cargo test --offline -p leaf --test environment environment -- --exact" log $TMPDIR/.tmpLL00a5/hourly/30041905b4b997c310587887d03ff97fdafcc7aa/row-000.log
+hourly: failed "cargo test -p leaf" log $TMPDIR/.tmpLL00a5/hourly/30041905b4b997c310587887d03ff97fdafcc7aa/default:leaf.log
+hourly: 0 Apple simulator rows have no trace entry
+
+thread 'hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo' (2639071) panicked at loop/src/tests/artifacts.rs:64:5:
+assertion `left == right` failed: Command { apple_trace_request: None, apple_trace: None, dispatch_work: DispatchWork { artifact_runs: 1, build_requests: 2, source_inventories: 4, shared_builds: 0, denied_builds: 0, undeclared_builds: 0, artifact_write_overlaps: 0, scheduler_visits: 0 }, units: ["row-000"], command: "SLICE_VALUE='two words' cargo test --offline -p leaf --test environment environment -- --exact", exit_code: Some(101), status: "failed", seconds: 0.1339802029999999, timeout: None, start_offset_seconds: 1.424606781, worker: 1, processor_seconds: 0.442, log_tail: Some("     Running tests/environment.rs ($TMPDIR/.tmpjfGUnm/target/hourly/e3370345bc16976b1bfdff4965c38442d981a59ed7c6f37e80dbe7f62a45839a/debug/build/leaf/4239f22fc132c5ec/out/environment-4239f22fc132c5ec)\n\nrunning 1 test\ntest environment ... FAILED\n\nfailures:\n\n---- environment stdout ----\n\nthread 'environment' (2639773) panicked at leaf/tests/environment.rs:14:5:\nCargo profile ancestry is preserved\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    environment\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s\n\n"), log_file: Some("30041905b4b997c310587887d03ff97fdafcc7aa/row-000.log"), capture: Capture { spool: None, bytes: None }, refused_by: None, readings_ms: [], budget_judged: false, execution: "artifacts", resources: ["early-target"], shared_resources: [], simulator_slots: None, build_seconds: 1.406960856, build_start_offset_seconds: 0.017645424, build_preparation: None, test_cases: 1 }
+  left: "failed"
+ right: "passed"
+
+---- hourly::regressions_tests::real_rows_opening_fixed_target_products_keep_shared_ownership stdout ----
+FIXED_TARGET_ROWS ["cargo test -p exact-apple-tool --test account_simulator -- --ignored --nocapture", "cargo test -p exact-apple-tool --test accessibility -- --ignored", "cargo test -p exact-apple-tool --test account_origin -- --ignored --nocapture", "cargo test -p exact-apple-tool --test account_simulator", "cargo test -p exact-apple-tool --test alerts -- --ignored --nocapture", "cargo test -p exact-apple-tool --test appearance -- --ignored --nocapture", "cargo test -p exact-apple-tool --test build_record -- --ignored --exact --nocapture resident_build_records_the_selected_archive", "cargo test -p exact-apple-tool --test canvas_registry -- --ignored --exact standalone_canvas_registry_links_list_window_and_seek_by_use --nocapture", "cargo test -p exact-apple-tool --test carrier -- --ignored", "cargo test -p exact-apple-tool --test product_paths device_products_reuse_checkout_catalogue -- --ignored --exact --nocapture", "cargo test -p exact-apple-tool --test compile_products -- --ignored --test-threads=6 --nocapture", "cargo test -p exact-apple-tool --test plant_life_world --test product_paths -- --ignored --exact plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world notes_on_the_core_links_without_the_interim_engine --test-threads=1 --nocapture", "cargo test -p exact-apple-tool --test delivery_simulator -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool --test fields -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool", "cargo test -p exact-apple-tool --test gestures -- --ignored --nocapture", "cargo test -p exact-apple-tool --test image_resident -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool --test images feature_bytes_follow_the_image_plan -- --ignored --nocapture", "cargo test -p exact-apple-tool --test images -- --ignored --nocapture --test-threads=1 image_loader_presented_and_six_native_mutations image_decode_flights_keep_live_interests_and_key_by_scale image_reports_stay_with_the_disposed_view", "cargo test -p exact-apple-tool --test images image_product_compares -- --ignored --nocapture", "cargo test -p exact-apple-tool --test list -- --ignored", "cargo test -p exact-apple-tool --test modal_dialog_animations -- --ignored --nocapture", "cargo test -p exact-apple-tool --test native_callbacks -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool --test image_load --test ios_keyboard_resize --test native_views -- --ignored --test-threads=1", "cargo test -p exact-apple-tool --test navigation -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool --test nested_paging -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool --test origin_startup -- --ignored --nocapture", "cargo test -p exact-apple-tool --test navigation_phase -- --ignored --nocapture --test-threads=1 --exact painted_repairs::painted_back_transition::back_starts_with_an_opaque_entering_controller painted_repairs::painted_backing::only_an_opaque_fill_clears_the_current_screen_backing painted_repairs::painted_focus::installing_entries_preserves_the_focused_stack painted_repairs::painted_margins::the_navigation_view_shows_the_root_fill_in_its_margins painted_repairs::painted_root_keeps_the_outlet_in_its_scroll_view two_sibling_reorders_preserve_a_stationary_navigation_view", "cargo test -p exact-apple-tool --test navigation_phase -- --ignored --nocapture --test-threads=1 --exact painted_repairs::painted_sheet::a_painted_stack_stays_inside_its_sheet painted_repairs::painted_updates::a_refused_route_preserves_the_painted_outlet painted_repairs::painted_updates::live_and_cold_paint_states_have_the_same_native_result painted_repairs::painted_updates::paint_only_changes_reconcile_the_affected_outlet visit_dialog_follows_its_tab_and_session_dialog_stays_presented nested_dialog_retirements_deliver_each_close_once dialog_close_delivers_to_the_presented_generation field_turn::field_turns_touch_only_changed_values field_turn::field_queue_settles_editor field_turn::field_settle_respects_delivered_text field_turn::field_publication_keeps_canonical_equivalent_text dismissal::retirement_preserves_pending_dismissal field_turn::rotated_viewport_precedes_scroll_report field_turn::field_lifetime::secure_field_drafts_keep_their_capture_type", "cargo test -p exact-apple-tool --test plan_bytes", "cargo test -p exact-apple-tool --test product_paths device_products_ignore_checkout_path -- --ignored --exact --nocapture", "cargo test -p exact-apple-tool --test hourly_prebuild -- --ignored --exact device_catalogue", "cargo test -p exact-apple-tool --test hourly_prebuild -- --ignored --exact resident_host", "cargo test -p exact-apple-tool --test hourly_prebuild -- --ignored --exact simulator_catalogue", "cargo test -p exact-apple-tool --test ratchets -- --ignored", "cargo test -p exact-apple-tool --test canvas_2d -- --ignored --nocapture", "cargo test -p exact-apple-tool --test navigation_phase -- --ignored --nocapture --test-threads=1 --exact painted_tab_roots_match_the_hostless_engine route_free_viewport_products_compile", "cargo test -p exact-apple-tool --test scene_admission -- --ignored --test-threads=1", "cargo test -p exact-apple-tool --test sign_in -- --ignored --nocapture", "cargo test -p exact-apple-tool --test simulator -- --ignored applier_fixtures", "cargo test -p exact-apple-tool --test simulator -- --ignored notes --test-threads=1", "cargo test -p exact-apple-tool --test simulator -- --ignored --test-threads=1 applier_schema", "cargo test -p exact-apple-tool --test simulator schema_operations_cover_single_records", "cargo test -p exact-apple-tool --test tab_observation -- --ignored --nocapture", "cargo test -p exact-apple-tool --test navigation_phase -- --ignored --nocapture --test-threads=1 --exact live_and_cold_tab_urls_match_the_hostless_engine tab_selection_touches_only_the_departed_and_entered_tabs auto_chrome_matches_at_each_tab_root", "cargo test -p exact-apple-tool --test test_identifiers -- --ignored --nocapture", "cargo test -p exact-apple-tool --test text_styles -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool --test vectors -- --ignored --nocapture --test-threads=1", "cargo test -p exact-session-ios --test build_why -- --ignored --test-threads=1", "cargo test -p exact-session-ios --test resident_canvas canvas_current_colour_reads_the_authored_accent -- --ignored --nocapture --test-threads=1", "cargo test -p exact-session-ios --test resident_canvas -- --ignored --nocapture --test-threads=1 --exact resident_call_answer_paints_canvas resident_gpu_surface_presents_its_children image_and_canvas_share_the_acknowledged_revision canvas_admission_names_both_argument_counts canvas_field_delivers_focus_and_blur", "cargo test -p exact-session-ios --test cli routed_tabs_show_and_wait_follow_visible_content -- --ignored --nocapture", "cargo test -p exact-session-ios --test cli -- --ignored --test-threads=1", "cargo test -p exact-session-ios --test nested_paging -- --ignored --nocapture", "cargo test -p exact-session-ios --test notes -- --ignored", "cargo test -p exact-session-ios --test pool -- --ignored --test-threads=1", "cargo test -p exact-session-ios --test prebuilt -- --ignored --test-threads=1", "cargo test -p exact-session-ios --test resident_canvas -- --ignored --nocapture --test-threads=1 --exact resident_canvas_presents_only_accepted_drawings release_canvas_presents_only_accepted_drawings one_canvas_changes_with_constant_listener_and_replay_work", "cargo test -p exact-session-ios --test typed -- --ignored --test-threads=1", "cargo test -p exact-session-verify -- --ignored hourly_", "EXACT_SESSION_TEST_PREBUILT=1 cargo test -p exact-session-verify --tests -- --skip hourly_", "cargo run -p exact-apple-tool -- test host"]
+FIXED_TOOL_AUDIT inventory=16067 reads=9095 bytes=115264456 sources=8945 exceptions=25 elapsed_us=16072661
+
+thread 'hourly::regressions_tests::real_rows_opening_fixed_target_products_keep_shared_ownership' (2792075) panicked at loop/src/tool_paths_tests.rs:325:5:
+
+contract/cli/tests/llp1245_wave2.rs: unlisted fixed lookup "target/debug/out.js"
+toolchain/tests/pack_test.py: unlisted fixed lookup "\"release/exact-web-bake"
+web/game/build.mjs: unlisted fixed lookup "target/release/exact"
+web/game/build.mjs: unlisted fixed lookup "target/debug/exact"
+cargo build --workspace --bins --tests: contract/cli/tests/llp1245_wave2.rs needs shared build-directory ownership
+cargo build --workspace --bins --tests: toolchain/tests/pack_test.py needs shared build-directory ownership
+cargo test -j 4 --manifest-path gpu/Cargo.toml --workspace --exclude exact-gpu-bake --exclude exact-gpu-manifest --exclude exact-gpu-metal --exclude exact-gpu-painter --exclude exact-gpu-painter-web --exclude exact-gpu-wgpu: contract/cli/tests/llp1245_wave2.rs needs shared build-directory ownership
+cargo test -j 4 --manifest-path gpu/Cargo.toml --workspace --exclude exact-gpu-bake --exclude exact-gpu-manifest --exclude exact-gpu-metal --exclude exact-gpu-painter --exclude exact-gpu-painter-web --exclude exact-gpu-wgpu: toolchain/tests/pack_test.py needs shared build-directory ownership
+bun test web/game/build.test.mjs apps/plant-life/web/world-bridge.test.mjs: web/game/build.mjs needs shared build-directory ownership
+python3 toolchain/tests/publish_test.py target/debug: toolchain/tests/pack_test.py needs shared build-directory ownership
+python3 toolchain/tests/publish_test.py target/debug --stream: toolchain/tests/pack_test.py needs shared build-directory ownership
+cargo test -p exact-toolchain: toolchain/tests/pack_test.py needs shared build-directory ownership
+cargo test --locked -p contract --bin contract vocab::card: contract/cli/tests/llp1245_wave2.rs needs shared build-directory ownership
+
+---- tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict stdout ----
+
+thread 'tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict' (2917022) panicked at loop/src/tests/day_two.rs:272:5:
+assertion failed: repo.gate().passed
+
+---- tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared stdout ----
+
+thread 'tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared' (2922175) panicked at loop/src/tests/day_two.rs:391:9:
+--lib: Verdict { schema: 1, passed: false, wall_ms: 1677, budget_ms: 60000, build_budget_ms: 1200000, build_budget_exceeded: false, base: "main", tree: Some("237364365e9612fa96351edbe4c8582c8ee5ce2f"), record: Some("failed-qualifications/gate-yJSslw.json"), changed: ["leaf/edit.txt"], widened: None, exceptions: [], passed_units: [Pass { unit: "row-000", reused: false, key: Key { hash: "4cf3b77a2a56aa3928fef6238774f12a7493637732a4b00847444fd83c4a5cf1", gate_version: "7b86d34c9cb09dc8c30cbf03c0d8d91b97c50d183ced58fc66a7c477462a715f", command: "a2adad997516df280df836ea7c0929b4c11994c67ba9fa56cdf97aedbc9fe7ba", tools: "cbee1d5fabbe2b854d5dea2ac1f31631d95241907fa345d3f17162ea71205bd4", budget: "4cfdad044bb03117b99df7d90882584c0b2fa99db41914e04350cbdf56b28fbd", inputs: "14cb108b4a6b43fa8553d8885d3a81c6617dde27d5af8021b7055d06c9ae0ee9" } }], failures: [Finding { unit: "revision:home-path", command: "scripts/gate check --range main..HEAD --deny <path>", reason: "check-failed: loop/tables/units/row-000.toml:1", append: None }], not_started: [], hourly: [Finding { unit: "default:app", command: "cargo test -p app", reason: "depends on changed package leaf; it does not block on that", append: None }], skipped: [], work_counts: Counts { file_content_reads: 14, bytes_hashed: 5, object_id_lookups: 3, git_subprocesses: 35, revision_check_file_visits: 14, main_history_calls: 0, changed_input_projections: 0, replay_admission_visits: 0, replay_timing_lines: 0, apple_trace_files: 0, apple_trace_rows: 0, apple_trace_rename_visits: 0 }, overhead_seconds: {"build_directory": 6.1707e-5, "cargo_metadata": 0.21554043, "discovery": 0.2787025, "receipt_inputs": 0.105522945, "revision_checks": 0.130137423, "tools": 0.091011965, "tree_id": 0.203889954, "verification": 0.283931921}, checks: Some(CheckReport { schema: 1, budgets: Some(BudgetDistribution { largest: [("app", 2000), ("spare", 2000), ("leaf", 1000)], median_ms: 2000.0, count: 3, wide_ms: 3000 }), reused: false, exemptions: [], passed: false, wall_ms: 88, findings: [CheckFinding { file: "loop/tables/units/row-000.toml", line: 1, category: "home-path", command: "scripts/gate check --range main..HEAD --deny <path>", fix: None, append: None }], unchecked: [], by_category: {"home-path": 1}, by_directory: {"loop": 1}, files_checked: 11, files_reused: 0, binary_unchecked: {}, source_files: 3, generators_checked: 0 }), not_run: None, cost: Cost { build_seconds: 0.458, test_seconds: 0.122, units_run: 1, units_reused: 0 }, unit_times: [UnitTime { unit: "row-000", build_seconds: 0.458, test_seconds: 0.122, prerequisite_steps_ms: 458, estimated_waiting_ms: 371, measured_ms: 37 }], budget_misses: [] }
+
+---- tests::followup::extraction_rows_accept_a_configured_path_and_refuse_path_only_installations stdout ----
+
+thread 'tests::followup::extraction_rows_accept_a_configured_path_and_refuse_path_only_installations' (2939216) panicked at loop/src/tests/followup.rs:232:5:
+assertion `left == right` failed
+  left: 2
+ right: 3
+
+---- units::table_checks::generated_turn_inputs_select_the_short_campaign stdout ----
+
+thread 'units::table_checks::generated_turn_inputs_select_the_short_campaign' (3044465) panicked at loop/src/table_tests.rs:912:9:
+apple/stamp/Cargo.toml must select the short turn campaign
+
+---- units::table_checks::real_table_policy_uses_one_discovery stdout ----
+FIXED_TOOL_AUDIT inventory=16067 reads=9095 bytes=115264456 sources=8945 exceptions=25 elapsed_us=8689507
+
+thread 'units::table_checks::real_table_policy_uses_one_discovery' (3050626) panicked at loop/src/tool_paths_tests.rs:325:5:
+
+contract/cli/tests/llp1245_wave2.rs: unlisted fixed lookup "target/debug/out.js"
+toolchain/tests/pack_test.py: unlisted fixed lookup "\"release/exact-web-bake"
+web/game/build.mjs: unlisted fixed lookup "target/release/exact"
+web/game/build.mjs: unlisted fixed lookup "target/debug/exact"
+cargo build --workspace --bins --tests: contract/cli/tests/llp1245_wave2.rs needs shared build-directory ownership
+cargo build --workspace --bins --tests: toolchain/tests/pack_test.py needs shared build-directory ownership
+cargo test -j 4 --manifest-path gpu/Cargo.toml --workspace --exclude exact-gpu-bake --exclude exact-gpu-manifest --exclude exact-gpu-metal --exclude exact-gpu-painter --exclude exact-gpu-painter-web --exclude exact-gpu-wgpu: contract/cli/tests/llp1245_wave2.rs needs shared build-directory ownership
+cargo test -j 4 --manifest-path gpu/Cargo.toml --workspace --exclude exact-gpu-bake --exclude exact-gpu-manifest --exclude exact-gpu-metal --exclude exact-gpu-painter --exclude exact-gpu-painter-web --exclude exact-gpu-wgpu: toolchain/tests/pack_test.py needs shared build-directory ownership
+bun test web/game/build.test.mjs apps/plant-life/web/world-bridge.test.mjs: web/game/build.mjs needs shared build-directory ownership
+python3 toolchain/tests/publish_test.py target/debug: toolchain/tests/pack_test.py needs shared build-directory ownership
+python3 toolchain/tests/publish_test.py target/debug --stream: toolchain/tests/pack_test.py needs shared build-directory ownership
+cargo test -p exact-toolchain: toolchain/tests/pack_test.py needs shared build-directory ownership
+cargo test --locked -p contract --bin contract vocab::card: contract/cli/tests/llp1245_wave2.rs needs shared build-directory ownership
+
+
+failures:
+    checks::tests::repository_discovery_counts_owner_and_cargo_input_probes
+    hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo
+    hourly::regressions_tests::real_rows_opening_fixed_target_products_keep_shared_ownership
+    tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict
+    tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared
+    tests::followup::extraction_rows_accept_a_configured_path_and_refuse_path_only_installations
+    units::table_checks::generated_turn_inputs_select_the_short_campaign
+    units::table_checks::real_table_policy_uses_one_discovery
+
+test result: FAILED. 488 passed; 8 failed; 12 ignored;
+
+stock defects_census/main.rs ($FULL/tests/debug/build/exact-loop/86889261d44a7346/out/defects_census-86889261d44a7346)
+
+---- defects_census stdout ----
+
+thread 'defects_census' (3059976) panicked at loop/tests/defects_census/main.rs:28:47:
+called `Result::unwrap()` on an `Err` value: "git rev-parse HEAD: fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects_census
+
+test result: FAILED. 49 passed; 1 failed; 0 ignored;
+
+adapter  src/lib.rs ($FULL/tests/debug/build/exact-loop/2521677af7a10473/out/exact_loop-2521677af7a10473)
+
+---- checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread stdout ----
+
+thread 'checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread' (3148559) panicked at loop/src/checks/tests/format.rs:462:5:
+
+running 1 test
+test checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread has been running for over 60 seconds
+
+
+---- checks::tests::repository_discovery_counts_owner_and_cargo_input_probes stdout ----
+
+thread 'checks::tests::repository_discovery_counts_owner_and_cargo_input_probes' (3174912) panicked at loop/src/checks/tests.rs:486:70:
+called `Result::unwrap()` on an `Err` value: "git rev-parse main^{tree}: main^{tree}\nfatal: ambiguous argument 'main^{tree}': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'"
+
+---- hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo stdout ----
+hourly: dispatch deadline bound 33180 s (32400 s for commands plus helper waits); cold replay estimate 759.629 s (18 workers)
+hourly: 2 passed, 3 failed (0 timed out), 0 refused, 0 skipped; makespan 4.827 s; processor 2.344 s; quiet 0.000 s
+hourly: failed "cargo test --workspace --no-fail-fast" log $TMPDIR/.tmpW6s3jk/hourly/a0c08fd3f1e506ac5342b9f4db56e81e4718716f/@workspace-test.log
+hourly: failed "SLICE_VALUE='two words' cargo test --offline -p leaf --test environment environment -- --exact" log $TMPDIR/.tmpW6s3jk/hourly/a0c08fd3f1e506ac5342b9f4db56e81e4718716f/row-000.log
+hourly: failed "cargo test -p leaf" log $TMPDIR/.tmpW6s3jk/hourly/a0c08fd3f1e506ac5342b9f4db56e81e4718716f/default:leaf.log
+hourly: 0 Apple simulator rows have no trace entry
+
+thread 'hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo' (3181609) panicked at loop/src/tests/artifacts.rs:64:5:
+assertion `left == right` failed: Command { apple_trace_request: None, apple_trace: None, dispatch_work: DispatchWork { artifact_runs: 1, build_requests: 2, source_inventories: 4, shared_builds: 0, denied_builds: 0, undeclared_builds: 0, artifact_write_overlaps: 0, scheduler_visits: 0 }, units: ["row-000"], command: "SLICE_VALUE='two words' cargo test --offline -p leaf --test environment environment -- --exact", exit_code: Some(101), status: "failed", seconds: 0.21145780000000025, timeout: None, start_offset_seconds: 3.91234044, worker: 1, processor_seconds: 0.457, log_tail: Some("     Running tests/environment.rs ($TMPDIR/.tmpi6rj9F/target/hourly/e3370345bc16976b1bfdff4965c38442d981a59ed7c6f37e80dbe7f62a45839a/debug/build/leaf/4239f22fc132c5ec/out/environment-4239f22fc132c5ec)\n\nrunning 1 test\ntest environment ... FAILED\n\nfailures:\n\n---- environment stdout ----\n\nthread 'environment' (3182527) panicked at leaf/tests/environment.rs:14:5:\nCargo profile ancestry is preserved\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    environment\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s\n\n"), log_file: Some("a0c08fd3f1e506ac5342b9f4db56e81e4718716f/row-000.log"), capture: Capture { spool: None, bytes: None }, refused_by: None, readings_ms: [], budget_judged: false, execution: "artifacts", resources: ["early-target"], shared_resources: [], simulator_slots: None, build_seconds: 3.888455875, build_start_offset_seconds: 0.023883654, build_preparation: None, test_cases: 1 }
+  left: "failed"
+ right: "passed"
+
+---- hourly::regressions_tests::hourly_timeout_reaps_the_sleeper_and_runs_the_next_row stdout ----
+
+thread 'hourly::regressions_tests::hourly_timeout_reaps_the_sleeper_and_runs_the_next_row' (3300374) panicked at loop/src/hourly/regressions_tests.rs:1116:5:
+observed the unbounded sleeper PID after 3.696901022s; 0 separate groups recorded, 0 left for the parent to stop
+
+running 1 test
+test hourly::regressions_tests::dispatch_sleeping_hourly_row ... hourly: dispatch deadline bound 7740 s (7260 s for commands plus helper waits); cold replay estimate 60.000 s (18 workers)
+
+
+---- hourly::regressions_tests::real_rows_opening_fixed_target_products_keep_shared_ownership stdout ----
+FIXED_TARGET_ROWS ["cargo test -p exact-apple-tool --test account_simulator -- --ignored --nocapture", "cargo test -p exact-apple-tool --test accessibility -- --ignored", "cargo test -p exact-apple-tool --test account_origin -- --ignored --nocapture", "cargo test -p exact-apple-tool --test account_simulator", "cargo test -p exact-apple-tool --test alerts -- --ignored --nocapture", "cargo test -p exact-apple-tool --test appearance -- --ignored --nocapture", "cargo test -p exact-apple-tool --test build_record -- --ignored --exact --nocapture resident_build_records_the_selected_archive", "cargo test -p exact-apple-tool --test canvas_registry -- --ignored --exact standalone_canvas_registry_links_list_window_and_seek_by_use --nocapture", "cargo test -p exact-apple-tool --test carrier -- --ignored", "cargo test -p exact-apple-tool --test product_paths device_products_reuse_checkout_catalogue -- --ignored --exact --nocapture", "cargo test -p exact-apple-tool --test compile_products -- --ignored --test-threads=6 --nocapture", "cargo test -p exact-apple-tool --test plant_life_world --test product_paths -- --ignored --exact plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world notes_on_the_core_links_without_the_interim_engine --test-threads=1 --nocapture", "cargo test -p exact-apple-tool --test delivery_simulator -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool --test fields -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool", "cargo test -p exact-apple-tool --test gestures -- --ignored --nocapture", "cargo test -p exact-apple-tool --test image_resident -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool --test images feature_bytes_follow_the_image_plan -- --ignored --nocapture", "cargo test -p exact-apple-tool --test images -- --ignored --nocapture --test-threads=1 image_loader_presented_and_six_native_mutations image_decode_flights_keep_live_interests_and_key_by_scale image_reports_stay_with_the_disposed_view", "cargo test -p exact-apple-tool --test images image_product_compares -- --ignored --nocapture", "cargo test -p exact-apple-tool --test list -- --ignored", "cargo test -p exact-apple-tool --test modal_dialog_animations -- --ignored --nocapture", "cargo test -p exact-apple-tool --test native_callbacks -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool --test image_load --test ios_keyboard_resize --test native_views -- --ignored --test-threads=1", "cargo test -p exact-apple-tool --test navigation -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool --test nested_paging -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool --test origin_startup -- --ignored --nocapture", "cargo test -p exact-apple-tool --test navigation_phase -- --ignored --nocapture --test-threads=1 --exact painted_repairs::painted_back_transition::back_starts_with_an_opaque_entering_controller painted_repairs::painted_backing::only_an_opaque_fill_clears_the_current_screen_backing painted_repairs::painted_focus::installing_entries_preserves_the_focused_stack painted_repairs::painted_margins::the_navigation_view_shows_the_root_fill_in_its_margins painted_repairs::painted_root_keeps_the_outlet_in_its_scroll_view two_sibling_reorders_preserve_a_stationary_navigation_view", "cargo test -p exact-apple-tool --test navigation_phase -- --ignored --nocapture --test-threads=1 --exact painted_repairs::painted_sheet::a_painted_stack_stays_inside_its_sheet painted_repairs::painted_updates::a_refused_route_preserves_the_painted_outlet painted_repairs::painted_updates::live_and_cold_paint_states_have_the_same_native_result painted_repairs::painted_updates::paint_only_changes_reconcile_the_affected_outlet visit_dialog_follows_its_tab_and_session_dialog_stays_presented nested_dialog_retirements_deliver_each_close_once dialog_close_delivers_to_the_presented_generation field_turn::field_turns_touch_only_changed_values field_turn::field_queue_settles_editor field_turn::field_settle_respects_delivered_text field_turn::field_publication_keeps_canonical_equivalent_text dismissal::retirement_preserves_pending_dismissal field_turn::rotated_viewport_precedes_scroll_report field_turn::field_lifetime::secure_field_drafts_keep_their_capture_type", "cargo test -p exact-apple-tool --test plan_bytes", "cargo test -p exact-apple-tool --test product_paths device_products_ignore_checkout_path -- --ignored --exact --nocapture", "cargo test -p exact-apple-tool --test hourly_prebuild -- --ignored --exact device_catalogue", "cargo test -p exact-apple-tool --test hourly_prebuild -- --ignored --exact resident_host", "cargo test -p exact-apple-tool --test hourly_prebuild -- --ignored --exact simulator_catalogue", "cargo test -p exact-apple-tool --test ratchets -- --ignored", "cargo test -p exact-apple-tool --test canvas_2d -- --ignored --nocapture", "cargo test -p exact-apple-tool --test navigation_phase -- --ignored --nocapture --test-threads=1 --exact painted_tab_roots_match_the_hostless_engine route_free_viewport_products_compile", "cargo test -p exact-apple-tool --test scene_admission -- --ignored --test-threads=1", "cargo test -p exact-apple-tool --test sign_in -- --ignored --nocapture", "cargo test -p exact-apple-tool --test simulator -- --ignored applier_fixtures", "cargo test -p exact-apple-tool --test simulator -- --ignored notes --test-threads=1", "cargo test -p exact-apple-tool --test simulator -- --ignored --test-threads=1 applier_schema", "cargo test -p exact-apple-tool --test simulator schema_operations_cover_single_records", "cargo test -p exact-apple-tool --test tab_observation -- --ignored --nocapture", "cargo test -p exact-apple-tool --test navigation_phase -- --ignored --nocapture --test-threads=1 --exact live_and_cold_tab_urls_match_the_hostless_engine tab_selection_touches_only_the_departed_and_entered_tabs auto_chrome_matches_at_each_tab_root", "cargo test -p exact-apple-tool --test test_identifiers -- --ignored --nocapture", "cargo test -p exact-apple-tool --test text_styles -- --ignored --nocapture --test-threads=1", "cargo test -p exact-apple-tool --test vectors -- --ignored --nocapture --test-threads=1", "cargo test -p exact-session-ios --test build_why -- --ignored --test-threads=1", "cargo test -p exact-session-ios --test resident_canvas canvas_current_colour_reads_the_authored_accent -- --ignored --nocapture --test-threads=1", "cargo test -p exact-session-ios --test resident_canvas -- --ignored --nocapture --test-threads=1 --exact resident_call_answer_paints_canvas resident_gpu_surface_presents_its_children image_and_canvas_share_the_acknowledged_revision canvas_admission_names_both_argument_counts canvas_field_delivers_focus_and_blur", "cargo test -p exact-session-ios --test cli routed_tabs_show_and_wait_follow_visible_content -- --ignored --nocapture", "cargo test -p exact-session-ios --test cli -- --ignored --test-threads=1", "cargo test -p exact-session-ios --test nested_paging -- --ignored --nocapture", "cargo test -p exact-session-ios --test notes -- --ignored", "cargo test -p exact-session-ios --test pool -- --ignored --test-threads=1", "cargo test -p exact-session-ios --test prebuilt -- --ignored --test-threads=1", "cargo test -p exact-session-ios --test resident_canvas -- --ignored --nocapture --test-threads=1 --exact resident_canvas_presents_only_accepted_drawings release_canvas_presents_only_accepted_drawings one_canvas_changes_with_constant_listener_and_replay_work", "cargo test -p exact-session-ios --test typed -- --ignored --test-threads=1", "cargo test -p exact-session-verify -- --ignored hourly_", "EXACT_SESSION_TEST_PREBUILT=1 cargo test -p exact-session-verify --tests -- --skip hourly_", "cargo run -p exact-apple-tool -- test host"]
+FIXED_TOOL_AUDIT inventory=16067 reads=9095 bytes=115264479 sources=8945 exceptions=25 elapsed_us=26758345
+
+thread 'hourly::regressions_tests::real_rows_opening_fixed_target_products_keep_shared_ownership' (3325059) panicked at loop/src/tool_paths_tests.rs:325:5:
+
+contract/cli/tests/llp1245_wave2.rs: unlisted fixed lookup "target/debug/out.js"
+toolchain/tests/pack_test.py: unlisted fixed lookup "\"release/exact-web-bake"
+web/game/build.mjs: unlisted fixed lookup "target/release/exact"
+web/game/build.mjs: unlisted fixed lookup "target/debug/exact"
+cargo build --workspace --bins --tests: contract/cli/tests/llp1245_wave2.rs needs shared build-directory ownership
+cargo build --workspace --bins --tests: toolchain/tests/pack_test.py needs shared build-directory ownership
+cargo test -j 4 --manifest-path gpu/Cargo.toml --workspace --exclude exact-gpu-bake --exclude exact-gpu-manifest --exclude exact-gpu-metal --exclude exact-gpu-painter --exclude exact-gpu-painter-web --exclude exact-gpu-wgpu: contract/cli/tests/llp1245_wave2.rs needs shared build-directory ownership
+cargo test -j 4 --manifest-path gpu/Cargo.toml --workspace --exclude exact-gpu-bake --exclude exact-gpu-manifest --exclude exact-gpu-metal --exclude exact-gpu-painter --exclude exact-gpu-painter-web --exclude exact-gpu-wgpu: toolchain/tests/pack_test.py needs shared build-directory ownership
+bun test web/game/build.test.mjs apps/plant-life/web/world-bridge.test.mjs: web/game/build.mjs needs shared build-directory ownership
+python3 toolchain/tests/publish_test.py target/debug: toolchain/tests/pack_test.py needs shared build-directory ownership
+python3 toolchain/tests/publish_test.py target/debug --stream: toolchain/tests/pack_test.py needs shared build-directory ownership
+cargo test -p exact-toolchain: toolchain/tests/pack_test.py needs shared build-directory ownership
+cargo test --locked -p contract --bin contract vocab::card: contract/cli/tests/llp1245_wave2.rs needs shared build-directory ownership
+
+---- hourly::tier_tests::a_daily_run_publishes_the_hourly_cache_its_reader_reads_before_the_reader stdout ----
+daily: dispatch deadline bound 16530 s (16200 s for commands plus helper waits); cold replay estimate 0.000 s (18 workers)
+daily: 2 passed, 0 failed (0 timed out), 0 refused, 0 skipped; makespan 2.611 s; processor 0.252 s; quiet 0.000 s
+daily: 0 Apple simulator rows have no trace entry
+daily: dispatch deadline bound 16530 s (16200 s for commands plus helper waits); cold replay estimate 0.000 s (18 workers)
+daily: 2 passed, 0 failed (0 timed out), 0 refused, 0 skipped; makespan 1.988 s; processor 0.283 s; quiet 0.000 s
+daily: 0 Apple simulator rows have no trace entry
+
+thread 'hourly::tier_tests::a_daily_run_publishes_the_hourly_cache_its_reader_reads_before_the_reader' (3352405) panicked at loop/src/hourly/tier_tests.rs:338:5:
+[Command { apple_trace_request: None, apple_trace: None, dispatch_work: DispatchWork { artifact_runs: 1, build_requests: 2, source_inventories: 4, shared_builds: 0, denied_builds: 0, undeclared_builds: 0, artifact_write_overlaps: 0, scheduler_visits: 7 }, units: ["row-000"], command: "cargo test --offline -p leaf --lib -- --ignored --exact read", exit_code: Some(0), status: "passed", seconds: 0.13125248199999984, timeout: None, start_offset_seconds: 1.851707723, worker: 1, processor_seconds: 0.249, log_tail: None, log_file: None, capture: Capture { spool: None, bytes: None }, refused_by: None, readings_ms: [], budget_judged: false, execution: "artifacts", resources: ["early-target"], shared_resources: [], simulator_slots: None, build_seconds: 1.82696313, build_start_offset_seconds: 0.024744012, build_preparation: None, test_cases: 1 }, Command { apple_trace_request: None, apple_trace: None, dispatch_work: DispatchWork { artifact_runs: 1, build_requests: 1, source_inventories: 4, shared_builds: 0, denied_builds: 0, undeclared_builds: 0, artifact_write_overlaps: 0, scheduler_visits: 0 }, units: ["row-001"], command: "cargo test --offline -p leaf --lib -- --ignored --exact publish", exit_code: Some(0), status: "passed", seconds: 1.1804010040000001, timeout: None, start_offset_seconds: 0.731708855, worker: 0, processor_seconds: 0.034, log_tail: None, log_file: None, capture: Capture { spool: None, bytes: None }, refused_by: None, readings_ms: [], budget_judged: false, execution: "artifacts", resources: ["cache:fixture"], shared_resources: [], simulator_slots: None, build_seconds: 0.684935198, build_start_offset_seconds: 0.029796988, build_preparation: None, test_cases: 1 }]
+
+---- tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict stdout ----
+
+thread 'tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict' (3436533) panicked at loop/src/tests/day_two.rs:272:5:
+assertion failed: repo.gate().passed
+
+---- tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared stdout ----
+
+thread 'tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared' (3439763) panicked at loop/src/tests/day_two.rs:391:9:
+--lib: Verdict { schema: 1, passed: false, wall_ms: 1832, budget_ms: 60000, build_budget_ms: 1200000, build_budget_exceeded: false, base: "main", tree: Some("9c6cb0dee771bcaa34007cae3a075d216e46f51b"), record: Some("failed-qualifications/gate-lkRvsT.json"), changed: ["leaf/edit.txt"], widened: None, exceptions: [], passed_units: [Pass { unit: "row-000", reused: false, key: Key { hash: "f47de0b1965c34a9fe9f6a5fef9c5f0998023fa298adadb1539ef526ee630a41", gate_version: "7b86d34c9cb09dc8c30cbf03c0d8d91b97c50d183ced58fc66a7c477462a715f", command: "9f303a9609af7adc1acea5682770cc3fdf0ae9a41264387bab4981076b07f5c2", tools: "cbee1d5fabbe2b854d5dea2ac1f31631d95241907fa345d3f17162ea71205bd4", budget: "4cfdad044bb03117b99df7d90882584c0b2fa99db41914e04350cbdf56b28fbd", inputs: "af8f09f2ac98c0a890bb457f790f5a03bf41bc13bfc46af3f97d229339b4b9ac" } }], failures: [Finding { unit: "revision:home-path", command: "scripts/gate check --range main..HEAD --deny <path>", reason: "check-failed: loop/tables/units/row-000.toml:1", append: None }], not_started: [], hourly: [Finding { unit: "default:app", command: "cargo test -p app", reason: "depends on changed package leaf; it does not block on that", append: None }], skipped: [], work_counts: Counts { file_content_reads: 14, bytes_hashed: 5, object_id_lookups: 3, git_subprocesses: 35, revision_check_file_visits: 14, main_history_calls: 0, changed_input_projections: 0, replay_admission_visits: 0, replay_timing_lines: 0, apple_trace_files: 0, apple_trace_rows: 0, apple_trace_rename_visits: 0 }, overhead_seconds: {"build_directory": 5.3171e-5, "cargo_metadata": 0.239493761, "discovery": 0.303756908, "receipt_inputs": 0.05163083, "revision_checks": 0.109244227, "tools": 0.094965153, "tree_id": 0.25528063, "verification": 0.358050758}, checks: Some(CheckReport { schema: 1, budgets: Some(BudgetDistribution { largest: [("app", 2000), ("spare", 2000), ("leaf", 1000)], median_ms: 2000.0, count: 3, wide_ms: 3000 }), reused: false, exemptions: [], passed: false, wall_ms: 74, findings: [CheckFinding { file: "loop/tables/units/row-000.toml", line: 1, category: "home-path", command: "scripts/gate check --range main..HEAD --deny <path>", fix: None, append: None }], unchecked: [], by_category: {"home-path": 1}, by_directory: {"loop": 1}, files_checked: 11, files_reused: 0, binary_unchecked: {}, source_files: 3, generators_checked: 0 }), not_run: None, cost: Cost { build_seconds: 0.531, test_seconds: 0.118, units_run: 1, units_reused: 0 }, unit_times: [UnitTime { unit: "row-000", build_seconds: 0.531, test_seconds: 0.118, prerequisite_steps_ms: 531, estimated_waiting_ms: 443, measured_ms: 36 }], budget_misses: [] }
+
+---- tests::followup::extraction_rows_accept_a_configured_path_and_refuse_path_only_installations stdout ----
+
+thread 'tests::followup::extraction_rows_accept_a_configured_path_and_refuse_path_only_installations' (3450548) panicked at loop/src/tests/followup.rs:232:5:
+assertion `left == right` failed
+  left: 2
+ right: 3
+
+---- units::table_checks::generated_turn_inputs_select_the_short_campaign stdout ----
+
+thread 'units::table_checks::generated_turn_inputs_select_the_short_campaign' (3523968) panicked at loop/src/table_tests.rs:912:9:
+apple/stamp/Cargo.toml must select the short turn campaign
+
+---- units::table_checks::real_table_policy_uses_one_discovery stdout ----
+FIXED_TOOL_AUDIT inventory=16067 reads=9095 bytes=115264479 sources=8945 exceptions=25 elapsed_us=11411861
+
+thread 'units::table_checks::real_table_policy_uses_one_discovery' (3529907) panicked at loop/src/tool_paths_tests.rs:325:5:
+
+contract/cli/tests/llp1245_wave2.rs: unlisted fixed lookup "target/debug/out.js"
+toolchain/tests/pack_test.py: unlisted fixed lookup "\"release/exact-web-bake"
+web/game/build.mjs: unlisted fixed lookup "target/release/exact"
+web/game/build.mjs: unlisted fixed lookup "target/debug/exact"
+cargo build --workspace --bins --tests: contract/cli/tests/llp1245_wave2.rs needs shared build-directory ownership
+cargo build --workspace --bins --tests: toolchain/tests/pack_test.py needs shared build-directory ownership
+cargo test -j 4 --manifest-path gpu/Cargo.toml --workspace --exclude exact-gpu-bake --exclude exact-gpu-manifest --exclude exact-gpu-metal --exclude exact-gpu-painter --exclude exact-gpu-painter-web --exclude exact-gpu-wgpu: contract/cli/tests/llp1245_wave2.rs needs shared build-directory ownership
+cargo test -j 4 --manifest-path gpu/Cargo.toml --workspace --exclude exact-gpu-bake --exclude exact-gpu-manifest --exclude exact-gpu-metal --exclude exact-gpu-painter --exclude exact-gpu-painter-web --exclude exact-gpu-wgpu: toolchain/tests/pack_test.py needs shared build-directory ownership
+bun test web/game/build.test.mjs apps/plant-life/web/world-bridge.test.mjs: web/game/build.mjs needs shared build-directory ownership
+python3 toolchain/tests/publish_test.py target/debug: toolchain/tests/pack_test.py needs shared build-directory ownership
+python3 toolchain/tests/publish_test.py target/debug --stream: toolchain/tests/pack_test.py needs shared build-directory ownership
+cargo test -p exact-toolchain: toolchain/tests/pack_test.py needs shared build-directory ownership
+cargo test --locked -p contract --bin contract vocab::card: contract/cli/tests/llp1245_wave2.rs needs shared build-directory ownership
+
+
+failures:
+    checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread
+    checks::tests::repository_discovery_counts_owner_and_cargo_input_probes
+    hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo
+    hourly::regressions_tests::hourly_timeout_reaps_the_sleeper_and_runs_the_next_row
+    hourly::regressions_tests::real_rows_opening_fixed_target_products_keep_shared_ownership
+    hourly::tier_tests::a_daily_run_publishes_the_hourly_cache_its_reader_reads_before_the_reader
+    tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict
+    tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared
+    tests::followup::extraction_rows_accept_a_configured_path_and_refuse_path_only_installations
+    units::table_checks::generated_turn_inputs_select_the_short_campaign
+    units::table_checks::real_table_policy_uses_one_discovery
+
+test result: FAILED. 485 passed; 11 failed; 12 ignored;
+
+adapter defects_census/main.rs ($FULL/tests/debug/build/exact-loop/86889261d44a7346/out/defects_census-86889261d44a7346)
+
+---- defects_census stdout ----
+
+thread 'defects_census' (3538009) panicked at loop/tests/defects_census/main.rs:28:47:
+called `Result::unwrap()` on an `Err` value: "git rev-parse HEAD: fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects_census
+
+test result: FAILED. 49 passed; 1 failed; 0 ignored;

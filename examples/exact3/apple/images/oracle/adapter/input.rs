@@ -109,7 +109,7 @@ impl ImageSession {
         queued: &mut bool,
     ) -> bool {
         *queued = false;
-        let same = admission::same(self.shown, shown);
+        let same = admission::same(self.pending.shown(), shown);
         let mut last = 0;
         let mut key = false;
         let mut native = false;
