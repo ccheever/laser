@@ -7,3 +7,5 @@ document.lsrk	66	>	>=	The emit loop starts with a frame or a poisoned cursor. Fi
 outcome.lsrk	206	false	true	Only the presence of the gate name is tested. Looking up the first or the last matching derive gives the same nonzero test even with duplicates.
 entry.lsrk	13	a[0]==0	false	A zero cursor is sticky. Starting emit with it cannot push any frame, returns CS_NONE and immediately returns status 2 without publishing lengths.
 entry.lsrk	20	0	1	Emit returns CS_NONE whenever the cursor is poisoned. Otherwise it is at least 2 and a[1] holds the nonzero error pointer. Both changing the index to 1 and comparing the cursor to 1 preserve this check.
+component.lsrk	9	false	true	source_shapes is a BTreeMap. Marshalled keys are unique and cs_norm_vocabs inserts only missing keys. Either search order selects the same unique pair.
+component.lsrk	124	false	true	Action lookup is a membership test only. Searching from either end skips synthesis exactly when a matching action exists.

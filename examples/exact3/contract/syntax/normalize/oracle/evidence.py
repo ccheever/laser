@@ -71,7 +71,7 @@ report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],host=pl
  initial_refusals=sum(m['result']=='refused' for m in mutations),
  guard_refusals=sum(m['result']=='guard' for m in mutations),
  equivalent_survivors=sum(m['result']=='equivalent' for m in mutations),
- sweep_sha256=fingerprint('sweep.json'),guards_sha256=fingerprint('guards-run.json'),
+ sweep_sha256=fingerprint('sweep.json'),guards_sha256=fingerprint('guards-run.json'),progress_sha256=fingerprint('progress.json'),
  cached_files=Path('mutation-run.log').read_text().count('verified sample '),
  loan_boundary_test=True),
  rung3=dict(commands=["cargo test --offline --locked -p contract-syntax -p contract-validate",

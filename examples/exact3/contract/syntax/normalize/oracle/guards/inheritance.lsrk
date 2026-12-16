@@ -1,0 +1,47 @@
+fn cs_norm_check_inheritance(edit a: Slice[u64]) -> bool:
+  a[0]=2
+  let root=cs_norm_text(edit a:, s: b"A")
+  let other=cs_norm_text(edit a:, s: b"B")
+  // The later declaration replaces an earlier unknown parent.
+  let s=cs_norm_row5(edit a:, k: 0, t: 0, f0: root, f1: other, f2: 0, f3: 0, f4: 0)
+  let last=cs_norm_copy(edit a:, x: s)
+  cs_norm_set(edit a:, x: last, i: 1, v: 0)
+  let styles=cs_norm_ls2(edit a:, f0: s, f1: last)
+  if cs_norm_inherit(edit a:, styles:)==0 or a[1]!=0: return false
+  let r=cs_norm_new(edit a:, kind: 0, tag: 0, n: 8)
+  cs_norm_set(edit a:, x: r, i: 7, v: root)
+  let routes=cs_norm_ls3(edit a:, f0: 0, f1: 0, f2: cs_norm_ls1(edit a:, f0: r))
+  if not cs_norm_route(a:, routes:, name: root) or cs_norm_route(a:, routes:, name: other): return false
+  let id=cs_norm_row2(edit a:, k: 58, t: 7, f0: root, f1: 0)
+  let expr=cs_norm_row2(edit a:, k: 58, t: 5, f0: cs_norm_ls1(edit a:, f0: id), f1: 0)
+  let attr=cs_norm_ls2(edit a:, f0: cs_norm_text(edit a:, s: b"class"), f1: expr)
+  let elem=cs_norm_row4(edit a:, k: 54, t: 0, f0: root, f1: 0, f2: cs_norm_ls1(edit a:, f0: attr), f3: 0)
+  let use_node=cs_norm_row3(edit a:, k: 54, t: 1, f0: other, f1: 0, f2: cs_norm_ls1(edit a:, f0: elem))
+  let reach=cs_norm_ls0(edit a:)
+  let applied=cs_norm_ls0(edit a:)
+  cs_norm_scan_styles(edit a:, nodes_root: cs_norm_ls1(edit a:, f0: use_node), reach:, applied:)
+  if cs_norm_len(a:, x: reach)!=1 or cs_norm_last(a:, x: reach)!=other or cs_norm_last(a:, x: applied)!=root: return false
+  // Reachability follows the first matching component. Its use of B is
+  // the only path to the class expression. A repeated route adds no work.
+  let c=cs_norm_new(edit a:, kind: 39, tag: 0, n: 17)
+  cs_norm_set(edit a:, x: c, i: 0, v: root)
+  let duplicate=cs_norm_copy(edit a:, x: c)
+  let child=cs_norm_copy(edit a:, x: c)
+  cs_norm_set(edit a:, x: child, i: 0, v: other)
+  cs_norm_set(edit a:, x: child, i: 16, v: cs_norm_ls1(edit a:, f0: elem))
+  cs_norm_set(edit a:, x: use_node, i: 2, v: 0)
+  cs_norm_set(edit a:, x: c, i: 16, v: cs_norm_ls1(edit a:, f0: use_node))
+  let file=cs_norm_new(edit a:, kind: 20, tag: 0, n: 27)
+  cs_norm_set(edit a:, x: file, i: 26, v: cs_norm_ls3(edit a:, f0: c, f1: duplicate, f2: child))
+  let start=a[0]
+  let first=cs_norm_applied(edit a:, file:, vn: 0)
+  if cs_norm_last(a:, x: first)!=root: return false
+  let middle=a[0]
+  cs_norm_set(edit a:, x: file, i: 1, v: routes)
+  let second=cs_norm_applied(edit a:, file:, vn: 0)
+  return cs_norm_eq(a:, x: first, y: second) and a[0]!=0 and a[0]-middle==middle-start
+
+@export_abi
+pub fn test_cs_norm_inheritance() -> bool:
+  var work: FixedArray[u64, 4096]=fixed_new()
+  return cs_norm_check_inheritance(edit a: work.as_mut_slice())

@@ -17,6 +17,9 @@ def audit():
         assert len(changes)==(9 if name=='root.lsrk' else 40),name
         for r in changes:
             assert r['file']==name and r['result'] in ('refused','SURVIVED'),r
+            if float(r['seconds'])>=120:
+                assert signature(r)==('inheritance.lsrk','102','and','or') and Path('progress.json').is_file()
+                r['result']='guard'
             if r['result']=='SURVIVED':
                 if accepted.get(signature(r)):
                     r['result']='equivalent'

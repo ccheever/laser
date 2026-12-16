@@ -105,9 +105,9 @@ arrays used by tests.
 The workload is the last seeded outcomes tree. Each arm clones,
 normalizes, compares and drops 100 trees, with alternating order.
 The K arm includes Rust conversion and caller storage. The median of
-seven samples was 2.252 ms for Rust and 13.898 ms for K per hundred,
-about 6.2 times as long with this adapter. Both separate processes
-reported a high water mark of 8,003,584 bytes. This includes process
+seven samples was 2.674 ms for Rust and 18.169 ms for K per hundred,
+about 6.8 times as long with this adapter. Both separate processes
+reported a high water mark of 8,073,216 bytes. This includes process
 startup and cannot resolve the difference in per-call allocations.
 K used 79,720 scratch bytes on a 13,616-byte packed input. The test
 adapter currently reserves substantial headroom and the K generation
