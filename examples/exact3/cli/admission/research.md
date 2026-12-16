@@ -532,3 +532,16 @@ was 9,404,416 and 10,993,664. Invalid batches measured 5.811 and
 and 9,879,552. The Rust control medians moved −3.49% and +42.39%.
 The adapter adds copying, path resolution and a second representation.
 Profile these separately after the graph driver lands. Keep Rust.
+
+## Check callback storage
+
+The first standalone replay in oracle/collect.py used the pinned
+check.rs callback and the Sites alias with ordered numeric triples in
+the declaration order of AdmissionSite. It checks 17 successive states,
+including repeated insertions and retries after either backing loan is
+short. Both tests passed in all three arms. The first separate native
+build approved 23 of 63 sites and kept 40 checked. The unit result
+excludes provider timing, allocation and enum conversion. The integrated
+trial must also exercise the real callback. Use the existing editor
+workload for the group baseline. Retain the Rust control samples and
+maximum RSS and compare median paired times without a shipping claim.

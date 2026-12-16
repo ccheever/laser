@@ -1,15 +1,24 @@
 import json,os,shutil,sys
 from pathlib import Path
 sys.path[:0]=[str(Path('oracle').resolve()),str(Path('admission/oracle').resolve()),str(Path('fix/oracle').resolve())]
+import collect
 import run,join,reference,vectors_fmt,streams,vectors_stream,sites,vectors_site,modules,vectors_module,reports,vectors_report,locations,vectors_path,contexts,vectors_context
 
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
+if mode=='integration':
+    from integrated import suites
+    suites(run,join,Path('admission/oracle').resolve())
+    shutil.rmtree(run.work)
+    sys.exit(0)
 assert mode in ('all','k','bench','sample')
 w,report=run.work,run.report
 oracle=Path('admission/oracle').resolve()
 print(w,flush=True)
 join.stitch(w,[r for r in join.groups() if r['group'] in ('manual','parse','admission','catalog','fix')])
 body=(w/'joined.lsrk').read_text()
+if mode in ('all','bench'):
+    assert collect.harvest(run.tree,w)==collect.table.read_bytes()
+    report['collector_events']=len(collect.table.read_text().splitlines())
 if mode!='sample':
     run.build(body)
     tests=vectors_fmt.replay(oracle)
@@ -19,8 +28,8 @@ if mode!='sample':
     report_tests=vectors_report.replay(oracle)
     path_tests=vectors_path.replay(oracle)
     context_tests=vectors_context.replay(oracle)
-    report['tests']=run.replay(body,(oracle/'session_vectors.lsrk').read_text()+'\n'+context_tests+vectors_context.edges(oracle)+tests+stream_tests+site_tests+module_tests+report_tests+path_tests)
-    print(report['lean'],report['tests'],flush=True)
+    report['tests']=run.replay(body,collect.replay()+'\n'+(oracle/'session_vectors.lsrk').read_text()+'\n'+context_tests+vectors_context.edges(oracle)+tests+stream_tests+site_tests+module_tests+report_tests+path_tests)
+    print(report['lean'],report['tests']['passed'],flush=True)
 if mode!='bench':
     vectors_fmt.wasm(oracle,w)
     vectors_stream.wasm(oracle,w)
@@ -32,6 +41,7 @@ if mode!='bench':
     (w/'manual.lsrk').write_text(body+'\n'+(oracle/'style_edges.lsrk').read_text()+'\n'+(oracle/'context_edges.lsrk').read_text())
     data=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
+        '--wasm-export','laser_xcli_admission_collect','--wasm-export','laser_xcli_admission_group',
         '--wasm-export','laser_xcli_fmt','--wasm-export','laser_xcli_fmt_write',
         '--wasm-export','laser_xcli_check_read','--wasm-export','laser_xcli_check',
         '--wasm-export','laser_xcli_check_id','--wasm-export','laser_xcli_check_buffers',
@@ -83,5 +93,13 @@ if mode=='all':
     import faults_context,faults_stream,faults_site,faults_module,faults_report,faults_path
     report['mutations']=mutations(run,body,tests)+faults_stream.mutations(run,body,stream_tests)+faults_site.mutations(run,body,site_tests)+faults_module.mutations(run,body,module_tests)+faults_report.mutations(run,body,report_tests)+faults_path.mutations(run,body,path_tests)
     report['mutations']+=faults_context.mutations(run,body,context_tests,oracle)
+    from batch import refuse
+    report['mutations']+=refuse(run,body,collect.replay(),['collect'],[
+        ('collector duplicate','if j==3: return 0','if j==3: return 3','admission_events'),
+        ('collector order','if rows[at+j]>site[j]','if rows[at+j]<site[j]','admission_events'),
+        ('collector retry','if extra>rows.len-size','if extra>=rows.len-size','admission_events'),
+        ('collector ordinal','pos+=1+n','pos+=n','admission_events'),
+        ('collector empty','if site.len==0: return 0','if site.len==0: return 3','admission_empty_group')
+    ],5,'admission')
     (oracle.parent/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 shutil.rmtree(w)
