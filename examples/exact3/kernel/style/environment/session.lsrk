@@ -1,0 +1,47 @@
+from "records.lsrk" import KsInsetDiagnostic
+
+// The caller holds the session lock until it has installed the low
+// word. The high word requests action after the lock is released.
+// Bits 0..3 mean linked, strict initialized, strict, already warned.
+fn ks_style_env_link(state: u32) -> u32:
+	return state|1
+
+fn ks_style_env_linked(state: u32) -> bool:
+	return (state&1)!=0
+
+fn ks_style_env_enable_strict_local_insets(state: u32) -> u32:
+	if (state&2)!=0: return state
+	return state|6
+
+@export_abi
+fn ks_env_session(state,op: u32,testing,debug: bool,setting: Slice[u8]) -> u64:
+	if state>15 or op>3: return 0xffffffffffffffff
+	if op==0:
+		if ks_style_env_linked(state): return 4294967296|as_u64(state)
+		return as_u64(state)
+	if op==1: return as_u64(ks_style_env_link(state))
+	if op==2: return as_u64(ks_style_env_enable_strict_local_insets(state))
+	if testing: return 8589934592|as_u64(state)
+	var policy=KsInsetDiagnostic(strict: (state>>1)&3,warned: state>>3)
+	if (policy.strict&1)==0:
+		policy.strict=1
+		if ks_env_eq(text: setting,key: b"1"): policy.strict=3
+	var action: u64=0
+	if (policy.strict&2)!=0: action=8589934592
+	else if debug and policy.warned==0:
+		policy.warned=1
+		action=4294967296
+	return action|as_u64((state&1)|(policy.strict<<1)|(policy.warned<<3))
+
+@export_abi
+fn ks_env_diagnostic(edge: u32,warn: bool,edit dst: Slice[u8]) -> u64:
+	if edge>=4: return 0
+	var p: u64=0
+	if warn: p=ks_append(edit dst:,pos: p,word: b"exact: ")
+	p=ks_append(edit dst:,pos: p,word: b"var(--exact-safe-area-inset-")
+	var name: FixedArray[u8,6]=fixed_new()
+	let n=ks_edge_name(i: edge,edit dst: name.as_mut_slice())
+	p=ks_append(edit dst:,pos: p,word: name.as_slice().take(as_u32(n)))
+	p=ks_append(edit dst:,pos: p,word: b") resolved against the document's environment: resolve a box's lengths with NodeArena::env_of or Kernel::env_of (LLP 1123 D9)")
+	if warn: p=ks_append(edit dst:,pos: p,word: b"; the session root's inset stands in")
+	return p

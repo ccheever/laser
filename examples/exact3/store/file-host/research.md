@@ -1139,3 +1139,155 @@ The integration kept the native log version check in K. It observed
 four first calls to that check and 405 to the new slot controller.
 The two Rust test files remain unclaimed. The standalone trace covers
 27 of 30 literal declarations in account_tests and 24 of 26 in next_tests.
+
+The combined check found all six direct r4_tests.rs test names among
+the successful header dispatches. In the identity trace, the old
+three-slot test recorded only the initial request with an empty
+completion history. That request does not demonstrate an independent
+K replay of the old layout. Its row stays untouched.
+
+The new root check ran on 3214567e after a fresh standalone run in
+each group. The joined wasm digest includes the additional tests and
+controller. shared/adoptions.tsv records the link to the unchanged
+publication snapshot. The web provider gained pins, pointers and
+valuing. All 145 provider files matched and the 36 frozen records
+retained their digest. The repository check exceeded its budget on
+four attempts at the reference scan. The scan passed independently.
+A subsequent complete run passed in 27.32 seconds with the same
+60-second limit and the same checks.
+
+## Publishing a durable head
+
+The recovery join now imports resolve_class and resolve_take to select
+the scratch slot. The K caller needed direct imports for both
+PendingClass and its nested FhResolution. The first two builds stopped
+at LSR0203 for the missing types. The frozen schema did not change.
+The verifier approved four sites and kept checks on the generation sum
+and byte offset product. K uses no heap allocation for the controller.
+The adapter holds the web image and the borrowed layout across effects.
+
+The original heads.rs and the replacement run against the same
+recording volume. Every generated case compares the state after an
+attempt and again after retry. The recording codec distinguishes the
+root layout from the hydrated layout and includes a payload field
+which the head update must preserve. The comparison includes the
+position and contents of failed writes. In particular the durable
+slot is allowed to change after a successful barrier even if the
+witness fails. The pending class survives that failure. A failed
+barrier leaves the initial written slot visible without publishing
+it as durable. The test host models the web codec boundary. It does
+not compare the entire encoded image. The integrated tests use the
+real codec and filesystem.
+
+The K scalar fixtures include absence, exhaustion at both generation
+limits, every failure prefix, and ties and exclusions for the spare
+and witness. The separate kmutate run on publish.lsrk rejected 40 of
+40 edits. The repeated heads.lsrk and open.lsrk runs rejected 39 and
+37 of 40. The surviving edits are still the four equality cases in
+recovery/mutation-survivors.tsv. The admission benchmark remains the
+crate baseline. No timing comparison for the additional calls across
+the publication boundary has been made.
+
+## Loading the slots file
+
+The volume check selects the three supporting constants and the
+sw_slots_length declaration verbatim from the vendored web sources.
+The module is small enough to check in isolation. Both the combined
+and volume checks reconstruct the same text from those sources and
+require byte equality. It has no private copy of a record. The Rust
+oracle compiles the provider's original slots_length operation and
+checks the damage text.
+
+K limits the first read to 28,672 bytes without narrowing a larger
+length. A version error precedes an invalid length. Exactly 24,576
+bytes gives UnsupportedFormat with version 4. Sizes one byte either
+side give the invalid length error. The epoch check distinguishes a
+request for the maximum value from selecting a successor at the
+maximum. The web provider still validates implicit epochs. The adapter
+calls the existing version scan, web decoder and host and retains
+the resulting opaque slot and layout. K allocates no storage for
+these four decisions. The read buffer is still in Rust.
+
+The first trial ran the group comparison and the three test arms in a
+disposable copy. kmutate rejected 30 of 32 changes to slots.lsrk, all
+40 sampled changes to volume.lsrk and all 18 available changes to
+shared/sw_length.lsrk. The two equivalent cap comparisons are in
+volume/mutation-survivors.tsv. Use the volume replay for the provider
+fragment as well as the two group sources.
+
+## Numbered charge and held slice bound
+
+store/held.lsrk imports the unchanged web-host rate. The standalone
+check pins it to the vendored module. The Rust reference uses its own
+BASE, PER, THIRD and rate from store/web-host/src/debt.rs and the
+original u128 calculation in file-host. Only the integration copy of
+the path-included Rust module changes. The regular store supplies
+size to the K price calculation. The observe path supplies the peak
+size and the backpressure limit for the full bound.
+
+One MiB contributes 256 whole units. Decomposing the limit into
+4096-byte units and a tail leaves at most 4095 bytes to multiply
+before rounding. Even the maximum rate, 10 plus u64::MAX divided
+by 11534336, leaves room for the rounding addition. Subtract the
+rounded charge and two last calls from u64::MAX before checking the
+whole-unit product. Only a product that fits is evaluated. This
+keeps the exact result even when adding a MiB to the original limit
+would overflow u64. The calculation has no allocation. The live
+debt ledger, peak size and web handle remain Rust state.
+
+The generated comparison includes the last representable input and
+both neighbors at many rates. The independent store replay rejected
+26 of 27 edits to held.lsrk and 39 of 40 edits to store.lsrk. The
+surviving changes return the same result at u64::MAX and at the
+replay limit respectively. See store/mutation-survivors.tsv. All
+five edits to shared/wh_rate.lsrk failed the store replay. The
+admission benchmark does not time this path.
+
+## R4 layout observations
+
+The earlier identity trace established an open request only. The
+volume integration now records fh_load_layout on every direct test
+in r4_tests.rs. One test supplied 24576 and a successful version
+scan. K returned 65540 for UnsupportedFormat version 4. The other
+five supplied 28672 and got zero. The volume check compared the
+captured results with the pinned Rust operations and replayed all
+591 distinct observations on three arms. checks/trace.py native
+verifies the six test names, arguments, results and passes in both
+suites. native/r4.json binds them to the two group reports. This adds
+one replayed test file. No other ownership claim follows from those
+calls.
+
+## Mutation names
+
+The first combined store audit found 38 rejected edits in the
+command log and 37 keys in the result. Two edits shared the label
+flush. The earlier check exercised the worker flush condition and
+the new one changed the flush charge by one 4096-byte unit. The
+second result replaced the first in the report. The new label is
+flush_units. checks/summary.py requires a unique label for every
+row of each group mutation table beyond core and checks the set
+against the report. Core has separate generated mutations.
+
+## Combined replay after the three integrations
+
+All 151 provider sources match the merged tree at aa4e82d684. The
+compiler remains 3214567e. The new recovery, volume and store checks
+each passed file-host and SQLite. The final FH_RESUME=1 ./check.sh
+repeated the native join, shared tests, retirement differential and
+optimized wasm32 replay. It verified eleven standalone results by
+fingerprint and ran store again. Both flush mutations have separate
+results. The worker condition failed 2 checks and the whole-unit
+charge failed 20.
+
+The shared production modules and the 39-source join have zero
+reported counterexamples. Lean approved 342 joined sites and kept
+242 runtime checks. The separate fixture has the same 58 unsupported
+scalar cross-module calls as before. All 83 shared tests ran on
+three arms. The Rust-free build and the full check agreed on 1,724
+wasm32 tests and 41 expected refusals over 47,059 group vectors.
+The simultaneous Rust integration reached 97 additional bindings.
+The strict fill case called the bound branch in the observe suite.
+
+The [report](REPORT.md) gives the full counts, measured admission
+baseline, live Rust owners and host limitations. The file-host port
+remains experimental.

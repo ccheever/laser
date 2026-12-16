@@ -4,15 +4,24 @@ plain	Some([(0, []), (1, [])])
 sources	[]
 revision	Err("app.contract: the source differs from the mounted publication; reopen the app")
 forgot	2
+site	1	Some(0)	[]
+site	2	Some(1)	[]
 selection	[(Mounted { site: 0, use_id: None, keys: Some([]), node: Some(1), test_id: Some("copy") }, None), (Mounted { site: 1, use_id: None, keys: Some([]), node: Some(2), test_id: None }, Some(1))]
 mounted	[Mounted { site: 0, use_id: None, keys: Some([]), node: Some(1), test_id: Some("copy") }]
 plain	Some([(0, []), (1, [])])
 sources	[]
 revision	Err("app.contract: the source differs from the mounted publication; reopen the app")
 forgot	2
+site	1	Some(0)	[]
+site	2	Some(1)	[]
 selection	[(Mounted { site: 0, use_id: None, keys: Some([]), node: Some(1), test_id: None }, None), (Mounted { site: 1, use_id: None, keys: Some([]), node: Some(2), test_id: Some("label") }, Some(1)), (Mounted { site: 2, use_id: None, keys: Some([]), node: Some(3), test_id: Some("bump") }, Some(1)), (Mounted { site: 3, use_id: None, keys: Some([]), node: Some(4), test_id: None }, Some(3)), (Mounted { site: 4, use_id: None, keys: Some([]), node: Some(5), test_id: Some("opened") }, Some(1))]
 mounted	[Mounted { site: 0, use_id: None, keys: Some([]), node: Some(1), test_id: None }, Mounted { site: 2, use_id: None, keys: Some([]), node: Some(3), test_id: Some("bump") }, Mounted { site: 4, use_id: None, keys: Some([]), node: Some(5), test_id: Some("opened") }]
 plain	Some([(0, []), (1, []), (2, []), (3, []), (4, [])])
 sources	["app.contract"]
 revision	Err("app.contract: the source differs from the mounted publication; reopen the app")
 forgot	2
+site	1	Some(0)	[]
+site	2	Some(1)	[]
+site	3	Some(2)	[]
+site	4	Some(3)	[]
+site	5	Some(4)	[]

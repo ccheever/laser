@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+viewport_actions.lsrk	6	1	id>=actions.len/5	false	refused	8	if id>=actions.len/5: return -3
+viewport_actions.lsrk	6	1	>=	>	refused	12	if id>=actions.len/5: return -3
+viewport_actions.lsrk	9	1	or	and	refused	9	if at>data.len or count>data.len-at: return -3
+viewport_actions.lsrk	9	1	>	>=	refused	13	if at>data.len or count>data.len-at: return -3
+viewport_actions.lsrk	9	1	>	>=	refused	8	if at>data.len or count>data.len-at: return -3
+viewport_actions.lsrk	13	1	plan_code_iter(data: body,edit cursor: cursor.as_mut_slice(),edit dst: ins.as_mut_slice())==1	false	refused	1	while plan_code_iter(data: body,edit cursor: cursor.as_mut_slice(),edit dst: ins.as_mut_slice())==1:
+viewport_actions.lsrk	13	1	==	!=	refused	9	while plan_code_iter(data: body,edit cursor: cursor.as_mut_slice(),edit dst: ins.as_mut_slice())==1:
+viewport_actions.lsrk	14	1	!=	==	refused	10	if ins[1]!=as_u64(WEB_VIEWPORT_REFRESH): continue
+viewport_actions.lsrk	14	1	ins[1]!=as_u64(WEB_VIEWPORT_REFRESH)	false	refused	9	if ins[1]!=as_u64(WEB_VIEWPORT_REFRESH): continue
+viewport_actions.lsrk	14	1	ins[1]!=as_u64(WEB_VIEWPORT_REFRESH)	true	refused	4	if ins[1]!=as_u64(WEB_VIEWPORT_REFRESH): continue
+viewport_actions.lsrk	16	1	>=	>	refused	11	if resource>=platforms.len: return -3
+viewport_actions.lsrk	16	1	resource>=platforms.len	true	refused	8	if resource>=platforms.len: return -3
+viewport_actions.lsrk	17	1	platforms[resource]!=0	false	refused	17	if platforms[resource]!=0: return 1
+viewport_actions.lsrk	17	1	!=	==	refused	6	if platforms[resource]!=0: return 1
+viewport_actions.lsrk	17	1	platforms[resource]!=0	true	refused	9	if platforms[resource]!=0: return 1
+viewport_actions.lsrk	25	1	!=	==	refused	11	if resources.len%7!=0 or platforms.len!=resources.len/7: return -3
+viewport_actions.lsrk	25	1	resources.len%7!=0 or platforms.len!=resources.len/7	true	refused	8	if resources.len%7!=0 or platforms.len!=resources.len/7: return -3
+viewport_actions.lsrk	25	1	or	and	refused	4	if resources.len%7!=0 or platforms.len!=resources.len/7: return -3
+viewport_actions.lsrk	25	1	resources.len%7!=0 or platforms.len!=resources.len/7	false	refused	7	if resources.len%7!=0 or platforms.len!=resources.len/7: return -3
+viewport_actions.lsrk	26	1	handlers.len%4!=0 or actions.len%5!=0	false	refused	10	if handlers.len%4!=0 or actions.len%5!=0: return -3
+viewport_actions.lsrk	26	1	or	and	refused	9	if handlers.len%4!=0 or actions.len%5!=0: return -3
+viewport_actions.lsrk	27	1	<	<=	refused	1	for i in 0..<platforms.len:
+viewport_actions.lsrk	28	1	!=	==	refused	9	if platforms[i]!=0 and resources[7*i+4]!=0: return 1
+viewport_actions.lsrk	28	1	platforms[i]!=0 and resources[7*i+4]!=0	true	refused	4	if platforms[i]!=0 and resources[7*i+4]!=0: return 1
+viewport_actions.lsrk	28	1	platforms[i]!=0 and resources[7*i+4]!=0	false	refused	17	if platforms[i]!=0 and resources[7*i+4]!=0: return 1
+viewport_actions.lsrk	29	1	<	<=	refused	1	for i in 0..<refreshes.len:
+viewport_actions.lsrk	31	1	id>=platforms.len	true	refused	14	if id>=platforms.len: return -3
+viewport_actions.lsrk	31	1	id>=platforms.len	false	refused	8	if id>=platforms.len: return -3
+viewport_actions.lsrk	32	1	!=	==	refused	8	if platforms[id]!=0: return 1
+viewport_actions.lsrk	32	1	platforms[id]!=0	true	refused	10	if platforms[id]!=0: return 1
+viewport_actions.lsrk	33	1	<	<=	refused	1	for i in 0..<web_view_handlers(handlers):
+viewport_actions.lsrk	35	1	!=	==	refused	9	if result!=0: return result
+viewport_actions.lsrk	35	1	result!=0	true	refused	10	if result!=0: return result
+viewport_actions.lsrk	35	1	result!=0	false	refused	6	if result!=0: return result
+viewport_actions.lsrk	36	1	<	<=	refused	1	for i in 0..<timers.len:
+viewport_actions.lsrk	38	1	!=	==	refused	4	if result!=0: return result
+viewport_actions.lsrk	39	1	<	<=	refused	0	for i in 0..<mutations.len:
+viewport_actions.lsrk	40	1	mutations[i]==web_view_none()	true	refused	9	if mutations[i]==web_view_none(): continue
+viewport_actions.lsrk	42	1	result!=0	false	refused	15	if result!=0: return result
+viewport_actions.lsrk	42	1	result!=0	true	refused	9	if result!=0: return result

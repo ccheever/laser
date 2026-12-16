@@ -1,0 +1,26 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/tree_nodes.lsrk",
+  "sha256": "4215bfcddf9e19efbd8970c1ee2c02198687de13dfaeed9aecfc9470b4b8bd17",
+  "command": [
+    "kmutate",
+    "shared/tree_nodes.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit tree_nodes",
+    "--max",
+    "150"
+  ],
+  "tried": 78,
+  "refused": 77,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "18",
+      "was": "<=",
+      "became": "<"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_append, cli_source_find
+from "text.lsrk" import base_validate
+
+const CLI_GRAPH_DATA_LIMIT: u64=16777216
+
+// The declaration table has one byte per row. Inline expressions never
+// require a filesystem context, including those after an external entry.
+@export_abi
+pub fn cli_check_text_data_decls(inline_flags: Slice[u8]) -> u32:
+	for i in 0..<inline_flags.len:
+		if inline_flags[i]==0: return i
+	return 4294967295
+
+// Format 1 JSON, 2 text. A leading dot alone does not introduce an
+// extension. Canonical OS path bytes need not themselves be UTF-8.
+@export_abi
+pub fn cli_graph_extension(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var end=path.len
+	while end>0:
+		if path[end-1]==47:
+			end-=1
+			continue
+		if end>=2 and path[end-1]==46 and path[end-2]==47:
+			end-=2
+			continue
+		break
+	var i=end
+	while i>0:
+		i-=1
+		if path[i]==47: break
+		if path[i]!=46: continue
+		if i==0 or path[i-1]==47: break
+		let n=end-i
+		if n==5 and path.eq_at(i,b".json"): return 1
+		if n==3 and path.eq_at(i,b".md"): return 2
+		if n==4 and path.eq_at(i,b".txt"): return 2
+		break
+	return 4
+
+@export_abi
+pub fn cli_graph_spec(spec: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(spec)!=as_u64(spec.len): return 5
+	if spec.len<2: return 3
+	if not spec.eq_at(0,b"./") and (spec.len<3 or not spec.eq_at(0,b"../")): return 3
+	var first: u32=0
+	for i in 0..<spec.len:
+		let c=spec[i]
+		if c==92 or c==0 or c==63 or c==35: return 3
+		if c==47:
+			if first==i: return 3
+			if first>0 and i-first==1 and spec[first]==46: return 3
+			first=i+1
+	if first==spec.len: return 3
+	if spec.len-first==1 and spec[first]==46: return 3
+	return cli_graph_extension(spec)
+
+// 6 outside, 7 I/O, 8 policy, 9 workspace limit, 10 file limit,
+// 11 cache hit, 12 request read, 13 allocation failure. Distinguish an
+// absent key from an out-of-root key before consulting the cache.
+@export_abi
+pub fn cli_graph_canonical(format, key: u32, inside: bool, cached: u32, path: Slice[u8]) -> u32:
+	if key==4294967295: return 7
+	if not inside: return 6
+	if cached!=0:
+		if cached!=format: return 4
+		return 11
+	if cli_graph_extension(path)!=format: return 4
+	return 12
+
+@export_abi
+pub fn cli_graph_data_size(limit, size: u64) -> u32:
+	if size>limit and limit<CLI_GRAPH_DATA_LIMIT: return 9
+	if size>CLI_GRAPH_DATA_LIMIT: return 10
+	return 0
+
+@export_abi
+pub fn cli_graph_data_read(policy: bool, limit: u64, failed: bool, bytes: Slice[u8]) -> u32:
+	if not policy: return 8
+	if failed: return 7
+	let status=cli_graph_data_size(limit:,size: as_u64(bytes.len))
+	if status!=0: return status
+	if base_validate(bytes)!=as_u64(bytes.len): return 5
+	return 0
+
+pub record CliGraphData:
+	key: u32
+	format: u32
+	home: u32
+	text: u32
+
+// One load owns the cache. Paths are interned by component equality.
+// Keep both consultations even for aliases and ordinary read failures.
+pub fn cli_graph_consult_data(edit consulted: Arena[u32], folded, target: u32) -> bool:
+	if folded!=4294967295 and not consulted.push(folded): return false
+	if consulted.push(target): return true
+	if folded!=4294967295: consulted.pop()
+	return false
+
+pub fn cli_graph_data_lookup(cache: Arena[CliGraphData], key: u32) -> u32:
+	for i in 0..<cache.len:
+		if cache.at(i).key==key: return i
+	return 4294967295
+
+// Publish cache and revision together only after canonical checks and
+// a successful read. A source already loaded as code retains its home.
+pub fn cli_graph_load_static_data(edit units: Arena[CliSourceUnit], edit table: CliSourceTable, edit cache: Arena[CliGraphData], unit: CliSourceUnit, format: u32) -> u32:
+	facets no_gc, fuel
+	let index=cli_graph_data_lookup(cache:, key: unit.path)
+	if index!=4294967295:
+		if cache.at(index).format!=format: return 4
+		return 11
+	if not cache.push(CliGraphData(key: unit.path, format:, home: unit.home, text: unit.text)): return 13
+	if cli_source_find(units:,table:,path: unit.path)==4294967295:
+		if not cli_source_append(edit units:,edit table:,unit:):
+			cache.pop()
+			return 13
+	return 0

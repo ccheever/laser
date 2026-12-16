@@ -47,37 +47,68 @@ fn intl_money_digits(bits: u64, precision, minimum, maximum: u32, edit dst: Slic
 		pos+=1
 	return as_i64(pos)
 
+// CurrencyEssentials::get_negative and get_positive. A missing standard
+// pattern is ICU's empty pattern (and no explicit negative); a missing
+// alpha pattern falls back to the standard one. Flags: bit 0 the symbol
+// ends with a letter, bit 1 it starts with one.
 fn intl_currency_pattern(essentials, symbols, value, label: Slice[u8], flags: u32, negative: bool, edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var c=IntlCursor(at: 0, err: 0)
 	let start=intl_span(src: essentials, edit c:, text: false)
 	let table=essentials.tail(start).take(c.at-start)
-	var selected=intl_byte(src: essentials, edit c:)
-	let ordinary=intl_row(data: table, i: selected)
-	if ordinary==0 or as_u32(ordinary>>32)-as_u32(ordinary)<2: return -2
-	let a=table[as_u32(ordinary)]
-	let b=table[as_u32(ordinary)+1]
-	let alpha=(a>>1)==(b>>1) and (((a&1)==1 and (flags&1)!=0) or ((a&1)==0 and (flags&2)!=0))
+	let standard=intl_byte(src: essentials, edit c:)
+	let has0=intl_byte(src: essentials, edit c:)
+	var minus0: u32=0
+	if has0==1: minus0=intl_byte(src: essentials, edit c:)
+	let letter=intl_byte(src: essentials, edit c:)
+	let has1=intl_byte(src: essentials, edit c:)
+	var minus1: u32=0
+	if has1==1: minus1=intl_byte(src: essentials, edit c:)
+	if c.err!=0 or has0>1 or has1>1: return -2
+	let ordinary=intl_row(data: table, i: standard)
+	let alpha=ordinary!=0 and intl_alpha_next(pattern: table.tail(as_u32(ordinary)).take(as_u32(ordinary>>32)-as_u32(ordinary)), flags:)
+	var selected=ordinary
 	var unsigned=negative
-	for i in 0..<2:
-		var pattern=selected
-		if i==1: pattern=intl_byte(src: essentials, edit c:)
-		let has=intl_byte(src: essentials, edit c:)
-		var minus: u32=0
-		if has==1: minus=intl_byte(src: essentials, edit c:)
-		if c.err!=0 or has>1: return -2
-		if (i==1)==alpha:
-			selected=pattern
-			if has==1 and negative:
-				selected=minus
+	var chosen=false
+	if negative and ordinary!=0:
+		var has=has0
+		var minus=minus0
+		if alpha and (has1!=has0 or minus1!=minus0):
+			has=has1
+			minus=minus1
+		if has==1:
+			let row=intl_row(data: table, i: minus)
+			if row!=0:
+				selected=row
 				unsigned=false
-	let row=intl_row(data: table, i: selected)
-	if row==0: return -2
-	let at=as_u32(row)
-	let pattern=table.tail(at).take(as_u32(row>>32)-at)
-	let n=intl_pattern(pattern:, value:, sign: label, double: true, edit dst: tmp)
+				chosen=true
+	if not chosen and alpha and letter!=standard:
+		let row=intl_row(data: table, i: letter)
+		if row!=0: selected=row
+	var n: i64=0
+	if selected==0:
+		n=intl_pattern(pattern: INTL_EMPTY_DOUBLE, value:, sign: label, double: true, edit dst: tmp)
+	else:
+		let at=as_u32(selected)
+		n=intl_pattern(pattern: table.tail(at).take(as_u32(selected>>32)-at), value:, sign: label, double: true, edit dst: tmp)
 	if n<0: return n
 	return intl_sign(symbols:, value: tmp.take(as_u32(n)), negative: unsigned, edit dst:)
+
+const INTL_EMPTY_DOUBLE: Slice[u8]=b"\x00\x01"
+
+// is_alpha_next_to_number: both placeholders present with no literal
+// between them, and the symbol's letter on the number's side.
+fn intl_alpha_next(pattern: Slice[u8], flags: u32) -> bool:
+	facets no_gc, fuel
+	let first=base_scalar(s: pattern, at: 0)
+	if as_u32(first)==INTL_NONE: return false
+	let second=base_scalar(s: pattern, at: as_u32(first>>32))
+	if as_u32(second)==INTL_NONE: return false
+	let a=as_u32(first)
+	let b=as_u32(second)
+	if (a>>1)!=(b>>1) or (a>>1)==0: return false
+	if (a&1)==1: return (flags&1)!=0
+	return (flags&2)!=0
 
 fn intl_currency_sample(essentials, symbols, value, code, symbol: Slice[u8], negative: bool, edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel

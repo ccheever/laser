@@ -1,0 +1,44 @@
+// Host loan of measured, tabular glyphs in the order used by AppKit.
+// A missing glyph or a mismatched line height is a NaN entry.
+const APPLE_ASCII: Slice[u8]=b"0123456789.,+-:%$"
+
+@export_abi
+pub fn apple_text_ascii(data: Slice[u8], start, count: u32, widths: Slice[u64]) -> u64:
+	facets fuel
+	if start>data.len or count==0 or count>data.len-start or widths.len!=APPLE_ASCII.len: return ~as_u64(0)
+	var total: f64=0.0
+	for i in 0..<count:
+		let b=data[start+i]
+		var found=false
+		for j in 0..<APPLE_ASCII.len:
+			if b!=APPLE_ASCII[j]: continue
+			let w=f64_from_bits(widths[j])
+			if w!=w: return ~as_u64(0)
+			total=total+w
+			found=true
+			break
+		if not found: return ~as_u64(0)
+	return f64_to_bits(total)
+
+// The two Rust source contracts run over the complete pinned Swift files.
+fn apple_text_occurrences(s, needle: Slice[u8]) -> u32:
+	facets fuel
+	var hits: u32=0
+	var i: u32=0
+	if needle.len==0: return 0
+	while i<s.len:
+		if needle.len>s.len-i: break
+		if s.eq_at(i,needle):
+			hits+=1
+			i+=needle.len
+		else: i+=1
+	return hits
+
+@export_abi
+pub fn apple_text_swift(s: Slice[u8], file: u32) -> bool:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return false
+	let n=apple_text_occurrences(s:, needle: b"clampBaseline(")
+	if file==0: return n==3 and apple_text_occurrences(s:, needle: b"func clampBaseline(_ baseline: CGFloat, height: Float) -> Float")!=0
+	if file==1: return n==1
+	return file==2 and n==3 and apple_text_occurrences(s:, needle: b"run.style.numeric == SceneKernelFontVariantNumeric.tabularnums.rawValue")==1

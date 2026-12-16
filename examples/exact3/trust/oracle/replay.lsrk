@@ -225,3 +225,17 @@ fn trust_replay_doc(role,err: u32,s: Slice[u8]) -> bool:
     if trust_encode_envelope(payload: s.take(as_u32(mm[1])),bin: bb.as_slice(),count: as_u32(mm[2]),edit dst: ds.take_mut(written-1))!=0: return false
   if trust_encode_envelope(payload: s.take(as_u32(mm[1])),bin: bb.as_slice(),count: 17,edit dst: dd.as_mut_slice())!=0: return false
   return trust_encode_envelope(payload: s.take(as_u32(mm[1])),bin: bb.as_slice(),count: 16,edit dst: dd.as_mut_slice())>0
+
+// The caller's reply array and output buffer have minimum sizes: one
+// word or one byte fewer is refused.
+fn trust_replay_small(data,answers: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u64,17]=fixed_new()
+  var dst: FixedArray[u8,16480]=fixed_new()
+  if true:
+    let d=dst.as_mut_slice()
+    if trust_dispatch(data:,answers:,edit reply: r.as_mut_slice(),edit dst: d.take_mut(16479))!=99: return false
+  if true:
+    let w=r.as_mut_slice()
+    if trust_dispatch(data:,answers:,edit reply: w.take_mut(16),edit dst: dst.as_mut_slice())!=99: return false
+  return trust_dispatch(data:,answers:,edit reply: r.as_mut_slice(),edit dst: dst.as_mut_slice())!=99

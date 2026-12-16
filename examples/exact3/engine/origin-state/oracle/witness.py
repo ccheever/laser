@@ -11,6 +11,10 @@ def bindings():
             # Initialization and checking the collection threshold cannot
             # establish that the adapter computed the requested result.
             stmt='crate::audit::hit();'
+            if 'ostimeos_place(' in m[0]:
+                stmt+=' if crate::audit::perturb() { out_ret = !out_ret; }'
+            if 'ostimeos_field(' in m[0]:
+                stmt+=' if crate::audit::perturb() { out_ret = 0; }'
             if 'method0(' in m[0]:
                 stmt='if !matches!(arg_op, 0 | 56 | 57) { '+stmt+' }'
             return m[0]+'\n        '+stmt

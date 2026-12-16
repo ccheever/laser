@@ -13,7 +13,8 @@ oracle = flow / "oracle"
 
 def source():
     paths = (here / "vendor/base/007/text.lsrk", here / "vendor/layout/shared.lsrk",
-             here / "vendor/layout/text/paragraph.lsrk", here / "shared.lsrk", here / "core/work.lsrk",
+             here / "vendor/layout/text/paragraph.lsrk", here / "shared.lsrk", here / "shared/checkpoints.lsrk",
+             here / "shared/flow.lsrk", here / "shared/columns.lsrk",
              flow / "whitespace.lsrk", flow / "paragraph.lsrk", flow / "publish.lsrk", flow / "index.lsrk", flow / "views.lsrk")
     unit = "\n".join(fragment(p) for p in paths)
     return re.sub("^@export_abi\n", "", unit, flags=re.M).replace("pub fn ", "fn ")
@@ -26,11 +27,19 @@ def owner(run):
                           "--lean", "--release", "--emit-abi", "paragraph",
                           "--static-lib", "libparagraph.a", "--json"))
     assert info["verification_mode"] == "lean4"
+    # The lead exposes one paragraph_k crate. Link both generated owner
+    # bindings under it, keeping their independent session types.
+    import runpy
+    runpy.run_path(str(oracle / "item_cases.py"))["store_library"](run)
+    binding = scratch / "paragraph/paragraph.rs"
+    with binding.open("a") as f:
+        f.write('\n#[path="../store/store.rs"] pub mod store;\n'
+                '#[link(name="store",kind="static")] extern "C" {}\n')
     n = info["lean_ir"]["approved"]
     return dict(approved=n, residual=info["lean_ir"]["total"]-n)
 
 
-def cases(literal, short=False, views=False):
+def cases(literal, short=False, views=False, access=False):
     data = (scratch / ("views.bin" if views else "paragraph.bin")).read_bytes()
     p = 0
     count = 0
@@ -45,7 +54,10 @@ def cases(literal, short=False, views=False):
         if short and count == (24 if views else 135): break
     assert (short or p==len(data)) and (count==(24 if short else 25) if views else count>=135)
     tests = (oracle / "paragraph.lsrk").read_text()
-    if views:
+    if access:
+        assert views
+        tests = (oracle / "access.lsrk").read_text() + tests.replace("return p==data.len", "return te_flow_access(rows:, edges:, j:, data: data.tail(p))", 1)
+    elif views:
         tests = (oracle / "views.lsrk").read_text() + tests.replace("return p==data.len", "return te_flow_view_case(rows:, edges:, j:, data: data.tail(p))", 1)
     for i, batch in enumerate(batches):
         tests += (f"\npub fn test_te_paragraph_{i}() -> bool:\n\tfacets no_gc, fuel\n"

@@ -366,3 +366,96 @@ impl Grammar {
         parts.join("-")
     }
 }
+
+// Concentrate on the junctions between variants and extensions. Repeat sd
+// before and after rg or dl, and damage individual parts independently.
+const KEY_CASES: u32 = 1_000_000;
+fn key_case(seed: &mut u32) -> String {
+    let lang = choose(
+        seed,
+        &["en", "en-US", "es", "de", "fr-CA", "zh", "und", "abc"],
+    );
+    let variant = choose(
+        seed,
+        &[
+            "",
+            "-0abc",
+            "-0abc-0abc",
+            "-9zz9",
+            "-1901",
+            "-0ab",
+            "-12345",
+        ],
+    );
+    let value = |s: &mut u32| {
+        choose(
+            s,
+            &[
+                "ustx",
+                "true",
+                "true-gbsct",
+                "gbsct-true",
+                "usca",
+                "001a",
+                "001",
+                "001abcd",
+                "caabc",
+                "us",
+                "us12345",
+                "ustx-usca",
+                "us1",
+                "abc",
+                "USNY",
+                "u1x",
+                "foo-true",
+            ],
+        )
+    };
+    let first = value(seed);
+    let next = value(seed);
+    let middle = choose(
+        seed,
+        &[
+            "",
+            "-rg-uszzzz",
+            "-dl-true",
+            "-rg-true-dl-aabb",
+            "-kn-true",
+            "-ca",
+        ],
+    );
+    let key = choose(seed, &["sd", "sd", "sd", "dl", "rg"]);
+    let unicode = format!("u-{key}-{first}{middle}-sd-{next}");
+    let other = choose(
+        seed,
+        &[
+            "3-ab-s-h4",
+            "5-abc",
+            "x-us",
+            "0-xz",
+            "z-x1",
+            "t-en-h0-abc",
+            "t-a0-k0-val",
+            "t-de-0abc-k0-true",
+            "a-12-b-567",
+            "x-1-x-abc",
+        ],
+    );
+    let mut tag = if step(seed) >> 31 == 0 {
+        format!("{lang}{variant}-{unicode}-{other}")
+    } else {
+        format!("{lang}{variant}-{other}-{unicode}")
+    };
+    let index = (step(seed) as usize >> 8) % tag.len();
+    match (step(seed) >> 12) % 9 {
+        0 => tag = tag.replace('-', "_"),
+        1..=3 => tag.insert_str(
+            index,
+            choose(seed, &["İ", "ı", "é", "K", "K", "\0", " ", "-", "--"]),
+        ),
+        4 => tag.truncate(index),
+        5 => tag.make_ascii_uppercase(),
+        _ => (),
+    }
+    tag
+}

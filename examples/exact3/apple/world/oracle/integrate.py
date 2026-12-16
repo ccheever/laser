@@ -4,13 +4,15 @@ REQUIRED={
     'chronobounce':{
         'apple_world_mounts_and_handles_fire_rewind_and_reset':'aw_rendered aw_record aw_notify aw_project aw_viewport'},
     'exact-apple-world':{
+        'c_abi_short_record_buffer_preserves_unread_record_for_retry':'aw_inbox aw_loan aw_stash',
         'dual_clocks_are_monotonic_and_positive':'aw_launch aw_event aw_wall',
         'host::headless::tests::the_null_device_keeps_no_frame':'aw_null aw_enqueue aw_poll',
         'store::tests::a_save_is_replaced_whole_and_each_distinct_set_aside_is_kept':'aw_transaction aw_complete aw_chunk aw_compare aw_equal aw_suffix aw_stem_chunk',
         'store::tests::failed_set_aside_inhibits_overwriting_the_existing_save':'aw_failure_part',
         'ffi::tests::hid_usage_maps_letters_digits_arrows_and_rejects_unknown':'aw_hid',
         'ffi::tests::a_relaunch_reads_the_save_its_directory_holds':'aw_open aw_run aw_inbox',
-        'hosted::tests::a_waiting_post_is_saved_and_replays_on_the_restored_first_tick':'aw_head aw_tail aw_metadata aw_post aw_ticks aw_anchors'}}
+        'hosted::tests::a_held_key_and_contact_do_not_survive_a_suspension':'aw_keys aw_stash',
+        'hosted::tests::a_waiting_post_is_saved_and_replays_on_the_restored_first_tick':'aw_head aw_tail aw_metadata aw_post aw_ticks aw_anchors aw_history'}}
 def missing(pkg,calls):
     return {test:sorted(set(required.split())-calls.get(test,set()))
             for test,required in REQUIRED[pkg].items() if set(required.split())-calls.get(test,set())}

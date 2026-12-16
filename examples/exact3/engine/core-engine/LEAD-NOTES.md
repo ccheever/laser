@@ -980,3 +980,213 @@ other crates remain listed in NEEDS.md.
   A paint/check.sh can consume the existing root paint probes and
   should emit paint/evidence.json. Keep group-specific changes inside
   paint/ and report integration needs in paint/NOTES.md.
+
+## Data header imports at 3214567e
+
+The unchanged data/header_batch.lsrk now builds as its own file.
+Stage types.lsrk and header_rows.lsrk as in data/oracle/rows.py,
+including its support suffix. Copy header_batch.lsrk beside them.
+The three-module release builds with Lean on native64 and wasm32
+each have 54 approved and 50 residual sites. This exercises the
+actual FixedArray[CeSpan,16] without the old client substitution.
+
+For the sibling test module, add these direct imports before the
+three tests in data/oracle/headers_tests.lsrk and export the tests
+for the Wasm runner.
+
+```text
+from "types.lsrk" import CeSpan
+from "header_rows.lsrk" import ce_data_header_spans
+from "header_batch.lsrk" import ce_data_headers
+```
+
+All three tests passed on the three arms and Wasm. Importing only
+ce_data_headers fails LSR0101 and LSR0102 in test_ce_data_header_bad,
+which uses CeSpan and ce_data_header_spans directly. This removes
+the old local array constraint. The typed host update callback and
+live session still need providers.
+
+The aggregate retains the data group's complete report even when its
+rung3 string reports blocked and its rungs object is absent. Emit the
+usual rungs object with an explicit false for rung 3 while blocked.
+
+## Decisions for the groups at aa4e82d684
+
+The 253-input engine checked without diagnostics. Its native archive
+built with `--owner CeSnapshotMount` and Lean. The first joined
+adapter attempt still used the old list of snapshot modules. It
+failed LSR0101 on CeEvalState, CeEvalResource, CeEvalMutation,
+CeTailCell and CeEvaluation. The root now uses the joined snapshot
+session and all sixteen group transforms. The public trace matched
+all 551 rows. No group should redefine CeProjection or CeRoutesVisit.
+
+### Snapshot
+
+Keep the CeSnapshotMount owner in mount.lsrk and the unchanged
+CeProjection record in types.lsrk. The native build selects the
+owner. Verification still selects native64 explicitly. The temporary
+snapshot dependency is gone. Keep the existing five shared layouts.
+The typed evaluation and style operations are listed in NEEDS.md.
+
+### Routes
+
+Use route_consumers after all installs. The shared visit rows and
+URL spans are the sole route index. The former state entry loop and
+projection's standalone staging of a second index conflicted with
+VisitRows. The aggregate now projects from Entries.rows and retains
+the original seven state words. Keep TurnLog with the engine.
+Use ce_turn_append for a committed Turn grant once the API store
+is available. A generation and an entry need to be read from the
+same projection. The external NodeNumbers loan belongs to core.
+
+### Fields
+
+The snapshot name collision is resolved. No change to your
+declarations. The combined projection adapter borrows the payload
+order of Nodes through its sorted words. The previous compile reported
+E0599 on len and iter in publication/structure.rs. The lead supplies
+both views. Keep the mixed-zero probe and the refreshed scene code.
+The carried.rs row is back in the waiting list for scene transfers.
+
+### Input
+
+The root builds the three private owners through your linked selector.
+Use the receiver methods for capture, including the result of the
+clock transition. The lead currently selects publish's two command
+stores and routes' dialog and cover owners in the joint adapter.
+Do not install duplicate command queues or turn logs. The input
+promotion loan now follows successful publication. The remaining
+typed reads, Session dispatch, snapshot apply, stamps, window
+measurements and drop payloads belong to the providers in NEEDS.md.
+
+### Projection
+
+The earlier loans.visits transform failed at line 32 looking for
+`for v in &entries.visits`. That loop disappeared in routes. Use
+the route-owned prefix and tab-order spans in the aggregate. Keep the
+two separately prefixed native owners and use the accepted projection
+to update the child page. A concrete install of staged numbers and
+a released table grant still require core and scene to supply typed
+objects. Preserve the staged loan until acknowledgement or refusal.
+
+### Publish
+
+CePublishQueue and CePublishView are separate sessions. The combined
+build uses the same source_code selector as the group build. Keep
+the view's queue, command flight and registration state together.
+The API still owes the typed revision, number and command loans.
+A custom registered collector runs with those loans in the host.
+The separate covered header set is the lead's next shared operation.
+
+### Inspect
+
+The inspector uses the existing compile, map and runtime transforms
+against one generated binding. Retain the full u64 in ce_canonical's
+second output word. The u32 field in the frozen CeCanonicalCore
+cannot hold the quadratic work count. Keep the wide output as the
+public path for this measurement. Do not truncate to the descriptor.
+
+### Origin
+
+The combined installation runs install_source after the engine shell.
+Keep the shell-backed accessors, replacement and clock hooks. The
+session, authenticated replies and reader payloads remain with their
+owning crates.
+
+### Data
+
+Import ce_conditional_bind and ce_conditional_consume from
+`shared/loans.lsrk`. Lend the full edit slice and CeConditionalMap
+to replace the temporary arena copies in conditional_map.lsrk. The
+results match ce_data_keep_bind and ce_cancelled_work respectively.
+The aggregate now takes update_host_facts from your installer alone.
+The CeProjection collision is resolved by CeSnapshotMount. Use
+ce_services_get with the live CeEngineServices rows once the engine
+lends that store. Its turn records and API payloads must have the
+same lifetime across writers. A new per-call handle cannot supply it.
+
+### Drawing
+
+Use ce_drawer_retained from `shared/loans.lsrk` with your CeSpan
+index, retained text and key. This replaces the byte copy for
+ce_drawing_rank in retained/ledger.lsrk. The native owner may select
+that function unchanged with the existing CeSpan declaration. The
+surface evaluator over Plan IDs, layout reader, authenticated stamps
+and revision loans still need the providers named in NEEDS.md.
+
+### Publish, input and engine
+
+Import CeCoveredSlots, ce_headers_clear, ce_headers_contains,
+ce_headers_edit and ce_headers_replace from `shared/covered_slots.lsrk`.
+Keep one live prefix with the publication owner. Use replace at the
+publication boundary and send its two ordered differences to the
+coverage writer. Input may test or edit individual SlotIds. Use the
+slot in the low word and generation in the high word. This replaces
+the separate covered_headers set, independently of the visible window.
+See EXPORTS.md for grant sizes and all refusal cases.
+
+## Joined adapter at 67c60a0718
+
+### Drawing and projection
+
+The drawing resource module uses `use draw_k as k`. After rebinding
+this alias, k::ledger::host::Session still referred to projection and
+Rust reported E0599 at draw_resources.rs line 20 on lookup. The lead
+rewrites that path to k::drawing_ledger::host::Session. Both native
+binding builds type-checked the resource module after this change.
+The joined trace also compiles and opens it in the default build.
+Keep the separate owner prefixes in the standalone builds.
+
+### Data
+
+The joint adapter now calls ce_conditional_bind and ce_conditional_consume
+in place of the arena copies. A probe checks the two paths on all 640
+operations, including the returned row, map and retired capacity. Keep
+the same ticket and return value conventions when adopting those
+operations in the group. Retire the duplicate copy there when ready.
+
+### Publish and input
+
+The joint adapter now feeds the resolved IDs through ce_publish_headers
+and installs its ordered prefix with ce_headers_replace. Input borrows
+that prefix before ce_input_coverage and erases each leaving key through
+ce_headers_edit. One portable test compares both sets of differences
+and drives the scroll and reset paths. The routing membership index uses
+the same packed keys but sorts by the entire unsigned word.
+
+### State on the first aggregate run at aa4e82d684
+
+The journal comparison passed 48 of 48 cases. Its next negative
+control failed before running a test. Laser reported
+`journal_tests.lsrk: create test directory: No space left on device (os error 28)`.
+The group's check correctly rejected that result. No K change is
+needed for the disk failure. The lead has freed old scratch outputs
+and restarted the aggregate. Keep the existing refusal assertion.
+
+## Upstream provider refresh at aa4e82d684
+
+### Engine and data
+
+The lead now stages core-data/names.lsrk and the owner's matching
+oracle/adapter/tables.rs. The existing saved-image entry uses
+cd_schema_names to convert Plan string IDs into offsets. Its caller
+supplies a counted string pool and offsets, with cd_text in the
+shared Rust image adapter. The ordinary engine saved.compare driver
+passed 1,000,369 image cases and 1,000,000 value cases on this build.
+Use the same owner files if the standalone group adopts this path.
+In core-data/lib.lsrk, cd_cell now takes u64 for slots, resources,
+resource and ordinal. The lead imports only CD_NONE from that file.
+
+### Engine and publish
+
+The scene row-pair provider now caches leaving shapes in the spare
+scratch tail. Keep the existing retry protocol and reply prefix.
+The engine's 36 callback traces and both indexed and ordinary calls
+matched the stock oracle.
+
+### All groups
+
+The refreshed core/types.lsrk gets CoreStyleValue from its owner.
+Stage core/shared/style.lsrk before it when choosing that dependency.
+The new engine/api/types.lsrk appends the owner's published record
+declarations. The lead has not changed our types.lsrk.

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+sources.lsrk	4	1	kind==1	true	refused	44	if kind==1: return 1
+sources.lsrk	4	1	==	!=	refused	41	if kind==1: return 1
+sources.lsrk	5	1	kind!=2 and kind!=3	true	refused	36	if kind!=2 and kind!=3: return 0
+sources.lsrk	8	1	>=	>	refused	27	if used>=10000: return 3
+sources.lsrk	8	1	used>=10000	true	refused	30	if used>=10000: return 3
+sources.lsrk	8	1	used>=10000	false	refused	32	if used>=10000: return 3

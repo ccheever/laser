@@ -1,0 +1,36 @@
+@export_abi
+pub fn cli_targets_implemented(specifier: Slice[u8]) -> u32:
+	if base_validate(specifier)!=as_u64(specifier.len): return MS_NONE
+	for i in 0..<specifier.len:
+		if i!=0 and specifier[i]==64: return i
+	return specifier.len
+
+@export_abi
+pub fn cli_targets_portable_relative(path: Slice[u8], parents: bool) -> bool:
+	if base_validate(path)!=as_u64(path.len): return false
+	if path.len==0: return true
+	var first: u32=0
+	var allow=parents
+	while first<path.len:
+		var end=first
+		while end<path.len and path[end]!=47:
+			if path[end]==0 or path[end]==92 or path[end]==58: return false
+			end+=1
+		if end==first: return false
+		if end-first==1 and path[first]==46: return false
+		if end-first==2 and path.eq_at(first,b".."):
+			if not allow: return false
+		else:
+			allow=false
+		if end==path.len: return true
+		first=end+1
+	return false
+
+pub fn cli_package_step_source(specifier, empty: u32) -> CliPackageStep:
+	return CliPackageStep(specifier: specifier,view: 0,from_app: 0,within: empty)
+
+pub fn cli_package_step_view(specifier, empty: u32) -> CliPackageStep:
+	return CliPackageStep(specifier: specifier,view: 1,from_app: 0,within: empty)
+
+pub fn cli_package_step_data(specifier, within: u32) -> CliPackageStep:
+	return CliPackageStep(specifier: specifier,view: 0,from_app: 1,within: within)

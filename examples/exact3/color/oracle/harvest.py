@@ -23,8 +23,10 @@ tests = tests.replace('Interpolation::parse(', 'method_parse(')
 tests = tests.replace('Wide::new(', 'wide_new(')
 tests = tests.replace('let want = to_xyz(p, w);', 'let want = to_xyz(p, w); matrix(p,w,m);')
 calls = ''.join(f'    tests::{n}();\n    mark("{n}");\n' for n in names)
+helpers = ('\n'.join(private).replace('fn number(', 'pub fn number(')
+           .replace('fn pq_nits(', 'pub fn pq_nits(').replace('const ', 'pub const ')
+           .replace('type M3', 'pub type M3'))
+(out/'native/private.rs').write_text(helpers)
 (out/'harvest.rs').write_text(Path('oracle/harvest.rs').read_text() +
-    '\nmod private {\n'+ '\n'.join(private).replace('fn number(', 'pub fn number(')
-    .replace('fn pq_nits(', 'pub fn pq_nits(').replace('const ', 'pub const ')
-    .replace('type M3', 'pub type M3')+'\n}\nmod tests {\n'+tests+
+    '\nmod private {\n'+helpers+'\n}\nmod tests {\n'+tests+
     '\n}\nfn main() {\n'+calls+'    extra();\n}\n')

@@ -47,6 +47,8 @@ def source():
             print(f.name,snap.name)
     joined='\n'.join(f.read_text() for f in files)
     tests=(root/'oracle/tests.lsrk').read_text()
+    for extra in sorted(root.glob('oracle/*_tests.lsrk')):
+        tests+='\n'+extra.read_text()
     vectors=(root/'oracle/vectors').read_text().splitlines()
     report['vectors']=len(vectors)
     for i,v in enumerate(vectors):
@@ -66,10 +68,18 @@ def build(s,tests):
     # same portable source and record the native owner build separately.
     msg=run(laser,'build','port.lsrk','--release','--lean','--static-lib','libportable.a')
     report['owner_build']=run(laser,'build','port.lsrk','--owner','TicketHistory','--release','--lean','--emit-abi','.', '--static-lib','libport.a')
+    shutil.copyfile(root/'index.lsrk',work/'index.lsrk')
+    report['index_build']=run(laser,'build','index.lsrk','--owner','CallIndex','--release','--lean','--emit-abi','.', '--static-lib','libindex.a')
+    with (work/'port.rs').open('a') as binding:
+        print('pub mod call_index {',(work/'index.rs').read_text(),'}',sep='\n',file=binding)
     report['lean']=re.search(r'\d+/\d+ CheckIr sites approved by Lean, \d+ residual',msg)[0]
     report['wasm']=wasm(s+tests)
     result=json.loads(run(laser,'test','replay.lsrk','--json','--pilot-fuel','200000000'))
     assert result['ok'] and result['passed']==report['wasm']['tests'] and not result['fuel_exhausted']
+    assert result['test_report_version']==2 and not result['entry_errors']
+    entry,=result['entries']
+    assert entry['path']=='replay.lsrk' and entry['status']=='complete'
+    assert len(entry['tests'])==result['passed'] and all(t['status']=='passed' for t in entry['tests'])
     report['laser_test']=result
     for line in (root/'oracle/faults').read_text().splitlines():
         orig,mut=line.replace(r'\n','\n').split(' => ')
@@ -109,11 +119,11 @@ def artifacts(pkg,features=()):
     report["stock"]=[case for b in binaries for case in tests(b)]
     assert report["stock"],pkg
 def compile_rs(src,dst,deps,*flags):
-    args=['rustc','--edition=2021','-O',src,'-o',dst,'-L',work,'-lstatic=port',*flags]
+    args=['rustc','--edition=2021','-O',src,'-o',dst,'-L',work,'-lstatic=port','-lstatic=index',*flags]
     for d in sorted(dirs): args+=['-L','dependency='+str(d)]
     for dep in deps.split(): args+=['--extern',dep+'='+libs[dep]]
     run(*args)
-    report['commands'][-1]['command']='rustc --edition=2021 -O '+Path(src).name+' '+' '.join(flags)+' --extern ['+deps+'] -lstatic=port'
+    report['commands'][-1]['command']='rustc --edition=2021 -O '+Path(src).name+' '+' '.join(flags)+' --extern ['+deps+'] -lstatic=port -lstatic=index'
 def tests(binary,*args):
     data=run(binary,*args,'--test-threads=1')
     report['test_processes'][-1]['ignored']=int(re.search(r'(\d+) ignored;',data)[1])
@@ -162,6 +172,8 @@ import integration
 from integration import observe, omit
 def save():
     import csv
+    pins=json.loads((root/'oracle/samples.json').read_text())
+    assert set(pins)=={p.name for p in root.glob('*.lsrk')}
     report['mutation_samples']={}
     for f in sorted(root.glob('*.lsrk')):
         table=root/'oracle'/(f.stem+'.tsv')
@@ -173,7 +185,12 @@ def save():
         if survivors:
             explanations=(root/'mutation-survivors.tsv').read_text()
             for r in survivors: assert r['file']+'\t'+r['line']+'\t' in explanations
-        report['mutation_samples'][f.name]=dict(seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
+        pin=pins[f.name]
+        inputs=[f,table,root/'oracle/vectors',root/'oracle/tests.lsrk']
+        extra=root/'oracle'/(f.stem+'_tests.lsrk')
+        if extra.exists(): inputs.append(extra)
+        assert pin['sha256']=={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},f
+        report['mutation_samples'][f.name]=dict(compiler=pin['compiler'],seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
     report['seeded_faults']=len((root/'oracle/faults').read_text().splitlines())
     for r in report['commands']:
         r['command']=re.sub(r'\$TARGET/release/[^ ]+/(?:out/)?([\w-]+)$',r'$TARGET/release/.../\1',r['command'])
@@ -183,8 +200,11 @@ artifacts('exact-apple-development',('--features','app-calls'))
 compile_rs(root/'oracle/history.rs','history','')
 report['history_comparisons']=int(run('./history'))
 assert report['history_comparisons']>0
+compile_rs(root/'oracle/index.rs','index_test','')
+report['index_comparisons']=int(run('./index_test'))
+assert report['index_comparisons']>=1_000_000
 probe('sha2')
-controls('dev_bind dev_window dev_write dev_stream dev_wide dev_bind_error dev_slot dev_rebuild dev_order dev_flags dev_plan_status dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed dev_batch'.split(),'sha2')
+controls('dev_tickets dev_bind dev_window dev_write dev_stream dev_wide dev_bind_error dev_slot dev_rebuild dev_order dev_flags dev_plan_status dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed dev_batch'.split(),'sha2')
 integration.install(work)
 src=work/'mixed'
 if src.exists(): shutil.rmtree(src)
@@ -196,10 +216,11 @@ original=(src/'selections.rs').read_text()
 with (src/'lib.rs').open('a') as f: print('\ninclude!(env!("BINDINGS"));',file=f)
 deps='exact_apple_session exact_apple_images exact_engine_api exact_loader exact_schema exact_session_host exact_style exact_plan exact_core_engine exact_scene serde_json sha2'
 compile_rs(src/'lib.rs','mixed_test',deps,'--test')
-report['integrated']=observe(work,report,'listener','history_cancellations history_search history_retire history_retired dev_bind dev_candidate dev_missing dev_disposition dev_design dev_submit dev_plan_status',lambda:tests('./mixed_test'))
+report['integrated']=observe(work,report,'listener','history_cancellations history_search history_retire history_retired history_issue history_locate dev_bind dev_missing dev_disposition dev_design dev_submit dev_plan_status',lambda:tests('./mixed_test'))
 omit(report,run,'dev_submit','./mixed_test','--exact','reply_tests::plan_flags_derive_runtime_bits_without_info_plist')
 omit(report,run,'history_cancellations','./mixed_test','--exact','reply_tests::legacy_owner_can_retry_with_the_outstanding_record')
-omit(report,run,'dev_candidate','./mixed_test','--exact','reply_tests::legacy_owner_can_retry_with_the_outstanding_record')
+omit(report,run,'history_issue','./mixed_test','--exact','reply_tests::legacy_owner_can_retry_with_the_outstanding_record')
+omit(report,run,'history_locate','./mixed_test','--exact','reply_tests::legacy_owner_can_retry_with_the_outstanding_record')
 assert any('checked_metadata' in case for case in report['integrated'])
 assert sorted(report['integrated'])==sorted(report['stock'])
 import adapter.calls
@@ -213,14 +234,19 @@ report['calls_flags']=env['RUSTFLAGS']
 report['calls_stock']=report.pop('stock')
 report['stock']=default
 compile_rs(src/'lib.rs','calls_test',deps+' serde','--test','--cfg','exact_app_calls')
-report['calls_integrated']=observe(work,report,'app_calls','dev_slot dev_order dev_held dev_sequence dev_settle',lambda:tests('./calls_test'))
+report['calls_integrated']=observe(work,report,'app_calls','index_slot index_ordered dev_held dev_sequence dev_settle',lambda:tests('./calls_test'))
+for entry in ['index_slot','index_ordered']:
+    omit(report,run,entry,'./calls_test','a_mistyped_call_reply_keeps_its_cause_in_inspection')
 omit(report,run,'dev_settle','./calls_test','a_mistyped_call_reply_keeps_its_cause_in_inspection')
 assert sorted(report['calls_integrated'])==sorted(report['calls_stock'])
 assert any('mistyped' in t for t in report['calls_stock'])
 wire=(root/'oracle/wire_probe.rs').read_text().replace('// INSERT WRITER',(root/'oracle/adapter/writer.rs').read_text())
 (work/'wire.rs').write_text('#[path="mixed/calls_wire.rs"] mod calls_wire;\n'+wire)
 compile_rs('wire.rs','wire_test','serde serde_json exact_engine_api exact_scene')
-report['wire_comparisons']=int(run('./wire_test'))
+report['wire_comparisons']=int(observe(work,report,'wire','dev_tickets dev_batch',lambda:run('./wire_test')))
+assert report['wire_comparisons']>=1_000_000
+for entry in ['dev_tickets','dev_batch']:
+    omit(report,run,entry,'./wire_test')
 env['RUSTFLAGS']='--cfg exact_native'
 env['CARGO_TARGET_DIR']=str(target/'native')
 libs.clear()

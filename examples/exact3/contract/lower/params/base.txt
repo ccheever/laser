@@ -4,3 +4,6 @@
 ../num/lib.lsrk
 ../num/digits.lsrk
 ../num/text.lsrk
+../forma/shared/design.lsrk
+../forma/shared/folding.lsrk
+../forma/shared/materialize.lsrk

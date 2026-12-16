@@ -1,0 +1,907 @@
+{
+  "group": "inventory",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
+  "vectors": 179,
+  "test": "laser test replay.lsrk --json",
+  "passed_per_arm": 235,
+  "native": {
+    "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
+    "approved": 1646,
+    "residual": 1370
+  },
+  "wasm32": {
+    "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
+    "approved": 1646,
+    "residual": 1370,
+    "run": "node oracle/wasm.js inventory.wasm oracle/vectors.json",
+    "vectors": 133
+  },
+  "path_comparisons": 1000000,
+  "counter_modes": {
+    "rustc --edition=2021 -O counters.rs -L . -lstatic=inventory -Cdebug-assertions=yes -Coverflow-checks=yes": 16,
+    "rustc --edition=2021 -O counters.rs -L . -lstatic=inventory -Cdebug-assertions=yes -Coverflow-checks=no": 16,
+    "rustc --edition=2021 -O counters.rs -L . -lstatic=inventory -Cdebug-assertions=no -Coverflow-checks=yes": 16,
+    "rustc --edition=2021 -O counters.rs -L . -lstatic=inventory -Cdebug-assertions=no -Coverflow-checks=no": 16
+  },
+  "locks": {
+    "selection": [
+      1000000,
+      1000000,
+      1000000,
+      1000000,
+      1000000,
+      1000000
+    ],
+    "cache": 130,
+    "listings": 1000000,
+    "command": "cargo rustc --locked --offline -p exact-loop --example inventory_cases -- -C opt-level=3 -L $K_BUILD -lstatic=inventory",
+    "compared": 1000000,
+    "accepted": 500803,
+    "tree": {
+      "index": 1000000,
+      "blob": 1000000,
+      "entry": 1000000,
+      "stat": 1000000
+    }
+  },
+  "overlay": {
+    "original": {
+      "cargo test --locked --offline -p exact-loop --lib -- tests::lock:: tests::work_law:: the_implementation_key_tracks_compiled_inputs --test-threads=2": [
+        "tests::build_directory::the_implementation_key_tracks_compiled_inputs",
+        "tests::lock::cargo_inputs_read_all_manifests_and_locks_and_reuse_after_source_edits",
+        "tests::lock::lock_versions_select_dependents_but_not_unrelated_units_and_comments_select_none",
+        "tests::lock::lockfiles_excess_work_seed_runs_cargo_twice",
+        "tests::lock::prepare_build_prepare_and_tool_build_packages_drive_selection_receipts_and_remeasure",
+        "tests::lock::registry_lock_versions_and_removed_edges_reach_only_their_consumers",
+        "tests::lock::unreadable_lock_diff_selects_every_blocking_unit",
+        "tests::work_law::concurrent_discoveries_leave_the_real_index_and_its_lock_untouched",
+        "tests::work_law::dirty_inputs_never_reuse_a_stale_object_id",
+        "tests::work_law::discovery_cannot_hide_a_lockfile_write_before_the_snapshot",
+        "tests::work_law::lazy_reads_use_immutable_objects_and_duplicate_binary_requests_read_once",
+        "tests::work_law::receipt_lookup_work_is_bounded_by_change",
+        "tests::work_law::unrelated_control_data_does_not_rescan_retained_rust_inputs"
+      ],
+      "cargo test --locked --offline -p exact-loop --test lockfiles -- --test-threads=2": [
+        "lockfiles_cost_law",
+        "lockfiles_refuse_a_dependency_for_a_different_target",
+        "lockfiles_refuse_every_stale_manifest_without_writing_and_allow_unused_packages"
+      ]
+    },
+    "adapted": {
+      "cargo test --locked --offline -p exact-loop --lib -- tests::lock:: tests::work_law:: the_implementation_key_tracks_compiled_inputs --test-threads=2": [
+        "tests::build_directory::the_implementation_key_tracks_compiled_inputs",
+        "tests::lock::cargo_inputs_read_all_manifests_and_locks_and_reuse_after_source_edits",
+        "tests::lock::lock_versions_select_dependents_but_not_unrelated_units_and_comments_select_none",
+        "tests::lock::lockfiles_excess_work_seed_runs_cargo_twice",
+        "tests::lock::prepare_build_prepare_and_tool_build_packages_drive_selection_receipts_and_remeasure",
+        "tests::lock::registry_lock_versions_and_removed_edges_reach_only_their_consumers",
+        "tests::lock::unreadable_lock_diff_selects_every_blocking_unit",
+        "tests::work_law::concurrent_discoveries_leave_the_real_index_and_its_lock_untouched",
+        "tests::work_law::dirty_inputs_never_reuse_a_stale_object_id",
+        "tests::work_law::discovery_cannot_hide_a_lockfile_write_before_the_snapshot",
+        "tests::work_law::lazy_reads_use_immutable_objects_and_duplicate_binary_requests_read_once",
+        "tests::work_law::receipt_lookup_work_is_bounded_by_change",
+        "tests::work_law::unrelated_control_data_does_not_rescan_retained_rust_inputs"
+      ],
+      "cargo test --locked --offline -p exact-loop --test lockfiles -- --test-threads=2": [
+        "lockfiles_cost_law",
+        "lockfiles_refuse_a_dependency_for_a_different_target",
+        "lockfiles_refuse_every_stale_manifest_without_writing_and_allow_unused_packages"
+      ]
+    },
+    "rust_substitutions": {
+      "lo_inventory_batch_argv": [
+        "inventory"
+      ],
+      "lo_inventory_blob": [
+        "inventory"
+      ],
+      "lo_inventory_capture": [
+        "inventory"
+      ],
+      "lo_inventory_content": [
+        "inventory"
+      ],
+      "lo_inventory_digest": [
+        "digest"
+      ],
+      "lo_inventory_directories": [
+        "inventory"
+      ],
+      "lo_inventory_find_input": [
+        "inventory"
+      ],
+      "lo_inventory_format_error": [
+        "cache",
+        "diagnostics"
+      ],
+      "lo_inventory_graph": [
+        "graph"
+      ],
+      "lo_inventory_input": [
+        "input"
+      ],
+      "lo_inventory_insert_input": [
+        "inventory"
+      ],
+      "lo_inventory_listing": [
+        "inventory"
+      ],
+      "lo_inventory_pending": [
+        "inventory"
+      ],
+      "lo_inventory_project": [
+        "graph"
+      ],
+      "lo_inventory_report": [
+        "report"
+      ],
+      "lo_inventory_selection": [
+        "selection"
+      ],
+      "lo_inventory_stat": [
+        "inventory"
+      ],
+      "lo_inventory_step_1": [
+        "inventory"
+      ],
+      "lo_inventory_step_2": [
+        "inventory"
+      ],
+      "lo_inventory_step_4": [
+        "report"
+      ],
+      "lo_inventory_step_6": [
+        "cache"
+      ],
+      "lo_inventory_store": [
+        "inventory"
+      ],
+      "lo_inventory_tally": [
+        "counts",
+        "inventory"
+      ],
+      "lo_inventory_tracked": [
+        "tracked"
+      ],
+      "lo_inventory_under": [
+        "paths"
+      ],
+      "lo_inventory_validate": [
+        "diagnostics",
+        "paths"
+      ],
+      "lo_inventory_step_5": [
+        "build"
+      ]
+    },
+    "odd_names": 7,
+    "implementation_key": "b25938b759f5a433c22362d1ea1c6d501ba431eb025f04c53b284fa5418a53f1",
+    "inventory_counts": "Counts { file_content_reads: 16067, bytes_hashed: 222746995, object_id_lookups: 0, git_subprocesses: 1, revision_check_file_visits: 16067, main_history_calls: 0, changed_input_projections: 0, replay_admission_visits: 0, replay_timing_lines: 0, apple_trace_files: 0, apple_trace_rows: 0, apple_trace_rename_visits: 0 }",
+    "ignored": "tests::work_law::real_repository_inventory_counts",
+    "contract": "inventory_contract",
+    "bypasses": [
+      "lo_inventory_batch_argv",
+      "lo_inventory_blob",
+      "lo_inventory_capture",
+      "lo_inventory_content",
+      "lo_inventory_digest",
+      "lo_inventory_directories",
+      "lo_inventory_find_input",
+      "lo_inventory_format_error",
+      "lo_inventory_graph",
+      "lo_inventory_input",
+      "lo_inventory_insert_input",
+      "lo_inventory_listing",
+      "lo_inventory_pending",
+      "lo_inventory_project",
+      "lo_inventory_report",
+      "lo_inventory_selection",
+      "lo_inventory_stat",
+      "lo_inventory_step_1",
+      "lo_inventory_step_2",
+      "lo_inventory_step_4",
+      "lo_inventory_step_6",
+      "lo_inventory_store",
+      "lo_inventory_tally",
+      "lo_inventory_tracked",
+      "lo_inventory_under",
+      "lo_inventory_validate",
+      "lo_inventory_step_5"
+    ],
+    "spoiled_after_call": [
+      "lo_inventory_batch_argv",
+      "lo_inventory_blob",
+      "lo_inventory_capture",
+      "lo_inventory_content",
+      "lo_inventory_digest",
+      "lo_inventory_directories",
+      "lo_inventory_find_input",
+      "lo_inventory_format_error",
+      "lo_inventory_graph",
+      "lo_inventory_input",
+      "lo_inventory_insert_input",
+      "lo_inventory_listing",
+      "lo_inventory_pending",
+      "lo_inventory_project",
+      "lo_inventory_report",
+      "lo_inventory_selection",
+      "lo_inventory_stat",
+      "lo_inventory_step_1",
+      "lo_inventory_step_2",
+      "lo_inventory_step_4",
+      "lo_inventory_step_6",
+      "lo_inventory_store",
+      "lo_inventory_tally",
+      "lo_inventory_tracked",
+      "lo_inventory_under",
+      "lo_inventory_validate",
+      "lo_inventory_step_5"
+    ]
+  },
+  "rung3": {
+    "claimed": false,
+    "command": "cargo metadata --offline --locked --no-deps --format-version 1",
+    "dependents": [],
+    "reason": "Group overlay only"
+  },
+  "mutations": {
+    "command": "laser test mutants.lsrk --json",
+    "refused": 108,
+    "faults": [
+      [
+        "selection",
+        "+%amount",
+        "-%amount",
+        "selection_retry"
+      ],
+      [
+        "selection",
+        "if next==6",
+        "if next==5",
+        "selection_read"
+      ],
+      [
+        "selection",
+        "if s[0]==36 and reply[2]==0",
+        "if s[0]==36 and reply[2]!=0",
+        "selection_retry"
+      ],
+      [
+        "selection",
+        "s[0]==0 or action>2",
+        "s[0]==0 and action>2",
+        "selection_errors"
+      ],
+      [
+        "selection",
+        "reply[2]!=0 and (s[0]!=36 or reply[2]!=1)",
+        "false",
+        "selection_errors"
+      ],
+      [
+        "build_drive",
+        "tag>1 or end==begin+1 or end==as_u32(s[24])",
+        "false",
+        "bad_directory"
+      ],
+      [
+        "build_reply",
+        "if s[0]==1",
+        "if false",
+        "bad_directory"
+      ],
+      [
+        "lossy",
+        "if next==0",
+        "if true",
+        "lossy_names"
+      ],
+      [
+        "lossy",
+        "written+=3",
+        "written+=2",
+        "lossy_names"
+      ],
+      [
+        "project",
+        "rows[j]>keys.len or rows[j+1]>keys.len-rows[j]",
+        "false",
+        "bad_key"
+      ],
+      [
+        "resolve",
+        "key[dep.len]>32",
+        "key[dep.len]>=32",
+        "dependency_prefix"
+      ],
+      [
+        "project",
+        "if choice==2",
+        "if choice==3",
+        "empty_word"
+      ],
+      [
+        "io",
+        "if stage==67:",
+        "if stage==68:",
+        "read_visitor"
+      ],
+      [
+        "io",
+        "s[25]=3",
+        "s[25]=2",
+        "read_visitor"
+      ],
+      [
+        "step",
+        "state[0]==0 or action>2",
+        "state[0]==0 and action>2",
+        "dead_step"
+      ],
+      [
+        "finish",
+        "if code!=0",
+        "if false",
+        "empty_repeats"
+      ],
+      [
+        "report",
+        "stage>14",
+        "false",
+        "report_bounds"
+      ],
+      [
+        "report",
+        "\"reason\"",
+        "\"result\"",
+        "report_events"
+      ],
+      [
+        "report",
+        "if debug:",
+        "if not debug:",
+        "report_events"
+      ],
+      [
+        "string",
+        "pos>b.len or b.len-pos<8",
+        "pos>b.len or b.len-pos<7",
+        "report_bounds"
+      ],
+      [
+        "utf8_message",
+        "bytes from index",
+        "byte from index",
+        "utf8_message"
+      ],
+      [
+        "locks",
+        "if s[16]==0",
+        "if s[16]!=0",
+        "empty_repeats"
+      ],
+      [
+        "listing",
+        "rows.len%2!=0 or base_validate(tree)",
+        "rows.len%2!=0 and base_validate(tree)",
+        "bad_lookup"
+      ],
+      [
+        "listing",
+        "if cmp<0",
+        "if cmp>0",
+        "sorted_listings"
+      ],
+      [
+        "store",
+        "if cmp==2 or cmp==0",
+        "if cmp==2",
+        "sorted_listings"
+      ],
+      [
+        "tally",
+        "if checked",
+        "if not checked",
+        "counter_modes"
+      ],
+      [
+        "page",
+        "start<=words.len",
+        "start<words.len",
+        "empty_page"
+      ],
+      [
+        "rank",
+        "if cmp==0",
+        "if cmp>0",
+        "sorted_inputs"
+      ],
+      [
+        "insert_input",
+        "key.len>text.len-used",
+        "key.len>=text.len-used",
+        "sorted_inputs"
+      ],
+      [
+        "find_input",
+        "words[1]>as_u64(text.len)",
+        "false",
+        "index_guards"
+      ],
+      [
+        "directories",
+        "s[39]!=2 or s[0]==0 or action>2 or r.len!=6",
+        "false",
+        "directory_reply"
+      ],
+      [
+        "directories",
+        "or r[1]>3",
+        "and r[1]>3",
+        "directory_reply"
+      ],
+      [
+        "directories",
+        "r[1]>3",
+        "r[1]>=3",
+        "directory_reply"
+      ],
+      [
+        "directories",
+        "if stage==79",
+        "if stage==78",
+        "directory_unwind"
+      ],
+      [
+        "directories",
+        "if stage==75 and r[1]==0",
+        "if stage==75 and r[1]!=0",
+        "directory_walk"
+      ],
+      [
+        "pending",
+        "if slots[slot]!=0: continue",
+        "if false: continue",
+        "pending"
+      ],
+      [
+        "pending",
+        "pos+as_u64(id.len)+1>",
+        "pos+as_u64(id.len)+1>=",
+        "pending"
+      ],
+      [
+        "pending",
+        "items[3*i+2]!=0",
+        "items[3*i+2]==0",
+        "pending"
+      ],
+      [
+        "batch_argv",
+        "--batch",
+        "--match",
+        "batch_command"
+      ],
+      [
+        "format_error",
+        "unknown variant ",
+        "unknown_variant ",
+        169
+      ],
+      [
+        "format_error",
+        "unknown field ",
+        "unknown_field ",
+        168
+      ],
+      [
+        "format_error",
+        "tag==3",
+        "tag==2",
+        178
+      ],
+      [
+        "format_error",
+        "start:5",
+        "start:4",
+        173
+      ],
+      [
+        "format_error",
+        "if end==0",
+        "if end!=0",
+        "format_error_guards"
+      ],
+      [
+        "io",
+        "input.read_u64_le(0)==2",
+        "input.read_u64_le(0)==1",
+        "cache_visitor"
+      ],
+      [
+        "index",
+        "if next==0: s[21]",
+        "if true: s[21]",
+        "walk_grow"
+      ],
+      [
+        "walk",
+        "s[6]>as_u64(b.len)",
+        "s[6]>=as_u64(b.len)",
+        "walk_grow"
+      ],
+      [
+        "check_links",
+        "if other==0: return",
+        "if other!=0: return",
+        "link_order"
+      ],
+      [
+        "snapshot_begin",
+        "if kind==1",
+        "if kind==2",
+        "clean"
+      ],
+      [
+        "sync",
+        "if stage==29",
+        "if stage==28",
+        "materialize"
+      ],
+      [
+        "sync",
+        "if stage==26:\n\t\tif r[2]!=0",
+        "if stage==26:\n\t\tif true",
+        "materialize"
+      ],
+      [
+        "lock_drive",
+        "s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)\n\t\tif s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:43",
+        "false: return lo_inventory_finish(edit s:,code:3,start:0,size:0)\n\t\tif s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:43",
+        "lock_size"
+      ],
+      [
+        "lock_drive",
+        "s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:43",
+        "s[6]>=as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:43",
+        "lock_size"
+      ],
+      [
+        "locks",
+        "if stage==43: return",
+        "if false: return",
+        "lock_size"
+      ],
+      [
+        "step",
+        "state[39]!=as_u64(operation) or state[0]==0",
+        "state[39]!=as_u64(operation) and state[0]==0",
+        "growth_error"
+      ],
+      [
+        "step",
+        "state[9]>as_u64(bytes.len)",
+        "state[9]>=as_u64(bytes.len)",
+        "cache_read"
+      ],
+      [
+        "step",
+        "reply[5]>as_u64(bytes.len)",
+        "reply[5]>=as_u64(bytes.len)",
+        "cache_read"
+      ],
+      [
+        "build_drive",
+        "s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)\n\tif",
+        "s[6]>=0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)\n\tif",
+        "build_growth"
+      ],
+      [
+        "build_drive",
+        "s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:53",
+        "s[6]>=as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:53",
+        "build_growth"
+      ],
+      [
+        "build_drive",
+        "s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:53",
+        "false: return lo_inventory_request(edit s:,op:1,stage:53",
+        "build_growth"
+      ],
+      [
+        "build_reply",
+        "as_u64(b.len)<s[6]",
+        "as_u64(b.len)<=s[6]",
+        "build_growth"
+      ],
+      [
+        "push_file",
+        "if prev==0",
+        "if prev!=0",
+        141
+      ],
+      [
+        "build_finish",
+        "cargo:rustc-env",
+        "cargo:rustc-end",
+        141
+      ],
+      [
+        "find_lock",
+        "end<stop and",
+        "end<=stop and",
+        "final_lock"
+      ],
+      [
+        "lock_drive",
+        "if s[31]!=0: size",
+        "if false: size",
+        120
+      ],
+      [
+        "locks",
+        "r[2]!=0 or s[6]>as_u64(b.len)",
+        "false",
+        "growth_error"
+      ],
+      [
+        "step",
+        "state[39]!=as_u64(operation) or state[0]==0 or action>2",
+        "false",
+        "growth_error"
+      ],
+      [
+        "cache_begin",
+        "s[6]>as_u64(b.len)",
+        "s[6]>=as_u64(b.len)",
+        "cache_exact"
+      ],
+      [
+        "io",
+        "as_u64(b.len)<s[6]",
+        "as_u64(b.len)<=s[6]",
+        "cache_exact"
+      ],
+      [
+        "io",
+        "stage==66",
+        "stage==65",
+        "cache_cleanup"
+      ],
+      [
+        "io",
+        "r[2]==2",
+        "r[2]==3",
+        "cache_read"
+      ],
+      [
+        "under",
+        "directory.len==0",
+        "directory.len==1",
+        27
+      ],
+      [
+        "validate",
+        "end-start==2",
+        "end-start==3",
+        5
+      ],
+      [
+        "input",
+        "Cargo.lock",
+        "Cargo.Lock",
+        15
+      ],
+      [
+        "packages",
+        "ev[v+8]!=3",
+        "ev[v+8]!=2",
+        104
+      ],
+      [
+        "packages",
+        "ev[name]!=14 or ev[version]!=14",
+        "ev[name]!=14 and ev[version]!=14",
+        118
+      ],
+      [
+        "packages",
+        "pos>as_u64(keys.len)",
+        "pos>=as_u64(keys.len)",
+        "graph_capacity"
+      ],
+      [
+        "resolve",
+        "if found!=n: return n",
+        "if found==n: return n",
+        87
+      ],
+      [
+        "project",
+        "if seen[i]==0: continue",
+        "if seen[i]!=0: continue",
+        87
+      ],
+      [
+        "project",
+        "rows[rows[j+2]+k]>=n",
+        "false",
+        "bad_edge"
+      ],
+      [
+        "debug",
+        "x==9",
+        "x==8",
+        115
+      ],
+      [
+        "find_lock",
+        "name.len>=10",
+        "name.len>=20",
+        120
+      ],
+      [
+        "lock_drive",
+        "s[35]+=1",
+        "s[35]+=2",
+        121
+      ],
+      [
+        "locks",
+        "s[28]=3",
+        "s[28]=0",
+        "failures"
+      ],
+      [
+        "quote",
+        "x==39",
+        "x==38",
+        "failures"
+      ],
+      [
+        "step",
+        "action==2",
+        "action==3",
+        "cancel"
+      ],
+      [
+        "digest",
+        "pos+8",
+        "pos+9",
+        "short_hash"
+      ],
+      [
+        "frame",
+        "at+8",
+        "at+7",
+        126
+      ],
+      [
+        "implementation",
+        "manifest=false",
+        "manifest=true",
+        "missing_manifest"
+      ],
+      [
+        "path_less",
+        "a[i]==47",
+        "a[i]==46",
+        141
+      ],
+      [
+        "content",
+        "+22>",
+        "+22>=",
+        "missing_manifest"
+      ],
+      [
+        "count",
+        "+%amount",
+        "-%amount",
+        146
+      ],
+      [
+        "listing",
+        "return value",
+        "return 0",
+        145
+      ],
+      [
+        "capture",
+        "slot:3",
+        "slot:4",
+        144
+      ],
+      [
+        "store",
+        "count>=rows.len/2",
+        "count>rows.len/2",
+        "malformed_store"
+      ],
+      [
+        "store",
+        "base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len)",
+        "false",
+        "malformed_store"
+      ],
+      [
+        "listing",
+        "not lo_inventory_fits(span:key,size:data.len) or not lo_inventory_fits(span:value,size:data.len)",
+        "false",
+        "malformed_store"
+      ],
+      [
+        "tree_entry",
+        "b\"blob\"",
+        "b\"glob\"",
+        147
+      ],
+      [
+        "blob",
+        "end+1",
+        "end+2",
+        156
+      ],
+      [
+        "stat",
+        "count==4 or count==5",
+        "true",
+        "stat_guard"
+      ],
+      [
+        "stat",
+        "result.len<2",
+        "false",
+        "stat_guard"
+      ],
+      [
+        "tracked",
+        "==47",
+        "==48",
+        "metadata"
+      ],
+      [
+        "snapshot",
+        "493",
+        "492",
+        "snapshot_actions"
+      ],
+      [
+        "cache",
+        "status==3",
+        "true",
+        "cache_io"
+      ],
+      [
+        "cache",
+        "result.len<6 or status>3",
+        "result.len<6 and status>3",
+        "cache_io"
+      ],
+      [
+        "cache",
+        "src[i]==10",
+        "src[i]==9",
+        164
+      ],
+      [
+        "under",
+        "base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len)",
+        "false",
+        "utf8"
+      ],
+      [
+        "under",
+        "base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len)",
+        "base_validate(path)!=as_u64(path.len) and base_validate(directory)!=as_u64(directory.len)",
+        "utf8"
+      ]
+    ]
+  },
+  "passed": true
+}

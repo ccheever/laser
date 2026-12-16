@@ -1,6 +1,7 @@
 use super::*;
 
 pub fn run() {
+    sparse();
     let mut random_state = 747;
     let mut producer = Producer::new(1,1).unwrap();
     let mut snapshot = Snapshot::default();
@@ -54,4 +55,69 @@ pub fn run() {
         }
     }
     println!("{updates} grid updates and {frames} frames matched");
+}
+
+// Permute the input independently of the ordered root list. Keep the
+// published origins across removal, insertion, a move and a scale change.
+fn sparse() {
+    let mut frames = 0;
+    let mut updates = 0;
+    for n in [1024usize, 4096, 16384] {
+        let mut producer = Producer::new(1,1).unwrap();
+        let mut snapshot = Snapshot::default();
+        let mut reference = PixelGrid::default();
+        let capacity = n+1;
+        let mut keys = vec![0;capacity];
+        let mut grid = vec![0.;3*capacity];
+        let mut links = vec![0;3*capacity];
+        let mut xy = vec![0.;2*capacity];
+        let mut stack = vec![0;capacity];
+        let mut changed = vec![0;n];
+        let mut seeds = vec![0;n];
+        let mut indexing = std::time::Duration::ZERO;
+        let id = |j:usize| u32::MAX - (j as u32)*65537;
+        for step in 0..4 {
+            let mut ids = (0..n).map(id).collect::<Vec<_>>();
+            if step>=1 { ids[n/2]=id(n); }
+            let coord = |v:u32| [((v&63) as i32-17) as f32/64.,
+                                  ((v>>16)&15) as f32/16. + step as f32/64.];
+            let mut tables = Tables { roots:ids.clone(), ..Default::default() };
+            ids.rotate_left(n/3+step);
+            if step%2==1 { ids.reverse(); }
+            let mut coords = Vec::new();
+            for &v in &ids {
+                let [x,y]=coord(v);
+                let node=Node {node:v,generation:1,x,y,..Default::default()};
+                tables.items.push(Item {node,children:vec![]});
+                coords.extend([x as f64,y as f64]);
+            }
+            let mut forest = vec![n as u32];
+            forest.extend(&tables.roots);
+            forest.resize(2*n+1,0);
+            let revision = producer.next(tables).unwrap().unwrap();
+            snapshot.apply(&revision).unwrap();
+            producer.acknowledge(&Acknowledgement{session:1,generation:1,
+                revision:revision.header.revision}).unwrap();
+            let removed=if step==1 {vec![id(n/2)]} else {vec![]};
+            let scale=if step==3 {2.} else {1.5};
+            let expected=reference.update(&snapshot,step==0,scale,&ids,removed.iter().copied());
+            let start=Instant::now();
+            let count=ffi::scene_sparse_update(&mut keys,&mut grid,&ids,&forest,&coords,
+                step==0,scale,&ids,&removed,&mut links,&mut xy,&mut seeds,&mut stack,&mut changed).unwrap();
+            indexing+=start.elapsed();
+            assert_eq!(count as usize,expected.len(),"n={n} step={step}");
+            assert_eq!(&changed[..expected.len()],expected,"n={n} step={step}");
+            updates+=1;
+            for &v in ids.iter().chain([0,1,id(n/2)].iter()) {
+                let rect=[0.375,-0.5,19.625,4.125];
+                let expected=reference.frame(Some(v),rect);
+                let mut got=[0.;4];
+                assert!(ffi::scene_sparse_frame(&keys,&grid,true,v,&rect,&mut got).unwrap());
+                assert_eq!(got.map(f64::to_bits),expected.map(f64::to_bits),"n={n} step={step} ID={v}");
+                frames+=1;
+            }
+        }
+        println!("{n} sparse IDs, four K updates in {indexing:?}");
+    }
+    println!("{updates} sparse grid updates and {frames} frames matched");
 }

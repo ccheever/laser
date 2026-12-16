@@ -10,17 +10,26 @@ from tables import capture,tables
 from metadata import capture_metadata,metadata
 from schema_cases import inputs,outputs
 import run
+import refusals
+import re
+version = run.run(run.laser,'--version').strip()
+run.report['compiler'] = re.search(r'git=([0-9a-f]{40})', version).group(1)
+run.report['compiler_version'] = version
+assert run.report['compiler'] == os.environ['LASER_PIN']
 
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
-assert mode in ('all','k','replay','sample','bench')
+assert mode in ('all','k','replay','sample','bench','diff','integration','faults')
 oracle=Path('catalog/oracle').resolve()
 work=run.work
 print(work,flush=True)
 stitch(work,[r for r in groups() if r['group'] in ('manual','parse','catalog')])
 body=(work/'joined.lsrk').read_text()
-if mode in ('all','bench'):
+if mode in ('all','bench','diff'):
     run.report['rustc']=run.run('rustc','--version').strip()
     run.link('../catalog/oracle/schemas.rs','schemas')
+    run.link('../catalog/oracle/invalid.rs','invalid')
+    assert refusals.capture_invalid(work/'invalid') == (oracle/'invalid.json').read_text()
+    run.report['schema_failures']=len(json.loads((oracle/'invalid.json').read_text()))
     run.run(work/'schemas')
     rust_builder=Path((work/'rust-builder').read_text())
     capture(run.tree,rust_builder,work)
@@ -64,13 +73,13 @@ for index,(verb,args,target,want) in enumerate(cases):
     tests.append(f'\tif {call}edit dst: dst.as_mut_slice())!={len(want)}: return false')
     tests.append(f'\treturn dst.as_slice().eq_at(0,{lit(want)})')
 tests='\n'.join(tests)+'\n'
-if mode!='sample':
-    run.report['tests']=run.replay(body,tests+inputs(oracle)+outputs(oracle)+operations(oracle)+explanations(oracle)+tables(oracle)+metadata(oracle))
-    print(run.report['tests'],flush=True)
-if mode in ('all','k','bench'):
+if mode not in ('sample','integration','bench','faults'):
+    run.report['tests']=run.replay(body,tests+refusals.replay(oracle)+inputs(oracle)+outputs(oracle)+operations(oracle)+explanations(oracle)+tables(oracle)+metadata(oracle))
+    print({k:v for k,v in run.report['tests'].items() if k!='entries'},flush=True)
+if mode in ('all','k','bench','diff','integration'):
     run.build(body)
     print(run.report['lean'],flush=True)
-if mode in ('all','k','sample'):
+if mode in ('all','k','sample','diff'):
     (work/'manual.lsrk').write_text(body+'''
 @export_abi
 pub fn xcli_quote_probe(s: Slice[u8], edit dst: Slice[u8]) -> i64:
@@ -113,13 +122,13 @@ pub fn xcli_list_probe(s: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit
 	if not xcli_bg_list(e:, b:, list:, which: 0, edit d: dst, edit p:): return -1
 	return as_i64(p)
 ''')
-    flags=[s for name in ['catalog','metadata','list_probe','files_probe','flags_probe','lossy_probe','version','line','help','input','output','quote_probe','row','operations','field_probe','explain'] for s in ['--wasm-export','laser_xcli_'+name]]
+    flags=[s for name in ['catalog','catalog_error','schema_error','metadata','list_probe','files_probe','flags_probe','lossy_probe','version','line','help','input','output','quote_probe','row','operations','field_probe','explain'] for s in ['--wasm-export','laser_xcli_'+name]]
     wasm=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',*flags,'--json'))
     assert wasm['ok'] and wasm['verification_mode']=='lean4'
     run.report['wasm32']=dict(approved=wasm['lean_approved'],residual=wasm['lean_total']-wasm['lean_approved'],
                               calls=int(run.run('node',oracle/'wasm.mjs')))
     print(run.report['wasm32'],flush=True)
-if mode in ('all','bench'):
+if mode in ('all','bench','diff'):
     os.environ['XCLI_BUILD']=str(work)
     shutil.copy(run.oracle/'grammar.bin',work)
     shutil.copy(oracle/'adapter/catalog.rs',work)
@@ -138,8 +147,19 @@ if mode in ('all','bench'):
 if mode=='bench':
     from timing import measure
     measure(work,oracle,run.report)
-if mode=='all':
-    from faults import revision_mutations,mutations,schema_mutations,ops_mutations,explain_mutations,build_mutations
-    run.report['mutations']=mutations(run,body,tests)+schema_mutations(run,body,oracle)+ops_mutations(run,body,oracle)+explain_mutations(run,body,oracle)+build_mutations(run,body,oracle)+revision_mutations(run,body,oracle)
-    (oracle.parent/'evidence.json').write_text(json.dumps(run.report,indent=2)+'\n')
+if mode in ('all','faults'):
+    from batch import verify
+    run.report['mutations']=verify(run,body,tests,oracle)
+    print('Refused',len(run.report['mutations']),flush=True)
+    if mode=='faults':
+        (oracle/'directed.json').write_text(json.dumps(run.report,indent=2)+'\n')
+if mode in ('all','integration'):
+    from suites import suites
+    run.report['rustc']=run.run('rustc','--version').strip()
+    run.report['integration']=suites(run.oracle,work,run.tree)
+if mode in ('all','k','diff','integration'):
+    name={'k':'k-only.json','integration':'integration.json','diff':'differential.json'}.get(mode,'evidence.json')
+    (oracle.parent/name).write_text(json.dumps(run.report,indent=2)+'\n')
+    if 'integration' in run.report:
+        assert all(s['same_test_outcomes'] for s in run.report['integration']['adapter'].values())
 shutil.rmtree(work)

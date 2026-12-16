@@ -3,7 +3,7 @@
 Run `./check.sh` with the environment in the parent PLAN and RUST_TREE
 set to the pinned workspace. `./check.sh k` replays committed inputs without
 Rust source. `./check.sh bench` measures live coverage selection on identical
-ordered and shuffled entry lists. Use alternating optimized calls and report
+ordered and shuffled entry lists and scales reverse-order selector and mount inputs. Use alternating optimized calls and report
 raw times, output lengths and temporary storage. No shipping decision follows.
 
 The table describes the target interface. coverage.csv tracks achieved ownership.
@@ -68,7 +68,7 @@ EXACT3_PIN and the pinned Rust toolchain. Cargo uses offline locked builds.
 Use a fresh target directory when changing the Rust checkout.
 
 * `./check.sh` verifies and builds both targets, replays the vectors and
-  runs 17 targeted mutations plus eight shared-call bypasses. It checks recorded sweep results,
+  runs 18 targeted mutations including m6 plus eight shared-call bypasses. It checks recorded sweep results,
   regenerates the observed Rust data in scratch, compares the original
   tests under the adapter and runs the extended native comparisons.
   evidence.json records the highest verified rung and the separate
@@ -79,14 +79,21 @@ Use a fresh target directory when changing the Rust checkout.
 * `./check.sh k` builds and runs the K suite without Rust source.
   `./check.sh refresh` rewrites the two vector files from the pin.
   Run the normal check after inspecting any vector change.
-* `./oracle/mutations.sh visits actions cache mounts flight`
-  regenerates the five updated sweeps. The twelve unchanged implementations
-  keep their recorded TSVs and compiler pin. Each trial uses a private copy.
-  oracle/sweep-pins.tsv binds the compiler and both SHA-256 digests to
-  each sweep. The script keeps kmutate's nonzero exit on survivors.
+* `./oracle/mutations.sh dialogs guards spelling reader`
+  regenerates the four sweeps updated for the audit. The others keep
+  their recorded TSVs and compiler pins. Each trial uses a private copy.
+  oracle/sweep-pins.tsv ties each result to the file, its compiler,
+  its own test and vector inputs, and all vendored files. The script keeps kmutate's nonzero exit on survivors.
   The normal check requires every survivor to have a recorded explanation.
 * `./check.sh bench` runs the live entry selector. See research.md for
   the paired measurements and limitations.
+
+oracle/adapter-entries.tsv lists installed functions, SHA-256 digests
+and direct K calls. oracle/entries.py verifies the installed modules
+before building each substitution and matches the rejected entry by
+name. Review source changes before updating the corresponding manifest
+rows with entries.inventory over the scratch engine src directory.
+AUDIT-RESPONSE.md separates these checks from runtime corruption tests.
 
 The original tests stay Rust. The portable and native cargo filters
 include two local_drag cases assigned to input. The coverage ledger
@@ -95,8 +102,8 @@ submodule and nine in declarative_scene_1209.rs. The brief treats
 heading.rs as kind src even though it contains only tests.
 
 Scaffolding counts use newline counts. The top-level py, rs, lsrk,
-js and sh files in oracle contain 3,462 lines, plus nine in check.sh.
-Direct files in oracle/adapter contain 1,322 lines. The two unchanged
+js and sh files in oracle contain 4,200 lines, plus nine in check.sh.
+Direct files in oracle/adapter contain 1,389 lines. The two unchanged
 core-route adapter files contribute 540 more. These counts exclude
 vectors, measurements, mutation logs, vendored production sources,
 generated ABI output and build artifacts. Scaffolding earns no coverage.

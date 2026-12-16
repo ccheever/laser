@@ -1,0 +1,112 @@
+from "types.lsrk" import ClRequest, ClCompletion
+from "asset_windows.lsrk" import ClAssetWindow, cl_window_begin, cl_window_issue, cl_window_offer, cl_window_release
+
+fn cl_page(count: u32) -> ClCompletion:
+  return ClCompletion(generation: 9, serial: 12, error: 0, handle: 4, count:, data: 2)
+
+pub fn test_cl_window_high_bytes() -> bool:
+  facets fuel
+  var words: FixedArray[u32,1]=fixed_new()
+  let end: u64=0xffffffffffffffff
+  var s=cl_window_begin(generation: 9, serial: 11, handle: 4, length: end, start: end-3, size: 3, stride: 0, text: false)
+  if s.phase!=0 or s.limit!=end: return false
+  if cl_window_issue(edit state: s, capacity: 0)!=7: return false
+  if cl_window_issue(edit state: s, capacity: 4294967295)!=1: return false
+  let q=s.request
+  if q.offset!=end-3 or q.length!=3 or q.op!=3 or q.path!=4294967295 or q.flags!=0: return false
+  if cl_window_issue(edit state: s, capacity: 1)!=5: return false
+  if cl_window_offer(edit state: s, reply: cl_page(count: 3), bytes: b"\xff\x00x", words: words.as_slice().take(0), cancel: false)!=2: return false
+  if s.request.offset!=end-3 or s.data!=2 or s.used!=3: return false
+  if cl_window_release(edit state: s, generation: 9, serial: 12, data: 2, cancel: false)!=3: return false
+  if s.request.offset!=end or s.request.length!=0 or s.data!=4294967295 or s.used!=0: return false
+  return cl_window_issue(edit state: s, capacity: 3)==5
+
+pub fn test_cl_window_utf8() -> bool:
+  facets fuel
+  var w: FixedArray[u32,1]=fixed_new()
+  let text=b"abc\xf0\x9f\x8c\x84"
+  for i in 4..<7:
+    var s=cl_window_begin(generation: 9, serial: 11, handle: 4, length: 10, start: 2, size: 7, stride: 0, text: true)
+    if cl_window_issue(edit state: s, capacity: 3)!=7 or s.request.serial!=11: return false
+    if cl_window_issue(edit state: s, capacity: i)!=1 or s.request.flags!=1: return false
+    if cl_window_offer(edit state: s, reply: cl_page(count: i), bytes: text.take(i), words: w.as_slice().take(0), cancel: false)!=2 or s.used!=3: return false
+    if cl_window_release(edit state: s, generation: 9, serial: 12, data: 2, cancel: false)!=0 or s.request.offset!=5: return false
+    if cl_window_issue(edit state: s, capacity: 4)!=1 or s.request.length!=4: return false
+    var reply=cl_page(count: 4)
+    if cl_window_offer(edit state: s, reply:, bytes: text.tail(3), words: w.as_slice().take(0), cancel: false)!=5: return false
+    reply.serial=13
+    if cl_window_offer(edit state: s, reply:, bytes: text.tail(3), words: w.as_slice().take(0), cancel: false)!=2 or s.used!=4: return false
+    if cl_window_release(edit state: s, generation: 9, serial: 13, data: 2, cancel: false)!=3 or s.request.offset!=9: return false
+  var a=cl_window_begin(generation: 9, serial: 11, handle: 4, length: 2, start: 0, size: 2, stride: 0, text: true)
+  if cl_window_issue(edit state: a, capacity: 2)!=1: return false
+  return cl_window_offer(edit state: a, reply: cl_page(count: 2), bytes: b"x\xe2", words: w.as_slice().take(0), cancel: false)==5 and a.phase==5
+
+pub fn test_cl_window_invalid_text() -> bool:
+  facets fuel
+  var w: FixedArray[u32,1]=fixed_new()
+  var s=cl_window_begin(generation: 9, serial: 11, handle: 4, length: 8, start: 0, size: 8, stride: 0, text: true)
+  if cl_window_issue(edit state: s, capacity: 4)!=1: return false
+  return cl_window_offer(edit state: s, reply: cl_page(count: 4), bytes: b"x\xed\xa0\x80", words: w.as_slice().take(0), cancel: false)==5 and s.phase==5 and s.used==0
+
+pub fn test_cl_window_rows() -> bool:
+  facets fuel
+  var words: FixedArray[u32,6]=fixed_new()
+  let start: u64=4294967295
+  var s=cl_window_begin(generation: 9, serial: 11, handle: 4, length: start+15, start:, size: 9, stride: 3, text: false)
+  if s.stride!=3 or s.limit!=start+9 or cl_window_issue(edit state: s, capacity: 2)!=7: return false
+  if cl_window_issue(edit state: s, capacity: 8)!=1 or s.request.length!=6 or s.request.flags!=2: return false
+  if cl_window_offer(edit state: s, reply: cl_page(count: 6), bytes: b"x", words: words.as_slice(), cancel: false)!=5: return false
+  if cl_window_offer(edit state: s, reply: cl_page(count: 6), bytes: b"", words: words.as_slice().take(5), cancel: false)!=5: return false
+  if cl_window_offer(edit state: s, reply: cl_page(count: 6), bytes: b"", words: words.as_slice(), cancel: false)!=2 or s.used!=6: return false
+  if cl_window_offer(edit state: s, reply: cl_page(count: 6), bytes: b"", words: words.as_slice(), cancel: false)!=5: return false
+  for i in 0..<4:
+    var g: u64=9
+    var t: u64=12
+    var d: u32=2
+    if i==0: g+=1
+    if i==1: t+=1
+    if i==2: d+=1
+    var want: u32=5
+    if i==3: want=0
+    if cl_window_release(edit state: s, generation: g, serial: t, data: d, cancel: false)!=want: return false
+  if cl_window_release(edit state: s, generation: 9, serial: 12, data: 2, cancel: false)!=5: return false
+  if s.request.offset!=start+6 or cl_window_issue(edit state: s, capacity: 5)!=1 or s.request.length!=3: return false
+  var reply=cl_page(count: 3)
+  reply.serial=13
+  if cl_window_offer(edit state: s, reply:, bytes: b"", words: words.as_slice().take(3), cancel: false)!=2: return false
+  return cl_window_release(edit state: s, generation: 9, serial: 13, data: 2, cancel: true)==4 and s.request.offset==start+6 and s.data==4294967295
+
+pub fn test_cl_window_reply() -> bool:
+  facets fuel
+  var w: FixedArray[u32,1]=fixed_new()
+  var s=cl_window_begin(generation: 9, serial: 11, handle: 4, length: 3, start: 0, size: 3, stride: 0, text: false)
+  if cl_window_issue(edit state: s, capacity: 3)!=1: return false
+  for i in 0..<5:
+    var reply=cl_page(count: 3)
+    if i==0: reply.generation=8
+    if i==1: reply.handle=5
+    if i==2: reply.count=2
+    if i==3: reply.data=4294967295
+    if i==4: reply.serial=13
+    if cl_window_offer(edit state: s, reply:, bytes: b"xyz", words: w.as_slice().take(0), cancel: false)!=5 or s.phase!=1: return false
+  var r=cl_page(count: 3)
+  if cl_window_offer(edit state: s, reply: r, bytes: b"xy", words: w.as_slice().take(0), cancel: false)!=5: return false
+  if cl_window_offer(edit state: s, reply: r, bytes: b"xyz", words: w.as_slice(), cancel: false)!=5: return false
+  r.error=12
+  var copy=s
+  if cl_window_offer(edit state: copy, reply: r, bytes: b"", words: w.as_slice().take(0), cancel: true)!=4 or copy.phase!=4: return false
+  return cl_window_offer(edit state: s, reply: r, bytes: b"", words: w.as_slice().take(0), cancel: false)==6 and s.error==12 and s.phase==6
+
+pub fn test_cl_window_bounds() -> bool:
+  facets fuel
+  let end: u64=0xffffffffffffffff
+  let a=cl_window_begin(generation: 0, serial: 0, handle: 0, length: 3, start: 4, size: 0, stride: 0, text: false)
+  let b=cl_window_begin(generation: 0, serial: 0, handle: 0, length: end, start: end, size: 1, stride: 0, text: false)
+  let c=cl_window_begin(generation: 0, serial: 0, handle: 0, length: 3, start: 3, size: 0, stride: 0, text: true)
+  if a.phase!=5 or b.phase!=5 or c.phase!=3: return false
+  let d=cl_window_begin(generation: 0, serial: 0, handle: 0, length: 8, start: 1, size: 4, stride: 2, text: false)
+  let e=cl_window_begin(generation: 0, serial: 0, handle: 0, length: 8, start: 4, size: 3, stride: 2, text: false)
+  let f=cl_window_begin(generation: 0, serial: 0, handle: 0, length: 8, start: 4, size: 4, stride: 2, text: true)
+  if d.phase!=5 or e.phase!=5 or f.phase!=5: return false
+  var g=cl_window_begin(generation: 0, serial: end, handle: 0, length: 8, start: 1, size: 1, stride: 1, text: false)
+  return cl_window_issue(edit state: g, capacity: 1)==5 and g.phase==0

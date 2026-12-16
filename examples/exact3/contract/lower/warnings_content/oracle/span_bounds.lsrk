@@ -1,0 +1,25 @@
+// All six different keys collide modulo eight. A copied coordinate
+// must resolve to the first occurrence after probing past other sites.
+pub fn test_cl_wc_span_keys() -> bool:
+  facets no_gc, fuel
+  var t:FixedArray[u8,147]=fixed_new()
+  var spans:FixedArray[u32,28]=fixed_new()
+  var slots:FixedArray[u32,8]=fixed_new()
+  for i in 0..<7:
+    cl_wc_u32(edit dst:t.as_mut_slice(),at:21*i,x:(i+1)*21)
+    cl_wc_u32(edit dst:t.as_mut_slice(),at:21*i+16,x:i)
+    slots[i]=4294967295
+  slots[7]=4294967295
+  for i in 0..<4: spans[(i+1)*4+i]=8
+  spans[20]=8
+  spans[21]=8
+  spans[27]=8
+  if cl_warnings_span_keys(edit t:t.as_mut_slice(),spans:spans.as_slice(),edit slots:slots.as_mut_slice()): return false
+  cl_wc_u32(edit dst:t.as_mut_slice(),at:0,x:147)
+  if cl_warnings_span_keys(edit t:t.as_mut_slice(),spans:spans.as_slice().take(27),edit slots:slots.as_mut_slice()): return false
+  if cl_warnings_span_keys(edit t:t.as_mut_slice(),spans:spans.as_slice().take(24),edit slots:slots.as_mut_slice()): return false
+  if cl_warnings_span_keys(edit t:t.as_mut_slice(),spans:spans.as_slice(),edit slots:slots.as_mut_slice().take_mut(7)): return false
+  if not cl_warnings_span_keys(edit t:t.as_mut_slice(),spans:spans.as_slice(),edit slots:slots.as_mut_slice()): return false
+  for i in 0..<6:
+    if t.as_slice().read_u32_le(i*21+8)!=i: return false
+  return t.as_slice().read_u32_le(134)==4
