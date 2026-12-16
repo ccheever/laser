@@ -38,3 +38,15 @@ units and retry at exact capacity. The adapter rebuilds a clone through
 the owner and mirrors returned rows for Rust borrows and retirement.
 It still holds the original layout types. A separate collector session
 adds memory not measured by the single-line benchmark.
+
+## Paragraph publication
+
+TeSchedule holds work due across each pending poll. The item, scalar,
+edge and lookahead phases consume it exactly once. In 406 paragraph
+cases the new owner agreed on 42,272 cells and 373 yields per page
+width. In 25 view cases it agreed on 1,219 cells and 30 yields.
+It survived 11 cancellation points. Each successful finish seals a
+shared slot and a source column for every cell. This adds temporary
+memory until the Rust views take the result. The K layout writer now
+supplies the text and hash to the adapter. The public ShapeParagraph
+constructor recalculates the hash, which the adapter checks for equality.

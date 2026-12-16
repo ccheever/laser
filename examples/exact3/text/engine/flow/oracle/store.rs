@@ -63,5 +63,21 @@ fn main() {
     let mut s=session();
     assert_eq!(s.release(0,u32::MAX,0,&mut []).unwrap(),1);
     assert_eq!(s.count(0).unwrap(),-1);
+    let mut s=session();
+    let mut dst=[0;7];
+    assert!(!s.atomic(0,0,&mut dst).unwrap());
+    let key=s.add_atomic(0,42,9,-5,20,-1,7,true).unwrap();
+    assert_eq!(key,0);
+    assert!(s.insert(0,&[4,0,1,2,3,0,0,0],3).unwrap());
+    assert!(s.atomic(0,0,&mut dst).unwrap());
+    assert_eq!(dst,[42,9,(-5i32) as u32,20,u32::MAX,7,1]);
+    assert_eq!(s.release(0,u32::MAX,0,&mut []).unwrap(),1);
+    assert!(!s.atomic(0,0,&mut dst).unwrap());
+    assert_eq!(s.add_atomic(0,1,1,0,0,0,0,false).unwrap(),-1);
+    assert_eq!(s.offset(0,0).unwrap(),-1);
+    assert_eq!(s.length(0).unwrap(),-1);
+    assert!(!s.append(0,b"",0,0,3,false).unwrap());
+    assert!(!s.insert(0,&[6;8],3).unwrap());
+    assert_eq!(s.drain_step(0,&mut []).unwrap(),-1);
     println!("6");
 }

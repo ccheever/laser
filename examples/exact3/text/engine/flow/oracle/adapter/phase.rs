@@ -34,5 +34,5 @@ pub(crate) async fn collapsed(
             e => panic!("flow refused {e}"),
         }
     }
-    Flow::projected(&mut owner, items.text().len(), &payloads)
+    Flow::projected(&mut owner, &payloads)
 }
